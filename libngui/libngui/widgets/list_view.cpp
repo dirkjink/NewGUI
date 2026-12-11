@@ -14,13 +14,13 @@
  * - The click time is the Clock's, 500 ms (Haiku: get_click_speed()).
  * - Sizes are pixel counts; an item's frame is half-open, its Bottom() is
  *   Haiku's inclusive one. The vertical scroll range is all items' height
- *   less the view's (Haiku: one less), and _FixupScrollBar() does not
+ *   less the view's (Haiku: one less), and fixup_scroll_bar() does not
  *   scroll by itself (the scroll bar's range keeps its value in it).
  * - The first and last selected index are taken from the items after
  *   selecting a range and after moving, swapping and replacing items
- *   (_UpdateSelectionRange()); Haiku's bookkeeping lost track there (a
+ *   (update_selection_range()); Haiku's bookkeeping lost track there (a
  *   disabled end of the range, selected items shifted by a move). The
- *   anchor follows a move like any index. RemoveItems() deselects first.
+ *   anchor follows a move like any index. remove_items() deselects first.
  *
  * Authors (Haiku):
  *      Ulrich Wimboeck
@@ -56,38 +56,37 @@
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/private/scripting_support.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 using namespace std::chrono_literals;
 
 namespace {
 
-constexpr float kDoubleClickThreshold = 6.0f;
+constexpr float double_click_threshold = 6.0f;
 // Haiku's default click speed (get_click_speed())
-constexpr Clock::Time kClickSpeed = 500ms;
+constexpr Clock::Time click_speed = 500ms;
 
 }  // namespace
 
-BListView::BListView(gfx::Rect frame, std::string_view name, BListViewType type,
-                     BResizingMode resizingMode, BViewFlags flags)
-    : BView(frame, name, resizingMode, flags) {
-  _InitObject(type);
+ListView::ListView(gfx::Rect frame, std::string_view name, ListViewType type,
+                   BResizingMode resizing_mode, BViewFlags flags)
+    : BView(frame, name, resizing_mode, flags) {
+  init_object(type);
 }
 
-BListView::BListView(std::string_view name, BListViewType type,
-                     BViewFlags flags)
+ListView::ListView(std::string_view name, ListViewType type, BViewFlags flags)
     : BView(name, flags) {
-  _InitObject(type);
+  init_object(type);
 }
 
-BListView::~BListView() {}
+ListView::~ListView() {}
 
 // #pragma mark -
 
-void BListView::Draw(look::DrawContext& context) {
+void ListView::Draw(look::DrawContext& context) {
   const gfx::Rect bounds = Bounds();
   const look::ControlLook& look = Look();
-  const look::ListKind kind = LookKind();
+  const look::ListKind kind = look_kind();
   // NewGUI (18.17): the look's background of the kind of list, over the
   // whole list
   gfx::Color base = ViewColor().value_or(
@@ -98,78 +97,78 @@ void BListView::Draw(look::DrawContext& context) {
     context.canvas.fill_rect(bounds, {.color = base});
   }
 
-  const int32 count = CountItems();
+  const int32 count = count_items();
   if (count == 0) {
     return;
   }
 
   // NewGUI (18.17): the look may draw the selected rows, across the whole
   // row, before the items
-  const bool rowsByLook = look.list_rows_by_look();
+  const bool rows_by_look = look.list_rows_by_look();
   for (int32 i = 0; i < count; i++) {
-    BListItem* item = ItemAt(i);
-    const gfx::Rect itemFrame = {bounds.x0, item->Top(), bounds.x1,
-                                 item->Top() + std::ceil(item->Height())};
-    if (itemFrame.y1 > bounds.y0 && itemFrame.y0 < bounds.y1) {
-      if (rowsByLook) {
+    ListItem* item = item_at(i);
+    const gfx::Rect item_frame = {bounds.x0, item->top(), bounds.x1,
+                                  item->top() + std::ceil(item->height())};
+    if (item_frame.y1 > bounds.y0 && item_frame.y0 < bounds.y1) {
+      if (rows_by_look) {
         // and whether the next row continues the selection
-        look::ControlStateFlags flags = _RowFlags(item);
-        if (item->IsSelected() && i + 1 < count &&
-            ItemAt(i + 1)->IsSelected()) {
+        look::ControlStateFlags flags = row_flags(item);
+        if (item->is_selected() && i + 1 < count &&
+            item_at(i + 1)->is_selected()) {
           flags |= look::ControlState::selected_below;
         }
-        look.draw_list_row(context, itemFrame, base, flags, kind);
+        look.draw_list_row(context, item_frame, base, flags, kind);
       }
-      DrawItem(item, context, itemFrame);
+      draw_item(item, context, item_frame);
     }
   }
 }
 
-void BListView::AttachedToWindow() {
+void ListView::AttachedToWindow() {
   BView::AttachedToWindow();
-  _UpdateItems();
+  update_items();
 
   if (!Messenger().IsValid()) {
     SetTarget(BMessenger(Window()));
   }
 
-  _FixupScrollBar();
+  fixup_scroll_bar();
 }
 
-void BListView::FrameResized(float /* newWidth*/, float /* newHeight*/) {
-  _FixupScrollBar();
-  _UpdateItems();
+void ListView::FrameResized(float /* newWidth*/, float /* newHeight*/) {
+  fixup_scroll_bar();
+  update_items();
 }
 
-void BListView::SetFont(const text::Font& font, text::FontModeFlags mode) {
+void ListView::SetFont(const text::Font& font, text::FontModeFlags mode) {
   BView::SetFont(font, mode);
-  _UpdateItems();
-  _FixupScrollBar();
+  update_items();
+  fixup_scroll_bar();
   Invalidate();
 }
 
-void BListView::TargetedByScrollView(BScrollView* view) {
-  fScrollView = view;
+void ListView::TargetedByScrollView(ScrollView* view) {
+  scroll_view_ = view;
   // TODO: We could SetFlags(Flags() | B_FRAME_EVENTS) here, but that
   // may break apps which override FrameResized() and rely on it not
   // being called
 }
 
-void BListView::KeyDown(std::string_view bytes) {
+void ListView::KeyDown(std::string_view bytes) {
   if (bytes.empty()) {
     return;
   }
 
-  const bool extend = fListType == BListViewType::MultipleSelection &&
-                      _Modifiers().Has(BModifier::Shift);
+  const bool extend = list_type_ == ListViewType::multiple_selection &&
+                      modifiers().Has(BModifier::Shift);
 
-  if (fFirstSelected == -1 &&
+  if (first_selected_ == -1 &&
       (bytes[0] == keys::kUpArrow || bytes[0] == keys::kDownArrow)) {
     // nothing is selected yet, select the first enabled item
-    const int32 lastItem = CountItems() - 1;
-    for (int32 i = 0; i <= lastItem; i++) {
-      if (ItemAt(i)->IsEnabled()) {
-        Select(i);
+    const int32 last_item = count_items() - 1;
+    for (int32 i = 0; i <= last_item; i++) {
+      if (item_at(i)->is_enabled()) {
+        select(i);
         break;
       }
     }
@@ -178,111 +177,113 @@ void BListView::KeyDown(std::string_view bytes) {
 
   switch (bytes[0]) {
     case keys::kUpArrow: {
-      if (fAnchorIndex > 0) {
-        if (!extend || fAnchorIndex <= fFirstSelected) {
-          for (int32 i = 1; fAnchorIndex - i >= 0; i++) {
-            if (ItemAt(fAnchorIndex - i)->IsEnabled()) {
+      if (anchor_index_ > 0) {
+        if (!extend || anchor_index_ <= first_selected_) {
+          for (int32 i = 1; anchor_index_ - i >= 0; i++) {
+            if (item_at(anchor_index_ - i)->is_enabled()) {
               // Select the previous enabled item
-              Select(fAnchorIndex - i, extend);
+              select(anchor_index_ - i, extend);
               break;
             }
           }
         } else {
-          Deselect(fAnchorIndex);
-          // NewGUI: SelectionChanged() may have changed the list
+          deselect(anchor_index_);
+          // NewGUI: selection_changed() may have changed the list
           // (and the anchor with it)
-          if (fAnchorIndex > 0) {
+          if (anchor_index_ > 0) {
             do {
-              fAnchorIndex--;
-            } while (fAnchorIndex > 0 && !ItemAt(fAnchorIndex)->IsEnabled());
+              anchor_index_--;
+            } while (anchor_index_ > 0 &&
+                     !item_at(anchor_index_)->is_enabled());
           }
         }
       }
 
-      ScrollToSelection();
+      scroll_to_selection();
       break;
     }
 
     case keys::kDownArrow: {
-      const int32 lastItem = CountItems() - 1;
-      if (fAnchorIndex < lastItem) {
-        if (!extend || fAnchorIndex >= fLastSelected) {
-          for (int32 i = 1; fAnchorIndex + i <= lastItem; i++) {
-            if (ItemAt(fAnchorIndex + i)->IsEnabled()) {
+      const int32 last_item = count_items() - 1;
+      if (anchor_index_ < last_item) {
+        if (!extend || anchor_index_ >= last_selected_) {
+          for (int32 i = 1; anchor_index_ + i <= last_item; i++) {
+            if (item_at(anchor_index_ + i)->is_enabled()) {
               // Select the next enabled item
-              Select(fAnchorIndex + i, extend);
+              select(anchor_index_ + i, extend);
               break;
             }
           }
         } else {
-          Deselect(fAnchorIndex);
-          // NewGUI: SelectionChanged() may have changed the list
+          deselect(anchor_index_);
+          // NewGUI: selection_changed() may have changed the list
           // (and the anchor with it)
-          const int32 last = CountItems() - 1;
-          if (fAnchorIndex < last) {
+          const int32 last = count_items() - 1;
+          if (anchor_index_ < last) {
             do {
-              fAnchorIndex++;
-            } while (fAnchorIndex < last && !ItemAt(fAnchorIndex)->IsEnabled());
+              anchor_index_++;
+            } while (anchor_index_ < last &&
+                     !item_at(anchor_index_)->is_enabled());
           }
         }
       }
 
-      ScrollToSelection();
+      scroll_to_selection();
       break;
     }
 
     case keys::kHome:
       if (extend) {
-        Select(0, fAnchorIndex, true);
-        fAnchorIndex = 0;
+        select(0, anchor_index_, true);
+        anchor_index_ = 0;
       } else {
         // select the first enabled item
-        const int32 lastItem = CountItems() - 1;
-        for (int32 i = 0; i <= lastItem; i++) {
-          if (ItemAt(i)->IsEnabled()) {
-            Select(i, false);
+        const int32 last_item = count_items() - 1;
+        for (int32 i = 0; i <= last_item; i++) {
+          if (item_at(i)->is_enabled()) {
+            select(i, false);
             break;
           }
         }
       }
 
-      ScrollToSelection();
+      scroll_to_selection();
       break;
 
     case keys::kEnd:
       if (extend) {
-        Select(fAnchorIndex, CountItems() - 1, true);
-        fAnchorIndex = CountItems() - 1;
+        select(anchor_index_, count_items() - 1, true);
+        anchor_index_ = count_items() - 1;
       } else {
         // select the last enabled item
-        for (int32 i = CountItems() - 1; i >= 0; i--) {
-          if (ItemAt(i)->IsEnabled()) {
-            Select(i, false);
+        for (int32 i = count_items() - 1; i >= 0; i--) {
+          if (item_at(i)->is_enabled()) {
+            select(i, false);
             break;
           }
         }
       }
 
-      ScrollToSelection();
+      scroll_to_selection();
       break;
 
     case keys::kPageUp: {
-      gfx::Point scrollOffset{Bounds().x0, Bounds().y0};
-      scrollOffset.y = std::max(0.0f, scrollOffset.y - Bounds().height());
-      ScrollTo(scrollOffset);
+      gfx::Point scroll_offset{Bounds().x0, Bounds().y0};
+      scroll_offset.y = std::max(0.0f, scroll_offset.y - Bounds().height());
+      ScrollTo(scroll_offset);
       break;
     }
 
     case keys::kPageDown: {
-      gfx::Point scrollOffset{Bounds().x0, Bounds().y0};
-      if (BListItem* item = LastItem()) {
-        scrollOffset.y += Bounds().height();
+      gfx::Point scroll_offset{Bounds().x0, Bounds().y0};
+      if (ListItem* item = last_item()) {
+        scroll_offset.y += Bounds().height();
         // NewGUI: up to the end of the last item (Haiku's Bottom()
         // is inclusive)
-        scrollOffset.y =
-            std::min(item->Bottom() + 1 - Bounds().height(), scrollOffset.y);
+        scroll_offset.y =
+            std::min(item->bottom() + 1 - Bounds().height(), scroll_offset.y);
       }
-      ScrollTo(scrollOffset);
+      ScrollTo(scroll_offset);
       break;
     }
 
@@ -296,8 +297,8 @@ void BListView::KeyDown(std::string_view bytes) {
   }
 }
 
-void BListView::MouseDown(gfx::Point where) {
-  if (fTrack.isActive) {
+void ListView::MouseDown(gfx::Point where) {
+  if (track_.is_active) {
     return BView::MouseDown(where);
   }
 
@@ -305,137 +306,138 @@ void BListView::MouseDown(gfx::Point where) {
     MakeFocus();
   }
 
-  const int32 index = IndexOf(where);
-  const gfx::Point delta = {where.x - fTrack.dragStart.x,
-                            where.y - fTrack.dragStart.y};
+  const int32 index = index_of(where);
+  const gfx::Point delta = {where.x - track_.drag_start.x,
+                            where.y - track_.drag_start.y};
   const Clock::Time now = Clock::Default().Now();
 
   // was this a double click?
-  bool doubleClick = false;
-  if (fTrack.lastClickTime.has_value() &&
-      now - *fTrack.lastClickTime < kClickSpeed &&
-      std::fabs(delta.x) < kDoubleClickThreshold &&
-      std::fabs(delta.y) < kDoubleClickThreshold && fTrack.itemIndex == index) {
-    doubleClick = true;
+  bool double_click = false;
+  if (track_.last_click_time.has_value() &&
+      now - *track_.last_click_time < click_speed &&
+      std::fabs(delta.x) < double_click_threshold &&
+      std::fabs(delta.y) < double_click_threshold &&
+      track_.item_index == index) {
+    double_click = true;
   }
 
-  if (doubleClick && index >= fFirstSelected && index <= fLastSelected) {
-    fTrack.dragStart = {1e9f, 1e9f};
-    fTrack.lastClickTime.reset();
+  if (double_click && index >= first_selected_ && index <= last_selected_) {
+    track_.drag_start = {1e9f, 1e9f};
+    track_.last_click_time.reset();
     (void)Invoke();
     return BView::MouseDown(where);
   }
 
-  if (!doubleClick) {
-    fTrack.isActive = true;
-    fTrack.dragStart = where;
-    fTrack.lastClickTime = now;
-    fTrack.itemIndex = index;
-    fTrack.wasSelected = index >= 0 ? ItemAt(index)->IsSelected() : false;
-    fTrack.tryDrag = true;
+  if (!double_click) {
+    track_.is_active = true;
+    track_.drag_start = where;
+    track_.last_click_time = now;
+    track_.item_index = index;
+    track_.was_selected = index >= 0 ? item_at(index)->is_selected() : false;
+    track_.try_drag = true;
     SetMouseEventMask(BEventMask::Pointer);
   }
 
-  if (fTrack.wasSelected) {
-    fTrack.selectedClickCount++;
+  if (track_.was_selected) {
+    track_.selected_click_count++;
   } else {
-    fTrack.selectedClickCount = 0;
+    track_.selected_click_count = 0;
   }
 
-  _DoSelection(index);
+  do_selection(index);
 
   BView::MouseDown(where);
 }
 
-void BListView::MouseUp(gfx::Point where) {
-  if (!fTrack.isActive) {
+void ListView::MouseUp(gfx::Point where) {
+  if (!track_.is_active) {
     return BView::MouseUp(where);
   }
 
-  const bool wasDragging = fTrack.isDragging;
+  const bool was_dragging = track_.is_dragging;
 
   // drag is over
-  fTrack.isActive = false;
-  fTrack.tryDrag = false;
-  fTrack.isDragging = false;
+  track_.is_active = false;
+  track_.try_drag = false;
+  track_.is_dragging = false;
 
   // selection updating on drag is for single selection lists only
   // do not alter selection on drag and drop end
-  if (fListType == BListViewType::MultipleSelection || wasDragging) {
+  if (list_type_ == ListViewType::multiple_selection || was_dragging) {
     return BView::MouseUp(where);
   }
 
-  int32 index = IndexOf(where);
-  if (index == fTrack.itemIndex) {
+  int32 index = index_of(where);
+  if (index == track_.item_index) {
     return BView::MouseUp(where);
   }
 
   if (index == -1) {
-    index = fTrack.itemIndex;
+    index = track_.item_index;
   }
 
   if (index == -1) {
     return BView::MouseUp(where);
   }
 
-  BListItem* item = ItemAt(index);
+  ListItem* item = item_at(index);
   if (item != nullptr) {
-    item->Deselect();
-    _DoSelection(index);
+    item->deselect();
+    do_selection(index);
   }
 
   BView::MouseUp(where);
 }
 
-void BListView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                           const BMessage* dragMessage) {
-  if (!fTrack.isActive) {
-    return BView::MouseMoved(where, transit, dragMessage);
+void ListView::MouseMoved(gfx::Point where, BMouseTransit transit,
+                          const BMessage* drag_message) {
+  if (!track_.is_active) {
+    return BView::MouseMoved(where, transit, drag_message);
   }
 
-  if (fTrack.itemIndex >= 0 && fTrack.tryDrag) {
+  if (track_.item_index >= 0 && track_.try_drag) {
     // initiate a drag if the mouse was moved far enough
-    const float dx = where.x - fTrack.dragStart.x;
-    const float dy = where.y - fTrack.dragStart.y;
+    const float dx = where.x - track_.drag_start.x;
+    const float dy = where.y - track_.drag_start.y;
     if (std::sqrt(dx * dx + dy * dy) >= 5.0f) {
-      fTrack.tryDrag = false;
-      fTrack.isDragging =
-          InitiateDrag(fTrack.dragStart, fTrack.itemIndex, fTrack.wasSelected);
+      track_.try_drag = false;
+      track_.is_dragging = initiate_drag(track_.drag_start, track_.item_index,
+                                         track_.was_selected);
     }
   }
 
-  int32 index = IndexOf(where);
+  int32 index = index_of(where);
   if (index == -1) {
     // If where is above top, scroll to the first item,
     // else if where is below bottom, scroll to the last item.
     if (where.y < Bounds().y0) {
       index = 0;
     } else if (where.y >= Bounds().y1) {
-      index = CountItems() - 1;
+      index = count_items() - 1;
     }
   }
 
-  const int32 lastIndex = fFirstSelected;
+  const int32 last_index = first_selected_;
   if (index == -1) {
-    return BView::MouseMoved(where, transit, dragMessage);
+    return BView::MouseMoved(where, transit, drag_message);
   }
 
   if (where.x < Bounds().x0 || where.x >= Bounds().x1) {
-    return BView::MouseMoved(where, transit, dragMessage);
+    return BView::MouseMoved(where, transit, drag_message);
   }
 
   ScrollTo(index);
 
-  if (!fTrack.isDragging && fListType != BListViewType::MultipleSelection &&
-      lastIndex != -1 && index != lastIndex) {
-    BListItem* last = ItemAt(lastIndex);
-    BListItem* item = ItemAt(index);
-    if (last != nullptr && item != nullptr && item->IsEnabled()) {
-      last->Deselect();
-      item->Select();
+  if (!track_.is_dragging && list_type_ != ListViewType::multiple_selection &&
+      last_index != -1 && index != last_index) {
+    ListItem* last = item_at(last_index);
+    ListItem* item = item_at(index);
+    if (last != nullptr && item != nullptr && item->is_enabled()) {
+      last->deselect();
+      item->select();
 
       // update selection index
-      fFirstSelected = fLastSelected = index;
+      first_selected_ = last_selected_ = index;
 
       // redraw items whose selection has changed
       Invalidate();
@@ -444,59 +446,59 @@ void BListView::MouseMoved(gfx::Point where, BMouseTransit transit,
     Invalidate();
   }
 
-  BView::MouseMoved(where, transit, dragMessage);
+  BView::MouseMoved(where, transit, drag_message);
 }
 
-bool BListView::InitiateDrag(gfx::Point /* where*/, int32 /* index*/,
-                             bool /* wasSelected*/) {
+bool ListView::initiate_drag(gfx::Point /* where*/, int32 /* index*/,
+                             bool /* was_selected*/) {
   return false;
 }
 
-void BListView::GetPreferredSize(float* width, float* height) {
-  const int32 count = CountItems();
+void ListView::GetPreferredSize(float* width, float* height) {
+  const int32 count = count_items();
 
   if (count > 0) {
-    float maxWidth = 0.0f;
+    float max_width = 0.0f;
     for (int32 i = 0; i < count; i++) {
-      const float itemWidth = ItemAt(i)->Width();
-      if (itemWidth > maxWidth) {
-        maxWidth = itemWidth;
+      const float item_width = item_at(i)->width();
+      if (item_width > max_width) {
+        max_width = item_width;
       }
     }
 
     if (width != nullptr) {
-      *width = maxWidth;
+      *width = max_width;
     }
     if (height != nullptr) {
       // NewGUI: a pixel count
-      *height = ItemAt(count - 1)->Bottom() + 1;
+      *height = item_at(count - 1)->bottom() + 1;
     }
   } else {
     BView::GetPreferredSize(width, height);
   }
 }
 
-gfx::Size BListView::MinSize() {
+gfx::Size ListView::MinSize() {
   // We need a stable min size: the BView implementation uses
   // GetPreferredSize(), which by default just returns the current size.
   return layout::LayoutUtils::compose_size(ExplicitMinSize(), {10, 10});
 }
 
-gfx::Size BListView::PreferredSize() {
+gfx::Size ListView::PreferredSize() {
   // We need a stable preferred size: the BView implementation uses
   // GetPreferredSize(), which by default just returns the current size.
   return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), {100, 50});
 }
 
-void BListView::MakeFocus(bool focused) {
+void ListView::MakeFocus(bool focused) {
   if (IsFocus() == focused) {
     return;
   }
 
   BView::MakeFocus(focused);
 
-  if (fScrollView != nullptr) {
-    (void)fScrollView->SetBorderHighlighted(focused);
+  if (scroll_view_ != nullptr) {
+    (void)scroll_view_->set_border_highlighted(focused);
   }
   // NewGUI (18.17): the selected rows may show the focus
   if (Look().list_rows_by_look()) {
@@ -504,7 +506,7 @@ void BListView::MakeFocus(bool focused) {
   }
 }
 
-void BListView::WindowActivated(bool active) {
+void ListView::WindowActivated(bool active) {
   BView::WindowActivated(active);
   // NewGUI (18.17): the selected rows may show the focus
   if (IsFocus() && Look().list_rows_by_look()) {
@@ -514,155 +516,155 @@ void BListView::WindowActivated(bool active) {
 
 // #pragma mark - items
 
-bool BListView::AddItem(std::unique_ptr<BListItem> item, int32 index) {
-  if (item == nullptr || index < 0 || index > CountItems()) {
+bool ListView::add_item(std::unique_ptr<ListItem> item, int32 index) {
+  if (item == nullptr || index < 0 || index > count_items()) {
     return false;
   }
 
-  BListItem* added = item.get();
-  fList.insert(fList.begin() + index, std::move(item));
+  ListItem* added = item.get();
+  list_.insert(list_.begin() + index, std::move(item));
 
-  if (fFirstSelected != -1 && index <= fFirstSelected) {
-    fFirstSelected++;
+  if (first_selected_ != -1 && index <= first_selected_) {
+    first_selected_++;
   }
 
-  if (fLastSelected != -1 && index <= fLastSelected) {
-    fLastSelected++;
+  if (last_selected_ != -1 && index <= last_selected_) {
+    last_selected_++;
   }
 
-  if (fAnchorIndex != -1 && index <= fAnchorIndex) {
-    fAnchorIndex++;
+  if (anchor_index_ != -1 && index <= anchor_index_) {
+    anchor_index_++;
   }
 
   if (Window() != nullptr) {
-    added->SetTop((index > 0) ? ItemAt(index - 1)->Bottom() + 1.0f : 0.0f);
+    added->set_top((index > 0) ? item_at(index - 1)->bottom() + 1.0f : 0.0f);
 
-    added->Update(this, text::TextSystem::get_default(), _OwnFont());
-    _RecalcItemTops(index + 1);
+    added->update(this, text::TextSystem::get_default(), _OwnFont());
+    recalc_item_tops(index + 1);
 
-    _FixupScrollBar();
-    _InvalidateFrom(index);
+    fixup_scroll_bar();
+    invalidate_from(index);
   }
 
   return true;
 }
 
-bool BListView::AddItem(std::unique_ptr<BListItem> item) {
-  return AddItem(std::move(item), CountItems());
+bool ListView::add_item(std::unique_ptr<ListItem> item) {
+  return add_item(std::move(item), count_items());
 }
 
-bool BListView::AddList(std::vector<std::unique_ptr<BListItem>> items,
+bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
                         int32 index) {
-  if (index < 0 || index > CountItems()) {
+  if (index < 0 || index > count_items()) {
     return false;
   }
-  for (const std::unique_ptr<BListItem>& item : items) {
+  for (const std::unique_ptr<ListItem>& item : items) {
     if (item == nullptr) {
       return false;
     }
   }
 
   const auto count = static_cast<int32>(items.size());
-  fList.insert(fList.begin() + index, std::make_move_iterator(items.begin()),
+  list_.insert(list_.begin() + index, std::make_move_iterator(items.begin()),
                std::make_move_iterator(items.end()));
 
-  // NewGUI: also at the selected index, as AddItem() (Haiku: index <)
-  if (fFirstSelected != -1 && index <= fFirstSelected) {
-    fFirstSelected += count;
+  // NewGUI: also at the selected index, as add_item() (Haiku: index <)
+  if (first_selected_ != -1 && index <= first_selected_) {
+    first_selected_ += count;
   }
 
-  if (fLastSelected != -1 && index <= fLastSelected) {
-    fLastSelected += count;
+  if (last_selected_ != -1 && index <= last_selected_) {
+    last_selected_ += count;
   }
 
-  if (fAnchorIndex != -1 && index <= fAnchorIndex) {
-    fAnchorIndex += count;
+  if (anchor_index_ != -1 && index <= anchor_index_) {
+    anchor_index_ += count;
   }
 
   if (Window() != nullptr) {
     for (int32 i = index; i <= (index + count - 1); i++) {
-      ItemAt(i)->SetTop((i > 0) ? ItemAt(i - 1)->Bottom() + 1.0f : 0.0f);
-      ItemAt(i)->Update(this, text::TextSystem::get_default(), _OwnFont());
+      item_at(i)->set_top((i > 0) ? item_at(i - 1)->bottom() + 1.0f : 0.0f);
+      item_at(i)->update(this, text::TextSystem::get_default(), _OwnFont());
     }
 
-    _RecalcItemTops(index + count - 1);
+    recalc_item_tops(index + count - 1);
 
-    _FixupScrollBar();
+    fixup_scroll_bar();
     Invalidate();  // TODO
   }
 
   return true;
 }
 
-bool BListView::AddList(std::vector<std::unique_ptr<BListItem>> items) {
-  return AddList(std::move(items), CountItems());
+bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items) {
+  return add_list(std::move(items), count_items());
 }
 
-std::unique_ptr<BListItem> BListView::RemoveItem(int32 index) {
-  BListItem* item = ItemAt(index);
+std::unique_ptr<ListItem> ListView::remove_item(int32 index) {
+  ListItem* item = item_at(index);
   if (item == nullptr) {
     return nullptr;
   }
 
-  if (item->IsSelected()) {
-    const uint64 removing = item->fSerial;
-    Deselect(index);
-    // SelectionChanged() may have changed the list: the item is looked
+  if (item->is_selected()) {
+    const uint64 removing = item->serial_;
+    deselect(index);
+    // selection_changed() may have changed the list: the item is looked
     // up again (Haiku: by its pointer), by its serial, as a new item
     // may have the address of one the hook destroyed
     const auto found = std::ranges::find_if(
-        fList, [removing](const std::unique_ptr<BListItem>& candidate) {
-          return candidate->fSerial == removing;
+        list_, [removing](const std::unique_ptr<ListItem>& candidate) {
+          return candidate->serial_ == removing;
         });
-    if (found == fList.end()) {
+    if (found == list_.end()) {
       return nullptr;
     }
-    index = static_cast<int32>(found - fList.begin());
+    index = static_cast<int32>(found - list_.begin());
   }
 
-  std::unique_ptr<BListItem> removed =
-      std::move(fList[static_cast<std::size_t>(index)]);
-  fList.erase(fList.begin() + index);
+  std::unique_ptr<ListItem> removed =
+      std::move(list_[static_cast<std::size_t>(index)]);
+  list_.erase(list_.begin() + index);
 
   // NewGUI: the hook may have selected the item again; it leaves
   // deselected, the range is taken from the items left, and the hook
   // learns of it last
-  const bool selectedAgain = removed->IsSelected();
-  if (selectedAgain) {
-    removed->Deselect();
-    _UpdateSelectionRange();
+  const bool selected_again = removed->is_selected();
+  if (selected_again) {
+    removed->deselect();
+    update_selection_range();
   } else {
-    if (fFirstSelected != -1 && index < fFirstSelected) {
-      fFirstSelected--;
+    if (first_selected_ != -1 && index < first_selected_) {
+      first_selected_--;
     }
 
-    if (fLastSelected != -1 && index < fLastSelected) {
-      fLastSelected--;
+    if (last_selected_ != -1 && index < last_selected_) {
+      last_selected_--;
     }
   }
 
-  if (fAnchorIndex != -1 && index < fAnchorIndex) {
-    fAnchorIndex--;
+  if (anchor_index_ != -1 && index < anchor_index_) {
+    anchor_index_--;
   }
 
-  _RecalcItemTops(index);
+  recalc_item_tops(index);
 
-  _InvalidateFrom(index);
-  _FixupScrollBar();
+  invalidate_from(index);
+  fixup_scroll_bar();
 
-  if (selectedAgain) {
-    _NotifySelection();
+  if (selected_again) {
+    notify_selection();
   }
 
   return removed;
 }
 
-std::unique_ptr<BListItem> BListView::RemoveItem(BListItem* item) {
-  return BListView::RemoveItem(IndexOf(item));
+std::unique_ptr<ListItem> ListView::remove_item(ListItem* item) {
+  return ListView::remove_item(index_of(item));
 }
 
-bool BListView::RemoveItems(int32 index, int32 count) {
-  if (index >= CountItems()) {
+bool ListView::remove_items(int32 index, int32 count) {
+  if (index >= count_items()) {
     index = -1;
   }
 
@@ -670,100 +672,100 @@ bool BListView::RemoveItems(int32 index, int32 count) {
     return false;
   }
 
-  if (fAnchorIndex != -1 && index < fAnchorIndex) {
-    fAnchorIndex = index;
+  if (anchor_index_ != -1 && index < anchor_index_) {
+    anchor_index_ = index;
   }
 
   // NewGUI: the selection is deselected first (Haiku kept stale indices)
-  if (_DeselectAll(-1, -1)) {
-    _NotifySelection();
+  if (deselect_all_except(-1, -1)) {
+    notify_selection();
   }
 
-  // SelectionChanged() may have changed the list
-  index = std::min(index, CountItems());
-  count = std::min(count, CountItems() - index);
-  fList.erase(fList.begin() + index, fList.begin() + index + count);
+  // selection_changed() may have changed the list
+  index = std::min(index, count_items());
+  count = std::min(count, count_items() - index);
+  list_.erase(list_.begin() + index, list_.begin() + index + count);
   // the selection range from the items: it may be stale (nothing in it
   // was selected), or the hook may have selected items
-  _UpdateSelectionRange();
-  if (fAnchorIndex >= CountItems()) {
-    fAnchorIndex = -1;
+  update_selection_range();
+  if (anchor_index_ >= count_items()) {
+    anchor_index_ = -1;
   }
-  if (index < CountItems()) {
-    _RecalcItemTops(index);
+  if (index < count_items()) {
+    recalc_item_tops(index);
   }
 
   Invalidate();
-  _FixupScrollBar();
+  fixup_scroll_bar();
 
   return true;
 }
 
-void BListView::SetSelectionMessage(std::unique_ptr<BMessage> message) {
-  fSelectMessage = std::move(message);
+void ListView::set_selection_message(std::unique_ptr<BMessage> message) {
+  select_message_ = std::move(message);
 }
 
-void BListView::SetInvocationMessage(std::unique_ptr<BMessage> message) {
+void ListView::set_invocation_message(std::unique_ptr<BMessage> message) {
   BInvoker::SetMessage(std::move(message));
 }
 
-BMessage* BListView::InvocationMessage() const { return BInvoker::Message(); }
+BMessage* ListView::invocation_message() const { return BInvoker::Message(); }
 
-uint32 BListView::InvocationCommand() const { return BInvoker::Command(); }
+uint32 ListView::invocation_command() const { return BInvoker::Command(); }
 
-BMessage* BListView::SelectionMessage() const { return fSelectMessage.get(); }
+BMessage* ListView::selection_message() const { return select_message_.get(); }
 
-uint32 BListView::SelectionCommand() const {
-  if (fSelectMessage != nullptr) {
-    return fSelectMessage->what;
+uint32 ListView::selection_command() const {
+  if (select_message_ != nullptr) {
+    return select_message_->what;
   }
 
   return 0;
 }
 
-void BListView::SetListType(BListViewType type) {
-  if (fListType == BListViewType::MultipleSelection &&
-      type == BListViewType::SingleSelection) {
-    Select(CurrentSelection(0));
+void ListView::set_list_type(ListViewType type) {
+  if (list_type_ == ListViewType::multiple_selection &&
+      type == ListViewType::single_selection) {
+    select(current_selection(0));
   }
 
-  fListType = type;
+  list_type_ = type;
 }
 
-BListViewType BListView::ListType() const { return fListType; }
+ListViewType ListView::list_type() const { return list_type_; }
 
-BListItem* BListView::ItemAt(int32 index) const {
-  if (index < 0 || index >= CountItems()) {
+ListItem* ListView::item_at(int32 index) const {
+  if (index < 0 || index >= count_items()) {
     return nullptr;
   }
-  return fList[static_cast<std::size_t>(index)].get();
+  return list_[static_cast<std::size_t>(index)].get();
 }
 
-int32 BListView::IndexOf(const BListItem* item) const {
+int32 ListView::index_of(const ListItem* item) const {
   if (item == nullptr) {
     return -1;
   }
-  for (std::size_t i = 0; i < fList.size(); i++) {
-    if (fList[i].get() == item) {
+  for (std::size_t i = 0; i < list_.size(); i++) {
+    if (list_[i].get() == item) {
       return static_cast<int32>(i);
     }
   }
   return -1;
 }
 
-int32 BListView::IndexOf(gfx::Point point) const {
+int32 ListView::index_of(gfx::Point point) const {
   int32 low = 0;
-  int32 high = CountItems() - 1;
+  int32 high = count_items() - 1;
 
   // binary search the list
   while (high >= low) {
     const int32 mid = (low + high) / 2;
-    const float frameTop = ItemAt(mid)->Top();
+    const float frame_top = item_at(mid)->top();
     // NewGUI: half-open
-    const float frameBottom = ItemAt(mid)->Bottom() + 1;
-    if (point.y < frameTop) {
+    const float frame_bottom = item_at(mid)->bottom() + 1;
+    if (point.y < frame_top) {
       high = mid - 1;
-    } else if (point.y >= frameBottom) {
+    } else if (point.y >= frame_bottom) {
       low = mid + 1;
     } else {
       return mid;
@@ -773,129 +775,129 @@ int32 BListView::IndexOf(gfx::Point point) const {
   return -1;
 }
 
-BListItem* BListView::FirstItem() const {
-  return fList.empty() ? nullptr : fList.front().get();
+ListItem* ListView::first_item() const {
+  return list_.empty() ? nullptr : list_.front().get();
 }
 
-BListItem* BListView::LastItem() const {
-  return fList.empty() ? nullptr : fList.back().get();
+ListItem* ListView::last_item() const {
+  return list_.empty() ? nullptr : list_.back().get();
 }
 
-bool BListView::HasItem(const BListItem* item) const {
-  return IndexOf(item) != -1;
+bool ListView::has_item(const ListItem* item) const {
+  return index_of(item) != -1;
 }
 
-int32 BListView::CountItems() const { return static_cast<int32>(fList.size()); }
+int32 ListView::count_items() const { return static_cast<int32>(list_.size()); }
 
-std::span<const std::unique_ptr<BListItem>> BListView::Items() const {
-  return fList;
+std::span<const std::unique_ptr<ListItem>> ListView::items() const {
+  return list_;
 }
 
-void BListView::MakeEmpty() {
-  if (fList.empty()) {
+void ListView::make_empty() {
+  if (list_.empty()) {
     return;
   }
 
-  if (_DeselectAll(-1, -1)) {
-    _NotifySelection();
+  if (deselect_all_except(-1, -1)) {
+    notify_selection();
   }
 
-  fList.clear();
+  list_.clear();
   // NewGUI: also when nothing in the range was selected
-  fFirstSelected = fLastSelected = -1;
-  fAnchorIndex = -1;
+  first_selected_ = last_selected_ = -1;
+  anchor_index_ = -1;
 
   if (Window() != nullptr) {
-    _FixupScrollBar();
+    fixup_scroll_bar();
     Invalidate();
   }
 }
 
-bool BListView::IsEmpty() const { return fList.empty(); }
+bool ListView::is_empty() const { return list_.empty(); }
 
-void BListView::DoForEach(
-    const std::function<bool(BListItem* item)>& function) {
+void ListView::do_for_each(
+    const std::function<bool(ListItem* item)>& function) {
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
-  for (int32 i = 0; i < CountItems(); i++) {
-    if (function(ItemAt(i))) {
+  for (int32 i = 0; i < count_items(); i++) {
+    if (function(item_at(i))) {
       break;
     }
   }
 }
 
-void BListView::InvalidateItem(int32 /* index*/) {
+void ListView::invalidate_item(int32 /* index*/) {
   // NewGUI: views are redrawn whole
   Invalidate();
 }
 
-void BListView::ScrollTo(int32 index) {
+void ListView::ScrollTo(int32 index) {
   if (index < 0) {
     index = 0;
   }
-  if (index > CountItems() - 1) {
-    index = CountItems() - 1;
+  if (index > count_items() - 1) {
+    index = count_items() - 1;
   }
   if (index < 0) {
     return;
   }
 
-  const gfx::Rect itemFrame = ItemFrame(index);
+  const gfx::Rect item_frame = this->item_frame(index);
   const gfx::Rect bounds = Bounds();
-  if (itemFrame.y0 < bounds.y0) {
-    BView::ScrollTo({itemFrame.x0, itemFrame.y0});
-  } else if (itemFrame.y1 > bounds.y1) {
-    BView::ScrollTo({0, itemFrame.y1 - bounds.height()});
+  if (item_frame.y0 < bounds.y0) {
+    BView::ScrollTo({item_frame.x0, item_frame.y0});
+  } else if (item_frame.y1 > bounds.y1) {
+    BView::ScrollTo({0, item_frame.y1 - bounds.height()});
   }
 }
 
-void BListView::ScrollToSelection() {
-  const int32 selection = CurrentSelection(0);
+void ListView::scroll_to_selection() {
+  const int32 selection = current_selection(0);
   if (selection < 0) {
     return;
   }
 
-  const gfx::Rect itemFrame = ItemFrame(selection);
+  const gfx::Rect item_frame = this->item_frame(selection);
   const gfx::Rect bounds = Bounds();
-  if (itemFrame.y0 < bounds.y0 || itemFrame.height() > bounds.height()) {
-    ScrollBy(0, itemFrame.y0 - bounds.y0);
-  } else if (itemFrame.y1 > bounds.y1) {
-    ScrollBy(0, itemFrame.y1 - bounds.y1);
+  if (item_frame.y0 < bounds.y0 || item_frame.height() > bounds.height()) {
+    ScrollBy(0, item_frame.y0 - bounds.y0);
+  } else if (item_frame.y1 > bounds.y1) {
+    ScrollBy(0, item_frame.y1 - bounds.y1);
   }
 }
 
-void BListView::Select(int32 index, bool extend) {
-  if (_Select(index, extend)) {
-    _NotifySelection();
+void ListView::select(int32 index, bool extend) {
+  if (do_select(index, extend)) {
+    notify_selection();
   }
 }
 
-void BListView::Select(int32 start, int32 finish, bool extend) {
-  if (_Select(start, finish, extend)) {
-    _NotifySelection();
+void ListView::select(int32 start, int32 finish, bool extend) {
+  if (do_select(start, finish, extend)) {
+    notify_selection();
   }
 }
 
-bool BListView::IsItemSelected(int32 index) const {
-  BListItem* item = ItemAt(index);
+bool ListView::is_item_selected(int32 index) const {
+  ListItem* item = item_at(index);
   if (item != nullptr) {
-    return item->IsSelected();
+    return item->is_selected();
   }
 
   return false;
 }
 
-int32 BListView::CurrentSelection(int32 index) const {
-  if (fFirstSelected == -1) {
+int32 ListView::current_selection(int32 index) const {
+  if (first_selected_ == -1) {
     return -1;
   }
 
   if (index == 0) {
-    return fFirstSelected;
+    return first_selected_;
   }
 
-  for (int32 i = fFirstSelected; i <= fLastSelected; i++) {
-    if (ItemAt(i)->IsSelected()) {
+  for (int32 i = first_selected_; i <= last_selected_; i++) {
+    if (item_at(i)->is_selected()) {
       if (index == 0) {
         return i;
       }
@@ -907,7 +909,7 @@ int32 BListView::CurrentSelection(int32 index) const {
   return -1;
 }
 
-std::expected<void, Error> BListView::Invoke(const BMessage* message) {
+std::expected<void, Error> ListView::Invoke(const BMessage* message) {
   if (message == nullptr) {
     message = Message();
   }
@@ -919,12 +921,12 @@ std::expected<void, Error> BListView::Invoke(const BMessage* message) {
   (void)clone.AddInt64("when", Clock::Default().Now().count());
   (void)clone.AddPointer("source", this);
 
-  if (fListType == BListViewType::SingleSelection) {
-    (void)clone.AddInt32("index", fFirstSelected);
+  if (list_type_ == ListViewType::single_selection) {
+    (void)clone.AddInt32("index", first_selected_);
   } else {
-    if (fFirstSelected >= 0) {
-      for (int32 i = fFirstSelected; i <= fLastSelected; i++) {
-        if (ItemAt(i)->IsSelected()) {
+    if (first_selected_ >= 0) {
+      for (int32 i = first_selected_; i <= last_selected_; i++) {
+        if (item_at(i)->is_selected()) {
           (void)clone.AddInt32("index", i);
         }
       }
@@ -934,89 +936,89 @@ std::expected<void, Error> BListView::Invoke(const BMessage* message) {
   return BInvoker::Invoke(&clone);
 }
 
-void BListView::DeselectAll() {
-  if (_DeselectAll(-1, -1)) {
-    _NotifySelection();
+void ListView::deselect_all() {
+  if (deselect_all_except(-1, -1)) {
+    notify_selection();
   }
 }
 
-void BListView::DeselectExcept(int32 exceptFrom, int32 exceptTo) {
-  if (exceptFrom > exceptTo || exceptFrom < 0 || exceptTo < 0) {
+void ListView::deselect_except(int32 except_from, int32 except_to) {
+  if (except_from > except_to || except_from < 0 || except_to < 0) {
     return;
   }
 
-  if (_DeselectAll(exceptFrom, exceptTo)) {
-    _NotifySelection();
+  if (deselect_all_except(except_from, except_to)) {
+    notify_selection();
   }
 }
 
-void BListView::Deselect(int32 index) {
-  if (_Deselect(index)) {
-    _NotifySelection();
+void ListView::deselect(int32 index) {
+  if (do_deselect(index)) {
+    notify_selection();
   }
 }
 
-void BListView::SelectionChanged() {
+void ListView::selection_changed() {
   // Hook method to be implemented by subclasses
 }
 
-void BListView::SortItems(int (*compare)(const BListItem*, const BListItem*)) {
-  if (_DeselectAll(-1, -1)) {
-    _NotifySelection();
+void ListView::sort_items(int (*compare)(const ListItem*, const ListItem*)) {
+  if (deselect_all_except(-1, -1)) {
+    notify_selection();
   }
 
-  std::stable_sort(fList.begin(), fList.end(),
-                   [compare](const std::unique_ptr<BListItem>& a,
-                             const std::unique_ptr<BListItem>& b) {
+  std::stable_sort(list_.begin(), list_.end(),
+                   [compare](const std::unique_ptr<ListItem>& a,
+                             const std::unique_ptr<ListItem>& b) {
                      return compare(a.get(), b.get()) < 0;
                    });
 
-  _RecalcItemTops(0);
+  recalc_item_tops(0);
   Invalidate();
 }
 
-bool BListView::SwapItems(int32 a, int32 b) {
+bool ListView::swap_items(int32 a, int32 b) {
   MiscData data{a, b, nullptr};
-  return DoMiscellaneous(MiscCode::Swap, &data);
+  return do_miscellaneous(MiscCode::swap, &data);
 }
 
-bool BListView::MoveItem(int32 from, int32 to) {
+bool ListView::move_item(int32 from, int32 to) {
   MiscData data{from, to, nullptr};
-  return DoMiscellaneous(MiscCode::Move, &data);
+  return do_miscellaneous(MiscCode::move, &data);
 }
 
-std::unique_ptr<BListItem> BListView::ReplaceItem(
-    int32 index, std::unique_ptr<BListItem> item) {
+std::unique_ptr<ListItem> ListView::replace_item(
+    int32 index, std::unique_ptr<ListItem> item) {
   MiscData data{index, 0, std::move(item)};
-  if (!DoMiscellaneous(MiscCode::Replace, &data)) {
+  if (!do_miscellaneous(MiscCode::replace, &data)) {
     return nullptr;
   }
   return std::move(data.item);
 }
 
-gfx::Rect BListView::ItemFrame(int32 index) {
+gfx::Rect ListView::item_frame(int32 index) {
   gfx::Rect frame = Bounds();
-  if (index < 0 || index >= CountItems()) {
+  if (index < 0 || index >= count_items()) {
     frame.y0 = 0;
     frame.y1 = 0;
   } else {
-    BListItem* item = ItemAt(index);
-    frame.y0 = item->Top();
-    frame.y1 = item->Bottom() + 1;
+    ListItem* item = item_at(index);
+    frame.y0 = item->top();
+    frame.y1 = item->bottom() + 1;
   }
   return frame;
 }
 
 // #pragma mark - protected
 
-bool BListView::DoMiscellaneous(MiscCode code, MiscData* data) {
+bool ListView::do_miscellaneous(MiscCode code, MiscData* data) {
   switch (code) {
-    case MiscCode::NoOp:
+    case MiscCode::no_op:
       break;
 
-    case MiscCode::Replace: {
-      std::unique_ptr<BListItem> old =
-          _ReplaceItem(data->a, std::move(data->item));
+    case MiscCode::replace: {
+      std::unique_ptr<ListItem> old =
+          do_replace_item(data->a, std::move(data->item));
       if (old == nullptr) {
         return false;
       }
@@ -1024,55 +1026,55 @@ bool BListView::DoMiscellaneous(MiscCode code, MiscData* data) {
       return true;
     }
 
-    case MiscCode::Move:
-      return _MoveItem(data->a, data->b);
+    case MiscCode::move:
+      return do_move_item(data->a, data->b);
 
-    case MiscCode::Swap:
-      return _SwapItems(data->a, data->b);
+    case MiscCode::swap:
+      return do_swap_items(data->a, data->b);
   }
 
   return false;
 }
 
-void BListView::DrawItem(BListItem* item, look::DrawContext& context,
-                         gfx::Rect itemRect, bool complete) {
-  gfx::Color textColor;
-  if (!item->IsEnabled()) {
+void ListView::draw_item(ListItem* item, look::DrawContext& context,
+                         gfx::Rect item_rect, bool complete) {
+  gfx::Color text_color;
+  if (!item->is_enabled()) {
     const compat::rgb_color text = compat::ToRgbColor(
         context.palette.get(look::ColorRole::list_item_text));
-    compat::rgb_color disabledColor;
+    compat::rgb_color disabled_color;
     if (text.red + text.green + text.blue > 128 * 3) {
-      disabledColor = compat::tint_color(text, compat::B_DARKEN_2_TINT);
+      disabled_color = compat::tint_color(text, compat::B_DARKEN_2_TINT);
     } else {
-      disabledColor = compat::tint_color(text, compat::B_LIGHTEN_2_TINT);
+      disabled_color = compat::tint_color(text, compat::B_LIGHTEN_2_TINT);
     }
-    textColor = compat::ToColor(disabledColor);
+    text_color = compat::ToColor(disabled_color);
   } else {
     // NewGUI (18.17): as the look has it, selected or not, focused or not
-    textColor = Look().list_item_text_color(context.palette, _RowFlags(item),
-                                            LookKind());
+    text_color = Look().list_item_text_color(context.palette, row_flags(item),
+                                             look_kind());
   }
 
-  item->DrawItem(this, context, itemRect, textColor, complete);
+  item->draw_item(this, context, item_rect, text_color, complete);
 }
 
-void BListView::SetSidebar(bool sidebar) {
-  if (fSidebar == sidebar) {
+void ListView::set_sidebar(bool sidebar) {
+  if (sidebar_ == sidebar) {
     return;
   }
-  fSidebar = sidebar;
+  sidebar_ = sidebar;
   // the look may give the items another height and text inset
   if (Window() != nullptr) {
-    _UpdateItems();
+    update_items();
   }
   Invalidate();
 }
 
-bool BListView::IsSidebar() const { return fSidebar; }
+bool ListView::is_sidebar() const { return sidebar_; }
 
-look::ListKind BListView::LookKind() const {
-  const bool outline = dynamic_cast<const BOutlineListView*>(this) != nullptr;
-  if (fSidebar) {
+look::ListKind ListView::look_kind() const {
+  const bool outline = dynamic_cast<const OutlineListView*>(this) != nullptr;
+  if (sidebar_) {
     return outline ? look::ListKind::sidebar_outline
                    : look::ListKind::sidebar_list;
   }
@@ -1081,9 +1083,9 @@ look::ListKind BListView::LookKind() const {
 
 // NewGUI (18.17): \a item's state for the look: Activated when it is
 // selected, focused while the list has the focus in the active window.
-look::ControlStateFlags BListView::_RowFlags(const BListItem* item) const {
+look::ControlStateFlags ListView::row_flags(const ListItem* item) const {
   look::ControlStateFlags flags;
-  if (item->IsSelected()) {
+  if (item->is_selected()) {
     flags |= look::ControlState::activated;
   }
   if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
@@ -1094,137 +1096,138 @@ look::ControlStateFlags BListView::_RowFlags(const BListItem* item) const {
 
 // #pragma mark - private
 
-void BListView::_InitObject(BListViewType type) {
-  fListType = type;
-  fFirstSelected = -1;
-  fLastSelected = -1;
-  fAnchorIndex = -1;
-  fScrollView = nullptr;
+void ListView::init_object(ListViewType type) {
+  list_type_ = type;
+  first_selected_ = -1;
+  last_selected_ = -1;
+  anchor_index_ = -1;
+  scroll_view_ = nullptr;
 
-  fTrack = TrackData{{0, 0}, -1, 0, false, false, std::nullopt, false, false};
+  track_ = TrackData{{0, 0}, -1, 0, false, false, std::nullopt, false, false};
 
   SetViewUIColor(look::ColorRole::list_background);
 }
 
-void BListView::_FixupScrollBar() {
-  BScrollBar* vertScroller = ScrollBar(BOrientation::Vertical);
-  if (vertScroller != nullptr) {
+void ListView::fixup_scroll_bar() {
+  widgets::ScrollBar* vert_scroller = ScrollBar(BOrientation::Vertical);
+  if (vert_scroller != nullptr) {
     const gfx::Rect bounds = Bounds();
-    const int32 count = CountItems();
+    const int32 count = count_items();
 
     // NewGUI: the pixel count of all items
-    float itemHeight = 0.0f;
+    float item_height = 0.0f;
     if (count > 0) {
-      itemHeight = ItemAt(count - 1)->Bottom() + 1;
+      item_height = item_at(count - 1)->bottom() + 1;
     }
 
-    if (bounds.height() >= itemHeight) {
+    if (bounds.height() >= item_height) {
       // no scrolling
-      vertScroller->SetRange(0.0f, 0.0f);
-      vertScroller->SetValue(0.0f);
+      vert_scroller->set_range(0.0f, 0.0f);
+      vert_scroller->set_value(0.0f);
     } else {
-      vertScroller->SetRange(0.0f, itemHeight - bounds.height());
-      vertScroller->SetProportion(bounds.height() / itemHeight);
+      vert_scroller->set_range(0.0f, item_height - bounds.height());
+      vert_scroller->set_proportion(bounds.height() / item_height);
     }
 
     if (count != 0) {
-      vertScroller->SetSteps(std::ceil(FirstItem()->Height()), bounds.height());
+      vert_scroller->set_steps(std::ceil(first_item()->height()),
+                               bounds.height());
     }
   }
 
-  BScrollBar* horizontalScroller = ScrollBar(BOrientation::Horizontal);
-  if (horizontalScroller != nullptr) {
+  widgets::ScrollBar* horizontal_scroller = ScrollBar(BOrientation::Horizontal);
+  if (horizontal_scroller != nullptr) {
     float w;
     GetPreferredSize(&w, nullptr);
-    const gfx::Rect scrollBarSize = horizontalScroller->Bounds();
+    const gfx::Rect scroll_bar_size = horizontal_scroller->Bounds();
 
-    if (w <= scrollBarSize.width()) {
+    if (w <= scroll_bar_size.width()) {
       // no scrolling
-      horizontalScroller->SetRange(0.0f, 0.0f);
-      horizontalScroller->SetValue(0.0f);
+      horizontal_scroller->set_range(0.0f, 0.0f);
+      horizontal_scroller->set_value(0.0f);
     } else {
-      horizontalScroller->SetRange(0, w - scrollBarSize.width());
-      horizontalScroller->SetProportion(scrollBarSize.width() / w);
+      horizontal_scroller->set_range(0, w - scroll_bar_size.width());
+      horizontal_scroller->set_proportion(scroll_bar_size.width() / w);
     }
   }
 }
 
-void BListView::_InvalidateFrom(int32 /* index*/) {
+void ListView::invalidate_from(int32 /* index*/) {
   // NewGUI: views are redrawn whole
   Invalidate();
 }
 
-void BListView::_UpdateItems() {
+void ListView::update_items() {
   const text::TextSystem& text = text::TextSystem::get_default();
-  for (int32 i = 0; i < CountItems(); i++) {
-    ItemAt(i)->SetTop((i > 0) ? ItemAt(i - 1)->Bottom() + 1.0f : 0.0f);
-    ItemAt(i)->Update(this, text, _OwnFont());
+  for (int32 i = 0; i < count_items(); i++) {
+    item_at(i)->set_top((i > 0) ? item_at(i - 1)->bottom() + 1.0f : 0.0f);
+    item_at(i)->update(this, text, _OwnFont());
   }
 }
 
-bool BListView::_Select(int32 index, bool extend) {
-  if (index < 0 || index >= CountItems()) {
+bool ListView::do_select(int32 index, bool extend) {
+  if (index < 0 || index >= count_items()) {
     return false;
   }
 
   bool changed = false;
 
-  if (!extend && fFirstSelected != -1) {
-    changed = _DeselectAll(index, index);
+  if (!extend && first_selected_ != -1) {
+    changed = deselect_all_except(index, index);
   }
 
-  fAnchorIndex = index;
+  anchor_index_ = index;
 
-  BListItem* item = ItemAt(index);
-  if (!item->IsEnabled() || item->IsSelected()) {
+  ListItem* item = item_at(index);
+  if (!item->is_enabled() || item->is_selected()) {
     // if the item is already selected, or can't be selected,
     // we're done here
     return changed;
   }
 
   // keep track of first and last selected item
-  if (fFirstSelected == -1) {
+  if (first_selected_ == -1) {
     // no previous selection
-    fFirstSelected = index;
-    fLastSelected = index;
-  } else if (index < fFirstSelected) {
-    fFirstSelected = index;
-  } else if (index > fLastSelected) {
-    fLastSelected = index;
+    first_selected_ = index;
+    last_selected_ = index;
+  } else if (index < first_selected_) {
+    first_selected_ = index;
+  } else if (index > last_selected_) {
+    last_selected_ = index;
   }
 
-  item->Select();
+  item->select();
   if (Window() != nullptr) {
-    InvalidateItem(index);
+    invalidate_item(index);
   }
 
   return true;
 }
 
-bool BListView::_Select(int32 from, int32 to, bool extend) {
+bool ListView::do_select(int32 from, int32 to, bool extend) {
   if (to < from) {
     return false;
   }
 
   // NewGUI: within the list
   from = std::max(from, 0);
-  to = std::min(to, CountItems() - 1);
+  to = std::min(to, count_items() - 1);
   if (to < from) {
     return false;
   }
 
   bool changed = false;
 
-  if (fFirstSelected != -1 && !extend) {
-    changed = _DeselectAll(from, to);
+  if (first_selected_ != -1 && !extend) {
+    changed = deselect_all_except(from, to);
   }
 
   for (int32 i = from; i <= to; ++i) {
-    BListItem* item = ItemAt(i);
-    if (item != nullptr && !item->IsSelected() && item->IsEnabled()) {
-      item->Select();
+    ListItem* item = item_at(i);
+    if (item != nullptr && !item->is_selected() && item->is_enabled()) {
+      item->select();
       if (Window() != nullptr) {
-        InvalidateItem(i);
+        invalidate_item(i);
       }
       changed = true;
     }
@@ -1232,59 +1235,59 @@ bool BListView::_Select(int32 from, int32 to, bool extend) {
 
   // NewGUI: the first and last item that are selected (Haiku took from
   // and to, even when disabled)
-  _UpdateSelectionRange();
+  update_selection_range();
 
   return changed;
 }
 
-bool BListView::_Deselect(int32 index) {
-  if (index < 0 || index >= CountItems()) {
+bool ListView::do_deselect(int32 index) {
+  if (index < 0 || index >= count_items()) {
     return false;
   }
 
-  BListItem* item = ItemAt(index);
+  ListItem* item = item_at(index);
 
-  if (item != nullptr && item->IsSelected()) {
-    item->Deselect();
+  if (item != nullptr && item->is_selected()) {
+    item->deselect();
 
-    if (fFirstSelected == index && fLastSelected == index) {
-      fFirstSelected = -1;
-      fLastSelected = -1;
+    if (first_selected_ == index && last_selected_ == index) {
+      first_selected_ = -1;
+      last_selected_ = -1;
     } else {
-      if (fFirstSelected == index) {
-        fFirstSelected = _CalcFirstSelected(index);
+      if (first_selected_ == index) {
+        first_selected_ = calc_first_selected(index);
       }
 
-      if (fLastSelected == index) {
-        fLastSelected = _CalcLastSelected(index);
+      if (last_selected_ == index) {
+        last_selected_ = calc_last_selected(index);
       }
     }
 
     if (Window() != nullptr) {
-      InvalidateItem(index);
+      invalidate_item(index);
     }
   }
 
   return true;
 }
 
-bool BListView::_DeselectAll(int32 exceptFrom, int32 exceptTo) {
-  if (fFirstSelected == -1) {
+bool ListView::deselect_all_except(int32 except_from, int32 except_to) {
+  if (first_selected_ == -1) {
     return false;
   }
 
   bool changed = false;
 
-  for (int32 index = fFirstSelected; index <= fLastSelected; index++) {
+  for (int32 index = first_selected_; index <= last_selected_; index++) {
     // don't deselect the items we shouldn't deselect
-    if (exceptFrom != -1 && exceptFrom <= index && exceptTo >= index) {
+    if (except_from != -1 && except_from <= index && except_to >= index) {
       continue;
     }
 
-    BListItem* item = ItemAt(index);
-    if (item != nullptr && item->IsSelected()) {
-      item->Deselect();
-      InvalidateItem(index);
+    ListItem* item = item_at(index);
+    if (item != nullptr && item->is_selected()) {
+      item->deselect();
+      invalidate_item(index);
       changed = true;
     }
   }
@@ -1293,24 +1296,24 @@ bool BListView::_DeselectAll(int32 exceptFrom, int32 exceptTo) {
     return false;
   }
 
-  if (exceptFrom != -1) {
-    fFirstSelected = _CalcFirstSelected(exceptFrom);
-    fLastSelected = _CalcLastSelected(exceptTo);
+  if (except_from != -1) {
+    first_selected_ = calc_first_selected(except_from);
+    last_selected_ = calc_last_selected(except_to);
   } else {
-    fFirstSelected = fLastSelected = -1;
+    first_selected_ = last_selected_ = -1;
   }
 
   return true;
 }
 
-int32 BListView::_CalcFirstSelected(int32 after) {
-  if (after >= CountItems()) {
+int32 ListView::calc_first_selected(int32 after) {
+  if (after >= count_items()) {
     return -1;
   }
 
-  const int32 count = CountItems();
+  const int32 count = count_items();
   for (int32 i = std::max(after, 0); i < count; i++) {
-    if (ItemAt(i)->IsSelected()) {
+    if (item_at(i)->is_selected()) {
       return i;
     }
   }
@@ -1318,15 +1321,15 @@ int32 BListView::_CalcFirstSelected(int32 after) {
   return -1;
 }
 
-int32 BListView::_CalcLastSelected(int32 before) {
+int32 ListView::calc_last_selected(int32 before) {
   if (before < 0) {
     return -1;
   }
 
-  before = std::min(CountItems() - 1, before);
+  before = std::min(count_items() - 1, before);
 
   for (int32 i = before; i >= 0; i--) {
-    if (ItemAt(i)->IsSelected()) {
+    if (item_at(i)->is_selected()) {
       return i;
     }
   }
@@ -1334,31 +1337,31 @@ int32 BListView::_CalcLastSelected(int32 before) {
   return -1;
 }
 
-void BListView::_UpdateSelectionRange() {
-  fFirstSelected = _CalcFirstSelected(0);
-  fLastSelected = _CalcLastSelected(CountItems() - 1);
+void ListView::update_selection_range() {
+  first_selected_ = calc_first_selected(0);
+  last_selected_ = calc_last_selected(count_items() - 1);
 }
 
-void BListView::_NotifySelection() {
-  SelectionChanged();
-  if (fSelectMessage != nullptr) {
-    (void)Invoke(fSelectMessage.get());
+void ListView::notify_selection() {
+  selection_changed();
+  if (select_message_ != nullptr) {
+    (void)Invoke(select_message_.get());
   }
 }
 
-bool BListView::_SwapItems(int32 a, int32 b) {
+bool ListView::do_swap_items(int32 a, int32 b) {
   // remember frames of items before anything happens,
   // the tricky situation is when the two items have
   // a different height
-  const gfx::Rect aFrame = ItemFrame(a);
-  const gfx::Rect bFrame = ItemFrame(b);
+  const gfx::Rect a_frame = item_frame(a);
+  const gfx::Rect b_frame = item_frame(b);
 
-  if (ItemAt(a) == nullptr || ItemAt(b) == nullptr) {
+  if (item_at(a) == nullptr || item_at(b) == nullptr) {
     return false;
   }
 
-  std::swap(fList[static_cast<std::size_t>(a)],
-            fList[static_cast<std::size_t>(b)]);
+  std::swap(list_[static_cast<std::size_t>(a)],
+            list_[static_cast<std::size_t>(b)]);
 
   if (a == b) {
     // nothing to do, but success nevertheless
@@ -1366,10 +1369,10 @@ bool BListView::_SwapItems(int32 a, int32 b) {
   }
 
   // track anchor item
-  if (fAnchorIndex == a) {
-    fAnchorIndex = b;
-  } else if (fAnchorIndex == b) {
-    fAnchorIndex = a;
+  if (anchor_index_ == a) {
+    anchor_index_ = b;
+  } else if (anchor_index_ == b) {
+    anchor_index_ = a;
   }
 
   // track selection
@@ -1377,19 +1380,19 @@ bool BListView::_SwapItems(int32 a, int32 b) {
   // of both items is not the same
   const int32 first = std::min(a, b);
   const int32 last = std::max(a, b);
-  const bool selectionChanged =
-      ItemAt(a)->IsSelected() != ItemAt(b)->IsSelected();
-  if (selectionChanged) {
+  const bool selection_changed =
+      item_at(a)->is_selected() != item_at(b)->is_selected();
+  if (selection_changed) {
     // NewGUI: from the items (Haiku rescanned only beyond the range)
-    _UpdateSelectionRange();
+    update_selection_range();
   }
 
-  ItemAt(a)->SetTop(aFrame.y0);
-  ItemAt(b)->SetTop(bFrame.y0);
+  item_at(a)->set_top(a_frame.y0);
+  item_at(b)->set_top(b_frame.y0);
 
   // take care of invalidation
-  if (aFrame.height() != bFrame.height()) {
-    _RecalcItemTops(first, last);
+  if (a_frame.height() != b_frame.height()) {
+    recalc_item_tops(first, last);
   }
 
   if (Window() != nullptr) {
@@ -1399,44 +1402,44 @@ bool BListView::_SwapItems(int32 a, int32 b) {
   // though the actually selected items stayed the same, the selection
   // has still changed; NewGUI: the hook comes last, it may change the
   // list
-  if (selectionChanged) {
-    SelectionChanged();
+  if (selection_changed) {
+    this->selection_changed();
   }
 
   return true;
 }
 
-bool BListView::_MoveItem(int32 from, int32 to) {
-  if (ItemAt(from) == nullptr || to < 0 || to >= CountItems()) {
+bool ListView::do_move_item(int32 from, int32 to) {
+  if (item_at(from) == nullptr || to < 0 || to >= count_items()) {
     return false;
   }
 
-  std::unique_ptr<BListItem> moved =
-      std::move(fList[static_cast<std::size_t>(from)]);
-  fList.erase(fList.begin() + from);
-  fList.insert(fList.begin() + to, std::move(moved));
+  std::unique_ptr<ListItem> moved =
+      std::move(list_[static_cast<std::size_t>(from)]);
+  list_.erase(list_.begin() + from);
+  list_.insert(list_.begin() + to, std::move(moved));
 
   // track anchor item
   // NewGUI: also when the items between from and to shift
-  if (fAnchorIndex == from) {
-    fAnchorIndex = to;
-  } else if (from < fAnchorIndex && fAnchorIndex <= to) {
-    fAnchorIndex--;
-  } else if (to <= fAnchorIndex && fAnchorIndex < from) {
-    fAnchorIndex++;
+  if (anchor_index_ == from) {
+    anchor_index_ = to;
+  } else if (from < anchor_index_ && anchor_index_ <= to) {
+    anchor_index_--;
+  } else if (to <= anchor_index_ && anchor_index_ < from) {
+    anchor_index_++;
   }
 
   // track selection
   // NewGUI: the selected items between from and to shift as well (Haiku
   // rescanned only when the moved item was selected)
-  _UpdateSelectionRange();
-  if (ItemAt(to)->IsSelected()) {
+  update_selection_range();
+  if (item_at(to)->is_selected()) {
     // though the actually selected items stayed the
     // same, the selection has still changed
-    SelectionChanged();
+    selection_changed();
   }
 
-  _RecalcItemTops((to > from) ? from : to);
+  recalc_item_tops((to > from) ? from : to);
 
   // take care of invalidation
   if (Window() != nullptr) {
@@ -1446,52 +1449,52 @@ bool BListView::_MoveItem(int32 from, int32 to) {
   return true;
 }
 
-std::unique_ptr<BListItem> BListView::_ReplaceItem(
-    int32 index, std::unique_ptr<BListItem> item) {
+std::unique_ptr<ListItem> ListView::do_replace_item(
+    int32 index, std::unique_ptr<ListItem> item) {
   if (item == nullptr) {
     return nullptr;
   }
 
-  BListItem* old = ItemAt(index);
+  ListItem* old = item_at(index);
   if (old == nullptr) {
     return nullptr;
   }
 
-  const gfx::Rect frame = ItemFrame(index);
+  const gfx::Rect frame = item_frame(index);
 
-  const bool selectionChanged = old->IsSelected() != item->IsSelected();
+  const bool selection_changed = old->is_selected() != item->is_selected();
 
   // replace item
-  std::unique_ptr<BListItem> replaced =
-      std::move(fList[static_cast<std::size_t>(index)]);
-  fList[static_cast<std::size_t>(index)] = std::move(item);
+  std::unique_ptr<ListItem> replaced =
+      std::move(list_[static_cast<std::size_t>(index)]);
+  list_[static_cast<std::size_t>(index)] = std::move(item);
   if (Window() != nullptr) {
-    ItemAt(index)->Update(this, text::TextSystem::get_default(), _OwnFont());
+    item_at(index)->update(this, text::TextSystem::get_default(), _OwnFont());
   }
 
   // tack selection
-  if (selectionChanged) {
-    _UpdateSelectionRange();
-    SelectionChanged();
+  if (selection_changed) {
+    update_selection_range();
+    this->selection_changed();
   }
-  _RecalcItemTops(index);
+  recalc_item_tops(index);
 
-  const bool itemHeightChanged = frame != ItemFrame(index);
+  const bool item_height_changed = frame != item_frame(index);
 
   // take care of invalidation
   if (Window() != nullptr) {
     Invalidate();
   }
 
-  if (itemHeightChanged) {
-    _FixupScrollBar();
+  if (item_height_changed) {
+    fixup_scroll_bar();
   }
 
   return replaced;
 }
 
-void BListView::_RecalcItemTops(int32 start, int32 end) {
-  int32 count = CountItems();
+void ListView::recalc_item_tops(int32 start, int32 end) {
+  int32 count = count_items();
   if ((start < 0) || (start >= count)) {
     return;
   }
@@ -1500,17 +1503,17 @@ void BListView::_RecalcItemTops(int32 start, int32 end) {
     count = end + 1;
   }
 
-  float top = (start == 0) ? 0.0f : ItemAt(start - 1)->Bottom() + 1.0f;
+  float top = (start == 0) ? 0.0f : item_at(start - 1)->bottom() + 1.0f;
 
   for (int32 i = start; i < count; i++) {
-    BListItem* item = ItemAt(i);
-    item->SetTop(top);
-    top += std::ceil(item->Height());
+    ListItem* item = item_at(i);
+    item->set_top(top);
+    top += std::ceil(item->height());
   }
 }
 
-void BListView::_DoSelection(int32 index) {
-  BListItem* item = ItemAt(index);
+void ListView::do_selection(int32 index) {
+  ListItem* item = item_at(index);
 
   // don't alter selection if invalid item clicked
   if (index < 0 || item == nullptr) {
@@ -1518,47 +1521,47 @@ void BListView::_DoSelection(int32 index) {
   }
 
   // deselect all items if disabled item clicked
-  if (!item->IsEnabled()) {
-    return DeselectAll();
+  if (!item->is_enabled()) {
+    return deselect_all();
   }
 
-  const BModifierFlags modifiers = _Modifiers();
-  if (fListType == BListViewType::MultipleSelection) {
+  const BModifierFlags modifiers = this->modifiers();
+  if (list_type_ == ListViewType::multiple_selection) {
     // multiple-selection list
 
     if (modifiers.Has(BModifier::Shift)) {
-      if (index >= fFirstSelected && index < fLastSelected) {
+      if (index >= first_selected_ && index < last_selected_) {
         // clicked inside of selected items block, deselect all
         // except from the first selected index to item index
-        DeselectExcept(fFirstSelected, index);
+        deselect_except(first_selected_, index);
       } else {
         // extend or contract selection
-        Select(std::min(index, fFirstSelected == -1 ? index : fFirstSelected),
-               std::max(index, fLastSelected));
+        select(std::min(index, first_selected_ == -1 ? index : first_selected_),
+               std::max(index, last_selected_));
       }
     } else if (modifiers.Has(BModifier::Command)) {
       // toggle selection state
-      if (item->IsSelected()) {
-        Deselect(index);
+      if (item->is_selected()) {
+        deselect(index);
       } else {
-        Select(index, true);
+        select(index, true);
       }
-    } else if (fTrack.selectedClickCount != 1) {
-      Select(index);  // eat a click on selected for drag and drop
+    } else if (track_.selected_click_count != 1) {
+      select(index);  // eat a click on selected for drag and drop
     }
   } else {
     // single-selection list
 
     // toggle selection state
-    if (modifiers.Has(BModifier::Command) && item->IsSelected()) {
-      Deselect(index);
+    if (modifiers.Has(BModifier::Command) && item->is_selected()) {
+      deselect(index);
     } else {
-      Select(index);
+      select(index);
     }
   }
 }
 
-BModifierFlags BListView::_Modifiers() const {
+BModifierFlags ListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
   const BMessage* current =
       Window() != nullptr ? Window()->CurrentMessage() : nullptr;
@@ -1571,8 +1574,8 @@ BModifierFlags BListView::_Modifiers() const {
 namespace {
 
 // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
-// sProperties; the indices are those of BListView::MessageReceived().
-const std::vector<BPropertyInfoEntry> kListViewProperties = {
+// sProperties; the indices are those of ListView::MessageReceived().
+const std::vector<BPropertyInfoEntry> list_view_properties = {
     {"Item",
      {kCountProperties},
      {kDirectSpecifier},
@@ -1626,9 +1629,9 @@ const std::vector<BPropertyInfoEntry> kListViewProperties = {
 
 // The items an index or range specifier names: [first, last); empty if
 // they are not all in the list (Haiku: B_BAD_INDEX).
-std::pair<std::int32_t, std::int32_t> SpecifiedItems(const BMessage& specifier,
-                                                     std::uint32_t form,
-                                                     std::int32_t count) {
+std::pair<std::int32_t, std::int32_t> specified_items(const BMessage& specifier,
+                                                      std::uint32_t form,
+                                                      std::int32_t count) {
   const std::int32_t first = detail::SpecifiedIndex(specifier, form, count);
   if (form == kIndexSpecifier || form == kReverseIndexSpecifier) {
     if (first < 0 || first >= count) {
@@ -1648,7 +1651,7 @@ std::pair<std::int32_t, std::int32_t> SpecifiedItems(const BMessage& specifier,
 
 }  // namespace
 
-void BListView::MessageReceived(BMessage* message) {
+void ListView::MessageReceived(BMessage* message) {
   // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69).
   const auto specifier = message->HasSpecifiers()
                              ? message->GetCurrentSpecifier()
@@ -1656,7 +1659,7 @@ void BListView::MessageReceived(BMessage* message) {
                                    Error{ErrorCode::BadScriptSyntax, ""}));
   const std::int32_t match =
       specifier.has_value()
-          ? BPropertyInfo(kListViewProperties)
+          ? BPropertyInfo(list_view_properties)
                 .FindMatch(*message, specifier->index, specifier->form,
                            specifier->property)
           : -1;
@@ -1666,32 +1669,32 @@ void BListView::MessageReceived(BMessage* message) {
   }
   BMessage reply(kReply);
   std::expected<void, Error> result;
-  const auto badIndex =
+  const auto bad_index =
       std::unexpected(Error{ErrorCode::OutOfRange, "no such items"});
   switch (match) {
     case 0:
-      result = reply.AddInt32("result", CountItems());
+      result = reply.AddInt32("result", count_items());
       break;
     case 1: {
       const auto [first, end] =
-          SpecifiedItems(specifier->specifier, specifier->form, CountItems());
+          specified_items(specifier->specifier, specifier->form, count_items());
       if (first >= end) {
-        result = badIndex;
-      } else if (fListType != BListViewType::MultipleSelection &&
+        result = bad_index;
+      } else if (list_type_ != ListViewType::multiple_selection &&
                  end - first > 1) {
         result =
             std::unexpected(Error{ErrorCode::InvalidArgument,
                                   "a single selection list selects one item"});
       } else {
-        Select(first, end - 1, false);
+        select(first, end - 1, false);
         result = Invoke();
       }
       break;
     }
     case 2: {
       std::int32_t count = 0;
-      for (std::int32_t i = 0; i < CountItems(); i++) {
-        count += ItemAt(i)->IsSelected() ? 1 : 0;
+      for (std::int32_t i = 0; i < count_items(); i++) {
+        count += item_at(i)->is_selected() ? 1 : 0;
       }
       result = reply.AddInt32("result", count);
       break;
@@ -1700,8 +1703,8 @@ void BListView::MessageReceived(BMessage* message) {
       result = Invoke();
       break;
     case 4:
-      for (std::int32_t i = 0; result.has_value() && i < CountItems(); i++) {
-        if (ItemAt(i)->IsSelected()) {
+      for (std::int32_t i = 0; result.has_value() && i < count_items(); i++) {
+        if (item_at(i)->is_selected()) {
           result = reply.AddInt32("result", i);
         }
       }
@@ -1709,16 +1712,17 @@ void BListView::MessageReceived(BMessage* message) {
     case 5: {
       const auto select = message->FindBool("data");
       const auto [first, end] =
-          SpecifiedItems(specifier->specifier, specifier->form, CountItems());
+          specified_items(specifier->specifier, specifier->form, count_items());
       if (!select.has_value()) {
         result = std::unexpected(select.error());
       } else if (first >= end) {
-        result = badIndex;
+        result = bad_index;
       } else if (*select) {
-        Select(first, end - 1, fListType == BListViewType::MultipleSelection);
+        this->select(first, end - 1,
+                     list_type_ == ListViewType::multiple_selection);
       } else {
         for (std::int32_t i = first; i < end; i++) {
-          Deselect(i);
+          deselect(i);
         }
       }
       break;
@@ -1728,9 +1732,9 @@ void BListView::MessageReceived(BMessage* message) {
       if (!select.has_value()) {
         result = std::unexpected(select.error());
       } else if (*select) {
-        Select(0, CountItems() - 1, false);
+        this->select(0, this->count_items() - 1, false);
       } else {
-        DeselectAll();
+        deselect_all();
       }
       break;
     }
@@ -1740,18 +1744,18 @@ void BListView::MessageReceived(BMessage* message) {
   detail::SendScriptingReply(*message, std::move(reply), result);
 }
 
-BHandler* BListView::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                      const BMessage& specifier,
-                                      std::uint32_t form,
-                                      std::string_view property) {
-  if (BPropertyInfo(kListViewProperties)
+BHandler* ListView::ResolveSpecifier(BMessage* message, std::int32_t index,
+                                     const BMessage& specifier,
+                                     std::uint32_t form,
+                                     std::string_view property) {
+  if (BPropertyInfo(list_view_properties)
           .FindMatch(*message, 0, form, property) >= 0) {
     return this;
   }
   return BView::ResolveSpecifier(message, index, specifier, form, property);
 }
 
-std::expected<void, Error> BListView::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> ListView::GetSupportedSuites(BMessage* data) {
   if (data == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no message for the suites");
   }
@@ -1760,7 +1764,7 @@ std::expected<void, Error> BListView::GetSupportedSuites(BMessage* data) {
     return added;
   }
   if (auto added = data->AddMessage(
-          "messages", BPropertyInfo(kListViewProperties).ToMessage());
+          "messages", BPropertyInfo(list_view_properties).ToMessage());
       !added) {
     return added;
   }
@@ -1769,53 +1773,53 @@ std::expected<void, Error> BListView::GetSupportedSuites(BMessage* data) {
 
 // #pragma mark - accessibility
 
-void BListView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+void ListView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info != nullptr) {
     info->role = accessibility::AccessibleRole::list;
   }
 }
 
-void BListView::GetAccessibleItems(
+void ListView::GetAccessibleItems(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
-  for (int32 i = 0; i < CountItems(); i++) {
-    const BListItem* item = ItemAt(i);
+  for (int32 i = 0; i < count_items(); i++) {
+    const ListItem* item = item_at(i);
     accessibility::AccessibleItem entry;
     entry.info.role = accessibility::AccessibleRole::list_item;
-    if (const auto* text = dynamic_cast<const BStringItem*>(item)) {
-      entry.info.name = text->Text();
+    if (const auto* text = dynamic_cast<const StringItem*>(item)) {
+      entry.info.name = text->text();
     }
-    if (IsItemSelected(i)) {
+    if (is_item_selected(i)) {
       entry.info.states |= accessibility::AccessibleState::selected;
     }
-    if (!item->IsEnabled()) {
+    if (!item->is_enabled()) {
       entry.info.states |= accessibility::AccessibleState::disabled;
     } else {
       entry.info.actions |= accessibility::AccessibleAction::click;
     }
-    // NewGUI: ItemFrame() changes nothing
-    entry.frame = const_cast<BListView*>(this)->ItemFrame(i);
+    // NewGUI: item_frame() changes nothing
+    entry.frame = const_cast<ListView*>(this)->item_frame(i);
     items->push_back(std::move(entry));
   }
 }
 
-std::expected<void, Error> BListView::PerformAccessibleItemAction(
+std::expected<void, Error> ListView::PerformAccessibleItemAction(
     int32 index, accessibility::AccessibleAction action, const BMessage& data) {
-  if (index < 0 || index >= CountItems()) {
+  if (index < 0 || index >= count_items()) {
     return Failure(ErrorCode::NotFound, "no such item");
   }
   if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleItemAction(index, action, data);
   }
-  if (!ItemAt(index)->IsEnabled()) {
+  if (!item_at(index)->is_enabled()) {
     return Failure(ErrorCode::NotSupported, "the item is disabled");
   }
-  Select(index);
-  ScrollToSelection();
+  select(index);
+  scroll_to_selection();
   return {};
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

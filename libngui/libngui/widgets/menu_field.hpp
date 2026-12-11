@@ -15,20 +15,24 @@
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::widgets::details {
+class MenuFieldBar;
+}  // namespace ngui::widgets::details
 
-class BMenu;
-class BMenuBar;
-class BMenuItem;
+namespace ngui::widgets {
+
+class Menu;
+class MenuBar;
+class MenuItem;
 
 /*! A label and a menu, shown as its chosen item (Haiku's BMenuField):
     clicking the field, or Space, Down or Right while it has the focus,
-    opens the menu, placed so that the marked item of a BPopUpMenu lies
+    opens the menu, placed so that the marked item of a PopUpMenu lies
     over the field. Internally a menu bar with one item whose submenu is
     the menu.
 
     In a grid, label and menu bar can take a column each
-    (CreateLabelLayoutItem(), CreateMenuBarLayoutItem(), or
+    (create_label_layout_item(), create_menu_bar_layout_item(), or
     layout::builder::Grid::add_menu_field()), so that the fields of a form
     line up.
 
@@ -37,35 +41,35 @@ class BMenuItem;
     copies only the label of the item it starts with (Haiku: an archived
     copy, with its message and shortcut). A disabled field does not open
     its menu with the mouse either. The layout items are handed over once
-    (see CreateLabelLayoutItem()). No archiving and scripting.
+    (see create_label_layout_item()). No archiving and scripting.
 */
-class NGUI_EXPORT BMenuField : public BView {
+class NGUI_EXPORT MenuField : public BView {
  public:
-  BMenuField(gfx::Rect frame, std::string_view name, std::string_view label,
-             std::unique_ptr<BMenu> menu,
-             BResizingMode resizingMode = kFollowLeftTop,
-             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
+            std::unique_ptr<Menu> menu,
+            BResizingMode resizing_mode = kFollowLeftTop,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A field at \a frame whose menu bar grows with its
        item. */
-  BMenuField(gfx::Rect frame, std::string_view name, std::string_view label,
-             std::unique_ptr<BMenu> menu, bool fixedSize,
-             BResizingMode resizingMode = kFollowLeftTop,
-             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
-  /*!< A field at \a frame; with \a fixedSize the menu bar
+  MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
+            std::unique_ptr<Menu> menu, bool fixed_size,
+            BResizingMode resizing_mode = kFollowLeftTop,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  /*!< A field at \a frame; with \a fixed_size the menu bar
        reaches to the right edge. */
-  BMenuField(std::string_view name, std::string_view label,
-             std::unique_ptr<BMenu> menu,
-             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  MenuField(std::string_view name, std::string_view label,
+            std::unique_ptr<Menu> menu,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A field for a layout. */
-  BMenuField(std::string_view name, std::string_view label,
-             std::unique_ptr<BMenu> menu, bool fixedSize,
-             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
-  /*!< A field for a layout; without \a fixedSize the menu
+  MenuField(std::string_view name, std::string_view label,
+            std::unique_ptr<Menu> menu, bool fixed_size,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  /*!< A field for a layout; without \a fixed_size the menu
        bar keeps to the left. */
-  BMenuField(std::string_view label, std::unique_ptr<BMenu> menu,
-             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  MenuField(std::string_view label, std::unique_ptr<Menu> menu,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< An unnamed field for a layout. */
-  ~BMenuField() override;
+  ~MenuField() override;
   /*!< Destroys the field, its menu bar and menu. */
 
   void Draw(look::DrawContext& context) override;
@@ -83,37 +87,37 @@ class NGUI_EXPORT BMenuField : public BView {
   /*!< Space, Down or Right opens the menu. */
   void MakeFocus(bool focused = true) override;
   void WindowActivated(bool active) override;
-  void FrameResized(float newWidth, float newHeight) override;
+  void FrameResized(float new_width, float new_height) override;
 
-  BMenu* Menu() const;
+  Menu* menu() const;
   /*!< The menu. */
-  BMenuBar* MenuBar() const;
+  MenuBar* menu_bar() const;
   /*!< The menu bar inside the field. */
-  BMenuItem* MenuItem() const;
+  MenuItem* menu_item() const;
   /*!< The bar's item, which shows the chosen label. */
 
-  void SetLabel(std::string_view label);
+  void set_label(std::string_view label);
   /*!< The label left of the menu. */
-  const std::string& Label() const;
+  const std::string& label() const;
   /*!< The label. */
 
-  void SetEnabled(bool on);
+  void set_enabled(bool on);
   /*!< Enables or disables the field and its menu bar. */
-  bool IsEnabled() const;
+  bool is_enabled() const;
   /*!< Whether it is enabled. */
 
-  void SetAlignment(BHorizontalAlignment label);
+  void set_alignment(BHorizontalAlignment label);
   /*!< How the label is aligned left of the divider. */
-  BHorizontalAlignment Alignment() const;
+  BHorizontalAlignment alignment() const;
   /*!< The label's alignment. */
-  void SetDivider(float position);
+  void set_divider(float position);
   /*!< Where the menu bar begins (without layout). */
-  float Divider() const;
+  float divider() const;
   /*!< Where the menu bar begins. */
 
-  void ShowPopUpMarker();
+  void show_pop_up_marker();
   /*!< Shows the arrow right in the menu bar. */
-  void HidePopUpMarker();
+  void hide_pop_up_marker();
   /*!< Hides the arrow. */
 
   void ResizeToPreferred() override;
@@ -124,17 +128,17 @@ class NGUI_EXPORT BMenuField : public BView {
   /*!< Unlimited width. */
   gfx::Size PreferredSize() override;
 
-  std::unique_ptr<layout::LayoutItem> CreateLabelLayoutItem();
+  std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /*!< An item for the label, to put into a layout
-       beside CreateMenuBarLayoutItem(); the field then
+       beside create_menu_bar_layout_item(); the field then
        spans both. NewGUI: the layout owns it, so it is
        created once, and nullptr comes back while it
        lives (Haiku gave the same item again). A field
        without parent must come into the layout with one
        of its items (LayoutItem::take_view()). */
-  std::unique_ptr<layout::LayoutItem> CreateMenuBarLayoutItem();
+  std::unique_ptr<layout::LayoutItem> create_menu_bar_layout_item();
   /*!< An item for the menu bar, as
-       CreateLabelLayoutItem(); unlimited in width. */
+       create_label_layout_item(); unlimited in width. */
 
   // Accessibility
 
@@ -150,46 +154,46 @@ class NGUI_EXPORT BMenuField : public BView {
   void DoLayout() override;
 
  private:
-  friend class MenuFieldBar;
+  friend class details::MenuFieldBar;
 
   // Without layout: the menu bar's preferred height, the field fit
   // to it (the constructor and AllAttached()).
-  void _FitWithoutLayout();
+  void fit_without_layout();
 
   class LabelLayoutItem;
   class MenuBarLayoutItem;
 
   struct LayoutData {
-    LabelLayoutItem* labelLayoutItem = nullptr;
-    MenuBarLayoutItem* menuBarLayoutItem = nullptr;
-    float previousHeight = -1;
-    float labelWidth = 0;
-    float labelHeight = 0;
+    LabelLayoutItem* label_layout_item = nullptr;
+    MenuBarLayoutItem* menu_bar_layout_item = nullptr;
+    float previous_height = -1;
+    float label_width = 0;
+    float label_height = 0;
     gfx::Size min = {0, 0};
-    gfx::Size menuBarMin = {0, 0};
+    gfx::Size menu_bar_min = {0, 0};
     bool valid = false;
   };
 
-  void _InitObject(std::string_view label);
-  void _InitObject2();
-  void _DrawLabel(look::DrawContext& context);
-  void _DrawMenuBar(look::DrawContext& context);
-  void _InitMenuBar(std::unique_ptr<BMenu> menu, gfx::Rect frame,
-                    bool fixedSize);
-  void _AddMenu(std::unique_ptr<BMenu> menu);
-  void _ValidateLayoutData();
-  float _MenuBarOffset() const;
-  float _MenuBarWidth() const;
-  void _UpdateFrame();
+  void init_object(std::string_view label);
+  void init_object2();
+  void draw_label(look::DrawContext& context);
+  void draw_menu_bar(look::DrawContext& context);
+  void init_menu_bar(std::unique_ptr<Menu> menu, gfx::Rect frame,
+                     bool fixed_size);
+  void add_menu(std::unique_ptr<Menu> menu);
+  void validate_layout_data();
+  float menu_bar_offset() const;
+  float menu_bar_width() const;
+  void update_frame();
 
-  std::string fLabel;
-  BMenu* fMenu = nullptr;
-  BMenuBar* fMenuBar = nullptr;
-  BHorizontalAlignment fAlign = BHorizontalAlignment::Left;
-  float fDivider = 0;
-  bool fEnabled = true;
-  bool fFixedSizeMB = false;
-  LayoutData fLayoutData;
+  std::string label_;
+  Menu* menu_ = nullptr;
+  MenuBar* menu_bar_ = nullptr;
+  BHorizontalAlignment align_ = BHorizontalAlignment::Left;
+  float divider_ = 0;
+  bool enabled_ = true;
+  bool fixed_size_mb_ = false;
+  LayoutData layout_data_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

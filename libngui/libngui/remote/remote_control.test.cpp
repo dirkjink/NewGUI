@@ -106,8 +106,8 @@ class TemporaryDirectory {
 BMessenger open_settings() {
   auto window = std::make_unique<BWindow>(gfx::Rect{0, 0, 200, 100}, "Settings",
                                           BWindowLook::Titled);
-  window->AddChild(std::make_unique<BCheckBox>(gfx::Rect{10, 10, 190, 30},
-                                               "check", "Save", nullptr));
+  window->AddChild(std::make_unique<widgets::CheckBox>(
+      gfx::Rect{10, 10, 190, 30}, "check", "Save", nullptr));
   window->Show();
   return *BLooper::Run(std::move(window));
 }

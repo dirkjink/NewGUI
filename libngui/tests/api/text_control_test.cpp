@@ -49,42 +49,43 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextControl control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
-  BTextControl lines({0, 0, 200, 30}, "lines", "", "a\nb", nullptr);
+  widgets::TextField control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
+  widgets::TextField lines({0, 0, 200, 30}, "lines", "", "a\nb", nullptr);
   BWindow window({0, 0, 300, 100}, "form");
-  auto name = std::make_unique<BTextControl>("name", "Name:", "", nullptr);
+  auto name =
+      std::make_unique<widgets::TextField>("name", "Name:", "", nullptr);
   auto address =
-      std::make_unique<BTextControl>("address", "Address:", "", nullptr);
-  BTextControl* first = name.get();
-  BTextControl* second = address.get();
+      std::make_unique<widgets::TextField>("address", "Address:", "", nullptr);
+  widgets::TextField* first = name.get();
+  widgets::TextField* second = address.get();
 
   // When
   layout::builder::Grid<>(&window, 5, 5)
       .add_text_control(std::move(name), 0, 0)
       .add_text_control(std::move(address), 0, 1);
   window.Layout(false);
-  const auto fieldLeft = [](BTextControl* text_control) {
-    return text_control->Frame().x0 + text_control->TextView()->Frame().x0;
+  const auto fieldLeft = [](widgets::TextField* text_control) {
+    return text_control->Frame().x0 + text_control->text_view()->Frame().x0;
   };
 
   // Then
   EXPECT_EQ(control.Bounds().height(), 20);
-  EXPECT_EQ(control.Divider(), 99);
-  EXPECT_EQ(control.TextView()->Frame(), (gfx::Rect{101, 2, 198, 18}));
-  EXPECT_EQ(control.Text(), "abc");
+  EXPECT_EQ(control.divider(), 99);
+  EXPECT_EQ(control.text_view()->Frame(), (gfx::Rect{101, 2, 198, 18}));
+  EXPECT_EQ(control.text(), "abc");
   EXPECT_FALSE(control.Flags().Has(BViewFlag::Navigable));
-  EXPECT_TRUE(control.TextView()->Flags().Has(BViewFlag::Navigable));
-  EXPECT_EQ(lines.Text(), "a b");
+  EXPECT_TRUE(control.text_view()->Flags().Has(BViewFlag::Navigable));
+  EXPECT_EQ(lines.text(), "a b");
   EXPECT_EQ(fieldLeft(first), fieldLeft(second));
-  EXPECT_EQ(fieldLeft(second), second->Frame().x0 + second->Divider() + 2);
-  EXPECT_EQ(second->Divider(), 7 * 8 + 6 + 1 + 5);
+  EXPECT_EQ(fieldLeft(second), second->Frame().x0 + second->divider() + 2);
+  EXPECT_EQ(second->divider(), 7 * 8 + 6 + 1 + 5);
   text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   // What is tested: SetValue "Gxracey" from assistive technology
   // (PerformAccessibleAction()) on a text control with "abc" whose text
-  // view has SetMaxBytes(4) and DisallowChar('x').
+  // view has set_max_bytes(4) and disallow_char('x').
   // Success criteria: The text is "Grac": the "x" dropped, the rest cut
   // to 4 bytes.
   // Why it matters: The control set its text past its text view's
@@ -94,9 +95,9 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextControl control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
-  control.TextView()->SetMaxBytes(4);
-  control.TextView()->DisallowChar('x');
+  widgets::TextField control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
+  control.text_view()->set_max_bytes(4);
+  control.text_view()->disallow_char('x');
   BMessage data;
   (void)data.AddString("value", "Gxracey");
 
@@ -107,7 +108,7 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
 
   // Then
   EXPECT_TRUE(result.has_value());
-  EXPECT_EQ(control.Text(), "Grac");
+  EXPECT_EQ(control.text(), "Grac");
 }
 
 // A window with two text controls, "first" (message 1, modification
@@ -117,13 +118,13 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
 class FormWindow : public BWindow {
  public:
   FormWindow() : BWindow({0, 0, 300, 200}, "form") {
-    auto first = std::make_unique<BTextControl>(gfx::Rect{10, 10, 210, 30},
-                                                "first", "First:", "",
-                                                std::make_unique<BMessage>(1));
-    first->SetModificationMessage(std::make_unique<BMessage>(2));
-    fFirst = static_cast<BTextControl*>(AddChild(std::move(first)));
-    AddChild(std::make_unique<BTextControl>(gfx::Rect{10, 50, 210, 70},
-                                            "second", "Second:", "", nullptr));
+    auto first = std::make_unique<widgets::TextField>(
+        gfx::Rect{10, 10, 210, 30}, "first", "First:", "",
+        std::make_unique<BMessage>(1));
+    first->set_modification_message(std::make_unique<BMessage>(2));
+    fFirst = static_cast<widgets::TextField*>(AddChild(std::move(first)));
+    AddChild(std::make_unique<widgets::TextField>(
+        gfx::Rect{10, 50, 210, 70}, "second", "Second:", "", nullptr));
     fFirst->MakeFocus(true);
   }
 
@@ -140,7 +141,7 @@ class FormWindow : public BWindow {
     for (std::int32_t what : fReceived) {
       (void)reply.AddInt32("received", what);
     }
-    (void)reply.AddString("text", fFirst->Text());
+    (void)reply.AddString("text", fFirst->text());
     BView* focus = CurrentFocus();
     (void)reply.AddString("focus",
                           focus != nullptr && focus->Parent() != nullptr
@@ -150,7 +151,7 @@ class FormWindow : public BWindow {
   }
 
  private:
-  BTextControl* fFirst = nullptr;
+  widgets::TextField* fFirst = nullptr;
   std::vector<std::int32_t> fReceived;
 };
 

@@ -39,15 +39,16 @@ constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 constexpr std::uint32_t kSelected = FourCharCode("sel ");
 constexpr std::uint32_t kInvoked = FourCharCode("inv ");
 
-std::string TextAt(const BListView& list, int32 index) {
-  const auto* item = dynamic_cast<const BStringItem*>(list.ItemAt(index));
-  return item != nullptr ? item->Text() : "?";
+std::string TextAt(const widgets::ListView& list, int32 index) {
+  const auto* item =
+      dynamic_cast<const widgets::StringItem*>(list.item_at(index));
+  return item != nullptr ? item->text() : "?";
 }
 
-std::vector<int32> Selection(const BListView& list) {
+std::vector<int32> Selection(const widgets::ListView& list) {
   std::vector<int32> selection;
-  for (int32 i = 0; list.CurrentSelection(i) >= 0; i++) {
-    selection.push_back(list.CurrentSelection(i));
+  for (int32 i = 0; list.current_selection(i) >= 0; i++) {
+    selection.push_back(list.current_selection(i));
   }
   return selection;
 }
@@ -60,7 +61,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   // 0, items 0 and 2 swapped, item 1 replaced, the items sorted, all but
   // one removed and the list emptied.
   // Success criteria: A string item is a line and 4 pixels high, 17; the
-  // items lie one below the other, IndexOf() finds them by y, and the
+  // items lie one below the other, index_of() finds them by y, and the
   // list's preferred size is the widest item by all of them. The selected
   // indices follow the items through removing, moving and swapping; a
   // replaced item gives back the old one and its selection; sorting
@@ -72,52 +73,54 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 100}, "lists");
-  auto owned = std::make_unique<BListView>(gfx::Rect{0, 0, 100, 50}, "list",
-                                           BListViewType::MultipleSelection);
-  BListView& list = *owned;
-  list.AddItem(std::make_unique<BStringItem>("zero"));
-  list.AddItem(std::make_unique<BStringItem>("two"));
+  auto owned = std::make_unique<widgets::ListView>(
+      gfx::Rect{0, 0, 100, 50}, "list",
+      widgets::ListViewType::multiple_selection);
+  widgets::ListView& list = *owned;
+  list.add_item(std::make_unique<widgets::StringItem>("zero"));
+  list.add_item(std::make_unique<widgets::StringItem>("two"));
 
   // When
   window.AddChild(std::move(owned));
-  list.AddItem(std::make_unique<BStringItem>("one"), 1);
-  list.AddItem(std::make_unique<BStringItem>("three"));
+  list.add_item(std::make_unique<widgets::StringItem>("one"), 1);
+  list.add_item(std::make_unique<widgets::StringItem>("three"));
   float width = 0;
   float height = 0;
   list.GetPreferredSize(&width, &height);
-  const gfx::Rect second = list.ItemFrame(1);
-  list.Select(1);
-  list.Select(3, true);
+  const gfx::Rect second = list.item_frame(1);
+  list.select(1);
+  list.select(3, true);
   const std::vector<int32> selected = Selection(list);
-  const std::unique_ptr<BListItem> removed = list.RemoveItem(0);
+  const std::unique_ptr<widgets::ListItem> removed = list.remove_item(0);
   const std::vector<int32> afterRemove = Selection(list);
-  const bool moved = list.MoveItem(2, 0);
+  const bool moved = list.move_item(2, 0);
   const std::vector<int32> afterMove = Selection(list);
-  const bool swapped = list.SwapItems(0, 2);
+  const bool swapped = list.swap_items(0, 2);
   const std::vector<int32> afterSwap = Selection(list);
   const std::string swappedFirst = TextAt(list, 0);
-  const std::unique_ptr<BListItem> replaced =
-      list.ReplaceItem(1, std::make_unique<BStringItem>("uno"));
+  const std::unique_ptr<widgets::ListItem> replaced =
+      list.replace_item(1, std::make_unique<widgets::StringItem>("uno"));
   const std::vector<int32> afterReplace = Selection(list);
-  list.SortItems([](const BListItem* a, const BListItem* b) {
-    return std::strcmp(static_cast<const BStringItem*>(a)->Text().c_str(),
-                       static_cast<const BStringItem*>(b)->Text().c_str());
+  list.sort_items([](const widgets::ListItem* a, const widgets::ListItem* b) {
+    return std::strcmp(
+        static_cast<const widgets::StringItem*>(a)->text().c_str(),
+        static_cast<const widgets::StringItem*>(b)->text().c_str());
   });
   const std::vector<std::string> sorted = {TextAt(list, 0), TextAt(list, 1),
                                            TextAt(list, 2)};
   const std::vector<int32> afterSort = Selection(list);
-  const bool removedSome = list.RemoveItems(1, 5);
-  const int32 left = list.CountItems();
-  list.MakeEmpty();
+  const bool removedSome = list.remove_items(1, 5);
+  const int32 left = list.count_items();
+  list.make_empty();
 
   // Then
   EXPECT_EQ(second, (gfx::Rect{0, 17, 100, 34}));
-  EXPECT_EQ(list.IsEmpty(), true);
+  EXPECT_EQ(list.is_empty(), true);
   EXPECT_EQ(width, 7 * 5 + list.Look().default_label_spacing(fixed));
   EXPECT_EQ(height, 4 * 17);
   EXPECT_EQ(selected, (std::vector<int32>{1, 3}));
   ASSERT_NE(removed, nullptr);
-  EXPECT_EQ(static_cast<BStringItem&>(*removed).Text(), "zero");
+  EXPECT_EQ(static_cast<widgets::StringItem&>(*removed).text(), "zero");
   EXPECT_EQ(afterRemove, (std::vector<int32>{0, 2}));
   EXPECT_TRUE(moved);
   EXPECT_EQ(afterMove, (std::vector<int32>{0, 1}));
@@ -125,7 +128,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   EXPECT_EQ(swappedFirst, "two");
   EXPECT_EQ(afterSwap, (std::vector<int32>{1, 2}));
   ASSERT_NE(replaced, nullptr);
-  EXPECT_EQ(static_cast<BStringItem&>(*replaced).Text(), "one");
+  EXPECT_EQ(static_cast<widgets::StringItem&>(*replaced).text(), "one");
   EXPECT_EQ(afterReplace, (std::vector<int32>{2}));
   EXPECT_EQ(sorted, (std::vector<std::string>{"three", "two", "uno"}));
   EXPECT_TRUE(afterSort.empty());
@@ -135,35 +138,35 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
 }
 
 TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
-  // What is tested: IndexOf() of a list with three items of 17 pixels at
-  // y 0, 16.5, 17, 50 and 51; IndexOf() of an item and of one not in the
-  // list; ItemFrame() of an index out of range.
+  // What is tested: index_of() of a list with three items of 17 pixels at
+  // y 0, 16.5, 17, 50 and 51; index_of() of an item and of one not in the
+  // list; item_frame() of an index out of range.
   // Success criteria: The frames are half-open: 16.5 is in item 0, 17 in
   // item 1, 51 below the last item (-1). An item not in the list has index
   // -1; an index out of range has an empty frame.
-  // Why it matters: Clicks are mapped to items by IndexOf().
+  // Why it matters: Clicks are mapped to items by index_of().
   //
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 100}, "lists");
-  BListView& list = static_cast<BListView&>(*window.AddChild(
-      std::make_unique<BListView>(gfx::Rect{0, 0, 100, 50}, "list")));
+  widgets::ListView& list = static_cast<widgets::ListView&>(*window.AddChild(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list")));
   for (const char* text : {"a", "b", "c"}) {
-    list.AddItem(std::make_unique<BStringItem>(text));
+    list.add_item(std::make_unique<widgets::StringItem>(text));
   }
-  BStringItem stranger("x");
+  widgets::StringItem stranger("x");
 
   // When / Then
-  EXPECT_EQ(list.IndexOf(gfx::Point{5, 0}), 0);
-  EXPECT_EQ(list.IndexOf(gfx::Point{5, 16.5f}), 0);
-  EXPECT_EQ(list.IndexOf(gfx::Point{5, 17}), 1);
-  EXPECT_EQ(list.IndexOf(gfx::Point{5, 50}), 2);
-  EXPECT_EQ(list.IndexOf(gfx::Point{5, 51}), -1);
-  EXPECT_EQ(list.IndexOf(list.ItemAt(2)), 2);
-  EXPECT_EQ(list.IndexOf(&stranger), -1);
-  EXPECT_EQ(list.ItemFrame(3).height(), 0);
-  EXPECT_EQ(list.ItemAt(3), nullptr);
+  EXPECT_EQ(list.index_of(gfx::Point{5, 0}), 0);
+  EXPECT_EQ(list.index_of(gfx::Point{5, 16.5f}), 0);
+  EXPECT_EQ(list.index_of(gfx::Point{5, 17}), 1);
+  EXPECT_EQ(list.index_of(gfx::Point{5, 50}), 2);
+  EXPECT_EQ(list.index_of(gfx::Point{5, 51}), -1);
+  EXPECT_EQ(list.index_of(list.item_at(2)), 2);
+  EXPECT_EQ(list.index_of(&stranger), -1);
+  EXPECT_EQ(list.item_frame(3).height(), 0);
+  EXPECT_EQ(list.item_at(3), nullptr);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -174,21 +177,22 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
 // and answers kAsk with them and the list's scroll offset.
 class ListWindow : public BWindow {
  public:
-  ListWindow(BListViewType type, bool disableItem2)
+  ListWindow(widgets::ListViewType type, bool disableItem2)
       : BWindow({0, 0, 200, 150}, "lists") {
     const float height = disableItem2 ? 102.0f : 50.0f;
-    auto list =
-        std::make_unique<BListView>(gfx::Rect{0, 0, 100, height}, "list", type);
+    auto list = std::make_unique<widgets::ListView>(
+        gfx::Rect{0, 0, 100, height}, "list", type);
     for (int i = 0; i < 6; i++) {
-      auto item = std::make_unique<BStringItem>("Item " + std::to_string(i));
+      auto item =
+          std::make_unique<widgets::StringItem>("Item " + std::to_string(i));
       if (disableItem2 && i == 2) {
-        item->SetEnabled(false);
+        item->set_enabled(false);
       }
-      list->AddItem(std::move(item));
+      list->add_item(std::move(item));
     }
-    list->SetSelectionMessage(std::make_unique<BMessage>(kSelected));
-    list->SetInvocationMessage(std::make_unique<BMessage>(kInvoked));
-    fList = static_cast<BListView*>(AddChild(std::move(list)));
+    list->set_selection_message(std::make_unique<BMessage>(kSelected));
+    list->set_invocation_message(std::make_unique<BMessage>(kInvoked));
+    fList = static_cast<widgets::ListView*>(AddChild(std::move(list)));
     fList->MakeFocus(true);
   }
 
@@ -215,7 +219,7 @@ class ListWindow : public BWindow {
   }
 
  private:
-  BListView* fList = nullptr;
+  widgets::ListView* fList = nullptr;
   std::vector<std::string> fReceived;
 };
 
@@ -223,7 +227,7 @@ class ListWindow : public BWindow {
 // system for the duration of a test.
 class RunningList {
  public:
-  RunningList(BListViewType type, bool disableItem2 = false) {
+  RunningList(widgets::ListViewType type, bool disableItem2 = false) {
     Clock::SetDefault(&fClock);
     text::TextSystem::set_default(&fText);
     fWindow = *BLooper::Run(std::make_unique<ListWindow>(type, disableItem2));
@@ -304,7 +308,7 @@ TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
   // in Haiku.
   //
   // Given
-  RunningList list(BListViewType::SingleSelection);
+  RunningList list(widgets::ListViewType::single_selection);
 
   // When
   list.Mouse(kMouseDown, 1, 1);
@@ -351,7 +355,7 @@ TEST(ListViewTest, SeveralItemsAreSelectedWithShiftAndCommand) {
   // matters: Selecting several items works as in Haiku.
   //
   // Given
-  RunningList list(BListViewType::MultipleSelection, true);
+  RunningList list(widgets::ListViewType::multiple_selection, true);
 
   // When
   list.Click(0);
@@ -388,7 +392,7 @@ TEST(ListViewTest, ShiftedKeysGrowAndShrinkTheSelection) {
   // Haiku.
   //
   // Given
-  RunningList list(BListViewType::MultipleSelection);
+  RunningList list(widgets::ListViewType::multiple_selection);
   const auto scrolled = [&] {
     float scroll = -1;
     (void)list.Received(&scroll);
@@ -425,7 +429,7 @@ TEST(ListViewTest, ShiftedKeysGrowAndShrinkTheSelection) {
 
 TEST(ListViewTest, AddedListsKeepTheSelection) {
   // What is tested: A list of three items with item 1 selected: two
-  // items added before it with AddList(), one list at the end; lists
+  // items added before it with add_list(), one list at the end; lists
   // with an empty entry or at an index past the end.
   // Success criteria: The selected item stays selected and its index
   // moves by two, to 3; the list counts six items in order. A list with
@@ -434,97 +438,100 @@ TEST(ListViewTest, AddedListsKeepTheSelection) {
   // must follow its item.
   //
   // Given
-  BListView view({0, 0, 100, 100}, "list", BListViewType::MultipleSelection);
+  widgets::ListView view({0, 0, 100, 100}, "list",
+                         widgets::ListViewType::multiple_selection);
   for (const char* label : {"c", "d", "e"}) {
-    view.AddItem(std::make_unique<BStringItem>(label));
+    view.add_item(std::make_unique<widgets::StringItem>(label));
   }
-  view.Select(1);
+  view.select(1);
   const auto items = [](std::initializer_list<const char*> labels) {
-    std::vector<std::unique_ptr<BListItem>> list;
+    std::vector<std::unique_ptr<widgets::ListItem>> list;
     for (const char* label : labels) {
-      list.push_back(std::make_unique<BStringItem>(label));
+      list.push_back(std::make_unique<widgets::StringItem>(label));
     }
     return list;
   };
 
   // When
-  const bool before = view.AddList(items({"a", "b"}), 0);
-  const bool after = view.AddList(items({"f"}));
-  std::vector<std::unique_ptr<BListItem>> broken = items({"x"});
+  const bool before = view.add_list(items({"a", "b"}), 0);
+  const bool after = view.add_list(items({"f"}));
+  std::vector<std::unique_ptr<widgets::ListItem>> broken = items({"x"});
   broken.push_back(nullptr);
-  const bool withEmpty = view.AddList(std::move(broken));
-  const bool pastTheEnd = view.AddList(items({"y"}), 7);
+  const bool withEmpty = view.add_list(std::move(broken));
+  const bool pastTheEnd = view.add_list(items({"y"}), 7);
 
   // Then
   EXPECT_TRUE(before);
   EXPECT_TRUE(after);
   EXPECT_FALSE(withEmpty);
   EXPECT_FALSE(pastTheEnd);
-  ASSERT_EQ(view.CountItems(), 6);
+  ASSERT_EQ(view.count_items(), 6);
   std::string order;
-  for (int32 i = 0; i < view.CountItems(); i++) {
-    order += static_cast<BStringItem*>(view.ItemAt(i))->Text();
+  for (int32 i = 0; i < view.count_items(); i++) {
+    order += static_cast<widgets::StringItem*>(view.item_at(i))->text();
   }
   EXPECT_EQ(order, "abcdef");
-  EXPECT_EQ(view.CurrentSelection(), 3);
-  EXPECT_EQ(view.CurrentSelection(1), -1);
-  EXPECT_TRUE(view.IsItemSelected(3));
+  EXPECT_EQ(view.current_selection(), 3);
+  EXPECT_EQ(view.current_selection(1), -1);
+  EXPECT_TRUE(view.is_item_selected(3));
 }
 
 TEST(ListViewTest, ListsAddedAtTheSelectionKeepIt) {
   // What is tested: A multiple selection list a, b with b selected:
-  // AddList() of x at index 1, the index of b; DeselectAll(); then b
+  // add_list() of x at index 1, the index of b; deselect_all(); then b
   // selected again, y added at its index, and the list emptied.
   // Success criteria: b stays the selection, now at index 2, and is the
-  // only selected item; DeselectAll() deselects it. After MakeEmpty() no
+  // only selected item; deselect_all() deselects it. After make_empty() no
   // selection is reported.
-  // Why it matters: AddList(items, CurrentSelection()) inserts before the
-  // selected item; the selection must follow it (as with AddItem()), or
+  // Why it matters: add_list(items, current_selection()) inserts before the
+  // selected item; the selection must follow it (as with add_item()), or
   // the list reports and sends the wrong item and reads past its end
   // once emptied.
   //
   // Given
-  BListView view({0, 0, 100, 100}, "list", BListViewType::MultipleSelection);
+  widgets::ListView view({0, 0, 100, 100}, "list",
+                         widgets::ListViewType::multiple_selection);
   for (const char* label : {"a", "b"}) {
-    view.AddItem(std::make_unique<BStringItem>(label));
+    view.add_item(std::make_unique<widgets::StringItem>(label));
   }
-  view.Select(1);
+  view.select(1);
   const auto items = [](const char* label) {
-    std::vector<std::unique_ptr<BListItem>> list;
-    list.push_back(std::make_unique<BStringItem>(label));
+    std::vector<std::unique_ptr<widgets::ListItem>> list;
+    list.push_back(std::make_unique<widgets::StringItem>(label));
     return list;
   };
 
   // When
-  const bool added = view.AddList(items("x"), 1);
+  const bool added = view.add_list(items("x"), 1);
   const std::vector<int32> afterAdding = Selection(view);
-  view.DeselectAll();
-  const bool stillSelected = view.IsItemSelected(2);
-  view.Select(2);
-  (void)view.AddList(items("y"), 2);
-  view.MakeEmpty();
+  view.deselect_all();
+  const bool stillSelected = view.is_item_selected(2);
+  view.select(2);
+  (void)view.add_list(items("y"), 2);
+  view.make_empty();
 
   // Then
   EXPECT_TRUE(added);
   EXPECT_EQ(afterAdding, std::vector<int32>{2});
   EXPECT_FALSE(stillSelected);
-  EXPECT_EQ(view.CurrentSelection(), -1);
-  EXPECT_EQ(view.CurrentSelection(1), -1);
+  EXPECT_EQ(view.current_selection(), -1);
+  EXPECT_EQ(view.current_selection(1), -1);
 }
 
 // A multiple selection list of the items a, b, c ... whose
-// SelectionChanged() runs a change once.
-class ChangingList : public BListView {
+// selection_changed() runs a change once.
+class ChangingList : public widgets::ListView {
  public:
   explicit ChangingList(std::string_view labels)
-      : BListView({0, 0, 100, 100}, "list", BListViewType::MultipleSelection) {
+      : widgets::ListView({0, 0, 100, 100}, "list",
+                          widgets::ListViewType::multiple_selection) {
     for (char label : labels) {
-      AddItem(std::make_unique<BStringItem>(std::string(1, label)));
+      add_item(std::make_unique<widgets::StringItem>(std::string(1, label)));
     }
   }
 
-  void SelectionChanged() override {
-    std::function<void(BListView&)> change = std::move(fChange);
+  void selection_changed() override {
+    std::function<void(widgets::ListView&)> change = std::move(fChange);
     fChange = nullptr;
     if (change) {
       change(*this);
@@ -533,27 +540,27 @@ class ChangingList : public BListView {
 
   std::string Labels() const {
     std::string labels;
-    for (int32 i = 0; i < CountItems(); i++) {
+    for (int32 i = 0; i < count_items(); i++) {
       labels += TextAt(*this, i);
     }
     return labels;
   }
 
-  std::function<void(BListView&)> fChange;
+  std::function<void(widgets::ListView&)> fChange;
 };
 
 TEST(ListViewTest, TheSelectionHookMayChangeTheList) {
-  // What is tested: Lists whose SelectionChanged() changes them while
-  // they change the selection: RemoveItem() of the selected c in a b c d
-  // when the hook removes a; RemoveItems() of two items from 0 in
+  // What is tested: Lists whose selection_changed() changes them while
+  // they change the selection: remove_item() of the selected c in a b c d
+  // when the hook removes a; remove_items() of two items from 0 in
   // a b c d e (a selected) when the hook selects e, and of two items
   // from 1 in a b c (a selected) when the hook empties the list;
-  // SwapItems() of the selected a with c in a b c when the hook empties
-  // the list; DoForEach() whose function removes the last item.
-  // Success criteria: RemoveItem() still takes out c, not the item now
-  // at its old index; RemoveItems() reports the selection where e now
-  // is (2) and takes out nothing more once the list is empty; SwapItems()
-  // succeeds and leaves the empty list; DoForEach() visits the items
+  // swap_items() of the selected a with c in a b c when the hook empties
+  // the list; do_for_each() whose function removes the last item.
+  // Success criteria: remove_item() still takes out c, not the item now
+  // at its old index; remove_items() reports the selection where e now
+  // is (2) and takes out nothing more once the list is empty; swap_items()
+  // succeeds and leaves the empty list; do_for_each() visits the items
   // still in the list, a b c.
   // Why it matters: The hook and the function are application code and
   // may change the list; the list must not then remove the wrong item,
@@ -561,53 +568,53 @@ TEST(ListViewTest, TheSelectionHookMayChangeTheList) {
   //
   // Given
   ChangingList removing("abcd");
-  removing.Select(2);
-  removing.fChange = [](BListView& list) { (void)list.RemoveItem(0); };
+  removing.select(2);
+  removing.fChange = [](widgets::ListView& list) { (void)list.remove_item(0); };
   ChangingList selecting("abcde");
-  selecting.Select(0);
-  selecting.fChange = [](BListView& list) { list.Select(4, true); };
+  selecting.select(0);
+  selecting.fChange = [](widgets::ListView& list) { list.select(4, true); };
   ChangingList emptying("abc");
-  emptying.Select(0);
-  emptying.fChange = [](BListView& list) { list.MakeEmpty(); };
+  emptying.select(0);
+  emptying.fChange = [](widgets::ListView& list) { list.make_empty(); };
   ChangingList swapping("abc");
-  swapping.Select(0);
-  swapping.fChange = [](BListView& list) { list.MakeEmpty(); };
+  swapping.select(0);
+  swapping.fChange = [](widgets::ListView& list) { list.make_empty(); };
   ChangingList walked("abcd");
 
   // When
-  const std::unique_ptr<BListItem> removed = removing.RemoveItem(2);
-  const bool removedTwo = selecting.RemoveItems(0, 2);
-  const bool removedFromEmpty = emptying.RemoveItems(1, 2);
-  const bool swapped = swapping.SwapItems(0, 2);
+  const std::unique_ptr<widgets::ListItem> removed = removing.remove_item(2);
+  const bool removedTwo = selecting.remove_items(0, 2);
+  const bool removedFromEmpty = emptying.remove_items(1, 2);
+  const bool swapped = swapping.swap_items(0, 2);
   std::string visited;
-  walked.DoForEach([&](BListItem* item) {
-    const auto* string = dynamic_cast<const BStringItem*>(item);
-    visited += string != nullptr ? string->Text() : "?";
+  walked.do_for_each([&](widgets::ListItem* item) {
+    const auto* string = dynamic_cast<const widgets::StringItem*>(item);
+    visited += string != nullptr ? string->text() : "?";
     if (visited.size() == 1) {
-      (void)walked.RemoveItem(walked.CountItems() - 1);
+      (void)walked.remove_item(walked.count_items() - 1);
     }
     return false;
   });
 
   // Then
   ASSERT_NE(removed, nullptr);
-  EXPECT_EQ(static_cast<BStringItem*>(removed.get())->Text(), "c");
+  EXPECT_EQ(static_cast<widgets::StringItem*>(removed.get())->text(), "c");
   EXPECT_EQ(removing.Labels(), "bd");
   EXPECT_TRUE(removedTwo);
   EXPECT_EQ(selecting.Labels(), "cde");
   EXPECT_EQ(Selection(selecting), std::vector<int32>{2});
   EXPECT_TRUE(removedFromEmpty);
-  EXPECT_EQ(emptying.CountItems(), 0);
+  EXPECT_EQ(emptying.count_items(), 0);
   EXPECT_TRUE(swapped);
-  EXPECT_EQ(swapping.CountItems(), 0);
+  EXPECT_EQ(swapping.count_items(), 0);
   EXPECT_EQ(visited, "abc");
 }
 
 // A string item in the one slot of OneSlot: a new one takes the address of
 // the one destroyed last.
-class SlotStringItem : public BStringItem {
+class SlotStringItem : public widgets::StringItem {
  public:
-  using BStringItem::BStringItem;
+  using widgets::StringItem::StringItem;
 
   static void* operator new(std::size_t size) {
     return test::OneSlot<SlotStringItem>::Allocate(size);
@@ -621,12 +628,12 @@ class SlotStringItem : public BStringItem {
 static_assert(sizeof(SlotStringItem) <= test::OneSlot<SlotStringItem>::kSize);
 
 TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
-  // What is tested: RemoveItem() of the selected c in a b c d when
-  // SelectionChanged() removes c itself and adds x at the front, which
+  // What is tested: remove_item() of the selected c in a b c d when
+  // selection_changed() removes c itself and adds x at the front, which
   // gets the address c had (SlotStringItem, as MSVC's allocator may do).
   // Success criteria: x had the address of c (the case is really made);
-  // RemoveItem() gives nothing back, and the list is x a b d.
-  // Why it matters: RemoveItem() looked c up again by its pointer after
+  // remove_item() gives nothing back, and the list is x a b d.
+  // Why it matters: remove_item() looked c up again by its pointer after
   // the hook and found x there: it removed the wrong item (and compared
   // a pointer to a destroyed object).
   //
@@ -634,18 +641,18 @@ TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   ChangingList list("abd");
   auto c = std::make_unique<SlotStringItem>("c");
   const auto cAddress = reinterpret_cast<std::uintptr_t>(c.get());
-  (void)list.AddItem(std::move(c), 2);
-  list.Select(2);
+  (void)list.add_item(std::move(c), 2);
+  list.select(2);
   bool sameAddress = false;
-  list.fChange = [&](BListView& changed) {
-    (void)changed.RemoveItem(2);
+  list.fChange = [&](widgets::ListView& changed) {
+    (void)changed.remove_item(2);
     auto x = std::make_unique<SlotStringItem>("x");
     sameAddress = reinterpret_cast<std::uintptr_t>(x.get()) == cAddress;
-    (void)changed.AddItem(std::move(x), 0);
+    (void)changed.add_item(std::move(x), 0);
   };
 
   // When
-  const std::unique_ptr<BListItem> removed = list.RemoveItem(2);
+  const std::unique_ptr<widgets::ListItem> removed = list.remove_item(2);
 
   // Then
   EXPECT_TRUE(sameAddress);
@@ -654,21 +661,22 @@ TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
 }
 
 // A multiple selection list of the items a, b, c ... whose
-// SelectionChanged() keeps an item selected: with nothing selected, it
+// selection_changed() keeps an item selected: with nothing selected, it
 // selects the first item. It counts its calls.
-class KeepingList : public BListView {
+class KeepingList : public widgets::ListView {
  public:
   explicit KeepingList(std::string_view labels)
-      : BListView({0, 0, 100, 100}, "list", BListViewType::MultipleSelection) {
+      : widgets::ListView({0, 0, 100, 100}, "list",
+                          widgets::ListViewType::multiple_selection) {
     for (char label : labels) {
-      AddItem(std::make_unique<BStringItem>(std::string(1, label)));
+      add_item(std::make_unique<widgets::StringItem>(std::string(1, label)));
     }
   }
 
-  void SelectionChanged() override {
+  void selection_changed() override {
     fCalls++;
-    if (CurrentSelection() < 0 && CountItems() > 0) {
-      Select(0);
+    if (current_selection() < 0 && count_items() > 0) {
+      select(0);
     }
   }
 
@@ -676,13 +684,13 @@ class KeepingList : public BListView {
 };
 
 TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
-  // What is tested: Lists whose SelectionChanged() selects the first item
-  // while nothing is selected: RemoveItem() of the selected a in a and in
+  // What is tested: Lists whose selection_changed() selects the first item
+  // while nothing is selected: remove_item() of the selected a in a and in
   // a b.
   // Success criteria: Both give a back, deselected. The list of a is
-  // empty: CurrentSelection() is -1 for the first and the second
+  // empty: current_selection() is -1 for the first and the second
   // selected item. In a b, the hook runs once more after a is out and
-  // selects b: CurrentSelection() is 0 and b is selected.
+  // selects b: current_selection() is 0 and b is selected.
   // Why it matters: The hook may change the list; one that keeps a
   // selection selects the item again that is being removed. The removed
   // item's index then stayed the first selected one, past the end of the
@@ -691,30 +699,31 @@ TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
   //
   // Given
   KeepingList single("a");
-  single.Select(0);
+  single.select(0);
   KeepingList pair("ab");
-  pair.Select(0);
+  pair.select(0);
 
   // When
-  const std::unique_ptr<BListItem> removedSingle = single.RemoveItem(0);
-  const std::unique_ptr<BListItem> removedFirst = pair.RemoveItem(0);
+  const std::unique_ptr<widgets::ListItem> removedSingle =
+      single.remove_item(0);
+  const std::unique_ptr<widgets::ListItem> removedFirst = pair.remove_item(0);
 
   // Then
   ASSERT_NE(removedSingle, nullptr);
-  EXPECT_FALSE(removedSingle->IsSelected());
-  EXPECT_EQ(single.CountItems(), 0);
-  EXPECT_EQ(single.CurrentSelection(), -1);
-  EXPECT_EQ(single.CurrentSelection(1), -1);
+  EXPECT_FALSE(removedSingle->is_selected());
+  EXPECT_EQ(single.count_items(), 0);
+  EXPECT_EQ(single.current_selection(), -1);
+  EXPECT_EQ(single.current_selection(1), -1);
   ASSERT_NE(removedFirst, nullptr);
-  EXPECT_EQ(static_cast<BStringItem*>(removedFirst.get())->Text(), "a");
-  EXPECT_FALSE(removedFirst->IsSelected());
-  EXPECT_EQ(pair.CountItems(), 1);
+  EXPECT_EQ(static_cast<widgets::StringItem*>(removedFirst.get())->text(), "a");
+  EXPECT_FALSE(removedFirst->is_selected());
+  EXPECT_EQ(pair.count_items(), 1);
   EXPECT_EQ(Selection(pair), std::vector<int32>{0});
-  EXPECT_TRUE(pair.IsItemSelected(0));
+  EXPECT_TRUE(pair.is_item_selected(0));
 }
 
 // A running window with a ChangingList a .. f, b .. e selected with the
-// anchor on b, whose SelectionChanged() removes all items after b. It
+// anchor on b, whose selection_changed() removes all items after b. It
 // answers kAsk with the list's labels and its selection.
 class ShrinkingWindow : public BWindow {
  public:
@@ -722,10 +731,10 @@ class ShrinkingWindow : public BWindow {
     fList = static_cast<ChangingList*>(
         AddChild(std::make_unique<ChangingList>("abcdef")));
     fList->MakeFocus(true);
-    fList->Select(2, 4);
-    fList->Select(1, true);
-    fList->fChange = [](BListView& changed) {
-      (void)changed.RemoveItems(2, 4);
+    fList->select(2, 4);
+    fList->select(1, true);
+    fList->fChange = [](widgets::ListView& changed) {
+      (void)changed.remove_items(2, 4);
     };
   }
 
@@ -748,7 +757,7 @@ class ShrinkingWindow : public BWindow {
 
 TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   // What is tested: A running window with a multiple selection list
-  // a .. f, b .. e selected with the anchor on b; its SelectionChanged()
+  // a .. f, b .. e selected with the anchor on b; its selection_changed()
   // removes all items after b. Shift+Down, then Shift+Up and Shift+Down.
   // Success criteria: Shift+Down deselects b, the hook leaves a b, and
   // the key ends there: nothing is selected, a and b are left. The window
@@ -792,7 +801,7 @@ TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
 }
 
 TEST(ListViewTest, TheScrollBarCoversAllItems) {
-  // What is tested: A list of 100 × 50 in a BScrollView with a vertical
+  // What is tested: A list of 100 × 50 in a ScrollView with a vertical
   // scroll bar, six items of 17 pixels added after attaching; then the
   // list focused.
   // Success criteria: The scroll range is all items' height less the
@@ -805,34 +814,37 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 100}, "lists");
-  auto owned = std::make_unique<BListView>(gfx::Rect{0, 0, 100, 50}, "list");
-  BListView& list = *owned;
-  auto& scroll = static_cast<BScrollView&>(*window.AddChild(
-      std::make_unique<BScrollView>("scroll", std::move(owned), kFollowLeftTop,
-                                    BViewFlags{}, false, true)));
+  auto owned =
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list");
+  widgets::ListView& list = *owned;
+  auto& scroll = static_cast<widgets::ScrollView&>(
+      *window.AddChild(std::make_unique<widgets::ScrollView>(
+          "scroll", std::move(owned), kFollowLeftTop, BViewFlags{}, false,
+          true)));
 
   // When
   for (int i = 0; i < 6; i++) {
-    list.AddItem(std::make_unique<BStringItem>("Item " + std::to_string(i)));
+    list.add_item(
+        std::make_unique<widgets::StringItem>("Item " + std::to_string(i)));
   }
   list.MakeFocus(true);
-  BScrollBar* bar = scroll.ScrollBar(BOrientation::Vertical);
+  widgets::ScrollBar* bar = scroll.ScrollBar(BOrientation::Vertical);
   ASSERT_NE(bar, nullptr);
   float min = -1;
   float max = -1;
-  bar->GetRange(&min, &max);
+  bar->get_range(&min, &max);
   float smallStep = -1;
   float largeStep = -1;
-  bar->GetSteps(&smallStep, &largeStep);
+  bar->get_steps(&smallStep, &largeStep);
 
   // Then
   EXPECT_EQ(list.Bounds().height(), 50);
   EXPECT_EQ(min, 0);
   EXPECT_EQ(max, 102 - 50);
-  EXPECT_FLOAT_EQ(bar->Proportion(), 50.0f / 102);
+  EXPECT_FLOAT_EQ(bar->proportion(), 50.0f / 102);
   EXPECT_EQ(smallStep, 17);
   EXPECT_EQ(largeStep, 50);
-  EXPECT_TRUE(scroll.IsBorderHighlighted());
+  EXPECT_TRUE(scroll.is_border_highlighted());
   text::TextSystem::set_default(nullptr);
 }
 

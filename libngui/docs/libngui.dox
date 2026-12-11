@@ -31,23 +31,22 @@
 
 	\section platform_headers_windows Windows: Haiku's message methods
 
-	Four methods keep Haiku's names although \<windows.h\> defines macros of the
-	same names: BMessenger::SendMessage(), BLooper::PostMessage(),
-	BLooper::DispatchMessage() and BSlider::DrawText(). \<windows.h\> makes
+	Three methods keep Haiku's names although \<windows.h\> defines macros of
+	the same names: BMessenger::SendMessage(), BLooper::PostMessage() and
+	BLooper::DispatchMessage(). \<windows.h\> makes
 	SendMessage a macro for SendMessageW (SendMessageA without \c UNICODE),
 	likewise the others, and in a file that includes it before
 	NewGUI the compiler sees BMessenger::SendMessageW: the declaration still
 	compiles, but a call does not link, and an override of DispatchMessage()
-	or DrawText() overrides nothing. Including \<windows.h\> after NewGUI
+	overrides nothing. Including \<windows.h\> after NewGUI
 	does not help: the macros still rename every call that follows. In such a
 	file, one of:
 
 	- \c \#undef the names after \<windows.h\> and call the Windows functions
-	  by their full names (SendMessageW, DrawTextW ...):
+	  by their full names (SendMessageW, PostMessageW ...):
 	  \code
 	  #include <windows.h>
 	  #undef DispatchMessage
-	  #undef DrawText
 	  #undef PostMessage
 	  #undef SendMessage
 	  #include <libngui/window.hpp>
@@ -131,6 +130,20 @@
 
 
 /*!
+	\namespace ngui::widgets
+	\brief The controls and views built on BView (modules W1 to W7 and their
+	successors): buttons, text fields and text views, lists, menus, scroll
+	bars, tab views, alerts, tooltips, file panels ...
+*/
+
+
+/*!
+	\namespace ngui::widgets::details
+	\brief Internals of the controls (MenuTracker, TextStyleBuffer ...).
+*/
+
+
+/*!
 	\namespace ngui::layout::builder
 	\brief Builders that put layouts together in one expression (module G10), as
 	Haiku's BLayoutBuilder:
@@ -177,7 +190,7 @@
 	\endcode
 
 	In a grid, Grid::add_menu_field() and Grid::add_text_control() put the label
-	and the field of a BMenuField or BTextControl into two columns, so that
+	and the field of a MenuField or TextField into two columns, so that
 	the fields of a form line up.
 */
 

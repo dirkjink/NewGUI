@@ -692,9 +692,9 @@ std::unique_ptr<BWindow> MakeTextWindow() {
   for (const auto& [name, top, content] :
        {std::tuple{"a", 10.0f, "one two three"},
         std::tuple{"b", 60.0f, "xyz"}}) {
-    auto view = std::make_unique<BTextView>(gfx::Rect{10, top, 210, top + 30},
-                                            name, gfx::Rect{0, 0, 200, 30});
-    view->SetText(content);
+    auto view = std::make_unique<widgets::TextView>(
+        gfx::Rect{10, top, 210, top + 30}, name, gfx::Rect{0, 0, 200, 30});
+    view->set_text(content);
     (void)window->AddChild(std::move(view));
   }
   return window;
@@ -734,9 +734,9 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
     int32 start = -1;
     int32 end = -1;
     (void)ref.find(name).run([&](BView& view) {
-      auto& textView = static_cast<BTextView&>(view);
-      content = textView.Text();
-      textView.GetSelection(&start, &end);
+      auto& textView = static_cast<widgets::TextView&>(view);
+      content = textView.text();
+      textView.get_selection(&start, &end);
     });
     return std::tuple{content, start, end};
   };
@@ -745,7 +745,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
     ASSERT_TRUE(driver.advance(1s).has_value());
     (void)ref.find("a").run([&](BView& view) {
       view.MakeFocus();
-      static_cast<BTextView&>(view).Select(start, end);
+      static_cast<widgets::TextView&>(view).select(start, end);
     });
   };
 
@@ -755,7 +755,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto moved = state("a");
   (void)ref.find("a").run([](BView& view) {
-    static_cast<BTextView&>(view).Undo(&BClipboard::System());
+    static_cast<widgets::TextView&>(view).undo(&BClipboard::System());
   });
   const auto undone = state("a");
   ASSERT_TRUE(driver.advance(1s).has_value());
@@ -807,17 +807,18 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   WindowRef ref = driver.window("Texts");
   const auto content = [&ref] {
     std::string result;
-    (void)ref.find("a").run(
-        [&](BView& view) { result = static_cast<BTextView&>(view).Text(); });
+    (void)ref.find("a").run([&](BView& view) {
+      result = static_cast<widgets::TextView&>(view).text();
+    });
     return result;
   };
   ASSERT_TRUE(driver.advance(1s).has_value());
   (void)ref.find("a").run([](BView& view) {
-    auto& textView = static_cast<BTextView&>(view);
-    textView.SetText("one two three four");
-    textView.DisallowChar('w');
+    auto& textView = static_cast<widgets::TextView&>(view);
+    textView.set_text("one two three four");
+    textView.disallow_char('w');
     view.MakeFocus();
-    textView.Select(4, 7);
+    textView.select(4, 7);
   });
 
   // When
@@ -825,7 +826,7 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string moved = content();
   (void)ref.find("a").run([](BView& view) {
-    static_cast<BTextView&>(view).Undo(&BClipboard::System());
+    static_cast<widgets::TextView&>(view).undo(&BClipboard::System());
   });
   const std::string undone = content();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
@@ -863,7 +864,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   WindowRef ref = driver.window("Texts");
   (void)ref.find("a").run([](BView& view) {
     view.MakeFocus();
-    static_cast<BTextView&>(view).Select(4, 7);
+    static_cast<widgets::TextView&>(view).select(4, 7);
   });
 
   // When
@@ -872,8 +873,9 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   const std::vector<std::vector<extension::DragItem>> drags =
       ref.platform_window()->system_drags();
   std::string content;
-  (void)ref.find("a").run(
-      [&](BView& view) { content = static_cast<BTextView&>(view).Text(); });
+  (void)ref.find("a").run([&](BView& view) {
+    content = static_cast<widgets::TextView&>(view).text();
+  });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   text::TextSystem::set_default(nullptr);
@@ -896,38 +898,38 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
 
 // A list that drags its items ("index" in a kDragged message) and, when
 // one of its own drags is dropped on it, moves that item there; it counts
-// how often InitiateDrag() was asked.
-class ReorderList : public BListView {
+// how often initiate_drag() was asked.
+class ReorderList : public widgets::ListView {
  public:
   ReorderList(gfx::Rect frame, std::string_view name, bool drags)
-      : BListView(frame, name), fDrags(drags) {
+      : widgets::ListView(frame, name), fDrags(drags) {
     for (const char* label : {"A", "B", "C", "D"}) {
-      (void)AddItem(std::make_unique<BStringItem>(label));
+      (void)add_item(std::make_unique<widgets::StringItem>(label));
     }
   }
 
-  bool InitiateDrag(gfx::Point /* where*/, int32 index,
-                    bool /* wasSelected*/) override {
+  bool initiate_drag(gfx::Point /* where*/, int32 index,
+                     bool /* wasSelected*/) override {
     fAsked++;
     if (!fDrags) {
       return false;
     }
     BMessage message(kDragged);
     (void)message.AddInt32("index", index);
-    DragMessage(message, ItemFrame(index));
+    DragMessage(message, item_frame(index));
     return true;
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->WasDropped() && message->what == kDragged) {
       const int32 from = message->GetInt32("index", -1);
-      const int32 to = IndexOf(ConvertFromScreen(message->DropPoint()));
+      const int32 to = index_of(ConvertFromScreen(message->DropPoint()));
       if (from >= 0 && to >= 0) {
-        (void)MoveItem(from, to);
+        (void)move_item(from, to);
       }
       return;
     }
-    BListView::MessageReceived(message);
+    widgets::ListView::MessageReceived(message);
   }
 
   int32 Asked() const { return fAsked; }
@@ -949,10 +951,11 @@ ListState StateOf(WindowRef& window, const char* name) {
   ListState state;
   (void)window.find(name).run([&state](BView& view) {
     auto& list = static_cast<ReorderList&>(view);
-    for (int32 i = 0; i < list.CountItems(); i++) {
-      state.labels += static_cast<BStringItem*>(list.ItemAt(i))->Text();
+    for (int32 i = 0; i < list.count_items(); i++) {
+      state.labels +=
+          static_cast<widgets::StringItem*>(list.item_at(i))->text();
     }
-    state.selected = list.CurrentSelection();
+    state.selected = list.current_selection();
     state.asked = list.Asked();
   });
   return state;
@@ -961,7 +964,7 @@ ListState StateOf(WindowRef& window, const char* name) {
 TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   // What is tested: Two lists "A", "B", "C", "D" in a running window: one
   // whose
-  // InitiateDrag() drags the item and moves it where it is dropped, one
+  // initiate_drag() drags the item and moves it where it is dropped, one
   // that keeps Haiku's default. In each, B pressed and dragged down onto
   // D; in the first, then a press on A moved 3 pixels.
   // Success criteria: The dragging list is asked once with index 1, the
@@ -992,7 +995,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   const auto item = [&ref](float x, int i) {
     gfx::Rect frame;
     (void)ref.find("drags").run([&frame, i](BView& view) {
-      frame = static_cast<BListView&>(view).ItemFrame(i);
+      frame = static_cast<widgets::ListView&>(view).item_frame(i);
     });
     return gfx::Point{x + 20, 10 + (frame.y0 + frame.y1) / 2};
   };

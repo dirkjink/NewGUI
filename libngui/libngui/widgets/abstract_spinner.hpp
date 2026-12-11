@@ -15,22 +15,22 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-class BTextView;
+class TextView;
 
 /*! What the two buttons of a spinner show (Haiku's spinner_button_style). */
-enum class BSpinnerButtonStyle : std::uint8_t {
-  HorizontalArrows, /*!< SPINNER_BUTTON_HORIZONTAL_ARROWS: left and right */
-  VerticalArrows,   /*!< SPINNER_BUTTON_VERTICAL_ARROWS: up and down */
-  PlusMinus         /*!< SPINNER_BUTTON_PLUS_MINUS: − and + (the default) */
+enum class SpinnerButtonStyle : std::uint8_t {
+  horizontal_arrows, /*!< SPINNER_BUTTON_HORIZONTAL_ARROWS: left and right */
+  vertical_arrows,   /*!< SPINNER_BUTTON_VERTICAL_ARROWS: up and down */
+  plus_minus         /*!< SPINNER_BUTTON_PLUS_MINUS: − and + (the default) */
 };
 
 /*! A text field with a label and two small buttons on its right that nudge
     its value down and up (Haiku's BAbstractSpinner, a private class there).
-    Subclasses say what a step is (Increment(), Decrement()) and how the
-    text becomes the value (SetValueFromText()): BSpinner for int32,
-    BDecimalSpinner for decimal numbers.
+    Subclasses say what a step is (increment(), decrement()) and how the
+    text becomes the value (set_value_from_text()): Spinner for int32,
+    DecimalSpinner for decimal numbers.
 
     The text field takes Enter and Space as "take the text", the up and
     down arrows as steps (with horizontal arrow buttons: Control with the
@@ -39,51 +39,50 @@ enum class BSpinnerButtonStyle : std::uint8_t {
     200 ms while it stays pressed.
 
     Differences to Haiku: the text view, the buttons and the layout items
-    are owned (CreateLabelLayoutItem() and CreateTextViewLayoutItem() hand
-    them over once, as BTextControl's); Navigable given to the constructor
-    goes to the text field (BView::SetFlags() is no hook: Haiku moved it
-    there in SetFlags() as well); sizes are pixel counts, one more than
-    Haiku's. The scripting properties are implemented: Haiku lists
-    "Align", "ButtonStyle" and "Divider" but answers only BControl's; the
-    "Message" property is left out (a message is no scripting value
-    here). No archiving.
+    are owned (create_label_layout_item() and create_text_view_layout_item()
+   hand them over once, as TextField's); Navigable given to the constructor goes
+   to the text field (BView::SetFlags() is no hook: Haiku moved it there in
+   SetFlags() as well); sizes are pixel counts, one more than Haiku's. The
+   scripting properties are implemented: Haiku lists "Align", "button_style" and
+   "Divider" but answers only Control's; the "Message" property is left out (a
+   message is no scripting value here). No archiving.
 */
-class NGUI_EXPORT BAbstractSpinner : public BControl {
+class NGUI_EXPORT AbstractSpinner : public Control {
  public:
-  BAbstractSpinner(gfx::Rect frame, std::string_view name,
-                   std::string_view label, std::unique_ptr<BMessage> message,
-                   BResizingMode resizingMode = kFollowLeftTop,
-                   BViewFlags flags = BViewFlag::WillDraw |
-                                      BViewFlag::Navigable);
+  AbstractSpinner(gfx::Rect frame, std::string_view name,
+                  std::string_view label, std::unique_ptr<BMessage> message,
+                  BResizingMode resizing_mode = kFollowLeftTop,
+                  BViewFlags flags = BViewFlag::WillDraw |
+                                     BViewFlag::Navigable);
   /*!< A spinner at \a frame that sends \a message. */
-  BAbstractSpinner(std::string_view name, std::string_view label,
-                   std::unique_ptr<BMessage> message,
-                   BViewFlags flags = BViewFlag::WillDraw |
-                                      BViewFlag::Navigable);
+  AbstractSpinner(std::string_view name, std::string_view label,
+                  std::unique_ptr<BMessage> message,
+                  BViewFlags flags = BViewFlag::WillDraw |
+                                     BViewFlag::Navigable);
   /*!< A spinner for a layout. */
-  ~BAbstractSpinner() override;
+  ~AbstractSpinner() override;
 
   std::expected<void, Error> GetSupportedSuites(BMessage* message) override;
-  /*!< "suite/vnd.Haiku-spinner" and BControl's. */
+  /*!< "suite/vnd.Haiku-spinner" and Control's. */
   BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
                              const BMessage& specifier, std::uint32_t form,
                              std::string_view property) override;
-  /*!< Itself for "Align", "ButtonStyle" and "Divider". */
+  /*!< Itself for "Align", "button_style" and "Divider". */
 
   void AttachedToWindow() override;
   /*!< Sets the text and the buttons from the value. */
   void Draw(look::DrawContext& context) override;
   /*!< The label and the frame of the text field. */
   void FrameResized(float width, float height) override;
-  virtual void ValueChanged();
+  virtual void value_changed();
   /*!< Hook: the value changed (by a step or the text). */
   void MessageReceived(BMessage* message) override;
-  /*!< Scripting ("Align", "ButtonStyle", "Divider");
-       otherwise as BControl's. */
+  /*!< Scripting ("Align", "button_style", "Divider");
+       otherwise as Control's. */
 
-  virtual void Decrement() = 0;
+  virtual void decrement() = 0;
   /*!< One step down. */
-  virtual void Increment() = 0;
+  virtual void increment() = 0;
   /*!< One step up. */
 
   void MakeFocus(bool focus = true) override;
@@ -93,34 +92,34 @@ class NGUI_EXPORT BAbstractSpinner : public BControl {
   void WindowActivated(bool active) override;
   /*!< Draws the focus anew. */
 
-  BHorizontalAlignment Alignment() const;
+  BHorizontalAlignment alignment() const;
   /*!< How the label is aligned left of the divider. */
-  virtual void SetAlignment(BHorizontalAlignment align);
+  virtual void set_alignment(BHorizontalAlignment align);
   /*!< Aligns the label. */
-  BSpinnerButtonStyle ButtonStyle() const;
+  SpinnerButtonStyle button_style() const;
   /*!< What the buttons show. */
-  virtual void SetButtonStyle(BSpinnerButtonStyle buttonStyle);
+  virtual void set_button_style(SpinnerButtonStyle button_style);
   /*!< Arrows or plus and minus. */
-  float Divider() const;
+  float divider() const;
   /*!< Where the text field begins. */
-  virtual void SetDivider(float position);
+  virtual void set_divider(float position);
   /*!< Moves the text field's left edge. */
 
-  void SetEnabled(bool enable) override;
+  void set_enabled(bool enable) override;
   /*!< Also the text field (editable, navigable) and its
        colors. */
-  void SetLabel(std::string_view label) override;
+  void set_label(std::string_view label) override;
 
-  virtual void SetValueFromText() = 0;
+  virtual void set_value_from_text() = 0;
   /*!< Takes the text field's text as the value. */
 
-  bool IsDecrementEnabled() const;
+  bool is_decrement_enabled() const;
   /*!< Whether the down button works. */
-  virtual void SetDecrementEnabled(bool enable);
+  virtual void set_decrement_enabled(bool enable);
   /*!< Enables or disables the down button. */
-  bool IsIncrementEnabled() const;
+  bool is_increment_enabled() const;
   /*!< Whether the up button works. */
-  virtual void SetIncrementEnabled(bool enable);
+  virtual void set_increment_enabled(bool enable);
   /*!< Enables or disables the up button. */
 
   gfx::Size MinSize() override;
@@ -133,14 +132,14 @@ class NGUI_EXPORT BAbstractSpinner : public BControl {
   BAlignment LayoutAlignment() override;
   /*!< Left, vertically centered. */
 
-  std::unique_ptr<layout::LayoutItem> CreateLabelLayoutItem();
+  std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /*!< The label's part, for a grid; nullptr after the
        first call. */
-  std::unique_ptr<layout::LayoutItem> CreateTextViewLayoutItem();
+  std::unique_ptr<layout::LayoutItem> create_text_view_layout_item();
   /*!< The field's part, with the buttons; nullptr after
        the first call. */
 
-  BTextView* TextView() const;
+  TextView* text_view() const;
   /*!< The text field. */
 
   // Accessibility
@@ -167,33 +166,33 @@ class NGUI_EXPORT BAbstractSpinner : public BControl {
   friend class Field;
 
   struct LayoutData {
-    LabelLayoutItem* labelLayoutItem = nullptr;
-    TextViewLayoutItem* textViewLayoutItem = nullptr;
-    float labelWidth = 0;
-    float labelHeight = 0;
-    float textViewWidth = 0;
-    float textViewHeight = 0;
+    LabelLayoutItem* label_layout_item = nullptr;
+    TextViewLayoutItem* text_view_layout_item = nullptr;
+    float label_width = 0;
+    float label_height = 0;
+    float text_view_width = 0;
+    float text_view_height = 0;
     gfx::Size min = {0, 0};
     bool valid = false;
   };
 
-  void _DrawLabel(look::DrawContext& context);
-  void _DrawTextView(look::DrawContext& context);
-  void _Geometry(const gfx::Rect& rect, gfx::Rect& textFrame,
-                 gfx::Rect& decrementFrame, gfx::Rect& incrementFrame) const;
-  void _InitObject();
-  void _LayoutTextView();
-  void _UpdateFrame();
-  void _UpdateTextViewColors(bool enable);
-  void _ValidateLayoutData();
+  void draw_label(look::DrawContext& context);
+  void draw_text_view(look::DrawContext& context);
+  void geometry(const gfx::Rect& rect, gfx::Rect& text_frame,
+                gfx::Rect& decrement_frame, gfx::Rect& increment_frame) const;
+  void init_object();
+  void layout_text_view();
+  void update_frame();
+  void update_text_view_colors(bool enable);
+  void validate_layout_data();
 
-  BHorizontalAlignment fAlignment = BHorizontalAlignment::Left;
-  BSpinnerButtonStyle fButtonStyle = BSpinnerButtonStyle::PlusMinus;
-  float fDivider = 0;
-  LayoutData fLayoutData;
-  Field* fTextView = nullptr;
-  Button* fIncrement = nullptr;
-  Button* fDecrement = nullptr;
+  BHorizontalAlignment alignment_ = BHorizontalAlignment::Left;
+  SpinnerButtonStyle button_style_ = SpinnerButtonStyle::plus_minus;
+  float divider_ = 0;
+  LayoutData layout_data_;
+  Field* text_view_ = nullptr;
+  Button* increment_ = nullptr;
+  Button* decrement_ = nullptr;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

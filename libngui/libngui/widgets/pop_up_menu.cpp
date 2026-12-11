@@ -6,7 +6,7 @@
  *
  * Ported from Haiku: src/kits/interface/PopUpMenu.cpp (commit
  * b1d497bb69), without archiving and scripting. NewGUI (see PopUpMenu.h):
- * Go() starts the tracking on the window's thread and returns at once
+ * go() starts the tracking on the window's thread and returns at once
  * (Haiku: a tracking thread, and _WaitMenu() unless asynchronous); the
  * tracking is MenuTracker's (_StartTrack()).
  *
@@ -24,75 +24,76 @@
 
 #include <libngui/widgets/private/menu_tracker.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-BPopUpMenu::BPopUpMenu(std::string_view name, bool radioMode,
-                       bool labelFromMarked, BMenuLayout layout)
-    : BMenu(name, layout), fTracker(std::make_unique<MenuTracker>(this)) {
-  if (radioMode) {
-    SetRadioMode(true);
+PopUpMenu::PopUpMenu(std::string_view name, bool radio_mode,
+                     bool label_from_marked, MenuLayout layout)
+    : Menu(name, layout),
+      tracker_(std::make_unique<details::MenuTracker>(this)) {
+  if (radio_mode) {
+    set_radio_mode(true);
   }
 
-  if (labelFromMarked) {
-    SetLabelFromMarked(true);
+  if (label_from_marked) {
+    set_label_from_marked(true);
   }
 }
 
-BPopUpMenu::~BPopUpMenu() {
+PopUpMenu::~PopUpMenu() {
   // NewGUI: give the menu back from its popup before it goes (Haiku
   // waited for the tracking thread).
-  fTracker->Stop(nullptr);
+  tracker_->stop(nullptr);
 }
 
-std::expected<void, Error> BPopUpMenu::Go(gfx::Point where, GoOptions options,
-                                          DoneFunction done) {
-  // Get a pointer to the window from which Go() was called
+std::expected<void, Error> PopUpMenu::go(gfx::Point where, GoOptions options,
+                                         DoneFunction done) {
+  // Get a pointer to the window from which go() was called
   BWindow* window = BWindow::_DispatchingWindow();
   if (window == nullptr) {
     return Failure(ErrorCode::InvalidArgument,
                    "Go() outside a window's message");
   }
-  if (fTracker->IsTracking() || window->fMenuTracking != nullptr) {
+  if (tracker_->is_tracking() || window->fMenuTracking != nullptr) {
     return Failure(ErrorCode::InvalidArgument, "menus are open");
   }
 
   // I know, this doesn't look senseful, but don't be fooled,
-  // fUseWhere is used in ScreenLocation(), which is a virtual
+  // use_where_ is used in screen_location(), which is a virtual
   // called by BMenu::Track()
-  fWhere = where;
-  fUseWhere = true;
+  where_ = where;
+  use_where_ = true;
 
-  const gfx::Rect* clickToOpen =
-      options.clickToOpen.has_value() ? &*options.clickToOpen : nullptr;
-  DoneFunction finished = [this, done = std::move(done)](BMenuItem* item) {
-    fUseWhere = false;
+  const gfx::Rect* click_to_open =
+      options.click_to_open.has_value() ? &*options.click_to_open : nullptr;
+  DoneFunction finished = [this, done = std::move(done)](MenuItem* item) {
+    use_where_ = false;
     if (done) {
       done(item);
     }
   };
-  if (!fTracker->StartPopUp(window, options.keepOpen, clickToOpen,
-                            window->fLastMouse, window->fButtons,
-                            options.autoInvoke, std::move(finished))) {
-    fUseWhere = false;
+  if (!tracker_->start_pop_up(window, options.keep_open, click_to_open,
+                              window->fLastMouse, window->fButtons,
+                              options.auto_invoke, std::move(finished))) {
+    use_where_ = false;
     return Failure(ErrorCode::InvalidArgument, "the menu cannot be shown");
   }
   return {};
 }
 
-std::expected<void, Error> BPopUpMenu::Go(std::unique_ptr<BPopUpMenu> menu,
-                                          gfx::Point where, GoOptions options,
-                                          DoneFunction done) {
+std::expected<void, Error> PopUpMenu::go(std::unique_ptr<PopUpMenu> menu,
+                                         gfx::Point where, GoOptions options,
+                                         DoneFunction done) {
   if (menu == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no menu");
   }
 
   BWindow* window = BWindow::_DispatchingWindow();
-  BPopUpMenu* raw = menu.get();
+  PopUpMenu* raw = menu.get();
   // The menu owns itself while it is open; the window destroys it after
   // the message that closed it (Haiku: the tracking thread deleted it).
-  auto owner = std::make_shared<std::unique_ptr<BPopUpMenu>>(std::move(menu));
+  auto owner = std::make_shared<std::unique_ptr<PopUpMenu>>(std::move(menu));
   DoneFunction finished = [owner, window,
-                           done = std::move(done)](BMenuItem* item) {
+                           done = std::move(done)](MenuItem* item) {
     if (done) {
       done(item);
     }
@@ -101,38 +102,39 @@ std::expected<void, Error> BPopUpMenu::Go(std::unique_ptr<BPopUpMenu> menu,
     }
   };
   // Not opened, the menu goes with \c owner on return.
-  return raw->Go(where, options, std::move(finished));
+  return raw->go(where, options, std::move(finished));
 }
 
-bool BPopUpMenu::IsTracking() const { return fTracker->IsTracking(); }
+bool PopUpMenu::is_tracking() const { return tracker_->is_tracking(); }
 
-gfx::Point BPopUpMenu::ScreenLocation() {
-  // This case is when the BPopUpMenu is standalone
-  if (fUseWhere) {
-    return fWhere;
+gfx::Point PopUpMenu::screen_location() {
+  // This case is when the PopUpMenu is standalone
+  if (use_where_) {
+    return where_;
   }
 
-  // This case is when the BPopUpMenu is inside a BMenuField
-  BMenuItem* superItem = Superitem();
-  BMenu* superMenu = Supermenu();
+  // This case is when the PopUpMenu is inside a MenuField
+  MenuItem* super_item = superitem();
+  Menu* super_menu = supermenu();
   // NewGUI: neither (Haiku: a crash)
-  if (superItem == nullptr || superMenu == nullptr) {
-    return BMenu::ScreenLocation();
+  if (super_item == nullptr || super_menu == nullptr) {
+    return Menu::screen_location();
   }
 
-  BMenuItem* selectedItem = FindItem(superItem->Label());
-  const gfx::Rect superFrame = superItem->Frame();
-  gfx::Point point = superMenu->ConvertToScreen({superFrame.x0, superFrame.y0});
+  MenuItem* selected_item = find_item(super_item->label());
+  const gfx::Rect super_frame = super_item->frame();
+  gfx::Point point =
+      super_menu->ConvertToScreen({super_frame.x0, super_frame.y0});
 
-  if (selectedItem != nullptr) {
-    while (selectedItem->Menu() != this &&
-           selectedItem->Menu()->Superitem() != nullptr) {
-      selectedItem = selectedItem->Menu()->Superitem();
+  if (selected_item != nullptr) {
+    while (selected_item->menu() != this &&
+           selected_item->menu()->superitem() != nullptr) {
+      selected_item = selected_item->menu()->superitem();
     }
-    point.y -= selectedItem->Frame().y0;
+    point.y -= selected_item->frame().y0;
   }
 
   return point;
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

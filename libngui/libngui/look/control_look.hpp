@@ -23,13 +23,13 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
 
-namespace ngui {
-class BControl;
-}  // namespace ngui
-
 namespace ngui::text {
 class Font;
 }  // namespace ngui::text
+
+namespace ngui::widgets {
+class Control;
+}  // namespace ngui::widgets
 
 namespace ngui::look {
 
@@ -165,27 +165,27 @@ struct LookFonts {
 /*! The controls whose height a look may set (ControlLook::control_height(),
     specification 18.13). */
 enum class ControlKind : std::uint8_t {
-  button,       /*!< BButton. */
-  menu_field,   /*!< BMenuField: its menu bar with the frame around it. */
-  text_control, /*!< BTextControl: its text view with the frame around it. */
+  button,       /*!< Button. */
+  menu_field,   /*!< MenuField: its menu bar with the frame around it. */
+  text_control, /*!< TextField: its text view with the frame around it. */
   tab_bar,      /*!< BTabView: its tabs. */
-  check_box,    /*!< BCheckBox: the side of its box (interface version 8). */
-  radio_button /*!< BRadioButton: the side of its knob (interface version 8). */
+  check_box,    /*!< CheckBox: the side of its box (interface version 8). */
+  radio_button  /*!< RadioButton: the side of its knob (interface version 8). */
 };
 
 /*! The kinds of lists whose rows a look may draw (ControlLook::draw_list_row(),
     specification 18.17; interface version 13). */
 enum class ListKind : std::uint8_t {
-  list,         /*!< BListView: a list of items. */
-  outline,      /*!< BOutlineListView: items with levels and latches. */
-  columns,      /*!< BColumnListView: rows of fields in columns, with titles. */
-  sidebar_list, /*!< A BListView marked as a sidebar (BListView::SetSidebar(),
+  list,         /*!< ListView: a list of items. */
+  outline,      /*!< OutlineListView: items with levels and latches. */
+  columns,      /*!< ColumnListView: rows of fields in columns, with titles. */
+  sidebar_list, /*!< A ListView marked as a sidebar (ListView::set_sidebar(),
                     interface version 19). */
-  sidebar_outline /*!< A BOutlineListView marked as a sidebar (interface
+  sidebar_outline /*!< A OutlineListView marked as a sidebar (interface
                       version 19). */
 };
 
-/*! How a color well (BColorWell) shows its color (specification 18.19); the
+/*! How a color well (ColorWell) shows its color (specification 18.19); the
     look draws each. */
 enum class ColorWellStyle : std::uint8_t {
   standard, /*!< The color in a frame. */
@@ -201,7 +201,7 @@ struct OutlineRowLayout {
                         collapses the item. */
   float content_left = 0;
   /*!< Where the item's frame begins, as
-       BListItem::DrawItem() gets it. */
+       ListItem::draw_item() gets it. */
 };
 
 /*! How a tab view places its tabs (ControlLook::tab_bar(), specification
@@ -268,7 +268,7 @@ struct DrawContext {
       get the TextSystem or the Palette as a parameter.
     - Icons are ImageHandles, labels UTF-8 strings drawn with the
       TextSystem.
-    - Flags(const BControl&) came with the controls (module W2), as a
+    - Flags(const Control&) came with the controls (module W2), as a
       method with a default implementation (L8, interface version 2).
     - The window frame: a look may supply one with
       create_window_decorator() (18.9, interface version 3); Haiku's
@@ -285,7 +285,7 @@ struct DrawContext {
       (text_control_insets()), leave out the arrows of scroll bars
       (has_scroll_bar_arrows()) and draw the frame of a tab view's pages
       unlike a box (draw_tab_content_frame()); 18.13, interface version 7.
-    - Switch, stepper and sizes: a look draws BSwitch (draw_switch()), may
+    - Switch, stepper and sizes: a look draws Switch (draw_switch()), may
       make a spinner's buttons a stepper (has_stepper(),
       draw_stepper_button()) and set the size of switches (switch_size()),
       check boxes, radio buttons (control_height()) and slider thumbs
@@ -322,14 +322,14 @@ struct DrawContext {
       selection with a color of its own (text_selection_background()) and
       leave a menu field's label unhighlighted while its menu is open
       (highlights_menu_field_label()); 18.18, interface version 18.
-    - Sidebars: a list marked as a sidebar (BListView::SetSidebar()) is of
+    - Sidebars: a list marked as a sidebar (ListView::set_sidebar()) is of
       the kinds ListKind::sidebar_list and sidebar_outline; a look may give it
       a background (list_background()), and its rows' text and latches may
       differ by the kind of list (list_item_text_color(), draw_list_latch());
       18.17, interface version 19.
     - Outline rows: a look may place the latch and the item of an outline
       list's row, by its level (outline_row()); 18.17, interface version 20.
-    - Color wells: a look draws BColorWell (draw_color_well()) at its size
+    - Color wells: a look draws ColorWell (draw_color_well()) at its size
       (color_well_size()); 18.19, interface version 21.
     - Materials: a look may have the window system draw a material behind a
       menu, which it tints (material_tint()); 18.20, interface version 22.
@@ -693,7 +693,7 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 2 (L8)
 
-  virtual ControlStateFlags flags(const BControl& control) const;
+  virtual ControlStateFlags flags(const widgets::Control& control) const;
   /*!< The state flags \a control is drawn with: is_control;
        Disabled; Focused if it has the focus of an active
        window; Activated or partially_activated by its
@@ -727,7 +727,7 @@ class NGUI_EXPORT ControlLook {
   virtual std::optional<gfx::Color> group_background(
       const Palette& palette) const;
   /*!< The surface of a group (18.11): the color a box
-       (BBox) and the content of a tab view (BTabView)
+       (GroupBox) and the content of a tab view (BTabView)
        fill their inside with, given the window's
        \a palette. The views in the group get it as their
        panel background, and a box with a label puts the
@@ -776,7 +776,7 @@ class NGUI_EXPORT ControlLook {
   virtual void draw_switch(DrawContext& context, gfx::Rect& rect,
                            const gfx::Color& base,
                            ControlStateFlags flags) const;
-  /*!< A switch (BSwitch, 18.14), on with
+  /*!< A switch (Switch, 18.14), on with
        ControlState::activated. By default a slider's bar
        (draw_slider_bar(), filled when on) with its thumb
        (draw_slider_thumb()) at the end. */
@@ -799,7 +799,7 @@ class NGUI_EXPORT ControlLook {
   /*!< Whether scroll bars lie over the content they
        scroll, shown only while it scrolls or the mouse is
        on them (18.15), unless the application chose a
-       style (BScrollBarInfo::style). False by default:
+       style (ScrollBarInfo::style). False by default:
        beside it, always shown, as in Haiku. */
   virtual void draw_overlay_scroll_bar(DrawContext& context, gfx::Rect bar,
                                        gfx::Rect thumb, const gfx::Color& base,
@@ -839,11 +839,11 @@ class NGUI_EXPORT ControlLook {
   // Added in interface version 12 (L8)
 
   virtual bool list_rows_by_look() const;
-  /*!< Whether the lists (BListView, BOutlineListView,
-       BColumnListView) draw a selected row's background
+  /*!< Whether the lists (ListView, OutlineListView,
+       ColumnListView) draw a selected row's background
        through the look (draw_list_row(), by default
        draw_list_row_background()), across the whole row,
-       and BStringItem no longer fills its own (18.17).
+       and StringItem no longer fills its own (18.17).
        False by default: the items and the column list
        fill their selection, as in Haiku. */
   virtual void draw_list_row_background(DrawContext& context, gfx::Rect row,
@@ -890,13 +890,13 @@ class NGUI_EXPORT ControlLook {
 
   virtual float list_row_height(float height) const;
   /*!< The height of a list's row whose content needs
-       \a height (18.17): BStringItem, BListItem's
-       Update() and BColumnListView's rows take it, and
-       BStringItem centers its text in the extra space.
+       \a height (18.17): StringItem, ListItem's
+       update() and ColumnListView's rows take it, and
+       StringItem centers its text in the extra space.
        By default \a height, as in Haiku. */
   virtual float list_row_text_inset(const text::TextSystem& text,
                                     ListKind kind) const;
-  /*!< How far BStringItem's text begins from the left
+  /*!< How far StringItem's text begins from the left
        of its row in a list of \a kind (18.17). By
        default default_label_spacing(), as in Haiku. */
   virtual float column_title_height(float height) const;
@@ -908,7 +908,7 @@ class NGUI_EXPORT ControlLook {
                                             const gfx::Color& base,
                                             ControlStateFlags flags) const;
   /*!< The background of a column list's titles on
-       \a base (its HeaderBackground): first of all of
+       \a base (its header_background): first of all of
        them in \a rect, then of a pressed title's in its
        own with ControlState::clicked (18.17). By default
        draw_button_background(), as in Haiku. */
@@ -917,8 +917,8 @@ class NGUI_EXPORT ControlLook {
                                            const gfx::Color& light,
                                            BOrientation orientation) const;
   /*!< A line of a column list's titles, in the list's
-       colors \a line (SeparatorLine) and \a light
-       (SeparatorBorder), 18.17: BOrientation::Vertical
+       colors \a line (separator_line) and \a light
+       (separator_border), 18.17: BOrientation::Vertical
        after the title in \a rect, Horizontal below all
        titles in \a rect, drawn last. By default Haiku's:
        after a title a \a line and a \a light pixel wide
@@ -946,7 +946,7 @@ class NGUI_EXPORT ControlLook {
        (18.17). False by default. */
   virtual Insets menu_item_margins(const text::TextSystem& text) const;
   /*!< The margins around the label of an item in a
-       menu (BMenu::SetItemMargins(), 18.16); the left
+       menu (Menu::set_item_margins(), 18.16); the left
        one holds the item's mark. Haiku's by default:
        default_label_spacing() times 2.3 left, a third of
        it on top, ten thirds right, rounded up. */
@@ -963,7 +963,7 @@ class NGUI_EXPORT ControlLook {
        part. */
   virtual bool column_row_dividers() const;
   /*!< Whether a column list draws a line below each
-       row (BColumnListViewColor::RowDivider, 18.17).
+       row (ColumnListViewColor::row_divider, 18.17).
        True by default, as Haiku. */
   virtual std::optional<gfx::Color> text_selection_background(
       const Palette& palette, ControlStateFlags flags) const;
@@ -1023,7 +1023,7 @@ class NGUI_EXPORT ControlLook {
 
   virtual gfx::Size color_well_size(const text::TextSystem& text,
                                     ColorWellStyle style) const;
-  /*!< The size of a color well (BColorWell, 18.19) in
+  /*!< The size of a color well (ColorWell, 18.19) in
        \a style. By default a button's height
        (the plain font's line and 6), twice as wide; the
        expanded style a square button more. */

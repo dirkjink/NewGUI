@@ -54,7 +54,7 @@ TEST(TextLayoutTest, LinesWrapAsInHaikusTextView) {
   // trailing space (Haiku's LineWidth()). A word wider than the line is
   // broken where the next grapheme reaches the width: 4 bytes (28 px) per
   // line. Line breaks end lines; a final one is followed by an empty line.
-  // Why it matters: BTextView lays its text out like Haiku's, so text
+  // Why it matters: TextView lays its text out like Haiku's, so text
   // wraps at the same places.
   //
   // Given

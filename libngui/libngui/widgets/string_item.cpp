@@ -28,29 +28,29 @@
 
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-BStringItem::BStringItem(std::string_view text, uint32 level, bool expanded)
-    : BListItem(level, expanded) {
-  SetText(text);
+StringItem::StringItem(std::string_view text, uint32 level, bool expanded)
+    : ListItem(level, expanded) {
+  set_text(text);
 }
 
-BStringItem::~BStringItem() {}
+StringItem::~StringItem() {}
 
-void BStringItem::DrawItem(BView* owner, look::DrawContext& context,
-                           gfx::Rect frame, const gfx::Color& textColor,
+void StringItem::draw_item(BView* owner, look::DrawContext& context,
+                           gfx::Rect frame, const gfx::Color& text_color,
                            bool complete) {
-  if (fText.empty()) {
+  if (text_.empty()) {
     return;
   }
 
   // NewGUI (18.17): a look that draws the list's rows has drawn the
   // selection already
-  const bool selectionByLook =
-      IsSelected() && owner->Look().list_rows_by_look();
-  if ((IsSelected() || complete) && !selectionByLook) {
+  const bool selection_by_look =
+      is_selected() && owner->Look().list_rows_by_look();
+  if ((is_selected() || complete) && !selection_by_look) {
     gfx::Color color;
-    if (IsSelected()) {
+    if (is_selected()) {
       color = context.palette.get(look::ColorRole::list_selected_background);
     } else {
       color = owner->ViewColor().value_or(
@@ -61,23 +61,23 @@ void BStringItem::DrawItem(BView* owner, look::DrawContext& context,
   }
 
   const text::ShapedText shaped =
-      detail::ViewText::Shape(context.font, context.text, fText);
+      detail::ViewText::Shape(context.font, context.text, text_);
   shaped.draw(
       context.canvas,
-      {frame.x0 + _TextInset(owner, context.text), frame.y0 + fBaselineOffset},
-      gfx::Paint{.color = textColor});
+      {frame.x0 + text_inset(owner, context.text), frame.y0 + baseline_offset_},
+      gfx::Paint{.color = text_color});
 }
 
-void BStringItem::SetText(std::string_view text) { fText = text; }
+void StringItem::set_text(std::string_view text) { text_ = text; }
 
-const std::string& BStringItem::Text() const { return fText; }
+const std::string& StringItem::text() const { return text_; }
 
-void BStringItem::Update(BView* owner, const text::TextSystem& text,
-                         const text::Font* font) {
+void StringItem::update(BView* owner, const text::TextSystem& text,
+                        const text::Font* font) {
   const look::ControlLook& look = owner->Look();
-  if (!fText.empty()) {
-    SetWidth(detail::ViewText::Width(font, text, fText) +
-             _TextInset(owner, text));
+  if (!text_.empty()) {
+    set_width(detail::ViewText::Width(font, text, text_) +
+              text_inset(owner, text));
   }
 
   const text::FontHeight fheight = detail::ViewText::Height(font, text);
@@ -86,22 +86,21 @@ void BStringItem::Update(BView* owner, const text::TextSystem& text,
   // the middle
   const float height = std::ceil(fheight.ascent) + std::ceil(fheight.descent) +
                        std::ceil(fheight.leading) + 4;
-  const float rowHeight = look.list_row_height(height);
-  fBaselineOffset = 2 + std::ceil(fheight.ascent + fheight.leading / 2) +
-                    std::floor(std::max(rowHeight - height, 0.0f) / 2);
+  const float row_height = look.list_row_height(height);
+  baseline_offset_ = 2 + std::ceil(fheight.ascent + fheight.leading / 2) +
+                     std::floor(std::max(row_height - height, 0.0f) / 2);
 
-  SetHeight(rowHeight);
+  set_height(row_height);
 }
 
-float BStringItem::_TextInset(const BView* owner,
-                              const text::TextSystem& text) {
+float StringItem::text_inset(const BView* owner, const text::TextSystem& text) {
   // NewGUI (18.17): by the kind of list
-  const auto* list = dynamic_cast<const BListView*>(owner);
+  const auto* list = dynamic_cast<const ListView*>(owner);
   const look::ListKind kind =
-      list != nullptr ? list->LookKind() : look::ListKind::list;
+      list != nullptr ? list->look_kind() : look::ListKind::list;
   return owner->Look().list_row_text_inset(text, kind);
 }
 
-float BStringItem::BaselineOffset() const { return fBaselineOffset; }
+float StringItem::baseline_offset() const { return baseline_offset_; }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

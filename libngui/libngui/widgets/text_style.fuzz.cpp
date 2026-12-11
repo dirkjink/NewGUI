@@ -19,7 +19,7 @@ NGUI_FUZZ_TARGET(TextStyle) {
   // What is tested: A stylable text view (not in a window), changed by
   // arbitrary bytes taken in triples: an operation and two arguments,
   // which insert and delete text, style ranges and the caret
-  // (SetFontAndColor() with three fonts, sizes, colors and modes), set
+  // (set_font_and_color() with three fonts, sizes, colors and modes), set
   // run arrays, select, cut, copy, paste and undo (a clipboard of its
   // own, emptied first), and switch the view between stylable and not; at
   // most 2048 bytes of text.
@@ -39,10 +39,10 @@ NGUI_FUZZ_TARGET(TextStyle) {
     (void)clipboard.Commit();
     clipboard.Unlock();
   }
-  ngui::BTextView view({0, 0, 200, 100}, "fuzz", {0, 0, 200, 100});
-  view.SetStylable(true);
+  ngui::widgets::TextView view({0, 0, 200, 100}, "fuzz", {0, 0, 200, 100});
+  view.set_stylable(true);
   // pasting all of it again and again would double it
-  view.SetMaxBytes(2048);
+  view.set_max_bytes(2048);
 
   const auto font = [](std::uint8_t byte) {
     ngui::text::Font result = (byte & 1) != 0   ? ngui::text::Font::bold()
@@ -61,7 +61,7 @@ NGUI_FUZZ_TARGET(TextStyle) {
     const std::uint8_t op = data[i];
     const std::uint8_t a = data[i + 1];
     const std::uint8_t b = data[i + 2];
-    const ngui::int32 length = view.TextLength();
+    const ngui::int32 length = view.text_length();
     const ngui::int32 from = length > 0 ? a % (length + 1) : 0;
     const ngui::int32 to = length > 0 ? b % (length + 1) : 0;
     const ngui::int32 low = from < to ? from : to;
@@ -70,63 +70,65 @@ NGUI_FUZZ_TARGET(TextStyle) {
     // When
     switch (op % 10) {
       case 0:
-        view.Insert(from, std::string(static_cast<std::size_t>(b % 5 + 1),
+        view.insert(from, std::string(static_cast<std::size_t>(b % 5 + 1),
                                       static_cast<char>('a' + op % 26)));
         break;
       case 1:
-        view.Delete(low, high);
+        view.erase(low, high);
         break;
       case 2: {
-        const ngui::text::Font theFont = font(a);
+        const ngui::text::Font the_font = font(a);
         const ngui::gfx::Color* color =
             (op & 0x10) != 0 ? &colors[b & 1] : nullptr;
-        view.SetFontAndColor(low, high, &theFont, modes[(op >> 5) % 4], color);
+        view.set_font_and_color(low, high, &the_font, modes[(op >> 5) % 4],
+                                color);
         break;
       }
       case 3: {
         // the caret's style, for what is typed next
-        view.Select(from, from);
-        const ngui::text::Font theFont = font(b);
-        view.SetFontAndColor(&theFont, modes[(op >> 5) % 4], &colors[a & 1]);
+        view.select(from, from);
+        const ngui::text::Font the_font = font(b);
+        view.set_font_and_color(&the_font, modes[(op >> 5) % 4],
+                                &colors[a & 1]);
         break;
       }
       case 4: {
-        const ngui::BTextRunArray runs = {{0, font(a), colors[0]},
-                                          {b % 4, font(b), colors[1]}};
-        view.SetRunArray(low, high, runs);
+        const ngui::widgets::TextRunArray runs = {{0, font(a), colors[0]},
+                                                  {b % 4, font(b), colors[1]}};
+        view.set_run_array(low, high, runs);
         break;
       }
       case 5:
-        view.Select(low, high);
+        view.select(low, high);
         break;
       case 6:
         if ((op & 0x10) != 0) {
-          view.Cut(&clipboard);
+          view.cut(&clipboard);
         } else {
-          view.Copy(&clipboard);
+          view.copy(&clipboard);
         }
         break;
       case 7:
-        view.Paste(&clipboard);
+        view.paste(&clipboard);
         break;
       case 8:
-        view.Undo(&clipboard);
+        view.undo(&clipboard);
         break;
       case 9:
-        view.SetStylable((op & 0x10) == 0);
+        view.set_stylable((op & 0x10) == 0);
         break;
       default:
         break;
     }
 
     // Then
-    const ngui::int32 textLength = view.TextLength();
-    const ngui::BTextRunArray runs = view.RunArray(0, textLength);
+    const ngui::int32 text_length = view.text_length();
+    const ngui::widgets::TextRunArray runs = view.run_array(0, text_length);
     NGUI_FUZZ_CHECK(!runs.empty());
     NGUI_FUZZ_CHECK(runs.front().offset == 0);
     for (std::size_t r = 1; r < runs.size(); r++) {
       NGUI_FUZZ_CHECK(runs[r].offset > runs[r - 1].offset);
-      NGUI_FUZZ_CHECK(runs[r].offset < textLength);
+      NGUI_FUZZ_CHECK(runs[r].offset < text_length);
       NGUI_FUZZ_CHECK(!(runs[r].font == runs[r - 1].font &&
                         runs[r].color == runs[r - 1].color));
     }

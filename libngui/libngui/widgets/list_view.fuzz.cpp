@@ -21,31 +21,31 @@
 namespace {
 
 // An item of a fixed height that draws nothing; its key orders it.
-class FuzzItem : public ngui::BListItem {
+class FuzzItem : public ngui::widgets::ListItem {
  public:
-  FuzzItem(float height, std::uint8_t key) : fKey(key), fFixedHeight(height) {}
+  FuzzItem(float height, std::uint8_t key) : key_(key), fixed_height_(height) {}
 
-  void DrawItem(ngui::BView*, ngui::look::DrawContext&, ngui::gfx::Rect,
-                const ngui::gfx::Color&, bool) override {}
+  void draw_item(ngui::BView*, ngui::look::DrawContext&, ngui::gfx::Rect,
+                 const ngui::gfx::Color&, bool) override {}
 
-  void Update(ngui::BView*, const ngui::text::TextSystem&,
+  void update(ngui::BView*, const ngui::text::TextSystem&,
               const ngui::text::Font*) override {
-    SetHeight(fFixedHeight);
+    set_height(fixed_height_);
   }
 
-  std::uint8_t Key() const { return fKey; }
+  std::uint8_t key() const { return key_; }
 
  private:
-  std::uint8_t fKey;
-  float fFixedHeight;
+  std::uint8_t key_;
+  float fixed_height_;
 };
 
-std::unique_ptr<FuzzItem> MakeItem(std::uint8_t byte) {
+std::unique_ptr<FuzzItem> make_item(std::uint8_t byte) {
   // heights 0 to 31 in quarter pixels, some disabled
   auto item =
       std::make_unique<FuzzItem>(static_cast<float>(byte % 128) / 4.0f, byte);
   if ((byte & 0x80) != 0) {
-    item->SetEnabled(false);
+    item->set_enabled(false);
   }
   return item;
 }
@@ -60,9 +60,9 @@ NGUI_FUZZ_TARGET(ListView) {
   // switches the list type and presses the selection keys; items of 0 to
   // 31.75 pixels, some disabled.
   // Success criteria: No crash or sanitizer report; after every
-  // operation CurrentSelection() lists exactly the selected items in
+  // operation current_selection() lists exactly the selected items in
   // order; the items lie one below the other from 0, each as high as its
-  // rounded-up height, and IndexOf() finds each with a height at its
+  // rounded-up height, and index_of() finds each with a height at its
   // middle.
   // Why it matters: The list keeps its first and last selected index
   // through every change; when they drift, selections are reported wrong
@@ -70,77 +70,77 @@ NGUI_FUZZ_TARGET(ListView) {
   //
   // Given
   ngui::BWindow window({0, 0, 200, 100}, "fuzz");
-  auto& list = static_cast<ngui::BListView&>(
-      *window.AddChild(std::make_unique<ngui::BListView>(
+  auto& list = static_cast<ngui::widgets::ListView&>(
+      *window.AddChild(std::make_unique<ngui::widgets::ListView>(
           ngui::gfx::Rect{0, 0, 100, 60}, "list",
-          ngui::BListViewType::MultipleSelection)));
+          ngui::widgets::ListViewType::multiple_selection)));
 
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {
     const std::uint8_t op = data[i];
     const std::uint8_t arg = data[i + 1];
-    const ngui::int32 count = list.CountItems();
+    const ngui::int32 count = list.count_items();
     const ngui::int32 index = count > 0 ? arg % count : 0;
     const ngui::int32 other = count > 0 ? (arg / 16) % count : 0;
 
     // When
     switch (op % 16) {
       case 0:
-        (void)list.AddItem(MakeItem(arg));
+        (void)list.add_item(make_item(arg));
         break;
       case 1:
         if ((op & 0x10) != 0) {
-          std::vector<std::unique_ptr<ngui::BListItem>> items;
-          items.push_back(MakeItem(arg));
+          std::vector<std::unique_ptr<ngui::widgets::ListItem>> items;
+          items.push_back(make_item(arg));
           if ((op & 0x20) != 0) {
-            items.push_back(MakeItem(static_cast<std::uint8_t>(arg ^ 0x55)));
+            items.push_back(make_item(static_cast<std::uint8_t>(arg ^ 0x55)));
           }
-          (void)list.AddList(std::move(items), arg % (count + 1));
+          (void)list.add_list(std::move(items), arg % (count + 1));
         } else {
-          (void)list.AddItem(MakeItem(arg), arg % (count + 1));
+          (void)list.add_item(make_item(arg), arg % (count + 1));
         }
         break;
       case 2:
-        (void)list.RemoveItem(index);
+        (void)list.remove_item(index);
         break;
       case 3:
-        list.Select(index, (op & 0x10) != 0);
+        list.select(index, (op & 0x10) != 0);
         break;
       case 4:
-        list.Select(other < index ? other : index,
+        list.select(other < index ? other : index,
                     other < index ? index : other, (op & 0x10) != 0);
         break;
       case 5:
-        list.Deselect(index);
+        list.deselect(index);
         break;
       case 6:
         if ((op & 0x10) != 0) {
-          list.DeselectAll();
+          list.deselect_all();
         } else {
-          list.DeselectExcept(other < index ? other : index,
-                              other < index ? index : other);
+          list.deselect_except(other < index ? other : index,
+                               other < index ? index : other);
         }
         break;
       case 7:
-        (void)list.MoveItem(index, other);
+        (void)list.move_item(index, other);
         break;
       case 8:
-        (void)list.SwapItems(index, other);
+        (void)list.swap_items(index, other);
         break;
       case 9: {
-        std::unique_ptr<FuzzItem> item = MakeItem(arg);
-        if ((op & 0x10) != 0 && item->IsEnabled()) {
-          item->Select();
+        std::unique_ptr<FuzzItem> item = make_item(arg);
+        if ((op & 0x10) != 0 && item->is_enabled()) {
+          item->select();
         }
-        (void)list.ReplaceItem(index, std::move(item));
+        (void)list.replace_item(index, std::move(item));
         break;
       }
       case 10:
-        (void)list.RemoveItems(index, other);
+        (void)list.remove_items(index, other);
         break;
       case 11:
-        list.SetListType((op & 0x10) != 0
-                             ? ngui::BListViewType::SingleSelection
-                             : ngui::BListViewType::MultipleSelection);
+        list.set_list_type(
+            (op & 0x10) != 0 ? ngui::widgets::ListViewType::single_selection
+                             : ngui::widgets::ListViewType::multiple_selection);
         break;
       case 12: {
         const char keys[] = {ngui::keys::kUpArrow, ngui::keys::kDownArrow,
@@ -150,20 +150,21 @@ NGUI_FUZZ_TARGET(ListView) {
         break;
       }
       case 13:
-        list.SortItems([](const ngui::BListItem* a, const ngui::BListItem* b) {
-          return static_cast<int>(static_cast<const FuzzItem*>(a)->Key()) -
-                 static_cast<int>(static_cast<const FuzzItem*>(b)->Key());
+        list.sort_items([](const ngui::widgets::ListItem* a,
+                           const ngui::widgets::ListItem* b) {
+          return static_cast<int>(static_cast<const FuzzItem*>(a)->key()) -
+                 static_cast<int>(static_cast<const FuzzItem*>(b)->key());
         });
         break;
       case 14:
         if (arg == 0) {
-          list.MakeEmpty();
+          list.make_empty();
         } else {
           list.ScrollTo(index);
         }
         break;
       case 15:
-        list.ScrollToSelection();
+        list.scroll_to_selection();
         break;
       default:
         break;
@@ -171,26 +172,26 @@ NGUI_FUZZ_TARGET(ListView) {
 
     // Then
     std::vector<ngui::int32> selected;
-    for (ngui::int32 j = 0; j < list.CountItems(); j++) {
-      if (list.ItemAt(j)->IsSelected()) {
+    for (ngui::int32 j = 0; j < list.count_items(); j++) {
+      if (list.item_at(j)->is_selected()) {
         selected.push_back(j);
       }
     }
     std::vector<ngui::int32> reported;
     for (ngui::int32 j = 0;
-         list.CurrentSelection(j) >= 0 && j <= list.CountItems(); j++) {
-      reported.push_back(list.CurrentSelection(j));
+         list.current_selection(j) >= 0 && j <= list.count_items(); j++) {
+      reported.push_back(list.current_selection(j));
     }
     NGUI_FUZZ_CHECK(reported == selected);
 
     float top = 0;
-    for (ngui::int32 j = 0; j < list.CountItems(); j++) {
-      const ngui::gfx::Rect frame = list.ItemFrame(j);
-      const float height = std::ceil(list.ItemAt(j)->Height());
+    for (ngui::int32 j = 0; j < list.count_items(); j++) {
+      const ngui::gfx::Rect frame = list.item_frame(j);
+      const float height = std::ceil(list.item_at(j)->height());
       NGUI_FUZZ_CHECK(frame.y0 == top);
       NGUI_FUZZ_CHECK(frame.y1 == top + height);
       if (height > 0) {
-        NGUI_FUZZ_CHECK(list.IndexOf(ngui::gfx::Point{5, top + height / 2}) ==
+        NGUI_FUZZ_CHECK(list.index_of(ngui::gfx::Point{5, top + height / 2}) ==
                         j);
       }
       top += height;

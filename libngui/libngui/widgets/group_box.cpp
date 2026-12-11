@@ -42,7 +42,7 @@
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 using compat::BPoint;
 using compat::BRect;
@@ -50,50 +50,51 @@ using compat::FromBRect;
 
 namespace {
 
-BRect ToBRect(const gfx::Rect& rect) {
+BRect to_brect(const gfx::Rect& rect) {
   return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
 }
 
 }  // namespace
 
-BBox::BBox(gfx::Rect frame, std::string_view name, BResizingMode resizingMode,
-           BViewFlags flags, BBorderStyle border)
-    : BView(frame, name, resizingMode,
+GroupBox::GroupBox(gfx::Rect frame, std::string_view name,
+                   BResizingMode resizing_mode, BViewFlags flags,
+                   BBorderStyle border)
+    : BView(frame, name, resizing_mode,
             flags | BViewFlag::WillDraw | BViewFlag::FrameEvents),
-      fStyle(border) {
-  _InitObject();
+      style_(border) {
+  init_object();
 }
 
-BBox::BBox(std::string_view name, BViewFlags flags, BBorderStyle border,
-           std::unique_ptr<BView> child)
+GroupBox::GroupBox(std::string_view name, BViewFlags flags, BBorderStyle border,
+                   std::unique_ptr<BView> child)
     : BView(name, flags | BViewFlag::WillDraw | BViewFlag::FrameEvents),
-      fStyle(border) {
-  _InitObject();
+      style_(border) {
+  init_object();
 
   if (child) {
     AddChild(std::move(child));
   }
 }
 
-BBox::BBox(BBorderStyle border, std::unique_ptr<BView> child)
+GroupBox::GroupBox(BBorderStyle border, std::unique_ptr<BView> child)
     : BView(std::string_view{}, BViewFlag::WillDraw | BViewFlag::FrameEvents |
                                     BViewFlag::NavigableJump),
-      fStyle(border) {
-  _InitObject();
+      style_(border) {
+  init_object();
 
   if (child) {
     AddChild(std::move(child));
   }
 }
 
-BBox::~BBox() { _ClearLabel(); }
+GroupBox::~GroupBox() { clear_label(); }
 
-void BBox::SetBorder(BBorderStyle border) {
-  if (border == fStyle) {
+void GroupBox::set_border(BBorderStyle border) {
+  if (border == style_) {
     return;
   }
 
-  fStyle = border;
+  style_ = border;
 
   InvalidateLayout();
   Invalidate();
@@ -101,83 +102,83 @@ void BBox::SetBorder(BBorderStyle border) {
   detail::InvalidateDescendants(*this);
 }
 
-BBorderStyle BBox::Border() const { return fStyle; }
+BBorderStyle GroupBox::border() const { return style_; }
 
 //! This function is not part of the R5 API and is not yet finalized yet
-float BBox::TopBorderOffset() {
-  _ValidateLayoutData();
+float GroupBox::top_border_offset() {
+  validate_layout_data();
 
-  if (!fLabel.empty() || fLabelView != nullptr) {
+  if (!label_.empty() || label_view_ != nullptr) {
     // NewGUI: a filled box has its label above it (18.11)
-    if (fLayoutData.surface) {
-      return fLayoutData.labelHeight;
+    if (layout_data_.surface) {
+      return layout_data_.label_height;
     }
-    return ToBRect(fLayoutData.labelBox).Height() / 2;
+    return to_brect(layout_data_.label_box).Height() / 2;
   }
 
   return 0;
 }
 
 //! This function is not part of the R5 API and is not yet finalized yet
-gfx::Rect BBox::InnerFrame() {
-  _ValidateLayoutData();
+gfx::Rect GroupBox::inner_frame() {
+  validate_layout_data();
 
   gfx::Rect frame(Bounds());
-  frame.x0 += fLayoutData.insetLeft;
-  frame.y0 += fLayoutData.insetTop;
-  frame.x1 -= fLayoutData.insetRight;
-  frame.y1 -= fLayoutData.insetBottom;
+  frame.x0 += layout_data_.inset_left;
+  frame.y0 += layout_data_.inset_top;
+  frame.x1 -= layout_data_.inset_right;
+  frame.y1 -= layout_data_.inset_bottom;
 
   return frame;
 }
 
-void BBox::SetLabel(std::string_view string) {
-  _ClearLabel();
+void GroupBox::set_label(std::string_view string) {
+  clear_label();
 
-  fLabel = string;
+  label_ = string;
 
   InvalidateLayout();
   Invalidate();
 }
 
-void BBox::SetLabel(std::unique_ptr<BView> viewLabel) {
-  _ClearLabel();
+void GroupBox::set_label(std::unique_ptr<BView> view_label) {
+  clear_label();
 
-  if (viewLabel) {
-    viewLabel->MoveTo({10.0f, 0.0f});
+  if (view_label) {
+    view_label->MoveTo({10.0f, 0.0f});
     // NewGUI: not into the layout
-    fLabelView = _AddChild(std::move(viewLabel), ChildAt(0));
+    label_view_ = _AddChild(std::move(view_label), ChildAt(0));
   }
 
   InvalidateLayout();
   Invalidate();
 }
 
-const std::string& BBox::Label() const { return fLabel; }
+const std::string& GroupBox::label() const { return label_; }
 
-BView* BBox::LabelView() const { return fLabelView; }
+BView* GroupBox::label_view() const { return label_view_; }
 
-void BBox::Draw(look::DrawContext& context) {
-  _ValidateLayoutData();
+void GroupBox::Draw(look::DrawContext& context) {
+  validate_layout_data();
 
   gfx::Canvas& canvas = context.canvas;
   canvas.save();
 
-  gfx::Rect labelBox{0, 0, 1, 1};
-  if (!fLabel.empty()) {
-    labelBox = fLayoutData.labelBox;
-    canvas.clip_out_rect(labelBox);
-  } else if (fLabelView != nullptr) {
-    labelBox = fLabelView->Bounds();
+  gfx::Rect label_box{0, 0, 1, 1};
+  if (!label_.empty()) {
+    label_box = layout_data_.label_box;
+    canvas.clip_out_rect(label_box);
+  } else if (label_view_ != nullptr) {
+    label_box = label_view_->Bounds();
   }
 
-  switch (fStyle) {
+  switch (style_) {
     case BBorderStyle::Fancy:
-      _DrawFancy(context, labelBox);
+      draw_fancy(context, label_box);
       break;
 
     case BBorderStyle::Plain:
-      _DrawPlain(context, labelBox);
+      draw_plain(context, label_box);
       break;
 
     default:
@@ -186,23 +187,23 @@ void BBox::Draw(look::DrawContext& context) {
 
   canvas.restore();
 
-  if (!fLabel.empty()) {
-    const text::FontHeight fontHeight =
+  if (!label_.empty()) {
+    const text::FontHeight font_height =
         detail::ViewText::Height(context.font, context.text, _FontRole());
 
     // offset label up by 1/6 the font height
-    float lineHeight = fontHeight.ascent + fontHeight.descent;
-    float yOffset = std::round(lineHeight / 6.0f);
+    float line_height = font_height.ascent + font_height.descent;
+    float y_offset = std::round(line_height / 6.0f);
 
     const gfx::Paint paint{
         .color = context.palette.get(look::ColorRole::panel_text)};
     const text::ShapedText shaped = detail::ViewText::Shape(
-        context.font, context.text, fLabel, _FontRole());
-    shaped.draw(canvas, {10.0f, fontHeight.ascent - yOffset}, paint);
+        context.font, context.text, label_, _FontRole());
+    shaped.draw(canvas, {10.0f, font_height.ascent - y_offset}, paint);
   }
 }
 
-void BBox::AttachedToWindow() {
+void GroupBox::AttachedToWindow() {
   BView::AttachedToWindow();
 
   // AdoptParentColors(); the system colors are already set
@@ -211,16 +212,16 @@ void BBox::AttachedToWindow() {
   }
 }
 
-void BBox::FrameResized(float width, float height) {
+void GroupBox::FrameResized(float width, float height) {
   BView::FrameResized(width, height);
 
   // NewGUI: the whole view is recorded anew (11.4), no invalid areas.
-  if (fStyle != BBorderStyle::None) {
+  if (style_ != BBorderStyle::None) {
     Invalidate();
   }
 }
 
-void BBox::ResizeToPreferred() {
+void GroupBox::ResizeToPreferred() {
   float width, height;
   GetPreferredSize(&width, &height);
 
@@ -235,74 +236,74 @@ void BBox::ResizeToPreferred() {
   BView::ResizeTo(width, height);
 }
 
-void BBox::GetPreferredSize(float* _width, float* _height) {
-  _ValidateLayoutData();
+void GroupBox::GetPreferredSize(float* width, float* height) {
+  validate_layout_data();
 
-  if (_width) {
-    *_width = fLayoutData.preferred.w;
+  if (width) {
+    *width = layout_data_.preferred.w;
   }
-  if (_height) {
-    *_height = fLayoutData.preferred.h;
+  if (height) {
+    *height = layout_data_.preferred.h;
   }
 }
 
-gfx::Size BBox::MinSize() {
-  _ValidateLayoutData();
+gfx::Size GroupBox::MinSize() {
+  validate_layout_data();
 
-  gfx::Size size = (GetLayout() ? GetLayout()->min_size() : fLayoutData.min);
-  if (size.w < fLayoutData.min.w) {
-    size.w = fLayoutData.min.w;
+  gfx::Size size = (GetLayout() ? GetLayout()->min_size() : layout_data_.min);
+  if (size.w < layout_data_.min.w) {
+    size.w = layout_data_.min.w;
   }
   return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
-gfx::Size BBox::MaxSize() {
-  _ValidateLayoutData();
+gfx::Size GroupBox::MaxSize() {
+  validate_layout_data();
 
-  gfx::Size size = (GetLayout() ? GetLayout()->max_size() : fLayoutData.max);
+  gfx::Size size = (GetLayout() ? GetLayout()->max_size() : layout_data_.max);
   return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
 }
 
-gfx::Size BBox::PreferredSize() {
-  _ValidateLayoutData();
+gfx::Size GroupBox::PreferredSize() {
+  validate_layout_data();
 
   gfx::Size size =
-      (GetLayout() ? GetLayout()->preferred_size() : fLayoutData.preferred);
+      (GetLayout() ? GetLayout()->preferred_size() : layout_data_.preferred);
   return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
 }
 
-BAlignment BBox::LayoutAlignment() {
-  _ValidateLayoutData();
+BAlignment GroupBox::LayoutAlignment() {
+  validate_layout_data();
 
   BAlignment alignment =
-      (GetLayout() ? GetLayout()->alignment() : fLayoutData.alignment);
+      (GetLayout() ? GetLayout()->alignment() : layout_data_.alignment);
   return layout::LayoutUtils::compose_alignment(ExplicitAlignment(), alignment);
 }
 
-layout::Layout* BBox::SetLayout(std::unique_ptr<layout::Layout> layout) {
+layout::Layout* GroupBox::SetLayout(std::unique_ptr<layout::Layout> layout) {
   // NewGUI: the label view stays out of the layout; BView::SetLayout()
   // adds all children.
-  std::unique_ptr<BView> labelView;
-  if (fLabelView != nullptr) {
-    labelView = RemoveChild(fLabelView);
+  std::unique_ptr<BView> label_view;
+  if (label_view_ != nullptr) {
+    label_view = RemoveChild(label_view_);
   }
 
   layout::Layout* result = BView::SetLayout(std::move(layout));
 
-  if (labelView != nullptr) {
+  if (label_view != nullptr) {
     DisableLayoutInvalidation();
-    fLabelView = _AddChild(std::move(labelView), ChildAt(0));
+    label_view_ = _AddChild(std::move(label_view), ChildAt(0));
     EnableLayoutInvalidation();
   }
 
   return result;
 }
 
-void BBox::LayoutInvalidated(bool /* descendants*/) {
-  fLayoutData.valid = false;
+void GroupBox::LayoutInvalidated(bool /* descendants*/) {
+  layout_data_.valid = false;
 }
 
-void BBox::DoLayout() {
+void GroupBox::DoLayout() {
   // Bail out, if we shan't do layout.
   if (!Flags().Has(BViewFlag::SupportsLayout)) {
     return;
@@ -317,16 +318,16 @@ void BBox::DoLayout() {
     BView::DoLayout();
   }
 
-  _ValidateLayoutData();
+  validate_layout_data();
 
   // Even if the user set a layout, restore label view to it's
   // desired position.
 
   // layout the label view
-  if (fLabelView != nullptr) {
-    fLabelView->MoveTo({fLayoutData.labelBox.x0, fLayoutData.labelBox.y0});
-    fLabelView->ResizeTo(fLayoutData.labelBox.width(),
-                         fLayoutData.labelBox.height());
+  if (label_view_ != nullptr) {
+    label_view_->MoveTo({layout_data_.label_box.x0, layout_data_.label_box.y0});
+    label_view_->ResizeTo(layout_data_.label_box.width(),
+                          layout_data_.label_box.height());
   }
 
   // If we have layout return here and do not layout the child
@@ -335,9 +336,9 @@ void BBox::DoLayout() {
   }
 
   // layout the child
-  BView* child = _Child();
+  BView* child = content_child();
   if (child != nullptr) {
-    gfx::Rect frame = InnerFrame();
+    gfx::Rect frame = inner_frame();
     if (child->Flags().Has(BViewFlag::SupportsLayout)) {
       layout::LayoutUtils::align_in_frame(child, frame);
     } else {
@@ -348,42 +349,43 @@ void BBox::DoLayout() {
 
 // #pragma mark - private
 
-void BBox::_InitObject() {
-  fLabel.clear();
-  fLabelView = nullptr;
-  fLayoutData = LayoutData();
+void GroupBox::init_object() {
+  label_.clear();
+  label_view_ = nullptr;
+  layout_data_ = LayoutData();
 
   // Haiku's be_bold_font, as long as the program sets no font
   _SetFontRole(text::FontRole::bold);
 
-  // AdoptSystemColors()
+  // Haiku's AdoptSystemColors()
   SetViewUIColor(look::ColorRole::panel_background);
 }
 
-void BBox::_DrawPlain(look::DrawContext& context, gfx::Rect /* labelBox*/) {
+void GroupBox::draw_plain(look::DrawContext& context,
+                          gfx::Rect /* label_box*/) {
   compat::CompatView view(context);
-  BRect rect = ToBRect(Bounds());
-  rect.top += TopBorderOffset();
+  BRect rect = to_brect(Bounds());
+  rect.top += top_border_offset();
 
-  float lightTint;
-  float shadowTint;
-  lightTint = compat::B_LIGHTEN_1_TINT;
-  shadowTint = compat::B_DARKEN_1_TINT;
+  float light_tint;
+  float shadow_tint;
+  light_tint = compat::B_LIGHTEN_1_TINT;
+  shadow_tint = compat::B_DARKEN_1_TINT;
 
-  const compat::rgb_color viewColor = compat::ToRgbColor(ViewColor().value_or(
+  const compat::rgb_color view_color = compat::ToRgbColor(ViewColor().value_or(
       context.palette.get(look::ColorRole::panel_background)));
 
   if (rect.Height() == 0.0f || rect.Width() == 0.0f) {
     // used as separator
     compat::rgb_color shadow =
-        compat::tint_color(viewColor, compat::B_DARKEN_2_TINT);
+        compat::tint_color(view_color, compat::B_DARKEN_2_TINT);
 
     view.SetHighColor(shadow);
     view.StrokeLine(rect.LeftTop(), rect.RightBottom());
   } else {
     // used as box
-    compat::rgb_color light = compat::tint_color(viewColor, lightTint);
-    compat::rgb_color shadow = compat::tint_color(viewColor, shadowTint);
+    compat::rgb_color light = compat::tint_color(view_color, light_tint);
+    compat::rgb_color shadow = compat::tint_color(view_color, shadow_tint);
 
     view.BeginLineArray(4);
     view.AddLine(BPoint(rect.left, rect.bottom), BPoint(rect.left, rect.top),
@@ -398,9 +400,10 @@ void BBox::_DrawPlain(look::DrawContext& context, gfx::Rect /* labelBox*/) {
   }
 }
 
-void BBox::_DrawFancy(look::DrawContext& context, gfx::Rect /* labelBox*/) {
-  BRect rect = ToBRect(Bounds());
-  rect.top += TopBorderOffset();
+void GroupBox::draw_fancy(look::DrawContext& context,
+                          gfx::Rect /* label_box*/) {
+  BRect rect = to_brect(Bounds());
+  rect.top += top_border_offset();
 
   const gfx::Color base = ViewColor().value_or(
       context.palette.get(look::ColorRole::panel_background));
@@ -417,27 +420,27 @@ void BBox::_DrawFancy(look::DrawContext& context, gfx::Rect /* labelBox*/) {
   }
 }
 
-std::optional<gfx::Color> BBox::_ChildSurface(
+std::optional<gfx::Color> GroupBox::_ChildSurface(
     const BView& child, const look::Palette& palette) const {
   // the label view lies above the surface, on the box's own background
-  if (fStyle != BBorderStyle::Fancy || &child == fLabelView) {
+  if (style_ != BBorderStyle::Fancy || &child == label_view_) {
     return std::nullopt;
   }
   return Look().group_background(palette);
 }
 
-void BBox::_ClearLabel() {
-  if (!fLabel.empty()) {
-    fLabel.clear();
-  } else if (fLabelView != nullptr) {
-    std::unique_ptr<BView> removed = fLabelView->RemoveSelf();
-    fLabelView = nullptr;
+void GroupBox::clear_label() {
+  if (!label_.empty()) {
+    label_.clear();
+  } else if (label_view_ != nullptr) {
+    std::unique_ptr<BView> removed = label_view_->RemoveSelf();
+    label_view_ = nullptr;
   }
 }
 
-BView* BBox::_Child() const {
+BView* GroupBox::content_child() const {
   for (std::int32_t i = 0; BView* view = ChildAt(i); i++) {
-    if (view != fLabelView) {
+    if (view != label_view_) {
       return view;
     }
   }
@@ -445,138 +448,138 @@ BView* BBox::_Child() const {
   return nullptr;
 }
 
-void BBox::_ValidateLayoutData() {
-  if (fLayoutData.valid) {
+void GroupBox::validate_layout_data() {
+  if (layout_data_.valid) {
     return;
   }
 
   // compute the label box, width and height
   bool label = true;
-  float labelHeight = 0;  // height of the label (pixel count)
-  if (!fLabel.empty()) {
+  float label_height = 0;  // height of the label (pixel count)
+  if (!label_.empty()) {
     // leave 6 pixels of the frame, and have a gap of 4 pixels between
     // the frame and the text on either side
     const text::TextSystem& text = text::TextSystem::get_default();
-    const text::FontHeight fontHeight =
+    const text::FontHeight font_height =
         detail::ViewText::Height(_OwnFont(), text, _FontRole());
-    fLayoutData.labelBox = FromBRect(BRect(
+    layout_data_.label_box = FromBRect(BRect(
         6.0f, 0,
-        14.0f + detail::ViewText::Width(_OwnFont(), text, fLabel, _FontRole()),
-        std::ceil(fontHeight.ascent)));
-    labelHeight = std::ceil(fontHeight.ascent + fontHeight.descent) + 1;
-  } else if (fLabelView != nullptr) {
+        14.0f + detail::ViewText::Width(_OwnFont(), text, label_, _FontRole()),
+        std::ceil(font_height.ascent)));
+    label_height = std::ceil(font_height.ascent + font_height.descent) + 1;
+  } else if (label_view_ != nullptr) {
     // the label view is placed at (10, 0) at its preferred size
-    gfx::Size size = fLabelView->PreferredSize();
-    fLayoutData.labelBox = {10, 0, 10 + size.w, size.h};
-    labelHeight = size.h;
+    gfx::Size size = label_view_->PreferredSize();
+    layout_data_.label_box = {10, 0, 10 + size.w, size.h};
+    label_height = size.h;
   } else {
     label = false;
   }
-  fLayoutData.labelHeight = label ? labelHeight : 0;
+  layout_data_.label_height = label ? label_height : 0;
 
   // border; NewGUI: a look that fills groups (18.11) puts the label above
   // the surface and spaces the child from its edges by its frame insets
-  fLayoutData.surface = fStyle == BBorderStyle::Fancy &&
-                        Look().group_background(_Palette()).has_value();
-  if (fLayoutData.surface) {
+  layout_data_.surface = style_ == BBorderStyle::Fancy &&
+                         Look().group_background(_Palette()).has_value();
+  if (layout_data_.surface) {
     const look::Insets insets = Look().frame_insets(
         text::TextSystem::get_default(), look::FrameType::group, {});
-    fLayoutData.insetLeft = insets.left;
-    fLayoutData.insetTop = labelHeight + insets.top;
-    fLayoutData.insetRight = insets.right;
-    fLayoutData.insetBottom = insets.bottom;
+    layout_data_.inset_left = insets.left;
+    layout_data_.inset_top = label_height + insets.top;
+    layout_data_.inset_right = insets.right;
+    layout_data_.inset_bottom = insets.bottom;
   } else {
-    switch (fStyle) {
+    switch (style_) {
       case BBorderStyle::Plain:
-        fLayoutData.insetLeft = fLayoutData.insetTop = 1;
-        fLayoutData.insetRight = fLayoutData.insetBottom = 1;
+        layout_data_.inset_left = layout_data_.inset_top = 1;
+        layout_data_.inset_right = layout_data_.inset_bottom = 1;
         break;
       case BBorderStyle::Fancy:
-        fLayoutData.insetLeft = fLayoutData.insetTop = 3;
-        fLayoutData.insetRight = fLayoutData.insetBottom = 3;
+        layout_data_.inset_left = layout_data_.inset_top = 3;
+        layout_data_.inset_right = layout_data_.inset_bottom = 3;
         break;
       case BBorderStyle::None:
       default:
-        fLayoutData.insetLeft = fLayoutData.insetTop = 0;
-        fLayoutData.insetRight = fLayoutData.insetBottom = 0;
+        layout_data_.inset_left = layout_data_.inset_top = 0;
+        layout_data_.inset_right = layout_data_.inset_bottom = 0;
         break;
     }
   }
 
   // if there's a label, the top inset will be dictated by the label
-  if (!fLayoutData.surface && label && labelHeight > fLayoutData.insetTop) {
-    fLayoutData.insetTop = labelHeight;
+  if (!layout_data_.surface && label && label_height > layout_data_.inset_top) {
+    layout_data_.inset_top = label_height;
   }
 
   // total number of pixel the border adds
-  float addWidth = fLayoutData.insetLeft + fLayoutData.insetRight;
-  float addHeight = fLayoutData.insetTop + fLayoutData.insetBottom;
+  float add_width = layout_data_.inset_left + layout_data_.inset_right;
+  float add_height = layout_data_.inset_top + layout_data_.inset_bottom;
 
   // compute the minimal width induced by the label (NewGUI: pixel counts)
-  float minWidth;
+  float min_width;
   if (label) {
-    minWidth = fLayoutData.labelBox.x1 + fLayoutData.insetRight;
+    min_width = layout_data_.label_box.x1 + layout_data_.inset_right;
   } else {
-    minWidth = addWidth;
+    min_width = add_width;
   }
 
   BAlignment alignment{BHorizontalAlignment::Center,
                        BVerticalAlignment::Middle};
 
   // finally consider the child constraints, if we shall support layout
-  BView* child = _Child();
+  BView* child = content_child();
   if (child && child->Flags().Has(BViewFlag::SupportsLayout)) {
     gfx::Size min = child->MinSize();
     gfx::Size max = child->MaxSize();
     gfx::Size preferred = child->PreferredSize();
 
-    min.w += addWidth;
-    min.h += addHeight;
-    preferred.w += addWidth;
-    preferred.h += addHeight;
-    max.w = layout::LayoutUtils::add_distances(max.w, addWidth);
-    max.h = layout::LayoutUtils::add_distances(max.h, addHeight);
+    min.w += add_width;
+    min.h += add_height;
+    preferred.w += add_width;
+    preferred.h += add_height;
+    max.w = layout::LayoutUtils::add_distances(max.w, add_width);
+    max.h = layout::LayoutUtils::add_distances(max.h, add_height);
 
-    if (min.w < minWidth) {
-      min.w = minWidth;
+    if (min.w < min_width) {
+      min.w = min_width;
     }
     layout::LayoutUtils::fix_size_constraints(min, max, preferred);
 
-    fLayoutData.min = min;
-    fLayoutData.max = max;
-    fLayoutData.preferred = preferred;
+    layout_data_.min = min;
+    layout_data_.max = max;
+    layout_data_.preferred = preferred;
 
-    BAlignment childAlignment = child->LayoutAlignment();
-    if (childAlignment.horizontal == BHorizontalAlignment::UseFullWidth) {
+    BAlignment child_alignment = child->LayoutAlignment();
+    if (child_alignment.horizontal == BHorizontalAlignment::UseFullWidth) {
       alignment.horizontal = BHorizontalAlignment::UseFullWidth;
     }
-    if (childAlignment.vertical == BVerticalAlignment::UseFullHeight) {
+    if (child_alignment.vertical == BVerticalAlignment::UseFullHeight) {
       alignment.vertical = BVerticalAlignment::UseFullHeight;
     }
 
-    fLayoutData.alignment = alignment;
+    layout_data_.alignment = alignment;
   } else {
-    fLayoutData.min = {minWidth, addHeight};
-    fLayoutData.max = {layout::size_unlimited, layout::size_unlimited};
-    fLayoutData.preferred = fLayoutData.min;
-    fLayoutData.alignment = alignment;
+    layout_data_.min = {min_width, add_height};
+    layout_data_.max = {layout::size_unlimited, layout::size_unlimited};
+    layout_data_.preferred = layout_data_.min;
+    layout_data_.alignment = alignment;
   }
 
-  fLayoutData.valid = true;
+  layout_data_.valid = true;
   ResetLayoutInvalidation();
 }
 
 // #pragma mark - accessibility
 
-void BBox::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+void GroupBox::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   info->role = accessibility::AccessibleRole::group;
   if (info->name.empty()) {
-    info->name = Label();
+    info->name = label();
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

@@ -112,11 +112,11 @@ class ColorApp {
                                          kFollowLeftTop, BViewFlags());
     BView* childView = child.get();
     view->AddChild(std::move(child));
-    view->AddChild(std::make_unique<BStringView>("label", "Label"));
+    view->AddChild(std::make_unique<widgets::Label>("label", "Label"));
     window->AddChild(std::move(view));
     childView->AdoptParentColors();
-    auto text = std::make_unique<BTextView>(gfx::Rect{0, 50, 200, 100}, "text",
-                                            gfx::Rect{0, 0, 200, 50});
+    auto text = std::make_unique<widgets::TextView>(
+        gfx::Rect{0, 50, 200, 100}, "text", gfx::Rect{0, 0, 200, 50});
     window->AddChild(std::move(text));
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
@@ -200,7 +200,7 @@ TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
 }
 
 TEST(ColorSchemeTest, ALabelFollowsItsParentsColors) {
-  // What is tested: A label (BStringView) in a view whose background is
+  // What is tested: A label (Label) in a view whose background is
   // the UI color panel background darkened once; the application's colors
   // are set to Haiku's dark ones (Palette::set_current()), then light again.
   // Success criteria: The label's background is its parent's each time:

@@ -350,7 +350,7 @@ thread_local BWindow* sDispatchingWindow = nullptr;
 struct BWindow::Shortcut {
   std::uint32_t fKey = 0;
   BModifierFlags fModifiers;
-  BMenuItem* fMenuItem = nullptr;
+  widgets::MenuItem* fMenuItem = nullptr;
   std::unique_ptr<BMessage> fMessage;
   BHandler* fTarget = nullptr;
 
@@ -541,7 +541,7 @@ void BWindow::_ClosePopups() {
   // the tooltip. Also a menu that a done callback opened meanwhile: its
   // popup must not destroy it while it is open.
   while (fMenuTracking != nullptr) {
-    fMenuTracking->CancelTracking();
+    fMenuTracking->cancel_tracking();
   }
   fToolTip.reset();
   fIdleRunner.reset();
@@ -684,9 +684,9 @@ void BWindow::_LookChanged() {
   }
 }
 
-BButton* BWindow::DefaultButton() const { return fDefaultButton; }
+widgets::Button* BWindow::DefaultButton() const { return fDefaultButton; }
 
-void BWindow::SetDefaultButton(BButton* button) {
+void BWindow::SetDefaultButton(widgets::Button* button) {
   // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69).
   if (fDefaultButton == button) {
     return;
@@ -694,8 +694,8 @@ void BWindow::SetDefaultButton(BButton* button) {
 
   if (fDefaultButton != nullptr) {
     // tell old button it's no longer the default one
-    BButton* oldDefault = fDefaultButton;
-    oldDefault->MakeDefault(false);
+    widgets::Button* oldDefault = fDefaultButton;
+    oldDefault->make_default(false);
     oldDefault->Invalidate();
   }
 
@@ -703,7 +703,7 @@ void BWindow::SetDefaultButton(BButton* button) {
 
   if (button != nullptr) {
     // notify new default button
-    fDefaultButton->MakeDefault(true);
+    fDefaultButton->make_default(true);
     fDefaultButton->Invalidate();
   }
 }
@@ -843,7 +843,7 @@ void BWindow::Show() {
 void BWindow::Hide() {
   if (fHideLevel++ == 0) {
     if (fToolTip != nullptr) {
-      fToolTip->Close();
+      fToolTip->close();
     }
     if (fPlatformWindow != nullptr && !fHiddenByFeel) {
       fPlatformWindow->hide();
@@ -1758,17 +1758,17 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
         fFocus->MessageReceived(message);
       }
       return;
-    case kMenuTrackerTick:
+    case widgets::details::menu_tracker_tick:
       if (fMenuTracking != nullptr) {
-        fMenuTracking->Tick();
+        fMenuTracking->tick();
       }
       return;
-    case kMenuTrackerHookTick:
+    case widgets::details::menu_tracker_hook_tick:
       if (fMenuTracking != nullptr) {
-        fMenuTracking->PollHook();
+        fMenuTracking->poll_hook();
       }
       return;
-    case kMouseIdleCheck:
+    case widgets::details::mouse_idle_check:
       _MouseIdleCheck();
       return;
     case kDropBegin:
@@ -1783,9 +1783,9 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
     case kDragTrack:
       _DragTrack(message);
       return;
-    case kToolTipClose:
+    case widgets::details::tool_tip_close:
       if (fToolTip != nullptr) {
-        fToolTip->CloseIfHidden();
+        fToolTip->close_if_hidden();
       }
       return;
     case kMouseWheelChanged:
@@ -1894,9 +1894,9 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
       return;
     case platform::extension::system_menu_invoked:
       // an item chosen in the system's menu bar, if it still is there
-      if (BMenuItem* item = _SystemMenuItem(
+      if (widgets::MenuItem* item = _SystemMenuItem(
               static_cast<std::uint64_t>(message->GetInt64("id", 0)));
-          item != nullptr && item->IsEnabled()) {
+          item != nullptr && item->is_enabled()) {
         (void)item->Invoke();
       }
       return;
@@ -1919,7 +1919,7 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
         _TellFloatingSubsets();
       }
       if (!fActive && fMenuTracking != nullptr) {
-        fMenuTracking->CancelTracking();
+        fMenuTracking->cancel_tracking();
       }
       if (fActive) {
         // activated by the window system, but a modal window has the
@@ -2082,7 +2082,8 @@ BView* BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip) {
   const gfx::Rect frame = view->Frame();
   // NewGUI: a menu with the look's rounded corners (18.16), where the
   // platform's windows can be transparent there
-  const bool menu = dynamic_cast<const MenuFrame*>(view.get()) != nullptr;
+  const bool menu =
+      dynamic_cast<const widgets::details::MenuFrame*>(view.get()) != nullptr;
   popup->cornerRadius = menu ? Look().menu_corner_radius() : 0.0f;
   if (menu) {
     // and its shadow around it, none where the look gives no sensible
@@ -2145,13 +2146,13 @@ std::unique_ptr<BView> BWindow::ClosePopup(BView* view) {
   // The window's own popups close with their owners, which keep their
   // views: the tooltip, the drag image and a menu still in its frame (a
   // menu takes itself out before it closes its frame).
-  if (view == nullptr || (fToolTip != nullptr && view == fToolTip->Popup()) ||
+  if (view == nullptr || (fToolTip != nullptr && view == fToolTip->popup()) ||
       (fDrag != nullptr && view == fDrag->image)) {
     return nullptr;
   }
-  if (dynamic_cast<MenuFrame*>(view) != nullptr) {
+  if (dynamic_cast<widgets::details::MenuFrame*>(view) != nullptr) {
     for (std::int32_t i = 0; i < view->CountChildren(); i++) {
-      if (dynamic_cast<BMenu*>(view->ChildAt(i)) != nullptr) {
+      if (dynamic_cast<widgets::Menu*>(view->ChildAt(i)) != nullptr) {
         return nullptr;
       }
     }
@@ -2191,11 +2192,11 @@ BView* BWindow::PopupAt(std::int32_t index) const {
 void BWindow::_PopupEvent(PopupSurface* popup, BMessage* message) {
   // The tooltip takes no input; should the mouse reach it anyway, it
   // follows or closes (Haiku's ToolTipView::MouseMoved()).
-  if (fToolTip != nullptr && popup->root.get() == fToolTip->Popup()) {
+  if (fToolTip != nullptr && popup->root.get() == fToolTip->popup()) {
     if (message->what == kMouseMoved && message->HasPoint("where")) {
       const gfx::Point where = message->GetPoint("where", {0, 0});
       const gfx::Point origin = _SurfaceOrigin(popup->root.get());
-      fToolTip->MouseMovedOver({where.x + origin.x, where.y + origin.y});
+      fToolTip->mouse_moved_over({where.x + origin.x, where.y + origin.y});
     }
     return;
   }
@@ -2240,7 +2241,7 @@ void BWindow::_PopupEvent(PopupSurface* popup, BMessage* message) {
       // The window system closed the popup (Wayland does on a click
       // elsewhere): the menus end.
       if (fMenuTracking != nullptr) {
-        fMenuTracking->CancelTracking();
+        fMenuTracking->cancel_tracking();
       }
       return;
     default:
@@ -2271,10 +2272,10 @@ void BWindow::_ViewDetached(BView* view) {
     fKeyMenuBar = nullptr;
   }
   if (fMenuTracking != nullptr) {
-    fMenuTracking->ViewDetached(view);
+    fMenuTracking->view_detached(view);
   }
   if (fToolTip != nullptr) {
-    fToolTip->ViewDetached(view);
+    fToolTip->view_detached(view);
   }
   if (fCursorView == view) {
     fCursorView = nullptr;
@@ -2456,15 +2457,15 @@ gfx::DisplayListRef BWindow::_WithTracking(gfx::DisplayListRef content) const {
 void BWindow::_WheelToMenus(const BMessage* message) {
   const auto modifiers = BModifierFlags::FromRaw(
       static_cast<std::uint32_t>(message->GetInt32("modifiers", 0)));
-  fMenuTracking->TrackWheel(message->GetFloat("be:wheel_delta_y", 0),
-                            modifiers.Has(BModifier::Shift));
+  fMenuTracking->track_wheel(message->GetFloat("be:wheel_delta_y", 0),
+                             modifiers.Has(BModifier::Shift));
 }
 
 void BWindow::_MouseMovedForToolTip(gfx::Point screen) {
   // Haiku's ToolTipView gets every mouse move: a sticky tip follows, another
   // one hides.
   if (fToolTip != nullptr) {
-    fToolTip->MouseMoved(screen);
+    fToolTip->mouse_moved(screen);
   }
 
   // Haiku's app_server sends B_MOUSE_IDLE once the mouse has rested for the
@@ -2473,8 +2474,8 @@ void BWindow::_MouseMovedForToolTip(gfx::Point screen) {
   fIdlePending = true;
   if (fIdleRunner == nullptr) {
     fIdleRunner = std::make_unique<BMessageRunner>(
-        BMessenger(this), BMessage(kMouseIdleCheck),
-        BToolTipManager::Manager()->ShowDelay(), 1);
+        BMessenger(this), BMessage(widgets::details::mouse_idle_check),
+        widgets::ToolTipManager::manager()->show_delay(), 1);
   }
 }
 
@@ -2483,11 +2484,12 @@ void BWindow::_MouseIdleCheck() {
   if (!fIdlePending) {
     return;
   }
-  const Clock::Time delay = BToolTipManager::Manager()->ShowDelay();
+  const Clock::Time delay = widgets::ToolTipManager::manager()->show_delay();
   const Clock::Time rested = Clock::Default().Now() - fLastMove;
   if (rested < delay) {
     fIdleRunner = std::make_unique<BMessageRunner>(
-        BMessenger(this), BMessage(kMouseIdleCheck), delay - rested, 1);
+        BMessenger(this), BMessage(widgets::details::mouse_idle_check),
+        delay - rested, 1);
     return;
   }
   fIdlePending = false;
@@ -2507,15 +2509,15 @@ void BWindow::_CheckToolTipOwner(const BView* under) {
   // The mouse left the view whose tip is shown (Haiku's HideToolTip() on
   // B_EXITED_VIEW and B_OUTSIDE_VIEW); a view's tip also stays over its
   // children.
-  if (fToolTip == nullptr || fToolTip->Popup() == nullptr) {
+  if (fToolTip == nullptr || fToolTip->popup() == nullptr) {
     return;
   }
   for (const BView* view = under; view != nullptr; view = view->Parent()) {
-    if (view == fToolTip->Owner()) {
+    if (view == fToolTip->owner()) {
       return;
     }
   }
-  fToolTip->Hide();
+  fToolTip->hide();
 }
 
 void BWindow::_DropEvent(BMessage* message) {
@@ -2904,7 +2906,7 @@ void BWindow::_MouseEvent(BMessage* message, BView* root) {
         "buttons",
         message->what == kMouseUp ? 0 : static_cast<std::int32_t>(fButtons)));
     fButtons = buttons;
-    fMenuTracking->TrackMouse(message->what, screen, buttons);
+    fMenuTracking->track_mouse(message->what, screen, buttons);
     return;
   }
 
@@ -3035,11 +3037,11 @@ void BWindow::_KeyEvent(BMessage* message) {
   const std::string_view bytes = message->GetString("bytes", "");
   // A key hides a tooltip that is not sticky (Haiku's ToolTipView::KeyDown()).
   if (message->what == kKeyDown && fToolTip != nullptr) {
-    fToolTip->KeyDown();
+    fToolTip->key_down();
   }
   // While menus are open, their tracking gets the keys first.
   if (fMenuTracking != nullptr &&
-      fMenuTracking->TrackKey(message->what, bytes)) {
+      fMenuTracking->track_key(message->what, bytes)) {
     return;
   }
   // Then the window's own keys (Haiku's _HandleKeyDown()).
@@ -3313,7 +3315,7 @@ accessibility::AccessibleTree BWindow::GetAccessibleTree() const {
     // a menu in its frame (MenuFrame), not a tooltip
     bool menu = false;
     ForEachView(popup->root.get(), [&](BView* view) {
-      menu = menu || dynamic_cast<const BMenu*>(view) != nullptr;
+      menu = menu || dynamic_cast<const widgets::Menu*>(view) != nullptr;
     });
     if (!menu) {
       continue;
@@ -3460,8 +3462,8 @@ bool WindowAccess::MasksInput(const BWindow& window) {
     if (view->IsInputPrivate()) {
       return true;
     }
-    if (const auto* text = dynamic_cast<const BTextView*>(view);
-        text != nullptr && text->IsTypingHidden()) {
+    if (const auto* text = dynamic_cast<const widgets::TextView*>(view);
+        text != nullptr && text->is_typing_hidden()) {
       return true;
     }
   }
@@ -4513,31 +4515,31 @@ bool BWindow::HasShortcut(std::uint32_t key, BModifierFlags modifiers) const {
   return _FindShortcut(key, modifiers) != nullptr;
 }
 
-void BWindow::SetKeyMenuBar(BMenuBar* bar) { fKeyMenuBar = bar; }
+void BWindow::SetKeyMenuBar(widgets::MenuBar* bar) { fKeyMenuBar = bar; }
 
-BMenuBar* BWindow::KeyMenuBar() const { return fKeyMenuBar; }
+widgets::MenuBar* BWindow::KeyMenuBar() const { return fKeyMenuBar; }
 
 namespace {
 
 // The items of \a menu for the system's menu bar (module P3); the id of an
 // entry is its item's address, checked against the menus when chosen.
 std::vector<platform::extension::SystemMenuItem> SystemItemsOf(
-    const BMenu& menu) {
+    const widgets::Menu& menu) {
   std::vector<platform::extension::SystemMenuItem> items;
-  for (int32 index = 0; index < menu.CountItems(); index++) {
-    const BMenuItem* item = menu.ItemAt(index);
+  for (int32 index = 0; index < menu.count_items(); index++) {
+    const widgets::MenuItem* item = menu.item_at(index);
     platform::extension::SystemMenuItem entry;
     entry.id = reinterpret_cast<std::uintptr_t>(item);
-    if (dynamic_cast<const BSeparatorItem*>(item) != nullptr) {
+    if (dynamic_cast<const widgets::SeparatorItem*>(item) != nullptr) {
       entry.separator = true;
       items.push_back(std::move(entry));
       continue;
     }
-    entry.label = item->Label();
-    entry.enabled = item->IsEnabled();
-    entry.marked = item->IsMarked();
-    entry.shortcut = item->Shortcut(&entry.modifiers);
-    if (const BMenu* submenu = item->Submenu()) {
+    entry.label = item->label();
+    entry.enabled = item->is_enabled();
+    entry.marked = item->is_marked();
+    entry.shortcut = item->shortcut(&entry.modifiers);
+    if (const widgets::Menu* submenu = item->submenu()) {
       entry.items = SystemItemsOf(*submenu);
     }
     items.push_back(std::move(entry));
@@ -4546,14 +4548,14 @@ std::vector<platform::extension::SystemMenuItem> SystemItemsOf(
 }
 
 // The item of \a menu or its submenus with the address \a id.
-BMenuItem* FindSystemItem(const BMenu& menu, std::uint64_t id) {
-  for (int32 index = 0; index < menu.CountItems(); index++) {
-    BMenuItem* item = menu.ItemAt(index);
+widgets::MenuItem* FindSystemItem(const widgets::Menu& menu, std::uint64_t id) {
+  for (int32 index = 0; index < menu.count_items(); index++) {
+    widgets::MenuItem* item = menu.item_at(index);
     if (reinterpret_cast<std::uintptr_t>(item) == id) {
       return item;
     }
-    if (const BMenu* submenu = item->Submenu()) {
-      if (BMenuItem* found = FindSystemItem(*submenu, id)) {
+    if (const widgets::Menu* submenu = item->submenu()) {
+      if (widgets::MenuItem* found = FindSystemItem(*submenu, id)) {
         return found;
       }
     }
@@ -4570,9 +4572,9 @@ void BWindow::_UpdateSystemMenuBar() {
     return;
   }
   std::vector<platform::extension::SystemMenuItem> menus;
-  if (fKeyMenuBar != nullptr && fKeyMenuBar->UsesSystemMenuBar()) {
-    if (!fKeyMenuBar->fHiddenForSystemMenuBar) {
-      fKeyMenuBar->fHiddenForSystemMenuBar = true;
+  if (fKeyMenuBar != nullptr && fKeyMenuBar->uses_system_menu_bar()) {
+    if (!fKeyMenuBar->hidden_for_system_menu_bar_) {
+      fKeyMenuBar->hidden_for_system_menu_bar_ = true;
       fKeyMenuBar->Hide();
     }
     menus = SystemItemsOf(*fKeyMenuBar);
@@ -4584,15 +4586,16 @@ void BWindow::_UpdateSystemMenuBar() {
   fPlatformWindow->set_system_menu_bar(std::move(menus));
 }
 
-BMenuItem* BWindow::_SystemMenuItem(std::uint64_t id) const {
-  if (id == 0 || fKeyMenuBar == nullptr || !fKeyMenuBar->UsesSystemMenuBar()) {
+widgets::MenuItem* BWindow::_SystemMenuItem(std::uint64_t id) const {
+  if (id == 0 || fKeyMenuBar == nullptr ||
+      !fKeyMenuBar->uses_system_menu_bar()) {
     return nullptr;
   }
   return FindSystemItem(*fKeyMenuBar, id);
 }
 
 void BWindow::_AddShortcut(std::uint32_t* key, BModifierFlags* modifiers,
-                           BMenuItem* item) {
+                           widgets::MenuItem* item) {
   auto shortcut = std::make_unique<Shortcut>();
   shortcut->fKey = Shortcut::PrepareKey(*key);
   shortcut->fModifiers = Shortcut::PrepareModifiers(*modifiers);
@@ -4638,10 +4641,10 @@ bool BWindow::_HandleKeyDown(BMessage* event) {
   const auto modifiers = BModifierFlags::FromRaw(
       static_cast<std::uint32_t>(event->GetInt32("modifiers", 0)));
 
-  // handle BMenuBar key
+  // handle MenuBar key
   if (key == static_cast<std::uint32_t>(keys::kEscape) &&
       modifiers.Has(BModifier::Command) && fKeyMenuBar != nullptr) {
-    fKeyMenuBar->StartMenuBar(0, true, false, nullptr);
+    fKeyMenuBar->start_menu_bar(0, true, false, nullptr);
     return true;
   }
 
@@ -4675,8 +4678,8 @@ bool BWindow::_HandleKeyDown(BMessage* event) {
                                : modifiers | BModifier::NoCommand);
     if (shortcut != nullptr) {
       if (shortcut->fMenuItem != nullptr) {
-        BMenu* menu = shortcut->fMenuItem->Menu();
-        if (menu != nullptr && shortcut->fMenuItem->IsEnabled()) {
+        widgets::Menu* menu = shortcut->fMenuItem->menu();
+        if (menu != nullptr && shortcut->fMenuItem->is_enabled()) {
           (void)shortcut->fMenuItem->Invoke();
         } else {
           // Process disabled shortcuts as if they did not exist.

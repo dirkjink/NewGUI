@@ -29,33 +29,33 @@ using namespace std::chrono_literals;
 constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 
 // An alert that answers kAsk with the bounds of its icon, if it has one.
-class IconAlert : public BAlert {
+class IconAlert : public widgets::Alert {
  public:
-  using BAlert::BAlert;
+  using widgets::Alert::Alert;
 
   void MessageReceived(BMessage* message) override {
     if (message->what != kAsk) {
-      BAlert::MessageReceived(message);
+      widgets::Alert::MessageReceived(message);
       return;
     }
     BMessage reply(kAsk);
-    if (gfx::Bitmap* icon = Icon()) {
+    if (gfx::Bitmap* icon = this->icon()) {
       (void)reply.AddRect("icon", icon->bounds());
     }
     (void)message->SendReply(reply);
   }
 };
 
-// The bounds of the icon of the alert of \a type shown by Go(), optionally
+// The bounds of the icon of the alert of \a type shown by go(), optionally
 // with the icon \a given; std::nullopt for none.
-std::optional<gfx::Rect> IconOf(BAlertType type,
+std::optional<gfx::Rect> IconOf(widgets::AlertType type,
                                 std::unique_ptr<gfx::Bitmap> given = nullptr) {
   auto alert = std::make_unique<IconAlert>("Title", "Text", "OK", "", "",
                                            BButtonWidth::AsUsual, type);
   if (given != nullptr) {
-    alert->SetIcon(std::move(given));
+    alert->set_icon(std::move(given));
   }
-  const BMessenger shown = *BAlert::Go(std::move(alert), [](int32) {});
+  const BMessenger shown = *widgets::Alert::go(std::move(alert), [](int32) {});
   BMessage reply;
   (void)shown.SendMessage(BMessage(kAsk), &reply);
   BMessage key(kKeyDown);
@@ -70,11 +70,11 @@ std::optional<gfx::Rect> IconOf(BAlertType type,
 
 TEST(AlertIconTest, TheTypeGivesTheIcon) {
   // What is tested: With the fixed text system (plain font 12) and the
-  // lunasvg renderer: alerts of every type shown by Go(); a warning alert
-  // given a 16 × 16 icon by SetIcon(); an info alert without a renderer.
+  // lunasvg renderer: alerts of every type shown by go(); a warning alert
+  // given a 16 × 16 icon by set_icon(); an info alert without a renderer.
   // Success criteria: Info, idea, warning and stop alerts show their
   // system icon at Haiku's large icon size, 32 × 32 for a 12 pixel font;
-  // an empty alert shows none. An icon given by SetIcon() takes the type
+  // an empty alert shows none. An icon given by set_icon() takes the type
   // icon's place at its own size. Without a renderer there is no icon,
   // and the alert still shows.
   // Why it matters: The type icon tells at a glance what an alert is
@@ -88,16 +88,17 @@ TEST(AlertIconTest, TheTypeGivesTheIcon) {
   const gfx::Rect large{0, 0, 32, 32};
 
   // When
-  const auto info = IconOf(BAlertType::Info);
-  const auto idea = IconOf(BAlertType::Idea);
-  const auto warning = IconOf(BAlertType::Warning);
-  const auto stop = IconOf(BAlertType::Stop);
-  const auto empty = IconOf(BAlertType::Empty);
-  const auto given = IconOf(BAlertType::Warning, std::make_unique<gfx::Bitmap>(
-                                                     gfx::Rect{0, 0, 16, 16},
-                                                     gfx::ColorSpace::rgba32));
+  const auto info = IconOf(widgets::AlertType::info);
+  const auto idea = IconOf(widgets::AlertType::idea);
+  const auto warning = IconOf(widgets::AlertType::warning);
+  const auto stop = IconOf(widgets::AlertType::stop);
+  const auto empty = IconOf(widgets::AlertType::empty);
+  const auto given =
+      IconOf(widgets::AlertType::warning,
+             std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, 16, 16},
+                                           gfx::ColorSpace::rgba32));
   gfx::VectorIconRenderer::set_default(nullptr);
-  const auto withoutRenderer = IconOf(BAlertType::Info);
+  const auto withoutRenderer = IconOf(widgets::AlertType::info);
 
   // Then
   EXPECT_EQ(info, large);

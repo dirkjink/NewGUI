@@ -444,6 +444,11 @@ def main():
             ported[old] = ported.get(old, False) or is_type
             continue
         qual = qualified(sc, old)
+        friend = is_type and re.search(r'\bfriend\s+(?:class|struct)\s+$',
+                                       text(path)[max(0, m['FileOffset'] - 30):m['FileOffset']])
+        if friend:
+            # names the type of the namespace, not one of the class
+            qual = namespace_of(sc) + '::' + old
         if qual and (is_type or path.endswith('.hpp')):
             key = ('entity', kind, qual)
         else:
@@ -451,7 +456,8 @@ def main():
         e = entities.setdefault(key, {'kind': kind, 'old': old, 'qual': qual,
                                       'type': is_type, 'decls': set(),
                                       'suffix': False, 'reps': set()})
-        e['decls'].add((path, m['FileOffset'], namespace_of(sc)))
+        if not friend:
+            e['decls'].add((path, m['FileOffset'], namespace_of(sc)))
         e['reps'].add((path, m['FileOffset'], len(old)))
         if not m['Replacements']:
             e['unfixed'] = True
@@ -492,7 +498,7 @@ def main():
             for d in decls:
                 if d[0] == header:
                     return d
-            return (header, -1, decls[0][2])
+            return (header, -1, decls[0][2] if decls else e['qual'].rsplit('::', 1)[0])
         for d in decls:
             if is_definition(d[0], d[1]):
                 return d
@@ -507,6 +513,14 @@ def main():
     quals = []
     clash = {}
     for key, e in sorted(entities.items(), key=lambda kv: str(kv[0])):
+        if not e['decls']:
+            # reported at a friend declaration only
+            outer = e['qual'].rsplit('::', 1)[0]
+            e['decls'] |= {(f, off, outer) for f, off in find_definition(e['old'])
+                           if namespace_of(scopes(f, off)) == outer}
+            if not e['decls'] and e['qual'] not in by_old:
+                problems.append(f"friend {e['qual']}: no declaration found")
+                continue
         path, offset, ns = home(e)
         if not in_area(path[len(top + ROOT):]):
             continue

@@ -13,31 +13,30 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A box that is checked or not, or partially (Haiku's BCheckBox). A click,
     Enter or space moves to the next state: off to on, on to off, partially
-    on to on (or to off, see SetPartialStateToOff()).
+    on to on (or to off, see set_partial_state_to_off()).
 
     Differences to Haiku: the mouse is always followed asynchronously; no
     icons (W7); sizes are pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT BCheckBox : public BControl {
+class NGUI_EXPORT CheckBox : public Control {
  public:
-  BCheckBox(gfx::Rect frame, std::string_view name, std::string_view label,
-            std::unique_ptr<BMessage> message,
-            BResizingMode resizingMode = kFollowLeftTop,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  CheckBox(gfx::Rect frame, std::string_view name, std::string_view label,
+           std::unique_ptr<BMessage> message,
+           BResizingMode resizing_mode = kFollowLeftTop,
+           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A check box at \a frame, at least as high as the
        font needs. */
-  BCheckBox(std::string_view name, std::string_view label,
-            std::unique_ptr<BMessage> message,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  CheckBox(std::string_view name, std::string_view label,
+           std::unique_ptr<BMessage> message,
+           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A check box for a layout. */
-  BCheckBox(std::string_view label,
-            std::unique_ptr<BMessage> message = nullptr);
+  CheckBox(std::string_view label, std::unique_ptr<BMessage> message = nullptr);
   /*!< A check box for a layout, without a name. */
-  ~BCheckBox() override;
+  ~CheckBox() override;
   /*!< Destroys the check box. */
 
   void Draw(look::DrawContext& context) override;
@@ -54,7 +53,7 @@ class NGUI_EXPORT BCheckBox : public BControl {
   void MouseUp(gfx::Point where) override;
   /*!< Moves to the next state if released inside. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< Outlined while the mouse is inside. */
 
   void GetPreferredSize(float* width, float* height) override;
@@ -68,20 +67,20 @@ class NGUI_EXPORT BCheckBox : public BControl {
   BAlignment LayoutAlignment() override;
   /*!< Left, vertically centered. */
 
-  void SetValue(int32 value) override;
-  /*!< kControlOff, kControlOn or kControlPartiallyOn;
+  void set_value(int32 value) override;
+  /*!< control_off, control_on or control_partially_on;
        other values are on. */
 
-  bool IsPartialStateToOff() const;
+  bool is_partial_state_to_off() const;
   /*!< Whether partially on goes to off (not on). */
-  void SetPartialStateToOff(bool partialToOff);
+  void set_partial_state_to_off(bool partial_to_off);
   /*!< Sets where partially on goes. */
 
   // Accessibility
 
-  std::expected<void, Error> SetIcon(const gfx::Bitmap* bitmap,
-                                     BIconFlags flags = {}) override;
-  /*!< As BControl's, with disabled ones made
+  std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
+                                      BIconFlags flags = {}) override;
+  /*!< As Control's, with disabled ones made
        too (as in Haiku). */
 
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
@@ -92,16 +91,16 @@ class NGUI_EXPORT BCheckBox : public BControl {
   /*!< Drops the cached preferred size. */
 
  private:
-  gfx::Rect _CheckBoxFrame(const text::FontHeight& fontHeight) const;
-  gfx::Rect _CheckBoxFrame() const;
-  gfx::Size _ValidatePreferredSize();
-  int32 _NextState() const;
+  gfx::Rect check_box_frame(const text::FontHeight& font_height) const;
+  gfx::Rect check_box_frame() const;
+  gfx::Size validate_preferred_size();
+  int32 next_state() const;
 
-  gfx::Size fPreferredSize = layout::unset_size;
+  gfx::Size preferred_size_ = layout::unset_size;
   // the height the frame constructor was given
-  std::optional<float> fFrameHeight;
-  bool fOutlined = false;
-  bool fPartialToOff = false;
+  std::optional<float> frame_height_;
+  bool outlined_ = false;
+  bool partial_to_off_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

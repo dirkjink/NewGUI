@@ -18,57 +18,57 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A column with a title (Haiku's BTitledColumn, an own implementation
-    after its API): DrawTitle() draws the title, GetColumnName() gives it.
-    DrawString() draws text in a field as the derived columns do: aligned,
+    after its API): draw_title() draws the title, get_column_name() gives it.
+    draw_string() draws text in a field as the derived columns do: aligned,
     with a margin, on the baseline of the plain font centered vertically. */
-class NGUI_EXPORT BTitledColumn : public BColumn {
+class NGUI_EXPORT TitledColumn : public Column {
  public:
-  BTitledColumn(std::string_view title, float width, float minWidth,
-                float maxWidth,
-                BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+  TitledColumn(std::string_view title, float width, float min_width,
+               float max_width,
+               BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawTitle(BView* owner, look::DrawContext& context, gfx::Rect rect,
-                 const gfx::Color& textColor) override;
+  void draw_title(BView* owner, look::DrawContext& context, gfx::Rect rect,
+                  const gfx::Color& text_color) override;
   /*!< The title, shortened to fit. */
-  void GetColumnName(std::string* into) const override;
+  void get_column_name(std::string* into) const override;
   /*!< The title. */
-  float GetPreferredWidth(BField* field, BView* parent) const override;
+  float get_preferred_width(Field* field, BView* parent) const override;
   /*!< For the title (\a field nullptr): its width and
        the margins; otherwise the column's width. */
 
-  void DrawString(std::string_view string, BView* owner,
-                  look::DrawContext& context, gfx::Rect rect,
-                  const gfx::Color& color);
+  void draw_string(std::string_view string, BView* owner,
+                   look::DrawContext& context, gfx::Rect rect,
+                   const gfx::Color& color);
   /*!< Draws \a string in \a rect as described above. */
-  void SetTitle(std::string_view title);
+  void set_title(std::string_view title);
   /*!< Sets the title. */
-  const std::string& Title() const;
+  const std::string& title() const;
   /*!< The title. */
 
-  static constexpr float kTextMargin = 8.0f;
+  static constexpr float text_margin = 8.0f;
   /*!< The space left and right of text. */
 
  private:
-  std::string fTitle;
+  std::string title_;
 };
 
 /*! A field with a string (Haiku's BStringField). */
-class NGUI_EXPORT BStringField : public BField {
+class NGUI_EXPORT StringField : public Field {
  public:
-  explicit BStringField(std::string_view string);
+  explicit StringField(std::string_view string);
   /*!< A field with \a string. */
 
-  void SetString(std::string_view string);
+  void set_string(std::string_view string);
   /*!< Sets the string. */
-  const std::string& String() const;
+  const std::string& string() const;
   /*!< The string. */
 
  private:
-  std::string fString;
+  std::string string_;
 };
 
 /*! A column of BStringFields (Haiku's BStringColumn): each string is
@@ -78,45 +78,45 @@ class NGUI_EXPORT BStringField : public BField {
     Differences to Haiku: the shortened string is not kept in the field
     (Haiku's SetClippedString() and HasClippedString() do not exist).
 */
-class NGUI_EXPORT BStringColumn : public BTitledColumn {
+class NGUI_EXPORT StringColumn : public TitledColumn {
  public:
-  BStringColumn(std::string_view title, float width, float minWidth,
-                float maxWidth,
-                text::TruncationMode truncate = text::TruncationMode::middle,
-                BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+  StringColumn(std::string_view title, float width, float min_width,
+               float max_width,
+               text::TruncationMode truncate = text::TruncationMode::middle,
+               BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title, shortening strings with
        \a truncate. */
 
-  void DrawField(BField* field, BView* owner, look::DrawContext& context,
-                 gfx::Rect rect, const gfx::Color& textColor) override;
+  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+                  gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The string, shortened to fit. */
-  int CompareFields(BField* field1, BField* field2) override;
+  int compare_fields(Field* field1, Field* field2) override;
   /*!< Compares the strings as described above. */
-  bool AcceptsField(const BField* field) const override;
-  /*!< Whether \a field is a BStringField. */
-  void GetFieldText(BField* field, std::string* into) const override;
+  bool accepts_field(const Field* field) const override;
+  /*!< Whether \a field is a StringField. */
+  void get_field_text(Field* field, std::string* into) const override;
   /*!< The string. */
-  float GetPreferredWidth(BField* field, BView* parent) const override;
+  float get_preferred_width(Field* field, BView* parent) const override;
   /*!< The width of the string and the margins (of the
        title for nullptr). */
 
  private:
-  text::TruncationMode fTruncate;
+  text::TruncationMode truncate_;
 };
 
 /*! A field with a point in time (Haiku's BDateField). */
-class NGUI_EXPORT BDateField : public BField {
+class NGUI_EXPORT DateField : public Field {
  public:
-  explicit BDateField(std::time_t time);
+  explicit DateField(std::time_t time);
   /*!< A field with \a time. */
 
-  void SetUnixTime(std::time_t time);
+  void set_unix_time(std::time_t time);
   /*!< Sets the time. */
-  std::time_t UnixTime() const;
+  std::time_t unix_time() const;
   /*!< The time, in seconds since 1970 (UTC). */
 
  private:
-  std::time_t fTime;
+  std::time_t time_;
 };
 
 /*! A column of BDateFields (Haiku's BDateColumn): each time in the local
@@ -124,128 +124,128 @@ class NGUI_EXPORT BDateField : public BField {
     TimeFormat), as long as it fits: the long date with the time, the short
     date with the time, the short date, then the short date shortened. They
     sort by time. */
-class NGUI_EXPORT BDateColumn : public BTitledColumn {
+class NGUI_EXPORT DateColumn : public TitledColumn {
  public:
-  BDateColumn(std::string_view title, float width, float minWidth,
-              float maxWidth,
-              BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+  DateColumn(std::string_view title, float width, float min_width,
+             float max_width,
+             BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, look::DrawContext& context,
-                 gfx::Rect rect, const gfx::Color& textColor) override;
+  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+                  gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The longest form that fits. */
-  int CompareFields(BField* field1, BField* field2) override;
+  int compare_fields(Field* field1, Field* field2) override;
   /*!< Earlier first. */
-  bool AcceptsField(const BField* field) const override;
-  /*!< Whether \a field is a BDateField. */
-  void GetFieldText(BField* field, std::string* into) const override;
+  bool accepts_field(const Field* field) const override;
+  /*!< Whether \a field is a DateField. */
+  void get_field_text(Field* field, std::string* into) const override;
   /*!< The longest form. */
-  float GetPreferredWidth(BField* field, BView* parent) const override;
+  float get_preferred_width(Field* field, BView* parent) const override;
   /*!< The width of the longest form and the margins. */
 
  private:
-  std::string _Form(std::time_t time, int form) const;
+  std::string format_time(std::time_t time, int form) const;
 
-  locale::DateFormat fDateFormat;
-  locale::TimeFormat fTimeFormat;
+  locale::DateFormat date_format_;
+  locale::TimeFormat time_format_;
 };
 
 /*! A field with a size in bytes (Haiku's BSizeField). */
-class NGUI_EXPORT BSizeField : public BField {
+class NGUI_EXPORT SizeField : public Field {
  public:
-  explicit BSizeField(std::uint64_t size);
+  explicit SizeField(std::uint64_t size);
   /*!< A field with \a size bytes. */
 
-  void SetSize(std::uint64_t size);
+  void set_size(std::uint64_t size);
   /*!< Sets the size. */
-  std::uint64_t Size() const;
+  std::uint64_t size() const;
   /*!< The size in bytes. */
 
  private:
-  std::uint64_t fSize;
+  std::uint64_t size_;
 };
 
 /*! A column of BSizeFields (Haiku's BSizeColumn): "512 bytes", "1.50 KiB",
     ... up to TiB, with two decimals in the user's locale (NumberFormat).
     They sort by size. */
-class NGUI_EXPORT BSizeColumn : public BTitledColumn {
+class NGUI_EXPORT SizeColumn : public TitledColumn {
  public:
-  BSizeColumn(std::string_view title, float width, float minWidth,
-              float maxWidth,
-              BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+  SizeColumn(std::string_view title, float width, float min_width,
+             float max_width,
+             BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, look::DrawContext& context,
-                 gfx::Rect rect, const gfx::Color& textColor) override;
+  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+                  gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The size, shortened to fit. */
-  int CompareFields(BField* field1, BField* field2) override;
+  int compare_fields(Field* field1, Field* field2) override;
   /*!< Smaller first. */
-  bool AcceptsField(const BField* field) const override;
-  /*!< Whether \a field is a BSizeField. */
-  void GetFieldText(BField* field, std::string* into) const override;
+  bool accepts_field(const Field* field) const override;
+  /*!< Whether \a field is a SizeField. */
+  void get_field_text(Field* field, std::string* into) const override;
   /*!< The size as drawn. */
-  float GetPreferredWidth(BField* field, BView* parent) const override;
+  float get_preferred_width(Field* field, BView* parent) const override;
   /*!< The width of the size and the margins. */
 
-  static std::string FormatSize(std::uint64_t size);
+  static std::string format_size(std::uint64_t size);
   /*!< \a size as the column writes it. */
 };
 
 /*! A field with an integer (Haiku's BIntegerField). */
-class NGUI_EXPORT BIntegerField : public BField {
+class NGUI_EXPORT IntegerField : public Field {
  public:
-  explicit BIntegerField(std::int32_t value);
+  explicit IntegerField(std::int32_t value);
   /*!< A field with \a value. */
 
-  void SetValue(std::int32_t value);
+  void set_value(std::int32_t value);
   /*!< Sets the value. */
-  std::int32_t Value() const;
+  std::int32_t value() const;
   /*!< The value. */
 
  private:
-  std::int32_t fValue;
+  std::int32_t value_;
 };
 
 /*! A column of BIntegerFields (Haiku's BIntegerColumn): each number in the
     user's locale (NumberFormat); they sort by value. */
-class NGUI_EXPORT BIntegerColumn : public BTitledColumn {
+class NGUI_EXPORT IntegerColumn : public TitledColumn {
  public:
-  BIntegerColumn(std::string_view title, float width, float minWidth,
-                 float maxWidth,
-                 BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+  IntegerColumn(std::string_view title, float width, float min_width,
+                float max_width,
+                BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, look::DrawContext& context,
-                 gfx::Rect rect, const gfx::Color& textColor) override;
+  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+                  gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The number, shortened to fit. */
-  int CompareFields(BField* field1, BField* field2) override;
+  int compare_fields(Field* field1, Field* field2) override;
   /*!< Smaller first. */
-  bool AcceptsField(const BField* field) const override;
-  /*!< Whether \a field is a BIntegerField. */
-  void GetFieldText(BField* field, std::string* into) const override;
+  bool accepts_field(const Field* field) const override;
+  /*!< Whether \a field is a IntegerField. */
+  void get_field_text(Field* field, std::string* into) const override;
   /*!< The number as drawn. */
-  float GetPreferredWidth(BField* field, BView* parent) const override;
+  float get_preferred_width(Field* field, BView* parent) const override;
   /*!< The width of the number and the margins. */
 
  private:
-  locale::NumberFormat fNumberFormat;
+  locale::NumberFormat number_format_;
 };
 
 /*! A column that shows BIntegerFields of 0 to 100 as a bar (Haiku's
      GraphColumn): filled in the control highlight color as far as the value,
     with the value and "%" centered on it. */
-class NGUI_EXPORT GraphColumn : public BIntegerColumn {
+class NGUI_EXPORT GraphColumn : public IntegerColumn {
  public:
-  GraphColumn(std::string_view title, float width, float minWidth,
-              float maxWidth,
+  GraphColumn(std::string_view title, float width, float min_width,
+              float max_width,
               BHorizontalAlignment alignment = BHorizontalAlignment::Center);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, look::DrawContext& context,
-                 gfx::Rect rect, const gfx::Color& textColor) override;
+  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+                  gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The bar with the value; values outside 0 to 100
        are drawn as the nearest. */
-  void GetFieldText(BField* field, std::string* into) const override;
+  void get_field_text(Field* field, std::string* into) const override;
   /*!< The value and "%". */
 };
 
@@ -254,39 +254,39 @@ class NGUI_EXPORT GraphColumn : public BIntegerColumn {
     Differences to Haiku: the field shares the bitmap (Haiku: it points to
     one the application keeps).
 */
-class NGUI_EXPORT BBitmapField : public BField {
+class NGUI_EXPORT BitmapField : public Field {
  public:
-  explicit BBitmapField(std::shared_ptr<const gfx::Bitmap> bitmap);
+  explicit BitmapField(std::shared_ptr<const gfx::Bitmap> bitmap);
   /*!< A field with \a bitmap (may be nullptr). */
 
-  void SetBitmap(std::shared_ptr<const gfx::Bitmap> bitmap);
+  void set_bitmap(std::shared_ptr<const gfx::Bitmap> bitmap);
   /*!< Sets the bitmap. */
-  const gfx::Bitmap* Bitmap() const;
+  const gfx::Bitmap* bitmap() const;
   /*!< The bitmap, or nullptr. */
 
  private:
-  std::shared_ptr<const gfx::Bitmap> fBitmap;
+  std::shared_ptr<const gfx::Bitmap> bitmap_;
 };
 
 /*! A column of BBitmapFields (Haiku's BBitmapColumn): each bitmap aligned
     horizontally, centered vertically and scaled down if it does not fit.
-    They do not sort (CompareFields() gives 0). */
-class NGUI_EXPORT BBitmapColumn : public BTitledColumn {
+    They do not sort (compare_fields() gives 0). */
+class NGUI_EXPORT BitmapColumn : public TitledColumn {
  public:
-  BBitmapColumn(std::string_view title, float width, float minWidth,
-                float maxWidth,
-                BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+  BitmapColumn(std::string_view title, float width, float min_width,
+               float max_width,
+               BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, look::DrawContext& context,
-                 gfx::Rect rect, const gfx::Color& textColor) override;
+  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+                  gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The bitmap. */
-  int CompareFields(BField* field1, BField* field2) override;
+  int compare_fields(Field* field1, Field* field2) override;
   /*!< 0. */
-  bool AcceptsField(const BField* field) const override;
-  /*!< Whether \a field is a BBitmapField. */
-  float GetPreferredWidth(BField* field, BView* parent) const override;
+  bool accepts_field(const Field* field) const override;
+  /*!< Whether \a field is a BitmapField. */
+  float get_preferred_width(Field* field, BView* parent) const override;
   /*!< The width of the bitmap and the margins. */
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

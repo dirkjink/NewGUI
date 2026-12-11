@@ -6,7 +6,7 @@
  */
 #pragma once
 
-// The styles of a BTextView's text (W5f): Haiku's BTextView::StyleBuffer
+// The styles of a TextView's text (W5f): Haiku's BTextView::StyleBuffer
 // with its "null style", the style of text inserted without styles of its
 // own. Internal.
 
@@ -17,7 +17,7 @@
 #include <libngui/support_defs.hpp>
 #include <libngui/text/font.hpp>
 
-namespace ngui {
+namespace ngui::widgets::details {
 
 // A font and a color; no color is the text view's text color (NewGUI:
 // Haiku keeps a color in every style).
@@ -42,46 +42,46 @@ class TextStyleBuffer {
  public:
   TextStyleBuffer(const text::Font& font, std::optional<gfx::Color> color);
 
-  void InvalidateNullStyle();
-  bool IsValidNullStyle() const;
+  void invalidate_null_style();
+  bool is_valid_null_style() const;
   // The null style becomes the style at \a offset, if it is not
   // valid.
-  void SyncNullStyle(int32 offset);
-  void SetNullStyle(text::FontModeFlags mode, const text::Font* font,
-                    const std::optional<gfx::Color>* color, int32 offset);
-  const TextStyle& NullStyle() const;
+  void sync_null_style(int32 offset);
+  void set_null_style(text::FontModeFlags mode, const text::Font* font,
+                      const std::optional<gfx::Color>* color, int32 offset);
+  const TextStyle& null_style() const;
 
   // \a font and \a color, as far as \a mode says, from \a from to
-  // \a to of a text of \a textLength; an empty range sets the null
+  // \a to of a text of \a text_length; an empty range sets the null
   // style.
-  void SetStyleRange(int32 from, int32 to, int32 textLength,
-                     text::FontModeFlags mode, const text::Font* font,
-                     const std::optional<gfx::Color>* color);
-  TextStyle GetStyle(int32 offset) const;
+  void set_style_range(int32 from, int32 to, int32 text_length,
+                       text::FontModeFlags mode, const text::Font* font,
+                       const std::optional<gfx::Color>* color);
+  TextStyle get_style(int32 offset) const;
   // The runs from \a start to \a end (inclusive, as Haiku's), their
   // offsets relative to \a start.
-  std::vector<TextStyleRunEntry> GetStyleRange(int32 start, int32 end) const;
-  void RemoveStyleRange(int32 from, int32 to);
+  std::vector<TextStyleRunEntry> get_style_range(int32 start, int32 end) const;
+  void remove_style_range(int32 from, int32 to);
   // The font common to \a from to \a to: \a mode keeps what all
-  // runs share; \a sameColor whether they have one color.
-  void ContinuousGetStyle(text::Font* font, text::FontModeFlags* mode,
-                          std::optional<gfx::Color>* color, bool* sameColor,
-                          int32 from, int32 to) const;
+  // runs share; \a same_color whether they have one color.
+  void continuous_get_style(text::Font* font, text::FontModeFlags* mode,
+                            std::optional<gfx::Color>* color, bool* same_color,
+                            int32 from, int32 to) const;
 
   // NewGUI: every style in \a from's family and style (the null
   // style too) in \a to's, keeping its size and the rest.
-  void ReplaceFont(const text::Font& from, const text::Font& to);
-  int32 OffsetToRun(int32 offset) const;
-  void BumpOffset(int32 delta, int32 index);
-  int32 NumRuns() const;
-  const TextStyleRunEntry& RunAt(int32 index) const;
+  void replace_font(const text::Font& from, const text::Font& to);
+  int32 offset_to_run(int32 offset) const;
+  void bump_offset(int32 delta, int32 index);
+  int32 num_runs() const;
+  const TextStyleRunEntry& run_at(int32 index) const;
 
  private:
-  void _RemoveRuns(int32 index, int32 count = 1);
+  void remove_runs(int32 index, int32 count = 1);
 
-  std::vector<TextStyleRunEntry> fRuns;
-  TextStyle fNullStyle;
-  bool fValidNullStyle = true;
+  std::vector<TextStyleRunEntry> runs_;
+  TextStyle null_style_;
+  bool valid_null_style_ = true;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets::details

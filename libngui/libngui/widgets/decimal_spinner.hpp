@@ -15,33 +15,31 @@
 #include <libngui/locale/number_format.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A spinner for a decimal value (Haiku's BDecimalSpinner, a private class
-    there): steps of Step() (1 by default) within MinValue() and MaxValue()
-    (0 to 100), shown with Precision() digits after the separator (2) in the
+    there): steps of step() (1 by default) within min_value() and max_value()
+    (0 to 100), shown with precision() digits after the separator (2) in the
     user's number format, right-aligned; only digits, separators and signs
     typed. Every change of the value invokes it; its message's "be:value"
-    is BControl's int32 value, which BDecimalSpinner leaves at 0, as Haiku.
+    is Control's int32 value, which DecimalSpinner leaves at 0, as Haiku.
 
     Differences to Haiku: the scripting properties ("MaxValue", "MinValue",
     "Precision", "Step", "Value") are answered (Haiku only listed them);
     no archiving.
 */
-class NGUI_EXPORT BDecimalSpinner : public BAbstractSpinner {
+class NGUI_EXPORT DecimalSpinner : public AbstractSpinner {
  public:
-  BDecimalSpinner(gfx::Rect frame, std::string_view name,
-                  std::string_view label, std::unique_ptr<BMessage> message,
-                  BResizingMode resizingMode = kFollowLeftTop,
-                  BViewFlags flags = BViewFlag::WillDraw |
-                                     BViewFlag::Navigable);
+  DecimalSpinner(gfx::Rect frame, std::string_view name, std::string_view label,
+                 std::unique_ptr<BMessage> message,
+                 BResizingMode resizing_mode = kFollowLeftTop,
+                 BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A spinner at \a frame that sends \a message. */
-  BDecimalSpinner(std::string_view name, std::string_view label,
-                  std::unique_ptr<BMessage> message,
-                  BViewFlags flags = BViewFlag::WillDraw |
-                                     BViewFlag::Navigable);
+  DecimalSpinner(std::string_view name, std::string_view label,
+                 std::unique_ptr<BMessage> message,
+                 BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A spinner for a layout. */
-  ~BDecimalSpinner() override;
+  ~DecimalSpinner() override;
 
   std::expected<void, Error> GetSupportedSuites(BMessage* message) override;
   /*!< "suite/vnd.Haiku-decimal-spinner" and the abstract
@@ -56,45 +54,45 @@ class NGUI_EXPORT BDecimalSpinner : public BAbstractSpinner {
   void AttachedToWindow() override;
   /*!< Shows the value. */
 
-  void Increment() override;
-  /*!< The value plus Step(). */
-  void Decrement() override;
-  /*!< The value minus Step(). */
+  void increment() override;
+  /*!< The value plus step(). */
+  void decrement() override;
+  /*!< The value minus step(). */
 
-  void SetEnabled(bool enable) override;
+  void set_enabled(bool enable) override;
   /*!< Also the buttons, as far as the range allows. */
 
-  uint32 Precision() const;
+  uint32 precision() const;
   /*!< Digits after the decimal separator. */
-  virtual void SetPrecision(uint32 precision);
+  virtual void set_precision(uint32 precision);
   /*!< Sets them (the text follows at the next change). */
-  double MinValue() const;
+  double min_value() const;
   /*!< The smallest value. */
-  virtual void SetMinValue(double min);
+  virtual void set_min_value(double min);
   /*!< Sets it; the value is clipped to the range. */
-  double MaxValue() const;
+  double max_value() const;
   /*!< The largest value. */
-  virtual void SetMaxValue(double max);
+  virtual void set_max_value(double max);
   /*!< Sets it; the value is clipped to the range. */
-  void Range(double* min, double* max) const;
+  void range(double* min, double* max) const;
   /*!< Both limits. */
-  virtual void SetRange(double min, double max);
+  virtual void set_range(double min, double max);
   /*!< Sets both limits. */
-  double Step() const;
+  double step() const;
   /*!< What a step adds. */
-  virtual void SetStep(double step);
+  virtual void set_step(double step);
   /*!< Sets it. */
 
-  double Value() const;
-  /*!< The value (it hides BControl's int32 Value()). */
-  void SetValue(int32 value) override;
+  double value() const;
+  /*!< The value (it hides Control's int32 value()). */
+  void set_value(int32 value) override;
   /*!< As SetValue(double). */
-  virtual void SetValue(double value);
+  virtual void set_value(double value);
   /*!< Clipped to the range; shows it, enables the buttons
        that can still step, and invokes if it changed. */
-  void SetValueFromText() override;
+  void set_value_from_text() override;
   /*!< The text in the user's number format, rounded to
-       Precision(); text that is no number is ignored. */
+       precision(); text that is no number is ignored. */
 
   // Accessibility
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
@@ -103,12 +101,12 @@ class NGUI_EXPORT BDecimalSpinner : public BAbstractSpinner {
  private:
   void _InitObject();
 
-  double fMinValue = 0;
-  double fMaxValue = 0;
-  double fStep = 0;
-  double fValue = 0;
-  uint32 fPrecision = 0;
-  locale::NumberFormat fNumberFormat;
+  double min_value_ = 0;
+  double max_value_ = 0;
+  double step_ = 0;
+  double value_ = 0;
+  uint32 precision_ = 0;
+  locale::NumberFormat number_format_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

@@ -5,8 +5,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/TextInput.cpp (commit
- * b1d497bb69), _BTextInput_, without archiving. NewGUI: MakeResizable(true)
- * is SetWordWrap(false) (the text view does not resize itself, as in Haiku
+ * b1d497bb69), _BTextInput_, without archiving. NewGUI: make_resizable(true)
+ * is set_word_wrap(false) (the text view does not resize itself, as in Haiku
  * without a container view); the modification message is sent with
  * Invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
  *
@@ -23,45 +23,45 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/widgets/text_field.hpp>
 
-namespace ngui {
+namespace ngui::widgets::details {
 
-TextInput::TextInput(gfx::Rect frame, gfx::Rect textRect,
-                     BResizingMode resizingMode, BViewFlags flags)
-    : BTextView(frame, "_input_", textRect, resizingMode, flags) {
-  SetWordWrap(false);
+TextInput::TextInput(gfx::Rect frame, gfx::Rect text_rect,
+                     BResizingMode resizing_mode, BViewFlags flags)
+    : widgets::TextView(frame, "_input_", text_rect, resizing_mode, flags) {
+  set_word_wrap(false);
 }
 
 void TextInput::MouseDown(gfx::Point where) {
-  fInMouseDown = true;
-  BTextView::MouseDown(where);
-  fInMouseDown = false;
+  in_mouse_down_ = true;
+  widgets::TextView::MouseDown(where);
+  in_mouse_down_ = false;
 }
 
 void TextInput::KeyDown(std::string_view bytes) {
   switch (bytes.empty() ? '\0' : bytes[0]) {
     case keys::kEnter: {
-      BTextControl* control = _TextControl();
-      if (control == nullptr || !control->IsEnabled()) {
+      widgets::TextField* control = text_control();
+      if (control == nullptr || !control->is_enabled()) {
         break;
       }
 
-      if (!fPreviousText.has_value() || Text() != *fPreviousText) {
+      if (!previous_text_.has_value() || text() != *previous_text_) {
         (void)control->Invoke();
-        fPreviousText = std::string(Text());
+        previous_text_ = std::string(text());
       }
 
-      SelectAll();
+      select_all();
       break;
     }
 
     case keys::kTab:
-      // Past BTextView, as in Haiku.
+      // Past TextView, as in Haiku.
       // NOLINTNEXTLINE(bugprone-parent-virtual-call)
       BView::KeyDown(bytes);
       break;
 
     default:
-      BTextView::KeyDown(bytes);
+      widgets::TextView::KeyDown(bytes);
       break;
   }
 }
@@ -71,26 +71,26 @@ void TextInput::MakeFocus(bool state) {
     return;
   }
 
-  BTextView::MakeFocus(state);
+  widgets::TextView::MakeFocus(state);
 
   if (state) {
-    SetInitialText();
-    if (!fInMouseDown) {
-      SelectAll();
+    set_initial_text();
+    if (!in_mouse_down_) {
+      select_all();
     }
   } else {
-    BTextControl* control = _TextControl();
+    widgets::TextField* control = text_control();
     if (control != nullptr &&
-        (!fPreviousText.has_value() || Text() != *fPreviousText)) {
+        (!previous_text_.has_value() || text() != *previous_text_)) {
       (void)control->Invoke();
     }
 
-    fPreviousText.reset();
+    previous_text_.reset();
   }
 
   if (Window() != nullptr) {
     // Invalidate parent to draw or remove the focus mark
-    if (BTextControl* parent = _TextControl()) {
+    if (widgets::TextField* parent = text_control()) {
       parent->Invalidate();
     }
   }
@@ -98,22 +98,22 @@ void TextInput::MakeFocus(bool state) {
 
 gfx::Size TextInput::MinSize() {
   gfx::Size min;
-  min.h = std::ceil(LineHeight(0) + 2.0f);
+  min.h = std::ceil(line_height(0) + 2.0f);
   // we always add at least one pixel vertical inset top/bottom for
   // the text rect.
   min.w = min.h * 3;
   return layout::LayoutUtils::compose_size(ExplicitMinSize(), min);
 }
 
-void TextInput::SetInitialText() { fPreviousText = std::string(Text()); }
+void TextInput::set_initial_text() { previous_text_ = std::string(text()); }
 
-void TextInput::Paste(BClipboard* clipboard) {
-  BTextView::Paste(clipboard);
+void TextInput::paste(BClipboard* clipboard) {
+  widgets::TextView::paste(clipboard);
   Invalidate();
 }
 
-void TextInput::InsertText(std::string_view text, int32 offset,
-                           const BTextRunArray* runs) {
+void TextInput::insert_text(std::string_view text, int32 offset,
+                            const widgets::TextRunArray* runs) {
   // Filter all line breaks
   std::string filtered(text);
   for (char& c : filtered) {
@@ -121,26 +121,26 @@ void TextInput::InsertText(std::string_view text, int32 offset,
       c = ' ';
     }
   }
-  BTextView::InsertText(filtered, offset, runs);
+  widgets::TextView::insert_text(filtered, offset, runs);
 
-  if (BTextControl* control = _TextControl();
-      control != nullptr && control->ModificationMessage() != nullptr) {
-    (void)control->Invoke(control->ModificationMessage());
+  if (widgets::TextField* control = text_control();
+      control != nullptr && control->modification_message() != nullptr) {
+    (void)control->Invoke(control->modification_message());
   }
 }
 
-void TextInput::DeleteText(int32 fromOffset, int32 toOffset) {
-  BTextView::DeleteText(fromOffset, toOffset);
+void TextInput::delete_text(int32 from_offset, int32 to_offset) {
+  widgets::TextView::delete_text(from_offset, to_offset);
 
-  if (BTextControl* control = _TextControl();
-      control != nullptr && control->ModificationMessage() != nullptr) {
-    (void)control->Invoke(control->ModificationMessage());
+  if (widgets::TextField* control = text_control();
+      control != nullptr && control->modification_message() != nullptr) {
+    (void)control->Invoke(control->modification_message());
   }
 }
 
-BTextControl* TextInput::_TextControl() {
+widgets::TextField* TextInput::text_control() {
   // NewGUI: nullptr while not yet a child (Haiku: debugger())
-  return dynamic_cast<BTextControl*>(Parent());
+  return dynamic_cast<widgets::TextField*>(Parent());
 }
 
 void TextInput::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
@@ -149,4 +149,4 @@ void TextInput::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets::details

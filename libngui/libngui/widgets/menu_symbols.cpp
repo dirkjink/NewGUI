@@ -26,12 +26,12 @@
 #include <libngui/application.hpp>
 #include <libngui/gfx/image_registry.hpp>
 
-namespace ngui {
+namespace ngui::widgets::details {
 
 namespace {
 
 // 24 × 11, indices into Haiku's system palette.
-const std::uint8_t kShiftBits[] = {
+const std::uint8_t shift_bits[] = {
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d,
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x14,
     0x1d, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a,
@@ -57,7 +57,7 @@ const std::uint8_t kShiftBits[] = {
 };
 
 // 22 × 11, indices into Haiku's system palette.
-const std::uint8_t kCtrlBits[] = {
+const std::uint8_t ctrl_bits[] = {
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d,
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x14, 0x1d, 0x1a,
     0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a,
@@ -82,7 +82,7 @@ const std::uint8_t kCtrlBits[] = {
 };
 
 // 17 × 11, indices into Haiku's system palette.
-const std::uint8_t kOptBits[] = {
+const std::uint8_t opt_bits[] = {
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d,
     0x1d, 0x1d, 0x1d, 0x1d, 0x14, 0x1d, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a,
     0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x17, 0x14, 0x1d, 0x1a,
@@ -102,7 +102,7 @@ const std::uint8_t kOptBits[] = {
 };
 
 // 17 × 11, indices into Haiku's system palette.
-const std::uint8_t kAltBits[] = {
+const std::uint8_t alt_bits[] = {
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d,
     0x1d, 0x1d, 0x1d, 0x1d, 0x14, 0x1d, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a,
     0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x17, 0x14, 0x1d, 0x1a,
@@ -123,7 +123,7 @@ const std::uint8_t kAltBits[] = {
 
 // 17 × 11, indices into Haiku's system palette. NewGUI: the Command key of
 // Mac keyboards (⌘), which Haiku has no symbol for; drawn as Haiku's.
-const std::uint8_t kCommandBits[] = {
+const std::uint8_t command_bits[] = {
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d,
     0x1d, 0x1d, 0x1d, 0x1d, 0x14, 0x1d, 0x1a, 0x1a, 0x1a, 0x04, 0x04, 0x1a,
     0x1a, 0x1a, 0x04, 0x04, 0x1a, 0x1a, 0x1a, 0x1a, 0x17, 0x14, 0x1d, 0x1a,
@@ -143,7 +143,7 @@ const std::uint8_t kCommandBits[] = {
 };
 
 // 23 × 11, indices into Haiku's system palette.
-const std::uint8_t kMenuBits[] = {
+const std::uint8_t menu_bits[] = {
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d,
     0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x1d, 0x14, 0x1d,
     0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a, 0x1a,
@@ -173,26 +173,26 @@ struct SymbolBits {
   std::int32_t width;
 };
 
-SymbolBits BitsOf(MenuSymbol symbol) {
+SymbolBits bits_of(MenuSymbol symbol) {
   switch (symbol) {
-    case MenuSymbol::Shift:
-      return {kShiftBits, 24};
-    case MenuSymbol::Control:
-      return {kCtrlBits, 22};
-    case MenuSymbol::Option:
-      return {kOptBits, 17};
-    case MenuSymbol::Alt:
-      return {kAltBits, 17};
-    case MenuSymbol::Command:
-      return {kCommandBits, 17};
-    case MenuSymbol::Menu:
-      return {kMenuBits, 23};
+    case MenuSymbol::shift:
+      return {shift_bits, 24};
+    case MenuSymbol::control:
+      return {ctrl_bits, 22};
+    case MenuSymbol::option:
+      return {opt_bits, 17};
+    case MenuSymbol::alt:
+      return {alt_bits, 17};
+    case MenuSymbol::command:
+      return {command_bits, 17};
+    case MenuSymbol::menu:
+      return {menu_bits, 23};
   }
-  return {kShiftBits, 24};
+  return {shift_bits, 24};
 }
 
-gfx::ImageHandle Register(MenuSymbol symbol) {
-  const SymbolBits source = BitsOf(symbol);
+gfx::ImageHandle register_symbol(MenuSymbol symbol) {
+  const SymbolBits source = bits_of(symbol);
   const auto height =
       static_cast<std::int32_t>(source.bits.size()) / source.width;
   std::vector<std::uint8_t> rgba(source.bits.size() * 4);
@@ -213,27 +213,27 @@ gfx::ImageHandle Register(MenuSymbol symbol) {
 
 }  // namespace
 
-gfx::ImageHandle MenuSymbolImage(MenuSymbol symbol) {
+gfx::ImageHandle menu_symbol_image(MenuSymbol symbol) {
   static std::once_flag once;
   static std::array<gfx::ImageHandle,
-                    static_cast<std::size_t>(MenuSymbol::Command) + 1>
+                    static_cast<std::size_t>(MenuSymbol::command) + 1>
       handles;
   std::call_once(once, [] {
     for (std::size_t i = 0; i < handles.size(); i++) {
-      handles[i] = Register(static_cast<MenuSymbol>(i));
+      handles[i] = register_symbol(static_cast<MenuSymbol>(i));
     }
   });
   return handles[static_cast<std::size_t>(symbol)];
 }
 
-float MenuSymbolWidth(MenuSymbol symbol) {
-  // Haiku's Bounds().Width(): pixels - 1
-  return static_cast<float>(BitsOf(symbol).width - 1);
+float menu_symbol_width(MenuSymbol symbol) {
+  // Haiku's Bounds().width(): pixels - 1
+  return static_cast<float>(bits_of(symbol).width - 1);
 }
 
 namespace {
 
-bool CtrlIsCommand() {
+bool ctrl_is_command() {
 #ifdef __APPLE__
   return false;
 #else
@@ -243,17 +243,17 @@ bool CtrlIsCommand() {
 
 }  // namespace
 
-MenuSymbol CommandSymbol() {
+MenuSymbol command_symbol() {
 #ifdef __APPLE__
   // the Cmd key of Mac keyboards
-  return MenuSymbol::Command;
+  return MenuSymbol::command;
 #else
-  return CtrlIsCommand() ? MenuSymbol::Control : MenuSymbol::Alt;
+  return ctrl_is_command() ? MenuSymbol::control : MenuSymbol::alt;
 #endif
 }
 
-MenuSymbol ControlSymbol() {
-  return CtrlIsCommand() ? MenuSymbol::Alt : MenuSymbol::Control;
+MenuSymbol control_symbol() {
+  return ctrl_is_command() ? MenuSymbol::alt : MenuSymbol::control;
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets::details

@@ -9,7 +9,7 @@
  * palette from headers/private/interface/Palette.h and its nearest-color
  * search from src/servers/app/SystemPalette.cpp. NewGUI: half-open
  * rectangles and pixel counts (Haiku's inclusive right and bottom edges
- * are one less); the palette mode is a choice (SetPaletteMode()), not the
+ * are one less); the palette mode is a choice (set_palette_mode()), not the
  * screen's color space; labels in English (the kit has no catalog).
  *
  * Authors (Haiku):
@@ -47,24 +47,24 @@
 
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
-constexpr std::uint32_t kMsgColorEntered = FourCharCode("ccol");
-constexpr float kMinCellSize = 6.0f;
-constexpr float kSelectorPenSize = 2.0f;
-constexpr float kSelectorSize = 4.0f;
-constexpr float kSelectorHSpacing = 2.0f;
-constexpr float kTextFieldsHSpacing = 6.0f;
-constexpr float kDefaultFontSize = 12.0f;
-constexpr float kBevelSpacing = 2.0f;
-constexpr std::uint32_t kRampCount = 4;
+constexpr std::uint32_t msg_color_entered = FourCharCode("ccol");
+constexpr float min_cell_size = 6.0f;
+constexpr float selector_pen_size = 2.0f;
+constexpr float selector_size = 4.0f;
+constexpr float selector_h_spacing = 2.0f;
+constexpr float text_fields_h_spacing = 6.0f;
+constexpr float default_font_size = 12.0f;
+constexpr float bevel_spacing = 2.0f;
+constexpr std::uint32_t ramp_count = 4;
 
 using Rgb = std::array<std::uint8_t, 3>;
 
 // Haiku's kSystemPalette (headers/private/interface/Palette.h).
-constexpr std::array<Rgb, 256> kSystemPalette = {{
+constexpr std::array<Rgb, 256> system_palette = {{
     {0, 0, 0},       {8, 8, 8},       {16, 16, 16},    {24, 24, 24},
     {32, 32, 32},    {40, 40, 40},    {48, 48, 48},    {56, 56, 56},
     {64, 64, 64},    {72, 72, 72},    {80, 80, 80},    {88, 88, 88},
@@ -131,34 +131,34 @@ constexpr std::array<Rgb, 256> kSystemPalette = {{
     {255, 255, 102}, {255, 255, 152}, {255, 255, 203}, {255, 255, 255},
 }};
 
-std::uint8_t Component(float value) {
+std::uint8_t component(float value) {
   return static_cast<std::uint8_t>(
       std::lround(std::clamp(value, 0.0f, 1.0f) * 255));
 }
 
-Rgb ToRgb(const gfx::Color& color) {
-  return {Component(color.r), Component(color.g), Component(color.b)};
+Rgb to_rgb(const gfx::Color& color) {
+  return {component(color.r), component(color.g), component(color.b)};
 }
 
-gfx::Color ToColor(const Rgb& rgb) {
+gfx::Color to_color(const Rgb& rgb) {
   return gfx::Color::from_rgba8(rgb[0], rgb[1], rgb[2]);
 }
 
-Rgb FromValue(int32 value) {
+Rgb from_value(int32 value) {
   const auto bits = static_cast<std::uint32_t>(value);
   return {static_cast<std::uint8_t>((bits & 0xFF000000u) >> 24),
           static_cast<std::uint8_t>((bits & 0x00FF0000u) >> 16),
           static_cast<std::uint8_t>((bits & 0x0000FF00u) >> 8)};
 }
 
-int32 ToValue(const Rgb& rgb) {
+int32 to_value(const Rgb& rgb) {
   return static_cast<int32>((static_cast<std::uint32_t>(rgb[0]) << 24) |
                             (static_cast<std::uint32_t>(rgb[1]) << 16) |
                             (static_cast<std::uint32_t>(rgb[2]) << 8));
 }
 
 // Haiku's color_distance(): a metric according to psycho-visual tests.
-std::uint32_t ColorDistance(const Rgb& a, const Rgb& b) {
+std::uint32_t color_distance(const Rgb& a, const Rgb& b) {
   const int rd = static_cast<int>(a[0]) - static_cast<int>(b[0]);
   const int gd = static_cast<int>(a[1]) - static_cast<int>(b[1]);
   const int bd = static_cast<int>(a[2]) - static_cast<int>(b[2]);
@@ -169,7 +169,7 @@ std::uint32_t ColorDistance(const Rgb& a, const Rgb& b) {
 }
 
 // "#rrggbb" of \a rgb.
-std::string Hex(const Rgb& rgb) {
+std::string hex(const Rgb& rgb) {
   char text[8];
   std::snprintf(text, sizeof(text), "#%02x%02x%02x", rgb[0], rgb[1], rgb[2]);
   return text;
@@ -177,58 +177,58 @@ std::string Hex(const Rgb& rgb) {
 
 }  // namespace
 
-// #pragma mark - BSystemPalette
+// #pragma mark - SystemPalette
 
-gfx::Color BSystemPalette::ColorForIndex(std::uint8_t index) {
-  return ToColor(kSystemPalette[index]);
+gfx::Color SystemPalette::color_for_index(std::uint8_t index) {
+  return to_color(system_palette[index]);
 }
 
-std::uint8_t BSystemPalette::IndexForColor(const gfx::Color& color) {
+std::uint8_t SystemPalette::index_for_color(const gfx::Color& color) {
   // Haiku's index map: the color with 5 bits a component, then
   // FindClosestColor()
-  Rgb rgb = ToRgb(color);
+  Rgb rgb = to_rgb(color);
   for (std::uint8_t& component : rgb) {
     component = static_cast<std::uint8_t>(component & 0xf8);
   }
 
-  std::uint8_t closestIndex = 0;
-  std::uint32_t closestDistance = UINT_MAX;
-  for (std::size_t i = 0; i < kSystemPalette.size(); i++) {
-    const std::uint32_t distance = ColorDistance(rgb, kSystemPalette[i]);
-    if (distance < closestDistance) {
-      closestIndex = static_cast<std::uint8_t>(i);
-      closestDistance = distance;
+  std::uint8_t closest_index = 0;
+  std::uint32_t closest_distance = UINT_MAX;
+  for (std::size_t i = 0; i < system_palette.size(); i++) {
+    const std::uint32_t distance = color_distance(rgb, system_palette[i]);
+    if (distance < closest_distance) {
+      closest_index = static_cast<std::uint8_t>(i);
+      closest_distance = distance;
     }
   }
-  return closestIndex;
+  return closest_index;
 }
 
-// #pragma mark - BColorControl
+// #pragma mark - ColorControl
 
-BColorControl::BColorControl(gfx::Point leftTop, BColorControlLayout layout,
-                             float cellSize, std::string_view name,
-                             std::unique_ptr<BMessage> message)
-    : BControl(gfx::Rect{leftTop.x, leftTop.y, leftTop.x, leftTop.y}, name, {},
-               std::move(message), kFollowLeftTop,
-               BViewFlag::WillDraw | BViewFlag::Navigable) {
-  _InitData(layout, cellSize);
+ColorControl::ColorControl(gfx::Point left_top, ColorControlLayout layout,
+                           float cell_size, std::string_view name,
+                           std::unique_ptr<BMessage> message)
+    : Control(gfx::Rect{left_top.x, left_top.y, left_top.x, left_top.y}, name,
+              {}, std::move(message), kFollowLeftTop,
+              BViewFlag::WillDraw | BViewFlag::Navigable) {
+  _InitData(layout, cell_size);
 }
 
-BColorControl::~BColorControl() = default;
+ColorControl::~ColorControl() = default;
 
-void BColorControl::_InitData(BColorControlLayout layout, float size) {
-  // NewGUI: the palette mode is chosen with SetPaletteMode() (Haiku: the
+void ColorControl::_InitData(ColorControlLayout layout, float size) {
+  // NewGUI: the palette mode is chosen with set_palette_mode() (Haiku: the
   // main screen's color space was B_CMAP8)
-  fPaletteMode = false;
+  palette_mode_ = false;
 
-  fColumns = static_cast<int32>(layout);
-  fRows = 256 / fColumns;
+  columns_ = static_cast<int32>(layout);
+  rows_ = 256 / columns_;
 
-  _SetCellSize(size);
+  apply_cell_size(size);
 
-  fSelectedPaletteColorIndex = -1;
-  fFocusedRamp = !fPaletteMode && IsFocus() ? 1 : -1;
-  fClickedRamp = -1;
+  selected_palette_color_index_ = -1;
+  focused_ramp_ = !palette_mode_ && IsFocus() ? 1 : -1;
+  clicked_ramp_ = -1;
 
   const char* red = "Red:";
   const char* green = "Green:";
@@ -238,160 +238,164 @@ void BColorControl::_InitData(BColorControlLayout layout, float size) {
   const auto width = [this, &text](std::string_view string) {
     return detail::ViewText::Width(_OwnFont(), text, string);
   };
-  const float labelWidth =
+  const float label_width =
       std::max(width(red), std::max(width(green), width(blue))) +
-      kTextFieldsHSpacing;
-  const text::FontHeight fontHeight =
+      text_fields_h_spacing;
+  const text::FontHeight font_height =
       detail::ViewText::Height(_OwnFont(), text);
-  const float labelHeight = fontHeight.ascent + fontHeight.descent;
+  const float label_height = font_height.ascent + font_height.descent;
   // enough room for 3 digits plus 3 digits of padding; NewGUI: pixel
   // counts
-  gfx::Rect textRect{0, 0, labelWidth + width("999999") + 1, labelHeight + 1};
+  gfx::Rect text_rect{0, 0, label_width + width("999999") + 1,
+                      label_height + 1};
 
-  const auto field = [&](std::string_view fieldName, std::string_view label) {
-    auto made = std::make_unique<BTextControl>(
-        textRect, fieldName, label, "0",
-        std::make_unique<BMessage>(kMsgColorEntered), kFollowLeftTop,
+  const auto field = [&](std::string_view field_name, std::string_view label) {
+    auto made = std::make_unique<TextField>(
+        text_rect, field_name, label, "0",
+        std::make_unique<BMessage>(msg_color_entered), kFollowLeftTop,
         BViewFlag::WillDraw | BViewFlag::Navigable);
-    made->SetDivider(labelWidth);
+    made->set_divider(label_width);
     for (uint32 i = 0; i < 256; i++) {
-      made->TextView()->DisallowChar(i);
+      made->text_view()->disallow_char(i);
     }
     for (uint32 i = '0'; i <= '9'; i++) {
-      made->TextView()->AllowChar(i);
+      made->text_view()->allow_char(i);
     }
-    made->TextView()->SetMaxBytes(3);
+    made->text_view()->set_max_bytes(3);
     // right align rgb values so that they line up
-    made->SetAlignment(BHorizontalAlignment::Left, BHorizontalAlignment::Right);
-    return static_cast<BTextControl*>(AddChild(std::move(made)));
+    made->set_alignment(BHorizontalAlignment::Left,
+                        BHorizontalAlignment::Right);
+    return static_cast<TextField*>(AddChild(std::move(made)));
   };
 
-  fRedText = field("_red", red);
-  textRect.offset_by(0, _TextRectOffset());
-  fGreenText = field("_green", green);
-  textRect.offset_by(0, _TextRectOffset());
-  fBlueText = field("_blue", blue);
+  red_text_ = field("_red", red);
+  text_rect.offset_by(0, text_rect_offset());
+  green_text_ = field("_green", green);
+  text_rect.offset_by(0, text_rect_offset());
+  blue_text_ = field("_blue", blue);
 
   // NewGUI: the labels draw in the panel text color already
 
   ResizeToPreferred();
 }
 
-void BColorControl::_LayoutView() {
+void ColorControl::layout_view() {
   // NewGUI: Haiku's inclusive right and bottom edge, plus one
-  fPaletteFrame = {0, 0, static_cast<float>(fColumns) * fCellSize + 1,
-                   static_cast<float>(fRows) * fCellSize + 1};
-  fPaletteFrame.offset_by(kBevelSpacing, kBevelSpacing);
-  if (!fPaletteMode) {
+  palette_frame_ = {0, 0, static_cast<float>(columns_) * cell_size_ + 1,
+                    static_cast<float>(rows_) * cell_size_ + 1};
+  palette_frame_.offset_by(bevel_spacing, bevel_spacing);
+  if (!palette_mode_) {
     // Reduce the inner space by 1 pixel so that the frame
     // is exactly rows * cellsize pixels in height
-    fPaletteFrame.y1 -= 1;
+    palette_frame_.y1 -= 1;
   }
 
-  const float rampHeight = static_cast<float>(fRows) * fCellSize / kRampCount;
-  float offset = _TextRectOffset();
+  const float ramp_height = static_cast<float>(rows_) * cell_size_ / ramp_count;
+  float offset = text_rect_offset();
   float y = 0;
   // Haiku's inclusive heights: one less
-  const float textHeight = fRedText->Frame().height() - 1;
-  if (rampHeight > textHeight) {
-    // there is enough room to fit kRampCount labels,
+  const float text_height = red_text_->Frame().height() - 1;
+  if (ramp_height > text_height) {
+    // there is enough room to fit ramp_count labels,
     // shift text controls down by one ramp
-    offset = rampHeight;
-    y = std::floor(offset + (offset - textHeight) / 2);
+    offset = ramp_height;
+    y = std::floor(offset + (offset - text_height) / 2);
   }
 
-  const gfx::Rect rect = _PaletteFrame();
-  const float x = rect.x1 - 1 + kTextFieldsHSpacing;
-  fRedText->MoveTo({x, y});
+  const gfx::Rect rect = palette_frame();
+  const float x = rect.x1 - 1 + text_fields_h_spacing;
+  red_text_->MoveTo({x, y});
 
   y += offset;
-  fGreenText->MoveTo({x, y});
+  green_text_->MoveTo({x, y});
 
   y += offset;
-  fBlueText->MoveTo({x, y});
+  blue_text_->MoveTo({x, y});
 }
 
-void BColorControl::SetValue(int32 value) {
-  const Rgb c1 = FromValue(Value());
-  Rgb c2 = FromValue(value);
+void ColorControl::set_value(int32 value) {
+  const Rgb c1 = from_value(this->value());
+  Rgb c2 = from_value(value);
 
-  if (fPaletteMode) {
+  if (palette_mode_) {
     // workaround when two indexes have the same color
-    if (fSelectedPaletteColorIndex == -1 ||
-        kSystemPalette[static_cast<std::size_t>(fSelectedPaletteColorIndex)] !=
-            c2) {
+    if (selected_palette_color_index_ == -1 ||
+        system_palette[static_cast<std::size_t>(
+            selected_palette_color_index_)] != c2) {
       // here SetValue hasn't been called by mouse tracking
-      fSelectedPaletteColorIndex = BSystemPalette::IndexForColor(ToColor(c2));
+      selected_palette_color_index_ =
+          SystemPalette::index_for_color(to_color(c2));
     }
 
-    c2 = kSystemPalette[static_cast<std::size_t>(fSelectedPaletteColorIndex)];
+    c2 =
+        system_palette[static_cast<std::size_t>(selected_palette_color_index_)];
     Invalidate();
   } else if (c1 != c2) {
     Invalidate();
   }
 
-  // Set the value here, since BTextControl will trigger
+  // Set the value here, since TextField will trigger
   // Window()->UpdateIfNeeded() which will cause us to draw the indicators
   // at the old offset.
-  if (Value() != value) {
-    BControl::SetValueNoUpdate(value);
+  if (this->value() != value) {
+    Control::set_value_no_update(value);
   }
 
   // the textcontrols have to be updated even when the color
   // hasn't changed since the value is clamped upstream
   // and the textcontrols would still show the unclamped value
-  fRedText->SetText(std::to_string(c2[0]));
-  fGreenText->SetText(std::to_string(c2[1]));
-  fBlueText->SetText(std::to_string(c2[2]));
+  red_text_->set_text(std::to_string(c2[0]));
+  green_text_->set_text(std::to_string(c2[1]));
+  blue_text_->set_text(std::to_string(c2[2]));
 }
 
-void BColorControl::SetValue(const gfx::Color& color) {
-  SetValue(ToValue(ToRgb(color)));
+void ColorControl::set_value(const gfx::Color& color) {
+  set_value(to_value(to_rgb(color)));
 }
 
-gfx::Color BColorControl::ValueAsColor() const {
-  return ToColor(FromValue(Value()));
+gfx::Color ColorControl::value_as_color() const {
+  return to_color(from_value(value()));
 }
 
-void BColorControl::SetEnabled(bool enabled) {
-  BControl::SetEnabled(enabled);
+void ColorControl::set_enabled(bool enabled) {
+  Control::set_enabled(enabled);
 
-  fRedText->SetEnabled(enabled);
-  fGreenText->SetEnabled(enabled);
-  fBlueText->SetEnabled(enabled);
+  red_text_->set_enabled(enabled);
+  green_text_->set_enabled(enabled);
+  blue_text_->set_enabled(enabled);
 }
 
-void BColorControl::AttachedToWindow() {
-  BControl::AttachedToWindow();
+void ColorControl::AttachedToWindow() {
+  Control::AttachedToWindow();
 
   AdoptParentColors();
 
-  fRedText->SetTarget(this);
-  fGreenText->SetTarget(this);
-  fBlueText->SetTarget(this);
+  red_text_->SetTarget(this);
+  green_text_->SetTarget(this);
+  blue_text_->SetTarget(this);
 }
 
-void BColorControl::MessageReceived(BMessage* message) {
-  if (message->WasDropped() && IsEnabled()) {
+void ColorControl::MessageReceived(BMessage* message) {
+  if (message->WasDropped() && is_enabled()) {
     // NewGUI: a field of BTypeCode::Color (Haiku: B_RGB_COLOR_TYPE)
     const std::vector<BFieldInfo> colors = message->Fields(BTypeCode::Color);
     if (!colors.empty()) {
       if (const auto color = message->FindColor(colors.front().name)) {
-        SetValue(*color);
+        set_value(*color);
         (void)Invoke(message);
       }
     }
   }
 
   switch (message->what) {
-    case kMsgColorEntered: {
-      const auto component = [](BTextControl* field) {
-        const std::string text(field->Text());
+    case msg_color_entered: {
+      const auto component = [](TextField* field) {
+        const std::string text(field->text());
         return static_cast<std::uint8_t>(
             std::clamp<long>(std::strtol(text.c_str(), nullptr, 10), 0, 255));
       };
-      SetValue(ToValue(
-          {component(fRedText), component(fGreenText), component(fBlueText)}));
+      set_value(to_value({component(red_text_), component(green_text_),
+                          component(blue_text_)}));
       (void)Invoke();
       break;
     }
@@ -399,21 +403,21 @@ void BColorControl::MessageReceived(BMessage* message) {
       // NewGUI: no B_SCREEN_CHANGED, the palette mode is a choice
 
     default:
-      BControl::MessageReceived(message);
+      Control::MessageReceived(message);
       break;
   }
 }
 
-void BColorControl::Draw(look::DrawContext& context) {
+void ColorControl::Draw(look::DrawContext& context) {
   // NewGUI: no offscreen bitmap
-  _DrawColorArea(context);
-  _DrawSelectors(context);
+  draw_color_area(context);
+  draw_selectors(context);
 }
 
-void BColorControl::_DrawColorArea(look::DrawContext& context) {
-  gfx::Rect rect = _PaletteFrame();
+void ColorControl::draw_color_area(look::DrawContext& context) {
+  gfx::Rect rect = palette_frame();
 
-  const bool enabled = IsEnabled();
+  const bool enabled = is_enabled();
   const gfx::Color base = ViewColor().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color darken1 = look::tint_color(base, look::darken1_tint);
@@ -429,31 +433,33 @@ void BColorControl::_DrawColorArea(look::DrawContext& context) {
   Look().draw_text_control_border(context, rect, base, flags);
 
   gfx::Canvas& canvas = context.canvas;
-  if (fPaletteMode) {
+  if (palette_mode_) {
     // grid
     const gfx::Paint grid{.color = enabled ? darken1 : base};
-    for (int xi = 0; xi < fColumns + 1; xi++) {
-      const float x = fPaletteFrame.x0 + static_cast<float>(xi) * fCellSize;
-      canvas.fill_rect({x, fPaletteFrame.y0, x + 1, fPaletteFrame.y1}, grid);
+    for (int xi = 0; xi < columns_ + 1; xi++) {
+      const float x = palette_frame_.x0 + static_cast<float>(xi) * cell_size_;
+      canvas.fill_rect({x, palette_frame_.y0, x + 1, palette_frame_.y1}, grid);
     }
-    for (int yi = 0; yi < fRows + 1; yi++) {
-      const float y = fPaletteFrame.y0 + static_cast<float>(yi) * fCellSize;
-      canvas.fill_rect({fPaletteFrame.x0, y, fPaletteFrame.x1, y + 1}, grid);
+    for (int yi = 0; yi < rows_ + 1; yi++) {
+      const float y = palette_frame_.y0 + static_cast<float>(yi) * cell_size_;
+      canvas.fill_rect({palette_frame_.x0, y, palette_frame_.x1, y + 1}, grid);
     }
 
     // colors
-    for (int col = 0; col < fColumns; col++) {
-      for (int row = 0; row < fRows; row++) {
+    for (int col = 0; col < columns_; col++) {
+      for (int row = 0; row < rows_; row++) {
         // A valid index in int.
         // NOLINTBEGIN(bugprone-misplaced-widening-cast)
-        const std::size_t colorIndex =
-            static_cast<std::size_t>(row * fColumns + col);
+        const std::size_t color_index =
+            static_cast<std::size_t>(row * columns_ + col);
         // NOLINTEND(bugprone-misplaced-widening-cast)
-        const float x = fPaletteFrame.x0 + static_cast<float>(col) * fCellSize;
-        const float y = fPaletteFrame.y0 + static_cast<float>(row) * fCellSize;
+        const float x =
+            palette_frame_.x0 + static_cast<float>(col) * cell_size_;
+        const float y =
+            palette_frame_.y0 + static_cast<float>(row) * cell_size_;
         canvas.fill_rect(
-            {x + 1, y + 1, x + fCellSize, y + fCellSize},
-            gfx::Paint{.color = ToColor(kSystemPalette[colorIndex])});
+            {x + 1, y + 1, x + cell_size_, y + cell_size_},
+            gfx::Paint{.color = to_color(system_palette[color_index])});
       }
     }
   } else {
@@ -461,34 +467,34 @@ void BColorControl::_DrawColorArea(look::DrawContext& context) {
     Rgb red = {255, 0, 0};
     Rgb green = {0, 255, 0};
     Rgb blue = {0, 0, 255};
-    Rgb compColor = {0, 0, 0};
+    Rgb comp_color = {0, 0, 0};
     if (!enabled) {
-      compColor = {156, 156, 156};
+      comp_color = {156, 156, 156};
       red[0] = green[1] = blue[2] = 70;
       white = {70, 70, 70};
     }
 
-    _DrawColorRamp(context, _RampFrame(0), white, compColor);
-    _DrawColorRamp(context, _RampFrame(1), red, compColor);
-    _DrawColorRamp(context, _RampFrame(2), green, compColor);
-    _DrawColorRamp(context, _RampFrame(3), blue, compColor);
+    draw_color_ramp(context, ramp_frame(0), white, comp_color);
+    draw_color_ramp(context, ramp_frame(1), red, comp_color);
+    draw_color_ramp(context, ramp_frame(2), green, comp_color);
+    draw_color_ramp(context, ramp_frame(3), blue, comp_color);
   }
 }
 
-void BColorControl::_DrawSelectors(look::DrawContext& context) {
+void ColorControl::draw_selectors(look::DrawContext& context) {
   const gfx::Color base = ViewColor().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color lightenmax = look::tint_color(base, look::lighten_max_tint);
   gfx::Canvas& canvas = context.canvas;
 
-  if (fPaletteMode) {
-    if (fSelectedPaletteColorIndex != -1) {
-      canvas.stroke_rect(_PaletteSelectorFrame(static_cast<std::uint8_t>(
-                             fSelectedPaletteColorIndex)),
+  if (palette_mode_) {
+    if (selected_palette_color_index_ != -1) {
+      canvas.stroke_rect(palette_selector_frame(static_cast<std::uint8_t>(
+                             selected_palette_color_index_)),
                          gfx::Paint{.color = lightenmax});
     }
   } else {
-    const Rgb color = FromValue(Value());
+    const Rgb color = from_value(value());
     const gfx::Color white{1, 1, 1, 1};
     const gfx::Color black{0, 0, 0, 1};
     // NewGUI: an ellipse of radius r around Haiku's center pixel
@@ -502,208 +508,209 @@ void BColorControl::_DrawSelectors(look::DrawContext& context) {
 
     for (int i = 1; i < 4; i++) {
       const gfx::Point center =
-          _SelectorPosition(_RampFrame(static_cast<std::uint8_t>(i)),
+          selector_position(ramp_frame(static_cast<std::uint8_t>(i)),
                             color[static_cast<std::size_t>(i - 1)]);
-      ring(center, kSelectorSize / 2, kSelectorPenSize, white);
-      ring(center, kSelectorSize, kSelectorPenSize / 2, black);
-      if (i == fFocusedRamp) {
-        ring(center, kSelectorSize / 2, kSelectorPenSize / 2, black);
+      ring(center, selector_size / 2, selector_pen_size, white);
+      ring(center, selector_size, selector_pen_size / 2, black);
+      if (i == focused_ramp_) {
+        ring(center, selector_size / 2, selector_pen_size / 2, black);
       }
     }
   }
 }
 
-void BColorControl::_DrawColorRamp(look::DrawContext& context, gfx::Rect rect,
-                                   const Rgb& baseColor, const Rgb& compColor) {
+void ColorControl::draw_color_ramp(look::DrawContext& context, gfx::Rect rect,
+                                   const Rgb& base_color,
+                                   const Rgb& comp_color) {
   // NewGUI: one column per pixel of the half-open rectangle
   const float width = rect.width();
-  Rgb color = FromValue(Value());
+  Rgb color = from_value(value());
 
   for (float i = 0; i < width; i++) {
     const auto shade = [i, width](std::uint8_t comp) {
       return static_cast<std::uint8_t>(
           static_cast<std::uint8_t>(i * 255 / width) + comp);
     };
-    if (baseColor[0] == 255) {
-      color[0] = shade(compColor[0]);
+    if (base_color[0] == 255) {
+      color[0] = shade(comp_color[0]);
     }
-    if (baseColor[1] == 255) {
-      color[1] = shade(compColor[1]);
+    if (base_color[1] == 255) {
+      color[1] = shade(comp_color[1]);
     }
-    if (baseColor[2] == 255) {
-      color[2] = shade(compColor[2]);
+    if (base_color[2] == 255) {
+      color[2] = shade(comp_color[2]);
     }
 
     context.canvas.fill_rect({rect.x0 + i, rect.y0, rect.x0 + i + 1, rect.y1},
-                             gfx::Paint{.color = ToColor(color)});
+                             gfx::Paint{.color = to_color(color)});
   }
 }
 
-gfx::Point BColorControl::_SelectorPosition(const gfx::Rect& rampRect,
-                                            std::uint8_t shade) const {
-  const float radius = kSelectorSize / 2 + kSelectorPenSize / 2;
+gfx::Point ColorControl::selector_position(const gfx::Rect& ramp_rect,
+                                           std::uint8_t shade) const {
+  const float radius = selector_size / 2 + selector_pen_size / 2;
 
   // Haiku's inclusive width: one less
-  return {rampRect.x0 + kSelectorHSpacing + radius +
+  return {ramp_rect.x0 + selector_h_spacing + radius +
               static_cast<float>(shade) *
-                  (rampRect.width() - 1 - 2 * (kSelectorHSpacing + radius)) /
+                  (ramp_rect.width() - 1 - 2 * (selector_h_spacing + radius)) /
                   255,
-          rampRect.y0 + rampRect.height() / 2};
+          ramp_rect.y0 + ramp_rect.height() / 2};
 }
 
-gfx::Rect BColorControl::_PaletteFrame() const {
-  return fPaletteFrame.inset_by_copy(-kBevelSpacing, -kBevelSpacing);
+gfx::Rect ColorControl::palette_frame() const {
+  return palette_frame_.inset_by_copy(-bevel_spacing, -bevel_spacing);
 }
 
-gfx::Rect BColorControl::_RampFrame(std::uint8_t rampIndex) const {
-  const float rampHeight = static_cast<float>(fRows) * fCellSize / kRampCount;
+gfx::Rect ColorControl::ramp_frame(std::uint8_t ramp_index) const {
+  const float ramp_height = static_cast<float>(rows_) * cell_size_ / ramp_count;
 
-  return {fPaletteFrame.x0,
-          fPaletteFrame.y0 + static_cast<float>(rampIndex) * rampHeight,
-          fPaletteFrame.x1,
-          fPaletteFrame.y0 + static_cast<float>(rampIndex + 1) * rampHeight};
+  return {palette_frame_.x0,
+          palette_frame_.y0 + static_cast<float>(ramp_index) * ramp_height,
+          palette_frame_.x1,
+          palette_frame_.y0 + static_cast<float>(ramp_index + 1) * ramp_height};
 }
 
-void BColorControl::_SetCellSize(float size) {
-  fCellSize =
-      std::max(kMinCellSize,
-               std::ceil(size * text::Font::plain().size() / kDefaultFontSize));
+void ColorControl::apply_cell_size(float size) {
+  cell_size_ = std::max(
+      min_cell_size,
+      std::ceil(size * text::Font::plain().size() / default_font_size));
 }
 
-float BColorControl::_TextRectOffset() {
+float ColorControl::text_rect_offset() {
   // Haiku's inclusive heights: one less
-  return std::max(fRedText->Bounds().height() - 1,
-                  std::ceil((_PaletteFrame().height() - 1) / 3));
+  return std::max(red_text_->Bounds().height() - 1,
+                  std::ceil((palette_frame().height() - 1) / 3));
 }
 
-gfx::Rect BColorControl::_PaletteSelectorFrame(std::uint8_t colorIndex) const {
+gfx::Rect ColorControl::palette_selector_frame(std::uint8_t color_index) const {
   // NOLINTNEXTLINE(bugprone-integer-division): the whole row
-  const auto row = static_cast<float>(colorIndex / fColumns);
-  const auto column = static_cast<float>(colorIndex % fColumns);
-  const float x = fPaletteFrame.x0 + column * fCellSize;
-  const float y = fPaletteFrame.y0 + row * fCellSize;
+  const auto row = static_cast<float>(color_index / columns_);
+  const auto column = static_cast<float>(color_index % columns_);
+  const float x = palette_frame_.x0 + column * cell_size_;
+  const float y = palette_frame_.y0 + row * cell_size_;
   // NewGUI: Haiku's inclusive x + fCellSize, plus one
-  return {x, y, x + fCellSize + 1, y + fCellSize + 1};
+  return {x, y, x + cell_size_ + 1, y + cell_size_ + 1};
 }
 
-std::uint8_t BColorControl::_Shade(gfx::Point where) const {
-  const gfx::Rect ramp = _RampFrame(0);
+std::uint8_t ColorControl::shade_at(gfx::Point where) const {
+  const gfx::Rect ramp = ramp_frame(0);
   // Haiku's inclusive width: one less
   return static_cast<std::uint8_t>(
       std::clamp((where.x - ramp.x0) * 255 / (ramp.width() - 1), 0.0f, 255.0f));
 }
 
-void BColorControl::_ChoosePaletteCell(gfx::Point where) {
+void ColorControl::choose_palette_cell(gfx::Point where) {
   // NewGUI: within the cells; the frame's right and bottom border pixel
   // belong to the last column and row (Haiku took the next row's first
   // cell for the right border)
   const int col =
-      std::clamp(static_cast<int>((where.x - fPaletteFrame.x0) / fCellSize), 0,
-                 static_cast<int>(fColumns) - 1);
+      std::clamp(static_cast<int>((where.x - palette_frame_.x0) / cell_size_),
+                 0, static_cast<int>(columns_) - 1);
   const int row =
-      std::clamp(static_cast<int>((where.y - fPaletteFrame.y0) / fCellSize), 0,
-                 static_cast<int>(fRows) - 1);
-  const int colorIndex = row * static_cast<int>(fColumns) + col;
-  if (colorIndex >= 0 && colorIndex < 256) {
-    fSelectedPaletteColorIndex = static_cast<int16>(colorIndex);
-    SetValue(ToValue(kSystemPalette[static_cast<std::size_t>(colorIndex)]));
+      std::clamp(static_cast<int>((where.y - palette_frame_.y0) / cell_size_),
+                 0, static_cast<int>(rows_) - 1);
+  const int color_index = row * static_cast<int>(columns_) + col;
+  if (color_index >= 0 && color_index < 256) {
+    selected_palette_color_index_ = static_cast<int16>(color_index);
+    set_value(to_value(system_palette[static_cast<std::size_t>(color_index)]));
   }
 }
 
-void BColorControl::SetCellSize(float size) {
-  _SetCellSize(size);
+void ColorControl::set_cell_size(float size) {
+  apply_cell_size(size);
   ResizeToPreferred();
 }
 
-float BColorControl::CellSize() const { return fCellSize; }
+float ColorControl::cell_size() const { return cell_size_; }
 
-void BColorControl::SetLayout(BColorControlLayout layout) {
-  fColumns = static_cast<int32>(layout);
-  fRows = 256 / fColumns;
+void ColorControl::SetLayout(ColorControlLayout layout) {
+  columns_ = static_cast<int32>(layout);
+  rows_ = 256 / columns_;
 
   ResizeToPreferred();
   Invalidate();
 }
 
-BColorControlLayout BColorControl::Layout() const {
-  return static_cast<BColorControlLayout>(fColumns);
+ColorControlLayout ColorControl::Layout() const {
+  return static_cast<ColorControlLayout>(columns_);
 }
 
-void BColorControl::SetPaletteMode(bool palette) {
-  if (palette == fPaletteMode) {
+void ColorControl::set_palette_mode(bool palette) {
+  if (palette == palette_mode_) {
     return;
   }
 
-  fPaletteMode = palette;
-  fSelectedPaletteColorIndex = -1;
-  fFocusedRamp = !fPaletteMode && IsFocus() ? 1 : -1;
-  fClickedRamp = -1;
+  palette_mode_ = palette;
+  selected_palette_color_index_ = -1;
+  focused_ramp_ = !palette_mode_ && IsFocus() ? 1 : -1;
+  clicked_ramp_ = -1;
 
   // the cell of the value
-  SetValue(Value());
+  set_value(value());
   ResizeToPreferred();
   Invalidate();
 }
 
-bool BColorControl::IsPaletteMode() const { return fPaletteMode; }
+bool ColorControl::is_palette_mode() const { return palette_mode_; }
 
-void BColorControl::KeyDown(std::string_view bytes) {
-  if (IsFocus() && !fPaletteMode && bytes.size() == 1) {
-    Rgb color = FromValue(Value());
+void ColorControl::KeyDown(std::string_view bytes) {
+  if (IsFocus() && !palette_mode_ && bytes.size() == 1) {
+    Rgb color = from_value(value());
 
-    bool goFaster = false;
+    bool go_faster = false;
     if (Window() != nullptr) {
       const BMessage* message = Window()->CurrentMessage();
       if (message != nullptr && message->what == kKeyDown &&
           message->GetInt32("be:key_repeat", 0) > 4) {
-        goFaster = true;
+        go_faster = true;
       }
     }
     const auto component = [&color, this]() -> std::uint8_t* {
-      if (fFocusedRamp >= 1 && fFocusedRamp <= 3) {
-        return &color[static_cast<std::size_t>(fFocusedRamp - 1)];
+      if (focused_ramp_ >= 1 && focused_ramp_ <= 3) {
+        return &color[static_cast<std::size_t>(focused_ramp_ - 1)];
       }
       return nullptr;
     };
 
     switch (bytes[0]) {
       case keys::kUpArrow:
-        fFocusedRamp--;
-        if (fFocusedRamp < 1) {
-          fFocusedRamp = 3;
+        focused_ramp_--;
+        if (focused_ramp_ < 1) {
+          focused_ramp_ = 3;
         }
         Invalidate();
         return;
 
       case keys::kDownArrow:
-        fFocusedRamp++;
-        if (fFocusedRamp > 3) {
-          fFocusedRamp = 1;
+        focused_ramp_++;
+        if (focused_ramp_ > 3) {
+          focused_ramp_ = 1;
         }
         Invalidate();
         return;
 
       case keys::kLeftArrow:
         if (std::uint8_t* c = component()) {
-          if (goFaster && *c >= 5) {
+          if (go_faster && *c >= 5) {
             *c = static_cast<std::uint8_t>(*c - 5);
           } else if (*c > 0) {
             (*c)--;
           }
         }
-        SetValue(ToValue(color));
+        set_value(to_value(color));
         (void)Invoke();
         return;
 
       case keys::kRightArrow:
         if (std::uint8_t* c = component()) {
-          if (goFaster && *c <= 250) {
+          if (go_faster && *c <= 250) {
             *c = static_cast<std::uint8_t>(*c + 5);
           } else if (*c < 255) {
             (*c)++;
           }
         }
-        SetValue(ToValue(color));
+        set_value(to_value(color));
         (void)Invoke();
         return;
 
@@ -712,135 +719,135 @@ void BColorControl::KeyDown(std::string_view bytes) {
     }
   }
 
-  // NewGUI: past BControl::KeyDown(), whose Space and Enter would make the
+  // NewGUI: past Control::KeyDown(), whose Space and Enter would make the
   // value 0 or 1
-  // NOLINTNEXTLINE(bugprone-parent-virtual-call): past BControl, see above
+  // NOLINTNEXTLINE(bugprone-parent-virtual-call): past Control, see above
   BView::KeyDown(bytes);
 }
 
-void BColorControl::MouseUp(gfx::Point /* where*/) {
-  fClickedRamp = -1;
-  SetTracking(false);
+void ColorControl::MouseUp(gfx::Point /* where*/) {
+  clicked_ramp_ = -1;
+  set_tracking(false);
 }
 
-void BColorControl::MouseDown(gfx::Point where) {
-  if (!IsEnabled()) {
+void ColorControl::MouseDown(gfx::Point where) {
+  if (!is_enabled()) {
     return;
   }
-  if (!fPaletteFrame.contains(where)) {
+  if (!palette_frame_.contains(where)) {
     return;
   }
 
-  if (fPaletteMode) {
-    _ChoosePaletteCell(where);
+  if (palette_mode_) {
+    choose_palette_cell(where);
   } else {
-    Rgb color = FromValue(Value());
+    Rgb color = from_value(value());
 
-    const std::uint8_t shade = _Shade(where);
+    const std::uint8_t shade = shade_at(where);
 
-    if (_RampFrame(0).contains(where)) {
+    if (ramp_frame(0).contains(where)) {
       color = {shade, shade, shade};
-      fClickedRamp = 0;
-    } else if (_RampFrame(1).contains(where)) {
+      clicked_ramp_ = 0;
+    } else if (ramp_frame(1).contains(where)) {
       color[0] = shade;
-      fClickedRamp = 1;
-    } else if (_RampFrame(2).contains(where)) {
+      clicked_ramp_ = 1;
+    } else if (ramp_frame(2).contains(where)) {
       color[1] = shade;
-      fClickedRamp = 2;
-    } else if (_RampFrame(3).contains(where)) {
+      clicked_ramp_ = 2;
+    } else if (ramp_frame(3).contains(where)) {
       color[2] = shade;
-      fClickedRamp = 3;
+      clicked_ramp_ = 3;
     }
 
-    SetValue(ToValue(color));
+    set_value(to_value(color));
   }
 
   (void)Invoke();
 
-  SetTracking(true);
+  set_tracking(true);
   SetMouseEventMask(BEventMask::Pointer);
 }
 
-void BColorControl::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                               const BMessage* /* dragMessage*/) {
-  if (!IsTracking()) {
+void ColorControl::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
+                              const BMessage* /* dragMessage*/) {
+  if (!is_tracking()) {
     return;
   }
 
-  if (fPaletteMode && fPaletteFrame.contains(where)) {
-    _ChoosePaletteCell(where);
+  if (palette_mode_ && palette_frame_.contains(where)) {
+    choose_palette_cell(where);
   } else {
-    if (fClickedRamp < 0 || fClickedRamp > 3) {
+    if (clicked_ramp_ < 0 || clicked_ramp_ > 3) {
       return;
     }
 
-    Rgb color = FromValue(Value());
+    Rgb color = from_value(value());
 
-    const std::uint8_t shade = _Shade(where);
+    const std::uint8_t shade = shade_at(where);
 
-    if (fClickedRamp == 0) {
+    if (clicked_ramp_ == 0) {
       color = {shade, shade, shade};
     } else {
-      color[static_cast<std::size_t>(fClickedRamp - 1)] = shade;
+      color[static_cast<std::size_t>(clicked_ramp_ - 1)] = shade;
     }
 
-    SetValue(ToValue(color));
+    set_value(to_value(color));
   }
 
   (void)Invoke();
 }
 
-void BColorControl::GetPreferredSize(float* _width, float* _height) {
+void ColorControl::GetPreferredSize(float* width, float* height) {
   // NewGUI: pixel counts from 0 (the palette frame begins there)
-  const gfx::Rect rect = _PaletteFrame();
-  const float height = std::max(rect.y1, fBlueText->Frame().y1);
+  const gfx::Rect rect = palette_frame();
+  const float preferred_height = std::max(rect.y1, blue_text_->Frame().y1);
 
-  if (_width != nullptr) {
-    *_width = rect.x1 - 1 + kTextFieldsHSpacing + fRedText->Bounds().width();
+  if (width != nullptr) {
+    *width = rect.x1 - 1 + text_fields_h_spacing + red_text_->Bounds().width();
   }
 
-  if (_height != nullptr) {
-    *_height = height;
+  if (height != nullptr) {
+    *height = preferred_height;
   }
 }
 
-void BColorControl::ResizeToPreferred() {
-  _LayoutView();
-  BControl::ResizeToPreferred();
+void ColorControl::ResizeToPreferred() {
+  layout_view();
+  Control::ResizeToPreferred();
 }
 
-void BColorControl::MakeFocus(bool focused) {
-  fFocusedRamp = !fPaletteMode && focused ? 1 : -1;
-  BControl::MakeFocus(focused);
+void ColorControl::MakeFocus(bool focused) {
+  focused_ramp_ = !palette_mode_ && focused ? 1 : -1;
+  Control::MakeFocus(focused);
 }
 
 // #pragma mark - accessibility
 
-void BColorControl::GetAccessibleInfo(
+void ColorControl::GetAccessibleInfo(
     accessibility::AccessibleInfo* info) const {
-  BControl::GetAccessibleInfo(info);
+  Control::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   info->role = accessibility::AccessibleRole::color_well;
-  info->value = Hex(FromValue(Value()));
+  info->value = hex(from_value(value()));
   info->actions.Clear(accessibility::AccessibleAction::click);
   info->actions |= accessibility::AccessibleAction::focus;
-  if (IsEnabled()) {
+  if (is_enabled()) {
     info->actions |= accessibility::AccessibleAction::set_value;
   }
 }
 
-std::expected<void, Error> BColorControl::PerformAccessibleAction(
+std::expected<void, Error> ColorControl::PerformAccessibleAction(
     accessibility::AccessibleAction action, const BMessage& data) {
   if (action == accessibility::AccessibleAction::focus) {
     MakeFocus(true);
     return {};
   }
   if (action != accessibility::AccessibleAction::set_value) {
-    return BControl::PerformAccessibleAction(action, data);
+    return Control::PerformAccessibleAction(action, data);
   }
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     return Failure(ErrorCode::NotSupported, "the color control is disabled");
   }
 
@@ -860,9 +867,9 @@ std::expected<void, Error> BColorControl::PerformAccessibleAction(
     }
     rgb[i] = static_cast<std::uint8_t>(component);
   }
-  SetValue(ToValue(rgb));
+  set_value(to_value(rgb));
   (void)Invoke();
   return {};
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

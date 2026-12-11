@@ -164,7 +164,7 @@ class NGUI_EXPORT BApplication : public BLooper {
   /*!< The arguments after the program name. */
   virtual void RefsReceived(BMessage* message);
   /*!< Files to open (kRefsReceived, their paths in
-       "paths"): from a BFilePanel whose target is the
+       "paths"): from a FilePanel whose target is the
        application, or from the system, such as documents
        opened with it in the Finder or dropped on its Dock
        icon (macOS; SDL reports them as a drop without a

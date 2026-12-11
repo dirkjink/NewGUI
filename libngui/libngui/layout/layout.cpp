@@ -352,7 +352,7 @@ gfx::Rect Layout::layout_area() {
   return area;
 }
 
-bool Layout::item_added(LayoutItem* /* item*/, int32 /* atIndex*/) {
+bool Layout::item_added(LayoutItem* /* item*/, int32 /* at_index*/) {
   return true;
 }
 

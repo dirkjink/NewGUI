@@ -525,7 +525,7 @@ bool SplitLayout::stop_dragging_splitter() {
 
 int32 SplitLayout::dragged_splitter() const { return dragging_splitter_index_; }
 
-bool SplitLayout::item_added(LayoutItem* item, int32 /* atIndex*/) {
+bool SplitLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
   // NewGUI: the splitter being dragged may now be another one; the drag
   // ends (Haiku went on with the index)
   dragging_splitter_index_ = -1;

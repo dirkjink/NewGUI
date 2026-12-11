@@ -16,9 +16,9 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-class BScrollBar;
+class ScrollBar;
 
 /*! A target view with a border and a horizontal and/or vertical scroll bar
     that scroll it (Haiku's BScrollView). At a frame, it is as large as the
@@ -27,25 +27,25 @@ class BScrollBar;
     and is not ScrollViewAware gets ranges, steps and proportions of its
     bars from its preferred size whenever the scroll view is resized.
 
-    Differences to Haiku: it owns its target (SetTarget() gives the old one
+    Differences to Haiku: it owns its target (set_target() gives the old one
     back); there is no resize knob of a document window to leave room for;
-    SetTarget() makes the target as large as the room for it (Haiku: one
+    set_target() makes the target as large as the room for it (Haiku: one
     pixel smaller, until the next layout). Sizes are pixel counts, one more
     than Haiku's.
 */
-class NGUI_EXPORT BScrollView : public BView {
+class NGUI_EXPORT ScrollView : public BView {
  public:
-  BScrollView(std::string_view name, std::unique_ptr<BView> target,
-              BResizingMode resizingMode = kFollowLeftTop,
-              BViewFlags flags = {}, bool horizontal = false,
-              bool vertical = false, BBorderStyle border = BBorderStyle::Fancy);
+  ScrollView(std::string_view name, std::unique_ptr<BView> target,
+             BResizingMode resizing_mode = kFollowLeftTop,
+             BViewFlags flags = {}, bool horizontal = false,
+             bool vertical = false, BBorderStyle border = BBorderStyle::Fancy);
   /*!< A scroll view around \a target (may be nullptr),
        its frame computed from the target's. */
-  BScrollView(std::string_view name, std::unique_ptr<BView> target,
-              BViewFlags flags, bool horizontal, bool vertical,
-              BBorderStyle border = BBorderStyle::Fancy);
+  ScrollView(std::string_view name, std::unique_ptr<BView> target,
+             BViewFlags flags, bool horizontal, bool vertical,
+             BBorderStyle border = BBorderStyle::Fancy);
   /*!< A scroll view for a layout. */
-  ~BScrollView() override;
+  ~ScrollView() override;
   /*!< Destroys it with its target and scroll bars. */
 
   void Draw(look::DrawContext& context) override;
@@ -74,29 +74,29 @@ class NGUI_EXPORT BScrollView : public BView {
   gfx::Size PreferredSize() override;
   /*!< The target's (or 33 × 33) plus bars and border. */
 
-  BScrollBar* ScrollBar(BOrientation direction) const;
+  widgets::ScrollBar* ScrollBar(BOrientation direction) const;
   /*!< Its horizontal or vertical scroll bar, or nullptr. */
 
-  virtual void SetBorder(BBorderStyle border);
+  virtual void set_border(BBorderStyle border);
   /*!< Fancy, plain or no border. */
-  BBorderStyle Border() const;
+  BBorderStyle border() const;
   /*!< The border style. */
 
-  void SetBorders(look::BorderFlags borders);
+  void set_borders(look::BorderFlags borders);
   /*!< Which sides have a border (only for a layout). */
-  look::BorderFlags Borders() const;
+  look::BorderFlags borders() const;
   /*!< Which sides have a border. */
 
-  virtual std::expected<void, Error> SetBorderHighlighted(bool highlight);
+  virtual std::expected<void, Error> set_border_highlighted(bool highlight);
   /*!< Draws the border as focused; NotSupported unless it
        is fancy. */
-  bool IsBorderHighlighted() const;
+  bool is_border_highlighted() const;
   /*!< Whether the border is highlighted. */
 
-  std::unique_ptr<BView> SetTarget(std::unique_ptr<BView> target);
+  std::unique_ptr<BView> set_target(std::unique_ptr<BView> target);
   /*!< A new target (may be nullptr) in the room for it;
        gives the old one back. */
-  BView* Target() const;
+  BView* target() const;
   /*!< The target, or nullptr. */
 
   // Accessibility
@@ -112,18 +112,18 @@ class NGUI_EXPORT BScrollView : public BView {
        along its sides. */
 
  private:
-  void _Init(std::unique_ptr<BView> target, bool horizontal, bool vertical);
-  void _UpdateOverlay();
-  gfx::Rect _TargetFrame(bool overlay) const;
+  void init(std::unique_ptr<BView> target, bool horizontal, bool vertical);
+  void update_overlay();
+  gfx::Rect target_frame(bool overlay) const;
 
-  BView* fTarget = nullptr;
-  BScrollBar* fHorizontalScrollBar = nullptr;
-  BScrollBar* fVerticalScrollBar = nullptr;
-  BBorderStyle fBorder;
-  look::BorderFlags fBorders = look::all_borders;
-  bool fHighlighted = false;
-  bool fOverlay = false;
+  BView* target_ = nullptr;
+  widgets::ScrollBar* horizontal_scroll_bar_ = nullptr;
+  widgets::ScrollBar* vertical_scroll_bar_ = nullptr;
+  BBorderStyle border_;
+  look::BorderFlags borders_ = look::all_borders;
+  bool highlighted_ = false;
+  bool overlay_ = false;
   // the bars lie over the target (18.15)
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

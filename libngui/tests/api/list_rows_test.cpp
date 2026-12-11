@@ -8,7 +8,7 @@
 // selected rows itself (ControlLook::list_rows_by_look(),
 // draw_list_row_background(), list_row_text_color()), by the kind of list
 // (draw_list_row()), and the latches of outline lists (draw_disclosure()), for
-// BListView, BOutlineListView and BColumnListView; the rows' height and text
+// ListView, OutlineListView and ColumnListView; the rows' height and text
 // inset and the column titles by the look (interface version 14); and the
 // defaults, which draw as Haiku.
 
@@ -164,24 +164,24 @@ class LayoutLook : public RowsLook {
 };
 
 // A string item that records the left edge of the frame it is drawn in.
-class EdgeItem : public BStringItem {
+class EdgeItem : public widgets::StringItem {
  public:
-  using BStringItem::BStringItem;
+  using widgets::StringItem::StringItem;
 
-  void DrawItem(BView* owner, look::DrawContext& context, gfx::Rect frame,
-                const gfx::Color& textColor, bool complete) override {
+  void draw_item(BView* owner, look::DrawContext& context, gfx::Rect frame,
+                 const gfx::Color& textColor, bool complete) override {
     left = frame.x0;
-    BStringItem::DrawItem(owner, context, frame, textColor, complete);
+    widgets::StringItem::draw_item(owner, context, frame, textColor, complete);
   }
 
   float left = -1;
 };
 
 // An outline list whose latch rectangles the test can ask for.
-class Outline : public BOutlineListView {
+class Outline : public widgets::OutlineListView {
  public:
-  using BOutlineListView::BOutlineListView;
-  using BOutlineListView::LatchRect;
+  using widgets::OutlineListView::latch_rect;
+  using widgets::OutlineListView::OutlineListView;
 };
 
 // What a MetricsLook was asked or drew.
@@ -254,15 +254,15 @@ class MetricsLook : public StubLook {
 };
 
 // A string column that records the face of the font it draws its title in.
-class FaceColumn : public BStringColumn {
+class FaceColumn : public widgets::StringColumn {
  public:
-  using BStringColumn::BStringColumn;
+  using widgets::StringColumn::StringColumn;
 
-  void DrawTitle(BView* owner, look::DrawContext& context, gfx::Rect rect,
-                 const gfx::Color& textColor) override {
+  void draw_title(BView* owner, look::DrawContext& context, gfx::Rect rect,
+                  const gfx::Color& textColor) override {
     bold = context.font != nullptr &&
            context.font->face().Has(text::FontFace::bold);
-    BStringColumn::DrawTitle(owner, context, rect, textColor);
+    widgets::StringColumn::draw_title(owner, context, rect, textColor);
   }
 
   bool bold = false;
@@ -304,7 +304,7 @@ std::string Recorded(BView& view) {
 }
 
 TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
-  // What is tested: A BListView of 200 x 100 with the items "a", "b" and
+  // What is tested: A ListView of 200 x 100 with the items "a", "b" and
   //   "c", "b" selected, in a window whose look draws the rows; recorded
   //   without the focus, then with it in the active window.
   // Success criteria: The look draws the background of each row across the
@@ -322,13 +322,13 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   text::TextSystem::set_default(&text);
   BWindow window({0, 0, 300, 200}, "list");
   UseRowsLook(window);
-  auto* list = static_cast<BListView*>(window.AddChild(
-      std::make_unique<BListView>(gfx::Rect{0, 0, 200, 100}, "list")));
+  auto* list = static_cast<widgets::ListView*>(window.AddChild(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
   for (const char* name : {"a", "b", "c"}) {
-    (void)list->AddItem(std::make_unique<BStringItem>(name));
+    (void)list->add_item(std::make_unique<widgets::StringItem>(name));
   }
-  (void)list->Select(1);
-  const gfx::Rect bRow = list->ItemFrame(1);
+  (void)list->select(1);
+  const gfx::Rect bRow = list->item_frame(1);
 
   // When
   const std::string unfocused = Recorded(*list);
@@ -361,13 +361,13 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
 }
 
 TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
-  // What is tested: A BListView with "a" and "b", "b" selected, and a
-  //   BOutlineListView with "o" and its child "o1", both marked as
-  //   sidebars (SetSidebar(true)), in a window whose look gives sidebars a
+  // What is tested: A ListView with "a" and "b", "b" selected, and a
+  //   OutlineListView with "o" and its child "o1", both marked as
+  //   sidebars (set_sidebar(true)), in a window whose look gives sidebars a
   //   green background; recorded once; then the list unmarked and recorded
   //   again.
   // Success criteria: Marked, the list is of ListKind::sidebar_list, the
-  //   outline list of sidebar_outline (LookKind(), IsSidebar()); the look
+  //   outline list of sidebar_outline (look_kind(), is_sidebar()); the look
   //   draws their rows, colors their text and draws the latch as of these
   //   kinds, the latch on the green; the list fills its whole area green
   //   before its rows. Unmarked, the list is of ListKind::list again and
@@ -382,23 +382,24 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   text::TextSystem::set_default(&text);
   BWindow window({0, 0, 300, 300}, "sidebar");
   UseLook<SidebarLook>(window, "sidebar");
-  auto* list = static_cast<BListView*>(window.AddChild(
-      std::make_unique<BListView>(gfx::Rect{0, 0, 200, 100}, "list")));
+  auto* list = static_cast<widgets::ListView*>(window.AddChild(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
   for (const char* name : {"a", "b"}) {
-    (void)list->AddItem(std::make_unique<BStringItem>(name));
+    (void)list->add_item(std::make_unique<widgets::StringItem>(name));
   }
-  (void)list->Select(1);
+  (void)list->select(1);
   auto* outline = static_cast<Outline*>(window.AddChild(
       std::make_unique<Outline>(gfx::Rect{0, 150, 200, 250}, "outline")));
-  auto o = std::make_unique<BStringItem>("o");
-  BListItem* oItem = o.get();
-  (void)outline->AddItem(std::move(o));
-  (void)outline->AddUnder(std::make_unique<BStringItem>("o1", 1), oItem);
-  const bool markedAtFirst = list->IsSidebar();
+  auto o = std::make_unique<widgets::StringItem>("o");
+  widgets::ListItem* oItem = o.get();
+  (void)outline->add_item(std::move(o));
+  (void)outline->add_under(std::make_unique<widgets::StringItem>("o1", 1),
+                           oItem);
+  const bool markedAtFirst = list->is_sidebar();
 
   // When
-  list->SetSidebar(true);
-  outline->SetSidebar(true);
+  list->set_sidebar(true);
+  outline->set_sidebar(true);
   gTextKinds.clear();
   const std::string listDump = Recorded(*list);
   const std::vector<Row> listRows = gRows;
@@ -409,15 +410,15 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   (void)Recorded(*outline);
   const std::vector<Row> outlineRows = gRows;
   const std::vector<look::ListKind> outlineText = gTextKinds;
-  list->SetSidebar(false);
+  list->set_sidebar(false);
   const std::string plainDump = Recorded(*list);
 
   // Then
   EXPECT_FALSE(markedAtFirst);
-  EXPECT_FALSE(list->IsSidebar());
-  EXPECT_TRUE(outline->IsSidebar());
-  EXPECT_EQ(outline->LookKind(), look::ListKind::sidebar_outline);
-  EXPECT_EQ(list->LookKind(), look::ListKind::list);
+  EXPECT_FALSE(list->is_sidebar());
+  EXPECT_TRUE(outline->is_sidebar());
+  EXPECT_EQ(outline->look_kind(), look::ListKind::sidebar_outline);
+  EXPECT_EQ(list->look_kind(), look::ListKind::list);
   ASSERT_EQ(listRows.size(), 2u);
   EXPECT_EQ(listRows[1].kind, look::ListKind::sidebar_list);
   EXPECT_EQ(listText,
@@ -490,12 +491,12 @@ TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook) {
 }
 
 TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
-  // What is tested: A BOutlineListView of 200 x 100 with "a" (expanded,
+  // What is tested: A OutlineListView of 200 x 100 with "a" (expanded,
   //   with the child "a1") and "b", in a window whose look places the
   //   latch 20 + 30 per level in, 2 below the row's top, 10 x 12, and the
   //   item from 50 + 30 per level; recorded, then pressed in "a"'s latch;
   //   the same list marked as a sidebar.
-  // Success criteria: LatchRect() of "a"'s row is the look's; the latch is
+  // Success criteria: latch_rect() of "a"'s row is the look's; the latch is
   //   drawn there; "a" and "b" are drawn from 50, "a1" from 80; the press
   //   collapses "a". The look is asked with ListKind::outline, as a sidebar
   //   with sidebar_outline.
@@ -512,24 +513,24 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
       std::make_unique<Outline>(gfx::Rect{0, 0, 200, 100}, "outline")));
   auto a = std::make_unique<EdgeItem>("a");
   EdgeItem* aItem = a.get();
-  (void)list->AddItem(std::move(a));
+  (void)list->add_item(std::move(a));
   auto a1 = std::make_unique<EdgeItem>("a1", 1);
   EdgeItem* a1Item = a1.get();
-  (void)list->AddUnder(std::move(a1), aItem);
+  (void)list->add_under(std::move(a1), aItem);
   auto b = std::make_unique<EdgeItem>("b");
   EdgeItem* bItem = b.get();
-  (void)list->AddItem(std::move(b));
-  const gfx::Rect aRow = list->ItemFrame(0);
+  (void)list->add_item(std::move(b));
+  const gfx::Rect aRow = list->item_frame(0);
 
   // When
   gLayoutKinds.clear();
   (void)Recorded(*list);
   const std::vector<Latch> latches = gLatches;
   const std::vector<look::ListKind> kinds = gLayoutKinds;
-  const gfx::Rect latch = list->LatchRect(aRow, 0);
+  const gfx::Rect latch = list->latch_rect(aRow, 0);
   list->MouseDown({25, aRow.y0 + 8});
-  const bool collapsed = !aItem->IsExpanded();
-  list->SetSidebar(true);
+  const bool collapsed = !aItem->is_expanded();
+  list->set_sidebar(true);
   gLayoutKinds.clear();
   (void)Recorded(*list);
 
@@ -580,11 +581,11 @@ TEST(ListRowsTest, AnOutlineRowIsLaidOutAsHaikusByDefault) {
 }
 
 TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
-  // What is tested: A BOutlineListView of 200 x 100 with "a" (expanded,
+  // What is tested: A OutlineListView of 200 x 100 with "a" (expanded,
   //   its child "a1" selected) and "b" (collapsed, with a child), in a
   //   window whose look draws rows and latches.
   // Success criteria: The look draws "a"'s latch expanded, "b"'s collapsed,
-  //   each at LatchRect() of its row; "a1"'s row background, of a
+  //   each at latch_rect() of its row; "a1"'s row background, of a
   //   ListKind::outline, begins at the list's left edge, before the
   //   latches' column.
   // Why it matters: macOS's outline views draw the disclosure as a chevron
@@ -597,16 +598,16 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   UseRowsLook(window);
   auto* list = static_cast<Outline*>(window.AddChild(
       std::make_unique<Outline>(gfx::Rect{0, 0, 200, 100}, "outline")));
-  auto a = std::make_unique<BStringItem>("a");
-  BListItem* aItem = a.get();
-  (void)list->AddItem(std::move(a));
-  (void)list->AddUnder(std::make_unique<BStringItem>("a1", 1), aItem);
-  auto b = std::make_unique<BStringItem>("b");
-  BListItem* bItem = b.get();
-  (void)list->AddItem(std::move(b));
-  (void)list->AddUnder(std::make_unique<BStringItem>("b1", 1), bItem);
-  list->Collapse(bItem);
-  (void)list->Select(1);
+  auto a = std::make_unique<widgets::StringItem>("a");
+  widgets::ListItem* aItem = a.get();
+  (void)list->add_item(std::move(a));
+  (void)list->add_under(std::make_unique<widgets::StringItem>("a1", 1), aItem);
+  auto b = std::make_unique<widgets::StringItem>("b");
+  widgets::ListItem* bItem = b.get();
+  (void)list->add_item(std::move(b));
+  (void)list->add_under(std::make_unique<widgets::StringItem>("b1", 1), bItem);
+  list->collapse(bItem);
+  (void)list->select(1);
 
   // When
   (void)Recorded(*list);
@@ -615,7 +616,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   ASSERT_EQ(gLatches.size(), 2u);
   EXPECT_TRUE(gLatches[0].expanded);
   EXPECT_FALSE(gLatches[1].expanded);
-  EXPECT_EQ(gLatches[0].rect, list->LatchRect(list->ItemFrame(0), 0));
+  EXPECT_EQ(gLatches[0].rect, list->latch_rect(list->item_frame(0), 0));
   ASSERT_EQ(gRows.size(), 3u);
   EXPECT_EQ(gRows[1].kind, look::ListKind::outline);
   EXPECT_TRUE(gRows[1].flags.Has(look::ControlState::activated));
@@ -626,7 +627,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
 }
 
 TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
-  // What is tested: A BColumnListView of 300 x 200 with a column "Name",
+  // What is tested: A ColumnListView of 300 x 200 with a column "Name",
   //   the rows "a" (with the child "a1", collapsed) and "b", "b" selected,
   //   in a window whose look draws rows and latches; recorded without and
   //   with the focus in the active window.
@@ -642,24 +643,26 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "columns");
   UseRowsLook(window);
-  auto* list = static_cast<BColumnListView*>(window.AddChild(
-      std::make_unique<BColumnListView>(gfx::Rect{0, 0, 300, 200}, "list",
-                                        kFollowLeftTop, BViewFlag::Navigable)));
-  list->AddColumn(
-      std::make_unique<BStringColumn>("Name", 100.0f, 20.0f, 400.0f), 0);
+  auto* list = static_cast<widgets::ColumnListView*>(
+      window.AddChild(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
+          BViewFlag::Navigable)));
+  list->add_column(
+      std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
+      0);
   auto row = [](std::string_view name) {
-    auto made = std::make_unique<BRow>();
-    made->SetField(std::make_unique<BStringField>(name), 0);
+    auto made = std::make_unique<widgets::Row>();
+    made->set_field(std::make_unique<widgets::StringField>(name), 0);
     return made;
   };
   auto a = row("a");
-  BRow* aRow = a.get();
-  ASSERT_TRUE(list->AddRow(std::move(a)));
-  ASSERT_TRUE(list->AddRow(row("a1"), aRow));
+  widgets::Row* aRow = a.get();
+  ASSERT_TRUE(list->add_row(std::move(a)));
+  ASSERT_TRUE(list->add_row(row("a1"), aRow));
   auto b = row("b");
-  BRow* bRow = b.get();
-  ASSERT_TRUE(list->AddRow(std::move(b)));
-  list->AddToSelection(bRow);
+  widgets::Row* bRow = b.get();
+  ASSERT_TRUE(list->add_row(std::move(b)));
+  list->add_to_selection(bRow);
 
   // When
   (void)Recorded(*list);
@@ -687,8 +690,8 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
 }
 
 TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
-  // What is tested: A BListView with the items "a" to "d", "b" and "c"
-  //   selected (multiple selection), and a BColumnListView with the rows
+  // What is tested: A ListView with the items "a" to "d", "b" and "c"
+  //   selected (multiple selection), and a ColumnListView with the rows
   //   "a" to "c", "b" and "c" selected, in a window whose look draws the
   //   rows.
   // Success criteria: In both, "b" comes with ControlState::selected_below,
@@ -702,28 +705,31 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "joined");
   UseRowsLook(window);
-  auto* list = static_cast<BListView*>(window.AddChild(
-      std::make_unique<BListView>(gfx::Rect{0, 0, 200, 100}, "list",
-                                  BListViewType::MultipleSelection)));
+  auto* list = static_cast<widgets::ListView*>(
+      window.AddChild(std::make_unique<widgets::ListView>(
+          gfx::Rect{0, 0, 200, 100}, "list",
+          widgets::ListViewType::multiple_selection)));
   for (const char* name : {"a", "b", "c", "d"}) {
-    (void)list->AddItem(std::make_unique<BStringItem>(name));
+    (void)list->add_item(std::make_unique<widgets::StringItem>(name));
   }
-  list->Select(1, 2);
-  auto* columns = static_cast<BColumnListView*>(window.AddChild(
-      std::make_unique<BColumnListView>(gfx::Rect{0, 100, 300, 280}, "columns",
-                                        kFollowLeftTop, BViewFlag::Navigable)));
-  columns->AddColumn(
-      std::make_unique<BStringColumn>("Name", 100.0f, 20.0f, 400.0f), 0);
-  columns->SetSelectionMode(BListViewType::MultipleSelection);
-  std::vector<BRow*> made;
+  list->select(1, 2);
+  auto* columns = static_cast<widgets::ColumnListView*>(
+      window.AddChild(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 100, 300, 280}, "columns", kFollowLeftTop,
+          BViewFlag::Navigable)));
+  columns->add_column(
+      std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
+      0);
+  columns->set_selection_mode(widgets::ListViewType::multiple_selection);
+  std::vector<widgets::Row*> made;
   for (const char* name : {"a", "b", "c"}) {
-    auto row = std::make_unique<BRow>();
-    row->SetField(std::make_unique<BStringField>(name), 0);
+    auto row = std::make_unique<widgets::Row>();
+    row->set_field(std::make_unique<widgets::StringField>(name), 0);
     made.push_back(row.get());
-    ASSERT_TRUE(columns->AddRow(std::move(row)));
+    ASSERT_TRUE(columns->add_row(std::move(row)));
   }
-  columns->AddToSelection(made[1]);
-  columns->AddToSelection(made[2]);
+  columns->add_to_selection(made[1]);
+  columns->add_to_selection(made[2]);
 
   // When
   (void)Recorded(*list);
@@ -753,8 +759,8 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
   //   not, and draw_list_row() of a selected row of a column list;
   //   list_row_text_color() selected and not, with and without the focus;
   //   draw_disclosure() expanded and collapsed, pressed, on a light and a
-  //   dark base, against draw_arrow_shape() as BOutlineListView and
-  //   BColumnListView called it.
+  //   dark base, against draw_arrow_shape() as OutlineListView and
+  //   ColumnListView called it.
   // Success criteria: The lists draw the rows themselves; a selected row is
   //   filled with list_selected_background, another not at all; draw_list_row()
   //   draws as draw_list_row_background(); the text is
@@ -834,8 +840,8 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
 }
 
 TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
-  // What is tested: A BListView with the string items "a" and "b" and a
-  //   BOutlineListView with "c", in a window whose look makes rows at
+  // What is tested: A ListView with the string items "a" and "b" and a
+  //   OutlineListView with "c", in a window whose look makes rows at
   //   least 30 high and begins their text 20 from the left (7 in an
   //   outline list); the fixed text system (ascent 9, descent 3,
   //   leading 1) makes an item 17 high, its baseline 12 below its top.
@@ -851,24 +857,24 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "metrics");
   UseLook<MetricsLook>(window, "metrics");
-  auto* list = static_cast<BListView*>(window.AddChild(
-      std::make_unique<BListView>(gfx::Rect{0, 0, 200, 100}, "list")));
-  auto* outline = static_cast<BOutlineListView*>(
-      window.AddChild(std::make_unique<BOutlineListView>(
+  auto* list = static_cast<widgets::ListView*>(window.AddChild(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
+  auto* outline = static_cast<widgets::OutlineListView*>(
+      window.AddChild(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 100, 200, 200}, "outline")));
   gInsetKinds.clear();
 
   // When
-  ASSERT_TRUE(list->AddItem(std::make_unique<BStringItem>("a")));
-  ASSERT_TRUE(list->AddItem(std::make_unique<BStringItem>("b")));
-  ASSERT_TRUE(outline->AddItem(std::make_unique<BStringItem>("c")));
+  ASSERT_TRUE(list->add_item(std::make_unique<widgets::StringItem>("a")));
+  ASSERT_TRUE(list->add_item(std::make_unique<widgets::StringItem>("b")));
+  ASSERT_TRUE(outline->add_item(std::make_unique<widgets::StringItem>("c")));
   const std::vector<look::ListKind> kinds = gInsetKinds;
   const std::string recorded = Recorded(*list);
 
   // Then
-  EXPECT_EQ(list->ItemAt(0)->Height(), 30.0f);
-  EXPECT_EQ(list->ItemAt(1)->Height(), 30.0f);
-  EXPECT_EQ(outline->ItemAt(0)->Height(), 30.0f);
+  EXPECT_EQ(list->item_at(0)->height(), 30.0f);
+  EXPECT_EQ(list->item_at(1)->height(), 30.0f);
+  EXPECT_EQ(outline->item_at(0)->height(), 30.0f);
   EXPECT_NE(recorded.find("origin=(20 18)"), std::string::npos) << recorded;
   ASSERT_FALSE(kinds.empty());
   EXPECT_EQ(kinds.front(), look::ListKind::list);
@@ -888,7 +894,7 @@ class NoDividersLook : public StubLook {
 };
 
 TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
-  // What is tested: A BColumnListView with the rows "a" and "b" and red as
+  // What is tested: A ColumnListView with the rows "a" and "b" and red as
   //   its row divider color, its rows recorded in a window of the default
   //   look (column_row_dividers() true) and in one whose look leaves them out.
   // Success criteria: The default look draws a red line below each row
@@ -904,19 +910,21 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
     if (leaveOut) {
       UseLook<NoDividersLook>(window, "no-dividers");
     }
-    auto* list = static_cast<BColumnListView*>(
-        window.AddChild(std::make_unique<BColumnListView>(
+    auto* list = static_cast<widgets::ColumnListView*>(
+        window.AddChild(std::make_unique<widgets::ColumnListView>(
             gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
             BViewFlag::Navigable)));
-    list->AddColumn(
-        std::make_unique<BStringColumn>("Name", 100.0f, 20.0f, 400.0f), 0);
-    list->SetColor(BColumnListViewColor::RowDivider, gfx::Color{1, 0, 0, 1});
+    list->add_column(
+        std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
+        0);
+    list->set_color(widgets::ColumnListViewColor::row_divider,
+                    gfx::Color{1, 0, 0, 1});
     for (const char* label : {"a", "b"}) {
-      auto row = std::make_unique<BRow>();
-      row->SetField(std::make_unique<BStringField>(label), 0);
-      (void)list->AddRow(std::move(row));
+      auto row = std::make_unique<widgets::Row>();
+      row->set_field(std::make_unique<widgets::StringField>(label), 0);
+      (void)list->add_row(std::move(row));
     }
-    const std::string dump = Recorded(*list->ScrollView());
+    const std::string dump = Recorded(*list->scroll_view());
     int count = 0;
     for (std::size_t at = dump.find("color=(1 0 0 1)"); at != std::string::npos;
          at = dump.find("color=(1 0 0 1)", at + 1)) {
@@ -936,7 +944,7 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
 }
 
 TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
-  // What is tested: A BColumnListView of 300 x 200 with the columns "Name"
+  // What is tested: A ColumnListView of 300 x 200 with the columns "Name"
   //   (sorted by first, ascending) and "Size", the rows "a" and "b", in a
   //   window whose look makes rows at least 30 and titles at least 40
   //   high, draws the titles' background, lines and sort indicator and
@@ -955,32 +963,33 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "titles");
   UseLook<MetricsLook>(window, "metrics");
-  auto* list = static_cast<BColumnListView*>(window.AddChild(
-      std::make_unique<BColumnListView>(gfx::Rect{0, 0, 300, 200}, "list",
-                                        kFollowLeftTop, BViewFlag::Navigable)));
+  auto* list = static_cast<widgets::ColumnListView*>(
+      window.AddChild(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
+          BViewFlag::Navigable)));
   auto nameColumn = std::make_unique<FaceColumn>("Name", 100.0f, 20.0f, 400.0f);
   FaceColumn* name = nameColumn.get();
   auto sizeColumn = std::make_unique<FaceColumn>("Size", 80.0f, 20.0f, 400.0f);
   FaceColumn* size = sizeColumn.get();
-  list->AddColumn(std::move(nameColumn), 0);
-  list->AddColumn(std::move(sizeColumn), 1);
-  list->SetSortingEnabled(true);
-  list->SetSortColumn(name, false, true);
+  list->add_column(std::move(nameColumn), 0);
+  list->add_column(std::move(sizeColumn), 1);
+  list->set_sorting_enabled(true);
+  list->set_sort_column(name, false, true);
   auto row = [](std::string_view label) {
-    auto made = std::make_unique<BRow>();
-    made->SetField(std::make_unique<BStringField>(label), 0);
+    auto made = std::make_unique<widgets::Row>();
+    made->set_field(std::make_unique<widgets::StringField>(label), 0);
     return made;
   };
-  ASSERT_TRUE(list->AddRow(row("a")));
+  ASSERT_TRUE(list->add_row(row("a")));
   auto b = row("b");
-  BRow* bRow = b.get();
-  ASSERT_TRUE(list->AddRow(std::move(b)));
+  widgets::Row* bRow = b.get();
+  ASSERT_TRUE(list->add_row(std::move(b)));
   BView* titles = list->FindView("titles");
   ASSERT_NE(titles, nullptr);
 
   // When
   gfx::Rect bRect;
-  ASSERT_TRUE(list->GetRowRect(bRow, &bRect));
+  ASSERT_TRUE(list->get_row_rect(bRow, &bRect));
   gTitleBackgrounds.clear();
   gSeparators.clear();
   gIndicators.clear();

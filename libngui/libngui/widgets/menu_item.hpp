@@ -17,11 +17,18 @@
 #include <libngui/view.hpp>
 
 namespace ngui {
-
-class BMenu;
 class BWindow;
+}  // namespace ngui
 
-/*! An item of a BMenu (Haiku's BMenuItem): a label that sends its message
+namespace ngui::widgets::details {
+class MenuTracker;
+}  // namespace ngui::widgets::details
+
+namespace ngui::widgets {
+
+class Menu;
+
+/*! An item of a Menu (Haiku's BMenuItem): a label that sends its message
     when chosen, or opens a submenu; it may be marked, disabled, have a
     keyboard shortcut and a trigger character.
 
@@ -31,58 +38,58 @@ class BWindow;
     Frame() is half-open; internally the item keeps Haiku's inclusive
     rectangle, so the layout arithmetic is Haiku's.
 */
-class NGUI_EXPORT BMenuItem : public BInvoker {
+class NGUI_EXPORT MenuItem : public BInvoker {
  public:
-  BMenuItem(std::string_view label, std::unique_ptr<BMessage> message,
-            uint32 shortcut = 0, BModifierFlags modifiers = {});
+  MenuItem(std::string_view label, std::unique_ptr<BMessage> message,
+           uint32 shortcut = 0, BModifierFlags modifiers = {});
   /*!< An item with \a label that sends \a message;
        \a shortcut is a character typed with
        \a modifiers. */
-  explicit BMenuItem(std::unique_ptr<BMenu> menu,
-                     std::unique_ptr<BMessage> message = nullptr);
+  explicit MenuItem(std::unique_ptr<Menu> menu,
+                    std::unique_ptr<BMessage> message = nullptr);
   /*!< An item that opens \a menu; its label is the
        menu's name (or the marked item's label). */
-  virtual ~BMenuItem();
+  virtual ~MenuItem();
   /*!< Destroys the item and its submenu. */
 
-  BMenuItem(const BMenuItem&) = delete;
-  BMenuItem& operator=(const BMenuItem&) = delete;
+  MenuItem(const MenuItem&) = delete;
+  MenuItem& operator=(const MenuItem&) = delete;
 
-  virtual void SetLabel(std::string_view label);
+  virtual void set_label(std::string_view label);
   /*!< Sets the label. */
-  virtual void SetEnabled(bool enable);
+  virtual void set_enabled(bool enable);
   /*!< Enables or disables the item (and its submenu). A
        disabled item with a submenu is not selected and
        does not open its submenu (Haiku: it did, ADR-117). */
-  virtual void SetMarked(bool mark);
+  virtual void set_marked(bool mark);
   /*!< Marks it with a check mark; in a radio menu the
        others lose theirs. */
-  virtual void SetTrigger(char trigger);
+  virtual void set_trigger(char trigger);
   /*!< The character that chooses it from the keyboard;
        0 for one chosen by the menu. */
-  void SetShortcut(uint32 shortcut, BModifierFlags modifiers);
+  void set_shortcut(uint32 shortcut, BModifierFlags modifiers);
   /*!< The keyboard shortcut: \a shortcut with
        \a modifiers, always with Command unless
        BModifier::NoCommand is given; installed in
        the window of the item's menu (see
        BWindow::AddShortcut()). */
 
-  const std::string& Label() const;
+  const std::string& label() const;
   /*!< The label. */
-  bool IsEnabled() const;
+  bool is_enabled() const;
   /*!< Enabled, and so are its submenu and its menu. */
-  bool IsMarked() const;
+  bool is_marked() const;
   /*!< Whether it is marked. */
-  char Trigger() const;
-  /*!< The trigger set with SetTrigger(), or 0. */
-  uint32 Shortcut(BModifierFlags* modifiers = nullptr) const;
+  char trigger() const;
+  /*!< The trigger set with set_trigger(), or 0. */
+  uint32 shortcut(BModifierFlags* modifiers = nullptr) const;
   /*!< The shortcut character; its modifiers in
        \a modifiers. */
-  BMenu* Submenu() const;
+  Menu* submenu() const;
   /*!< The submenu, or nullptr. */
-  BMenu* Menu() const;
+  Menu* menu() const;
   /*!< The menu it is in, or nullptr. */
-  gfx::Rect Frame() const;
+  gfx::Rect frame() const;
   /*!< Where it is in its menu. */
 
   std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
@@ -91,67 +98,67 @@ class NGUI_EXPORT BMenuItem : public BInvoker {
        for a disabled item or without a message. */
 
  protected:
-  virtual void GetContentSize(float* width, float* height);
+  virtual void get_content_size(float* width, float* height);
   /*!< The size of the label (Haiku's measure). */
-  virtual std::string TruncateLabel(float maxWidth);
-  /*!< The label shortened in the middle to \a maxWidth. */
-  virtual void DrawContent(look::DrawContext& context);
-  /*!< The label at ContentLocation(), and its trigger. */
-  virtual void Draw(look::DrawContext& context);
+  virtual std::string truncate_label(float max_width);
+  /*!< The label shortened in the middle to \a max_width. */
+  virtual void draw_content(look::DrawContext& context);
+  /*!< The label at content_location(), and its trigger. */
+  virtual void draw(look::DrawContext& context);
   /*!< Background when selected, content, mark, shortcut
        and submenu arrow. */
-  virtual void Highlight(bool highlight);
+  virtual void highlight(bool highlight);
   /*!< Draws it anew when it is selected or deselected. */
-  bool IsSelected() const;
+  bool is_selected() const;
   /*!< Whether it is the selected item of its menu. */
-  gfx::Point ContentLocation() const;
+  gfx::Point content_location() const;
   /*!< Where the content starts: the frame's left top
        corner plus the menu's item margins. */
 
-  gfx::Color LowColor(const look::DrawContext& context) const;
+  gfx::Color low_color(const look::DrawContext& context) const;
   /*!< The background color: selected or not. */
-  gfx::Color HighColor(const look::DrawContext& context) const;
+  gfx::Color high_color(const look::DrawContext& context) const;
   /*!< The text color: selected, enabled or disabled. */
 
  private:
-  friend class BMenu;
-  friend class BMenuBar;
-  friend class MenuTracker;
+  friend class Menu;
+  friend class MenuBar;
+  friend class details::MenuTracker;
 
-  void Install(BWindow* window);
-  void Uninstall();
-  void SetSuper(BMenu* superMenu);
-  void Select(bool select);
-  void SetAutomaticTrigger(int32 index, uint32 trigger);
+  void install(BWindow* window);
+  void uninstall();
+  void set_super(Menu* super_menu);
+  void select(bool select);
+  void set_automatic_trigger(int32 index, uint32 trigger);
 
-  static uint64 _NextSerial();
-  void _InitMenuData(std::unique_ptr<BMenu> menu);
-  bool _IsActivated() const;
-  void _DrawMarkSymbol(look::DrawContext& context);
-  void _DrawShortcutSymbol(look::DrawContext& context, bool submenus);
-  void _DrawSubmenuSymbol(look::DrawContext& context);
+  static uint64 next_serial();
+  void init_menu_data(std::unique_ptr<Menu> menu);
+  bool is_activated() const;
+  void draw_mark_symbol(look::DrawContext& context);
+  void draw_shortcut_symbol(look::DrawContext& context, bool submenus);
+  void draw_submenu_symbol(look::DrawContext& context);
 
-  std::string fLabel;
-  BMenu* fSubmenu = nullptr;
-  std::unique_ptr<BMenu> fOwnedSubmenu;
+  std::string label_;
+  Menu* submenu_ = nullptr;
+  std::unique_ptr<Menu> owned_submenu_;
   // null while the submenu is shown (its popup has it)
-  BWindow* fWindow = nullptr;
-  BMenu* fSuper = nullptr;
-  gfx::Rect fBounds = {0, 0, -1, -1};
+  BWindow* window_ = nullptr;
+  Menu* super_ = nullptr;
+  gfx::Rect bounds_ = {0, 0, -1, -1};
   // Haiku's inclusive rectangle
-  BModifierFlags fModifiers;
-  float fCachedWidth = 0;
-  int32 fTriggerIndex = -1;
-  char fUserTrigger = 0;
-  bool fMark = false;
-  bool fEnabled = true;
-  bool fSelected = false;
-  uint32 fTrigger = 0;
-  uint32 fShortcut = 0;
-  const uint64 fSerial = _NextSerial();
+  BModifierFlags modifiers_;
+  float cached_width_ = 0;
+  int32 trigger_index_ = -1;
+  char user_trigger_ = 0;
+  bool mark_ = false;
+  bool enabled_ = true;
+  bool selected_ = false;
+  uint32 trigger_ = 0;
+  uint32 shortcut_ = 0;
+  const uint64 serial_ = next_serial();
   // NewGUI: unique in the process, never reused, so
   // that an item is found again after a hook that may
   // have destroyed it: a new item may get its address
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

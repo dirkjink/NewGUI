@@ -170,11 +170,12 @@ class RoundWindow : public BWindow {
   explicit RoundWindow(std::shared_ptr<Rendered> rendered)
       : BWindow({100, 100, 300, 200}, "Round"), fRendered(rendered) {
     (void)UseBackend(std::make_unique<RecordingBackend>(std::move(rendered)));
-    auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 200, 20}, "bar");
-    auto file = std::make_unique<BMenu>("File");
-    (void)file->AddItem(
-        std::make_unique<BMenuItem>("New", std::make_unique<BMessage>(1)));
-    (void)bar->AddItem(std::move(file));
+    auto bar =
+        std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 200, 20}, "bar");
+    auto file = std::make_unique<widgets::Menu>("File");
+    (void)file->add_item(std::make_unique<widgets::MenuItem>(
+        "New", std::make_unique<BMessage>(1)));
+    (void)bar->add_item(std::move(file));
     AddChild(std::move(bar));
   }
 

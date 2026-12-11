@@ -97,7 +97,7 @@ class CenteredLook : public RecordingLook {
 
 // A tab view of 300 × 150 with the tabs "One", "Two" and "Three", the
 // second selected, in \a window drawn by the look \a id, recorded.
-BTabView* RecordedTabs(BWindow& window, std::string_view id) {
+widgets::TabView* RecordedTabs(BWindow& window, std::string_view id) {
   static const bool registered =
       look::LookRegistry::get_default().add(
           "recording tabs",
@@ -107,15 +107,15 @@ BTabView* RecordedTabs(BWindow& window, std::string_view id) {
       });
   (void)registered;
   EXPECT_TRUE(window.SetControlLook(id).has_value());
-  auto* tabs = static_cast<BTabView*>(window.AddChild(
-      std::make_unique<BTabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
+  auto* tabs = static_cast<widgets::TabView*>(window.AddChild(
+      std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
   for (const char* label : {"One", "Two", "Three"}) {
-    auto tab = std::make_unique<BTab>();
-    tab->SetLabel(label);
-    tabs->AddTab(std::make_unique<BView>(label, BViewFlag::WillDraw),
-                 std::move(tab));
+    auto tab = std::make_unique<widgets::Tab>();
+    tab->set_label(label);
+    tabs->add_tab(std::make_unique<BView>(label, BViewFlag::WillDraw),
+                  std::move(tab));
   }
-  tabs->Select(1);
+  tabs->select(1);
 
   gSeen = {};
   const FixedTextSystem text;
@@ -152,14 +152,14 @@ TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
   BWindow window({0, 0, 320, 200}, "tabs");
 
   // When
-  const BTabView* tabs = RecordedTabs(window, "recording tabs");
+  const widgets::TabView* tabs = RecordedTabs(window, "recording tabs");
 
   // Then
-  EXPECT_EQ(tabs->TabFrame(0).x0,
+  EXPECT_EQ(tabs->tab_frame(0).x0,
             layout::LayoutUtils::compose_spacing(layout::use_window_spacing));
   EXPECT_EQ(gSeen.order,
             (std::vector<std::string>{"tab", "tab", "tab", "box"}));
-  EXPECT_EQ(gSeen.box.y0, tabs->TabHeight());
+  EXPECT_EQ(gSeen.box.y0, tabs->tab_height());
   EXPECT_EQ(gSeen.borders,
             look::all_borders & ~look::BorderFlags(look::Border::top));
   EXPECT_TRUE(LabelFlags("Two").Has(look::ControlState::activated));
@@ -183,16 +183,16 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
   BWindow window({0, 0, 320, 200}, "tabs");
 
   // When
-  const BTabView* tabs = RecordedTabs(window, "centered tabs");
+  const widgets::TabView* tabs = RecordedTabs(window, "centered tabs");
 
   // Then
   // neighboring tabs share a pixel (Haiku's inclusive rectangles)
-  const float width = tabs->TabFrame(0).width() - 1;
-  EXPECT_EQ(tabs->TabFrame(0).x0, std::floor((300 - 3 * width) / 2));
-  EXPECT_EQ(tabs->TabFrame(1).x0, tabs->TabFrame(0).x0 + width);
+  const float width = tabs->tab_frame(0).width() - 1;
+  EXPECT_EQ(tabs->tab_frame(0).x0, std::floor((300 - 3 * width) / 2));
+  EXPECT_EQ(tabs->tab_frame(1).x0, tabs->tab_frame(0).x0 + width);
   EXPECT_EQ(gSeen.order,
             (std::vector<std::string>{"box", "tab", "tab", "tab"}));
-  EXPECT_EQ(gSeen.box.y0, std::floor(tabs->TabHeight() / 2));
+  EXPECT_EQ(gSeen.box.y0, std::floor(tabs->tab_height() / 2));
   EXPECT_EQ(gSeen.borders, look::all_borders);
   EXPECT_TRUE(LabelFlags("Two").Has(look::ControlState::activated));
   EXPECT_FALSE(LabelFlags("One").Has(look::ControlState::activated));

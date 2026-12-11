@@ -57,10 +57,10 @@ BView::~BView() {
          "BView destroyed while in a parent; RemoveChild() it first");
   // The scroll bars no longer scroll it.
   if (fVerScroller != nullptr) {
-    fVerScroller->SetTarget(static_cast<BView*>(nullptr));
+    fVerScroller->set_target(static_cast<BView*>(nullptr));
   }
   if (fHorScroller != nullptr) {
-    fHorScroller->SetTarget(static_cast<BView*>(nullptr));
+    fHorScroller->set_target(static_cast<BView*>(nullptr));
   }
   // The layout goes first: its items refer to the children.
   _DropLayout();
@@ -294,7 +294,7 @@ void BView::ScrollTo(gfx::Point where) {
   // make sure scrolling is within valid bounds
   if (fHorScroller) {
     float min, max;
-    fHorScroller->GetRange(&min, &max);
+    fHorScroller->get_range(&min, &max);
 
     if (where.x < min) {
       where.x = min;
@@ -304,7 +304,7 @@ void BView::ScrollTo(gfx::Point where) {
   }
   if (fVerScroller) {
     float min, max;
-    fVerScroller->GetRange(&min, &max);
+    fVerScroller->get_range(&min, &max);
 
     if (where.y < min) {
       where.y = min;
@@ -326,14 +326,14 @@ void BView::ScrollTo(gfx::Point where) {
 
   // then set the new values of the scrollbars
   if (fHorScroller && xDiff != 0.0f) {
-    fHorScroller->SetValue(fScroll.x);
+    fHorScroller->set_value(fScroll.x);
   }
   if (fVerScroller && yDiff != 0.0f) {
-    fVerScroller->SetValue(fScroll.y);
+    fVerScroller->set_value(fScroll.y);
   }
 }
 
-BScrollBar* BView::ScrollBar(BOrientation direction) const {
+widgets::ScrollBar* BView::ScrollBar(BOrientation direction) const {
   switch (direction) {
     case BOrientation::Vertical:
       return fVerScroller;
@@ -345,7 +345,7 @@ BScrollBar* BView::ScrollBar(BOrientation direction) const {
   return nullptr;
 }
 
-void BView::TargetedByScrollView(BScrollView* /* scrollView*/) {
+void BView::TargetedByScrollView(widgets::ScrollView* /* scrollView*/) {
   // hook method
 }
 
@@ -448,7 +448,7 @@ void BView::MessageReceived(BMessage* message) {
   }
 
   if (message->what == kMouseIdle) {
-    std::shared_ptr<BToolTip> tip;
+    std::shared_ptr<widgets::ToolTip> tip;
     if (GetToolTipAt(message->GetPoint("where", {0, 0}), &tip)) {
       ShowToolTip(tip);
     } else {
@@ -462,8 +462,8 @@ void BView::MessageReceived(BMessage* message) {
     return;
   }
 
-  BScrollBar* horizontal = ScrollBar(BOrientation::Horizontal);
-  BScrollBar* vertical = ScrollBar(BOrientation::Vertical);
+  widgets::ScrollBar* horizontal = ScrollBar(BOrientation::Horizontal);
+  widgets::ScrollBar* vertical = ScrollBar(BOrientation::Vertical);
   if (horizontal == nullptr && vertical == nullptr) {
     // Pass the message to the next handler
     BHandler::MessageReceived(message);
@@ -500,7 +500,8 @@ void BView::MessageReceived(BMessage* message) {
   }
 }
 
-bool BView::ScrollWithMouseWheelDelta(BScrollBar* scrollBar, float delta) {
+bool BView::ScrollWithMouseWheelDelta(widgets::ScrollBar* scrollBar,
+                                      float delta) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
   if (scrollBar == nullptr || delta == 0.0f) {
     return false;
@@ -508,7 +509,7 @@ bool BView::ScrollWithMouseWheelDelta(BScrollBar* scrollBar, float delta) {
 
   float smallStep;
   float largeStep;
-  scrollBar->GetSteps(&smallStep, &largeStep);
+  scrollBar->get_steps(&smallStep, &largeStep);
 
   // pressing the shift key scrolls faster (following the pseudo-standard set
   // by other desktop environments).
@@ -523,7 +524,7 @@ bool BView::ScrollWithMouseWheelDelta(BScrollBar* scrollBar, float delta) {
     delta *= smallStep * 3;
   }
 
-  scrollBar->SetValue(scrollBar->Value() + delta);
+  scrollBar->set_value(scrollBar->value() + delta);
 
   return true;
 }
@@ -1313,18 +1314,18 @@ const BCursor* BView::ViewCursor() const { return fCursor.get(); }
 
 void BView::SetToolTip(std::string_view text) {
   if (text.empty()) {
-    SetToolTip(std::shared_ptr<BToolTip>());
+    SetToolTip(std::shared_ptr<widgets::ToolTip>());
     return;
   }
 
-  if (auto* textTip = dynamic_cast<BTextToolTip*>(fToolTip.get())) {
-    textTip->SetText(text);
+  if (auto* textTip = dynamic_cast<widgets::TextToolTip*>(fToolTip.get())) {
+    textTip->set_text(text);
   } else {
-    SetToolTip(std::make_shared<BTextToolTip>(text));
+    SetToolTip(std::make_shared<widgets::TextToolTip>(text));
   }
 }
 
-void BView::SetToolTip(std::shared_ptr<BToolTip> tip) {
+void BView::SetToolTip(std::shared_ptr<widgets::ToolTip> tip) {
   if (fToolTip == tip) {
     return;
   } else if (tip == nullptr) {
@@ -1334,7 +1335,7 @@ void BView::SetToolTip(std::shared_ptr<BToolTip> tip) {
   fToolTip = std::move(tip);
 }
 
-std::shared_ptr<BToolTip> BView::ToolTip() const { return fToolTip; }
+std::shared_ptr<widgets::ToolTip> BView::ToolTip() const { return fToolTip; }
 
 void BView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   if (info == nullptr) {
@@ -1344,8 +1345,9 @@ void BView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   info->description = fAccessibleDescription;
   info->live = fLiveRegion;
   if (info->description.empty()) {
-    if (const auto* tip = dynamic_cast<const BTextToolTip*>(fToolTip.get())) {
-      info->description = tip->Text();
+    if (const auto* tip =
+            dynamic_cast<const widgets::TextToolTip*>(fToolTip.get())) {
+      info->description = tip->text();
     }
   }
   if (Flags().Has(BViewFlag::Navigable)) {
@@ -1395,7 +1397,7 @@ void BView::SetInputPrivate(bool isPrivate) { fInputPrivate = isPrivate; }
 
 bool BView::IsInputPrivate() const { return fInputPrivate; }
 
-void BView::ShowToolTip(std::shared_ptr<BToolTip> tip) {
+void BView::ShowToolTip(std::shared_ptr<widgets::ToolTip> tip) {
   if (tip == nullptr || fWindow == nullptr) {
     return;
   }
@@ -1403,20 +1405,20 @@ void BView::ShowToolTip(std::shared_ptr<BToolTip> tip) {
   // NewGUI: where the window saw the mouse last (Haiku's GetMouse())
   const gfx::Point where =
       fWindow->fLastMouse.value_or(ConvertToScreen(gfx::Point{0, 0}));
-  BToolTipManager::Manager()->ShowTip(std::move(tip), where, this);
+  widgets::ToolTipManager::manager()->show_tip(std::move(tip), where, this);
 }
 
 void BView::HideToolTip() {
   // NewGUI: only the tip shown for this view, also one of GetToolTipAt()
   // (Haiku: "TODO: Only hide if ours is the tooltip that's showing!")
   if (fWindow != nullptr && fWindow->fToolTip != nullptr &&
-      fWindow->fToolTip->Owner() == this) {
-    fWindow->fToolTip->Hide();
+      fWindow->fToolTip->owner() == this) {
+    fWindow->fToolTip->hide();
   }
 }
 
 bool BView::GetToolTipAt(gfx::Point /* point*/,
-                         std::shared_ptr<BToolTip>* tip) {
+                         std::shared_ptr<widgets::ToolTip>* tip) {
   *tip = fToolTip;
   return fToolTip != nullptr;
 }

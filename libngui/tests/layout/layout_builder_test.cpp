@@ -225,12 +225,13 @@ TEST(CardLayoutTest, SizesCoverAllPages) {
 }
 
 // A pop-up menu with the items \a labels, the first marked.
-std::unique_ptr<BPopUpMenu> Choices(std::initializer_list<const char*> labels) {
-  auto menu = std::make_unique<BPopUpMenu>("choices");
+std::unique_ptr<widgets::PopUpMenu> Choices(
+    std::initializer_list<const char*> labels) {
+  auto menu = std::make_unique<widgets::PopUpMenu>("choices");
   for (const char* label : labels) {
-    menu->AddItem(std::make_unique<BMenuItem>(label, nullptr));
+    menu->add_item(std::make_unique<widgets::MenuItem>(label, nullptr));
   }
-  menu->ItemAt(0)->SetMarked(true);
+  menu->item_at(0)->set_marked(true);
   return menu;
 }
 
@@ -251,30 +252,30 @@ TEST(LayoutBuilderTest, MenuFieldsLineUpInAGrid) {
   //
   // Given
   BWindow window({0, 0, 300, 200}, "form");
-  auto size = std::make_unique<BMenuField>(
+  auto size = std::make_unique<widgets::MenuField>(
       "size", "Size:", Choices({"Small", "Large"}));
-  auto orientation = std::make_unique<BMenuField>(
+  auto orientation = std::make_unique<widgets::MenuField>(
       "orientation", "Orientation:", Choices({"Portrait", "Landscape"}));
-  BMenuField* first = size.get();
-  BMenuField* second = orientation.get();
+  widgets::MenuField* first = size.get();
+  widgets::MenuField* second = orientation.get();
 
   // When
   layout::builder::Grid<>(&window, 5, 5)
       .add_menu_field(std::move(size), 0, 0)
       .add_menu_field(std::move(orientation), 0, 1);
   window.Layout(false);
-  const auto barLeft = [](BMenuField* field) {
-    return field->Frame().x0 + field->MenuBar()->Frame().x0;
+  const auto barLeft = [](widgets::MenuField* field) {
+    return field->Frame().x0 + field->menu_bar()->Frame().x0;
   };
   const std::unique_ptr<layout::LayoutItem> again =
-      first->CreateLabelLayoutItem();
+      first->create_label_layout_item();
   layout::GridLayout* grid =
       static_cast<layout::GridLayout*>(window.RootView()->GetLayout());
   layout::LayoutItem* column1 = grid->item_at(1, 1);
   const float column1Left = column1->frame().x0;
   std::unique_ptr<BView> removed = grid->remove_view(first);
-  const bool newItems = first->CreateLabelLayoutItem() != nullptr &&
-                        first->CreateMenuBarLayoutItem() != nullptr;
+  const bool newItems = first->create_label_layout_item() != nullptr &&
+                        first->create_menu_bar_layout_item() != nullptr;
 
   // Then
   EXPECT_EQ(second->Parent(), window.RootView());
@@ -282,7 +283,7 @@ TEST(LayoutBuilderTest, MenuFieldsLineUpInAGrid) {
   EXPECT_EQ(grid->count_rows(), 2);
   EXPECT_EQ(second->Frame().x0, 0);
   EXPECT_EQ(second->Frame().x1, 300);
-  EXPECT_EQ(second->Divider(), column1Left);
+  EXPECT_EQ(second->divider(), column1Left);
   EXPECT_EQ(barLeft(second), column1Left + 2);
   EXPECT_EQ(again, nullptr);
   EXPECT_EQ(removed.get(), first);
@@ -303,8 +304,8 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression) {
   // Why it matters: Haiku applications build their menus this way.
   //
   // Given
-  BMenuBar bar({0, 0, 300, 20}, "bar");
-  BMenuItem* cut = nullptr;
+  widgets::MenuBar bar({0, 0, 300, 20}, "bar");
+  widgets::MenuItem* cut = nullptr;
 
   // When
   layout::builder::Menu<>(&bar)
@@ -322,23 +323,23 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression) {
       .add_item("Cut", std::make_unique<BMessage>(4), 'X')
       .get_item(cut)
       .end();
-  BMenu* file = bar.SubmenuAt(0);
+  widgets::Menu* file = bar.submenu_at(0);
   BModifierFlags modifiers;
 
   // Then
-  ASSERT_EQ(bar.CountItems(), 2);
+  ASSERT_EQ(bar.count_items(), 2);
   ASSERT_NE(file, nullptr);
   EXPECT_EQ(file->Name(), "File");
-  EXPECT_EQ(bar.SubmenuAt(1)->Name(), "Edit");
-  ASSERT_EQ(file->CountItems(), 4);
-  EXPECT_EQ(file->ItemAt(0)->Label(), "New");
-  EXPECT_EQ(file->ItemAt(0)->Shortcut(&modifiers), static_cast<uint32>('N'));
-  EXPECT_FALSE(file->ItemAt(1)->IsEnabled());
-  EXPECT_NE(dynamic_cast<BSeparatorItem*>(file->ItemAt(2)), nullptr);
-  ASSERT_NE(file->SubmenuAt(3), nullptr);
-  EXPECT_TRUE(file->SubmenuAt(3)->ItemAt(0)->IsMarked());
+  EXPECT_EQ(bar.submenu_at(1)->Name(), "Edit");
+  ASSERT_EQ(file->count_items(), 4);
+  EXPECT_EQ(file->item_at(0)->label(), "New");
+  EXPECT_EQ(file->item_at(0)->shortcut(&modifiers), static_cast<uint32>('N'));
+  EXPECT_FALSE(file->item_at(1)->is_enabled());
+  EXPECT_NE(dynamic_cast<widgets::SeparatorItem*>(file->item_at(2)), nullptr);
+  ASSERT_NE(file->submenu_at(3), nullptr);
+  EXPECT_TRUE(file->submenu_at(3)->item_at(0)->is_marked());
   ASSERT_NE(cut, nullptr);
-  EXPECT_EQ(cut->Label(), "Cut");
+  EXPECT_EQ(cut->label(), "Cut");
   EXPECT_EQ(cut->Message()->what, 4u);
 }
 
@@ -359,15 +360,15 @@ TEST(LayoutBuilderTest, AFailedMenuAddAddsNothing) {
   // failed adds this way.
   //
   // Given
-  BMenuBar bar({0, 0, 300, 20}, "bar");
-  BMenu* grid = nullptr;
-  BMenu* sub = &bar;
-  BMenuItem placeholder("placeholder", nullptr);
-  BMenuItem* item = &placeholder;
+  widgets::MenuBar bar({0, 0, 300, 20}, "bar");
+  widgets::Menu* grid = nullptr;
+  widgets::Menu* sub = &bar;
+  widgets::MenuItem placeholder("placeholder", nullptr);
+  widgets::MenuItem* item = &placeholder;
 
   // When
   layout::builder::Menu<>(&bar)
-      .add_menu("Grid", BMenuLayout::InMatrix)
+      .add_menu("Grid", widgets::MenuLayout::in_matrix)
       .get_menu(grid)
       .add_item("a", 1)
       .set_enabled(false)
@@ -384,18 +385,18 @@ TEST(LayoutBuilderTest, AFailedMenuAddAddsNothing) {
       .end()
       .add_separator()
       .end()
-      .add_item(std::make_unique<BMenu>("X"))
+      .add_item(std::make_unique<widgets::Menu>("X"))
       .end()
       .add_item("After", 4);
 
   // Then
-  ASSERT_EQ(bar.CountItems(), 2);
-  EXPECT_EQ(bar.SubmenuAt(0), grid);
+  ASSERT_EQ(bar.count_items(), 2);
+  EXPECT_EQ(bar.submenu_at(0), grid);
   ASSERT_NE(grid, nullptr);
-  EXPECT_EQ(grid->CountItems(), 0);
+  EXPECT_EQ(grid->count_items(), 0);
   EXPECT_EQ(item, nullptr);
   EXPECT_EQ(sub, nullptr);
-  EXPECT_EQ(bar.ItemAt(1)->Label(), "After");
+  EXPECT_EQ(bar.item_at(1)->label(), "After");
 }
 
 TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
@@ -422,7 +423,8 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
   grid.add(std::make_unique<BView>("first"), 0, 0)
       .add(std::make_unique<BView>("second"), 2, 1);
   const auto field = [] {
-    return std::make_unique<BTextControl>("text", "Label:", "text", nullptr);
+    return std::make_unique<widgets::TextField>("text", "Label:", "text",
+                                                nullptr);
   };
   layout::GroupLayout* groupLayout = nullptr;
   BView* groupView = nullptr;
@@ -433,9 +435,9 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
   // When
   grid.add_text_control(field(), 0, 0)
       .add_text_control(field(), 1, 1)
-      .add_menu_field(
-          std::make_unique<BMenuField>("menu", "Menu:", Choices({"a", "b"})), 0,
-          0)
+      .add_menu_field(std::make_unique<widgets::MenuField>(
+                          "menu", "Menu:", Choices({"a", "b"})),
+                      0, 0)
       .add(std::make_unique<BView>("far"), 2000, 0);
   layout::builder::Grid<>& afterGroup =
       grid.add_group(BOrientation::Vertical, 5.0f, 0, 0)

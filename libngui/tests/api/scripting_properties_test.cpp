@@ -45,22 +45,24 @@ class SettingsWindow : public BWindow {
  public:
   SettingsWindow()
       : BWindow({100, 100, 400, 300}, "Settings", BWindowLook::Titled) {
-    auto box = std::make_unique<BBox>(gfx::Rect{10, 10, 290, 190}, "box");
-    box->AddChild(std::make_unique<BCheckBox>(
+    auto box =
+        std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 290, 190}, "box");
+    box->AddChild(std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 10, 200, 30}, "check", "Save automatically", nullptr));
-    box->AddChild(std::make_unique<BTextControl>(
+    box->AddChild(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 40, 250, 60}, "name", "Name:", "Haiku", nullptr));
-    auto list = std::make_unique<BListView>(gfx::Rect{10, 70, 250, 170}, "list",
-                                            BListViewType::MultipleSelection);
+    auto list = std::make_unique<widgets::ListView>(
+        gfx::Rect{10, 70, 250, 170}, "list",
+        widgets::ListViewType::multiple_selection);
     for (const char* item : {"One", "Two", "Three", "Four"}) {
-      list->AddItem(std::make_unique<BStringItem>(item));
+      list->add_item(std::make_unique<widgets::StringItem>(item));
     }
-    list->SetInvocationMessage(std::make_unique<BMessage>(kInvoked));
+    list->set_invocation_message(std::make_unique<BMessage>(kInvoked));
     box->AddChild(std::move(list));
-    auto password = std::make_unique<BTextControl>(
+    auto password = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 172, 250, 188}, "password", "Password:", "", nullptr);
-    password->TextView()->HideTyping(true);
-    password->SetText("secret");
+    password->text_view()->hide_typing(true);
+    password->set_text("secret");
     box->AddChild(std::move(password));
     AddChild(std::move(box));
   }

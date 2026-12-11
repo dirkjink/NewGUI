@@ -23,59 +23,59 @@
 
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-BListItem::BListItem(uint32 level, bool expanded)
-    : fLevel(level), fExpanded(expanded) {}
+ListItem::ListItem(uint32 level, bool expanded)
+    : level_(level), expanded_(expanded) {}
 
-BListItem::~BListItem() {}
+ListItem::~ListItem() {}
 
-uint64 BListItem::_NextSerial() {
-  static std::atomic<uint64> sNext = 1;
-  return sNext.fetch_add(1, std::memory_order_relaxed);
+uint64 ListItem::next_serial() {
+  static std::atomic<uint64> next = 1;
+  return next.fetch_add(1, std::memory_order_relaxed);
 }
 
-float BListItem::Height() const { return fHeight; }
+float ListItem::height() const { return height_; }
 
-float BListItem::Width() const { return fWidth; }
+float ListItem::width() const { return width_; }
 
-bool BListItem::IsSelected() const { return fSelected; }
+bool ListItem::is_selected() const { return selected_; }
 
-void BListItem::Select() { fSelected = true; }
+void ListItem::select() { selected_ = true; }
 
-void BListItem::Deselect() { fSelected = false; }
+void ListItem::deselect() { selected_ = false; }
 
-void BListItem::SetEnabled(bool on) { fEnabled = on; }
+void ListItem::set_enabled(bool on) { enabled_ = on; }
 
-bool BListItem::IsEnabled() const { return fEnabled; }
+bool ListItem::is_enabled() const { return enabled_; }
 
-void BListItem::SetHeight(float height) { fHeight = height; }
+void ListItem::set_height(float height) { height_ = height; }
 
-void BListItem::SetWidth(float width) { fWidth = width; }
+void ListItem::set_width(float width) { width_ = width; }
 
-void BListItem::Update(BView* owner, const text::TextSystem& text,
-                       const text::Font* font) {
+void ListItem::update(BView* owner, const text::TextSystem& text,
+                      const text::Font* font) {
   const text::FontHeight fh = detail::ViewText::Height(font, text);
-  SetWidth(owner->Bounds().width());
+  set_width(owner->Bounds().width());
   // NewGUI (18.17): as high as the look makes the row
-  SetHeight(owner->Look().list_row_height(
+  set_height(owner->Look().list_row_height(
       std::ceil(fh.ascent + fh.descent + fh.leading)));
 }
 
-void BListItem::SetExpanded(bool expanded) { fExpanded = expanded; }
+void ListItem::set_expanded(bool expanded) { expanded_ = expanded; }
 
-bool BListItem::IsExpanded() const { return fExpanded; }
+bool ListItem::is_expanded() const { return expanded_; }
 
-uint32 BListItem::OutlineLevel() const { return fLevel; }
+uint32 ListItem::outline_level() const { return level_; }
 
-void BListItem::SetOutlineLevel(uint32 level) { fLevel = level; }
+void ListItem::set_outline_level(uint32 level) { level_ = level; }
 
-bool BListItem::HasSubitems() const { return fHasSubitems; }
+bool ListItem::has_subitems() const { return has_subitems_; }
 
-bool BListItem::IsItemVisible() const { return fVisible; }
+bool ListItem::is_item_visible() const { return visible_; }
 
-void BListItem::SetTop(float top) { fTop = top; }
+void ListItem::set_top(float top) { top_ = top; }
 
-void BListItem::SetItemVisible(bool visible) { fVisible = visible; }
+void ListItem::set_item_visible(bool visible) { visible_ = visible; }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

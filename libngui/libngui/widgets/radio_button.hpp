@@ -12,7 +12,7 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! One choice of several (Haiku's BRadioButton): turned on, it turns off
     the radio buttons among its siblings. A click, Enter or space turn it
@@ -21,25 +21,25 @@ namespace ngui {
     Differences to Haiku: the mouse is always followed asynchronously; it
     is centered vertically in a layout (Haiku: vertically unset, which
     moves it above its cell when the cell is higher); no icons (W7); the
-    special cases of BBox come with BBox (W1). Sizes are pixel counts, one
-    more than Haiku's.
+    special cases of GroupBox come with GroupBox (W1). Sizes are pixel counts,
+   one more than Haiku's.
 */
-class NGUI_EXPORT BRadioButton : public BControl {
+class NGUI_EXPORT RadioButton : public Control {
  public:
-  BRadioButton(gfx::Rect frame, std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message,
-               BResizingMode resizingMode = kFollowLeftTop,
-               BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  RadioButton(gfx::Rect frame, std::string_view name, std::string_view label,
+              std::unique_ptr<BMessage> message,
+              BResizingMode resizing_mode = kFollowLeftTop,
+              BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A radio button at \a frame, at least as high as
        it needs. */
-  BRadioButton(std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message,
-               BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  RadioButton(std::string_view name, std::string_view label,
+              std::unique_ptr<BMessage> message,
+              BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A radio button for a layout. */
-  BRadioButton(std::string_view label,
-               std::unique_ptr<BMessage> message = nullptr);
+  RadioButton(std::string_view label,
+              std::unique_ptr<BMessage> message = nullptr);
   /*!< A radio button for a layout, without a name. */
-  ~BRadioButton() override;
+  ~RadioButton() override;
   /*!< Destroys the radio button. */
 
   void Draw(look::DrawContext& context) override;
@@ -50,14 +50,14 @@ class NGUI_EXPORT BRadioButton : public BControl {
   void MouseUp(gfx::Point where) override;
   /*!< Turns it on if released inside. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< Outlined while the mouse is inside. */
   void KeyDown(std::string_view bytes) override;
   /*!< Enter and space turn it on. */
-  void FrameResized(float newWidth, float newHeight) override;
+  void FrameResized(float new_width, float new_height) override;
   /*!< Draws it anew. */
 
-  void SetValue(int32 value) override;
+  void set_value(int32 value) override;
   /*!< Sets the value; on turns off its siblings. */
 
   void GetPreferredSize(float* width, float* height) override;
@@ -69,19 +69,19 @@ class NGUI_EXPORT BRadioButton : public BControl {
 
   // Accessibility
 
-  std::expected<void, Error> SetIcon(const gfx::Bitmap* bitmap,
-                                     BIconFlags flags = {}) override;
-  /*!< As BControl's, with disabled ones made
+  std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
+                                      BIconFlags flags = {}) override;
+  /*!< As Control's, with disabled ones made
        too (as in Haiku). */
 
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
   /*!< Role radio_button, checked when on. */
 
  private:
-  gfx::Rect _KnobFrame(const text::FontHeight& fontHeight) const;
-  gfx::Rect _KnobFrame() const;
+  gfx::Rect knob_frame(const text::FontHeight& font_height) const;
+  gfx::Rect knob_frame() const;
 
-  bool fOutlined = false;
+  bool outlined_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

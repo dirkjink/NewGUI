@@ -129,11 +129,11 @@ class PrintPanel : public BWindow {
   // The settings as the panel shows them.
   virtual PrintSettings accepted() = 0;
 
-  std::unique_ptr<BButton> make_button(std::string_view name,
-                                       std::string_view label,
-                                       std::uint32_t what) {
-    return std::make_unique<BButton>(name, label,
-                                     std::make_unique<BMessage>(what));
+  std::unique_ptr<widgets::Button> make_button(std::string_view name,
+                                               std::string_view label,
+                                               std::uint32_t what) {
+    return std::make_unique<widgets::Button>(name, label,
+                                             std::make_unique<BMessage>(what));
   }
 
   PrintSettings settings_;
@@ -156,7 +156,7 @@ class PageSetupPanel final : public PrintPanel {
   PageSetupPanel(const PrintSettings& settings, details::PrintPanelDone done)
       : PrintPanel("Page setup", settings, std::move(done)),
         papers_(Paper::standard()) {
-    auto menu = std::make_unique<BPopUpMenu>("paper");
+    auto menu = std::make_unique<widgets::PopUpMenu>("paper");
     bool known = false;
     for (const Paper& paper : papers_) {
       known = known || paper == settings_.paper;
@@ -165,32 +165,33 @@ class PageSetupPanel final : public PrintPanel {
       papers_.push_back(settings_.paper);
     }
     for (const Paper& paper : papers_) {
-      auto item = std::make_unique<BMenuItem>(paper.name, nullptr);
-      item->SetMarked(paper == settings_.paper);
-      menu->AddItem(std::move(item));
+      auto item = std::make_unique<widgets::MenuItem>(paper.name, nullptr);
+      item->set_marked(paper == settings_.paper);
+      menu->add_item(std::move(item));
     }
-    auto paper =
-        std::make_unique<BMenuField>("paper", "Paper:", std::move(menu));
+    auto paper = std::make_unique<widgets::MenuField>(
+        "paper", "Paper:", std::move(menu));
     paper_ = paper.get();
     auto portrait =
-        std::make_unique<BRadioButton>("portrait", "Portrait", nullptr);
-    auto landscape =
-        std::make_unique<BRadioButton>("landscape", "Landscape", nullptr);
+        std::make_unique<widgets::RadioButton>("portrait", "Portrait", nullptr);
+    auto landscape = std::make_unique<widgets::RadioButton>(
+        "landscape", "Landscape", nullptr);
     landscape_ = landscape.get();
     (settings_.orientation == PrintOrientation::landscape ? landscape
                                                           : portrait)
-        ->SetValue(kControlOn);
-    auto scale = std::make_unique<BTextControl>(
+        ->set_value(widgets::control_on);
+    auto scale = std::make_unique<widgets::TextField>(
         "scale", "Scale (%):", format(settings_.scale), nullptr);
     scale_ = scale.get();
     auto ok = make_button("ok", "OK", accept);
-    ok->MakeDefault(true);
+    ok->make_default(true);
 
     layout::builder::Group<>(this, BOrientation::Vertical)
         .set_insets(layout::use_window_insets)
         .add_grid()
         .add_menu_field(std::move(paper), 0, 0)
-        .add(std::make_unique<BStringView>("orientation", "Orientation:"), 0, 1)
+        .add(std::make_unique<widgets::Label>("orientation", "Orientation:"), 0,
+             1)
         .add(std::move(portrait), 1, 1)
         .add(std::move(landscape), 1, 2)
         .add_text_control(std::move(scale), 0, 3)
@@ -205,14 +206,14 @@ class PageSetupPanel final : public PrintPanel {
  protected:
   PrintSettings accepted() override {
     PrintSettings settings = settings_;
-    const int32 index = paper_->Menu()->FindMarkedIndex();
+    const int32 index = paper_->menu()->find_marked_index();
     if (index >= 0 && static_cast<std::size_t>(index) < papers_.size()) {
       settings.paper = papers_[static_cast<std::size_t>(index)];
     }
-    settings.orientation = landscape_->Value() == kControlOn
+    settings.orientation = landscape_->value() == widgets::control_on
                                ? PrintOrientation::landscape
                                : PrintOrientation::portrait;
-    const std::optional<float> scale = decimal(scale_->Text());
+    const std::optional<float> scale = decimal(scale_->text());
     if (scale.has_value() && std::isfinite(*scale) && *scale > 0) {
       settings.scale = *scale;
     }
@@ -221,9 +222,9 @@ class PageSetupPanel final : public PrintPanel {
 
  private:
   std::vector<Paper> papers_;
-  BMenuField* paper_ = nullptr;
-  BRadioButton* landscape_ = nullptr;
-  BTextControl* scale_ = nullptr;
+  widgets::MenuField* paper_ = nullptr;
+  widgets::RadioButton* landscape_ = nullptr;
+  widgets::TextField* scale_ = nullptr;
 };
 
 class PrintJobPanel final : public PrintPanel {
@@ -232,45 +233,46 @@ class PrintJobPanel final : public PrintPanel {
                 std::vector<PrinterInfo> printers, details::PrintPanelDone done)
       : PrintPanel("Print", settings, std::move(done)),
         printers_(std::move(printers)) {
-    auto menu = std::make_unique<BPopUpMenu>("printer");
+    auto menu = std::make_unique<widgets::PopUpMenu>("printer");
     for (std::size_t i = 0; i < printers_.size(); i++) {
       const PrinterInfo& info = printers_[i];
       auto message = std::make_unique<BMessage>(printer_chosen);
       (void)message->AddInt32("index", static_cast<int32>(i));
-      auto item = std::make_unique<BMenuItem>(info.name, std::move(message));
-      item->SetMarked(settings_.printer.empty()
-                          ? info.is_default
-                          : info.name == settings_.printer);
-      menu->AddItem(std::move(item));
+      auto item =
+          std::make_unique<widgets::MenuItem>(info.name, std::move(message));
+      item->set_marked(settings_.printer.empty()
+                           ? info.is_default
+                           : info.name == settings_.printer);
+      menu->add_item(std::move(item));
     }
-    auto printer =
-        std::make_unique<BMenuField>("printer", "Printer:", std::move(menu));
+    auto printer = std::make_unique<widgets::MenuField>(
+        "printer", "Printer:", std::move(menu));
     printer_ = printer.get();
-    auto file = std::make_unique<BTextControl>("file", "File:", settings_.file,
-                                               nullptr);
+    auto file = std::make_unique<widgets::TextField>(
+        "file", "File:", settings_.file, nullptr);
     file_ = file.get();
-    auto copies = std::make_unique<BTextControl>(
+    auto copies = std::make_unique<widgets::TextField>(
         "copies", "Copies:", std::to_string(settings_.copies), nullptr);
     copies_ = copies.get();
     const bool everything =
         settings_.first_page <= 1 && settings_.last_page == 0x7fffffff;
-    auto all = std::make_unique<BRadioButton>(
+    auto all = std::make_unique<widgets::RadioButton>(
         "all", "All pages", std::make_unique<BMessage>(range_chosen));
-    auto range = std::make_unique<BRadioButton>(
+    auto range = std::make_unique<widgets::RadioButton>(
         "range", "Pages", std::make_unique<BMessage>(range_chosen));
     range_ = range.get();
-    (everything ? all : range)->SetValue(kControlOn);
-    auto from = std::make_unique<BTextControl>(
+    (everything ? all : range)->set_value(widgets::control_on);
+    auto from = std::make_unique<widgets::TextField>(
         "from", "From:", std::to_string(std::max(settings_.first_page, 1)),
         nullptr);
     from_ = from.get();
-    auto to = std::make_unique<BTextControl>(
+    auto to = std::make_unique<widgets::TextField>(
         "to",
         "To:", everything ? std::string() : std::to_string(settings_.last_page),
         nullptr);
     to_ = to.get();
     auto print = make_button("print", "Print", accept);
-    print->MakeDefault(true);
+    print->make_default(true);
 
     layout::builder::Group<>(this, BOrientation::Vertical)
         .set_insets(layout::use_window_insets)
@@ -278,7 +280,7 @@ class PrintJobPanel final : public PrintPanel {
         .add_menu_field(std::move(printer), 0, 0)
         .add_text_control(std::move(file), 0, 1)
         .add_text_control(std::move(copies), 0, 2)
-        .add(std::make_unique<BStringView>("pages", "Pages:"), 0, 3)
+        .add(std::make_unique<widgets::Label>("pages", "Pages:"), 0, 3)
         .add(std::move(all), 1, 3)
         .add(std::move(range), 1, 4)
         .add_text_control(std::move(from), 0, 5)
@@ -310,14 +312,14 @@ class PrintJobPanel final : public PrintPanel {
     // the file only for a printer that writes one: a paper printer's
     // job would go into it (GDI's DOCINFO::lpszOutput)
     settings.file = printer != nullptr && printer->writes_file
-                        ? std::string(trimmed(file_->Text()))
+                        ? std::string(trimmed(file_->text()))
                         : std::string();
-    settings.copies = std::max(integer(copies_->Text()).value_or(1), 1);
+    settings.copies = std::max(integer(copies_->text()).value_or(1), 1);
     settings.first_page = 1;
     settings.last_page = 0x7fffffff;
-    if (range_->Value() == kControlOn) {
-      settings.first_page = std::max(integer(from_->Text()).value_or(1), 1);
-      settings.last_page = std::max(integer(to_->Text()).value_or(0x7fffffff),
+    if (range_->value() == widgets::control_on) {
+      settings.first_page = std::max(integer(from_->text()).value_or(1), 1);
+      settings.last_page = std::max(integer(to_->text()).value_or(0x7fffffff),
                                     settings.first_page);
     }
     return settings;
@@ -325,7 +327,7 @@ class PrintJobPanel final : public PrintPanel {
 
  private:
   const PrinterInfo* chosen() const {
-    const int32 index = printer_->Menu()->FindMarkedIndex();
+    const int32 index = printer_->menu()->find_marked_index();
     if (index < 0 || static_cast<std::size_t>(index) >= printers_.size()) {
       return nullptr;
     }
@@ -335,19 +337,19 @@ class PrintJobPanel final : public PrintPanel {
   // The file only for a printer that writes one, the range only if chosen.
   void _Update() {
     const PrinterInfo* printer = chosen();
-    file_->SetEnabled(printer != nullptr && printer->writes_file);
-    const bool range = range_->Value() == kControlOn;
-    from_->SetEnabled(range);
-    to_->SetEnabled(range);
+    file_->set_enabled(printer != nullptr && printer->writes_file);
+    const bool range = range_->value() == widgets::control_on;
+    from_->set_enabled(range);
+    to_->set_enabled(range);
   }
 
   std::vector<PrinterInfo> printers_;
-  BMenuField* printer_ = nullptr;
-  BTextControl* file_ = nullptr;
-  BTextControl* copies_ = nullptr;
-  BRadioButton* range_ = nullptr;
-  BTextControl* from_ = nullptr;
-  BTextControl* to_ = nullptr;
+  widgets::MenuField* printer_ = nullptr;
+  widgets::TextField* file_ = nullptr;
+  widgets::TextField* copies_ = nullptr;
+  widgets::RadioButton* range_ = nullptr;
+  widgets::TextField* from_ = nullptr;
+  widgets::TextField* to_ = nullptr;
 };
 
 }  // namespace

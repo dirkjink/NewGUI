@@ -62,12 +62,12 @@ struct TextLayoutOptions {
        inside the text (not at mandatory breaks) whether a
        line may begin there, with UAX #14's answer as
        \a proposed; its answer counts instead
-       (BTextView::CanEndLine()). Not with #hide_text. */
+       (TextView::can_end_line()). Not with #hide_text. */
 };
 
 /*! Text laid out in lines (module X6): where the lines break, where a
     caret stands, which offset a point hits, where the caret moves; the
-    ground of BTextView. Coordinates are relative to the top left corner of
+    ground of TextView. Coordinates are relative to the top left corner of
     the text rectangle; offsets are byte offsets into the UTF-8 text.
 
     The lines follow Haiku's BTextView (_FindLineBreak()): a line ends at a

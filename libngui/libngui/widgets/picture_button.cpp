@@ -17,32 +17,31 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/window.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-BPictureButton::BPictureButton(gfx::Rect frame, std::string_view name,
-                               const gfx::Picture& off, const gfx::Picture& on,
-                               std::unique_ptr<BMessage> message,
-                               BPictureButtonBehavior behavior,
-                               BResizingMode resizingMode, BViewFlags flags)
-    : BControl(frame, name, "", std::move(message), resizingMode, flags),
-      fEnabledOff(off),
-      fEnabledOn(on),
-      fBehavior(behavior) {}
+PictureButton::PictureButton(gfx::Rect frame, std::string_view name,
+                             const gfx::Picture& off, const gfx::Picture& on,
+                             std::unique_ptr<BMessage> message,
+                             PictureButtonBehavior behavior,
+                             BResizingMode resizing_mode, BViewFlags flags)
+    : Control(frame, name, "", std::move(message), resizing_mode, flags),
+      enabled_off_(off),
+      enabled_on_(on),
+      behavior_(behavior) {}
 
-BPictureButton::BPictureButton(std::string_view name, const gfx::Picture& off,
-                               const gfx::Picture& on,
-                               std::unique_ptr<BMessage> message,
-                               BPictureButtonBehavior behavior,
-                               BViewFlags flags)
-    : BControl(name, "", std::move(message), flags),
-      fEnabledOff(off),
-      fEnabledOn(on),
-      fBehavior(behavior) {}
+PictureButton::PictureButton(std::string_view name, const gfx::Picture& off,
+                             const gfx::Picture& on,
+                             std::unique_ptr<BMessage> message,
+                             PictureButtonBehavior behavior, BViewFlags flags)
+    : Control(name, "", std::move(message), flags),
+      enabled_off_(off),
+      enabled_on_(on),
+      behavior_(behavior) {}
 
-BPictureButton::~BPictureButton() = default;
+PictureButton::~PictureButton() = default;
 
-void BPictureButton::Draw(look::DrawContext& context) {
-  if (const gfx::Picture* picture = _PictureNow(); picture != nullptr) {
+void PictureButton::Draw(look::DrawContext& context) {
+  if (const gfx::Picture* picture = picture_now(); picture != nullptr) {
     picture->draw(context.canvas);
   }
 
@@ -53,146 +52,146 @@ void BPictureButton::Draw(look::DrawContext& context) {
   }
 }
 
-void BPictureButton::KeyDown(std::string_view bytes) {
+void PictureButton::KeyDown(std::string_view bytes) {
   if (bytes.size() == 1 &&
       (bytes[0] == keys::kEnter || bytes[0] == keys::kSpace)) {
     // NewGUI: a disabled button ignores them
-    if (!IsEnabled()) {
+    if (!is_enabled()) {
       return;
     }
-    if (fBehavior == BPictureButtonBehavior::OneState) {
+    if (behavior_ == PictureButtonBehavior::one_state) {
       // NewGUI: Haiku waited 50 ms in between; the window thread does
       // not wait
-      SetValue(kControlOn);
-      SetValue(kControlOff);
+      set_value(control_on);
+      set_value(control_off);
     } else {
-      SetValue(Value() == kControlOn ? kControlOff : kControlOn);
+      set_value(value() == control_on ? control_off : control_on);
     }
     (void)Invoke();
     return;
   }
 
-  BControl::KeyDown(bytes);
+  Control::KeyDown(bytes);
 }
 
-void BPictureButton::MouseDown(gfx::Point where) {
-  if (!IsEnabled()) {
-    BControl::MouseDown(where);
+void PictureButton::MouseDown(gfx::Point where) {
+  if (!is_enabled()) {
+    Control::MouseDown(where);
     return;
   }
 
   // NewGUI: always as with B_ASYNCHRONOUS_CONTROLS
   SetMouseEventMask(BEventMask::Pointer);
 
-  fValueBefore = Value();
-  if (fBehavior == BPictureButtonBehavior::OneState) {
-    fValuePressed = kControlOn;
+  value_before_ = value();
+  if (behavior_ == PictureButtonBehavior::one_state) {
+    value_pressed_ = control_on;
   } else {
-    fValuePressed = Value() == kControlOn ? kControlOff : kControlOn;
+    value_pressed_ = value() == control_on ? control_off : control_on;
   }
-  SetValue(fValuePressed);
-  SetTracking(true);
+  set_value(value_pressed_);
+  set_tracking(true);
 }
 
-void BPictureButton::MouseUp(gfx::Point where) {
-  if (!IsEnabled() || !IsTracking()) {
+void PictureButton::MouseUp(gfx::Point where) {
+  if (!is_enabled() || !is_tracking()) {
     return;
   }
 
-  SetTracking(false);
+  set_tracking(false);
   if (Bounds().contains(where)) {
     // NewGUI: Haiku waited 75 ms before a one-state button went off
-    if (fBehavior == BPictureButtonBehavior::OneState) {
-      SetValue(kControlOff);
+    if (behavior_ == PictureButtonBehavior::one_state) {
+      set_value(control_off);
     }
     (void)Invoke();
   } else {
     // NewGUI: a press ended outside changes nothing
-    SetValue(fValueBefore);
+    set_value(value_before_);
   }
 }
 
-void BPictureButton::MouseMoved(gfx::Point where, BMouseTransit transit,
-                                const BMessage* dragMessage) {
-  if (!IsEnabled() || !IsTracking()) {
-    BControl::MouseMoved(where, transit, dragMessage);
+void PictureButton::MouseMoved(gfx::Point where, BMouseTransit transit,
+                               const BMessage* drag_message) {
+  if (!is_enabled() || !is_tracking()) {
+    Control::MouseMoved(where, transit, drag_message);
     return;
   }
   // NewGUI: the value from before the press outside (Haiku: off), the
-  // press's over it (Haiku: on); by the position, as BCheckBox does
-  SetValue(Bounds().contains(where) ? fValuePressed : fValueBefore);
+  // press's over it (Haiku: on); by the position, as CheckBox does
+  set_value(Bounds().contains(where) ? value_pressed_ : value_before_);
 }
 
-void BPictureButton::GetPreferredSize(float* width, float* height) {
-  float preferredWidth = 0;
-  float preferredHeight = 0;
-  for (const auto* picture : {&fEnabledOff, &fEnabledOn}) {
+void PictureButton::GetPreferredSize(float* width, float* height) {
+  float preferred_width = 0;
+  float preferred_height = 0;
+  for (const auto* picture : {&enabled_off_, &enabled_on_}) {
     if (!picture->has_value()) {
       continue;
     }
     const gfx::Rect bounds = (*picture)->bounds();
-    preferredWidth = std::max(preferredWidth, bounds.x1);
-    preferredHeight = std::max(preferredHeight, bounds.y1);
+    preferred_width = std::max(preferred_width, bounds.x1);
+    preferred_height = std::max(preferred_height, bounds.y1);
   }
   if (width != nullptr) {
-    *width = preferredWidth;
+    *width = preferred_width;
   }
   if (height != nullptr) {
-    *height = preferredHeight;
+    *height = preferred_height;
   }
 }
 
-void BPictureButton::SetEnabledOn(const gfx::Picture& picture) {
-  fEnabledOn = picture;
+void PictureButton::set_enabled_on(const gfx::Picture& picture) {
+  enabled_on_ = picture;
   Invalidate();
 }
 
-void BPictureButton::SetEnabledOff(const gfx::Picture& picture) {
-  fEnabledOff = picture;
+void PictureButton::set_enabled_off(const gfx::Picture& picture) {
+  enabled_off_ = picture;
   Invalidate();
 }
 
-void BPictureButton::SetDisabledOn(const gfx::Picture& picture) {
-  fDisabledOn = picture;
+void PictureButton::set_disabled_on(const gfx::Picture& picture) {
+  disabled_on_ = picture;
   Invalidate();
 }
 
-void BPictureButton::SetDisabledOff(const gfx::Picture& picture) {
-  fDisabledOff = picture;
+void PictureButton::set_disabled_off(const gfx::Picture& picture) {
+  disabled_off_ = picture;
   Invalidate();
 }
 
-const gfx::Picture* BPictureButton::EnabledOn() const {
-  return fEnabledOn.has_value() ? &*fEnabledOn : nullptr;
+const gfx::Picture* PictureButton::enabled_on() const {
+  return enabled_on_.has_value() ? &*enabled_on_ : nullptr;
 }
 
-const gfx::Picture* BPictureButton::EnabledOff() const {
-  return fEnabledOff.has_value() ? &*fEnabledOff : nullptr;
+const gfx::Picture* PictureButton::enabled_off() const {
+  return enabled_off_.has_value() ? &*enabled_off_ : nullptr;
 }
 
-const gfx::Picture* BPictureButton::DisabledOn() const {
-  return fDisabledOn.has_value() ? &*fDisabledOn : nullptr;
+const gfx::Picture* PictureButton::disabled_on() const {
+  return disabled_on_.has_value() ? &*disabled_on_ : nullptr;
 }
 
-const gfx::Picture* BPictureButton::DisabledOff() const {
-  return fDisabledOff.has_value() ? &*fDisabledOff : nullptr;
+const gfx::Picture* PictureButton::disabled_off() const {
+  return disabled_off_.has_value() ? &*disabled_off_ : nullptr;
 }
 
-void BPictureButton::SetBehavior(BPictureButtonBehavior behavior) {
-  fBehavior = behavior;
+void PictureButton::set_behavior(PictureButtonBehavior behavior) {
+  behavior_ = behavior;
 }
 
-BPictureButtonBehavior BPictureButton::Behavior() const { return fBehavior; }
+PictureButtonBehavior PictureButton::behavior() const { return behavior_; }
 
-void BPictureButton::GetAccessibleInfo(
+void PictureButton::GetAccessibleInfo(
     accessibility::AccessibleInfo* info) const {
-  BControl::GetAccessibleInfo(info);
+  Control::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  if (fBehavior == BPictureButtonBehavior::TwoState) {
+  if (behavior_ == PictureButtonBehavior::two_state) {
     info->role = accessibility::AccessibleRole::toggle_button;
-    if (Value() == kControlOn) {
+    if (value() == control_on) {
       info->states |= accessibility::AccessibleState::checked;
     }
   } else {
@@ -200,12 +199,12 @@ void BPictureButton::GetAccessibleInfo(
   }
 }
 
-const gfx::Picture* BPictureButton::_PictureNow() const {
-  const bool on = Value() == kControlOn;
-  if (IsEnabled()) {
-    return on ? EnabledOn() : EnabledOff();
+const gfx::Picture* PictureButton::picture_now() const {
+  const bool on = value() == control_on;
+  if (is_enabled()) {
+    return on ? enabled_on() : enabled_off();
   }
-  return on ? DisabledOn() : DisabledOff();
+  return on ? disabled_on() : disabled_off();
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

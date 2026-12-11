@@ -35,19 +35,23 @@
 namespace ngui::layout {
 class AbstractLayout;
 class LayoutContext;
-
-namespace details {
-class ViewLayoutItem;
-}
 }  // namespace ngui::layout
+
+namespace ngui::layout::details {
+class ViewLayoutItem;
+}  // namespace ngui::layout::details
+
+namespace ngui::widgets {
+class GroupBox;
+class ScrollBar;
+class ScrollView;
+class ToolTip;
+}  // namespace ngui::widgets
 
 namespace ngui {
 
 class BCursor;
 class BMessage;
-class BScrollBar;
-class BScrollView;
-class BToolTip;
 class BWindow;
 
 /*! What a view asks of its window (Haiku's B_WILL_DRAW ...). */
@@ -71,7 +75,7 @@ enum class BViewFlag : std::uint32_t {
   InvalidateAfterLayout = 1u << 9, /*!< B_INVALIDATE_AFTER_LAYOUT: invalidated
                                         after each layout. */
   ScrollViewAware = 1u << 10 /*!< B_SCROLL_VIEW_AWARE: sets up the scroll bars
-                                  of its BScrollView itself. */
+                                  of its ScrollView itself. */
 };
 NGUI_FLAG_ENUM(BViewFlag)
 
@@ -277,10 +281,10 @@ class NGUI_EXPORT BView : public BHandler {
   /*!< Sets the left top corner of Bounds(), rounded to
        whole pixels and kept within the ranges of its
        scroll bars; they follow. */
-  BScrollBar* ScrollBar(BOrientation direction) const;
+  widgets::ScrollBar* ScrollBar(BOrientation direction) const;
   /*!< The scroll bar that scrolls it in \a direction, or
        nullptr. */
-  virtual void TargetedByScrollView(BScrollView* scrollView);
+  virtual void TargetedByScrollView(widgets::ScrollView* scrollView);
   /*!< Hook: it became the target of \a scrollView
        (nullptr: no longer). */
 
@@ -573,23 +577,24 @@ class NGUI_EXPORT BView : public BHandler {
   // Tooltips (module W6b)
 
   void SetToolTip(std::string_view text);
-  /*!< A tooltip of \a text (BTextToolTip), shown when
+  /*!< A tooltip of \a text (TextToolTip), shown when
        the mouse rests over the view; an empty text
        removes it. A text tooltip it has takes the new
        text. */
-  void SetToolTip(std::shared_ptr<BToolTip> tip);
+  void SetToolTip(std::shared_ptr<widgets::ToolTip> tip);
   /*!< Its tooltip, which views may share; nullptr
        removes it (and hides it). */
-  std::shared_ptr<BToolTip> ToolTip() const;
+  std::shared_ptr<widgets::ToolTip> ToolTip() const;
   /*!< Its tooltip, or nullptr. */
-  void ShowToolTip(std::shared_ptr<BToolTip> tip);
+  void ShowToolTip(std::shared_ptr<widgets::ToolTip> tip);
   /*!< Shows \a tip near the mouse, in a popup of its
        window; nothing for nullptr. From the window's
        thread. */
   void HideToolTip();
   /*!< Hides the tooltip shown for it, after the hide
        delay. NewGUI: only its own (Haiku hid any). */
-  virtual bool GetToolTipAt(gfx::Point point, std::shared_ptr<BToolTip>* tip);
+  virtual bool GetToolTipAt(gfx::Point point,
+                            std::shared_ptr<widgets::ToolTip>* tip);
   /*!< Hook: the tooltip for \a point (its coordinates),
        false for none. By default ToolTip(). */
 
@@ -750,7 +755,7 @@ class NGUI_EXPORT BView : public BHandler {
        label (Haiku sets be_bold_font). */
   text::FontRole _FontRole() const;
   /*!< The role of _SetFontRole(). */
-  bool ScrollWithMouseWheelDelta(BScrollBar* scrollBar, float delta);
+  bool ScrollWithMouseWheelDelta(widgets::ScrollBar* scrollBar, float delta);
   /*!< Moves \a scrollBar by \a delta wheel steps: three
        small steps each, a large one with Shift. False for
        no bar or no delta. */
@@ -763,8 +768,8 @@ class NGUI_EXPORT BView : public BHandler {
   /*!< Hook: it and its descendants were laid out. */
 
  private:
-  friend class BBox;
-  friend class BScrollBar;
+  friend class widgets::GroupBox;
+  friend class widgets::ScrollBar;
   friend class BWindow;
   friend class layout::Layout;
   friend class layout::LayoutItem;
@@ -795,7 +800,7 @@ class NGUI_EXPORT BView : public BHandler {
   virtual std::optional<gfx::Color> _ChildSurface(
       const BView& child, const look::Palette& palette) const;
   // the surface \a child lies on, in this view's
-  // \a palette: a group's (BBox, BTabView), its panel
+  // \a palette: a group's (GroupBox, BTabView), its panel
   // background; none by default
   look::Palette _Palette() const;
   // the colors this view is drawn in: the frame's, with
@@ -803,8 +808,8 @@ class NGUI_EXPORT BView : public BHandler {
 
   gfx::Rect fFrame;
   gfx::Point fScroll = {0, 0};
-  BScrollBar* fVerScroller = nullptr;
-  BScrollBar* fHorScroller = nullptr;
+  widgets::ScrollBar* fVerScroller = nullptr;
+  widgets::ScrollBar* fHorScroller = nullptr;
   BResizingMode fResizingMode;
   BEventMaskFlags fEventMask;
   std::optional<text::Font> fFont;
@@ -827,7 +832,7 @@ class NGUI_EXPORT BView : public BHandler {
   std::vector<std::unique_ptr<BView>> fChildren;
   gfx::DisplayListRef fList;
   gfx::DisplayListRef fListAfterChildren;
-  std::shared_ptr<BToolTip> fToolTip;
+  std::shared_ptr<widgets::ToolTip> fToolTip;
   bool fInputPrivate = false;
   std::string fAccessibleName;
   accessibility::AccessibleLive fLiveRegion =

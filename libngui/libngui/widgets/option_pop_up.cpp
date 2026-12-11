@@ -27,70 +27,70 @@
 
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
-constexpr float kLabelSpace = 8.0;
-constexpr float kWidthModifier = 25.0;
-constexpr float kHeightModifier = 10.0;
+constexpr float label_space = 8.0;
+constexpr float width_modifier = 25.0;
+constexpr float height_modifier = 10.0;
 
 }  // namespace
 
-BOptionPopUp::BOptionPopUp(gfx::Rect frame, std::string_view name,
-                           std::string_view label,
-                           std::unique_ptr<BMessage> message,
-                           BResizingMode resizingMode, BViewFlags flags)
-    : BOptionControl(frame, name, label, std::move(message), resizingMode,
-                     flags) {
-  auto popUp = std::make_unique<BPopUpMenu>(label, true, true);
-  fMenuField = static_cast<BMenuField*>(AddChild(std::make_unique<BMenuField>(
-      Bounds(), "_menu", label, std::move(popUp))));
+OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
+                         std::string_view label,
+                         std::unique_ptr<BMessage> message,
+                         BResizingMode resizing_mode, BViewFlags flags)
+    : OptionControl(frame, name, label, std::move(message), resizing_mode,
+                    flags) {
+  auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
+  menu_field_ = static_cast<MenuField*>(AddChild(std::make_unique<MenuField>(
+      Bounds(), "_menu", label, std::move(pop_up))));
 }
 
-BOptionPopUp::BOptionPopUp(gfx::Rect frame, std::string_view name,
-                           std::string_view label,
-                           std::unique_ptr<BMessage> message, bool fixed,
-                           BResizingMode resizingMode, BViewFlags flags)
-    : BOptionControl(frame, name, label, std::move(message), resizingMode,
-                     flags) {
-  auto popUp = std::make_unique<BPopUpMenu>(label, true, true);
-  fMenuField = static_cast<BMenuField*>(AddChild(std::make_unique<BMenuField>(
-      Bounds(), "_menu", label, std::move(popUp), fixed)));
+OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
+                         std::string_view label,
+                         std::unique_ptr<BMessage> message, bool fixed,
+                         BResizingMode resizing_mode, BViewFlags flags)
+    : OptionControl(frame, name, label, std::move(message), resizing_mode,
+                    flags) {
+  auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
+  menu_field_ = static_cast<MenuField*>(AddChild(std::make_unique<MenuField>(
+      Bounds(), "_menu", label, std::move(pop_up), fixed)));
 }
 
-BOptionPopUp::BOptionPopUp(std::string_view name, std::string_view label,
-                           std::unique_ptr<BMessage> message, BViewFlags flags)
-    : BOptionControl(name, label, std::move(message), flags) {
+OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
+                         std::unique_ptr<BMessage> message, BViewFlags flags)
+    : OptionControl(name, label, std::move(message), flags) {
   // TODO: Is this really needed ? Without this, the view
   // doesn't get layoutted properly
   (void)SetLayout(
       std::make_unique<layout::GroupLayout>(BOrientation::Horizontal));
 
-  auto popUp = std::make_unique<BPopUpMenu>(label, true, true);
-  fMenuField = static_cast<BMenuField*>(
-      AddChild(std::make_unique<BMenuField>("_menu", label, std::move(popUp))));
+  auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
+  menu_field_ = static_cast<MenuField*>(
+      AddChild(std::make_unique<MenuField>("_menu", label, std::move(pop_up))));
 }
 
-BOptionPopUp::~BOptionPopUp() = default;
+OptionPopUp::~OptionPopUp() = default;
 
-BMenuField* BOptionPopUp::MenuField() { return fMenuField; }
+MenuField* OptionPopUp::menu_field() { return menu_field_; }
 
-bool BOptionPopUp::GetOptionAt(int32 index, std::string_view* outName,
-                               int32* outValue) {
+bool OptionPopUp::get_option_at(int32 index, std::string_view* out_name,
+                                int32* out_value) {
   bool result = false;
-  BMenu* menu = fMenuField->Menu();
+  Menu* menu = menu_field_->menu();
   if (menu != nullptr) {
-    BMenuItem* item = menu->ItemAt(index);
+    MenuItem* item = menu->item_at(index);
     if (item != nullptr) {
-      if (outName != nullptr) {
-        *outName = item->Label();
+      if (out_name != nullptr) {
+        *out_name = item->label();
       }
       // NewGUI: left as it is without a value (Haiku's FindInt32());
       // it was read as the default, maybe uninitialized
-      if (outValue != nullptr && item->Message() != nullptr) {
+      if (out_value != nullptr && item->Message() != nullptr) {
         if (const auto value = item->Message()->FindInt32("be:value")) {
-          *outValue = *value;
+          *out_value = *value;
         }
       }
       result = true;
@@ -100,173 +100,175 @@ bool BOptionPopUp::GetOptionAt(int32 index, std::string_view* outName,
   return result;
 }
 
-void BOptionPopUp::RemoveOptionAt(int32 index) {
-  BMenu* menu = fMenuField->Menu();
+void OptionPopUp::remove_option_at(int32 index) {
+  Menu* menu = menu_field_->menu();
   if (menu != nullptr) {
-    (void)menu->RemoveItem(index);
+    (void)menu->remove_item(index);
   }
 }
 
-int32 BOptionPopUp::CountOptions() const {
-  BMenu* menu = fMenuField->Menu();
-  return (menu != nullptr) ? menu->CountItems() : 0;
+int32 OptionPopUp::count_options() const {
+  Menu* menu = menu_field_->menu();
+  return (menu != nullptr) ? menu->count_items() : 0;
 }
 
-std::expected<void, Error> BOptionPopUp::AddOptionAt(std::string_view name,
-                                                     int32 value, int32 index) {
-  BMenu* menu = fMenuField->Menu();
+std::expected<void, Error> OptionPopUp::add_option_at(std::string_view name,
+                                                      int32 value,
+                                                      int32 index) {
+  Menu* menu = menu_field_->menu();
   if (menu == nullptr) {
     return Failure(ErrorCode::NotFound, "no menu");
   }
 
-  const int32 numItems = menu->CountItems();
-  if (index < 0 || index > numItems) {
+  const int32 num_items = menu->count_items();
+  if (index < 0 || index > num_items) {
     return Failure(ErrorCode::OutOfRange, "no such index");
   }
 
-  std::unique_ptr<BMessage> message = MakeValueMessage(value);
+  std::unique_ptr<BMessage> message = make_value_message(value);
   if (message == nullptr) {
     return Failure(ErrorCode::OutOfMemory, "no message");
   }
 
-  auto newItem = std::make_unique<BMenuItem>(name, std::move(message));
-  BMenuItem* item = newItem.get();
-  if (!menu->AddItem(std::move(newItem), index)) {
+  auto new_item = std::make_unique<MenuItem>(name, std::move(message));
+  MenuItem* item = new_item.get();
+  if (!menu->add_item(std::move(new_item), index)) {
     return Failure(ErrorCode::OutOfMemory, "the item was not added");
   }
   item->SetTarget(this);
 
   // We didn't have any items before, so select the newly added one
-  if (numItems == 0) {
-    SetValue(value);
+  if (num_items == 0) {
+    set_value(value);
   }
 
   return {};
 }
 
 // BeOS R5 compatibility, do not remove
-void BOptionPopUp::AllAttached() { BOptionControl::AllAttached(); }
+void OptionPopUp::AllAttached() { OptionControl::AllAttached(); }
 
-void BOptionPopUp::AttachedToWindow() {
-  BOptionControl::AttachedToWindow();
+void OptionPopUp::AttachedToWindow() {
+  OptionControl::AttachedToWindow();
 
-  BMenu* menu = fMenuField->Menu();
+  Menu* menu = menu_field_->menu();
   if (menu != nullptr) {
-    float labelWidth = StringWidth(fMenuField->Label());
-    if (labelWidth > 0.f) {
-      labelWidth += kLabelSpace;
+    float label_width = StringWidth(menu_field_->label());
+    if (label_width > 0.f) {
+      label_width += label_space;
     }
-    fMenuField->SetDivider(labelWidth);
-    menu->SetTargetForItems(this);
+    menu_field_->set_divider(label_width);
+    menu->set_target_for_items(this);
   }
 }
 
-void BOptionPopUp::MessageReceived(BMessage* message) {
-  BOptionControl::MessageReceived(message);
+void OptionPopUp::MessageReceived(BMessage* message) {
+  OptionControl::MessageReceived(message);
 }
 
-void BOptionPopUp::SetLabel(std::string_view text) {
-  BControl::SetLabel(text);
-  fMenuField->SetLabel(text);
+void OptionPopUp::set_label(std::string_view text) {
+  Control::set_label(text);
+  menu_field_->set_label(text);
   // We are not sure the menu can keep the whole
   // string as label, so we check against the current label
-  float newWidth = StringWidth(fMenuField->Label());
-  if (newWidth > 0.f) {
-    newWidth += kLabelSpace;
+  float new_width = StringWidth(menu_field_->label());
+  if (new_width > 0.f) {
+    new_width += label_space;
   }
-  fMenuField->SetDivider(newWidth);
+  menu_field_->set_divider(new_width);
 }
 
-void BOptionPopUp::SetValue(int32 value) {
-  BControl::SetValue(value);
-  BMenu* menu = fMenuField->Menu();
+void OptionPopUp::set_value(int32 value) {
+  Control::set_value(value);
+  Menu* menu = menu_field_->menu();
   if (menu == nullptr) {
     return;
   }
 
-  const int32 numItems = menu->CountItems();
-  for (int32 i = 0; i < numItems; i++) {
-    BMenuItem* item = menu->ItemAt(i);
+  const int32 num_items = menu->count_items();
+  for (int32 i = 0; i < num_items; i++) {
+    MenuItem* item = menu->item_at(i);
     if (item != nullptr && item->Message() != nullptr) {
-      const int32 itemValue = item->Message()->GetInt32("be:value", 0);
-      if (itemValue == value) {
-        item->SetMarked(true);
+      const int32 item_value = item->Message()->GetInt32("be:value", 0);
+      if (item_value == value) {
+        item->set_marked(true);
         break;
       }
     }
   }
 }
 
-void BOptionPopUp::SetEnabled(bool state) {
-  BOptionControl::SetEnabled(state);
-  if (fMenuField != nullptr) {
-    fMenuField->SetEnabled(state);
+void OptionPopUp::set_enabled(bool state) {
+  OptionControl::set_enabled(state);
+  if (menu_field_ != nullptr) {
+    menu_field_->set_enabled(state);
   }
 }
 
-void BOptionPopUp::GetPreferredSize(float* _width, float* _height) {
-  float width = 0;
-  float height = 0;
-  fMenuField->GetPreferredSize(&width, &height);
+void OptionPopUp::GetPreferredSize(float* width, float* height) {
+  float preferred_width = 0;
+  float preferred_height = 0;
+  menu_field_->GetPreferredSize(&preferred_width, &preferred_height);
 
-  if (_height != nullptr) {
-    const text::FontHeight fontHeight =
+  if (height != nullptr) {
+    const text::FontHeight font_height =
         detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
 
     // NewGUI: a pixel count
-    *_height = std::max(height, fontHeight.ascent + fontHeight.descent +
-                                    fontHeight.leading + kHeightModifier + 1);
+    *height = std::max(preferred_height,
+                       font_height.ascent + font_height.descent +
+                           font_height.leading + height_modifier + 1);
   }
 
-  if (_width != nullptr) {
-    width += StringWidth(BControl::Label()) + kLabelSpace + kWidthModifier;
-    *_width = width;
+  if (width != nullptr) {
+    preferred_width +=
+        StringWidth(Control::label()) + label_space + width_modifier;
+    *width = preferred_width;
   }
 }
 
-void BOptionPopUp::ResizeToPreferred() {
+void OptionPopUp::ResizeToPreferred() {
   float width = 0;
   float height = 0;
   GetPreferredSize(&width, &height);
   ResizeTo(width, height);
 
-  const float newWidth = StringWidth(BControl::Label());
-  fMenuField->SetDivider(newWidth + kLabelSpace);
+  const float new_width = StringWidth(Control::label());
+  menu_field_->set_divider(new_width + label_space);
 }
 
-int32 BOptionPopUp::SelectedOption(std::string_view* outName,
-                                   int32* outValue) const {
-  BMenu* menu = fMenuField->Menu();
+int32 OptionPopUp::selected_option(std::string_view* out_name,
+                                   int32* out_value) const {
+  Menu* menu = menu_field_->menu();
   if (menu == nullptr) {
     return -1;
   }
 
-  BMenuItem* marked = menu->FindMarked();
+  MenuItem* marked = menu->find_marked();
   if (marked == nullptr) {
     return -1;
   }
 
-  if (outName != nullptr) {
-    *outName = marked->Label();
+  if (out_name != nullptr) {
+    *out_name = marked->label();
   }
-  // NewGUI: left as it is without a value, as in GetOptionAt()
-  if (outValue != nullptr && marked->Message() != nullptr) {
+  // NewGUI: left as it is without a value, as in get_option_at()
+  if (out_value != nullptr && marked->Message() != nullptr) {
     if (const auto value = marked->Message()->FindInt32("be:value")) {
-      *outValue = *value;
+      *out_value = *value;
     }
   }
 
-  return menu->IndexOf(marked);
+  return menu->index_of(marked);
 }
 
 // #pragma mark - accessibility
 
-void BOptionPopUp::GetAccessibleInfo(
-    accessibility::AccessibleInfo* info) const {
-  BOptionControl::GetAccessibleInfo(info);
+void OptionPopUp::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+  OptionControl::GetAccessibleInfo(info);
   if (info != nullptr) {
     info->role = accessibility::AccessibleRole::none;
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

@@ -17,23 +17,23 @@
 #include <libngui/support_defs.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-class BTabView;
+class TabView;
 
 /*! Which tab is drawn (Haiku's tab_position). */
-enum class BTabPosition : std::uint8_t {
-  First, /*!< B_TAB_FIRST */
-  Front, /*!< B_TAB_FRONT: the selected tab. */
-  Any    /*!< B_TAB_ANY */
+enum class TabPosition : std::uint8_t {
+  first, /*!< B_TAB_FIRST */
+  front, /*!< B_TAB_FRONT: the selected tab. */
+  any    /*!< B_TAB_ANY */
 };
 
 /*! On which side of a tab view the tabs are (Haiku's BTabView::tab_side). */
-enum class BTabSide : std::uint8_t {
-  Left,  /*!< kLeftSide */
-  Right, /*!< kRightSide */
-  Top,   /*!< kTopSide */
-  Bottom /*!< kBottomSide */
+enum class TabSide : std::uint8_t {
+  left,  /*!< kLeftSide */
+  right, /*!< kRightSide */
+  top,   /*!< kTopSide */
+  bottom /*!< kBottomSide */
 };
 
 /*! One tab of a BTabView: a label and the view shown when it is selected
@@ -43,66 +43,66 @@ enum class BTabSide : std::uint8_t {
     the tab view (Haiku: always; it deleted the view with the tab); drawing
     hooks get the DrawContext.
 */
-class NGUI_EXPORT BTab {
+class NGUI_EXPORT Tab {
  public:
-  explicit BTab(std::unique_ptr<BView> contentsView = nullptr);
-  /*!< A tab showing \a contentsView. */
-  virtual ~BTab();
+  explicit Tab(std::unique_ptr<BView> contents_view = nullptr);
+  /*!< A tab showing \a contents_view. */
+  virtual ~Tab();
   /*!< Destroys the tab and a view it owns. */
 
-  BTab(const BTab&) = delete;
-  BTab& operator=(const BTab&) = delete;
+  Tab(const Tab&) = delete;
+  Tab& operator=(const Tab&) = delete;
 
-  const std::string& Label() const;
+  const std::string& label() const;
   /*!< The label. */
-  virtual void SetLabel(std::string_view label);
+  virtual void set_label(std::string_view label);
   /*!< Sets the label (ignored without a view, as in
        Haiku). */
 
-  bool IsSelected() const;
+  bool is_selected() const;
   /*!< Whether it is the selected tab. */
-  virtual void Select(BView* owner);
+  virtual void select(BView* owner);
   /*!< Shows its view in \a owner, the container view. */
-  virtual void Deselect();
+  virtual void deselect();
   /*!< Takes its view out (without a layout). */
 
-  virtual void SetEnabled(bool enable);
+  virtual void set_enabled(bool enable);
   /*!< Enables or disables the tab. */
-  bool IsEnabled() const;
+  bool is_enabled() const;
   /*!< Whether the tab is enabled. */
 
-  void MakeFocus(bool focus = true);
+  void make_focus(bool focus = true);
   /*!< Marks it as the focused tab. */
-  bool IsFocus() const;
+  bool is_focus() const;
   /*!< Whether it is the focused tab. */
 
-  virtual void SetView(std::unique_ptr<BView> view);
+  virtual void set_view(std::unique_ptr<BView> view);
   /*!< Replaces its view (and the label with the view's
        name); the old view is destroyed. */
-  BView* View() const;
+  BView* view() const;
   /*!< Its view, or nullptr. */
 
-  virtual void DrawFocusMark(look::DrawContext& context, gfx::Rect frame);
+  virtual void draw_focus_mark(look::DrawContext& context, gfx::Rect frame);
   /*!< The focus line under the label. */
-  virtual void DrawLabel(look::DrawContext& context, gfx::Rect frame);
+  virtual void draw_label(look::DrawContext& context, gfx::Rect frame);
   /*!< The label centered in \a frame. */
-  virtual void DrawTab(look::DrawContext& context, gfx::Rect frame,
-                       BTabPosition position, bool full = true);
+  virtual void draw_tab(look::DrawContext& context, gfx::Rect frame,
+                        TabPosition position, bool full = true);
   /*!< The tab and its label. */
 
  private:
-  friend class BTabView;
+  friend class TabView;
 
-  look::BorderFlags _Borders(BView* owner, gfx::Rect frame) const;
-  std::unique_ptr<BView> _TakeView();
+  look::BorderFlags borders(BView* owner, gfx::Rect frame) const;
+  std::unique_ptr<BView> take_view();
 
-  bool fEnabled = true;
-  bool fSelected = false;
-  bool fFocus = false;
-  BView* fView = nullptr;
-  std::unique_ptr<BView> fOwnedView;
-  BTabView* fTabView = nullptr;
-  std::string fLabel;
+  bool enabled_ = true;
+  bool selected_ = false;
+  bool focus_ = false;
+  BView* view_ = nullptr;
+  std::unique_ptr<BView> owned_view_;
+  TabView* tab_view_ = nullptr;
+  std::string label_;
 };
 
 /*! Views on pages with a tab each, one page shown at a time (Haiku's
@@ -112,27 +112,27 @@ class NGUI_EXPORT BTab {
     CardLayout in the container view; at a frame, the selected page is
     the container's only child.
 
-    Differences to Haiku: tabs and views are owned (AddTab() takes them as
-    std::unique_ptr, RemoveTab() gives the tab back with its view); the
+    Differences to Haiku: tabs and views are owned (add_tab() takes them as
+    std::unique_ptr, remove_tab() gives the tab back with its view); the
     labels of tabs on the left or right side are turned as in Haiku, but
     only their text (Canvas::set_text_turn(); Haiku turned all the look
     drew); no scripting. Sizes are pixel counts.
 */
-class NGUI_EXPORT BTabView : public BView {
+class NGUI_EXPORT TabView : public BView {
  public:
-  BTabView(std::string_view name, BButtonWidth width = BButtonWidth::FromWidest,
-           BViewFlags flags = BViewFlag::FullUpdateOnResize |
-                              BViewFlag::WillDraw | BViewFlag::NavigableJump |
-                              BViewFlag::FrameEvents | BViewFlag::Navigable);
+  TabView(std::string_view name, BButtonWidth width = BButtonWidth::FromWidest,
+          BViewFlags flags = BViewFlag::FullUpdateOnResize |
+                             BViewFlag::WillDraw | BViewFlag::NavigableJump |
+                             BViewFlag::FrameEvents | BViewFlag::Navigable);
   /*!< A tab view for a layout. */
-  BTabView(gfx::Rect frame, std::string_view name,
-           BButtonWidth width = BButtonWidth::AsUsual,
-           BResizingMode resizingMode = kFollowAll,
-           BViewFlags flags = BViewFlag::FullUpdateOnResize |
-                              BViewFlag::WillDraw | BViewFlag::NavigableJump |
-                              BViewFlag::FrameEvents | BViewFlag::Navigable);
+  TabView(gfx::Rect frame, std::string_view name,
+          BButtonWidth width = BButtonWidth::AsUsual,
+          BResizingMode resizing_mode = kFollowAll,
+          BViewFlags flags = BViewFlag::FullUpdateOnResize |
+                             BViewFlag::WillDraw | BViewFlag::NavigableJump |
+                             BViewFlag::FrameEvents | BViewFlag::Navigable);
   /*!< A tab view at \a frame. */
-  ~BTabView() override;
+  ~TabView() override;
   /*!< Destroys it with its tabs and views. */
 
   void AttachedToWindow() override;
@@ -148,30 +148,31 @@ class NGUI_EXPORT BTabView : public BView {
   /*!< Selects the tab clicked, or the previous or next
        one with the back and forward buttons. */
 
-  virtual void Select(int32 index);
+  virtual void select(int32 index);
   /*!< Shows page \a index. */
-  int32 Selection() const;
+  int32 selection() const;
   /*!< The selected page, or -1. */
 
   void WindowActivated(bool active) override;
   /*!< Draws the focus mark anew. */
   void MakeFocus(bool focused = true) override;
   /*!< Takes the focus; the selected tab is the focus tab. */
-  virtual void SetFocusTab(int32 tab, bool focused);
+  virtual void set_focus_tab(int32 tab, bool focused);
   /*!< Moves the keyboard focus to \a tab. */
-  int32 FocusTab() const;
+  int32 focus_tab() const;
   /*!< The tab with the keyboard focus, or -1. */
 
   void Draw(look::DrawContext& context) override;
   /*!< Tabs, box and focus mark; the box first if the
        look runs it through the tabs (TabBar()). */
-  virtual gfx::Rect DrawTabs(look::DrawContext& context);
+  virtual gfx::Rect draw_tabs(look::DrawContext& context);
   /*!< The tab frame and the tabs; returns the selected
        tab's frame. */
-  virtual void DrawBox(look::DrawContext& context, gfx::Rect selectedTabRect);
+  virtual void draw_box(look::DrawContext& context,
+                        gfx::Rect selected_tab_rect);
   /*!< The frame around the pages; from the middle of the
        tabs if the look runs it through them (TabBar()). */
-  virtual gfx::Rect TabFrame(int32 index) const;
+  virtual gfx::Rect tab_frame(int32 index) const;
   /*!< Where tab \a index is; empty for an invalid index.
        Neighboring tabs share a pixel, as in Haiku. The
        tabs start after the window spacing, or lie in the
@@ -185,45 +186,45 @@ class NGUI_EXPORT BTabView : public BView {
   gfx::Size PreferredSize() override;
   /*!< Its layout's, or the tabs and the container's. */
 
-  virtual void AddTab(std::unique_ptr<BView> target,
-                      std::unique_ptr<BTab> tab = nullptr);
-  /*!< Adds a page with \a target in \a tab (a new BTab
+  virtual void add_tab(std::unique_ptr<BView> target,
+                       std::unique_ptr<Tab> tab = nullptr);
+  /*!< Adds a page with \a target in \a tab (a new Tab
        by default). */
-  virtual std::unique_ptr<BTab> RemoveTab(int32 tabIndex);
-  /*!< Takes tab \a tabIndex out, with its view. */
-  BTab* TabAt(int32 index) const;
+  virtual std::unique_ptr<Tab> remove_tab(int32 tab_index);
+  /*!< Takes tab \a tab_index out, with its view. */
+  Tab* tab_at(int32 index) const;
   /*!< Tab \a index, or nullptr. */
 
-  virtual void SetTabWidth(BButtonWidth width);
+  virtual void set_tab_width(BButtonWidth width);
   /*!< How wide the tabs are. */
-  BButtonWidth TabWidth() const;
+  BButtonWidth tab_width() const;
   /*!< How wide the tabs are. */
 
-  virtual void SetTabHeight(float height);
+  virtual void set_tab_height(float height);
   /*!< How high the tabs are (Haiku's measure: the bottom
        row of the tabs). */
-  float TabHeight() const;
-  /*!< How high the tabs are: what SetTabHeight() set, or
+  float tab_height() const;
+  /*!< How high the tabs are: what set_tab_height() set, or
        else the look's height (control_height(), a pixel
        count, one more) or Haiku's from the font. */
 
-  virtual void SetBorder(BBorderStyle borderStyle);
+  virtual void set_border(BBorderStyle border_style);
   /*!< The frame around the pages. */
-  BBorderStyle Border() const;
+  BBorderStyle border() const;
   /*!< The frame around the pages. */
 
-  virtual void SetTabSide(BTabSide tabSide);
+  virtual void set_tab_side(TabSide tab_side);
   /*!< On which side the tabs are. */
-  BTabSide TabSide() const;
+  TabSide tab_side() const;
   /*!< On which side the tabs are. */
 
-  BView* ContainerView() const;
+  BView* container_view() const;
   /*!< The view the pages are shown in. */
-  int32 CountTabs() const;
+  int32 count_tabs() const;
   /*!< The number of tabs. */
-  BView* ViewForTab(int32 tabIndex) const;
-  /*!< The view of tab \a tabIndex, or nullptr. */
-  int32 IndexOf(const BTab* tab) const;
+  BView* view_for_tab(int32 tab_index) const;
+  /*!< The view of tab \a tab_index, or nullptr. */
+  int32 index_of(const Tab* tab) const;
   /*!< The index of \a tab, or -1. */
 
   // Accessibility
@@ -240,27 +241,27 @@ class NGUI_EXPORT BTabView : public BView {
   /*!< Click selects the tab. */
 
  private:
-  void _InitObject(bool layouted, BButtonWidth width);
-  void _InitContainerView(bool layouted);
-  gfx::Size _TabsMinSize() const;
-  float _BorderWidth() const;
-  float _TabsOffset(float length) const;
-  void _LayoutContainerView(bool layouted);
-  gfx::Size _Size(gfx::Size containerSize) const;
+  void init_object(bool layouted, BButtonWidth width);
+  void init_container_view(bool layouted);
+  gfx::Size tabs_min_size() const;
+  float border_width() const;
+  float tabs_offset(float length) const;
+  void layout_container_view(bool layouted);
+  gfx::Size size(gfx::Size container_size) const;
   std::optional<gfx::Color> _ChildSurface(
       const BView& child, const look::Palette& palette) const override;
 
-  std::vector<std::unique_ptr<BTab>> fTabList;
-  BView* fContainerView = nullptr;
-  BButtonWidth fTabWidthSetting;
-  float fTabHeight = 0;
-  bool fTabHeightSet = false;
-  // SetTabHeight() was called: the look's height
+  std::vector<std::unique_ptr<Tab>> tab_list_;
+  BView* container_view_ = nullptr;
+  BButtonWidth tab_width_setting_;
+  float tab_height_ = 0;
+  bool tab_height_set_ = false;
+  // set_tab_height() was called: the look's height
   // (control_height()) does not count
-  int32 fSelection = -1;
-  int32 fFocus = -1;
-  BBorderStyle fBorderStyle = BBorderStyle::Fancy;
-  BTabSide fTabSide = BTabSide::Top;
+  int32 selection_ = -1;
+  int32 focus_ = -1;
+  BBorderStyle border_style_ = BBorderStyle::Fancy;
+  TabSide tab_side_ = TabSide::top;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

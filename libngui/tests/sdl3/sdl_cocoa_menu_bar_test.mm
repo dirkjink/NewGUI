@@ -56,21 +56,21 @@ class MenuWindow : public BWindow {
       : BWindow({200, 200, 500, 360}, "Menus", BWindowLook::Titled),
         fOpened(opened),
         fHidden(hidden) {
-    auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
-    auto file = std::make_unique<BMenu>("File");
-    auto open = std::make_unique<BMenuItem>("Open", std::make_unique<BMessage>(kOpen));
-    open->SetShortcut('O', {});
-    file->AddItem(std::move(open));
-    file->AddItem(std::make_unique<BSeparatorItem>());
-    auto recent = std::make_unique<BMenu>("Recent");
-    auto a = std::make_unique<BMenuItem>("a.txt", nullptr);
-    a->SetMarked(true);
-    recent->AddItem(std::move(a));
-    file->AddItem(std::move(recent));
-    auto quit = std::make_unique<BMenuItem>("Quit", nullptr);
-    quit->SetEnabled(false);
-    file->AddItem(std::move(quit));
-    bar->AddItem(std::move(file));
+    auto bar = std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
+    auto file = std::make_unique<widgets::Menu>("File");
+    auto open = std::make_unique<widgets::MenuItem>("Open", std::make_unique<BMessage>(kOpen));
+    open->set_shortcut('O', {});
+    file->add_item(std::move(open));
+    file->add_item(std::make_unique<widgets::SeparatorItem>());
+    auto recent = std::make_unique<widgets::Menu>("Recent");
+    auto a = std::make_unique<widgets::MenuItem>("a.txt", nullptr);
+    a->set_marked(true);
+    recent->add_item(std::move(a));
+    file->add_item(std::move(recent));
+    auto quit = std::make_unique<widgets::MenuItem>("Quit", nullptr);
+    quit->set_enabled(false);
+    file->add_item(std::move(quit));
+    bar->add_item(std::move(file));
     AddChild(std::move(bar));
   }
 

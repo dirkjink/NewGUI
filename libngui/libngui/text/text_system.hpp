@@ -374,8 +374,8 @@ class NGUI_EXPORT TextSystem {
   static void report_truncation(std::string_view text, std::string_view shown);
   /*!< Tells the observer of the calling thread, if
        \a shown differs from \a text; called where views
-       cut their labels (BStringView, BStatusBar,
-       BMenuItem, Font::truncate_string()). */
+       cut their labels (Label, StatusBar,
+       MenuItem, Font::truncate_string()). */
 
  protected:
   virtual FontHeight do_height(const FontSpec& font) const;

@@ -306,7 +306,7 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   // missing or invalid bitmap is InvalidArgument; unreadable or empty
   // SVG is BadData; the renderer itself takes B_RGBA32 only
   // (InvalidArgument).
-  // Why it matters: BAlert shows these icons; applications must learn why
+  // Why it matters: Alert shows these icons; applications must learn why
   // an icon could not be drawn.
   //
   // Given

@@ -39,29 +39,30 @@ constexpr std::uint32_t kRemoveName = FourCharCode("RMNM");
 class FormWindow : public BWindow {
  public:
   FormWindow() : BWindow({100, 100, 400, 300}, "Form", BWindowLook::Titled) {
-    auto box = std::make_unique<BBox>(gfx::Rect{10, 10, 290, 190}, "box");
-    box->AddChild(std::make_unique<BButton>(gfx::Rect{10, 10, 90, 35}, "ok",
-                                            "OK",
-                                            std::make_unique<BMessage>(kOk)));
-    box->AddChild(std::make_unique<BCheckBox>(
+    auto box =
+        std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 290, 190}, "box");
+    box->AddChild(
+        std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35}, "ok", "OK",
+                                          std::make_unique<BMessage>(kOk)));
+    box->AddChild(std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 45, 150, 65}, "autosave", "Save automatically", nullptr));
-    box->AddChild(std::make_unique<BTextControl>(gfx::Rect{10, 75, 270, 100},
-                                                 "name", "Name:", "", nullptr));
-    auto off =
-        std::make_unique<BButton>(gfx::Rect{100, 10, 180, 35}, "off", "Off",
-                                  std::make_unique<BMessage>(kOk));
-    off->SetEnabled(false);
+    box->AddChild(std::make_unique<widgets::TextField>(
+        gfx::Rect{10, 75, 270, 100}, "name", "Name:", "", nullptr));
+    auto off = std::make_unique<widgets::Button>(
+        gfx::Rect{100, 10, 180, 35}, "off", "Off",
+        std::make_unique<BMessage>(kOk));
+    off->set_enabled(false);
     box->AddChild(std::move(off));
     AddChild(std::move(box));
-    AddChild(std::make_unique<BStringView>(gfx::Rect{10, 195, 290, 199},
-                                           "count", "0"));
+    AddChild(std::make_unique<widgets::Label>(gfx::Rect{10, 195, 290, 199},
+                                              "count", "0"));
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->what == kOk) {
       fCount++;
-      static_cast<BStringView*>(FindView("count"))
-          ->SetText(std::to_string(fCount));
+      static_cast<widgets::Label*>(FindView("count"))
+          ->set_text(std::to_string(fCount));
       return;
     }
     if (message->what == kRemoveName) {
@@ -123,15 +124,16 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
 
   // When
   WindowRef window = driver.window("Form");
-  const ViewRef ok = window.find<BButton>("ok");
+  const ViewRef ok = window.find<widgets::Button>("ok");
   const ViewRef byLabel = window.find_by_label("OK");
   const ViewRef byPath = window.find_by_path("box/ok");
-  const std::vector<ViewRef> buttons = window.find_all<BButton>();
+  const std::vector<ViewRef> buttons = window.find_all<widgets::Button>();
   const std::optional<gfx::Rect> frame = ok.frame();
   ASSERT_TRUE(driver.click(ok).has_value());
-  ASSERT_TRUE(driver.click(window.find<BCheckBox>("autosave")).has_value());
+  ASSERT_TRUE(
+      driver.click(window.find<widgets::CheckBox>("autosave")).has_value());
   ASSERT_TRUE(driver.click(window.find("off")).has_value());
-  const ViewRef name = window.find<BTextControl>("name");
+  const ViewRef name = window.find<widgets::TextField>("name");
   ASSERT_TRUE(driver.type(name, "Grüße").has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string typed = name.text();

@@ -100,44 +100,45 @@ class TypicalWindow : public BWindow {
     auto form = std::make_unique<layout::GroupView>(BOrientation::Vertical);
     layout::builder::Group<> formBuilder(form.get());
     formBuilder.set_insets(layout::use_half_item_insets);
-    formBuilder.add(
-        std::make_unique<BTextControl>("name", "Name:", "Haiku", nullptr));
-    formBuilder.add(
-        std::make_unique<BTextControl>("place", "Place:", "Earth", nullptr));
-    auto check =
-        std::make_unique<BCheckBox>("check", "Save automatically", nullptr);
+    formBuilder.add(std::make_unique<widgets::TextField>(
+        "name", "Name:", "Haiku", nullptr));
+    formBuilder.add(std::make_unique<widgets::TextField>(
+        "place", "Place:", "Earth", nullptr));
+    auto check = std::make_unique<widgets::CheckBox>(
+        "check", "Save automatically", nullptr);
     fCheck = check.get();
     formBuilder.add(std::move(check));
-    auto popUp = std::make_unique<BPopUpMenu>("size");
+    auto popUp = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
-      popUp->AddItem(
-          std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(2)));
+      popUp->add_item(std::make_unique<widgets::MenuItem>(
+          label, std::make_unique<BMessage>(2)));
     }
-    popUp->ItemAt(1)->SetMarked(true);
-    formBuilder.add(
-        std::make_unique<BMenuField>("size", "Size:", std::move(popUp)));
+    popUp->item_at(1)->set_marked(true);
+    formBuilder.add(std::make_unique<widgets::MenuField>(
+        "size", "Size:", std::move(popUp)));
     formBuilder.add_group(BOrientation::Horizontal)
         .add_glue()
-        .add(std::make_unique<BButton>("cancel", "Cancel", nullptr))
-        .add(std::make_unique<BButton>("ok", "OK", nullptr))
+        .add(std::make_unique<widgets::Button>("cancel", "Cancel", nullptr))
+        .add(std::make_unique<widgets::Button>("ok", "OK", nullptr))
         .end();
-    auto box = std::make_unique<BBox>("form box");
-    box->SetLabel("Settings");
+    auto box = std::make_unique<widgets::GroupBox>("form box");
+    box->set_label("Settings");
     box->AddChild(std::move(form));
 
-    auto list = std::make_unique<BListView>("list");
+    auto list = std::make_unique<widgets::ListView>("list");
     for (int i = 1; i <= 200; i++) {
-      list->AddItem(std::make_unique<BStringItem>("Item " + std::to_string(i)));
+      list->add_item(
+          std::make_unique<widgets::StringItem>("Item " + std::to_string(i)));
     }
-    auto listScroll = std::make_unique<BScrollView>(
+    auto listScroll = std::make_unique<widgets::ScrollView>(
         "list scroll", std::move(list), BViewFlags{}, false, true);
-    auto text = std::make_unique<BTextView>("text");
+    auto text = std::make_unique<widgets::TextView>("text");
     std::string content;
     for (int i = 0; i < 60; i++) {
       content += kParagraph + std::string(i % 4 == 3 ? "\n" : "");
     }
-    text->SetText(content);
-    auto textScroll = std::make_unique<BScrollView>(
+    text->set_text(content);
+    auto textScroll = std::make_unique<widgets::ScrollView>(
         "text scroll", std::move(text), BViewFlags{}, false, true);
     auto split = std::make_unique<layout::SplitView>(BOrientation::Horizontal);
     layout::builder::Split<>(split.get())
@@ -148,8 +149,8 @@ class TypicalWindow : public BWindow {
         .set_insets(layout::use_window_insets)
         .add(std::move(box))
         .add(std::move(split), 1.0f)
-        .add(std::make_unique<BSlider>("slider", "Value", nullptr, 0, 100,
-                                       BOrientation::Horizontal))
+        .add(std::make_unique<widgets::Slider>("slider", "Value", nullptr, 0,
+                                               100, BOrientation::Horizontal))
         .end();
   }
 
@@ -162,8 +163,9 @@ class TypicalWindow : public BWindow {
       return;
     }
     if (message->what == kToggle) {
-      fCheck->SetValue(fCheck->Value() == kControlOn ? kControlOff
-                                                     : kControlOn);
+      fCheck->set_value(fCheck->value() == widgets::control_on
+                            ? widgets::control_off
+                            : widgets::control_on);
       return;
     }
     BWindow::MessageReceived(message);
@@ -180,7 +182,7 @@ class TypicalWindow : public BWindow {
     }
   }
 
-  BCheckBox* fCheck = nullptr;
+  widgets::CheckBox* fCheck = nullptr;
 };
 
 // An application on the headless platform at \a scale with a typical window

@@ -413,15 +413,15 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Adds \a item covering these cells. */
   ThisBuilder& add_menu_field(
-      std::unique_ptr<BMenuField> menu_field, int32 column, int32 row,
+      std::unique_ptr<widgets::MenuField> menu_field, int32 column, int32 row,
       BHorizontalAlignment label_alignment = BHorizontalAlignment::Unset,
       int32 label_column_count = 1, int32 field_column_count = 1,
       int32 row_count = 1) {
     if (layout_ == nullptr) {
       return *this;
     }
-    BMenuField* field = menu_field.get();
-    std::unique_ptr<LayoutItem> item = field->CreateLabelLayoutItem();
+    widgets::MenuField* field = menu_field.get();
+    std::unique_ptr<LayoutItem> item = field->create_label_layout_item();
     if (item == nullptr) {
       return *this;
     }
@@ -434,7 +434,7 @@ class Grid : public Base<ParentBuilder> {
     if (label == nullptr) {
       return *this;
     }
-    if (layout_->add_item(field->CreateMenuBarLayoutItem(),
+    if (layout_->add_item(field->create_menu_bar_layout_item(),
                           column + label_column_count, row, field_column_count,
                           row_count) == nullptr) {
       (void)layout_->remove_item(label);
@@ -446,15 +446,15 @@ class Grid : public Base<ParentBuilder> {
        fields in rows below line up. Adds nothing if the
        cells of either part are taken. */
   ThisBuilder& add_text_control(
-      std::unique_ptr<BTextControl> text_control, int32 column, int32 row,
+      std::unique_ptr<widgets::TextField> text_control, int32 column, int32 row,
       BHorizontalAlignment label_alignment = BHorizontalAlignment::Unset,
       int32 label_column_count = 1, int32 text_column_count = 1,
       int32 row_count = 1) {
     if (layout_ == nullptr) {
       return *this;
     }
-    BTextControl* control = text_control.get();
-    std::unique_ptr<LayoutItem> item = control->CreateLabelLayoutItem();
+    widgets::TextField* control = text_control.get();
+    std::unique_ptr<LayoutItem> item = control->create_label_layout_item();
     if (item == nullptr) {
       return *this;
     }
@@ -467,7 +467,7 @@ class Grid : public Base<ParentBuilder> {
     if (label == nullptr) {
       return *this;
     }
-    if (layout_->add_item(control->CreateTextViewLayoutItem(),
+    if (layout_->add_item(control->create_text_view_layout_item(),
                           column + label_column_count, row, text_column_count,
                           row_count) == nullptr) {
       (void)layout_->remove_item(label);
@@ -1104,7 +1104,7 @@ class Cards : public Base<ParentBuilder> {
   CardLayout* layout_;
 };
 
-/*! Fills a BMenu (or a BMenuBar) with items and submenus.
+/*! Fills a Menu (or a MenuBar) with items and submenus.
 
     NewGUI: as with the layouts (see Base), an add can fail: a menu laid
     out as a matrix refuses items without a frame, and destroys them. The
@@ -1121,34 +1121,35 @@ class Menu : public Base<ParentBuilder> {
   typedef Menu<ThisBuilder> MenuBuilder;       /*!< For a submenu. */
 
  public:
-  Menu(BMenu* menu) : menu_(menu) {}
+  Menu(widgets::Menu* menu) : menu_(menu) {}
   /*!< Builds on \a menu; nullptr discards all adds. */
 
-  ThisBuilder& get_menu(BMenu*& menu) {
+  ThisBuilder& get_menu(widgets::Menu*& menu) {
     menu = menu_;
     return *this;
   }
   /*!< Stores the menu in \a menu. */
 
-  ItemBuilder add_item(std::unique_ptr<BMenuItem> item) {
-    BMenuItem* added = item.get();
-    if (menu_ == nullptr || !menu_->AddItem(std::move(item))) {
+  ItemBuilder add_item(std::unique_ptr<widgets::MenuItem> item) {
+    widgets::MenuItem* added = item.get();
+    if (menu_ == nullptr || !menu_->add_item(std::move(item))) {
       added = nullptr;
     }
     return ItemBuilder(this->parent_, menu_, added);
   }
   /*!< Adds \a item. */
-  ItemBuilder add_item(std::unique_ptr<BMenu> menu) {
-    BMenuItem* added = menu_ != nullptr && menu_->AddItem(std::move(menu))
-                           ? menu_->ItemAt(menu_->CountItems() - 1)
-                           : nullptr;
+  ItemBuilder add_item(std::unique_ptr<widgets::Menu> menu) {
+    widgets::MenuItem* added =
+        menu_ != nullptr && menu_->add_item(std::move(menu))
+            ? menu_->item_at(menu_->count_items() - 1)
+            : nullptr;
     return ItemBuilder(this->parent_, menu_, added);
   }
   /*!< Adds an item for the submenu \a menu. */
   ItemBuilder add_item(std::string_view label,
                        std::unique_ptr<BMessage> message, char shortcut = 0,
                        BModifierFlags modifiers = {}) {
-    return add_item(std::make_unique<BMenuItem>(
+    return add_item(std::make_unique<widgets::MenuItem>(
         label, std::move(message),
         static_cast<std::uint32_t>(static_cast<unsigned char>(shortcut)),
         modifiers));
@@ -1162,11 +1163,11 @@ class Menu : public Base<ParentBuilder> {
   }
   /*!< Adds an item sending a message \a message_what. */
 
-  MenuBuilder add_menu(std::unique_ptr<BMenu> menu) {
+  MenuBuilder add_menu(std::unique_ptr<widgets::Menu> menu) {
     // a refused submenu is destroyed: the builder
     // goes on without one
-    BMenu* added = menu.get();
-    if (menu_ == nullptr || !menu_->AddItem(std::move(menu))) {
+    widgets::Menu* added = menu.get();
+    if (menu_ == nullptr || !menu_->add_item(std::move(menu))) {
       added = nullptr;
     }
     MenuBuilder builder(added);
@@ -1175,22 +1176,23 @@ class Menu : public Base<ParentBuilder> {
   }
   /*!< Adds the submenu \a menu and builds on it; end()
        comes back here. */
-  MenuBuilder add_menu(std::string_view title,
-                       BMenuLayout layout = BMenuLayout::InColumn) {
-    return add_menu(std::make_unique<BMenu>(title, layout));
+  MenuBuilder add_menu(
+      std::string_view title,
+      widgets::MenuLayout layout = widgets::MenuLayout::in_column) {
+    return add_menu(std::make_unique<widgets::Menu>(title, layout));
   }
   /*!< Adds a new submenu \a title and builds on it. */
 
   ThisBuilder& add_separator() {
     if (menu_ != nullptr) {
-      (void)menu_->AddSeparatorItem();
+      (void)menu_->add_separator_item();
     }
     return *this;
   }
   /*!< Adds a separator. */
 
  private:
-  BMenu* menu_;
+  widgets::Menu* menu_;
 };
 
 /*! The item a Menu builder just added: sets it up, then goes on adding to
@@ -1201,13 +1203,14 @@ class MenuItem : public Menu<ParentBuilder> {
   typedef MenuItem<ParentBuilder> ThisBuilder; /*!< This builder. */
 
  public:
-  MenuItem(ParentBuilder* parent_builder, BMenu* menu, BMenuItem* item)
+  MenuItem(ParentBuilder* parent_builder, widgets::Menu* menu,
+           widgets::MenuItem* item)
       : Menu<ParentBuilder>(menu), menu_item_(item) {
     this->set_parent(parent_builder);
   }
   /*!< For \a item of \a menu. */
 
-  ThisBuilder& get_item(BMenuItem*& item) {
+  ThisBuilder& get_item(widgets::MenuItem*& item) {
     item = menu_item_;
     return *this;
   }
@@ -1215,7 +1218,7 @@ class MenuItem : public Menu<ParentBuilder> {
 
   ThisBuilder& set_enabled(bool enabled) {
     if (menu_item_ != nullptr) {
-      menu_item_->SetEnabled(enabled);
+      menu_item_->set_enabled(enabled);
     }
     return *this;
   }
@@ -1230,14 +1233,14 @@ class MenuItem : public Menu<ParentBuilder> {
        handler and looper). */
   ThisBuilder& set_marked(bool marked) {
     if (menu_item_ != nullptr) {
-      menu_item_->SetMarked(marked);
+      menu_item_->set_marked(marked);
     }
     return *this;
   }
   /*!< Marks the item. */
 
  private:
-  BMenuItem* menu_item_;
+  widgets::MenuItem* menu_item_;
 };
 
 }  // namespace ngui::layout::builder

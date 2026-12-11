@@ -224,7 +224,7 @@ TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   // first row is opaque red.
   // Success criteria: The cursor's image is 172 × 2 and has the red pixel
   // at (171, 0).
-  // Why it matters: Bounds().Width() is 171.99976 in float; the width
+  // Why it matters: Bounds().width() is 171.99976 in float; the width
   // truncated from it gave an image one column short, its rows taken
   // from a bitmap one column wider.
   //
@@ -311,14 +311,14 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
 class WidgetWindow : public BWindow {
  public:
   WidgetWindow() : BWindow({0, 0, 300, 200}, "widgets") {
-    AddChild(std::make_unique<BTextView>(
+    AddChild(std::make_unique<widgets::TextView>(
         gfx::Rect{0, 0, 100, 50}, "editable", gfx::Rect{0, 0, 100, 50},
         BResizingMode{}, BViewFlags{BViewFlag::WillDraw}));
-    auto label = std::make_unique<BTextView>(
+    auto label = std::make_unique<widgets::TextView>(
         gfx::Rect{0, 60, 100, 110}, "label", gfx::Rect{0, 0, 100, 50},
         BResizingMode{}, BViewFlags{BViewFlag::WillDraw});
-    label->MakeEditable(false);
-    label->MakeSelectable(false);
+    label->make_editable(false);
+    label->make_selectable(false);
     AddChild(std::move(label));
     auto* split = static_cast<layout::SplitView*>(AddChild(
         std::make_unique<layout::SplitView>(BOrientation::Horizontal)));

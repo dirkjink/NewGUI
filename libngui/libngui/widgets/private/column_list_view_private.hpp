@@ -13,98 +13,99 @@
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 
-namespace ngui {
+namespace ngui::widgets::details {
 
-// The titles of a BColumnListView: scrolled horizontally with the rows. A
+// The titles of a ColumnListView: scrolled horizontally with the rows. A
 // click on a title sorts by its column; dragging its right edge resizes it
 // (a double click there fits it), dragging the title moves the column or,
 // off the titles, hides it; a secondary click opens the menu of columns.
 class ColumnTitleView : public BView {
  public:
-  ColumnTitleView(BColumnListView* master);
+  ColumnTitleView(widgets::ColumnListView* master);
 
   void Draw(look::DrawContext& context) override;
   void MouseDown(gfx::Point where) override;
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   void MessageReceived(BMessage* message) override;
 
   // A column is being removed: forget it.
-  void ForgetColumn(const BColumn* column);
+  void forget_column(const widgets::Column* column);
 
   // The message of the items of the menu of columns, with "index".
-  static constexpr std::uint32_t kToggleColumn = 0x5f43544c;  // '_CTL'
+  static constexpr std::uint32_t toggle_column = 0x5f43544c;  // '_CTL'
 
  private:
-  BColumn* _EdgeAt(float x) const;
-  void _OpenMenu(gfx::Point where);
-  void _UpdateCursor(gfx::Point where);
+  widgets::Column* edge_at(float x) const;
+  void open_menu(gfx::Point where);
+  void update_cursor(gfx::Point where);
 
-  BColumnListView* fMaster;
-  BColumn* fPressed = nullptr;
-  bool fPressedInside = false;
-  bool fMoving = false;
-  float fDragStart = 0;
-  BColumn* fResizing = nullptr;
-  float fResizeOffset = 0;
-  BColumn* fLastEdge = nullptr;
-  std::optional<Clock::Time> fLastEdgeTime;
-  bool fResizeCursor = false;
+  widgets::ColumnListView* master_;
+  widgets::Column* pressed_ = nullptr;
+  bool pressed_inside_ = false;
+  bool moving_ = false;
+  float drag_start_ = 0;
+  widgets::Column* resizing_ = nullptr;
+  float resize_offset_ = 0;
+  widgets::Column* last_edge_ = nullptr;
+  std::optional<Clock::Time> last_edge_time_;
+  bool resize_cursor_ = false;
 };
 
-// The rows of a BColumnListView, the target of its scroll bars.
+// The rows of a ColumnListView, the target of its scroll bars.
 class ColumnRowView : public BView {
  public:
-  ColumnRowView(BColumnListView* master);
+  ColumnRowView(widgets::ColumnListView* master);
 
   void Draw(look::DrawContext& context) override;
   void MouseDown(gfx::Point where) override;
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
-  void FrameResized(float newWidth, float newHeight) override;
+                  const BMessage* drag_message) override;
+  void FrameResized(float new_width, float new_height) override;
   void MessageReceived(BMessage* message) override;
 
   // A row is being removed: forget it (nullptr: all rows).
-  void ForgetRow(const BRow* row);
+  void forget_row(const widgets::Row* row);
   // A column is being removed: forget it.
-  void ForgetColumn(const BColumn* column);
+  void forget_column(const widgets::Column* column);
 
  private:
-  bool _Highlighted() const;
+  bool highlighted() const;
 
-  BColumnListView* fMaster;
-  BRow* fLatchRow = nullptr;
-  bool fLatchPressed = false;
-  BColumn* fEventColumn = nullptr;
-  BRow* fEventRow = nullptr;
-  BRow* fLastClickRow = nullptr;
-  std::optional<Clock::Time> fLastClickTime;
-  gfx::Point fLastClickPoint;
+  widgets::ColumnListView* master_;
+  widgets::Row* latch_row_ = nullptr;
+  bool latch_pressed_ = false;
+  widgets::Column* event_column_ = nullptr;
+  widgets::Row* event_row_ = nullptr;
+  widgets::Row* last_click_row_ = nullptr;
+  std::optional<Clock::Time> last_click_time_;
+  gfx::Point last_click_point_;
   // The row pressed on, which may be dragged: where, whether
-  // InitiateDrag() was called and whether it began a drag, and
+  // initiate_drag() was called and whether it began a drag, and
   // whether the click selects the row alone only when the button
   // goes up (it was selected with others)
-  BRow* fPressedRow = nullptr;
-  gfx::Point fPressPoint;
-  bool fDragTried = false;
-  bool fDragging = false;
-  bool fSelectOnRelease = false;
+  widgets::Row* pressed_row_ = nullptr;
+  gfx::Point press_point_;
+  bool drag_tried_ = false;
+  bool dragging_ = false;
+  bool select_on_release_ = false;
 };
 
 // The baseline of a line of a font of \a height centered vertically in rect.
-float ColumnTextBaseline(const gfx::Rect& rect, const text::FontHeight& height);
+float column_text_baseline(const gfx::Rect& rect,
+                           const text::FontHeight& height);
 
 // The horizontal scroll bar: scrolls the titles along with the rows.
-class ColumnScrollBar : public BScrollBar {
+class ColumnScrollBar : public widgets::ScrollBar {
  public:
   ColumnScrollBar(BView* target, BView* titles);
 
-  void ValueChanged(float newValue) override;
+  void value_changed(float new_value) override;
 
  private:
-  BView* fTitles;
+  BView* titles_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets::details

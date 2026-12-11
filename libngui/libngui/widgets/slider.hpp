@@ -16,51 +16,51 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! The thumb of a slider (Haiku's thumb_style). */
-enum class BThumbStyle : std::uint8_t {
-  Block,   /*!< B_BLOCK_THUMB */
-  Triangle /*!< B_TRIANGLE_THUMB */
+enum class ThumbStyle : std::uint8_t {
+  block,   /*!< B_BLOCK_THUMB */
+  triangle /*!< B_TRIANGLE_THUMB */
 };
 
 /*! A value between two limits chosen with a thumb on a bar (Haiku's
     BSlider), horizontal or vertical, with a label, limit labels, a text
-    that follows the value (UpdateText()), hash marks and a fill color.
+    that follows the value (update_text()), hash marks and a fill color.
     It sends its modification message while the thumb moves and its message
     when the user lets go; the arrow keys, Home and End move it as well.
 
     Differences to Haiku: the mouse is always followed asynchronously; the
     drawing hooks get the DrawContext (Haiku's draw on the view); no
-    off-screen view, no icons; UpdateText() returns a string, empty for
+    off-screen view, no icons; update_text() returns a string, empty for
     none. The geometry is Haiku's, computed with inclusive rectangles and
-    given out half-open: BarFrame() and ThumbFrame() cover the same pixels
+    given out half-open: bar_frame() and thumb_frame() cover the same pixels
     as in Haiku. Sizes are pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT BSlider : public BControl {
+class NGUI_EXPORT Slider : public Control {
  public:
-  BSlider(gfx::Rect frame, std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message, int32 minValue, int32 maxValue,
-          BThumbStyle thumbType = BThumbStyle::Block,
-          BResizingMode resizingMode = kFollowLeftTop,
-          BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
-                             BViewFlag::FrameEvents);
-  /*!< A horizontal slider at \a frame from \a minValue
-       to \a maxValue. */
-  BSlider(gfx::Rect frame, std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message, int32 minValue, int32 maxValue,
-          BOrientation posture, BThumbStyle thumbType = BThumbStyle::Block,
-          BResizingMode resizingMode = kFollowLeftTop,
-          BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
-                             BViewFlag::FrameEvents);
+  Slider(gfx::Rect frame, std::string_view name, std::string_view label,
+         std::unique_ptr<BMessage> message, int32 min_value, int32 max_value,
+         ThumbStyle thumb_type = ThumbStyle::block,
+         BResizingMode resizing_mode = kFollowLeftTop,
+         BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
+                            BViewFlag::FrameEvents);
+  /*!< A horizontal slider at \a frame from \a min_value
+       to \a max_value. */
+  Slider(gfx::Rect frame, std::string_view name, std::string_view label,
+         std::unique_ptr<BMessage> message, int32 min_value, int32 max_value,
+         BOrientation posture, ThumbStyle thumb_type = ThumbStyle::block,
+         BResizingMode resizing_mode = kFollowLeftTop,
+         BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
+                            BViewFlag::FrameEvents);
   /*!< A slider at \a frame in \a posture. */
-  BSlider(std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message, int32 minValue, int32 maxValue,
-          BOrientation posture, BThumbStyle thumbType = BThumbStyle::Block,
-          BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
-                             BViewFlag::FrameEvents);
+  Slider(std::string_view name, std::string_view label,
+         std::unique_ptr<BMessage> message, int32 min_value, int32 max_value,
+         BOrientation posture, ThumbStyle thumb_type = ThumbStyle::block,
+         BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
+                            BViewFlag::FrameEvents);
   /*!< A slider for a layout. */
-  ~BSlider() override;
+  ~Slider() override;
   /*!< Destroys the slider and its messages. */
 
   void AttachedToWindow() override;
@@ -74,121 +74,121 @@ class NGUI_EXPORT BSlider : public BControl {
   /*!< Sends the message after a key moved the value. */
   void MessageReceived(BMessage* message) override;
   /*!< NewGUI: kColorsUpdated gives the default bar the
-       application's new colors; then as BControl's. */
+       application's new colors; then as Control's. */
   void MouseDown(gfx::Point where) override;
   /*!< Moves the thumb there and follows the mouse. */
   void MouseUp(gfx::Point where) override;
   /*!< Sends the message if the value changed. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< Moves the thumb while following the mouse. */
 
-  void SetLabel(std::string_view label) override;
+  void set_label(std::string_view label) override;
   /*!< Sets the label above the bar. */
-  virtual void SetLimitLabels(std::string_view minLabel,
-                              std::string_view maxLabel);
+  virtual void set_limit_labels(std::string_view min_label,
+                                std::string_view max_label);
   /*!< Labels at both ends; empty for none. */
-  const std::string& MinLimitLabel() const;
+  const std::string& min_limit_label() const;
   /*!< The label at the minimum. */
-  const std::string& MaxLimitLabel() const;
+  const std::string& max_limit_label() const;
   /*!< The label at the maximum. */
 
-  void SetValue(int32 value) override;
+  void set_value(int32 value) override;
   /*!< Sets the value, kept within the limits. */
-  virtual int32 ValueForPoint(gfx::Point point) const;
+  virtual int32 value_for_point(gfx::Point point) const;
   /*!< The value for the thumb at \a point. */
-  virtual void SetPosition(float position);
+  virtual void set_position(float position);
   /*!< Sets the value from 0 (minimum) to 1 (maximum). */
-  float Position() const;
+  float position() const;
   /*!< The value from 0 to 1. */
-  void GetLimits(int32* minimum, int32* maximum) const;
+  void get_limits(int32* minimum, int32* maximum) const;
   /*!< The limits; each pointer may be nullptr. */
-  virtual void SetLimits(int32 minimum, int32 maximum);
+  virtual void set_limits(int32 minimum, int32 maximum);
   /*!< Sets the limits (ignored if minimum > maximum). */
 
   void Draw(look::DrawContext& context) override;
-  /*!< DrawSlider(). */
-  virtual void DrawSlider(look::DrawContext& context);
+  /*!< draw_slider(). */
+  virtual void draw_slider(look::DrawContext& context);
   /*!< Bar, hash marks, thumb, focus mark and text. */
-  virtual void DrawBar(look::DrawContext& context);
+  virtual void draw_bar(look::DrawContext& context);
   /*!< The bar, filled up to the value. */
-  virtual void DrawHashMarks(look::DrawContext& context);
+  virtual void draw_hash_marks(look::DrawContext& context);
   /*!< The hash marks. */
-  virtual void DrawThumb(look::DrawContext& context);
+  virtual void draw_thumb(look::DrawContext& context);
   /*!< The thumb in its style. */
-  virtual void DrawFocusMark(look::DrawContext& context);
+  virtual void draw_focus_mark(look::DrawContext& context);
   /*!< The focus mark on the thumb. */
-  virtual void DrawText(look::DrawContext& context);
+  virtual void draw_text(look::DrawContext& context);
   /*!< The label, the update text and the limit labels. */
 
-  virtual std::string UpdateText() const;
+  virtual std::string update_text() const;
   /*!< A text for the current value; empty by default. */
-  void UpdateTextChanged();
-  /*!< UpdateText() changed: draws it anew. */
+  void update_text_changed();
+  /*!< update_text() changed: draws it anew. */
 
-  virtual gfx::Rect BarFrame() const;
+  virtual gfx::Rect bar_frame() const;
   /*!< Where the bar is. */
-  virtual gfx::Rect HashMarksFrame() const;
+  virtual gfx::Rect hash_marks_frame() const;
   /*!< Where the hash marks are. */
-  virtual gfx::Rect ThumbFrame() const;
+  virtual gfx::Rect thumb_frame() const;
   /*!< Where the thumb is. */
 
   void GetPreferredSize(float* width, float* height) override;
   /*!< The preferred size, never smaller than its current
        length (as Haiku's, for compatibility). */
 
-  virtual void SetModificationMessage(std::unique_ptr<BMessage> message);
+  virtual void set_modification_message(std::unique_ptr<BMessage> message);
   /*!< The message sent while the value changes. */
-  BMessage* ModificationMessage() const;
+  BMessage* modification_message() const;
   /*!< The modification message, or nullptr. */
 
-  virtual void SetSnoozeAmount(int32 microSeconds);
+  virtual void set_snooze_amount(int32 micro_seconds);
   /*!< Kept for ported code (10 ms to 1 s); the mouse is
        followed by events. */
-  int32 SnoozeAmount() const;
+  int32 snooze_amount() const;
   /*!< The snooze amount. */
 
-  virtual void SetKeyIncrementValue(int32 value);
+  virtual void set_key_increment_value(int32 value);
   /*!< How far an arrow key moves the value. */
-  int32 KeyIncrementValue() const;
+  int32 key_increment_value() const;
   /*!< How far an arrow key moves the value. */
 
-  virtual void SetHashMarkCount(int32 count);
+  virtual void set_hash_mark_count(int32 count);
   /*!< The number of hash marks. */
-  int32 HashMarkCount() const;
+  int32 hash_mark_count() const;
   /*!< The number of hash marks. */
-  virtual void SetHashMarks(BHashMarkLocation where);
+  virtual void set_hash_marks(BHashMarkLocation where);
   /*!< On which sides the hash marks are. */
-  BHashMarkLocation HashMarks() const;
+  BHashMarkLocation hash_marks() const;
   /*!< On which sides the hash marks are. */
 
-  virtual void SetStyle(BThumbStyle style);
+  virtual void set_style(ThumbStyle style);
   /*!< Block or triangle thumb. */
-  BThumbStyle Style() const;
+  ThumbStyle style() const;
   /*!< The thumb style. */
 
-  virtual void SetBarColor(gfx::Color color);
+  virtual void set_bar_color(gfx::Color color);
   /*!< The color of the bar. */
-  gfx::Color BarColor() const;
+  gfx::Color bar_color() const;
   /*!< The color of the bar. */
-  virtual void UseFillColor(bool useFill, const gfx::Color* color = nullptr);
+  virtual void use_fill_color(bool use_fill, const gfx::Color* color = nullptr);
   /*!< Fills the bar up to the value in \a color. */
-  bool FillColor(gfx::Color* color) const;
+  bool fill_color(gfx::Color* color) const;
   /*!< Whether a fill color is used; stores it in
        \a color. */
 
-  BOrientation Orientation() const;
+  BOrientation orientation() const;
   /*!< Horizontal or vertical. */
-  virtual void SetOrientation(BOrientation orientation);
+  virtual void set_orientation(BOrientation orientation);
   /*!< Makes it horizontal or vertical. */
 
-  float BarThickness() const;
+  float bar_thickness() const;
   /*!< The thickness of the bar (6 by default). */
-  virtual void SetBarThickness(float thickness);
+  virtual void set_bar_thickness(float thickness);
   /*!< Sets the thickness, at least 1, rounded. */
 
-  virtual float MaxUpdateTextWidth();
-  /*!< The width of UpdateText() at the maximum. */
+  virtual float max_update_text_width();
+  /*!< The width of update_text() at the maximum. */
 
   gfx::Size MinSize() override;
   /*!< Room for the bar, the labels and the texts. */
@@ -201,65 +201,65 @@ class NGUI_EXPORT BSlider : public BControl {
 
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
   /*!< Role slider: the value with its limits, the key
-       increment as step, UpdateText() as text;
+       increment as step, update_text() as text;
        increment, decrement and set_value instead of
        click. */
   std::expected<void, Error> PerformAccessibleAction(
       accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< Increment and Decrement as the arrow keys do, SetValue
-       ("number") as SetValue() and Invoke(). */
+       ("number") as set_value() and Invoke(). */
 
  protected:
   void LayoutInvalidated(bool descendants) override;
   /*!< Drops the cached minimum size. */
 
  private:
-  void _DrawBlockThumb(look::DrawContext& context);
-  void _DrawTriangleThumb(look::DrawContext& context);
+  void draw_block_thumb(look::DrawContext& context);
+  void draw_triangle_thumb(look::DrawContext& context);
 
-  gfx::Point _Location() const;
-  void _SetLocationForValue(int32 value);
+  gfx::Point location() const;
+  void set_location_for_value(int32 value);
 
-  std::optional<gfx::Size> _LookThumbSize() const;
-  float _MinPosition() const;
-  float _MaxPosition() const;
-  bool _ConstrainPoint(gfx::Point& point, gfx::Point compare) const;
+  std::optional<gfx::Size> look_thumb_size() const;
+  float min_position() const;
+  float max_position() const;
+  bool constrain_point(gfx::Point& point, gfx::Point compare) const;
 
-  gfx::Size _ValidateMinSize();
+  gfx::Size validate_min_size();
 
-  void _InitBarColor();
-  void _InitObject();
+  void init_bar_color();
+  void init_object();
 
-  std::unique_ptr<BMessage> fModificationMessage;
-  int32 fSnoozeAmount = 20000;
+  std::unique_ptr<BMessage> modification_message_;
+  int32 snooze_amount_ = 20000;
 
-  gfx::Color fBarColor;
-  gfx::Color fFillColor;
-  bool fUseFillColor = false;
-  bool fDefaultBarColor = true;
+  gfx::Color bar_color_;
+  gfx::Color fill_color_;
+  bool use_fill_color_ = false;
+  bool default_bar_color_ = true;
 
-  std::string fMinLimitLabel;
-  std::string fMaxLimitLabel;
-  std::string fUpdateText;
+  std::string min_limit_label_;
+  std::string max_limit_label_;
+  std::string update_text_;
 
-  int32 fMinValue;
-  int32 fMaxValue;
-  int32 fKeyIncrementValue = 1;
+  int32 min_value_;
+  int32 max_value_;
+  int32 key_increment_value_ = 1;
 
-  int32 fHashMarkCount = 0;
-  BHashMarkLocation fHashMarks = BHashMarkLocation::None;
+  int32 hash_mark_count_ = 0;
+  BHashMarkLocation hash_marks_ = BHashMarkLocation::None;
 
-  BThumbStyle fStyle;
+  ThumbStyle style_;
 
-  gfx::Point fLocation = {0, 0};
-  gfx::Point fInitialLocation = {0, 0};
+  gfx::Point location_ = {0, 0};
+  gfx::Point initial_location_ = {0, 0};
 
-  BOrientation fOrientation;
-  float fBarThickness = 6.0f;
+  BOrientation orientation_;
+  float bar_thickness_ = 6.0f;
 
-  gfx::Size fMinSize = {-1, -1};
+  gfx::Size min_size_ = {-1, -1};
   // Haiku's size convention (pixels - 1)
-  float fMaxUpdateTextWidth = -1.0f;
+  float max_update_text_width_ = -1.0f;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

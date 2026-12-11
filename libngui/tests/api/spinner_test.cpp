@@ -49,11 +49,11 @@ constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 class SpinnerWindow : public BWindow {
  public:
   SpinnerWindow() : BWindow({0, 0, 300, 100}, "spin") {
-    auto spinner = std::make_unique<BSpinner>(
+    auto spinner = std::make_unique<widgets::Spinner>(
         gfx::Rect{10, 10, 210, 34}, "count",
         "Count:", std::make_unique<BMessage>(kStepped));
-    spinner->SetRange(0, 5);
-    fSpinner = static_cast<BSpinner*>(AddChild(std::move(spinner)));
+    spinner->set_range(0, 5);
+    fSpinner = static_cast<widgets::Spinner*>(AddChild(std::move(spinner)));
     fSpinner->MakeFocus(true);
   }
 
@@ -64,24 +64,24 @@ class SpinnerWindow : public BWindow {
     }
     if (message->what != kAsk) {
       if (message->what == FourCharCode("STYL")) {
-        fSpinner->SetButtonStyle(
-            static_cast<BSpinnerButtonStyle>(message->GetInt32("style", 0)));
+        fSpinner->set_button_style(static_cast<widgets::SpinnerButtonStyle>(
+            message->GetInt32("style", 0)));
         return;
       }
       BWindow::MessageReceived(message);
       return;
     }
     BMessage reply(kAsk);
-    (void)reply.AddInt32("value", fSpinner->Value());
-    (void)reply.AddString("text", fSpinner->TextView()->Text());
+    (void)reply.AddInt32("value", fSpinner->value());
+    (void)reply.AddString("text", fSpinner->text_view()->text());
     (void)reply.AddInt32("sent", static_cast<int32>(fSent.size()));
-    (void)reply.AddBool("up", fSpinner->IsIncrementEnabled());
-    (void)reply.AddBool("down", fSpinner->IsDecrementEnabled());
+    (void)reply.AddBool("up", fSpinner->is_increment_enabled());
+    (void)reply.AddBool("down", fSpinner->is_decrement_enabled());
     (void)message->SendReply(reply);
   }
 
  private:
-  BSpinner* fSpinner = nullptr;
+  widgets::Spinner* fSpinner = nullptr;
   std::vector<int32> fSent;
 };
 
@@ -125,7 +125,7 @@ class RunningSpinner {
     EXPECT_TRUE(fWindow.SendMessage(message).has_value());
   }
 
-  void Style(BSpinnerButtonStyle style) {
+  void Style(widgets::SpinnerButtonStyle style) {
     BMessage message(FourCharCode("STYL"));
     (void)message.AddInt32("style", static_cast<int32>(style));
     EXPECT_TRUE(fWindow.SendMessage(message).has_value());
@@ -165,29 +165,29 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BSpinner spinner({0, 0, 200, 24}, "count",
-                   "Count:", std::make_unique<BMessage>(kStepped));
-  spinner.SetRange(0, 5);
+  widgets::Spinner spinner({0, 0, 200, 24}, "count",
+                           "Count:", std::make_unique<BMessage>(kStepped));
+  spinner.set_range(0, 5);
 
   // When
-  spinner.SetValue(7);
-  const std::string seven(spinner.TextView()->Text());
-  const bool upAtMax = spinner.IsIncrementEnabled();
-  const bool downAtMax = spinner.IsDecrementEnabled();
-  spinner.Increment();
-  const int32 afterIncrement = spinner.Value();
-  spinner.SetValue(4);
-  const bool upAtFour = spinner.IsIncrementEnabled();
-  spinner.SetValue(-2);
-  const int32 clipped = spinner.Value();
-  spinner.Decrement();
-  const int32 afterDecrement = spinner.Value();
-  spinner.TextView()->SetText("3");
-  spinner.SetValueFromText();
-  const int32 three = spinner.Value();
-  spinner.TextView()->SetText("x");
-  spinner.SetValueFromText();
-  const int32 none = spinner.Value();
+  spinner.set_value(7);
+  const std::string seven(spinner.text_view()->text());
+  const bool upAtMax = spinner.is_increment_enabled();
+  const bool downAtMax = spinner.is_decrement_enabled();
+  spinner.increment();
+  const int32 afterIncrement = spinner.value();
+  spinner.set_value(4);
+  const bool upAtFour = spinner.is_increment_enabled();
+  spinner.set_value(-2);
+  const int32 clipped = spinner.value();
+  spinner.decrement();
+  const int32 afterDecrement = spinner.value();
+  spinner.text_view()->set_text("3");
+  spinner.set_value_from_text();
+  const int32 three = spinner.value();
+  spinner.text_view()->set_text("x");
+  spinner.set_value_from_text();
+  const int32 none = spinner.value();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -200,8 +200,8 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   EXPECT_EQ(afterDecrement, 0);
   EXPECT_EQ(three, 3);
   EXPECT_EQ(none, 0);
-  EXPECT_EQ(spinner.MinValue(), 0);
-  EXPECT_EQ(spinner.MaxValue(), 5);
+  EXPECT_EQ(spinner.min_value(), 0);
+  EXPECT_EQ(spinner.max_value(), 5);
 }
 
 TEST(SpinnerTest, OverlongNumbersSaturate) {
@@ -218,14 +218,14 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BSpinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
-  spinner.SetRange(std::numeric_limits<int32>::min(),
-                   std::numeric_limits<int32>::max());
+  widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
+  spinner.set_range(std::numeric_limits<int32>::min(),
+                    std::numeric_limits<int32>::max());
   const auto take = [&spinner](std::string_view typed) {
-    spinner.SetValue(1);
-    spinner.TextView()->SetText(typed);
-    spinner.SetValueFromText();
-    return spinner.Value();
+    spinner.set_value(1);
+    spinner.text_view()->set_text(typed);
+    spinner.set_value_from_text();
+    return spinner.value();
   };
 
   // When
@@ -274,14 +274,14 @@ TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {
   spinner.Key("4");
   spinner.Key(std::string(1, keys::kEnter));
   const SpinState typed = spinner.Ask();
-  spinner.Style(BSpinnerButtonStyle::HorizontalArrows);
+  spinner.Style(widgets::SpinnerButtonStyle::horizontal_arrows);
   spinner.Key(std::string(1, keys::kUpArrow));
   const SpinState caretOnly = spinner.Ask();
   spinner.Key(std::string(1, keys::kLeftArrow), BModifier::Control);
   const SpinState left = spinner.Ask();
   spinner.Key(std::string(1, keys::kRightArrow), BModifier::Control);
   const SpinState right = spinner.Ask();
-  spinner.Style(BSpinnerButtonStyle::PlusMinus);
+  spinner.Style(widgets::SpinnerButtonStyle::plus_minus);
   spinner.Key(std::string(1, keys::kEnd));
   spinner.Key(std::string(1, keys::kBackspace));
   spinner.Key("9");
@@ -364,13 +364,13 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BSpinner labeled({0, 0, 200, 24}, "count", "Count:", nullptr);
-  BSpinner bare({0, 0, 200, 24}, "bare", "", nullptr);
+  widgets::Spinner labeled({0, 0, 200, 24}, "count", "Count:", nullptr);
+  widgets::Spinner bare({0, 0, 200, 24}, "bare", "", nullptr);
   const float spacing =
       look::LookRegistry::get_default().current()->default_label_spacing(text);
 
   // When
-  const gfx::Rect field = labeled.TextView()->Frame();
+  const gfx::Rect field = labeled.text_view()->Frame();
   const gfx::Rect decrement = labeled.FindView("decrement")->Frame();
   const gfx::Rect increment = labeled.FindView("increment")->Frame();
   const gfx::Size min = labeled.MinSize();
@@ -378,7 +378,7 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(field.x0, labeled.Divider() + 2);
+  EXPECT_EQ(field.x0, labeled.divider() + 2);
   EXPECT_EQ(field.y0, 2);
   EXPECT_EQ(field.y1, 22);
   EXPECT_EQ(decrement, (gfx::Rect{158, 0, 178, 24}));
@@ -403,31 +403,31 @@ TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
   const ScopedEnvironment numbers("LC_ALL", "C");
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BDecimalSpinner spinner({0, 0, 200, 24}, "zoom", "Zoom:", nullptr);
+  widgets::DecimalSpinner spinner({0, 0, 200, 24}, "zoom", "Zoom:", nullptr);
 
   // When
-  spinner.SetValue(1.5);
-  const std::string half(spinner.TextView()->Text());
-  spinner.SetStep(0.25);
-  spinner.Increment();
-  const double stepped = spinner.Value();
-  const std::string steppedText(spinner.TextView()->Text());
-  spinner.SetRange(0, 2);
-  spinner.SetValue(5.0);
-  const std::string top(spinner.TextView()->Text());
-  spinner.TextView()->SetText("1.234");
-  spinner.SetValueFromText();
-  const double rounded = spinner.Value();
-  spinner.TextView()->SetText("abc");
-  spinner.SetValueFromText();
-  const double kept = spinner.Value();
-  const std::string keptText(spinner.TextView()->Text());
-  spinner.TextView()->SetText("-3");
-  spinner.SetValueFromText();
-  const double negative = spinner.Value();
-  spinner.SetPrecision(1);
-  spinner.SetValue(1.26);
-  const std::string coarse(spinner.TextView()->Text());
+  spinner.set_value(1.5);
+  const std::string half(spinner.text_view()->text());
+  spinner.set_step(0.25);
+  spinner.increment();
+  const double stepped = spinner.value();
+  const std::string steppedText(spinner.text_view()->text());
+  spinner.set_range(0, 2);
+  spinner.set_value(5.0);
+  const std::string top(spinner.text_view()->text());
+  spinner.text_view()->set_text("1.234");
+  spinner.set_value_from_text();
+  const double rounded = spinner.value();
+  spinner.text_view()->set_text("abc");
+  spinner.set_value_from_text();
+  const double kept = spinner.value();
+  const std::string keptText(spinner.text_view()->text());
+  spinner.text_view()->set_text("-3");
+  spinner.set_value_from_text();
+  const double negative = spinner.value();
+  spinner.set_precision(1);
+  spinner.set_value(1.26);
+  const std::string coarse(spinner.text_view()->text());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -458,9 +458,9 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BSpinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
-  spinner.SetRange(0, 5);
-  spinner.SetValue(4);
+  widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
+  spinner.set_range(0, 5);
+  spinner.set_value(4);
 
   // When
   accessibility::AccessibleInfo info;
@@ -471,15 +471,15 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
       accessibility::AccessibleAction::increment, BMessage());
   const auto down = spinner.PerformAccessibleAction(
       accessibility::AccessibleAction::decrement, BMessage());
-  const int32 afterDown = spinner.Value();
+  const int32 afterDown = spinner.value();
   BMessage two;
   (void)two.AddString("value", "2");
   const auto set = spinner.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, two);
-  const int32 afterSet = spinner.Value();
+  const int32 afterSet = spinner.value();
   const auto noValue = spinner.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, BMessage());
-  spinner.SetEnabled(false);
+  spinner.set_enabled(false);
   accessibility::AccessibleInfo disabled;
   spinner.GetAccessibleInfo(&disabled);
   const auto refused = spinner.PerformAccessibleAction(
@@ -519,13 +519,13 @@ class ScriptedWindow : public BWindow {
  public:
   ScriptedWindow()
       : BWindow({100, 100, 400, 200}, "Spinners", BWindowLook::Titled) {
-    auto count = std::make_unique<BSpinner>(gfx::Rect{10, 10, 210, 34}, "count",
-                                            "Count:", nullptr);
-    count->SetRange(0, 10);
-    count->SetValue(3);
+    auto count = std::make_unique<widgets::Spinner>(gfx::Rect{10, 10, 210, 34},
+                                                    "count", "Count:", nullptr);
+    count->set_range(0, 10);
+    count->set_value(3);
     (void)AddChild(std::move(count));
-    (void)AddChild(std::make_unique<BDecimalSpinner>(gfx::Rect{10, 40, 210, 64},
-                                                     "zoom", "Zoom:", nullptr));
+    (void)AddChild(std::make_unique<widgets::DecimalSpinner>(
+        gfx::Rect{10, 40, 210, 64}, "zoom", "Zoom:", nullptr));
   }
 };
 
@@ -541,15 +541,15 @@ BMessage Script(std::uint32_t command, std::string_view property,
 
 TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   // What is tested: Through the application: "Value" and "MaxValue" of
-  // the spinner (0 to 10 at 3); "MaxValue" set to 2; "ButtonStyle" set to
-  // 1 and read; "Divider" read; "ButtonStyle" 7; the decimal spinner's
+  // the spinner (0 to 10 at 3); "MaxValue" set to 2; "button_style" set to
+  // 1 and read; "Divider" read; "button_style" 7; the decimal spinner's
   // "Precision" set to 1 and "Value" set to 2.25, both read; its suites.
   // Success criteria: 3 and 10; with the maximum 2 the value is 2;
-  // ButtonStyle 1 (vertical arrows); the divider a float; 7 is
+  // button_style 1 (vertical arrows); the divider a float; 7 is
   // OutOfRange. Precision 1; the decimal value 2.25 (a double). The
   // suites name the decimal spinner, the spinner and the control.
   // Why it matters: Haiku lists these properties (it answered only
-  // BControl's); remote control and tests read and set spinners through
+  // Control's); remote control and tests read and set spinners through
   // them.
   //
   // Given
@@ -623,7 +623,7 @@ TEST(NumberFormatTest, ParseReadsTheLocalesNumbers) {
   // Success criteria: 1234.5, -3, 2, 0.001, 1.2345678901234567e19,
   // 3e-311 (not 0: the scaling stays finite); the rest BadData ("C" has
   // no grouping). In German 1234.5 and 1.5.
-  // Why it matters: BDecimalSpinner takes typed numbers in the user's
+  // Why it matters: DecimalSpinner takes typed numbers in the user's
   // format; Haiku's BNumberFormat::Parse().
   //
   // Given

@@ -274,7 +274,7 @@ TEST(BidiTest, CaretsMoveHitAndSelectVisually) {
 }
 
 TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
-  // What is tested: A BTextView with "abc שלום" and the bundled fonts with
+  // What is tested: A TextView with "abc שלום" and the bundled fonts with
   // the Hebrew test font: the right arrow pressed three times from offset
   // 3, the left arrow then twice; the text region of offsets 2 to 6.
   // Success criteria: The caret goes 4 (into the word at its left edge),
@@ -287,9 +287,9 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   // Given
   const auto text = WithRightToLeft();
   text::TextSystem::set_default(text.get());
-  BTextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
-  view.SetText((std::string("abc ") + kShalom).c_str());
-  view.Select(3, 3);
+  widgets::TextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
+  view.set_text((std::string("abc ") + kShalom).c_str());
+  view.select(3, 3);
 
   // When
   std::vector<int32> carets;
@@ -297,7 +297,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
     view.KeyDown(std::string(1, key));
     int32 start = 0;
     int32 end = 0;
-    view.GetSelection(&start, &end);
+    view.get_selection(&start, &end);
     carets.push_back(start == end ? start : -1);
   };
   for (int i = 0; i < 3; i++) {
@@ -307,7 +307,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
     press(keys::kLeftArrow);
   }
   gfx::Region region;
-  view.GetTextRegion(2, 6, &region);
+  view.get_text_region(2, 6, &region);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -421,7 +421,7 @@ TEST(BidiTest, ControlsOfClassBInsideALineDoNotEndIt) {
 }
 
 TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
-  // What is tested: A BTextView of 60 lines "abc שלום" with 0 to 9 "x"
+  // What is tested: A TextView of 60 lines "abc שלום" with 0 to 9 "x"
   // after it, focused in an active window, recorded once with the caret
   // and once with all of its text selected (with right-to-left runs, its
   // region has a rectangle per line, the lines being of other widths).
@@ -442,10 +442,10 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
                std::string(static_cast<std::size_t>(i % 10), 'x') + "\n";
   }
   BWindow window({0, 0, 400, 1500}, "text");
-  auto* view =
-      static_cast<BTextView*>(window.AddChild(std::make_unique<BTextView>(
+  auto* view = static_cast<widgets::TextView*>(
+      window.AddChild(std::make_unique<widgets::TextView>(
           gfx::Rect{0, 0, 300, 1400}, "text", gfx::Rect{0, 0, 300, 1400})));
-  view->SetText(content);
+  view->set_text(content);
   view->MakeFocus(true);
   BMessage activated(kWindowActivated);
   (void)activated.AddBool("active", true);
@@ -463,12 +463,12 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   };
 
   // When
-  view->Select(0, 0);
+  view->select(0, 0);
   const std::size_t withCaret = glyphRuns();
-  view->SelectAll();
+  view->select_all();
   const std::size_t selected = glyphRuns();
   gfx::Region region;
-  view->GetTextRegion(0, view->TextLength(), &region);
+  view->get_text_region(0, view->text_length(), &region);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -478,7 +478,7 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
 }
 
 TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
-  // What is tested: A BTextView with "abc שלום def" (the Hebrew from 4 to
+  // What is tested: A TextView with "abc שלום def" (the Hebrew from 4 to
   // 12): Backspace with the caret at 12, 10 and 8, Delete at 4, each in
   // that text; then Backspace at 12 undone.
   // Success criteria: Each key removes one Hebrew letter, two bytes: the
@@ -494,17 +494,17 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
   text::TextSystem::set_default(text.get());
   const std::string content = std::string("abc ") + kShalom + " def";
   const auto press = [&](int32 caret, char key, bool undo = false) {
-    BTextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
-    view.SetText(content);
-    view.Select(caret, caret);
+    widgets::TextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
+    view.set_text(content);
+    view.select(caret, caret);
     view.KeyDown(std::string(1, key));
     if (undo) {
-      view.Undo(nullptr);
+      view.undo(nullptr);
     }
     int32 start = 0;
     int32 end = 0;
-    view.GetSelection(&start, &end);
-    return std::tuple{std::string(view.Text()), start, end};
+    view.get_selection(&start, &end);
+    return std::tuple{std::string(view.text()), start, end};
   };
   const auto without = [&](std::size_t from) {
     std::string rest = content;
@@ -543,7 +543,7 @@ bool ReturnsInTime(Call call) {
 }
 
 TEST(BidiTest, WordsAreFoundInRightToLeftText) {
-  // What is tested: FindWord() of a BTextView with "שלום abc", a text that
+  // What is tested: find_word() of a TextView with "שלום abc", a text that
   // begins with a right-to-left paragraph, at 0, inside the Hebrew word
   // (4) and in "abc" (10), on a thread of its own.
   // Success criteria: The calls return within five seconds; the words are
@@ -557,9 +557,9 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
   // Given
   auto text = WithRightToLeft();
   text::TextSystem::set_default(text.get());
-  auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 300, 50}, "view",
-                                          gfx::Rect{0, 0, 300, 50});
-  view->SetText(std::string(kShalom) + " abc");
+  auto view = std::make_unique<widgets::TextView>(
+      gfx::Rect{0, 0, 300, 50}, "view", gfx::Rect{0, 0, 300, 50});
+  view->set_text(std::string(kShalom) + " abc");
   auto words = std::make_shared<std::vector<std::pair<int32, int32>>>();
 
   // When
@@ -567,7 +567,7 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
     for (const int32 offset : {0, 4, 10}) {
       int32 from = -1;
       int32 to = -1;
-      raw->FindWord(offset, &from, &to);
+      raw->find_word(offset, &from, &to);
       words->emplace_back(from, to);
     }
   });
@@ -592,10 +592,10 @@ class TextWindow : public BWindow {
  public:
   explicit TextWindow(std::string_view content)
       : BWindow({0, 0, 320, 70}, "bidi") {
-    auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 300, 50}, "text",
-                                            gfx::Rect{0, 0, 300, 50});
-    view->SetText(content);
-    fView = static_cast<BTextView*>(AddChild(std::move(view)));
+    auto view = std::make_unique<widgets::TextView>(
+        gfx::Rect{0, 0, 300, 50}, "text", gfx::Rect{0, 0, 300, 50});
+    view->set_text(content);
+    fView = static_cast<widgets::TextView*>(AddChild(std::move(view)));
     fView->MakeFocus(true);
   }
 
@@ -606,16 +606,16 @@ class TextWindow : public BWindow {
     }
     int32 start = 0;
     int32 end = 0;
-    fView->GetSelection(&start, &end);
+    fView->get_selection(&start, &end);
     BMessage reply(kAskText);
-    (void)reply.AddString("text", fView->Text());
+    (void)reply.AddString("text", fView->text());
     (void)reply.AddInt32("start", start);
     (void)reply.AddInt32("end", end);
     (void)message->SendReply(reply);
   }
 
  private:
-  BTextView* fView = nullptr;
+  widgets::TextView* fView = nullptr;
 };
 
 TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {

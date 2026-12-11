@@ -21,50 +21,50 @@
 
 namespace {
 
-using ngui::BMenu;
-using ngui::BMenuBar;
-using ngui::BMenuItem;
+using ngui::widgets::Menu;
+using ngui::widgets::MenuBar;
+using ngui::widgets::MenuItem;
 
 // An item labeled by \a byte: with a submenu of one item, or without.
-std::unique_ptr<BMenuItem> MakeItem(std::uint8_t byte) {
+std::unique_ptr<MenuItem> make_item(std::uint8_t byte) {
   const std::string label(static_cast<std::size_t>(byte % 12 + 1),
                           static_cast<char>('a' + byte % 26));
   if ((byte & 1) == 0) {
-    return std::make_unique<BMenuItem>(label,
-                                       std::make_unique<ngui::BMessage>(1));
+    return std::make_unique<MenuItem>(label,
+                                      std::make_unique<ngui::BMessage>(1));
   }
-  auto menu = std::make_unique<BMenu>(label);
-  (void)menu->AddItem(
-      std::make_unique<BMenuItem>("x", std::make_unique<ngui::BMessage>(2)));
-  return std::make_unique<BMenuItem>(std::move(menu));
+  auto menu = std::make_unique<Menu>(label);
+  (void)menu->add_item(
+      std::make_unique<MenuItem>("x", std::make_unique<ngui::BMessage>(2)));
+  return std::make_unique<MenuItem>(std::move(menu));
 }
 
 // Every submenu with its item or, while the item is in the overflow menu,
 // with the item standing in for it there.
-void CheckOwners(const BMenuBar& bar) {
-  const ngui::int32 count = bar.CountItems();
-  const BMenuItem* overflow = bar.OverflowItem();
-  const BMenu* hiddenMenu = overflow != nullptr ? overflow->Submenu() : nullptr;
+void check_owners(const MenuBar& bar) {
+  const ngui::int32 count = bar.count_items();
+  const MenuItem* overflow = bar.overflow_item();
+  const Menu* hidden_menu = overflow != nullptr ? overflow->submenu() : nullptr;
   const ngui::int32 hidden =
-      hiddenMenu != nullptr ? hiddenMenu->CountItems() : 0;
+      hidden_menu != nullptr ? hidden_menu->count_items() : 0;
   if (hidden > count) {
     std::abort();
   }
   for (ngui::int32 i = 0; i < count; i++) {
-    BMenuItem* item = bar.ItemAt(i);
-    BMenu* submenu = item->Submenu();
+    MenuItem* item = bar.item_at(i);
+    Menu* submenu = item->submenu();
     if (i < count - hidden) {
-      if (submenu != nullptr && submenu->Superitem() != item) {
+      if (submenu != nullptr && submenu->superitem() != item) {
         std::abort();
       }
       continue;
     }
-    const BMenuItem* proxy = hiddenMenu->ItemAt(i - (count - hidden));
-    if (proxy->Label() != item->Label() && proxy->Submenu() == nullptr) {
+    const MenuItem* proxy = hidden_menu->item_at(i - (count - hidden));
+    if (proxy->label() != item->label() && proxy->submenu() == nullptr) {
       std::abort();
     }
     if (submenu != nullptr &&
-        (submenu->Superitem() != proxy || proxy->Submenu() != submenu)) {
+        (submenu->superitem() != proxy || proxy->submenu() != submenu)) {
       std::abort();
     }
   }
@@ -89,13 +89,13 @@ NGUI_FUZZ_TARGET(MenuBar) {
   //
   // Given
   ngui::BWindow window({0, 0, 300, 100}, "fuzz");
-  auto& bar = static_cast<BMenuBar&>(
-      *window.AddChild(std::make_unique<BMenuBar>("bar")));
+  auto& bar =
+      static_cast<MenuBar&>(*window.AddChild(std::make_unique<MenuBar>("bar")));
   bar.ResizeTo(150, 20);
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {
     const std::uint8_t op = data[i];
     const std::uint8_t arg = data[i + 1];
-    const ngui::int32 count = bar.CountItems();
+    const ngui::int32 count = bar.count_items();
     const ngui::int32 index = count > 0 ? arg % count : 0;
     const ngui::int32 other = count > 0 ? (arg / 16) % count : 0;
 
@@ -104,57 +104,57 @@ NGUI_FUZZ_TARGET(MenuBar) {
       case 0:
       case 1:
         if (count < 24) {
-          (void)bar.AddItem(MakeItem(arg), arg % (count + 1));
+          (void)bar.add_item(make_item(arg), arg % (count + 1));
         }
         break;
       case 2: {
-        std::unique_ptr<BMenuItem> removed = bar.RemoveItem(index);
+        std::unique_ptr<MenuItem> removed = bar.remove_item(index);
         // Then
-        if (removed != nullptr && removed->Submenu() != nullptr &&
-            (removed->Submenu()->Superitem() != removed.get() ||
-             removed->Submenu()->Supermenu() != nullptr)) {
+        if (removed != nullptr && removed->submenu() != nullptr &&
+            (removed->submenu()->superitem() != removed.get() ||
+             removed->submenu()->supermenu() != nullptr)) {
           std::abort();
         }
         break;
       }
       case 3:
-        (void)bar.MoveItem(index, other);
+        (void)bar.move_item(index, other);
         break;
       case 4:
-        (void)bar.SwapItems(index, other);
+        (void)bar.swap_items(index, other);
         break;
       case 5:
         bar.ResizeTo(static_cast<float>(arg) + 1, 20);
         break;
       case 6:
         if (count > 0) {
-          bar.ItemAt(index)->SetLabel(
+          bar.item_at(index)->set_label(
               std::string(static_cast<std::size_t>(arg % 9 + 1), 'm'));
         }
         break;
       case 7:
         if (count > 0) {
-          bar.ItemAt(index)->SetEnabled((arg & 0x10) != 0);
+          bar.item_at(index)->set_enabled((arg & 0x10) != 0);
         }
         break;
       case 8:
-        bar.SortItems([](const BMenuItem* a, const BMenuItem* b) {
-          return a->Label().compare(b->Label());
+        bar.sort_items([](const MenuItem* a, const MenuItem* b) {
+          return a->label().compare(b->label());
         });
         break;
       case 9:
-        if (count > 0 && bar.ItemAt(index)->Submenu() != nullptr) {
-          BMenu* submenu = bar.ItemAt(index)->Submenu();
+        if (count > 0 && bar.item_at(index)->submenu() != nullptr) {
+          Menu* submenu = bar.item_at(index)->submenu();
           if ((arg & 1) != 0) {
-            (void)submenu->AddItem(std::make_unique<BMenuItem>(
+            (void)submenu->add_item(std::make_unique<MenuItem>(
                 "y", std::make_unique<ngui::BMessage>(3)));
           } else if ((arg & 0x80) == 0) {
-            (void)submenu->RemoveItems(0, 1);
+            (void)submenu->remove_items(0, 1);
           } else {
             // Then: the largest count removes all from index 2
-            (void)submenu->RemoveItems(2,
-                                       std::numeric_limits<ngui::int32>::max());
-            if (submenu->CountItems() > 2) {
+            (void)submenu->remove_items(
+                2, std::numeric_limits<ngui::int32>::max());
+            if (submenu->count_items() > 2) {
               std::abort();
             }
           }
@@ -167,6 +167,6 @@ NGUI_FUZZ_TARGET(MenuBar) {
     bar.Layout(false);
 
     // Then
-    CheckOwners(bar);
+    check_owners(bar);
   }
 }

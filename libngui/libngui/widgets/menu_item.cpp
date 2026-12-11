@@ -7,11 +7,11 @@
  * Ported from Haiku: src/kits/interface/MenuItem.cpp and SeparatorItem.cpp
  * (commit b1d497bb69), without archiving and BeOS compatibility. NewGUI
  * (see MenuItem.h):
- * - fBounds is Haiku's inclusive rectangle; Frame() gives it half-open.
+ * - bounds_ is Haiku's inclusive rectangle; Frame() gives it half-open.
  * - Drawing goes to the DrawContext; the colors Haiku set as the menu's low
- *   and high color are LowColor() and HighColor().
+ *   and high color are low_color() and high_color().
  * - The trigger index is a byte offset into the UTF-8 label (Haiku: a
- *   character index from SetTrigger(), a byte offset from the menu's
+ *   character index from set_trigger(), a byte offset from the menu's
  *   automatic triggers); the underline is measured by the text system.
  *
  * Authors (Haiku):
@@ -45,7 +45,7 @@
 #include <libngui/private/view_text.hpp>
 #include <libngui/widgets/private/menu_symbols.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 using compat::BPoint;
 using compat::BRect;
@@ -53,11 +53,11 @@ using compat::FromBRect;
 
 namespace {
 
-constexpr float kMarkTint = 0.75f;
+constexpr float mark_tint = 0.75f;
 
 // map control key shortcuts to drawable Unicode characters
 // cf. http://unicode.org/charts/PDF/U2190.pdf
-constexpr std::array<const char*, 33> kUTF8ControlMap = {
+constexpr std::array<const char*, 33> utf8_control_map = {
     nullptr,        "\xe2\x86\xb8",                 /* B_HOME U+21B8 */
     nullptr,        nullptr,        nullptr,        /* B_END */
     nullptr,                                        /* B_INSERT */
@@ -76,18 +76,18 @@ constexpr std::array<const char*, 33> kUTF8ControlMap = {
     "\xe2\x90\xa3"  /* B_SPACE */
 };
 
-constexpr const char* kDeleteShortcutUTF8 =
+constexpr const char* delete_shortcut_utf8 =
     "\xe2\x8c\xa6"; /* B_DELETE U+2326 */
 
-constexpr uint32 kSpace = 0x20;
-constexpr uint32 kDelete = 0x7f;
+constexpr uint32 space_key = 0x20;
+constexpr uint32 delete_key = 0x7f;
 
-BRect Inclusive(const gfx::Rect& rect) {
+BRect inclusive(const gfx::Rect& rect) {
   return BRect(rect.x0, rect.y0, rect.x1, rect.y1);
 }
 
 // UTF-8 of the code point \a c.
-std::string ToUTF8(uint32 c) {
+std::string to_utf8(uint32 c) {
   std::string out;
   if (c < 0x80) {
     out += static_cast<char>(c);
@@ -108,7 +108,7 @@ std::string ToUTF8(uint32 c) {
 }
 
 // The number of bytes of the UTF-8 character starting with \a lead.
-std::size_t UTF8Length(unsigned char lead) {
+std::size_t utf8_length(unsigned char lead) {
   if (lead < 0x80) {
     return 1;
   }
@@ -126,300 +126,301 @@ std::size_t UTF8Length(unsigned char lead) {
 
 }  // namespace
 
-BMenuItem::BMenuItem(std::string_view label, std::unique_ptr<BMessage> message,
-                     uint32 shortcut, BModifierFlags modifiers)
-    : fLabel(label) {
+MenuItem::MenuItem(std::string_view label, std::unique_ptr<BMessage> message,
+                   uint32 shortcut, BModifierFlags modifiers)
+    : label_(label) {
   SetMessage(std::move(message));
 
-  fShortcut = shortcut;
-  fModifiers = (fShortcut != 0 ? modifiers : BModifierFlags());
+  shortcut_ = shortcut;
+  modifiers_ = (shortcut_ != 0 ? modifiers : BModifierFlags());
 }
 
-BMenuItem::BMenuItem(std::unique_ptr<BMenu> menu,
-                     std::unique_ptr<BMessage> message) {
+MenuItem::MenuItem(std::unique_ptr<Menu> menu,
+                   std::unique_ptr<BMessage> message) {
   SetMessage(std::move(message));
-  _InitMenuData(std::move(menu));
+  init_menu_data(std::move(menu));
 }
 
-uint64 BMenuItem::_NextSerial() {
-  static std::atomic<uint64> sNext = 1;
-  return sNext.fetch_add(1, std::memory_order_relaxed);
+uint64 MenuItem::next_serial() {
+  static std::atomic<uint64> next = 1;
+  return next.fetch_add(1, std::memory_order_relaxed);
 }
 
-BMenuItem::~BMenuItem() {
+MenuItem::~MenuItem() {
   // NewGUI: the menu owns its items, so an item is destroyed after it was
   // taken out (Haiku removed it here). A submenu that is shown is in its
   // popup; hiding it gives it back.
-  if (fSubmenu != nullptr && fOwnedSubmenu == nullptr) {
-    fSubmenu->_Hide();
+  if (submenu_ != nullptr && owned_submenu_ == nullptr) {
+    submenu_->hide_menu();
   }
   // NewGUI: an item destroyed while installed takes its shortcut along.
-  if (fShortcut != 0 && fWindow != nullptr) {
-    fWindow->RemoveShortcut(fShortcut, fModifiers);
+  if (shortcut_ != 0 && window_ != nullptr) {
+    window_->RemoveShortcut(shortcut_, modifiers_);
   }
 }
 
-void BMenuItem::SetLabel(std::string_view string) {
-  fLabel = string;
+void MenuItem::set_label(std::string_view string) {
+  label_ = string;
 
-  if (fSuper != nullptr) {
-    fSuper->InvalidateLayout();
-    fSuper->Invalidate();
+  if (super_ != nullptr) {
+    super_->InvalidateLayout();
+    super_->Invalidate();
   }
 }
 
-void BMenuItem::SetEnabled(bool enable) {
-  if (fEnabled == enable) {
+void MenuItem::set_enabled(bool enable) {
+  if (enabled_ == enable) {
     return;
   }
 
-  fEnabled = enable;
+  enabled_ = enable;
 
-  if (fSubmenu != nullptr) {
-    fSubmenu->SetEnabled(enable);
+  if (submenu_ != nullptr) {
+    submenu_->set_enabled(enable);
   }
 
-  if (fSuper != nullptr) {
-    fSuper->Invalidate();
-  }
-}
-
-void BMenuItem::SetMarked(bool mark) {
-  fMark = mark;
-
-  if (mark && fSuper != nullptr) {
-    fSuper->_ItemMarked(this);
-  }
-
-  if (fSuper != nullptr) {
-    fSuper->Invalidate();
+  if (super_ != nullptr) {
+    super_->Invalidate();
   }
 }
 
-void BMenuItem::SetTrigger(char trigger) {
-  fUserTrigger = trigger;
+void MenuItem::set_marked(bool mark) {
+  mark_ = mark;
+
+  if (mark && super_ != nullptr) {
+    super_->item_marked(this);
+  }
+
+  if (super_ != nullptr) {
+    super_->Invalidate();
+  }
+}
+
+void MenuItem::set_trigger(char trigger) {
+  user_trigger_ = trigger;
 
   // try uppercase letters first
-  std::size_t pos = fLabel.find(
+  std::size_t pos = label_.find(
       static_cast<char>(std::toupper(static_cast<unsigned char>(trigger))));
   trigger =
       static_cast<char>(std::tolower(static_cast<unsigned char>(trigger)));
 
   if (pos == std::string::npos) {
     // take lowercase, too
-    pos = fLabel.find(trigger);
+    pos = label_.find(trigger);
   }
 
   if (pos != std::string::npos && trigger != 0) {
     // NewGUI: a byte offset
-    fTriggerIndex = static_cast<int32>(pos);
-    fTrigger = static_cast<unsigned char>(trigger);
+    trigger_index_ = static_cast<int32>(pos);
+    trigger_ = static_cast<unsigned char>(trigger);
   } else {
-    fTrigger = 0;
-    fTriggerIndex = -1;
+    trigger_ = 0;
+    trigger_index_ = -1;
   }
 
-  if (fSuper != nullptr) {
-    fSuper->InvalidateLayout();
-  }
-}
-
-void BMenuItem::SetShortcut(uint32 shortcut, BModifierFlags modifiers) {
-  if (fShortcut != 0 && fWindow != nullptr) {
-    fWindow->RemoveShortcut(fShortcut, fModifiers);
-  }
-
-  if (shortcut != 0 && fWindow != nullptr) {
-    fWindow->_AddShortcut(&shortcut, &modifiers, this);
-  }
-
-  fShortcut = shortcut;
-  fModifiers = (fShortcut != 0 ? modifiers : BModifierFlags());
-
-  if (fSuper != nullptr) {
-    fSuper->InvalidateLayout();
-    fSuper->Invalidate();
+  if (super_ != nullptr) {
+    super_->InvalidateLayout();
   }
 }
 
-const std::string& BMenuItem::Label() const { return fLabel; }
-
-bool BMenuItem::IsEnabled() const {
-  if (fSubmenu) {
-    return fSubmenu->IsEnabled();
+void MenuItem::set_shortcut(uint32 shortcut, BModifierFlags modifiers) {
+  if (shortcut_ != 0 && window_ != nullptr) {
+    window_->RemoveShortcut(shortcut_, modifiers_);
   }
 
-  if (!fEnabled) {
+  if (shortcut != 0 && window_ != nullptr) {
+    window_->_AddShortcut(&shortcut, &modifiers, this);
+  }
+
+  shortcut_ = shortcut;
+  modifiers_ = (shortcut_ != 0 ? modifiers : BModifierFlags());
+
+  if (super_ != nullptr) {
+    super_->InvalidateLayout();
+    super_->Invalidate();
+  }
+}
+
+const std::string& MenuItem::label() const { return label_; }
+
+bool MenuItem::is_enabled() const {
+  if (submenu_) {
+    return submenu_->is_enabled();
+  }
+
+  if (!enabled_) {
     return false;
   }
 
-  return fSuper != nullptr ? fSuper->IsEnabled() : true;
+  return super_ != nullptr ? super_->is_enabled() : true;
 }
 
-bool BMenuItem::IsMarked() const { return fMark; }
+bool MenuItem::is_marked() const { return mark_; }
 
-char BMenuItem::Trigger() const { return fUserTrigger; }
+char MenuItem::trigger() const { return user_trigger_; }
 
-uint32 BMenuItem::Shortcut(BModifierFlags* modifiers) const {
+uint32 MenuItem::shortcut(BModifierFlags* modifiers) const {
   if (modifiers != nullptr) {
-    *modifiers = fModifiers;
+    *modifiers = modifiers_;
   }
 
-  return fShortcut;
+  return shortcut_;
 }
 
-BMenu* BMenuItem::Submenu() const { return fSubmenu; }
+Menu* MenuItem::submenu() const { return submenu_; }
 
-BMenu* BMenuItem::Menu() const { return fSuper; }
+Menu* MenuItem::menu() const { return super_; }
 
-gfx::Rect BMenuItem::Frame() const { return FromBRect(Inclusive(fBounds)); }
+gfx::Rect MenuItem::frame() const { return FromBRect(inclusive(bounds_)); }
 
-void BMenuItem::GetContentSize(float* _width, float* _height) {
-  // TODO: Get rid of this. BMenu should handle this
+void MenuItem::get_content_size(float* width, float* height) {
+  // TODO: Get rid of this. Menu should handle this
   // automatically. Maybe it's not even needed, since our
   // Haiku's BFont::Height() caches the value locally
-  fSuper->_CacheFontInfo();
+  super_->cache_font_info();
 
   // in the menu's font (BView::SetFont())
-  fCachedWidth = detail::ViewText::Width(
-      fSuper->_OwnFont(), text::TextSystem::get_default(), fLabel);
+  cached_width_ = detail::ViewText::Width(
+      super_->_OwnFont(), text::TextSystem::get_default(), label_);
 
-  if (_width) {
-    *_width = std::ceil(fCachedWidth);
+  if (width) {
+    *width = std::ceil(cached_width_);
   }
-  if (_height) {
-    *_height = fSuper->fFontHeight;
+  if (height) {
+    *height = super_->font_height_;
   }
 }
 
-std::string BMenuItem::TruncateLabel(float maxWidth) {
+std::string MenuItem::truncate_label(float max_width) {
   std::string shown = detail::ViewText::Truncate(
-      fSuper->_OwnFont(), text::TextSystem::get_default(), fLabel, maxWidth,
+      super_->_OwnFont(), text::TextSystem::get_default(), label_, max_width,
       text::TruncationMode::middle);
-  text::TextSystem::report_truncation(fLabel, shown);
+  text::TextSystem::report_truncation(label_, shown);
   return shown;
 }
 
-void BMenuItem::DrawContent(look::DrawContext& context) {
-  fSuper->_CacheFontInfo();
+void MenuItem::draw_content(look::DrawContext& context) {
+  super_->cache_font_info();
 
-  const gfx::Point location = ContentLocation();
-  BPoint lineStart(location.x, location.y + fSuper->fAscent);
+  const gfx::Point location = content_location();
+  BPoint line_start(location.x, location.y + super_->ascent_);
 
-  float labelWidth;
-  float labelHeight;
-  GetContentSize(&labelWidth, &labelHeight);
+  float label_width;
+  float label_height;
+  get_content_size(&label_width, &label_height);
 
-  const gfx::Rect& padding = fSuper->fPad;
-  float maxContentWidth = fSuper->MaxContentWidth();
-  // NewGUI: Haiku's Frame().Width() is the pixel count - 1
-  float frameWidth = maxContentWidth > 0 ? maxContentWidth
-                                         : fSuper->Frame().width() - 1 -
-                                               padding.x0 - padding.x1;
+  const gfx::Rect& padding = super_->pad_;
+  float max_content_width = super_->max_content_width();
+  // NewGUI: Haiku's Frame().width() is the pixel count - 1
+  float frame_width = max_content_width > 0 ? max_content_width
+                                            : super_->Frame().width() - 1 -
+                                                  padding.x0 - padding.x1;
 
-  const gfx::Color high = HighColor(context);
+  const gfx::Color high = high_color(context);
   const text::TextSystem& text = context.text;
-  const std::string label = std::round(frameWidth) >= std::round(labelWidth)
-                                ? fLabel
-                                : TruncateLabel(frameWidth);
+  const std::string label = std::round(frame_width) >= std::round(label_width)
+                                ? label_
+                                : truncate_label(frame_width);
   const text::ShapedText shaped =
       detail::ViewText::Shape(context.font, text, label);
-  shaped.draw(context.canvas, {lineStart.x, lineStart.y},
+  shaped.draw(context.canvas, {line_start.x, line_start.y},
               gfx::Paint{.color = high});
 
-  if (fSuper->AreTriggersEnabled() && fTriggerIndex != -1 &&
-      static_cast<std::size_t>(fTriggerIndex) < fLabel.size()) {
+  if (super_->are_triggers_enabled() && trigger_index_ != -1 &&
+      static_cast<std::size_t>(trigger_index_) < label_.size()) {
     // NewGUI: the widths of the label up to and of the trigger
-    const auto index = static_cast<std::size_t>(fTriggerIndex);
-    lineStart.x += detail::ViewText::Width(
-        context.font, text, std::string_view(fLabel).substr(0, index));
-    lineStart.x--;
-    lineStart.y++;
+    const auto index = static_cast<std::size_t>(trigger_index_);
+    line_start.x += detail::ViewText::Width(
+        context.font, text, std::string_view(label_).substr(0, index));
+    line_start.x--;
+    line_start.y++;
 
-    BPoint lineEnd(lineStart);
-    lineEnd.x += detail::ViewText::Width(
+    BPoint line_end(line_start);
+    line_end.x += detail::ViewText::Width(
         context.font, text,
-        std::string_view(fLabel).substr(
-            index, UTF8Length(static_cast<unsigned char>(fLabel[index]))));
+        std::string_view(label_).substr(
+            index, utf8_length(static_cast<unsigned char>(label_[index]))));
 
     compat::CompatView view(context);
     view.SetHighColor(compat::ToRgbColor(high));
-    view.StrokeLine(lineStart, lineEnd);
+    view.StrokeLine(line_start, line_end);
   }
 }
 
-void BMenuItem::Draw(look::DrawContext& context) {
-  if (_IsActivated()) {
+void MenuItem::draw(look::DrawContext& context) {
+  if (is_activated()) {
     // fill in the background
-    gfx::Rect frame(Frame());
-    fSuper->Look().draw_menu_item_background(context, frame, LowColor(context),
+    gfx::Rect frame(this->frame());
+    super_->Look().draw_menu_item_background(context, frame, low_color(context),
                                              look::ControlState::activated);
   }
 
   // draw content
-  DrawContent(context);
+  draw_content(context);
 
   // draw extra symbols
-  const BMenuLayout layout = fSuper->Layout();
-  if (layout != BMenuLayout::InRow) {
-    if (IsMarked()) {
-      _DrawMarkSymbol(context);
+  const MenuLayout layout = super_->Layout();
+  if (layout != MenuLayout::in_row) {
+    if (is_marked()) {
+      draw_mark_symbol(context);
     }
   }
 
-  if (layout == BMenuLayout::InColumn) {
-    if (fShortcut != 0) {
-      _DrawShortcutSymbol(context, fSuper->fHasSubmenus);
+  if (layout == MenuLayout::in_column) {
+    if (shortcut_ != 0) {
+      draw_shortcut_symbol(context, super_->has_submenus_);
     }
-    if (Submenu() != nullptr) {
-      _DrawSubmenuSymbol(context);
+    if (submenu() != nullptr) {
+      draw_submenu_symbol(context);
     }
   }
 }
 
-void BMenuItem::Highlight(bool /* highlight*/) { fSuper->Invalidate(); }
+void MenuItem::highlight(bool /* highlight*/) { super_->Invalidate(); }
 
-bool BMenuItem::IsSelected() const { return fSelected; }
+bool MenuItem::is_selected() const { return selected_; }
 
-gfx::Point BMenuItem::ContentLocation() const {
-  const gfx::Rect& padding = fSuper->fPad;
+gfx::Point MenuItem::content_location() const {
+  const gfx::Rect& padding = super_->pad_;
 
-  return {fBounds.x0 + padding.x0, fBounds.y0 + padding.y0};
+  return {bounds_.x0 + padding.x0, bounds_.y0 + padding.y0};
 }
 
-gfx::Color BMenuItem::LowColor(const look::DrawContext& context) const {
-  return _IsActivated()
+gfx::Color MenuItem::low_color(const look::DrawContext& context) const {
+  return is_activated()
              ? context.palette.get(look::ColorRole::menu_selected_background)
              : context.palette.get(look::ColorRole::menu_background);
 }
 
-gfx::Color BMenuItem::HighColor(const look::DrawContext& context) const {
-  bool isEnabled = IsEnabled();
-  bool isSelected = IsSelected();
+gfx::Color MenuItem::high_color(const look::DrawContext& context) const {
+  bool is_enabled = this->is_enabled();
+  bool is_selected = this->is_selected();
 
-  if (isEnabled && isSelected) {
+  if (is_enabled && is_selected) {
     return context.palette.get(look::ColorRole::menu_selected_item_text);
   }
-  if (isEnabled) {
+  if (is_enabled) {
     return context.palette.get(look::ColorRole::menu_item_text);
   }
 
-  // Haiku: a tint of the menu's low color, which is LowColor() here
-  const compat::rgb_color bgColor = compat::ToRgbColor(LowColor(context));
-  if (bgColor.red + bgColor.green + bgColor.blue > 128 * 3) {
+  // Haiku: a tint of the menu's low color, which is low_color() here
+  const compat::rgb_color bg_color = compat::ToRgbColor(low_color(context));
+  if (bg_color.red + bg_color.green + bg_color.blue > 128 * 3) {
     return compat::ToColor(
-        compat::tint_color(bgColor, compat::B_DISABLED_LABEL_TINT));
+        compat::tint_color(bg_color, compat::B_DISABLED_LABEL_TINT));
   }
-  return compat::ToColor(compat::tint_color(bgColor, compat::B_LIGHTEN_2_TINT));
+  return compat::ToColor(
+      compat::tint_color(bg_color, compat::B_LIGHTEN_2_TINT));
 }
 
-std::expected<void, Error> BMenuItem::Invoke(const BMessage* message) {
-  if (!IsEnabled()) {
+std::expected<void, Error> MenuItem::Invoke(const BMessage* message) {
+  if (!is_enabled()) {
     return Failure(ErrorCode::NotSupported, "the item is disabled");
   }
 
-  if (fSuper != nullptr && fSuper->IsRadioMode()) {
-    SetMarked(true);
+  if (super_ != nullptr && super_->is_radio_mode()) {
+    set_marked(true);
   }
 
   // NewGUI: no watching (Haiku: InvokeKind(), SendNotices())
@@ -431,7 +432,8 @@ std::expected<void, Error> BMenuItem::Invoke(const BMessage* message) {
   }
 
   BMessage clone = *message;
-  (void)clone.AddInt32("index", fSuper != nullptr ? fSuper->IndexOf(this) : -1);
+  (void)clone.AddInt32("index",
+                       super_ != nullptr ? super_->index_of(this) : -1);
   (void)clone.AddInt64("when", Clock::Default().Now().count());
   (void)clone.AddPointer("source", this);
 
@@ -440,152 +442,152 @@ std::expected<void, Error> BMenuItem::Invoke(const BMessage* message) {
 
 // #pragma mark - private
 
-void BMenuItem::Install(BWindow* window) {
-  if (fSubmenu != nullptr) {
-    fSubmenu->_Install(window);
+void MenuItem::install(BWindow* window) {
+  if (submenu_ != nullptr) {
+    submenu_->install(window);
   }
 
-  fWindow = window;
+  window_ = window;
 
-  uint32 shortcut = fShortcut;
-  BModifierFlags modifiers = fModifiers;
+  uint32 shortcut = shortcut_;
+  BModifierFlags modifiers = modifiers_;
 
-  if (shortcut != 0 && fWindow != nullptr) {
-    fWindow->_AddShortcut(&shortcut, &modifiers, this);
+  if (shortcut != 0 && window_ != nullptr) {
+    window_->_AddShortcut(&shortcut, &modifiers, this);
   }
 
-  fShortcut = shortcut;
-  fModifiers = (fShortcut != 0 ? modifiers : BModifierFlags());
+  shortcut_ = shortcut;
+  modifiers_ = (shortcut_ != 0 ? modifiers : BModifierFlags());
 
-  if (!Messenger().IsValid() && fWindow != nullptr) {
-    SetTarget(fWindow);
+  if (!Messenger().IsValid() && window_ != nullptr) {
+    SetTarget(window_);
   }
 }
 
-void BMenuItem::Uninstall() {
-  if (fSubmenu != nullptr) {
-    fSubmenu->_Uninstall();
+void MenuItem::uninstall() {
+  if (submenu_ != nullptr) {
+    submenu_->uninstall();
   }
 
-  if (fWindow != nullptr && Messenger() == BMessenger(fWindow)) {
+  if (window_ != nullptr && Messenger() == BMessenger(window_)) {
     SetTarget(BMessenger());
   }
 
-  if (fShortcut != 0 && fWindow != nullptr) {
-    fWindow->RemoveShortcut(fShortcut, fModifiers);
+  if (shortcut_ != 0 && window_ != nullptr) {
+    window_->RemoveShortcut(shortcut_, modifiers_);
   }
 
-  fWindow = nullptr;
+  window_ = nullptr;
 }
 
-void BMenuItem::SetSuper(BMenu* super) {
-  if (fSubmenu != nullptr) {
-    fSubmenu->fSuper = super;
+void MenuItem::set_super(Menu* super) {
+  if (submenu_ != nullptr) {
+    submenu_->super_ = super;
   }
 
-  fSuper = super;
+  super_ = super;
 }
 
-void BMenuItem::Select(bool selected) {
-  if (fSelected == selected) {
+void MenuItem::select(bool selected) {
+  if (selected_ == selected) {
     return;
   }
 
   // NewGUI: a disabled item with a submenu is not selected either (Haiku
   // selected it and opened its submenu, ADR-117); deselecting always
   // works, also for an item disabled while selected
-  if (IsEnabled() || !selected) {
-    fSelected = selected;
-    Highlight(selected);
+  if (is_enabled() || !selected) {
+    selected_ = selected;
+    highlight(selected);
   }
 }
 
-void BMenuItem::SetAutomaticTrigger(int32 index, uint32 trigger) {
-  fTriggerIndex = index;
-  fTrigger = trigger;
+void MenuItem::set_automatic_trigger(int32 index, uint32 trigger) {
+  trigger_index_ = index;
+  trigger_ = trigger;
 }
 
-void BMenuItem::_InitMenuData(std::unique_ptr<BMenu> menu) {
-  fOwnedSubmenu = std::move(menu);
-  fSubmenu = fOwnedSubmenu.get();
+void MenuItem::init_menu_data(std::unique_ptr<Menu> menu) {
+  owned_submenu_ = std::move(menu);
+  submenu_ = owned_submenu_.get();
 
-  fSubmenu->fSuperitem = this;
+  submenu_->superitem_ = this;
 
-  BMenuItem* item = fSubmenu->FindMarked();
+  MenuItem* item = submenu_->find_marked();
 
-  if (fSubmenu->IsRadioMode() && fSubmenu->IsLabelFromMarked() &&
+  if (submenu_->is_radio_mode() && submenu_->is_label_from_marked() &&
       item != nullptr) {
-    SetLabel(item->Label());
+    set_label(item->label());
   } else {
-    SetLabel(fSubmenu->Name());
+    set_label(submenu_->Name());
   }
 }
 
-bool BMenuItem::_IsActivated() const {
+bool MenuItem::is_activated() const {
   // NewGUI: not for a disabled item with a submenu (ADR-117)
-  return IsSelected() && IsEnabled();
+  return is_selected() && is_enabled();
 }
 
-void BMenuItem::_DrawMarkSymbol(look::DrawContext& context) {
+void MenuItem::draw_mark_symbol(look::DrawContext& context) {
   // NewGUI: the look draws it in the item's left margin (18.16; Haiku's
   // check mark by default)
-  float leftMargin;
-  fSuper->GetItemMargins(&leftMargin, nullptr, nullptr, nullptr);
-  // as Frame(): fBounds holds Haiku's inclusive coordinates
-  const gfx::Rect margin{fBounds.x0, fBounds.y0, fBounds.x0 + leftMargin,
-                         fBounds.y1 + 1};
+  float left_margin;
+  super_->get_item_margins(&left_margin, nullptr, nullptr, nullptr);
+  // as Frame(): bounds_ holds Haiku's inclusive coordinates
+  const gfx::Rect margin{bounds_.x0, bounds_.y0, bounds_.x0 + left_margin,
+                         bounds_.y1 + 1};
   const gfx::Color color = compat::ToColor(
-      compat::tint_color(compat::ToRgbColor(HighColor(context)), kMarkTint));
+      compat::tint_color(compat::ToRgbColor(high_color(context)), mark_tint));
   look::ControlStateFlags flags;
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     flags |= look::ControlState::disabled;
   }
-  if (IsSelected()) {
+  if (is_selected()) {
     flags |= look::ControlState::activated;
   }
-  fSuper->Look().draw_menu_item_mark(context, margin, color, flags);
+  super_->Look().draw_menu_item_mark(context, margin, color, flags);
 }
 
-void BMenuItem::_DrawShortcutSymbol(look::DrawContext& context, bool submenus) {
+void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   const text::TextSystem& text = context.text;
   // the menu's font size (Haiku: the menu's GetFont())
-  const float fontSize = context.font != nullptr
-                             ? context.font->size()
-                             : text.font_size(text::FontRole::plain);
-  const BRect bounds(Inclusive(fBounds));
+  const float font_size = context.font != nullptr
+                              ? context.font->size()
+                              : text.font_size(text::FontRole::plain);
+  const BRect bounds(inclusive(bounds_));
 
-  const gfx::Point content = ContentLocation();
+  const gfx::Point content = content_location();
   BPoint where(content.x, content.y);
 
   // Start from the right and walk our way back
-  where.x = bounds.right - fontSize;
+  where.x = bounds.right - font_size;
 
   // Leave space for the submenu arrow if any item in the menu has a submenu
   if (submenus) {
     where.x -= bounds.Height() / 2;
   }
 
-  const float ascent = fSuper->fAscent;
+  const float ascent = super_->ascent_;
   std::string symbol;
-  if ((fShortcut <= kSpace && kUTF8ControlMap[fShortcut] != nullptr) ||
-      fShortcut == kDelete) {
+  if ((shortcut_ <= space_key && utf8_control_map[shortcut_] != nullptr) ||
+      shortcut_ == delete_key) {
     // ASCII control character
-    symbol =
-        fShortcut == kDelete ? kDeleteShortcutUTF8 : kUTF8ControlMap[fShortcut];
-  } else if (fShortcut >= kSpace && fShortcut < kDelete) {
+    symbol = shortcut_ == delete_key ? delete_shortcut_utf8
+                                     : utf8_control_map[shortcut_];
+  } else if (shortcut_ >= space_key && shortcut_ < delete_key) {
     // ASCII printable character
-    symbol = std::string(1, static_cast<char>(fShortcut));
-  } else if (fShortcut < kSpace) {
+    symbol = std::string(1, static_cast<char>(shortcut_));
+  } else if (shortcut_ < space_key) {
     symbol = " ";
   } else {
     // convert Unicode code point to UTF-8 character string
-    symbol = ToUTF8(fShortcut);
+    symbol = to_utf8(shortcut_);
   }
 
   const text::ShapedText shaped =
       detail::ViewText::Shape(context.font, text, symbol);
   shaped.draw(context.canvas, {where.x, where.y + ascent},
-              gfx::Paint{.color = HighColor(context)});
+              gfx::Paint{.color = high_color(context)});
 
   where.y += (bounds.Height() - 11) / 2 - 1;
   where.x -= 4;
@@ -595,107 +597,108 @@ void BMenuItem::_DrawShortcutSymbol(look::DrawContext& context, bool submenus) {
   // NewGUI: the symbols of the keys that are Command and Control (Alt and
   // Ctrl as in Haiku's default keymap, BApplication::SetCommandKey()).
   compat::CompatView view(context);
-  const auto drawSymbol = [&](MenuSymbol key) {
-    where.x -= MenuSymbolWidth(key) + 1;
-    view.DrawBitmap(MenuSymbolImage(key), where);
+  const auto draw_symbol = [&](details::MenuSymbol key) {
+    where.x -= details::menu_symbol_width(key) + 1;
+    view.DrawBitmap(details::menu_symbol_image(key), where);
   };
-  if (fModifiers.Has(BModifier::Command)) {
-    drawSymbol(CommandSymbol());
+  if (modifiers_.Has(BModifier::Command)) {
+    draw_symbol(details::command_symbol());
   }
 
-  if (fModifiers.Has(BModifier::Control)) {
-    drawSymbol(ControlSymbol());
+  if (modifiers_.Has(BModifier::Control)) {
+    draw_symbol(details::control_symbol());
   }
 
-  if (fModifiers.Has(BModifier::Option)) {
-    drawSymbol(MenuSymbol::Option);
+  if (modifiers_.Has(BModifier::Option)) {
+    draw_symbol(details::MenuSymbol::option);
   }
 
-  if (fModifiers.Has(BModifier::Shift)) {
-    drawSymbol(MenuSymbol::Shift);
+  if (modifiers_.Has(BModifier::Shift)) {
+    draw_symbol(details::MenuSymbol::shift);
   }
 }
 
-void BMenuItem::_DrawSubmenuSymbol(look::DrawContext& context) {
-  const BRect bounds(Inclusive(fBounds));
-  float symbolSize = std::round(bounds.Height() * 2 / 3);
+void MenuItem::draw_submenu_symbol(look::DrawContext& context) {
+  const BRect bounds(inclusive(bounds_));
+  float symbol_size = std::round(bounds.Height() * 2 / 3);
   BRect rect(bounds);
-  rect.left = rect.right - symbolSize;
+  rect.left = rect.right - symbol_size;
 
   // 14px by default, scaled with font size up to right margin - padding
-  BRect symbolRect(0, 0, symbolSize, symbolSize);
-  symbolRect.OffsetTo(
-      BPoint(rect.left, bounds.top + (bounds.Height() - symbolSize) / 2));
+  BRect symbol_rect(0, 0, symbol_size, symbol_size);
+  symbol_rect.OffsetTo(
+      BPoint(rect.left, bounds.top + (bounds.Height() - symbol_size) / 2));
 
-  gfx::Rect frame = FromBRect(symbolRect);
-  fSuper->Look().draw_arrow_shape(context, frame, HighColor(context),
-                                  look::ArrowDirection::right, {}, kMarkTint);
+  gfx::Rect frame = FromBRect(symbol_rect);
+  super_->Look().draw_arrow_shape(context, frame, high_color(context),
+                                  look::ArrowDirection::right, {}, mark_tint);
 }
 
-// #pragma mark - BSeparatorItem
+// #pragma mark - SeparatorItem
 
-BSeparatorItem::BSeparatorItem() : BMenuItem("", nullptr) {
-  BMenuItem::SetEnabled(false);
+SeparatorItem::SeparatorItem() : MenuItem("", nullptr) {
+  MenuItem::set_enabled(false);
 }
 
-BSeparatorItem::~BSeparatorItem() {}
+SeparatorItem::~SeparatorItem() {}
 
-void BSeparatorItem::SetEnabled(bool /* enable*/) {
+void SeparatorItem::set_enabled(bool /* enable*/) {
   // Don't do anything - we don't want to get enabled ever
 }
 
-void BSeparatorItem::GetContentSize(float* _width, float* _height) {
-  if (Menu() != nullptr && Menu()->Layout() == BMenuLayout::InRow) {
-    if (_width != nullptr) {
-      *_width = 2.0;
+void SeparatorItem::get_content_size(float* width, float* height) {
+  if (menu() != nullptr && menu()->Layout() == MenuLayout::in_row) {
+    if (width != nullptr) {
+      *width = 2.0;
     }
-    if (_height != nullptr) {
-      *_height = 2.0;
+    if (height != nullptr) {
+      *height = 2.0;
     }
   } else {
-    if (_width != nullptr) {
-      *_width = 2.0;
+    if (width != nullptr) {
+      *width = 2.0;
     }
-    if (_height != nullptr) {
+    if (height != nullptr) {
       // the menu's font size, as Haiku's
       text::Font font = text::Font::plain();
-      if (Menu() != nullptr) {
-        Menu()->GetFont(&font);
+      if (menu() != nullptr) {
+        menu()->GetFont(&font);
       }
-      const float height = std::floor((font.size() * 0.8f) / 2) * 2;
-      *_height = std::max(4.0f, height);
+      const float line_height = std::floor((font.size() * 0.8f) / 2) * 2;
+      *height = std::max(4.0f, line_height);
     }
   }
 }
 
-void BSeparatorItem::Draw(look::DrawContext& context) {
-  BMenu* menu = Menu();
+void SeparatorItem::draw(look::DrawContext& context) {
+  Menu* menu = this->menu();
   if (menu == nullptr) {
     return;
   }
 
   compat::CompatView view(context);
-  const gfx::Rect frame = Frame();
+  const gfx::Rect frame = this->frame();
   BRect rect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
-  const compat::rgb_color lowColor = compat::ToRgbColor(LowColor(context));
+  const compat::rgb_color low_color =
+      compat::ToRgbColor(this->low_color(context));
 
-  if (menu->Layout() == BMenuLayout::InRow) {
-    const float startLeft = rect.left + (std::floor(rect.Width())) / 2;
-    view.SetHighColor(compat::tint_color(lowColor, compat::B_DARKEN_1_TINT));
-    view.StrokeLine(BPoint(startLeft, rect.top + 1.0f),
-                    BPoint(startLeft, rect.bottom - 1.0f));
-    view.SetHighColor(compat::tint_color(lowColor, compat::B_LIGHTEN_2_TINT));
-    view.StrokeLine(BPoint(startLeft + 1.0f, rect.top + 1.0f),
-                    BPoint(startLeft + 1.0f, rect.bottom - 1.0f));
+  if (menu->Layout() == MenuLayout::in_row) {
+    const float start_left = rect.left + (std::floor(rect.Width())) / 2;
+    view.SetHighColor(compat::tint_color(low_color, compat::B_DARKEN_1_TINT));
+    view.StrokeLine(BPoint(start_left, rect.top + 1.0f),
+                    BPoint(start_left, rect.bottom - 1.0f));
+    view.SetHighColor(compat::tint_color(low_color, compat::B_LIGHTEN_2_TINT));
+    view.StrokeLine(BPoint(start_left + 1.0f, rect.top + 1.0f),
+                    BPoint(start_left + 1.0f, rect.bottom - 1.0f));
   } else {
-    const float startTop = rect.top + (std::floor(rect.Height())) / 2;
-    view.SetHighColor(compat::tint_color(lowColor, compat::B_DARKEN_1_TINT));
-    view.StrokeLine(BPoint(rect.left + 1.0f, startTop),
-                    BPoint(rect.right - 1.0f, startTop));
-    view.SetHighColor(compat::tint_color(lowColor, compat::B_LIGHTEN_2_TINT));
-    view.StrokeLine(BPoint(rect.left + 1.0f, startTop + 1.0f),
-                    BPoint(rect.right - 1.0f, startTop + 1.0f));
+    const float start_top = rect.top + (std::floor(rect.Height())) / 2;
+    view.SetHighColor(compat::tint_color(low_color, compat::B_DARKEN_1_TINT));
+    view.StrokeLine(BPoint(rect.left + 1.0f, start_top),
+                    BPoint(rect.right - 1.0f, start_top));
+    view.SetHighColor(compat::tint_color(low_color, compat::B_LIGHTEN_2_TINT));
+    view.StrokeLine(BPoint(rect.left + 1.0f, start_top + 1.0f),
+                    BPoint(rect.right - 1.0f, start_top + 1.0f));
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

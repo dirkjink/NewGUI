@@ -466,7 +466,7 @@ bool ComplexLayouter::satisfies_constraints_sums(int32* sum_values) const {
   return true;
 }
 
-// _ValidateLayout
+// validate_layout
 void ComplexLayouter::validate_layout() {
   // NewGUI: new, see the top of this file. As in Haiku, the constraints
   // on the elements x_1, ..., x_n become constraints on the sums

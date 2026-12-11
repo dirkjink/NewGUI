@@ -23,40 +23,41 @@ using namespace ngui;
 // The bytes of a fuzz input, taken one after the other; zeros at the end.
 class Bytes {
  public:
-  explicit Bytes(std::span<const std::uint8_t> data) : fData(data) {}
+  explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
 
-  bool AtEnd() const { return fNext >= fData.size(); }
+  bool at_end() const { return next_ >= data_.size(); }
 
-  std::uint8_t Next() { return fNext < fData.size() ? fData[fNext++] : 0; }
+  std::uint8_t next() { return next_ < data_.size() ? data_[next_++] : 0; }
 
-  std::uint16_t Next16() {
-    const std::uint16_t high = Next();
-    return static_cast<std::uint16_t>((high << 8) | Next());
+  std::uint16_t next16() {
+    const std::uint16_t high = next();
+    return static_cast<std::uint16_t>((high << 8) | next());
   }
 
  private:
-  std::span<const std::uint8_t> fData;
-  std::size_t fNext = 0;
+  std::span<const std::uint8_t> data_;
+  std::size_t next_ = 0;
 };
 
 // A tooltip whose content has a size that can change.
-class SizedToolTip : public BToolTip {
+class SizedToolTip : public widgets::ToolTip {
  public:
   SizedToolTip()
-      : BToolTip(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10}, "content",
-                                         BResizingMode{}, BViewFlags{})) {}
+      : widgets::ToolTip(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10},
+                                                 "content", BResizingMode{},
+                                                 BViewFlags{})) {}
 
-  void Resize(float width, float height) {
-    View()->SetExplicitMinSize({width, height});
-    View()->SetExplicitPreferredSize({width, height});
-    View()->SetExplicitMaxSize({width, height});
-    ContentChanged();
+  void resize(float width, float height) {
+    view()->SetExplicitMinSize({width, height});
+    view()->SetExplicitPreferredSize({width, height});
+    view()->SetExplicitMaxSize({width, height});
+    content_changed();
   }
 };
 
 // A size of 0 to 2999.75 pixels in quarters; a large one sometimes, wider
 // than the screen.
-float SizeFrom(std::uint16_t value) {
+float size_from(std::uint16_t value) {
   if (value >= 0xff00) {
     return 70000.0f + static_cast<float>(value & 0xff);
   }
@@ -85,18 +86,18 @@ NGUI_FUZZ_TARGET(ToolTip) {
       gfx::Rect{0, 0, 400, 300}, "view", BResizingMode{}, BViewFlags{}));
   // The size in two steps: the order of a call's arguments is unspecified.
   const auto resize = [&](SizedToolTip& sized) {
-    const float width = SizeFrom(bytes.Next16());
-    const float height = SizeFrom(bytes.Next16());
-    sized.Resize(width, height);
+    const float width = size_from(bytes.next16());
+    const float height = size_from(bytes.next16());
+    sized.resize(width, height);
   };
   auto tip = std::make_shared<SizedToolTip>();
   resize(*tip);
-  tip->SetMouseRelativeLocation({static_cast<float>(bytes.Next() % 64),
-                                 static_cast<float>(bytes.Next() % 64)});
-  const std::uint8_t alignment = bytes.Next();
-  tip->SetAlignment({static_cast<BHorizontalAlignment>(alignment % 5),
-                     static_cast<BVerticalAlignment>((alignment / 5) % 5)});
-  tip->SetSticky((bytes.Next() & 1) != 0);
+  tip->set_mouse_relative_location({static_cast<float>(bytes.next() % 64),
+                                    static_cast<float>(bytes.next() % 64)});
+  const std::uint8_t alignment = bytes.next();
+  tip->set_alignment({static_cast<BHorizontalAlignment>(alignment % 5),
+                      static_cast<BVerticalAlignment>((alignment / 5) % 5)});
+  tip->set_sticky((bytes.next() & 1) != 0);
   view->SetToolTip(tip);
 
   const auto check = [&] {
@@ -115,13 +116,13 @@ NGUI_FUZZ_TARGET(ToolTip) {
     NGUI_FUZZ_CHECK(content.x1 <= 65534 && content.y1 <= 65534);
   };
 
-  while (!bytes.AtEnd()) {
-    switch (bytes.Next() % 4) {
+  while (!bytes.at_end()) {
+    switch (bytes.next() % 4) {
       case 0:
       case 1: {
         // the mouse at a place on the screen: the window moves there
-        const float x = static_cast<float>(bytes.Next16());
-        const float y = static_cast<float>(bytes.Next16());
+        const float x = static_cast<float>(bytes.next16());
+        const float y = static_cast<float>(bytes.next16());
         window.MoveTo({x, y});
         view->ShowToolTip(tip);
         break;

@@ -16,4 +16,4 @@
 // convention is switched over (ADR-129); each one leaves this list with its
 // rename, and no name is added to it.
 #undef Bool  // BTypeCode::Bool
-#undef None  // BBorderStyle::None and three more enumerations
+#undef None  // BBorderStyle::None and two more enumerations

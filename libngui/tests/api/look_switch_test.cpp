@@ -51,8 +51,8 @@ BMessenger OpenWindow(std::string_view title,
     *backend = pixels.get();
   }
   (void)window->UseBackend(std::move(pixels));
-  window->AddChild(std::make_unique<BButton>(gfx::Rect{10, 10, 90, 35}, "ok",
-                                             "OK", nullptr));
+  window->AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
+                                                     "ok", "OK", nullptr));
   window->Show();
   return *BLooper::Run(std::move(window));
 }

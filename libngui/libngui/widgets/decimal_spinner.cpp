@@ -27,12 +27,12 @@
 
 #include <libngui/private/scripting_support.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
 // Ported from Haiku's sProperties.
-const std::vector<BPropertyInfoEntry> kDecimalProperties = {
+const std::vector<BPropertyInfoEntry> decimal_properties = {
     {"MaxValue",
      {kGetProperty, kSetProperty},
      {kDirectSpecifier},
@@ -65,31 +65,31 @@ const std::vector<BPropertyInfoEntry> kDecimalProperties = {
      {BTypeCode::Double}},
 };
 
-double roundTo(double value, uint32 n) {
+double round_to(double value, uint32 n) {
   return std::floor(value * std::pow(10.0, n) + 0.5) / std::pow(10.0, n);
 }
 
 }  // namespace
 
-BDecimalSpinner::BDecimalSpinner(gfx::Rect frame, std::string_view name,
-                                 std::string_view label,
-                                 std::unique_ptr<BMessage> message,
-                                 BResizingMode resizingMode, BViewFlags flags)
-    : BAbstractSpinner(frame, name, label, std::move(message), resizingMode,
-                       flags) {
+DecimalSpinner::DecimalSpinner(gfx::Rect frame, std::string_view name,
+                               std::string_view label,
+                               std::unique_ptr<BMessage> message,
+                               BResizingMode resizing_mode, BViewFlags flags)
+    : AbstractSpinner(frame, name, label, std::move(message), resizing_mode,
+                      flags) {
   _InitObject();
 }
 
-BDecimalSpinner::BDecimalSpinner(std::string_view name, std::string_view label,
-                                 std::unique_ptr<BMessage> message,
-                                 BViewFlags flags)
-    : BAbstractSpinner(name, label, std::move(message), flags) {
+DecimalSpinner::DecimalSpinner(std::string_view name, std::string_view label,
+                               std::unique_ptr<BMessage> message,
+                               BViewFlags flags)
+    : AbstractSpinner(name, label, std::move(message), flags) {
   _InitObject();
 }
 
-BDecimalSpinner::~BDecimalSpinner() = default;
+DecimalSpinner::~DecimalSpinner() = default;
 
-std::expected<void, Error> BDecimalSpinner::GetSupportedSuites(
+std::expected<void, Error> DecimalSpinner::GetSupportedSuites(
     BMessage* message) {
   if (message == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no message for the suites");
@@ -100,27 +100,27 @@ std::expected<void, Error> BDecimalSpinner::GetSupportedSuites(
     return added;
   }
   if (auto added = message->AddMessage(
-          "messages", BPropertyInfo(kDecimalProperties).ToMessage());
+          "messages", BPropertyInfo(decimal_properties).ToMessage());
       !added) {
     return added;
   }
-  return BAbstractSpinner::GetSupportedSuites(message);
+  return AbstractSpinner::GetSupportedSuites(message);
 }
 
-BHandler* BDecimalSpinner::ResolveSpecifier(BMessage* message,
-                                            std::int32_t index,
-                                            const BMessage& specifier,
-                                            std::uint32_t form,
-                                            std::string_view property) {
-  if (BPropertyInfo(kDecimalProperties)
+BHandler* DecimalSpinner::ResolveSpecifier(BMessage* message,
+                                           std::int32_t index,
+                                           const BMessage& specifier,
+                                           std::uint32_t form,
+                                           std::string_view property) {
+  if (BPropertyInfo(decimal_properties)
           .FindMatch(*message, 0, form, property) >= 0) {
     return this;
   }
-  return BAbstractSpinner::ResolveSpecifier(message, index, specifier, form,
-                                            property);
+  return AbstractSpinner::ResolveSpecifier(message, index, specifier, form,
+                                           property);
 }
 
-void BDecimalSpinner::MessageReceived(BMessage* message) {
+void DecimalSpinner::MessageReceived(BMessage* message) {
   if ((message->what == kGetProperty || message->what == kSetProperty) &&
       message->HasSpecifiers()) {
     const auto specifier = message->GetCurrentSpecifier();
@@ -132,10 +132,10 @@ void BDecimalSpinner::MessageReceived(BMessage* message) {
     std::optional<std::expected<void, Error>> result;
     if (property == "Precision") {
       if (get) {
-        result = reply.AddInt32("result", static_cast<int32>(fPrecision));
+        result = reply.AddInt32("result", static_cast<int32>(precision_));
       } else if (const auto precision = message->FindInt32("data");
                  precision.has_value() && *precision >= 0) {
-        SetPrecision(static_cast<uint32>(*precision));
+        set_precision(static_cast<uint32>(*precision));
         result = std::expected<void, Error>();
       } else {
         result =
@@ -144,20 +144,20 @@ void BDecimalSpinner::MessageReceived(BMessage* message) {
     } else if (property == "MaxValue" || property == "MinValue" ||
                property == "Step" || property == "Value") {
       if (get) {
-        const double value = property == "MaxValue"   ? fMaxValue
-                             : property == "MinValue" ? fMinValue
-                             : property == "Step"     ? fStep
-                                                      : fValue;
+        const double value = property == "MaxValue"   ? max_value_
+                             : property == "MinValue" ? min_value_
+                             : property == "Step"     ? step_
+                                                      : value_;
         result = reply.AddDouble("result", value);
       } else if (const auto value = message->FindDouble("data")) {
         if (property == "MaxValue") {
-          SetMaxValue(*value);
+          set_max_value(*value);
         } else if (property == "MinValue") {
-          SetMinValue(*value);
+          set_min_value(*value);
         } else if (property == "Step") {
-          SetStep(*value);
+          set_step(*value);
         } else {
-          SetValue(*value);
+          set_value(*value);
         }
         result = std::expected<void, Error>();
       } else {
@@ -169,149 +169,149 @@ void BDecimalSpinner::MessageReceived(BMessage* message) {
       return;
     }
   }
-  BAbstractSpinner::MessageReceived(message);
+  AbstractSpinner::MessageReceived(message);
 }
 
-void BDecimalSpinner::AttachedToWindow() {
-  SetValue(fValue);
+void DecimalSpinner::AttachedToWindow() {
+  set_value(value_);
 
-  BAbstractSpinner::AttachedToWindow();
+  AbstractSpinner::AttachedToWindow();
 }
 
-void BDecimalSpinner::Decrement() { SetValue(Value() - Step()); }
+void DecimalSpinner::decrement() { set_value(value() - step()); }
 
-void BDecimalSpinner::Increment() { SetValue(Value() + Step()); }
+void DecimalSpinner::increment() { set_value(value() + step()); }
 
-void BDecimalSpinner::SetEnabled(bool enable) {
-  if (IsEnabled() == enable) {
+void DecimalSpinner::set_enabled(bool enable) {
+  if (is_enabled() == enable) {
     return;
   }
 
-  SetIncrementEnabled(enable && Value() < fMaxValue);
-  SetDecrementEnabled(enable && Value() > fMinValue);
+  set_increment_enabled(enable && value() < max_value_);
+  set_decrement_enabled(enable && value() > min_value_);
 
-  BAbstractSpinner::SetEnabled(enable);
+  AbstractSpinner::set_enabled(enable);
 }
 
-uint32 BDecimalSpinner::Precision() const { return fPrecision; }
+uint32 DecimalSpinner::precision() const { return precision_; }
 
-void BDecimalSpinner::SetPrecision(uint32 precision) {
-  if (precision == fPrecision) {
+void DecimalSpinner::set_precision(uint32 precision) {
+  if (precision == precision_) {
     return;
   }
 
-  fPrecision = precision;
+  precision_ = precision;
   // NewGUI: the precision is an argument of NumberFormat::format()
 }
 
-double BDecimalSpinner::MinValue() const { return fMinValue; }
+double DecimalSpinner::min_value() const { return min_value_; }
 
-void BDecimalSpinner::SetMinValue(double min) {
-  fMinValue = min;
-  SetValue(Value());
+void DecimalSpinner::set_min_value(double min) {
+  min_value_ = min;
+  set_value(value());
 }
 
-double BDecimalSpinner::MaxValue() const { return fMaxValue; }
+double DecimalSpinner::max_value() const { return max_value_; }
 
-void BDecimalSpinner::SetMaxValue(double max) {
-  fMaxValue = max;
-  SetValue(Value());
+void DecimalSpinner::set_max_value(double max) {
+  max_value_ = max;
+  set_value(value());
 }
 
-void BDecimalSpinner::Range(double* min, double* max) const {
+void DecimalSpinner::range(double* min, double* max) const {
   if (min != nullptr) {
-    *min = fMinValue;
+    *min = min_value_;
   }
   if (max != nullptr) {
-    *max = fMaxValue;
+    *max = max_value_;
   }
 }
 
-void BDecimalSpinner::SetRange(double min, double max) {
-  SetMinValue(min);
-  SetMaxValue(max);
+void DecimalSpinner::set_range(double min, double max) {
+  set_min_value(min);
+  set_max_value(max);
 }
 
-double BDecimalSpinner::Step() const { return fStep; }
+double DecimalSpinner::step() const { return step_; }
 
-void BDecimalSpinner::SetStep(double step) { fStep = step; }
+void DecimalSpinner::set_step(double step) { step_ = step; }
 
-double BDecimalSpinner::Value() const { return fValue; }
+double DecimalSpinner::value() const { return value_; }
 
-void BDecimalSpinner::SetValue(int32 value) {
-  SetValue(static_cast<double>(value));
+void DecimalSpinner::set_value(int32 value) {
+  set_value(static_cast<double>(value));
 }
 
-void BDecimalSpinner::SetValue(double value) {
+void DecimalSpinner::set_value(double value) {
   // clip to range
-  if (value < fMinValue) {
-    value = fMinValue;
-  } else if (value > fMaxValue) {
-    value = fMaxValue;
+  if (value < min_value_) {
+    value = min_value_;
+  } else if (value > max_value_) {
+    value = max_value_;
   }
 
   // update the text view
-  TextView()->SetText(
-      fNumberFormat.format(value, static_cast<int>(fPrecision)));
+  text_view()->set_text(
+      number_format_.format(value, static_cast<int>(precision_)));
 
   // update the up and down arrows
-  SetIncrementEnabled(IsEnabled() && value < fMaxValue);
-  SetDecrementEnabled(IsEnabled() && value > fMinValue);
+  set_increment_enabled(is_enabled() && value < max_value_);
+  set_decrement_enabled(is_enabled() && value > min_value_);
 
-  if (value == fValue) {
+  if (value == value_) {
     return;
   }
 
-  fValue = value;
-  ValueChanged();
+  value_ = value;
+  value_changed();
 
   (void)Invoke();
   Invalidate();
 }
 
-void BDecimalSpinner::SetValueFromText() {
-  const auto parsedValue = fNumberFormat.parse(TextView()->Text());
-  if (parsedValue.has_value()) {
-    SetValue(roundTo(*parsedValue, Precision()));
+void DecimalSpinner::set_value_from_text() {
+  const auto parsed_value = number_format_.parse(text_view()->text());
+  if (parsed_value.has_value()) {
+    set_value(round_to(*parsed_value, precision()));
   } else {
     // NewGUI: the text of the value again (Haiku kept what was typed)
-    SetValue(fValue);
+    set_value(value_);
   }
 }
 
 // #pragma mark - accessibility
 
-void BDecimalSpinner::GetAccessibleInfo(
+void DecimalSpinner::GetAccessibleInfo(
     accessibility::AccessibleInfo* info) const {
-  BAbstractSpinner::GetAccessibleInfo(info);
+  AbstractSpinner::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->numeric_value = fValue;
-  info->minimum = fMinValue;
-  info->maximum = fMaxValue;
-  info->step = fStep;
+  info->numeric_value = value_;
+  info->minimum = min_value_;
+  info->maximum = max_value_;
+  info->step = step_;
 }
 
 // #pragma mark - private
 
-void BDecimalSpinner::_InitObject() {
-  fMinValue = 0.0;
-  fMaxValue = 100.0;
-  fPrecision = 2;
-  fStep = 1.0;
-  fValue = 0.0;
+void DecimalSpinner::_InitObject() {
+  min_value_ = 0.0;
+  max_value_ = 100.0;
+  precision_ = 2;
+  step_ = 1.0;
+  value_ = 0.0;
 
-  TextView()->SetAlignment(BHorizontalAlignment::Right);
+  text_view()->set_alignment(BHorizontalAlignment::Right);
 
   for (uint32 c = 0; c <= 42; c++) {
-    TextView()->DisallowChar(c);
+    text_view()->disallow_char(c);
   }
 
-  TextView()->DisallowChar('/');
+  text_view()->disallow_char('/');
   for (uint32 c = 58; c <= 127; c++) {
-    TextView()->DisallowChar(c);
+    text_view()->disallow_char(c);
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

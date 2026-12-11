@@ -44,24 +44,25 @@ class FormWindow : public BWindow {
  public:
   FormWindow() : BWindow({100, 100, 340, 260}, "Form", BWindowLook::Titled) {
     (void)UseBackend(std::make_unique<gfx::SkiaBackend>());
-    auto box = std::make_unique<BBox>(gfx::Rect{10, 10, 230, 150}, "box");
-    box->AddChild(std::make_unique<BButton>(
+    auto box =
+        std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 230, 150}, "box");
+    box->AddChild(std::make_unique<widgets::Button>(
         gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<BMessage>(1)));
-    auto check = std::make_unique<BCheckBox>(
+    auto check = std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 45, 200, 65}, "check", "Save automatically", nullptr);
-    check->SetValue(kControlOn);
+    check->set_value(widgets::control_on);
     box->AddChild(std::move(check));
-    box->AddChild(std::make_unique<BTextControl>(
+    box->AddChild(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 75, 210, 100}, "name", "Name:", "Haiku", nullptr));
-    auto popUp = std::make_unique<BPopUpMenu>("size");
+    auto popUp = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
-      popUp->AddItem(
-          std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(2)));
+      popUp->add_item(std::make_unique<widgets::MenuItem>(
+          label, std::make_unique<BMessage>(2)));
     }
-    popUp->ItemAt(1)->SetMarked(true);
-    auto field = std::make_unique<BMenuField>(
+    popUp->item_at(1)->set_marked(true);
+    auto field = std::make_unique<widgets::MenuField>(
         gfx::Rect{10, 108, 200, 132}, "size", "Size:", std::move(popUp), true);
-    field->SetDivider(40);
+    field->set_divider(40);
     box->AddChild(std::move(field));
     AddChild(std::move(box));
   }
@@ -295,14 +296,17 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
   };
 
   // When / Then
-  ASSERT_TRUE(app.Drive().click(window.find<BCheckBox>("check")).has_value());
+  ASSERT_TRUE(
+      app.Drive().click(window.find<widgets::CheckBox>("check")).has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+  EXPECT_EQ(shown(), whole());
+  ASSERT_TRUE(app.Drive()
+                  .type(window.find<widgets::TextField>("name"), "s")
+                  .has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
   ASSERT_TRUE(
-      app.Drive().type(window.find<BTextControl>("name"), "s").has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  EXPECT_EQ(shown(), whole());
-  ASSERT_TRUE(app.Drive().click(window.find<BCheckBox>("check")).has_value());
+      app.Drive().click(window.find<widgets::CheckBox>("check")).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
 }

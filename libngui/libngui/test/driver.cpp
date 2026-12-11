@@ -172,8 +172,8 @@ bool ViewRef::is_visible() const {
 bool ViewRef::is_enabled() const {
   bool enabled = false;
   (void)run([&](BView& view) {
-    const auto* control = dynamic_cast<const BControl*>(&view);
-    enabled = control == nullptr || control->IsEnabled();
+    const auto* control = dynamic_cast<const widgets::Control*>(&view);
+    enabled = control == nullptr || control->is_enabled();
   });
   return enabled;
 }
@@ -185,29 +185,32 @@ bool ViewRef::has_focus() const {
 }
 
 std::optional<std::int32_t> ViewRef::value() const {
-  return with<BControl>([](BControl& control) { return control.Value(); });
+  return with<widgets::Control>(
+      [](widgets::Control& control) { return control.value(); });
 }
 
 std::string ViewRef::text() const {
   std::string text;
   (void)run([&](BView& view) {
-    if (const auto* text_view = dynamic_cast<const BTextView*>(&view)) {
-      text = text_view->Text();
+    if (const auto* text_view = dynamic_cast<const widgets::TextView*>(&view)) {
+      text = text_view->text();
     } else if (const auto* text_control =
-                   dynamic_cast<const BTextControl*>(&view)) {
-      text = text_control->Text();
+                   dynamic_cast<const widgets::TextField*>(&view)) {
+      text = text_control->text();
     } else if (const auto* string_view =
-                   dynamic_cast<const BStringView*>(&view)) {
-      text = string_view->Text();
-    } else if (const auto* control = dynamic_cast<const BControl*>(&view)) {
-      text = control->Label();
+                   dynamic_cast<const widgets::Label*>(&view)) {
+      text = string_view->text();
+    } else if (const auto* control =
+                   dynamic_cast<const widgets::Control*>(&view)) {
+      text = control->label();
     }
   });
   return text;
 }
 
 std::string ViewRef::label() const {
-  return with<BControl>([](BControl& control) { return control.Label(); })
+  return with<widgets::Control>(
+             [](widgets::Control& control) { return control.label(); })
       .value_or("");
 }
 
@@ -315,11 +318,11 @@ ngui::accessibility::AccessibleTree WindowRef::accessible_tree() const {
 ViewRef WindowRef::find_by_label(std::string_view label) const {
   const std::string wanted(label);
   return find_if([&](BView& view) {
-    if (const auto* control = dynamic_cast<const BControl*>(&view)) {
-      return control->Label() == wanted;
+    if (const auto* control = dynamic_cast<const widgets::Control*>(&view)) {
+      return control->label() == wanted;
     }
-    if (const auto* string_view = dynamic_cast<const BStringView*>(&view)) {
-      return string_view->Text() == wanted;
+    if (const auto* string_view = dynamic_cast<const widgets::Label*>(&view)) {
+      return string_view->text() == wanted;
     }
     return false;
   });

@@ -92,7 +92,7 @@ inline constexpr std::uint32_t kMouseUp = FourCharCode("_MUP");
 inline constexpr std::uint32_t kMouseMoved = FourCharCode("_MMV");
 
 /*! The mouse rested (B_MOUSE_IDLE): no movement for the tooltip show delay
-    (BToolTipManager::ShowDelay()) since it last moved. BWindow sends it to
+    (ToolTipManager::show_delay()) since it last moved. BWindow sends it to
     the view under the mouse, with "where" in the view's coordinates; the
     view shows its tooltip. Once per rest, as Haiku's app_server. */
 inline constexpr std::uint32_t kMouseIdle = FourCharCode("_MSI");
@@ -154,16 +154,16 @@ inline constexpr std::uint32_t kColorsUpdated = FourCharCode("_CLU");
     to every window, which draws everything anew (specification 24.1). */
 inline constexpr std::uint32_t kBlendingChanged = FourCharCode("_BLC");
 
-/*! Files chosen to open (B_REFS_RECEIVED), e.g. in a BFilePanel: their
+/*! Files chosen to open (B_REFS_RECEIVED), e.g. in a FilePanel: their
     paths as UTF-8 strings in "paths" (NewGUI; Haiku: entry_refs in
     "refs"). */
 inline constexpr std::uint32_t kRefsReceived = FourCharCode("_RRC");
 
-/*! A file chosen to save to (B_SAVE_REQUESTED), from a BFilePanel: the
+/*! A file chosen to save to (B_SAVE_REQUESTED), from a FilePanel: the
     folder in "directory" and the file name in "name" (strings). */
 inline constexpr std::uint32_t kSaveRequested = FourCharCode("SAVE");
 
-/*! A panel closed (B_CANCEL): from a BFilePanel, with "old_what" (int32)
+/*! A panel closed (B_CANCEL): from a FilePanel, with "old_what" (int32)
     and "source" (pointer to the panel). */
 inline constexpr std::uint32_t kCancel = FourCharCode("_CNC");
 
@@ -193,11 +193,11 @@ inline constexpr std::uint32_t kDropText = FourCharCode("_DRT");
     (platform event). */
 inline constexpr std::uint32_t kDropComplete = FourCharCode("_DRC");
 
-/*! B_UPDATE_STATUS_BAR: BStatusBar::Update() with "delta" (float), "text"
+/*! B_UPDATE_STATUS_BAR: StatusBar::update() with "delta" (float), "text"
     and "trailing_text" (strings). */
 inline constexpr std::uint32_t kUpdateStatusBar = FourCharCode("_UPS");
 
-/*! B_RESET_STATUS_BAR: BStatusBar::Reset() with "label" and
+/*! B_RESET_STATUS_BAR: StatusBar::reset() with "label" and
     "trailing_label" (strings). */
 inline constexpr std::uint32_t kResetStatusBar = FourCharCode("_RES");
 

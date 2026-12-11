@@ -28,19 +28,25 @@
 #include <libngui/view.hpp>
 
 namespace ngui {
-
-namespace gfx {
-class Bitmap;
-}
 class BClipboard;
 class BHandler;
 class BMessageRunner;
+}  // namespace ngui
+
+namespace ngui::gfx {
+class Bitmap;
+}  // namespace ngui::gfx
+
+namespace ngui::widgets::details {
 class TextStyleBuffer;
 struct TextStyleRunEntry;
+}  // namespace ngui::widgets::details
+
+namespace ngui::widgets {
 
 /*! A run of styled text (Haiku's text_run): from \a offset on, in \a font
     and \a color. */
-struct BTextRun {
+struct TextRun {
   int32 offset = 0; /*!< Where it begins, relative to the start
                          of the text it styles. */
   text::Font font;  /*!< Its font. */
@@ -48,16 +54,16 @@ struct BTextRun {
 };
 
 /*! The runs of a text (Haiku's text_run_array), sorted by offset. */
-using BTextRunArray = std::vector<BTextRun>;
+using TextRunArray = std::vector<TextRun>;
 
-/*! What BTextView::Undo() would undo (Haiku's undo_state). */
-enum class BUndoState : std::uint8_t {
-  Unavailable, /*!< B_UNDO_UNAVAILABLE: nothing. */
-  Typing,      /*!< B_UNDO_TYPING */
-  Cut,         /*!< B_UNDO_CUT */
-  Paste,       /*!< B_UNDO_PASTE */
-  Clear,       /*!< B_UNDO_CLEAR */
-  Drop         /*!< B_UNDO_DROP */
+/*! What TextView::undo() would undo (Haiku's undo_state). */
+enum class UndoState : std::uint8_t {
+  unavailable, /*!< B_UNDO_UNAVAILABLE: nothing. */
+  typing,      /*!< B_UNDO_TYPING */
+  cut,         /*!< B_UNDO_CUT */
+  paste,       /*!< B_UNDO_PASTE */
+  clear,       /*!< B_UNDO_CLEAR */
+  drop         /*!< B_UNDO_DROP */
 };
 
 /*! A view that shows and edits text (Haiku's BTextView, module W5): lines
@@ -68,10 +74,10 @@ enum class BUndoState : std::uint8_t {
     scrolling with its scroll bars. Offsets are byte offsets into the UTF-8
     text; the caret moves by graphemes.
 
-    A stylable text view (SetStylable()) has a font and color per run of
-    text (SetFontAndColor(), SetRunArray()); otherwise one for all of it.
+    A stylable text view (set_stylable()) has a font and color per run of
+    text (set_font_and_color(), set_run_array()); otherwise one for all of it.
     Typed and inserted text takes the style before it, or the one
-    SetFontAndColor() gave the caret (Haiku's "null style"). Copying puts
+    set_font_and_color() gave the caret (Haiku's "null style"). Copying puts
     the runs on the clipboard too ("application/x-vnd.Be-text_run_array",
     Haiku's flattened format), pasting into a stylable view takes them;
     undoing restores them. The text starts in the font given to the
@@ -81,14 +87,14 @@ enum class BUndoState : std::uint8_t {
     Differences to Haiku: the text is laid out by TextLayout, again after
     each change (Haiku: only the changed lines), and is kept in a
     std::string (Haiku: a gap buffer). Text without a color of its own is
-    drawn in the text color (SetTextColor(), by default the palette's), so
-    that it follows the palette; GetFontAndColor() and RunArray() report
-    that color, and runs in that color (SetRunArray(), pasting) follow it
+    drawn in the text color (set_text_color(), by default the palette's), so
+    that it follows the palette; get_font_and_color() and run_array() report
+    that color, and runs in that color (set_run_array(), pasting) follow it
     too. The selection and the caret are drawn by Draw() (Haiku
     inverted them on the screen); the caret blinks on a timer of its own
     (Haiku: Pulse()), so the default flags have no BViewFlag::PulseNeeded
     (Haiku's have B_PULSE_NEEDED) and its window does not wake up for
-    nothing; a subclass that wants Pulse() sets the flag. CountLines()
+    nothing; a subclass that wants Pulse() sets the flag. count_lines()
     counts the empty line after a final line break. Input methods
     (kInputMethodEvent) compose their text inline, on Haiku's colors; the
     window's platform shows their candidates at the caret. The secondary
@@ -96,34 +102,34 @@ enum class BUndoState : std::uint8_t {
     select all); while selecting, the view scrolls
     towards the mouse when it is outside (Haiku: 40 steps a second, by
     the distance to the border). Pressed in the selection and moved, the
-    selection is dragged (GetDragParameters()); dropped into the same view
+    selection is dragged (get_drag_parameters()); dropped into the same view
     it moves, elsewhere it is copied, also to other applications (the
     MIME fields, module P4); a drag that may be dropped shows a caret
-    where it would go. MakeResizable() fits a container to the text.
+    where it would go. make_resizable() fits a container to the text.
 */
-class NGUI_EXPORT BTextView : public BView {
+class NGUI_EXPORT TextView : public BView {
  public:
-  BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
-            BResizingMode resizingMode = kFollowLeftTop,
-            BViewFlags flags = BViewFlag::WillDraw);
+  TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
+           BResizingMode resizing_mode = kFollowLeftTop,
+           BViewFlags flags = BViewFlag::WillDraw);
   /*!< A text view at \a frame whose text goes into
-       \a textRect (its own coordinates). */
-  BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
-            const text::Font* initialFont, const gfx::Color* initialColor,
-            BResizingMode resizingMode = kFollowLeftTop,
-            BViewFlags flags = BViewFlag::WillDraw);
-  /*!< As above; its text has \a initialFont (nullptr:
-       the view's font) and \a initialColor (nullptr:
+       \a text_rect (its own coordinates). */
+  TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
+           const text::Font* initial_font, const gfx::Color* initial_color,
+           BResizingMode resizing_mode = kFollowLeftTop,
+           BViewFlags flags = BViewFlag::WillDraw);
+  /*!< As above; its text has \a initial_font (nullptr:
+       the view's font) and \a initial_color (nullptr:
        the text color). */
-  explicit BTextView(std::string_view name,
-                     BViewFlags flags = BViewFlag::WillDraw);
+  explicit TextView(std::string_view name,
+                    BViewFlags flags = BViewFlag::WillDraw);
   /*!< A text view for a layout. */
-  BTextView(std::string_view name, const text::Font* initialFont,
-            const gfx::Color* initialColor,
-            BViewFlags flags = BViewFlag::WillDraw);
-  /*!< As above, with \a initialFont and \a initialColor
+  TextView(std::string_view name, const text::Font* initial_font,
+           const gfx::Color* initial_color,
+           BViewFlags flags = BViewFlag::WillDraw);
+  /*!< As above, with \a initial_font and \a initial_color
        as for the other constructor. */
-  ~BTextView() override;
+  ~TextView() override;
   /*!< Destroys the view and its text. */
 
   void AttachedToWindow() override;
@@ -136,7 +142,7 @@ class NGUI_EXPORT BTextView : public BView {
        lines (triple click), extends with Shift. */
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< Extends the selection while the button is down. */
   void WindowActivated(bool active) override;
   void KeyDown(std::string_view bytes) override;
@@ -144,19 +150,19 @@ class NGUI_EXPORT BTextView : public BView {
   /*!< NewGUI: the context menu below the caret (at
        \a where if the caret is out of sight). */
   /*!< Edits the text and moves the caret. */
-  void FrameResized(float newWidth, float newHeight) override;
+  void FrameResized(float new_width, float new_height) override;
   void MakeFocus(bool focus = true) override;
   void MessageReceived(BMessage* message) override;
   /*!< kCut, kCopy, kPaste (the system clipboard),
        kUndo, kSelectAll, kInputMethodEvent, and the
        navigation shortcuts it installs while active;
        dropped messages it accepts. */
-  virtual bool AcceptsDrop(const BMessage* message);
+  virtual bool accepts_drop(const BMessage* message);
   /*!< Whether it takes a dropped message: editable, and
        text ("text/plain") in it. */
-  virtual void GetDragParameters(BMessage* drag,
-                                 std::unique_ptr<gfx::Bitmap>* bitmap,
-                                 gfx::Point* point, BHandler** handler);
+  virtual void get_drag_parameters(BMessage* drag,
+                                   std::unique_ptr<gfx::Bitmap>* bitmap,
+                                   gfx::Point* point, BHandler** handler);
   /*!< What dragging the selection drags (Haiku's
        GetDragParameters()): adds "be:originator" (this
        view), the text as "text/plain" and its runs as
@@ -165,245 +171,245 @@ class NGUI_EXPORT BTextView : public BView {
        selection itself is shown) and no handler for
        replies (the view). */
 
-  void SetText(std::string_view text, const BTextRunArray* runs = nullptr);
+  void set_text(std::string_view text, const TextRunArray* runs = nullptr);
   /*!< Replaces the text, styled by \a runs if stylable;
        the caret goes to 0. */
-  void Insert(std::string_view text, const BTextRunArray* runs = nullptr);
+  void insert(std::string_view text, const TextRunArray* runs = nullptr);
   /*!< Inserts \a text at the selection's start. */
-  void Insert(int32 offset, std::string_view text,
-              const BTextRunArray* runs = nullptr);
+  void insert(int32 offset, std::string_view text,
+              const TextRunArray* runs = nullptr);
   /*!< Inserts \a text at \a offset. */
-  void Delete();
+  void erase();
   /*!< Deletes the selection. */
-  void Delete(int32 startOffset, int32 endOffset);
-  /*!< Deletes the text from \a startOffset to
-       \a endOffset; nothing if \a startOffset is after
-       \a endOffset. */
+  void erase(int32 start_offset, int32 end_offset);
+  /*!< Deletes the text from \a start_offset to
+       \a end_offset; nothing if \a start_offset is after
+       \a end_offset. */
 
-  std::string_view Text() const;
+  std::string_view text() const;
   /*!< The text. */
-  int32 TextLength() const;
+  int32 text_length() const;
   /*!< Its length in bytes. */
-  std::string GetText(int32 offset, int32 length) const;
+  std::string get_text(int32 offset, int32 length) const;
   /*!< \a length bytes from \a offset. */
-  uint8 ByteAt(int32 offset) const;
+  uint8 byte_at(int32 offset) const;
   /*!< The byte at \a offset, 0 outside the text. */
 
-  int32 CountLines() const;
+  int32 count_lines() const;
   /*!< The number of lines. */
-  int32 CurrentLine() const;
+  int32 current_line() const;
   /*!< The line of the selection's start. */
-  void GoToLine(int32 lineNumber);
+  void go_to_line(int32 line_number);
   /*!< Puts the caret at the start of a line. */
 
-  virtual void Cut(BClipboard* clipboard);
+  virtual void cut(BClipboard* clipboard);
   /*!< Copies the selection to \a clipboard and deletes
        it. */
-  virtual void Copy(BClipboard* clipboard);
+  virtual void copy(BClipboard* clipboard);
   /*!< Puts the selection on \a clipboard as
        "text/plain". */
-  virtual void Paste(BClipboard* clipboard);
+  virtual void paste(BClipboard* clipboard);
   /*!< Replaces the selection with the "text/plain" of
        \a clipboard, without disallowed characters. */
-  void Clear();
+  void clear();
   /*!< Deletes the selection, to be undone as such. */
-  virtual bool AcceptsPaste(BClipboard* clipboard);
+  virtual bool accepts_paste(BClipboard* clipboard);
   /*!< Whether \a clipboard has text to paste here. */
 
-  virtual void Undo(BClipboard* clipboard);
+  virtual void undo(BClipboard* clipboard);
   /*!< Undoes the last change, or redoes what was
        undone. */
-  BUndoState UndoState(bool* isRedo) const;
-  /*!< What Undo() would undo; \a isRedo tells whether it
+  UndoState undo_state(bool* is_redo) const;
+  /*!< What undo() would undo; \a is_redo tells whether it
        would redo. */
-  void SetDoesUndo(bool undo);
+  void set_does_undo(bool undo);
   /*!< Whether changes can be undone (by default). */
-  bool DoesUndo() const;
+  bool does_undo() const;
   /*!< Whether changes can be undone. */
-  void HideTyping(bool enabled);
+  void hide_typing(bool enabled);
   /*!< Whether the text is shown as bullets "•", one per
        character, for passwords (Haiku's password mode).
        Turning it on deletes the text (as Haiku) and what
        could undo it. While it is on, the text cannot be
        cut or copied by the shortcuts (kCut, kCopy), a
        double click selects all of it, and scripting
-       (BTextControl's "Value" and "Text") cannot read
-       it; Text() still has it. */
-  bool IsTypingHidden() const;
+       (TextField's "Value" and "Text") cannot read
+       it; text() still has it. */
+  bool is_typing_hidden() const;
   /*!< Whether the text is shown as bullets. */
-  virtual void Select(int32 startOffset, int32 endOffset);
+  virtual void select(int32 start_offset, int32 end_offset);
   /*!< Selects the text between the offsets; equal
        offsets place the caret. */
-  void SelectAll();
+  void select_all();
   /*!< Selects all of the text. */
-  void GetSelection(int32* start, int32* end) const;
+  void get_selection(int32* start, int32* end) const;
   /*!< The selection; 0, 0 if not selectable. */
 
-  void AdoptSystemColors();
+  void adopt_system_colors();
   /*!< The document colors of the palette (a tint darker
        when not editable). */
-  void SetTextColor(std::optional<gfx::Color> color);
+  void set_text_color(std::optional<gfx::Color> color);
   /*!< The color of the text without a color of its own;
        std::nullopt for the palette's document text color.
        NewGUI: the text follows it as long as no
-       SetFontAndColor() gave it a color. */
-  std::optional<gfx::Color> TextColor() const;
-  /*!< The color set by SetTextColor(). */
-  void SetTextUIColor(look::ColorRole which);
+       set_font_and_color() gave it a color. */
+  std::optional<gfx::Color> text_color() const;
+  /*!< The color set by set_text_color(). */
+  void set_text_color(look::ColorRole which);
   /*!< NewGUI, as Haiku's SetHighUIColor(): the text
        without a color of its own is the palette's color
        \a which and follows the application's colors
        (B_DOCUMENT_TEXT_COLOR by default). */
 
-  void SetFontAndColor(const text::Font* font,
-                       text::FontModeFlags mode = text::font_all,
-                       const gfx::Color* color = nullptr);
+  void set_font_and_color(const text::Font* font,
+                          text::FontModeFlags mode = text::font_all,
+                          const gfx::Color* color = nullptr);
   /*!< Styles the selection (or, without one, what is
        typed next); \a mode says which properties of
        \a font count, the color counts with all or none.
        Not stylable: all of the text. */
-  void SetFontAndColor(int32 startOffset, int32 endOffset,
-                       const text::Font* font,
-                       text::FontModeFlags mode = text::font_all,
-                       const gfx::Color* color = nullptr);
+  void set_font_and_color(int32 start_offset, int32 end_offset,
+                          const text::Font* font,
+                          text::FontModeFlags mode = text::font_all,
+                          const gfx::Color* color = nullptr);
   /*!< Styles the text between the offsets. */
-  void GetFontAndColor(int32 offset, text::Font* font,
-                       gfx::Color* color = nullptr) const;
+  void get_font_and_color(int32 offset, text::Font* font,
+                          gfx::Color* color = nullptr) const;
   /*!< The style at \a offset. */
-  void GetFontAndColor(text::Font* font, text::FontModeFlags* mode,
-                       gfx::Color* color = nullptr,
-                       bool* sameColor = nullptr) const;
+  void get_font_and_color(text::Font* font, text::FontModeFlags* mode,
+                          gfx::Color* color = nullptr,
+                          bool* same_color = nullptr) const;
   /*!< The style of the selection: \a mode keeps what
-       all of it shares, \a sameColor whether it has one
+       all of it shares, \a same_color whether it has one
        color. */
-  void SetRunArray(int32 startOffset, int32 endOffset,
-                   const BTextRunArray& runs);
+  void set_run_array(int32 start_offset, int32 end_offset,
+                     const TextRunArray& runs);
   /*!< Styles the text between the offsets by \a runs
-       (offsets relative to \a startOffset). Not
+       (offsets relative to \a start_offset). Not
        stylable: all of the text by the first run. */
-  BTextRunArray RunArray(int32 startOffset, int32 endOffset) const;
+  TextRunArray run_array(int32 start_offset, int32 end_offset) const;
   /*!< The runs between the offsets, relative to
-       \a startOffset. */
-  void SetStylable(bool stylable);
+       \a start_offset. */
+  void set_stylable(bool stylable);
   /*!< Whether runs of the text can have their own
        style (not by default). */
-  bool IsStylable() const;
+  bool is_stylable() const;
   /*!< Whether it is stylable. */
 
-  static std::vector<std::byte> FlattenRunArray(const BTextRunArray& runs);
+  static std::vector<std::byte> flatten_run_array(const TextRunArray& runs);
   /*!< \a runs in Haiku's flattened format ('Ali!',
        big endian), as on the clipboard. */
-  static std::expected<BTextRunArray, Error> UnflattenRunArray(
+  static std::expected<TextRunArray, Error> unflatten_run_array(
       std::span<const std::byte> data);
   /*!< The runs of flattened \a data; BadData if it is
        not in that format. */
 
-  int32 LineAt(int32 offset) const;
+  int32 line_at(int32 offset) const;
   /*!< The line of \a offset. */
-  int32 LineAt(gfx::Point point) const;
+  int32 line_at(gfx::Point point) const;
   /*!< The line at \a point. */
-  gfx::Point PointAt(int32 offset, float* height = nullptr) const;
+  gfx::Point point_at(int32 offset, float* height = nullptr) const;
   /*!< The top of the caret at \a offset, and the line's
        height. */
-  int32 OffsetAt(gfx::Point point) const;
+  int32 offset_at(gfx::Point point) const;
   /*!< The offset nearest to \a point. */
-  int32 OffsetAt(int32 line) const;
+  int32 offset_at(int32 line) const;
   /*!< The first offset of \a line. */
-  virtual void FindWord(int32 offset, int32* fromOffset, int32* toOffset);
+  virtual void find_word(int32 offset, int32* from_offset, int32* to_offset);
   /*!< The word around \a offset, as a double click
        selects it. */
 
-  float LineWidth(int32 lineNumber = 0) const;
+  float line_width(int32 line_number = 0) const;
   /*!< The width of a line without its line break. */
-  float LineHeight(int32 lineNumber = 0) const;
+  float line_height(int32 line_number = 0) const;
   /*!< The height of a line. */
-  float TextHeight(int32 startLine, int32 endLine) const;
-  /*!< The height of lines \a startLine to \a endLine. */
-  void GetTextRegion(int32 startOffset, int32 endOffset,
-                     gfx::Region* outRegion) const;
+  float text_height(int32 start_line, int32 end_line) const;
+  /*!< The height of lines \a start_line to \a end_line. */
+  void get_text_region(int32 start_offset, int32 end_offset,
+                       gfx::Region* out_region) const;
   /*!< The area the text between the offsets takes, as
        the selection is drawn. */
 
-  virtual void ScrollToOffset(int32 offset);
+  virtual void scroll_to_offset(int32 offset);
   /*!< Scrolls so that \a offset is visible. */
-  void ScrollToSelection();
+  void scroll_to_selection();
   /*!< Scrolls to the selection's start. */
-  void Highlight(int32 startOffset, int32 endOffset);
+  void highlight(int32 start_offset, int32 end_offset);
   /*!< Redraws the text between the offsets (Haiku
        inverted it). */
 
-  void SetTextRect(gfx::Rect rect);
+  void set_text_rect(gfx::Rect rect);
   /*!< Where the text goes; the insets follow. */
-  gfx::Rect TextRect() const;
+  gfx::Rect text_rect() const;
   /*!< Where the text is. */
-  void SetInsets(float left, float top, float right, float bottom);
+  void set_insets(float left, float top, float right, float bottom);
   /*!< The space between the bounds and the text. */
-  void GetInsets(float* left, float* top, float* right, float* bottom) const;
+  void get_insets(float* left, float* top, float* right, float* bottom) const;
   /*!< The insets; pointers may be nullptr. */
 
-  void SetTabWidth(float width);
+  void set_tab_width(float width);
   /*!< The distance of tab stops (28 by default). */
-  float TabWidth() const;
+  float tab_width() const;
   /*!< The distance of tab stops. */
-  void MakeSelectable(bool selectable = true);
+  void make_selectable(bool selectable = true);
   /*!< Whether the text can be selected. */
-  bool IsSelectable() const;
+  bool is_selectable() const;
   /*!< Whether the text can be selected. */
-  void MakeEditable(bool editable = true);
+  void make_editable(bool editable = true);
   /*!< Whether the text can be changed. */
-  bool IsEditable() const;
+  bool is_editable() const;
   /*!< Whether the text can be changed. */
-  void SetWordWrap(bool wrap);
+  void set_word_wrap(bool wrap);
   /*!< Whether lines wrap at the text rectangle. */
-  bool DoesWordWrap() const;
+  bool does_word_wrap() const;
   /*!< Whether lines wrap. */
-  virtual bool CanEndLine(int32 offset);
+  virtual bool can_end_line(int32 offset);
   /*!< Whether a line may begin at the byte \a offset when
        the text wraps: by default as UAX #14 says. Asked at
        each caret position inside the text, not at line
        breaks, while the lines are laid out. Haiku asks
        whether a line may end after the character at
        \a offset, by its own character classes. */
-  void MakeResizable(bool resize, BView* resizeView = nullptr);
-  /*!< With \a resize, \a resizeView (usually a parent
+  void make_resizable(bool resize, BView* resize_view = nullptr);
+  /*!< With \a resize, \a resize_view (usually a parent
        of this view, laid out so that the view follows it)
        grows and shrinks to the width of the text, moved
        for a centered or right alignment, as Tracker's
        rename field; this turns wrapping off and makes the
        right inset the left one. Without, the view keeps its
-       size. \a resizeView must outlive the setting. */
-  bool IsResizable() const;
-  /*!< Whether MakeResizable() is on. */
-  void SetMaxBytes(int32 max);
+       size. \a resize_view must outlive the setting. */
+  bool is_resizable() const;
+  /*!< Whether make_resizable() is on. */
+  void set_max_bytes(int32 max);
   /*!< The most bytes the text may have; longer text is
        cut. A typed character, a paste or a drop that
        would make it longer changes nothing (Haiku
        deleted the selection it replaced); text that
        assistive technology sets is cut to fit, at the
-       start of a character. SetText() is not limited by
+       start of a character. set_text() is not limited by
        it. */
-  int32 MaxBytes() const;
+  int32 max_bytes() const;
   /*!< The most bytes the text may have. */
-  void DisallowChar(uint32 character);
+  void disallow_char(uint32 character);
   /*!< \a character cannot be typed: it is dropped from
        typing, a paste, a drop and text that assistive
-       technology sets, not from SetText() or Insert(). */
-  void AllowChar(uint32 character);
+       technology sets, not from set_text() or insert(). */
+  void allow_char(uint32 character);
   /*!< \a character can be typed again. */
-  void SetAlignment(BHorizontalAlignment alignment);
+  void set_alignment(BHorizontalAlignment alignment);
   /*!< Left, Center or Right. */
-  BHorizontalAlignment Alignment() const;
+  BHorizontalAlignment alignment() const;
   /*!< The lines' alignment. */
-  void SetAutoindent(bool state);
+  void set_autoindent(bool state);
   /*!< A new line starts with the white space of the
        one before. */
-  bool DoesAutoindent() const;
+  bool does_autoindent() const;
   /*!< Whether new lines are indented. */
-  void SetColorSpace(gfx::ColorSpace colors);
-  /*!< Kept for ColorSpace() only: the view draws without
+  void set_color_space(gfx::ColorSpace colors);
+  /*!< Kept for color_space() only: the view draws without
        an offscreen bitmap (Haiku: the color space of the
        one it draws into while being resized). */
-  gfx::ColorSpace ColorSpace() const;
+  gfx::ColorSpace color_space() const;
   /*!< As set; ColorSpace::rgb32 at first (Haiku: B_CMAP8,
        which NewGUI does not have). */
 
@@ -431,7 +437,7 @@ class NGUI_EXPORT BTextView : public BView {
        replace_selected_text if editable. */
   void GetAccessibleItems(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /*!< Its text runs (GetAccessibleText()), not for a
+  /*!< Its text runs (get_accessible_text()), not for a
        label. */
   std::expected<void, Error> PerformAccessibleAction(
       accessibility::AccessibleAction action, const BMessage& data) override;
@@ -439,11 +445,11 @@ class NGUI_EXPORT BTextView : public BView {
        set_text_selection selects between the positions;
        replace_selected_text replaces the selection by
        "value". Both edits count as typing: characters
-       DisallowChar() names are dropped, the text is cut
-       to MaxBytes() at the start of a character, the
-       caret goes after the new text, and Undo() takes
+       disallow_char() names are dropped, the text is cut
+       to max_bytes() at the start of a character, the
+       caret goes after the new text, and undo() takes
        the edit back. */
-  void GetAccessibleText(
+  void get_accessible_text(
       std::vector<accessibility::AccessibleItem>* runs,
       std::optional<accessibility::AccessibleTextSelection>* selection) const;
   /*!< Its text as text runs, for its node or the node of
@@ -455,18 +461,18 @@ class NGUI_EXPORT BTextView : public BView {
        in its own coordinates. \a selection, if not
        nullptr, is its selection in them, the focus
        where the caret is. */
-  int32 AccessibleTextOffset(
+  int32 accessible_text_offset(
       accessibility::AccessibleTextPosition position) const;
   /*!< The byte offset of \a position in its text runs,
        -1 if there is no such place. */
 
  protected:
-  virtual void InsertText(std::string_view text, int32 offset,
-                          const BTextRunArray* runs);
+  virtual void insert_text(std::string_view text, int32 offset,
+                           const TextRunArray* runs);
   /*!< Hook: puts \a text into the text at \a offset,
        styled by \a runs (or the null style); the
        selection follows. */
-  virtual void DeleteText(int32 fromOffset, int32 toOffset);
+  virtual void delete_text(int32 from_offset, int32 to_offset);
   /*!< Hook: takes the bytes out of the text; the
        selection follows. */
 
@@ -475,10 +481,10 @@ class NGUI_EXPORT BTextView : public BView {
 
  private:
   struct LayoutData {
-    float leftInset = 0;
-    float topInset = 0;
-    float rightInset = 0;
-    float bottomInset = 0;
+    float left_inset = 0;
+    float top_inset = 0;
+    float right_inset = 0;
+    float bottom_inset = 0;
     bool overridden = false;
     gfx::Size min = {0, 0};
     gfx::Size preferred = {0, 0};
@@ -490,8 +496,8 @@ class NGUI_EXPORT BTextView : public BView {
   struct InlineInput {
     int32 offset;
     int32 length;
-    int32 selectionOffset;
-    int32 selectionLength;
+    int32 selection_offset;
+    int32 selection_length;
     bool active;
     std::vector<std::pair<int32, int32>> clauses;
   };
@@ -505,16 +511,16 @@ class NGUI_EXPORT BTextView : public BView {
 
   // What MouseDown() starts and MouseMoved() follows (Haiku's
   // TextTrackState). No default member initializers: Clang does not
-  // count a nested class with them as constructible inside BTextView.
+  // count a nested class with them as constructible inside TextView.
   // No default member initializers: a nested class with them is not
-  // default constructible for std::optional while BTextView is incomplete
+  // default constructible for std::optional while TextView is incomplete
   // (Clang with libstdc++); it is made with all its members.
   struct TrackState {
-    int32 clickOffset;
-    bool shiftDown;
+    int32 click_offset;
+    bool shift_down;
     int32 anchor;
-    int32 selStart;
-    int32 selEnd;
+    int32 sel_start;
+    int32 sel_end;
     gfx::Point where;  // the mouse, on the screen
     std::unique_ptr<BMessageRunner> runner;
     // scrolls while the mouse stands outside
@@ -524,123 +530,125 @@ class NGUI_EXPORT BTextView : public BView {
     gfx::Point pressed;  // where, in the view
   };
 
-  void _InitObject(gfx::Rect textRect, const text::Font* initialFont = nullptr,
-                   const gfx::Color* initialColor = nullptr);
-  void _ValidateLayoutData();
-  void _ResetTextRect();
-  void _Relayout();
-  std::pair<int32, int32> _LinesUnder(const gfx::Rect& rect) const;
-  std::function<bool(std::size_t, bool)> _LineBreaks();
-  void _Refresh(std::optional<int32> scrollTo = std::nullopt);
-  void _HandleBackspace(int32 modifiers = -1);
-  void _HandleArrowKey(uint8 arrowKey, int32 modifiers = -1);
-  void _SelectFromAnchor(int32 previousCaret, int32* selStart,
-                         int32* selEnd) const;
-  void _HandleDelete(int32 modifiers = -1);
-  void _HandlePageKey(uint8 pageKey, int32 modifiers = -1);
-  void _HandleAlphaKey(std::string_view bytes);
-  void _DoInsertText(std::string_view text, int32 offset,
-                     const BTextRunArray* runs = nullptr, bool refresh = true);
-  bool _ExceedsMaxBytes(int32 removedBytes, std::size_t insertedBytes) const;
-  void _ApplyStyleRange(int32 fromOffset, int32 toOffset,
-                        text::FontModeFlags mode = text::font_all,
-                        const text::Font* font = nullptr,
-                        const std::optional<gfx::Color>* color = nullptr,
-                        bool syncNullStyle = true);
-  void _SetRunArray(int32 startOffset, int32 endOffset,
-                    const BTextRunArray& runs);
-  std::vector<TextStyleRunEntry> _StyleRuns(int32 startOffset,
-                                            int32 endOffset) const;
-  void _SetStyleRuns(int32 startOffset, int32 endOffset,
-                     const std::vector<TextStyleRunEntry>& runs);
-  void _InsertStyled(int32 offset, std::string_view text,
-                     const std::vector<TextStyleRunEntry>& runs);
-  std::vector<text::TextStyleRun> _LayoutRuns() const;
-  gfx::Color _ResolvedColor(const std::optional<gfx::Color>& color) const;
-  bool _MessageDropped(BMessage* message, gfx::Point where);
-  std::string _FilterDisallowedChars(std::string_view text,
-                                     BTextRunArray* runArray = nullptr) const;
-  BTextRunArray _ResolvedRuns(const std::vector<TextStyleRunEntry>& runs) const;
-  TypingUndoBuffer* _TypingUndo();
-  void _HandleInputMethodChanged(BMessage* message);
-  void _RemoveInlineInput();
-  void _CancelInputMethod();
-  void _UpdateTextInputArea();
-  void _ShowCaret();
-  void _HideCaret();
-  void _InvalidateCaret();
-  void _StartBlinking();
-  void _StopMouseTracking();
-  bool _PerformMouseUp(gfx::Point where);
-  bool _PerformMouseMoved(gfx::Point where);
-  void _PerformAutoScrolling();
-  void _ShowContextMenu(gfx::Point where);
-  void _TrackMouse(gfx::Point where, const BMessage* message);
-  void _TrackDrag(gfx::Point where);
-  void _DragCaret(int32 offset);
-  void _InitiateDrag();
-  void _AutoResize(bool redraw);
-  void _UpdateScrollbars();
-  void _ScrollBy(float horizontal, float vertical);
-  void _ScrollTo(float x, float y);
-  void _Activate();
-  void _Deactivate();
-  int32 _CurrentModifiers() const;
-  uint32 _CharClassification(int32 offset) const;
-  int32 _NextInitialByte(int32 offset) const;
-  int32 _PreviousInitialByte(int32 offset) const;
-  int32 _PreviousLineStart(int32 offset);
-  int32 _NextLineEnd(int32 offset);
-  int32 _PreviousWordBoundary(int32 offset);
-  int32 _NextWordBoundary(int32 offset);
-  int32 _PreviousWordStart(int32 offset);
-  int32 _NextWordEnd(int32 offset);
-  bool _IsOnEmptyLastLine(int32 offset) const;
-  void _UpdateInsets(const gfx::Rect& rect);
-  float _TextWidth() const;
-  float _TextHeight() const;
-  float _UneditableTint() const;
+  void init_object(gfx::Rect text_rect,
+                   const text::Font* initial_font = nullptr,
+                   const gfx::Color* initial_color = nullptr);
+  void validate_layout_data();
+  void reset_text_rect();
+  void refresh_layout();
+  std::pair<int32, int32> lines_under(const gfx::Rect& rect) const;
+  std::function<bool(std::size_t, bool)> line_breaks();
+  void refresh(std::optional<int32> scroll_to = std::nullopt);
+  void handle_backspace(int32 modifiers = -1);
+  void handle_arrow_key(uint8 arrow_key, int32 modifiers = -1);
+  void select_from_anchor(int32 previous_caret, int32* sel_start,
+                          int32* sel_end) const;
+  void handle_delete(int32 modifiers = -1);
+  void handle_page_key(uint8 page_key, int32 modifiers = -1);
+  void handle_alpha_key(std::string_view bytes);
+  void do_insert_text(std::string_view text, int32 offset,
+                      const TextRunArray* runs = nullptr, bool refresh = true);
+  bool exceeds_max_bytes(int32 removed_bytes, std::size_t inserted_bytes) const;
+  void apply_style_range(int32 from_offset, int32 to_offset,
+                         text::FontModeFlags mode = text::font_all,
+                         const text::Font* font = nullptr,
+                         const std::optional<gfx::Color>* color = nullptr,
+                         bool sync_null_style = true);
+  void apply_run_array(int32 start_offset, int32 end_offset,
+                       const TextRunArray& runs);
+  std::vector<details::TextStyleRunEntry> style_runs(int32 start_offset,
+                                                     int32 end_offset) const;
+  void set_style_runs(int32 start_offset, int32 end_offset,
+                      const std::vector<details::TextStyleRunEntry>& runs);
+  void insert_styled(int32 offset, std::string_view text,
+                     const std::vector<details::TextStyleRunEntry>& runs);
+  std::vector<text::TextStyleRun> layout_runs() const;
+  gfx::Color resolved_color(const std::optional<gfx::Color>& color) const;
+  bool message_dropped(BMessage* message, gfx::Point where);
+  std::string filter_disallowed_chars(std::string_view text,
+                                      TextRunArray* run_array = nullptr) const;
+  TextRunArray resolved_runs(
+      const std::vector<details::TextStyleRunEntry>& runs) const;
+  TypingUndoBuffer* typing_undo();
+  void handle_input_method_changed(BMessage* message);
+  void remove_inline_input();
+  void cancel_input_method();
+  void update_text_input_area();
+  void show_caret();
+  void hide_caret();
+  void invalidate_caret();
+  void start_blinking();
+  void stop_mouse_tracking();
+  bool perform_mouse_up(gfx::Point where);
+  bool perform_mouse_moved(gfx::Point where);
+  void perform_auto_scrolling();
+  void show_context_menu(gfx::Point where);
+  void track_mouse(gfx::Point where, const BMessage* message);
+  void track_drag(gfx::Point where);
+  void drag_caret(int32 offset);
+  void initiate_drag();
+  void auto_resize(bool redraw);
+  void update_scrollbars();
+  void scroll_text_by(float horizontal, float vertical);
+  void scroll_text_to(float x, float y);
+  void activate();
+  void deactivate();
+  int32 current_modifiers() const;
+  uint32 char_classification(int32 offset) const;
+  int32 next_initial_byte(int32 offset) const;
+  int32 previous_initial_byte(int32 offset) const;
+  int32 previous_line_start(int32 offset);
+  int32 next_line_end(int32 offset);
+  int32 previous_word_boundary(int32 offset);
+  int32 next_word_boundary(int32 offset);
+  int32 previous_word_start(int32 offset);
+  int32 next_word_end(int32 offset);
+  bool is_on_empty_last_line(int32 offset) const;
+  void update_insets(const gfx::Rect& rect);
+  float text_width() const;
+  float full_text_height() const;
+  float uneditable_tint() const;
 
-  std::string fText;
-  text::TextLayout fLayout;
-  gfx::Rect fTextRect = {0, 0, 0, 0};
-  int32 fSelStart = 0;
-  int32 fSelEnd = 0;
-  bool fCaretVisible = false;
-  int32 fDragOffset = -1;  // where a drop would go, or -1
-  int32 fCaretOffset = 0;
-  int32 fClickCount = 0;
-  std::optional<std::int64_t> fClickTime;
-  bool fActive = false;
-  float fTabWidth = 28;
-  bool fSelectable = true;
-  bool fEditable = true;
-  bool fWrap = true;
-  bool fResizable = false;
-  BView* fContainerView = nullptr;  // resized with the text
-  bool fHideTyping = false;
-  std::optional<bool> fProposedLineBreak;
+  std::string text_;
+  text::TextLayout layout_;
+  gfx::Rect text_rect_ = {0, 0, 0, 0};
+  int32 sel_start_ = 0;
+  int32 sel_end_ = 0;
+  bool caret_visible_ = false;
+  int32 drag_offset_ = -1;  // where a drop would go, or -1
+  int32 caret_offset_ = 0;
+  int32 click_count_ = 0;
+  std::optional<std::int64_t> click_time_;
+  bool active_ = false;
+  float tab_width_ = 28;
+  bool selectable_ = true;
+  bool editable_ = true;
+  bool wrap_ = true;
+  bool resizable_ = false;
+  BView* container_view_ = nullptr;  // resized with the text
+  bool hide_typing_ = false;
+  std::optional<bool> proposed_line_break_;
   // UAX #14's answer, while the layout asks
-  // CanEndLine()
-  int32 fMaxBytes = INT32_MAX;
-  std::vector<uint32> fDisallowedChars;
-  BHorizontalAlignment fAlignment = BHorizontalAlignment::Left;
-  bool fAutoindent = false;
-  gfx::ColorSpace fColorSpace = gfx::ColorSpace::rgb32;
-  std::optional<TrackState> fTrackingMouse;
-  LayoutData fLayoutData;
-  int32 fLastClickOffset = -1;
-  std::unique_ptr<BMessageRunner> fCaretRunner;
-  std::unique_ptr<UndoBuffer> fUndo;
-  std::optional<gfx::Color> fTextColor;
-  look::ColorRole fTextUIColor = look::ColorRole::document_text;
-  std::unique_ptr<TextStyleBuffer> fStyles;
+  // can_end_line()
+  int32 max_bytes_ = INT32_MAX;
+  std::vector<uint32> disallowed_chars_;
+  BHorizontalAlignment alignment_ = BHorizontalAlignment::Left;
+  bool autoindent_ = false;
+  gfx::ColorSpace color_space_ = gfx::ColorSpace::rgb32;
+  std::optional<TrackState> tracking_mouse_;
+  LayoutData layout_data_;
+  int32 last_click_offset_ = -1;
+  std::unique_ptr<BMessageRunner> caret_runner_;
+  std::unique_ptr<UndoBuffer> undo_;
+  std::optional<gfx::Color> text_color_;
+  look::ColorRole text_ui_color_ = look::ColorRole::document_text;
+  std::unique_ptr<details::TextStyleBuffer> styles_;
   // the role fonts when it was made or the look last changed
   // (be_plain_font, be_bold_font, be_fixed_font)
-  std::array<text::Font, 3> fRoleFonts;
-  bool fStylable = false;
-  std::unique_ptr<InlineInput> fInline;
-  std::vector<std::pair<uint32, BModifierFlags>> fInstalledShortcuts;
+  std::array<text::Font, 3> role_fonts_;
+  bool stylable_ = false;
+  std::unique_ptr<InlineInput> inline_;
+  std::vector<std::pair<uint32, BModifierFlags>> installed_shortcuts_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

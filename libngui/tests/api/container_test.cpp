@@ -61,26 +61,28 @@ TEST(BoxTest, SizesAddTheBorderAndTheLabel) {
   // boxes sized by these formulas.
   //
   // Given
-  BBox fancy("fancy", BViewFlag::WillDraw, BBorderStyle::Fancy, SizedChild());
-  BBox plain("plain", BViewFlag::WillDraw, BBorderStyle::Plain, SizedChild());
-  BBox empty(BBorderStyle::Fancy);
+  widgets::GroupBox fancy("fancy", BViewFlag::WillDraw, BBorderStyle::Fancy,
+                          SizedChild());
+  widgets::GroupBox plain("plain", BViewFlag::WillDraw, BBorderStyle::Plain,
+                          SizedChild());
+  widgets::GroupBox empty(BBorderStyle::Fancy);
 
   // When
-  fancy.SetLabel("Options");
+  fancy.set_label("Options");
 
   // Then
   EXPECT_EQ(fancy.MinSize(), (gfx::Size{68.4f, 36}));
   EXPECT_EQ(fancy.PreferredSize(), (gfx::Size{86, 46}));
   EXPECT_EQ(fancy.MaxSize(), (gfx::Size{206, 116}));
-  EXPECT_FLOAT_EQ(fancy.TopBorderOffset(), 4.5f);
-  EXPECT_EQ(fancy.Label(), "Options");
+  EXPECT_FLOAT_EQ(fancy.top_border_offset(), 4.5f);
+  EXPECT_EQ(fancy.label(), "Options");
   EXPECT_EQ(plain.MinSize(), (gfx::Size{52, 22}));
   EXPECT_EQ(plain.PreferredSize(), (gfx::Size{82, 32}));
   EXPECT_EQ(plain.MaxSize(), (gfx::Size{202, 102}));
   EXPECT_EQ(empty.MinSize(), (gfx::Size{6, 6}));
   EXPECT_EQ(empty.MaxSize(),
             (gfx::Size{layout::size_unlimited, layout::size_unlimited}));
-  EXPECT_FLOAT_EQ(empty.TopBorderOffset(), 0);
+  EXPECT_FLOAT_EQ(empty.top_border_offset(), 0);
 }
 
 TEST(BoxTest, LayoutPlacesTheChildAndTheLabelView) {
@@ -98,22 +100,23 @@ TEST(BoxTest, LayoutPlacesTheChildAndTheLabelView) {
   //
   // Given
   BWindow window({0, 0, 300, 200}, "boxes");
-  auto* box =
-      static_cast<BBox*>(window.AddChild(std::make_unique<BBox>("box")));
-  auto checkBox = std::make_unique<BCheckBox>("enable", "Enable", nullptr);
+  auto* box = static_cast<widgets::GroupBox*>(
+      window.AddChild(std::make_unique<widgets::GroupBox>("box")));
+  auto checkBox =
+      std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr);
   const gfx::Size checkSize = checkBox->PreferredSize();
-  box->SetLabel(std::move(checkBox));
+  box->set_label(std::move(checkBox));
   BView* child = box->AddChild(SizedChild());
   box->ResizeTo(100, 50);
   const auto frameChild = [] {
     return std::make_unique<BView>(gfx::Rect{20, 20, 60, 40}, "framed child",
                                    kFollowLeftTop, BViewFlag::WillDraw);
   };
-  auto* laidOut =
-      static_cast<BBox*>(window.AddChild(std::make_unique<BBox>("laid out")));
+  auto* laidOut = static_cast<widgets::GroupBox*>(
+      window.AddChild(std::make_unique<widgets::GroupBox>("laid out")));
   BView* movedChild = laidOut->AddChild(frameChild());
-  auto* framed = static_cast<BBox*>(
-      window.AddChild(std::make_unique<BBox>(gfx::Rect{0, 60, 100, 110})));
+  auto* framed = static_cast<widgets::GroupBox*>(window.AddChild(
+      std::make_unique<widgets::GroupBox>(gfx::Rect{0, 60, 100, 110})));
   BView* keptChild = framed->AddChild(frameChild());
 
   // When
@@ -123,9 +126,9 @@ TEST(BoxTest, LayoutPlacesTheChildAndTheLabelView) {
 
   // Then
   EXPECT_EQ(checkSize.h, 19);
-  EXPECT_EQ(box->LabelView()->Frame(),
+  EXPECT_EQ(box->label_view()->Frame(),
             (gfx::Rect{10, 0, 10 + checkSize.w, 19}));
-  EXPECT_EQ(box->InnerFrame(), (gfx::Rect{3, 19, 97, 47}));
+  EXPECT_EQ(box->inner_frame(), (gfx::Rect{3, 19, 97, 47}));
   EXPECT_EQ(child->Frame(), (gfx::Rect{3, 19, 97, 47}));
   EXPECT_EQ(movedChild->Frame(), (gfx::Rect{3, 3, 43, 23}));
   EXPECT_EQ(keptChild->Frame(), (gfx::Rect{20, 20, 60, 40}));
@@ -141,9 +144,10 @@ TEST(BoxTest, TheLabelViewStaysOutOfTheLayout) {
   // counted for its size; here it is only ever placed by the box.
   //
   // Given
-  BBox box("box");
-  box.SetLabel(std::make_unique<BCheckBox>("enable", "Enable", nullptr));
-  BView* labelView = box.LabelView();
+  widgets::GroupBox box("box");
+  box.set_label(
+      std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
+  BView* labelView = box.label_view();
 
   // When
   box.SetLayout(std::make_unique<layout::GroupLayout>(BOrientation::Vertical));
@@ -153,8 +157,8 @@ TEST(BoxTest, TheLabelViewStaysOutOfTheLayout) {
   EXPECT_EQ(box.GetLayout()->count_items(), 1);
   EXPECT_EQ(box.ChildAt(0), labelView);
   EXPECT_EQ(box.CountChildren(), 2);
-  box.SetLabel("Text");
-  EXPECT_EQ(box.LabelView(), nullptr);
+  box.set_label("Text");
+  EXPECT_EQ(box.label_view(), nullptr);
   EXPECT_EQ(box.CountChildren(), 1);
 }
 
@@ -172,8 +176,8 @@ class ScrollWindow : public BWindow {
       return;
     }
     BMessage reply(kAsk);
-    auto* bar = static_cast<BScrollBar*>(FindView("bar"));
-    (void)reply.AddFloat("value", bar->Value());
+    auto* bar = static_cast<widgets::ScrollBar*>(FindView("bar"));
+    (void)reply.AddFloat("value", bar->value());
     (void)reply.AddPoint("scroll", {FindView("target")->Bounds().x0,
                                     FindView("target")->Bounds().y0});
     (void)message->SendReply(reply);
@@ -215,24 +219,25 @@ TEST(ScrollBarTest, SizesFollowHaikusFormula) {
   // sizes.
   //
   // Given
-  BScrollBar vertical("vertical", nullptr, 0, 100, BOrientation::Vertical);
-  BScrollBar horizontal("horizontal", nullptr, 0, 100,
-                        BOrientation::Horizontal);
+  widgets::ScrollBar vertical("vertical", nullptr, 0, 100,
+                              BOrientation::Vertical);
+  widgets::ScrollBar horizontal("horizontal", nullptr, 0, 100,
+                                BOrientation::Horizontal);
 
   // When / Then
-  EXPECT_EQ(GetScrollBarInfo(), BScrollBarInfo{});
+  EXPECT_EQ(widgets::get_scroll_bar_info(), widgets::ScrollBarInfo{});
   EXPECT_EQ(vertical.MinSize(), (gfx::Size{15, 59}));
   EXPECT_EQ(vertical.PreferredSize(), (gfx::Size{15, 59}));
   EXPECT_EQ(vertical.MaxSize(), (gfx::Size{15, layout::size_unlimited}));
   EXPECT_EQ(horizontal.MinSize(), (gfx::Size{59, 15}));
   EXPECT_EQ(horizontal.MaxSize(), (gfx::Size{layout::size_unlimited, 15}));
-  EXPECT_FALSE(SetScrollBarInfo({.minKnobSize = 8}).has_value());
+  EXPECT_FALSE(widgets::set_scroll_bar_info({.min_knob_size = 8}).has_value());
 }
 
 TEST(ScrollBarTest, ValueAndTargetFollowEachOther) {
   // What is tested: A vertical scroll bar from 0 to 1000 with a target
-  // view: SetValue() beyond the range and fractional; the target scrolled
-  // itself beyond the range; SetRange() below the value; SetSteps().
+  // view: set_value() beyond the range and fractional; the target scrolled
+  // itself beyond the range; set_range() below the value; set_steps().
   // Success criteria: The value is kept within the range and rounded:
   // 2000 is 1000, -5 is 0, 10.4 is 10; the target's bounds follow every
   // value. ScrollTo(0, 2000) on the target stops at 1000 and moves the
@@ -243,33 +248,33 @@ TEST(ScrollBarTest, ValueAndTargetFollowEachOther) {
   //
   // Given
   BView target({0, 0, 100, 100}, "target", kFollowLeftTop, BViewFlag::WillDraw);
-  BScrollBar bar({0, 0, 15, 100}, "bar", &target, 0, 1000,
-                 BOrientation::Vertical);
+  widgets::ScrollBar bar({0, 0, 15, 100}, "bar", &target, 0, 1000,
+                         BOrientation::Vertical);
 
   // When / Then
   EXPECT_EQ(target.ScrollBar(BOrientation::Vertical), &bar);
   EXPECT_EQ(target.ScrollBar(BOrientation::Horizontal), nullptr);
-  bar.SetValue(2000);
-  EXPECT_FLOAT_EQ(bar.Value(), 1000);
+  bar.set_value(2000);
+  EXPECT_FLOAT_EQ(bar.value(), 1000);
   EXPECT_FLOAT_EQ(target.Bounds().y0, 1000);
-  bar.SetValue(-5);
-  EXPECT_FLOAT_EQ(bar.Value(), 0);
-  bar.SetValue(10.4f);
-  EXPECT_FLOAT_EQ(bar.Value(), 10);
+  bar.set_value(-5);
+  EXPECT_FLOAT_EQ(bar.value(), 0);
+  bar.set_value(10.4f);
+  EXPECT_FLOAT_EQ(bar.value(), 10);
   EXPECT_FLOAT_EQ(target.Bounds().y0, 10);
   target.ScrollTo({0, 2000});
   EXPECT_FLOAT_EQ(target.Bounds().y0, 1000);
-  EXPECT_FLOAT_EQ(bar.Value(), 1000);
-  bar.SetRange(0, 300);
-  EXPECT_FLOAT_EQ(bar.Value(), 300);
+  EXPECT_FLOAT_EQ(bar.value(), 1000);
+  bar.set_range(0, 300);
+  EXPECT_FLOAT_EQ(bar.value(), 300);
   EXPECT_FLOAT_EQ(target.Bounds().y0, 300);
-  bar.SetSteps(2.4f, 20.6f);
+  bar.set_steps(2.4f, 20.6f);
   float small = 0;
   float large = 0;
-  bar.GetSteps(&small, &large);
+  bar.get_steps(&small, &large);
   EXPECT_FLOAT_EQ(small, 2);
   EXPECT_FLOAT_EQ(large, 21);
-  bar.SetTarget(static_cast<BView*>(nullptr));
+  bar.set_target(static_cast<BView*>(nullptr));
   EXPECT_EQ(target.ScrollBar(BOrientation::Vertical), nullptr);
 }
 
@@ -292,9 +297,9 @@ TEST(ScrollBarTest, ClicksAndDragsChangeTheValue) {
   BView* target = owned->AddChild(
       std::make_unique<BView>(gfx::Rect{20, 0, 120, 100}, "target",
                               kFollowLeftTop, BViewFlag::WillDraw));
-  owned->AddChild(std::make_unique<BScrollBar>(gfx::Rect{0, 0, 15, 100}, "bar",
-                                               target, 0.0f, 1000.0f,
-                                               BOrientation::Vertical));
+  owned->AddChild(std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{0, 0, 15, 100}, "bar", target, 0.0f, 1000.0f,
+      BOrientation::Vertical));
   const BMessenger window = *BLooper::Run(std::move(owned));
   const auto send = [&](const BMessage& message) {
     EXPECT_TRUE(window.SendMessage(message).has_value());
@@ -343,27 +348,27 @@ TEST(ScrollBarTest, DoubleArrowsSitAtBothEnds) {
   // hit what the scroll bar draws.
   //
   // Given
-  const BScrollBarInfo saved = GetScrollBarInfo();
-  BScrollBarInfo info = saved;
-  info.doubleArrows = true;
-  ASSERT_TRUE(SetScrollBarInfo(info).has_value());
+  const widgets::ScrollBarInfo saved = widgets::get_scroll_bar_info();
+  widgets::ScrollBarInfo info = saved;
+  info.double_arrows = true;
+  ASSERT_TRUE(widgets::set_scroll_bar_info(info).has_value());
   auto owned = std::make_unique<ScrollWindow>();
   BView* target = owned->AddChild(
       std::make_unique<BView>(gfx::Rect{0, 20, 200, 120}, "target",
                               kFollowLeftTop, BViewFlag::WillDraw));
-  owned->AddChild(std::make_unique<BScrollBar>(gfx::Rect{0, 0, 200, 15}, "bar",
-                                               target, 0.0f, 100.0f,
-                                               BOrientation::Horizontal));
+  owned->AddChild(std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{0, 0, 200, 15}, "bar", target, 0.0f, 100.0f,
+      BOrientation::Horizontal));
   const BMessenger window = *BLooper::Run(std::move(owned));
   auto shortOwned = std::make_unique<ScrollWindow>();
   BView* shortTarget = shortOwned->AddChild(
       std::make_unique<BView>(gfx::Rect{0, 20, 90, 120}, "target",
                               kFollowLeftTop, BViewFlag::WillDraw));
-  shortOwned->AddChild(
-      std::make_unique<BScrollBar>(gfx::Rect{0, 0, 90, 15}, "bar", shortTarget,
-                                   0.0f, 100.0f, BOrientation::Horizontal));
+  shortOwned->AddChild(std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{0, 0, 90, 15}, "bar", shortTarget, 0.0f, 100.0f,
+      BOrientation::Horizontal));
   const BMessenger shortWindow = *BLooper::Run(std::move(shortOwned));
-  ASSERT_TRUE(SetScrollBarInfo(saved).has_value());
+  ASSERT_TRUE(widgets::set_scroll_bar_info(saved).has_value());
   const auto click = [](const BMessenger& to, float x) {
     EXPECT_TRUE(to.SendMessage(Event(kMouseDown, {x, 7}, 1)).has_value());
     EXPECT_TRUE(to.SendMessage(Event(kMouseUp, {x, 7})).has_value());
@@ -403,9 +408,9 @@ TEST(ScrollBarTest, AHeldArrowRepeatsAfterTheDelay) {
   BView* target = owned->AddChild(
       std::make_unique<BView>(gfx::Rect{20, 0, 120, 100}, "target",
                               kFollowLeftTop, BViewFlag::WillDraw));
-  owned->AddChild(std::make_unique<BScrollBar>(gfx::Rect{0, 0, 15, 100}, "bar",
-                                               target, 0.0f, 1000.0f,
-                                               BOrientation::Vertical));
+  owned->AddChild(std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{0, 0, 15, 100}, "bar", target, 0.0f, 1000.0f,
+      BOrientation::Vertical));
   const BMessenger window = *BLooper::Run(std::move(owned));
 
   // When
@@ -448,9 +453,9 @@ TEST(ScrollBarTest, TheWheelScrollsTheViewUnderTheMouse) {
                               kFollowLeftTop, BViewFlag::WillDraw));
   target->AddChild(std::make_unique<BView>(
       gfx::Rect{50, 50, 90, 90}, "child", kFollowLeftTop, BViewFlag::WillDraw));
-  owned->AddChild(std::make_unique<BScrollBar>(gfx::Rect{0, 0, 15, 100}, "bar",
-                                               target, 0.0f, 1000.0f,
-                                               BOrientation::Vertical));
+  owned->AddChild(std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{0, 0, 15, 100}, "bar", target, 0.0f, 1000.0f,
+      BOrientation::Vertical));
   const BMessenger window = *BLooper::Run(std::move(owned));
   const auto send = [&](const BMessage& message) {
     EXPECT_TRUE(window.SendMessage(message).has_value());
@@ -493,20 +498,21 @@ TEST(ScrollViewTest, AtAFrameItSurroundsTheTarget) {
   BView* target = owned.get();
 
   // When
-  BScrollView scrollView("scroll", std::move(owned), kFollowLeftTop, {}, true,
-                         true);
+  widgets::ScrollView scrollView("scroll", std::move(owned), kFollowLeftTop, {},
+                                 true, true);
 
   // Then
   EXPECT_EQ(scrollView.Frame(), (gfx::Rect{-2, -2, 216, 116}));
-  EXPECT_EQ(scrollView.Target(), target);
+  EXPECT_EQ(scrollView.target(), target);
   EXPECT_EQ(target->Frame(), (gfx::Rect{2, 2, 202, 102}));
-  BScrollBar* horizontal = scrollView.ScrollBar(BOrientation::Horizontal);
-  BScrollBar* vertical = scrollView.ScrollBar(BOrientation::Vertical);
+  widgets::ScrollBar* horizontal =
+      scrollView.ScrollBar(BOrientation::Horizontal);
+  widgets::ScrollBar* vertical = scrollView.ScrollBar(BOrientation::Vertical);
   ASSERT_NE(horizontal, nullptr);
   ASSERT_NE(vertical, nullptr);
   EXPECT_EQ(horizontal->Frame(), (gfx::Rect{1, 102, 203, 117}));
   EXPECT_EQ(vertical->Frame(), (gfx::Rect{202, 1, 217, 103}));
-  EXPECT_EQ(horizontal->Target(), target);
+  EXPECT_EQ(horizontal->target(), target);
   EXPECT_EQ(target->ScrollBar(BOrientation::Vertical), vertical);
 }
 
@@ -514,10 +520,10 @@ TEST(ScrollViewTest, ANewBorderGivesTheFramesOfThatBorder) {
   // What is tested: Scroll views at a frame around a target at (0, 0,
   // 200, 100), with both bars, only the vertical one and only the
   // horizontal one: each made with one border style (plain, fancy, none)
-  // and then given another with SetBorder().
+  // and then given another with set_border().
   // Success criteria: Afterwards the scroll view, its target and its bars
   // have exactly the frames of a scroll view made with the new border
-  // style from the start; Border() reports it.
+  // style from the start; border() reports it.
   // Why it matters: Haiku moves and resizes the scroll view and its bars
   // by the border's difference, with a gap of a pixel where a border
   // meets a bar; done wrong, the target slides under a bar.
@@ -530,15 +536,15 @@ TEST(ScrollViewTest, ANewBorderGivesTheFramesOfThatBorder) {
   const auto make = [](BBorderStyle border, std::pair<bool, bool> bars) {
     auto target = std::make_unique<BView>(gfx::Rect{0, 0, 200, 100}, "target",
                                           kFollowLeftTop, BViewFlag::WillDraw);
-    return std::make_unique<BScrollView>("scroll", std::move(target),
-                                         kFollowLeftTop, BViewFlags{},
-                                         bars.first, bars.second, border);
+    return std::make_unique<widgets::ScrollView>(
+        "scroll", std::move(target), kFollowLeftTop, BViewFlags{}, bars.first,
+        bars.second, border);
   };
-  const auto frames = [](const BScrollView& view) {
-    std::vector<gfx::Rect> all{view.Frame(), view.Target()->Frame()};
+  const auto frames = [](const widgets::ScrollView& view) {
+    std::vector<gfx::Rect> all{view.Frame(), view.target()->Frame()};
     for (BOrientation orientation :
          {BOrientation::Horizontal, BOrientation::Vertical}) {
-      if (const BScrollBar* bar = view.ScrollBar(orientation)) {
+      if (const widgets::ScrollBar* bar = view.ScrollBar(orientation)) {
         all.push_back(bar->Frame());
       }
     }
@@ -549,12 +555,12 @@ TEST(ScrollViewTest, ANewBorderGivesTheFramesOfThatBorder) {
   for (const std::pair<bool, bool>& bars : barSets) {
     for (BBorderStyle from : styles) {
       for (BBorderStyle to : styles) {
-        std::unique_ptr<BScrollView> changed = make(from, bars);
-        changed->SetBorder(to);
+        std::unique_ptr<widgets::ScrollView> changed = make(from, bars);
+        changed->set_border(to);
         SCOPED_TRACE(testing::Message() << "bars " << bars.first << bars.second
                                         << " from " << static_cast<int>(from)
                                         << " to " << static_cast<int>(to));
-        EXPECT_EQ(changed->Border(), to);
+        EXPECT_EQ(changed->border(), to);
         EXPECT_EQ(frames(*changed), frames(*make(to, bars)));
       }
     }
@@ -581,8 +587,8 @@ TEST(ScrollViewTest, InALayoutItSetsUpItsBars) {
   target->SetExplicitPreferredSize({400, 300});
   target->SetExplicitMaxSize({layout::size_unlimited, layout::size_unlimited});
   BView* first = target.get();
-  auto* scrollView =
-      static_cast<BScrollView*>(window.AddChild(std::make_unique<BScrollView>(
+  auto* scrollView = static_cast<widgets::ScrollView*>(
+      window.AddChild(std::make_unique<widgets::ScrollView>(
           "scroll", std::move(target), BViewFlags{}, true, true)));
 
   // When
@@ -593,29 +599,30 @@ TEST(ScrollViewTest, InALayoutItSetsUpItsBars) {
   // Then
   EXPECT_EQ(min, (gfx::Size{68, 63}));
   EXPECT_EQ(first->Frame(), (gfx::Rect{2, 2, 184, 84}));
-  BScrollBar* horizontal = scrollView->ScrollBar(BOrientation::Horizontal);
-  BScrollBar* vertical = scrollView->ScrollBar(BOrientation::Vertical);
+  widgets::ScrollBar* horizontal =
+      scrollView->ScrollBar(BOrientation::Horizontal);
+  widgets::ScrollBar* vertical = scrollView->ScrollBar(BOrientation::Vertical);
   EXPECT_EQ(horizontal->Frame(), (gfx::Rect{1, 84, 185, 99}));
   EXPECT_EQ(vertical->Frame(), (gfx::Rect{184, 1, 199, 85}));
   float min0 = -1;
   float max0 = -1;
-  horizontal->GetRange(&min0, &max0);
+  horizontal->get_range(&min0, &max0);
   EXPECT_FLOAT_EQ(max0, 200);
-  vertical->GetRange(&min0, &max0);
+  vertical->get_range(&min0, &max0);
   EXPECT_FLOAT_EQ(max0, 200);
-  EXPECT_FLOAT_EQ(horizontal->Proportion(), 199.0f / 399.0f);
-  EXPECT_FLOAT_EQ(vertical->Proportion(), 99.0f / 299.0f);
+  EXPECT_FLOAT_EQ(horizontal->proportion(), 199.0f / 399.0f);
+  EXPECT_FLOAT_EQ(vertical->proportion(), 99.0f / 299.0f);
   float small = 0;
   float large = 0;
-  vertical->GetSteps(&small, &large);
+  vertical->get_steps(&small, &large);
   EXPECT_FLOAT_EQ(small, 16);
   EXPECT_FLOAT_EQ(large, 99);
 
-  std::unique_ptr<BView> old = scrollView->SetTarget(SizedChild());
+  std::unique_ptr<BView> old = scrollView->set_target(SizedChild());
   EXPECT_EQ(old.get(), first);
-  EXPECT_EQ(scrollView->ChildAt(0), scrollView->Target());
-  EXPECT_EQ(scrollView->Target()->Frame(), (gfx::Rect{2, 2, 184, 84}));
-  EXPECT_EQ(vertical->Target(), scrollView->Target());
+  EXPECT_EQ(scrollView->ChildAt(0), scrollView->target());
+  EXPECT_EQ(scrollView->target()->Frame(), (gfx::Rect{2, 2, 184, 84}));
+  EXPECT_EQ(vertical->target(), scrollView->target());
   EXPECT_EQ(old->ScrollBar(BOrientation::Vertical), nullptr);
 }
 
@@ -787,8 +794,8 @@ TEST(SplitViewTest, TheOtherPaneCollapsesAndMaximaHold) {
 
 TEST(SplitViewTest, SettersChangeTheSizes) {
   // What is tested: A horizontal split view with panes of minimum width
-  // 50 and 30: SetSpacing(5), SetSplitterSize(10), SetInsets(4),
-  // SetItemCollapsed(0) and back, SetOrientation(Vertical).
+  // 50 and 30: set_spacing(5), set_splitter_size(10), set_insets(4),
+  // set_item_collapsed(0) and back, set_orientation(Vertical).
   // Success criteria: The minimum width is the panes' minima plus the
   // splitter, two spacings and the insets: 50 + 30 + 10 + 10 + 8 = 108
   // with the new values; a collapsed pane is hidden and shown again when
@@ -998,30 +1005,30 @@ TEST(TabViewTest, GeometryIsHaikus) {
   //
   // Given
   BWindow window({0, 0, 400, 300}, "tabs");
-  auto* tabs = static_cast<BTabView*>(
-      window.AddChild(std::make_unique<BTabView>("tabs")));
+  auto* tabs = static_cast<widgets::TabView*>(
+      window.AddChild(std::make_unique<widgets::TabView>("tabs")));
 
   // When
-  tabs->AddTab(Page("General", {100, 50}));
-  tabs->AddTab(Page("Advanced", {80, 60}));
+  tabs->add_tab(Page("General", {100, 50}));
+  tabs->add_tab(Page("Advanced", {80, 60}));
   tabs->ResizeTo(300, 200);
   tabs->Layout(true);
 
   // Then
-  EXPECT_FLOAT_EQ(tabs->TabHeight(), 20);
-  EXPECT_TRUE(RectNear(tabs->TabFrame(0), {11, 0, 89.6f, 21}));
-  EXPECT_TRUE(RectNear(tabs->TabFrame(1), {88.6f, 0, 167.2f, 21}));
-  EXPECT_EQ(tabs->TabFrame(2), gfx::Rect{});
+  EXPECT_FLOAT_EQ(tabs->tab_height(), 20);
+  EXPECT_TRUE(RectNear(tabs->tab_frame(0), {11, 0, 89.6f, 21}));
+  EXPECT_TRUE(RectNear(tabs->tab_frame(1), {88.6f, 0, 167.2f, 21}));
+  EXPECT_EQ(tabs->tab_frame(2), gfx::Rect{});
   EXPECT_EQ(tabs->MinSize(), (gfx::Size{106, 85}));
   EXPECT_EQ(tabs->PreferredSize(), (gfx::Size{156, 115}));
-  EXPECT_EQ(tabs->ContainerView()->Frame(), (gfx::Rect{3, 22, 297, 197}));
-  EXPECT_EQ(tabs->Selection(), 0);
-  EXPECT_EQ(tabs->TabAt(1)->Label(), "Advanced");
+  EXPECT_EQ(tabs->container_view()->Frame(), (gfx::Rect{3, 22, 297, 197}));
+  EXPECT_EQ(tabs->selection(), 0);
+  EXPECT_EQ(tabs->tab_at(1)->label(), "Advanced");
 }
 
 TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
   // What is tested: The tab view of the previous test at 300 × 200:
-  // TabFrame() of both tabs for tab widths as usual, as wide as their
+  // tab_frame() of both tabs for tab widths as usual, as wide as their
   // labels and as the widest; each on the top, the bottom, the left and
   // the right side.
   // Success criteria: As usual, a tab is five paddings wide (100),
@@ -1036,10 +1043,10 @@ TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
   //
   // Given
   BWindow window({0, 0, 400, 300}, "tabs");
-  auto* tabs = static_cast<BTabView*>(
-      window.AddChild(std::make_unique<BTabView>("tabs")));
-  tabs->AddTab(Page("General", {100, 50}));
-  tabs->AddTab(Page("Advanced", {80, 60}));
+  auto* tabs = static_cast<widgets::TabView*>(
+      window.AddChild(std::make_unique<widgets::TabView>("tabs")));
+  tabs->add_tab(Page("General", {100, 50}));
+  tabs->add_tab(Page("Advanced", {80, 60}));
   tabs->ResizeTo(300, 200);
   tabs->Layout(true);
   const float general = text::TextSystem::get_default().string_width(
@@ -1047,48 +1054,49 @@ TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
   const float advanced = text::TextSystem::get_default().string_width(
       "Advanced", text::FontRole::plain);
   // a tab from \a start to \a end along its side
-  const auto onSide = [](BTabSide side, float start, float end) {
+  const auto onSide = [](widgets::TabSide side, float start, float end) {
     switch (side) {
-      case BTabSide::Top:
+      case widgets::TabSide::top:
         return gfx::Rect{start, 0, end + 1, 21};
-      case BTabSide::Bottom:
+      case widgets::TabSide::bottom:
         return gfx::Rect{start, 179, end + 1, 200};
-      case BTabSide::Left:
+      case widgets::TabSide::left:
         return gfx::Rect{0, start, 21, end + 1};
-      case BTabSide::Right:
+      case widgets::TabSide::right:
         return gfx::Rect{279, start, 300, end + 1};
     }
     return gfx::Rect{};
   };
 
   // When / Then
-  for (BTabSide side :
-       {BTabSide::Top, BTabSide::Bottom, BTabSide::Left, BTabSide::Right}) {
-    tabs->SetTabSide(side);
-    EXPECT_EQ(tabs->TabSide(), side);
-    tabs->SetTabWidth(BButtonWidth::AsUsual);
-    EXPECT_TRUE(RectNear(tabs->TabFrame(0), onSide(side, 11, 111)));
-    EXPECT_TRUE(RectNear(tabs->TabFrame(1), onSide(side, 111, 211)));
-    tabs->SetTabWidth(BButtonWidth::FromLabel);
-    EXPECT_EQ(tabs->TabWidth(), BButtonWidth::FromLabel);
+  for (widgets::TabSide side :
+       {widgets::TabSide::top, widgets::TabSide::bottom, widgets::TabSide::left,
+        widgets::TabSide::right}) {
+    tabs->set_tab_side(side);
+    EXPECT_EQ(tabs->tab_side(), side);
+    tabs->set_tab_width(BButtonWidth::AsUsual);
+    EXPECT_TRUE(RectNear(tabs->tab_frame(0), onSide(side, 11, 111)));
+    EXPECT_TRUE(RectNear(tabs->tab_frame(1), onSide(side, 111, 211)));
+    tabs->set_tab_width(BButtonWidth::FromLabel);
+    EXPECT_EQ(tabs->tab_width(), BButtonWidth::FromLabel);
     EXPECT_TRUE(
-        RectNear(tabs->TabFrame(0), onSide(side, 11, 11 + general + 20)));
+        RectNear(tabs->tab_frame(0), onSide(side, 11, 11 + general + 20)));
     EXPECT_TRUE(RectNear(
-        tabs->TabFrame(1),
+        tabs->tab_frame(1),
         onSide(side, 11 + general + 20, 11 + general + 20 + advanced + 20)));
-    tabs->SetTabWidth(BButtonWidth::FromWidest);
+    tabs->set_tab_width(BButtonWidth::FromWidest);
     const float widest = std::max(general, advanced) + 20;
-    EXPECT_TRUE(RectNear(tabs->TabFrame(0), onSide(side, 11, 11 + widest)));
-    EXPECT_TRUE(RectNear(tabs->TabFrame(1),
+    EXPECT_TRUE(RectNear(tabs->tab_frame(0), onSide(side, 11, 11 + widest)));
+    EXPECT_TRUE(RectNear(tabs->tab_frame(1),
                          onSide(side, 11 + widest, 11 + 2 * widest)));
   }
-  EXPECT_EQ(tabs->TabFrame(-1), gfx::Rect{});
+  EXPECT_EQ(tabs->tab_frame(-1), gfx::Rect{});
 }
 
 TEST(TabViewTest, ClicksAndKeysSelectPages) {
   // What is tested: The tab view of the previous test: Select(1), a
   // click on the first tab, the right arrow, Enter, the left arrow and
-  // Space; then the second tab's view replaced by SetView().
+  // Space; then the second tab's view replaced by set_view().
   // Success criteria: Only the selected page is shown (the other one is
   // a hidden card). The click selects the first tab; the arrow moves the
   // focus tab to the second (wrapping), Enter selects it; the left arrow
@@ -1099,37 +1107,37 @@ TEST(TabViewTest, ClicksAndKeysSelectPages) {
   //
   // Given
   BWindow window({0, 0, 400, 300}, "tabs");
-  auto* tabs = static_cast<BTabView*>(
-      window.AddChild(std::make_unique<BTabView>("tabs")));
-  tabs->AddTab(Page("General", {100, 50}));
-  tabs->AddTab(Page("Advanced", {80, 60}));
-  BView* first = tabs->ViewForTab(0);
-  BView* second = tabs->ViewForTab(1);
+  auto* tabs = static_cast<widgets::TabView*>(
+      window.AddChild(std::make_unique<widgets::TabView>("tabs")));
+  tabs->add_tab(Page("General", {100, 50}));
+  tabs->add_tab(Page("Advanced", {80, 60}));
+  BView* first = tabs->view_for_tab(0);
+  BView* second = tabs->view_for_tab(1);
   tabs->ResizeTo(300, 200);
   tabs->Layout(true);
 
   // When / Then
-  tabs->Select(1);
+  tabs->select(1);
   EXPECT_TRUE(first->IsHidden());
   EXPECT_FALSE(second->IsHidden());
-  EXPECT_EQ(tabs->FocusTab(), 1);
+  EXPECT_EQ(tabs->focus_tab(), 1);
   tabs->MouseDown({20, 10});
-  EXPECT_EQ(tabs->Selection(), 0);
+  EXPECT_EQ(tabs->selection(), 0);
   EXPECT_FALSE(first->IsHidden());
   tabs->KeyDown(std::string(1, keys::kRightArrow));
-  EXPECT_EQ(tabs->FocusTab(), 1);
-  EXPECT_EQ(tabs->Selection(), 0);
+  EXPECT_EQ(tabs->focus_tab(), 1);
+  EXPECT_EQ(tabs->selection(), 0);
   tabs->KeyDown(std::string(1, keys::kEnter));
-  EXPECT_EQ(tabs->Selection(), 1);
+  EXPECT_EQ(tabs->selection(), 1);
   tabs->KeyDown(std::string(1, keys::kLeftArrow));
   tabs->KeyDown(" ");
-  EXPECT_EQ(tabs->Selection(), 0);
+  EXPECT_EQ(tabs->selection(), 0);
 
-  tabs->TabAt(1)->SetView(Page("Expert", {80, 60}));
-  BView* expert = tabs->ViewForTab(1);
-  EXPECT_EQ(tabs->TabAt(1)->Label(), "Expert");
-  EXPECT_EQ(expert->Parent(), tabs->ContainerView());
-  tabs->Select(1);
+  tabs->tab_at(1)->set_view(Page("Expert", {80, 60}));
+  BView* expert = tabs->view_for_tab(1);
+  EXPECT_EQ(tabs->tab_at(1)->label(), "Expert");
+  EXPECT_EQ(expert->Parent(), tabs->container_view());
+  tabs->select(1);
   tabs->Layout(true);
   EXPECT_FALSE(expert->IsHidden());
   EXPECT_EQ(expert->Frame(), (gfx::Rect{0, 0, 294, 175}));
@@ -1137,11 +1145,11 @@ TEST(TabViewTest, ClicksAndKeysSelectPages) {
 
 TEST(TabViewTest, AtAFrameTheTabOwnsItsHiddenPage) {
   // What is tested: A tab view at (0, 0, 300, 200) outside a window with
-  // two pages; Select(0), Select(1); RemoveTab() of both tabs; another
+  // two pages; Select(0), Select(1); remove_tab() of both tabs; another
   // tab added and selected.
   // Success criteria: Without a window nothing is selected at first.
   // The container is Haiku's (3, 23, 297, 197). The selected page is the
-  // container's only child; the other page belongs to its tab. RemoveTab()
+  // container's only child; the other page belongs to its tab. remove_tab()
   // gives the tab back with its view; after the last one there is no
   // selection, so a new tab can be selected again (Haiku kept the old
   // selection and refused).
@@ -1149,40 +1157,40 @@ TEST(TabViewTest, AtAFrameTheTabOwnsItsHiddenPage) {
   // the pages must not leak or be destroyed twice.
   //
   // Given
-  BTabView tabs({0, 0, 300, 200}, "tabs");
-  tabs.AddTab(std::make_unique<BView>(gfx::Rect{0, 0, 50, 50}, "One",
-                                      kFollowLeftTop, BViewFlag::WillDraw));
-  tabs.AddTab(std::make_unique<BView>(gfx::Rect{0, 0, 50, 50}, "Two",
-                                      kFollowLeftTop, BViewFlag::WillDraw));
-  BView* one = tabs.ViewForTab(0);
-  BView* two = tabs.ViewForTab(1);
+  widgets::TabView tabs({0, 0, 300, 200}, "tabs");
+  tabs.add_tab(std::make_unique<BView>(gfx::Rect{0, 0, 50, 50}, "One",
+                                       kFollowLeftTop, BViewFlag::WillDraw));
+  tabs.add_tab(std::make_unique<BView>(gfx::Rect{0, 0, 50, 50}, "Two",
+                                       kFollowLeftTop, BViewFlag::WillDraw));
+  BView* one = tabs.view_for_tab(0);
+  BView* two = tabs.view_for_tab(1);
 
   // When / Then
-  EXPECT_EQ(tabs.Selection(), -1);
-  EXPECT_EQ(tabs.ContainerView()->Frame(), (gfx::Rect{3, 23, 297, 197}));
-  EXPECT_EQ(tabs.TabFrame(0), (gfx::Rect{11, 0, 112, 21}));
-  tabs.Select(0);
-  EXPECT_EQ(one->Parent(), tabs.ContainerView());
+  EXPECT_EQ(tabs.selection(), -1);
+  EXPECT_EQ(tabs.container_view()->Frame(), (gfx::Rect{3, 23, 297, 197}));
+  EXPECT_EQ(tabs.tab_frame(0), (gfx::Rect{11, 0, 112, 21}));
+  tabs.select(0);
+  EXPECT_EQ(one->Parent(), tabs.container_view());
   EXPECT_EQ(two->Parent(), nullptr);
-  tabs.Select(1);
+  tabs.select(1);
   EXPECT_EQ(one->Parent(), nullptr);
-  EXPECT_EQ(two->Parent(), tabs.ContainerView());
-  EXPECT_EQ(tabs.ContainerView()->CountChildren(), 1);
+  EXPECT_EQ(two->Parent(), tabs.container_view());
+  EXPECT_EQ(tabs.container_view()->CountChildren(), 1);
 
-  std::unique_ptr<BTab> removed = tabs.RemoveTab(1);
+  std::unique_ptr<widgets::Tab> removed = tabs.remove_tab(1);
   ASSERT_NE(removed, nullptr);
-  EXPECT_EQ(removed->View(), two);
+  EXPECT_EQ(removed->view(), two);
   EXPECT_EQ(two->Parent(), nullptr);
-  EXPECT_EQ(tabs.Selection(), 0);
-  EXPECT_EQ(one->Parent(), tabs.ContainerView());
-  (void)tabs.RemoveTab(0);
-  EXPECT_EQ(tabs.Selection(), -1);
-  EXPECT_EQ(tabs.CountTabs(), 0);
-  tabs.AddTab(std::make_unique<BView>(gfx::Rect{0, 0, 50, 50}, "Three",
-                                      kFollowLeftTop, BViewFlag::WillDraw));
-  tabs.Select(0);
-  EXPECT_EQ(tabs.Selection(), 0);
-  EXPECT_EQ(tabs.ViewForTab(0)->Parent(), tabs.ContainerView());
+  EXPECT_EQ(tabs.selection(), 0);
+  EXPECT_EQ(one->Parent(), tabs.container_view());
+  (void)tabs.remove_tab(0);
+  EXPECT_EQ(tabs.selection(), -1);
+  EXPECT_EQ(tabs.count_tabs(), 0);
+  tabs.add_tab(std::make_unique<BView>(gfx::Rect{0, 0, 50, 50}, "Three",
+                                       kFollowLeftTop, BViewFlag::WillDraw));
+  tabs.select(0);
+  EXPECT_EQ(tabs.selection(), 0);
+  EXPECT_EQ(tabs.view_for_tab(0)->Parent(), tabs.container_view());
 }
 
 }  // namespace

@@ -50,10 +50,10 @@ constexpr int32 Packed(std::uint32_t red, std::uint32_t green,
 class ColorWindow : public BWindow {
  public:
   ColorWindow() : BWindow({0, 0, 500, 200}, "color") {
-    fControl =
-        static_cast<BColorControl*>(AddChild(std::make_unique<BColorControl>(
-            gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8.0f, "color",
-            std::make_unique<BMessage>(kPicked))));
+    fControl = static_cast<widgets::ColorControl*>(
+        AddChild(std::make_unique<widgets::ColorControl>(
+            gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
+            "color", std::make_unique<BMessage>(kPicked))));
     fControl->MakeFocus(true);
   }
 
@@ -63,7 +63,7 @@ class ColorWindow : public BWindow {
       return;
     }
     if (message->what == kPalette) {
-      fControl->SetPaletteMode(message->GetBool("on", true));
+      fControl->set_palette_mode(message->GetBool("on", true));
       return;
     }
     if (message->what != kAsk) {
@@ -71,18 +71,18 @@ class ColorWindow : public BWindow {
       return;
     }
     BMessage reply(kAsk);
-    (void)reply.AddInt32("value", fControl->Value());
+    (void)reply.AddInt32("value", fControl->value());
     for (const char* name : {"_red", "_green", "_blue"}) {
       (void)reply.AddString(
           "texts",
-          static_cast<BTextControl*>(fControl->FindView(name))->Text());
+          static_cast<widgets::TextField*>(fControl->FindView(name))->text());
     }
     (void)reply.AddInt32("picked", fPicked);
     (void)message->SendReply(reply);
   }
 
  private:
-  BColorControl* fControl = nullptr;
+  widgets::ColorControl* fControl = nullptr;
   int32 fPicked = 0;
 };
 
@@ -153,7 +153,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   // What is tested: A color control outside a window: the color (200,
   // 100, 50) set as a gfx::Color, then the packed value of (1, 2, 3).
   // Success criteria: The value is red << 24 | green << 16 | blue << 8;
-  // ValueAsColor() gives the color back; the three text fields show the
+  // value_as_color() gives the color back; the three text fields show the
   // components.
   // Why it matters: Haiku's BColorControl keeps the color in its int32
   // value; applications read it either way.
@@ -161,17 +161,18 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0f, "color");
 
   // When
-  control.SetValue(gfx::Color::from_rgba8(200, 100, 50));
-  const int32 packed = control.Value();
-  const gfx::Color asColor = control.ValueAsColor();
-  control.SetValue(Packed(1, 2, 3));
+  control.set_value(gfx::Color::from_rgba8(200, 100, 50));
+  const int32 packed = control.value();
+  const gfx::Color asColor = control.value_as_color();
+  control.set_value(Packed(1, 2, 3));
   std::vector<std::string> texts;
   for (const char* name : {"_red", "_green", "_blue"}) {
     texts.emplace_back(
-        static_cast<BTextControl*>(control.FindView(name))->Text());
+        static_cast<widgets::TextField*>(control.FindView(name))->text());
   }
   text::TextSystem::set_default(nullptr);
 
@@ -196,20 +197,21 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0f, "color");
   const BView* red = control.FindView("_red");
 
   // When
   const gfx::Rect bounds = control.Bounds();
   const gfx::Rect redFrame = red->Frame();
   const float fieldWidth = red->Bounds().width();
-  control.SetLayout(BColorControlLayout::Cells16x16);
+  control.SetLayout(widgets::ColorControlLayout::cells16x16);
   const gfx::Rect square = control.Bounds();
-  control.SetCellSize(2);
-  const float minimum = control.CellSize();
-  control.SetCellSize(8);
-  control.SetLayout(BColorControlLayout::Cells32x8);
-  control.SetPaletteMode(true);
+  control.set_cell_size(2);
+  const float minimum = control.cell_size();
+  control.set_cell_size(8);
+  control.SetLayout(widgets::ColorControlLayout::cells32x8);
+  control.set_palette_mode(true);
   const gfx::Rect palette = control.Bounds();
   text::TextSystem::set_default(nullptr);
 
@@ -220,7 +222,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   EXPECT_EQ(square.width(), 133 - 1 + 6 + fieldWidth);
   EXPECT_EQ(square.height(), 132);
   EXPECT_EQ(minimum, 6);
-  EXPECT_EQ(control.Layout(), BColorControlLayout::Cells32x8);
+  EXPECT_EQ(control.Layout(), widgets::ColorControlLayout::cells32x8);
   EXPECT_EQ(palette.height(), std::max(69.0f, bounds.height()));
 }
 
@@ -268,7 +270,7 @@ TEST(ColorControlTest, KeysStepTheFocusedRamp) {
   // Success criteria: The focus starts on red: Right makes red 1. Down
   // moves to green, which Right raises to 2. Up twice wraps around to
   // blue, Left keeps it at 0. A repeating key steps by 5 (blue 5). Space
-  // changes nothing (NewGUI: BControl's toggle is not passed on).
+  // changes nothing (NewGUI: Control's toggle is not passed on).
   // Why it matters: Haiku's keyboard use of the ramps.
   //
   // Given
@@ -310,17 +312,18 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
-  auto* green = static_cast<BTextControl*>(control.FindView("_green"));
-  auto* blue = static_cast<BTextControl*>(control.FindView("_blue"));
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0f, "color");
+  auto* green = static_cast<widgets::TextField*>(control.FindView("_green"));
+  auto* blue = static_cast<widgets::TextField*>(control.FindView("_blue"));
 
   // When
-  green->SetText("200");
-  blue->SetText("999");
+  green->set_text("200");
+  blue->set_text("999");
   BMessage entered(*green->Message());
   control.MessageReceived(&entered);
-  const int32 value = control.Value();
-  const std::string blueText(blue->Text());
+  const int32 value = control.value();
+  const std::string blueText(blue->text());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -329,7 +332,7 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
 }
 
 TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
-  // What is tested: BSystemPalette for black, pure red, white and (100,
+  // What is tested: SystemPalette for black, pure red, white and (100,
   // 150, 200); a control in palette mode in a running window: a click on
   // the cell in column 3 of row 1 (index 35); the right arrow; back to
   // the ramps.
@@ -349,13 +352,15 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
   (void)off.AddBool("on", false);
 
   // When
-  const std::uint8_t black = BSystemPalette::IndexForColor({0, 0, 0, 1});
-  const std::uint8_t red =
-      BSystemPalette::IndexForColor(gfx::Color::from_rgba8(255, 0, 0));
-  const std::uint8_t white =
-      BSystemPalette::IndexForColor(gfx::Color::from_rgba8(255, 255, 255));
-  const gfx::Color nearest = BSystemPalette::ColorForIndex(
-      BSystemPalette::IndexForColor(gfx::Color::from_rgba8(100, 150, 200)));
+  const std::uint8_t black =
+      widgets::SystemPalette::index_for_color({0, 0, 0, 1});
+  const std::uint8_t red = widgets::SystemPalette::index_for_color(
+      gfx::Color::from_rgba8(255, 0, 0));
+  const std::uint8_t white = widgets::SystemPalette::index_for_color(
+      gfx::Color::from_rgba8(255, 255, 255));
+  const gfx::Color nearest = widgets::SystemPalette::color_for_index(
+      widgets::SystemPalette::index_for_color(
+          gfx::Color::from_rgba8(100, 150, 200)));
   control.Send(on);
   control.Mouse(kMouseDown, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 1);
   control.Mouse(kMouseUp, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 0);
@@ -422,8 +427,9 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
-  control.SetValue(gfx::Color::from_rgba8(40, 80, 120));
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0f, "color");
+  control.set_value(gfx::Color::from_rgba8(40, 80, 120));
 
   // When
   accessibility::AccessibleInfo info;
@@ -432,12 +438,12 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   (void)hex.AddString("value", "#102030");
   const auto set = control.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, hex);
-  const int32 afterSet = control.Value();
+  const int32 afterSet = control.value();
   BMessage word;
   (void)word.AddString("value", "red");
   const auto bad = control.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, word);
-  control.SetEnabled(false);
+  control.set_enabled(false);
   const auto disabled = control.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, hex);
   text::TextSystem::set_default(nullptr);
@@ -472,7 +478,7 @@ class Swatch : public BView {
 int32 ValueOf(WindowRef& window) {
   int32 value = -1;
   (void)window.find("color").run([&value](BView& view) {
-    value = static_cast<BColorControl&>(view).Value();
+    value = static_cast<widgets::ColorControl&>(view).value();
   });
   return value;
 }
@@ -493,8 +499,9 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   Driver driver(app);
   auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 600, 300},
                                          "Colors", BWindowLook::Titled);
-  (void)owned->AddChild(std::make_unique<BColorControl>(
-      gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8.0f, "color"));
+  (void)owned->AddChild(std::make_unique<widgets::ColorControl>(
+      gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
+      "color"));
   (void)owned->AddChild(std::make_unique<Swatch>());
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
@@ -506,8 +513,8 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int32 dropped = ValueOf(ref);
   (void)ref.find("color").run([](BView& view) {
-    static_cast<BColorControl&>(view).SetValue(Packed(1, 2, 3));
-    static_cast<BColorControl&>(view).SetEnabled(false);
+    static_cast<widgets::ColorControl&>(view).set_value(Packed(1, 2, 3));
+    static_cast<widgets::ColorControl&>(view).set_enabled(false);
   });
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());

@@ -49,7 +49,7 @@ const gfx::Color kPanel =
     look::Palette::get_default().get(look::ColorRole::panel_background);
 
 // The drawing methods FlatControlLook overrides (FlatControlLook.h), by the
-// names of test::every_look_call() (DrawTabs draws the active tab).
+// names of test::every_look_call() (draw_tabs draws the active tab).
 const std::set<std::string> kOverridden = {"DrawButtonFrame",
                                            "DrawButtonBackground",
                                            "DrawMenuBarBackground",

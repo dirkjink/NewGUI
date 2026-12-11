@@ -11,7 +11,7 @@
  * - The tracking runs on the window's thread (MenuTracker), which redraws
  *   the field when it starts and ends (Haiku: _MenuTask() polled it); no
  *   MouseDownFilter, since the tracking gets all mouse events anyway.
- * - The special rectangle given to StartMenuBar() is on the screen.
+ * - The special rectangle given to start_menu_bar() is on the screen.
  * - AllAttached() fits the height only without layout.
  * - Colors from the palette: the label on the panel background (or the
  *   view color), the bar on the control background.
@@ -45,18 +45,18 @@
 #include <libngui/private/view_text.hpp>
 #include <libngui/widgets/private/menu_field_bar.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
-constexpr float kMinMenuBarWidth = 20.0f;
+constexpr float min_menu_bar_width = 20.0f;
 // found by experimenting on BeOS R5
-constexpr float kVMargin = kMenuFieldMargin;
+constexpr float v_margin = details::menu_field_margin;
 
 // No frame yet (Haiku's invalid BRect()).
-constexpr gfx::Rect kNoFrame = {0, 0, -1, -1};
+constexpr gfx::Rect no_frame = {0, 0, -1, -1};
 
-bool IsValidFrame(const gfx::Rect& frame) {
+bool is_valid_frame(const gfx::Rect& frame) {
   return frame.x1 >= frame.x0 && frame.y1 >= frame.y0;
 }
 
@@ -64,58 +64,58 @@ bool IsValidFrame(const gfx::Rect& frame) {
 
 // #pragma mark - LabelLayoutItem
 
-class BMenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
+class MenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
  public:
-  explicit LabelLayoutItem(BMenuField* parent)
-      : fParent(parent), fView(parent) {}
+  explicit LabelLayoutItem(MenuField* parent)
+      : parent_(parent), view_(parent) {}
 
   ~LabelLayoutItem() override {
-    if (fParent != nullptr) {
-      fParent->fLayoutData.labelLayoutItem = nullptr;
+    if (parent_ != nullptr) {
+      parent_->layout_data_.label_layout_item = nullptr;
     }
   }
 
-  gfx::Rect FrameInParent() const {
-    const gfx::Rect parent = fParent->Frame();
-    return {fFrame.x0 - parent.x0, fFrame.y0 - parent.y0, fFrame.x1 - parent.x0,
-            fFrame.y1 - parent.y0};
+  gfx::Rect frame_in_parent() const {
+    const gfx::Rect parent = parent_->Frame();
+    return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
+            frame_.y1 - parent.y0};
   }
 
   bool is_visible() override {
-    return fParent != nullptr && !fParent->IsHidden();
+    return parent_ != nullptr && !parent_->IsHidden();
   }
 
   void set_visible(bool /* visible*/) override {
     // not allowed
   }
 
-  gfx::Rect frame() override { return fFrame; }
+  gfx::Rect frame() override { return frame_; }
 
   void set_frame(gfx::Rect frame) override {
-    fFrame = frame;
-    if (fParent != nullptr) {
-      fParent->_UpdateFrame();
+    frame_ = frame;
+    if (parent_ != nullptr) {
+      parent_->update_frame();
     }
   }
 
-  BView* view() override { return fView; }
+  BView* view() override { return view_; }
 
   gfx::Size base_min_size() override {
-    if (fParent == nullptr) {
+    if (parent_ == nullptr) {
       return {0, 0};
     }
 
-    fParent->_ValidateLayoutData();
-    if (fParent->Label().empty()) {
+    parent_->validate_layout_data();
+    if (parent_->label().empty()) {
       return {0, 0};
     }
 
     // NewGUI: a pixel count
-    return {fParent->fLayoutData.labelWidth +
-                fParent->Look().default_label_spacing(
+    return {parent_->layout_data_.label_width +
+                parent_->Look().default_label_spacing(
                     text::TextSystem::get_default()) +
                 1,
-            fParent->fLayoutData.labelHeight};
+            parent_->layout_data_.label_height};
   }
 
   gfx::Size base_max_size() override { return base_min_size(); }
@@ -127,60 +127,60 @@ class BMenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
             BVerticalAlignment::UseFullHeight};
   }
 
-  // The field is going: forget it (View() stays for the layout).
-  void ParentGone() { fParent = nullptr; }
+  // The field is going: forget it (view() stays for the layout).
+  void parent_gone() { parent_ = nullptr; }
 
  private:
-  BMenuField* fParent;
-  BView* fView;
-  gfx::Rect fFrame = kNoFrame;
+  MenuField* parent_;
+  BView* view_;
+  gfx::Rect frame_ = no_frame;
 };
 
 // #pragma mark - MenuBarLayoutItem
 
-class BMenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
+class MenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
  public:
-  explicit MenuBarLayoutItem(BMenuField* parent)
-      : fParent(parent), fView(parent) {
+  explicit MenuBarLayoutItem(MenuField* parent)
+      : parent_(parent), view_(parent) {
     // by default the part right of the divider shall have an unlimited
     // maximum width
     set_explicit_max_size({layout::size_unlimited, layout::size_unset});
   }
 
   ~MenuBarLayoutItem() override {
-    if (fParent != nullptr) {
-      fParent->fLayoutData.menuBarLayoutItem = nullptr;
+    if (parent_ != nullptr) {
+      parent_->layout_data_.menu_bar_layout_item = nullptr;
     }
   }
 
   bool is_visible() override {
-    return fParent != nullptr && !fParent->IsHidden();
+    return parent_ != nullptr && !parent_->IsHidden();
   }
 
   void set_visible(bool /* visible*/) override {
     // not allowed
   }
 
-  gfx::Rect frame() override { return fFrame; }
+  gfx::Rect frame() override { return frame_; }
 
   void set_frame(gfx::Rect frame) override {
-    fFrame = frame;
-    if (fParent != nullptr) {
-      fParent->_UpdateFrame();
+    frame_ = frame;
+    if (parent_ != nullptr) {
+      parent_->update_frame();
     }
   }
 
-  BView* view() override { return fView; }
+  BView* view() override { return view_; }
 
   gfx::Size base_min_size() override {
-    if (fParent == nullptr) {
+    if (parent_ == nullptr) {
       return {0, 0};
     }
 
-    fParent->_ValidateLayoutData();
-    gfx::Size size = fParent->fLayoutData.menuBarMin;
-    size.w += 2 * kVMargin;
-    size.h += 2 * kVMargin;
+    parent_->validate_layout_data();
+    gfx::Size size = parent_->layout_data_.menu_bar_min;
+    size.w += 2 * v_margin;
+    size.h += 2 * v_margin;
     return size;
   }
 
@@ -197,81 +197,81 @@ class BMenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
             BVerticalAlignment::UseFullHeight};
   }
 
-  // The field is going: forget it (View() stays for the layout).
-  void ParentGone() { fParent = nullptr; }
+  // The field is going: forget it (view() stays for the layout).
+  void parent_gone() { parent_ = nullptr; }
 
  private:
-  BMenuField* fParent;
-  BView* fView;
-  gfx::Rect fFrame = kNoFrame;
+  MenuField* parent_;
+  BView* view_;
+  gfx::Rect frame_ = no_frame;
 };
 
-// #pragma mark - BMenuField
+// #pragma mark - MenuField
 
-BMenuField::BMenuField(gfx::Rect frame, std::string_view name,
-                       std::string_view label, std::unique_ptr<BMenu> menu,
-                       BResizingMode resizingMode, BViewFlags flags)
-    : BView(frame, name, resizingMode, flags) {
-  _InitObject(label);
-  _InitMenuBar(std::move(menu), {0, 0, frame.width(), frame.height()}, false);
-  _InitObject2();
+MenuField::MenuField(gfx::Rect frame, std::string_view name,
+                     std::string_view label, std::unique_ptr<Menu> menu,
+                     BResizingMode resizing_mode, BViewFlags flags)
+    : BView(frame, name, resizing_mode, flags) {
+  init_object(label);
+  init_menu_bar(std::move(menu), {0, 0, frame.width(), frame.height()}, false);
+  init_object2();
 }
 
-BMenuField::BMenuField(gfx::Rect frame, std::string_view name,
-                       std::string_view label, std::unique_ptr<BMenu> menu,
-                       bool fixedSize, BResizingMode resizingMode,
-                       BViewFlags flags)
-    : BView(frame, name, resizingMode, flags) {
-  _InitObject(label);
-  fFixedSizeMB = fixedSize;
-  _InitMenuBar(std::move(menu), {0, 0, frame.width(), frame.height()},
-               fixedSize);
-  _InitObject2();
+MenuField::MenuField(gfx::Rect frame, std::string_view name,
+                     std::string_view label, std::unique_ptr<Menu> menu,
+                     bool fixed_size, BResizingMode resizing_mode,
+                     BViewFlags flags)
+    : BView(frame, name, resizing_mode, flags) {
+  init_object(label);
+  fixed_size_mb_ = fixed_size;
+  init_menu_bar(std::move(menu), {0, 0, frame.width(), frame.height()},
+                fixed_size);
+  init_object2();
 }
 
-BMenuField::BMenuField(std::string_view name, std::string_view label,
-                       std::unique_ptr<BMenu> menu, BViewFlags flags)
+MenuField::MenuField(std::string_view name, std::string_view label,
+                     std::unique_ptr<Menu> menu, BViewFlags flags)
     : BView(name, flags | BViewFlag::FrameEvents) {
-  _InitObject(label);
-  _InitMenuBar(std::move(menu), {0, 0, 101, 16}, true);
-  _InitObject2();
+  init_object(label);
+  init_menu_bar(std::move(menu), {0, 0, 101, 16}, true);
+  init_object2();
 }
 
-BMenuField::BMenuField(std::string_view name, std::string_view label,
-                       std::unique_ptr<BMenu> menu, bool fixedSize,
-                       BViewFlags flags)
+MenuField::MenuField(std::string_view name, std::string_view label,
+                     std::unique_ptr<Menu> menu, bool fixed_size,
+                     BViewFlags flags)
     : BView(name, flags | BViewFlag::FrameEvents) {
-  _InitObject(label);
-  fFixedSizeMB = fixedSize;
-  _InitMenuBar(std::move(menu), {0, 0, 101, 16}, fixedSize);
-  _InitObject2();
+  init_object(label);
+  fixed_size_mb_ = fixed_size;
+  init_menu_bar(std::move(menu), {0, 0, 101, 16}, fixed_size);
+  init_object2();
 }
 
-BMenuField::BMenuField(std::string_view label, std::unique_ptr<BMenu> menu,
-                       BViewFlags flags)
+MenuField::MenuField(std::string_view label, std::unique_ptr<Menu> menu,
+                     BViewFlags flags)
     : BView(std::string_view{}, flags | BViewFlag::FrameEvents) {
-  _InitObject(label);
-  _InitMenuBar(std::move(menu), {0, 0, 101, 16}, true);
-  _InitObject2();
+  init_object(label);
+  init_menu_bar(std::move(menu), {0, 0, 101, 16}, true);
+  init_object2();
 }
 
-BMenuField::~BMenuField() {
+MenuField::~MenuField() {
   // NewGUI: the items stay in their layouts until BView's destructor
   // takes them out, but must not reach this part of the field any more.
-  if (fLayoutData.labelLayoutItem != nullptr) {
-    fLayoutData.labelLayoutItem->ParentGone();
+  if (layout_data_.label_layout_item != nullptr) {
+    layout_data_.label_layout_item->parent_gone();
   }
-  if (fLayoutData.menuBarLayoutItem != nullptr) {
-    fLayoutData.menuBarLayoutItem->ParentGone();
+  if (layout_data_.menu_bar_layout_item != nullptr) {
+    layout_data_.menu_bar_layout_item->parent_gone();
   }
 }
 
-void BMenuField::Draw(look::DrawContext& context) {
-  _DrawLabel(context);
-  _DrawMenuBar(context);
+void MenuField::Draw(look::DrawContext& context) {
+  draw_label(context);
+  draw_menu_bar(context);
 }
 
-void BMenuField::AttachedToWindow() {
+void MenuField::AttachedToWindow() {
   BView::AttachedToWindow();
 
   // Our low color must match the parent's view color (Haiku's
@@ -283,46 +283,46 @@ void BMenuField::AttachedToWindow() {
   }
 }
 
-void BMenuField::AllAttached() {
+void MenuField::AllAttached() {
   BView::AllAttached();
 
   // NewGUI: only without layout, which sizes the field otherwise.
   if (Flags().Has(BViewFlag::SupportsLayout)) {
     return;
   }
-  _FitWithoutLayout();
+  fit_without_layout();
 }
 
-void BMenuField::MessageReceived(BMessage* message) {
+void MenuField::MessageReceived(BMessage* message) {
   // NewGUI: the look's font may be another (LookInfo::fonts): without a
   // layout the menu bar and the field take the heights they would have
   // had from the start (18.7)
   if (message->what == kLookChanged &&
       !Flags().Has(BViewFlag::SupportsLayout)) {
-    _InitObject2();
-    _FitWithoutLayout();
+    init_object2();
+    fit_without_layout();
   }
   BView::MessageReceived(message);
 }
 
-void BMenuField::_FitWithoutLayout() {
+void MenuField::fit_without_layout() {
   float width = Bounds().width();
-  if (!fFixedSizeMB && _MenuBarWidth() < kMinMenuBarWidth) {
+  if (!fixed_size_mb_ && menu_bar_width() < min_menu_bar_width) {
     // The menu bar is too narrow, resize it to fit the menu items
-    BMenuItem* item = fMenuBar->ItemAt(0);
+    MenuItem* item = menu_bar_->item_at(0);
     if (item != nullptr) {
       float right;
-      fMenuBar->GetItemMargins(nullptr, nullptr, &right, nullptr);
-      width = item->Frame().width() + kVMargin + _MenuBarOffset() + right;
+      menu_bar_->get_item_margins(nullptr, nullptr, &right, nullptr);
+      width = item->frame().width() + v_margin + menu_bar_offset() + right;
     }
   }
 
-  ResizeTo(width, fMenuBar->Bounds().height() + kVMargin * 2);
+  ResizeTo(width, menu_bar_->Bounds().height() + v_margin * 2);
 }
 
-void BMenuField::MouseDown(gfx::Point /* where*/) {
+void MenuField::MouseDown(gfx::Point /* where*/) {
   // NewGUI: not when disabled (Haiku: only the keyboard checked)
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     return;
   }
 
@@ -330,16 +330,16 @@ void BMenuField::MouseDown(gfx::Point /* where*/) {
   const gfx::Point origin = ConvertToScreen({bounds.x0, bounds.y0});
   gfx::Rect screen = {origin.x, origin.y, origin.x + bounds.width(),
                       origin.y + bounds.height()};
-  fMenuBar->StartMenuBar(-1, false, true, &screen);
+  menu_bar_->start_menu_bar(-1, false, true, &screen);
 }
 
-void BMenuField::KeyDown(std::string_view bytes) {
+void MenuField::KeyDown(std::string_view bytes) {
   if (!bytes.empty()) {
     switch (bytes[0]) {
       case keys::kSpace:
       case keys::kRightArrow:
       case keys::kDownArrow: {
-        if (!IsEnabled()) {
+        if (!is_enabled()) {
           break;
         }
 
@@ -347,7 +347,7 @@ void BMenuField::KeyDown(std::string_view bytes) {
         const gfx::Point origin = ConvertToScreen({bounds.x0, bounds.y0});
         gfx::Rect screen = {origin.x, origin.y, origin.x + bounds.width(),
                             origin.y + bounds.height()};
-        fMenuBar->StartMenuBar(0, true, true, &screen);
+        menu_bar_->start_menu_bar(0, true, true, &screen);
         Invalidate();
         break;
       }
@@ -360,7 +360,7 @@ void BMenuField::KeyDown(std::string_view bytes) {
   BView::KeyDown(bytes);
 }
 
-void BMenuField::MakeFocus(bool focused) {
+void MenuField::MakeFocus(bool focused) {
   if (IsFocus() == focused) {
     return;
   }
@@ -372,7 +372,7 @@ void BMenuField::MakeFocus(bool focused) {
   }
 }
 
-void BMenuField::WindowActivated(bool active) {
+void MenuField::WindowActivated(bool active) {
   BView::WindowActivated(active);
 
   if (IsFocus()) {
@@ -380,41 +380,41 @@ void BMenuField::WindowActivated(bool active) {
   }
 }
 
-void BMenuField::FrameResized(float newWidth, float newHeight) {
-  BView::FrameResized(newWidth, newHeight);
+void MenuField::FrameResized(float new_width, float new_height) {
+  BView::FrameResized(new_width, new_height);
 
-  if (fFixedSizeMB) {
+  if (fixed_size_mb_) {
     // we have let the menubar resize itself, but
     // in fixed size mode, the menubar is supposed to
     // be at the right end of the view always. Since
     // the menu bar is in follow left/right mode then,
     // resizing ourselves might have caused the menubar
     // to be outside now
-    fMenuBar->ResizeTo(_MenuBarWidth(), fMenuBar->Frame().height());
+    menu_bar_->ResizeTo(menu_bar_width(), menu_bar_->Frame().height());
   }
 
-  if (newHeight != fLayoutData.previousHeight && !fLabel.empty()) {
+  if (new_height != layout_data_.previous_height && !label_.empty()) {
     // The height changed, which means the label has to move and we
     // probably also invalidate a part of the borders around the menu bar.
     // So don't be shy and invalidate the whole thing.
     Invalidate();
   }
 
-  fLayoutData.previousHeight = newHeight;
+  layout_data_.previous_height = new_height;
 }
 
-BMenu* BMenuField::Menu() const { return fMenu; }
+Menu* MenuField::menu() const { return menu_; }
 
-BMenuBar* BMenuField::MenuBar() const { return fMenuBar; }
+MenuBar* MenuField::menu_bar() const { return menu_bar_; }
 
-BMenuItem* BMenuField::MenuItem() const { return fMenuBar->ItemAt(0); }
+MenuItem* MenuField::menu_item() const { return menu_bar_->item_at(0); }
 
-void BMenuField::SetLabel(std::string_view label) {
-  if (fLabel == label) {
+void MenuField::set_label(std::string_view label) {
+  if (label_ == label) {
     return;
   }
 
-  fLabel = label;
+  label_ = label;
 
   if (Window() != nullptr) {
     Invalidate();
@@ -423,135 +423,135 @@ void BMenuField::SetLabel(std::string_view label) {
   InvalidateLayout();
 }
 
-const std::string& BMenuField::Label() const { return fLabel; }
+const std::string& MenuField::label() const { return label_; }
 
-void BMenuField::SetEnabled(bool on) {
-  if (fEnabled == on) {
+void MenuField::set_enabled(bool on) {
+  if (enabled_ == on) {
     return;
   }
 
-  fEnabled = on;
-  fMenuBar->SetEnabled(on);
+  enabled_ = on;
+  menu_bar_->set_enabled(on);
 
   if (Window() != nullptr) {
-    fMenuBar->Invalidate();
+    menu_bar_->Invalidate();
     Invalidate();
   }
 }
 
-bool BMenuField::IsEnabled() const { return fEnabled; }
+bool MenuField::is_enabled() const { return enabled_; }
 
-void BMenuField::SetAlignment(BHorizontalAlignment label) { fAlign = label; }
+void MenuField::set_alignment(BHorizontalAlignment label) { align_ = label; }
 
-BHorizontalAlignment BMenuField::Alignment() const { return fAlign; }
+BHorizontalAlignment MenuField::alignment() const { return align_; }
 
-void BMenuField::SetDivider(float position) {
+void MenuField::set_divider(float position) {
   position = std::round(position);
 
-  float delta = fDivider - position;
+  float delta = divider_ - position;
   if (delta == 0.0f) {
     return;
   }
 
-  fDivider = position;
+  divider_ = position;
 
   if (Flags().Has(BViewFlag::SupportsLayout)) {
     // We should never get here, since layout support means, we also
     // layout the divider, and don't use this method at all.
     Relayout();
   } else {
-    fMenuBar->MoveTo({_MenuBarOffset(), kVMargin});
-    if (fFixedSizeMB) {
-      fMenuBar->ResizeTo(_MenuBarWidth(), fMenuBar->Frame().height());
+    menu_bar_->MoveTo({menu_bar_offset(), v_margin});
+    if (fixed_size_mb_) {
+      menu_bar_->ResizeTo(menu_bar_width(), menu_bar_->Frame().height());
     }
     Invalidate();
   }
 }
 
-float BMenuField::Divider() const { return fDivider; }
+float MenuField::divider() const { return divider_; }
 
-void BMenuField::ShowPopUpMarker() {
-  if (auto* menuBar = dynamic_cast<MenuFieldBar*>(fMenuBar)) {
-    menuBar->TogglePopUpMarker(true);
-    menuBar->Invalidate();
+void MenuField::show_pop_up_marker() {
+  if (auto* menu_bar = dynamic_cast<details::MenuFieldBar*>(menu_bar_)) {
+    menu_bar->toggle_pop_up_marker(true);
+    menu_bar->Invalidate();
   }
 }
 
-void BMenuField::HidePopUpMarker() {
-  if (auto* menuBar = dynamic_cast<MenuFieldBar*>(fMenuBar)) {
-    menuBar->TogglePopUpMarker(false);
-    menuBar->Invalidate();
+void MenuField::hide_pop_up_marker() {
+  if (auto* menu_bar = dynamic_cast<details::MenuFieldBar*>(menu_bar_)) {
+    menu_bar->toggle_pop_up_marker(false);
+    menu_bar->Invalidate();
   }
 }
 
-void BMenuField::ResizeToPreferred() {
-  fMenuBar->ResizeToPreferred();
+void MenuField::ResizeToPreferred() {
+  menu_bar_->ResizeToPreferred();
 
   BView::ResizeToPreferred();
 
   Invalidate();
 }
 
-void BMenuField::GetPreferredSize(float* width, float* height) {
-  _ValidateLayoutData();
+void MenuField::GetPreferredSize(float* width, float* height) {
+  validate_layout_data();
 
   if (width != nullptr) {
-    *width = fLayoutData.min.w;
+    *width = layout_data_.min.w;
   }
 
   if (height != nullptr) {
-    *height = fLayoutData.min.h;
+    *height = layout_data_.min.h;
   }
 }
 
-gfx::Size BMenuField::MinSize() {
-  _ValidateLayoutData();
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), fLayoutData.min);
+gfx::Size MenuField::MinSize() {
+  validate_layout_data();
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), layout_data_.min);
 }
 
-gfx::Size BMenuField::MaxSize() {
-  _ValidateLayoutData();
+gfx::Size MenuField::MaxSize() {
+  validate_layout_data();
 
-  gfx::Size max = fLayoutData.min;
+  gfx::Size max = layout_data_.min;
   max.w = layout::size_unlimited;
 
   return layout::LayoutUtils::compose_size(ExplicitMaxSize(), max);
 }
 
-gfx::Size BMenuField::PreferredSize() {
-  _ValidateLayoutData();
+gfx::Size MenuField::PreferredSize() {
+  validate_layout_data();
   return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
-                                           fLayoutData.min);
+                                           layout_data_.min);
 }
 
-std::unique_ptr<layout::LayoutItem> BMenuField::CreateLabelLayoutItem() {
-  if (fLayoutData.labelLayoutItem != nullptr) {
+std::unique_ptr<layout::LayoutItem> MenuField::create_label_layout_item() {
+  if (layout_data_.label_layout_item != nullptr) {
     return nullptr;
   }
 
   auto item = std::make_unique<LabelLayoutItem>(this);
-  fLayoutData.labelLayoutItem = item.get();
+  layout_data_.label_layout_item = item.get();
   return item;
 }
 
-std::unique_ptr<layout::LayoutItem> BMenuField::CreateMenuBarLayoutItem() {
-  if (fLayoutData.menuBarLayoutItem != nullptr) {
+std::unique_ptr<layout::LayoutItem> MenuField::create_menu_bar_layout_item() {
+  if (layout_data_.menu_bar_layout_item != nullptr) {
     return nullptr;
   }
 
   // align the menu bar in the full available space
-  fMenuBar->SetExplicitAlignment(
+  menu_bar_->SetExplicitAlignment(
       {BHorizontalAlignment::UseFullWidth, BVerticalAlignment::Unset});
   auto item = std::make_unique<MenuBarLayoutItem>(this);
-  fLayoutData.menuBarLayoutItem = item.get();
+  layout_data_.menu_bar_layout_item = item.get();
   return item;
 }
 
-void BMenuField::LayoutInvalidated(bool /* descendants*/) {
-  fLayoutData.valid = false;
+void MenuField::LayoutInvalidated(bool /* descendants*/) {
+  layout_data_.valid = false;
 }
 
-void BMenuField::DoLayout() {
+void MenuField::DoLayout() {
   // Bail out, if we shan't do layout.
   if (!Flags().Has(BViewFlag::SupportsLayout)) {
     return;
@@ -564,79 +564,79 @@ void BMenuField::DoLayout() {
     return;
   }
 
-  _ValidateLayoutData();
+  validate_layout_data();
 
   // validate current size
   gfx::Size size = {Bounds().width(), Bounds().height()};
-  if (size.w < fLayoutData.min.w) {
-    size.w = fLayoutData.min.w;
+  if (size.w < layout_data_.min.w) {
+    size.w = layout_data_.min.w;
   }
 
-  if (size.h < fLayoutData.min.h) {
-    size.h = fLayoutData.min.h;
+  if (size.h < layout_data_.min.h) {
+    size.h = layout_data_.min.h;
   }
 
   // divider
   float divider = 0;
-  if (fLayoutData.labelLayoutItem != nullptr &&
-      fLayoutData.menuBarLayoutItem != nullptr &&
-      IsValidFrame(fLayoutData.labelLayoutItem->frame()) &&
-      IsValidFrame(fLayoutData.menuBarLayoutItem->frame())) {
+  if (layout_data_.label_layout_item != nullptr &&
+      layout_data_.menu_bar_layout_item != nullptr &&
+      is_valid_frame(layout_data_.label_layout_item->frame()) &&
+      is_valid_frame(layout_data_.menu_bar_layout_item->frame())) {
     // We have valid layout items, they define the divider location.
-    divider = std::abs(fLayoutData.menuBarLayoutItem->frame().x0 -
-                       fLayoutData.labelLayoutItem->frame().x0);
-  } else if (fLayoutData.labelWidth > 0) {
-    divider = fLayoutData.labelWidth +
+    divider = std::abs(layout_data_.menu_bar_layout_item->frame().x0 -
+                       layout_data_.label_layout_item->frame().x0);
+  } else if (layout_data_.label_width > 0) {
+    divider = layout_data_.label_width +
               Look().default_label_spacing(text::TextSystem::get_default());
   }
 
   // menu bar
-  gfx::Rect menuBarFrame = {divider + kVMargin, kVMargin, size.w - kVMargin,
-                            size.h - kVMargin};
+  gfx::Rect menu_bar_frame = {divider + v_margin, v_margin, size.w - v_margin,
+                              size.h - v_margin};
 
   // place the menu bar and set the divider
-  layout::LayoutUtils::align_in_frame(fMenuBar, menuBarFrame);
+  layout::LayoutUtils::align_in_frame(menu_bar_, menu_bar_frame);
 
-  fDivider = divider;
+  divider_ = divider;
 
   Invalidate();
 }
 
 // #pragma mark - private
 
-void BMenuField::_InitObject(std::string_view label) {
-  SetLabel(label);
+void MenuField::init_object(std::string_view label) {
+  set_label(label);
 
-  // NewGUI: Haiku's Frame().Width() is one less than the pixel count
+  // NewGUI: Haiku's Frame().width() is one less than the pixel count
   if (!label.empty()) {
-    fDivider = std::floor((Frame().width() - 1) / 2.0f);
+    divider_ = std::floor((Frame().width() - 1) / 2.0f);
   } else {
-    fDivider = 0;
+    divider_ = 0;
   }
 }
 
-void BMenuField::_InitObject2() {
-  if (!fFixedSizeMB) {
+void MenuField::init_object2() {
+  if (!fixed_size_mb_) {
     float height;
-    fMenuBar->GetPreferredSize(nullptr, &height);
-    fMenuBar->ResizeTo(_MenuBarWidth(), height);
+    menu_bar_->GetPreferredSize(nullptr, &height);
+    menu_bar_->ResizeTo(menu_bar_width(), height);
   }
 }
 
-void BMenuField::_DrawLabel(look::DrawContext& context) {
-  _ValidateLayoutData();
+void MenuField::draw_label(look::DrawContext& context) {
+  validate_layout_data();
 
-  if (fLabel.empty()) {
+  if (label_.empty()) {
     return;
   }
 
   gfx::Rect rect;
-  if (fLayoutData.labelLayoutItem != nullptr) {
-    rect = fLayoutData.labelLayoutItem->FrameInParent();
+  if (layout_data_.label_layout_item != nullptr) {
+    rect = layout_data_.label_layout_item->frame_in_parent();
   } else {
     // Haiku's inclusive rectangle up to the divider
     rect = Bounds();
-    rect.x1 = fDivider + 1;
+    rect.x1 = divider_ + 1;
   }
   if (rect.x1 <= rect.x0 || rect.y1 <= rect.y0) {
     return;
@@ -644,39 +644,39 @@ void BMenuField::_DrawLabel(look::DrawContext& context) {
 
   const look::ControlLook& look = Look();
   look::ControlStateFlags flags;
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     flags |= look::ControlState::disabled;
   }
 
   gfx::Color base = ViewColor().value_or(
       context.palette.get(look::ColorRole::panel_background));
-  gfx::Color textColor;
-  if (fMenuBar->IsTracking() && look.highlights_menu_field_label()) {
+  gfx::Color text_color;
+  if (menu_bar_->is_tracking() && look.highlights_menu_field_label()) {
     // highlight the background of the label gray (like BeOS R5);
     // NewGUI: unless the look leaves it (18.18)
     base = context.palette.get(look::ColorRole::menu_selected_background);
-    const gfx::Rect fillRect = {rect.x0, rect.y0 + kVMargin, rect.x1,
-                                rect.y1 - kVMargin};
-    context.canvas.fill_rect(fillRect, gfx::Paint{.color = base});
-    textColor = context.palette.get(look::ColorRole::menu_selected_item_text);
+    const gfx::Rect fill_rect = {rect.x0, rect.y0 + v_margin, rect.x1,
+                                 rect.y1 - v_margin};
+    context.canvas.fill_rect(fill_rect, gfx::Paint{.color = base});
+    text_color = context.palette.get(look::ColorRole::menu_selected_item_text);
   } else {
-    textColor = context.palette.get(look::ColorRole::panel_text);
+    text_color = context.palette.get(look::ColorRole::panel_text);
   }
 
-  look.draw_label(context, fLabel, rect, base, flags,
-                  BAlignment{fAlign, BVerticalAlignment::Middle}, &textColor);
+  look.draw_label(context, label_, rect, base, flags,
+                  BAlignment{align_, BVerticalAlignment::Middle}, &text_color);
 }
 
-void BMenuField::_DrawMenuBar(look::DrawContext& context) {
-  const gfx::Rect frame = fMenuBar->Frame();
-  gfx::Rect rect = {frame.x0 - kVMargin, frame.y0 - kVMargin,
-                    frame.x1 + kVMargin, frame.y1 + kVMargin};
+void MenuField::draw_menu_bar(look::DrawContext& context) {
+  const gfx::Rect frame = menu_bar_->Frame();
+  gfx::Rect rect = {frame.x0 - v_margin, frame.y0 - v_margin,
+                    frame.x1 + v_margin, frame.y1 + v_margin};
   if (rect.x1 <= rect.x0 || rect.y1 <= rect.y0) {
     return;
   }
 
   look::ControlStateFlags flags;
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     flags |= look::ControlState::disabled;
   }
 
@@ -691,51 +691,51 @@ void BMenuField::_DrawMenuBar(look::DrawContext& context) {
       flags);
 }
 
-void BMenuField::_InitMenuBar(std::unique_ptr<BMenu> menu, gfx::Rect frame,
-                              bool fixedSize) {
-  std::unique_ptr<MenuFieldBar> menuBar;
+void MenuField::init_menu_bar(std::unique_ptr<Menu> menu, gfx::Rect frame,
+                              bool fixed_size) {
+  std::unique_ptr<details::MenuFieldBar> menu_bar;
   if (Flags().Has(BViewFlag::SupportsLayout)) {
-    menuBar = std::make_unique<MenuFieldBar>(this);
+    menu_bar = std::make_unique<details::MenuFieldBar>(this);
   } else {
-    frame.x0 = _MenuBarOffset();
-    frame.y0 = kVMargin;
-    frame.x1 -= kVMargin;
-    frame.y1 -= kVMargin;
+    frame.x0 = menu_bar_offset();
+    frame.y0 = v_margin;
+    frame.x1 -= v_margin;
+    frame.y1 -= v_margin;
 
-    menuBar = std::make_unique<MenuFieldBar>(frame, fixedSize, this);
+    menu_bar = std::make_unique<details::MenuFieldBar>(frame, fixed_size, this);
   }
 
-  if (fixedSize) {
+  if (fixed_size) {
     // align the menu bar in the full available space
-    menuBar->SetExplicitAlignment(
+    menu_bar->SetExplicitAlignment(
         {BHorizontalAlignment::UseFullWidth, BVerticalAlignment::Unset});
   } else {
     // align the menu bar left in the available space
-    menuBar->SetExplicitAlignment(
+    menu_bar->SetExplicitAlignment(
         {BHorizontalAlignment::Left, BVerticalAlignment::Unset});
   }
 
-  fMenuBar = static_cast<BMenuBar*>(AddChild(std::move(menuBar)));
+  menu_bar_ = static_cast<MenuBar*>(AddChild(std::move(menu_bar)));
 
-  _AddMenu(std::move(menu));
+  add_menu(std::move(menu));
 }
 
-void BMenuField::_AddMenu(std::unique_ptr<BMenu> menu) {
-  if (menu == nullptr || fMenuBar == nullptr) {
+void MenuField::add_menu(std::unique_ptr<Menu> menu) {
+  if (menu == nullptr || menu_bar_ == nullptr) {
     return;
   }
 
-  fMenu = menu.get();
+  menu_ = menu.get();
 
-  BMenuItem* item = nullptr;
+  MenuItem* item = nullptr;
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition): as in Haiku
-  if (!menu->IsRadioMode() || (item = menu->FindMarked()) == nullptr) {
+  if (!menu->is_radio_mode() || (item = menu->find_marked()) == nullptr) {
     // find the first enabled non-seperator item
-    int32 itemCount = menu->CountItems();
-    for (int32 i = 0; i < itemCount; i++) {
-      item = menu->ItemAt(i);
-      if (item == nullptr || !item->IsEnabled() ||
-          dynamic_cast<BSeparatorItem*>(item) != nullptr) {
+    int32 item_count = menu->count_items();
+    for (int32 i = 0; i < item_count; i++) {
+      item = menu->item_at(i);
+      if (item == nullptr || !item->is_enabled() ||
+          dynamic_cast<SeparatorItem*>(item) != nullptr) {
         item = nullptr;
         continue;
       }
@@ -744,135 +744,136 @@ void BMenuField::_AddMenu(std::unique_ptr<BMenu> menu) {
   }
 
   if (item == nullptr) {
-    (void)fMenuBar->AddItem(std::move(menu));
+    (void)menu_bar_->add_item(std::move(menu));
     return;
   }
 
   // NewGUI: an item for the menu with the item's label (Haiku: an empty
   // archived copy of the item, uninstalled, with the menu as submenu)
-  const std::string label = item->Label();
-  auto newItem = std::make_unique<BMenuItem>(std::move(menu));
-  newItem->SetLabel(label);
-  (void)fMenuBar->AddItem(std::move(newItem));
+  const std::string label = item->label();
+  auto new_item = std::make_unique<MenuItem>(std::move(menu));
+  new_item->set_label(label);
+  (void)menu_bar_->add_item(std::move(new_item));
 }
 
-void BMenuField::_ValidateLayoutData() {
-  if (fLayoutData.valid) {
+void MenuField::validate_layout_data() {
+  if (layout_data_.valid) {
     return;
   }
 
   const text::TextSystem& text = text::TextSystem::get_default();
-  if (!fLabel.empty()) {
+  if (!label_.empty()) {
     const text::FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
-    fLayoutData.labelWidth =
-        std::ceil(detail::ViewText::Width(_OwnFont(), text, fLabel));
+    layout_data_.label_width =
+        std::ceil(detail::ViewText::Width(_OwnFont(), text, label_));
     // NewGUI: a pixel count, one more than Haiku's height
-    fLayoutData.labelHeight = std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;
+    layout_data_.label_height =
+        std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;
   } else {
-    fLayoutData.labelWidth = 0;
-    fLayoutData.labelHeight = 0;
+    layout_data_.label_width = 0;
+    layout_data_.label_height = 0;
   }
 
   // compute the minimal divider
   float divider = 0;
-  if (fLayoutData.labelWidth > 0) {
-    divider = fLayoutData.labelWidth + Look().default_label_spacing(text);
+  if (layout_data_.label_width > 0) {
+    divider = layout_data_.label_width + Look().default_label_spacing(text);
   }
 
   // If we shan't do real layout, we let the current divider take influence.
   if (!Flags().Has(BViewFlag::SupportsLayout)) {
-    divider = std::max(divider, fDivider);
+    divider = std::max(divider, divider_);
   }
 
   // get the minimal (== preferred) menu bar size
-  fLayoutData.menuBarMin = fMenuBar->MinSize();
+  layout_data_.menu_bar_min = menu_bar_->MinSize();
 
   // compute our minimal (== preferred) size
-  gfx::Size min(fLayoutData.menuBarMin);
-  min.w += 2 * kVMargin;
-  min.h += 2 * kVMargin;
+  gfx::Size min(layout_data_.menu_bar_min);
+  min.w += 2 * v_margin;
+  min.h += 2 * v_margin;
 
   if (divider > 0) {
     min.w += divider;
   }
 
-  if (fLayoutData.labelHeight > min.h) {
-    min.h = fLayoutData.labelHeight;
+  if (layout_data_.label_height > min.h) {
+    min.h = layout_data_.label_height;
   }
 
-  fLayoutData.min = min;
-  fLayoutData.valid = true;
+  layout_data_.min = min;
+  layout_data_.valid = true;
 
   ResetLayoutInvalidation();
 }
 
-void BMenuField::_UpdateFrame() {
-  if (fLayoutData.labelLayoutItem == nullptr ||
-      fLayoutData.menuBarLayoutItem == nullptr) {
+void MenuField::update_frame() {
+  if (layout_data_.label_layout_item == nullptr ||
+      layout_data_.menu_bar_layout_item == nullptr) {
     return;
   }
 
-  const gfx::Rect labelFrame = fLayoutData.labelLayoutItem->frame();
-  const gfx::Rect menuFrame = fLayoutData.menuBarLayoutItem->frame();
+  const gfx::Rect label_frame = layout_data_.label_layout_item->frame();
+  const gfx::Rect menu_frame = layout_data_.menu_bar_layout_item->frame();
 
-  if (!IsValidFrame(labelFrame) || !IsValidFrame(menuFrame)) {
+  if (!is_valid_frame(label_frame) || !is_valid_frame(menu_frame)) {
     return;
   }
 
   // update divider
-  fDivider = menuFrame.x0 - labelFrame.x0;
+  divider_ = menu_frame.x0 - label_frame.x0;
 
   // update our frame
-  MoveTo({labelFrame.x0, labelFrame.y0});
-  const gfx::Rect oldBounds = Bounds();
-  ResizeTo(menuFrame.x1 - labelFrame.x0, menuFrame.y1 - labelFrame.y0);
-  const gfx::Rect newBounds = Bounds();
+  MoveTo({label_frame.x0, label_frame.y0});
+  const gfx::Rect old_bounds = Bounds();
+  ResizeTo(menu_frame.x1 - label_frame.x0, menu_frame.y1 - label_frame.y0);
+  const gfx::Rect new_bounds = Bounds();
 
   // If the size changes, ResizeTo() will trigger a relayout, otherwise
   // we need to do that explicitly.
-  if (newBounds.width() == oldBounds.width() &&
-      newBounds.height() == oldBounds.height()) {
+  if (new_bounds.width() == old_bounds.width() &&
+      new_bounds.height() == old_bounds.height()) {
     Relayout();
   }
 }
 
-float BMenuField::_MenuBarOffset() const {
-  return std::max(fDivider + kVMargin, kVMargin);
+float MenuField::menu_bar_offset() const {
+  return std::max(divider_ + v_margin, v_margin);
 }
 
-float BMenuField::_MenuBarWidth() const {
-  return Bounds().width() - (_MenuBarOffset() + kVMargin);
+float MenuField::menu_bar_width() const {
+  return Bounds().width() - (menu_bar_offset() + v_margin);
 }
 
 // #pragma mark - accessibility
 
-void BMenuField::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+void MenuField::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   info->role = accessibility::AccessibleRole::combo_box;
   if (info->name.empty()) {
-    info->name = Label();
+    info->name = label();
   }
-  if (const BMenu* menu = Menu()) {
-    if (const BMenuItem* marked = menu->FindMarked()) {
-      info->value = marked->Label();
+  if (const Menu* menu = this->menu()) {
+    if (const MenuItem* marked = menu->find_marked()) {
+      info->value = marked->label();
     }
   }
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     info->states |= accessibility::AccessibleState::disabled;
   } else {
     info->actions |= accessibility::AccessibleAction::click;
   }
 }
 
-std::expected<void, Error> BMenuField::PerformAccessibleAction(
+std::expected<void, Error> MenuField::PerformAccessibleAction(
     accessibility::AccessibleAction action, const BMessage& data) {
   if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleAction(action, data);
   }
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     return Failure(ErrorCode::NotSupported, "the menu field is disabled");
   }
   // as Space does
@@ -880,4 +881,4 @@ std::expected<void, Error> BMenuField::PerformAccessibleAction(
   return {};
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

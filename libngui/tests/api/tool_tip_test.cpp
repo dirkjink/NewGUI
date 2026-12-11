@@ -46,17 +46,18 @@ class HalvesView : public BView {
  public:
   HalvesView()
       : BView({10, 160, 110, 190}, "halves", {}, {}),
-        fLeft(std::make_shared<BTextToolTip>("Left")),
-        fRight(std::make_shared<BTextToolTip>("Right")) {}
+        fLeft(std::make_shared<widgets::TextToolTip>("Left")),
+        fRight(std::make_shared<widgets::TextToolTip>("Right")) {}
 
-  bool GetToolTipAt(gfx::Point point, std::shared_ptr<BToolTip>* tip) override {
+  bool GetToolTipAt(gfx::Point point,
+                    std::shared_ptr<widgets::ToolTip>* tip) override {
     *tip = point.x < Bounds().width() / 2 ? fLeft : fRight;
     return true;
   }
 
  private:
-  std::shared_ptr<BToolTip> fLeft;
-  std::shared_ptr<BToolTip> fRight;
+  std::shared_ptr<widgets::ToolTip> fLeft;
+  std::shared_ptr<widgets::ToolTip> fRight;
 };
 
 // A window at (100, 100) on the screen with views at y 10 ("tipped", the
@@ -77,8 +78,8 @@ class TipWindow : public BWindow {
         gfx::Rect{10, 60, 110, 90}, "plain", BResizingMode{}, BViewFlags{}));
     plain->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 50, 30}, "child",
                                             BResizingMode{}, BViewFlags{}));
-    auto sticky = std::make_shared<BTextToolTip>("Follow");
-    sticky->SetSticky(true);
+    auto sticky = std::make_shared<widgets::TextToolTip>("Follow");
+    sticky->set_sticky(true);
     AddChild(std::make_unique<BView>(gfx::Rect{10, 110, 110, 140}, "sticky",
                                      BResizingMode{}, BViewFlags{}))
         ->SetToolTip(sticky);
@@ -102,7 +103,7 @@ class TipWindow : public BWindow {
       return;
     }
     if (message->what == kRemoveTip) {
-      FindView("sticky")->SetToolTip(std::shared_ptr<BToolTip>());
+      FindView("sticky")->SetToolTip(std::shared_ptr<widgets::ToolTip>());
       return;
     }
     if (message->what == kCloseAll) {
@@ -133,8 +134,8 @@ class TipWindow : public BWindow {
         continue;
       }
       (void)reply.AddRect("frame", popup->Frame());
-      if (auto* text = dynamic_cast<BTextView*>(popup->ChildAt(0))) {
-        (void)reply.AddString("text", std::string(text->Text()));
+      if (auto* text = dynamic_cast<widgets::TextView*>(popup->ChildAt(0))) {
+        (void)reply.AddString("text", std::string(text->text()));
         (void)reply.AddRect("textFrame", text->Frame());
       }
     }
@@ -256,7 +257,7 @@ class RunningTips {
 };
 
 TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
-  // What is tested: A new BTextToolTip, its text changed; one of two
+  // What is tested: A new TextToolTip, its text changed; one of two
   // lines; a view given a text twice, then an empty one; the manager's
   // delays set beyond their limits.
   // Success criteria: Haiku's defaults: right of and below the mouse
@@ -272,46 +273,46 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextToolTip tip("Hello");
-  BTextToolTip twoLines("One\nTwo");
+  widgets::TextToolTip tip("Hello");
+  widgets::TextToolTip twoLines("One\nTwo");
   BView view({0, 0, 10, 10}, "view", BResizingMode{}, BViewFlags{});
-  BToolTipManager* manager = BToolTipManager::Manager();
-  const Clock::Time showDelay = manager->ShowDelay();
-  const Clock::Time hideDelay = manager->HideDelay();
+  widgets::ToolTipManager* manager = widgets::ToolTipManager::manager();
+  const Clock::Time showDelay = manager->show_delay();
+  const Clock::Time hideDelay = manager->hide_delay();
 
   // When
-  tip.SetText("Changed");
+  tip.set_text("Changed");
   view.SetToolTip("First");
-  const std::shared_ptr<BToolTip> first = view.ToolTip();
+  const std::shared_ptr<widgets::ToolTip> first = view.ToolTip();
   view.SetToolTip("Second");
-  const std::shared_ptr<BToolTip> second = view.ToolTip();
+  const std::shared_ptr<widgets::ToolTip> second = view.ToolTip();
   view.SetToolTip("");
-  manager->SetShowDelay(1ms);
-  const Clock::Time shortestShow = manager->ShowDelay();
-  manager->SetShowDelay(5s);
-  const Clock::Time longestShow = manager->ShowDelay();
-  manager->SetHideDelay(-1ms);
-  const Clock::Time shortestHide = manager->HideDelay();
-  manager->SetHideDelay(1s);
-  const Clock::Time longestHide = manager->HideDelay();
-  manager->SetShowDelay(showDelay);
-  manager->SetHideDelay(hideDelay);
+  manager->set_show_delay(1ms);
+  const Clock::Time shortestShow = manager->show_delay();
+  manager->set_show_delay(5s);
+  const Clock::Time longestShow = manager->show_delay();
+  manager->set_hide_delay(-1ms);
+  const Clock::Time shortestHide = manager->hide_delay();
+  manager->set_hide_delay(1s);
+  const Clock::Time longestHide = manager->hide_delay();
+  manager->set_show_delay(showDelay);
+  manager->set_hide_delay(hideDelay);
 
   // Then
-  EXPECT_EQ(tip.Alignment(), (BAlignment{BHorizontalAlignment::Right,
+  EXPECT_EQ(tip.alignment(), (BAlignment{BHorizontalAlignment::Right,
                                          BVerticalAlignment::Bottom}));
-  EXPECT_EQ(tip.MouseRelativeLocation(), (gfx::Point{20, 20}));
-  EXPECT_FALSE(tip.IsSticky());
-  auto* text = dynamic_cast<BTextView*>(tip.View());
+  EXPECT_EQ(tip.mouse_relative_location(), (gfx::Point{20, 20}));
+  EXPECT_FALSE(tip.is_sticky());
+  auto* text = dynamic_cast<widgets::TextView*>(tip.view());
   ASSERT_NE(text, nullptr);
-  EXPECT_FALSE(text->IsEditable());
-  EXPECT_FALSE(text->DoesWordWrap());
+  EXPECT_FALSE(text->is_editable());
+  EXPECT_FALSE(text->does_word_wrap());
   EXPECT_EQ(text->Bounds().x0, 0);
-  EXPECT_EQ(twoLines.View()->Bounds().x0, 0);
-  EXPECT_EQ(twoLines.View()->Bounds().y0, 0);
-  EXPECT_EQ(tip.Text(), "Changed");
+  EXPECT_EQ(twoLines.view()->Bounds().x0, 0);
+  EXPECT_EQ(twoLines.view()->Bounds().y0, 0);
+  EXPECT_EQ(tip.text(), "Changed");
   EXPECT_EQ(first, second);
-  EXPECT_EQ(static_cast<BTextToolTip*>(second.get())->Text(), "Second");
+  EXPECT_EQ(static_cast<widgets::TextToolTip*>(second.get())->text(), "Second");
   EXPECT_EQ(view.ToolTip(), nullptr);
   EXPECT_EQ(showDelay, 750ms);
   EXPECT_EQ(hideDelay, 50ms);
@@ -394,16 +395,16 @@ TEST(ToolTipTest, MovesAndKeysHideTheTip) {
   tips.Key('a');
   tips.Wait(50ms);
   const TipState keyed = tips.Ask();
-  BToolTipManager::Manager()->SetShowDelay(10ms);
-  BToolTipManager::Manager()->SetHideDelay(500ms);
+  widgets::ToolTipManager::manager()->set_show_delay(10ms);
+  widgets::ToolTipManager::manager()->set_hide_delay(500ms);
   tips.Move({22, 20});
   tips.Wait(10ms);
   tips.Move({23, 20});
   tips.Wait(10ms);
   tips.Wait(499ms);
   const TipState kept = tips.Ask();
-  BToolTipManager::Manager()->SetShowDelay(750ms);
-  BToolTipManager::Manager()->SetHideDelay(50ms);
+  widgets::ToolTipManager::manager()->set_show_delay(750ms);
+  widgets::ToolTipManager::manager()->set_hide_delay(50ms);
 
   // Then
   EXPECT_EQ(moved.popups, 1);

@@ -14,29 +14,29 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A gauge of how much of something is done (Haiku's BStatusBar): a bar
-    filled from 0 up to MaxValue(), with a label and a text on the left and
+    filled from 0 up to max_value(), with a label and a text on the left and
     a trailing text and label on the right above it. It also takes
     kUpdateStatusBar and kResetStatusBar messages.
 
-    Differences to Haiku: strings instead of `const char*` (Update() keeps a
+    Differences to Haiku: strings instead of `const char*` (update() keeps a
     text for std::nullopt, as Haiku for NULL); the bar color follows the
-    palette until SetBarColor() is called, so there is no B_COLORS_UPDATED;
+    palette until set_bar_color() is called, so there is no B_COLORS_UPDATED;
     the view color stays unset and the text and the bar use the parent's
     view color as background. Sizes are pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT BStatusBar : public BView {
+class NGUI_EXPORT StatusBar : public BView {
  public:
-  BStatusBar(gfx::Rect frame, std::string_view name,
-             std::string_view label = {}, std::string_view trailingLabel = {});
+  StatusBar(gfx::Rect frame, std::string_view name, std::string_view label = {},
+            std::string_view trailing_label = {});
   /*!< A status bar at \a frame; it always has room
        for the texts, as in BeOS. */
-  BStatusBar(std::string_view name, std::string_view label = {},
-             std::string_view trailingLabel = {});
+  StatusBar(std::string_view name, std::string_view label = {},
+            std::string_view trailing_label = {});
   /*!< A status bar for a layout. */
-  ~BStatusBar() override;
+  ~StatusBar() override;
   /*!< Destroys the status bar. */
 
   void AttachedToWindow() override;
@@ -48,49 +48,49 @@ class NGUI_EXPORT BStatusBar : public BView {
   void MessageReceived(BMessage* message) override;
   /*!< kUpdateStatusBar and kResetStatusBar. */
 
-  virtual void SetBarColor(gfx::Color color);
+  virtual void set_bar_color(gfx::Color color);
   /*!< A bar color of its own instead of the palette's. */
-  virtual void SetBarHeight(float height);
+  virtual void set_bar_height(float height);
   /*!< The height of the bar. */
 
-  virtual void SetText(std::string_view text);
+  virtual void set_text(std::string_view text);
   /*!< The text after the label. */
-  virtual void SetTrailingText(std::string_view text);
+  virtual void set_trailing_text(std::string_view text);
   /*!< The text before the trailing label. */
-  virtual void SetMaxValue(float max);
+  virtual void set_max_value(float max);
   /*!< The value of a full bar (100 by default); does
        not draw anew, as in BeOS. */
 
-  virtual void Update(
+  virtual void update(
       float delta, std::optional<std::string_view> text = std::nullopt,
-      std::optional<std::string_view> trailingText = std::nullopt);
+      std::optional<std::string_view> trailing_text = std::nullopt);
   /*!< Adds \a delta to the value; the texts stay for
        std::nullopt. */
-  virtual void Reset(std::string_view label = {},
-                     std::string_view trailingLabel = {});
+  virtual void reset(std::string_view label = {},
+                     std::string_view trailing_label = {});
   /*!< New labels, no texts, value 0 of 100. */
-  virtual void SetTo(float value, std::string_view text = {},
-                     std::string_view trailingText = {});
-  /*!< Sets the value (kept in 0 .. MaxValue()) and the
+  virtual void set_to(float value, std::string_view text = {},
+                      std::string_view trailing_text = {});
+  /*!< Sets the value (kept in 0 .. max_value()) and the
        texts. */
 
-  float CurrentValue() const;
+  float current_value() const;
   /*!< The value. */
-  float MaxValue() const;
+  float max_value() const;
   /*!< The value of a full bar. */
-  gfx::Color BarColor() const;
+  gfx::Color bar_color() const;
   /*!< Its own bar color, or the palette's. */
-  float BarHeight() const;
+  float bar_height() const;
   /*!< The height of the bar; by default the height of
        the text plus 5. */
 
-  const std::string& Text() const;
+  const std::string& text() const;
   /*!< The text after the label. */
-  const std::string& TrailingText() const;
+  const std::string& trailing_text() const;
   /*!< The text before the trailing label. */
-  const std::string& Label() const;
+  const std::string& label() const;
   /*!< The label on the left. */
-  const std::string& TrailingLabel() const;
+  const std::string& trailing_label() const;
   /*!< The label on the right. */
 
   void GetPreferredSize(float* width, float* height) override;
@@ -106,24 +106,24 @@ class NGUI_EXPORT BStatusBar : public BView {
 
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
   /*!< Role progress_indicator: its label as name, its text
-       as value, the value from 0 to MaxValue(). */
+       as value, the value from 0 to max_value(). */
 
  private:
-  void _SetTextData(std::string& text, std::string_view source);
-  gfx::Rect _BarFrame() const;
-  float _BarPosition(const gfx::Rect& barFrame) const;
-  bool _HasText() const;
-  gfx::Color _Background(const look::DrawContext& context) const;
+  void set_text_data(std::string& text, std::string_view source);
+  gfx::Rect compute_bar_frame() const;
+  float bar_position(const gfx::Rect& bar_frame) const;
+  bool has_text() const;
+  gfx::Color background(const look::DrawContext& context) const;
 
-  std::string fLabel;
-  std::string fTrailingLabel;
-  std::string fText;
-  std::string fTrailingText;
-  float fMax = 100.0f;
-  float fCurrent = 0.0f;
-  mutable float fBarHeight = -1.0f;
-  std::optional<gfx::Color> fBarColor;
-  bool fCustomBarHeight = false;
+  std::string label_;
+  std::string trailing_label_;
+  std::string text_;
+  std::string trailing_text_;
+  float max_ = 100.0f;
+  float current_ = 0.0f;
+  mutable float bar_height_ = -1.0f;
+  std::optional<gfx::Color> bar_color_;
+  bool custom_bar_height_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

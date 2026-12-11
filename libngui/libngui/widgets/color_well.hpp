@@ -12,55 +12,55 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-class BColorControl;
+class ColorControl;
 
 /*! A color well (NewGUI; Haiku has none, macOS's NSColorWell): it shows a
     color, and a click, Enter or space opens a picker below it, a popup with
     Haiku's BColorControl. Each color chosen there becomes the well's and
     invokes its message; a click outside the picker, on the well again,
     Escape, the window's deactivation or disabling the well closes it. Its
-    value is the color as BColorControl's (red, green and blue in the upper
+    value is the color as ColorControl's (red, green and blue in the upper
     three bytes). The look draws it (ControlLook::draw_color_well(),
     specification 18.19) at the look's size (ControlLook::color_well_size()) in
     one of three styles.
 */
-class NGUI_EXPORT BColorWell : public BControl {
+class NGUI_EXPORT ColorWell : public Control {
  public:
-  BColorWell(gfx::Rect frame, std::string_view name,
-             std::unique_ptr<BMessage> message,
-             look::ColorWellStyle style = look::ColorWellStyle::standard,
-             BResizingMode resizingMode = kFollowLeftTop,
-             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  ColorWell(gfx::Rect frame, std::string_view name,
+            std::unique_ptr<BMessage> message,
+            look::ColorWellStyle style = look::ColorWellStyle::standard,
+            BResizingMode resizing_mode = kFollowLeftTop,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A well at \a frame. */
-  BColorWell(std::string_view name, std::unique_ptr<BMessage> message,
-             look::ColorWellStyle style = look::ColorWellStyle::standard,
-             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  ColorWell(std::string_view name, std::unique_ptr<BMessage> message,
+            look::ColorWellStyle style = look::ColorWellStyle::standard,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A well for a layout. */
-  ~BColorWell() override;
+  ~ColorWell() override;
   /*!< Destroys the well; its picker closes. */
 
-  void SetColor(const gfx::Color& color);
+  void set_color(const gfx::Color& color);
   /*!< Shows \a color (opaque), also in an open picker;
        invokes nothing. */
-  gfx::Color Color() const;
+  gfx::Color color() const;
   /*!< The color shown, opaque. */
-  void SetValue(int32 value) override;
-  /*!< The color as BColorControl's value. */
-  void SetStyle(look::ColorWellStyle style);
+  void set_value(int32 value) override;
+  /*!< The color as ColorControl's value. */
+  void set_style(look::ColorWellStyle style);
   /*!< Draws it in \a style and measures it anew. */
-  look::ColorWellStyle Style() const;
+  look::ColorWellStyle style() const;
   /*!< The style it is drawn in. */
 
-  void OpenPicker();
+  void open_picker();
   /*!< Opens the picker below the well, if it is enabled
        and in a window; from the window's thread. */
-  void ClosePicker();
+  void close_picker();
   /*!< Closes the picker, if it is open. */
-  bool IsPickerOpen() const;
+  bool is_picker_open() const;
   /*!< Whether the picker is open. */
-  BColorControl* Picker() const;
+  ColorControl* picker() const;
   /*!< The open picker's color control, or nullptr. */
 
   void Draw(look::DrawContext& context) override;
@@ -78,8 +78,8 @@ class NGUI_EXPORT BColorWell : public BControl {
   /*!< Ends the press. */
   void MessageReceived(BMessage* message) override;
   /*!< Takes the picker's color and invokes the message;
-       otherwise as BControl's. */
-  void SetEnabled(bool enabled) override;
+       otherwise as Control's. */
+  void set_enabled(bool enabled) override;
   /*!< Disabled, it closes the picker. */
   void WindowActivated(bool active) override;
   /*!< Inactive, it closes the picker. */
@@ -118,14 +118,14 @@ class NGUI_EXPORT BColorWell : public BControl {
   class PickerView;
   friend class PickerView;
 
-  gfx::Rect _WellFrame() const;
-  gfx::Size _ValidatePreferredSize();
-  void _PickerGone();
+  gfx::Rect well_frame() const;
+  gfx::Size validate_preferred_size();
+  void picker_gone();
 
-  gfx::Size fPreferredSize = layout::unset_size;
-  look::ColorWellStyle fStyle;
-  PickerView* fPicker = nullptr;
-  bool fPressed = false;
+  gfx::Size preferred_size_ = layout::unset_size;
+  look::ColorWellStyle style_;
+  PickerView* picker_ = nullptr;
+  bool pressed_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

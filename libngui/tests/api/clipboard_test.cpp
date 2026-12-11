@@ -40,7 +40,7 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
   // the counts grow with each commit (LocalCount() is that of the content
   // fetched); Commit(true) fails after the other's commit; Data() is
   // nullptr and Clear() fails while unlocked; another name stays empty.
-  // Why it matters: BTextView copies and pastes through clipboards; Haiku
+  // Why it matters: TextView copies and pastes through clipboards; Haiku
   // code locks, fills and commits them this way.
   //
   // Given

@@ -18,17 +18,18 @@
 namespace {
 
 // A control that draws nothing, to set icons on.
-class FuzzControl : public ngui::BControl {
+class FuzzControl : public ngui::widgets::Control {
  public:
   FuzzControl()
-      : BControl(ngui::gfx::Rect{0, 0, 10, 10}, "fuzz", "", nullptr,
-                 ngui::kFollowLeftTop, ngui::BViewFlag::WillDraw) {}
+      : ngui::widgets::Control(ngui::gfx::Rect{0, 0, 10, 10}, "fuzz", "",
+                               nullptr, ngui::kFollowLeftTop,
+                               ngui::BViewFlag::WillDraw) {}
 };
 
 }  // namespace
 
 NGUI_FUZZ_TARGET(ControlIcon) {
-  // What is tested: SetIcon() of a control with a bitmap of 0 to 40 ×
+  // What is tested: set_icon() of a control with a bitmap of 0 to 40 ×
   // 0 to 40 pixels in any color space (no space and invalid sizes
   // included), its pixels from the input, and arbitrary flags (trimmed,
   // with active, partially active and disabled bitmaps).
@@ -55,11 +56,11 @@ NGUI_FUZZ_TARGET(ControlIcon) {
   FuzzControl control;
 
   // When
-  const auto set = control.SetIcon(&bitmap, flags);
+  const auto set = control.set_icon(&bitmap, flags);
 
   // Then
   const ngui::gfx::Bitmap* inactive =
-      control.IconBitmap(ngui::BIconState::Inactive);
+      control.icon_bitmap(ngui::BIconState::Inactive);
   if (!set.has_value()) {
     if (inactive != nullptr) {
       std::abort();
@@ -73,7 +74,7 @@ NGUI_FUZZ_TARGET(ControlIcon) {
   for (const auto state : {ngui::BIconState::Inactive, ngui::BIconState::Active,
                            ngui::BIconState::PartiallyActive}) {
     for (const bool disabled : {false, true}) {
-      const ngui::gfx::Bitmap* made = control.IconBitmap(state, disabled);
+      const ngui::gfx::Bitmap* made = control.icon_bitmap(state, disabled);
       if (made != nullptr &&
           (made->color_space() != ngui::gfx::ColorSpace::rgba32 ||
            !(made->bounds() == inactive->bounds()))) {

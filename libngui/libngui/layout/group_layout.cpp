@@ -105,7 +105,7 @@ LayoutItem* GroupLayout::add_item(int32 index, std::unique_ptr<LayoutItem> item,
   return added;
 }
 
-bool GroupLayout::item_added(LayoutItem* item, int32 /* atIndex*/) {
+bool GroupLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
   weights_.emplace_back(item, 1.0f);
   return true;
 }

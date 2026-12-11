@@ -14,64 +14,66 @@
 #include <libngui/support_defs.hpp>
 
 namespace ngui {
-
 class BView;
-namespace text {
-class TextSystem;
-}
-namespace text {
-class Font;
-}
-namespace look {
-struct DrawContext;
-}
+}  // namespace ngui
 
-/*! An item of a BListView (Haiku's BListItem): its height and width,
-    whether it is selected and enabled, and for BOutlineListView its level
-    and whether it is expanded. Subclasses draw it (DrawItem()) and measure
-    it (Update()).
+namespace ngui::look {
+struct DrawContext;
+}  // namespace ngui::look
+
+namespace ngui::text {
+class TextSystem;
+class Font;
+}  // namespace ngui::text
+
+namespace ngui::widgets {
+
+/*! An item of a ListView (Haiku's BListItem): its height and width,
+    whether it is selected and enabled, and for OutlineListView its level
+    and whether it is expanded. Subclasses draw it (draw_item()) and measure
+    it (update()).
 
     Differences to Haiku: DrawItem() draws into a DrawContext (its font is
     the list's) and gets the text color the list chose (Haiku: the owner's
-    high color); Update() gets the text system and the list's font. No
+    high color); update() gets the text system and the list's font. No
     archiving.
 */
-class NGUI_EXPORT BListItem {
+class NGUI_EXPORT ListItem {
  public:
-  explicit BListItem(uint32 outlineLevel = 0, bool expanded = true);
-  /*!< An item at \a outlineLevel. */
-  virtual ~BListItem();
+  explicit ListItem(uint32 outline_level = 0, bool expanded = true);
+  /*!< An item at \a outline_level. */
+  virtual ~ListItem();
   /*!< Destroys the item. */
-  BListItem(const BListItem&) = delete;
-  BListItem& operator=(const BListItem&) = delete;
+  ListItem(const ListItem&) = delete;
+  ListItem& operator=(const ListItem&) = delete;
 
-  float Height() const;
+  float height() const;
   /*!< Its height in pixels. */
-  float Width() const;
+  float width() const;
   /*!< Its width. */
-  bool IsSelected() const;
+  bool is_selected() const;
   /*!< Whether it is selected. */
-  void Select();
+  void select();
   /*!< Marks it selected (the list does it). */
-  void Deselect();
+  void deselect();
   /*!< Marks it not selected. */
 
-  virtual void SetEnabled(bool enabled);
+  virtual void set_enabled(bool enabled);
   /*!< A disabled item cannot be selected. */
-  bool IsEnabled() const;
+  bool is_enabled() const;
   /*!< Whether it is enabled. */
 
-  void SetHeight(float height);
+  void set_height(float height);
   /*!< Its height in pixels. */
-  void SetWidth(float width);
+  void set_width(float width);
   /*!< Its width. */
 
-  virtual void DrawItem(BView* owner, look::DrawContext& context,
-                        gfx::Rect frame, const gfx::Color& textColor,
-                        bool complete = false) = 0;
+  virtual void draw_item(BView* owner, look::DrawContext& context,
+                         gfx::Rect frame, const gfx::Color& text_color,
+                         bool complete = false) = 0;
   /*!< Draws it into \a frame of \a owner; \a complete
        asks for the background too. */
-  virtual void Update(BView* owner, const text::TextSystem& text,
+  virtual void update(BView* owner, const text::TextSystem& text,
                       const text::Font* font);
   /*!< Measures it for \a owner: the owner's width and
        the height of a line of \a font, the list's
@@ -79,41 +81,41 @@ class NGUI_EXPORT BListItem {
        high as the look makes such a row
        (ControlLook::list_row_height(), 18.17). */
 
-  bool IsExpanded() const;
-  /*!< Whether its subitems show (BOutlineListView). */
-  void SetExpanded(bool expanded);
+  bool is_expanded() const;
+  /*!< Whether its subitems show (OutlineListView). */
+  void set_expanded(bool expanded);
   /*!< Whether its subitems show. */
-  uint32 OutlineLevel() const;
+  uint32 outline_level() const;
   /*!< Its level in an outline. */
-  void SetOutlineLevel(uint32 level);
+  void set_outline_level(uint32 level);
   /*!< Its level in an outline. */
 
  private:
-  friend class BListView;
-  friend class BOutlineListView;
+  friend class ListView;
+  friend class OutlineListView;
 
-  static uint64 _NextSerial();
-  bool HasSubitems() const;
-  bool IsItemVisible() const;
-  void SetItemVisible(bool visible);
-  float Top() const { return fTop; }
-  float Bottom() const { return fTop + std::ceil(fHeight) - 1.0f; }
+  static uint64 next_serial();
+  bool has_subitems() const;
+  bool is_item_visible() const;
+  void set_item_visible(bool visible);
+  float top() const { return top_; }
+  float bottom() const { return top_ + std::ceil(height_) - 1.0f; }
   // Haiku's inclusive bottom
-  void SetTop(float top);
+  void set_top(float top);
 
-  float fTop = 0;
-  float fWidth = 0;
-  float fHeight = 0;
-  uint32 fLevel;
-  bool fSelected = false;
-  bool fEnabled = true;
-  bool fExpanded;
-  bool fHasSubitems = false;
-  bool fVisible = true;
-  const uint64 fSerial = _NextSerial();
+  float top_ = 0;
+  float width_ = 0;
+  float height_ = 0;
+  uint32 level_;
+  bool selected_ = false;
+  bool enabled_ = true;
+  bool expanded_;
+  bool has_subitems_ = false;
+  bool visible_ = true;
+  const uint64 serial_ = next_serial();
   // NewGUI: unique in the process, never reused, so
   // that an item is found again after a hook that may
   // have destroyed it: a new item may get its address
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

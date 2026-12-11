@@ -11,15 +11,15 @@
  * input methods, drag and drop and the offscreen bitmap.
  * NewGUI (see TextView.h):
  * - TextLayout breaks the lines and answers point_at() and offset_at();
- *   _Refresh() lays out all of the text again.
- * - The caret moves by graphemes (_NextInitialByte() and
- *   _PreviousInitialByte() step over them in the text's order, Haiku: over
+ *   refresh() lays out all of the text again.
+ * - The caret moves by graphemes (next_initial_byte() and
+ *   previous_initial_byte() step over them in the text's order, Haiku: over
  *   code points). In text with right-to-left runs (module X3) the left and
  *   right arrows without Command or Option move visually
  *   (TextLayout::caret_left() and caret_right()), a selection
- *   grows from its anchor, and GetTextRegion() gives the pieces of the
+ *   grows from its anchor, and get_text_region() gives the pieces of the
  *   range on the screen (TextLayout::selection_rects()).
- * - Highlight(), the caret and the selection invalidate; Draw() fills the
+ * - highlight(), the caret and the selection invalidate; Draw() fills the
  *   selection with the inverted colors and draws its text inverted
  *   (Haiku: B_OP_INVERT), while the view is active.
  * - The caret blinks on a BMessageRunner (Haiku: Pulse() at 500 ms).
@@ -29,11 +29,11 @@
  *   has no "be_actions" (Tracker's trash). A dropped text keeps its runs
  *   only if no character was filtered out.
  * - The context menu's labels are English (the kit has no catalog); its
- *   Go() returns at once, the chosen item sends its message to the view.
+ *   go() returns at once, the chosen item sends its message to the view.
  * - Auto scrolling runs on a BMessageRunner of its own while the mouse is
  *   tracked (Haiku's TextTrackState); the mouse is kept on the screen,
  *   since the view scrolls under it (Haiku: GetMouse()).
- * - ScrollToOffset() does not realign a text that does not wrap.
+ * - scroll_to_offset() does not realign a text that does not wrap.
  * - Sizes are pixel counts; Haiku's inclusive rectangles become
  *   half-open ones with the same edges.
  * - Typing undo erases and restores graphemes (Haiku: code points), as
@@ -86,42 +86,42 @@
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 using namespace std::chrono_literals;
 
 namespace {
 
-constexpr float kHorizontalScrollBarStep = 10.0f;
-constexpr float kVerticalScrollBarStep = 12.0f;
+constexpr float horizontal_scroll_bar_step = 10.0f;
+constexpr float vertical_scroll_bar_step = 12.0f;
 
-constexpr std::uint32_t kMsgNavigateArrow = FourCharCode("_NvA");
-constexpr std::uint32_t kMsgNavigatePage = FourCharCode("_NvP");
-constexpr std::uint32_t kMsgRemoveWord = FourCharCode("_RmW");
+constexpr std::uint32_t msg_navigate_arrow = FourCharCode("_NvA");
+constexpr std::uint32_t msg_navigate_page = FourCharCode("_NvP");
+constexpr std::uint32_t msg_remove_word = FourCharCode("_RmW");
 // NewGUI: the caret's timer (Haiku: Pulse())
-constexpr std::uint32_t kMsgCaretBlink = FourCharCode("_TVB");
+constexpr std::uint32_t msg_caret_blink = FourCharCode("_TVB");
 // While selecting: scroll towards a mouse outside (Haiku's _PING_ of
 // TextTrackState)
-constexpr std::uint32_t kMsgTrackPing = FourCharCode("_TVP");
+constexpr std::uint32_t msg_track_ping = FourCharCode("_TVP");
 // Haiku: 40 scroll steps per second
-constexpr Clock::Time kAutoScrollRate = 25ms;
+constexpr Clock::Time auto_scroll_rate = 25ms;
 
-constexpr Clock::Time kCaretBlinkRate = 500ms;
+constexpr Clock::Time caret_blink_rate = 500ms;
 // Haiku's default click speed (get_click_speed())
-constexpr Clock::Time kClickSpeed = 500ms;
+constexpr Clock::Time click_speed = 500ms;
 
 enum {
-  CHAR_CLASS_DEFAULT,
-  CHAR_CLASS_WHITESPACE,
-  CHAR_CLASS_GRAPHICAL,
-  CHAR_CLASS_QUOTE,
-  CHAR_CLASS_PUNCTUATION,
-  CHAR_CLASS_PARENS_OPEN,
-  CHAR_CLASS_PARENS_CLOSE,
-  CHAR_CLASS_END_OF_TEXT
+  char_class_default,
+  char_class_whitespace,
+  char_class_graphical,
+  char_class_quote,
+  char_class_punctuation,
+  char_class_parens_open,
+  char_class_parens_close,
+  char_class_end_of_text
 };
 
-// The shortcuts _Activate() installs, in pairs that are installed only if
+// The shortcuts activate() installs, in pairs that are installed only if
 // the window has neither (Haiku's fInstalled... flags).
 struct NavigationShortcut {
   uint8 key;
@@ -129,49 +129,49 @@ struct NavigationShortcut {
   std::uint32_t what;
 };
 
-const NavigationShortcut kNavigationShortcuts[][2] = {
-    {{keys::kLeftArrow, BModifier::Command, kMsgNavigateArrow},
-     {keys::kRightArrow, BModifier::Command, kMsgNavigateArrow}},
+const NavigationShortcut navigation_shortcuts[][2] = {
+    {{keys::kLeftArrow, BModifier::Command, msg_navigate_arrow},
+     {keys::kRightArrow, BModifier::Command, msg_navigate_arrow}},
     {{keys::kLeftArrow, BModifier::Command | BModifier::Shift,
-      kMsgNavigateArrow},
+      msg_navigate_arrow},
      {keys::kRightArrow, BModifier::Command | BModifier::Shift,
-      kMsgNavigateArrow}},
-    {{keys::kDelete, BModifier::Command, kMsgRemoveWord},
-     {keys::kBackspace, BModifier::Command, kMsgRemoveWord}},
-    {{keys::kLeftArrow, BModifier::Option, kMsgNavigateArrow},
-     {keys::kRightArrow, BModifier::Option, kMsgNavigateArrow}},
+      msg_navigate_arrow}},
+    {{keys::kDelete, BModifier::Command, msg_remove_word},
+     {keys::kBackspace, BModifier::Command, msg_remove_word}},
+    {{keys::kLeftArrow, BModifier::Option, msg_navigate_arrow},
+     {keys::kRightArrow, BModifier::Option, msg_navigate_arrow}},
     {{keys::kLeftArrow, BModifier::Option | BModifier::Shift,
-      kMsgNavigateArrow},
+      msg_navigate_arrow},
      {keys::kRightArrow, BModifier::Option | BModifier::Shift,
-      kMsgNavigateArrow}},
-    {{keys::kDelete, BModifier::Option, kMsgRemoveWord},
-     {keys::kBackspace, BModifier::Option, kMsgRemoveWord}},
-    {{keys::kUpArrow, BModifier::Option, kMsgNavigateArrow},
-     {keys::kDownArrow, BModifier::Option, kMsgNavigateArrow}},
-    {{keys::kUpArrow, BModifier::Option | BModifier::Shift, kMsgNavigateArrow},
+      msg_navigate_arrow}},
+    {{keys::kDelete, BModifier::Option, msg_remove_word},
+     {keys::kBackspace, BModifier::Option, msg_remove_word}},
+    {{keys::kUpArrow, BModifier::Option, msg_navigate_arrow},
+     {keys::kDownArrow, BModifier::Option, msg_navigate_arrow}},
+    {{keys::kUpArrow, BModifier::Option | BModifier::Shift, msg_navigate_arrow},
      {keys::kDownArrow, BModifier::Option | BModifier::Shift,
-      kMsgNavigateArrow}},
-    {{keys::kHome, BModifier::Command, kMsgNavigatePage},
-     {keys::kEnd, BModifier::Command, kMsgNavigatePage}},
-    {{keys::kHome, BModifier::Command | BModifier::Shift, kMsgNavigatePage},
-     {keys::kEnd, BModifier::Command | BModifier::Shift, kMsgNavigatePage}},
+      msg_navigate_arrow}},
+    {{keys::kHome, BModifier::Command, msg_navigate_page},
+     {keys::kEnd, BModifier::Command, msg_navigate_page}},
+    {{keys::kHome, BModifier::Command | BModifier::Shift, msg_navigate_page},
+     {keys::kEnd, BModifier::Command | BModifier::Shift, msg_navigate_page}},
 };
 
-gfx::Color Inverted(const gfx::Color& color) {
+gfx::Color inverted(const gfx::Color& color) {
   return {1 - color.r, 1 - color.g, 1 - color.b, color.a};
 }
 
 // Haiku's colors of the text an input method composes.
-constexpr gfx::Color kBlueInputColor = gfx::Color::from_rgba8(152, 203, 255);
-constexpr gfx::Color kRedInputColor = gfx::Color::from_rgba8(255, 152, 152);
+constexpr gfx::Color blue_input_color = gfx::Color::from_rgba8(152, 203, 255);
+constexpr gfx::Color red_input_color = gfx::Color::from_rgba8(255, 152, 152);
 
 // The clipboard's text as bytes.
-std::span<const std::byte> Bytes(std::string_view text) {
+std::span<const std::byte> bytes(std::string_view text) {
   return std::as_bytes(std::span(text.data(), text.size()));
 }
 
 // The type of the runs on the clipboard.
-constexpr std::string_view kTextRunArrayType =
+constexpr std::string_view text_run_array_type =
     "application/x-vnd.Be-text_run_array";
 
 }  // namespace
@@ -184,71 +184,71 @@ constexpr std::string_view kTextRunArrayType =
 // color included). NewGUI: the selection is read from the view's members
 // (Haiku: GetSelection(), which gives 0, 0 in a view that is not
 // selectable, though it can be edited there).
-class BTextView::UndoBuffer {
+class TextView::UndoBuffer {
  public:
-  UndoBuffer(BTextView* textView, BUndoState state)
-      : fTextView(textView), fState(state) {
-    fStart = fTextView->fSelStart;
-    fEnd = fTextView->fSelEnd;
-    fTextData = fTextView->GetText(fStart, fEnd - fStart);
-    if (fTextView->IsStylable()) {
-      fRunArray = fTextView->_StyleRuns(fStart, fEnd);
+  UndoBuffer(TextView* text_view, UndoState state)
+      : text_view_(text_view), state_(state) {
+    start_ = text_view_->sel_start_;
+    end_ = text_view_->sel_end_;
+    text_data_ = text_view_->get_text(start_, end_ - start_);
+    if (text_view_->is_stylable()) {
+      run_array_ = text_view_->style_runs(start_, end_);
     }
   }
 
   virtual ~UndoBuffer() = default;
 
-  void Undo(BClipboard* clipboard) {
-    fRedo ? RedoSelf(clipboard) : UndoSelf(clipboard);
+  void undo(BClipboard* clipboard) {
+    redo_ ? redo_self(clipboard) : undo_self(clipboard);
 
-    fRedo = !fRedo;
+    redo_ = !redo_;
   }
 
-  BUndoState State(bool* isRedo) const {
-    if (isRedo != nullptr) {
-      *isRedo = fRedo;
+  UndoState state(bool* is_redo) const {
+    if (is_redo != nullptr) {
+      *is_redo = redo_;
     }
 
-    return fState;
+    return state_;
   }
 
  protected:
-  virtual void UndoSelf(BClipboard* /* clipboard*/) {
-    fTextView->Select(fStart, fStart);
-    fTextView->_InsertStyled(fStart, fTextData, fRunArray);
-    fTextView->Select(fStart, fStart);
+  virtual void undo_self(BClipboard* /* clipboard*/) {
+    text_view_->select(start_, start_);
+    text_view_->insert_styled(start_, text_data_, run_array_);
+    text_view_->select(start_, start_);
   }
 
-  virtual void RedoSelf(BClipboard* /* clipboard*/) {}
+  virtual void redo_self(BClipboard* /* clipboard*/) {}
 
-  BTextView* fTextView;
-  int32 fStart = 0;
-  int32 fEnd = 0;
-  std::string fTextData;
-  std::vector<TextStyleRunEntry> fRunArray;
-  bool fRedo = false;
+  TextView* text_view_;
+  int32 start_ = 0;
+  int32 end_ = 0;
+  std::string text_data_;
+  std::vector<details::TextStyleRunEntry> run_array_;
+  bool redo_ = false;
 
  private:
-  BUndoState fState;
+  UndoState state_;
 };
 
-class BTextView::CutUndoBuffer : public BTextView::UndoBuffer {
+class TextView::CutUndoBuffer : public TextView::UndoBuffer {
  public:
-  explicit CutUndoBuffer(BTextView* textView)
-      : UndoBuffer(textView, BUndoState::Cut) {}
+  explicit CutUndoBuffer(TextView* text_view)
+      : UndoBuffer(text_view, UndoState::cut) {}
 
  protected:
-  void RedoSelf(BClipboard* clipboard) override {
-    fTextView->Select(fStart, fStart);
-    fTextView->Delete(fStart, fEnd);
+  void redo_self(BClipboard* clipboard) override {
+    text_view_->select(start_, start_);
+    text_view_->erase(start_, end_);
     if (clipboard->Lock()) {
       (void)clipboard->Clear();
       if (BMessage* clip = clipboard->Data()) {
-        (void)clip->AddData("text/plain", BTypeCode::Mime, Bytes(fTextData));
-        if (!fRunArray.empty()) {
+        (void)clip->AddData("text/plain", BTypeCode::Mime, bytes(text_data_));
+        if (!run_array_.empty()) {
           (void)clip->AddData(
-              kTextRunArrayType, BTypeCode::Mime,
-              FlattenRunArray(fTextView->_ResolvedRuns(fRunArray)));
+              text_run_array_type, BTypeCode::Mime,
+              flatten_run_array(text_view_->resolved_runs(run_array_)));
         }
         (void)clipboard->Commit();
       }
@@ -257,288 +257,289 @@ class BTextView::CutUndoBuffer : public BTextView::UndoBuffer {
   }
 };
 
-class BTextView::PasteUndoBuffer : public BTextView::UndoBuffer {
+class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
  public:
-  PasteUndoBuffer(BTextView* textView, std::string_view text,
-                  std::optional<BTextRunArray> runArray)
-      : UndoBuffer(textView, BUndoState::Paste),
-        fPasteText(text),
-        fPasteRunArray(std::move(runArray)) {}
+  PasteUndoBuffer(TextView* text_view, std::string_view text,
+                  std::optional<TextRunArray> run_array)
+      : UndoBuffer(text_view, UndoState::paste),
+        paste_text_(text),
+        paste_run_array_(std::move(run_array)) {}
 
  protected:
-  void UndoSelf(BClipboard* /* clipboard*/) override {
-    fTextView->Select(fStart, fStart);
-    fTextView->Delete(fStart, fStart + static_cast<int32>(fPasteText.size()));
-    fTextView->_InsertStyled(fStart, fTextData, fRunArray);
-    fTextView->Select(fStart, fEnd);
+  void undo_self(BClipboard* /* clipboard*/) override {
+    text_view_->select(start_, start_);
+    text_view_->erase(start_, start_ + static_cast<int32>(paste_text_.size()));
+    text_view_->insert_styled(start_, text_data_, run_array_);
+    text_view_->select(start_, end_);
   }
 
-  void RedoSelf(BClipboard* /* clipboard*/) override {
-    fTextView->Select(fStart, fStart);
-    fTextView->Delete(fStart, fEnd);
-    fTextView->Insert(fPasteText,
-                      fPasteRunArray.has_value() ? &*fPasteRunArray : nullptr);
-    const int32 end = fStart + static_cast<int32>(fPasteText.size());
-    fTextView->Select(end, end);
+  void redo_self(BClipboard* /* clipboard*/) override {
+    text_view_->select(start_, start_);
+    text_view_->erase(start_, end_);
+    text_view_->insert(paste_text_, paste_run_array_.has_value()
+                                        ? &*paste_run_array_
+                                        : nullptr);
+    const int32 end = start_ + static_cast<int32>(paste_text_.size());
+    text_view_->select(end, end);
   }
 
  private:
-  std::string fPasteText;
-  std::optional<BTextRunArray> fPasteRunArray;
+  std::string paste_text_;
+  std::optional<TextRunArray> paste_run_array_;
 };
 
-class BTextView::DropUndoBuffer : public BTextView::UndoBuffer {
+class TextView::DropUndoBuffer : public TextView::UndoBuffer {
  public:
-  DropUndoBuffer(BTextView* textView, std::string_view text,
-                 std::optional<BTextRunArray> runArray, int32 location,
-                 bool internalDrop)
-      : UndoBuffer(textView, BUndoState::Drop),
-        fDropText(text),
-        fDropRunArray(std::move(runArray)),
-        fDropLocation(location),
-        fInternalDrop(internalDrop) {
+  DropUndoBuffer(TextView* text_view, std::string_view text,
+                 std::optional<TextRunArray> run_array, int32 location,
+                 bool internal_drop)
+      : UndoBuffer(text_view, UndoState::drop),
+        drop_text_(text),
+        drop_run_array_(std::move(run_array)),
+        drop_location_(location),
+        internal_drop_(internal_drop) {
     // NewGUI: by the selection moved (Haiku: by the text dropped)
-    if (fInternalDrop && fDropLocation >= fEnd) {
-      fDropLocation -= fEnd - fStart;
+    if (internal_drop_ && drop_location_ >= end_) {
+      drop_location_ -= end_ - start_;
     }
   }
 
  protected:
-  void UndoSelf(BClipboard* /* clipboard*/) override {
-    fTextView->Select(fDropLocation, fDropLocation);
-    fTextView->Delete(fDropLocation,
-                      fDropLocation + static_cast<int32>(fDropText.size()));
-    if (fInternalDrop) {
-      fTextView->Select(fStart, fStart);
-      fTextView->_InsertStyled(fStart, fTextData, fRunArray);
+  void undo_self(BClipboard* /* clipboard*/) override {
+    text_view_->select(drop_location_, drop_location_);
+    text_view_->erase(drop_location_,
+                      drop_location_ + static_cast<int32>(drop_text_.size()));
+    if (internal_drop_) {
+      text_view_->select(start_, start_);
+      text_view_->insert_styled(start_, text_data_, run_array_);
     }
-    fTextView->Select(fStart, fEnd);
+    text_view_->select(start_, end_);
   }
 
-  void RedoSelf(BClipboard* /* clipboard*/) override {
-    if (fInternalDrop) {
-      fTextView->Select(fStart, fStart);
-      fTextView->Delete(fStart, fEnd);
+  void redo_self(BClipboard* /* clipboard*/) override {
+    if (internal_drop_) {
+      text_view_->select(start_, start_);
+      text_view_->erase(start_, end_);
     }
-    fTextView->Select(fDropLocation, fDropLocation);
-    fTextView->Insert(fDropText,
-                      fDropRunArray.has_value() ? &*fDropRunArray : nullptr);
-    fTextView->Select(fDropLocation,
-                      fDropLocation + static_cast<int32>(fDropText.size()));
+    text_view_->select(drop_location_, drop_location_);
+    text_view_->insert(
+        drop_text_, drop_run_array_.has_value() ? &*drop_run_array_ : nullptr);
+    text_view_->select(drop_location_,
+                       drop_location_ + static_cast<int32>(drop_text_.size()));
   }
 
  private:
-  std::string fDropText;
-  std::optional<BTextRunArray> fDropRunArray;
-  int32 fDropLocation;
-  bool fInternalDrop;
+  std::string drop_text_;
+  std::optional<TextRunArray> drop_run_array_;
+  int32 drop_location_;
+  bool internal_drop_;
 };
 
-class BTextView::ClearUndoBuffer : public BTextView::UndoBuffer {
+class TextView::ClearUndoBuffer : public TextView::UndoBuffer {
  public:
-  explicit ClearUndoBuffer(BTextView* textView)
-      : UndoBuffer(textView, BUndoState::Clear) {}
+  explicit ClearUndoBuffer(TextView* text_view)
+      : UndoBuffer(text_view, UndoState::clear) {}
 
  protected:
-  void RedoSelf(BClipboard* /* clipboard*/) override {
-    fTextView->Select(fStart, fStart);
-    fTextView->Delete(fStart, fEnd);
+  void redo_self(BClipboard* /* clipboard*/) override {
+    text_view_->select(start_, start_);
+    text_view_->erase(start_, end_);
   }
 };
 
-class BTextView::TypingUndoBuffer : public BTextView::UndoBuffer {
+class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
  public:
-  explicit TypingUndoBuffer(BTextView* textView)
-      : UndoBuffer(textView, BUndoState::Typing),
-        fTypedStart(fStart),
-        fTypedEnd(fEnd) {}
+  explicit TypingUndoBuffer(TextView* text_view)
+      : UndoBuffer(text_view, UndoState::typing),
+        typed_start_(start_),
+        typed_end_(end_) {}
 
-  void InputCharacter(int32 length) {
-    const int32 start = fTextView->fSelStart;
-    const int32 end = fTextView->fSelEnd;
+  void input_character(int32 length) {
+    const int32 start = text_view_->sel_start_;
+    const int32 end = text_view_->sel_end_;
 
-    if (start != fTypedEnd || end != fTypedEnd) {
-      _Reset();
+    if (start != typed_end_ || end != typed_end_) {
+      reset();
     }
 
-    fTypedEnd += length;
+    typed_end_ += length;
   }
 
-  void BackwardErase() {
-    const int32 start = fTextView->fSelStart;
-    const int32 end = fTextView->fSelEnd;
+  void backward_erase() {
+    const int32 start = text_view_->sel_start_;
+    const int32 end = text_view_->sel_end_;
 
     // NewGUI: the grapheme Backspace removes
-    const int32 charLen = start - fTextView->_PreviousInitialByte(start);
+    const int32 char_len = start - text_view_->previous_initial_byte(start);
 
-    if (start != fTypedEnd || end != fTypedEnd) {
-      _Reset();
+    if (start != typed_end_ || end != typed_end_) {
+      reset();
       // if we've got a selection, we're already done
       if (start != end) {
         return;
       }
     }
 
-    fTypedStart = start - charLen;
-    fTextData.insert(0, fTextView->GetText(fTypedStart, charLen));
-    fTypedEnd -= charLen;
+    typed_start_ = start - char_len;
+    text_data_.insert(0, text_view_->get_text(typed_start_, char_len));
+    typed_end_ -= char_len;
   }
 
-  void ForwardErase() {
+  void forward_erase() {
     // TODO: Cleanup
-    const int32 start = fTextView->fSelStart;
-    const int32 end = fTextView->fSelEnd;
+    const int32 start = text_view_->sel_start_;
+    const int32 end = text_view_->sel_end_;
 
     // NewGUI: the grapheme Delete removes
-    const int32 charLen = fTextView->_NextInitialByte(start) - start;
+    const int32 char_len = text_view_->next_initial_byte(start) - start;
 
-    if (start != fTypedEnd || end != fTypedEnd || fUndone > 0) {
-      _Reset();
+    if (start != typed_end_ || end != typed_end_ || undone_ > 0) {
+      reset();
       // if we've got a selection, we're already done
-      if (fStart == fEnd) {
-        fTextData = fTextView->GetText(start, charLen);
+      if (start_ == end_) {
+        text_data_ = text_view_->get_text(start, char_len);
       }
     } else {
-      fTextData += fTextView->GetText(start, charLen);
+      text_data_ += text_view_->get_text(start, char_len);
     }
   }
 
  protected:
-  void UndoSelf(BClipboard* /* clipboard*/) override {
-    fTypedText = fTextView->GetText(fTypedStart, fTypedEnd - fTypedStart);
+  void undo_self(BClipboard* /* clipboard*/) override {
+    typed_text_ = text_view_->get_text(typed_start_, typed_end_ - typed_start_);
 
-    fTextView->Select(fTypedStart, fTypedStart);
-    fTextView->Delete(fTypedStart, fTypedEnd);
-    fTextView->Insert(fTextData);
-    fTextView->Select(fStart, fEnd);
-    fUndone++;
+    text_view_->select(typed_start_, typed_start_);
+    text_view_->erase(typed_start_, typed_end_);
+    text_view_->insert(text_data_);
+    text_view_->select(start_, end_);
+    undone_++;
   }
 
-  void RedoSelf(BClipboard* /* clipboard*/) override {
-    fTextView->Select(fTypedStart, fTypedStart);
-    fTextView->Delete(fTypedStart,
-                      fTypedStart + static_cast<int32>(fTextData.size()));
-    fTextView->Insert(fTypedText);
-    fUndone--;
+  void redo_self(BClipboard* /* clipboard*/) override {
+    text_view_->select(typed_start_, typed_start_);
+    text_view_->erase(typed_start_,
+                      typed_start_ + static_cast<int32>(text_data_.size()));
+    text_view_->insert(typed_text_);
+    undone_--;
   }
 
  private:
-  void _Reset() {
-    fStart = fTextView->fSelStart;
-    fEnd = fTextView->fSelEnd;
-    fTextData = fTextView->GetText(fStart, fEnd - fStart);
-    fTypedStart = fStart;
-    fTypedEnd = fStart;
+  void reset() {
+    start_ = text_view_->sel_start_;
+    end_ = text_view_->sel_end_;
+    text_data_ = text_view_->get_text(start_, end_ - start_);
+    typed_start_ = start_;
+    typed_end_ = start_;
 
-    fTypedText.clear();
+    typed_text_.clear();
 
-    fRedo = false;
-    fUndone = 0;
+    redo_ = false;
+    undone_ = 0;
   }
 
-  std::string fTypedText;
-  int32 fTypedStart;
-  int32 fTypedEnd;
-  int32 fUndone = 0;
+  std::string typed_text_;
+  int32 typed_start_;
+  int32 typed_end_;
+  int32 undone_ = 0;
 };
 
-// #pragma mark - BTextView
+// #pragma mark - TextView
 
-BTextView::BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
-                     BResizingMode resizingMode, BViewFlags flags)
-    : BView(frame, name, resizingMode, flags) {
-  _InitObject(textRect);
+TextView::TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
+                   BResizingMode resizing_mode, BViewFlags flags)
+    : BView(frame, name, resizing_mode, flags) {
+  init_object(text_rect);
 }
 
-BTextView::BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
-                     const text::Font* initialFont,
-                     const gfx::Color* initialColor, BResizingMode resizingMode,
-                     BViewFlags flags)
-    : BView(frame, name, resizingMode, flags) {
-  _InitObject(textRect, initialFont, initialColor);
+TextView::TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
+                   const text::Font* initial_font,
+                   const gfx::Color* initial_color, BResizingMode resizing_mode,
+                   BViewFlags flags)
+    : BView(frame, name, resizing_mode, flags) {
+  init_object(text_rect, initial_font, initial_color);
 }
 
-BTextView::BTextView(std::string_view name, BViewFlags flags)
+TextView::TextView(std::string_view name, BViewFlags flags)
     : BView(name, flags) {
-  _InitObject(Bounds());
+  init_object(Bounds());
 }
 
-BTextView::BTextView(std::string_view name, const text::Font* initialFont,
-                     const gfx::Color* initialColor, BViewFlags flags)
+TextView::TextView(std::string_view name, const text::Font* initial_font,
+                   const gfx::Color* initial_color, BViewFlags flags)
     : BView(name, flags) {
-  _InitObject(Bounds(), initialFont, initialColor);
+  init_object(Bounds(), initial_font, initial_color);
 }
 
-BTextView::~BTextView() {}
+TextView::~TextView() {}
 
-void BTextView::AttachedToWindow() {
+void TextView::AttachedToWindow() {
   BView::AttachedToWindow();
 
-  fCaretVisible = false;
-  fClickCount = 0;
-  fClickTime.reset();
-  fActive = false;
+  caret_visible_ = false;
+  click_count_ = 0;
+  click_time_.reset();
+  active_ = false;
 
-  _Refresh();
+  refresh();
 }
 
-void BTextView::DetachedFromWindow() {
+void TextView::DetachedFromWindow() {
   // NewGUI: the shortcuts and the timer belong to the window
-  if (fActive) {
-    _Deactivate();
+  if (active_) {
+    deactivate();
   }
-  _StopMouseTracking();
+  stop_mouse_tracking();
   BView::DetachedFromWindow();
 }
 
-void BTextView::Draw(look::DrawContext& context) {
+void TextView::Draw(look::DrawContext& context) {
   const gfx::Color text =
-      fTextColor.value_or(context.palette.get(look::ColorRole::document_text));
+      text_color_.value_or(context.palette.get(look::ColorRole::document_text));
   const gfx::Color background = ViewColor().value_or(
       context.palette.get(look::ColorRole::document_background));
-  const gfx::Point origin{fTextRect.x0, fTextRect.y0};
+  const gfx::Point origin{text_rect_.x0, text_rect_.y0};
 
-  fLayout.draw(context.canvas, origin, text);
+  layout_.draw(context.canvas, origin, text);
 
-  if (fInline != nullptr && fInline->active) {
+  if (inline_ != nullptr && inline_->active) {
     // the composed text on blue, its selected part on red (Haiku's
     // _DrawLine())
     const auto paint = [&](int32 from, int32 to, const gfx::Color& color) {
       gfx::Region region;
-      GetTextRegion(from, to, &region);
+      get_text_region(from, to, &region);
       for (int32 i = 0; i < region.count_rects(); i++) {
         const gfx::Rect rect = region.rect_at(i).to_rect();
-        const auto [firstLine, lastLine] = _LinesUnder(rect);
+        const auto [firstLine, lastLine] = lines_under(rect);
         context.canvas.save();
         context.canvas.clip_rect(rect);
         context.canvas.fill_rect(rect, gfx::Paint{.color = color});
-        fLayout.draw(context.canvas, origin, text, firstLine, lastLine);
+        layout_.draw(context.canvas, origin, text, firstLine, lastLine);
         context.canvas.restore();
       }
     };
-    paint(fInline->offset, fInline->offset + fInline->length, kBlueInputColor);
-    if (fInline->selectionLength > 0) {
-      const int32 selection = fInline->offset + fInline->selectionOffset;
-      paint(selection, selection + fInline->selectionLength, kRedInputColor);
+    paint(inline_->offset, inline_->offset + inline_->length, blue_input_color);
+    if (inline_->selection_length > 0) {
+      const int32 selection = inline_->offset + inline_->selection_offset;
+      paint(selection, selection + inline_->selection_length, red_input_color);
     }
   }
 
-  if (fDragOffset != -1) {
+  if (drag_offset_ != -1) {
     // Haiku's _DragCaret(): a caret where a drop would go
-    float lineHeight;
-    gfx::Point caret = PointAt(fDragOffset, &lineHeight);
-    caret.x = std::min(caret.x, fTextRect.x1 - 1);
+    float line_height;
+    gfx::Point caret = point_at(drag_offset_, &line_height);
+    caret.x = std::min(caret.x, text_rect_.x1 - 1);
     context.canvas.fill_rect(
-        {caret.x, caret.y, caret.x + 1, caret.y + lineHeight},
-        gfx::Paint{.color = Inverted(background)});
+        {caret.x, caret.y, caret.x + 1, caret.y + line_height},
+        gfx::Paint{.color = inverted(background)});
   }
 
-  if (!fActive) {
+  if (!active_) {
     return;
   }
 
-  if (fSelStart != fSelEnd) {
-    if (!fSelectable) {
+  if (sel_start_ != sel_end_) {
+    if (!selectable_) {
       return;
     }
 
@@ -547,48 +548,48 @@ void BTextView::Draw(look::DrawContext& context) {
     const std::optional<gfx::Color> fill = Look().text_selection_background(
         context.palette, look::ControlState::focused);
     gfx::Region region;
-    GetTextRegion(fSelStart, fSelEnd, &region);
+    get_text_region(sel_start_, sel_end_, &region);
     for (int32 i = 0; i < region.count_rects(); i++) {
       const gfx::Rect rect = region.rect_at(i).to_rect();
-      const auto [firstLine, lastLine] = _LinesUnder(rect);
+      const auto [firstLine, lastLine] = lines_under(rect);
       context.canvas.save();
       context.canvas.clip_rect(rect);
       if (fill.has_value()) {
         context.canvas.fill_rect(rect, gfx::Paint{.color = *fill});
-        fLayout.draw(context.canvas, origin, text, firstLine, lastLine);
+        layout_.draw(context.canvas, origin, text, firstLine, lastLine);
       } else {
         context.canvas.fill_rect(rect,
-                                 gfx::Paint{.color = Inverted(background)});
-        fLayout.draw(context.canvas, origin, text, firstLine, lastLine,
-                     Inverted);
+                                 gfx::Paint{.color = inverted(background)});
+        layout_.draw(context.canvas, origin, text, firstLine, lastLine,
+                     inverted);
       }
       context.canvas.restore();
     }
-  } else if (fCaretVisible && (fEditable || fSelectable)) {
+  } else if (caret_visible_ && (editable_ || selectable_)) {
     // Haiku's _DrawCaret(): a line of the line's height, inverted
-    float lineHeight;
-    gfx::Point caret = PointAt(fSelStart, &lineHeight);
-    caret.x = std::min(caret.x, fTextRect.x1 - 1);
+    float line_height;
+    gfx::Point caret = point_at(sel_start_, &line_height);
+    caret.x = std::min(caret.x, text_rect_.x1 - 1);
     context.canvas.fill_rect(
-        {caret.x, caret.y, caret.x + 1, caret.y + lineHeight},
-        gfx::Paint{.color = Inverted(background)});
+        {caret.x, caret.y, caret.x + 1, caret.y + line_height},
+        gfx::Paint{.color = inverted(background)});
   }
 }
 
-void BTextView::MouseDown(gfx::Point where) {
-  if (!fEditable && !fSelectable) {
+void TextView::MouseDown(gfx::Point where) {
+  if (!editable_ && !selectable_) {
     return;
   }
 
-  _CancelInputMethod();
+  cancel_input_method();
 
   if (!IsFocus()) {
     MakeFocus();
   }
 
-  _HideCaret();
+  hide_caret();
 
-  _StopMouseTracking();
+  stop_mouse_tracking();
 
   int32 modifiers = 0;
   int32 buttons = 0;
@@ -598,99 +599,100 @@ void BTextView::MouseDown(gfx::Point where) {
   }
 
   if (buttons == 2) {
-    _ShowContextMenu(where);
+    show_context_menu(where);
     return;
   }
 
-  fTrackingMouse = TrackState{OffsetAt(where),        false,   0,     0,    0,
-                              ConvertToScreen(where), nullptr, false, where};
+  tracking_mouse_ = TrackState{offset_at(where),       false,   0,     0,    0,
+                               ConvertToScreen(where), nullptr, false, where};
   if (Window() != nullptr) {
-    fTrackingMouse->runner = std::make_unique<BMessageRunner>(
-        BMessenger(this), BMessage(kMsgTrackPing), kAutoScrollRate);
+    tracking_mouse_->runner = std::make_unique<BMessageRunner>(
+        BMessenger(this), BMessage(msg_track_ping), auto_scroll_rate);
   }
-  fTrackingMouse->shiftDown =
+  tracking_mouse_->shift_down =
       BModifierFlags::FromRaw(static_cast<uint32>(modifiers))
           .Has(BModifier::Shift);
 
-  const Clock::Time clickTime = Clock::Default().Now();
-  const bool multipleClick =
-      fClickTime.has_value() &&
-      clickTime - std::chrono::microseconds(*fClickTime) < kClickSpeed &&
-      fLastClickOffset == fTrackingMouse->clickOffset;
-  const auto clickMicroseconds =
-      std::chrono::duration_cast<std::chrono::microseconds>(clickTime).count();
+  const Clock::Time click_time = Clock::Default().Now();
+  const bool multiple_click =
+      click_time_.has_value() &&
+      click_time - std::chrono::microseconds(*click_time_) < click_speed &&
+      last_click_offset_ == tracking_mouse_->click_offset;
+  const auto click_microseconds =
+      std::chrono::duration_cast<std::chrono::microseconds>(click_time).count();
 
   SetMouseEventMask(BEventMask::Pointer);
 
-  // fTrackingMouse is set above; only _StopMouseTracking() resets it.
+  // tracking_mouse_ is set above; only stop_mouse_tracking() resets it.
   // NOLINTBEGIN(bugprone-unchecked-optional-access)
-  if (fSelStart != fSelEnd && !fTrackingMouse->shiftDown && !multipleClick) {
+  if (sel_start_ != sel_end_ && !tracking_mouse_->shift_down &&
+      !multiple_click) {
     gfx::Region region;
-    GetTextRegion(fSelStart, fSelEnd, &region);
+    get_text_region(sel_start_, sel_end_, &region);
     if (region.contains(where)) {
       // Setup things for dragging
-      fTrackingMouse->dragging = true;
-      fClickCount = 1;
-      fClickTime = clickMicroseconds;
-      fLastClickOffset = OffsetAt(where);
+      tracking_mouse_->dragging = true;
+      click_count_ = 1;
+      click_time_ = click_microseconds;
+      last_click_offset_ = offset_at(where);
       return;
     }
   }
 
-  if (multipleClick) {
-    if (fClickCount > 3) {
-      fClickCount = 0;
-      fClickTime.reset();
+  if (multiple_click) {
+    if (click_count_ > 3) {
+      click_count_ = 0;
+      click_time_.reset();
     } else {
-      fClickCount++;
-      fClickTime = clickMicroseconds;
+      click_count_++;
+      click_time_ = click_microseconds;
     }
-  } else if (!fTrackingMouse->shiftDown) {
-    fLastClickOffset = fCaretOffset = fTrackingMouse->clickOffset;
-    fClickCount = 1;
-    fClickTime = clickMicroseconds;
+  } else if (!tracking_mouse_->shift_down) {
+    last_click_offset_ = caret_offset_ = tracking_mouse_->click_offset;
+    click_count_ = 1;
+    click_time_ = click_microseconds;
 
     // Deselect any previously selected text
-    Select(fTrackingMouse->clickOffset, fTrackingMouse->clickOffset);
+    select(tracking_mouse_->click_offset, tracking_mouse_->click_offset);
   }
 
-  if (!fSelectable) {
-    _StopMouseTracking();
+  if (!selectable_) {
+    stop_mouse_tracking();
     return;
   }
 
-  int32 offset = fSelStart;
-  if (fTrackingMouse->clickOffset > fSelStart) {
-    offset = fSelEnd;
+  int32 offset = sel_start_;
+  if (tracking_mouse_->click_offset > sel_start_) {
+    offset = sel_end_;
   }
 
-  fTrackingMouse->anchor = offset;
+  tracking_mouse_->anchor = offset;
   // NOLINTEND(bugprone-unchecked-optional-access)
 
   MouseMoved(where, BMouseTransit::Inside, nullptr);
 }
 
-void BTextView::MouseUp(gfx::Point where) {
+void TextView::MouseUp(gfx::Point where) {
   BView::MouseUp(where);
-  _PerformMouseUp(where);
+  perform_mouse_up(where);
 }
 
-void BTextView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                           const BMessage* dragMessage) {
+void TextView::MouseMoved(gfx::Point where, BMouseTransit transit,
+                          const BMessage* drag_message) {
   // check if it's a "click'n'move"
-  if (_PerformMouseMoved(where)) {
+  if (perform_mouse_moved(where)) {
     return;
   }
 
   switch (transit) {
     case BMouseTransit::Entered:
     case BMouseTransit::Inside:
-      _TrackMouse(where, dragMessage);
+      track_mouse(where, drag_message);
       break;
 
     case BMouseTransit::Exited:
-      _DragCaret(-1);
-      if (dragMessage == nullptr) {
+      drag_caret(-1);
+      if (drag_message == nullptr) {
         SetViewCursor(BCursor(BCursorID::SystemDefault));
       }
       break;
@@ -699,46 +701,46 @@ void BTextView::MouseMoved(gfx::Point where, BMouseTransit transit,
       break;
   }
 
-  BView::MouseMoved(where, transit, dragMessage);
+  BView::MouseMoved(where, transit, drag_message);
 }
 
-void BTextView::WindowActivated(bool active) {
+void TextView::WindowActivated(bool active) {
   BView::WindowActivated(active);
 
   if (active && IsFocus()) {
-    if (!fActive) {
-      _Activate();
+    if (!active_) {
+      activate();
     }
   } else {
-    if (fActive) {
-      _Deactivate();
+    if (active_) {
+      deactivate();
     }
   }
 }
 
-void BTextView::KeyDown(std::string_view bytes) {
+void TextView::KeyDown(std::string_view bytes) {
   if (bytes.empty()) {
     return;
   }
 
-  const auto keyPressed = static_cast<uint8>(bytes[0]);
+  const auto key_pressed = static_cast<uint8>(bytes[0]);
 
-  if (!fEditable) {
+  if (!editable_) {
     // only arrow and page keys are allowed
     // (no need to hide the cursor)
-    switch (keyPressed) {
+    switch (key_pressed) {
       case keys::kLeftArrow:
       case keys::kRightArrow:
       case keys::kUpArrow:
       case keys::kDownArrow:
-        _HandleArrowKey(keyPressed);
+        handle_arrow_key(key_pressed);
         break;
 
       case keys::kHome:
       case keys::kEnd:
       case keys::kPageUp:
       case keys::kPageDown:
-        _HandlePageKey(keyPressed);
+        handle_page_key(key_pressed);
         break;
 
       default:
@@ -749,40 +751,40 @@ void BTextView::KeyDown(std::string_view bytes) {
     return;
   }
 
-  if (fInline != nullptr && fInline->active) {
+  if (inline_ != nullptr && inline_->active) {
     // NewGUI: the input method's own keys; typed text ends the
     // composition
-    if (keyPressed < 0x20 || keyPressed == 0x7f) {
+    if (key_pressed < 0x20 || key_pressed == 0x7f) {
       return;
     }
-    _RemoveInlineInput();
-    fInline.reset();
+    remove_inline_input();
+    inline_.reset();
   }
 
   // hide the caret
-  _HideCaret();
+  hide_caret();
 
-  switch (keyPressed) {
+  switch (key_pressed) {
     case keys::kBackspace:
-      _HandleBackspace();
+      handle_backspace();
       break;
 
     case keys::kLeftArrow:
     case keys::kRightArrow:
     case keys::kUpArrow:
     case keys::kDownArrow:
-      _HandleArrowKey(keyPressed);
+      handle_arrow_key(key_pressed);
       break;
 
     case keys::kDelete:
-      _HandleDelete();
+      handle_delete();
       break;
 
     case keys::kHome:
     case keys::kEnd:
     case keys::kPageUp:
     case keys::kPageDown:
-      _HandlePageKey(keyPressed);
+      handle_page_key(key_pressed);
       break;
 
     case keys::kEscape:
@@ -794,53 +796,53 @@ void BTextView::KeyDown(std::string_view bytes) {
 
     default:
       // bail out if the character is not allowed
-      if (std::find(fDisallowedChars.begin(), fDisallowedChars.end(),
-                    static_cast<uint32>(keyPressed)) !=
-          fDisallowedChars.end()) {
+      if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
+                    static_cast<uint32>(key_pressed)) !=
+          disallowed_chars_.end()) {
         // NewGUI: no beep()
         return;
       }
 
-      _HandleAlphaKey(bytes);
+      handle_alpha_key(bytes);
       break;
   }
 
   // draw the caret
-  if (fSelStart == fSelEnd) {
-    _ShowCaret();
+  if (sel_start_ == sel_end_) {
+    show_caret();
   }
 }
 
-void BTextView::FrameResized(float newWidth, float newHeight) {
-  BView::FrameResized(newWidth, newHeight);
+void TextView::FrameResized(float new_width, float new_height) {
+  BView::FrameResized(new_width, new_height);
 
-  // frame resized in _AutoResize() instead
-  if (fResizable) {
+  // frame resized in auto_resize() instead
+  if (resizable_) {
     return;
   }
 
-  // NewGUI: a text that does not wrap is aligned in _Relayout() as well
-  _ResetTextRect();
+  // NewGUI: a text that does not wrap is aligned in refresh_layout() as well
+  reset_text_rect();
 }
 
-void BTextView::MakeFocus(bool focus) {
+void TextView::MakeFocus(bool focus) {
   BView::MakeFocus(focus);
 
   if (focus && Window() != nullptr && Window()->IsActive()) {
-    if (!fActive) {
-      _Activate();
+    if (!active_) {
+      activate();
     }
   } else {
-    if (fActive) {
-      _Deactivate();
+    if (active_) {
+      deactivate();
     }
   }
 }
 
-void BTextView::MessageReceived(BMessage* message) {
+void TextView::MessageReceived(BMessage* message) {
   // was this message dropped?
   if (message->WasDropped()) {
-    if (!_MessageDropped(message, ConvertFromScreen(message->DropPoint()))) {
+    if (!message_dropped(message, ConvertFromScreen(message->DropPoint()))) {
       BView::MessageReceived(message);
     }
     return;
@@ -849,23 +851,23 @@ void BTextView::MessageReceived(BMessage* message) {
   switch (message->what) {
     case kCut:
       // NewGUI: no beep()
-      if (!IsTypingHidden()) {
-        Cut(&BClipboard::System());
+      if (!is_typing_hidden()) {
+        cut(&BClipboard::System());
       }
       break;
 
     case kCopy:
-      if (!IsTypingHidden()) {
-        Copy(&BClipboard::System());
+      if (!is_typing_hidden()) {
+        copy(&BClipboard::System());
       }
       break;
 
     case kPaste:
-      Paste(&BClipboard::System());
+      paste(&BClipboard::System());
       break;
 
     case kUndo:
-      Undo(&BClipboard::System());
+      undo(&BClipboard::System());
       break;
 
     case kLookChanged: {
@@ -875,45 +877,45 @@ void BTextView::MessageReceived(BMessage* message) {
       const std::array<text::Font, 3> roles = {
           text::Font::plain(), text::Font::bold(), text::Font::fixed()};
       for (std::size_t i = 0; i < roles.size(); i++) {
-        fStyles->ReplaceFont(fRoleFonts[i], roles[i]);
+        styles_->replace_font(role_fonts_[i], roles[i]);
       }
-      fRoleFonts = roles;
+      role_fonts_ = roles;
       InvalidateLayout();
-      _Refresh();
+      refresh();
       break;
     }
 
     case kSelectAll:
-      SelectAll();
+      select_all();
       break;
 
     case kInputMethodEvent: {
-      if (!fEditable) {
+      if (!editable_) {
         break;
       }
       switch (message->GetInt32("be:opcode", -1)) {
         case kInputMethodStarted:
-          if (fInline == nullptr) {
-            fInline.reset(new InlineInput{0, 0, 0, 0, false, {}});
+          if (inline_ == nullptr) {
+            inline_.reset(new InlineInput{0, 0, 0, 0, false, {}});
           }
           break;
 
         case kInputMethodStopped:
           // NewGUI: the composition's text goes, its final text
           // comes as key events
-          _RemoveInlineInput();
-          fInline.reset();
+          remove_inline_input();
+          inline_.reset();
           break;
 
         case kInputMethodChanged:
-          if (fInline == nullptr) {
-            fInline.reset(new InlineInput{0, 0, 0, 0, false, {}});
+          if (inline_ == nullptr) {
+            inline_.reset(new InlineInput{0, 0, 0, 0, false, {}});
           }
-          _HandleInputMethodChanged(message);
+          handle_input_method_changed(message);
           break;
 
         case kInputMethodLocationRequest:
-          _UpdateTextInputArea();
+          update_text_input_area();
           break;
 
         default:
@@ -922,45 +924,45 @@ void BTextView::MessageReceived(BMessage* message) {
       break;
     }
 
-    case kMsgNavigateArrow:
-      _HandleArrowKey(static_cast<uint8>(message->GetInt32("key", 0)),
+    case msg_navigate_arrow:
+      handle_arrow_key(static_cast<uint8>(message->GetInt32("key", 0)),
+                       message->GetInt32("modifiers", 0));
+      break;
+
+    case msg_navigate_page:
+      handle_page_key(static_cast<uint8>(message->GetInt32("key", 0)),
                       message->GetInt32("modifiers", 0));
       break;
 
-    case kMsgNavigatePage:
-      _HandlePageKey(static_cast<uint8>(message->GetInt32("key", 0)),
-                     message->GetInt32("modifiers", 0));
-      break;
-
-    case kMsgRemoveWord: {
+    case msg_remove_word: {
       const int32 key = message->GetInt32("key", 0);
       const int32 modifiers = message->GetInt32("modifiers", 0);
       if (key == keys::kDelete) {
-        _HandleDelete(modifiers);
+        handle_delete(modifiers);
       } else if (key == keys::kBackspace) {
-        _HandleBackspace(modifiers);
+        handle_backspace(modifiers);
       }
       break;
     }
 
-    case kMsgTrackPing:
+    case msg_track_ping:
       // Haiku's _PING_ while tracking: the mouse may stand still
       // outside, so act as if it moved where it was last (on the
       // screen: the view scrolls under it), then scroll
-      if (fTrackingMouse.has_value()) {
-        _PerformMouseMoved(ConvertFromScreen(fTrackingMouse->where));
+      if (tracking_mouse_.has_value()) {
+        perform_mouse_moved(ConvertFromScreen(tracking_mouse_->where));
         // NewGUI: unless that ended the tracking (a drag began)
-        if (fTrackingMouse.has_value()) {
-          _PerformAutoScrolling();
+        if (tracking_mouse_.has_value()) {
+          perform_auto_scrolling();
         }
       }
       break;
 
-    case kMsgCaretBlink:
+    case msg_caret_blink:
       // Haiku's Pulse()
-      if (fActive && (fEditable || fSelectable) && fSelStart == fSelEnd) {
-        fCaretVisible = !fCaretVisible;
-        _InvalidateCaret();
+      if (active_ && (editable_ || selectable_) && sel_start_ == sel_end_) {
+        caret_visible_ = !caret_visible_;
+        invalidate_caret();
       }
       break;
 
@@ -972,154 +974,154 @@ void BTextView::MessageReceived(BMessage* message) {
 
 // #pragma mark - text
 
-void BTextView::SetText(std::string_view text, const BTextRunArray* runs) {
-  _CancelInputMethod();
+void TextView::set_text(std::string_view text, const TextRunArray* runs) {
+  cancel_input_method();
 
-  if (fActive) {
-    if (fSelStart != fSelEnd) {
-      if (fSelectable) {
-        Highlight(fSelStart, fSelEnd);
+  if (active_) {
+    if (sel_start_ != sel_end_) {
+      if (selectable_) {
+        highlight(sel_start_, sel_end_);
       }
     } else {
-      _HideCaret();
+      hide_caret();
     }
   }
 
-  if (!fText.empty()) {
-    DeleteText(0, TextLength());
+  if (!text_.empty()) {
+    delete_text(0, text_length());
   }
 
   if (!text.empty()) {
-    InsertText(text, 0, runs);
+    insert_text(text, 0, runs);
   }
 
-  fCaretOffset = fSelStart = fSelEnd = 0;
-  _Refresh();
+  caret_offset_ = sel_start_ = sel_end_ = 0;
+  refresh();
 
   // draw the caret
-  _ShowCaret();
+  show_caret();
 }
 
-void BTextView::Insert(std::string_view text, const BTextRunArray* runs) {
+void TextView::insert(std::string_view text, const TextRunArray* runs) {
   if (!text.empty()) {
-    _DoInsertText(text, fSelStart, runs);
+    do_insert_text(text, sel_start_, runs);
   }
 }
 
-void BTextView::Insert(int32 offset, std::string_view text,
-                       const BTextRunArray* runs) {
-  offset = std::clamp(offset, 0, TextLength());
+void TextView::insert(int32 offset, std::string_view text,
+                      const TextRunArray* runs) {
+  offset = std::clamp(offset, 0, text_length());
   if (!text.empty()) {
-    _DoInsertText(text, offset, runs);
+    do_insert_text(text, offset, runs);
   }
 }
 
-void BTextView::Delete() { Delete(fSelStart, fSelEnd); }
+void TextView::erase() { erase(sel_start_, sel_end_); }
 
-void BTextView::Delete(int32 startOffset, int32 endOffset) {
+void TextView::erase(int32 start_offset, int32 end_offset) {
   // anchor the offsets
-  startOffset = std::clamp(startOffset, 0, TextLength());
-  endOffset = std::clamp(endOffset, 0, TextLength());
+  start_offset = std::clamp(start_offset, 0, text_length());
+  end_offset = std::clamp(end_offset, 0, text_length());
 
   // bail out if there is nothing to do
-  // NewGUI: nor for a reversed range, as Select() (Haiku moved the caret
+  // NewGUI: nor for a reversed range, as select() (Haiku moved the caret
   // beyond the text)
-  if (startOffset >= endOffset) {
+  if (start_offset >= end_offset) {
     return;
   }
 
   // NewGUI: a deletion ends a composition, as an insertion does
-  // (_DoInsertText()); its offsets would no longer hold, and its next
+  // (do_insert_text()); its offsets would no longer hold, and its next
   // update deleted the user's text (open question Q14 of the defect
   // analysis). Undo, Cut and assistive technology delete through here.
-  _CancelInputMethod();
+  cancel_input_method();
 
   // hide the caret/selection
-  if (fActive) {
-    if (fSelStart != fSelEnd) {
-      if (fSelectable) {
-        Highlight(fSelStart, fSelEnd);
+  if (active_) {
+    if (sel_start_ != sel_end_) {
+      if (selectable_) {
+        highlight(sel_start_, sel_end_);
       }
     } else {
-      _HideCaret();
+      hide_caret();
     }
   }
 
   // remove data from buffer
-  DeleteText(startOffset, endOffset);
+  delete_text(start_offset, end_offset);
 
   // check if the caret needs to be moved
-  if (fCaretOffset >= endOffset) {
-    fCaretOffset -= (endOffset - startOffset);
-  } else if (fCaretOffset >= startOffset && fCaretOffset < endOffset) {
-    fCaretOffset = startOffset;
+  if (caret_offset_ >= end_offset) {
+    caret_offset_ -= (end_offset - start_offset);
+  } else if (caret_offset_ >= start_offset && caret_offset_ < end_offset) {
+    caret_offset_ = start_offset;
   }
 
-  fSelEnd = fSelStart = fCaretOffset;
+  sel_end_ = sel_start_ = caret_offset_;
 
   // recalc line breaks and draw what's left
-  _Refresh(fCaretOffset);
+  refresh(caret_offset_);
 
   // draw the caret
-  _ShowCaret();
+  show_caret();
 }
 
-std::string_view BTextView::Text() const { return fText; }
+std::string_view TextView::text() const { return text_; }
 
-int32 BTextView::TextLength() const { return static_cast<int32>(fText.size()); }
+int32 TextView::text_length() const { return static_cast<int32>(text_.size()); }
 
-std::string BTextView::GetText(int32 offset, int32 length) const {
-  if (offset < 0 || offset >= TextLength() || length < 1) {
+std::string TextView::get_text(int32 offset, int32 length) const {
+  if (offset < 0 || offset >= text_length() || length < 1) {
     return {};
   }
-  return fText.substr(static_cast<std::size_t>(offset),
+  return text_.substr(static_cast<std::size_t>(offset),
                       static_cast<std::size_t>(length));
 }
 
-uint8 BTextView::ByteAt(int32 offset) const {
-  if (offset < 0 || offset >= TextLength()) {
+uint8 TextView::byte_at(int32 offset) const {
+  if (offset < 0 || offset >= text_length()) {
     return '\0';
   }
 
-  return static_cast<uint8>(fText[static_cast<std::size_t>(offset)]);
+  return static_cast<uint8>(text_[static_cast<std::size_t>(offset)]);
 }
 
-int32 BTextView::CountLines() const { return fLayout.count_lines(); }
+int32 TextView::count_lines() const { return layout_.count_lines(); }
 
-int32 BTextView::CurrentLine() const { return LineAt(fSelStart); }
+int32 TextView::current_line() const { return line_at(sel_start_); }
 
-void BTextView::GoToLine(int32 index) {
-  _HideCaret();
-  fSelStart = fSelEnd = fCaretOffset = OffsetAt(index);
-  _ShowCaret();
+void TextView::go_to_line(int32 index) {
+  hide_caret();
+  sel_start_ = sel_end_ = caret_offset_ = offset_at(index);
+  show_caret();
 }
 
-void BTextView::Cut(BClipboard* clipboard) {
-  if (!fEditable) {
+void TextView::cut(BClipboard* clipboard) {
+  if (!editable_) {
     return;
   }
 
-  if (fUndo) {
-    fUndo = std::make_unique<CutUndoBuffer>(this);
+  if (undo_) {
+    undo_ = std::make_unique<CutUndoBuffer>(this);
   }
 
-  Copy(clipboard);
-  Delete();
+  copy(clipboard);
+  erase();
 }
 
-void BTextView::Copy(BClipboard* clipboard) {
+void TextView::copy(BClipboard* clipboard) {
   if (clipboard->Lock()) {
     (void)clipboard->Clear();
 
     if (BMessage* clip = clipboard->Data()) {
-      const std::string text = GetText(fSelStart, fSelEnd - fSelStart);
-      (void)clip->AddData("text/plain", BTypeCode::Mime, Bytes(text));
+      const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
+      (void)clip->AddData("text/plain", BTypeCode::Mime, bytes(text));
 
       // NewGUI: the runs flattened (Haiku: the text_run_array as it
       // is in memory)
-      if (fStylable) {
-        (void)clip->AddData(kTextRunArrayType, BTypeCode::Mime,
-                            FlattenRunArray(RunArray(fSelStart, fSelEnd)));
+      if (stylable_) {
+        (void)clip->AddData(text_run_array_type, BTypeCode::Mime,
+                            flatten_run_array(run_array(sel_start_, sel_end_)));
       }
       (void)clipboard->Commit();
     }
@@ -1127,34 +1129,34 @@ void BTextView::Copy(BClipboard* clipboard) {
   }
 }
 
-bool BTextView::AcceptsDrop(const BMessage* message) {
-  return fEditable && message != nullptr &&
+bool TextView::accepts_drop(const BMessage* message) {
+  return editable_ && message != nullptr &&
          message->HasData("text/plain", BTypeCode::Mime);
 }
 
-bool BTextView::_MessageDropped(BMessage* message, gfx::Point where) {
-  const bool internalDrop =
+bool TextView::message_dropped(BMessage* message, gfx::Point where) {
+  const bool internal_drop =
       message->GetPointer("be:originator", nullptr) == this &&
-      fSelEnd != fSelStart;
+      sel_end_ != sel_start_;
 
-  _DragCaret(-1);
+  drag_caret(-1);
 
-  _TrackMouse(where, nullptr);
+  track_mouse(where, nullptr);
 
   // are we sure we like this message?
-  if (!AcceptsDrop(message)) {
+  if (!accepts_drop(message)) {
     return false;
   }
 
-  int32 dropOffset = OffsetAt(where);
-  if (dropOffset > TextLength()) {
-    dropOffset = TextLength();
+  int32 drop_offset = offset_at(where);
+  if (drop_offset > text_length()) {
+    drop_offset = text_length();
   }
 
   // if this view initiated the drag, move instead of copy
-  if (internalDrop) {
+  if (internal_drop) {
     // dropping onto itself?
-    if (dropOffset >= fSelStart && dropOffset <= fSelEnd) {
+    if (drop_offset >= sel_start_ && drop_offset <= sel_end_) {
       return true;
     }
   }
@@ -1165,49 +1167,50 @@ bool BTextView::_MessageDropped(BMessage* message, gfx::Point where) {
   }
   const std::string_view dropped(reinterpret_cast<const char*>(data->data()),
                                  data->size());
-  const std::string text = _FilterDisallowedChars(dropped);
+  const std::string text = filter_disallowed_chars(dropped);
   // NewGUI: no beep() for nothing left, nor for a text that does not fit
-  // (Haiku recorded the drop for undo, then Insert() refused it)
+  // (Haiku recorded the drop for undo, then insert() refused it)
   if (text.empty() ||
-      _ExceedsMaxBytes(internalDrop ? fSelEnd - fSelStart : 0, text.size())) {
+      exceeds_max_bytes(internal_drop ? sel_end_ - sel_start_ : 0,
+                        text.size())) {
     return true;
   }
 
   // NewGUI: the runs only while the filter kept the text as it was (Haiku
   // moved them with the removed characters)
-  std::optional<BTextRunArray> runArray;
-  if (fStylable && text.size() == dropped.size()) {
-    if (auto runs = message->FindData(kTextRunArrayType, BTypeCode::Mime)) {
-      if (auto unflattened = UnflattenRunArray(*runs)) {
-        runArray = std::move(*unflattened);
+  std::optional<TextRunArray> run_array;
+  if (stylable_ && text.size() == dropped.size()) {
+    if (auto runs = message->FindData(text_run_array_type, BTypeCode::Mime)) {
+      if (auto unflattened = unflatten_run_array(*runs)) {
+        run_array = std::move(*unflattened);
       }
     }
   }
 
-  if (fUndo) {
-    fUndo = std::make_unique<DropUndoBuffer>(this, text, runArray, dropOffset,
-                                             internalDrop);
+  if (undo_) {
+    undo_ = std::make_unique<DropUndoBuffer>(this, text, run_array, drop_offset,
+                                             internal_drop);
   }
 
-  if (internalDrop) {
-    // NewGUI: by what Delete() removes, the selection (Haiku: by the
+  if (internal_drop) {
+    // NewGUI: by what erase() removes, the selection (Haiku: by the
     // text dropped, shorter if characters were filtered out)
-    if (dropOffset > fSelEnd) {
-      dropOffset -= fSelEnd - fSelStart;
+    if (drop_offset > sel_end_) {
+      drop_offset -= sel_end_ - sel_start_;
     }
-    Delete();
+    erase();
   }
 
-  Insert(dropOffset, text, runArray.has_value() ? &*runArray : nullptr);
+  insert(drop_offset, text, run_array.has_value() ? &*run_array : nullptr);
   if (IsFocus()) {
-    Select(dropOffset, dropOffset + static_cast<int32>(text.size()));
+    select(drop_offset, drop_offset + static_cast<int32>(text.size()));
   }
   return true;
 }
 
-void BTextView::GetDragParameters(BMessage* drag,
-                                  std::unique_ptr<gfx::Bitmap>* bitmap,
-                                  gfx::Point* /* point*/, BHandler** handler) {
+void TextView::get_drag_parameters(BMessage* drag,
+                                   std::unique_ptr<gfx::Bitmap>* bitmap,
+                                   gfx::Point* /* point*/, BHandler** handler) {
   if (drag == nullptr) {
     return;
   }
@@ -1217,13 +1220,13 @@ void BTextView::GetDragParameters(BMessage* drag,
   (void)drag->AddPointer("be:originator", this);
 
   // add the text
-  const std::string text = GetText(fSelStart, fSelEnd - fSelStart);
-  (void)drag->AddData("text/plain", BTypeCode::Mime, Bytes(text));
+  const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
+  (void)drag->AddData("text/plain", BTypeCode::Mime, bytes(text));
 
   // add the corresponding styles
   // NewGUI: flattened, as on the clipboard
-  (void)drag->AddData(kTextRunArrayType, BTypeCode::Mime,
-                      FlattenRunArray(RunArray(fSelStart, fSelEnd)));
+  (void)drag->AddData(text_run_array_type, BTypeCode::Mime,
+                      flatten_run_array(run_array(sel_start_, sel_end_)));
 
   if (bitmap != nullptr) {
     bitmap->reset();
@@ -1234,8 +1237,8 @@ void BTextView::GetDragParameters(BMessage* drag,
   }
 }
 
-void BTextView::Paste(BClipboard* clipboard) {
-  if (!fEditable || !clipboard->Lock()) {
+void TextView::paste(BClipboard* clipboard) {
+  if (!editable_ || !clipboard->Lock()) {
     return;
   }
 
@@ -1243,54 +1246,55 @@ void BTextView::Paste(BClipboard* clipboard) {
     if (auto data = clip->FindData("text/plain", BTypeCode::Mime)) {
       const std::string_view pasted(reinterpret_cast<const char*>(data->data()),
                                     data->size());
-      std::optional<BTextRunArray> runArray;
-      if (fStylable) {
-        if (auto runs = clip->FindData(kTextRunArrayType, BTypeCode::Mime)) {
-          if (auto unflattened = UnflattenRunArray(*runs)) {
-            runArray = std::move(*unflattened);
+      std::optional<TextRunArray> run_array;
+      if (stylable_) {
+        if (auto runs = clip->FindData(text_run_array_type, BTypeCode::Mime)) {
+          if (auto unflattened = unflatten_run_array(*runs)) {
+            run_array = std::move(*unflattened);
           }
         }
       }
 
-      const std::string text = _FilterDisallowedChars(
-          pasted, runArray.has_value() ? &*runArray : nullptr);
+      const std::string text = filter_disallowed_chars(
+          pasted, run_array.has_value() ? &*run_array : nullptr);
       // NewGUI: nor a text that does not fit (Haiku deleted the
-      // selection and recorded the paste for undo, then Insert()
+      // selection and recorded the paste for undo, then insert()
       // refused it)
-      if (text.empty() || _ExceedsMaxBytes(fSelEnd - fSelStart, text.size())) {
+      if (text.empty() ||
+          exceeds_max_bytes(sel_end_ - sel_start_, text.size())) {
         // NewGUI: no beep()
         clipboard->Unlock();
         return;
       }
 
-      if (fUndo) {
-        fUndo = std::make_unique<PasteUndoBuffer>(this, text, runArray);
+      if (undo_) {
+        undo_ = std::make_unique<PasteUndoBuffer>(this, text, run_array);
       }
 
-      if (fSelStart != fSelEnd) {
-        Delete();
+      if (sel_start_ != sel_end_) {
+        erase();
       }
 
-      Insert(text, runArray.has_value() ? &*runArray : nullptr);
-      ScrollToOffset(fSelEnd);
+      insert(text, run_array.has_value() ? &*run_array : nullptr);
+      scroll_to_offset(sel_end_);
     }
   }
 
   clipboard->Unlock();
 }
 
-void BTextView::Clear() {
-  if (fUndo) {
-    fUndo = std::make_unique<ClearUndoBuffer>(this);
+void TextView::clear() {
+  if (undo_) {
+    undo_ = std::make_unique<ClearUndoBuffer>(this);
   }
 
-  Delete();
+  erase();
 }
 
-bool BTextView::AcceptsPaste(BClipboard* clipboard) {
+bool TextView::accepts_paste(BClipboard* clipboard) {
   bool result = false;
 
-  if (fEditable && clipboard != nullptr && clipboard->Lock()) {
+  if (editable_ && clipboard != nullptr && clipboard->Lock()) {
     BMessage* data = clipboard->Data();
     result = data != nullptr && data->HasData("text/plain", BTypeCode::Mime);
     clipboard->Unlock();
@@ -1299,283 +1303,283 @@ bool BTextView::AcceptsPaste(BClipboard* clipboard) {
   return result;
 }
 
-void BTextView::Undo(BClipboard* clipboard) {
-  if (fUndo) {
-    fUndo->Undo(clipboard);
+void TextView::undo(BClipboard* clipboard) {
+  if (undo_) {
+    undo_->undo(clipboard);
   }
 }
 
-BUndoState BTextView::UndoState(bool* isRedo) const {
-  return fUndo == nullptr ? BUndoState::Unavailable : fUndo->State(isRedo);
+UndoState TextView::undo_state(bool* is_redo) const {
+  return undo_ == nullptr ? UndoState::unavailable : undo_->state(is_redo);
 }
 
-void BTextView::SetDoesUndo(bool undo) {
-  if (undo && fUndo == nullptr) {
-    fUndo = std::make_unique<UndoBuffer>(this, BUndoState::Unavailable);
-  } else if (!undo && fUndo != nullptr) {
-    fUndo.reset();
+void TextView::set_does_undo(bool undo) {
+  if (undo && undo_ == nullptr) {
+    undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
+  } else if (!undo && undo_ != nullptr) {
+    undo_.reset();
   }
 }
 
-bool BTextView::DoesUndo() const { return fUndo != nullptr; }
+bool TextView::does_undo() const { return undo_ != nullptr; }
 
-void BTextView::HideTyping(bool enabled) {
-  if (enabled == fHideTyping) {
+void TextView::hide_typing(bool enabled) {
+  if (enabled == hide_typing_) {
     return;
   }
 
   if (enabled) {
-    Delete(0, TextLength());
+    erase(0, text_length());
     // NewGUI: nor can undo bring it back
-    if (fUndo != nullptr) {
-      fUndo = std::make_unique<UndoBuffer>(this, BUndoState::Unavailable);
+    if (undo_ != nullptr) {
+      undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
     }
   }
-  fHideTyping = enabled;
-  _Refresh();
+  hide_typing_ = enabled;
+  refresh();
 }
 
-bool BTextView::IsTypingHidden() const { return fHideTyping; }
+bool TextView::is_typing_hidden() const { return hide_typing_; }
 
-void BTextView::Select(int32 startOffset, int32 endOffset) {
-  if (!fSelectable) {
+void TextView::select(int32 start_offset, int32 end_offset) {
+  if (!selectable_) {
     return;
   }
 
   // pin offsets at reasonable values
-  startOffset = std::clamp(startOffset, 0, TextLength());
-  endOffset = std::clamp(endOffset, 0, TextLength());
+  start_offset = std::clamp(start_offset, 0, text_length());
+  end_offset = std::clamp(end_offset, 0, text_length());
 
   // a negative selection?
-  if (startOffset > endOffset) {
+  if (start_offset > end_offset) {
     return;
   }
 
   // is the new selection any different from the current selection?
-  if (startOffset == fSelStart && endOffset == fSelEnd) {
+  if (start_offset == sel_start_ && end_offset == sel_end_) {
     return;
   }
 
-  fStyles->InvalidateNullStyle();
+  styles_->invalidate_null_style();
 
-  _HideCaret();
+  hide_caret();
 
-  if (startOffset == endOffset) {
-    if (fSelStart != fSelEnd) {
+  if (start_offset == end_offset) {
+    if (sel_start_ != sel_end_) {
       // unhilite the selection
-      if (fActive) {
-        Highlight(fSelStart, fSelEnd);
+      if (active_) {
+        highlight(sel_start_, sel_end_);
       }
     }
-    fSelStart = fSelEnd = fCaretOffset = startOffset;
-    _ShowCaret();
+    sel_start_ = sel_end_ = caret_offset_ = start_offset;
+    show_caret();
   } else {
-    if (fActive) {
+    if (active_) {
       // NewGUI: the old and the new selection are redrawn (Haiku
       // inverted what changed)
-      if (fSelStart != fSelEnd) {
-        Highlight(fSelStart, fSelEnd);
+      if (sel_start_ != sel_end_) {
+        highlight(sel_start_, sel_end_);
       }
-      Highlight(startOffset, endOffset);
+      highlight(start_offset, end_offset);
     }
-    fSelStart = startOffset;
-    fSelEnd = endOffset;
+    sel_start_ = start_offset;
+    sel_end_ = end_offset;
   }
 }
 
-void BTextView::SelectAll() {
-  fCaretOffset = TextLength();
-  Select(0, fCaretOffset);
+void TextView::select_all() {
+  caret_offset_ = text_length();
+  select(0, caret_offset_);
 }
 
-void BTextView::GetSelection(int32* start, int32* end) const {
-  int32 selectionStart = 0;
-  int32 selectionEnd = 0;
+void TextView::get_selection(int32* start, int32* end) const {
+  int32 selection_start = 0;
+  int32 selection_end = 0;
 
-  if (fSelectable) {
-    selectionStart = fSelStart;
-    selectionEnd = fSelEnd;
+  if (selectable_) {
+    selection_start = sel_start_;
+    selection_end = sel_end_;
   }
 
   if (start != nullptr) {
-    *start = selectionStart;
+    *start = selection_start;
   }
 
   if (end != nullptr) {
-    *end = selectionEnd;
+    *end = selection_end;
   }
 }
 
-void BTextView::AdoptSystemColors() {
+void TextView::adopt_system_colors() {
   // Haiku's AdoptSystemColors(): the UI colors, which follow the
   // application's colors
-  if (IsEditable()) {
+  if (is_editable()) {
     SetViewUIColor(look::ColorRole::document_background);
   } else {
-    SetViewUIColor(look::ColorRole::document_background, _UneditableTint());
+    SetViewUIColor(look::ColorRole::document_background, uneditable_tint());
   }
-  SetTextUIColor(look::ColorRole::document_text);
+  set_text_color(look::ColorRole::document_text);
 }
 
-void BTextView::SetTextColor(std::optional<gfx::Color> color) {
-  if (fTextColor == color) {
+void TextView::set_text_color(std::optional<gfx::Color> color) {
+  if (text_color_ == color) {
     return;
   }
 
-  fTextColor = color;
+  text_color_ = color;
   Invalidate();
 }
 
-void BTextView::SetTextUIColor(look::ColorRole which) {
-  if (fTextUIColor == which && !fTextColor.has_value()) {
+void TextView::set_text_color(look::ColorRole which) {
+  if (text_ui_color_ == which && !text_color_.has_value()) {
     return;
   }
 
-  fTextColor.reset();
-  fTextUIColor = which;
+  text_color_.reset();
+  text_ui_color_ = which;
   Invalidate();
 }
 
-std::optional<gfx::Color> BTextView::TextColor() const { return fTextColor; }
+std::optional<gfx::Color> TextView::text_color() const { return text_color_; }
 
-void BTextView::SetFontAndColor(const text::Font* font,
-                                text::FontModeFlags mode,
-                                const gfx::Color* color) {
-  SetFontAndColor(fSelStart, fSelEnd, font, mode, color);
+void TextView::set_font_and_color(const text::Font* font,
+                                  text::FontModeFlags mode,
+                                  const gfx::Color* color) {
+  set_font_and_color(sel_start_, sel_end_, font, mode, color);
 }
 
-void BTextView::SetFontAndColor(int32 startOffset, int32 endOffset,
-                                const text::Font* font,
-                                text::FontModeFlags mode,
-                                const gfx::Color* color) {
-  _HideCaret();
+void TextView::set_font_and_color(int32 start_offset, int32 end_offset,
+                                  const text::Font* font,
+                                  text::FontModeFlags mode,
+                                  const gfx::Color* color) {
+  hide_caret();
 
-  const int32 textLength = TextLength();
+  const int32 text_length = this->text_length();
 
-  if (!fStylable) {
+  if (!stylable_) {
     // When the text view is not stylable, we always set the whole text's
     // style and ignore the offsets
-    startOffset = 0;
-    endOffset = textLength;
+    start_offset = 0;
+    end_offset = text_length;
   } else {
     // pin offsets at reasonable values
-    startOffset = std::clamp(startOffset, 0, textLength);
-    endOffset = std::clamp(endOffset, 0, textLength);
+    start_offset = std::clamp(start_offset, 0, text_length);
+    end_offset = std::clamp(end_offset, 0, text_length);
   }
 
   // apply the style to the style buffer
-  fStyles->InvalidateNullStyle();
-  const std::optional<gfx::Color> optionalColor =
+  styles_->invalidate_null_style();
+  const std::optional<gfx::Color> optional_color =
       color != nullptr ? std::optional<gfx::Color>(*color) : std::nullopt;
-  _ApplyStyleRange(startOffset, endOffset, mode, font,
-                   color != nullptr ? &optionalColor : nullptr);
+  apply_style_range(start_offset, end_offset, mode, font,
+                    color != nullptr ? &optional_color : nullptr);
 
   // NewGUI: laid out and drawn anew in any case (Haiku: only redrawn if
   // neither family, style nor size changed)
   InvalidateLayout();
-  _Refresh();
+  refresh();
 
-  _ShowCaret();
+  show_caret();
 }
 
-void BTextView::GetFontAndColor(int32 offset, text::Font* font,
-                                gfx::Color* color) const {
-  const TextStyle style = fStyles->GetStyle(offset);
+void TextView::get_font_and_color(int32 offset, text::Font* font,
+                                  gfx::Color* color) const {
+  const details::TextStyle style = styles_->get_style(offset);
   if (font != nullptr) {
     *font = style.font;
   }
   if (color != nullptr) {
-    *color = _ResolvedColor(style.color);
+    *color = resolved_color(style.color);
   }
 }
 
-void BTextView::GetFontAndColor(text::Font* font, text::FontModeFlags* mode,
-                                gfx::Color* color, bool* sameColor) const {
-  std::optional<gfx::Color> styleColor;
-  fStyles->ContinuousGetStyle(font, mode, &styleColor, sameColor, fSelStart,
-                              fSelEnd);
+void TextView::get_font_and_color(text::Font* font, text::FontModeFlags* mode,
+                                  gfx::Color* color, bool* same_color) const {
+  std::optional<gfx::Color> style_color;
+  styles_->continuous_get_style(font, mode, &style_color, same_color,
+                                sel_start_, sel_end_);
   if (color != nullptr) {
-    *color = _ResolvedColor(styleColor);
+    *color = resolved_color(style_color);
   }
 }
 
-void BTextView::SetRunArray(int32 startOffset, int32 endOffset,
-                            const BTextRunArray& runs) {
-  _CancelInputMethod();
+void TextView::set_run_array(int32 start_offset, int32 end_offset,
+                             const TextRunArray& runs) {
+  cancel_input_method();
 
-  BTextRunArray oneRun;
-  const BTextRunArray* used = &runs;
+  TextRunArray one_run;
+  const TextRunArray* used = &runs;
 
-  if (!fStylable) {
+  if (!stylable_) {
     // when the text view is not stylable, we always set the whole text's
     // style with the first run and ignore the offsets
     if (runs.empty()) {
       return;
     }
 
-    startOffset = 0;
-    endOffset = TextLength();
-    oneRun.push_back(runs.front());
-    oneRun.front().offset = 0;
-    used = &oneRun;
+    start_offset = 0;
+    end_offset = text_length();
+    one_run.push_back(runs.front());
+    one_run.front().offset = 0;
+    used = &one_run;
   } else {
     // pin offsets at reasonable values
-    startOffset = std::clamp(startOffset, 0, TextLength());
-    endOffset = std::clamp(endOffset, 0, TextLength());
+    start_offset = std::clamp(start_offset, 0, text_length());
+    end_offset = std::clamp(end_offset, 0, text_length());
   }
 
-  _SetRunArray(startOffset, endOffset, *used);
+  apply_run_array(start_offset, end_offset, *used);
 
-  _Refresh();
+  refresh();
 }
 
-BTextRunArray BTextView::RunArray(int32 startOffset, int32 endOffset) const {
+TextRunArray TextView::run_array(int32 start_offset, int32 end_offset) const {
   // pin offsets at reasonable values
-  startOffset = std::clamp(startOffset, 0, TextLength());
-  endOffset = std::clamp(endOffset, 0, TextLength());
+  start_offset = std::clamp(start_offset, 0, text_length());
+  end_offset = std::clamp(end_offset, 0, text_length());
 
-  return _ResolvedRuns(_StyleRuns(startOffset, endOffset));
+  return resolved_runs(style_runs(start_offset, end_offset));
 }
 
-void BTextView::SetStylable(bool stylable) { fStylable = stylable; }
+void TextView::set_stylable(bool stylable) { stylable_ = stylable; }
 
-bool BTextView::IsStylable() const { return fStylable; }
+bool TextView::is_stylable() const { return stylable_; }
 
 namespace {
 
 // Haiku's flattened_text_run and flattened_text_run_array, big endian.
-constexpr std::uint32_t kFlattenedTextRunArrayMagic = 0x416c6921;  // 'Ali!'
-constexpr std::uint32_t kFlattenedTextRunArrayVersion = 0;
-constexpr std::size_t kFlattenedHeaderSize = 12;
-constexpr std::size_t kFontNameLength = 64;  // B_FONT_FAMILY_LENGTH + 1
-constexpr std::size_t kFlattenedRunSize =
-    4 + 2 * kFontNameLength + 4 + 4 + 2 + 4 + 2;
+constexpr std::uint32_t flattened_text_run_array_magic = 0x416c6921;  // 'Ali!'
+constexpr std::uint32_t flattened_text_run_array_version = 0;
+constexpr std::size_t flattened_header_size = 12;
+constexpr std::size_t font_name_length = 64;  // B_FONT_FAMILY_LENGTH + 1
+constexpr std::size_t flattened_run_size =
+    4 + 2 * font_name_length + 4 + 4 + 2 + 4 + 2;
 
-void PutUint32(std::vector<std::byte>& out, std::uint32_t value) {
+void put_uint32(std::vector<std::byte>& out, std::uint32_t value) {
   for (int shift = 24; shift >= 0; shift -= 8) {
     out.push_back(static_cast<std::byte>((value >> shift) & 0xff));
   }
 }
 
-void PutUint16(std::vector<std::byte>& out, std::uint16_t value) {
+void put_uint16(std::vector<std::byte>& out, std::uint16_t value) {
   out.push_back(static_cast<std::byte>(value >> 8));
   out.push_back(static_cast<std::byte>(value & 0xff));
 }
 
-void PutFloat(std::vector<std::byte>& out, float value) {
-  PutUint32(out, std::bit_cast<std::uint32_t>(value));
+void put_float(std::vector<std::byte>& out, float value) {
+  put_uint32(out, std::bit_cast<std::uint32_t>(value));
 }
 
-void PutName(std::vector<std::byte>& out, const std::string& name) {
+void put_name(std::vector<std::byte>& out, const std::string& name) {
   // a C string in a fixed field, cut to fit with its terminating 0
-  for (std::size_t i = 0; i < kFontNameLength; i++) {
-    out.push_back(i + 1 < kFontNameLength && i < name.size()
+  for (std::size_t i = 0; i < font_name_length; i++) {
+    out.push_back(i + 1 < font_name_length && i < name.size()
                       ? static_cast<std::byte>(name[i])
                       : std::byte{0});
   }
 }
 
-std::uint32_t GetUint32(std::span<const std::byte> data, std::size_t at) {
+std::uint32_t get_uint32(std::span<const std::byte> data, std::size_t at) {
   std::uint32_t value = 0;
   for (std::size_t i = 0; i < 4; i++) {
     value = (value << 8) | static_cast<std::uint32_t>(data[at + i]);
@@ -1583,14 +1587,14 @@ std::uint32_t GetUint32(std::span<const std::byte> data, std::size_t at) {
   return value;
 }
 
-std::uint16_t GetUint16(std::span<const std::byte> data, std::size_t at) {
+std::uint16_t get_uint16(std::span<const std::byte> data, std::size_t at) {
   return static_cast<std::uint16_t>((static_cast<unsigned>(data[at]) << 8) |
                                     static_cast<unsigned>(data[at + 1]));
 }
 
-std::string GetName(std::span<const std::byte> data, std::size_t at) {
+std::string get_name(std::span<const std::byte> data, std::size_t at) {
   std::string name;
-  for (std::size_t i = 0; i < kFontNameLength && data[at + i] != std::byte{0};
+  for (std::size_t i = 0; i < font_name_length && data[at + i] != std::byte{0};
        i++) {
     name.push_back(static_cast<char>(data[at + i]));
   }
@@ -1599,66 +1603,66 @@ std::string GetName(std::span<const std::byte> data, std::size_t at) {
 
 }  // namespace
 
-std::vector<std::byte> BTextView::FlattenRunArray(const BTextRunArray& runs) {
+std::vector<std::byte> TextView::flatten_run_array(const TextRunArray& runs) {
   std::vector<std::byte> out;
-  out.reserve(kFlattenedHeaderSize + runs.size() * kFlattenedRunSize);
-  PutUint32(out, kFlattenedTextRunArrayMagic);
-  PutUint32(out, kFlattenedTextRunArrayVersion);
-  PutUint32(out, static_cast<std::uint32_t>(runs.size()));
+  out.reserve(flattened_header_size + runs.size() * flattened_run_size);
+  put_uint32(out, flattened_text_run_array_magic);
+  put_uint32(out, flattened_text_run_array_version);
+  put_uint32(out, static_cast<std::uint32_t>(runs.size()));
 
-  for (const BTextRun& run : runs) {
-    PutUint32(out, static_cast<std::uint32_t>(run.offset));
+  for (const TextRun& run : runs) {
+    put_uint32(out, static_cast<std::uint32_t>(run.offset));
     std::string family;
     std::string style;
     run.font.get_family_and_style(&family, &style);
-    PutName(out, family);
-    PutName(out, style);
-    PutFloat(out, run.font.size());
+    put_name(out, family);
+    put_name(out, style);
+    put_float(out, run.font.size());
     // NewGUI: no shear; Haiku's upright 90 degrees
-    PutFloat(out, 90.0f);
-    PutUint16(out, static_cast<std::uint16_t>(run.font.face().Raw()));
+    put_float(out, 90.0f);
+    put_uint16(out, static_cast<std::uint16_t>(run.font.face().Raw()));
     const compat::rgb_color color = compat::ToRgbColor(run.color);
     out.push_back(static_cast<std::byte>(color.red));
     out.push_back(static_cast<std::byte>(color.green));
     out.push_back(static_cast<std::byte>(color.blue));
     out.push_back(std::byte{255});
-    PutUint16(out, 0);
+    put_uint16(out, 0);
   }
 
   return out;
 }
 
-std::expected<BTextRunArray, Error> BTextView::UnflattenRunArray(
+std::expected<TextRunArray, Error> TextView::unflatten_run_array(
     std::span<const std::byte> data) {
-  if (data.size() < kFlattenedHeaderSize ||
-      GetUint32(data, 0) != kFlattenedTextRunArrayMagic ||
-      GetUint32(data, 4) != kFlattenedTextRunArrayVersion) {
+  if (data.size() < flattened_header_size ||
+      get_uint32(data, 0) != flattened_text_run_array_magic ||
+      get_uint32(data, 4) != flattened_text_run_array_version) {
     return Failure(ErrorCode::BadData, "not a flattened text_run_array");
   }
 
-  const std::uint32_t count = GetUint32(data, 8);
-  if (count > (data.size() - kFlattenedHeaderSize) / kFlattenedRunSize) {
+  const std::uint32_t count = get_uint32(data, 8);
+  if (count > (data.size() - flattened_header_size) / flattened_run_size) {
     return Failure(ErrorCode::BadData,
                    "the flattened text_run_array is cut off");
   }
 
-  BTextRunArray runArray;
+  TextRunArray run_array;
   for (std::size_t i = 0; i < count; i++) {
-    const std::size_t at = kFlattenedHeaderSize + i * kFlattenedRunSize;
-    BTextRun run;
-    run.offset = static_cast<int32>(GetUint32(data, at));
+    const std::size_t at = flattened_header_size + i * flattened_run_size;
+    TextRun run;
+    run.offset = static_cast<int32>(get_uint32(data, at));
 
     // Set family and style independently from each other, so that
     // even if the family doesn't exist, we try to preserve the style
-    (void)run.font.set_family_and_style(GetName(data, at + 4), "");
+    (void)run.font.set_family_and_style(get_name(data, at + 4), "");
     (void)run.font.set_family_and_style(
-        "", GetName(data, at + 4 + kFontNameLength));
+        "", get_name(data, at + 4 + font_name_length));
 
-    std::size_t field = at + 4 + 2 * kFontNameLength;
-    run.font.set_size(std::bit_cast<float>(GetUint32(data, field)));
+    std::size_t field = at + 4 + 2 * font_name_length;
+    run.font.set_size(std::bit_cast<float>(get_uint32(data, field)));
     field += 8;  // size and shear (NewGUI: no shear)
 
-    const auto face = text::FontFaceFlags::FromRaw(GetUint16(data, field));
+    const auto face = text::FontFaceFlags::FromRaw(get_uint16(data, field));
     if (face != text::FontFaceFlags(text::FontFace::regular)) {
       // Be's version doesn't seem to set this correctly
       run.font.set_face(face);
@@ -1670,225 +1674,228 @@ std::expected<BTextRunArray, Error> BTextView::UnflattenRunArray(
                                static_cast<std::uint8_t>(data[field + 1]),
                                static_cast<std::uint8_t>(data[field + 2]),
                                static_cast<std::uint8_t>(data[field + 3]));
-    runArray.push_back(run);
+    run_array.push_back(run);
   }
 
-  return runArray;
+  return run_array;
 }
 
 // #pragma mark - geometry
 
-int32 BTextView::LineAt(int32 offset) const {
-  return fLayout.line_at_offset(
-      static_cast<std::size_t>(std::clamp(offset, 0, TextLength())));
+int32 TextView::line_at(int32 offset) const {
+  return layout_.line_at_offset(
+      static_cast<std::size_t>(std::clamp(offset, 0, text_length())));
 }
 
-int32 BTextView::LineAt(gfx::Point point) const {
-  return fLayout.line_at_y(point.y - fTextRect.y0);
+int32 TextView::line_at(gfx::Point point) const {
+  return layout_.line_at_y(point.y - text_rect_.y0);
 }
 
-gfx::Point BTextView::PointAt(int32 offset, float* height) const {
-  const gfx::Point point = fLayout.point_at(
-      static_cast<std::size_t>(std::clamp(offset, 0, TextLength())), height);
-  return {std::round(point.x + fTextRect.x0),
-          std::round(point.y + fTextRect.y0)};
+gfx::Point TextView::point_at(int32 offset, float* height) const {
+  const gfx::Point point = layout_.point_at(
+      static_cast<std::size_t>(std::clamp(offset, 0, text_length())), height);
+  return {std::round(point.x + text_rect_.x0),
+          std::round(point.y + text_rect_.y0)};
 }
 
-int32 BTextView::OffsetAt(gfx::Point point) const {
+int32 TextView::offset_at(gfx::Point point) const {
   return static_cast<int32>(
-      fLayout.offset_at({point.x - fTextRect.x0, point.y - fTextRect.y0}));
+      layout_.offset_at({point.x - text_rect_.x0, point.y - text_rect_.y0}));
 }
 
-int32 BTextView::OffsetAt(int32 line) const {
+int32 TextView::offset_at(int32 line) const {
   if (line < 0) {
     return 0;
   }
 
-  if (line >= CountLines()) {
-    return TextLength();
+  if (line >= count_lines()) {
+    return text_length();
   }
 
-  return static_cast<int32>(fLayout.line_at(line).start);
+  return static_cast<int32>(layout_.line_at(line).start);
 }
 
-void BTextView::FindWord(int32 offset, int32* fromOffset, int32* toOffset) {
+void TextView::find_word(int32 offset, int32* from_offset, int32* to_offset) {
   if (offset < 0) {
-    if (fromOffset != nullptr) {
-      *fromOffset = 0;
+    if (from_offset != nullptr) {
+      *from_offset = 0;
     }
-    if (toOffset != nullptr) {
-      *toOffset = 0;
-    }
-    return;
-  }
-
-  if (offset > TextLength()) {
-    if (fromOffset != nullptr) {
-      *fromOffset = TextLength();
-    }
-    if (toOffset != nullptr) {
-      *toOffset = TextLength();
+    if (to_offset != nullptr) {
+      *to_offset = 0;
     }
     return;
   }
 
-  if (fromOffset != nullptr) {
-    *fromOffset = _PreviousWordBoundary(offset);
+  if (offset > text_length()) {
+    if (from_offset != nullptr) {
+      *from_offset = text_length();
+    }
+    if (to_offset != nullptr) {
+      *to_offset = text_length();
+    }
+    return;
   }
 
-  if (toOffset != nullptr) {
-    *toOffset = _NextWordBoundary(offset);
+  if (from_offset != nullptr) {
+    *from_offset = previous_word_boundary(offset);
+  }
+
+  if (to_offset != nullptr) {
+    *to_offset = next_word_boundary(offset);
   }
 }
 
-float BTextView::LineWidth(int32 lineNumber) const {
-  if (lineNumber < 0 || lineNumber >= CountLines()) {
+float TextView::line_width(int32 line_number) const {
+  if (line_number < 0 || line_number >= count_lines()) {
     return 0;
   }
 
-  return fLayout.line_at(lineNumber).width;
+  return layout_.line_at(line_number).width;
 }
 
-float BTextView::LineHeight(int32 lineNumber) const {
-  float lineHeight = TextHeight(lineNumber, lineNumber);
-  if (lineHeight == 0.0f) {
+float TextView::line_height(int32 line_number) const {
+  float line_height = text_height(line_number, line_number);
+  if (line_height == 0.0f) {
     // We probably don't have text content yet. Take the null style's
     // height (Haiku's _NullStyleHeight()).
-    text::FontHeight fontHeight{};
-    fStyles->NullStyle().font.get_height(&fontHeight);
-    lineHeight = std::ceil(fontHeight.ascent + fontHeight.descent + 1);
+    text::FontHeight font_height{};
+    styles_->null_style().font.get_height(&font_height);
+    line_height = std::ceil(font_height.ascent + font_height.descent + 1);
   }
-  return lineHeight;
+  return line_height;
 }
 
-float BTextView::TextHeight(int32 startLine, int32 endLine) const {
-  const int32 numLines = CountLines();
-  startLine = std::clamp(startLine, 0, numLines - 1);
-  endLine = std::clamp(endLine, 0, numLines - 1);
+float TextView::text_height(int32 start_line, int32 end_line) const {
+  const int32 num_lines = count_lines();
+  start_line = std::clamp(start_line, 0, num_lines - 1);
+  end_line = std::clamp(end_line, 0, num_lines - 1);
 
   // NewGUI: the empty line after a final line break is a line of its own
-  const float bottom = endLine + 1 < numLines ? fLayout.line_at(endLine + 1).top
-                                              : fLayout.height();
-  return std::ceil(bottom - fLayout.line_at(startLine).top);
+  const float bottom = end_line + 1 < num_lines
+                           ? layout_.line_at(end_line + 1).top
+                           : layout_.height();
+  return std::ceil(bottom - layout_.line_at(start_line).top);
 }
 
-void BTextView::GetTextRegion(int32 startOffset, int32 endOffset,
-                              gfx::Region* outRegion) const {
-  if (outRegion == nullptr) {
+void TextView::get_text_region(int32 start_offset, int32 end_offset,
+                               gfx::Region* out_region) const {
+  if (out_region == nullptr) {
     return;
   }
 
-  outRegion->make_empty();
+  out_region->make_empty();
 
-  startOffset = std::clamp(startOffset, 0, TextLength());
-  endOffset = std::clamp(endOffset, 0, TextLength());
+  start_offset = std::clamp(start_offset, 0, text_length());
+  end_offset = std::clamp(end_offset, 0, text_length());
 
   // return an empty region if the range is invalid
-  if (startOffset >= endOffset) {
+  if (start_offset >= end_offset) {
     return;
   }
 
-  float startLineHeight = 0.0;
-  float endLineHeight = 0.0;
-  const gfx::Point startPt = PointAt(startOffset, &startLineHeight);
-  const gfx::Point endPt = PointAt(endOffset, &endLineHeight);
+  float start_line_height = 0.0;
+  float end_line_height = 0.0;
+  const gfx::Point start_pt = point_at(start_offset, &start_line_height);
+  const gfx::Point end_pt = point_at(end_offset, &end_line_height);
 
-  startLineHeight = std::ceil(startLineHeight);
-  endLineHeight = std::ceil(endLineHeight);
+  start_line_height = std::ceil(start_line_height);
+  end_line_height = std::ceil(end_line_height);
 
-  if (fLayout.has_right_to_left()) {
+  if (layout_.has_right_to_left()) {
     // NewGUI: right-to-left runs; the range in pieces as it is on the
     // screen (TextLayout::selection_rects())
     for (const gfx::Rect& rect :
-         fLayout.selection_rects(static_cast<std::size_t>(startOffset),
-                                 static_cast<std::size_t>(endOffset))) {
-      const gfx::Rect placed{rect.x0 + fTextRect.x0, rect.y0 + fTextRect.y0,
-                             rect.x1 + fTextRect.x0, rect.y1 + fTextRect.y0};
+         layout_.selection_rects(static_cast<std::size_t>(start_offset),
+                                 static_cast<std::size_t>(end_offset))) {
+      const gfx::Rect placed{rect.x0 + text_rect_.x0, rect.y0 + text_rect_.y0,
+                             rect.x1 + text_rect_.x0, rect.y1 + text_rect_.y0};
       if (placed.x1 > placed.x0 && placed.y1 > placed.y0) {
-        outRegion->include(gfx::IntRect::rounded_from(placed));
+        out_region->include(gfx::IntRect::rounded_from(placed));
       }
     }
     return;
   }
 
   const gfx::Rect bounds = Bounds();
-  const float left = std::min(fTextRect.x0, bounds.x0 + fLayoutData.leftInset);
+  const float left =
+      std::min(text_rect_.x0, bounds.x0 + layout_data_.left_inset);
   const float right =
-      std::max(fTextRect.x1, bounds.x1 - fLayoutData.rightInset);
-  const auto include = [outRegion](float x0, float y0, float x1, float y1) {
+      std::max(text_rect_.x1, bounds.x1 - layout_data_.right_inset);
+  const auto include = [out_region](float x0, float y0, float x1, float y1) {
     if (x1 > x0 && y1 > y0) {
-      outRegion->include(gfx::IntRect::rounded_from({x0, y0, x1, y1}));
+      out_region->include(gfx::IntRect::rounded_from({x0, y0, x1, y1}));
     }
   };
 
-  if (startPt.y == endPt.y) {
+  if (start_pt.y == end_pt.y) {
     // this is a one-line region
-    include(startPt.x, startPt.y, endPt.x, endPt.y + endLineHeight);
+    include(start_pt.x, start_pt.y, end_pt.x, end_pt.y + end_line_height);
   } else {
     // more than one line in the specified offset range
-    include(startPt.x, startPt.y, right, startPt.y + startLineHeight);
+    include(start_pt.x, start_pt.y, right, start_pt.y + start_line_height);
 
-    // if the startPt line and the endPt line are not adjacent
+    // if the start_pt line and the end_pt line are not adjacent
     // fill the gap
-    if (startPt.y + startLineHeight < endPt.y) {
-      include(left, startPt.y + startLineHeight, right, endPt.y);
+    if (start_pt.y + start_line_height < end_pt.y) {
+      include(left, start_pt.y + start_line_height, right, end_pt.y);
     }
 
-    include(left, endPt.y, endPt.x, endPt.y + endLineHeight);
+    include(left, end_pt.y, end_pt.x, end_pt.y + end_line_height);
   }
 }
 
-void BTextView::ScrollToOffset(int32 offset) {
+void TextView::scroll_to_offset(int32 offset) {
   const gfx::Rect bounds = Bounds();
-  float lineHeight = 0.0;
-  const gfx::Point point = PointAt(offset, &lineHeight);
-  gfx::Point scrollBy{0, 0};
+  float line_height = 0.0;
+  const gfx::Point point = point_at(offset, &line_height);
+  gfx::Point scroll_by{0, 0};
 
   // horizontal (Haiku's inclusive right edge, one less)
-  const float boundsRight = bounds.x1 - 1;
+  const float bounds_right = bounds.x1 - 1;
   if (point.x < bounds.x0) {
-    scrollBy.x = point.x - boundsRight;
-  } else if (point.x > boundsRight) {
-    scrollBy.x = point.x - bounds.x0;
+    scroll_by.x = point.x - bounds_right;
+  } else if (point.x > bounds_right) {
+    scroll_by.x = point.x - bounds.x0;
   }
 
   // prevent from scrolling out of view
-  if (scrollBy.x != 0.0f) {
-    const float rightMax = fTextRect.x1 - 1 + fLayoutData.rightInset;
-    if (boundsRight + scrollBy.x > rightMax) {
-      scrollBy.x = rightMax - boundsRight;
+  if (scroll_by.x != 0.0f) {
+    const float right_max = text_rect_.x1 - 1 + layout_data_.right_inset;
+    if (bounds_right + scroll_by.x > right_max) {
+      scroll_by.x = right_max - bounds_right;
     }
-    const float leftMin = fTextRect.x0 - fLayoutData.leftInset;
-    if (bounds.x0 + scrollBy.x < leftMin) {
-      scrollBy.x = leftMin - bounds.x0;
+    const float left_min = text_rect_.x0 - layout_data_.left_inset;
+    if (bounds.x0 + scroll_by.x < left_min) {
+      scroll_by.x = left_min - bounds.x0;
     }
   }
 
   // vertical
-  const float boundsBottom = bounds.y1 - 1;
-  if (CountLines() > 1) {
+  const float bounds_bottom = bounds.y1 - 1;
+  if (count_lines() > 1) {
     // scroll in Y only if multiple lines!
-    if (point.y < bounds.y0 - fLayoutData.topInset) {
-      scrollBy.y = point.y - bounds.y0 - fLayoutData.topInset;
-    } else if (point.y + lineHeight > boundsBottom + fLayoutData.bottomInset) {
-      scrollBy.y =
-          point.y + lineHeight - boundsBottom + fLayoutData.bottomInset;
+    if (point.y < bounds.y0 - layout_data_.top_inset) {
+      scroll_by.y = point.y - bounds.y0 - layout_data_.top_inset;
+    } else if (point.y + line_height >
+               bounds_bottom + layout_data_.bottom_inset) {
+      scroll_by.y =
+          point.y + line_height - bounds_bottom + layout_data_.bottom_inset;
     }
   }
 
-  if (scrollBy.x != 0 || scrollBy.y != 0) {
-    ScrollBy(scrollBy.x, scrollBy.y);
+  if (scroll_by.x != 0 || scroll_by.y != 0) {
+    ScrollBy(scroll_by.x, scroll_by.y);
   }
 }
 
-void BTextView::ScrollToSelection() { ScrollToOffset(fSelStart); }
+void TextView::scroll_to_selection() { scroll_to_offset(sel_start_); }
 
-void BTextView::Highlight(int32 startOffset, int32 endOffset) {
+void TextView::highlight(int32 start_offset, int32 end_offset) {
   // get real
-  startOffset = std::clamp(startOffset, 0, TextLength());
-  endOffset = std::clamp(endOffset, 0, TextLength());
+  start_offset = std::clamp(start_offset, 0, text_length());
+  end_offset = std::clamp(end_offset, 0, text_length());
 
-  if (startOffset >= endOffset) {
+  if (start_offset >= end_offset) {
     return;
   }
 
@@ -1896,269 +1903,273 @@ void BTextView::Highlight(int32 startOffset, int32 endOffset) {
   Invalidate();
 }
 
-void BTextView::SetTextRect(gfx::Rect rect) {
-  if (rect == fTextRect) {
+void TextView::set_text_rect(gfx::Rect rect) {
+  if (rect == text_rect_) {
     return;
   }
 
-  if (!fWrap) {
+  if (!wrap_) {
     rect.x1 = Bounds().x1;
     rect.y1 = Bounds().y1;
   }
 
-  _UpdateInsets(rect);
+  update_insets(rect);
 
-  fTextRect = rect;
+  text_rect_ = rect;
 
-  _ResetTextRect();
+  reset_text_rect();
 }
 
-gfx::Rect BTextView::TextRect() const { return fTextRect; }
+gfx::Rect TextView::text_rect() const { return text_rect_; }
 
-void BTextView::SetInsets(float left, float top, float right, float bottom) {
-  if (fLayoutData.leftInset == left && fLayoutData.topInset == top &&
-      fLayoutData.rightInset == right && fLayoutData.bottomInset == bottom) {
+void TextView::set_insets(float left, float top, float right, float bottom) {
+  if (layout_data_.left_inset == left && layout_data_.top_inset == top &&
+      layout_data_.right_inset == right &&
+      layout_data_.bottom_inset == bottom) {
     return;
   }
 
-  fLayoutData.leftInset = left;
-  fLayoutData.topInset = top;
-  fLayoutData.rightInset = right;
-  fLayoutData.bottomInset = bottom;
+  layout_data_.left_inset = left;
+  layout_data_.top_inset = top;
+  layout_data_.right_inset = right;
+  layout_data_.bottom_inset = bottom;
 
-  fLayoutData.overridden = true;
+  layout_data_.overridden = true;
 
   InvalidateLayout();
   // NewGUI: the text moves at once (Haiku waited for the layout)
-  _ResetTextRect();
+  reset_text_rect();
 }
 
-void BTextView::GetInsets(float* left, float* top, float* right,
+void TextView::get_insets(float* left, float* top, float* right,
                           float* bottom) const {
   if (left != nullptr) {
-    *left = fLayoutData.leftInset;
+    *left = layout_data_.left_inset;
   }
   if (top != nullptr) {
-    *top = fLayoutData.topInset;
+    *top = layout_data_.top_inset;
   }
   if (right != nullptr) {
-    *right = fLayoutData.rightInset;
+    *right = layout_data_.right_inset;
   }
   if (bottom != nullptr) {
-    *bottom = fLayoutData.bottomInset;
+    *bottom = layout_data_.bottom_inset;
   }
 }
 
 // #pragma mark - settings
 
-void BTextView::SetTabWidth(float width) {
-  if (width == fTabWidth) {
+void TextView::set_tab_width(float width) {
+  if (width == tab_width_) {
     return;
   }
 
-  fTabWidth = width;
+  tab_width_ = width;
 
-  _Refresh();
+  refresh();
 }
 
-float BTextView::TabWidth() const { return fTabWidth; }
+float TextView::tab_width() const { return tab_width_; }
 
-void BTextView::MakeSelectable(bool selectable) {
-  if (selectable == fSelectable) {
+void TextView::make_selectable(bool selectable) {
+  if (selectable == selectable_) {
     return;
   }
 
-  fSelectable = selectable;
+  selectable_ = selectable;
 
-  if (fActive && Window() != nullptr) {
-    if (fSelStart != fSelEnd) {
-      Highlight(fSelStart, fSelEnd);
-    } else if (fSelectable) {
-      _ShowCaret();
+  if (active_ && Window() != nullptr) {
+    if (sel_start_ != sel_end_) {
+      highlight(sel_start_, sel_end_);
+    } else if (selectable_) {
+      show_caret();
     } else {
-      _HideCaret();
+      hide_caret();
     }
   }
 }
 
-bool BTextView::IsSelectable() const { return fSelectable; }
+bool TextView::is_selectable() const { return selectable_; }
 
-void BTextView::MakeEditable(bool editable) {
-  if (editable == fEditable) {
+void TextView::make_editable(bool editable) {
+  if (editable == editable_) {
     return;
   }
 
   // Haiku's HasSystemColors()
   float tint = look::no_tint;
-  const bool systemColors =
+  const bool system_colors =
       ViewUIColor(&tint) == look::ColorRole::document_background &&
-      (tint == look::no_tint || tint == _UneditableTint()) &&
-      !fTextColor.has_value() && fTextUIColor == look::ColorRole::document_text;
+      (tint == look::no_tint || tint == uneditable_tint()) &&
+      !text_color_.has_value() &&
+      text_ui_color_ == look::ColorRole::document_text;
 
-  fEditable = editable;
+  editable_ = editable;
 
-  if (systemColors) {
-    AdoptSystemColors();
+  if (system_colors) {
+    adopt_system_colors();
   }
 
   // TextControls change the color of the text when
   // they are made editable, so we need to invalidate
   // the NULL style here
-  if (fEditable) {
-    fStyles->InvalidateNullStyle();
+  if (editable_) {
+    styles_->invalidate_null_style();
   }
 
-  if (Window() != nullptr && fActive) {
-    if (!fEditable && !fSelectable) {
-      _HideCaret();
+  if (Window() != nullptr && active_) {
+    if (!editable_ && !selectable_) {
+      hide_caret();
     }
   }
   Invalidate();
 }
 
-bool BTextView::IsEditable() const { return fEditable; }
+bool TextView::is_editable() const { return editable_; }
 
-void BTextView::SetWordWrap(bool wrap) {
-  if (wrap == fWrap) {
+void TextView::set_word_wrap(bool wrap) {
+  if (wrap == wrap_) {
     return;
   }
 
-  fWrap = wrap;
-  _ResetTextRect();
+  wrap_ = wrap;
+  reset_text_rect();
 
   // NewGUI: without wrapping the text view is as wide as its text, so its
   // size for the layout changes (Haiku kept the old one until the layout
   // was invalidated otherwise)
   InvalidateLayout();
 
-  if (fEditable || fSelectable) {
-    ScrollToOffset(fCaretOffset);
+  if (editable_ || selectable_) {
+    scroll_to_offset(caret_offset_);
   }
 }
 
-void BTextView::MakeResizable(bool resize, BView* resizeView) {
+void TextView::make_resizable(bool resize, BView* resize_view) {
   if (resize) {
-    fResizable = true;
-    fContainerView = resizeView;
+    resizable_ = true;
+    container_view_ = resize_view;
 
     // Wrapping mode and resizable mode can't live together
-    // NewGUI: _Refresh() draws the selection or the caret anew
-    fWrap = false;
+    // NewGUI: refresh() draws the selection or the caret anew
+    wrap_ = false;
 
     // We need to reset the right inset, as otherwise the auto-resize would
     // get confused about just how wide the textview needs to be.
     // This seems to be an artifact of how Tracker creates the textview
     // during a rename action.
-    fLayoutData.rightInset = fLayoutData.leftInset;
+    layout_data_.right_inset = layout_data_.left_inset;
   } else {
-    fResizable = false;
-    fContainerView = nullptr;
+    resizable_ = false;
+    container_view_ = nullptr;
     // NewGUI: no offscreen bitmap to renew
   }
 
-  _Refresh();
+  refresh();
 }
 
-bool BTextView::IsResizable() const { return fResizable; }
+bool TextView::is_resizable() const { return resizable_; }
 
-bool BTextView::DoesWordWrap() const { return fWrap; }
+bool TextView::does_word_wrap() const { return wrap_; }
 
-void BTextView::SetMaxBytes(int32 max) {
-  const int32 textLength = TextLength();
-  fMaxBytes = max;
+void TextView::set_max_bytes(int32 max) {
+  const int32 text_length = this->text_length();
+  max_bytes_ = max;
 
-  if (fMaxBytes < textLength) {
-    int32 offset = fMaxBytes;
-    // Delete the text after fMaxBytes, but
+  if (max_bytes_ < text_length) {
+    int32 offset = max_bytes_;
+    // Delete the text after max_bytes_, but
     // respect multibyte characters boundaries.
-    const int32 previousInitial = _PreviousInitialByte(offset);
-    if (_NextInitialByte(previousInitial) != offset) {
-      offset = previousInitial;
+    const int32 previous_initial = previous_initial_byte(offset);
+    if (next_initial_byte(previous_initial) != offset) {
+      offset = previous_initial;
     }
 
-    Delete(offset, textLength);
+    erase(offset, text_length);
   }
 }
 
-int32 BTextView::MaxBytes() const { return fMaxBytes; }
+int32 TextView::max_bytes() const { return max_bytes_; }
 
-void BTextView::DisallowChar(uint32 character) {
-  if (std::find(fDisallowedChars.begin(), fDisallowedChars.end(), character) ==
-      fDisallowedChars.end()) {
-    fDisallowedChars.push_back(character);
+void TextView::disallow_char(uint32 character) {
+  if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
+                character) == disallowed_chars_.end()) {
+    disallowed_chars_.push_back(character);
   }
 }
 
-void BTextView::AllowChar(uint32 character) {
-  std::erase(fDisallowedChars, character);
+void TextView::allow_char(uint32 character) {
+  std::erase(disallowed_chars_, character);
 }
 
-void BTextView::SetAlignment(BHorizontalAlignment alignment) {
+void TextView::set_alignment(BHorizontalAlignment alignment) {
   // Do a reality check
-  if (fAlignment != alignment && (alignment == BHorizontalAlignment::Left ||
+  if (alignment_ != alignment && (alignment == BHorizontalAlignment::Left ||
                                   alignment == BHorizontalAlignment::Right ||
                                   alignment == BHorizontalAlignment::Center)) {
-    fAlignment = alignment;
+    alignment_ = alignment;
 
     // After setting new alignment, update the view/window
-    _ResetTextRect();
+    reset_text_rect();
   }
 }
 
-BHorizontalAlignment BTextView::Alignment() const { return fAlignment; }
+BHorizontalAlignment TextView::alignment() const { return alignment_; }
 
-void BTextView::SetAutoindent(bool state) { fAutoindent = state; }
+void TextView::set_autoindent(bool state) { autoindent_ = state; }
 
-bool BTextView::DoesAutoindent() const { return fAutoindent; }
+bool TextView::does_autoindent() const { return autoindent_; }
 
-void BTextView::SetColorSpace(gfx::ColorSpace colors) { fColorSpace = colors; }
+void TextView::set_color_space(gfx::ColorSpace colors) {
+  color_space_ = colors;
+}
 
-gfx::ColorSpace BTextView::ColorSpace() const { return fColorSpace; }
+gfx::ColorSpace TextView::color_space() const { return color_space_; }
 
 // #pragma mark - layout
 
-void BTextView::ResizeToPreferred() { BView::ResizeToPreferred(); }
+void TextView::ResizeToPreferred() { BView::ResizeToPreferred(); }
 
-void BTextView::GetPreferredSize(float* width, float* height) {
-  _ValidateLayoutData();
+void TextView::GetPreferredSize(float* width, float* height) {
+  validate_layout_data();
 
   if (width != nullptr) {
-    float preferredWidth = Bounds().width();
-    if (preferredWidth < fLayoutData.min.w ||
+    float preferred_width = Bounds().width();
+    if (preferred_width < layout_data_.min.w ||
         Flags().Has(BViewFlag::SupportsLayout)) {
-      preferredWidth = fLayoutData.min.w;
+      preferred_width = layout_data_.min.w;
     }
-    *width = preferredWidth;
+    *width = preferred_width;
   }
 
   if (height != nullptr) {
-    float preferredHeight = Bounds().height();
-    if (preferredHeight < fLayoutData.min.h ||
+    float preferred_height = Bounds().height();
+    if (preferred_height < layout_data_.min.h ||
         Flags().Has(BViewFlag::SupportsLayout)) {
-      preferredHeight = fLayoutData.min.h;
+      preferred_height = layout_data_.min.h;
     }
-    *height = preferredHeight;
+    *height = preferred_height;
   }
 }
 
-gfx::Size BTextView::MinSize() {
-  _ValidateLayoutData();
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), fLayoutData.min);
+gfx::Size TextView::MinSize() {
+  validate_layout_data();
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), layout_data_.min);
 }
 
-gfx::Size BTextView::MaxSize() {
+gfx::Size TextView::MaxSize() {
   return layout::LayoutUtils::compose_size(
       ExplicitMaxSize(), {layout::size_unlimited, layout::size_unlimited});
 }
 
-gfx::Size BTextView::PreferredSize() {
-  _ValidateLayoutData();
+gfx::Size TextView::PreferredSize() {
+  validate_layout_data();
   return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
-                                           fLayoutData.preferred);
+                                           layout_data_.preferred);
 }
 
-bool BTextView::HasHeightForWidth() {
-  if (IsEditable()) {
+bool TextView::HasHeightForWidth() {
+  if (is_editable()) {
     return BView::HasHeightForWidth();
   }
 
@@ -2166,30 +2177,30 @@ bool BTextView::HasHeightForWidth() {
   return true;
 }
 
-void BTextView::GetHeightForWidth(float width, float* min, float* max,
-                                  float* preferred) {
-  if (IsEditable()) {
+void TextView::GetHeightForWidth(float width, float* min, float* max,
+                                 float* preferred) {
+  if (is_editable()) {
     BView::GetHeightForWidth(width, min, max, preferred);
     return;
   }
 
   // NewGUI: a layout of its own at that width (Haiku recalculated its
   // lines and restored the text rectangle)
-  float textWidth = width;
-  if (fLayoutData.overridden) {
-    textWidth -= fLayoutData.leftInset + fLayoutData.rightInset;
+  float text_width = width;
+  if (layout_data_.overridden) {
+    text_width -= layout_data_.left_inset + layout_data_.right_inset;
   }
-  const text::TextLayout layout(text::TextSystem::get_default(), fText,
-                                _LayoutRuns(),
-                                {.width = textWidth,
-                                 .wrap = fWrap,
-                                 .tab_width = fTabWidth,
-                                 .alignment = fAlignment,
-                                 .line_breaks = _LineBreaks()});
-  fProposedLineBreak.reset();
+  const text::TextLayout layout(text::TextSystem::get_default(), text_,
+                                layout_runs(),
+                                {.width = text_width,
+                                 .wrap = wrap_,
+                                 .tab_width = tab_width_,
+                                 .alignment = alignment_,
+                                 .line_breaks = line_breaks()});
+  proposed_line_break_.reset();
   float height = layout.height();
-  if (fLayoutData.overridden) {
-    height += fLayoutData.topInset + fLayoutData.bottomInset;
+  if (layout_data_.overridden) {
+    height += layout_data_.top_inset + layout_data_.bottom_inset;
   }
 
   if (min != nullptr) {
@@ -2203,11 +2214,11 @@ void BTextView::GetHeightForWidth(float width, float* min, float* max,
   }
 }
 
-void BTextView::LayoutInvalidated(bool /* descendants*/) {
-  fLayoutData.valid = false;
+void TextView::LayoutInvalidated(bool /* descendants*/) {
+  layout_data_.valid = false;
 }
 
-void BTextView::DoLayout() {
+void TextView::DoLayout() {
   // Bail out, if we shan't do layout.
   if (!Flags().Has(BViewFlag::SupportsLayout)) {
     return;
@@ -2220,169 +2231,169 @@ void BTextView::DoLayout() {
     return;
   }
 
-  _ValidateLayoutData();
+  validate_layout_data();
 
   // reset the text rect
-  _ResetTextRect();
+  reset_text_rect();
 }
 
 // #pragma mark - hooks
 
-void BTextView::InsertText(std::string_view text, int32 offset,
-                           const BTextRunArray* runs) {
-  offset = std::clamp(offset, 0, TextLength());
+void TextView::insert_text(std::string_view text, int32 offset,
+                           const TextRunArray* runs) {
+  offset = std::clamp(offset, 0, text_length());
 
   const auto length = static_cast<int32>(text.size());
   if (length > 0) {
     // add the text to the buffer
-    fText.insert(static_cast<std::size_t>(offset), text);
+    text_.insert(static_cast<std::size_t>(offset), text);
 
     // update the style runs
-    fStyles->BumpOffset(length, fStyles->OffsetToRun(offset - 1) + 1);
+    styles_->bump_offset(length, styles_->offset_to_run(offset - 1) + 1);
 
     // offset the caret/selection, if the text was inserted before it
-    if (offset <= fSelEnd) {
-      fSelStart += length;
-      fCaretOffset = fSelEnd = fSelStart;
+    if (offset <= sel_end_) {
+      sel_start_ += length;
+      caret_offset_ = sel_end_ = sel_start_;
     }
   }
 
-  if (fStylable && runs != nullptr) {
-    _SetRunArray(offset, offset + length, *runs);
+  if (stylable_ && runs != nullptr) {
+    apply_run_array(offset, offset + length, *runs);
   } else {
     // apply null-style to inserted text
-    _ApplyStyleRange(offset, offset + length);
+    apply_style_range(offset, offset + length);
   }
 }
 
-void BTextView::DeleteText(int32 fromOffset, int32 toOffset) {
-  fromOffset = std::clamp(fromOffset, 0, TextLength());
-  toOffset = std::clamp(toOffset, 0, TextLength());
+void TextView::delete_text(int32 from_offset, int32 to_offset) {
+  from_offset = std::clamp(from_offset, 0, text_length());
+  to_offset = std::clamp(to_offset, 0, text_length());
 
-  if (fromOffset >= toOffset) {
+  if (from_offset >= to_offset) {
     return;
   }
 
-  // set nullStyle to style at beginning of range
-  fStyles->InvalidateNullStyle();
-  fStyles->SyncNullStyle(fromOffset);
+  // set null_style to style at beginning of range
+  styles_->invalidate_null_style();
+  styles_->sync_null_style(from_offset);
 
   // remove from the text buffer
-  fText.erase(static_cast<std::size_t>(fromOffset),
-              static_cast<std::size_t>(toOffset - fromOffset));
+  text_.erase(static_cast<std::size_t>(from_offset),
+              static_cast<std::size_t>(to_offset - from_offset));
 
   // remove any style runs that have been obliterated
-  fStyles->RemoveStyleRange(fromOffset, toOffset);
+  styles_->remove_style_range(from_offset, to_offset);
 
   // update the selection
-  const int32 range = toOffset - fromOffset;
-  if (fSelStart >= toOffset) {
+  const int32 range = to_offset - from_offset;
+  if (sel_start_ >= to_offset) {
     // selection is behind the range that was removed
-    fSelStart -= range;
-    fSelEnd -= range;
-  } else if (fSelStart >= fromOffset && fSelEnd <= toOffset) {
+    sel_start_ -= range;
+    sel_end_ -= range;
+  } else if (sel_start_ >= from_offset && sel_end_ <= to_offset) {
     // the selection is within the range that was removed
-    fSelStart = fSelEnd = fromOffset;
-  } else if (fSelStart >= fromOffset && fSelEnd > toOffset) {
+    sel_start_ = sel_end_ = from_offset;
+  } else if (sel_start_ >= from_offset && sel_end_ > to_offset) {
     // the selection starts within and ends after the range
     // the remaining part is the part that was after the range
-    fSelStart = fromOffset;
-    fSelEnd = fromOffset + fSelEnd - toOffset;
-  } else if (fSelStart < fromOffset && fSelEnd < toOffset) {
+    sel_start_ = from_offset;
+    sel_end_ = from_offset + sel_end_ - to_offset;
+  } else if (sel_start_ < from_offset && sel_end_ < to_offset) {
     // the selection starts before, but ends within the range
-    fSelEnd = fromOffset;
-  } else if (fSelStart < fromOffset && fSelEnd >= toOffset) {
+    sel_end_ = from_offset;
+  } else if (sel_start_ < from_offset && sel_end_ >= to_offset) {
     // the selection starts before and ends after the range
-    fSelEnd -= range;
+    sel_end_ -= range;
   }
 }
 
 // #pragma mark - private
 
-void BTextView::_InitObject(gfx::Rect textRect, const text::Font* initialFont,
-                            const gfx::Color* initialColor) {
-  fTextRect = textRect;
+void TextView::init_object(gfx::Rect text_rect, const text::Font* initial_font,
+                           const gfx::Color* initial_color) {
+  text_rect_ = text_rect;
   // the view's font unless given, as Haiku's (a role font of it follows
-  // the look, see fRoleFonts)
+  // the look, see role_fonts_)
   text::Font font;
-  if (initialFont != nullptr) {
-    font = *initialFont;
+  if (initial_font != nullptr) {
+    font = *initial_font;
   } else {
     GetFont(&font);
   }
   const std::optional<gfx::Color> color =
-      initialColor != nullptr ? std::optional<gfx::Color>(*initialColor)
-                              : std::nullopt;
-  fStyles = std::make_unique<TextStyleBuffer>(font, color);
-  fRoleFonts = {text::Font::plain(), text::Font::bold(), text::Font::fixed()};
-  _UpdateInsets(textRect);
-  AdoptSystemColors();
-  SetDoesUndo(true);
-  _Relayout();
+      initial_color != nullptr ? std::optional<gfx::Color>(*initial_color)
+                               : std::nullopt;
+  styles_ = std::make_unique<details::TextStyleBuffer>(font, color);
+  role_fonts_ = {text::Font::plain(), text::Font::bold(), text::Font::fixed()};
+  update_insets(text_rect);
+  adopt_system_colors();
+  set_does_undo(true);
+  refresh_layout();
 }
 
-void BTextView::_ValidateLayoutData() {
-  if (fLayoutData.valid) {
+void TextView::validate_layout_data() {
+  if (layout_data_.valid) {
     return;
   }
 
-  const float lineHeight = std::ceil(LineHeight(0));
+  const float line_height = std::ceil(this->line_height(0));
 
-  gfx::Size min{lineHeight * 3, lineHeight};
-  min.w += fLayoutData.leftInset + fLayoutData.rightInset;
-  min.h += fLayoutData.topInset + fLayoutData.bottomInset;
+  gfx::Size min{line_height * 3, line_height};
+  min.w += layout_data_.left_inset + layout_data_.right_inset;
+  min.h += layout_data_.top_inset + layout_data_.bottom_inset;
 
-  fLayoutData.min = min;
+  layout_data_.min = min;
 
   // compute our preferred size
-  fLayoutData.preferred.h = _TextHeight();
+  layout_data_.preferred.h = full_text_height();
 
-  if (fWrap) {
-    fLayoutData.preferred.w = min.w + 5 * lineHeight;
+  if (wrap_) {
+    layout_data_.preferred.w = min.w + 5 * line_height;
   } else {
-    float maxWidth =
-        fLayout.max_width() + fLayoutData.leftInset + fLayoutData.rightInset;
-    if (maxWidth < min.w) {
-      maxWidth = min.w;
+    float max_width = layout_.max_width() + layout_data_.left_inset +
+                      layout_data_.right_inset;
+    if (max_width < min.w) {
+      max_width = min.w;
     }
 
-    fLayoutData.preferred.w = maxWidth;
-    fLayoutData.min = fLayoutData.preferred;
+    layout_data_.preferred.w = max_width;
+    layout_data_.min = layout_data_.preferred;
   }
 
-  fLayoutData.valid = true;
+  layout_data_.valid = true;
   ResetLayoutInvalidation();
 }
 
-void BTextView::_ResetTextRect() {
+void TextView::reset_text_rect() {
   const gfx::Rect bounds = Bounds();
-  fTextRect = {fLayoutData.leftInset, fLayoutData.topInset,
-               bounds.width() - fLayoutData.rightInset,
-               bounds.height() - fLayoutData.bottomInset};
+  text_rect_ = {layout_data_.left_inset, layout_data_.top_inset,
+                bounds.width() - layout_data_.right_inset,
+                bounds.height() - layout_data_.bottom_inset};
 
-  _Refresh();
+  refresh();
 }
 
 // Haiku's CanEndLine() for the layout, while the lines wrap.
-std::function<bool(std::size_t, bool)> BTextView::_LineBreaks() {
-  if (!fWrap || fHideTyping) {
+std::function<bool(std::size_t, bool)> TextView::line_breaks() {
+  if (!wrap_ || hide_typing_) {
     return nullptr;
   }
   return [this](std::size_t offset, bool proposed) {
-    fProposedLineBreak = proposed;
-    return CanEndLine(static_cast<int32>(offset));
+    proposed_line_break_ = proposed;
+    return can_end_line(static_cast<int32>(offset));
   };
 }
 
-bool BTextView::CanEndLine(int32 offset) {
+bool TextView::can_end_line(int32 offset) {
   // during the layout UAX #14's answer; otherwise the laid-out lines'
-  if (offset < 0 || static_cast<std::size_t>(offset) > fText.size()) {
+  if (offset < 0 || static_cast<std::size_t>(offset) > text_.size()) {
     return false;
   }
-  if (fProposedLineBreak.has_value()) {
-    return *fProposedLineBreak;
+  if (proposed_line_break_.has_value()) {
+    return *proposed_line_break_;
   }
-  return fLayout.is_boundary(static_cast<std::size_t>(offset),
+  return layout_.is_boundary(static_cast<std::size_t>(offset),
                              text::TextBoundary::line);
 }
 
@@ -2390,282 +2401,282 @@ bool BTextView::CanEndLine(int32 offset) {
 // the line above and the one below, whose glyphs may reach into it: what
 // Draw() draws again over each rectangle of the selection (it drew all
 // lines over each, finding 25 of the defect analysis of 2026-12-06).
-std::pair<int32, int32> BTextView::_LinesUnder(const gfx::Rect& rect) const {
-  const int32 first = fLayout.line_at_y(rect.y0 - fTextRect.y0);
-  const int32 last = fLayout.line_at_y(rect.y1 - fTextRect.y0);
+std::pair<int32, int32> TextView::lines_under(const gfx::Rect& rect) const {
+  const int32 first = layout_.line_at_y(rect.y0 - text_rect_.y0);
+  const int32 last = layout_.line_at_y(rect.y1 - text_rect_.y0);
   return {std::max(first - 1, 0), last + 1};
 }
 
-void BTextView::_Relayout() {
+void TextView::refresh_layout() {
   // Haiku's _RecalculateLineBreaks() for all of the text: the text rect
   // keeps its left, top and (when wrapping) right edges; its height is
   // the text's. Without wrapping it is as wide as the widest line, placed
   // by the alignment.
   const text::TextSystem& system = text::TextSystem::get_default();
-  const std::vector<text::TextStyleRun> runs = _LayoutRuns();
+  const std::vector<text::TextStyleRun> runs = layout_runs();
   const gfx::Rect bounds = Bounds();
-  const float left = fLayoutData.leftInset;
-  const float right = bounds.width() - fLayoutData.rightInset;
+  const float left = layout_data_.left_inset;
+  const float right = bounds.width() - layout_data_.right_inset;
 
   // update text rect (Haiku: after the lines, from the bounds and insets)
-  fTextRect.x0 = left;
-  fTextRect.x1 = right;
-  fTextRect.y0 = fLayoutData.topInset;
-  text::TextLayoutOptions options{.width = std::max(fTextRect.width(), 0.0f),
-                                  .wrap = fWrap,
-                                  .tab_width = fTabWidth,
-                                  .alignment = fAlignment,
-                                  .hide_text = fHideTyping};
-  options.line_breaks = _LineBreaks();
+  text_rect_.x0 = left;
+  text_rect_.x1 = right;
+  text_rect_.y0 = layout_data_.top_inset;
+  text::TextLayoutOptions options{.width = std::max(text_rect_.width(), 0.0f),
+                                  .wrap = wrap_,
+                                  .tab_width = tab_width_,
+                                  .alignment = alignment_,
+                                  .hide_text = hide_typing_};
+  options.line_breaks = line_breaks();
 
-  if (!fWrap) {
-    const text::TextLayout measured(system, fText, runs,
+  if (!wrap_) {
+    const text::TextLayout measured(system, text_, runs,
                                     {.width = 0,
                                      .wrap = false,
-                                     .tab_width = fTabWidth,
-                                     .hide_text = fHideTyping,
+                                     .tab_width = tab_width_,
+                                     .hide_text = hide_typing_,
                                      .line_breaks = nullptr});
-    const float minTextRectWidth =
+    const float min_text_rect_width =
         std::max(std::round(measured.max_width()), 1.0f);
-    switch (fAlignment) {
+    switch (alignment_) {
       default:
       case BHorizontalAlignment::Left:
         // move right edge
-        fTextRect.x0 = left;
-        fTextRect.x1 = left + minTextRectWidth;
+        text_rect_.x0 = left;
+        text_rect_.x1 = left + min_text_rect_width;
         break;
 
       case BHorizontalAlignment::Right:
         // move left edge
-        fTextRect.x1 = right;
-        fTextRect.x0 = right - minTextRectWidth;
+        text_rect_.x1 = right;
+        text_rect_.x0 = right - min_text_rect_width;
         break;
 
       case BHorizontalAlignment::Center: {
         // move both edges
-        const float inset = (right - left - minTextRectWidth) / 2;
-        fTextRect.x0 = left + inset;
-        fTextRect.x1 = right - inset;
+        const float inset = (right - left - min_text_rect_width) / 2;
+        text_rect_.x0 = left + inset;
+        text_rect_.x1 = right - inset;
         break;
       }
     }
-    options.width = fTextRect.width();
+    options.width = text_rect_.width();
   }
 
-  fLayout = text::TextLayout(system, fText, runs, options);
-  fProposedLineBreak.reset();
+  layout_ = text::TextLayout(system, text_, runs, options);
+  proposed_line_break_.reset();
 
   // always set text rect bottom (Haiku's _ValidateTextRect(): at least
   // one pixel)
-  fTextRect.y1 = fTextRect.y0 + std::max(fLayout.height(), 1.0f);
-  if (fTextRect.x1 <= fTextRect.x0) {
-    fTextRect.x1 = fTextRect.x0 + 1;
+  text_rect_.y1 = text_rect_.y0 + std::max(layout_.height(), 1.0f);
+  if (text_rect_.x1 <= text_rect_.x0) {
+    text_rect_.x1 = text_rect_.x0 + 1;
   }
 }
 
-void BTextView::_Refresh(std::optional<int32> scrollTo) {
+void TextView::refresh(std::optional<int32> scroll_to) {
   // recalculate line breaks and redraw everything (NewGUI: Haiku
-  // recalculated and drew only the lines from fromOffset to toOffset)
-  _Relayout();
+  // recalculated and drew only the lines from from_offset to to_offset)
+  refresh_layout();
 
   if (Window() == nullptr) {
     return;
   }
 
-  _AutoResize(false);
+  auto_resize(false);
 
   Invalidate();
-  _UpdateScrollbars();
+  update_scrollbars();
 
-  if (scrollTo.has_value()) {
-    ScrollToOffset(*scrollTo);
+  if (scroll_to.has_value()) {
+    scroll_to_offset(*scroll_to);
   }
 }
 
-int32 BTextView::_CurrentModifiers() const {
-  const BMessage* currentMessage =
+int32 TextView::current_modifiers() const {
+  const BMessage* current_message =
       Window() != nullptr ? Window()->CurrentMessage() : nullptr;
-  return currentMessage != nullptr ? currentMessage->GetInt32("modifiers", 0)
-                                   : 0;
+  return current_message != nullptr ? current_message->GetInt32("modifiers", 0)
+                                    : 0;
 }
 
-void BTextView::_HandleBackspace(int32 modifiers) {
-  if (!fEditable) {
+void TextView::handle_backspace(int32 modifiers) {
+  if (!editable_) {
     return;
   }
 
   if (modifiers < 0) {
-    modifiers = _CurrentModifiers();
+    modifiers = current_modifiers();
   }
 
   const auto flags = BModifierFlags::FromRaw(static_cast<uint32>(modifiers));
-  const bool controlKeyDown = flags.Has(BModifier::Control);
-  const bool optionKeyDown = flags.Has(BModifier::Option);
-  const bool commandKeyDown = flags.Has(BModifier::Command);
+  const bool control_key_down = flags.Has(BModifier::Control);
+  const bool option_key_down = flags.Has(BModifier::Option);
+  const bool command_key_down = flags.Has(BModifier::Command);
 
-  if ((commandKeyDown || optionKeyDown) && !controlKeyDown) {
-    fSelStart = _PreviousWordStart(fCaretOffset - 1);
-    fSelEnd = fCaretOffset;
+  if ((command_key_down || option_key_down) && !control_key_down) {
+    sel_start_ = previous_word_start(caret_offset_ - 1);
+    sel_end_ = caret_offset_;
   }
 
-  if (TypingUndoBuffer* undoBuffer = _TypingUndo()) {
-    undoBuffer->BackwardErase();
+  if (TypingUndoBuffer* undo_buffer = typing_undo()) {
+    undo_buffer->backward_erase();
   }
 
-  if (fSelStart == fSelEnd) {
-    if (fSelStart != 0) {
-      fSelStart = _PreviousInitialByte(fSelStart);
+  if (sel_start_ == sel_end_) {
+    if (sel_start_ != 0) {
+      sel_start_ = previous_initial_byte(sel_start_);
     }
   } else {
-    Highlight(fSelStart, fSelEnd);
+    highlight(sel_start_, sel_end_);
   }
 
-  DeleteText(fSelStart, fSelEnd);
-  fCaretOffset = fSelEnd = fSelStart;
+  delete_text(sel_start_, sel_end_);
+  caret_offset_ = sel_end_ = sel_start_;
 
-  _Refresh(fCaretOffset);
+  refresh(caret_offset_);
 }
 
 // NewGUI: the selection between its anchor and the caret, after the caret
-// moved visually from \a previousCaret (the anchor is the other end).
-void BTextView::_SelectFromAnchor(int32 previousCaret, int32* selStart,
-                                  int32* selEnd) const {
-  const int32 anchor = previousCaret == fSelStart ? fSelEnd : fSelStart;
-  *selStart = std::min(anchor, fCaretOffset);
-  *selEnd = std::max(anchor, fCaretOffset);
+// moved visually from \a previous_caret (the anchor is the other end).
+void TextView::select_from_anchor(int32 previous_caret, int32* sel_start,
+                                  int32* sel_end) const {
+  const int32 anchor = previous_caret == sel_start_ ? sel_end_ : sel_start_;
+  *sel_start = std::min(anchor, caret_offset_);
+  *sel_end = std::max(anchor, caret_offset_);
 }
 
-void BTextView::_HandleArrowKey(uint8 arrowKey, int32 modifiers) {
+void TextView::handle_arrow_key(uint8 arrow_key, int32 modifiers) {
   // return if there's nothing left to do
-  if (TextLength() == 0) {
+  if (text_length() == 0) {
     return;
   }
 
-  int32 selStart = fSelStart;
-  int32 selEnd = fSelEnd;
+  int32 sel_start = sel_start_;
+  int32 sel_end = sel_end_;
 
   if (modifiers < 0) {
-    modifiers = _CurrentModifiers();
+    modifiers = current_modifiers();
   }
 
   const auto flags = BModifierFlags::FromRaw(static_cast<uint32>(modifiers));
-  const bool shiftKeyDown = flags.Has(BModifier::Shift);
-  const bool controlKeyDown = flags.Has(BModifier::Control);
-  const bool optionKeyDown = flags.Has(BModifier::Option);
-  const bool commandKeyDown = flags.Has(BModifier::Command);
+  const bool shift_key_down = flags.Has(BModifier::Shift);
+  const bool control_key_down = flags.Has(BModifier::Control);
+  const bool option_key_down = flags.Has(BModifier::Option);
+  const bool command_key_down = flags.Has(BModifier::Command);
 
-  const int32 lastClickOffset = fCaretOffset;
+  const int32 last_click_offset = caret_offset_;
 
-  switch (arrowKey) {
+  switch (arrow_key) {
     case keys::kLeftArrow:
-      if (!fEditable && !fSelectable) {
-        _ScrollBy(-kHorizontalScrollBarStep, 0);
-      } else if (fSelStart != fSelEnd && !shiftKeyDown) {
-        fCaretOffset = fSelStart;
-      } else if (fLayout.has_right_to_left() && !commandKeyDown &&
-                 !optionKeyDown) {
+      if (!editable_ && !selectable_) {
+        scroll_text_by(-horizontal_scroll_bar_step, 0);
+      } else if (sel_start_ != sel_end_ && !shift_key_down) {
+        caret_offset_ = sel_start_;
+      } else if (layout_.has_right_to_left() && !command_key_down &&
+                 !option_key_down) {
         // NewGUI: visually over the grapheme left of the caret
-        fCaretOffset = static_cast<int32>(
-            fLayout.caret_left(static_cast<std::size_t>(fCaretOffset)));
-        if (shiftKeyDown) {
-          _SelectFromAnchor(lastClickOffset, &selStart, &selEnd);
+        caret_offset_ = static_cast<int32>(
+            layout_.caret_left(static_cast<std::size_t>(caret_offset_)));
+        if (shift_key_down) {
+          select_from_anchor(last_click_offset, &sel_start, &sel_end);
         }
       } else {
-        if ((commandKeyDown || optionKeyDown) && !controlKeyDown) {
-          fCaretOffset = _PreviousWordStart(fCaretOffset - 1);
+        if ((command_key_down || option_key_down) && !control_key_down) {
+          caret_offset_ = previous_word_start(caret_offset_ - 1);
         } else {
-          fCaretOffset = _PreviousInitialByte(fCaretOffset);
+          caret_offset_ = previous_initial_byte(caret_offset_);
         }
 
-        if (shiftKeyDown && fCaretOffset != lastClickOffset) {
-          if (fCaretOffset < fSelStart) {
+        if (shift_key_down && caret_offset_ != last_click_offset) {
+          if (caret_offset_ < sel_start_) {
             // extend selection to the left
-            selStart = fCaretOffset;
-            if (lastClickOffset > fSelStart) {
+            sel_start = caret_offset_;
+            if (last_click_offset > sel_start_) {
               // caret has jumped across "anchor"
-              selEnd = fSelStart;
+              sel_end = sel_start_;
             }
           } else {
             // shrink selection from the right
-            selEnd = fCaretOffset;
+            sel_end = caret_offset_;
           }
         }
       }
       break;
 
     case keys::kRightArrow:
-      if (!fEditable && !fSelectable) {
-        _ScrollBy(kHorizontalScrollBarStep, 0);
-      } else if (fSelStart != fSelEnd && !shiftKeyDown) {
-        fCaretOffset = fSelEnd;
-      } else if (fLayout.has_right_to_left() && !commandKeyDown &&
-                 !optionKeyDown) {
+      if (!editable_ && !selectable_) {
+        scroll_text_by(horizontal_scroll_bar_step, 0);
+      } else if (sel_start_ != sel_end_ && !shift_key_down) {
+        caret_offset_ = sel_end_;
+      } else if (layout_.has_right_to_left() && !command_key_down &&
+                 !option_key_down) {
         // NewGUI: visually over the grapheme right of the caret
-        fCaretOffset = static_cast<int32>(
-            fLayout.caret_right(static_cast<std::size_t>(fCaretOffset)));
-        if (shiftKeyDown) {
-          _SelectFromAnchor(lastClickOffset, &selStart, &selEnd);
+        caret_offset_ = static_cast<int32>(
+            layout_.caret_right(static_cast<std::size_t>(caret_offset_)));
+        if (shift_key_down) {
+          select_from_anchor(last_click_offset, &sel_start, &sel_end);
         }
       } else {
-        if ((commandKeyDown || optionKeyDown) && !controlKeyDown) {
-          fCaretOffset = _NextWordEnd(fCaretOffset);
+        if ((command_key_down || option_key_down) && !control_key_down) {
+          caret_offset_ = next_word_end(caret_offset_);
         } else {
-          fCaretOffset = _NextInitialByte(fCaretOffset);
+          caret_offset_ = next_initial_byte(caret_offset_);
         }
 
-        if (shiftKeyDown && fCaretOffset != lastClickOffset) {
-          if (fCaretOffset > fSelEnd) {
+        if (shift_key_down && caret_offset_ != last_click_offset) {
+          if (caret_offset_ > sel_end_) {
             // extend selection to the right
-            selEnd = fCaretOffset;
-            if (lastClickOffset < fSelEnd) {
+            sel_end = caret_offset_;
+            if (last_click_offset < sel_end_) {
               // caret has jumped across "anchor"
-              selStart = fSelEnd;
+              sel_start = sel_end_;
             }
           } else {
             // shrink selection from the left
-            selStart = fCaretOffset;
+            sel_start = caret_offset_;
           }
         }
       }
       break;
 
     case keys::kUpArrow: {
-      if (!fEditable && !fSelectable) {
-        _ScrollBy(0, -kVerticalScrollBarStep);
-      } else if (fSelStart != fSelEnd && !shiftKeyDown) {
-        fCaretOffset = fSelStart;
+      if (!editable_ && !selectable_) {
+        scroll_text_by(0, -vertical_scroll_bar_step);
+      } else if (sel_start_ != sel_end_ && !shift_key_down) {
+        caret_offset_ = sel_start_;
       } else {
-        if (optionKeyDown && !commandKeyDown && !controlKeyDown) {
-          fCaretOffset = _PreviousLineStart(fCaretOffset);
-        } else if (commandKeyDown && !optionKeyDown && !controlKeyDown) {
-          _ScrollTo(0, 0);
-          fCaretOffset = 0;
+        if (option_key_down && !command_key_down && !control_key_down) {
+          caret_offset_ = previous_line_start(caret_offset_);
+        } else if (command_key_down && !option_key_down && !control_key_down) {
+          scroll_text_to(0, 0);
+          caret_offset_ = 0;
         } else {
           float height;
-          gfx::Point point = PointAt(fCaretOffset, &height);
+          gfx::Point point = point_at(caret_offset_, &height);
           // find the caret position on the previous
           // line by gradually moving the point up
           for (int i = 1; static_cast<float>(i) <= height; i++) {
             point.y--;
-            const int32 offset = OffsetAt(point);
-            if (offset < fCaretOffset || static_cast<float>(i) == height) {
-              fCaretOffset = offset;
+            const int32 offset = offset_at(point);
+            if (offset < caret_offset_ || static_cast<float>(i) == height) {
+              caret_offset_ = offset;
               break;
             }
           }
         }
 
-        if (shiftKeyDown && fCaretOffset != lastClickOffset) {
-          if (fCaretOffset < fSelStart) {
+        if (shift_key_down && caret_offset_ != last_click_offset) {
+          if (caret_offset_ < sel_start_) {
             // extend selection to the top
-            selStart = fCaretOffset;
-            if (lastClickOffset > fSelStart) {
+            sel_start = caret_offset_;
+            if (last_click_offset > sel_start_) {
               // caret has jumped across "anchor"
-              selEnd = fSelStart;
+              sel_end = sel_start_;
             }
           } else {
             // shrink selection from the bottom
-            selEnd = fCaretOffset;
+            sel_end = caret_offset_;
           }
         }
       }
@@ -2673,34 +2684,34 @@ void BTextView::_HandleArrowKey(uint8 arrowKey, int32 modifiers) {
     }
 
     case keys::kDownArrow: {
-      if (!fEditable && !fSelectable) {
-        _ScrollBy(0, kVerticalScrollBarStep);
-      } else if (fSelStart != fSelEnd && !shiftKeyDown) {
-        fCaretOffset = fSelEnd;
+      if (!editable_ && !selectable_) {
+        scroll_text_by(0, vertical_scroll_bar_step);
+      } else if (sel_start_ != sel_end_ && !shift_key_down) {
+        caret_offset_ = sel_end_;
       } else {
-        if (optionKeyDown && !commandKeyDown && !controlKeyDown) {
-          fCaretOffset = _NextLineEnd(fCaretOffset);
-        } else if (commandKeyDown && !optionKeyDown && !controlKeyDown) {
-          _ScrollTo(0, fTextRect.y1 + fLayoutData.bottomInset);
-          fCaretOffset = TextLength();
+        if (option_key_down && !command_key_down && !control_key_down) {
+          caret_offset_ = next_line_end(caret_offset_);
+        } else if (command_key_down && !option_key_down && !control_key_down) {
+          scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
+          caret_offset_ = text_length();
         } else {
           float height;
-          gfx::Point point = PointAt(fCaretOffset, &height);
+          gfx::Point point = point_at(caret_offset_, &height);
           point.y += height;
-          fCaretOffset = OffsetAt(point);
+          caret_offset_ = offset_at(point);
         }
 
-        if (shiftKeyDown && fCaretOffset != lastClickOffset) {
-          if (fCaretOffset > fSelEnd) {
+        if (shift_key_down && caret_offset_ != last_click_offset) {
+          if (caret_offset_ > sel_end_) {
             // extend selection to the bottom
-            selEnd = fCaretOffset;
-            if (lastClickOffset < fSelEnd) {
+            sel_end = caret_offset_;
+            if (last_click_offset < sel_end_) {
               // caret has jumped across "anchor"
-              selStart = fSelEnd;
+              sel_start = sel_end_;
             }
           } else {
             // shrink selection from the top
-            selStart = fCaretOffset;
+            sel_start = caret_offset_;
           }
         }
       }
@@ -2711,181 +2722,181 @@ void BTextView::_HandleArrowKey(uint8 arrowKey, int32 modifiers) {
       break;
   }
 
-  fStyles->InvalidateNullStyle();
+  styles_->invalidate_null_style();
 
-  if (fEditable || fSelectable) {
-    if (shiftKeyDown) {
-      Select(selStart, selEnd);
+  if (editable_ || selectable_) {
+    if (shift_key_down) {
+      select(sel_start, sel_end);
     } else {
-      Select(fCaretOffset, fCaretOffset);
+      select(caret_offset_, caret_offset_);
     }
 
     // scroll if needed
-    ScrollToOffset(fCaretOffset);
+    scroll_to_offset(caret_offset_);
   }
 }
 
-void BTextView::_HandleDelete(int32 modifiers) {
-  if (!fEditable) {
+void TextView::handle_delete(int32 modifiers) {
+  if (!editable_) {
     return;
   }
 
   if (modifiers < 0) {
-    modifiers = _CurrentModifiers();
+    modifiers = current_modifiers();
   }
 
   const auto flags = BModifierFlags::FromRaw(static_cast<uint32>(modifiers));
-  const bool controlKeyDown = flags.Has(BModifier::Control);
-  const bool optionKeyDown = flags.Has(BModifier::Option);
-  const bool commandKeyDown = flags.Has(BModifier::Command);
+  const bool control_key_down = flags.Has(BModifier::Control);
+  const bool option_key_down = flags.Has(BModifier::Option);
+  const bool command_key_down = flags.Has(BModifier::Command);
 
-  if ((commandKeyDown || optionKeyDown) && !controlKeyDown) {
-    fSelStart = fCaretOffset;
+  if ((command_key_down || option_key_down) && !control_key_down) {
+    sel_start_ = caret_offset_;
     // NewGUI: the next grapheme (Haiku: + 1)
-    fSelEnd = _NextInitialByte(_NextWordEnd(fCaretOffset));
+    sel_end_ = next_initial_byte(next_word_end(caret_offset_));
   }
 
-  if (TypingUndoBuffer* undoBuffer = _TypingUndo()) {
-    undoBuffer->ForwardErase();
+  if (TypingUndoBuffer* undo_buffer = typing_undo()) {
+    undo_buffer->forward_erase();
   }
 
-  if (fSelStart == fSelEnd) {
-    if (fSelEnd != TextLength()) {
-      fSelEnd = _NextInitialByte(fSelEnd);
+  if (sel_start_ == sel_end_) {
+    if (sel_end_ != text_length()) {
+      sel_end_ = next_initial_byte(sel_end_);
     }
   } else {
-    Highlight(fSelStart, fSelEnd);
+    highlight(sel_start_, sel_end_);
   }
 
-  DeleteText(fSelStart, fSelEnd);
-  fCaretOffset = fSelEnd = fSelStart;
+  delete_text(sel_start_, sel_end_);
+  caret_offset_ = sel_end_ = sel_start_;
 
-  _Refresh(fCaretOffset);
+  refresh(caret_offset_);
 }
 
-void BTextView::_HandlePageKey(uint8 pageKey, int32 modifiers) {
+void TextView::handle_page_key(uint8 page_key, int32 modifiers) {
   if (modifiers < 0) {
-    modifiers = _CurrentModifiers();
+    modifiers = current_modifiers();
   }
 
   const auto flags = BModifierFlags::FromRaw(static_cast<uint32>(modifiers));
-  const bool shiftKeyDown = flags.Has(BModifier::Shift);
-  const bool controlKeyDown = flags.Has(BModifier::Control);
-  const bool optionKeyDown = flags.Has(BModifier::Option);
-  const bool commandKeyDown = flags.Has(BModifier::Command);
+  const bool shift_key_down = flags.Has(BModifier::Shift);
+  const bool control_key_down = flags.Has(BModifier::Control);
+  const bool option_key_down = flags.Has(BModifier::Option);
+  const bool command_key_down = flags.Has(BModifier::Command);
 
-  int32 selStart = fSelStart;
-  int32 selEnd = fSelEnd;
+  int32 sel_start = sel_start_;
+  int32 sel_end = sel_end_;
 
-  const int32 lastClickOffset = fCaretOffset;
-  switch (pageKey) {
+  const int32 last_click_offset = caret_offset_;
+  switch (page_key) {
     case keys::kHome:
-      if (!fEditable && !fSelectable) {
-        fCaretOffset = 0;
-        _ScrollTo(0, 0);
+      if (!editable_ && !selectable_) {
+        caret_offset_ = 0;
+        scroll_text_to(0, 0);
         break;
       } else {
-        if (commandKeyDown && !optionKeyDown && !controlKeyDown) {
-          _ScrollTo(0, 0);
-          fCaretOffset = 0;
+        if (command_key_down && !option_key_down && !control_key_down) {
+          scroll_text_to(0, 0);
+          caret_offset_ = 0;
         } else {
           // move cursor to start of current line
-          fCaretOffset = OffsetAt(LineAt(lastClickOffset));
+          caret_offset_ = offset_at(line_at(last_click_offset));
         }
 
-        if (!shiftKeyDown) {
-          selStart = selEnd = fCaretOffset;
-        } else if (fCaretOffset != lastClickOffset) {
-          if (fCaretOffset < fSelStart) {
+        if (!shift_key_down) {
+          sel_start = sel_end = caret_offset_;
+        } else if (caret_offset_ != last_click_offset) {
+          if (caret_offset_ < sel_start_) {
             // extend selection to the left
-            selStart = fCaretOffset;
-            if (lastClickOffset > fSelStart) {
+            sel_start = caret_offset_;
+            if (last_click_offset > sel_start_) {
               // caret has jumped across "anchor"
-              selEnd = fSelStart;
+              sel_end = sel_start_;
             }
           } else {
             // shrink selection from the right
-            selEnd = fCaretOffset;
+            sel_end = caret_offset_;
           }
         }
       }
       break;
 
     case keys::kEnd:
-      if (!fEditable && !fSelectable) {
-        fCaretOffset = TextLength();
-        _ScrollTo(0, fTextRect.y1 + fLayoutData.bottomInset);
+      if (!editable_ && !selectable_) {
+        caret_offset_ = text_length();
+        scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
         break;
       } else {
-        if (commandKeyDown && !optionKeyDown && !controlKeyDown) {
-          _ScrollTo(0, fTextRect.y1 + fLayoutData.bottomInset);
-          fCaretOffset = TextLength();
+        if (command_key_down && !option_key_down && !control_key_down) {
+          scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
+          caret_offset_ = text_length();
         } else {
           // If we are on the last line, just go to the last
           // character in the buffer, otherwise get the starting
           // offset of the next line, and go to the previous
           // character
-          const int32 currentLine = LineAt(lastClickOffset);
-          if (currentLine + 1 < CountLines() &&
-              !_IsOnEmptyLastLine(OffsetAt(currentLine + 1))) {
-            fCaretOffset = _PreviousInitialByte(OffsetAt(currentLine + 1));
+          const int32 current_line = line_at(last_click_offset);
+          if (current_line + 1 < count_lines() &&
+              !is_on_empty_last_line(offset_at(current_line + 1))) {
+            caret_offset_ = previous_initial_byte(offset_at(current_line + 1));
           } else {
-            if (fCaretOffset != TextLength()) {
+            if (caret_offset_ != text_length()) {
               // This check is needed to avoid moving the
               // cursor when the cursor is on the last line,
               // and that line is empty
-              fCaretOffset = TextLength();
-              if (!fHideTyping && ByteAt(fCaretOffset - 1) == '\n') {
-                fCaretOffset--;
+              caret_offset_ = text_length();
+              if (!hide_typing_ && byte_at(caret_offset_ - 1) == '\n') {
+                caret_offset_--;
               }
             }
           }
         }
 
-        if (!shiftKeyDown) {
-          selStart = selEnd = fCaretOffset;
-        } else if (fCaretOffset != lastClickOffset) {
-          if (fCaretOffset > fSelEnd) {
+        if (!shift_key_down) {
+          sel_start = sel_end = caret_offset_;
+        } else if (caret_offset_ != last_click_offset) {
+          if (caret_offset_ > sel_end_) {
             // extend selection to the right
-            selEnd = fCaretOffset;
-            if (lastClickOffset < fSelEnd) {
+            sel_end = caret_offset_;
+            if (last_click_offset < sel_end_) {
               // caret has jumped across "anchor"
-              selStart = fSelEnd;
+              sel_start = sel_end_;
             }
           } else {
             // shrink selection from the left
-            selStart = fCaretOffset;
+            sel_start = caret_offset_;
           }
         }
       }
       break;
 
     case keys::kPageUp: {
-      float lineHeight;
-      const gfx::Point currentPos = PointAt(fCaretOffset, &lineHeight);
-      gfx::Point nextPos{currentPos.x,
-                         currentPos.y + lineHeight - Bounds().height()};
-      fCaretOffset = OffsetAt(nextPos);
-      nextPos = PointAt(fCaretOffset);
-      _ScrollBy(0, nextPos.y - currentPos.y);
+      float line_height;
+      const gfx::Point current_pos = point_at(caret_offset_, &line_height);
+      gfx::Point next_pos{current_pos.x,
+                          current_pos.y + line_height - Bounds().height()};
+      caret_offset_ = offset_at(next_pos);
+      next_pos = point_at(caret_offset_);
+      scroll_text_by(0, next_pos.y - current_pos.y);
 
-      if (!fEditable && !fSelectable) {
+      if (!editable_ && !selectable_) {
         break;
       }
 
-      if (!shiftKeyDown) {
-        selStart = selEnd = fCaretOffset;
-      } else if (fCaretOffset != lastClickOffset) {
-        if (fCaretOffset < fSelStart) {
+      if (!shift_key_down) {
+        sel_start = sel_end = caret_offset_;
+      } else if (caret_offset_ != last_click_offset) {
+        if (caret_offset_ < sel_start_) {
           // extend selection to the top
-          selStart = fCaretOffset;
-          if (lastClickOffset > fSelStart) {
+          sel_start = caret_offset_;
+          if (last_click_offset > sel_start_) {
             // caret has jumped across "anchor"
-            selEnd = fSelStart;
+            sel_end = sel_start_;
           }
         } else {
           // shrink selection from the bottom
-          selEnd = fCaretOffset;
+          sel_end = caret_offset_;
         }
       }
 
@@ -2893,29 +2904,29 @@ void BTextView::_HandlePageKey(uint8 pageKey, int32 modifiers) {
     }
 
     case keys::kPageDown: {
-      const gfx::Point currentPos = PointAt(fCaretOffset);
-      gfx::Point nextPos{currentPos.x, currentPos.y + Bounds().height()};
-      fCaretOffset = OffsetAt(nextPos);
-      nextPos = PointAt(fCaretOffset);
-      _ScrollBy(0, nextPos.y - currentPos.y);
+      const gfx::Point current_pos = point_at(caret_offset_);
+      gfx::Point next_pos{current_pos.x, current_pos.y + Bounds().height()};
+      caret_offset_ = offset_at(next_pos);
+      next_pos = point_at(caret_offset_);
+      scroll_text_by(0, next_pos.y - current_pos.y);
 
-      if (!fEditable && !fSelectable) {
+      if (!editable_ && !selectable_) {
         break;
       }
 
-      if (!shiftKeyDown) {
-        selStart = selEnd = fCaretOffset;
-      } else if (fCaretOffset != lastClickOffset) {
-        if (fCaretOffset > fSelEnd) {
+      if (!shift_key_down) {
+        sel_start = sel_end = caret_offset_;
+      } else if (caret_offset_ != last_click_offset) {
+        if (caret_offset_ > sel_end_) {
           // extend selection to the bottom
-          selEnd = fCaretOffset;
-          if (lastClickOffset < fSelEnd) {
+          sel_end = caret_offset_;
+          if (last_click_offset < sel_end_) {
             // caret has jumped across "anchor"
-            selStart = fSelEnd;
+            sel_start = sel_end_;
           }
         } else {
           // shrink selection from the top
-          selStart = fCaretOffset;
+          sel_start = caret_offset_;
         }
       }
 
@@ -2926,223 +2937,227 @@ void BTextView::_HandlePageKey(uint8 pageKey, int32 modifiers) {
       break;
   }
 
-  if (fEditable || fSelectable) {
-    if (shiftKeyDown) {
-      Select(selStart, selEnd);
+  if (editable_ || selectable_) {
+    if (shift_key_down) {
+      select(sel_start, sel_end);
     } else {
-      Select(fCaretOffset, fCaretOffset);
+      select(caret_offset_, caret_offset_);
     }
 
-    ScrollToOffset(fCaretOffset);
+    scroll_to_offset(caret_offset_);
   }
 }
 
-void BTextView::_HandleAlphaKey(std::string_view bytes) {
-  if (!fEditable) {
+void TextView::handle_alpha_key(std::string_view bytes) {
+  if (!editable_) {
     return;
   }
 
   // NewGUI: a character that does not fit changes nothing (Haiku recorded
-  // it for undo and deleted the selection, then _DoInsertText() refused
+  // it for undo and deleted the selection, then do_insert_text() refused
   // it)
-  if (_ExceedsMaxBytes(fSelEnd - fSelStart, bytes.size())) {
+  if (exceeds_max_bytes(sel_end_ - sel_start_, bytes.size())) {
     return;
   }
 
-  if (TypingUndoBuffer* undoBuffer = _TypingUndo()) {
-    undoBuffer->InputCharacter(static_cast<int32>(bytes.size()));
+  if (TypingUndoBuffer* undo_buffer = typing_undo()) {
+    undo_buffer->input_character(static_cast<int32>(bytes.size()));
   }
 
-  if (fSelStart != fSelEnd) {
-    Highlight(fSelStart, fSelEnd);
-    DeleteText(fSelStart, fSelEnd);
+  if (sel_start_ != sel_end_) {
+    highlight(sel_start_, sel_end_);
+    delete_text(sel_start_, sel_end_);
   }
 
   // we're only going to handle the first character
   // NewGUI: not in hidden text, which is one line
-  if (fAutoindent && !fHideTyping && bytes.size() == 1 &&
+  if (autoindent_ && !hide_typing_ && bytes.size() == 1 &&
       bytes[0] == keys::kEnter) {
     int32 start;
     int32 offset;
-    start = offset = OffsetAt(LineAt(fSelStart));
+    start = offset = offset_at(line_at(sel_start_));
 
-    while (ByteAt(offset) != '\0' &&
-           (ByteAt(offset) == keys::kTab || ByteAt(offset) == keys::kSpace) &&
-           offset < fSelStart) {
+    while (byte_at(offset) != '\0' &&
+           (byte_at(offset) == keys::kTab || byte_at(offset) == keys::kSpace) &&
+           offset < sel_start_) {
       offset++;
     }
 
-    _DoInsertText(bytes, fSelStart);
+    do_insert_text(bytes, sel_start_);
     if (start != offset) {
-      const std::string indent = GetText(start, offset - start);
-      _DoInsertText(indent, fSelStart);
+      const std::string indent = get_text(start, offset - start);
+      do_insert_text(indent, sel_start_);
     }
   } else {
-    _DoInsertText(bytes, fSelStart);
+    do_insert_text(bytes, sel_start_);
   }
 
-  fCaretOffset = fSelEnd;
-  ScrollToOffset(fCaretOffset);
+  caret_offset_ = sel_end_;
+  scroll_to_offset(caret_offset_);
 }
 
-void BTextView::_DoInsertText(std::string_view text, int32 offset,
-                              const BTextRunArray* runs, bool refresh) {
-  _CancelInputMethod();
+void TextView::do_insert_text(std::string_view text, int32 offset,
+                              const TextRunArray* runs, bool refresh) {
+  cancel_input_method();
 
   // Don't do any work if the text view is full
-  if (_ExceedsMaxBytes(0, text.size())) {
+  if (exceeds_max_bytes(0, text.size())) {
     return;
   }
 
-  if (fSelStart != fSelEnd) {
-    Select(fSelStart, fSelStart);
+  if (sel_start_ != sel_end_) {
+    select(sel_start_, sel_start_);
   }
 
-  offset = std::min(offset, TextLength());
+  offset = std::min(offset, text_length());
 
   // copy data into buffer
-  InsertText(text, offset, runs);
+  insert_text(text, offset, runs);
 
   // recalc line breaks and draw the text (NewGUI: unless the caller
   // does)
   if (refresh) {
-    _Refresh();
+    this->refresh();
   }
 }
 
-// NewGUI: whether the text would be longer than MaxBytes() with
-// \a removedBytes of it replaced by \a insertedBytes; asked before a change
+// NewGUI: whether the text would be longer than max_bytes() with
+// \a removed_bytes of it replaced by \a inserted_bytes; asked before a change
 // begins, so that one that does not fit changes nothing.
-bool BTextView::_ExceedsMaxBytes(int32 removedBytes,
-                                 std::size_t insertedBytes) const {
-  return static_cast<std::int64_t>(TextLength()) - removedBytes +
-             static_cast<std::int64_t>(insertedBytes) >
-         MaxBytes();
+bool TextView::exceeds_max_bytes(int32 removed_bytes,
+                                 std::size_t inserted_bytes) const {
+  return static_cast<std::int64_t>(text_length()) - removed_bytes +
+             static_cast<std::int64_t>(inserted_bytes) >
+         max_bytes();
 }
 
-void BTextView::_ApplyStyleRange(int32 fromOffset, int32 toOffset,
+void TextView::apply_style_range(int32 from_offset, int32 to_offset,
                                  text::FontModeFlags mode,
                                  const text::Font* font,
                                  const std::optional<gfx::Color>* color,
-                                 bool syncNullStyle) {
+                                 bool sync_null_style) {
   // NewGUI: no _NormalizeFont() (no encodings and spacing)
-  if (!fStylable) {
+  if (!stylable_) {
     // always apply font and color to full range for non-stylable textviews
-    fromOffset = 0;
-    toOffset = TextLength();
+    from_offset = 0;
+    to_offset = text_length();
   }
 
-  if (syncNullStyle) {
-    fStyles->SyncNullStyle(fromOffset);
+  if (sync_null_style) {
+    styles_->sync_null_style(from_offset);
   }
 
-  fStyles->SetStyleRange(fromOffset, toOffset, TextLength(), mode, font, color);
+  styles_->set_style_range(from_offset, to_offset, text_length(), mode, font,
+                           color);
 }
 
-void BTextView::_SetRunArray(int32 startOffset, int32 endOffset,
-                             const BTextRunArray& runs) {
-  const auto numStyles = static_cast<int32>(runs.size());
-  if (numStyles > 0) {
-    // NewGUI: the offsets pinned to the range, as Paste() pins the
+void TextView::apply_run_array(int32 start_offset, int32 end_offset,
+                               const TextRunArray& runs) {
+  const auto num_styles = static_cast<int32>(runs.size());
+  if (num_styles > 0) {
+    // NewGUI: the offsets pinned to the range, as paste() pins the
     // clipboard's (runs from a drop or a caller may hold any)
-    const int32 length = std::max(endOffset - startOffset, 0);
-    for (int32 index = 0; index < numStyles; index++) {
-      const BTextRun& theRun = runs[static_cast<std::size_t>(index)];
-      const int32 fromOffset =
-          std::clamp(theRun.offset, 0, length) + startOffset;
-      int32 toOffset = endOffset;
-      if (index + 1 < numStyles) {
+    const int32 length = std::max(end_offset - start_offset, 0);
+    for (int32 index = 0; index < num_styles; index++) {
+      const TextRun& the_run = runs[static_cast<std::size_t>(index)];
+      const int32 from_offset =
+          std::clamp(the_run.offset, 0, length) + start_offset;
+      int32 to_offset = end_offset;
+      if (index + 1 < num_styles) {
         // A valid index in int.
         // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        toOffset = std::clamp(runs[static_cast<std::size_t>(index + 1)].offset,
-                              0, length) +
-                   startOffset;
-        toOffset = (toOffset > endOffset) ? endOffset : toOffset;
+        to_offset = std::clamp(runs[static_cast<std::size_t>(index + 1)].offset,
+                               0, length) +
+                    start_offset;
+        to_offset = (to_offset > end_offset) ? end_offset : to_offset;
       }
 
       // NewGUI: a run beyond the range styles nothing (Haiku styled from
       // its offset backwards, or changed the null style)
-      if (fromOffset >= toOffset) {
+      if (from_offset >= to_offset) {
         continue;
       }
 
       // NewGUI: the text color stays the text color, so that the text
       // follows it
       const std::optional<gfx::Color> color =
-          theRun.color == _ResolvedColor(std::nullopt)
+          the_run.color == resolved_color(std::nullopt)
               ? std::nullopt
-              : std::optional<gfx::Color>(theRun.color);
-      _ApplyStyleRange(fromOffset, toOffset, text::font_all, &theRun.font,
-                       &color, false);
+              : std::optional<gfx::Color>(the_run.color);
+      apply_style_range(from_offset, to_offset, text::font_all, &the_run.font,
+                        &color, false);
     }
-    fStyles->InvalidateNullStyle();
+    styles_->invalidate_null_style();
   }
 }
 
-std::vector<TextStyleRunEntry> BTextView::_StyleRuns(int32 startOffset,
-                                                     int32 endOffset) const {
-  return fStyles->GetStyleRange(startOffset, endOffset - 1);
+std::vector<details::TextStyleRunEntry> TextView::style_runs(
+    int32 start_offset, int32 end_offset) const {
+  return styles_->get_style_range(start_offset, end_offset - 1);
 }
 
-void BTextView::_SetStyleRuns(int32 startOffset, int32 endOffset,
-                              const std::vector<TextStyleRunEntry>& runs) {
-  // _SetRunArray() with the runs as kept, colors that follow the text
+void TextView::set_style_runs(
+    int32 start_offset, int32 end_offset,
+    const std::vector<details::TextStyleRunEntry>& runs) {
+  // apply_run_array() with the runs as kept, colors that follow the text
   // color included
-  const auto numStyles = static_cast<int32>(runs.size());
-  for (int32 index = 0; index < numStyles; index++) {
-    const TextStyleRunEntry& theRun = runs[static_cast<std::size_t>(index)];
-    const int32 fromOffset = theRun.offset + startOffset;
-    int32 toOffset = endOffset;
-    if (index + 1 < numStyles) {
+  const auto num_styles = static_cast<int32>(runs.size());
+  for (int32 index = 0; index < num_styles; index++) {
+    const details::TextStyleRunEntry& the_run =
+        runs[static_cast<std::size_t>(index)];
+    const int32 from_offset = the_run.offset + start_offset;
+    int32 to_offset = end_offset;
+    if (index + 1 < num_styles) {
       // NOLINTBEGIN(bugprone-misplaced-widening-cast): a valid index in int
-      toOffset = std::min(
-          runs[static_cast<std::size_t>(index + 1)].offset + startOffset,
-          endOffset);
+      to_offset = std::min(
+          runs[static_cast<std::size_t>(index + 1)].offset + start_offset,
+          end_offset);
       // NOLINTEND(bugprone-misplaced-widening-cast)
     }
-    if (fromOffset >= toOffset) {
+    if (from_offset >= to_offset) {
       continue;
     }
-    _ApplyStyleRange(fromOffset, toOffset, text::font_all, &theRun.style.font,
-                     &theRun.style.color, false);
+    apply_style_range(from_offset, to_offset, text::font_all,
+                      &the_run.style.font, &the_run.style.color, false);
   }
-  if (numStyles > 0) {
-    fStyles->InvalidateNullStyle();
+  if (num_styles > 0) {
+    styles_->invalidate_null_style();
   }
 }
 
-void BTextView::_InsertStyled(int32 offset, std::string_view text,
-                              const std::vector<TextStyleRunEntry>& runs) {
-  // Haiku's undo buffers: Insert() with the run array they kept; styled
+void TextView::insert_styled(
+    int32 offset, std::string_view text,
+    const std::vector<details::TextStyleRunEntry>& runs) {
+  // Haiku's undo buffers: insert() with the run array they kept; styled
   // is only what was inserted, where it was
-  const int32 at = std::clamp(offset, 0, TextLength());
-  const int32 before = TextLength();
+  const int32 at = std::clamp(offset, 0, text_length());
+  const int32 before = text_length();
   const auto length = static_cast<int32>(text.size());
   if (length == 0) {
     return;
   }
-  // NewGUI: laid out once, with the styles (Insert() laid the text out
+  // NewGUI: laid out once, with the styles (insert() laid the text out
   // before they were set)
-  _DoInsertText(text, at, nullptr, false);
-  if (TextLength() - before != length) {
+  do_insert_text(text, at, nullptr, false);
+  if (text_length() - before != length) {
     return;
   }
-  if (fStylable && !runs.empty()) {
-    _SetStyleRuns(at, at + length, runs);
+  if (stylable_ && !runs.empty()) {
+    set_style_runs(at, at + length, runs);
   }
-  _Refresh();
+  refresh();
 }
 
-std::vector<text::TextStyleRun> BTextView::_LayoutRuns() const {
+std::vector<text::TextStyleRun> TextView::layout_runs() const {
   std::vector<text::TextStyleRun> runs;
-  if (fStyles->NumRuns() == 0) {
-    const TextStyle& style = fStyles->NullStyle();
+  if (styles_->num_runs() == 0) {
+    const details::TextStyle& style = styles_->null_style();
     runs.push_back({0, style.font.spec(), style.color});
     return runs;
   }
 
-  for (int32 i = 0; i < fStyles->NumRuns(); i++) {
-    const TextStyleRunEntry& run = fStyles->RunAt(i);
+  for (int32 i = 0; i < styles_->num_runs(); i++) {
+    const details::TextStyleRunEntry& run = styles_->run_at(i);
     // the first run from the start
     const int32 start = i == 0 ? 0 : std::max(run.offset, 0);
     runs.push_back({static_cast<std::size_t>(start), run.style.font.spec(),
@@ -3151,102 +3166,102 @@ std::vector<text::TextStyleRun> BTextView::_LayoutRuns() const {
   return runs;
 }
 
-gfx::Color BTextView::_ResolvedColor(
+gfx::Color TextView::resolved_color(
     const std::optional<gfx::Color>& color) const {
   return color.value_or(
-      fTextColor.value_or(look::Palette::current().get(fTextUIColor)));
+      text_color_.value_or(look::Palette::current().get(text_ui_color_)));
 }
 
-std::string BTextView::_FilterDisallowedChars(std::string_view text,
-                                              BTextRunArray* runArray) const {
+std::string TextView::filter_disallowed_chars(std::string_view text,
+                                              TextRunArray* run_array) const {
   // Haiku's _FilterDisallowedChars(), byte by byte; the runs move with
   // the text that is left
   std::string filtered;
   filtered.reserve(text.size());
-  std::vector<int32> keptBefore(text.size() + 1, 0);
+  std::vector<int32> kept_before(text.size() + 1, 0);
   for (std::size_t i = 0; i < text.size(); i++) {
-    keptBefore[i] = static_cast<int32>(filtered.size());
+    kept_before[i] = static_cast<int32>(filtered.size());
     const char c = text[i];
-    if (std::find(fDisallowedChars.begin(), fDisallowedChars.end(),
+    if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
                   static_cast<uint32>(static_cast<unsigned char>(c))) ==
-        fDisallowedChars.end()) {
+        disallowed_chars_.end()) {
       filtered.push_back(c);
     }
   }
-  keptBefore[text.size()] = static_cast<int32>(filtered.size());
+  kept_before[text.size()] = static_cast<int32>(filtered.size());
 
-  if (runArray != nullptr) {
-    for (BTextRun& run : *runArray) {
+  if (run_array != nullptr) {
+    for (TextRun& run : *run_array) {
       const auto offset = static_cast<std::size_t>(
           std::clamp(run.offset, 0, static_cast<int32>(text.size())));
-      run.offset = keptBefore[offset];
+      run.offset = kept_before[offset];
     }
   }
   return filtered;
 }
 
-BTextRunArray BTextView::_ResolvedRuns(
-    const std::vector<TextStyleRunEntry>& runs) const {
-  BTextRunArray runArray;
-  for (const TextStyleRunEntry& run : runs) {
-    runArray.push_back(
-        {run.offset, run.style.font, _ResolvedColor(run.style.color)});
+TextRunArray TextView::resolved_runs(
+    const std::vector<details::TextStyleRunEntry>& runs) const {
+  TextRunArray run_array;
+  for (const details::TextStyleRunEntry& run : runs) {
+    run_array.push_back(
+        {run.offset, run.style.font, resolved_color(run.style.color)});
   }
-  return runArray;
+  return run_array;
 }
 
-BTextView::TypingUndoBuffer* BTextView::_TypingUndo() {
-  if (fUndo == nullptr) {
+TextView::TypingUndoBuffer* TextView::typing_undo() {
+  if (undo_ == nullptr) {
     return nullptr;
   }
 
-  auto* undoBuffer = dynamic_cast<TypingUndoBuffer*>(fUndo.get());
-  if (undoBuffer == nullptr) {
+  auto* undo_buffer = dynamic_cast<TypingUndoBuffer*>(undo_.get());
+  if (undo_buffer == nullptr) {
     auto typing = std::make_unique<TypingUndoBuffer>(this);
-    undoBuffer = typing.get();
-    fUndo = std::move(typing);
+    undo_buffer = typing.get();
+    undo_ = std::move(typing);
   }
-  return undoBuffer;
+  return undo_buffer;
 }
 
-void BTextView::_ShowCaret() {
-  if (fActive && !fCaretVisible && (fEditable || fSelectable) &&
-      fSelStart == fSelEnd) {
-    fCaretVisible = true;
-    _InvalidateCaret();
-    _StartBlinking();
-    _UpdateTextInputArea();
+void TextView::show_caret() {
+  if (active_ && !caret_visible_ && (editable_ || selectable_) &&
+      sel_start_ == sel_end_) {
+    caret_visible_ = true;
+    invalidate_caret();
+    start_blinking();
+    update_text_input_area();
   }
 }
 
-void BTextView::_HandleInputMethodChanged(BMessage* message) {
+void TextView::handle_input_method_changed(BMessage* message) {
   if (!message->HasString("be:string")) {
     return;
   }
   const std::string string(message->GetString("be:string", ""));
 
-  _HideCaret();
+  hide_caret();
 
   const bool confirmed = message->GetBool("be:confirmed", false);
 
   // Delete the previously inserted text (if any)
-  if (fInline->active) {
-    const int32 oldOffset = fInline->offset;
-    DeleteText(oldOffset, oldOffset + fInline->length);
+  if (inline_->active) {
+    const int32 old_offset = inline_->offset;
+    delete_text(old_offset, old_offset + inline_->length);
     if (confirmed) {
-      fInline->active = false;
+      inline_->active = false;
     }
-    fCaretOffset = fSelStart = fSelEnd = oldOffset;
+    caret_offset_ = sel_start_ = sel_end_ = old_offset;
   }
 
-  const auto stringLen = static_cast<int32>(string.size());
+  const auto string_len = static_cast<int32>(string.size());
 
-  fInline->offset = fSelStart;
-  fInline->length = stringLen;
-  fInline->clauses.clear();
+  inline_->offset = sel_start_;
+  inline_->length = string_len;
+  inline_->clauses.clear();
 
-  if (!confirmed && !fInline->active) {
-    fInline->active = true;
+  if (!confirmed && !inline_->active) {
+    inline_->active = true;
   }
 
   // Get the clauses, and pass them to the InlineInput object
@@ -3256,12 +3271,12 @@ void BTextView::_HandleInputMethodChanged(BMessage* message) {
     if (!end.has_value()) {
       break;
     }
-    fInline->clauses.emplace_back(*start, *end);
+    inline_->clauses.emplace_back(*start, *end);
   }
 
   if (confirmed) {
-    _Refresh(fSelEnd);
-    _ShowCaret();
+    refresh(sel_end_);
+    show_caret();
 
     // now we need to feed ourselves the individual characters as if the
     // user would have pressed them now - this lets KeyDown() pick out all
@@ -3277,190 +3292,193 @@ void BTextView::_HandleInputMethodChanged(BMessage* message) {
       i = next;
     }
 
-    _Refresh(fSelEnd);
+    refresh(sel_end_);
   } else {
     // temporarily show transient state of inline input
-    fInline->selectionOffset = message->GetInt32("be:selection", 0);
-    const auto selectionEnd = message->FindInt32("be:selection", 1);
-    fInline->selectionLength =
-        selectionEnd.has_value() ? *selectionEnd - fInline->selectionOffset : 0;
+    inline_->selection_offset = message->GetInt32("be:selection", 0);
+    const auto selection_end = message->FindInt32("be:selection", 1);
+    inline_->selection_length = selection_end.has_value()
+                                    ? *selection_end - inline_->selection_offset
+                                    : 0;
 
-    InsertText(string, fSelStart, nullptr);
+    insert_text(string, sel_start_, nullptr);
 
-    _Refresh(fSelEnd);
-    _ShowCaret();
+    refresh(sel_end_);
+    show_caret();
   }
-  _UpdateTextInputArea();
+  update_text_input_area();
 }
 
-void BTextView::_RemoveInlineInput() {
+void TextView::remove_inline_input() {
   // NewGUI: the composed text goes (Haiku's input method sent the final
   // text confirmed instead)
-  if (fInline == nullptr || !fInline->active) {
+  if (inline_ == nullptr || !inline_->active) {
     return;
   }
 
-  _HideCaret();
-  const int32 offset = fInline->offset;
-  DeleteText(offset, offset + fInline->length);
-  fInline->active = false;
-  fCaretOffset = fSelStart = fSelEnd = offset;
-  _Refresh(fCaretOffset);
-  _ShowCaret();
+  hide_caret();
+  const int32 offset = inline_->offset;
+  delete_text(offset, offset + inline_->length);
+  inline_->active = false;
+  caret_offset_ = sel_start_ = sel_end_ = offset;
+  refresh(caret_offset_);
+  show_caret();
 }
 
-void BTextView::_CancelInputMethod() {
-  if (fInline == nullptr) {
+void TextView::cancel_input_method() {
+  if (inline_ == nullptr) {
     return;
   }
 
-  const bool active = fInline->active;
-  fInline.reset();
+  const bool active = inline_->active;
+  inline_.reset();
 
   if (active && Window() != nullptr) {
     // the composed text stays; the input method ends (Haiku: sent it
     // B_INPUT_METHOD_STOPPED)
-    _Refresh();
+    refresh();
     Window()->_ClearComposition();
   }
 }
 
-void BTextView::_UpdateTextInputArea() {
+void TextView::update_text_input_area() {
   // NewGUI: where the platform's input method shows its candidates
   // (Haiku answered B_INPUT_METHOD_LOCATION_REQUEST)
-  if (Window() == nullptr || !fActive) {
+  if (Window() == nullptr || !active_) {
     return;
   }
 
   const int32 offset =
-      fInline != nullptr && fInline->active ? fInline->offset : fSelStart;
+      inline_ != nullptr && inline_->active ? inline_->offset : sel_start_;
   float height;
-  const gfx::Point point = PointAt(offset, &height);
+  const gfx::Point point = point_at(offset, &height);
   const gfx::Point window = ConvertToWindow(point);
   Window()->_SetTextInputArea(
       {window.x, window.y, window.x + 1, window.y + height}, 0);
 }
 
-void BTextView::_HideCaret() {
-  if (fCaretVisible && fSelStart == fSelEnd) {
-    fCaretVisible = false;
-    _InvalidateCaret();
+void TextView::hide_caret() {
+  if (caret_visible_ && sel_start_ == sel_end_) {
+    caret_visible_ = false;
+    invalidate_caret();
   }
 }
 
-void BTextView::_InvalidateCaret() {
+void TextView::invalidate_caret() {
   // NewGUI: views are redrawn whole
   Invalidate();
 }
 
-void BTextView::_StartBlinking() {
+void TextView::start_blinking() {
   // NewGUI: the caret changes every 500 ms from now on (Haiku: Pulse(),
   // 500 ms after fCaretTime)
   if (Window() == nullptr) {
     return;
   }
-  fCaretRunner = std::make_unique<BMessageRunner>(
-      BMessenger(this), BMessage(kMsgCaretBlink), kCaretBlinkRate);
+  caret_runner_ = std::make_unique<BMessageRunner>(
+      BMessenger(this), BMessage(msg_caret_blink), caret_blink_rate);
 }
 
-void BTextView::_StopMouseTracking() { fTrackingMouse.reset(); }
+void TextView::stop_mouse_tracking() { tracking_mouse_.reset(); }
 
-bool BTextView::_PerformMouseUp(gfx::Point /* where*/) {
-  if (!fTrackingMouse.has_value()) {
+bool TextView::perform_mouse_up(gfx::Point /* where*/) {
+  if (!tracking_mouse_.has_value()) {
     return false;
   }
 
   // pressed in the selection, released without moving: a click
-  if (fTrackingMouse->dragging) {
-    Select(fTrackingMouse->clickOffset, fTrackingMouse->clickOffset);
+  if (tracking_mouse_->dragging) {
+    select(tracking_mouse_->click_offset, tracking_mouse_->click_offset);
   }
 
-  _StopMouseTracking();
+  stop_mouse_tracking();
   return true;
 }
 
-bool BTextView::_PerformMouseMoved(gfx::Point where) {
-  if (!fTrackingMouse.has_value()) {
+bool TextView::perform_mouse_moved(gfx::Point where) {
+  if (!tracking_mouse_.has_value()) {
     return false;
   }
 
-  const int32 currentOffset = OffsetAt(where);
+  const int32 current_offset = offset_at(where);
 
-  TrackState& tracking = *fTrackingMouse;
+  TrackState& tracking = *tracking_mouse_;
   tracking.where = ConvertToScreen(where);
   if (tracking.dragging) {
     // we are tracking the mouse for drag action, if the mouse has moved
     // to another index or more than three pixels from where it was clicked,
     // we initiate a drag now:
-    if (currentOffset != tracking.clickOffset ||
+    if (current_offset != tracking.click_offset ||
         std::fabs(tracking.pressed.x - where.x) > 3 ||
         std::fabs(tracking.pressed.y - where.y) > 3) {
-      _StopMouseTracking();
-      _InitiateDrag();
+      stop_mouse_tracking();
+      initiate_drag();
       return true;
     }
     return false;
   }
-  switch (fClickCount) {
+  switch (click_count_) {
     case 3:
       // triple click, extend selection linewise
-      if (currentOffset <= tracking.anchor) {
-        tracking.selStart = OffsetAt(LineAt(currentOffset));
-        tracking.selEnd = tracking.shiftDown
-                              ? fSelEnd
-                              : OffsetAt(LineAt(tracking.anchor) + 1);
+      if (current_offset <= tracking.anchor) {
+        tracking.sel_start = offset_at(line_at(current_offset));
+        tracking.sel_end = tracking.shift_down
+                               ? sel_end_
+                               : offset_at(line_at(tracking.anchor) + 1);
       } else {
-        tracking.selStart =
-            tracking.shiftDown ? fSelStart : OffsetAt(LineAt(tracking.anchor));
-        tracking.selEnd = OffsetAt(LineAt(currentOffset) + 1);
+        tracking.sel_start = tracking.shift_down
+                                 ? sel_start_
+                                 : offset_at(line_at(tracking.anchor));
+        tracking.sel_end = offset_at(line_at(current_offset) + 1);
       }
       break;
 
     case 2:
       // double click, extend selection wordwise
-      if (currentOffset <= tracking.anchor) {
-        tracking.selStart = _PreviousWordBoundary(currentOffset);
-        tracking.selEnd =
-            tracking.shiftDown ? fSelEnd : _NextWordBoundary(tracking.anchor);
+      if (current_offset <= tracking.anchor) {
+        tracking.sel_start = previous_word_boundary(current_offset);
+        tracking.sel_end = tracking.shift_down
+                               ? sel_end_
+                               : next_word_boundary(tracking.anchor);
       } else {
-        tracking.selStart = tracking.shiftDown
-                                ? fSelStart
-                                : _PreviousWordBoundary(tracking.anchor);
-        tracking.selEnd = _NextWordBoundary(currentOffset);
+        tracking.sel_start = tracking.shift_down
+                                 ? sel_start_
+                                 : previous_word_boundary(tracking.anchor);
+        tracking.sel_end = next_word_boundary(current_offset);
       }
       break;
 
     default:
       // new click, extend selection char by char
-      if (currentOffset <= tracking.anchor) {
-        tracking.selStart = currentOffset;
-        tracking.selEnd = tracking.shiftDown ? fSelEnd : tracking.anchor;
+      if (current_offset <= tracking.anchor) {
+        tracking.sel_start = current_offset;
+        tracking.sel_end = tracking.shift_down ? sel_end_ : tracking.anchor;
       } else {
-        tracking.selStart = tracking.shiftDown ? fSelStart : tracking.anchor;
-        tracking.selEnd = currentOffset;
+        tracking.sel_start = tracking.shift_down ? sel_start_ : tracking.anchor;
+        tracking.sel_end = current_offset;
       }
       break;
   }
 
   // position caret to follow the direction of the selection
-  if (tracking.selEnd != fSelEnd) {
-    fCaretOffset = tracking.selEnd;
-  } else if (tracking.selStart != fSelStart) {
-    fCaretOffset = tracking.selStart;
+  if (tracking.sel_end != sel_end_) {
+    caret_offset_ = tracking.sel_end;
+  } else if (tracking.sel_start != sel_start_) {
+    caret_offset_ = tracking.sel_start;
   }
 
-  Select(tracking.selStart, tracking.selEnd);
+  select(tracking.sel_start, tracking.sel_end);
   return true;
 }
 
-void BTextView::_TrackMouse(gfx::Point where, const BMessage* message) {
-  gfx::Region textRegion;
-  GetTextRegion(fSelStart, fSelEnd, &textRegion);
+void TextView::track_mouse(gfx::Point where, const BMessage* message) {
+  gfx::Region text_region;
+  get_text_region(sel_start_, sel_end_, &text_region);
 
-  if (message != nullptr && AcceptsDrop(message)) {
-    _TrackDrag(where);
-  } else if ((fSelectable || fEditable) &&
-             (fTrackingMouse.has_value() || !textRegion.contains(where))) {
+  if (message != nullptr && accepts_drop(message)) {
+    track_drag(where);
+  } else if ((selectable_ || editable_) &&
+             (tracking_mouse_.has_value() || !text_region.contains(where))) {
     SetViewCursor(BCursor(BCursorID::IBeam));
   } else {
     SetViewCursor(BCursor(BCursorID::SystemDefault));
@@ -3468,86 +3486,88 @@ void BTextView::_TrackMouse(gfx::Point where, const BMessage* message) {
 }
 
 //!	Tracks the mouse position when the user is dragging some data.
-void BTextView::_TrackDrag(gfx::Point where) {
+void TextView::track_drag(gfx::Point where) {
   if (Bounds().contains(where)) {
-    _DragCaret(OffsetAt(where));
+    drag_caret(offset_at(where));
   }
 }
 
-void BTextView::_DragCaret(int32 offset) {
+void TextView::drag_caret(int32 offset) {
   // does the caret need to move?
-  if (offset == fDragOffset) {
+  if (offset == drag_offset_) {
     return;
   }
 
   // do we have a new location?
   // NewGUI: Draw() draws it, so only the offset changes here
-  if (offset != -1 && fActive) {
+  if (offset != -1 && active_) {
     // ignore if offset is within active selection
-    if (offset >= fSelStart && offset <= fSelEnd) {
+    if (offset >= sel_start_ && offset <= sel_end_) {
       offset = -1;
     }
   }
 
-  if (offset != fDragOffset) {
-    fDragOffset = offset;
-    _InvalidateCaret();
+  if (offset != drag_offset_) {
+    drag_offset_ = offset;
+    invalidate_caret();
   }
 }
 
 //!	Initiates a drag operation.
-void BTextView::_InitiateDrag() {
-  BMessage dragMessage(kMimeData);
-  std::unique_ptr<gfx::Bitmap> dragBitmap;
-  gfx::Point bitmapPoint{0, 0};
-  BHandler* dragHandler = nullptr;
+void TextView::initiate_drag() {
+  BMessage drag_message(kMimeData);
+  std::unique_ptr<gfx::Bitmap> drag_bitmap;
+  gfx::Point bitmap_point{0, 0};
+  BHandler* drag_handler = nullptr;
 
-  GetDragParameters(&dragMessage, &dragBitmap, &bitmapPoint, &dragHandler);
+  get_drag_parameters(&drag_message, &drag_bitmap, &bitmap_point,
+                      &drag_handler);
   SetViewCursor(BCursor(BCursorID::SystemDefault));
 
-  if (dragBitmap != nullptr) {
-    DragMessage(dragMessage, std::move(dragBitmap), bitmapPoint, dragHandler);
+  if (drag_bitmap != nullptr) {
+    DragMessage(drag_message, std::move(drag_bitmap), bitmap_point,
+                drag_handler);
   } else {
     gfx::Region region;
-    GetTextRegion(fSelStart, fSelEnd, &region);
+    get_text_region(sel_start_, sel_end_, &region);
     const gfx::Rect bounds = Bounds();
-    gfx::Rect dragRect = region.frame().to_rect();
-    dragRect = bounds & dragRect;
+    gfx::Rect drag_rect = region.frame().to_rect();
+    drag_rect = bounds & drag_rect;
 
-    DragMessage(dragMessage, dragRect, dragHandler);
+    DragMessage(drag_message, drag_rect, drag_handler);
   }
   // NewGUI: no _DISPOSE_DRAG_ runner; the drag reaches this view through
   // MouseMoved() as any other
 }
 
-void BTextView::_AutoResize(bool redraw) {
-  if (!fResizable || fContainerView == nullptr) {
+void TextView::auto_resize(bool redraw) {
+  if (!resizable_ || container_view_ == nullptr) {
     return;
   }
 
   // NOTE: This container view thing is only used by Tracker.
   // move container view if not left aligned
-  const float oldWidth = Bounds().width();
-  const float newWidth = _TextWidth();
-  float grow = newWidth - oldWidth;
+  const float old_width = Bounds().width();
+  const float new_width = text_width();
+  float grow = new_width - old_width;
 
-  if (fAlignment == BHorizontalAlignment::Center) {
+  if (alignment_ == BHorizontalAlignment::Center) {
     // NOLINTNEXTLINE(bugprone-integer-division): whole pixels, as in Haiku
     grow = static_cast<float>(static_cast<int>(grow) / 2);
-    fContainerView->MoveBy(-grow, 0);
+    container_view_->MoveBy(-grow, 0);
     grow *= 2;
-  } else if (fAlignment == BHorizontalAlignment::Right) {
-    fContainerView->MoveBy(-grow, 0);
+  } else if (alignment_ == BHorizontalAlignment::Right) {
+    container_view_->MoveBy(-grow, 0);
   }
 
   // resize container view
-  fContainerView->ResizeBy(grow, 0);
+  container_view_->ResizeBy(grow, 0);
 
   // reposition text view
-  fTextRect.offset_to({fLayoutData.leftInset, fLayoutData.topInset});
+  text_rect_.offset_to({layout_data_.left_inset, layout_data_.top_inset});
 
   // scroll rect to start, there is room for full text
-  ScrollToOffset(0);
+  scroll_to_offset(0);
 
   // NewGUI: views are redrawn whole
   if (redraw) {
@@ -3555,166 +3575,169 @@ void BTextView::_AutoResize(bool redraw) {
   }
 }
 
-void BTextView::_PerformAutoScrolling() {
+void TextView::perform_auto_scrolling() {
   // Scroll the view a bit if mouse is outside the view bounds
   const gfx::Rect bounds = Bounds();
   // Called only while tracking.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-  const gfx::Point where = ConvertFromScreen(fTrackingMouse->where);
-  gfx::Point scrollBy{0, 0};
+  const gfx::Point where = ConvertFromScreen(tracking_mouse_->where);
+  gfx::Point scroll_by{0, 0};
 
   // R5 does a pretty soft auto-scroll, we try to do the same by
   // simply scrolling the distance between cursor and border
   // NewGUI: half-open bounds, so the last pixel inside is x1 - 1
   if (where.x >= bounds.x1) {
-    scrollBy.x = where.x - (bounds.x1 - 1);
+    scroll_by.x = where.x - (bounds.x1 - 1);
   } else if (where.x < bounds.x0) {
-    scrollBy.x = where.x - bounds.x0;  // negative value
+    scroll_by.x = where.x - bounds.x0;  // negative value
   }
 
   // prevent horizontal scrolling if text rect is inside view rect
-  if (fTextRect.x0 > bounds.x0 && fTextRect.x1 < bounds.x1) {
-    scrollBy.x = 0;
+  if (text_rect_.x0 > bounds.x0 && text_rect_.x1 < bounds.x1) {
+    scroll_by.x = 0;
   }
 
-  if (CountLines() > 1) {
+  if (count_lines() > 1) {
     // scroll in Y only if multiple lines!
     if (where.y >= bounds.y1) {
-      scrollBy.y = where.y - (bounds.y1 - 1);
+      scroll_by.y = where.y - (bounds.y1 - 1);
     } else if (where.y < bounds.y0) {
-      scrollBy.y = where.y - bounds.y0;  // negative value
+      scroll_by.y = where.y - bounds.y0;  // negative value
     }
   }
 
   // prevent vertical scrolling if text rect is inside view rect
-  if (fTextRect.y0 > bounds.y0 && fTextRect.y1 < bounds.y1) {
-    scrollBy.y = 0;
+  if (text_rect_.y0 > bounds.y0 && text_rect_.y1 < bounds.y1) {
+    scroll_by.y = 0;
   }
 
-  if (scrollBy.x != 0 || scrollBy.y != 0) {
-    _ScrollBy(scrollBy.x, scrollBy.y);
+  if (scroll_by.x != 0 || scroll_by.y != 0) {
+    scroll_text_by(scroll_by.x, scroll_by.y);
   }
 }
 
-bool BTextView::ContextMenuRequested(gfx::Point where) {
+bool TextView::ContextMenuRequested(gfx::Point where) {
   // below the caret, the selection's end, while it is in sight
   int32 start = 0;
   int32 finish = 0;
-  GetSelection(&start, &finish);
+  get_selection(&start, &finish);
   float height = 0;
-  const gfx::Point caret = PointAt(finish, &height);
+  const gfx::Point caret = point_at(finish, &height);
   const gfx::Point below = {caret.x, caret.y + height};
-  _ShowContextMenu(Bounds().contains(below) ? below : where);
+  show_context_menu(Bounds().contains(below) ? below : where);
   return true;
 }
 
-void BTextView::_ShowContextMenu(gfx::Point where) {
-  bool isRedo = false;
-  const BUndoState state = UndoState(&isRedo);
-  const bool isUndo = state != BUndoState::Unavailable && !isRedo;
+void TextView::show_context_menu(gfx::Point where) {
+  bool is_redo = false;
+  const UndoState state = undo_state(&is_redo);
+  const bool is_undo = state != UndoState::unavailable && !is_redo;
 
   int32 start = 0;
   int32 finish = 0;
-  GetSelection(&start, &finish);
+  get_selection(&start, &finish);
 
-  const bool canEdit = IsEditable();
-  const int32 length = TextLength();
+  const bool can_edit = is_editable();
+  const int32 length = text_length();
 
   // NewGUI: the labels in English (the kit has no catalog of its own)
-  auto menu = std::make_unique<BPopUpMenu>("", false, false);
+  auto menu = std::make_unique<PopUpMenu>("", false, false);
 
   layout::builder::Menu<>(menu.get())
       .add_item("Undo", kUndo /* , 'Z'*/)
-      .set_enabled(canEdit && isUndo)
+      .set_enabled(can_edit && is_undo)
       .add_item("Redo", kUndo /* , 'Z', B_SHIFT_KEY*/)
-      .set_enabled(canEdit && isRedo)
+      .set_enabled(can_edit && is_redo)
       .add_separator()
       .add_item("Cut", kCut, 'X')
-      .set_enabled(canEdit && start != finish)
+      .set_enabled(can_edit && start != finish)
       .add_item("Copy", kCopy, 'C')
       .set_enabled(start != finish)
       .add_item("Paste", kPaste, 'V')
-      .set_enabled(canEdit && BClipboard::System().SystemCount() > 0)
+      .set_enabled(can_edit && BClipboard::System().SystemCount() > 0)
       .add_separator()
       .add_item("Select all", kSelectAll, 'A')
       .set_enabled(!(start == 0 && finish == length));
 
-  menu->SetTargetForItems(this);
-  // NewGUI: Go() returns at once; the chosen item sends its message
-  (void)BPopUpMenu::Go(std::move(menu), ConvertToScreen(where),
-                       {.autoInvoke = true});
+  menu->set_target_for_items(this);
+  // NewGUI: go() returns at once; the chosen item sends its message
+  (void)PopUpMenu::go(std::move(menu), ConvertToScreen(where),
+                      {.auto_invoke = true});
 }
 
-void BTextView::_UpdateScrollbars() {
+void TextView::update_scrollbars() {
   const gfx::Rect bounds = Bounds();
-  BScrollBar* horizontalScrollBar = ScrollBar(BOrientation::Horizontal);
-  BScrollBar* verticalScrollBar = ScrollBar(BOrientation::Vertical);
+  widgets::ScrollBar* horizontal_scroll_bar =
+      ScrollBar(BOrientation::Horizontal);
+  widgets::ScrollBar* vertical_scroll_bar = ScrollBar(BOrientation::Vertical);
 
   // do we have a horizontal scroll bar?
-  if (horizontalScrollBar != nullptr) {
-    const float viewWidth = bounds.width();
-    const float dataWidth = std::ceil(_TextWidth());
+  if (horizontal_scroll_bar != nullptr) {
+    const float view_width = bounds.width();
+    const float data_width = std::ceil(text_width());
 
-    const float maxRange = std::max(dataWidth - viewWidth, 0.0f);
+    const float max_range = std::max(data_width - view_width, 0.0f);
 
-    horizontalScrollBar->SetRange(0, maxRange);
-    horizontalScrollBar->SetProportion(viewWidth / dataWidth);
-    horizontalScrollBar->SetSteps(kHorizontalScrollBarStep, dataWidth / 10);
+    horizontal_scroll_bar->set_range(0, max_range);
+    horizontal_scroll_bar->set_proportion(view_width / data_width);
+    horizontal_scroll_bar->set_steps(horizontal_scroll_bar_step,
+                                     data_width / 10);
   }
 
   // how about a vertical scroll bar?
-  if (verticalScrollBar != nullptr) {
-    const float viewHeight = bounds.height();
-    const float dataHeight = std::ceil(_TextHeight());
+  if (vertical_scroll_bar != nullptr) {
+    const float view_height = bounds.height();
+    const float data_height = std::ceil(full_text_height());
 
-    const float maxRange = std::max(dataHeight - viewHeight, 0.0f);
+    const float max_range = std::max(data_height - view_height, 0.0f);
 
-    verticalScrollBar->SetRange(0, maxRange);
-    verticalScrollBar->SetProportion(viewHeight / dataHeight);
-    verticalScrollBar->SetSteps(kVerticalScrollBarStep, viewHeight);
+    vertical_scroll_bar->set_range(0, max_range);
+    vertical_scroll_bar->set_proportion(view_height / data_height);
+    vertical_scroll_bar->set_steps(vertical_scroll_bar_step, view_height);
   }
 }
 
-void BTextView::_ScrollBy(float horizontal, float vertical) {
+void TextView::scroll_text_by(float horizontal, float vertical) {
   const gfx::Rect bounds = Bounds();
-  _ScrollTo(bounds.x0 + horizontal, bounds.y0 + vertical);
+  scroll_text_to(bounds.x0 + horizontal, bounds.y0 + vertical);
 }
 
-void BTextView::_ScrollTo(float x, float y) {
+void TextView::scroll_text_to(float x, float y) {
   const gfx::Rect bounds = Bounds();
-  const float viewWidth = bounds.width();
-  const float viewHeight = bounds.height();
+  const float view_width = bounds.width();
+  const float view_height = bounds.height();
 
-  const float minWidth = fTextRect.x0 - fLayoutData.leftInset;
-  const float maxWidth = fTextRect.x1 + fLayoutData.rightInset - viewWidth;
-  const float minHeight = fTextRect.y0 - fLayoutData.topInset;
-  const float maxHeight = fTextRect.y1 + fLayoutData.bottomInset - viewHeight;
+  const float min_width = text_rect_.x0 - layout_data_.left_inset;
+  const float max_width = text_rect_.x1 + layout_data_.right_inset - view_width;
+  const float min_height = text_rect_.y0 - layout_data_.top_inset;
+  const float max_height =
+      text_rect_.y1 + layout_data_.bottom_inset - view_height;
 
-  if (x > maxWidth) {
-    x = maxWidth;
+  if (x > max_width) {
+    x = max_width;
   }
-  if (x < minWidth) {
-    x = minWidth;
+  if (x < min_width) {
+    x = min_width;
   }
-  if (y > maxHeight) {
-    y = maxHeight;
+  if (y > max_height) {
+    y = max_height;
   }
-  if (y < minHeight) {
-    y = minHeight;
+  if (y < min_height) {
+    y = min_height;
   }
 
   ScrollTo({x, y});
 }
 
-void BTextView::_Activate() {
-  fActive = true;
+void TextView::activate() {
+  active_ = true;
 
-  if (fSelStart != fSelEnd) {
-    if (fSelectable) {
-      Highlight(fSelStart, fSelEnd);
+  if (sel_start_ != sel_end_) {
+    if (selectable_) {
+      highlight(sel_start_, sel_end_);
     }
   } else {
-    _ShowCaret();
+    show_caret();
   }
 
   BWindow* window = Window();
@@ -3724,7 +3747,7 @@ void BTextView::_Activate() {
 
   // The window keeps Command keys for its shortcuts: those the text view
   // handles come to it as shortcuts, if the window has none of its own.
-  for (const auto& pair : kNavigationShortcuts) {
+  for (const auto& pair : navigation_shortcuts) {
     if (window->HasShortcut(pair[0].key, pair[0].modifiers) ||
         window->HasShortcut(pair[1].key, pair[1].modifiers)) {
       continue;
@@ -3736,47 +3759,47 @@ void BTextView::_Activate() {
                               static_cast<int32>(shortcut.modifiers.Raw()));
       window->AddShortcut(shortcut.key, shortcut.modifiers, std::move(message),
                           this);
-      fInstalledShortcuts.emplace_back(shortcut.key, shortcut.modifiers);
+      installed_shortcuts_.emplace_back(shortcut.key, shortcut.modifiers);
     }
   }
 }
 
-void BTextView::_Deactivate() {
-  fActive = false;
-  _CancelInputMethod();
-  fCaretRunner.reset();
+void TextView::deactivate() {
+  active_ = false;
+  cancel_input_method();
+  caret_runner_.reset();
 
-  if (fSelStart != fSelEnd) {
-    if (fSelectable) {
-      Highlight(fSelStart, fSelEnd);
+  if (sel_start_ != sel_end_) {
+    if (selectable_) {
+      highlight(sel_start_, sel_end_);
     }
   } else {
-    _HideCaret();
+    hide_caret();
   }
 
   if (BWindow* window = Window()) {
-    for (const auto& [key, modifiers] : fInstalledShortcuts) {
+    for (const auto& [key, modifiers] : installed_shortcuts_) {
       window->RemoveShortcut(key, modifiers);
     }
   }
-  fInstalledShortcuts.clear();
+  installed_shortcuts_.clear();
 }
 
-uint32 BTextView::_CharClassification(int32 offset) const {
+uint32 TextView::char_classification(int32 offset) const {
   // NewGUI: hidden text is one word, without white space or line breaks
   // (as its TextLayout)
-  if (fHideTyping && ByteAt(offset) != '\0') {
-    return CHAR_CLASS_DEFAULT;
+  if (hide_typing_ && byte_at(offset) != '\0') {
+    return char_class_default;
   }
 
-  switch (ByteAt(offset)) {
+  switch (byte_at(offset)) {
     case '\0':
-      return CHAR_CLASS_END_OF_TEXT;
+      return char_class_end_of_text;
 
     case keys::kSpace:
     case keys::kTab:
     case keys::kEnter:
-      return CHAR_CLASS_WHITESPACE;
+      return char_class_whitespace;
 
     case '=':
     case '+':
@@ -3793,11 +3816,11 @@ uint32 BTextView::_CharClassification(int32 offset) const {
     case '>':
     case '/':
     case '~':
-      return CHAR_CLASS_GRAPHICAL;
+      return char_class_graphical;
 
     case '\'':
     case '"':
-      return CHAR_CLASS_QUOTE;
+      return char_class_quote;
 
     case ',':
     case '.':
@@ -3806,56 +3829,56 @@ uint32 BTextView::_CharClassification(int32 offset) const {
     case ';':
     case ':':
     case '-':
-      return CHAR_CLASS_PUNCTUATION;
+      return char_class_punctuation;
 
     case '(':
     case '[':
     case '{':
-      return CHAR_CLASS_PARENS_OPEN;
+      return char_class_parens_open;
 
     case ')':
     case ']':
     case '}':
-      return CHAR_CLASS_PARENS_CLOSE;
+      return char_class_parens_close;
 
     default:
-      return CHAR_CLASS_DEFAULT;
+      return char_class_default;
   }
 }
 
-int32 BTextView::_NextInitialByte(int32 offset) const {
+int32 TextView::next_initial_byte(int32 offset) const {
   // NewGUI: the next grapheme in the text's order (not on the screen:
   // only the arrow keys move visually), always ahead, so that the loops
   // stepping over the text end
-  if (offset >= TextLength()) {
+  if (offset >= text_length()) {
     return offset;
   }
   offset = std::max(offset, 0);
-  const auto next = static_cast<int32>(fLayout.next_boundary(
+  const auto next = static_cast<int32>(layout_.next_boundary(
       static_cast<std::size_t>(offset), text::TextBoundary::grapheme));
-  return std::clamp(next, offset + 1, TextLength());
+  return std::clamp(next, offset + 1, text_length());
 }
 
-int32 BTextView::_PreviousInitialByte(int32 offset) const {
+int32 TextView::previous_initial_byte(int32 offset) const {
   // NewGUI: the previous grapheme in the text's order, always back
-  offset = std::min(offset, TextLength());
+  offset = std::min(offset, text_length());
   if (offset <= 0) {
     return 0;
   }
-  const auto previous = static_cast<int32>(fLayout.previous_boundary(
+  const auto previous = static_cast<int32>(layout_.previous_boundary(
       static_cast<std::size_t>(offset), text::TextBoundary::grapheme));
   return std::clamp(previous, 0, offset - 1);
 }
 
-int32 BTextView::_PreviousLineStart(int32 offset) {
+int32 TextView::previous_line_start(int32 offset) {
   if (offset <= 0) {
     return 0;
   }
 
   while (offset > 0) {
-    offset = _PreviousInitialByte(offset);
-    if (_CharClassification(offset) == CHAR_CLASS_WHITESPACE &&
-        ByteAt(offset) == '\n') {
+    offset = previous_initial_byte(offset);
+    if (char_classification(offset) == char_class_whitespace &&
+        byte_at(offset) == '\n') {
       return offset + 1;
     }
   }
@@ -3863,29 +3886,29 @@ int32 BTextView::_PreviousLineStart(int32 offset) {
   return offset;
 }
 
-int32 BTextView::_NextLineEnd(int32 offset) {
-  const int32 textLen = TextLength();
-  if (offset >= textLen) {
-    return textLen;
+int32 TextView::next_line_end(int32 offset) {
+  const int32 text_len = text_length();
+  if (offset >= text_len) {
+    return text_len;
   }
 
-  while (offset < textLen) {
-    if (_CharClassification(offset) == CHAR_CLASS_WHITESPACE &&
-        ByteAt(offset) == '\n') {
+  while (offset < text_len) {
+    if (char_classification(offset) == char_class_whitespace &&
+        byte_at(offset) == '\n') {
       break;
     }
-    offset = _NextInitialByte(offset);
+    offset = next_initial_byte(offset);
   }
 
   return offset;
 }
 
-int32 BTextView::_PreviousWordBoundary(int32 offset) {
-  const uint32 charType = _CharClassification(offset);
+int32 TextView::previous_word_boundary(int32 offset) {
+  const uint32 char_type = char_classification(offset);
   int32 previous;
   while (offset > 0) {
-    previous = _PreviousInitialByte(offset);
-    if (_CharClassification(previous) != charType) {
+    previous = previous_initial_byte(offset);
+    if (char_classification(previous) != char_type) {
       break;
     }
     offset = previous;
@@ -3894,12 +3917,12 @@ int32 BTextView::_PreviousWordBoundary(int32 offset) {
   return offset;
 }
 
-int32 BTextView::_NextWordBoundary(int32 offset) {
-  const int32 textLen = TextLength();
-  const uint32 charType = _CharClassification(offset);
-  while (offset < textLen) {
-    offset = _NextInitialByte(offset);
-    if (_CharClassification(offset) != charType) {
+int32 TextView::next_word_boundary(int32 offset) {
+  const int32 text_len = text_length();
+  const uint32 char_type = char_classification(offset);
+  while (offset < text_len) {
+    offset = next_initial_byte(offset);
+    if (char_classification(offset) != char_type) {
       break;
     }
   }
@@ -3907,26 +3930,26 @@ int32 BTextView::_NextWordBoundary(int32 offset) {
   return offset;
 }
 
-int32 BTextView::_PreviousWordStart(int32 offset) {
+int32 TextView::previous_word_start(int32 offset) {
   if (offset <= 1) {
     return 0;
   }
 
   --offset;
   // need to look at previous char
-  if (_CharClassification(offset) != CHAR_CLASS_DEFAULT) {
+  if (char_classification(offset) != char_class_default) {
     // skip non-word characters
     while (offset > 0) {
-      offset = _PreviousInitialByte(offset);
-      if (_CharClassification(offset) == CHAR_CLASS_DEFAULT) {
+      offset = previous_initial_byte(offset);
+      if (char_classification(offset) == char_class_default) {
         break;
       }
     }
   }
   while (offset > 0) {
     // skip to start of word
-    const int32 previous = _PreviousInitialByte(offset);
-    if (_CharClassification(previous) != CHAR_CLASS_DEFAULT) {
+    const int32 previous = previous_initial_byte(offset);
+    if (char_classification(previous) != char_class_default) {
       break;
     }
     offset = previous;
@@ -3935,21 +3958,21 @@ int32 BTextView::_PreviousWordStart(int32 offset) {
   return offset;
 }
 
-int32 BTextView::_NextWordEnd(int32 offset) {
-  const int32 textLen = TextLength();
-  if (_CharClassification(offset) != CHAR_CLASS_DEFAULT) {
+int32 TextView::next_word_end(int32 offset) {
+  const int32 text_len = text_length();
+  if (char_classification(offset) != char_class_default) {
     // skip non-word characters
-    while (offset < textLen) {
-      offset = _NextInitialByte(offset);
-      if (_CharClassification(offset) == CHAR_CLASS_DEFAULT) {
+    while (offset < text_len) {
+      offset = next_initial_byte(offset);
+      if (char_classification(offset) == char_class_default) {
         break;
       }
     }
   }
-  while (offset < textLen) {
+  while (offset < text_len) {
     // skip to end of word
-    offset = _NextInitialByte(offset);
-    if (_CharClassification(offset) != CHAR_CLASS_DEFAULT) {
+    offset = next_initial_byte(offset);
+    if (char_classification(offset) != char_class_default) {
       break;
     }
   }
@@ -3957,14 +3980,14 @@ int32 BTextView::_NextWordEnd(int32 offset) {
   return offset;
 }
 
-bool BTextView::_IsOnEmptyLastLine(int32 offset) const {
-  return !fHideTyping && offset == TextLength() && offset > 0 &&
-         ByteAt(offset - 1) == '\n';
+bool TextView::is_on_empty_last_line(int32 offset) const {
+  return !hide_typing_ && offset == text_length() && offset > 0 &&
+         byte_at(offset - 1) == '\n';
 }
 
-void BTextView::_UpdateInsets(const gfx::Rect& rect) {
-  // do not update insets if SetInsets() was called
-  if (fLayoutData.overridden) {
+void TextView::update_insets(const gfx::Rect& rect) {
+  // do not update insets if set_insets() was called
+  if (layout_data_.overridden) {
     return;
   }
 
@@ -3972,33 +3995,35 @@ void BTextView::_UpdateInsets(const gfx::Rect& rect) {
 
   // we disallow negative insets, as they would cause parts of the
   // text to be hidden
-  fLayoutData.leftInset = rect.x0 >= bounds.x0 ? rect.x0 - bounds.x0 : 0;
-  fLayoutData.topInset = rect.y0 >= bounds.y0 ? rect.y0 - bounds.y0 : 0;
-  fLayoutData.rightInset = bounds.x1 >= rect.x1 ? bounds.x1 - rect.x1 : 0;
-  fLayoutData.bottomInset = bounds.y1 >= rect.y1 ? bounds.y1 - rect.y1 : 0;
+  layout_data_.left_inset = rect.x0 >= bounds.x0 ? rect.x0 - bounds.x0 : 0;
+  layout_data_.top_inset = rect.y0 >= bounds.y0 ? rect.y0 - bounds.y0 : 0;
+  layout_data_.right_inset = bounds.x1 >= rect.x1 ? bounds.x1 - rect.x1 : 0;
+  layout_data_.bottom_inset = bounds.y1 >= rect.y1 ? bounds.y1 - rect.y1 : 0;
 
   // only add default insets if text rect is set to bounds
-  if (rect == bounds && (fEditable || fSelectable)) {
-    const float hPadding =
+  if (rect == bounds && (editable_ || selectable_)) {
+    const float h_padding =
         Look().default_label_spacing(text::TextSystem::get_default());
-    const float hInset = std::floor(hPadding / 2.0f);
-    const float vInset = 1;
-    fLayoutData.leftInset += hInset;
-    fLayoutData.topInset += vInset;
-    fLayoutData.rightInset += hInset;
-    fLayoutData.bottomInset += vInset;
+    const float h_inset = std::floor(h_padding / 2.0f);
+    const float v_inset = 1;
+    layout_data_.left_inset += h_inset;
+    layout_data_.top_inset += v_inset;
+    layout_data_.right_inset += h_inset;
+    layout_data_.bottom_inset += v_inset;
   }
 }
 
-float BTextView::_TextWidth() const {
-  return fTextRect.width() + fLayoutData.leftInset + fLayoutData.rightInset;
+float TextView::text_width() const {
+  return text_rect_.width() + layout_data_.left_inset +
+         layout_data_.right_inset;
 }
 
-float BTextView::_TextHeight() const {
-  return fTextRect.height() + fLayoutData.topInset + fLayoutData.bottomInset;
+float TextView::full_text_height() const {
+  return text_rect_.height() + layout_data_.top_inset +
+         layout_data_.bottom_inset;
 }
 
-float BTextView::_UneditableTint() const {
+float TextView::uneditable_tint() const {
   // Haiku's rgb_color::IsLight(): brightness above 127
   const gfx::Color background =
       look::Palette::current().get(look::ColorRole::document_background);
@@ -4020,23 +4045,23 @@ struct TextRunPiece {
 };
 
 // AccessKit's limit: indices of characters in a run are bytes.
-constexpr std::size_t kRunCharacters = 255;
+constexpr std::size_t run_characters = 255;
 
-bool IsSpace(char c) { return c == ' ' || c == '\t' || c == '\n'; }
+bool is_space(char c) { return c == ' ' || c == '\t' || c == '\n'; }
 
 }  // namespace
 
 // The runs of the text: a piece per line, or per 255 characters of one; an
 // empty piece for an empty text or an empty last line.
-static std::vector<TextRunPiece> RunPieces(const text::TextLayout& layout,
-                                           std::size_t length) {
+static std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
+                                            std::size_t length) {
   std::vector<TextRunPiece> pieces;
   for (int32 i = 0; i < layout.count_lines(); i++) {
     const text::TextLayout::Line& line = layout.line_at(i);
     TextRunPiece piece;
     piece.start = line.start;
     for (std::size_t offset = line.start; offset < line.end;) {
-      if (piece.characters.size() == kRunCharacters) {
+      if (piece.characters.size() == run_characters) {
         piece.end = offset;
         pieces.push_back(std::move(piece));
         piece = TextRunPiece{};
@@ -4057,32 +4082,32 @@ static std::vector<TextRunPiece> RunPieces(const text::TextLayout& layout,
   return pieces;
 }
 
-void BTextView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+void TextView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  if (IsTypingHidden()) {
+  if (is_typing_hidden()) {
     info->role = accessibility::AccessibleRole::password_input;
-  } else if (!fEditable && !fSelectable) {
+  } else if (!editable_ && !selectable_) {
     info->role = accessibility::AccessibleRole::label;
   } else {
     info->role = accessibility::AccessibleRole::multiline_text_input;
   }
   if (info->role == accessibility::AccessibleRole::label) {
     if (info->name.empty()) {
-      info->name = Text();
+      info->name = text();
     }
     return;
   }
-  if (!IsTypingHidden()) {
-    info->value = Text();
+  if (!is_typing_hidden()) {
+    info->value = text();
   }
-  GetAccessibleText(nullptr, &info->text_selection);
-  if (fSelectable) {
+  get_accessible_text(nullptr, &info->text_selection);
+  if (selectable_) {
     info->actions |= accessibility::AccessibleAction::set_text_selection;
   }
-  if (!fEditable) {
+  if (!editable_) {
     info->states |= accessibility::AccessibleState::read_only;
   } else {
     info->actions |= accessibility::AccessibleAction::set_value |
@@ -4090,54 +4115,54 @@ void BTextView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-void BTextView::GetAccessibleItems(
+void TextView::GetAccessibleItems(
     std::vector<accessibility::AccessibleItem>* items) const {
-  if (items == nullptr || (!fEditable && !fSelectable && !IsTypingHidden())) {
+  if (items == nullptr || (!editable_ && !selectable_ && !is_typing_hidden())) {
     return;
   }
-  GetAccessibleText(items, nullptr);
+  get_accessible_text(items, nullptr);
 }
 
-void BTextView::GetAccessibleText(
+void TextView::get_accessible_text(
     std::vector<accessibility::AccessibleItem>* runs,
     std::optional<accessibility::AccessibleTextSelection>* selection) const {
-  const std::vector<TextRunPiece> pieces = RunPieces(fLayout, fText.size());
-  const bool hidden = IsTypingHidden();
+  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_.size());
+  const bool hidden = is_typing_hidden();
   if (runs != nullptr) {
     for (const TextRunPiece& piece : pieces) {
       accessibility::AccessibleItem run;
       run.info.role = accessibility::AccessibleRole::text_run;
       float height = 0;
       const gfx::Point start =
-          PointAt(static_cast<int32>(piece.start), &height);
+          point_at(static_cast<int32>(piece.start), &height);
       for (std::size_t k = 0; k < piece.characters.size(); k++) {
         const std::size_t offset = piece.characters[k];
         // the layout describes the text; should it not, no character
         // beyond it
-        if (offset >= fText.size()) {
+        if (offset >= text_.size()) {
           break;
         }
         const std::size_t next =
             std::min(k + 1 < piece.characters.size() ? piece.characters[k + 1]
                                                      : piece.end,
-                     fText.size());
+                     text_.size());
         if (hidden) {
           run.info.value += "\u2022";
           run.info.character_lengths.push_back(3);
         } else {
-          run.info.value.append(fText, offset, next - offset);
+          run.info.value.append(text_, offset, next - offset);
           run.info.character_lengths.push_back(static_cast<std::uint8_t>(
               std::min<std::size_t>(next - offset, 255)));
           // a word begins after white space, and where the layout
           // sees one begin that is no white space
-          if (!IsSpace(fText[offset]) &&
-              fLayout.is_boundary(offset, text::TextBoundary::word)) {
+          if (!is_space(text_[offset]) &&
+              layout_.is_boundary(offset, text::TextBoundary::word)) {
             run.info.word_starts.push_back(static_cast<std::uint8_t>(k));
           }
         }
-        const float x = PointAt(static_cast<int32>(offset)).x;
+        const float x = point_at(static_cast<int32>(offset)).x;
         const float after =
-            fText[offset] == '\n' ? x : PointAt(static_cast<int32>(next)).x;
+            text_[offset] == '\n' ? x : point_at(static_cast<int32>(next)).x;
         run.info.character_positions.push_back(x - start.x);
         run.info.character_widths.push_back(std::max(after - x, 0.0f));
       }
@@ -4155,7 +4180,7 @@ void BTextView::GetAccessibleText(
     // where a byte offset is in the runs
     const auto position = [&](int32 offset) {
       const auto at =
-          static_cast<std::size_t>(std::clamp(offset, 0, TextLength()));
+          static_cast<std::size_t>(std::clamp(offset, 0, text_length()));
       for (std::size_t i = 0; i < pieces.size(); i++) {
         const TextRunPiece& piece = pieces[i];
         const bool last = i + 1 == pieces.size();
@@ -4172,16 +4197,17 @@ void BTextView::GetAccessibleText(
       return accessibility::AccessibleTextPosition{
           static_cast<std::int32_t>(pieces.size() - 1), 0};
     };
-    const bool caretAtStart = fCaretOffset == fSelStart && fSelStart != fSelEnd;
+    const bool caret_at_start =
+        caret_offset_ == sel_start_ && sel_start_ != sel_end_;
     *selection = accessibility::AccessibleTextSelection{
-        position(caretAtStart ? fSelEnd : fSelStart),
-        position(caretAtStart ? fSelStart : fSelEnd)};
+        position(caret_at_start ? sel_end_ : sel_start_),
+        position(caret_at_start ? sel_start_ : sel_end_)};
   }
 }
 
-int32 BTextView::AccessibleTextOffset(
+int32 TextView::accessible_text_offset(
     accessibility::AccessibleTextPosition position) const {
-  const std::vector<TextRunPiece> pieces = RunPieces(fLayout, fText.size());
+  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_.size());
   if (position.item < 0 ||
       static_cast<std::size_t>(position.item) >= pieces.size() ||
       position.character < 0) {
@@ -4197,7 +4223,7 @@ int32 BTextView::AccessibleTextOffset(
                                 : piece.end);
 }
 
-std::expected<void, Error> BTextView::PerformAccessibleAction(
+std::expected<void, Error> TextView::PerformAccessibleAction(
     accessibility::AccessibleAction action, const BMessage& data) {
   switch (action) {
     case accessibility::AccessibleAction::set_value:
@@ -4207,22 +4233,23 @@ std::expected<void, Error> BTextView::PerformAccessibleAction(
         return Failure(ErrorCode::InvalidArgument,
                        "the action needs a \"value\"");
       }
-      if (!fEditable) {
+      if (!editable_) {
         return Failure(ErrorCode::NotSupported, "the text cannot be edited");
       }
       // NewGUI: assistive technology types the text (open question Q16
-      // of the defect analysis): the characters DisallowChar() names
+      // of the defect analysis): the characters disallow_char() names
       // are dropped, as from a paste, and what does not fit into
-      // MaxBytes() is cut at the start of a character. SetValue
+      // max_bytes() is cut at the start of a character. SetValue
       // replaces the whole text, replace_selected_text the selection;
       // the caret is after the new text.
       const bool whole = action == accessibility::AccessibleAction::set_value;
-      const int32 from = whole ? 0 : fSelStart;
-      const int32 to = whole ? TextLength() : fSelEnd;
-      std::string text = _FilterDisallowedChars(*value);
-      const std::int64_t room = std::max<std::int64_t>(
-          static_cast<std::int64_t>(MaxBytes()) - (TextLength() - (to - from)),
-          0);
+      const int32 from = whole ? 0 : sel_start_;
+      const int32 to = whole ? text_length() : sel_end_;
+      std::string text = filter_disallowed_chars(*value);
+      const std::int64_t room =
+          std::max<std::int64_t>(static_cast<std::int64_t>(max_bytes()) -
+                                     (text_length() - (to - from)),
+                                 0);
       if (static_cast<std::int64_t>(text.size()) > room) {
         auto length = static_cast<std::size_t>(room);
         while (length > 0 &&
@@ -4235,43 +4262,43 @@ std::expected<void, Error> BTextView::PerformAccessibleAction(
         return {};
       }
 
-      // the range as the selection, which the undo records and Delete()
-      // removes (Select() does nothing in a view that cannot select,
+      // the range as the selection, which the undo records and erase()
+      // removes (select() does nothing in a view that cannot select,
       // where the members are the caret)
-      if (fSelectable) {
-        Select(from, to);
+      if (selectable_) {
+        select(from, to);
       } else {
-        fSelStart = from;
-        fSelEnd = fCaretOffset = to;
+        sel_start_ = from;
+        sel_end_ = caret_offset_ = to;
       }
-      if (TypingUndoBuffer* undoBuffer = _TypingUndo()) {
-        undoBuffer->InputCharacter(static_cast<int32>(text.size()));
+      if (TypingUndoBuffer* undo_buffer = typing_undo()) {
+        undo_buffer->input_character(static_cast<int32>(text.size()));
       }
-      Delete();
-      Insert(from, text);
+      erase();
+      insert(from, text);
       const int32 after = from + static_cast<int32>(text.size());
-      Select(after, after);
-      ScrollToOffset(after);
+      select(after, after);
+      scroll_to_offset(after);
       return {};
     }
     case accessibility::AccessibleAction::set_text_selection: {
-      if (!fSelectable) {
+      if (!selectable_) {
         return Failure(ErrorCode::NotSupported, "the text cannot be selected");
       }
       const int32 anchor =
-          AccessibleTextOffset({data.GetInt32("anchorItem", -1),
-                                data.GetInt32("anchorCharacter", -1)});
+          accessible_text_offset({data.GetInt32("anchorItem", -1),
+                                  data.GetInt32("anchorCharacter", -1)});
       const int32 focus =
-          AccessibleTextOffset({data.GetInt32("focusItem", -1),
-                                data.GetInt32("focusCharacter", -1)});
+          accessible_text_offset({data.GetInt32("focusItem", -1),
+                                  data.GetInt32("focusCharacter", -1)});
       if (anchor < 0 || focus < 0) {
         return Failure(ErrorCode::InvalidArgument, "no such place in the text");
       }
-      Select(std::min(anchor, focus), std::max(anchor, focus));
+      select(std::min(anchor, focus), std::max(anchor, focus));
       return {};
     }
     default:
       return BView::PerformAccessibleAction(action, data);
   }
 }
-}  // namespace ngui
+}  // namespace ngui::widgets

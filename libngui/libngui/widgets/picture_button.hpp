@@ -15,13 +15,13 @@
 #include <libngui/gfx/picture.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-/*! How a BPictureButton keeps its value (Haiku's B_ONE_STATE_BUTTON and
+/*! How a PictureButton keeps its value (Haiku's B_ONE_STATE_BUTTON and
     B_TWO_STATE_BUTTON). */
-enum class BPictureButtonBehavior : std::uint8_t {
-  OneState, /*!< B_ONE_STATE_BUTTON: on while pressed, as a push button. */
-  TwoState  /*!< B_TWO_STATE_BUTTON: each click toggles it, as a switch. */
+enum class PictureButtonBehavior : std::uint8_t {
+  one_state, /*!< B_ONE_STATE_BUTTON: on while pressed, as a push button. */
+  two_state  /*!< B_TWO_STATE_BUTTON: each click toggles it, as a switch. */
 };
 
 /*! A button that shows pictures instead of a label (Haiku's
@@ -43,23 +43,23 @@ enum class BPictureButtonBehavior : std::uint8_t {
     gives the size of the larger enabled picture (Haiku: the control's
     size); a constructor for layouts. No archiving.
 */
-class NGUI_EXPORT BPictureButton : public BControl {
+class NGUI_EXPORT PictureButton : public Control {
  public:
-  BPictureButton(
+  PictureButton(
       gfx::Rect frame, std::string_view name, const gfx::Picture& off,
       const gfx::Picture& on, std::unique_ptr<BMessage> message,
-      BPictureButtonBehavior behavior = BPictureButtonBehavior::OneState,
-      BResizingMode resizingMode = kFollowLeftTop,
+      PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
+      BResizingMode resizing_mode = kFollowLeftTop,
       BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A button at \a frame showing \a off and \a on while
        enabled. */
-  BPictureButton(
+  PictureButton(
       std::string_view name, const gfx::Picture& off, const gfx::Picture& on,
       std::unique_ptr<BMessage> message,
-      BPictureButtonBehavior behavior = BPictureButtonBehavior::OneState,
+      PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
       BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< NewGUI: a button for a layout. */
-  ~BPictureButton() override;
+  ~PictureButton() override;
 
   void Draw(look::DrawContext& context) override;
   /*!< The picture of its state, and the focus frame. */
@@ -72,36 +72,36 @@ class NGUI_EXPORT BPictureButton : public BControl {
   /*!< Over it: a one-state button off again, then it
        invokes. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< While pressed: the value from before the press
        outside it, the new one over it. */
   void GetPreferredSize(float* width, float* height) override;
   /*!< NewGUI: the size of the larger enabled picture. */
 
-  virtual void SetEnabledOn(const gfx::Picture& picture);
+  virtual void set_enabled_on(const gfx::Picture& picture);
   /*!< What it shows when on and enabled. */
-  virtual void SetEnabledOff(const gfx::Picture& picture);
+  virtual void set_enabled_off(const gfx::Picture& picture);
   /*!< What it shows when off and enabled. */
-  virtual void SetDisabledOn(const gfx::Picture& picture);
+  virtual void set_disabled_on(const gfx::Picture& picture);
   /*!< What it shows when on and disabled. */
-  virtual void SetDisabledOff(const gfx::Picture& picture);
+  virtual void set_disabled_off(const gfx::Picture& picture);
   /*!< What it shows when off and disabled. */
-  const gfx::Picture* EnabledOn() const;
+  const gfx::Picture* enabled_on() const;
   /*!< The picture when on and enabled, nullptr if not
        set. */
-  const gfx::Picture* EnabledOff() const;
+  const gfx::Picture* enabled_off() const;
   /*!< The picture when off and enabled, nullptr if not
        set. */
-  const gfx::Picture* DisabledOn() const;
+  const gfx::Picture* disabled_on() const;
   /*!< The picture when on and disabled, nullptr if not
        set. */
-  const gfx::Picture* DisabledOff() const;
+  const gfx::Picture* disabled_off() const;
   /*!< The picture when off and disabled, nullptr if not
        set. */
 
-  virtual void SetBehavior(BPictureButtonBehavior behavior);
+  virtual void set_behavior(PictureButtonBehavior behavior);
   /*!< One-state or two-state. */
-  BPictureButtonBehavior Behavior() const;
+  PictureButtonBehavior behavior() const;
   /*!< One-state or two-state. */
 
   // Accessibility
@@ -110,17 +110,17 @@ class NGUI_EXPORT BPictureButton : public BControl {
        checked while on. */
 
  private:
-  const gfx::Picture* _PictureNow() const;
+  const gfx::Picture* picture_now() const;
 
-  std::optional<gfx::Picture> fEnabledOff;
-  std::optional<gfx::Picture> fEnabledOn;
-  std::optional<gfx::Picture> fDisabledOff;
-  std::optional<gfx::Picture> fDisabledOn;
-  BPictureButtonBehavior fBehavior;
-  int32 fValueBefore = kControlOff;
+  std::optional<gfx::Picture> enabled_off_;
+  std::optional<gfx::Picture> enabled_on_;
+  std::optional<gfx::Picture> disabled_off_;
+  std::optional<gfx::Picture> disabled_on_;
+  PictureButtonBehavior behavior_;
+  int32 value_before_ = control_off;
   // while pressed: the value before the press
-  int32 fValuePressed = kControlOn;
+  int32 value_pressed_ = control_on;
   // while pressed: the value the press gives
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

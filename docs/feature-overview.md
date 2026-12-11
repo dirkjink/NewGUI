@@ -57,7 +57,7 @@ NewGUI is such a toolkit. It is written in C++23, is available under the free MI
 
 In the 1990s, the company Be Inc. developed the operating system **BeOS**. It was known for its fluid interface that never stuttered. The reason lay in its design: each window ran in its own thread, and the parts of a program talked to each other through messages instead of changing each other directly. Since 2001, a community has been developing the free operating system **Haiku** as the successor of BeOS. The part of Haiku that provides windows and controls is called the **Interface Kit**.
 
-NewGUI takes over this Interface Kit and brings it to the widespread operating systems. Those who know Haiku will find the familiar classes again: `BApplication`, `BWindow`, `BView`, `BButton`, `BMessage`. The "B" at the beginning comes from BeOS. Those who do not know Haiku get a well-thought-out model for interfaces, proven over decades.
+NewGUI takes over this Interface Kit and brings it to the widespread operating systems. Those who know Haiku will find the familiar classes again: `BApplication`, `BWindow`, `BView`, `Button`, `BMessage`. The "B" at the beginning comes from BeOS. Those who do not know Haiku get a well-thought-out model for interfaces, proven over decades.
 
 Large parts of the code are carried over directly from Haiku, line by line where that was possible. This applies, for example, to the layout engine, the controls and the appearance of the interface. That way, bug fixes from Haiku can be taken over, and the behavior is known and proven. Like NewGUI, Haiku's code is under the MIT license.
 
@@ -87,9 +87,9 @@ public:
         : BWindow(gfx::Rect{100, 100, 400, 250}, "Counter", BWindowLook::Titled,
                   BWindowFlag::QuitOnWindowClose | BWindowFlag::AutoUpdateSizeLimits)
     {
-        auto label = std::make_unique<BStringView>("label", "Not clicked yet");
+        auto label = std::make_unique<Label>("label", "Not clicked yet");
         fLabel = label.get();
-        auto button = std::make_unique<BButton>("Click me",
+        auto button = std::make_unique<Button>("Click me",
                                                 std::make_unique<BMessage>(kClicked));
 
         // Arrangement: one below the other, with the window margin that the look specifies
@@ -110,7 +110,7 @@ public:
     }
 
 private:
-    BStringView* fLabel = nullptr;
+    Label* fLabel = nullptr;
     int fCount = 0;
 };
 
@@ -199,7 +199,7 @@ Much in an interface depends on time: the text cursor blinks, a tooltip appears 
 Two rules run through the whole API and make it safer than its model:
 
 - **Errors are return values.** A function that can fail returns `std::expected<Result, Error>`: either the result or a description of the error. The compiler reminds you to evaluate it. NewGUI's functions do not throw exceptions.
-- **Ownership is visible.** If a function hands an object over to someone else's ownership, it takes a `std::unique_ptr`. `AddChild(std::make_unique<BButton>(…))` therefore means: the parent view owns the button from now on and cleans it up. `RemoveChild()` gives it back. Who has to release which object is thus always clear.
+- **Ownership is visible.** If a function hands an object over to someone else's ownership, it takes a `std::unique_ptr`. `AddChild(std::make_unique<Button>(…))` therefore means: the parent view owns the button from now on and cleans it up. `RemoveChild()` gives it back. Who has to release which object is thus always clear.
 
 NewGUI replaces Haiku's own types for strings and lists with those of the C++ standard library (`std::string`, `std::vector`, `std::function`). Geometry and colors come from its own namespace `ngui::gfx`. There is an important difference from Haiku here: rectangles are **half-open**. `Rect{0, 0, 10, 10}` is exactly 10 × 10 pixels in size. With Haiku's `BRect`, the right and bottom edges are included; there, `BRect(0, 0, 9, 9)` is 10 × 10 pixels. The half-open form avoids the typical "off by one" errors.
 
@@ -412,9 +412,9 @@ A window can be moved and resized, absolutely or by an amount, within minimum an
 
 Menus, tooltips and the image that hangs on the mouse pointer while dragging are technically small windows of their own without a frame. In NewGUI, they belong to the window that opened them and run in its thread. A menu can therefore use the views of its window directly, without messages across thread boundaries.
 
-### 4.5 Dialogs with BAlert
+### 4.5 Dialogs with Alert
 
-For questions such as "Save changes?" there is `BAlert`: a small window with text, up to three buttons and an icon for the kind of message (information, idea, warning, stop). Size, arrangement and spacing follow Haiku's rules, Enter fires the default button, and every button can have its own shortcut.
+For questions such as "Save changes?" there is `Alert`: a small window with text, up to three buttons and an icon for the kind of message (information, idea, warning, stop). Size, arrangement and spacing follow Haiku's rules, Enter fires the default button, and every button can have its own shortcut.
 
 An important difference from Haiku: **`Go()` does not wait.** In Haiku, `Go()` halts the calling window until the user has chosen. That contradicts the rule that no window waits for another, and can lead to deadlocks. In NewGUI, `Go()` opens the dialog and returns immediately. The user's choice comes later as a message or through a callback. The same applies to popup menus.
 
@@ -511,7 +511,7 @@ The spacings between the elements and to the window margin are not given in pixe
 
 Controls (also called widgets) are the ready-made building blocks with which the user operates something. All of them in NewGUI are carried over from Haiku and behave as they do there. They share common properties:
 
-- **Label, value and enabled state.** Every control (`BControl`) has a label, a value (for instance on/off or a number) and is enabled or disabled. Disabled controls are drawn paler and are skipped by the keyboard.
+- **Label, value and enabled state.** Every control (`Control`) has a label, a value (for instance on/off or a number) and is enabled or disabled. Disabled controls are drawn paler and are skipped by the keyboard.
 - **Message on operation.** If the user changes the value, the control sends its message, by default to its window. Some additionally send a second message continuously during operation, for instance a slider while dragging.
 - **Keyboard.** With the focus, all controls can be operated without a mouse: the space bar and Enter toggle, arrow keys change values.
 - **Appearance.** Drawing happens through the current appearance (chapter 11), not in the control itself. If the appearance changes, all controls immediately look different.
@@ -519,44 +519,44 @@ Controls (also called widgets) are the ready-made building blocks with which the
 
 ### 7.1 Buttons, check boxes and radio buttons
 
-- **`BButton`**: It triggers an action or latches as a toggle. One button per window can be the default button, which Enter fires; it has a highlighted frame.
-- **`BCheckBox`**: on, off or "partially on". The third state is needed, for instance, when a higher-level box stands for a group in which only some entries are checked.
-- **`BRadioButton`**: Of several options, exactly one is chosen. Choosing one turns off the others of the same group.
-- **`BPictureButton`**: a button that shows arbitrary drawings instead of a label, one for each state.
-- **`BSwitch`** (NewGUI, not in Haiku): a switch for on and off, with a label next to it, like the switches of macOS. Like a check box, it toggles by click, Enter or space bar; how it looks is determined by the look, Haiku's looks draw it as a small slider.
-- **`BColorWell`** (NewGUI, not in Haiku): a color well like that of macOS. It shows a color; a click opens a picker below it with Haiku's `BColorControl`, and every color chosen there immediately becomes the well's color. There are three styles (with frame, only the color, with a knob next to it); how they look is determined by the look, Haiku's looks draw it as a button with the color.
+- **`Button`**: It triggers an action or latches as a toggle. One button per window can be the default button, which Enter fires; it has a highlighted frame.
+- **`CheckBox`**: on, off or "partially on". The third state is needed, for instance, when a higher-level box stands for a group in which only some entries are checked.
+- **`RadioButton`**: Of several options, exactly one is chosen. Choosing one turns off the others of the same group.
+- **`PictureButton`**: a button that shows arbitrary drawings instead of a label, one for each state.
+- **`Switch`** (NewGUI, not in Haiku): a switch for on and off, with a label next to it, like the switches of macOS. Like a check box, it toggles by click, Enter or space bar; how it looks is determined by the look, Haiku's looks draw it as a small slider.
+- **`ColorWell`** (NewGUI, not in Haiku): a color well like that of macOS. It shows a color; a click opens a picker below it with Haiku's `BColorControl`, and every color chosen there immediately becomes the well's color. There are three styles (with frame, only the color, with a knob next to it); how they look is determined by the look, Haiku's looks draw it as a button with the color.
 
 ### 7.2 Setting values
 
-- **`BSlider`**: horizontal or vertical, with tick marks, labels at the ends and a fill bar up to the thumb. It can be dragged with the mouse or adjusted with the arrow keys.
-- **`BSpinner`** and **`BDecimalSpinner`**: a number field with two small buttons for counting up and down. If a button is held down, it keeps counting. The number can also be typed in. A look can draw the buttons as a stepper on top of each other, like macOS.
-- **`BChannelSlider`**: several sliders in one control, for instance the channels of a mixing console.
-- **`BColorControl`**: choose a color, through four gradients (gray, red, green, blue) with input fields for the numeric values, or, as a NewGUI extension, through a grid with Haiku's system colors.
+- **`Slider`**: horizontal or vertical, with tick marks, labels at the ends and a fill bar up to the thumb. It can be dragged with the mouse or adjusted with the arrow keys.
+- **`Spinner`** and **`DecimalSpinner`**: a number field with two small buttons for counting up and down. If a button is held down, it keeps counting. The number can also be typed in. A look can draw the buttons as a stepper on top of each other, like macOS.
+- **`ChannelSlider`**: several sliders in one control, for instance the channels of a mixing console.
+- **`ColorControl`**: choose a color, through four gradients (gray, red, green, blue) with input fields for the numeric values, or, as a NewGUI extension, through a grid with Haiku's system colors.
 
 ### 7.3 Choosing
 
-- **`BMenuField`**: a field with a label that opens a menu when clicked and shows the chosen option; in other toolkits this is called a dropdown or combo box (chapter 8).
-- **`BOptionPopUp`**: a simplified form of it that works directly with named options and numeric values.
+- **`MenuField`**: a field with a label that opens a menu when clicked and shows the chosen option; in other toolkits this is called a dropdown or combo box (chapter 8).
+- **`OptionPopUp`**: a simplified form of it that works directly with named options and numeric values.
 
 ### 7.4 Entering and displaying text
 
-- **`BTextControl`**: a single-line input field with a label, for instance for a name or password. It sends its message when the user presses Enter or leaves the field with changed content (chapter 10).
-- **`BStringView`**: a simple label. If it does not fit, it shortens itself with "…" on request (section 10.3).
-- **`BStatusBar`**: a progress bar with a label, for instance "Copying … 42 %".
+- **`TextField`**: a single-line input field with a label, for instance for a name or password. It sends its message when the user presses Enter or leaves the field with changed content (chapter 10).
+- **`Label`**: a simple label. If it does not fit, it shortens itself with "…" on request (section 10.3).
+- **`StatusBar`**: a progress bar with a label, for instance "Copying … 42 %".
 
 ### 7.5 Structuring and organizing
 
-- **`BBox`**: a frame around a group of elements, with a heading. The heading can also be a control, for instance a check box that turns the whole group on and off.
-- **`BSeparatorView`**: a separator line, optionally with a label.
-- **`BTabView`**: tabs as on index cards. The tabs can be at the top, bottom, left or right; side labels are rotated.
-- **`BScrollView`** with **`BScrollBar`**: scroll bars for content that is larger than the visible region. There is a proportional thumb, arrows at both ends and, on request, double arrows, plus the mouse wheel. A look can lay the scroll bars over the content like macOS, where they appear only while scrolling or under the mouse and then fade out; the application can also choose the style itself.
+- **`GroupBox`**: a frame around a group of elements, with a heading. The heading can also be a control, for instance a check box that turns the whole group on and off.
+- **`Separator`**: a separator line, optionally with a label.
+- **`TabView`**: tabs as on index cards. The tabs can be at the top, bottom, left or right; side labels are rotated.
+- **`ScrollView`** with **`ScrollBar`**: scroll bars for content that is larger than the visible region. There is a proportional thumb, arrows at both ends and, on request, double arrows, plus the mouse wheel. A look can lay the scroll bars over the content like macOS, where they appear only while scrolling or under the mouse and then fade out; the application can also choose the style itself.
 - **`SplitView`**: two or more regions with a draggable splitter between them, for instance a folder list on the left and a file list on the right.
 
 A look can draw boxes and the content of tab views as a **filled area**, like macOS (`ControlLook::group_background()`). The controls inside then lie on this area, and the heading of a box stands above it instead of on the frame. Haiku's looks draw only the frame, as usual.
 
 A look can also center the **tabs of a tab view** and let the frame of the content run through their middle, like the segmented control above the tab view of macOS (`ControlLook::tab_bar()`). It is told that the label of the selected tab is activated.
 
-A look can also have **rounded corners**: on open menus and, with its window frame, on the content of the window, plus a shadow around the frame and around open menus through which clicks go to the window below (where the windowing system can do that). It can draw the selected rows of lists itself, across the whole row and depending on whether the list has the focus, and draw the disclosure chevrons of outlines, make rows taller and indent their text, and draw the column headers of tables. A list that the application marks as a sidebar (`BListView::SetSidebar()`) it can draw differently, like the source list of macOS. In menus, it determines the margins of the items and draws the check mark of a marked item. Its window frame can let the window be resized at all edges, as on macOS. It can highlight the selection in text fields with a color instead of inverting it, and leave the label of a menu field unchanged while the menu is open. Where the windowing system can do it (macOS), it lets open menus be made of a material through which what lies behind shows blurred, like the glass of macOS menus; it then draws its shadow only next to the menu.
+A look can also have **rounded corners**: on open menus and, with its window frame, on the content of the window, plus a shadow around the frame and around open menus through which clicks go to the window below (where the windowing system can do that). It can draw the selected rows of lists itself, across the whole row and depending on whether the list has the focus, and draw the disclosure chevrons of outlines, make rows taller and indent their text, and draw the column headers of tables. A list that the application marks as a sidebar (`ListView::set_sidebar()`) it can draw differently, like the source list of macOS. In menus, it determines the margins of the items and draws the check mark of a marked item. Its window frame can let the window be resized at all edges, as on macOS. It can highlight the selection in text fields with a color instead of inverting it, and leave the label of a menu field unchanged while the menu is open. Where the windowing system can do it (macOS), it lets open menus be made of a material through which what lies behind shows blurred, like the glass of macOS menus; it then draws its shadow only next to the menu.
 
 A look can also determine the **dimensions and parts** of some controls where Haiku has fixed values: the height of buttons, menu fields, text fields and tabs, the text inset in the text field, scroll bars without arrows and a frame of its own for the pages of a tab view. Haiku's looks keep Haiku's dimensions.
 
@@ -568,9 +568,9 @@ A look can also determine the **dimensions and parts** of some controls where Ha
 
 A menu is a list of commands that opens when needed. NewGUI has all the forms that Haiku knows.
 
-- **Menu bar** (`BMenuBar`): the bar at the top of the window with "File", "Edit" and so on. A click opens a menu, and as long as the mouse button stays pressed, one can move through the menus. Menus can have submenus, separator lines, check marks (for options that are on or off) and disabled items.
-- **Context menu** (`BPopUpMenu`): the menu that appears at the mouse position, usually after a click with the right mouse button. On the keyboard, the Menu key and Shift+F10 open it.
-- **Dropdown** (`BMenuField`): see section 7.3.
+- **Menu bar** (`MenuBar`): the bar at the top of the window with "File", "Edit" and so on. A click opens a menu, and as long as the mouse button stays pressed, one can move through the menus. Menus can have submenus, separator lines, check marks (for options that are on or off) and disabled items.
+- **Context menu** (`PopUpMenu`): the menu that appears at the mouse position, usually after a click with the right mouse button. On the keyboard, the Menu key and Shift+F10 open it.
+- **Dropdown** (`MenuField`): see section 7.3.
 
 Every menu item can have a **shortcut** that fires it without the menu being open (for instance Alt+S for "Save"). With an underlined letter, the **trigger**, it is chosen by keyboard in the open menu. The arrow keys move through the menus, Escape closes them.
 
@@ -600,21 +600,21 @@ Beyond that:
 
 ### 9.1 Simple lists and trees
 
-**`BListView`** shows items one below the other, for instance a list of names. The user chooses an item by click or arrow key. If multiple selection is allowed, the user extends the selection with Shift or adds or removes individual items with the Command key. A double click or Enter invokes the item. Items are objects of their own (`BListItem`, for text `BStringItem`); custom item kinds draw arbitrary content. Items can be dragged out with the mouse, for instance to move them into another list.
+**`ListView`** shows items one below the other, for instance a list of names. The user chooses an item by click or arrow key. If multiple selection is allowed, the user extends the selection with Shift or adds or removes individual items with the Command key. A double click or Enter invokes the item. Items are objects of their own (`ListItem`, for text `StringItem`); custom item kinds draw arbitrary content. Items can be dragged out with the mouse, for instance to move them into another list.
 
-**`BOutlineListView`** shows a tree structure like the folders in a file manager. Items with sub-items have a small triangle for expanding and collapsing. With the keyboard, Right Arrow expands and Left Arrow collapses.
+**`OutlineListView`** shows a tree structure like the folders in a file manager. Items with sub-items have a small triangle for expanding and collapsing. With the keyboard, Right Arrow expands and Left Arrow collapses.
 
 ### 9.2 Tables with columns
 
-**`BColumnListView`** shows data in columns with headings, like the detail view of a file manager or an e-mail inbox:
+**`ColumnListView`** shows data in columns with headings, like the detail view of a file manager or an e-mail inbox:
 
 - **Sorting:** A click on a heading sorts by that column, a second one in the reverse direction. With Shift, a further column is added as a secondary sort criterion.
 - **Adjusting columns:** Columns can be rearranged with the mouse, dragged wider or narrower, and hidden. A double click on the edge fits the width to the content. A right click on the headings opens a menu for showing and hiding.
-- **Remembering the state:** The arrangement can be saved and restored at the next start (`SaveState()`, `LoadState()`).
+- **Remembering the state:** The arrangement can be saved and restored at the next start (`save_state()`, `load_state()`).
 - **Hierarchy:** Rows can have sub-rows that can be expanded and collapsed.
 - **Field types** for text, date, file size, number, progress bar and image. Custom types are possible.
-- **Row colors:** A subclass can draw the background of each row itself (`DrawRowBackground()`), for instance to let rows alternate or to mark rows by their content, such as reconciled entries in a ledger.
-- **Drag and drop:** If the user drags a row, the list calls `InitiateDrag()`; there the application can start the drag, for instance of the files of an archive into the file manager. What is dropped on the rows (rows, files from other programs) it receives through `MessageDropped()` together with the location. A selection of several rows is preserved while dragging.
+- **Row colors:** A subclass can draw the background of each row itself (`draw_row_background()`), for instance to let rows alternate or to mark rows by their content, such as reconciled entries in a ledger.
+- **Drag and drop:** If the user drags a row, the list calls `InitiateDrag()`; there the application can start the drag, for instance of the files of an archive into the file manager. What is dropped on the rows (rows, files from other programs) it receives through `message_dropped()` together with the location. A selection of several rows is preserved while dragging.
 
 The API follows Haiku's, but the code is a new development. Haiku's version is under a different license than the rest of Haiku (Open Tracker License), and NewGUI is to remain entirely under the MIT license.
 
@@ -648,7 +648,7 @@ The class **`Font`** describes a font with family, face (regular, bold, italic) 
 
 Besides font, size and color, NewGUI knows some ways of displaying text that Haiku's controls and looks need. They take effect everywhere text is drawn: on the screen, in screenshots and in the SVG and PDF export.
 
-**Truncating with an ellipsis.** If a text does not fit into the available space, `Font::truncate_string()` shortens it with "…". Where it is shortened is determined by the caller: at the end ("Long te…"), at the beginning ("…ng text") or in the middle ("Long…text"). The middle suits file paths, where the beginning and the file name are important. Menu items, status bars and the text columns of `BColumnListView` truncate this way by themselves, `BStringView` on request (`SetTruncation()`). The layout lint reports truncated texts so that a layout that is too tight does not go unnoticed (chapter 21).
+**Truncating with an ellipsis.** If a text does not fit into the available space, `Font::truncate_string()` shortens it with "…". Where it is shortened is determined by the caller: at the end ("Long te…"), at the beginning ("…ng text") or in the middle ("Long…text"). The middle suits file paths, where the beginning and the file name are important. Menu items, status bars and the text columns of `ColumnListView` truncate this way by themselves, `Label` on request (`set_truncation()`). The layout lint reports truncated texts so that a layout that is too tight does not go unnoticed (chapter 21).
 
 **Spacing.** `Font::set_spacing()` determines how densely the characters are set:
 
@@ -669,13 +669,13 @@ Haiku's default is `bitmap`. NewGUI stays with `string` so that existing texts a
 
 The numeric values (widths and opacity) come from Haiku's `DrawLabel()`. The BeOS, the Haiku and the Flat look draw the halo the same way. With `ControlState::ignore_outline` it can be turned off. NewGUI's controls never set `label_halo`, because they sit on calm surfaces. The state is intended for custom views that lay text over images.
 
-**Rotated text.** Glyph runs can be rotated in quarter turns, that is by 90°, 180° or 270° (`Canvas::set_text_turn()`). `BTabView` uses this for tabs on the left and right edge: on the left, the label reads from bottom to top, on the right from top to bottom, as in Haiku. Arbitrary angles do not exist (chapter 25).
+**Rotated text.** Glyph runs can be rotated in quarter turns, that is by 90°, 180° or 270° (`Canvas::set_text_turn()`). `TabView` uses this for tabs on the left and right edge: on the left, the label reads from bottom to top, on the right from top to bottom, as in Haiku. Arbitrary angles do not exist (chapter 25).
 
 **Passwords.** In password mode, the text layout measures and draws each character as "•"; internally, the real text is preserved (section 10.4).
 
 ### 10.4 Text fields and editors
 
-**`BTextView`** is a complete text editor as a building block. It offers everything one expects from a text field:
+**`TextView`** is a complete text editor as a building block. It offers everything one expects from a text field:
 
 - typing, deleting, selecting with mouse and keyboard; a double click selects a word, a triple click a line;
 - automatic line wrapping, alignment left, right or centered, tabs, indents;
@@ -689,7 +689,7 @@ The numeric values (widths and opacity) come from Haiku's `DrawLabel()`. The BeO
 - a **password mode** that shows each character as "•" and prevents copying. The plain text also never appears in recordings (chapter 20) or to screen readers (chapter 17);
 - a field that **grows** with its text, as when renaming a file in the file manager.
 
-**`BTextControl`** is the single-line form with a label, the typical form field (see section 7.4).
+**`TextField`** is the single-line form with a label, the typical form field (see section 7.4).
 
 <sub>Created in PRs #38, #39, #58–#62, #67, #68, #85–#89, #106, #156, #167–#169, #192, #193, #204, #213–#215.</sub>
 
@@ -778,7 +778,7 @@ Haiku knows the type of every file as a **MIME type**, for example `text/plain` 
 ### 13.4 Shapes and drawings
 
 - **`gfx::Shape`** describes arbitrary outlines made of lines, arcs and curves, **`Polygon`** polygons. Both can be filled or stroked.
-- **`Picture`** is a recorded drawing that can be replayed any number of times, for example for the states of a `BPictureButton`. In NewGUI it is simply a DisplayList.
+- **`Picture`** is a recorded drawing that can be replayed any number of times, for example for the states of a `PictureButton`. In NewGUI it is simply a DisplayList.
 
 ### 13.5 Mouse cursors
 
@@ -854,7 +854,7 @@ SDL provides windows, mouse, keyboard and text input, input methods, display inf
 
 **App ID:** On Linux, the desktop recognizes a program's windows by an identifier, the app ID (`app_id` under Wayland, `WM_CLASS` under X11). If it matches the name of the program's `.desktop` file, the desktop shows the windows with that file's name and icon and associates them with the launcher the user clicked. A program names it with `BApplication::SetAppMetadata("Example", "1.0", "org.example.Example")` at the start of `main()`, together with its name and version. NewGUI passes it on to SDL and sends it along with notifications (ADR-119). Without it, SDL takes the name of the executable.
 
-**File dialogs:** For opening and saving files there is `BFilePanel`. It shows the familiar dialog of the operating system: on Windows and macOS their own, on Linux the desktop's (via the so-called xdg-desktop-portal, so on GNOME the GNOME dialog). The chosen files arrive at the application as a message, as on Haiku. Files that the user opens with the program in the file manager or drags onto the program icon also reach the application this way (`RefsReceived()`).
+**File dialogs:** For opening and saving files there is `FilePanel`. It shows the familiar dialog of the operating system: on Windows and macOS their own, on Linux the desktop's (via the so-called xdg-desktop-portal, so on GNOME the GNOME dialog). The chosen files arrive at the application as a message, as on Haiku. Files that the user opens with the program in the file manager or drags onto the program icon also reach the application this way (`RefsReceived()`).
 
 ### 14.3 Headless: without a screen
 
@@ -889,7 +889,7 @@ So that other programs understand the dragged data too, you put it into the mess
 
 The limitation on Wayland is due to SDL: there SDL occupies the only channel for drag & drop and knows only files and text. A second channel of our own would disturb the clipboard on GNOME. This stays as it is until SDL can do more.
 
-Text fields and lists already use this: in a `BTextView`, selected text can be dragged, and a `BListView` reports when an item is dragged out.
+Text fields and lists already use this: in a `TextView`, selected text can be dragged, and a `ListView` reports when an item is dragged out.
 
 <sub>Created in PRs #60, #82, #131, #132, #135–#137, #166, #168, #174, #175.</sub>
 
@@ -954,7 +954,7 @@ So that accessibility is not lost unnoticed, the tree can be compared with a ref
 A program that should appear in several languages marks every visible text with **`B_TRANSLATE()`**:
 
 ```cpp
-auto button = std::make_unique<BButton>(B_TRANSLATE("Save"), …);
+auto button = std::make_unique<Button>(B_TRANSLATE("Save"), …);
 ```
 
 At run time, NewGUI replaces the text with the translation in the user's language. The translations are stored in **gettext catalogs**, the widespread format of free software. There are many tools and translation platforms for it. The standard tool `xgettext` collects the texts from the source code, translators edit them in `.po` files, and from these the `.mo` catalogs that NewGUI reads are created. **Plural forms** are also supported ("1 file", "2 files", in some languages with more than two forms), as well as **contexts** for words with several meanings. NewGUI determines the user's language from the system settings.
@@ -1050,8 +1050,8 @@ MyApplication app;
 Driver driver(app);                     // the application runs in its own thread
 
 WindowRef window = driver.window("Sign in");
-ASSERT_TRUE(driver.type(window.find<BTextControl>("name"), "Anna"));
-ASSERT_TRUE(driver.click(window.find<BButton>("ok")));
+ASSERT_TRUE(driver.type(window.find<TextField>("name"), "Anna"));
+ASSERT_TRUE(driver.click(window.find<Button>("ok")));
 ASSERT_TRUE(driver.wait_for_idle());
 EXPECT_EQ(window.find("status").text(), "Welcome, Anna");
 ```
@@ -1248,10 +1248,10 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | dbus | sdl3 (Linux only) | Only the headers; libdbus is loaded at run time via `dlopen`. SDL needs it for the portal (file dialogs, color scheme), NewGUI for notifications (`org.freedesktop.Notifications`) and the accent color. The direct entry turns off systemd. | 1.16.4 | 2026-11-12 | AFL-2.1 OR GPL-2.0-or-later | <https://gitlab.freedesktop.org/dbus/dbus> |
 | freetype | skia | Rasterizes in Skia the glyphs of the typefaces that are created from the font files of the text subsystem. The direct entry only turns off the default features (brotli, bzip2); NewGUI does not call FreeType itself. | 2.15.0 | 2026-10-11 | FTL OR GPL-2.0-or-later | <https://www.freetype.org/> |
 | gtest | tests | Test framework of the roughly 740 tests and basis of the test kit's macros (`EXPECT_IMAGE_SNAPSHOT`, `EXPECT_LAYOUT_SNAPSHOT`, `EXPECT_SVG_SNAPSHOT`, `EXPECT_ACCESSIBILITY_SNAPSHOT`). | 1.18.0 | 2026-08-10 | BSD-3-Clause | <https://github.com/google/googletest> |
-| harfbuzz | text | Shapes text into glyph runs, with kerning and ligatures, and provides the font metrics: height, bounding box, Unicode coverage for `Font::blocks()`, spacing, false bold. Basis of `Font`, `TextLayout`, `BTextView` and all labels; without FreeType or ICU. | 15.1.0 (port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
+| harfbuzz | text | Shapes text into glyph runs, with kerning and ligatures, and provides the font metrics: height, bounding box, Unicode coverage for `Font::blocks()`, spacing, false bold. Basis of `Font`, `TextLayout`, `TextView` and all labels; without FreeType or ICU. | 15.1.0 (port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
 | libpng | tests, bench | Reads and writes PNG in the test kit (`decode_png`/`encode_png`): reference images of the snapshots, difference images, HTML report. Limits on side length and pixel count protect against manipulated headers. | 1.6.59 (port #1) | 2026-09-28 ¹ | libpng-2.0 | <https://github.com/pnggroup/libpng> |
 | libunibreak | text | Provides the Unicode boundaries: UAX #14 for lines, UAX #29 for graphemes and words. Line breaking, cursor movement per grapheme, word selection, fallback fonts per cluster and the word boundaries for screen readers are based on it. | 7.0 (port #1, overlay) | 2026-04-10 | zlib-acknowledgement | <https://github.com/adah1972/libunibreak> |
-| lunasvg | svg | Renders SVG icons into a `gfx::Bitmap` (`ngui_svg`): Haiku's 708 icons, the type symbols of `BAlert`, the icons of notifications, `IconUtils`. The level of detail comes as CSS media queries; rendering is independent of the backend. | 3.5.0 (port #1, overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
+| lunasvg | svg | Renders SVG icons into a `gfx::Bitmap` (`ngui_svg`): Haiku's 708 icons, the type symbols of `Alert`, the icons of notifications, `IconUtils`. The level of detail comes as CSS media queries; rendering is independent of the backend. | 3.5.0 (port #1, overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
 | sdl3 [x11, wayland, dbus] | sdl3 | The platform layer for real windows on Linux (X11, Wayland), Windows and macOS (`ngui_sdl3`). SDL provides events, IME, high DPI, displays, cursors, clipboard, the OpenGL context for the GPU, transparent windows with hit test, light/dark, file dialogs and drops. NewGUI additionally hooks into SDL's native windows: OLE, NSPasteboard and XDND for drag & drop, the macOS menu bar, `SendBehind()`. | 3.4.20 | 2026-11-03 | Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib | <https://www.libsdl.org> |
 | sheenbidi | text | Bidirectional text (UAX #9): mixed Arabic, Hebrew and Latin in visual order, with automatic paragraph direction; cursor, clicks and selection follow the screen. | 3.0.0 | 2026-01-24 | Apache-2.0 | <https://github.com/Tehreer/SheenBidi> |
 | skia [png, freetype, gl, pdf] | skia | The target backend (`ngui_skia`). Rasterizes on the CPU and via OpenGL (`gl`), also linearly and only in changed areas. `pdf` provides `export_pdf()`, `PdfDocument` and `SkiaPrintService` (PDF, CUPS, GDI), `png` provides `encode_png()` for screenshots. Fonts come as files from the text subsystem, not from the system. | 148 (port #1, milestone m148) | 2026-04-14 ¹ | BSD-3-Clause | <https://skia.org> |
@@ -1385,11 +1385,11 @@ Not everything from Haiku has been taken over, and NewGUI does some things diffe
 | **Icon format** | Haiku's compact vector format HVIF is not supported; all icons exist as SVG. The converter in `data/icons/haiku/tools/` turns an application's HVIF icon (from its resource file) into an SVG when porting. |
 | **File system API** | Haiku's Storage Kit is missing. Files appear as paths (UTF-8) instead of as Haiku's file references. |
 | **Haiku's applications** | The file manager (Tracker), the taskbar (Deskbar) and Haiku's own file dialog are not ported. The file dialog comes from the operating system; the print dialogs are windows of our own. |
-| **Waiting for dialogs** | `Go()` of `BAlert` and pop-up menus does not block, but reports the result later (section 4.5). This prevents deadlocks between window threads. |
+| **Waiting for dialogs** | `Go()` of `Alert` and pop-up menus does not block, but reports the result later (section 4.5). This prevents deadlocks between window threads. |
 | **Global objects** | Haiku's global pointers such as `be_app` or `be_plain_font` do not exist. Instead there are `AppMessenger()`, `Font::plain()` and so on. |
-| **Tables** | `BColumnListView` is rewritten instead of ported, so that everything stays under the MIT license. |
+| **Tables** | `ColumnListView` is rewritten instead of ported, so that everything stays under the MIT license. |
 | **Rotating and mirroring** | Drawing is done without arbitrary rotation or skew; text can only be rotated in quarter turns. Haiku's controls need no more. |
-| **Inverting** | In some places, Haiku inverts colors to highlight something. NewGUI instead darkens the pressed button of the BeOS look semi-transparently; it shows the selection in `BTextView` in inverted colors, as Haiku does, and `BColumnListView` highlights with system colors, as on Haiku. |
+| **Inverting** | In some places, Haiku inverts colors to highlight something. NewGUI instead darkens the pressed button of the BeOS look semi-transparently; it shows the selection in `TextView` in inverted colors, as Haiku does, and `ColumnListView` highlights with system colors, as on Haiku. |
 | **Drag & drop on Wayland** | only files and text, and only inward, until SDL can do more (section 15.3). |
 | **Notifications on macOS** | only for programs in an app bundle, a requirement of macOS. |
 | **Disabled submenus** | A disabled menu item with a submenu is not highlighted and does not open its submenu, like every other disabled item. Haiku opens it with disabled items, so that the item looked usable (ADR-117). |
@@ -1405,18 +1405,18 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 
 | API | Behavior in NewGUI |
 |---|---|
-| `BMenuBar::SetBorder()` / `Border()`, `BMenuBarBorder` | stored, changes nothing (not on Haiku either) |
+| `menu_bar::set_border()` / `Border()`, `MenuBarBorder` | stored, changes nothing (not on Haiku either) |
 | `BViewFlag::FullUpdateOnResize` | without effect, a view is always recorded in full (section 3.6) |
-| `BSlider::SetSnoozeAmount()` | stored; NewGUI follows the mouse through events instead of a wait loop |
+| `Slider::set_snooze_amount()` | stored; NewGUI follows the mouse through events instead of a wait loop |
 | `FontMetricMode` (screen or print) | both return the same, as on Haiku |
 | `FontMode` flags other than family, style, size, spacing and false bold | accepted and ignored |
 | `BWindow::Flush()`, `Sync()` | do nothing, because there is no app_server |
 | `BWindow::IsOffscreenWindow()` | always `false` |
 | `BWindow::Activate(false)` | does nothing |
 | `BWindow::SetWindowAlignment()` / `GetWindowAlignment()` | check and store the values, but do not move the window (Haiku's app_server does not either) |
-| `BFilePanel::SetHideWhenDone()` | without effect, the system's dialogs always close |
-| `BMenu::IsRedrawAfterSticky()` | always `false`, as on Haiku |
-| `BTextView::SetColorSpace()` | only stored, because there is no offscreen bitmap |
+| `FilePanel::set_hide_when_done()` | without effect, the system's dialogs always close |
+| `Menu::is_redraw_after_sticky()` | always `false`, as on Haiku |
+| `TextView::set_color_space()` | only stored, because there is no offscreen bitmap |
 | `BMessenger::IsTargetLocal()`, `BInvoker::IsTargetLocal()` | always `true`, there are only targets in the own process |
 | `BLocker::Lock()` | always returns `true` |
 
@@ -1428,7 +1428,7 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 | **Pixel formats with 15 and 16 bits, big-endian variants, `gray1`, `rgba15`** in `gfx::Bitmap` including Haiku's color conversions | image data from Haiku programs; today's code uses 32-bit RGBA | `gfx/color_conversion.cpp`, 517 lines |
 | **`UnicodeBlock`** with Haiku's 71 constants, which end at U+FFFF | Haiku code; `includes_block()` with arbitrary character ranges is today's form | small |
 | **`FontSpacing::bitmap` and `fixed`** | date from the era of bitmap fonts | small |
-| **Grid of the Haiku system palette** in `BColorControl` (`ColorForIndex()`, `IndexForColor()`, Haiku's table with 256 colors) | a Haiku heirloom, as a NewGUI option | small |
+| **Grid of the Haiku system palette** in `ColorControl` (`color_for_index()`, `index_for_color()`, Haiku's table with 256 colors) | a Haiku heirloom, as a NewGUI option | small |
 
 **Haiku's API breadth alongside more modern ways.** Some functions are fully functional, but not the best choice for new code:
 
@@ -1440,7 +1440,7 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 - **Messages, loopers, layout, controls and `B_TRANSLATE()`** are the foundation of the library.
 - **Scripting with `ngui-hey`** is useful for automation and tests, quite independently of Haiku (chapter 20).
 - **Haiku's icons, the MIME database, the file icons as in Tracker, the window frames of the looks and the halo** are not porting aids, but Haiku's appearance. They are optional, but intended.
-- **The internal compatibility layer** (`src/compat`, around 2,800 lines) together with the 1:1 ports of the looks (around 12,500 lines) and the window frames (around 1,000 lines) is invisible to applications. It keeps the looks, the window frames and the ported drawing code of some controls (for example `BBox`, `BMenu`, `BSlider`, `BTabView`) close to Haiku's original (section 11.2). It would only be dispensable if this code were rewritten; then improvements from Haiku could no longer be taken over easily.
+- **The internal compatibility layer** (`src/compat`, around 2,800 lines) together with the 1:1 ports of the looks (around 12,500 lines) and the window frames (around 1,000 lines) is invisible to applications. It keeps the looks, the window frames and the ported drawing code of some controls (for example `GroupBox`, `Menu`, `Slider`, `TabView`) close to Haiku's original (section 11.2). It would only be dispensable if this code were rewritten; then improvements from Haiku could no longer be taken over easily.
 
 **A Haiku convention that affects all users.** As on Haiku, the command key on PC keyboards is by default on **Alt**. Copy is therefore Alt+C, not Ctrl+C as usual on Windows and Linux. This is not dispensable code, but a habit from Haiku that can surprise users of other systems. That is why it can be switched: `BApplication::SetCommandKey(BCommandKey::Control)` or `NGUI_COMMAND_KEY=ctrl` swaps Alt and Ctrl, just as Haiku's keyboard preferences offer it for Windows and Linux habits (section 4.3).
 
