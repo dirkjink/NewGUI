@@ -24,24 +24,24 @@ using namespace ngui;
 // Reads the input byte by byte; 0 once it is used up.
 class Bytes {
  public:
-  explicit Bytes(std::span<const std::uint8_t> data) : fData(data) {}
+  explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
 
-  int Next() { return fNext < fData.size() ? fData[fNext++] : 0; }
+  int next() { return next_ < data_.size() ? data_[next_++] : 0; }
 
-  bool AtEnd() const { return fNext >= fData.size(); }
+  bool at_end() const { return next_ >= data_.size(); }
 
  private:
-  std::span<const std::uint8_t> fData;
-  std::size_t fNext = 0;
+  std::span<const std::uint8_t> data_;
+  std::size_t next_ = 0;
 };
 
-bool Overlap(const gfx::Rect& a, const gfx::Rect& b) {
+bool overlap(const gfx::Rect& a, const gfx::Rect& b) {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
 
 // A maximum \a byte above \a minimum; FLT_MAX for 255 (no limit, beyond
 // what an int32 holds).
-float Maximum(float minimum, int byte) {
+float maximum(float minimum, int byte) {
   return byte == 255 ? FLT_MAX : minimum + (float)byte;
 }
 
@@ -63,36 +63,36 @@ NGUI_FUZZ_TARGET(GridLayout) {
   // Given
   Bytes bytes(data);
   BView owner({0, 0, 100, 100}, "owner");
-  auto* grid =
-      static_cast<BGridLayout*>(owner.SetLayout(std::make_unique<BGridLayout>(
-          (float)(bytes.Next() % 8), (float)(bytes.Next() % 8))));
-  const float width = (float)(bytes.Next() * 2);
-  const float height = (float)(bytes.Next() * 2);
+  auto* grid = static_cast<layout::GridLayout*>(
+      owner.SetLayout(std::make_unique<layout::GridLayout>(
+          (float)(bytes.next() % 8), (float)(bytes.next() % 8))));
+  const float width = (float)(bytes.next() * 2);
+  const float height = (float)(bytes.next() * 2);
   std::vector<BView*> views;
-  while (!bytes.AtEnd()) {
-    const int kind = bytes.Next() % 4;
+  while (!bytes.at_end()) {
+    const int kind = bytes.next() % 4;
     if (kind == 3) {
-      const int32 column = bytes.Next() % 6;
-      grid->SetMinColumnWidth(column, (float)(bytes.Next() % 64));
-      grid->SetMaxColumnWidth(column, Maximum(64.0f, bytes.Next()));
+      const int32 column = bytes.next() % 6;
+      grid->set_min_column_width(column, (float)(bytes.next() % 64));
+      grid->set_max_column_width(column, maximum(64.0f, bytes.next()));
       continue;
     }
-    const int32 column = bytes.Next() % 6;
-    const int32 row = bytes.Next() % 6;
-    const int32 columns = 1 + bytes.Next() % 3;
-    const int32 rows = 1 + bytes.Next() % 3;
-    BLayoutItem* item =
-        grid->AddView(std::make_unique<BView>("v"), column, row, columns, rows);
+    const int32 column = bytes.next() % 6;
+    const int32 row = bytes.next() % 6;
+    const int32 columns = 1 + bytes.next() % 3;
+    const int32 rows = 1 + bytes.next() % 3;
+    layout::LayoutItem* item = grid->add_view(std::make_unique<BView>("v"),
+                                              column, row, columns, rows);
     if (item == nullptr) {
       continue;
     }
-    BView* view = item->View();
-    const float minWidth = (float)(bytes.Next() % 80);
-    const float minHeight = (float)(bytes.Next() % 80);
-    view->SetExplicitMinSize({minWidth, minHeight});
+    BView* view = item->view();
+    const float min_width = (float)(bytes.next() % 80);
+    const float min_height = (float)(bytes.next() % 80);
+    view->SetExplicitMinSize({min_width, min_height});
     if (kind == 1) {
-      const float maxWidth = Maximum(minWidth, bytes.Next());
-      view->SetExplicitMaxSize({maxWidth, Maximum(minHeight, bytes.Next())});
+      const float max_width = maximum(min_width, bytes.next());
+      view->SetExplicitMaxSize({max_width, maximum(min_height, bytes.next())});
     }
     views.push_back(view);
   }
@@ -112,7 +112,7 @@ NGUI_FUZZ_TARGET(GridLayout) {
         NGUI_FUZZ_CHECK(frame.x1 <= size.w && frame.y1 <= size.h);
       }
       for (std::size_t k = 0; k < i; k++) {
-        NGUI_FUZZ_CHECK(!Overlap(frame, views[k]->Frame()));
+        NGUI_FUZZ_CHECK(!overlap(frame, views[k]->Frame()));
       }
     }
   }

@@ -219,7 +219,7 @@ TEST(ButtonTest, PreferredSizeFollowsHaikusFormula) {
 
   // When
   defaultButton.MakeDefault(true);
-  explicitMin.SetExplicitMinSize({100, kSizeUnset});
+  explicitMin.SetExplicitMinSize({100, layout::size_unset});
 
   // Then
   EXPECT_EQ(ok.PreferredSize(), (gfx::Size{76, 25}));
@@ -577,7 +577,7 @@ TEST(SliderTest, SizesFollowHaikusFormula) {
   // Then
   EXPECT_EQ(volume.MinSize(), (gfx::Size{44.2f, 35}));
   EXPECT_EQ(volume.PreferredSize(), (gfx::Size{101, 35}));
-  EXPECT_EQ(volume.MaxSize(), (gfx::Size{kSizeUnlimited, 35}));
+  EXPECT_EQ(volume.MaxSize(), (gfx::Size{layout::size_unlimited, 35}));
   EXPECT_EQ(limited.MinSize(), (gfx::Size{65.8f, 51}));
   EXPECT_EQ(limited.Frame(), (gfx::Rect{0, 0, 200, 51}));
   EXPECT_EQ(vertical.MinSize(), (gfx::Size{22.6f, 45}));
@@ -796,7 +796,7 @@ TEST(StatusBarTest, SizesFollowHaikusFormula) {
   EXPECT_FLOAT_EQ(copying.BarHeight(), 17);
   EXPECT_EQ(copying.PreferredSize(), (gfx::Size{115, 36}));
   EXPECT_EQ(copying.MinSize(), (gfx::Size{115, 36}));
-  EXPECT_EQ(copying.MaxSize(), (gfx::Size{kSizeUnlimited, 36}));
+  EXPECT_EQ(copying.MaxSize(), (gfx::Size{layout::size_unlimited, 36}));
   EXPECT_EQ(empty.PreferredSize(), (gfx::Size{6, 18}));
   EXPECT_EQ(framedPreferred, (gfx::Size{6, 36}));
   EXPECT_EQ(framed.Frame(), (gfx::Rect{0, 0, 200, 29}));

@@ -153,7 +153,7 @@ TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
 
   // Then
   EXPECT_EQ(tabs->TabFrame(0).x0,
-            BLayoutUtils::ComposeSpacing(kUseWindowSpacing));
+            layout::LayoutUtils::compose_spacing(layout::use_window_spacing));
   EXPECT_EQ(gSeen.order,
             (std::vector<std::string>{"tab", "tab", "tab", "box"}));
   EXPECT_EQ(gSeen.box.y0, tabs->TabHeight());

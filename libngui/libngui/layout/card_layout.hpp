@@ -9,62 +9,62 @@
 #include <libngui/export.hpp>
 #include <libngui/layout/abstract_layout.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
 /*! Shows one of its items at a time, in the whole layout area (Haiku's
-    BCardLayout): the pages of a wizard or of tabs. Its sizes are those of
+    CardLayout): the pages of a wizard or of tabs. Its sizes are those of
     all items together, so that switching pages does not resize the
     window. The first item added is shown. */
-class NGUI_EXPORT BCardLayout : public BAbstractLayout {
+class NGUI_EXPORT CardLayout : public AbstractLayout {
  public:
-  BCardLayout();
-  ~BCardLayout() override;
+  CardLayout();
+  ~CardLayout() override;
   /*!< Destroys the layout. */
 
-  BLayoutItem* VisibleItem() const;
+  LayoutItem* visible_item() const;
   /*!< The item shown, or nullptr. */
-  int32 VisibleIndex() const;
+  int32 visible_index() const;
   /*!< Its index, or -1. */
-  void SetVisibleItem(int32 index);
+  void set_visible_item(int32 index);
   /*!< Shows item \a index (none if out of range). */
-  void SetVisibleItem(BLayoutItem* item);
+  void set_visible_item(LayoutItem* item);
   /*!< Shows \a item, which must be an item of the
        layout, or none for nullptr. */
 
-  gfx::Size BaseMinSize() override;
+  gfx::Size base_min_size() override;
   /*!< The largest minimum of the items. */
-  gfx::Size BaseMaxSize() override;
+  gfx::Size base_max_size() override;
   /*!< The smallest maximum, at least the minimum. */
-  gfx::Size BasePreferredSize() override;
+  gfx::Size base_preferred_size() override;
   /*!< The largest preferred size, within the limits. */
-  BAlignment BaseAlignment() override;
+  BAlignment base_alignment() override;
   /*!< Full width and height. */
 
-  bool HasHeightForWidth() override;
+  bool has_height_for_width() override;
   /*!< Whether an item has height for width. */
-  void GetHeightForWidth(float width, float* min, float* max,
-                         float* preferred) override;
+  void get_height_for_width(float width, float* min, float* max,
+                            float* preferred) override;
   /*!< The heights of all items for \a width. */
 
  protected:
-  void LayoutInvalidated(bool children) override;
+  void layout_invalidated(bool children) override;
   /*!< Drops the computed sizes. */
-  void DoLayout() override;
+  void do_layout() override;
   /*!< Places the visible item. */
 
-  bool ItemAdded(BLayoutItem* item, int32 atIndex) override;
+  bool item_added(LayoutItem* item, int32 at_index) override;
   /*!< Shows the first item, hides the others. */
-  void ItemRemoved(BLayoutItem* item, int32 fromIndex) override;
+  void item_removed(LayoutItem* item, int32 from_index) override;
   /*!< Shows none if the visible one is removed. */
 
  private:
-  void _ValidateMinMax();
+  void validate_min_max();
 
-  gfx::Size fMin;
-  gfx::Size fMax;
-  gfx::Size fPreferred;
-  BLayoutItem* fVisibleItem;
-  bool fMinMaxValid;
+  gfx::Size min_;
+  gfx::Size max_;
+  gfx::Size preferred_;
+  LayoutItem* visible_item_;
+  bool min_max_valid_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

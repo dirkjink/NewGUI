@@ -78,7 +78,8 @@ TEST(BoxTest, SizesAddTheBorderAndTheLabel) {
   EXPECT_EQ(plain.PreferredSize(), (gfx::Size{82, 32}));
   EXPECT_EQ(plain.MaxSize(), (gfx::Size{202, 102}));
   EXPECT_EQ(empty.MinSize(), (gfx::Size{6, 6}));
-  EXPECT_EQ(empty.MaxSize(), (gfx::Size{kSizeUnlimited, kSizeUnlimited}));
+  EXPECT_EQ(empty.MaxSize(),
+            (gfx::Size{layout::size_unlimited, layout::size_unlimited}));
   EXPECT_FLOAT_EQ(empty.TopBorderOffset(), 0);
 }
 
@@ -145,11 +146,11 @@ TEST(BoxTest, TheLabelViewStaysOutOfTheLayout) {
   BView* labelView = box.LabelView();
 
   // When
-  box.SetLayout(std::make_unique<BGroupLayout>(BOrientation::Vertical));
+  box.SetLayout(std::make_unique<layout::GroupLayout>(BOrientation::Vertical));
   box.AddChild(SizedChild());
 
   // Then
-  EXPECT_EQ(box.GetLayout()->CountItems(), 1);
+  EXPECT_EQ(box.GetLayout()->count_items(), 1);
   EXPECT_EQ(box.ChildAt(0), labelView);
   EXPECT_EQ(box.CountChildren(), 2);
   box.SetLabel("Text");
@@ -222,9 +223,9 @@ TEST(ScrollBarTest, SizesFollowHaikusFormula) {
   EXPECT_EQ(GetScrollBarInfo(), BScrollBarInfo{});
   EXPECT_EQ(vertical.MinSize(), (gfx::Size{15, 59}));
   EXPECT_EQ(vertical.PreferredSize(), (gfx::Size{15, 59}));
-  EXPECT_EQ(vertical.MaxSize(), (gfx::Size{15, kSizeUnlimited}));
+  EXPECT_EQ(vertical.MaxSize(), (gfx::Size{15, layout::size_unlimited}));
   EXPECT_EQ(horizontal.MinSize(), (gfx::Size{59, 15}));
-  EXPECT_EQ(horizontal.MaxSize(), (gfx::Size{kSizeUnlimited, 15}));
+  EXPECT_EQ(horizontal.MaxSize(), (gfx::Size{layout::size_unlimited, 15}));
   EXPECT_FALSE(SetScrollBarInfo({.minKnobSize = 8}).has_value());
 }
 
@@ -578,7 +579,7 @@ TEST(ScrollViewTest, InALayoutItSetsUpItsBars) {
   BWindow window({0, 0, 300, 200}, "scrolling");
   auto target = SizedChild();
   target->SetExplicitPreferredSize({400, 300});
-  target->SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+  target->SetExplicitMaxSize({layout::size_unlimited, layout::size_unlimited});
   BView* first = target.get();
   auto* scrollView =
       static_cast<BScrollView*>(window.AddChild(std::make_unique<BScrollView>(
@@ -624,7 +625,7 @@ std::unique_ptr<BView> Pane(std::string_view name, float minWidth) {
   auto pane = std::make_unique<BView>(name);
   pane->SetExplicitMinSize({minWidth, 20});
   pane->SetExplicitPreferredSize({minWidth + 50, 30});
-  pane->SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+  pane->SetExplicitMaxSize({layout::size_unlimited, layout::size_unlimited});
   return pane;
 }
 
@@ -643,11 +644,11 @@ TEST(SplitViewTest, ItemsShareTheRoomByWeight) {
   //
   // Given
   BWindow window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<BSplitView*>(
-      window.AddChild(std::make_unique<BSplitView>(BOrientation::Horizontal)));
-  BLayoutItem* first = split->AddChild(Pane("a", 50), 1.0f);
-  BLayoutItem* second = split->AddChild(Pane("b", 30), 1.0f);
-  BSplitView vertical(BOrientation::Vertical);
+  auto* split = static_cast<layout::SplitView*>(window.AddChild(
+      std::make_unique<layout::SplitView>(BOrientation::Horizontal)));
+  layout::LayoutItem* first = split->AddChild(Pane("a", 50), 1.0f);
+  layout::LayoutItem* second = split->AddChild(Pane("b", 30), 1.0f);
+  layout::SplitView vertical(BOrientation::Vertical);
   vertical.AddChild(Pane("a", 50), 1.0f);
   vertical.AddChild(Pane("b", 30), 1.0f);
 
@@ -656,17 +657,18 @@ TEST(SplitViewTest, ItemsShareTheRoomByWeight) {
   split->Layout(true);
 
   // Then
-  EXPECT_FLOAT_EQ(split->Spacing(), 11);
-  EXPECT_EQ(split->CountItems(), 2);
+  EXPECT_FLOAT_EQ(split->spacing(), 11);
+  EXPECT_EQ(split->count_items(), 2);
   EXPECT_EQ(split->MinSize(), (gfx::Size{108, 20}));
   EXPECT_EQ(split->PreferredSize(), (gfx::Size{108, 30}));
-  EXPECT_EQ(split->MaxSize(), (gfx::Size{kSizeUnlimited, kSizeUnlimited}));
-  EXPECT_EQ(first->View()->Frame(), (gfx::Rect{0, 0, 136, 100}));
-  EXPECT_EQ(second->View()->Frame(), (gfx::Rect{164, 0, 300, 100}));
+  EXPECT_EQ(split->MaxSize(),
+            (gfx::Size{layout::size_unlimited, layout::size_unlimited}));
+  EXPECT_EQ(first->view()->Frame(), (gfx::Rect{0, 0, 136, 100}));
+  EXPECT_EQ(second->view()->Frame(), (gfx::Rect{164, 0, 300, 100}));
   EXPECT_EQ(vertical.MinSize(), (gfx::Size{50, 68}));
-  EXPECT_EQ(
-      split->SetLayout(std::make_unique<BGroupLayout>(BOrientation::Vertical)),
-      nullptr);
+  EXPECT_EQ(split->SetLayout(
+                std::make_unique<layout::GroupLayout>(BOrientation::Vertical)),
+            nullptr);
 }
 
 TEST(SplitViewTest, DraggingMovesAndCollapses) {
@@ -687,10 +689,10 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   //
   // Given
   BWindow window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<BSplitView*>(
-      window.AddChild(std::make_unique<BSplitView>(BOrientation::Horizontal)));
-  BView* a = split->AddChild(Pane("a", 50), 1.0f)->View();
-  BView* b = split->AddChild(Pane("b", 30), 1.0f)->View();
+  auto* split = static_cast<layout::SplitView*>(window.AddChild(
+      std::make_unique<layout::SplitView>(BOrientation::Horizontal)));
+  BView* a = split->AddChild(Pane("a", 50), 1.0f)->view();
+  BView* b = split->AddChild(Pane("b", 30), 1.0f)->view();
   split->ResizeTo(300, 100);
   split->Layout(true);
 
@@ -701,16 +703,16 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   split->Layout(true);
   const gfx::Rect aDragged = a->Frame();
   const gfx::Rect bDragged = b->Frame();
-  const float weight0 = split->ItemWeight(0);
-  const float weight1 = split->ItemWeight(1);
-  split->SetCollapsible(0, false);
+  const float weight0 = split->item_weight(0);
+  const float weight1 = split->item_weight(1);
+  split->set_collapsible(0, false);
   split->MouseDown({180, 50});
   split->MouseMoved({10, 50}, BMouseTransit::Inside, nullptr);
   split->MouseUp({10, 50});
   split->Layout(true);
   const gfx::Rect aRigid = a->Frame();
   const gfx::Rect bRigid = b->Frame();
-  split->SetCollapsible(0, true);
+  split->set_collapsible(0, true);
   split->MouseDown({64, 50});
   split->MouseMoved({10, 50}, BMouseTransit::Inside, nullptr);
   split->MouseUp({10, 50});
@@ -723,7 +725,7 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   EXPECT_FLOAT_EQ(weight1, 106);
   EXPECT_EQ(aRigid, (gfx::Rect{0, 0, 50, 100}));
   EXPECT_EQ(bRigid, (gfx::Rect{78, 0, 300, 100}));
-  EXPECT_TRUE(split->IsItemCollapsed(0));
+  EXPECT_TRUE(split->is_item_collapsed(0));
   EXPECT_TRUE(a->IsHidden());
   EXPECT_EQ(b->Frame(), (gfx::Rect{17, 0, 300, 100}));
 }
@@ -744,10 +746,10 @@ TEST(SplitViewTest, TheOtherPaneCollapsesAndMaximaHold) {
   //
   // Given
   BWindow window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<BSplitView*>(
-      window.AddChild(std::make_unique<BSplitView>(BOrientation::Horizontal)));
-  BView* a = split->AddChild(Pane("a", 50), 1.0f)->View();
-  BView* b = split->AddChild(Pane("b", 30), 1.0f)->View();
+  auto* split = static_cast<layout::SplitView*>(window.AddChild(
+      std::make_unique<layout::SplitView>(BOrientation::Horizontal)));
+  BView* a = split->AddChild(Pane("a", 50), 1.0f)->view();
+  BView* b = split->AddChild(Pane("b", 30), 1.0f)->view();
   split->ResizeTo(300, 100);
   split->Layout(true);
   const auto drag = [&](float from, float to) {
@@ -759,14 +761,14 @@ TEST(SplitViewTest, TheOtherPaneCollapsesAndMaximaHold) {
 
   // When
   drag(150, 298);
-  const bool collapsed = split->IsItemCollapsed(1);
+  const bool collapsed = split->is_item_collapsed(1);
   const bool hidden = b->IsHidden();
   const gfx::Rect aAlone = a->Frame();
   // the splitter after the first pane's spacing (at 294 .. 300)
   drag(aAlone.x1 + 11 + 3, 150);
-  const bool collapsedAgain = split->IsItemCollapsed(1);
+  const bool collapsedAgain = split->is_item_collapsed(1);
   const bool shown = !b->IsHidden();
-  a->SetExplicitMaxSize({100, kSizeUnlimited});
+  a->SetExplicitMaxSize({100, layout::size_unlimited});
   split->Layout(true);
   drag(a->Frame().x1 + 14, 250);
   const gfx::Rect aLimited = a->Frame();
@@ -796,29 +798,29 @@ TEST(SplitViewTest, SettersChangeTheSizes) {
   // at once.
   //
   // Given
-  BSplitView split(BOrientation::Horizontal);
-  BView* a = split.AddChild(Pane("a", 50), 1.0f)->View();
+  layout::SplitView split(BOrientation::Horizontal);
+  BView* a = split.AddChild(Pane("a", 50), 1.0f)->view();
   (void)split.AddChild(Pane("b", 30), 1.0f);
 
   // When
-  split.SetSpacing(5);
-  split.SetSplitterSize(10);
-  split.SetInsets(4);
+  split.set_spacing(5);
+  split.set_splitter_size(10);
+  split.set_insets(4);
   const gfx::Size horizontal = split.MinSize();
-  split.SetItemCollapsed(0, true);
+  split.set_item_collapsed(0, true);
   const bool hidden = a->IsHidden();
-  split.SetItemCollapsed(0, false);
+  split.set_item_collapsed(0, false);
   const bool shown = !a->IsHidden();
-  split.SetOrientation(BOrientation::Vertical);
+  split.set_orientation(BOrientation::Vertical);
   const gfx::Size vertical = split.MinSize();
 
   // Then
-  EXPECT_FLOAT_EQ(split.Spacing(), 5);
-  EXPECT_FLOAT_EQ(split.SplitterSize(), 10);
+  EXPECT_FLOAT_EQ(split.spacing(), 5);
+  EXPECT_FLOAT_EQ(split.splitter_size(), 10);
   EXPECT_EQ(horizontal, (gfx::Size{108, 28}));
   EXPECT_TRUE(hidden);
   EXPECT_TRUE(shown);
-  EXPECT_EQ(split.Orientation(), BOrientation::Vertical);
+  EXPECT_EQ(split.orientation(), BOrientation::Vertical);
   EXPECT_EQ(vertical, (gfx::Size{58, 68}));
 }
 
@@ -829,7 +831,7 @@ class RemovingPane : public BView {
   RemovingPane() : BView("remover", BViewFlag::FrameEvents) {
     SetExplicitMinSize({50, 20});
     SetExplicitPreferredSize({100, 30});
-    SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+    SetExplicitMaxSize({layout::size_unlimited, layout::size_unlimited});
   }
 
   void FrameResized(float /* newWidth*/, float /* newHeight*/) override {
@@ -856,12 +858,12 @@ TEST(SplitViewTest, AFrameHookThatRemovesAPaneLaysOutAnew) {
   //
   // Given
   BWindow window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<BSplitView*>(
-      window.AddChild(std::make_unique<BSplitView>(BOrientation::Horizontal)));
+  auto* split = static_cast<layout::SplitView*>(window.AddChild(
+      std::make_unique<layout::SplitView>(BOrientation::Horizontal)));
   auto* remover = static_cast<RemovingPane*>(
-      split->AddChild(std::make_unique<RemovingPane>(), 1.0f)->View());
-  BView* b = split->AddChild(Pane("b", 30), 1.0f)->View();
-  BView* c = split->AddChild(Pane("c", 30), 1.0f)->View();
+      split->AddChild(std::make_unique<RemovingPane>(), 1.0f)->view());
+  BView* b = split->AddChild(Pane("b", 30), 1.0f)->view();
+  BView* c = split->AddChild(Pane("c", 30), 1.0f)->view();
   remover->victim = c;
   split->ResizeTo(300, 100);
 
@@ -869,7 +871,7 @@ TEST(SplitViewTest, AFrameHookThatRemovesAPaneLaysOutAnew) {
   split->Layout(true);
 
   // Then
-  EXPECT_EQ(split->CountItems(), 2);
+  EXPECT_EQ(split->count_items(), 2);
   EXPECT_EQ(remover->removed.get(), c);
   EXPECT_EQ(c->Parent(), nullptr);
   EXPECT_EQ(remover->Frame(), (gfx::Rect{0, 0, 136, 100}));
@@ -888,10 +890,10 @@ TEST(SplitViewTest, RemovingAPaneEndsTheDrag) {
   //
   // Given
   BWindow window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<BSplitView*>(
-      window.AddChild(std::make_unique<BSplitView>(BOrientation::Horizontal)));
-  BView* a = split->AddChild(Pane("a", 50), 1.0f)->View();
-  BView* b = split->AddChild(Pane("b", 30), 1.0f)->View();
+  auto* split = static_cast<layout::SplitView*>(window.AddChild(
+      std::make_unique<layout::SplitView>(BOrientation::Horizontal)));
+  BView* a = split->AddChild(Pane("a", 50), 1.0f)->view();
+  BView* b = split->AddChild(Pane("b", 30), 1.0f)->view();
   split->ResizeTo(300, 100);
   split->Layout(true);
 
@@ -905,13 +907,13 @@ TEST(SplitViewTest, RemovingAPaneEndsTheDrag) {
 
   // Then
   EXPECT_EQ(removed.get(), b);
-  EXPECT_EQ(split->CountItems(), 1);
+  EXPECT_EQ(split->count_items(), 1);
   EXPECT_EQ(moved, (gfx::Rect{0, 0, 136, 100}));
   EXPECT_EQ(a->Frame(), (gfx::Rect{0, 0, 300, 100}));
 }
 
 TEST(SplitViewTest, TheBuilderNestsSplitViews) {
-  // What is tested: BLayoutBuilder::Group with AddSplit(), into which a
+  // What is tested: layout::builder::Group with add_split(), into which a
   // view, a nested group with a view and a nested split view are added,
   // the first not collapsible, insets 5.
   // Success criteria: The window's group has the split view as its only
@@ -919,40 +921,40 @@ TEST(SplitViewTest, TheBuilderNestsSplitViews) {
   // one view, the third a split view with one item; item 0 is not
   // collapsible, item 1 is; the insets are 5.
   // Why it matters: Haiku's applications build split views with the
-  // builder (Split, AddSplit()).
+  // builder (Split, add_split()).
   //
   // Given
   BWindow window({0, 0, 400, 200}, "split");
-  BSplitView* split = nullptr;
-  BSplitView* inner = nullptr;
+  layout::SplitView* split = nullptr;
+  layout::SplitView* inner = nullptr;
 
   // When
-  BLayoutBuilder::Group<>(&window, BOrientation::Vertical)
-      .AddSplit(BOrientation::Horizontal)
-      .GetSplitView(&split)
-      .Add(Pane("list", 50))
-      .AddGroup(BOrientation::Vertical)
-      .Add(Pane("details", 30))
-      .End()
-      .AddSplit(BOrientation::Vertical, 0.0f)
-      .GetSplitView(&inner)
-      .Add(Pane("preview", 20))
-      .End()
-      .SetCollapsible(0, false)
-      .SetInsets(5)
-      .End();
+  layout::builder::Group<>(&window, BOrientation::Vertical)
+      .add_split(BOrientation::Horizontal)
+      .get_split_view(&split)
+      .add(Pane("list", 50))
+      .add_group(BOrientation::Vertical)
+      .add(Pane("details", 30))
+      .end()
+      .add_split(BOrientation::Vertical, 0.0f)
+      .get_split_view(&inner)
+      .add(Pane("preview", 20))
+      .end()
+      .set_collapsible(0, false)
+      .set_insets(5)
+      .end();
 
   // Then
   ASSERT_NE(split, nullptr);
-  EXPECT_EQ(window.GetLayout()->CountItems(), 1);
-  EXPECT_EQ(split->CountItems(), 3);
+  EXPECT_EQ(window.GetLayout()->count_items(), 1);
+  EXPECT_EQ(split->count_items(), 3);
   EXPECT_EQ(split->Parent(), window.ChildAt(0)->Parent());
-  EXPECT_EQ(inner->CountItems(), 1);
+  EXPECT_EQ(inner->count_items(), 1);
   EXPECT_EQ(inner->Parent(), split);
-  EXPECT_FALSE(split->IsCollapsible(0));
-  EXPECT_TRUE(split->IsCollapsible(1));
+  EXPECT_FALSE(split->is_collapsible(0));
+  EXPECT_TRUE(split->is_collapsible(1));
   float left = 0;
-  split->GetInsets(&left, nullptr, nullptr, nullptr);
+  split->get_insets(&left, nullptr, nullptr, nullptr);
   EXPECT_FLOAT_EQ(left, 5);
 }
 
@@ -975,7 +977,7 @@ std::unique_ptr<BView> Page(std::string_view name, gfx::Size min) {
   auto page = std::make_unique<BView>(name);
   page->SetExplicitMinSize(min);
   page->SetExplicitPreferredSize({min.w + 50, min.h + 30});
-  page->SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+  page->SetExplicitMaxSize({layout::size_unlimited, layout::size_unlimited});
   return page;
 }
 

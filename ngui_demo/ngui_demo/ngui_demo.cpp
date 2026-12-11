@@ -15,10 +15,10 @@
 // shaped by the text subsystem with the bundled Noto Sans (and the
 // system's fonts for characters it lacks), drawn by Skia with the same
 // font file; the layout keeping both centered when the
-// window is resized (BLayoutBuilder). Below them, in a BBox, a BSlider
+// window is resized (layout::builder). Below them, in a BBox, a BSlider
 // drives a BStatusBar while its thumb moves (its modification message);
 // a BScrollView shows a list of check boxes that is longer than its room;
-// a BSplitView puts both side by side with a splitter to drag, on the
+// a SplitView puts both side by side with a splitter to drag, on the
 // first page of a BTabView whose second page says what this is. A BMenuBar
 // on top resets the counter (after asking in a BAlert), quits, or shows
 // that page and an about alert (its menus open in popups of the window;
@@ -384,42 +384,42 @@ class CounterWindow : public BWindow {
     fStatus = status.get();
 
     // The slider and the status bar in a labeled box.
-    auto progress = std::make_unique<BGroupView>(BOrientation::Vertical);
-    BLayoutBuilder::Group<>(progress.get())
-        .SetInsets(kUseItemInsets)
-        .Add(std::move(slider))
-        .Add(std::move(exact))
-        .Add(std::move(marksField))
-        .Add(std::move(thumb))
-        .Add(std::make_unique<BSeparatorView>(B_TRANSLATE("Account")))
-        .Add(std::move(name))
-        .Add(std::move(password))
-        .Add(std::move(status));
+    auto progress = std::make_unique<layout::GroupView>(BOrientation::Vertical);
+    layout::builder::Group<>(progress.get())
+        .set_insets(layout::use_item_insets)
+        .add(std::move(slider))
+        .add(std::move(exact))
+        .add(std::move(marksField))
+        .add(std::move(thumb))
+        .add(std::make_unique<BSeparatorView>(B_TRANSLATE("Account")))
+        .add(std::move(name))
+        .add(std::move(password))
+        .add(std::move(status));
     auto box = std::make_unique<BBox>("progress box");
     box->SetLabel(B_TRANSLATE("Progress"));
     box->AddChild(std::move(progress));
 
     // A list of options, longer than the room for it: the scroll view
     // sets up its bar from the list's preferred size.
-    auto options = std::make_unique<BGroupView>(BOrientation::Vertical);
-    BLayoutBuilder::Group<> optionsBuilder(options.get());
-    optionsBuilder.SetInsets(kUseHalfItemInsets);
+    auto options = std::make_unique<layout::GroupView>(BOrientation::Vertical);
+    layout::builder::Group<> optionsBuilder(options.get());
+    optionsBuilder.set_insets(layout::use_half_item_insets);
     for (int i = 1; i <= 12; i++) {
       auto option =
           std::make_unique<BCheckBox>("Option " + std::to_string(i), nullptr);
       option->SetToolTip("Check box " + std::to_string(i) + " of 12");
-      optionsBuilder.Add(std::move(option));
+      optionsBuilder.add(std::move(option));
     }
     auto scrollView = std::make_unique<BScrollView>(
         "options", std::move(options), BViewFlags{}, false, true);
-    scrollView->SetExplicitMinSize({kSizeUnset, 60});
-    scrollView->SetExplicitPreferredSize({kSizeUnset, 110});
+    scrollView->SetExplicitMinSize({layout::size_unset, 60});
+    scrollView->SetExplicitPreferredSize({layout::size_unset, 110});
 
     // The box and the list side by side, on the first of two pages.
-    auto split = std::make_unique<BSplitView>(BOrientation::Horizontal);
-    BLayoutBuilder::Split<>(split.get())
-        .Add(std::move(box), 2.0f)
-        .Add(std::move(scrollView), 1.0f);
+    auto split = std::make_unique<layout::SplitView>(BOrientation::Horizontal);
+    layout::builder::Split<>(split.get())
+        .add(std::move(box), 2.0f)
+        .add(std::move(scrollView), 1.0f);
     auto tabs = std::make_unique<BTabView>("tabs");
     tabs->AddTab(std::move(split));
     tabs->TabAt(0)->SetLabel(B_TRANSLATE("Panels"));
@@ -474,10 +474,10 @@ class CounterWindow : public BWindow {
     fClasses = classes.get();
     auto classesScroll = std::make_unique<BScrollView>(
         "classes scroll", std::move(classes), BViewFlags{}, false, true);
-    auto lists = std::make_unique<BSplitView>(BOrientation::Horizontal);
-    BLayoutBuilder::Split<>(lists.get())
-        .Add(std::move(kitsScroll), 1.0f)
-        .Add(std::move(classesScroll), 1.0f);
+    auto lists = std::make_unique<layout::SplitView>(BOrientation::Horizontal);
+    layout::builder::Split<>(lists.get())
+        .add(std::move(kitsScroll), 1.0f)
+        .add(std::move(classesScroll), 1.0f);
     tabs->AddTab(std::move(lists));
     tabs->TabAt(2)->SetLabel(B_TRANSLATE("Lists"));
     tabs->AddTab(MakeFiles());
@@ -486,9 +486,10 @@ class CounterWindow : public BWindow {
     auto iconsScroll = std::make_unique<BScrollView>(
         "icons scroll", std::make_unique<IconSheet>(), BViewFlags{}, true,
         false);
-    iconsScroll->SetExplicitMinSize({100, kSizeUnset});
-    iconsScroll->SetExplicitPreferredSize({300, kSizeUnset});
-    iconsScroll->SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+    iconsScroll->SetExplicitMinSize({100, layout::size_unset});
+    iconsScroll->SetExplicitPreferredSize({300, layout::size_unset});
+    iconsScroll->SetExplicitMaxSize(
+        {layout::size_unlimited, layout::size_unlimited});
     tabs->AddTab(std::move(iconsScroll));
     tabs->TabAt(4)->SetLabel(B_TRANSLATE("Icons"));
     tabs->AddTab(MakeColors());
@@ -498,7 +499,7 @@ class CounterWindow : public BWindow {
     // layout is no wider than its narrowest page).
     auto about = std::make_unique<BStringView>(
         "About", "NewGUI: Haiku's Interface Kit on SDL3 and Skia");
-    about->SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+    about->SetExplicitMaxSize({layout::size_unlimited, layout::size_unlimited});
     tabs->AddTab(std::move(about));
 
     // The menus. The look menu has every look the backend can draw;
@@ -522,56 +523,56 @@ class CounterWindow : public BWindow {
     fBlending = blending.get();
     optionsMenu->AddItem(std::move(blending));
     auto menuBar = std::make_unique<BMenuBar>("menu bar");
-    BLayoutBuilder::Menu<>(menuBar.get())
-        .AddMenu(B_TRANSLATE("File"))
-        .AddItem(B_TRANSLATE("Open\u2026"), kOpen, 'O')
-        .AddItem(B_TRANSLATE("Reset"), kReset, 'R')
-        .AddSeparator()
-        .AddItem(B_TRANSLATE("Quit"), kQuitRequested, 'Q')
-        .End()
-        .AddMenu(B_TRANSLATE("Text"))
-        .AddItem(B_TRANSLATE("Plain"), kStylePlain, 'P')
-        .AddItem(B_TRANSLATE("Bold"), kStyleBold, 'B')
-        .AddItem(B_TRANSLATE("Large"), kStyleLarge, 'L')
-        .AddItem(B_TRANSLATE("Red"), kStyleRed)
-        .End()
-        .AddMenu(std::move(looks))
-        .End()
-        .AddMenu(std::move(optionsMenu))
-        .End()
-        .AddMenu(B_TRANSLATE("Notify"))
-        .AddItem(B_TRANSLATE("Information"),
-                 NotifyMessage(BNotificationType::Information))
-        .AddItem(B_TRANSLATE("Important"),
-                 NotifyMessage(BNotificationType::Important))
-        .AddItem(B_TRANSLATE("Error"), NotifyMessage(BNotificationType::Error))
-        .End()
-        .AddMenu(B_TRANSLATE("Help"))
-        .AddItem(B_TRANSLATE("About"), kAbout)
-        .End();
+    layout::builder::Menu<>(menuBar.get())
+        .add_menu(B_TRANSLATE("File"))
+        .add_item(B_TRANSLATE("Open\u2026"), kOpen, 'O')
+        .add_item(B_TRANSLATE("Reset"), kReset, 'R')
+        .add_separator()
+        .add_item(B_TRANSLATE("Quit"), kQuitRequested, 'Q')
+        .end()
+        .add_menu(B_TRANSLATE("Text"))
+        .add_item(B_TRANSLATE("Plain"), kStylePlain, 'P')
+        .add_item(B_TRANSLATE("Bold"), kStyleBold, 'B')
+        .add_item(B_TRANSLATE("Large"), kStyleLarge, 'L')
+        .add_item(B_TRANSLATE("Red"), kStyleRed)
+        .end()
+        .add_menu(std::move(looks))
+        .end()
+        .add_menu(std::move(optionsMenu))
+        .end()
+        .add_menu(B_TRANSLATE("Notify"))
+        .add_item(B_TRANSLATE("Information"),
+                  NotifyMessage(BNotificationType::Information))
+        .add_item(B_TRANSLATE("Important"),
+                  NotifyMessage(BNotificationType::Important))
+        .add_item(B_TRANSLATE("Error"), NotifyMessage(BNotificationType::Error))
+        .end()
+        .add_menu(B_TRANSLATE("Help"))
+        .add_item(B_TRANSLATE("About"), kAbout)
+        .end();
     fTabs = tabs.get();
 
     // The menu bar on top, without insets; below it the label and the
     // button stay centered and the tab view takes the width; the window
     // cannot become smaller than they and the window insets.
-    BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
-        .Add(std::move(menuBar))
-        .AddGroup(BOrientation::Vertical)
-        .SetInsets(kUseWindowInsets)
-        .AddGlue()
-        .AddGroup(BOrientation::Horizontal)
-        .AddGlue()
-        .Add(std::move(label))
-        .AddGlue()
-        .End()
-        .AddGroup(BOrientation::Horizontal)
-        .AddGlue()
-        .Add(std::move(button))
-        .AddGlue()
-        .End()
-        .AddGlue()
-        .Add(std::move(tabs))
-        .End();
+    layout::builder::Group<>(this, BOrientation::Vertical, 0)
+        .add(std::move(menuBar))
+        .add_group(BOrientation::Vertical)
+        .set_insets(layout::use_window_insets)
+        .add_glue()
+        .add_group(BOrientation::Horizontal)
+        .add_glue()
+        .add(std::move(label))
+        .add_glue()
+        .end()
+        .add_group(BOrientation::Horizontal)
+        .add_glue()
+        .add(std::move(button))
+        .add_glue()
+        .end()
+        .add_glue()
+        .add(std::move(tabs))
+        .end();
 
     clickMe->MakeDefault(true);
   }

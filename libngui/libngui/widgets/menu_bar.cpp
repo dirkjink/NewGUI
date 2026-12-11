@@ -152,13 +152,13 @@ gfx::Size BMenuBar::MinSize() {
     size.w = std::min(
         size.w, std::ceil(width + overflow + 2 * (fPad.x0 + fPad.x1)) + 2);
   }
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
 gfx::Size BMenuBar::MaxSize() {
   gfx::Size size = BMenu::MaxSize();
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(),
-                                   gfx::Size{kSizeUnlimited, size.h});
+  return layout::LayoutUtils::compose_size(
+      ExplicitMaxSize(), gfx::Size{layout::size_unlimited, size.h});
 }
 
 void BMenuBar::SetBorder(BMenuBarBorder border) { fBorder = border; }

@@ -6,8 +6,8 @@
  *
  * Ported from Haiku: src/kits/interface/layouter/CollapsingLayouter.cpp
  * (commit b1d497bb69). NewGUI: BObjectList and raw pointers became
- * std::vector and unique_ptr. SetTo() copies the constraints in their
- * order; Haiku reversed it, and _AddConstraints() reverses it once more,
+ * std::vector and unique_ptr. set_to() copies the constraints in their
+ * order; Haiku reversed it, and add_constraints() reverses it once more,
  * so a clone of a clone added them in a different order than its original.
  * Elements without a position get no weight; Haiku passed position -1,
  * which the layouters ignore. A constraint added to an existing layouter
@@ -23,50 +23,50 @@
 #include <libngui/layout/private/one_element_layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
 class CollapsingLayouter::ProxyLayoutInfo : public LayoutInfo {
  public:
-  ProxyLayoutInfo(std::unique_ptr<LayoutInfo> target, int32 elementCount)
-      : fElements(static_cast<std::size_t>(elementCount), -1),
-        fTarget(std::move(target)),
-        fElementCount(elementCount) {}
+  ProxyLayoutInfo(std::unique_ptr<LayoutInfo> target, int32 element_count)
+      : elements_(static_cast<std::size_t>(element_count), -1),
+        target_(std::move(target)),
+        element_count_(element_count) {}
 
-  void LayoutTarget(Layouter* layouter, float size) {
+  void layout_target(Layouter* layouter, float size) {
     if (layouter) {
-      layouter->Layout(*fTarget, size);
+      layouter->layout(*target_, size);
     }
   }
 
-  void SetElementPosition(int32 element, int32 position) {
-    fElements[element] = position;
+  void set_element_position(int32 element, int32 position) {
+    elements_[element] = position;
   }
 
-  float ElementLocation(int32 element) {
-    if (element < 0 || element >= fElementCount || fElements[element] < 0) {
+  float element_location(int32 element) {
+    if (element < 0 || element >= element_count_ || elements_[element] < 0) {
       return 0;
     }
-    return fTarget->ElementLocation(fElements[element]);
+    return target_->element_location(elements_[element]);
   }
 
-  float ElementSize(int32 element) {
-    if (element < 0 || element >= fElementCount || fElements[element] < 0) {
+  float element_size(int32 element) {
+    if (element < 0 || element >= element_count_ || elements_[element] < 0) {
       return 0;
     }
-    return fTarget->ElementSize(fElements[element]);
+    return target_->element_size(elements_[element]);
   }
 
-  float ElementRangeSize(int32 element, int32 length) {
-    if (element < 0 || element >= fElementCount || fElements[element] < 0) {
+  float element_range_size(int32 element, int32 length) {
+    if (element < 0 || element >= element_count_ || elements_[element] < 0) {
       return 0;
     }
-    return fTarget->ElementRangeSize(fElements[element], length);
+    return target_->element_range_size(elements_[element], length);
   }
 
  private:
-  std::vector<int32> fElements;
-  std::unique_ptr<LayoutInfo> fTarget;
-  int32 fElementCount;
+  std::vector<int32> elements_;
+  std::unique_ptr<LayoutInfo> target_;
+  int32 element_count_;
 };
 
 struct CollapsingLayouter::Constraint {
@@ -84,7 +84,7 @@ struct CollapsingLayouter::ElementInfo {
 
   ElementInfo() : weight(0), position(-1), valid(false) {}
 
-  void SetTo(const ElementInfo& other) {
+  void set_to(const ElementInfo& other) {
     weight = other.weight;
     position = other.position;
     valid = other.valid;
@@ -92,21 +92,21 @@ struct CollapsingLayouter::ElementInfo {
   }
 };
 
-CollapsingLayouter::CollapsingLayouter(int32 elementCount, float spacing)
-    : fElementCount(elementCount),
-      fElements(static_cast<std::size_t>(elementCount)),
-      fValidElementCount(0),
-      fHaveMultiElementConstraints(false),
-      fSpacing(spacing) {}
+CollapsingLayouter::CollapsingLayouter(int32 element_count, float spacing)
+    : element_count_(element_count),
+      elements_(static_cast<std::size_t>(element_count)),
+      valid_element_count_(0),
+      have_multi_element_constraints_(false),
+      spacing_(spacing) {}
 
 CollapsingLayouter::~CollapsingLayouter() {}
 
-void CollapsingLayouter::AddConstraints(int32 element, int32 length, float min,
-                                        float max, float preferred) {
-  if (min == kSizeUnset && max == kSizeUnset) {
+void CollapsingLayouter::add_constraints(int32 element, int32 length, float min,
+                                         float max, float preferred) {
+  if (min == size_unset && max == size_unset) {
     return;
   }
-  if (element < 0 || length <= 0 || element + length > fElementCount) {
+  if (element < 0 || length <= 0 || element + length > element_count_) {
     return;
   }
 
@@ -117,122 +117,124 @@ void CollapsingLayouter::AddConstraints(int32 element, int32 length, float min,
   constraint.preferred = preferred;
 
   if (length > 1) {
-    fHaveMultiElementConstraints = true;
+    have_multi_element_constraints_ = true;
   }
 
-  int32 validElements = fValidElementCount;
+  int32 valid_elements = valid_element_count_;
 
   for (int32 i = element; i < element + length; i++) {
-    if (fElements[i].valid == false) {
-      fElements[i].valid = true;
-      fValidElementCount++;
+    if (elements_[i].valid == false) {
+      elements_[i].valid = true;
+      valid_element_count_++;
     }
   }
 
-  fElements[element].constraints.push_back(constraint);
-  if (fValidElementCount > validElements) {
-    fLayouter.reset();
+  elements_[element].constraints.push_back(constraint);
+  if (valid_element_count_ > valid_elements) {
+    layouter_.reset();
   }
 
-  if (fLayouter) {
-    _AddConstraints(fElements[element].position, &constraint);
+  if (layouter_) {
+    pass_on_constraints(elements_[element].position, &constraint);
   }
 }
 
-void CollapsingLayouter::SetWeight(int32 element, float weight) {
-  if (element < 0 || element >= fElementCount) {
+void CollapsingLayouter::set_weight(int32 element, float weight) {
+  if (element < 0 || element >= element_count_) {
     return;
   }
 
-  ElementInfo& elementInfo = fElements[element];
-  elementInfo.weight = weight;
+  ElementInfo& element_info = elements_[element];
+  element_info.weight = weight;
 
-  if (fLayouter && elementInfo.position >= 0) {
-    fLayouter->SetWeight(elementInfo.position, weight);
+  if (layouter_ && element_info.position >= 0) {
+    layouter_->set_weight(element_info.position, weight);
   }
 }
 
-float CollapsingLayouter::MinSize() {
-  _ValidateLayouter();
-  return fLayouter ? fLayouter->MinSize() : 0;
+float CollapsingLayouter::min_size() {
+  validate_layouter();
+  return layouter_ ? layouter_->min_size() : 0;
 }
 
-float CollapsingLayouter::MaxSize() {
-  _ValidateLayouter();
-  return fLayouter ? fLayouter->MaxSize() : kSizeUnlimited;
+float CollapsingLayouter::max_size() {
+  validate_layouter();
+  return layouter_ ? layouter_->max_size() : size_unlimited;
 }
 
-float CollapsingLayouter::PreferredSize() {
-  _ValidateLayouter();
-  return fLayouter ? fLayouter->PreferredSize() : 0;
+float CollapsingLayouter::preferred_size() {
+  validate_layouter();
+  return layouter_ ? layouter_->preferred_size() : 0;
 }
 
-std::unique_ptr<LayoutInfo> CollapsingLayouter::CreateLayoutInfo() {
-  _ValidateLayouter();
+std::unique_ptr<LayoutInfo> CollapsingLayouter::create_layout_info() {
+  validate_layouter();
 
   std::unique_ptr<LayoutInfo> info =
-      fLayouter ? fLayouter->CreateLayoutInfo() : nullptr;
-  return std::make_unique<ProxyLayoutInfo>(std::move(info), fElementCount);
+      layouter_ ? layouter_->create_layout_info() : nullptr;
+  return std::make_unique<ProxyLayoutInfo>(std::move(info), element_count_);
 }
 
-void CollapsingLayouter::Layout(LayoutInfo& layoutInfo, float size) {
-  _ValidateLayouter();
-  ProxyLayoutInfo& info = static_cast<ProxyLayoutInfo&>(layoutInfo);
-  for (int32 i = 0; i < fElementCount; i++) {
-    info.SetElementPosition(i, fElements[i].position);
+void CollapsingLayouter::layout(LayoutInfo& layout_info, float size) {
+  validate_layouter();
+  ProxyLayoutInfo& info = static_cast<ProxyLayoutInfo&>(layout_info);
+  for (int32 i = 0; i < element_count_; i++) {
+    info.set_element_position(i, elements_[i].position);
   }
 
-  info.LayoutTarget(fLayouter.get(), size);
+  info.layout_target(layouter_.get(), size);
 }
 
-std::unique_ptr<Layouter> CollapsingLayouter::CloneLayouter() {
-  auto clone = std::make_unique<CollapsingLayouter>(fElementCount, fSpacing);
-  for (int32 i = 0; i < fElementCount; i++) {
-    clone->fElements[i].SetTo(fElements[i]);
+std::unique_ptr<Layouter> CollapsingLayouter::clone_layouter() {
+  auto clone = std::make_unique<CollapsingLayouter>(element_count_, spacing_);
+  for (int32 i = 0; i < element_count_; i++) {
+    clone->elements_[i].set_to(elements_[i]);
   }
 
-  clone->fValidElementCount = fValidElementCount;
-  clone->fHaveMultiElementConstraints = fHaveMultiElementConstraints;
+  clone->valid_element_count_ = valid_element_count_;
+  clone->have_multi_element_constraints_ = have_multi_element_constraints_;
 
-  if (fLayouter) {
-    clone->fLayouter = fLayouter->CloneLayouter();
+  if (layouter_) {
+    clone->layouter_ = layouter_->clone_layouter();
   }
   return clone;
 }
 
-void CollapsingLayouter::_ValidateLayouter() {
-  if (fLayouter) {
+void CollapsingLayouter::validate_layouter() {
+  if (layouter_) {
     return;
   }
 
-  _CreateLayouter();
-  _DoCollapse();
-  _AddConstraints();
-  _SetWeights();
+  create_layouter();
+  do_collapse();
+  pass_on_constraints();
+  set_weights();
 }
 
-Layouter* CollapsingLayouter::_CreateLayouter() {
-  if (fLayouter) {
-    return fLayouter.get();
+Layouter* CollapsingLayouter::create_layouter() {
+  if (layouter_) {
+    return layouter_.get();
   }
 
-  if (fValidElementCount == 0) {
-    fLayouter = nullptr;
-  } else if (fValidElementCount == 1) {
-    fLayouter = std::make_unique<OneElementLayouter>();
-  } else if (fHaveMultiElementConstraints) {
-    fLayouter = std::make_unique<ComplexLayouter>(fValidElementCount, fSpacing);
+  if (valid_element_count_ == 0) {
+    layouter_ = nullptr;
+  } else if (valid_element_count_ == 1) {
+    layouter_ = std::make_unique<OneElementLayouter>();
+  } else if (have_multi_element_constraints_) {
+    layouter_ =
+        std::make_unique<ComplexLayouter>(valid_element_count_, spacing_);
   } else {
-    fLayouter = std::make_unique<SimpleLayouter>(fValidElementCount, fSpacing);
+    layouter_ =
+        std::make_unique<SimpleLayouter>(valid_element_count_, spacing_);
   }
 
-  return fLayouter.get();
+  return layouter_.get();
 }
 
-void CollapsingLayouter::_DoCollapse() {
+void CollapsingLayouter::do_collapse() {
   int32 shift = 0;
-  for (int32 i = 0; i < fElementCount; i++) {
-    ElementInfo& element = fElements[i];
+  for (int32 i = 0; i < element_count_; i++) {
+    ElementInfo& element = elements_[i];
     if (!element.valid) {
       shift++;
       element.position = -1;
@@ -243,33 +245,34 @@ void CollapsingLayouter::_DoCollapse() {
   }
 }
 
-void CollapsingLayouter::_AddConstraints() {
-  if (fLayouter == nullptr) {
+void CollapsingLayouter::pass_on_constraints() {
+  if (layouter_ == nullptr) {
     return;
   }
 
-  for (int32 i = 0; i < fElementCount; i++) {
-    ElementInfo& element = fElements[i];
+  for (int32 i = 0; i < element_count_; i++) {
+    ElementInfo& element = elements_[i];
     for (int32 k = (int32)element.constraints.size() - 1; k >= 0; k--) {
-      _AddConstraints(element.position, &element.constraints[k]);
+      pass_on_constraints(element.position, &element.constraints[k]);
     }
   }
 }
 
-void CollapsingLayouter::_AddConstraints(int32 position, const Constraint* c) {
-  fLayouter->AddConstraints(position, c->length, c->min, c->max, c->preferred);
+void CollapsingLayouter::pass_on_constraints(int32 position,
+                                             const Constraint* c) {
+  layouter_->add_constraints(position, c->length, c->min, c->max, c->preferred);
 }
 
-void CollapsingLayouter::_SetWeights() {
-  if (!fLayouter) {
+void CollapsingLayouter::set_weights() {
+  if (!layouter_) {
     return;
   }
 
-  for (int32 i = 0; i < fElementCount; i++) {
-    if (fElements[i].position >= 0) {
-      fLayouter->SetWeight(fElements[i].position, fElements[i].weight);
+  for (int32 i = 0; i < element_count_; i++) {
+    if (elements_[i].position >= 0) {
+      layouter_->set_weight(elements_[i].position, elements_[i].weight);
     }
   }
 }
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

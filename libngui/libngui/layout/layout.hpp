@@ -14,13 +14,13 @@
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/support_defs.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-class BLayoutContext;
+class LayoutContext;
 
 /*! Places layout items in the bounds of a view (module G10), as Haiku's
-    BLayout. Subclasses compute the sizes in BLayoutItem's methods and place
-    the items in DoLayout().
+    Layout. Subclasses compute the sizes in LayoutItem's methods and place
+    the items in do_layout().
 
     The view a layout belongs to is its owner (BView::SetLayout()); a layout
     without owner can be an item of another layout (nested). Either way the
@@ -28,148 +28,148 @@ class BLayoutContext;
     target of the layout it is nested in. A nested layout must be added to
     its layout before items are added to it, as in Haiku.
 
-    Ownership (NewGUI): the layout owns its items; AddView() makes an item
+    Ownership (NewGUI): the layout owns its items; add_view() makes an item
     for a view, which becomes a child of the target view if it is not one
     already. A layout that has an owner belongs to that view and cannot be
     an item of another layout; Haiku shared it between the two.
 
     Layout happens on the thread of the window of the target view.
 */
-class NGUI_EXPORT BLayout : public BLayoutItem {
+class NGUI_EXPORT Layout : public LayoutItem {
  public:
-  BLayout();
-  ~BLayout() override;
+  Layout();
+  ~Layout() override;
   /*!< Destroys its items; views stay children of the
        target. */
 
-  BView* Owner() const;
+  BView* owner() const;
   /*!< The view whose layout this is, or nullptr. */
-  BView* TargetView() const;
+  BView* target_view() const;
   /*!< The view the items' views are children of. */
-  BView* View() override;
+  BView* view() override;
   /*!< The owner. */
 
   // methods dealing with items
 
-  BLayoutItem* AddView(std::unique_ptr<BView> child);
+  LayoutItem* add_view(std::unique_ptr<BView> child);
   /*!< Makes \a child a child of the target view and adds
        an item for it; returns the item, nullptr if there
        is no target. */
-  BLayoutItem* AddView(int32 index, std::unique_ptr<BView> child);
+  LayoutItem* add_view(int32 index, std::unique_ptr<BView> child);
   /*!< The same at \a index (at the end if out of
        range). */
-  BLayoutItem* AddView(BView* child);
+  LayoutItem* add_view(BView* child);
   /*!< Adds an item for \a child, which must be a child of
        the target view already; nullptr otherwise. */
-  BLayoutItem* AddView(int32 index, BView* child);
+  LayoutItem* add_view(int32 index, BView* child);
   /*!< The same at \a index. */
-  BLayoutItem* AddItem(std::unique_ptr<BLayoutItem> item);
+  LayoutItem* add_item(std::unique_ptr<LayoutItem> item);
   /*!< Adds \a item at the end; returns it, nullptr if
        there is no target, \a item is nullptr, a layout
-       with an owner, or refused by ItemAdded(). */
-  virtual BLayoutItem* AddItem(int32 index, std::unique_ptr<BLayoutItem> item);
+       with an owner, or refused by item_added(). */
+  virtual LayoutItem* add_item(int32 index, std::unique_ptr<LayoutItem> item);
   /*!< The same at \a index (at the end if out of
        range). */
 
-  std::unique_ptr<BView> RemoveView(BView* child);
+  std::unique_ptr<BView> remove_view(BView* child);
   /*!< Removes all items of \a child and takes it out of
        the target view; nullptr if it has no item here. */
-  std::unique_ptr<BLayoutItem> RemoveItem(BLayoutItem* item);
+  std::unique_ptr<LayoutItem> remove_item(LayoutItem* item);
   /*!< Removes \a item and gives it back, with its view
        if it was the view's last item; nullptr if it is
        not here. */
-  virtual std::unique_ptr<BLayoutItem> RemoveItem(int32 index);
+  virtual std::unique_ptr<LayoutItem> remove_item(int32 index);
   /*!< The same for the item at \a index. */
 
-  BLayoutItem* ItemAt(int32 index) const;
+  LayoutItem* item_at(int32 index) const;
   /*!< The item at \a index, or nullptr. */
-  int32 CountItems() const;
+  int32 count_items() const;
   /*!< The number of items. */
-  int32 IndexOfItem(const BLayoutItem* item) const;
+  int32 index_of_item(const LayoutItem* item) const;
   /*!< The index of \a item, or -1. */
-  int32 IndexOfView(BView* child) const;
+  int32 index_of_view(BView* child) const;
   /*!< The index of the first item of \a child, or -1. */
 
-  bool AncestorsVisible() const;
+  bool ancestors_visible() const;
   /*!< Whether the layouts it is nested in are shown. */
 
   // Layouting related methods
 
-  void InvalidateLayout(bool children = false) override;
+  void invalidate_layout(bool children = false) override;
   /*!< Its sizes must be computed again; tells the owner
        and the layout it is nested in. */
-  void Relayout(bool immediate = false) override;
+  void relayout(bool immediate = false) override;
   /*!< Lays the items out again. */
 
-  void RequireLayout();
+  void require_layout();
   /*!< Marks that the items must be laid out again. */
-  bool IsValid();
+  bool is_valid();
   /*!< Whether no layout is pending. */
-  void EnableLayoutInvalidation();
-  /*!< Undoes one DisableLayoutInvalidation(). */
-  void DisableLayoutInvalidation();
-  /*!< Ignores InvalidateLayout() until enabled again. */
+  void enable_layout_invalidation();
+  /*!< Undoes one disable_layout_invalidation(). */
+  void disable_layout_invalidation();
+  /*!< Ignores invalidate_layout() until enabled again. */
 
-  void LayoutItems(bool force = false);
+  void layout_items(bool force = false);
   /*!< Lays out the items if needed (always if \a force). */
-  gfx::Rect LayoutArea();
+  gfx::Rect layout_area();
   /*!< The area to place the items in: the owner's
        bounds, or the frame of a nested layout. */
-  BLayoutContext* LayoutContext() const;
+  LayoutContext* layout_context() const;
   /*!< The layout pass running, or nullptr. */
 
  protected:
-  static std::unique_ptr<BLayoutItem> ItemForView(std::unique_ptr<BView> view);
-  /*!< The item AddView() makes for a new view: added
-       with AddItem(), the view becomes a child of the
+  static std::unique_ptr<LayoutItem> item_for_view(std::unique_ptr<BView> view);
+  /*!< The item add_view() makes for a new view: added
+       with add_item(), the view becomes a child of the
        target; destroyed unadded, it destroys the view. */
-  static std::unique_ptr<BLayoutItem> ItemForView(BView* view);
-  /*!< The item AddView() makes for a child of the
+  static std::unique_ptr<LayoutItem> item_for_view(BView* view);
+  /*!< The item add_view() makes for a child of the
        target. */
 
-  // BLayout hook methods
-  virtual bool ItemAdded(BLayoutItem* item, int32 atIndex);
-  /*!< \a item was added at \a atIndex; false refuses it. */
-  virtual void ItemRemoved(BLayoutItem* item, int32 fromIndex);
-  /*!< \a item was removed from \a fromIndex. */
-  void LayoutInvalidated(bool children) override;
+  // Layout hook methods
+  virtual bool item_added(LayoutItem* item, int32 at_index);
+  /*!< \a item was added at \a at_index; false refuses it. */
+  virtual void item_removed(LayoutItem* item, int32 from_index);
+  /*!< \a item was removed from \a from_index. */
+  void layout_invalidated(bool children) override;
   /*!< The sizes must be computed again. */
-  virtual void DoLayout() = 0;
-  /*!< Places the items in LayoutArea(). */
-  virtual void OwnerChanged(BView* was);
-  /*!< The owner changed from \a was to Owner(). */
+  virtual void do_layout() = 0;
+  /*!< Places the items in layout_area(). */
+  virtual void owner_changed(BView* was);
+  /*!< The owner changed from \a was to owner(). */
 
-  // BLayoutItem hook methods
-  void AttachedToLayout() override;
+  // LayoutItem hook methods
+  void attached_to_layout() override;
   /*!< Nested: takes over the target of its layout. */
-  void DetachedFromLayout(BLayout* layout) override;
+  void detached_from_layout(Layout* layout) override;
   /*!< Nested: drops the target and its items. */
-  void AncestorVisibilityChanged(bool shown) override;
+  void ancestor_visibility_changed(bool shown) override;
   /*!< Passes the visibility on. */
 
-  // To be called by sub-classes in SetVisible().
-  void VisibilityChanged(bool show);
+  // To be called by sub-classes in set_visible().
+  void visibility_changed(bool show);
   /*!< Tells the items of a nested layout. */
   // To be called when layout data is known to be good
-  void ResetLayoutInvalidation();
+  void reset_layout_invalidation();
   /*!< The sizes are computed. */
 
  private:
-  friend class BView;
+  friend class ngui::BView;
 
-  void SetOwner(BView* owner);
-  void SetTarget(BView* target);
+  void set_owner(BView* owner);
+  void set_target(BView* target);
 
-  void _LayoutWithinContext(bool force, BLayoutContext* context);
+  void layout_within_context(bool force, LayoutContext* context);
 
-  uint32 fState;
-  bool fAncestorsVisible;
-  int32 fInvalidationDisabled;
-  BLayoutContext* fContext;
-  BView* fOwner;
-  BView* fTarget;
-  std::vector<std::unique_ptr<BLayoutItem>> fItems;
-  std::vector<BLayout*> fNestedLayouts;
+  uint32 state_;
+  bool ancestors_visible_;
+  int32 invalidation_disabled_;
+  LayoutContext* context_;
+  BView* owner_;
+  BView* target_;
+  std::vector<std::unique_ptr<LayoutItem>> items_;
+  std::vector<Layout*> nested_layouts_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

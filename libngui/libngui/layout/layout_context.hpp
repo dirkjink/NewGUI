@@ -10,40 +10,40 @@
 
 #include <libngui/export.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-class BLayoutContext;
+class LayoutContext;
 
 /*! Learns when a layout pass ends (Haiku's BLayoutContextListener); layouts
     use it to drop what they computed for one pass. */
-class NGUI_EXPORT BLayoutContextListener {
+class NGUI_EXPORT LayoutContextListener {
  public:
-  BLayoutContextListener();
-  virtual ~BLayoutContextListener();
+  LayoutContextListener();
+  virtual ~LayoutContextListener();
   /*!< Does not remove itself from contexts; a listener
        must outlive the contexts it listens to. */
 
-  virtual void LayoutContextLeft(BLayoutContext* context) = 0;
+  virtual void layout_context_left(LayoutContext* context) = 0;
   /*!< \a context ends: the layout pass is over. */
 };
 
 /*! One layout pass (Haiku's BLayoutContext): made by BView::Layout(), given
     to every view and layout laid out in it, destroyed at its end. */
-class NGUI_EXPORT BLayoutContext {
+class NGUI_EXPORT LayoutContext {
  public:
-  BLayoutContext();
-  BLayoutContext(const BLayoutContext&) = delete;
-  BLayoutContext& operator=(const BLayoutContext&) = delete;
-  ~BLayoutContext();
+  LayoutContext();
+  LayoutContext(const LayoutContext&) = delete;
+  LayoutContext& operator=(const LayoutContext&) = delete;
+  ~LayoutContext();
   /*!< Tells the listeners that the pass is over. */
 
-  void AddListener(BLayoutContextListener* listener);
+  void add_listener(LayoutContextListener* listener);
   /*!< Adds \a listener; nullptr is ignored. */
-  void RemoveListener(BLayoutContextListener* listener);
+  void remove_listener(LayoutContextListener* listener);
   /*!< Removes \a listener. */
 
  private:
-  std::vector<BLayoutContextListener*> fListeners;
+  std::vector<LayoutContextListener*> listeners_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

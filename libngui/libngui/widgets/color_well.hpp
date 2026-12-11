@@ -122,7 +122,7 @@ class NGUI_EXPORT BColorWell : public BControl {
   gfx::Size _ValidatePreferredSize();
   void _PickerGone();
 
-  gfx::Size fPreferredSize = kUnsetSize;
+  gfx::Size fPreferredSize = layout::unset_size;
   ColorWellStyle fStyle;
   PickerView* fPicker = nullptr;
   bool fPressed = false;

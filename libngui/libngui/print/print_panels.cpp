@@ -186,20 +186,20 @@ class PageSetupPanel final : public PrintPanel {
     auto ok = make_button("ok", "OK", accept);
     ok->MakeDefault(true);
 
-    BLayoutBuilder::Group<>(this, BOrientation::Vertical)
-        .SetInsets(kUseWindowInsets)
-        .AddGrid()
-        .AddMenuField(std::move(paper), 0, 0)
-        .Add(std::make_unique<BStringView>("orientation", "Orientation:"), 0, 1)
-        .Add(std::move(portrait), 1, 1)
-        .Add(std::move(landscape), 1, 2)
-        .AddTextControl(std::move(scale), 0, 3)
-        .End()
-        .AddGroup(BOrientation::Horizontal)
-        .AddGlue()
-        .Add(make_button("cancel", "Cancel", cancel_panel))
-        .Add(std::move(ok))
-        .End();
+    layout::builder::Group<>(this, BOrientation::Vertical)
+        .set_insets(layout::use_window_insets)
+        .add_grid()
+        .add_menu_field(std::move(paper), 0, 0)
+        .add(std::make_unique<BStringView>("orientation", "Orientation:"), 0, 1)
+        .add(std::move(portrait), 1, 1)
+        .add(std::move(landscape), 1, 2)
+        .add_text_control(std::move(scale), 0, 3)
+        .end()
+        .add_group(BOrientation::Horizontal)
+        .add_glue()
+        .add(make_button("cancel", "Cancel", cancel_panel))
+        .add(std::move(ok))
+        .end();
   }
 
  protected:
@@ -272,23 +272,23 @@ class PrintJobPanel final : public PrintPanel {
     auto print = make_button("print", "Print", accept);
     print->MakeDefault(true);
 
-    BLayoutBuilder::Group<>(this, BOrientation::Vertical)
-        .SetInsets(kUseWindowInsets)
-        .AddGrid()
-        .AddMenuField(std::move(printer), 0, 0)
-        .AddTextControl(std::move(file), 0, 1)
-        .AddTextControl(std::move(copies), 0, 2)
-        .Add(std::make_unique<BStringView>("pages", "Pages:"), 0, 3)
-        .Add(std::move(all), 1, 3)
-        .Add(std::move(range), 1, 4)
-        .AddTextControl(std::move(from), 0, 5)
-        .AddTextControl(std::move(to), 0, 6)
-        .End()
-        .AddGroup(BOrientation::Horizontal)
-        .AddGlue()
-        .Add(make_button("cancel", "Cancel", cancel_panel))
-        .Add(std::move(print))
-        .End();
+    layout::builder::Group<>(this, BOrientation::Vertical)
+        .set_insets(layout::use_window_insets)
+        .add_grid()
+        .add_menu_field(std::move(printer), 0, 0)
+        .add_text_control(std::move(file), 0, 1)
+        .add_text_control(std::move(copies), 0, 2)
+        .add(std::make_unique<BStringView>("pages", "Pages:"), 0, 3)
+        .add(std::move(all), 1, 3)
+        .add(std::move(range), 1, 4)
+        .add_text_control(std::move(from), 0, 5)
+        .add_text_control(std::move(to), 0, 6)
+        .end()
+        .add_group(BOrientation::Horizontal)
+        .add_glue()
+        .add(make_button("cancel", "Cancel", cancel_panel))
+        .add(std::move(print))
+        .end();
     _Update();
   }
 

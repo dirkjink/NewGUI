@@ -102,7 +102,7 @@ gfx::Size TextInput::MinSize() {
   // we always add at least one pixel vertical inset top/bottom for
   // the text rect.
   min.w = min.h * 3;
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), min);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), min);
 }
 
 void TextInput::SetInitialText() { fPreviousText = std::string(Text()); }

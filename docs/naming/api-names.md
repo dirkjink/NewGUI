@@ -326,7 +326,6 @@ Every class, struct, enumeration and alias, without the nested ones; their membe
 | `ngui::MessageDelivery` | `MessageDelivery` |
 | `ngui::PlatformEventMark` | `PlatformEventMark` |
 | `ngui::ToolTipPopup` | `ToolTipPopup` |
-| `ngui::BViewLayoutItem` | `ViewLayoutItem` |
 | `ngui::WindowAccess` | `WindowAccess` |
 
 ### `ngui::gfx`
@@ -461,6 +460,7 @@ Every class, struct, enumeration and alias, without the nested ones; their membe
 | Old | New |
 |---|---|
 | `ngui::BSplitLayout` | `SplitLayout` |
+| `ngui::BViewLayoutItem` | `ViewLayoutItem` |
 
 ### `ngui::locale`
 

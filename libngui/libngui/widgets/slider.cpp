@@ -925,8 +925,8 @@ float BSlider::MaxUpdateTextWidth() {
 gfx::Size BSlider::MinSize() {
   gfx::Size minSize = _ValidateMinSize();
   // NewGUI: pixel counts
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(),
-                                   gfx::Size{minSize.w + 1, minSize.h + 1});
+  return layout::LayoutUtils::compose_size(
+      ExplicitMinSize(), gfx::Size{minSize.w + 1, minSize.h + 1});
 }
 
 gfx::Size BSlider::MaxSize() {
@@ -934,12 +934,12 @@ gfx::Size BSlider::MaxSize() {
   // NewGUI: pixel counts
   maxSize = {maxSize.w + 1, maxSize.h + 1};
   if (fOrientation == BOrientation::Horizontal) {
-    maxSize.w = kSizeUnlimited;
+    maxSize.w = layout::size_unlimited;
   } else {
-    maxSize.h = kSizeUnlimited;
+    maxSize.h = layout::size_unlimited;
   }
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), maxSize);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), maxSize);
 }
 
 gfx::Size BSlider::PreferredSize() {
@@ -951,7 +951,7 @@ gfx::Size BSlider::PreferredSize() {
   }
 
   // NewGUI: pixel counts
-  return BLayoutUtils::ComposeSize(
+  return layout::LayoutUtils::compose_size(
       ExplicitPreferredSize(),
       gfx::Size{preferredSize.w + 1, preferredSize.h + 1});
 }

@@ -776,8 +776,8 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
   for (const char* kind : {"", "Vertical"}) {
     const bool vertical = std::string_view(kind) == "Vertical";
     BWindow window({0, 0, 300, 200}, "split");
-    auto* split =
-        static_cast<BSplitView*>(window.AddChild(std::make_unique<BSplitView>(
+    auto* split = static_cast<layout::SplitView*>(
+        window.AddChild(std::make_unique<layout::SplitView>(
             vertical ? BOrientation::Vertical : BOrientation::Horizontal)));
     for (const char* name : {"first", "second"}) {
       auto pane = std::make_unique<BView>(name);
@@ -1182,7 +1182,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
 
 TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
   // What is tested: A view of 240 × 60 in a window, with a grid (spacing
-  // 5, insets 5) built with AddMenuField(): "Size:" showing "Medium" and
+  // 5, insets 5) built with add_menu_field(): "Size:" showing "Medium" and
   // "Orientation:" showing "Portrait"; laid out and recorded with its
   // children ("MenuFieldForm"), with the bundled font, rendered by Skia
   // at scale 1 and 2.
@@ -1207,15 +1207,16 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
   BWindow window({0, 0, 300, 100}, "form");
   BView& form = *window.AddChild(std::make_unique<BView>(
       gfx::Rect{0, 0, 240, 60}, "form", kFollowLeftTop, BViewFlag::WillDraw));
-  BLayoutBuilder::Grid<>(&form, 5, 5)
-      .SetInsets(5)
-      .AddMenuField(std::make_unique<BMenuField>(
-                        "size", "Size:", menu({"Small", "Medium", "Large"}, 1)),
-                    0, 0)
-      .AddMenuField(std::make_unique<BMenuField>(
-                        "orientation",
-                        "Orientation:", menu({"Portrait", "Landscape"}, 0)),
-                    0, 1);
+  layout::builder::Grid<>(&form, 5, 5)
+      .set_insets(5)
+      .add_menu_field(
+          std::make_unique<BMenuField>(
+              "size", "Size:", menu({"Small", "Medium", "Large"}, 1)),
+          0, 0)
+      .add_menu_field(std::make_unique<BMenuField>(
+                          "orientation",
+                          "Orientation:", menu({"Portrait", "Landscape"}, 0)),
+                      0, 1);
   form.Layout(false);
 
   // When

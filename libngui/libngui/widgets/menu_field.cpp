@@ -64,7 +64,7 @@ bool IsValidFrame(const gfx::Rect& frame) {
 
 // #pragma mark - LabelLayoutItem
 
-class BMenuField::LabelLayoutItem : public BAbstractLayoutItem {
+class BMenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit LabelLayoutItem(BMenuField* parent)
       : fParent(parent), fView(parent) {}
@@ -81,26 +81,26 @@ class BMenuField::LabelLayoutItem : public BAbstractLayoutItem {
             fFrame.y1 - parent.y0};
   }
 
-  bool IsVisible() override {
+  bool is_visible() override {
     return fParent != nullptr && !fParent->IsHidden();
   }
 
-  void SetVisible(bool /* visible*/) override {
+  void set_visible(bool /* visible*/) override {
     // not allowed
   }
 
-  gfx::Rect Frame() override { return fFrame; }
+  gfx::Rect frame() override { return fFrame; }
 
-  void SetFrame(gfx::Rect frame) override {
+  void set_frame(gfx::Rect frame) override {
     fFrame = frame;
     if (fParent != nullptr) {
       fParent->_UpdateFrame();
     }
   }
 
-  BView* View() override { return fView; }
+  BView* view() override { return fView; }
 
-  gfx::Size BaseMinSize() override {
+  gfx::Size base_min_size() override {
     if (fParent == nullptr) {
       return {0, 0};
     }
@@ -118,11 +118,11 @@ class BMenuField::LabelLayoutItem : public BAbstractLayoutItem {
             fParent->fLayoutData.labelHeight};
   }
 
-  gfx::Size BaseMaxSize() override { return BaseMinSize(); }
+  gfx::Size base_max_size() override { return base_min_size(); }
 
-  gfx::Size BasePreferredSize() override { return BaseMinSize(); }
+  gfx::Size base_preferred_size() override { return base_min_size(); }
 
-  BAlignment BaseAlignment() override {
+  BAlignment base_alignment() override {
     return {BHorizontalAlignment::UseFullWidth,
             BVerticalAlignment::UseFullHeight};
   }
@@ -138,13 +138,13 @@ class BMenuField::LabelLayoutItem : public BAbstractLayoutItem {
 
 // #pragma mark - MenuBarLayoutItem
 
-class BMenuField::MenuBarLayoutItem : public BAbstractLayoutItem {
+class BMenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit MenuBarLayoutItem(BMenuField* parent)
       : fParent(parent), fView(parent) {
     // by default the part right of the divider shall have an unlimited
     // maximum width
-    SetExplicitMaxSize({kSizeUnlimited, kSizeUnset});
+    set_explicit_max_size({layout::size_unlimited, layout::size_unset});
   }
 
   ~MenuBarLayoutItem() override {
@@ -153,26 +153,26 @@ class BMenuField::MenuBarLayoutItem : public BAbstractLayoutItem {
     }
   }
 
-  bool IsVisible() override {
+  bool is_visible() override {
     return fParent != nullptr && !fParent->IsHidden();
   }
 
-  void SetVisible(bool /* visible*/) override {
+  void set_visible(bool /* visible*/) override {
     // not allowed
   }
 
-  gfx::Rect Frame() override { return fFrame; }
+  gfx::Rect frame() override { return fFrame; }
 
-  void SetFrame(gfx::Rect frame) override {
+  void set_frame(gfx::Rect frame) override {
     fFrame = frame;
     if (fParent != nullptr) {
       fParent->_UpdateFrame();
     }
   }
 
-  BView* View() override { return fView; }
+  BView* view() override { return fView; }
 
-  gfx::Size BaseMinSize() override {
+  gfx::Size base_min_size() override {
     if (fParent == nullptr) {
       return {0, 0};
     }
@@ -184,15 +184,15 @@ class BMenuField::MenuBarLayoutItem : public BAbstractLayoutItem {
     return size;
   }
 
-  gfx::Size BaseMaxSize() override {
-    gfx::Size size(BaseMinSize());
-    size.w = kSizeUnlimited;
+  gfx::Size base_max_size() override {
+    gfx::Size size(base_min_size());
+    size.w = layout::size_unlimited;
     return size;
   }
 
-  gfx::Size BasePreferredSize() override { return BaseMinSize(); }
+  gfx::Size base_preferred_size() override { return base_min_size(); }
 
-  BAlignment BaseAlignment() override {
+  BAlignment base_alignment() override {
     return {BHorizontalAlignment::UseFullWidth,
             BVerticalAlignment::UseFullHeight};
   }
@@ -506,24 +506,25 @@ void BMenuField::GetPreferredSize(float* width, float* height) {
 
 gfx::Size BMenuField::MinSize() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), fLayoutData.min);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), fLayoutData.min);
 }
 
 gfx::Size BMenuField::MaxSize() {
   _ValidateLayoutData();
 
   gfx::Size max = fLayoutData.min;
-  max.w = kSizeUnlimited;
+  max.w = layout::size_unlimited;
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), max);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), max);
 }
 
 gfx::Size BMenuField::PreferredSize() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), fLayoutData.min);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           fLayoutData.min);
 }
 
-std::unique_ptr<BLayoutItem> BMenuField::CreateLabelLayoutItem() {
+std::unique_ptr<layout::LayoutItem> BMenuField::CreateLabelLayoutItem() {
   if (fLayoutData.labelLayoutItem != nullptr) {
     return nullptr;
   }
@@ -533,7 +534,7 @@ std::unique_ptr<BLayoutItem> BMenuField::CreateLabelLayoutItem() {
   return item;
 }
 
-std::unique_ptr<BLayoutItem> BMenuField::CreateMenuBarLayoutItem() {
+std::unique_ptr<layout::LayoutItem> BMenuField::CreateMenuBarLayoutItem() {
   if (fLayoutData.menuBarLayoutItem != nullptr) {
     return nullptr;
   }
@@ -579,11 +580,11 @@ void BMenuField::DoLayout() {
   float divider = 0;
   if (fLayoutData.labelLayoutItem != nullptr &&
       fLayoutData.menuBarLayoutItem != nullptr &&
-      IsValidFrame(fLayoutData.labelLayoutItem->Frame()) &&
-      IsValidFrame(fLayoutData.menuBarLayoutItem->Frame())) {
+      IsValidFrame(fLayoutData.labelLayoutItem->frame()) &&
+      IsValidFrame(fLayoutData.menuBarLayoutItem->frame())) {
     // We have valid layout items, they define the divider location.
-    divider = std::abs(fLayoutData.menuBarLayoutItem->Frame().x0 -
-                       fLayoutData.labelLayoutItem->Frame().x0);
+    divider = std::abs(fLayoutData.menuBarLayoutItem->frame().x0 -
+                       fLayoutData.labelLayoutItem->frame().x0);
   } else if (fLayoutData.labelWidth > 0) {
     divider = fLayoutData.labelWidth +
               Look().DefaultLabelSpacing(text::TextSystem::get_default());
@@ -594,7 +595,7 @@ void BMenuField::DoLayout() {
                             size.h - kVMargin};
 
   // place the menu bar and set the divider
-  BLayoutUtils::AlignInFrame(fMenuBar, menuBarFrame);
+  layout::LayoutUtils::align_in_frame(fMenuBar, menuBarFrame);
 
   fDivider = divider;
 
@@ -810,8 +811,8 @@ void BMenuField::_UpdateFrame() {
     return;
   }
 
-  const gfx::Rect labelFrame = fLayoutData.labelLayoutItem->Frame();
-  const gfx::Rect menuFrame = fLayoutData.menuBarLayoutItem->Frame();
+  const gfx::Rect labelFrame = fLayoutData.labelLayoutItem->frame();
+  const gfx::Rect menuFrame = fLayoutData.menuBarLayoutItem->frame();
 
   if (!IsValidFrame(labelFrame) || !IsValidFrame(menuFrame)) {
     return;

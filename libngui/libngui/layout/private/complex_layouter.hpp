@@ -16,62 +16,62 @@
 
 #include <libngui/layout/private/layouter.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
 class LayoutOptimizer;
 
 class ComplexLayouter : public Layouter {
  public:
-  ComplexLayouter(int32 elementCount, float spacing);
+  ComplexLayouter(int32 element_count, float spacing);
   virtual ~ComplexLayouter();
 
-  virtual void AddConstraints(int32 element, int32 length, float min, float max,
-                              float preferred);
-  virtual void SetWeight(int32 element, float weight);
+  virtual void add_constraints(int32 element, int32 length, float min,
+                               float max, float preferred);
+  virtual void set_weight(int32 element, float weight);
 
-  virtual float MinSize();
-  virtual float MaxSize();
-  virtual float PreferredSize();
+  virtual float min_size();
+  virtual float max_size();
+  virtual float preferred_size();
 
-  virtual std::unique_ptr<LayoutInfo> CreateLayoutInfo();
+  virtual std::unique_ptr<LayoutInfo> create_layout_info();
 
-  virtual void Layout(LayoutInfo& layoutInfo, float size);
+  virtual void layout(LayoutInfo& layout_info, float size);
 
-  virtual std::unique_ptr<Layouter> CloneLayouter();
+  virtual std::unique_ptr<Layouter> clone_layouter();
 
  private:
   class MyLayoutInfo;
   struct Constraint;
 
   // Upper bounds of differences of the sums c[0..n]: entry
-  // (a, b) bounds c[b] - c[a] (kInfinite: none).
+  // (a, b) bounds c[b] - c[a] (infinite: none).
   using Distances = std::vector<int64>;
 
-  bool _Layout(int32 size, const Distances& distances, int32* sizes);
-  bool _AddOptimizerConstraints();
-  bool _SatisfiesConstraints(int32* sizes) const;
-  bool _SatisfiesConstraintsSums(int32* sums) const;
+  bool layout_elements(int32 size, const Distances& distances, int32* sizes);
+  bool add_optimizer_constraints();
+  bool satisfies_constraints(int32* sizes) const;
+  bool satisfies_constraints_sums(int32* sums) const;
 
-  void _ValidateLayout();
-  void _AddBound(Distances& distances, int32 from, int32 to, int64 bound) const;
-  int64 _Distance(const Distances& distances, int32 from, int32 to) const;
+  void validate_layout();
+  void add_bound(Distances& distances, int32 from, int32 to, int64 bound) const;
+  int64 distance(const Distances& distances, int32 from, int32 to) const;
 
-  Constraint* _NewConstraint(int32 start, int32 end, int32 min, int32 max);
+  Constraint* new_constraint(int32 start, int32 end, int32 min, int32 max);
 
  private:
-  int32 fElementCount;
-  int32 fSpacing;
-  std::vector<Constraint*> fConstraints;
+  int32 element_count_;
+  int32 spacing_;
+  std::vector<Constraint*> constraints_;
   // per end element, a list by start
-  std::vector<std::unique_ptr<Constraint>> fConstraintStorage;
-  std::vector<float> fWeights;
-  Distances fDistances;
-  std::unique_ptr<LayoutOptimizer> fOptimizer;
-  float fMin;
-  float fMax;
-  int32 fUnlimited;
-  bool fMinMaxValid;
-  bool fOptimizerConstraintsAdded;
+  std::vector<std::unique_ptr<Constraint>> constraint_storage_;
+  std::vector<float> weights_;
+  Distances distances_;
+  std::unique_ptr<LayoutOptimizer> optimizer_;
+  float min_;
+  float max_;
+  int32 unlimited_;
+  bool min_max_valid_;
+  bool optimizer_constraints_added_;
 };
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

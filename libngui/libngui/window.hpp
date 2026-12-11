@@ -247,11 +247,11 @@ class NGUI_EXPORT BWindow : public BLooper {
 
   // Layout (module G10)
 
-  BLayout* SetLayout(std::unique_ptr<BLayout> layout);
+  layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout);
   /*!< The layout of the root view (BView::SetLayout()). */
-  BLayout* GetLayout() const;
+  layout::Layout* GetLayout() const;
   /*!< The root view's layout, or nullptr. */
-  BLayoutItem* AddChild(std::unique_ptr<BLayoutItem> child);
+  layout::LayoutItem* AddChild(std::unique_ptr<layout::LayoutItem> child);
   /*!< Adds \a child to the root view's layout. */
   void InvalidateLayout(bool descendants = false);
   /*!< BView::InvalidateLayout() of the root view. */
@@ -804,7 +804,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   // SetControlLook(), or nullptr for the current one.
   BButton* fDefaultButton = nullptr;
   gfx::Size fMinSize = {0, 0};
-  gfx::Size fMaxSize = {kSizeUnlimited, kSizeUnlimited};
+  gfx::Size fMaxSize = {layout::size_unlimited, layout::size_unlimited};
   bool fActive = false;
   std::vector<std::unique_ptr<PopupSurface>> fPopups;
   MenuTracking* fMenuTracking = nullptr;
@@ -864,7 +864,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   // the frame needs drawing
   std::optional<gfx::Rect> fPreviousFrame;
   // where Zoom() found the window
-  gfx::Size fMaxZoom = {kSizeUnlimited, kSizeUnlimited};
+  gfx::Size fMaxZoom = {layout::size_unlimited, layout::size_unlimited};
 };
 
 }  // namespace ngui

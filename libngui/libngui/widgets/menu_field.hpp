@@ -29,7 +29,7 @@ class BMenuItem;
 
     In a grid, label and menu bar can take a column each
     (CreateLabelLayoutItem(), CreateMenuBarLayoutItem(), or
-    BLayoutBuilder::Grid::AddMenuField()), so that the fields of a form
+    layout::builder::Grid::add_menu_field()), so that the fields of a form
     line up.
 
     Differences to Haiku: the field owns its menu (taken as
@@ -124,15 +124,15 @@ class NGUI_EXPORT BMenuField : public BView {
   /*!< Unlimited width. */
   gfx::Size PreferredSize() override;
 
-  std::unique_ptr<BLayoutItem> CreateLabelLayoutItem();
+  std::unique_ptr<layout::LayoutItem> CreateLabelLayoutItem();
   /*!< An item for the label, to put into a layout
        beside CreateMenuBarLayoutItem(); the field then
        spans both. NewGUI: the layout owns it, so it is
        created once, and nullptr comes back while it
        lives (Haiku gave the same item again). A field
        without parent must come into the layout with one
-       of its items (BLayoutItem::TakeView()). */
-  std::unique_ptr<BLayoutItem> CreateMenuBarLayoutItem();
+       of its items (LayoutItem::take_view()). */
+  std::unique_ptr<layout::LayoutItem> CreateMenuBarLayoutItem();
   /*!< An item for the menu bar, as
        CreateLabelLayoutItem(); unlimited in width. */
 

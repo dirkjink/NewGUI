@@ -27,15 +27,15 @@ using namespace ngui::layout;
 // Reads the input byte by byte; 0 once it is used up.
 class Bytes {
  public:
-  explicit Bytes(std::span<const std::uint8_t> data) : fData(data) {}
+  explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
 
-  int Next() { return fNext < fData.size() ? fData[fNext++] : 0; }
+  int next() { return next_ < data_.size() ? data_[next_++] : 0; }
 
-  bool AtEnd() const { return fNext >= fData.size(); }
+  bool at_end() const { return next_ >= data_.size(); }
 
  private:
-  std::span<const std::uint8_t> fData;
-  std::size_t fNext = 0;
+  std::span<const std::uint8_t> data_;
+  std::size_t next_ = 0;
 };
 
 }  // namespace
@@ -44,7 +44,7 @@ NGUI_FUZZ_TARGET(Layouter) {
   // What is tested: A Simple, Complex or Collapsing layouter (first byte)
   // with 1 to 8 elements, a spacing of 0 to 7, and constraints and
   // weights from the remaining bytes (element, length, min, max, weight;
-  // a max byte of 255 is kSizeUnlimited, 254 FLT_MAX, 253 NaN), laid out
+  // a max byte of 255 is size_unlimited, 254 FLT_MAX, 253 NaN), laid out
   // at a size from 0 to 1020, and its clone laid out the same.
   // Success criteria: No crash or sanitizer report; minimum <= preferred
   // <= maximum; no element has a negative size or lies outside the laid
@@ -57,62 +57,69 @@ NGUI_FUZZ_TARGET(Layouter) {
   //
   // Given
   Bytes bytes(data);
-  const int kind = bytes.Next() % 3;
-  const int32 count = 1 + bytes.Next() % 8;
-  const float spacing = (float)(bytes.Next() % 8);
-  std::unique_ptr<Layouter> layouter;
+  const int kind = bytes.next() % 3;
+  const int32 count = 1 + bytes.next() % 8;
+  const float spacing = (float)(bytes.next() % 8);
+  std::unique_ptr<layout::details::Layouter> layouter;
   if (kind == 0) {
-    layouter = std::make_unique<SimpleLayouter>(count, spacing);
+    layouter =
+        std::make_unique<layout::details::SimpleLayouter>(count, spacing);
   } else if (kind == 1) {
-    layouter = std::make_unique<ComplexLayouter>(count, spacing);
+    layouter =
+        std::make_unique<layout::details::ComplexLayouter>(count, spacing);
   } else {
-    layouter = std::make_unique<CollapsingLayouter>(count, spacing);
+    layouter =
+        std::make_unique<layout::details::CollapsingLayouter>(count, spacing);
   }
-  const float size = (float)(bytes.Next() * 4);
-  while (!bytes.AtEnd()) {
-    const int32 element = bytes.Next() % count;
-    const int32 length = kind == 0 ? 1 : 1 + bytes.Next() % (count - element);
-    const float min = (float)bytes.Next();
-    const int maxByte = bytes.Next();
-    float max = min + (float)maxByte;
-    if (maxByte == 255) {
-      max = kSizeUnlimited;
-    } else if (maxByte == 254) {
+  const float size = (float)(bytes.next() * 4);
+  while (!bytes.at_end()) {
+    const int32 element = bytes.next() % count;
+    const int32 length = kind == 0 ? 1 : 1 + bytes.next() % (count - element);
+    const float min = (float)bytes.next();
+    const int max_byte = bytes.next();
+    float max = min + (float)max_byte;
+    if (max_byte == 255) {
+      max = layout::size_unlimited;
+    } else if (max_byte == 254) {
       max = FLT_MAX;
-    } else if (maxByte == 253) {
+    } else if (max_byte == 253) {
       max = std::numeric_limits<float>::quiet_NaN();
     }
-    layouter->AddConstraints(element, length, min, max, min);
-    layouter->SetWeight(element, (float)(bytes.Next() % 4));
+    layouter->add_constraints(element, length, min, max, min);
+    layouter->set_weight(element, (float)(bytes.next() % 4));
   }
 
   // When
-  const float minSize = layouter->MinSize();
-  const float maxSize = layouter->MaxSize();
-  const float preferred = layouter->PreferredSize();
-  const std::unique_ptr<LayoutInfo> info = layouter->CreateLayoutInfo();
-  layouter->Layout(*info, size);
-  const std::unique_ptr<Layouter> clone = layouter->CloneLayouter();
-  const std::unique_ptr<LayoutInfo> cloneInfo = clone->CreateLayoutInfo();
-  clone->Layout(*cloneInfo, size);
+  const float min_size = layouter->min_size();
+  const float max_size = layouter->max_size();
+  const float preferred = layouter->preferred_size();
+  const std::unique_ptr<layout::details::LayoutInfo> info =
+      layouter->create_layout_info();
+  layouter->layout(*info, size);
+  const std::unique_ptr<layout::details::Layouter> clone =
+      layouter->clone_layouter();
+  const std::unique_ptr<layout::details::LayoutInfo> clone_info =
+      clone->create_layout_info();
+  clone->layout(*clone_info, size);
 
   // Then
-  NGUI_FUZZ_CHECK(minSize >= 0);
-  NGUI_FUZZ_CHECK(minSize <= preferred);
-  NGUI_FUZZ_CHECK(preferred <= maxSize);
-  const float laidOut = size < minSize ? minSize : size;
+  NGUI_FUZZ_CHECK(min_size >= 0);
+  NGUI_FUZZ_CHECK(min_size <= preferred);
+  NGUI_FUZZ_CHECK(preferred <= max_size);
+  const float laid_out = size < min_size ? min_size : size;
   for (int32 i = 0; i < count; i++) {
-    NGUI_FUZZ_CHECK(info->ElementSize(i) >= 0);
-    NGUI_FUZZ_CHECK(info->ElementLocation(i) >= 0);
-    NGUI_FUZZ_CHECK(info->ElementLocation(i) + info->ElementSize(i) <=
-                        laidOut ||
-                    laidOut > maxSize);
-    NGUI_FUZZ_CHECK(cloneInfo->ElementLocation(i) == info->ElementLocation(i));
-    NGUI_FUZZ_CHECK(cloneInfo->ElementSize(i) == info->ElementSize(i));
+    NGUI_FUZZ_CHECK(info->element_size(i) >= 0);
+    NGUI_FUZZ_CHECK(info->element_location(i) >= 0);
+    NGUI_FUZZ_CHECK(info->element_location(i) + info->element_size(i) <=
+                        laid_out ||
+                    laid_out > max_size);
+    NGUI_FUZZ_CHECK(clone_info->element_location(i) ==
+                    info->element_location(i));
+    NGUI_FUZZ_CHECK(clone_info->element_size(i) == info->element_size(i));
   }
-  if (kind != 2 && size >= minSize && size <= maxSize) {
-    NGUI_FUZZ_CHECK(info->ElementLocation(count - 1) +
-                        info->ElementSize(count - 1) ==
+  if (kind != 2 && size >= min_size && size <= max_size) {
+    NGUI_FUZZ_CHECK(info->element_location(count - 1) +
+                        info->element_size(count - 1) ==
                     size);
   }
 }

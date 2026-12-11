@@ -32,16 +32,22 @@
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 
+namespace ngui::layout {
+class AbstractLayout;
+class LayoutContext;
+
+namespace details {
+class ViewLayoutItem;
+}
+}  // namespace ngui::layout
+
 namespace ngui {
 
-class BAbstractLayout;
 class BCursor;
-class BLayoutContext;
 class BMessage;
 class BScrollBar;
 class BScrollView;
 class BToolTip;
-class BViewLayoutItem;
 class BWindow;
 
 /*! What a view asks of its window (Haiku's B_WILL_DRAW ...). */
@@ -198,9 +204,9 @@ enum class BViewBitmapTiling : std::uint8_t {
     - Layout (module G10) as in Haiku: SetLayout() gives the view a layout
       that places its children; MinSize(), MaxSize(), PreferredSize() and
       LayoutAlignment() tell layouts how large it may be. Sizes are pixel
-      counts (BLayoutUtils). A view that has a layout lays it out when its
-      size changes and, in a window, before each frame in which a layout
-      was invalidated.
+      counts (layout::LayoutUtils). A view that has a layout lays it out when
+   its size changes and, in a window, before each frame in which a layout was
+   invalidated.
 */
 class NGUI_EXPORT BView : public BHandler {
  public:
@@ -221,8 +227,8 @@ class NGUI_EXPORT BView : public BHandler {
   /*!< Adds \a child, owned, before \a before (at the end
        if nullptr); returns it. nullptr if \a child is
        nullptr or \a before is not a child. */
-  BLayoutItem* AddChild(std::unique_ptr<BLayoutItem> child);
-  /*!< Adds \a child to its layout (BLayout::AddItem());
+  layout::LayoutItem* AddChild(std::unique_ptr<layout::LayoutItem> child);
+  /*!< Adds \a child to its layout (Layout::add_item());
        nullptr if it has none. */
   std::unique_ptr<BView> RemoveChild(BView* child);
   /*!< Takes \a child out and gives it back; nullptr if it
@@ -588,11 +594,11 @@ class NGUI_EXPORT BView : public BHandler {
 
   // Layout (module G10)
 
-  virtual BLayout* SetLayout(std::unique_ptr<BLayout> layout);
+  virtual layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout);
   /*!< Gives the view \a layout, which places its
        children (all of them are added to it); the old
        layout is destroyed. Returns the layout. */
-  BLayout* GetLayout() const;
+  layout::Layout* GetLayout() const;
   /*!< Its layout, or nullptr. */
 
   virtual gfx::Size MinSize();
@@ -624,7 +630,7 @@ class NGUI_EXPORT BView : public BHandler {
   void SetExplicitAlignment(BAlignment alignment);
   /*!< Overrides the set parts of LayoutAlignment(). */
   gfx::Size ExplicitMinSize() const;
-  /*!< The explicit minimum (kUnsetSize by default). */
+  /*!< The explicit minimum (unset_size by default). */
   gfx::Size ExplicitMaxSize() const;
   /*!< The explicit maximum. */
   gfx::Size ExplicitPreferredSize() const;
@@ -654,7 +660,7 @@ class NGUI_EXPORT BView : public BHandler {
   /*!< Whether it is laid out. */
   void ResetLayoutInvalidation();
   /*!< Its sizes are known to be valid again. */
-  BLayoutContext* LayoutContext() const;
+  layout::LayoutContext* LayoutContext() const;
   /*!< The layout pass running, or nullptr. */
 
   void Layout(bool force);
@@ -759,18 +765,18 @@ class NGUI_EXPORT BView : public BHandler {
   friend class BBox;
   friend class BScrollBar;
   friend class BWindow;
-  friend class BLayout;
-  friend class BLayoutItem;
-  friend class BAbstractLayout;
-  friend class BViewLayoutItem;
+  friend class layout::Layout;
+  friend class layout::LayoutItem;
+  friend class layout::AbstractLayout;
+  friend class layout::details::ViewLayoutItem;
 
   BView* _AddChild(std::unique_ptr<BView> child, BView* before);
   const BView* _Root() const;
   bool _IsSurfaceRoot() const;
   void _RemoveLayoutItemsFromLayout();
-  void _RegisterLayoutItem(BLayoutItem* item);
-  void _DeregisterLayoutItem(BLayoutItem* item);
-  void _Layout(bool force, BLayoutContext* context);
+  void _RegisterLayoutItem(layout::LayoutItem* item);
+  void _DeregisterLayoutItem(layout::LayoutItem* item);
+  void _Layout(bool force, layout::LayoutContext* context);
   void _InvalidateParentLayout();
   bool _WillLayout() const;
   int _HideLevel() const;
@@ -829,14 +835,14 @@ class NGUI_EXPORT BView : public BHandler {
   std::unique_ptr<BCursor> fCursor;
 
   // Layout, as Haiku's BView::LayoutData
-  gfx::Size fMinSize = kUnsetSize;
-  gfx::Size fMaxSize = kUnsetSize;
-  gfx::Size fPreferredSize = kUnsetSize;
+  gfx::Size fMinSize = layout::unset_size;
+  gfx::Size fMaxSize = layout::unset_size;
+  gfx::Size fPreferredSize = layout::unset_size;
   BAlignment fAlignment;
   int fLayoutInvalidationDisabled = 0;
-  std::unique_ptr<BLayout> fLayout;
-  BLayoutContext* fLayoutContext = nullptr;
-  std::vector<BLayoutItem*> fLayoutItems;
+  std::unique_ptr<layout::Layout> fLayout;
+  layout::LayoutContext* fLayoutContext = nullptr;
+  std::vector<layout::LayoutItem*> fLayoutItems;
   bool fLayoutValid = true;
   bool fMinMaxValid = true;
   bool fLayoutInProgress = false;

@@ -163,25 +163,25 @@ void BSeparatorView::GetPreferredSize(float* _width, float* _height) {
 gfx::Size BSeparatorView::MinSize() {
   gfx::Size size;
   GetPreferredSize(&size.w, &size.h);
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
 gfx::Size BSeparatorView::MaxSize() {
   gfx::Size size(MinSize());
   if (fOrientation == BOrientation::Horizontal) {
-    size.w = kSizeUnlimited;
+    size.w = layout::size_unlimited;
   } else {
-    size.h = kSizeUnlimited;
+    size.h = layout::size_unlimited;
   }
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
 }
 
 gfx::Size BSeparatorView::PreferredSize() {
   gfx::Size size;
   GetPreferredSize(&size.w, &size.h);
 
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
 }
 
 void BSeparatorView::SetOrientation(BOrientation orientation) {
@@ -288,8 +288,8 @@ void BSeparatorView::DoLayout() {
   }
 
   const gfx::Rect bounds = _MaxLabelBounds();
-  const gfx::Rect frame =
-      BLayoutUtils::AlignInFrame(bounds, fLabelView->MaxSize(), fAlignment);
+  const gfx::Rect frame = layout::LayoutUtils::align_in_frame(
+      bounds, fLabelView->MaxSize(), fAlignment);
 
   fLabelView->MoveTo({frame.x0, frame.y0});
   fLabelView->ResizeTo(frame.Width(), frame.Height());

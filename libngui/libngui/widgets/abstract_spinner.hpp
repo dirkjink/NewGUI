@@ -133,10 +133,10 @@ class NGUI_EXPORT BAbstractSpinner : public BControl {
   BAlignment LayoutAlignment() override;
   /*!< Left, vertically centered. */
 
-  std::unique_ptr<BLayoutItem> CreateLabelLayoutItem();
+  std::unique_ptr<layout::LayoutItem> CreateLabelLayoutItem();
   /*!< The label's part, for a grid; nullptr after the
        first call. */
-  std::unique_ptr<BLayoutItem> CreateTextViewLayoutItem();
+  std::unique_ptr<layout::LayoutItem> CreateTextViewLayoutItem();
   /*!< The field's part, with the buttons; nullptr after
        the first call. */
 

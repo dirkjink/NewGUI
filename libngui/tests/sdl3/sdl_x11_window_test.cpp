@@ -68,7 +68,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
   }
   auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 350, 250},
                                          "Limited", BWindowLook::Titled);
-  owned->SetSizeLimits(200, 300, 100, kSizeUnlimited);
+  owned->SetSizeLimits(200, 300, 100, layout::size_unlimited);
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
 

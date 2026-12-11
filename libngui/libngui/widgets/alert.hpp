@@ -20,11 +20,14 @@
 #include <libngui/messenger.hpp>
 #include <libngui/window.hpp>
 
+namespace ngui::layout {
+class GroupLayout;
+}  // namespace ngui::layout
+
 namespace ngui {
 
 class BBitmap;
 class BButton;
-class BGroupLayout;
 class BTextView;
 
 /*! What an alert is about (Haiku's alert_type). */
@@ -147,7 +150,7 @@ class NGUI_EXPORT BAlert : public BWindow {
 
   BView* fIconView = nullptr;
   BTextView* fTextView = nullptr;
-  BGroupLayout* fButtonLayout = nullptr;
+  layout::GroupLayout* fButtonLayout = nullptr;
   std::vector<BButton*> fButtons;
   std::vector<char> fKeys;
   BAlertType fType = BAlertType::Info;

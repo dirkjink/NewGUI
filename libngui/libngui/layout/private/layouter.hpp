@@ -17,17 +17,17 @@
 
 #include <libngui/support_defs.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
-// The result of Layouter::Layout(): where each element lies along one axis.
+// The result of Layouter::layout(): where each element lies along one axis.
 class LayoutInfo {
  public:
   LayoutInfo();
   virtual ~LayoutInfo();
 
-  virtual float ElementLocation(int32 element) = 0;
-  virtual float ElementSize(int32 element) = 0;
-  virtual float ElementRangeSize(int32 position, int32 length);
+  virtual float element_location(int32 element) = 0;
+  virtual float element_size(int32 element) = 0;
+  virtual float element_range_size(int32 position, int32 length);
 };
 
 // Distributes a size along one axis over elements with constraints on
@@ -37,39 +37,39 @@ class Layouter {
   Layouter();
   virtual ~Layouter();
 
-  virtual void AddConstraints(int32 element, int32 length, float min, float max,
-                              float preferred) = 0;
-  virtual void SetWeight(int32 element, float weight) = 0;
+  virtual void add_constraints(int32 element, int32 length, float min,
+                               float max, float preferred) = 0;
+  virtual void set_weight(int32 element, float weight) = 0;
 
-  virtual float MinSize() = 0;
-  virtual float MaxSize() = 0;
-  virtual float PreferredSize() = 0;
+  virtual float min_size() = 0;
+  virtual float max_size() = 0;
+  virtual float preferred_size() = 0;
 
-  virtual std::unique_ptr<LayoutInfo> CreateLayoutInfo() = 0;
+  virtual std::unique_ptr<LayoutInfo> create_layout_info() = 0;
 
-  virtual void Layout(LayoutInfo& layoutInfo, float size) = 0;
+  virtual void layout(LayoutInfo& layout_info, float size) = 0;
 
-  virtual std::unique_ptr<Layouter> CloneLayouter() = 0;
+  virtual std::unique_ptr<Layouter> clone_layouter() = 0;
 };
 
 // NewGUI: a size as the layouters count it, whole pixels from 0 to
-// kSizeUnlimited. Larger sizes (FLT_MAX meant as "no limit") count as
-// kSizeUnlimited, negative ones as 0, NaN as notANumber; Haiku cast to
+// size_unlimited. Larger sizes (FLT_MAX meant as "no limit") count as
+// size_unlimited, negative ones as 0, NaN as \a not_a_number; Haiku cast to
 // int32, which is undefined from 2^31 on.
-int32 LayouterSize(float size, int32 notANumber = 0);
+int32 layouter_size(float size, int32 not_a_number = 0);
 
 // NewGUI: a spacing as the layouters count it, whole pixels from
-// -kSizeUnlimited to kSizeUnlimited (negative spacing overlaps the elements,
+// -kSizeUnlimited to size_unlimited (negative spacing overlaps the elements,
 // as in Haiku); NaN counts as 0.
-int32 LayouterSpacing(float spacing);
+int32 layouter_spacing(float spacing);
 
 // NewGUI: a weight as the layouters use it, 0 or more: negative weights and
 // NaN count as 0, infinity as the largest float. Haiku converted infinite
 // and NaN weights to integers (undefined).
-float LayouterWeight(float weight);
+float layouter_weight(float weight);
 
-// NewGUI: how often a layout's DoLayout() lays out anew when frame hooks of
+// NewGUI: how often a layout's do_layout() lays out anew when frame hooks of
 // its items keep adding or removing items.
-inline constexpr int32 kMaxLayoutPasses = 3;
+inline constexpr int32 max_layout_passes = 3;
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

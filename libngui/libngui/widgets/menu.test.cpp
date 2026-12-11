@@ -1813,7 +1813,7 @@ TEST(MenuFieldTest, TheBarShowsTheMarkedItemBesideTheLabel) {
   EXPECT_EQ(bar.y0, 2);
   EXPECT_EQ(min.w, barMin.w + divider + 4);
   EXPECT_EQ(min.h, barMin.h + 4);
-  EXPECT_EQ(field->MaxSize().w, kSizeUnlimited);
+  EXPECT_EQ(field->MaxSize().w, layout::size_unlimited);
   EXPECT_EQ(framed->Divider(), 99);
   EXPECT_EQ(framed->MenuBar()->Frame().x0, 101);
   EXPECT_EQ(framed->MenuBar()->Frame().x1, 198);

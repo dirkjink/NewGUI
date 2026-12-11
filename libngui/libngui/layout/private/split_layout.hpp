@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: headers/private/interface/SplitLayout.h (commit
- * b1d497bb69). Internal, as in Haiku: BSplitView is its interface.
+ * b1d497bb69). Internal, as in Haiku: SplitView is its interface.
  */
 #pragma once
 
@@ -20,156 +20,158 @@
 
 #include <libngui/layout/private/layouter.hpp>
 
-namespace ngui {
+namespace ngui::layout::details {
 
 // Items in a row or a column with a splitter between each two that the user
 // can drag, collapsing items that become too small.
-class BSplitLayout : public BAbstractLayout {
+class SplitLayout : public AbstractLayout {
  public:
-  BSplitLayout(BOrientation orientation, float spacing = 0.0f);
-  ~BSplitLayout() override;
+  SplitLayout(BOrientation orientation, float spacing = 0.0f);
+  ~SplitLayout() override;
 
-  void SetInsets(float left, float top, float right, float bottom);
-  void GetInsets(float* left, float* top, float* right, float* bottom) const;
+  void set_insets(float left, float top, float right, float bottom);
+  void get_insets(float* left, float* top, float* right, float* bottom) const;
 
-  float Spacing() const;
-  void SetSpacing(float spacing);
+  float spacing() const;
+  void set_spacing(float spacing);
 
-  BOrientation Orientation() const;
-  void SetOrientation(BOrientation orientation);
+  BOrientation orientation() const;
+  void set_orientation(BOrientation orientation);
 
-  float SplitterSize() const;
-  void SetSplitterSize(float size);
+  float splitter_size() const;
+  void set_splitter_size(float size);
 
-  using BLayout::AddItem;
-  using BLayout::AddView;
-  BLayoutItem* AddView(std::unique_ptr<BView> child, float weight);
-  BLayoutItem* AddView(int32 index, std::unique_ptr<BView> child, float weight);
-  BLayoutItem* AddItem(std::unique_ptr<BLayoutItem> item, float weight);
-  BLayoutItem* AddItem(int32 index, std::unique_ptr<BLayoutItem> item,
+  using Layout::add_item;
+  using Layout::add_view;
+  LayoutItem* add_view(std::unique_ptr<BView> child, float weight);
+  LayoutItem* add_view(int32 index, std::unique_ptr<BView> child, float weight);
+  LayoutItem* add_item(std::unique_ptr<LayoutItem> item, float weight);
+  LayoutItem* add_item(int32 index, std::unique_ptr<LayoutItem> item,
                        float weight);
 
-  float ItemWeight(int32 index) const;
-  float ItemWeight(BLayoutItem* item) const;
-  void SetItemWeight(int32 index, float weight, bool invalidateLayout);
-  void SetItemWeight(BLayoutItem* item, float weight);
+  float item_weight(int32 index) const;
+  float item_weight(LayoutItem* item) const;
+  void set_item_weight(int32 index, float weight, bool invalidate);
+  void set_item_weight(LayoutItem* item, float weight);
 
-  bool IsCollapsible(int32 index) const;
-  void SetCollapsible(bool collapsible);
-  void SetCollapsible(int32 index, bool collapsible);
-  void SetCollapsible(int32 first, int32 last, bool collapsible);
+  bool is_collapsible(int32 index) const;
+  void set_collapsible(bool collapsible);
+  void set_collapsible(int32 index, bool collapsible);
+  void set_collapsible(int32 first, int32 last, bool collapsible);
 
-  bool IsItemCollapsed(int32 index) const;
-  void SetItemCollapsed(int32 index, bool collapsed);
+  bool is_item_collapsed(int32 index) const;
+  void set_item_collapsed(int32 index, bool collapsed);
 
-  gfx::Size BaseMinSize() override;
-  gfx::Size BaseMaxSize() override;
-  gfx::Size BasePreferredSize() override;
-  BAlignment BaseAlignment() override;
+  gfx::Size base_min_size() override;
+  gfx::Size base_max_size() override;
+  gfx::Size base_preferred_size() override;
+  BAlignment base_alignment() override;
 
-  bool HasHeightForWidth() override;
-  void GetHeightForWidth(float width, float* min, float* max,
-                         float* preferred) override;
+  bool has_height_for_width() override;
+  void get_height_for_width(float width, float* min, float* max,
+                            float* preferred) override;
 
-  void LayoutInvalidated(bool children) override;
-  void DoLayout() override;
+  void layout_invalidated(bool children) override;
+  void do_layout() override;
 
-  // interface for BSplitView
-  gfx::Rect SplitterItemFrame(int32 index) const;
-  bool IsAboveSplitter(gfx::Point point) const;
+  // interface for SplitView
+  gfx::Rect splitter_item_frame(int32 index) const;
+  bool is_above_splitter(gfx::Point point) const;
 
-  bool StartDraggingSplitter(gfx::Point point);
-  bool DragSplitter(gfx::Point point);
-  bool StopDraggingSplitter();
-  int32 DraggedSplitter() const;
+  bool start_dragging_splitter(gfx::Point point);
+  bool drag_splitter(gfx::Point point);
+  bool stop_dragging_splitter();
+  int32 dragged_splitter() const;
 
  protected:
-  bool ItemAdded(BLayoutItem* item, int32 atIndex) override;
-  void ItemRemoved(BLayoutItem* item, int32 fromIndex) override;
+  bool item_added(LayoutItem* item, int32 at_index) override;
+  void item_removed(LayoutItem* item, int32 from_index) override;
 
  private:
   class ItemLayoutInfo;
   class ValueRange;
   class SplitterItem;
 
-  void _InvalidateCachedHeightForWidth();
+  void invalidate_cached_height_for_width();
 
-  bool _PlaceItems();
+  bool place_items();
 
-  SplitterItem* _SplitterItemAt(gfx::Point point, int32* index = nullptr) const;
-  SplitterItem* _SplitterItemAt(int32 index) const;
+  SplitterItem* splitter_item_at(gfx::Point point,
+                                 int32* index = nullptr) const;
+  SplitterItem* splitter_item_at(int32 index) const;
 
-  void _GetSplitterValueRange(int32 index, ValueRange& range);
-  int32 _SplitterValue(int32 index) const;
+  void get_splitter_value_range(int32 index, ValueRange& range);
+  int32 splitter_value(int32 index) const;
 
-  void _LayoutItem(BLayoutItem* item, gfx::Rect frame, bool visible);
-  void _LayoutItem(BLayoutItem* item, ItemLayoutInfo* info);
+  void layout_item(LayoutItem* item, gfx::Rect frame, bool visible);
+  void layout_item(LayoutItem* item, ItemLayoutInfo* info);
 
-  bool _SetSplitterValue(int32 index, int32 value);
+  bool set_splitter_value(int32 index, int32 value);
 
-  ItemLayoutInfo* _ItemLayoutInfo(const BLayoutItem* item) const;
+  ItemLayoutInfo* item_layout_info(const LayoutItem* item) const;
 
-  void _UpdateSplitterWeights();
+  void update_splitter_weights();
 
-  void _ValidateMinMax();
+  void validate_min_max();
 
-  void _InternalGetHeightForWidth(float width, bool realLayout,
-                                  float* minHeight, float* maxHeight,
-                                  float* preferredHeight);
+  void internal_get_height_for_width(float width, bool real_layout,
+                                     float* min_height, float* max_height,
+                                     float* preferred_height);
 
-  float _SplitterSpace() const;
+  float splitter_space() const;
 
-  float _LeftInset() const;
-  float _TopInset() const;
-  float _RightInset() const;
-  float _BottomInset() const;
-  gfx::Size _AddInsets(gfx::Size size);
-  void _AddInsets(float* minHeight, float* maxHeight, float* preferredHeight);
-  gfx::Size _SubtractInsets(gfx::Size size);
+  float left_inset() const;
+  float top_inset() const;
+  float right_inset() const;
+  float bottom_inset() const;
+  gfx::Size add_insets(gfx::Size size);
+  void add_insets(float* min_height, float* max_height,
+                  float* preferred_height);
+  gfx::Size subtract_insets(gfx::Size size);
 
  private:
-  BOrientation fOrientation;
-  float fLeftInset = 0;
-  float fRightInset = 0;
-  float fTopInset = 0;
-  float fBottomInset = 0;
-  float fSplitterSize = 6;
-  float fSpacing;
+  BOrientation orientation_;
+  float left_inset_ = 0;
+  float right_inset_ = 0;
+  float top_inset_ = 0;
+  float bottom_inset_ = 0;
+  float splitter_size_ = 6;
+  float spacing_;
 
-  std::vector<std::unique_ptr<SplitterItem>> fSplitterItems;
-  std::vector<BLayoutItem*> fVisibleItems;
-  std::unordered_map<const BLayoutItem*, std::unique_ptr<ItemLayoutInfo>>
-      fItemInfos;
+  std::vector<std::unique_ptr<SplitterItem>> splitter_items_;
+  std::vector<LayoutItem*> visible_items_;
+  std::unordered_map<const LayoutItem*, std::unique_ptr<ItemLayoutInfo>>
+      item_infos_;
 
-  gfx::Size fMin;
-  gfx::Size fMax;
-  gfx::Size fPreferred;
+  gfx::Size min_;
+  gfx::Size max_;
+  gfx::Size preferred_;
 
-  std::unique_ptr<layout::Layouter> fHorizontalLayouter;
-  std::unique_ptr<layout::Layouter> fVerticalLayouter;
+  std::unique_ptr<Layouter> horizontal_layouter_;
+  std::unique_ptr<Layouter> vertical_layouter_;
 
-  std::unique_ptr<layout::LayoutInfo> fHorizontalLayoutInfo;
-  std::unique_ptr<layout::LayoutInfo> fVerticalLayoutInfo;
+  std::unique_ptr<LayoutInfo> horizontal_layout_info_;
+  std::unique_ptr<LayoutInfo> vertical_layout_info_;
 
-  std::vector<BLayoutItem*> fHeightForWidthItems;
+  std::vector<LayoutItem*> height_for_width_items_;
   // Incorporates the children's height for width constraints for a
-  // concrete width. Cloned lazily from fVerticalLayout when needed.
-  std::unique_ptr<layout::Layouter> fHeightForWidthVerticalLayouter;
-  std::unique_ptr<layout::LayoutInfo> fHeightForWidthHorizontalLayoutInfo;
+  // concrete width. Cloned lazily from vertical_layouter_ when needed.
+  std::unique_ptr<Layouter> height_for_width_vertical_layouter_;
+  std::unique_ptr<LayoutInfo> height_for_width_horizontal_layout_info_;
   // for computing height for width info
 
-  bool fLayoutValid = false;
+  bool layout_valid_ = false;
 
-  float fCachedHeightForWidthWidth = -2;
-  float fHeightForWidthVerticalLayouterWidth = -2;
-  float fCachedMinHeightForWidth = -1;
-  float fCachedMaxHeightForWidth = -1;
-  float fCachedPreferredHeightForWidth = -1;
+  float cached_height_for_width_width_ = -2;
+  float height_for_width_vertical_layouter_width_ = -2;
+  float cached_min_height_for_width_ = -1;
+  float cached_max_height_for_width_ = -1;
+  float cached_preferred_height_for_width_ = -1;
 
-  gfx::Point fDraggingStartPoint;
-  int32 fDraggingStartValue = 0;
-  int32 fDraggingCurrentValue = 0;
-  int32 fDraggingSplitterIndex = -1;
+  gfx::Point dragging_start_point_;
+  int32 dragging_start_value_ = 0;
+  int32 dragging_current_value_ = 0;
+  int32 dragging_splitter_index_ = -1;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout::details

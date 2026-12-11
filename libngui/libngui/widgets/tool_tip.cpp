@@ -61,10 +61,11 @@ class ToolTipView : public BView {
   ToolTipView()
       : BView({0, 0, 10, 10}, "tool tip", kFollowLeftTop, BViewFlag::WillDraw) {
     SetViewUIColor(BColorWhich::ToolTipBackground);
-    auto layout = std::make_unique<BGroupLayout>(BOrientation::Vertical);
+    auto layout = std::make_unique<layout::GroupLayout>(BOrientation::Vertical);
     // NewGUI: one pixel more for the border
-    const float inset = BLayoutUtils::ComposeSpacing(kUseHalfItemSpacing) + 1;
-    layout->SetInsets(inset);
+    const float inset =
+        layout::LayoutUtils::compose_spacing(layout::use_half_item_spacing) + 1;
+    layout->set_insets(inset);
     (void)SetLayout(std::move(layout));
   }
 
@@ -86,7 +87,8 @@ class ToolTipView : public BView {
 
 BToolTip::BToolTip(std::unique_ptr<BView> view)
     : fOwnedView(std::move(view)), fView(fOwnedView.get()) {
-  const float spacing = BLayoutUtils::ComposeSpacing(kUseBigSpacing);
+  const float spacing =
+      layout::LayoutUtils::compose_spacing(layout::use_big_spacing);
   fRelativeLocation = {spacing, spacing};
 }
 

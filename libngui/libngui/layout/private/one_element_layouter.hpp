@@ -13,33 +13,33 @@
 
 #include <libngui/layout/private/layouter.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
 class OneElementLayouter : public Layouter {
  public:
   OneElementLayouter();
   virtual ~OneElementLayouter();
 
-  virtual void AddConstraints(int32 element, int32 length, float min, float max,
-                              float preferred);
-  virtual void SetWeight(int32 element, float weight);
+  virtual void add_constraints(int32 element, int32 length, float min,
+                               float max, float preferred);
+  virtual void set_weight(int32 element, float weight);
 
-  virtual float MinSize();
-  virtual float MaxSize();
-  virtual float PreferredSize();
+  virtual float min_size();
+  virtual float max_size();
+  virtual float preferred_size();
 
-  virtual std::unique_ptr<LayoutInfo> CreateLayoutInfo();
+  virtual std::unique_ptr<LayoutInfo> create_layout_info();
 
-  virtual void Layout(LayoutInfo& layoutInfo, float size);
+  virtual void layout(LayoutInfo& layout_info, float size);
 
-  virtual std::unique_ptr<Layouter> CloneLayouter();
+  virtual std::unique_ptr<Layouter> clone_layouter();
 
  private:
   class MyLayoutInfo;
 
-  float fMin;
-  float fMax;
-  float fPreferred;
+  float min_;
+  float max_;
+  float preferred_;
 };
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

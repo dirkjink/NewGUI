@@ -15,9 +15,9 @@
 
 #include <libngui/support_defs.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
-static const double kEqualsEpsilon = 0.000001;
+static const double equals_epsilon = 0.000001;
 
 // A matrix as Haiku's double**: row pointers into one block of values.
 class Matrix {
@@ -33,42 +33,42 @@ class Matrix {
   operator double**();
 
  private:
-  std::vector<double> fValues;
-  std::vector<double*> fRows;
+  std::vector<double> values_;
+  std::vector<double*> rows_;
 };
 
 class LayoutOptimizer {
  public:
-  LayoutOptimizer(int32 variableCount);
+  LayoutOptimizer(int32 variable_count);
   ~LayoutOptimizer();
 
-  std::unique_ptr<LayoutOptimizer> Clone() const;
+  std::unique_ptr<LayoutOptimizer> clone() const;
 
-  bool AddConstraint(int32 left, int32 right, double value, bool equality);
-  bool AddConstraintsFrom(const LayoutOptimizer* solver);
-  void RemoveAllConstraints();
+  bool add_constraint(int32 left, int32 right, double value, bool equality);
+  bool add_constraints_from(const LayoutOptimizer* solver);
+  void remove_all_constraints();
 
-  bool Solve(const double* desired, double size, double* values);
+  bool solve(const double* desired, double size, double* values);
 
  private:
-  bool _Solve(const double* desired, double* values);
-  bool _SolveSubProblem(const double* d, int am, double* p);
-  void _SetResult(const double* x, double* values);
+  bool solve_active_set(const double* desired, double* values);
+  bool solve_sub_problem(const double* d, int am, double* p);
+  void set_result(const double* x, double* values);
 
   struct Constraint;
 
-  int32 fVariableCount;
-  std::vector<std::unique_ptr<Constraint>> fConstraints;
-  Matrix fTemp1;
-  Matrix fTemp2;
-  Matrix fZtrans;
-  Matrix fQ;
-  Matrix fActiveMatrix;
-  Matrix fActiveMatrixTemp;
+  int32 variable_count_;
+  std::vector<std::unique_ptr<Constraint>> constraints_;
+  Matrix temp1_;
+  Matrix temp2_;
+  Matrix ztrans_;
+  Matrix q_;
+  Matrix active_matrix_;
+  Matrix active_matrix_temp_;
 };
 
 inline bool fuzzy_equals(double a, double b) {
-  return std::fabs(a - b) < kEqualsEpsilon;
+  return std::fabs(a - b) < equals_epsilon;
 }
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

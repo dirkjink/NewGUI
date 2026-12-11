@@ -16,7 +16,7 @@
 
 #include <libngui/layout/layout_utils.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
 // constructor
 LayoutInfo::LayoutInfo() {}
@@ -24,15 +24,15 @@ LayoutInfo::LayoutInfo() {}
 // destructor
 LayoutInfo::~LayoutInfo() {}
 
-// ElementRangeSize
-float LayoutInfo::ElementRangeSize(int32 position, int32 length) {
+// element_range_size
+float LayoutInfo::element_range_size(int32 position, int32 length) {
   if (length == 1) {
-    return ElementSize(position);
+    return element_size(position);
   }
 
-  int lastIndex = position + length - 1;
-  return ElementLocation(lastIndex) + ElementSize(lastIndex) -
-         ElementLocation(position);
+  int last_index = position + length - 1;
+  return element_location(last_index) + element_size(last_index) -
+         element_location(position);
 }
 
 // #pragma mark -
@@ -45,25 +45,25 @@ Layouter::~Layouter() {}
 
 // #pragma mark -
 
-int32 LayouterSize(float size, int32 notANumber) {
+int32 layouter_size(float size, int32 not_a_number) {
   if (std::isnan(size)) {
-    return notANumber;
+    return not_a_number;
   }
-  return (int32)std::clamp(size, 0.0f, kSizeUnlimited);
+  return (int32)std::clamp(size, 0.0f, size_unlimited);
 }
 
-int32 LayouterSpacing(float spacing) {
+int32 layouter_spacing(float spacing) {
   if (std::isnan(spacing)) {
     return 0;
   }
-  return (int32)std::clamp(spacing, -kSizeUnlimited, kSizeUnlimited);
+  return (int32)std::clamp(spacing, -size_unlimited, size_unlimited);
 }
 
-float LayouterWeight(float weight) {
+float layouter_weight(float weight) {
   if (!(weight > 0)) {
     return 0;
   }
   return std::min(weight, std::numeric_limits<float>::max());
 }
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

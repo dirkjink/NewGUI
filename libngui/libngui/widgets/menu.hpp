@@ -296,7 +296,7 @@ class NGUI_EXPORT BMenu : public BView {
   float fFontHeight = -1.0f;
   BMenuLayout fLayout;
   float fMaxContentWidth = 0.0f;
-  gfx::Size fPreferred = {kSizeUnset, kSizeUnset};
+  gfx::Size fPreferred = {layout::size_unset, layout::size_unset};
   // Haiku's size (pixels - 1)
   BResizingMode fLastResizingMode;
   bool fResizeToFit = true;

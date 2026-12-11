@@ -13,21 +13,21 @@
 #include <libngui/layout/card_layout.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-/*! A view with a BCardLayout (Haiku's BCardView), in the panel background
+/*! A view with a CardLayout (Haiku's BCardView), in the panel background
     color. Only card layouts can be set. */
-class NGUI_EXPORT BCardView : public BView {
+class NGUI_EXPORT CardView : public BView {
  public:
-  BCardView(std::string_view name = "");
+  CardView(std::string_view name = "");
   /*!< A card view called \a name. */
-  ~BCardView() override;
+  ~CardView() override;
   /*!< Destroys the view. */
 
-  BLayout* SetLayout(std::unique_ptr<BLayout> layout) override;
-  /*!< Takes only a BCardLayout; nullptr for others. */
-  BCardLayout* CardLayout() const;
+  layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout) override;
+  /*!< Takes only a CardLayout; nullptr for others. */
+  CardLayout* card_layout() const;
   /*!< Its layout. */
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

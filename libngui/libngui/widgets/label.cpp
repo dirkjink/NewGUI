@@ -88,16 +88,18 @@ void BStringView::GetPreferredSize(float* width, float* height) {
 }
 
 gfx::Size BStringView::MinSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BStringView::MaxSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BStringView::PreferredSize() {
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
-                                   _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           _ValidatePreferredSize());
 }
 
 void BStringView::ResizeToPreferred() {
@@ -114,7 +116,7 @@ void BStringView::ResizeToPreferred() {
 }
 
 BAlignment BStringView::LayoutAlignment() {
-  return BLayoutUtils::ComposeAlignment(
+  return layout::LayoutUtils::compose_alignment(
       ExplicitAlignment(), BAlignment{fAlign, BVerticalAlignment::Middle});
 }
 

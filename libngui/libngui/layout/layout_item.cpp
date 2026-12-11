@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/LayoutItem.cpp (commit b1d497bb69),
- * without archiving. RemoveSelf() hands the item back (NewGUI: the layout
+ * without archiving. remove_self() hands the item back (NewGUI: the layout
  * owns its items).
  */
 
@@ -19,130 +19,131 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-BLayoutItem::BLayoutItem() {}
+LayoutItem::LayoutItem() {}
 
-BLayoutItem::~BLayoutItem() {}
+LayoutItem::~LayoutItem() {}
 
-BLayout* BLayoutItem::Layout() const { return fLayout; }
+Layout* LayoutItem::layout() const { return layout_; }
 
-std::unique_ptr<BLayoutItem> BLayoutItem::RemoveSelf() {
-  return Layout() != nullptr ? Layout()->RemoveItem(this) : nullptr;
+std::unique_ptr<LayoutItem> LayoutItem::remove_self() {
+  return layout() != nullptr ? layout()->remove_item(this) : nullptr;
 }
 
-std::unique_ptr<BView> BLayoutItem::TakeView(std::unique_ptr<BView> view) {
-  if (view == nullptr || view.get() != View() || view->Parent() != nullptr ||
-      fLayout != nullptr || fRemovedView != nullptr) {
+std::unique_ptr<BView> LayoutItem::take_view(std::unique_ptr<BView> view) {
+  if (view == nullptr || view.get() != this->view() ||
+      view->Parent() != nullptr || layout_ != nullptr ||
+      removed_view_ != nullptr) {
     return view;
   }
 
-  fRemovedView = std::move(view);
+  removed_view_ = std::move(view);
   return nullptr;
 }
 
-void BLayoutItem::SetExplicitSize(gfx::Size size) {
-  SetExplicitMinSize(size);
-  SetExplicitMaxSize(size);
-  SetExplicitPreferredSize(size);
+void LayoutItem::set_explicit_size(gfx::Size size) {
+  set_explicit_min_size(size);
+  set_explicit_max_size(size);
+  set_explicit_preferred_size(size);
 }
 
-bool BLayoutItem::HasHeightForWidth() {
+bool LayoutItem::has_height_for_width() {
   // no "height for width" by default
   return false;
 }
 
-void BLayoutItem::GetHeightForWidth(float /* width*/, float* /* min*/,
-                                    float* /* max*/, float* /* preferred*/) {
+void LayoutItem::get_height_for_width(float /* width*/, float* /* min*/,
+                                      float* /* max*/, float* /* preferred*/) {
   // no "height for width" by default
 }
 
-BView* BLayoutItem::View() { return nullptr; }
+BView* LayoutItem::view() { return nullptr; }
 
-void BLayoutItem::InvalidateLayout(bool children) {
-  LayoutInvalidated(children);
-  if (fLayout) {
-    fLayout->InvalidateLayout(children);
+void LayoutItem::invalidate_layout(bool children) {
+  layout_invalidated(children);
+  if (layout_) {
+    layout_->invalidate_layout(children);
   }
 }
 
-void BLayoutItem::Relayout(bool immediate) {
-  BView* view = View();
-  if (view && !immediate) {
-    view->Relayout();
-  } else if (view && immediate) {
-    view->Layout(false);
+void LayoutItem::relayout(bool immediate) {
+  BView* target = view();
+  if (target && !immediate) {
+    target->Relayout();
+  } else if (target && immediate) {
+    target->Layout(false);
   }
 }
 
-void* BLayoutItem::LayoutData() const { return fLayoutData; }
+void* LayoutItem::layout_data() const { return layout_data_; }
 
-void BLayoutItem::SetLayoutData(void* data) { fLayoutData = data; }
+void LayoutItem::set_layout_data(void* data) { layout_data_ = data; }
 
-void BLayoutItem::AlignInFrame(gfx::Rect frame) {
-  gfx::Size maxSize = MaxSize();
-  BAlignment alignment = Alignment();
+void LayoutItem::align_in_frame(gfx::Rect frame) {
+  gfx::Size limit = max_size();
+  BAlignment aligned = alignment();
 
-  if (HasHeightForWidth()) {
-    // The item has height for width, so we do the horizontal alignment
+  if (has_height_for_width()) {
+    // The item has height for width, so we do the horizontal aligned
     // ourselves and restrict the height max constraint respectively.
-    if (maxSize.w < frame.Width() &&
-        alignment.horizontal != BHorizontalAlignment::UseFullWidth) {
-      frame.x0 += std::trunc((frame.Width() - maxSize.w) *
-                             BLayoutUtils::RelativeHorizontal(alignment));
-      frame.x1 = frame.x0 + maxSize.w;
+    if (limit.w < frame.Width() &&
+        aligned.horizontal != BHorizontalAlignment::UseFullWidth) {
+      frame.x0 += std::trunc((frame.Width() - limit.w) *
+                             LayoutUtils::relative_horizontal(aligned));
+      frame.x1 = frame.x0 + limit.w;
     }
-    alignment.horizontal = BHorizontalAlignment::UseFullWidth;
+    aligned.horizontal = BHorizontalAlignment::UseFullWidth;
 
-    float minHeight = 0;
-    GetHeightForWidth(frame.Width(), &minHeight, nullptr, nullptr);
+    float min_height = 0;
+    get_height_for_width(frame.Width(), &min_height, nullptr, nullptr);
 
-    frame.y1 = frame.y0 + std::max(frame.Height(), minHeight);
-    maxSize.h = minHeight;
+    frame.y1 = frame.y0 + std::max(frame.Height(), min_height);
+    limit.h = min_height;
   }
 
-  SetFrame(BLayoutUtils::AlignInFrame(frame, maxSize, alignment));
+  set_frame(LayoutUtils::align_in_frame(frame, limit, aligned));
 }
 
-void BLayoutItem::SetLayout(BLayout* layout) {
-  if (layout == fLayout) {
+void LayoutItem::set_layout(Layout* layout) {
+  if (layout == layout_) {
     return;
   }
 
-  BLayout* oldLayout = fLayout;
-  fLayout = layout;
+  Layout* old_layout = layout_;
+  layout_ = layout;
 
-  if (oldLayout) {
-    DetachedFromLayout(oldLayout);
+  if (old_layout) {
+    detached_from_layout(old_layout);
   }
 
-  if (BView* view = View()) {
-    if (oldLayout && !fLayout) {
-      view->_DeregisterLayoutItem(this);
-    } else if (fLayout && !oldLayout) {
-      view->_RegisterLayoutItem(this);
+  if (BView* target = view()) {
+    if (old_layout && !layout_) {
+      target->_DeregisterLayoutItem(this);
+    } else if (layout_ && !old_layout) {
+      target->_RegisterLayoutItem(this);
     }
   }
 
-  if (fLayout) {
-    AttachedToLayout();
+  if (layout_) {
+    attached_to_layout();
   }
 }
 
-void BLayoutItem::LayoutInvalidated(bool /* children*/) {
+void LayoutItem::layout_invalidated(bool /* children*/) {
   // hook method
 }
 
-void BLayoutItem::AttachedToLayout() {
+void LayoutItem::attached_to_layout() {
   // hook method
 }
 
-void BLayoutItem::DetachedFromLayout(BLayout* /* oldLayout*/) {
+void LayoutItem::detached_from_layout(Layout* /* old_layout*/) {
   // hook method
 }
 
-void BLayoutItem::AncestorVisibilityChanged(bool /* shown*/) {
+void LayoutItem::ancestor_visibility_changed(bool /* shown*/) {
   // hook method
 }
 
-}  // namespace ngui
+}  // namespace ngui::layout

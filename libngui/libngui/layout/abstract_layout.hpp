@@ -11,61 +11,61 @@
 #include <libngui/export.hpp>
 #include <libngui/layout/layout.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
 /*! A layout with explicit sizes, an alignment, a frame and visibility
     (Haiku's BAbstractLayout), the base of the group and grid layouts. With
     an owner these are the owner view's explicit sizes, frame and
     visibility; without one the layout keeps its own. */
-class NGUI_EXPORT BAbstractLayout : public BLayout {
+class NGUI_EXPORT AbstractLayout : public Layout {
  public:
-  BAbstractLayout();
-  ~BAbstractLayout() override;
+  AbstractLayout();
+  ~AbstractLayout() override;
   /*!< Destroys the layout. */
 
-  gfx::Size MinSize() override;
-  /*!< Explicit minimum over BaseMinSize(). */
-  gfx::Size MaxSize() override;
-  /*!< Explicit maximum over BaseMaxSize(). */
-  gfx::Size PreferredSize() override;
+  gfx::Size min_size() override;
+  /*!< Explicit minimum over base_min_size(). */
+  gfx::Size max_size() override;
+  /*!< Explicit maximum over base_max_size(). */
+  gfx::Size preferred_size() override;
   /*!< Explicit preferred size over
-       BasePreferredSize(). */
-  BAlignment Alignment() override;
-  /*!< Explicit alignment over BaseAlignment(). */
+       base_preferred_size(). */
+  BAlignment alignment() override;
+  /*!< Explicit alignment over base_alignment(). */
 
-  void SetExplicitMinSize(gfx::Size size) override;
+  void set_explicit_min_size(gfx::Size size) override;
   /*!< Sets the explicit minimum. */
-  void SetExplicitMaxSize(gfx::Size size) override;
+  void set_explicit_max_size(gfx::Size size) override;
   /*!< Sets the explicit maximum. */
-  void SetExplicitPreferredSize(gfx::Size size) override;
+  void set_explicit_preferred_size(gfx::Size size) override;
   /*!< Sets the explicit preferred size. */
-  void SetExplicitAlignment(BAlignment alignment) override;
+  void set_explicit_alignment(BAlignment alignment) override;
   /*!< Sets the explicit alignment. */
 
-  virtual gfx::Size BaseMinSize();
+  virtual gfx::Size base_min_size();
   /*!< 0 × 0 by default. */
-  virtual gfx::Size BaseMaxSize();
+  virtual gfx::Size base_max_size();
   /*!< Unlimited by default. */
-  virtual gfx::Size BasePreferredSize();
+  virtual gfx::Size base_preferred_size();
   /*!< 0 × 0 by default. */
-  virtual BAlignment BaseAlignment();
+  virtual BAlignment base_alignment();
   /*!< Full width and height by default. */
 
-  gfx::Rect Frame() override;
+  gfx::Rect frame() override;
   /*!< The owner's frame, or its own. */
-  void SetFrame(gfx::Rect frame) override;
+  void set_frame(gfx::Rect frame) override;
   /*!< Moves the owner, or sets its own frame and lays
        out again. */
 
-  bool IsVisible() override;
+  bool is_visible() override;
   /*!< Whether the owner, or the layout, is shown. */
-  void SetVisible(bool visible) override;
+  void set_visible(bool visible) override;
   /*!< Shows or hides the owner, or the layout. */
 
  protected:
-  void OwnerChanged(BView* was) override;
+  void owner_changed(BView* was) override;
   /*!< Switches between the owner's and its own data. */
-  void AncestorVisibilityChanged(bool shown) override;
+  void ancestor_visibility_changed(bool shown) override;
   /*!< Shows or hides the owner with its ancestors. */
 
  private:
@@ -73,7 +73,7 @@ class NGUI_EXPORT BAbstractLayout : public BLayout {
   struct DataProxy;
   struct ViewProxy;
 
-  std::unique_ptr<Proxy> fExplicitData;
+  std::unique_ptr<Proxy> explicit_data_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

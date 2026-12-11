@@ -5,10 +5,10 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/CardLayout.cpp (commit b1d497bb69),
- * without archiving. NewGUI: GetHeightForWidth() takes the largest preferred
- * height of the items, as _ValidateMinMax() does for the preferred size
+ * without archiving. NewGUI: get_height_for_width() takes the largest preferred
+ * height of the items, as validate_min_max() does for the preferred size
  * (Haiku took the smallest); an item that is not in the layout is ignored
- * by SetVisibleItem() (Haiku called the debugger).
+ * by set_visible_item() (Haiku called the debugger).
  */
 
 #include <libngui/layout/card_layout.hpp>
@@ -18,75 +18,77 @@
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-BCardLayout::BCardLayout()
-    : BAbstractLayout(),
-      fMin{0, 0},
-      fMax{kSizeUnlimited, kSizeUnlimited},
-      fPreferred{0, 0},
-      fVisibleItem(nullptr),
-      fMinMaxValid(false) {}
+CardLayout::CardLayout()
+    : AbstractLayout(),
+      min_{0, 0},
+      max_{size_unlimited, size_unlimited},
+      preferred_{0, 0},
+      visible_item_(nullptr),
+      min_max_valid_(false) {}
 
-BCardLayout::~BCardLayout() {}
+CardLayout::~CardLayout() {}
 
-BLayoutItem* BCardLayout::VisibleItem() const { return fVisibleItem; }
+LayoutItem* CardLayout::visible_item() const { return visible_item_; }
 
-int32 BCardLayout::VisibleIndex() const { return IndexOfItem(fVisibleItem); }
+int32 CardLayout::visible_index() const { return index_of_item(visible_item_); }
 
-void BCardLayout::SetVisibleItem(int32 index) { SetVisibleItem(ItemAt(index)); }
+void CardLayout::set_visible_item(int32 index) {
+  set_visible_item(item_at(index));
+}
 
-void BCardLayout::SetVisibleItem(BLayoutItem* item) {
-  if (item == fVisibleItem) {
+void CardLayout::set_visible_item(LayoutItem* item) {
+  if (item == visible_item_) {
     return;
   }
 
-  if (item != nullptr && IndexOfItem(item) < 0) {
+  if (item != nullptr && index_of_item(item) < 0) {
     return;
   }
 
   // Changing an item's visibility will invalidate its parent's layout (us),
   // which would normally cause the min-max to be re-computed. But in this
   // case, that is unnecessary, and so we can skip it.
-  const bool minMaxValid = fMinMaxValid;
+  const bool min_max_valid = min_max_valid_;
 
-  if (fVisibleItem != nullptr) {
-    fVisibleItem->SetVisible(false);
+  if (visible_item_ != nullptr) {
+    visible_item_->set_visible(false);
   }
 
-  fVisibleItem = item;
+  visible_item_ = item;
 
-  if (fVisibleItem != nullptr) {
-    fVisibleItem->SetVisible(true);
+  if (visible_item_ != nullptr) {
+    visible_item_->set_visible(true);
   }
 
-  fMinMaxValid = minMaxValid;
+  min_max_valid_ = min_max_valid;
 }
 
-gfx::Size BCardLayout::BaseMinSize() {
-  _ValidateMinMax();
-  return fMin;
+gfx::Size CardLayout::base_min_size() {
+  validate_min_max();
+  return min_;
 }
 
-gfx::Size BCardLayout::BaseMaxSize() {
-  _ValidateMinMax();
-  return fMax;
+gfx::Size CardLayout::base_max_size() {
+  validate_min_max();
+  return max_;
 }
 
-gfx::Size BCardLayout::BasePreferredSize() {
-  _ValidateMinMax();
-  return fPreferred;
+gfx::Size CardLayout::base_preferred_size() {
+  validate_min_max();
+  return preferred_;
 }
 
-BAlignment BCardLayout::BaseAlignment() {
+BAlignment CardLayout::base_alignment() {
   return {BHorizontalAlignment::UseFullWidth,
           BVerticalAlignment::UseFullHeight};
 }
 
-bool BCardLayout::HasHeightForWidth() {
-  int32 count = CountItems();
+bool CardLayout::has_height_for_width() {
+  int32 count = count_items();
   for (int32 i = 0; i < count; i++) {
-    if (ItemAt(i)->HasHeightForWidth()) {
+    if (item_at(i)->has_height_for_width()) {
       return true;
     }
   }
@@ -94,128 +96,128 @@ bool BCardLayout::HasHeightForWidth() {
   return false;
 }
 
-void BCardLayout::GetHeightForWidth(float width, float* min, float* max,
-                                    float* preferred) {
-  _ValidateMinMax();
+void CardLayout::get_height_for_width(float width, float* min, float* max,
+                                      float* preferred) {
+  validate_min_max();
 
   // init with useful values
-  float minHeight = fMin.h;
-  float maxHeight = fMax.h;
-  float preferredHeight = fPreferred.h;
+  float min_height = min_.h;
+  float max_height = max_.h;
+  float preferred_height = preferred_.h;
 
   // apply the items' constraints
-  int32 count = CountItems();
+  int32 count = count_items();
   for (int32 i = 0; i < count; i++) {
-    BLayoutItem* item = ItemAt(i);
-    if (item->HasHeightForWidth()) {
-      float itemMinHeight;
-      float itemMaxHeight;
-      float itemPreferredHeight;
-      item->GetHeightForWidth(width, &itemMinHeight, &itemMaxHeight,
-                              &itemPreferredHeight);
-      minHeight = std::max(minHeight, itemMinHeight);
-      maxHeight = std::min(maxHeight, itemMaxHeight);
-      preferredHeight = std::max(preferredHeight, itemPreferredHeight);
+    LayoutItem* item = item_at(i);
+    if (item->has_height_for_width()) {
+      float item_min_height;
+      float item_max_height;
+      float item_preferred_height;
+      item->get_height_for_width(width, &item_min_height, &item_max_height,
+                                 &item_preferred_height);
+      min_height = std::max(min_height, item_min_height);
+      max_height = std::min(max_height, item_max_height);
+      preferred_height = std::max(preferred_height, item_preferred_height);
     }
   }
 
   // adjust max and preferred, if necessary
-  maxHeight = std::max(maxHeight, minHeight);
-  preferredHeight = std::max(preferredHeight, minHeight);
-  preferredHeight = std::min(preferredHeight, maxHeight);
+  max_height = std::max(max_height, min_height);
+  preferred_height = std::max(preferred_height, min_height);
+  preferred_height = std::min(preferred_height, max_height);
 
   if (min) {
-    *min = minHeight;
+    *min = min_height;
   }
   if (max) {
-    *max = maxHeight;
+    *max = max_height;
   }
   if (preferred) {
-    *preferred = preferredHeight;
+    *preferred = preferred_height;
   }
 }
 
-void BCardLayout::LayoutInvalidated(bool /* children*/) {
-  fMinMaxValid = false;
+void CardLayout::layout_invalidated(bool /* children*/) {
+  min_max_valid_ = false;
 }
 
-void BCardLayout::DoLayout() {
-  _ValidateMinMax();
+void CardLayout::do_layout() {
+  validate_min_max();
 
-  const gfx::Rect area = LayoutArea();
+  const gfx::Rect area = layout_area();
   gfx::Size size = {area.Width(), area.Height()};
 
   // this cannot be done when we are viewless, as our children
   // would not get cut off in the right place.
-  if (Owner()) {
-    size.w = std::max(size.w, fMin.w);
-    size.h = std::max(size.h, fMin.h);
+  if (owner()) {
+    size.w = std::max(size.w, min_.w);
+    size.h = std::max(size.h, min_.h);
   }
 
-  if (fVisibleItem != nullptr) {
-    fVisibleItem->AlignInFrame(
+  if (visible_item_ != nullptr) {
+    visible_item_->align_in_frame(
         {area.x0, area.y0, area.x0 + size.w, area.y0 + size.h});
   }
 }
 
-bool BCardLayout::ItemAdded(BLayoutItem* item, int32 /* atIndex*/) {
-  if (CountItems() <= 1) {
-    SetVisibleItem(item);
+bool CardLayout::item_added(LayoutItem* item, int32 /* atIndex*/) {
+  if (count_items() <= 1) {
+    set_visible_item(item);
   } else {
-    item->SetVisible(false);
+    item->set_visible(false);
   }
   return true;
 }
 
-void BCardLayout::ItemRemoved(BLayoutItem* item, int32 /* fromIndex*/) {
-  fMinMaxValid = false;
+void CardLayout::item_removed(LayoutItem* item, int32 /* fromIndex*/) {
+  min_max_valid_ = false;
 
-  if (fVisibleItem == item) {
-    BLayoutItem* newVisibleItem = nullptr;
-    SetVisibleItem(newVisibleItem);
+  if (visible_item_ == item) {
+    LayoutItem* new_visible_item = nullptr;
+    set_visible_item(new_visible_item);
   }
 }
 
-void BCardLayout::_ValidateMinMax() {
-  if (fMinMaxValid) {
+void CardLayout::validate_min_max() {
+  if (min_max_valid_) {
     return;
   }
 
-  fMin.w = 0;
-  fMin.h = 0;
-  fMax.w = kSizeUnlimited;
-  fMax.h = kSizeUnlimited;
-  fPreferred.w = 0;
-  fPreferred.h = 0;
+  min_.w = 0;
+  min_.h = 0;
+  max_.w = size_unlimited;
+  max_.h = size_unlimited;
+  preferred_.w = 0;
+  preferred_.h = 0;
 
-  int32 itemCount = CountItems();
-  for (int32 i = 0; i < itemCount; i++) {
-    BLayoutItem* item = ItemAt(i);
+  int32 item_count = count_items();
+  for (int32 i = 0; i < item_count; i++) {
+    LayoutItem* item = item_at(i);
 
-    gfx::Size min = item->MinSize();
-    gfx::Size max = item->MaxSize();
-    gfx::Size preferred = item->PreferredSize();
+    gfx::Size min = item->min_size();
+    gfx::Size max = item->max_size();
+    gfx::Size preferred = item->preferred_size();
 
-    fMin.w = std::max(fMin.w, min.w);
-    fMin.h = std::max(fMin.h, min.h);
+    min_.w = std::max(min_.w, min.w);
+    min_.h = std::max(min_.h, min.h);
 
-    fMax.w = std::min(fMax.w, max.w);
-    fMax.h = std::min(fMax.h, max.h);
+    max_.w = std::min(max_.w, max.w);
+    max_.h = std::min(max_.h, max.h);
 
-    fPreferred.w = std::max(fPreferred.w, preferred.w);
-    fPreferred.h = std::max(fPreferred.h, preferred.h);
+    preferred_.w = std::max(preferred_.w, preferred.w);
+    preferred_.h = std::max(preferred_.h, preferred.h);
   }
 
-  fMax.w = std::max(fMax.w, fMin.w);
-  fMax.h = std::max(fMax.h, fMin.h);
+  max_.w = std::max(max_.w, min_.w);
+  max_.h = std::max(max_.h, min_.h);
 
-  fPreferred.w = std::max(fPreferred.w, fMin.w);
-  fPreferred.h = std::max(fPreferred.h, fMin.h);
-  fPreferred.w = std::min(fPreferred.w, fMax.w);
-  fPreferred.h = std::min(fPreferred.h, fMax.h);
+  preferred_.w = std::max(preferred_.w, min_.w);
+  preferred_.h = std::max(preferred_.h, min_.h);
+  preferred_.w = std::min(preferred_.w, max_.w);
+  preferred_.h = std::min(preferred_.h, max_.h);
 
-  fMinMaxValid = true;
-  ResetLayoutInvalidation();
+  min_max_valid_ = true;
+  reset_layout_invalidation();
 }
 
-}  // namespace ngui
+}  // namespace ngui::layout

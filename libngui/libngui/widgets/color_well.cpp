@@ -333,20 +333,22 @@ void BColorWell::GetPreferredSize(float* width, float* height) {
 }
 
 gfx::Size BColorWell::MinSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BColorWell::MaxSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BColorWell::PreferredSize() {
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
-                                   _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           _ValidatePreferredSize());
 }
 
 BAlignment BColorWell::LayoutAlignment() {
-  return BLayoutUtils::ComposeAlignment(
+  return layout::LayoutUtils::compose_alignment(
       ExplicitAlignment(),
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
@@ -417,7 +419,7 @@ std::expected<void, Error> BColorWell::PerformAccessibleAction(
 }
 
 void BColorWell::LayoutInvalidated(bool /* descendants*/) {
-  fPreferredSize = kUnsetSize;
+  fPreferredSize = layout::unset_size;
 }
 
 // The well's own part: the look's size at the left, vertically in the
@@ -431,7 +433,7 @@ gfx::Rect BColorWell::_WellFrame() const {
 }
 
 gfx::Size BColorWell::_ValidatePreferredSize() {
-  if (!BLayoutUtils::IsSet(fPreferredSize.w)) {
+  if (!layout::LayoutUtils::is_set(fPreferredSize.w)) {
     fPreferredSize =
         Look().ColorWellSize(text::TextSystem::get_default(), fStyle);
     ResetLayoutInvalidation();

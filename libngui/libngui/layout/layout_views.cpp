@@ -16,80 +16,80 @@
 
 #include <libngui/look/palette.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-BGroupView::BGroupView(BOrientation orientation, float spacing)
-    : BGroupView("", orientation, spacing) {}
+GroupView::GroupView(BOrientation orientation, float spacing)
+    : GroupView("", orientation, spacing) {}
 
-BGroupView::BGroupView(std::string_view name, BOrientation orientation,
-                       float spacing)
+GroupView::GroupView(std::string_view name, BOrientation orientation,
+                     float spacing)
     : BView(name, BViewFlags()) {
   SetViewUIColor(BColorWhich::PanelBackground);
-  BView::SetLayout(std::make_unique<BGroupLayout>(orientation, spacing));
+  BView::SetLayout(std::make_unique<GroupLayout>(orientation, spacing));
 }
 
-BGroupView::~BGroupView() {}
+GroupView::~GroupView() {}
 
-BLayout* BGroupView::SetLayout(std::unique_ptr<BLayout> layout) {
+layout::Layout* GroupView::SetLayout(std::unique_ptr<layout::Layout> layout) {
   // only BGroupLayouts are allowed
-  if (dynamic_cast<BGroupLayout*>(layout.get()) == nullptr) {
+  if (dynamic_cast<GroupLayout*>(layout.get()) == nullptr) {
     return nullptr;
   }
 
   return BView::SetLayout(std::move(layout));
 }
 
-BGroupLayout* BGroupView::GroupLayout() const {
-  return dynamic_cast<BGroupLayout*>(GetLayout());
+GroupLayout* GroupView::group_layout() const {
+  return dynamic_cast<GroupLayout*>(GetLayout());
 }
 
-// #pragma mark - BGridView
+// #pragma mark - GridView
 
-BGridView::BGridView(float horizontalSpacing, float verticalSpacing)
-    : BGridView("", horizontalSpacing, verticalSpacing) {}
+GridView::GridView(float horizontal_spacing, float vertical_spacing)
+    : GridView("", horizontal_spacing, vertical_spacing) {}
 
-BGridView::BGridView(std::string_view name, float horizontalSpacing,
-                     float verticalSpacing)
+GridView::GridView(std::string_view name, float horizontal_spacing,
+                   float vertical_spacing)
     : BView(name, BViewFlags()) {
   SetViewUIColor(BColorWhich::PanelBackground);
   BView::SetLayout(
-      std::make_unique<BGridLayout>(horizontalSpacing, verticalSpacing));
+      std::make_unique<GridLayout>(horizontal_spacing, vertical_spacing));
 }
 
-BGridView::~BGridView() {}
+GridView::~GridView() {}
 
-BLayout* BGridView::SetLayout(std::unique_ptr<BLayout> layout) {
+layout::Layout* GridView::SetLayout(std::unique_ptr<layout::Layout> layout) {
   // only BGridLayouts are allowed
-  if (dynamic_cast<BGridLayout*>(layout.get()) == nullptr) {
+  if (dynamic_cast<GridLayout*>(layout.get()) == nullptr) {
     return nullptr;
   }
 
   return BView::SetLayout(std::move(layout));
 }
 
-BGridLayout* BGridView::GridLayout() const {
-  return dynamic_cast<BGridLayout*>(GetLayout());
+GridLayout* GridView::grid_layout() const {
+  return dynamic_cast<GridLayout*>(GetLayout());
 }
 
-// #pragma mark - BCardView
+// #pragma mark - CardView
 
-BCardView::BCardView(std::string_view name) : BView(name, BViewFlags()) {
+CardView::CardView(std::string_view name) : BView(name, BViewFlags()) {
   SetViewUIColor(BColorWhich::PanelBackground);
-  BView::SetLayout(std::make_unique<BCardLayout>());
+  BView::SetLayout(std::make_unique<CardLayout>());
 }
 
-BCardView::~BCardView() {}
+CardView::~CardView() {}
 
-BLayout* BCardView::SetLayout(std::unique_ptr<BLayout> layout) {
-  if (dynamic_cast<BCardLayout*>(layout.get()) == nullptr) {
+layout::Layout* CardView::SetLayout(std::unique_ptr<layout::Layout> layout) {
+  if (dynamic_cast<CardLayout*>(layout.get()) == nullptr) {
     return nullptr;
   }
 
   return BView::SetLayout(std::move(layout));
 }
 
-BCardLayout* BCardView::CardLayout() const {
-  return static_cast<BCardLayout*>(GetLayout());
+CardLayout* CardView::card_layout() const {
+  return static_cast<CardLayout*>(GetLayout());
 }
 
-}  // namespace ngui
+}  // namespace ngui::layout

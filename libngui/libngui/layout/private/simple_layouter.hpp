@@ -17,50 +17,50 @@
 
 #include <libngui/layout/private/layouter.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
 class SimpleLayouter : public Layouter {
  public:
-  SimpleLayouter(int32 elementCount, float spacing);
+  SimpleLayouter(int32 element_count, float spacing);
   virtual ~SimpleLayouter();
 
-  virtual void AddConstraints(int32 element, int32 length, float min, float max,
-                              float preferred);
-  virtual void SetWeight(int32 element, float weight);
+  virtual void add_constraints(int32 element, int32 length, float min,
+                               float max, float preferred);
+  virtual void set_weight(int32 element, float weight);
 
-  virtual float MinSize();
-  virtual float MaxSize();
-  virtual float PreferredSize();
+  virtual float min_size();
+  virtual float max_size();
+  virtual float preferred_size();
 
-  virtual std::unique_ptr<LayoutInfo> CreateLayoutInfo();
+  virtual std::unique_ptr<LayoutInfo> create_layout_info();
 
-  virtual void Layout(LayoutInfo& layoutInfo, float size);
+  virtual void layout(LayoutInfo& layout_info, float size);
 
-  virtual std::unique_ptr<Layouter> CloneLayouter();
+  virtual std::unique_ptr<Layouter> clone_layouter();
 
-  static void DistributeSize(int32 size, const float weights[], int32 sizes[],
-                             int32 count);
+  static void distribute_size(int32 size, const float weights[], int32 sizes[],
+                              int32 count);
 
  private:
   class ElementLayoutInfo;
   class ElementInfo;
   class MyLayoutInfo;
 
-  static int64 _CalculateSumWeight(std::vector<ElementInfo*>& elementInfos);
+  static int64 calculate_sum_weight(std::vector<ElementInfo*>& element_infos);
 
-  void _ValidateMinMax();
-  void _LayoutMax();
-  void _LayoutStandard();
+  void validate_min_max();
+  void layout_max();
+  void layout_standard();
 
  private:
-  int32 fElementCount;
-  int32 fSpacing;
-  std::vector<ElementInfo> fElements;
-  int32 fMin;
-  int32 fMax;
-  int32 fPreferred;
-  bool fMinMaxValid;
-  MyLayoutInfo* fLayoutInfo;
+  int32 element_count_;
+  int32 spacing_;
+  std::vector<ElementInfo> elements_;
+  int32 min_;
+  int32 max_;
+  int32 preferred_;
+  bool min_max_valid_;
+  MyLayoutInfo* layout_info_;
 };
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

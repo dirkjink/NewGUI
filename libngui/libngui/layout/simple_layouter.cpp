@@ -6,7 +6,7 @@
  *
  * Ported from Haiku: src/kits/interface/layouter/SimpleLayouter.cpp (commit
  * b1d497bb69). Haiku counts the pixels internally and converts at the
- * interface ("+ 1" in AddConstraints() and Layout(), "- 1" in the sizes it
+ * interface ("+ 1" in add_constraints() and layout(), "- 1" in the sizes it
  * returns); NewGUI's sizes are pixel counts already, so these are gone.
  * BList became std::vector.
  */
@@ -18,7 +18,7 @@
 
 #include <libngui/layout/layout_utils.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
 // ElementLayoutInfo
 class SimpleLayouter::ElementLayoutInfo {
@@ -37,77 +37,77 @@ class SimpleLayouter::ElementInfo {
   int32 max;
   int32 preferred;
   float weight;
-  int64 tempWeight;
+  int64 temp_weight;
 
   ElementInfo()
       : index(0),
         min(0),
-        max((int32)kSizeUnlimited),
+        max((int32)size_unlimited),
         preferred(0),
         weight(1),
-        tempWeight(0) {}
+        temp_weight(0) {}
 
-  ElementInfo(int elementIndex)
-      : index(elementIndex),
+  ElementInfo(int element_index)
+      : index(element_index),
         min(0),
-        max((int32)kSizeUnlimited),
+        max((int32)size_unlimited),
         preferred(0),
         weight(1),
-        tempWeight(0) {}
+        temp_weight(0) {}
 
-  void Assign(const ElementInfo& info) {
+  void assign(const ElementInfo& info) {
     min = info.min;
     max = info.max;
     preferred = info.preferred;
     weight = info.weight;
-    tempWeight = info.tempWeight;
+    temp_weight = info.temp_weight;
   }
 };
 
 // MyLayoutInfo
 class SimpleLayouter::MyLayoutInfo : public LayoutInfo {
  public:
-  int32 fSize;
-  std::vector<ElementLayoutInfo> fElements;
-  int32 fElementCount;
+  int32 size;
+  std::vector<ElementLayoutInfo> elements;
+  int32 element_count;
 
-  MyLayoutInfo(int32 elementCount)
-      : fSize(0),
-        fElements(static_cast<std::size_t>(elementCount)),
-        fElementCount(elementCount) {}
+  MyLayoutInfo(int32 count)
+      : size(0),
+        elements(static_cast<std::size_t>(count)),
+        element_count(count) {}
 
-  virtual float ElementLocation(int32 element) {
-    if (element < 0 || element >= fElementCount) {
+  virtual float element_location(int32 element) {
+    if (element < 0 || element >= element_count) {
       // error
       return 0;
     }
 
-    return (float)fElements[element].location;
+    return (float)elements[element].location;
   }
 
-  virtual float ElementSize(int32 element) {
-    if (element < 0 || element >= fElementCount) {
+  virtual float element_size(int32 element) {
+    if (element < 0 || element >= element_count) {
       // error
       return 0;
     }
 
-    return (float)fElements[element].size;
+    return (float)elements[element].size;
   }
 };
 
 // constructor
-SimpleLayouter::SimpleLayouter(int32 elementCount, float spacing)
-    : fElementCount(elementCount),
+SimpleLayouter::SimpleLayouter(int32 element_count, float spacing)
+    : element_count_(element_count),
       // NewGUI: NaN and huge spacings are not converted (undefined)
-      fSpacing(LayouterSpacing(spacing)),
-      fElements(static_cast<std::size_t>(elementCount)),
-      fMin(0),
-      fMax((int32)kSizeUnlimited),
-      fPreferred(0),
-      fMinMaxValid(false),
-      fLayoutInfo(nullptr) {
-  for (int i = 0; i < elementCount; i++) {
-    fElements[i].index = i;
+      spacing_(layouter_spacing(spacing)),
+      elements_(static_cast<std::size_t>(element_count)),
+      min_(0),
+      max_((int32)size_unlimited),
+      preferred_(0),
+      min_max_valid_(false),
+      layout_info_(nullptr) {
+  for (int i = 0; i < element_count; i++) {
+    elements_[i].index = i;
   }
 }
 
@@ -115,9 +115,10 @@ SimpleLayouter::SimpleLayouter(int32 elementCount, float spacing)
 SimpleLayouter::~SimpleLayouter() {}
 
 // AddConstraints
-void SimpleLayouter::AddConstraints(int32 element, int32 length, float _min,
-                                    float _max, float /* _preferred*/) {
-  if (element < 0 || element >= fElementCount) {
+void SimpleLayouter::add_constraints(int32 element, int32 length,
+                                     float requested_min, float requested_max,
+                                     float /* _preferred*/) {
+  if (element < 0 || element >= element_count_) {
     // error
     return;
   }
@@ -126,137 +127,137 @@ void SimpleLayouter::AddConstraints(int32 element, int32 length, float _min,
     return;
   }
 
-  // NewGUI: within [0, kSizeUnlimited]; NaN sets no limit
-  int32 min = LayouterSize(_min);
-  int32 max = LayouterSize(_max, (int32)kSizeUnlimited);
+  // NewGUI: within [0, size_unlimited]; NaN sets no limit
+  int32 min = layouter_size(requested_min);
+  int32 max = layouter_size(requested_max, (int32)size_unlimited);
 
-  ElementInfo& info = fElements[element];
+  ElementInfo& info = elements_[element];
   info.min = std::max(info.min, min);
   info.max = std::min(info.max, max);
   info.preferred = std::max(info.min, min);
 
-  fMinMaxValid = false;
+  min_max_valid_ = false;
 }
 
-// SetWeight
-void SimpleLayouter::SetWeight(int32 element, float weight) {
-  if (element < 0 || element >= fElementCount) {
+// set_weight
+void SimpleLayouter::set_weight(int32 element, float weight) {
+  if (element < 0 || element >= element_count_) {
     // error
     return;
   }
 
   // NewGUI: NaN and infinite weights were converted to int64 (undefined)
-  fElements[element].weight = LayouterWeight(weight);
+  elements_[element].weight = layouter_weight(weight);
 }
 
 // MinSize
-float SimpleLayouter::MinSize() {
-  _ValidateMinMax();
-  return (float)fMin;
+float SimpleLayouter::min_size() {
+  validate_min_max();
+  return (float)min_;
 }
 
 // MaxSize
-float SimpleLayouter::MaxSize() {
-  _ValidateMinMax();
-  return (float)fMax;
+float SimpleLayouter::max_size() {
+  validate_min_max();
+  return (float)max_;
 }
 
 // PreferredSize
-float SimpleLayouter::PreferredSize() {
-  _ValidateMinMax();
-  return (float)fPreferred;
+float SimpleLayouter::preferred_size() {
+  validate_min_max();
+  return (float)preferred_;
 }
 
-// CreateLayoutInfo
-std::unique_ptr<LayoutInfo> SimpleLayouter::CreateLayoutInfo() {
-  return std::make_unique<MyLayoutInfo>(fElementCount);
+// create_layout_info
+std::unique_ptr<LayoutInfo> SimpleLayouter::create_layout_info() {
+  return std::make_unique<MyLayoutInfo>(element_count_);
 }
 
 // Layout
-void SimpleLayouter::Layout(LayoutInfo& layoutInfo, float _size) {
-  int32 size = LayouterSize(_size);
+void SimpleLayouter::layout(LayoutInfo& layout_info, float requested_size) {
+  int32 size = layouter_size(requested_size);
 
-  fLayoutInfo = static_cast<MyLayoutInfo*>(&layoutInfo);
+  layout_info_ = static_cast<MyLayoutInfo*>(&layout_info);
 
-  _ValidateMinMax();
+  validate_min_max();
 
-  if (fElementCount == 0) {
+  if (element_count_ == 0) {
     return;
   }
 
-  fLayoutInfo->fSize = std::max(size, fMin);
+  layout_info_->size = std::max(size, min_);
 
   // layout the elements
-  if (fLayoutInfo->fSize >= fMax) {
-    _LayoutMax();
+  if (layout_info_->size >= max_) {
+    layout_max();
   } else {
-    _LayoutStandard();
+    layout_standard();
   }
 
   // set locations
   int location = 0;
-  for (int i = 0; i < fElementCount; i++) {
-    fLayoutInfo->fElements[i].location = location;
-    location += fSpacing + fLayoutInfo->fElements[i].size;
+  for (int i = 0; i < element_count_; i++) {
+    layout_info_->elements[i].location = location;
+    location += spacing_ + layout_info_->elements[i].size;
   }
 }
 
-// CloneLayouter
-std::unique_ptr<Layouter> SimpleLayouter::CloneLayouter() {
+// clone_layouter
+std::unique_ptr<Layouter> SimpleLayouter::clone_layouter() {
   auto layouter =
-      std::make_unique<SimpleLayouter>(fElementCount, (float)fSpacing);
+      std::make_unique<SimpleLayouter>(element_count_, (float)spacing_);
 
-  for (int i = 0; i < fElementCount; i++) {
-    layouter->fElements[i].Assign(fElements[i]);
+  for (int i = 0; i < element_count_; i++) {
+    layouter->elements_[i].assign(elements_[i]);
   }
 
-  layouter->fMin = fMin;
-  layouter->fMax = fMax;
-  layouter->fPreferred = fPreferred;
+  layouter->min_ = min_;
+  layouter->max_ = max_;
+  layouter->preferred_ = preferred_;
 
   return layouter;
 }
 
-// DistributeSize
-void SimpleLayouter::DistributeSize(int32 size, const float weights[],
-                                    int32 sizes[], int32 count) {
+// distribute_size
+void SimpleLayouter::distribute_size(int32 size, const float weights[],
+                                     int32 sizes[], int32 count) {
   // create element infos
   std::vector<ElementInfo> infos;
-  std::vector<ElementInfo*> elementInfos;
+  std::vector<ElementInfo*> element_infos;
   infos.reserve(static_cast<std::size_t>(count));
   for (int32 i = 0; i < count; i++) {
     infos.emplace_back(i);
     infos.back().weight = weights[i];
-    elementInfos.push_back(&infos.back());
+    element_infos.push_back(&infos.back());
   }
 
   // compute integer weights
-  int64 sumWeight = _CalculateSumWeight(elementInfos);
+  int64 sum_weight = calculate_sum_weight(element_infos);
 
   // distribute the size
   int64 weight = 0;
-  int32 sumSize = 0;
+  int32 sum_size = 0;
   for (int32 i = 0; i < count; i++) {
-    ElementInfo* info = elementInfos[i];
-    weight += info->tempWeight;
-    int32 oldSumSize = sumSize;
-    sumSize = (int32)(size * weight / sumWeight);
-    sizes[i] = sumSize - oldSumSize;
+    ElementInfo* info = element_infos[i];
+    weight += info->temp_weight;
+    int32 old_sum_size = sum_size;
+    sum_size = (int32)(size * weight / sum_weight);
+    sizes[i] = sum_size - old_sum_size;
   }
 }
 
-// _CalculateSumWeight
-int64 SimpleLayouter::_CalculateSumWeight(
-    std::vector<ElementInfo*>& elementInfos) {
-  if (elementInfos.empty()) {
+// calculate_sum_weight
+int64 SimpleLayouter::calculate_sum_weight(
+    std::vector<ElementInfo*>& element_infos) {
+  if (element_infos.empty()) {
     return 0;
   }
-  int32 count = (int32)elementInfos.size();
+  int32 count = (int32)element_infos.size();
 
   // sum up the floating point weight, so we get a scale
   double scale = 0;
   for (int32 i = 0; i < count; i++) {
-    ElementInfo* info = elementInfos[i];
+    ElementInfo* info = element_infos[i];
     scale += info->weight;
   }
 
@@ -265,9 +266,9 @@ int64 SimpleLayouter::_CalculateSumWeight(
   if (scale == 0) {
     // The weight sum is 0: We assign each info a temporary weight of 1.
     for (int32 i = 0; i < count; i++) {
-      ElementInfo* info = elementInfos[i];
-      info->tempWeight = 1;
-      weight += info->tempWeight;
+      ElementInfo* info = element_infos[i];
+      info->temp_weight = 1;
+      weight += info->temp_weight;
     }
   } else {
     // We scale the weights so that their sum is about 100000. This should
@@ -280,9 +281,9 @@ int64 SimpleLayouter::_CalculateSumWeight(
     }
 
     for (int32 i = 0; i < count; i++) {
-      ElementInfo* info = elementInfos[i];
-      info->tempWeight = (int64)(info->weight * scale);
-      weight += info->tempWeight;
+      ElementInfo* info = element_infos[i];
+      info->temp_weight = (int64)(info->weight * scale);
+      weight += info->temp_weight;
     }
   }
 
@@ -290,27 +291,27 @@ int64 SimpleLayouter::_CalculateSumWeight(
 }
 
 // _ValidateMinMax
-void SimpleLayouter::_ValidateMinMax() {
-  if (fMinMaxValid) {
+void SimpleLayouter::validate_min_max() {
+  if (min_max_valid_) {
     return;
   }
 
-  fMinMaxValid = true;
+  min_max_valid_ = true;
 
-  if (fElementCount == 0) {
-    fMin = 0;
-    fMax = (int32)kSizeUnlimited;
-    fPreferred = 0;
+  if (element_count_ == 0) {
+    min_ = 0;
+    max_ = (int32)size_unlimited;
+    preferred_ = 0;
     return;
   }
 
-  int spacing = (fElementCount - 1) * fSpacing;
-  fMin = spacing;
-  fMax = spacing;
-  fPreferred = spacing;
+  int spacing = (element_count_ - 1) * spacing_;
+  min_ = spacing;
+  max_ = spacing;
+  preferred_ = spacing;
 
-  for (int i = 0; i < fElementCount; i++) {
-    ElementInfo& info = fElements[i];
+  for (int i = 0; i < element_count_; i++) {
+    ElementInfo& info = elements_[i];
 
     // correct the preferred and maximum sizes
     if (info.max < info.min) {
@@ -323,99 +324,100 @@ void SimpleLayouter::_ValidateMinMax() {
     }
 
     // sum up
-    fMin += info.min;
-    fMax = BLayoutUtils::AddSizesInt32(fMax, info.max);
-    fPreferred = BLayoutUtils::AddSizesInt32(fPreferred, info.preferred);
+    min_ += info.min;
+    max_ = LayoutUtils::add_sizes_int32(max_, info.max);
+    preferred_ = LayoutUtils::add_sizes_int32(preferred_, info.preferred);
   }
 }
 
-// _LayoutMax
-void SimpleLayouter::_LayoutMax() {
-  ElementInfo* infos = fElements.data();
-  int32 count = fElementCount;
+// layout_max
+void SimpleLayouter::layout_max() {
+  ElementInfo* infos = elements_.data();
+  int32 count = element_count_;
   if (count == 0) {
     return;
   }
 
-  int32 additionalSpace = fLayoutInfo->fSize - fMax;
+  int32 additional_space = layout_info_->size - max_;
 
   // layout to the maximum first
   for (int i = 0; i < count; i++) {
-    fLayoutInfo->fElements[infos[i].index].size = infos[i].max;
+    layout_info_->elements[infos[i].index].size = infos[i].max;
   }
 
   // Haiku: "Mmh, distributing according to the weights doesn't look that
   // good." -- the code that did is not ported.
 
   // distribute the additional space equally
-  int64 sumSize = 0;
+  int64 sum_size = 0;
   for (int i = 0; i < count; i++) {
-    int64 oldSumSize = sumSize;
-    sumSize = (int64)additionalSpace * (i + 1) / count;
-    fLayoutInfo->fElements[infos[i].index].size += int32(sumSize - oldSumSize);
+    int64 old_sum_size = sum_size;
+    sum_size = (int64)additional_space * (i + 1) / count;
+    layout_info_->elements[infos[i].index].size +=
+        int32(sum_size - old_sum_size);
   }
 }
 
-// _LayoutStandard
-void SimpleLayouter::_LayoutStandard() {
-  int32 space = fLayoutInfo->fSize - (fElementCount - 1) * fSpacing;
+// layout_standard
+void SimpleLayouter::layout_standard() {
+  int32 space = layout_info_->size - (element_count_ - 1) * spacing_;
 
-  std::vector<ElementInfo*> infosToLayout;
-  infosToLayout.reserve(static_cast<std::size_t>(fElementCount));
-  for (int i = 0; i < fElementCount; i++) {
-    infosToLayout.push_back(&fElements[i]);
-    fLayoutInfo->fElements[i].size = 0;
+  std::vector<ElementInfo*> infos_to_layout;
+  infos_to_layout.reserve(static_cast<std::size_t>(element_count_));
+  for (int i = 0; i < element_count_; i++) {
+    infos_to_layout.push_back(&elements_[i]);
+    layout_info_->elements[i].size = 0;
   }
 
-  std::vector<ElementInfo*> infosUnderMax;
-  std::vector<ElementInfo*> infosOverMin;
-  while (!infosToLayout.empty()) {
-    int32 remainingSpace = 0;
-    int32 infoCount = (int32)infosToLayout.size();
-    int64 sumWeight = _CalculateSumWeight(infosToLayout);
-    int64 assignedWeight = 0;
-    int32 assignedSize = 0;
+  std::vector<ElementInfo*> infos_under_max;
+  std::vector<ElementInfo*> infos_over_min;
+  while (!infos_to_layout.empty()) {
+    int32 remaining_space = 0;
+    int32 info_count = (int32)infos_to_layout.size();
+    int64 sum_weight = calculate_sum_weight(infos_to_layout);
+    int64 assigned_weight = 0;
+    int32 assigned_size = 0;
 
-    for (int32 i = 0; i < infoCount; i++) {
-      ElementInfo* info = infosToLayout[i];
-      ElementLayoutInfo& layoutInfo = fLayoutInfo->fElements[info->index];
+    for (int32 i = 0; i < info_count; i++) {
+      ElementInfo* info = infos_to_layout[i];
+      ElementLayoutInfo& layout_info = layout_info_->elements[info->index];
       // The simple algorithm is this:
-      // info.size += (int)(space * info.tempWeight / sumWeight);
+      // info.size += (int)(space * info.tempWeight / sum_weight);
       // I.e. we simply assign space according to the weight. To avoid the
       // rounding problematic, we make it a bit more complicated. We
       // assign the difference of total assignment for all infos including
       // the current one minus the total excluding the current one.
-      assignedWeight += info->tempWeight;
-      int32 oldAssignedSize = assignedSize;
-      assignedSize = (int32)(space * assignedWeight / sumWeight);
-      layoutInfo.size += assignedSize - oldAssignedSize;
+      assigned_weight += info->temp_weight;
+      int32 old_assigned_size = assigned_size;
+      assigned_size = (int32)(space * assigned_weight / sum_weight);
+      layout_info.size += assigned_size - old_assigned_size;
 
-      if (layoutInfo.size < info->min) {
-        remainingSpace += layoutInfo.size - info->min;
-        layoutInfo.size = info->min;
-      } else if (layoutInfo.size > info->max) {
-        remainingSpace += layoutInfo.size - info->max;
-        layoutInfo.size = info->max;
+      if (layout_info.size < info->min) {
+        remaining_space += layout_info.size - info->min;
+        layout_info.size = info->min;
+      } else if (layout_info.size > info->max) {
+        remaining_space += layout_info.size - info->max;
+        layout_info.size = info->max;
       }
 
-      if (layoutInfo.size > info->min) {
-        infosOverMin.push_back(info);
+      if (layout_info.size > info->min) {
+        infos_over_min.push_back(info);
       }
-      if (layoutInfo.size < info->max) {
-        infosUnderMax.push_back(info);
+      if (layout_info.size < info->max) {
+        infos_under_max.push_back(info);
       }
     }
 
-    infosToLayout.clear();
-    if (remainingSpace > 0) {
-      infosToLayout = infosUnderMax;
-    } else if (remainingSpace < 0) {
-      infosToLayout = infosOverMin;
+    infos_to_layout.clear();
+    if (remaining_space > 0) {
+      infos_to_layout = infos_under_max;
+    } else if (remaining_space < 0) {
+      infos_to_layout = infos_over_min;
     }
-    infosUnderMax.clear();
-    infosOverMin.clear();
-    space = remainingSpace;
+    infos_under_max.clear();
+    infos_over_min.clear();
+    space = remaining_space;
   }
 }
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

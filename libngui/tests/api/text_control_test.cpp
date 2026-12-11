@@ -35,7 +35,7 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   // What is tested: With the fixed text system (7 px per byte, lines of
   // 14): a text control "Name:" with "abc" at a frame of 200 × 30; one
   // set to "a\nb"; a grid with two text controls added by
-  // AddTextControl(), "Name:" and "Address:", laid out in a window of
+  // add_text_control(), "Name:" and "Address:", laid out in a window of
   // 300 × 100.
   // Success criteria: The control takes the height it needs: the text
   // view's minimum (a line plus 2) plus 2 pixels of frame on each side,
@@ -59,12 +59,12 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   BTextControl* second = address.get();
 
   // When
-  BLayoutBuilder::Grid<>(&window, 5, 5)
-      .AddTextControl(std::move(name), 0, 0)
-      .AddTextControl(std::move(address), 0, 1);
+  layout::builder::Grid<>(&window, 5, 5)
+      .add_text_control(std::move(name), 0, 0)
+      .add_text_control(std::move(address), 0, 1);
   window.Layout(false);
-  const auto fieldLeft = [](BTextControl* textControl) {
-    return textControl->Frame().x0 + textControl->TextView()->Frame().x0;
+  const auto fieldLeft = [](BTextControl* text_control) {
+    return text_control->Frame().x0 + text_control->TextView()->Frame().x0;
   };
 
   // Then

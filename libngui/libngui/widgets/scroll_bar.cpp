@@ -809,24 +809,25 @@ void BScrollBar::GetPreferredSize(float* _width, float* _height) {
 }
 
 gfx::Size BScrollBar::MinSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), _MinSize());
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), _MinSize());
 }
 
 gfx::Size BScrollBar::MaxSize() {
   gfx::Size maxSize;
   GetPreferredSize(&maxSize.w, &maxSize.h);
   if (fOrientation == BOrientation::Horizontal) {
-    maxSize.w = kSizeUnlimited;
+    maxSize.w = layout::size_unlimited;
   } else {
-    maxSize.h = kSizeUnlimited;
+    maxSize.h = layout::size_unlimited;
   }
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), maxSize);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), maxSize);
 }
 
 gfx::Size BScrollBar::PreferredSize() {
   gfx::Size preferredSize;
   GetPreferredSize(&preferredSize.w, &preferredSize.h);
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), preferredSize);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           preferredSize);
 }
 
 // #pragma mark - private

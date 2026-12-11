@@ -231,7 +231,7 @@ class NGUI_EXPORT PlatformWindow {
   virtual void SetSizeLimits(gfx::Size min, gfx::Size max) = 0;
   /*!< The smallest and largest size the user may give the
        content area (BWindow::SetSizeLimits()); sizes of
-       kSizeUnlimited or more mean no limit. */
+       layout::size_unlimited or more mean no limit. */
   virtual gfx::Rect Frame() const = 0;
   /*!< The content area, logical pixels on the desktop. */
   virtual std::optional<gfx::Rect> OuterFrame() const;

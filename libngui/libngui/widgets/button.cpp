@@ -334,16 +334,18 @@ std::expected<void, Error> BButton::Invoke(const BMessage* message) {
 }
 
 gfx::Size BButton::MinSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BButton::MaxSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BButton::PreferredSize() {
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
-                                   _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           _ValidatePreferredSize());
 }
 
 void BButton::LayoutInvalidated(bool /* descendants*/) {

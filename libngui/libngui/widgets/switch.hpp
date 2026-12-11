@@ -74,7 +74,7 @@ class NGUI_EXPORT BSwitch : public BControl {
   gfx::Size _ValidatePreferredSize();
   void _Toggle();
 
-  gfx::Size fPreferredSize = kUnsetSize;
+  gfx::Size fPreferredSize = layout::unset_size;
   bool fPressed = false;
 };
 

@@ -1478,7 +1478,7 @@ class SdlWindow final : public PlatformWindow {
       }
       // SDL: 0 is no limit; sizes beyond int are no limit either.
       const auto limit = [](float size) {
-        return size >= kSizeUnlimited || !(size > 0)
+        return size >= layout::size_unlimited || !(size > 0)
                    ? 0
                    : static_cast<int>(std::lround(size));
       };
