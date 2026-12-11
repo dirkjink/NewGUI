@@ -220,7 +220,7 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   BButton button({0, 0, 80, 30}, "button", "Process everything", nullptr);
   BCheckBox check({0, 0, 80, 30}, "check", "OK", nullptr);
   BRadioButton radio({0, 0, 80, 30}, "radio", "OK", nullptr);
-  const float spacing = button.Look().DefaultLabelSpacing(text);
+  const float spacing = button.Look().default_label_spacing(text);
   std::array<gfx::Size, 3> before;
   std::array<gfx::Size, 3> after;
   BControl* controls[] = {&button, &check, &radio};

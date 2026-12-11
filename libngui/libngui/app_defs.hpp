@@ -141,12 +141,12 @@ inline constexpr std::uint32_t kScreenChanged = FourCharCode("_SCH");
 inline constexpr std::uint32_t kAppActivated = kWindowActivated;
 
 /*! The current look changed (LOOK_CHANGED, specification 18.5): sent by
-    LookRegistry::SetCurrent() to every window; a window without a look of
+    LookRegistry::set_current() to every window; a window without a look of
     its own lays out and draws anew with the new look (L11). */
 inline constexpr std::uint32_t kLookChanged = FourCharCode("_LKC");
 
 /*! The application's colors changed (B_COLORS_UPDATED): sent by
-    Palette::SetCurrent() to every window, which passes it to its views
+    Palette::set_current() to every window, which passes it to its views
     (BView::MessageReceived()) and draws anew. */
 inline constexpr std::uint32_t kColorsUpdated = FourCharCode("_CLU");
 

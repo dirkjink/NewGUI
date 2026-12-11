@@ -82,18 +82,18 @@ class NGUI_EXPORT BTab {
   BView* View() const;
   /*!< Its view, or nullptr. */
 
-  virtual void DrawFocusMark(DrawContext& context, gfx::Rect frame);
+  virtual void DrawFocusMark(look::DrawContext& context, gfx::Rect frame);
   /*!< The focus line under the label. */
-  virtual void DrawLabel(DrawContext& context, gfx::Rect frame);
+  virtual void DrawLabel(look::DrawContext& context, gfx::Rect frame);
   /*!< The label centered in \a frame. */
-  virtual void DrawTab(DrawContext& context, gfx::Rect frame,
+  virtual void DrawTab(look::DrawContext& context, gfx::Rect frame,
                        BTabPosition position, bool full = true);
   /*!< The tab and its label. */
 
  private:
   friend class BTabView;
 
-  BorderFlags _Borders(BView* owner, gfx::Rect frame) const;
+  look::BorderFlags _Borders(BView* owner, gfx::Rect frame) const;
   std::unique_ptr<BView> _TakeView();
 
   bool fEnabled = true;
@@ -162,13 +162,13 @@ class NGUI_EXPORT BTabView : public BView {
   int32 FocusTab() const;
   /*!< The tab with the keyboard focus, or -1. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< Tabs, box and focus mark; the box first if the
        look runs it through the tabs (TabBar()). */
-  virtual gfx::Rect DrawTabs(DrawContext& context);
+  virtual gfx::Rect DrawTabs(look::DrawContext& context);
   /*!< The tab frame and the tabs; returns the selected
        tab's frame. */
-  virtual void DrawBox(DrawContext& context, gfx::Rect selectedTabRect);
+  virtual void DrawBox(look::DrawContext& context, gfx::Rect selectedTabRect);
   /*!< The frame around the pages; from the middle of the
        tabs if the look runs it through them (TabBar()). */
   virtual gfx::Rect TabFrame(int32 index) const;
@@ -204,7 +204,7 @@ class NGUI_EXPORT BTabView : public BView {
        row of the tabs). */
   float TabHeight() const;
   /*!< How high the tabs are: what SetTabHeight() set, or
-       else the look's height (ControlHeight(), a pixel
+       else the look's height (control_height(), a pixel
        count, one more) or Haiku's from the font. */
 
   virtual void SetBorder(BBorderStyle borderStyle);
@@ -248,7 +248,7 @@ class NGUI_EXPORT BTabView : public BView {
   void _LayoutContainerView(bool layouted);
   gfx::Size _Size(gfx::Size containerSize) const;
   std::optional<gfx::Color> _ChildSurface(
-      const BView& child, const Palette& palette) const override;
+      const BView& child, const look::Palette& palette) const override;
 
   std::vector<std::unique_ptr<BTab>> fTabList;
   BView* fContainerView = nullptr;
@@ -256,7 +256,7 @@ class NGUI_EXPORT BTabView : public BView {
   float fTabHeight = 0;
   bool fTabHeightSet = false;
   // SetTabHeight() was called: the look's height
-  // (ControlHeight()) does not count
+  // (control_height()) does not count
   int32 fSelection = -1;
   int32 fFocus = -1;
   BBorderStyle fBorderStyle = BBorderStyle::Fancy;

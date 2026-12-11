@@ -185,7 +185,7 @@ class IconNameColumn : public BStringColumn {
  public:
   using BStringColumn::BStringColumn;
 
-  void DrawField(BField* field, BView* owner, DrawContext& context,
+  void DrawField(BField* field, BView* owner, look::DrawContext& context,
                  gfx::Rect rect, const gfx::Color& textColor) override {
     constexpr float side = 16;
     if (const auto* named = dynamic_cast<IconNameField*>(field);
@@ -242,7 +242,7 @@ class IconSheet : public BView {
     SetExplicitPreferredSize({width, height});
   }
 
-  void Draw(DrawContext& context) override {
+  void Draw(look::DrawContext& context) override {
     if (fScale != context.scale) {
       fIcons.clear();
       fScale = context.scale;
@@ -506,12 +506,14 @@ class CounterWindow : public BWindow {
     // choosing one switches all windows at once.
     auto looks = std::make_unique<BMenu>(B_TRANSLATE("Look"));
     looks->SetRadioMode(true);
-    const std::string current(LookRegistry::Default().Current()->Info().id);
-    for (const LookInfo& look : LookRegistry::Default().Available()) {
+    const std::string current(
+        look::LookRegistry::get_default().current()->info().id);
+    for (const look::LookInfo& look :
+         look::LookRegistry::get_default().available()) {
       auto message = std::make_unique<BMessage>(kLook);
       (void)message->AddString("id", std::string(look.id));
       auto item =
-          std::make_unique<BMenuItem>(look.displayName, std::move(message));
+          std::make_unique<BMenuItem>(look.display_name, std::move(message));
       item->SetMarked(look.id == current);
       looks->AddItem(std::move(item));
     }
@@ -743,7 +745,8 @@ class CounterWindow : public BWindow {
     if (message->what == kLook) {
       // the look of every window, at run time (specification 18.5)
       const std::string id(message->GetString("id", ""));
-      if (const auto result = LookRegistry::Default().SetCurrent(id); !result) {
+      if (const auto result = look::LookRegistry::get_default().set_current(id);
+          !result) {
         std::fprintf(stderr, "%s\n", result.error().message.c_str());
       }
       return;
@@ -827,7 +830,7 @@ class CounterWindow : public BWindow {
   std::unique_ptr<BView> MakeColors() {
     auto page = std::make_unique<BView>(gfx::Rect{0, 0, 420, 230}, "colors",
                                         kFollowAll, BViewFlag::WillDraw);
-    page->SetViewUIColor(BColorWhich::PanelBackground);
+    page->SetViewUIColor(look::ColorRole::panel_background);
     fColor = static_cast<BColorControl*>(
         page->AddChild(std::make_unique<BColorControl>(
             gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8.0f, "color",
@@ -869,9 +872,9 @@ class CounterWindow : public BWindow {
     mute->SetAccessibleName(B_TRANSLATE("Mute"));
     (void)page->AddChild(std::move(mute));
     // color wells in their three styles: a click opens a picker
-    const ColorWellStyle styles[] = {ColorWellStyle::Default,
-                                     ColorWellStyle::Minimal,
-                                     ColorWellStyle::Expanded};
+    const look::ColorWellStyle styles[] = {look::ColorWellStyle::standard,
+                                           look::ColorWellStyle::minimal,
+                                           look::ColorWellStyle::expanded};
     const char* const names[] = {"well", "minimal well", "expanded well"};
     for (int index = 0; index < 3; index++) {
       const float top = mixerTop + static_cast<float>(index) * 32;
@@ -968,7 +971,8 @@ class CounterWindow : public BWindow {
   void _Style(std::uint32_t what) {
     if (what == kStylePlain) {
       const text::Font plain = text::Font::plain();
-      const gfx::Color text = Palette::Default().Get(BColorWhich::DocumentText);
+      const gfx::Color text =
+          look::Palette::get_default().get(look::ColorRole::document_text);
       fNotes->SetFontAndColor(&plain, text::font_all, &text);
     } else if (what == kStyleBold) {
       text::Font font = text::Font::bold();

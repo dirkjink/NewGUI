@@ -5,9 +5,9 @@
  */
 
 // The rows of lists by the look (specification 18.17): a look that draws the
-// selected rows itself (ControlLook::ListRowsByLook(),
-// DrawListRowBackground(), ListRowTextColor()), by the kind of list
-// (DrawListRow()), and the latches of outline lists (DrawDisclosure()), for
+// selected rows itself (ControlLook::list_rows_by_look(),
+// draw_list_row_background(), list_row_text_color()), by the kind of list
+// (draw_list_row()), and the latches of outline lists (draw_disclosure()), for
 // BListView, BOutlineListView and BColumnListView; the rows' height and text
 // inset and the column titles by the look (interface version 14); and the
 // defaults, which draw as Haiku.
@@ -45,24 +45,24 @@ using namespace ngui::test;
 // A row background or a latch the look drew.
 struct Row {
   gfx::Rect rect;
-  ControlStateFlags flags;
-  ListKind kind;
+  look::ControlStateFlags flags;
+  look::ListKind kind;
 };
 struct Latch {
   gfx::Rect rect;
   bool expanded;
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
 };
 std::vector<Row> gRows;
 std::vector<Latch> gLatches;
-std::vector<ControlStateFlags> gTextColors;
+std::vector<look::ControlStateFlags> gTextColors;
 
 // The color a RowsLook gives the text of a selected row with the focus.
 constexpr gfx::Color kFocusedText{1, 0, 0, 1};
 
 // What a SidebarLook was asked.
-std::vector<ListKind> gTextKinds;
-std::vector<ListKind> gLatchKinds;
+std::vector<look::ListKind> gTextKinds;
+std::vector<look::ListKind> gLatchKinds;
 std::vector<gfx::Color> gLatchBases;
 
 // The background a SidebarLook gives a sidebar, green.
@@ -78,79 +78,84 @@ class SidebarLook;
 // rectangle of radius 3.
 class RowsLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"rows", "Rows", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"rows", "Rows", 1, look::ConformanceLevel::c1, {}};
   }
 
-  bool ListRowsByLook() const override { return true; }
+  bool list_rows_by_look() const override { return true; }
 
-  void DrawListRow(DrawContext& context, gfx::Rect row, const gfx::Color&,
-                   ControlStateFlags flags, ListKind kind) const override {
+  void draw_list_row(look::DrawContext& context, gfx::Rect row,
+                     const gfx::Color&, look::ControlStateFlags flags,
+                     look::ListKind kind) const override {
     gRows.push_back({row, flags, kind});
-    if (flags.Has(ControlState::Activated)) {
+    if (flags.Has(look::ControlState::activated)) {
       context.canvas.FillRRect({row, gfx::Radii::Uniform(3)},
                                {.color = {0, 0, 1, 1}});
     }
   }
 
-  gfx::Color ListRowTextColor(const Palette& palette,
-                              ControlStateFlags flags) const override {
+  gfx::Color list_row_text_color(const look::Palette& palette,
+                                 look::ControlStateFlags flags) const override {
     gTextColors.push_back(flags);
-    if (flags.Has(ControlState::Activated) &&
-        flags.Has(ControlState::Focused)) {
+    if (flags.Has(look::ControlState::activated) &&
+        flags.Has(look::ControlState::focused)) {
       return kFocusedText;
     }
-    return palette.Get(BColorWhich::ListItemText);
+    return palette.get(look::ColorRole::list_item_text);
   }
 
-  void DrawDisclosure(DrawContext&, gfx::Rect rect, const gfx::Color&,
-                      bool expanded, ControlStateFlags flags) const override {
+  void draw_disclosure(look::DrawContext&, gfx::Rect rect, const gfx::Color&,
+                       bool expanded,
+                       look::ControlStateFlags flags) const override {
     gLatches.push_back({rect, expanded, flags});
   }
 };
 
 class SidebarLook : public RowsLook {
  public:
-  LookInfo Info() const override {
-    return {"sidebar", "Sidebar", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"sidebar", "Sidebar", 1, look::ConformanceLevel::c1, {}};
   }
 
-  std::optional<gfx::Color> ListBackground(const Palette&,
-                                           ListKind kind) const override {
-    if (kind == ListKind::SidebarList || kind == ListKind::SidebarOutline) {
+  std::optional<gfx::Color> list_background(
+      const look::Palette&, look::ListKind kind) const override {
+    if (kind == look::ListKind::sidebar_list ||
+        kind == look::ListKind::sidebar_outline) {
       return kSidebarBackground;
     }
     return std::nullopt;
   }
 
-  gfx::Color ListItemTextColor(const Palette& palette, ControlStateFlags flags,
-                               ListKind kind) const override {
+  gfx::Color list_item_text_color(const look::Palette& palette,
+                                  look::ControlStateFlags flags,
+                                  look::ListKind kind) const override {
     gTextKinds.push_back(kind);
-    return RowsLook::ListItemTextColor(palette, flags, kind);
+    return RowsLook::list_item_text_color(palette, flags, kind);
   }
 
-  void DrawListLatch(DrawContext& context, gfx::Rect rect,
-                     const gfx::Color& base, bool expanded,
-                     ControlStateFlags flags, ListKind kind) const override {
+  void draw_list_latch(look::DrawContext& context, gfx::Rect rect,
+                       const gfx::Color& base, bool expanded,
+                       look::ControlStateFlags flags,
+                       look::ListKind kind) const override {
     gLatchKinds.push_back(kind);
     gLatchBases.push_back(base);
-    RowsLook::DrawListLatch(context, rect, base, expanded, flags, kind);
+    RowsLook::draw_list_latch(context, rect, base, expanded, flags, kind);
   }
 };
 
 // A RowsLook that places an outline row's latch 20 + 30 per level in, 2
 // below the row's top, 10 x 12, and the item from 50 + 30 per level; it
 // records the kinds it is asked for into gLayoutKinds.
-std::vector<ListKind> gLayoutKinds;
+std::vector<look::ListKind> gLayoutKinds;
 class LayoutLook : public RowsLook {
  public:
-  LookInfo Info() const override {
-    return {"layout", "Layout", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"layout", "Layout", 1, look::ConformanceLevel::c1, {}};
   }
 
-  OutlineRowLayout OutlineRow(const text::TextSystem&, gfx::Rect row,
-                              std::int32_t level,
-                              ListKind kind) const override {
+  look::OutlineRowLayout outline_row(const text::TextSystem&, gfx::Rect row,
+                                     std::int32_t level,
+                                     look::ListKind kind) const override {
     gLayoutKinds.push_back(kind);
     const float in = 30.0f * static_cast<float>(level);
     return {{row.x0 + 20 + in, row.y0 + 2, row.x0 + 30 + in, row.y0 + 14},
@@ -163,7 +168,7 @@ class EdgeItem : public BStringItem {
  public:
   using BStringItem::BStringItem;
 
-  void DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
+  void DrawItem(BView* owner, look::DrawContext& context, gfx::Rect frame,
                 const gfx::Color& textColor, bool complete) override {
     left = frame.x0;
     BStringItem::DrawItem(owner, context, frame, textColor, complete);
@@ -182,7 +187,7 @@ class Outline : public BOutlineListView {
 // What a MetricsLook was asked or drew.
 struct TitleBackground {
   gfx::Rect rect;
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
 };
 struct Separator {
   gfx::Rect rect;
@@ -193,7 +198,7 @@ struct Indicator {
   bool ascending;
   bool primary;
 };
-std::vector<ListKind> gInsetKinds;
+std::vector<look::ListKind> gInsetKinds;
 std::vector<TitleBackground> gTitleBackgrounds;
 std::vector<Separator> gSeparators;
 std::vector<Indicator> gIndicators;
@@ -205,46 +210,47 @@ std::vector<Indicator> gIndicators;
 // sorted title bold.
 class MetricsLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"metrics", "Metrics", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"metrics", "Metrics", 1, look::ConformanceLevel::c1, {}};
   }
 
-  float ListRowHeight(float height) const override {
+  float list_row_height(float height) const override {
     return std::max(height, 30.0f);
   }
 
-  float ListRowTextInset(const text::TextSystem&,
-                         ListKind kind) const override {
+  float list_row_text_inset(const text::TextSystem&,
+                            look::ListKind kind) const override {
     gInsetKinds.push_back(kind);
-    return kind == ListKind::Outline ? 7.0f : 20.0f;
+    return kind == look::ListKind::outline ? 7.0f : 20.0f;
   }
 
-  float ColumnTitleHeight(float height) const override {
+  float column_title_height(float height) const override {
     return std::max(height, 40.0f);
   }
 
-  void DrawColumnTitleBackground(DrawContext&, gfx::Rect rect,
-                                 const gfx::Color&,
-                                 ControlStateFlags flags) const override {
+  void draw_column_title_background(
+      look::DrawContext&, gfx::Rect rect, const gfx::Color&,
+      look::ControlStateFlags flags) const override {
     gTitleBackgrounds.push_back({rect, flags});
   }
 
-  void DrawColumnTitleSeparator(DrawContext&, gfx::Rect rect, const gfx::Color&,
-                                const gfx::Color&,
-                                BOrientation orientation) const override {
+  void draw_column_title_separator(look::DrawContext&, gfx::Rect rect,
+                                   const gfx::Color&, const gfx::Color&,
+                                   BOrientation orientation) const override {
     gSeparators.push_back({rect, orientation});
   }
 
-  gfx::Rect SortIndicatorFrame(gfx::Rect title) const override {
+  gfx::Rect sort_indicator_frame(gfx::Rect title) const override {
     return {title.x1 - 15, title.y0 + 2, title.x1 - 5, title.y0 + 12};
   }
 
-  void DrawSortIndicator(DrawContext&, gfx::Rect rect, const gfx::Color&,
-                         bool ascending, bool primary) const override {
+  void draw_sort_indicator(look::DrawContext&, gfx::Rect rect,
+                           const gfx::Color&, bool ascending,
+                           bool primary) const override {
     gIndicators.push_back({rect, ascending, primary});
   }
 
-  bool BoldSortedColumnTitle() const override { return true; }
+  bool bold_sorted_column_title() const override { return true; }
 };
 
 // A string column that records the face of the font it draws its title in.
@@ -252,7 +258,7 @@ class FaceColumn : public BStringColumn {
  public:
   using BStringColumn::BStringColumn;
 
-  void DrawTitle(BView* owner, DrawContext& context, gfx::Rect rect,
+  void DrawTitle(BView* owner, look::DrawContext& context, gfx::Rect rect,
                  const gfx::Color& textColor) override {
     bold = context.font != nullptr &&
            context.font->face().Has(text::FontFace::bold);
@@ -265,14 +271,14 @@ class FaceColumn : public BStringColumn {
 // \a window in the look \a id, made by \a make.
 template <typename Look>
 void UseLook(BWindow& window, const char* id) {
-  (void)LookRegistry::Default().Register(
+  (void)look::LookRegistry::get_default().add(
       id, [] { return std::make_shared<const Look>(); });
   ASSERT_TRUE(window.SetControlLook(id).has_value());
 }
 
 // \a window in the look "rows".
 void UseRowsLook(BWindow& window) {
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "rows", [] { return std::make_shared<const RowsLook>(); });
   (void)registered;
   ASSERT_TRUE(window.SetControlLook("rows").has_value());
@@ -289,7 +295,7 @@ void Activate(BWindow& window) {
 std::string Recorded(BView& view) {
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   view.Invalidate();
   gRows.clear();
   gLatches.clear();
@@ -302,9 +308,9 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   //   "c", "b" selected, in a window whose look draws the rows; recorded
   //   without the focus, then with it in the active window.
   // Success criteria: The look draws the background of each row across the
-  //   list's width, as of a ListKind::List, "b"'s with
-  //   ControlState::Activated, the others without;
-  //   with the focus all with ControlState::Focused. "b" does not fill its
+  //   list's width, as of a ListKind::list, "b"'s with
+  //   ControlState::activated, the others without;
+  //   with the focus all with ControlState::focused. "b" does not fill its
   //   own frame; its text has the look's color for a selected row with the
   //   focus, red, only with the focus.
   // Why it matters: macOS shows a selected row inset and rounded, in the
@@ -327,27 +333,27 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   // When
   const std::string unfocused = Recorded(*list);
   const std::vector<Row> rows = gRows;
-  const std::vector<ControlStateFlags> colors = gTextColors;
+  const std::vector<look::ControlStateFlags> colors = gTextColors;
   Activate(window);
   list->MakeFocus(true);
   const std::string focused = Recorded(*list);
 
   // Then
   ASSERT_EQ(rows.size(), 3u);
-  EXPECT_EQ(rows[1].kind, ListKind::List);
+  EXPECT_EQ(rows[1].kind, look::ListKind::list);
   EXPECT_EQ(rows[1].rect, bRow);
-  EXPECT_TRUE(rows[1].flags.Has(ControlState::Activated));
-  EXPECT_FALSE(rows[0].flags.Has(ControlState::Activated));
-  EXPECT_FALSE(rows[1].flags.Has(ControlState::Focused));
+  EXPECT_TRUE(rows[1].flags.Has(look::ControlState::activated));
+  EXPECT_FALSE(rows[0].flags.Has(look::ControlState::activated));
+  EXPECT_FALSE(rows[1].flags.Has(look::ControlState::focused));
   ASSERT_EQ(colors.size(), 3u);
-  EXPECT_TRUE(colors[1].Has(ControlState::Activated));
+  EXPECT_TRUE(colors[1].Has(look::ControlState::activated));
   EXPECT_EQ(unfocused.find(std::format("FillRect rect=[{} {} {} {}]", bRow.x0,
                                        bRow.y0, bRow.x1, bRow.y1)),
             std::string::npos)
       << unfocused;
   ASSERT_EQ(gRows.size(), 3u);
-  EXPECT_TRUE(gRows[1].flags.Has(ControlState::Focused));
-  EXPECT_TRUE(gRows[0].flags.Has(ControlState::Focused));
+  EXPECT_TRUE(gRows[1].flags.Has(look::ControlState::focused));
+  EXPECT_TRUE(gRows[0].flags.Has(look::ControlState::focused));
   EXPECT_NE(focused.find("color=(1 0 0 1)"), std::string::npos) << focused;
   EXPECT_EQ(unfocused.find("color=(1 0 0 1)"), std::string::npos) << unfocused;
 
@@ -360,11 +366,11 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   //   sidebars (SetSidebar(true)), in a window whose look gives sidebars a
   //   green background; recorded once; then the list unmarked and recorded
   //   again.
-  // Success criteria: Marked, the list is of ListKind::SidebarList, the
-  //   outline list of SidebarOutline (LookKind(), IsSidebar()); the look
+  // Success criteria: Marked, the list is of ListKind::sidebar_list, the
+  //   outline list of sidebar_outline (LookKind(), IsSidebar()); the look
   //   draws their rows, colors their text and draws the latch as of these
   //   kinds, the latch on the green; the list fills its whole area green
-  //   before its rows. Unmarked, the list is of ListKind::List again and
+  //   before its rows. Unmarked, the list is of ListKind::list again and
   //   fills nothing green. Not marked by default.
   // Why it matters: macOS draws its source list (a window's sidebar) with
   //   a tinted background, an inset and rounded selection, its text and
@@ -396,13 +402,13 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   gTextKinds.clear();
   const std::string listDump = Recorded(*list);
   const std::vector<Row> listRows = gRows;
-  const std::vector<ListKind> listText = gTextKinds;
+  const std::vector<look::ListKind> listText = gTextKinds;
   gTextKinds.clear();
   gLatchKinds.clear();
   gLatchBases.clear();
   (void)Recorded(*outline);
   const std::vector<Row> outlineRows = gRows;
-  const std::vector<ListKind> outlineText = gTextKinds;
+  const std::vector<look::ListKind> outlineText = gTextKinds;
   list->SetSidebar(false);
   const std::string plainDump = Recorded(*list);
 
@@ -410,71 +416,75 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   EXPECT_FALSE(markedAtFirst);
   EXPECT_FALSE(list->IsSidebar());
   EXPECT_TRUE(outline->IsSidebar());
-  EXPECT_EQ(outline->LookKind(), ListKind::SidebarOutline);
-  EXPECT_EQ(list->LookKind(), ListKind::List);
+  EXPECT_EQ(outline->LookKind(), look::ListKind::sidebar_outline);
+  EXPECT_EQ(list->LookKind(), look::ListKind::list);
   ASSERT_EQ(listRows.size(), 2u);
-  EXPECT_EQ(listRows[1].kind, ListKind::SidebarList);
-  EXPECT_EQ(listText, (std::vector<ListKind>{ListKind::SidebarList,
-                                             ListKind::SidebarList}));
+  EXPECT_EQ(listRows[1].kind, look::ListKind::sidebar_list);
+  EXPECT_EQ(listText,
+            (std::vector<look::ListKind>{look::ListKind::sidebar_list,
+                                         look::ListKind::sidebar_list}));
   EXPECT_NE(listDump.find("FillRect rect=[0 0 200 100] color=(0 1 0 1)"),
             std::string::npos)
       << listDump;
   EXPECT_LT(listDump.find("color=(0 1 0 1)"), listDump.find("FillRRect"))
       << listDump;
   ASSERT_EQ(outlineRows.size(), 2u);
-  EXPECT_EQ(outlineRows[0].kind, ListKind::SidebarOutline);
-  EXPECT_EQ(outlineText, (std::vector<ListKind>{ListKind::SidebarOutline,
-                                                ListKind::SidebarOutline}));
-  EXPECT_EQ(gLatchKinds, (std::vector<ListKind>{ListKind::SidebarOutline}));
+  EXPECT_EQ(outlineRows[0].kind, look::ListKind::sidebar_outline);
+  EXPECT_EQ(outlineText,
+            (std::vector<look::ListKind>{look::ListKind::sidebar_outline,
+                                         look::ListKind::sidebar_outline}));
+  EXPECT_EQ(gLatchKinds,
+            (std::vector<look::ListKind>{look::ListKind::sidebar_outline}));
   EXPECT_EQ(gLatchBases, (std::vector<gfx::Color>{kSidebarBackground}));
   EXPECT_EQ(plainDump.find("color=(0 1 0 1)"), std::string::npos) << plainDump;
   EXPECT_EQ(gRows.size(), 2u);
-  EXPECT_EQ(gRows[1].kind, ListKind::List);
+  EXPECT_EQ(gRows[1].kind, look::ListKind::list);
 
   text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook) {
   // What is tested: The base ControlLook's hooks of interface version 19,
-  //   in a look that overrides none of them (the stub): ListBackground()
-  //   for each kind of list, ListItemTextColor() and DrawListLatch() for a
+  //   in a look that overrides none of them (the stub): list_background()
+  //   for each kind of list, list_item_text_color() and draw_list_latch() for a
   //   sidebar.
   // Success criteria: No background of its own for any kind (the list's
-  //   view color); the text color of a selected row is ListRowTextColor()'s,
-  //   ListSelectedItemText; the latch is DrawDisclosure()'s, drawn the same
-  //   as of a ListKind::Outline.
+  //   view color); the text color of a selected row is list_row_text_color()'s,
+  //   list_selected_item_text; the latch is draw_disclosure()'s, drawn the same
+  //   as of a ListKind::outline.
   // Why it matters: A sidebar in Haiku's look, or in a look that knows
   //   nothing of sidebars, is drawn as any list (L8: new methods keep the
   //   behavior of the older ones by default).
   //
   // Given
   const StubLook look;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const auto latch = [&](ListKind kind) {
+  const auto latch = [&](look::ListKind kind) {
     gfx::Canvas canvas({0, 0, 100, 100});
-    DrawContext context{canvas, caps, palette, text, 1};
-    look.DrawListLatch(context, {10, 10, 22, 22}, {1, 1, 1, 1}, true, {}, kind);
+    look::DrawContext context{canvas, caps, palette, text, 1};
+    look.draw_list_latch(context, {10, 10, 22, 22}, {1, 1, 1, 1}, true, {},
+                         kind);
     return gfx::DumpText(*canvas.Finish());
   };
 
   // When
   std::vector<bool> backgrounds;
-  for (const ListKind kind :
-       {ListKind::List, ListKind::Outline, ListKind::Columns,
-        ListKind::SidebarList, ListKind::SidebarOutline}) {
-    backgrounds.push_back(look.ListBackground(palette, kind).has_value());
+  for (const look::ListKind kind :
+       {look::ListKind::list, look::ListKind::outline, look::ListKind::columns,
+        look::ListKind::sidebar_list, look::ListKind::sidebar_outline}) {
+    backgrounds.push_back(look.list_background(palette, kind).has_value());
   }
-  const gfx::Color selected = look.ListItemTextColor(
-      palette, ControlStateFlags(ControlState::Activated),
-      ListKind::SidebarList);
-  const std::string sidebarLatch = latch(ListKind::SidebarOutline);
-  const std::string outlineLatch = latch(ListKind::Outline);
+  const gfx::Color selected = look.list_item_text_color(
+      palette, look::ControlStateFlags(look::ControlState::activated),
+      look::ListKind::sidebar_list);
+  const std::string sidebarLatch = latch(look::ListKind::sidebar_outline);
+  const std::string outlineLatch = latch(look::ListKind::outline);
 
   // Then
   EXPECT_EQ(backgrounds, (std::vector<bool>(5, false)));
-  EXPECT_EQ(selected, palette.Get(BColorWhich::ListSelectedItemText));
+  EXPECT_EQ(selected, palette.get(look::ColorRole::list_selected_item_text));
   EXPECT_EQ(sidebarLatch, outlineLatch);
   EXPECT_FALSE(sidebarLatch.empty());
 }
@@ -487,8 +497,8 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   //   the same list marked as a sidebar.
   // Success criteria: LatchRect() of "a"'s row is the look's; the latch is
   //   drawn there; "a" and "b" are drawn from 50, "a1" from 80; the press
-  //   collapses "a". The look is asked with ListKind::Outline, as a sidebar
-  //   with SidebarOutline.
+  //   collapses "a". The look is asked with ListKind::outline, as a sidebar
+  //   with sidebar_outline.
   // Why it matters: macOS's outline views put the chevron 18 points in and
   //   indent each level by 13; Haiku's latch and indent follow the font's
   //   size and the item spacing.
@@ -515,7 +525,7 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   gLayoutKinds.clear();
   (void)Recorded(*list);
   const std::vector<Latch> latches = gLatches;
-  const std::vector<ListKind> kinds = gLayoutKinds;
+  const std::vector<look::ListKind> kinds = gLayoutKinds;
   const gfx::Rect latch = list->LatchRect(aRow, 0);
   list->MouseDown({25, aRow.y0 + 8});
   const bool collapsed = !aItem->IsExpanded();
@@ -532,41 +542,41 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   EXPECT_EQ(bItem->left, 50);
   EXPECT_TRUE(collapsed);
   ASSERT_FALSE(kinds.empty());
-  EXPECT_EQ(kinds.front(), ListKind::Outline);
+  EXPECT_EQ(kinds.front(), look::ListKind::outline);
   ASSERT_FALSE(gLayoutKinds.empty());
-  EXPECT_EQ(gLayoutKinds.front(), ListKind::SidebarOutline);
+  EXPECT_EQ(gLayoutKinds.front(), look::ListKind::sidebar_outline);
 
   text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, AnOutlineRowIsLaidOutAsHaikusByDefault) {
-  // What is tested: The base ControlLook's OutlineRow() (the stub's) for a
+  // What is tested: The base ControlLook's outline_row() (the stub's) for a
   //   row (0, 10, 200, 30) at levels 0 and 2, with fixed metrics (font
   //   size 12).
   // Success criteria: The latch is 13 square, level times
-  //   DefaultItemSpacing() in, (20 - 1) / 2 - 6 below the row's top; the
+  //   default_item_spacing() in, (20 - 1) / 2 - 6 below the row's top; the
   //   item begins at the latch's right edge less 1.
   // Why it matters: Haiku's BOutlineListView::LatchRect() and DrawItem()
-  //   place them so; a look that does not override OutlineRow() keeps that
+  //   place them so; a look that does not override outline_row() keeps that
   //   (L8).
   //
   // Given
   const StubLook look;
   const FixedTextSystem text;
-  const float spacing = look.DefaultItemSpacing(text);
+  const float spacing = look.default_item_spacing(text);
 
   // When
-  const OutlineRowLayout top =
-      look.OutlineRow(text, {0, 10, 200, 30}, 0, ListKind::Outline);
-  const OutlineRowLayout deep =
-      look.OutlineRow(text, {0, 10, 200, 30}, 2, ListKind::SidebarOutline);
+  const look::OutlineRowLayout top =
+      look.outline_row(text, {0, 10, 200, 30}, 0, look::ListKind::outline);
+  const look::OutlineRowLayout deep = look.outline_row(
+      text, {0, 10, 200, 30}, 2, look::ListKind::sidebar_outline);
 
   // Then
   EXPECT_EQ(top.latch, (gfx::Rect{0, 13.5f, 13, 26.5f}));
-  EXPECT_EQ(top.contentLeft, 12);
+  EXPECT_EQ(top.content_left, 12);
   EXPECT_EQ(deep.latch,
             (gfx::Rect{2 * spacing, 13.5f, 2 * spacing + 13, 26.5f}));
-  EXPECT_EQ(deep.contentLeft, 2 * spacing + 12);
+  EXPECT_EQ(deep.content_left, 2 * spacing + 12);
 }
 
 TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
@@ -575,7 +585,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   //   window whose look draws rows and latches.
   // Success criteria: The look draws "a"'s latch expanded, "b"'s collapsed,
   //   each at LatchRect() of its row; "a1"'s row background, of a
-  //   ListKind::Outline, begins at the list's left edge, before the
+  //   ListKind::outline, begins at the list's left edge, before the
   //   latches' column.
   // Why it matters: macOS's outline views draw the disclosure as a chevron
   //   and the selection under it, across the whole row.
@@ -607,8 +617,8 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   EXPECT_FALSE(gLatches[1].expanded);
   EXPECT_EQ(gLatches[0].rect, list->LatchRect(list->ItemFrame(0), 0));
   ASSERT_EQ(gRows.size(), 3u);
-  EXPECT_EQ(gRows[1].kind, ListKind::Outline);
-  EXPECT_TRUE(gRows[1].flags.Has(ControlState::Activated));
+  EXPECT_EQ(gRows[1].kind, look::ListKind::outline);
+  EXPECT_TRUE(gRows[1].flags.Has(look::ControlState::activated));
   EXPECT_EQ(gRows[1].rect.x0, 0);
   EXPECT_EQ(gRows[1].rect.x1, 200);
 
@@ -621,7 +631,7 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   //   in a window whose look draws rows and latches; recorded without and
   //   with the focus in the active window.
   // Success criteria: The look draws the background of each shown row, of a
-  //   ListKind::Columns, "b" with ControlState::Activated, with the focus
+  //   ListKind::columns, "b" with ControlState::activated, with the focus
   //   also Focused; it draws
   //   "a"'s latch collapsed; the text color of "b" comes from the look.
   // Why it matters: A list with columns is a macOS table; its selection and
@@ -655,23 +665,23 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   (void)Recorded(*list);
   const std::vector<Row> rows = gRows;
   const std::vector<Latch> latches = gLatches;
-  const std::vector<ControlStateFlags> colors = gTextColors;
+  const std::vector<look::ControlStateFlags> colors = gTextColors;
   Activate(window);
   list->MakeFocus(true);
   (void)Recorded(*list);
 
   // Then
   ASSERT_EQ(rows.size(), 2u);
-  EXPECT_EQ(rows[1].kind, ListKind::Columns);
-  EXPECT_FALSE(rows[0].flags.Has(ControlState::Activated));
-  EXPECT_TRUE(rows[1].flags.Has(ControlState::Activated));
-  EXPECT_FALSE(rows[1].flags.Has(ControlState::Focused));
+  EXPECT_EQ(rows[1].kind, look::ListKind::columns);
+  EXPECT_FALSE(rows[0].flags.Has(look::ControlState::activated));
+  EXPECT_TRUE(rows[1].flags.Has(look::ControlState::activated));
+  EXPECT_FALSE(rows[1].flags.Has(look::ControlState::focused));
   ASSERT_EQ(latches.size(), 1u);
   EXPECT_FALSE(latches[0].expanded);
   ASSERT_EQ(colors.size(), 2u);
-  EXPECT_TRUE(colors[1].Has(ControlState::Activated));
+  EXPECT_TRUE(colors[1].Has(look::ControlState::activated));
   ASSERT_EQ(gRows.size(), 2u);
-  EXPECT_TRUE(gRows[1].flags.Has(ControlState::Focused));
+  EXPECT_TRUE(gRows[1].flags.Has(look::ControlState::focused));
 
   text::TextSystem::set_default(nullptr);
 }
@@ -681,7 +691,7 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   //   selected (multiple selection), and a BColumnListView with the rows
   //   "a" to "c", "b" and "c" selected, in a window whose look draws the
   //   rows.
-  // Success criteria: In both, "b" comes with ControlState::SelectedBelow,
+  // Success criteria: In both, "b" comes with ControlState::selected_below,
   //   "c" (the last selected) and the rows that are not selected without.
   // Why it matters: macOS joins adjacent selected rows (the upper one ends
   //   in a lighter line); the look sees one row at a time and needs to know
@@ -723,103 +733,104 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
 
   // Then
   ASSERT_EQ(listRows.size(), 4u);
-  EXPECT_FALSE(listRows[0].flags.Has(ControlState::SelectedBelow));
-  EXPECT_TRUE(listRows[1].flags.Has(ControlState::SelectedBelow));
-  EXPECT_FALSE(listRows[2].flags.Has(ControlState::SelectedBelow));
-  EXPECT_TRUE(listRows[2].flags.Has(ControlState::Activated));
-  EXPECT_FALSE(listRows[3].flags.Has(ControlState::SelectedBelow));
+  EXPECT_FALSE(listRows[0].flags.Has(look::ControlState::selected_below));
+  EXPECT_TRUE(listRows[1].flags.Has(look::ControlState::selected_below));
+  EXPECT_FALSE(listRows[2].flags.Has(look::ControlState::selected_below));
+  EXPECT_TRUE(listRows[2].flags.Has(look::ControlState::activated));
+  EXPECT_FALSE(listRows[3].flags.Has(look::ControlState::selected_below));
   ASSERT_EQ(columnRows.size(), 3u);
-  EXPECT_FALSE(columnRows[0].flags.Has(ControlState::SelectedBelow));
-  EXPECT_TRUE(columnRows[1].flags.Has(ControlState::SelectedBelow));
-  EXPECT_FALSE(columnRows[2].flags.Has(ControlState::SelectedBelow));
-  EXPECT_TRUE(columnRows[2].flags.Has(ControlState::Activated));
+  EXPECT_FALSE(columnRows[0].flags.Has(look::ControlState::selected_below));
+  EXPECT_TRUE(columnRows[1].flags.Has(look::ControlState::selected_below));
+  EXPECT_FALSE(columnRows[2].flags.Has(look::ControlState::selected_below));
+  EXPECT_TRUE(columnRows[2].flags.Has(look::ControlState::activated));
 
   text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
   // What is tested: The defaults of ControlLook (through StubLook):
-  //   ListRowsByLook(); DrawListRowBackground() of a row selected and not,
-  //   and DrawListRow() of a selected row of a column list;
-  //   ListRowTextColor() selected and not, with and without the focus;
-  //   DrawDisclosure() expanded and collapsed, pressed, on a light and a
-  //   dark base, against DrawArrowShape() as BOutlineListView and
+  //   list_rows_by_look(); draw_list_row_background() of a row selected and
+  //   not, and draw_list_row() of a selected row of a column list;
+  //   list_row_text_color() selected and not, with and without the focus;
+  //   draw_disclosure() expanded and collapsed, pressed, on a light and a
+  //   dark base, against draw_arrow_shape() as BOutlineListView and
   //   BColumnListView called it.
   // Success criteria: The lists draw the rows themselves; a selected row is
-  //   filled with ListSelectedBackground, another not at all; DrawListRow()
-  //   draws as DrawListRowBackground(); the text is
-  //   ListSelectedItemText when selected, else ListItemText, regardless of
+  //   filled with list_selected_background, another not at all; draw_list_row()
+  //   draws as draw_list_row_background(); the text is
+  //   list_selected_item_text when selected, else list_item_text, regardless of
   //   the focus; the latch is the arrow down or right, darkened by
-  //   kDarken4Tint on light (kDarkenMaxTint pressed), lightened by
-  //   kLighten2Tint on dark (kLightenMaxTint pressed).
+  //   darken4_tint on light (darken_max_tint pressed), lightened by
+  //   lighten2_tint on dark (lighten_max_tint pressed).
   // Why it matters: Haiku's looks and applications must draw their lists
   //   unchanged (L8).
   //
   // Given
   const StubLook look;
-  const Palette palette = Palette::Default();
+  const look::Palette palette = look::Palette::get_default();
   const FixedTextSystem text;
   const gfx::Caps caps;
   const auto dump = [&](auto draw) {
     gfx::Canvas canvas({0, 0, 100, 100});
-    DrawContext context{canvas, caps, palette, text, 1};
+    look::DrawContext context{canvas, caps, palette, text, 1};
     draw(context);
     return gfx::DumpText(*canvas.Finish());
   };
   const gfx::Color light{0.85f, 0.85f, 0.85f, 1};
   const gfx::Color dark{0.2f, 0.2f, 0.2f, 1};
   const auto latch = [&](const gfx::Color& base, bool expanded, bool pressed) {
-    return dump([&](DrawContext& context) {
-      look.DrawDisclosure(context, {10, 10, 22, 22}, base, expanded,
-                          pressed ? ControlStateFlags(ControlState::Clicked)
-                                  : ControlStateFlags{});
+    return dump([&](look::DrawContext& context) {
+      look.draw_disclosure(
+          context, {10, 10, 22, 22}, base, expanded,
+          pressed ? look::ControlStateFlags(look::ControlState::clicked)
+                  : look::ControlStateFlags{});
     });
   };
-  const auto arrow = [&](const gfx::Color& base, ArrowDirection direction,
+  const auto arrow = [&](const gfx::Color& base, look::ArrowDirection direction,
                          float tint) {
-    return dump([&](DrawContext& context) {
+    return dump([&](look::DrawContext& context) {
       gfx::Rect rect{10, 10, 22, 22};
-      look.DrawArrowShape(context, rect, base, direction, {}, tint);
+      look.draw_arrow_shape(context, rect, base, direction, {}, tint);
     });
   };
 
   // When
-  const std::string selected = dump([&](DrawContext& context) {
-    look.DrawListRowBackground(context, {0, 0, 100, 20}, light,
-                               ControlState::Activated);
+  const std::string selected = dump([&](look::DrawContext& context) {
+    look.draw_list_row_background(context, {0, 0, 100, 20}, light,
+                                  look::ControlState::activated);
   });
-  const std::string plain = dump([&](DrawContext& context) {
-    look.DrawListRowBackground(context, {0, 0, 100, 20}, light,
-                               ControlState::Focused);
+  const std::string plain = dump([&](look::DrawContext& context) {
+    look.draw_list_row_background(context, {0, 0, 100, 20}, light,
+                                  look::ControlState::focused);
   });
-  const std::string ofColumns = dump([&](DrawContext& context) {
-    look.DrawListRow(context, {0, 0, 100, 20}, light, ControlState::Activated,
-                     ListKind::Columns);
+  const std::string ofColumns = dump([&](look::DrawContext& context) {
+    look.draw_list_row(context, {0, 0, 100, 20}, light,
+                       look::ControlState::activated, look::ListKind::columns);
   });
 
   // Then
-  EXPECT_FALSE(look.ListRowsByLook());
+  EXPECT_FALSE(look.list_rows_by_look());
   EXPECT_NE(selected.find("FillRect rect=[0 0 100 20]"), std::string::npos)
       << selected;
   EXPECT_EQ(plain.find("Fill"), std::string::npos) << plain;
   EXPECT_EQ(ofColumns, selected);
-  EXPECT_EQ(look.ListRowTextColor(palette, ControlState::Activated),
-            palette.Get(BColorWhich::ListSelectedItemText));
-  EXPECT_EQ(look.ListRowTextColor(
-                palette, ControlState::Activated | ControlState::Focused),
-            palette.Get(BColorWhich::ListSelectedItemText));
-  EXPECT_EQ(look.ListRowTextColor(palette, ControlState::Focused),
-            palette.Get(BColorWhich::ListItemText));
+  EXPECT_EQ(look.list_row_text_color(palette, look::ControlState::activated),
+            palette.get(look::ColorRole::list_selected_item_text));
+  EXPECT_EQ(look.list_row_text_color(palette, look::ControlState::activated |
+                                                  look::ControlState::focused),
+            palette.get(look::ColorRole::list_selected_item_text));
+  EXPECT_EQ(look.list_row_text_color(palette, look::ControlState::focused),
+            palette.get(look::ColorRole::list_item_text));
   EXPECT_EQ(latch(light, true, false),
-            arrow(light, ArrowDirection::Down, kDarken4Tint));
+            arrow(light, look::ArrowDirection::down, look::darken4_tint));
   EXPECT_EQ(latch(light, false, false),
-            arrow(light, ArrowDirection::Right, kDarken4Tint));
+            arrow(light, look::ArrowDirection::right, look::darken4_tint));
   EXPECT_EQ(latch(light, false, true),
-            arrow(light, ArrowDirection::Right, kDarkenMaxTint));
+            arrow(light, look::ArrowDirection::right, look::darken_max_tint));
   EXPECT_EQ(latch(dark, true, false),
-            arrow(dark, ArrowDirection::Down, kLighten2Tint));
+            arrow(dark, look::ArrowDirection::down, look::lighten2_tint));
   EXPECT_EQ(latch(dark, true, true),
-            arrow(dark, ArrowDirection::Down, kLightenMaxTint));
+            arrow(dark, look::ArrowDirection::down, look::lighten_max_tint));
 }
 
 TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
@@ -830,7 +841,7 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   //   leading 1) makes an item 17 high, its baseline 12 below its top.
   // Success criteria: The items are 30 high; "a"'s text is drawn at
   //   (20, 18), its baseline 6 lower (half the 13 added, rounded down);
-  //   the outline list asks for the inset of ListKind::Outline.
+  //   the outline list asks for the inset of ListKind::outline.
   // Why it matters: macOS' rows are 24 points high with the text in the
   //   middle and inset from the selection; without the look's height the
   //   selection of a macOS look becomes a capsule around a line of text.
@@ -851,7 +862,7 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   ASSERT_TRUE(list->AddItem(std::make_unique<BStringItem>("a")));
   ASSERT_TRUE(list->AddItem(std::make_unique<BStringItem>("b")));
   ASSERT_TRUE(outline->AddItem(std::make_unique<BStringItem>("c")));
-  const std::vector<ListKind> kinds = gInsetKinds;
+  const std::vector<look::ListKind> kinds = gInsetKinds;
   const std::string recorded = Recorded(*list);
 
   // Then
@@ -860,8 +871,8 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   EXPECT_EQ(outline->ItemAt(0)->Height(), 30.0f);
   EXPECT_NE(recorded.find("origin=(20 18)"), std::string::npos) << recorded;
   ASSERT_FALSE(kinds.empty());
-  EXPECT_EQ(kinds.front(), ListKind::List);
-  EXPECT_EQ(kinds.back(), ListKind::Outline);
+  EXPECT_EQ(kinds.front(), look::ListKind::list);
+  EXPECT_EQ(kinds.back(), look::ListKind::outline);
 
   text::TextSystem::set_default(nullptr);
 }
@@ -869,17 +880,17 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
 // A look that leaves out the lines between the rows of column lists.
 class NoDividersLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"no-dividers", "No dividers", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"no-dividers", "No dividers", 1, look::ConformanceLevel::c1, {}};
   }
 
-  bool ColumnRowDividers() const override { return false; }
+  bool column_row_dividers() const override { return false; }
 };
 
 TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
   // What is tested: A BColumnListView with the rows "a" and "b" and red as
   //   its row divider color, its rows recorded in a window of the default
-  //   look (ColumnRowDividers() true) and in one whose look leaves them out.
+  //   look (column_row_dividers() true) and in one whose look leaves them out.
   // Success criteria: The default look draws a red line below each row
   //   (two); the other draws none.
   // Why it matters: macOS's tables have no lines between their rows;
@@ -933,7 +944,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   // Success criteria: "b" lies 30 below "a" and is 30 high; the titles are
   //   40 high; the look draws their background in all of them, a vertical
   //   line after each title and the horizontal one below them last, and
-  //   one indicator, ascending and primary, where its SortIndicatorFrame()
+  //   one indicator, ascending and primary, where its sort_indicator_frame()
   //   puts it; "Name" is drawn bold, "Size" not.
   // Why it matters: macOS' table header is a plain bar, 28 points high,
   //   with short lines between the titles, a chevron for the sort order
@@ -981,7 +992,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   EXPECT_EQ(titles->Bounds().Height(), 40.0f);
   ASSERT_EQ(gTitleBackgrounds.size(), 1u);
   EXPECT_EQ(gTitleBackgrounds[0].rect, titles->Bounds());
-  EXPECT_EQ(gTitleBackgrounds[0].flags, ControlStateFlags{});
+  EXPECT_EQ(gTitleBackgrounds[0].flags, look::ControlStateFlags{});
   ASSERT_EQ(gSeparators.size(), 3u);
   EXPECT_EQ(gSeparators[0].orientation, BOrientation::Vertical);
   EXPECT_EQ(gSeparators[1].orientation, BOrientation::Vertical);
@@ -1000,30 +1011,30 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
 
 TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
   // What is tested: The defaults of interface version 14 (through
-  //   StubLook): ListRowHeight(), ListRowTextInset(), ColumnTitleHeight(),
-  //   DrawColumnTitleBackground() plain and pressed,
-  //   DrawColumnTitleSeparator() vertical and horizontal,
-  //   SortIndicatorFrame() in wide and narrow titles, DrawSortIndicator()
-  //   and BoldSortedColumnTitle().
+  //   StubLook): list_row_height(), list_row_text_inset(),
+  //   column_title_height(), draw_column_title_background() plain and pressed,
+  //   draw_column_title_separator() vertical and horizontal,
+  //   sort_indicator_frame() in wide and narrow titles, draw_sort_indicator()
+  //   and bold_sorted_column_title().
   // Success criteria: The heights are those asked; the inset is
-  //   DefaultLabelSpacing(); the background is DrawButtonBackground(); the
+  //   default_label_spacing(); the background is draw_button_background(); the
   //   vertical line is a dark and a light pixel column at the right edge
   //   above the last pixel row, the horizontal one the last pixel row in
   //   the dark color; the indicator is 7 pixels square, 4 from the right,
   //   centered, and missing in titles at most 15 wide; it is Haiku's arrow,
-  //   darkened by kDarken4Tint for the first sort column, else
-  //   kDarken2Tint; no title is bold.
+  //   darkened by darken4_tint for the first sort column, else
+  //   darken2_tint; no title is bold.
   // Why it matters: Haiku's looks and applications must draw their lists
   //   unchanged (L8).
   //
   // Given
   const StubLook look;
-  const Palette palette = Palette::Default();
+  const look::Palette palette = look::Palette::get_default();
   const FixedTextSystem text;
   const gfx::Caps caps;
   const auto dump = [&](auto draw) {
     gfx::Canvas canvas({0, 0, 120, 40});
-    DrawContext context{canvas, caps, palette, text, 1};
+    look::DrawContext context{canvas, caps, palette, text, 1};
     draw(context);
     return gfx::DumpText(*canvas.Finish());
   };
@@ -1033,60 +1044,64 @@ TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
   const gfx::Rect title{0, 0, 100, 20};
 
   // When
-  const auto background = [&](ControlStateFlags flags) {
-    return dump([&](DrawContext& context) {
-      look.DrawColumnTitleBackground(context, title, base, flags);
+  const auto background = [&](look::ControlStateFlags flags) {
+    return dump([&](look::DrawContext& context) {
+      look.draw_column_title_background(context, title, base, flags);
     });
   };
-  const auto button = [&](ControlStateFlags flags) {
-    return dump([&](DrawContext& context) {
+  const auto button = [&](look::ControlStateFlags flags) {
+    return dump([&](look::DrawContext& context) {
       gfx::Rect rect = title;
-      static_cast<const ControlLook&>(look).DrawButtonBackground(context, rect,
-                                                                 base, flags);
+      static_cast<const look::ControlLook&>(look).draw_button_background(
+          context, rect, base, flags);
     });
   };
   const auto separator = [&](BOrientation orientation) {
-    return dump([&](DrawContext& context) {
-      look.DrawColumnTitleSeparator(context, title, line, light, orientation);
+    return dump([&](look::DrawContext& context) {
+      look.draw_column_title_separator(context, title, line, light,
+                                       orientation);
     });
   };
-  const std::string haikusVertical = dump([&](DrawContext& context) {
+  const std::string haikusVertical = dump([&](look::DrawContext& context) {
     context.canvas.FillRect({99, 0, 100, 19}, {.color = line});
     context.canvas.FillRect({100, 0, 101, 19}, {.color = light});
   });
-  const std::string haikusHorizontal = dump([&](DrawContext& context) {
+  const std::string haikusHorizontal = dump([&](look::DrawContext& context) {
     context.canvas.FillRect({0, 19, 100, 20}, {.color = line});
   });
   const auto indicator = [&](bool ascending, bool primary) {
-    return dump([&](DrawContext& context) {
-      look.DrawSortIndicator(context, {89, 6, 96, 13}, base, ascending,
-                             primary);
+    return dump([&](look::DrawContext& context) {
+      look.draw_sort_indicator(context, {89, 6, 96, 13}, base, ascending,
+                               primary);
     });
   };
-  const auto arrow = [&](ArrowDirection direction, float tint) {
-    return dump([&](DrawContext& context) {
+  const auto arrow = [&](look::ArrowDirection direction, float tint) {
+    return dump([&](look::DrawContext& context) {
       gfx::Rect rect{89, 6, 96, 13};
-      look.DrawArrowShape(context, rect, base, direction, {}, tint);
+      look.draw_arrow_shape(context, rect, base, direction, {}, tint);
     });
   };
 
   // Then
-  EXPECT_EQ(look.ListRowHeight(17), 17.0f);
-  EXPECT_EQ(look.ListRowTextInset(text, ListKind::List),
-            look.DefaultLabelSpacing(text));
-  EXPECT_EQ(look.ListRowTextInset(text, ListKind::Outline),
-            look.DefaultLabelSpacing(text));
-  EXPECT_EQ(look.ColumnTitleHeight(19), 19.0f);
+  EXPECT_EQ(look.list_row_height(17), 17.0f);
+  EXPECT_EQ(look.list_row_text_inset(text, look::ListKind::list),
+            look.default_label_spacing(text));
+  EXPECT_EQ(look.list_row_text_inset(text, look::ListKind::outline),
+            look.default_label_spacing(text));
+  EXPECT_EQ(look.column_title_height(19), 19.0f);
   EXPECT_EQ(background({}), button({}));
-  EXPECT_EQ(background(ControlState::Clicked), button(ControlState::Clicked));
+  EXPECT_EQ(background(look::ControlState::clicked),
+            button(look::ControlState::clicked));
   EXPECT_EQ(separator(BOrientation::Vertical), haikusVertical);
   EXPECT_EQ(separator(BOrientation::Horizontal), haikusHorizontal);
-  EXPECT_EQ(look.SortIndicatorFrame(title), (gfx::Rect{89, 6, 96, 13}));
-  EXPECT_TRUE(look.SortIndicatorFrame({0, 0, 15, 20}).IsEmpty());
-  EXPECT_FALSE(look.SortIndicatorFrame({0, 0, 16, 20}).IsEmpty());
-  EXPECT_EQ(indicator(true, true), arrow(ArrowDirection::Up, kDarken4Tint));
-  EXPECT_EQ(indicator(false, false), arrow(ArrowDirection::Down, kDarken2Tint));
-  EXPECT_FALSE(look.BoldSortedColumnTitle());
+  EXPECT_EQ(look.sort_indicator_frame(title), (gfx::Rect{89, 6, 96, 13}));
+  EXPECT_TRUE(look.sort_indicator_frame({0, 0, 15, 20}).IsEmpty());
+  EXPECT_FALSE(look.sort_indicator_frame({0, 0, 16, 20}).IsEmpty());
+  EXPECT_EQ(indicator(true, true),
+            arrow(look::ArrowDirection::up, look::darken4_tint));
+  EXPECT_EQ(indicator(false, false),
+            arrow(look::ArrowDirection::down, look::darken2_tint));
+  EXPECT_FALSE(look.bold_sorted_column_title());
 }
 
 }  // namespace

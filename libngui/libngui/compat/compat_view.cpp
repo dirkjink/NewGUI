@@ -18,7 +18,7 @@
 
 namespace ngui::compat {
 
-CompatView::CompatView(DrawContext& context)
+CompatView::CompatView(look::DrawContext& context)
     : fContext(context),
       // BView's defaults: black on white, pen size 1, B_OP_COPY, butt caps
       // and miter joins.
@@ -58,7 +58,7 @@ void CompatView::SetLowColor(uint8 r, uint8 g, uint8 b, uint8 a) {
 rgb_color CompatView::LowColor() const { return fState.low; }
 
 rgb_color CompatView::UiColor(color_which which) const {
-  return ToRgbColor(fContext.palette.Get(which));
+  return ToRgbColor(fContext.palette.get(which));
 }
 
 void CompatView::PushState() {

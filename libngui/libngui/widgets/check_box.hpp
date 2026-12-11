@@ -40,7 +40,7 @@ class NGUI_EXPORT BCheckBox : public BControl {
   ~BCheckBox() override;
   /*!< Destroys the check box. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The box and the label by the look. */
 
   void KeyDown(std::string_view bytes) override;

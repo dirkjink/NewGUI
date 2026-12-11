@@ -168,8 +168,9 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
       const std::size_t end =
           std::min(path->find(kSeparator, start), path->size());
       if (end > start) {
-        const LookPluginReport report = LookRegistry::Default().LoadPlugins(
-            std::filesystem::path(path->substr(start, end - start)));
+        const look::LookPluginReport report =
+            look::LookRegistry::get_default().load_plugins(
+                std::filesystem::path(path->substr(start, end - start)));
         for (const std::string& warning : report.warnings) {
           std::fprintf(stderr, "ngui: look plugin: %s\n", warning.c_str());
         }
@@ -183,7 +184,8 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
   if (const std::optional<std::string> look =
           detail::EnvironmentVariable("NGUI_CONTROL_LOOK");
       look.has_value() && !look->empty()) {
-    const auto selection = LookRegistry::Default().SelectAtStart(*look);
+    const auto selection =
+        look::LookRegistry::get_default().select_at_start(*look);
     if (selection.has_value() && !selection->warning.empty()) {
       std::fprintf(stderr, "ngui: %s\n", selection->warning.c_str());
     }
@@ -627,15 +629,17 @@ void detail::ApplyColorScheme() {
     accent = BApplication::CustomAccentColor();
   }
   // NewGUI: the current look's colors, if it has its own (18.10)
-  if (const std::shared_ptr<const ControlLook> look =
-          LookRegistry::Default().Current()) {
-    if (std::optional<Palette> colors = look->Colors(dark, accent)) {
-      Palette::SetCurrent(*colors);
+  if (const std::shared_ptr<const look::ControlLook> look =
+          look::LookRegistry::get_default().current()) {
+    if (std::optional<look::Palette> colors = look->colors(dark, accent)) {
+      look::Palette::set_current(*colors);
       return;
     }
   }
-  const Palette& base = dark ? Palette::Dark() : Palette::Default();
-  Palette::SetCurrent(accent.has_value() ? base.WithAccent(*accent) : base);
+  const look::Palette& base =
+      dark ? look::Palette::dark() : look::Palette::get_default();
+  look::Palette::set_current(accent.has_value() ? base.with_accent(*accent)
+                                                : base);
 }
 
 void BApplication::SetWindowFrames(BWindowFrames frames) {
@@ -988,8 +992,8 @@ std::expected<void, Error> BApplication::StartRecording(
     const std::filesystem::path& file) {
   remote::RecordingStart start;
   start.signature = fSignature;
-  if (const auto look = LookRegistry::DefaultLook()) {
-    start.look = std::string(look->Info().id);
+  if (const auto look = look::LookRegistry::default_look()) {
+    start.look = std::string(look->info().id);
   }
   start.languages = locale::LocaleRoster::get_default()->preferred_languages();
   for (const detail::WindowEntry& window : detail::WindowEntries()) {

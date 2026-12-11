@@ -172,7 +172,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
   // texts cut to fit: each view drawn anew, its children's lists kept,
   // so that a report belongs to the view that drew
   const gfx::Caps caps;
-  const DrawEnvironment environment{caps, Palette::Current(),
+  const DrawEnvironment environment{caps, look::Palette::current(),
                                     text::TextSystem::get_default(), 1};
   for (const Entry& entry : entries) {
     std::set<std::string> cut;
@@ -391,7 +391,8 @@ LintReport lint_matrix(
     const text::TextSystem* text = &text::TextSystem::get_default();
     const std::shared_ptr<const locale::Catalog> catalog =
         locale::LocaleRoster::get_default()->catalog();
-    const std::string look(LookRegistry::Default().Current()->Info().id);
+    const std::string look(
+        look::LookRegistry::get_default().current()->info().id);
     if (configuration.text != nullptr) {
       text::TextSystem::set_default(configuration.text);
     }
@@ -400,7 +401,7 @@ LintReport lint_matrix(
           locale::Catalog::pseudo());
     }
     if (!configuration.look.empty()) {
-      (void)LookRegistry::Default().SetCurrent(configuration.look);
+      (void)look::LookRegistry::get_default().set_current(configuration.look);
     }
     {
       std::unique_ptr<BApplication> app = make_application();
@@ -422,7 +423,7 @@ LintReport lint_matrix(
         }
       }
     }
-    (void)LookRegistry::Default().SetCurrent(look);
+    (void)look::LookRegistry::get_default().set_current(look);
     locale::LocaleRoster::get_default()->set_catalog(catalog);
     text::TextSystem::set_default(text);
   }

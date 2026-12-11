@@ -139,7 +139,8 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
   // Given
   const gfx::Caps caps;
   const FixedTextSystem text;
-  const DrawEnvironment environment{caps, Palette::Default(), text, 1};
+  const DrawEnvironment environment{caps, look::Palette::get_default(), text,
+                                    1};
   const BPicture off = Filled(30, 20, {0.5f, 0.5f, 0.5f, 1});
   const BPicture on = Filled(24, 26, {0, 0.6f, 0, 1});
   const BPicture disabledOff = Filled(30, 20, {0.8f, 0.8f, 0.8f, 1});

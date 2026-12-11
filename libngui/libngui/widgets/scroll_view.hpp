@@ -48,7 +48,7 @@ class NGUI_EXPORT BScrollView : public BView {
   ~BScrollView() override;
   /*!< Destroys it with its target and scroll bars. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The frame around the target and the bars. */
   void FrameResized(float width, float height) override;
   /*!< Sets up the bars for a target that supports the
@@ -82,9 +82,9 @@ class NGUI_EXPORT BScrollView : public BView {
   BBorderStyle Border() const;
   /*!< The border style. */
 
-  void SetBorders(BorderFlags borders);
+  void SetBorders(look::BorderFlags borders);
   /*!< Which sides have a border (only for a layout). */
-  BorderFlags Borders() const;
+  look::BorderFlags Borders() const;
   /*!< Which sides have a border. */
 
   virtual std::expected<void, Error> SetBorderHighlighted(bool highlight);
@@ -120,7 +120,7 @@ class NGUI_EXPORT BScrollView : public BView {
   BScrollBar* fHorizontalScrollBar = nullptr;
   BScrollBar* fVerticalScrollBar = nullptr;
   BBorderStyle fBorder;
-  BorderFlags fBorders = kAllBorders;
+  look::BorderFlags fBorders = look::all_borders;
   bool fHighlighted = false;
   bool fOverlay = false;
   // the bars lie over the target (18.15)

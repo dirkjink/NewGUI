@@ -869,12 +869,12 @@ FontSpec FontTextSystem::role_font(FontRole role) const {
   }
   // the current look's font of the role, if the text system bundles it
   // (LookInfo::fonts)
-  if (const std::shared_ptr<const ControlLook> look =
-          LookRegistry::Default().Current()) {
-    const LookFonts& fonts = look->Info().fonts;
-    const LookFont& wanted = role == FontRole::bold    ? fonts.bold
-                             : role == FontRole::fixed ? fonts.fixed
-                                                       : fonts.plain;
+  if (const std::shared_ptr<const look::ControlLook> look =
+          look::LookRegistry::get_default().current()) {
+    const look::LookFonts& fonts = look->info().fonts;
+    const look::LookFont& wanted = role == FontRole::bold    ? fonts.bold
+                                   : role == FontRole::fixed ? fonts.fixed
+                                                             : fonts.plain;
     if (!wanted.family.empty()) {
       static const std::vector<FontFamilyStyle> styles = bundled_styles();
       for (const FontFamilyStyle& style : styles) {

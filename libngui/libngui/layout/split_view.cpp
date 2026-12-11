@@ -23,7 +23,7 @@ SplitView::SplitView(BOrientation orientation, float spacing)
     : BView(std::string_view{}, BViewFlag::WillDraw |
                                     BViewFlag::FullUpdateOnResize |
                                     BViewFlag::InvalidateAfterLayout) {
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
   auto layout = std::make_unique<details::SplitLayout>(orientation, spacing);
   split_layout_ = layout.get();
   BView::SetLayout(std::move(layout));
@@ -142,7 +142,7 @@ void SplitView::AttachedToWindow() {
   }
 }
 
-void SplitView::Draw(DrawContext& context) {
+void SplitView::Draw(look::DrawContext& context) {
   // draw the splitters
   int32 dragged_splitter_index = split_layout_->dragged_splitter();
   int32 count = split_layout_->count_items();
@@ -196,16 +196,17 @@ layout::Layout* SplitView::SetLayout(
   return nullptr;
 }
 
-void SplitView::draw_splitter(DrawContext& context, gfx::Rect frame,
+void SplitView::draw_splitter(look::DrawContext& context, gfx::Rect frame,
                               BOrientation orientation, bool pressed) {
   // Haiku's _DrawDefaultSplitter()
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
   if (pressed) {
-    flags |= ControlState::Activated;
+    flags |= look::ControlState::activated;
   }
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  Look().DrawSplitter(context, frame, base, orientation, flags, BorderFlags{});
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  Look().draw_splitter(context, frame, base, orientation, flags,
+                       look::BorderFlags{});
 }
 
 }  // namespace ngui::layout

@@ -22,8 +22,8 @@ concept FlagEnum =
 
 /*! A type-safe set of bit flags over the enumeration \a E. Replaces Haiku's
      anonymous `B_` constants combined with `|` (CONVENTION.md, section N2.5;
-    specification 18.3, L5): `ControlStateFlags state = ControlState::Focused |
-    ControlState::Clicked;`.
+    specification 18.3, L5): `ControlStateFlags state = ControlState::focused |
+    ControlState::clicked;`.
 
      Trivially copyable; the value is the bitwise or of the contained flags.
 */
@@ -170,8 +170,8 @@ constexpr Flags<E>& Flags<E>::operator^=(Flags other) {
 
     \code
     enum class ControlState : uint32_t {
-        Focused = 1u << 0,
-        Clicked = 1u << 1
+        focused = 1u << 0,
+        clicked = 1u << 1
     };
     NGUI_FLAG_ENUM(ControlState)
 

@@ -560,7 +560,7 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   (void)activated.AddBool("active", true);
   (void)window.SendMessage(activated);
   BOutlineListView probe("probe");
-  const float indent = probe.Look().DefaultItemSpacing(fixed);
+  const float indent = probe.Look().default_item_spacing(fixed);
   const auto click = [&](float x, int32 item) {
     for (std::uint32_t what : {kMouseDown, kMouseUp}) {
       BMessage message(what);

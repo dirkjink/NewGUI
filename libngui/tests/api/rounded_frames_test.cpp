@@ -5,9 +5,9 @@
  */
 
 // Round corners and a shadow (specification 18.16): a window frame that
-// cuts the content to rounded corners (WindowDecorator::ContentShape()) and
+// cuts the content to rounded corners (WindowDecorator::content_shape()) and
 // lets clicks through a shadow around it (WindowFrameLayout::input); open
-// menus with the look's rounded corners (ControlLook::MenuCornerRadius()).
+// menus with the look's rounded corners (ControlLook::menu_corner_radius()).
 
 #include <atomic>
 #include <chrono>
@@ -82,13 +82,13 @@ class RoundDecorator : public StubDecorator {
  public:
   using StubDecorator::StubDecorator;
 
-  gfx::Rect Bounds() const override {
-    const gfx::Rect frame = StubDecorator::Bounds();
+  gfx::Rect bounds() const override {
+    const gfx::Rect frame = StubDecorator::bounds();
     return {frame.x0 - 10, frame.y0 - 10, frame.x1 + 10, frame.y1 + 10};
   }
 
-  gfx::RRect ContentShape() const override {
-    const gfx::Size size = ContentSize();
+  gfx::RRect content_shape() const override {
+    const gfx::Size size = content_size();
     return {{0, 0, size.w, size.h}, {0, 0, 8, 8}};
   }
 };
@@ -109,44 +109,50 @@ class RoundLook : public StubLook {
       : fShadow(shadow), fGlass(glass) {}
 
  public:
-  LookInfo Info() const override {
+  look::LookInfo info() const override {
     if (fGlass) {
-      return {"round-glass", "Round with glass", 1, ConformanceLevel::C1, {}};
+      return {
+          "round-glass", "Round with glass", 1, look::ConformanceLevel::c1, {}};
     }
     if (fShadow) {
-      return {"round-shadow", "Round with shadow", 1, ConformanceLevel::C1, {}};
+      return {"round-shadow",
+              "Round with shadow",
+              1,
+              look::ConformanceLevel::c1,
+              {}};
     }
-    return {"round", "Round", 1, ConformanceLevel::C1, {}};
+    return {"round", "Round", 1, look::ConformanceLevel::c1, {}};
   }
 
-  std::optional<gfx::Color> MaterialTint(Material material,
-                                         const Palette&) const override {
-    if (fGlass && material == Material::Menu) {
+  std::optional<gfx::Color> material_tint(look::Material material,
+                                          const look::Palette&) const override {
+    if (fGlass && material == look::Material::menu) {
       return kGlassTint;
     }
     return std::nullopt;
   }
 
-  void DrawMenuBackground(DrawContext& context, gfx::Rect& rect,
-                          const gfx::Color&, ControlStateFlags,
-                          BorderFlags) const override {
+  void draw_menu_background(look::DrawContext& context, gfx::Rect& rect,
+                            const gfx::Color&, look::ControlStateFlags,
+                            look::BorderFlags) const override {
     context.canvas.FillRect(
         rect,
         {.color = context.materials ? kGlassTint : gfx::Color{0, 1, 0, 1}});
   }
 
-  std::unique_ptr<WindowDecorator> CreateWindowDecorator(
+  std::unique_ptr<look::WindowDecorator> create_window_decorator(
       const text::TextSystem& text) const override {
     return std::make_unique<RoundDecorator>(text);
   }
 
-  float MenuCornerRadius() const override { return 6; }
+  float menu_corner_radius() const override { return 6; }
 
-  Insets MenuShadowInsets() const override {
-    return fShadow ? Insets{4, 30, 4, 8} : Insets{0, 0, 0, 0};
+  look::Insets menu_shadow_insets() const override {
+    return fShadow ? look::Insets{4, 30, 4, 8} : look::Insets{0, 0, 0, 0};
   }
 
-  void DrawMenuShadow(DrawContext& context, gfx::Rect menu) const override {
+  void draw_menu_shadow(look::DrawContext& context,
+                        gfx::Rect menu) const override {
     context.canvas.FillRect(
         {menu.x0 - 4, menu.y0 - 30, menu.x1 + 4, menu.y1 + 8},
         {.color = {0, 0, 0, context.materials ? 0.2f : 0.25f}});
@@ -223,12 +229,12 @@ class RoundApp {
  private:
   static bool _Register() {
     static const bool registered =
-        LookRegistry::Default().Register(
+        look::LookRegistry::get_default().add(
             "round", [] { return std::make_shared<const RoundLook>(); }) &&
-        LookRegistry::Default().Register(
+        look::LookRegistry::get_default().add(
             "round-shadow",
             [] { return std::make_shared<const RoundLook>(true); }) &&
-        LookRegistry::Default().Register("round-glass", [] {
+        look::LookRegistry::get_default().add("round-glass", [] {
           return std::make_shared<const RoundLook>(true, true);
         });
     return registered;
@@ -349,7 +355,7 @@ TEST(RoundedFramesTest, ARoundedMenuHasNoBorderAroundTheLooksEdge) {
   //   from the popup's corner (0, 0) to its far corner, and the popup
   //   strokes no border of Haiku's B_BORDERED_WINDOW_LOOK around it.
   // Why it matters: A look that rounds menus draws their edge itself
-  //   (DrawMenuBackground()); Haiku's one pixel border around it showed on
+  //   (draw_menu_background()); Haiku's one pixel border around it showed on
   //   macOS as a dark line outside macOS's own edge (desktop test,
   //   2026-12-05).
   //
@@ -413,7 +419,7 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow) {
 TEST(RoundedFramesTest, AMenuOverAMaterialKeepsTheLooksShadowBesideIt) {
   // What is tested: The menu "File" opened with a click on its title, in a
   //   look whose menus are rounded by 6, have a shadow (4 beside, 30 above,
-  //   8 below) and want a material tinted white at 25 % (MaterialTint()),
+  //   8 below) and want a material tinted white at 25 % (material_tint()),
   //   on a platform with materials (HasMaterials()).
   // Success criteria: The popup window is transparent, 8 wider and 38
   //   higher than the menu, and takes the mouse only on the menu; it asks
@@ -440,7 +446,7 @@ TEST(RoundedFramesTest, AMenuOverAMaterialKeepsTheLooksShadowBesideIt) {
   const gfx::Rect menu{4, 30, frame.Width() - 4, frame.Height() - 8};
   const std::vector<MaterialArea> materials = popup->Materials();
   ASSERT_EQ(materials.size(), 1u);
-  EXPECT_EQ(materials[0], (MaterialArea{menu, 6, Material::Menu}));
+  EXPECT_EQ(materials[0], (MaterialArea{menu, 6, look::Material::menu}));
   const WindowFrameLayout layout = popup->FrameLayout();
   ASSERT_EQ(layout.input.size(), 1u);
   EXPECT_EQ(layout.input[0], menu);
@@ -484,7 +490,7 @@ TEST(RoundedFramesTest, AMenuHasNoMaterialUnlessTheLookWantsOne) {
   //   materials.
   // Success criteria: The popup asks for no material and draws the look's
   //   shadow and its opaque menu background.
-  // Why it matters: Materials are the look's choice (MaterialTint(), none
+  // Why it matters: Materials are the look's choice (material_tint(), none
   //   by default); Haiku's looks stay as they are on macOS.
   //
   // Given

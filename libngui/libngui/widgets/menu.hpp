@@ -62,7 +62,7 @@ class NGUI_EXPORT BMenu : public BView {
        out. */
   void DetachedFromWindow() override;
   /*!< Uninstalls the items. */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< Background and items. */
 
   gfx::Size MinSize() override;
@@ -174,9 +174,9 @@ class NGUI_EXPORT BMenu : public BView {
   BMenuLayout Layout() const;
   /*!< How the items are arranged. */
 
-  virtual void DrawBackground(DrawContext& context);
+  virtual void DrawBackground(look::DrawContext& context);
   /*!< The menu background. */
-  void DrawItems(DrawContext& context);
+  void DrawItems(look::DrawContext& context);
   /*!< All items. */
 
   /*! What AddDynamicItem() is asked to do (Haiku's add_state). */

@@ -300,7 +300,7 @@ std::string BMenuItem::TruncateLabel(float maxWidth) {
   return shown;
 }
 
-void BMenuItem::DrawContent(DrawContext& context) {
+void BMenuItem::DrawContent(look::DrawContext& context) {
   fSuper->_CacheFontInfo();
 
   const gfx::Point location = ContentLocation();
@@ -348,12 +348,12 @@ void BMenuItem::DrawContent(DrawContext& context) {
   }
 }
 
-void BMenuItem::Draw(DrawContext& context) {
+void BMenuItem::Draw(look::DrawContext& context) {
   if (_IsActivated()) {
     // fill in the background
     gfx::Rect frame(Frame());
-    fSuper->Look().DrawMenuItemBackground(context, frame, LowColor(context),
-                                          ControlState::Activated);
+    fSuper->Look().draw_menu_item_background(context, frame, LowColor(context),
+                                             look::ControlState::activated);
   }
 
   // draw content
@@ -387,21 +387,21 @@ gfx::Point BMenuItem::ContentLocation() const {
   return {fBounds.x0 + padding.x0, fBounds.y0 + padding.y0};
 }
 
-gfx::Color BMenuItem::LowColor(const DrawContext& context) const {
+gfx::Color BMenuItem::LowColor(const look::DrawContext& context) const {
   return _IsActivated()
-             ? context.palette.Get(BColorWhich::MenuSelectedBackground)
-             : context.palette.Get(BColorWhich::MenuBackground);
+             ? context.palette.get(look::ColorRole::menu_selected_background)
+             : context.palette.get(look::ColorRole::menu_background);
 }
 
-gfx::Color BMenuItem::HighColor(const DrawContext& context) const {
+gfx::Color BMenuItem::HighColor(const look::DrawContext& context) const {
   bool isEnabled = IsEnabled();
   bool isSelected = IsSelected();
 
   if (isEnabled && isSelected) {
-    return context.palette.Get(BColorWhich::MenuSelectedItemText);
+    return context.palette.get(look::ColorRole::menu_selected_item_text);
   }
   if (isEnabled) {
-    return context.palette.Get(BColorWhich::MenuItemText);
+    return context.palette.get(look::ColorRole::menu_item_text);
   }
 
   // Haiku: a tint of the menu's low color, which is LowColor() here
@@ -526,7 +526,7 @@ bool BMenuItem::_IsActivated() const {
   return IsSelected() && IsEnabled();
 }
 
-void BMenuItem::_DrawMarkSymbol(DrawContext& context) {
+void BMenuItem::_DrawMarkSymbol(look::DrawContext& context) {
   // NewGUI: the look draws it in the item's left margin (18.16; Haiku's
   // check mark by default)
   float leftMargin;
@@ -536,17 +536,17 @@ void BMenuItem::_DrawMarkSymbol(DrawContext& context) {
                          fBounds.y1 + 1};
   const gfx::Color color = compat::ToColor(
       compat::tint_color(compat::ToRgbColor(HighColor(context)), kMarkTint));
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
   if (IsSelected()) {
-    flags |= ControlState::Activated;
+    flags |= look::ControlState::activated;
   }
-  fSuper->Look().DrawMenuItemMark(context, margin, color, flags);
+  fSuper->Look().draw_menu_item_mark(context, margin, color, flags);
 }
 
-void BMenuItem::_DrawShortcutSymbol(DrawContext& context, bool submenus) {
+void BMenuItem::_DrawShortcutSymbol(look::DrawContext& context, bool submenus) {
   const text::TextSystem& text = context.text;
   // the menu's font size (Haiku: the menu's GetFont())
   const float fontSize = context.font != nullptr
@@ -616,7 +616,7 @@ void BMenuItem::_DrawShortcutSymbol(DrawContext& context, bool submenus) {
   }
 }
 
-void BMenuItem::_DrawSubmenuSymbol(DrawContext& context) {
+void BMenuItem::_DrawSubmenuSymbol(look::DrawContext& context) {
   const BRect bounds(Inclusive(fBounds));
   float symbolSize = std::round(bounds.Height() * 2 / 3);
   BRect rect(bounds);
@@ -628,8 +628,8 @@ void BMenuItem::_DrawSubmenuSymbol(DrawContext& context) {
       BPoint(rect.left, bounds.top + (bounds.Height() - symbolSize) / 2));
 
   gfx::Rect frame = FromBRect(symbolRect);
-  fSuper->Look().DrawArrowShape(context, frame, HighColor(context),
-                                ArrowDirection::Right, {}, kMarkTint);
+  fSuper->Look().draw_arrow_shape(context, frame, HighColor(context),
+                                  look::ArrowDirection::right, {}, kMarkTint);
 }
 
 // #pragma mark - BSeparatorItem
@@ -668,7 +668,7 @@ void BSeparatorItem::GetContentSize(float* _width, float* _height) {
   }
 }
 
-void BSeparatorItem::Draw(DrawContext& context) {
+void BSeparatorItem::Draw(look::DrawContext& context) {
   BMenu* menu = Menu();
   if (menu == nullptr) {
     return;

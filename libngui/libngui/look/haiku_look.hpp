@@ -10,7 +10,7 @@
 #include <libngui/export.hpp>
 #include <libngui/look/control_look.hpp>
 
-namespace ngui {
+namespace ngui::look {
 
 /*! The Haiku look, id "haiku" (specification 18, 23.2: M13-Haiku): Haiku's
     HaikuControlLook, its default look, ported 1:1. Needs conformance level
@@ -21,6 +21,6 @@ namespace ngui {
     - No labels on the Tracker desktop (L4).
 */
 NGUI_EXPORT
-std::shared_ptr<const ControlLook> CreateHaikuLook();
+std::shared_ptr<const ControlLook> create_haiku_look();
 
-}  // namespace ngui
+}  // namespace ngui::look

@@ -6,7 +6,7 @@
 #pragma once
 
 // The frame NewGUI draws around a window (specification 18.9): what a look
-// supplies with ControlLook::CreateWindowDecorator(), and what BWindow asks
+// supplies with ControlLook::create_window_decorator(), and what BWindow asks
 // of it.
 
 #include <cstdint>
@@ -23,16 +23,16 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/window.hpp>
 
-namespace ngui {
+namespace ngui::look {
 
 /*! The frame of a window that NewGUI draws instead of the window system
     (BWindowFrames::Look, specification 18.9, ADR-106): its title bar,
     buttons and borders.
 
-    A look supplies it with ControlLook::CreateWindowDecorator(). The window
+    A look supplies it with ControlLook::create_window_decorator(). The window
     tells it its state - window look, flags, title, focus, content size, the
     button pressed and the part under the mouse - through the setters of this
-    class, which keep the state and call StateChanged(); the decorator lays
+    class, which keep the state and call state_changed(); the decorator lays
     itself out there. The window then asks it for its geometry and has it
     draw itself.
 
@@ -50,37 +50,38 @@ class NGUI_EXPORT WindowDecorator {
  public:
   /*! The parts of the frame (Haiku's Decorator::Region). */
   enum class Region : std::uint8_t {
-    None,           /*!< Not the frame: the content, or beside the title bar. */
-    TitleBar,       /*!< The title bar, Haiku's tab: it moves the window. */
-    CloseButton,    /*!< Closes the window. */
-    ZoomButton,     /*!< Zooms the window (BWindow::Zoom()). */
-    MinimizeButton, /*!< Minimizes the window (BWindow::Minimize()). */
-    LeftBorder,     /*!< The left border. */
-    RightBorder,    /*!< The right border. */
-    TopBorder,      /*!< The top border. */
-    BottomBorder,   /*!< The bottom border. */
-    LeftTopCorner,  /*!< The left top corner. */
-    LeftBottomCorner, /*!< The left bottom corner. */
-    RightTopCorner,   /*!< The right top corner. */
-    RightBottomCorner /*!< The right bottom corner, which resizes the window. */
+    none,         /*!< Not the frame: the content, or beside the title bar. */
+    title_bar,    /*!< The title bar, Haiku's tab: it moves the window. */
+    close_button, /*!< Closes the window. */
+    zoom_button,  /*!< Zooms the window (BWindow::Zoom()). */
+    minimize_button,    /*!< Minimizes the window (BWindow::Minimize()). */
+    left_border,        /*!< The left border. */
+    right_border,       /*!< The right border. */
+    top_border,         /*!< The top border. */
+    bottom_border,      /*!< The bottom border. */
+    left_top_corner,    /*!< The left top corner. */
+    left_bottom_corner, /*!< The left bottom corner. */
+    right_top_corner,   /*!< The right top corner. */
+    right_bottom_corner /*!< The right bottom corner, which resizes the window.
+                         */
   };
 
   /*! NewGUI (18.9): a part of the frame where the primary mouse button
       resizes the window, with the border or corner it moves. */
   struct ResizeArea {
     gfx::Rect rect; /*!< Where, in content coordinates. */
-    Region region;  /*!< A border or corner (LeftBorder ...). */
+    Region region;  /*!< A border or corner (left_border ...). */
   };
 
-  /*! What changed, for StateChanged(). */
+  /*! What changed, for state_changed(). */
   enum class Change : std::uint8_t {
-    WindowLook,  /*!< SetWindowLook() */
-    Flags,       /*!< SetFlags() */
-    Title,       /*!< SetTitle() */
-    Focus,       /*!< SetFocus() */
-    ContentSize, /*!< SetContentSize() */
-    Pressed,     /*!< SetPressed() */
-    Hover        /*!< SetHover() */
+    window_look,  /*!< set_window_look() */
+    flags,        /*!< set_flags() */
+    title,        /*!< set_title() */
+    focus,        /*!< set_focus() */
+    content_size, /*!< set_content_size() */
+    pressed,      /*!< set_pressed() */
+    hover         /*!< set_hover() */
   };
 
   explicit WindowDecorator(const text::TextSystem& text);
@@ -96,120 +97,120 @@ class NGUI_EXPORT WindowDecorator {
   /*!< Not copyable. */
 
   // The window's state, set by the window. Each setter that changes it
-  // calls StateChanged().
+  // calls state_changed().
 
-  void SetWindowLook(BWindowLook look);
+  void set_window_look(BWindowLook look);
   /*!< The window's look: titled, bordered, without
        border, document, modal or floating. */
-  BWindowLook WindowLook() const;
+  BWindowLook window_look() const;
   /*!< As set; BWindowLook::Titled at first. */
-  void SetFlags(BWindowFlags flags);
+  void set_flags(BWindowFlags flags);
   /*!< The window's flags: those that take buttons or
        the resizing away (BWindowFlag::NotClosable,
        NotZoomable, NotMinimizable, NotResizable). */
-  BWindowFlags WindowFlags() const;
+  BWindowFlags window_flags() const;
   /*!< As set; none at first. */
-  bool IsClosable() const;
+  bool is_closable() const;
   /*!< Without BWindowFlag::NotClosable. */
-  bool IsZoomable() const;
+  bool is_zoomable() const;
   /*!< Without BWindowFlag::NotZoomable. */
-  bool IsMinimizable() const;
+  bool is_minimizable() const;
   /*!< Without BWindowFlag::NotMinimizable. */
-  bool IsResizable() const;
+  bool is_resizable() const;
   /*!< Without BWindowFlag::NotResizable. */
-  void SetTitle(std::string_view title);
+  void set_title(std::string_view title);
   /*!< The window's title. */
-  const std::string& Title() const;
+  const std::string& title() const;
   /*!< As set; empty at first. */
-  void SetFocus(bool focused);
+  void set_focus(bool focused);
   /*!< Whether the window is the active one. */
-  bool IsFocus() const;
+  bool is_focus() const;
   /*!< As set; false at first. */
-  void SetContentSize(gfx::Size size);
+  void set_content_size(gfx::Size size);
   /*!< The content's size; a negative width or height
        counts as 0. */
-  gfx::Size ContentSize() const;
+  gfx::Size content_size() const;
   /*!< As set; {0, 0} at first. */
-  void SetPressed(Region button, bool pressed);
+  void set_pressed(Region button, bool pressed);
   /*!< Whether the mouse holds \a button down (a
        release on it counts as a click). */
-  bool IsPressed(Region button) const;
+  bool is_pressed(Region button) const;
   /*!< Whether \a button is held down. */
-  void SetHover(Region region);
+  void set_hover(Region region);
   /*!< The part of the frame under the mouse,
-       Region::None if the mouse is elsewhere. */
-  Region Hover() const;
-  /*!< As set; Region::None at first. */
+       Region::none if the mouse is elsewhere. */
+  Region hover() const;
+  /*!< As set; Region::none at first. */
 
   // The frame, as the decorator lays it out
 
-  virtual gfx::Rect Bounds() const = 0;
+  virtual gfx::Rect bounds() const = 0;
   /*!< The frame and the content together. The window
        is as large as this; its left top corner is where
        the content's (0, 0) lies in the window, negated. */
-  virtual std::vector<gfx::Rect> Footprint() const = 0;
+  virtual std::vector<gfx::Rect> footprint() const = 0;
   /*!< The areas the frame covers; beside them the window
        is transparent and lets the mouse through, where the
        window system can (Haiku's footprint). */
-  virtual gfx::Rect ContentCutout() const;
+  virtual gfx::Rect content_cutout() const;
   /*!< The part of the content the frame covers, which
        the content does not draw (a document window's
        resize knob); empty by default. */
-  virtual gfx::RRect ContentShape() const;
+  virtual gfx::RRect content_shape() const;
   /*!< NewGUI (18.16): the rounded rectangle the content is
        cut to, in content coordinates (a frame with round
        corners); an empty rectangle by default: the content
        as it is. */
-  virtual Region RegionAt(gfx::Point where) const = 0;
+  virtual Region region_at(gfx::Point where) const = 0;
   /*!< The part of the frame at \a where. */
-  virtual gfx::Rect ButtonRect(Region button) const = 0;
-  /*!< Where \a button is (CloseButton, ZoomButton,
-       MinimizeButton); empty if the frame has none. */
-  virtual gfx::Rect TitleBarRect() const = 0;
+  virtual gfx::Rect button_rect(Region button) const = 0;
+  /*!< Where \a button is (close_button, zoom_button,
+       minimize_button); empty if the frame has none. */
+  virtual gfx::Rect title_bar_rect() const = 0;
   /*!< Where the title bar is; empty without one. */
-  virtual gfx::Rect ResizeRect() const;
+  virtual gfx::Rect resize_rect() const;
   /*!< Where the frame resizes the window at its right
        bottom corner; empty if it does not (the default). */
-  virtual std::vector<ResizeArea> ResizeAreas() const;
+  virtual std::vector<ResizeArea> resize_areas() const;
   /*!< NewGUI (18.9, interface version 16): where else
        the primary button resizes the window, by a border
        or corner, as macOS's windows do at every edge.
        None by default: Haiku moves a window by its
        borders and resizes it there with the secondary
-       button. The areas belong to the Footprint(), so
+       button. The areas belong to the footprint(), so
        that the window gets the mouse there. */
 
-  virtual void Draw(DrawContext& context) = 0;
+  virtual void draw(DrawContext& context) = 0;
   /*!< Draws the whole frame, in content coordinates. */
 
   // The title bar along the top, as Haiku's tab slides (optional)
 
-  virtual bool SetTabLocation(float offset);
+  virtual bool set_tab_location(float offset);
   /*!< Slides the title bar \a offset pixels from the
        frame's left; true if it moved. The default does
        not slide and gives false. The frames of the
        ported looks keep the bar within the frame and
        ignore NaN. */
-  virtual float TabOffset() const;
+  virtual float tab_offset() const;
   /*!< Pixels from the frame's left; 0 by default. */
 
  protected:
-  virtual void StateChanged(Change change) = 0;
+  virtual void state_changed(Change change) = 0;
   /*!< The window's state changed as \a change says: the
        decorator lays itself out anew. */
 
-  const text::TextSystem& Text() const;
+  const text::TextSystem& text() const;
   /*!< The text system to measure the title with. */
 
  private:
-  const text::TextSystem& fText;
-  BWindowLook fWindowLook = BWindowLook::Titled;
-  BWindowFlags fFlags;
-  std::string fTitle;
-  bool fFocus = false;
-  gfx::Size fContentSize{0, 0};
-  Region fPressed = Region::None;
-  Region fHover = Region::None;
+  const text::TextSystem& text_;
+  BWindowLook window_look_ = BWindowLook::Titled;
+  BWindowFlags flags_;
+  std::string title_;
+  bool focus_ = false;
+  gfx::Size content_size_{0, 0};
+  Region pressed_ = Region::none;
+  Region hover_ = Region::none;
 };
 
-}  // namespace ngui
+}  // namespace ngui::look

@@ -43,7 +43,7 @@ class NGUI_EXPORT BStatusBar : public BView {
   /*!< Takes its preferred height. */
   void FrameResized(float width, float height) override;
   /*!< Draws it anew. */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The texts, shortened to fit, and the bar. */
   void MessageReceived(BMessage* message) override;
   /*!< kUpdateStatusBar and kResetStatusBar. */
@@ -113,7 +113,7 @@ class NGUI_EXPORT BStatusBar : public BView {
   gfx::Rect _BarFrame() const;
   float _BarPosition(const gfx::Rect& barFrame) const;
   bool _HasText() const;
-  gfx::Color _Background(const DrawContext& context) const;
+  gfx::Color _Background(const look::DrawContext& context) const;
 
   std::string fLabel;
   std::string fTrailingLabel;

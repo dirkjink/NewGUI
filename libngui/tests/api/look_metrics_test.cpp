@@ -5,10 +5,10 @@
  */
 
 // Sizes and parts a look decides (specification 18.13): the height of
-// buttons, menu fields, text controls and tabs (ControlLook::ControlHeight()),
-// the margin of a text control (TextControlInsets()), scroll bars without
-// arrows (HasScrollBarArrows()) and the frame of a tab view's pages
-// (DrawTabContentFrame()).
+// buttons, menu fields, text controls and tabs (ControlLook::control_height()),
+// the margin of a text control (text_control_insets()), scroll bars without
+// arrows (has_scroll_bar_arrows()) and the frame of a tab view's pages
+// (draw_tab_content_frame()).
 
 #include <algorithm>
 #include <memory>
@@ -53,60 +53,61 @@ std::vector<std::string> gCalls;
 // without arrows. It records what it draws into gThumbs and gCalls.
 class SizedLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"sized", "Sized", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"sized", "Sized", 1, look::ConformanceLevel::c1, {}};
   }
 
-  std::optional<float> ControlHeight(ControlKind kind,
-                                     const text::TextSystem&) const override {
+  std::optional<float> control_height(look::ControlKind kind,
+                                      const text::TextSystem&) const override {
     switch (kind) {
-      case ControlKind::Button:
+      case look::ControlKind::button:
         return 30.0f;
-      case ControlKind::MenuField:
+      case look::ControlKind::menu_field:
         return 26.0f;
-      case ControlKind::TextControl:
+      case look::ControlKind::text_control:
         return 24.0f;
-      case ControlKind::TabBar:
+      case look::ControlKind::tab_bar:
         return 28.0f;
-      case ControlKind::CheckBox:
-      case ControlKind::RadioButton:
+      case look::ControlKind::check_box:
+      case look::ControlKind::radio_button:
         break;
     }
     return std::nullopt;
   }
 
-  Insets TextControlInsets(const text::TextSystem&) const override {
+  look::Insets text_control_insets(const text::TextSystem&) const override {
     return {5, 4, 5, 4};
   }
 
-  bool HasScrollBarArrows() const override { return false; }
+  bool has_scroll_bar_arrows() const override { return false; }
 
-  void DrawScrollBarThumb(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                          ControlStateFlags, BOrientation,
-                          KnobStyle) const override {
+  void draw_scroll_bar_thumb(look::DrawContext&, gfx::Rect& rect,
+                             const gfx::Color&, look::ControlStateFlags,
+                             BOrientation, look::KnobStyle) const override {
     gThumbs.push_back(rect);
   }
 
-  void DrawScrollBarButton(DrawContext&, gfx::Rect, const gfx::Color&,
-                           const gfx::Color&, ControlStateFlags, ArrowDirection,
-                           BOrientation, bool) const override {
+  void draw_scroll_bar_button(look::DrawContext&, gfx::Rect, const gfx::Color&,
+                              const gfx::Color&, look::ControlStateFlags,
+                              look::ArrowDirection, BOrientation,
+                              bool) const override {
     gCalls.emplace_back("DrawScrollBarButton");
   }
 
-  void DrawGroupFrame(DrawContext&, gfx::Rect&, const gfx::Color&,
-                      BorderFlags) const override {
+  void draw_group_frame(look::DrawContext&, gfx::Rect&, const gfx::Color&,
+                        look::BorderFlags) const override {
     gCalls.emplace_back("DrawGroupFrame");
   }
 
-  void DrawTabContentFrame(DrawContext&, gfx::Rect&, const gfx::Color&,
-                           BorderFlags) const override {
+  void draw_tab_content_frame(look::DrawContext&, gfx::Rect&, const gfx::Color&,
+                              look::BorderFlags) const override {
     gCalls.emplace_back("DrawTabContentFrame");
   }
 };
 
 // The look with the id "sized" for \a window.
 void UseSizedLook(BWindow& window) {
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "sized", [] { return std::make_shared<const SizedLook>(); });
   (void)registered;
   ASSERT_TRUE(window.SetControlLook("sized").has_value());
@@ -125,7 +126,7 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls) {
   //   text control's margin (5 left and right, 4 above and below); then the
   //   tab view's own height (SetTabHeight()).
   // Success criteria: Their preferred heights are the look's; the tabs are
-  //   28 pixels high (TabHeight() 27, Haiku's measure); the text control's
+  //   28 pixels high (tab_height() 27, Haiku's measure); the text control's
   //   text view lies 5 and 4 inside it, 16 high. A height the tab view was
   //   given wins over the look's.
   // Why it matters: macOS's controls have fixed heights (24 for buttons,
@@ -169,33 +170,34 @@ gfx::Rect gCheckBoxRect;
 gfx::Rect gRadioRect;
 
 // The look "focus-room": check boxes and radio buttons of 16, with room of 3
-// around the box for the focus ring (MarkFocusInsets()); it notes where it
+// around the box for the focus ring (mark_focus_insets()); it notes where it
 // draws the boxes.
 class FocusRoomLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"focus-room", "Focus room", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"focus-room", "Focus room", 1, look::ConformanceLevel::c1, {}};
   }
 
-  std::optional<float> ControlHeight(ControlKind kind,
-                                     const text::TextSystem&) const override {
-    if (kind == ControlKind::CheckBox || kind == ControlKind::RadioButton) {
+  std::optional<float> control_height(look::ControlKind kind,
+                                      const text::TextSystem&) const override {
+    if (kind == look::ControlKind::check_box ||
+        kind == look::ControlKind::radio_button) {
       return 16.0f;
     }
     return std::nullopt;
   }
 
-  Insets MarkFocusInsets(const text::TextSystem&) const override {
+  look::Insets mark_focus_insets(const text::TextSystem&) const override {
     return {3, 3, 3, 3};
   }
 
-  void DrawCheckBox(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                    ControlStateFlags) const override {
+  void draw_check_box(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                      look::ControlStateFlags) const override {
     gCheckBoxRect = rect;
   }
 
-  void DrawRadioButton(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                       ControlStateFlags) const override {
+  void draw_radio_button(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                         look::ControlStateFlags) const override {
     gRadioRect = rect;
   }
 };
@@ -203,7 +205,7 @@ class FocusRoomLook : public StubLook {
 TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
   // What is tested: A check box and a radio button without labels in a
   //   window whose look makes their boxes 16 and keeps 3 around them for
-  //   the focus ring (MarkFocusInsets()); drawn, and their preferred sizes.
+  //   the focus ring (mark_focus_insets()); drawn, and their preferred sizes.
   // Success criteria: The boxes are drawn at (3, 3) to (19, 19), and the
   //   controls are 22 x 22 (Haiku's size mirrors the room to the right and
   //   bottom). (Without the room, by default, the box lies at (0, 2) as in
@@ -213,7 +215,7 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
   //   off.
   //
   // Given
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "focus-room", [] { return std::make_shared<const FocusRoomLook>(); });
   (void)registered;
   BWindow window({0, 0, 300, 200}, "room");
@@ -226,8 +228,8 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
   // When
   const gfx::Caps caps;
   const FixedTextSystem text;
-  (void)check->RecordTree({caps, Palette::Current(), text, 1});
-  (void)radio->RecordTree({caps, Palette::Current(), text, 1});
+  (void)check->RecordTree({caps, look::Palette::current(), text, 1});
+  (void)radio->RecordTree({caps, look::Palette::current(), text, 1});
 
   // Then
   EXPECT_EQ(gCheckBoxRect, (gfx::Rect{3, 3, 19, 19}));
@@ -239,11 +241,12 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
 // The sized look with a slider bar of its own color, 1, 2, 3.
 class BarLook : public SizedLook {
  public:
-  LookInfo Info() const override {
-    return {"bar", "Bar", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"bar", "Bar", 1, look::ConformanceLevel::c1, {}};
   }
 
-  gfx::Color SliderBarColor(const Palette&, const gfx::Color&) const override {
+  gfx::Color slider_bar_color(const look::Palette&,
+                              const gfx::Color&) const override {
     return gfx::Color::FromRgba8(1, 2, 3, 255);
   }
 };
@@ -259,7 +262,7 @@ TEST(LookMetricsTest, ASliderTakesTheBarColorOfItsWindowsLook) {
   //   macOS look in a preview) would otherwise show the default look's bar.
   //
   // Given
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "bar", [] { return std::make_shared<const BarLook>(); });
   (void)registered;
   BWindow window({0, 0, 300, 100}, "sliders");
@@ -301,7 +304,7 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   bar->SetProportion(0.25f);
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   const DrawEnvironment environment{caps, palette, text, 1};
   gThumbs.clear();
   gCalls.clear();
@@ -325,10 +328,10 @@ TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
   //   window whose look draws the frame of a tab view's pages itself,
   //   recorded.
   // Success criteria: The look draws the pages' frame with
-  //   DrawTabContentFrame(), not DrawGroupFrame().
+  //   draw_tab_content_frame(), not draw_group_frame().
   // Why it matters: macOS rounds the pages of a tab view less than a box
   //   and gives them an edge; Haiku draws both as a group frame, which stays
-  //   the default (ControlLook::DrawTabContentFrame()).
+  //   the default (ControlLook::draw_tab_content_frame()).
   //
   // Given
   BWindow window({0, 0, 300, 200}, "tabs");
@@ -338,7 +341,7 @@ TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
   tabs->AddTab(std::make_unique<BView>("page", BViewFlag::WillDraw));
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   gCalls.clear();
 
   // When

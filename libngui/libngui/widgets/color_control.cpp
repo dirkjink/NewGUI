@@ -404,29 +404,29 @@ void BColorControl::MessageReceived(BMessage* message) {
   }
 }
 
-void BColorControl::Draw(DrawContext& context) {
+void BColorControl::Draw(look::DrawContext& context) {
   // NewGUI: no offscreen bitmap
   _DrawColorArea(context);
   _DrawSelectors(context);
 }
 
-void BColorControl::_DrawColorArea(DrawContext& context) {
+void BColorControl::_DrawColorArea(look::DrawContext& context) {
   gfx::Rect rect = _PaletteFrame();
 
   const bool enabled = IsEnabled();
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  const gfx::Color darken1 = TintColor(base, kDarken1Tint);
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  const gfx::Color darken1 = look::tint_color(base, look::darken1_tint);
 
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
   if (!enabled) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
   if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
 
-  Look().DrawTextControlBorder(context, rect, base, flags);
+  Look().draw_text_control_border(context, rect, base, flags);
 
   gfx::Canvas& canvas = context.canvas;
   if (fPaletteMode) {
@@ -475,10 +475,10 @@ void BColorControl::_DrawColorArea(DrawContext& context) {
   }
 }
 
-void BColorControl::_DrawSelectors(DrawContext& context) {
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  const gfx::Color lightenmax = TintColor(base, kLightenMaxTint);
+void BColorControl::_DrawSelectors(look::DrawContext& context) {
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  const gfx::Color lightenmax = look::tint_color(base, look::lighten_max_tint);
   gfx::Canvas& canvas = context.canvas;
 
   if (fPaletteMode) {
@@ -513,7 +513,7 @@ void BColorControl::_DrawSelectors(DrawContext& context) {
   }
 }
 
-void BColorControl::_DrawColorRamp(DrawContext& context, gfx::Rect rect,
+void BColorControl::_DrawColorRamp(look::DrawContext& context, gfx::Rect rect,
                                    const Rgb& baseColor, const Rgb& compColor) {
   // NewGUI: one column per pixel of the half-open rectangle
   const float width = rect.Width();

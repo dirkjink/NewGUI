@@ -7,7 +7,7 @@
  * Ported from Haiku: src/add-ons/control_look/BeControlLook/BeControlLook.h
  * (commit b1d497bb69), BControlLook resembling BeOS R5, line by line over the
  * internal compatibility layer (specification 17, 23.2: M13-Be). The adapter
- * BeLook makes an ngui::ControlLook of it.
+ * BeLook makes an ngui::look::ControlLook of it.
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - Labels on the Tracker desktop (glow, outline) are left out, and with
@@ -31,7 +31,7 @@ namespace ngui::compat {
 
 class BeControlLook : public BControlLook {
  public:
-  BeControlLook(const text::TextSystem& text, const Palette& palette);
+  BeControlLook(const text::TextSystem& text, const look::Palette& palette);
   virtual ~BeControlLook();
 
   virtual BAlignment DefaultLabelAlignment() const;
@@ -322,7 +322,7 @@ class BeControlLook : public BControlLook {
  private:
   const text::TextSystem& fText;
   // NewGUI: for be_plain_font.
-  const Palette& fPalette;
+  const look::Palette& fPalette;
   // NewGUI: for ui_color() without a view.
 };
 

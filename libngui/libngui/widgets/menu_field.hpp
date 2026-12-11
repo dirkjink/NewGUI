@@ -68,7 +68,7 @@ class NGUI_EXPORT BMenuField : public BView {
   ~BMenuField() override;
   /*!< Destroys the field, its menu bar and menu. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   void AttachedToWindow() override;
   /*!< Takes its parent's view color. */
   void AllAttached() override;
@@ -172,8 +172,8 @@ class NGUI_EXPORT BMenuField : public BView {
 
   void _InitObject(std::string_view label);
   void _InitObject2();
-  void _DrawLabel(DrawContext& context);
-  void _DrawMenuBar(DrawContext& context);
+  void _DrawLabel(look::DrawContext& context);
+  void _DrawMenuBar(look::DrawContext& context);
   void _InitMenuBar(std::unique_ptr<BMenu> menu, gfx::Rect frame,
                     bool fixedSize);
   void _AddMenu(std::unique_ptr<BMenu> menu);

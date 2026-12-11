@@ -113,7 +113,7 @@ std::string_view TypeIconName(BAlertType type) {
 class AlertIconView : public BView {
  public:
   AlertIconView() : BView("TAlertView", BViewFlag::WillDraw) {
-    SetViewUIColor(BColorWhich::PanelBackground);
+    SetViewUIColor(look::ColorRole::panel_background);
   }
 
   // Haiku's SetBitmap(); \a typeIcon: the system icon \a name, which is
@@ -135,7 +135,7 @@ class AlertIconView : public BView {
 
   void GetPreferredSize(float* width, float* height) override {
     const float spacing =
-        Look().DefaultLabelSpacing(text::TextSystem::get_default());
+        Look().default_label_spacing(text::TextSystem::get_default());
     const gfx::Rect icon =
         fIcon != nullptr ? fIcon->Bounds()
                          : gfx::Rect{0, 0, LargeIconSize(), LargeIconSize()};
@@ -158,12 +158,12 @@ class AlertIconView : public BView {
 
   gfx::Size MaxSize() override { return {MinSize().w, layout::size_unlimited}; }
 
-  void Draw(DrawContext& context) override {
+  void Draw(look::DrawContext& context) override {
     const gfx::Rect bounds = Bounds();
     const float stripeRight =
-        kIconStripeWidthFactor * Look().DefaultLabelSpacing(context.text);
-    const gfx::Color base =
-        ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
+        kIconStripeWidthFactor * Look().default_label_spacing(context.text);
+    const gfx::Color base = ViewColor().value_or(
+        context.palette.get(look::ColorRole::panel_background));
     const gfx::Color stripe = compat::ToColor(
         compat::tint_color(compat::ToRgbColor(base), compat::B_DARKEN_1_TINT));
     // Haiku's inclusive right edge
@@ -176,7 +176,7 @@ class AlertIconView : public BView {
     }
 
     // Haiku draws the bitmap at (3 spacings, 1 spacing), B_OP_ALPHA.
-    const float spacing = Look().DefaultLabelSpacing(context.text);
+    const float spacing = Look().default_label_spacing(context.text);
     const gfx::Rect iconBounds = fIcon->Bounds();
     const gfx::Rect target{spacing * 3, spacing,
                            spacing * 3 + iconBounds.Width(),
@@ -423,8 +423,8 @@ void BAlert::_Init(std::string_view text, std::string_view button1,
   fTextView->MakeEditable(false);
   fTextView->MakeSelectable(false);
   // NewGUI: after MakeEditable(), which adopts the document colors
-  fTextView->SetViewUIColor(BColorWhich::PanelBackground);
-  fTextView->SetTextUIColor(BColorWhich::PanelText);
+  fTextView->SetViewUIColor(look::ColorRole::panel_background);
+  fTextView->SetTextUIColor(look::ColorRole::panel_text);
   fTextView->SetWordWrap(true);
   fTextView->SetExplicitMaxSize(
       {layout::size_unlimited, layout::size_unlimited});

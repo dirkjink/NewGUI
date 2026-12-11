@@ -53,7 +53,7 @@ std::string_view Text(std::span<const std::byte> bytes) {
 // The gallery of the Haiku look with two lines of text in the bundled fonts
 // and a picture of 16 × 16 pixels below it, on white.
 DisplayListRef Gallery(const text::TextSystem& text, ImageHandle picture) {
-  const DisplayListRef controls = LookGallery(*CreateHaikuLook());
+  const DisplayListRef controls = LookGallery(*look::create_haiku_look());
   const Rect bounds = controls->Bounds();
   Canvas canvas({0, 0, bounds.Width(), bounds.Height() + 60});
   canvas.FillRect({0, 0, bounds.Width(), bounds.Height() + 60},

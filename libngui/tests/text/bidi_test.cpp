@@ -452,8 +452,8 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   window.DispatchMessage(&activated, &window);
   const gfx::Caps caps;
   const auto glyphRuns = [&] {
-    const std::string dump =
-        gfx::DumpText(*view->RecordTree({caps, Palette::Default(), *text, 1}));
+    const std::string dump = gfx::DumpText(
+        *view->RecordTree({caps, look::Palette::get_default(), *text, 1}));
     std::size_t count = 0;
     for (std::size_t at = dump.find("DrawGlyphRun"); at != std::string::npos;
          at = dump.find("DrawGlyphRun", at + 1)) {

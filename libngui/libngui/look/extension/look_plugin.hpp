@@ -22,19 +22,19 @@
   extern "C" __attribute__((visibility("default")))
 #endif
 
-namespace ngui {
+namespace ngui::look::extension {
 
 /*! What a look plugin and the toolkit that loads it must have in common:
     the toolkit's major and minor version, the compiler and its major
     version, the standard library and, with MSVC, the runtime library and
     the iterator debug level. The interface between them is made of C++
     vtables (specification 18.6), so they must be built alike; the loader
-    refuses a plugin whose key differs (LookRegistry::LoadPlugin()).
+    refuses a plugin whose key differs (LookRegistry::load_plugin()).
 
     Each side computes the key with the compiler it is built with, which is
     why this function is inline.
 */
-inline std::string LookPluginBuildKey() {
+inline std::string look_plugin_build_key() {
   std::string key = "ngui " + std::to_string(kVersionMajor) + "." +
                     std::to_string(kVersionMinor);
 #if defined(__clang__)
@@ -64,46 +64,47 @@ inline std::string LookPluginBuildKey() {
   return key;
 }
 
-}  // namespace ngui
+}  // namespace ngui::look::extension
 
 /*! Defines the functions a look plugin exports (specification 18.6), with
     \a create, a function without arguments that returns a new look
-    (`ngui::ControlLook*`, made with `new`):
+    (`ngui::look::ControlLook*`, made with `new`):
 
     \code
-    ngui::ControlLook* CreateMyLook() { return new MyLook(); }
+    ngui::look::ControlLook* CreateMyLook() { return new MyLook(); }
     NGUI_LOOK_PLUGIN(CreateMyLook)
     \endcode
 
     - `ngui_create_control_look(interfaceVersion)` makes the look, or gives
-      nullptr if \a interfaceVersion is not ControlLook::kInterfaceVersion
+      nullptr if \a interfaceVersion is not ControlLook::interface_version
       (rule L12) or \a create throws.
     - `ngui_destroy_control_look(look)` destroys it with `delete`.
-    - `ngui_look_plugin_build_key()` gives LookPluginBuildKey() as the
+    - `ngui_look_plugin_build_key()` gives look_plugin_build_key() as the
       plugin was built.
 
     A plugin links libngui statically and so has its own copy of the code
     it uses. It must draw only through the DrawContext it is given (its
     Canvas, Palette and TextSystem), as rule L3 asks of every look: the
-    toolkit's global objects (TextSystem::get_default(), Palette::Default(),
+    toolkit's global objects (TextSystem::get_default(), Palette::get_default(),
     images of BBitmap) are other ones in the plugin.
 */
-#define NGUI_LOOK_PLUGIN(create)                                         \
-  NGUI_LOOK_PLUGIN_EXPORT ::ngui::ControlLook* ngui_create_control_look( \
-      std::uint32_t interfaceVersion) {                                  \
-    if (interfaceVersion != ::ngui::ControlLook::kInterfaceVersion)      \
-      return nullptr;                                                    \
-    try {                                                                \
-      return (create)();                                                 \
-    } catch (...) {                                                      \
-      return nullptr;                                                    \
-    }                                                                    \
-  }                                                                      \
-  NGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(                \
-      ::ngui::ControlLook* look) {                                       \
-    delete look;                                                         \
-  }                                                                      \
-  NGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {     \
-    static const std::string key = ::ngui::LookPluginBuildKey();         \
-    return key.c_str();                                                  \
+#define NGUI_LOOK_PLUGIN(create)                                               \
+  NGUI_LOOK_PLUGIN_EXPORT ::ngui::look::ControlLook* ngui_create_control_look( \
+      std::uint32_t interfaceVersion) {                                        \
+    if (interfaceVersion != ::ngui::look::ControlLook::interface_version)      \
+      return nullptr;                                                          \
+    try {                                                                      \
+      return (create)();                                                       \
+    } catch (...) {                                                            \
+      return nullptr;                                                          \
+    }                                                                          \
+  }                                                                            \
+  NGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(                      \
+      ::ngui::look::ControlLook* look) {                                       \
+    delete look;                                                               \
+  }                                                                            \
+  NGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {           \
+    static const std::string key =                                             \
+        ::ngui::look::extension::look_plugin_build_key();                      \
+    return key.c_str();                                                        \
   }

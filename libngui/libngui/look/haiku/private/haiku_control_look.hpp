@@ -7,7 +7,7 @@
  * Ported from Haiku: headers/private/interface/HaikuControlLook.h (commit
  * b1d497bb69), Haiku's default BControlLook, line by line over the internal
  * compatibility layer (specification 17, 23.2: M13-Haiku). The adapter
- * PortedLook makes an ngui::ControlLook of it.
+ * PortedLook makes an ngui::look::ControlLook of it.
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - Labels on the Tracker desktop (glow, outline) are left out, and with
@@ -32,7 +32,7 @@ namespace ngui::compat {
 
 class HaikuControlLook : public BControlLook {
  public:
-  HaikuControlLook(const text::TextSystem& text, const Palette& palette);
+  HaikuControlLook(const text::TextSystem& text, const look::Palette& palette);
   virtual ~HaikuControlLook();
 
   virtual BAlignment DefaultLabelAlignment() const;
@@ -468,7 +468,7 @@ class HaikuControlLook : public BControlLook {
  private:
   const text::TextSystem& fText;
   // NewGUI: for be_plain_font.
-  const Palette& fPalette;
+  const look::Palette& fPalette;
   // NewGUI: for ui_color() without a view.
 };
 

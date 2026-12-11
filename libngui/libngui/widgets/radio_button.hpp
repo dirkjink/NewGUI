@@ -42,7 +42,7 @@ class NGUI_EXPORT BRadioButton : public BControl {
   ~BRadioButton() override;
   /*!< Destroys the radio button. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The knob and the label by the look. */
 
   void MouseDown(gfx::Point where) override;

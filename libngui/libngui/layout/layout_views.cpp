@@ -24,7 +24,7 @@ GroupView::GroupView(BOrientation orientation, float spacing)
 GroupView::GroupView(std::string_view name, BOrientation orientation,
                      float spacing)
     : BView(name, BViewFlags()) {
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
   BView::SetLayout(std::make_unique<GroupLayout>(orientation, spacing));
 }
 
@@ -51,7 +51,7 @@ GridView::GridView(float horizontal_spacing, float vertical_spacing)
 GridView::GridView(std::string_view name, float horizontal_spacing,
                    float vertical_spacing)
     : BView(name, BViewFlags()) {
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
   BView::SetLayout(
       std::make_unique<GridLayout>(horizontal_spacing, vertical_spacing));
 }
@@ -74,7 +74,7 @@ GridLayout* GridView::grid_layout() const {
 // #pragma mark - CardView
 
 CardView::CardView(std::string_view name) : BView(name, BViewFlags()) {
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
   BView::SetLayout(std::make_unique<CardLayout>());
 }
 

@@ -23,16 +23,18 @@ using namespace ngui::test;
 
 // A button of 100 × 24 in the BeOS look, frame and background, rendered
 // with Skia at scale 1 on white.
-DisplayListRef Button(ControlStateFlags flags) {
-  const auto look = CreateBeLook();
+DisplayListRef Button(look::ControlStateFlags flags) {
+  const auto look = look::create_be_look();
   const FixedTextSystem text;
   const gfx::Caps caps;
   gfx::Canvas canvas({0, 0, 100, 24});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
-  const gfx::Color panel = Palette::Default().Get(BColorWhich::PanelBackground);
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
+  const gfx::Color panel =
+      look::Palette::get_default().get(look::ColorRole::panel_background);
   gfx::Rect rect{0, 0, 100, 24};
-  look->DrawButtonFrame(context, rect, panel, panel, flags);
-  look->DrawButtonBackground(context, rect, panel, flags);
+  look->draw_button_frame(context, rect, panel, panel, flags);
+  look->draw_button_background(context, rect, panel, flags);
   return canvas.Finish();
 }
 
@@ -76,7 +78,7 @@ TEST(BeLookSkiaTest, PressedButtonIsDarkened) {
   // look pressed and stay inside the button.
   //
   // When
-  const Rendered rendered(Button(ControlState::Activated), {100, 24});
+  const Rendered rendered(Button(look::ControlState::activated), {100, 24});
 
   // Then
   EXPECT_TRUE(Near(rendered.At(50, 10), Gray(191), 1))
@@ -99,7 +101,7 @@ TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
   // comparison.
   //
   // Given
-  const DisplayListRef list = Button(ControlState::Activated);
+  const DisplayListRef list = Button(look::ControlState::activated);
 
   for (const float scale : {1.0f, 2.0f}) {
     // When

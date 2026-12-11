@@ -111,9 +111,9 @@ BSlider::BSlider(std::string_view name, std::string_view label,
 BSlider::~BSlider() {}
 
 void BSlider::_InitBarColor() {
-  const Palette palette = Palette::Current();
-  SetBarColor(Look().SliderBarColor(palette,
-                                    palette.Get(BColorWhich::PanelBackground)));
+  const look::Palette palette = look::Palette::current();
+  SetBarColor(Look().slider_bar_color(
+      palette, palette.get(look::ColorRole::panel_background)));
   // NewGUI: the bar follows the application's colors until set
   fDefaultBarColor = true;
   UseFillColor(false, nullptr);
@@ -132,14 +132,14 @@ void BSlider::AttachedToWindow() {
   BControl::AttachedToWindow();
 
   // AdoptSystemColors()
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
 
   // NewGUI: the default bar in the colors of the window's look, which may
   // be another than the one it was made with (18.13, L18)
   if (fDefaultBarColor) {
-    const Palette palette = Palette::Current();
-    fBarColor = Look().SliderBarColor(
-        palette, palette.Get(BColorWhich::PanelBackground));
+    const look::Palette palette = look::Palette::current();
+    fBarColor = Look().slider_bar_color(
+        palette, palette.get(look::ColorRole::panel_background));
   }
 
   ResizeToPreferred();
@@ -422,13 +422,13 @@ void BSlider::GetLimits(int32* minimum, int32* maximum) const {
 
 // #pragma mark - drawing
 
-void BSlider::Draw(DrawContext& context) {
+void BSlider::Draw(look::DrawContext& context) {
   // NewGUI: the view color is filled by the view (Haiku filled the area
   // outside the bar here).
   DrawSlider(context);
 }
 
-void BSlider::DrawSlider(DrawContext& context) {
+void BSlider::DrawSlider(look::DrawContext& context) {
   DrawBar(context);
   DrawHashMarks(context);
   DrawThumb(context);
@@ -436,35 +436,35 @@ void BSlider::DrawSlider(DrawContext& context) {
   DrawText(context);
 }
 
-void BSlider::DrawBar(DrawContext& context) {
+void BSlider::DrawBar(look::DrawContext& context) {
   gfx::Rect frame = BarFrame();
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
 
   gfx::Color rightFillColor = fBarColor;
   gfx::Color leftFillColor = fUseFillColor ? fFillColor : fBarColor;
-  look.DrawSliderBar(context, frame, base, leftFillColor, rightFillColor,
-                     Position(), flags, fOrientation);
+  look.draw_slider_bar(context, frame, base, leftFillColor, rightFillColor,
+                       Position(), flags, fOrientation);
 }
 
-void BSlider::DrawHashMarks(DrawContext& context) {
+void BSlider::DrawHashMarks(look::DrawContext& context) {
   if (fHashMarks == BHashMarkLocation::None) {
     return;
   }
 
   gfx::Rect frame = HashMarksFrame();
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
 
-  look.DrawSliderHashMarks(context, frame, base, fHashMarkCount, fHashMarks,
-                           flags, fOrientation);
+  look.draw_slider_hash_marks(context, frame, base, fHashMarkCount, fHashMarks,
+                              flags, fOrientation);
 }
 
-void BSlider::DrawThumb(DrawContext& context) {
+void BSlider::DrawThumb(look::DrawContext& context) {
   if (Style() == BThumbStyle::Block) {
     _DrawBlockThumb(context);
   } else {
@@ -472,7 +472,7 @@ void BSlider::DrawThumb(DrawContext& context) {
   }
 }
 
-void BSlider::DrawFocusMark(DrawContext& context) {
+void BSlider::DrawFocusMark(look::DrawContext& context) {
   if (!IsFocus()) {
     return;
   }
@@ -502,13 +502,13 @@ void BSlider::DrawFocusMark(DrawContext& context) {
   view.PopState();
 }
 
-void BSlider::DrawText(DrawContext& context) {
+void BSlider::DrawText(look::DrawContext& context) {
   BRect bounds(ToBRect(Bounds()));
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  const gfx::Color text = context.palette.Get(BColorWhich::PanelText);
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
 
   const text::TextSystem& textSystem = context.text;
   const text::FontHeight fontHeight =
@@ -519,29 +519,29 @@ void BSlider::DrawText(DrawContext& context) {
 
   if (Orientation() == BOrientation::Horizontal) {
     if (!Label().empty()) {
-      look.DrawLabel(context, Label(), base, flags,
-                     gfx::Point{0.0f, std::ceil(fontHeight.ascent)}, &text);
+      look.draw_label(context, Label(), base, flags,
+                      gfx::Point{0.0f, std::ceil(fontHeight.ascent)}, &text);
     }
 
     // the update text is updated in SetValue() only
     if (!fUpdateText.empty()) {
-      look.DrawLabel(context, fUpdateText, base, flags,
-                     gfx::Point{bounds.right - stringWidth(fUpdateText),
-                                std::ceil(fontHeight.ascent)},
-                     &text);
+      look.draw_label(context, fUpdateText, base, flags,
+                      gfx::Point{bounds.right - stringWidth(fUpdateText),
+                                 std::ceil(fontHeight.ascent)},
+                      &text);
     }
 
     if (!fMinLimitLabel.empty()) {
-      look.DrawLabel(context, fMinLimitLabel, base, flags,
-                     gfx::Point{0.0f, bounds.bottom - fontHeight.descent},
-                     &text);
+      look.draw_label(context, fMinLimitLabel, base, flags,
+                      gfx::Point{0.0f, bounds.bottom - fontHeight.descent},
+                      &text);
     }
 
     if (!fMaxLimitLabel.empty()) {
-      look.DrawLabel(context, fMaxLimitLabel, base, flags,
-                     gfx::Point{bounds.right - stringWidth(fMaxLimitLabel),
-                                bounds.bottom - fontHeight.descent},
-                     &text);
+      look.draw_label(context, fMaxLimitLabel, base, flags,
+                      gfx::Point{bounds.right - stringWidth(fMaxLimitLabel),
+                                 bounds.bottom - fontHeight.descent},
+                      &text);
     }
   } else {
     float lineHeight = std::ceil(fontHeight.ascent) +
@@ -550,7 +550,7 @@ void BSlider::DrawText(DrawContext& context) {
     float baseLine = std::ceil(fontHeight.ascent);
 
     if (!Label().empty()) {
-      look.DrawLabel(
+      look.draw_label(
           context, Label(), base, flags,
           gfx::Point{(bounds.Width() - stringWidth(Label())) / 2.0f, baseLine},
           &text);
@@ -558,7 +558,7 @@ void BSlider::DrawText(DrawContext& context) {
     }
 
     if (!fMaxLimitLabel.empty()) {
-      look.DrawLabel(
+      look.draw_label(
           context, fMaxLimitLabel, base, flags,
           gfx::Point{(bounds.Width() - stringWidth(fMaxLimitLabel)) / 2.0f,
                      baseLine},
@@ -568,7 +568,7 @@ void BSlider::DrawText(DrawContext& context) {
     baseLine = bounds.bottom - std::ceil(fontHeight.descent);
 
     if (!fMinLimitLabel.empty()) {
-      look.DrawLabel(
+      look.draw_label(
           context, fMinLimitLabel, base, flags,
           gfx::Point{(bounds.Width() - stringWidth(fMinLimitLabel)) / 2.0f,
                      baseLine},
@@ -577,7 +577,7 @@ void BSlider::DrawText(DrawContext& context) {
     }
 
     if (!fUpdateText.empty()) {
-      look.DrawLabel(
+      look.draw_label(
           context, fUpdateText, base, flags,
           gfx::Point{(bounds.Width() - stringWidth(fUpdateText)) / 2.0f,
                      baseLine},
@@ -836,9 +836,9 @@ void BSlider::SetBarColor(gfx::Color barColor) {
 void BSlider::MessageReceived(BMessage* message) {
   // NewGUI: the default bar in the application's new colors
   if (message->what == kColorsUpdated && fDefaultBarColor) {
-    const Palette palette = Palette::Current();
-    fBarColor = Look().SliderBarColor(
-        palette, palette.Get(BColorWhich::PanelBackground));
+    const look::Palette palette = look::Palette::current();
+    fBarColor = Look().slider_bar_color(
+        palette, palette.get(look::ColorRole::panel_background));
   }
   BControl::MessageReceived(message);
 }
@@ -963,22 +963,24 @@ void BSlider::LayoutInvalidated(bool /* descendants*/) {
 
 // #pragma mark - private
 
-void BSlider::_DrawBlockThumb(DrawContext& context) {
+void BSlider::_DrawBlockThumb(look::DrawContext& context) {
   gfx::Rect frame = ThumbFrame();
-  const gfx::Color base = context.palette.Get(BColorWhich::ControlBackground);
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::control_background);
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
 
-  look.DrawSliderThumb(context, frame, base, flags, fOrientation);
+  look.draw_slider_thumb(context, frame, base, flags, fOrientation);
 }
 
-void BSlider::_DrawTriangleThumb(DrawContext& context) {
+void BSlider::_DrawTriangleThumb(look::DrawContext& context) {
   gfx::Rect frame = ThumbFrame();
-  const gfx::Color base = context.palette.Get(BColorWhich::ControlBackground);
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::control_background);
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
 
-  look.DrawSliderTriangle(context, frame, base, flags, fOrientation);
+  look.draw_slider_triangle(context, frame, base, flags, fOrientation);
 }
 
 gfx::Point BSlider::_Location() const { return fLocation; }
@@ -1005,7 +1007,8 @@ void BSlider::_SetLocationForValue(int32 value) {
 
 // NewGUI: the look's size of a block thumb (18.14), pixel counts.
 std::optional<gfx::Size> BSlider::_LookThumbSize() const {
-  return Look().SliderThumbSize(text::TextSystem::get_default(), fOrientation);
+  return Look().slider_thumb_size(text::TextSystem::get_default(),
+                                  fOrientation);
 }
 
 float BSlider::_MinPosition() const {

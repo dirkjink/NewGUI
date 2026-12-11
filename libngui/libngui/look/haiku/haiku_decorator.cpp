@@ -24,7 +24,7 @@
 
 #include <libngui/look/private/drawing_engine.hpp>
 
-namespace ngui::detail {
+namespace ngui::look::details {
 
 using compat::BGradientLinear;
 using compat::BPoint;
@@ -32,19 +32,19 @@ using compat::BRect;
 using compat::CompatView;
 using compat::rgb_color;
 using compat::tint_color;
-using decor::FillRect;
-using decor::StrokeLine;
-using decor::StrokePoint;
-using decor::StrokeRect;
+using decor::fill_rect;
+using decor::stroke_line;
+using decor::stroke_point;
+using decor::stroke_rect;
 
 namespace {
 
-// COLORS_INDEX(): the color of the line \a i of a border \a borderWidth
-// wide, out of \a nominalLimit.
-int ColorsIndex(int i, std::int32_t borderWidth, int nominalLimit) {
+// COLORS_INDEX(): the color of the line \a i of a border \a border_width
+// wide, out of \a nominal_limit.
+int colors_index(int i, std::int32_t border_width, int nominal_limit) {
   return static_cast<int>(
-      (static_cast<float>(i) / static_cast<float>(borderWidth)) *
-      static_cast<float>(nominalLimit));
+      (static_cast<float>(i) / static_cast<float>(border_width)) *
+      static_cast<float>(nominal_limit));
 }
 
 }  // namespace
@@ -52,251 +52,253 @@ int ColorsIndex(int i, std::int32_t borderWidth, int nominalLimit) {
 HaikuDecorator::HaikuDecorator(const text::TextSystem& text)
     : Decorator(text) {}
 
-void HaikuDecorator::_GetComponentColors(Component component,
-                                         ComponentColors _colors,
-                                         const Tab* tab) const {
+void HaikuDecorator::get_component_colors(Component component,
+                                          ComponentColors colors,
+                                          const Tab* tab) const {
   // DefaultDecorator::GetComponentColors() without the highlight of
   // resizing
   switch (component) {
-    case COMPONENT_TAB:
-      if (tab != nullptr && tab->buttonFocus) {
-        _colors[COLOR_TAB_FRAME_LIGHT] =
-            tint_color(fFocusFrameColor, compat::B_DARKEN_2_TINT);
-        _colors[COLOR_TAB_FRAME_DARK] =
-            tint_color(fFocusFrameColor, compat::B_DARKEN_3_TINT);
-        _colors[COLOR_TAB] = fFocusTabColor;
-        _colors[COLOR_TAB_LIGHT] = fFocusTabColorLight;
-        _colors[COLOR_TAB_BEVEL] = fFocusTabColorBevel;
-        _colors[COLOR_TAB_SHADOW] = fFocusTabColorShadow;
-        _colors[COLOR_TAB_TEXT] = fFocusTextColor;
+    case component_tab:
+      if (tab != nullptr && tab->button_focus) {
+        colors[color_tab_frame_light] =
+            tint_color(focus_frame_color_, compat::B_DARKEN_2_TINT);
+        colors[color_tab_frame_dark] =
+            tint_color(focus_frame_color_, compat::B_DARKEN_3_TINT);
+        colors[color_tab] = focus_tab_color_;
+        colors[color_tab_light] = focus_tab_color_light_;
+        colors[color_tab_bevel] = focus_tab_color_bevel_;
+        colors[color_tab_shadow] = focus_tab_color_shadow_;
+        colors[color_tab_text] = focus_text_color_;
       } else {
-        _colors[COLOR_TAB_FRAME_LIGHT] =
-            tint_color(fNonFocusFrameColor, compat::B_DARKEN_2_TINT);
-        _colors[COLOR_TAB_FRAME_DARK] =
-            tint_color(fNonFocusFrameColor, compat::B_DARKEN_3_TINT);
-        _colors[COLOR_TAB] = fNonFocusTabColor;
-        _colors[COLOR_TAB_LIGHT] = fNonFocusTabColorLight;
-        _colors[COLOR_TAB_BEVEL] = fNonFocusTabColorBevel;
-        _colors[COLOR_TAB_SHADOW] = fNonFocusTabColorShadow;
-        _colors[COLOR_TAB_TEXT] = fNonFocusTextColor;
+        colors[color_tab_frame_light] =
+            tint_color(non_focus_frame_color_, compat::B_DARKEN_2_TINT);
+        colors[color_tab_frame_dark] =
+            tint_color(non_focus_frame_color_, compat::B_DARKEN_3_TINT);
+        colors[color_tab] = non_focus_tab_color_;
+        colors[color_tab_light] = non_focus_tab_color_light_;
+        colors[color_tab_bevel] = non_focus_tab_color_bevel_;
+        colors[color_tab_shadow] = non_focus_tab_color_shadow_;
+        colors[color_tab_text] = non_focus_text_color_;
       }
       break;
 
-    case COMPONENT_CLOSE_BUTTON:
-    case COMPONENT_ZOOM_BUTTON:
-      if (tab != nullptr && tab->buttonFocus) {
-        _colors[COLOR_BUTTON] = fFocusTabColor;
-        _colors[COLOR_BUTTON_LIGHT] = fFocusTabColorLight;
+    case component_close_button:
+    case component_zoom_button:
+      if (tab != nullptr && tab->button_focus) {
+        colors[color_button] = focus_tab_color_;
+        colors[color_button_light] = focus_tab_color_light_;
       } else {
-        _colors[COLOR_BUTTON] = fNonFocusTabColor;
-        _colors[COLOR_BUTTON_LIGHT] = fNonFocusTabColorLight;
+        colors[color_button] = non_focus_tab_color_;
+        colors[color_button_light] = non_focus_tab_color_light_;
       }
       break;
 
-    case COMPONENT_LEFT_BORDER:
-    case COMPONENT_RIGHT_BORDER:
-    case COMPONENT_TOP_BORDER:
-    case COMPONENT_BOTTOM_BORDER:
-    case COMPONENT_RESIZE_CORNER:
+    case component_left_border:
+    case component_right_border:
+    case component_top_border:
+    case component_bottom_border:
+    case component_resize_corner:
     default: {
-      const rgb_color base = tab != nullptr && tab->buttonFocus
-                                 ? fFocusFrameColor
-                                 : fNonFocusFrameColor;
-      _colors[0] = tint_color(base, compat::B_DARKEN_2_TINT);
-      _colors[1] = tint_color(base, compat::B_LIGHTEN_2_TINT);
-      _colors[2] = base;
-      _colors[3] =
+      const rgb_color base = tab != nullptr && tab->button_focus
+                                 ? focus_frame_color_
+                                 : non_focus_frame_color_;
+      colors[0] = tint_color(base, compat::B_DARKEN_2_TINT);
+      colors[1] = tint_color(base, compat::B_LIGHTEN_2_TINT);
+      colors[2] = base;
+      colors[3] =
           tint_color(base, (compat::B_DARKEN_1_TINT + compat::B_NO_TINT) / 2);
-      _colors[4] = tint_color(base, compat::B_DARKEN_2_TINT);
-      _colors[5] = tint_color(base, compat::B_DARKEN_3_TINT);
+      colors[4] = tint_color(base, compat::B_DARKEN_2_TINT);
+      colors[5] = tint_color(base, compat::B_DARKEN_3_TINT);
       break;
     }
   }
 }
 
-void HaikuDecorator::_DrawFrame(CompatView& view, BRect rect) {
-  if (fTopTab->look == Look::NoBorder) {
+void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
+  if (top_tab_->look == Look::no_border) {
     return;
   }
 
-  if (fBorderWidth <= 0) {
+  if (border_width_ <= 0) {
     return;
   }
 
   // TODO: While this works, it does not look so crisp at higher resolutions.
 
   // Draw the border frame
-  BRect border = BRect(fTopBorder.LeftTop(), fBottomBorder.RightBottom());
-  switch (fTopTab->look) {
-    case Look::Titled:
-    case Look::Document:
-    case Look::Modal: {
+  BRect border = BRect(top_border_.LeftTop(), bottom_border_.RightBottom());
+  switch (top_tab_->look) {
+    case Look::titled:
+    case Look::document:
+    case Look::modal: {
       // top
-      if (rect.Intersects(fTopBorder)) {
+      if (rect.Intersects(top_border_)) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_TOP_BORDER, colors, fTopTab);
+        get_component_colors(component_top_border, colors, top_tab_);
 
-        for (int i = 0; i < fBorderWidth; i++) {
-          const int colorsIndex = ColorsIndex(i, fBorderWidth, 5);
+        for (int i = 0; i < border_width_; i++) {
+          const int color_index = colors_index(i, border_width_, 5);
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(border.left + step, border.top + step),
-                     BPoint(border.right - step, border.top + step),
-                     colors[colorsIndex]);
+          stroke_line(view, BPoint(border.left + step, border.top + step),
+                      BPoint(border.right - step, border.top + step),
+                      colors[color_index]);
         }
-        if (fTitleBarRect.IsValid()) {
+        if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
           // (overwrites "white" from frame)
           const int overdraw = static_cast<int>(
-              std::ceil(static_cast<float>(fBorderWidth) / 5.0f));
+              std::ceil(static_cast<float>(border_width_) / 5.0f));
           for (int i = 1; i <= overdraw; i++) {
             const auto step = static_cast<float>(i);
-            StrokeLine(
+            stroke_line(
                 view,
-                BPoint(fTitleBarRect.left + 2, fTitleBarRect.bottom + step),
-                BPoint(fTitleBarRect.right - 2, fTitleBarRect.bottom + step),
+                BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + step),
+                BPoint(title_bar_rect_.right - 2,
+                       title_bar_rect_.bottom + step),
                 colors[2]);
           }
         }
       }
       // left
-      if (rect.Intersects(
-              fLeftBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+      if (rect.Intersects(left_border_.InsetByCopy(
+              0, -static_cast<float>(border_width_)))) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_LEFT_BORDER, colors, fTopTab);
+        get_component_colors(component_left_border, colors, top_tab_);
 
-        for (int i = 0; i < fBorderWidth; i++) {
-          const int colorsIndex = ColorsIndex(i, fBorderWidth, 5);
+        for (int i = 0; i < border_width_; i++) {
+          const int color_index = colors_index(i, border_width_, 5);
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(border.left + step, border.top + step),
-                     BPoint(border.left + step, border.bottom - step),
-                     colors[colorsIndex]);
+          stroke_line(view, BPoint(border.left + step, border.top + step),
+                      BPoint(border.left + step, border.bottom - step),
+                      colors[color_index]);
         }
       }
       // bottom
-      if (rect.Intersects(fBottomBorder)) {
+      if (rect.Intersects(bottom_border_)) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_BOTTOM_BORDER, colors, fTopTab);
+        get_component_colors(component_bottom_border, colors, top_tab_);
 
-        for (int i = 0; i < fBorderWidth; i++) {
-          const int colorsIndex = ColorsIndex(i, fBorderWidth, 5);
+        for (int i = 0; i < border_width_; i++) {
+          const int color_index = colors_index(i, border_width_, 5);
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(border.left + step, border.bottom - step),
-                     BPoint(border.right - step, border.bottom - step),
-                     colors[(4 - colorsIndex) == 4 ? 5 : (4 - colorsIndex)]);
+          stroke_line(view, BPoint(border.left + step, border.bottom - step),
+                      BPoint(border.right - step, border.bottom - step),
+                      colors[(4 - color_index) == 4 ? 5 : (4 - color_index)]);
         }
       }
       // right
-      if (rect.Intersects(
-              fRightBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+      if (rect.Intersects(right_border_.InsetByCopy(
+              0, -static_cast<float>(border_width_)))) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_RIGHT_BORDER, colors, fTopTab);
+        get_component_colors(component_right_border, colors, top_tab_);
 
-        for (int i = 0; i < fBorderWidth; i++) {
-          const int colorsIndex = ColorsIndex(i, fBorderWidth, 5);
+        for (int i = 0; i < border_width_; i++) {
+          const int color_index = colors_index(i, border_width_, 5);
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(border.right - step, border.top + step),
-                     BPoint(border.right - step, border.bottom - step),
-                     colors[(4 - colorsIndex) == 4 ? 5 : (4 - colorsIndex)]);
+          stroke_line(view, BPoint(border.right - step, border.top + step),
+                      BPoint(border.right - step, border.bottom - step),
+                      colors[(4 - color_index) == 4 ? 5 : (4 - color_index)]);
         }
       }
       break;
     }
 
-    case Look::Floating: {
+    case Look::floating: {
       // top
-      if (rect.Intersects(fTopBorder)) {
+      if (rect.Intersects(top_border_)) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_TOP_BORDER, colors, fTopTab);
+        get_component_colors(component_top_border, colors, top_tab_);
 
-        for (int i = 0; i < fBorderWidth; i++) {
-          const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
+        for (int i = 0; i < border_width_; i++) {
+          const int color_index = colors_index(i, border_width_, 3);
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(border.left + step, border.top + step),
-                     BPoint(border.right - step, border.top + step),
-                     colors[static_cast<std::ptrdiff_t>(colorsIndex * 2)]);
+          stroke_line(view, BPoint(border.left + step, border.top + step),
+                      BPoint(border.right - step, border.top + step),
+                      colors[static_cast<std::ptrdiff_t>(color_index * 2)]);
         }
-        if (fTitleBarRect.IsValid()) {
+        if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
           // (overwrites "white" from frame)
           const int overdraw = static_cast<int>(
-              std::ceil(static_cast<float>(fBorderWidth) / 5.0f));
+              std::ceil(static_cast<float>(border_width_) / 5.0f));
           for (int i = 1; i <= overdraw; i++) {
             const auto step = static_cast<float>(i);
-            StrokeLine(
+            stroke_line(
                 view,
-                BPoint(fTitleBarRect.left + 2, fTitleBarRect.bottom + step),
-                BPoint(fTitleBarRect.right - 2, fTitleBarRect.bottom + step),
+                BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + step),
+                BPoint(title_bar_rect_.right - 2,
+                       title_bar_rect_.bottom + step),
                 colors[2]);
           }
         }
       }
       // left
-      if (rect.Intersects(
-              fLeftBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+      if (rect.Intersects(left_border_.InsetByCopy(
+              0, -static_cast<float>(border_width_)))) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_LEFT_BORDER, colors, fTopTab);
+        get_component_colors(component_left_border, colors, top_tab_);
 
-        for (int i = 0; i < fBorderWidth; i++) {
-          const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
+        for (int i = 0; i < border_width_; i++) {
+          const int color_index = colors_index(i, border_width_, 3);
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(border.left + step, border.top + step),
-                     BPoint(border.left + step, border.bottom - step),
-                     colors[static_cast<std::ptrdiff_t>(colorsIndex * 2)]);
+          stroke_line(view, BPoint(border.left + step, border.top + step),
+                      BPoint(border.left + step, border.bottom - step),
+                      colors[static_cast<std::ptrdiff_t>(color_index * 2)]);
         }
       }
       // bottom
-      if (rect.Intersects(fBottomBorder)) {
+      if (rect.Intersects(bottom_border_)) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_BOTTOM_BORDER, colors, fTopTab);
+        get_component_colors(component_bottom_border, colors, top_tab_);
 
-        for (int i = 0; i < fBorderWidth; i++) {
-          const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
+        for (int i = 0; i < border_width_; i++) {
+          const int color_index = colors_index(i, border_width_, 3);
           const auto step = static_cast<float>(i);
-          StrokeLine(
+          stroke_line(
               view, BPoint(border.left + step, border.bottom - step),
               BPoint(border.right - step, border.bottom - step),
-              colors[(2 - colorsIndex) == 2 ? 5 : (2 - colorsIndex) * 2]);
+              colors[(2 - color_index) == 2 ? 5 : (2 - color_index) * 2]);
         }
       }
       // right
-      if (rect.Intersects(
-              fRightBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+      if (rect.Intersects(right_border_.InsetByCopy(
+              0, -static_cast<float>(border_width_)))) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_RIGHT_BORDER, colors, fTopTab);
+        get_component_colors(component_right_border, colors, top_tab_);
 
-        for (int i = 0; i < fBorderWidth; i++) {
-          const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
+        for (int i = 0; i < border_width_; i++) {
+          const int color_index = colors_index(i, border_width_, 3);
           const auto step = static_cast<float>(i);
-          StrokeLine(
+          stroke_line(
               view, BPoint(border.right - step, border.top + step),
               BPoint(border.right - step, border.bottom - step),
-              colors[(2 - colorsIndex) == 2 ? 5 : (2 - colorsIndex) * 2]);
+              colors[(2 - color_index) == 2 ? 5 : (2 - color_index) * 2]);
         }
       }
       break;
     }
 
-    case Look::Bordered: {
+    case Look::bordered: {
       // TODO: Draw the borders individually!
       ComponentColors colors;
-      _GetComponentColors(COMPONENT_LEFT_BORDER, colors, fTopTab);
+      get_component_colors(component_left_border, colors, top_tab_);
 
-      StrokeRect(view, border, colors[5]);
+      stroke_rect(view, border, colors[5]);
       break;
     }
 
-    case Look::NoBorder:
+    case Look::no_border:
       // don't draw a border frame
       break;
   }
 
   // Draw the resize knob if we're supposed to: a document window's
   // (DefaultDecorator::_DrawResizeKnob()) in the content's corner
-  if (fResizable && fTopTab->look == Look::Document &&
-      rect.Intersects(fResizeRect)) {
+  if (resizable_ && top_tab_->look == Look::document &&
+      rect.Intersects(resize_rect_)) {
     ComponentColors colors;
-    _GetComponentColors(COMPONENT_RESIZE_CORNER, colors, fTopTab);
-    BRect knob = fResizeRect;
+    get_component_colors(component_resize_corner, colors, top_tab_);
+    BRect knob = resize_rect_;
     const float x = knob.right -= 3;
     const float y = knob.bottom -= 3;
 
@@ -305,133 +307,133 @@ void HaikuDecorator::_DrawFrame(CompatView& view, BRect rect) {
     gradient.SetEnd(knob.RightBottom());
     gradient.AddColor(colors[1], 0);
     gradient.AddColor(colors[2], 255);
-    FillRect(view, knob, gradient);
+    fill_rect(view, knob, gradient);
 
     const BPoint offset1(knob.Width(), knob.Height());
     const BPoint offset2(knob.Width() - 1, knob.Height() - 1);
-    StrokeLine(view, BPoint(x - offset1.x, y - offset1.y),
-               BPoint(x - offset1.x, y - 2), colors[0]);
-    StrokeLine(view, BPoint(x - offset2.x, y - offset2.y),
-               BPoint(x - offset2.x, y - 1), colors[1]);
-    StrokeLine(view, BPoint(x - offset1.x, y - offset1.y),
-               BPoint(x - 2, y - offset1.y), colors[0]);
-    StrokeLine(view, BPoint(x - offset2.x, y - offset2.y),
-               BPoint(x - 1, y - offset2.y), colors[1]);
-    if (_IsFocus(fTopTab)) {
+    stroke_line(view, BPoint(x - offset1.x, y - offset1.y),
+                BPoint(x - offset1.x, y - 2), colors[0]);
+    stroke_line(view, BPoint(x - offset2.x, y - offset2.y),
+                BPoint(x - offset2.x, y - 1), colors[1]);
+    stroke_line(view, BPoint(x - offset1.x, y - offset1.y),
+                BPoint(x - 2, y - offset1.y), colors[0]);
+    stroke_line(view, BPoint(x - offset2.x, y - offset2.y),
+                BPoint(x - 1, y - offset2.y), colors[1]);
+    if (has_focus(top_tab_)) {
       const compat::rgb_color white = {255, 255, 255, 255};
       for (int i = 1; i <= 4; i++) {
         for (int j = 1; j <= i; j++) {
           const auto fj = static_cast<float>(j);
           const auto fi = static_cast<float>(5 - i);
-          StrokePoint(view, BPoint(x - 3 * fj + 1, y - 3 * fi + 1), colors[0]);
-          StrokePoint(view, BPoint(x - 3 * fj + 2, y - 3 * fi + 2), white);
+          stroke_point(view, BPoint(x - 3 * fj + 1, y - 3 * fi + 1), colors[0]);
+          stroke_point(view, BPoint(x - 3 * fj + 2, y - 3 * fi + 2), white);
         }
       }
     }
   }
-  if (fResizable &&
-      (fTopTab->look == Look::Titled || fTopTab->look == Look::Floating ||
-       fTopTab->look == Look::Modal)) {
+  if (resizable_ &&
+      (top_tab_->look == Look::titled || top_tab_->look == Look::floating ||
+       top_tab_->look == Look::modal)) {
     ComponentColors colors;
-    _GetComponentColors(COMPONENT_RESIZE_CORNER, colors, fTopTab);
+    get_component_colors(component_resize_corner, colors, top_tab_);
 
-    if (rect.Intersects(BRect(fRightBorder.right - fBorderResizeLength,
-                              fBottomBorder.bottom - fBorderResizeLength,
-                              fRightBorder.right - 1,
-                              fBottomBorder.bottom - 1))) {
-      StrokeLine(
-          view,
-          BPoint(fRightBorder.left, fBottomBorder.bottom - fBorderResizeLength),
-          BPoint(fRightBorder.right - 1,
-                 fBottomBorder.bottom - fBorderResizeLength),
-          colors[0]);
-      StrokeLine(
-          view,
-          BPoint(fRightBorder.right - fBorderResizeLength, fBottomBorder.top),
-          BPoint(fRightBorder.right - fBorderResizeLength,
-                 fBottomBorder.bottom - 1),
-          colors[0]);
+    if (rect.Intersects(BRect(right_border_.right - border_resize_length_,
+                              bottom_border_.bottom - border_resize_length_,
+                              right_border_.right - 1,
+                              bottom_border_.bottom - 1))) {
+      stroke_line(view,
+                  BPoint(right_border_.left,
+                         bottom_border_.bottom - border_resize_length_),
+                  BPoint(right_border_.right - 1,
+                         bottom_border_.bottom - border_resize_length_),
+                  colors[0]);
+      stroke_line(view,
+                  BPoint(right_border_.right - border_resize_length_,
+                         bottom_border_.top),
+                  BPoint(right_border_.right - border_resize_length_,
+                         bottom_border_.bottom - 1),
+                  colors[0]);
     }
   }
 }
 
-void HaikuDecorator::_DrawTab(CompatView& view, Tab* tab, BRect invalid) {
-  const BRect& tabRect = tab->tabRect;
+void HaikuDecorator::draw_tab(CompatView& view, Tab* tab, BRect invalid) {
+  const BRect& tab_rect = tab->tab_rect;
   // If a window has a tab, this will draw it and any buttons which are
   // in it.
-  if (!tabRect.IsValid() || !invalid.Intersects(tabRect)) {
+  if (!tab_rect.IsValid() || !invalid.Intersects(tab_rect)) {
     return;
   }
 
   ComponentColors colors;
-  _GetComponentColors(COMPONENT_TAB, colors, tab);
+  get_component_colors(component_tab, colors, tab);
 
   // outer frame
-  StrokeLine(view, tabRect.LeftTop(), tabRect.LeftBottom(),
-             colors[COLOR_TAB_FRAME_LIGHT]);
-  StrokeLine(view, tabRect.LeftTop(), tabRect.RightTop(),
-             colors[COLOR_TAB_FRAME_LIGHT]);
-  StrokeLine(view, tabRect.RightTop(), tabRect.RightBottom(),
-             colors[COLOR_TAB_FRAME_DARK]);
+  stroke_line(view, tab_rect.LeftTop(), tab_rect.LeftBottom(),
+              colors[color_tab_frame_light]);
+  stroke_line(view, tab_rect.LeftTop(), tab_rect.RightTop(),
+              colors[color_tab_frame_light]);
+  stroke_line(view, tab_rect.RightTop(), tab_rect.RightBottom(),
+              colors[color_tab_frame_dark]);
 
-  const float tabBottom = tabRect.bottom;
+  const float tab_bottom = tab_rect.bottom;
 
   // bevel
-  StrokeLine(view, BPoint(tabRect.left + 1, tabRect.top + 1),
-             BPoint(tabRect.left + 1, tabBottom), colors[COLOR_TAB_BEVEL]);
-  StrokeLine(view, BPoint(tabRect.left + 1, tabRect.top + 1),
-             BPoint(tabRect.right - 1, tabRect.top + 1),
-             colors[COLOR_TAB_BEVEL]);
+  stroke_line(view, BPoint(tab_rect.left + 1, tab_rect.top + 1),
+              BPoint(tab_rect.left + 1, tab_bottom), colors[color_tab_bevel]);
+  stroke_line(view, BPoint(tab_rect.left + 1, tab_rect.top + 1),
+              BPoint(tab_rect.right - 1, tab_rect.top + 1),
+              colors[color_tab_bevel]);
 
-  StrokeLine(view, BPoint(tabRect.right - 1, tabRect.top + 2),
-             BPoint(tabRect.right - 1, tabBottom), colors[COLOR_TAB_SHADOW]);
+  stroke_line(view, BPoint(tab_rect.right - 1, tab_rect.top + 2),
+              BPoint(tab_rect.right - 1, tab_bottom), colors[color_tab_shadow]);
 
   // fill
   BGradientLinear gradient;
-  gradient.SetStart(tabRect.LeftTop());
-  gradient.AddColor(colors[COLOR_TAB_LIGHT], 0);
-  gradient.AddColor(colors[COLOR_TAB], 255);
+  gradient.SetStart(tab_rect.LeftTop());
+  gradient.AddColor(colors[color_tab_light], 0);
+  gradient.AddColor(colors[color_tab], 255);
 
-  gradient.SetEnd(tabRect.LeftBottom());
-  FillRect(
-      view,
-      BRect(tabRect.left + 2, tabRect.top + 2, tabRect.right - 2, tabBottom),
-      gradient);
+  gradient.SetEnd(tab_rect.LeftBottom());
+  fill_rect(view,
+            BRect(tab_rect.left + 2, tab_rect.top + 2, tab_rect.right - 2,
+                  tab_bottom),
+            gradient);
 
-  _DrawTitle(view, tab, tabRect);
+  draw_title(view, tab, tab_rect);
 
-  _DrawButtons(view, tab, invalid);
+  draw_buttons(view, tab, invalid);
 }
 
-void HaikuDecorator::_DrawTitle(CompatView& view, Tab* tab, BRect /* rect*/) {
-  const BRect& tabRect = tab->tabRect;
-  const BRect& closeRect = tab->closeRect;
+void HaikuDecorator::draw_title(CompatView& view, Tab* tab, BRect /* rect*/) {
+  const BRect& tab_rect = tab->tab_rect;
+  const BRect& close_rect = tab->close_rect;
 
   ComponentColors colors;
-  _GetComponentColors(COMPONENT_TAB, colors, tab);
+  get_component_colors(component_tab, colors, tab);
 
   view.SetDrawingMode(compat::B_OP_OVER);
-  view.SetHighColor(colors[COLOR_TAB_TEXT]);
-  view.SetFont(&fFont);
+  view.SetHighColor(colors[color_tab_text]);
+  view.SetFont(&font_);
 
   // figure out position of text
-  compat::font_height fontHeight;
-  fFont.GetHeight(&fontHeight);
+  compat::font_height font_height;
+  font_.GetHeight(&font_height);
 
-  BPoint titlePos;
-  titlePos.x = closeRect.IsValid() ? closeRect.right + tab->textOffset
-                                   : tabRect.left + tab->textOffset;
-  titlePos.y = std::floor(((tabRect.top + 2.0f) + tabRect.bottom +
-                           fontHeight.ascent + fontHeight.descent) /
-                              2.0f -
-                          fontHeight.descent + 0.5f);
+  BPoint title_pos;
+  title_pos.x = close_rect.IsValid() ? close_rect.right + tab->text_offset
+                                     : tab_rect.left + tab->text_offset;
+  title_pos.y = std::floor(((tab_rect.top + 2.0f) + tab_rect.bottom +
+                            font_height.ascent + font_height.descent) /
+                               2.0f -
+                           font_height.descent + 0.5f);
 
-  view.DrawString(tab->truncatedTitle.c_str(), titlePos);
+  view.DrawString(tab->truncated_title.c_str(), title_pos);
 
   view.SetDrawingMode(compat::B_OP_COPY);
 }
 
-void HaikuDecorator::_DrawClose(CompatView& view, Tab* tab, BRect frame) {
+void HaikuDecorator::draw_close(CompatView& view, Tab* tab, BRect frame) {
   // _GetBitmapForButton() of COMPONENT_CLOSE_BUTTON, drawn in place: a
   // bitmap of rect.IntegerWidth() × rect.IntegerHeight() pixels
   const auto width = static_cast<float>(frame.IntegerWidth());
@@ -441,14 +443,14 @@ void HaikuDecorator::_DrawClose(CompatView& view, Tab* tab, BRect frame) {
   }
 
   ComponentColors colors;
-  _GetComponentColors(COMPONENT_CLOSE_BUTTON, colors, tab);
+  get_component_colors(component_close_button, colors, tab);
 
   const BRect rect(frame.left, frame.top, frame.left + width - 1,
                    frame.top + height - 1);
-  _DrawBlendedRect(view, rect, tab->closePressed, colors);
+  draw_blended_rect(view, rect, tab->close_pressed, colors);
 }
 
-void HaikuDecorator::_DrawZoom(CompatView& view, Tab* tab, BRect frame) {
+void HaikuDecorator::draw_zoom(CompatView& view, Tab* tab, BRect frame) {
   if (frame.IntegerWidth() < 1) {
     return;
   }
@@ -462,52 +464,52 @@ void HaikuDecorator::_DrawZoom(CompatView& view, Tab* tab, BRect frame) {
   }
 
   ComponentColors colors;
-  _GetComponentColors(COMPONENT_ZOOM_BUTTON, colors, tab);
+  get_component_colors(component_zoom_button, colors, tab);
 
   const BRect rect(frame.left, frame.top, frame.left + width - 1,
                    frame.top + height - 1);
 
   float inset = std::floor(width / 4.0f);
-  BRect zoomRect(rect);
-  zoomRect.left += inset;
-  zoomRect.top += inset;
-  _DrawBlendedRect(view, zoomRect, tab->zoomPressed, colors);
+  BRect zoom_rect(rect);
+  zoom_rect.left += inset;
+  zoom_rect.top += inset;
+  draw_blended_rect(view, zoom_rect, tab->zoom_pressed, colors);
 
   inset = std::floor(width / 2.1f);
-  zoomRect = rect;
-  zoomRect.right -= inset;
-  zoomRect.bottom -= inset;
-  _DrawBlendedRect(view, zoomRect, tab->zoomPressed, colors);
+  zoom_rect = rect;
+  zoom_rect.right -= inset;
+  zoom_rect.bottom -= inset;
+  draw_blended_rect(view, zoom_rect, tab->zoom_pressed, colors);
 }
 
-void HaikuDecorator::_DrawBlendedRect(CompatView& view, const BRect rect,
-                                      bool down,
-                                      const ComponentColors& colors) {
+void HaikuDecorator::draw_blended_rect(CompatView& view, const BRect rect,
+                                       bool down,
+                                       const ComponentColors& colors) {
   // figure out which colors to use
-  rgb_color startColor;
-  rgb_color endColor;
+  rgb_color start_color;
+  rgb_color end_color;
   if (down) {
-    startColor = tint_color(colors[COLOR_BUTTON], compat::B_DARKEN_1_TINT);
-    endColor = colors[COLOR_BUTTON_LIGHT];
+    start_color = tint_color(colors[color_button], compat::B_DARKEN_1_TINT);
+    end_color = colors[color_button_light];
   } else {
-    startColor = tint_color(colors[COLOR_BUTTON], compat::B_LIGHTEN_MAX_TINT);
-    endColor = colors[COLOR_BUTTON];
+    start_color = tint_color(colors[color_button], compat::B_LIGHTEN_MAX_TINT);
+    end_color = colors[color_button];
   }
 
   // fill
-  const BRect fillRect(rect.InsetByCopy(1.0f, 1.0f));
+  const BRect interior(rect.InsetByCopy(1.0f, 1.0f));
 
   BGradientLinear gradient;
-  gradient.SetStart(fillRect.LeftTop());
-  gradient.SetEnd(fillRect.RightBottom());
-  gradient.AddColor(startColor, 0);
-  gradient.AddColor(endColor, 255);
+  gradient.SetStart(interior.LeftTop());
+  gradient.SetEnd(interior.RightBottom());
+  gradient.AddColor(start_color, 0);
+  gradient.AddColor(end_color, 255);
 
-  FillRect(view, fillRect, gradient);
+  fill_rect(view, interior, gradient);
 
   // outline
-  StrokeRect(view, rect,
-             tint_color(colors[COLOR_BUTTON], compat::B_DARKEN_2_TINT));
+  stroke_rect(view, rect,
+              tint_color(colors[color_button], compat::B_DARKEN_2_TINT));
 }
 
-}  // namespace ngui::detail
+}  // namespace ngui::look::details

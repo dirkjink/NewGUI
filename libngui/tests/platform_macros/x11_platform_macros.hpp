@@ -18,4 +18,3 @@
 #undef Bool         // BTypeCode::Bool
 #undef CursorShape  // platform::CursorShape
 #undef None         // BBorderStyle::None and nine more enumerations
-#undef Success      // BColorWhich::Success

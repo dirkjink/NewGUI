@@ -491,11 +491,11 @@ void BTextView::DetachedFromWindow() {
   BView::DetachedFromWindow();
 }
 
-void BTextView::Draw(DrawContext& context) {
+void BTextView::Draw(look::DrawContext& context) {
   const gfx::Color text =
-      fTextColor.value_or(context.palette.Get(BColorWhich::DocumentText));
+      fTextColor.value_or(context.palette.get(look::ColorRole::document_text));
   const gfx::Color background = ViewColor().value_or(
-      context.palette.Get(BColorWhich::DocumentBackground));
+      context.palette.get(look::ColorRole::document_background));
   const gfx::Point origin{fTextRect.x0, fTextRect.y0};
 
   fLayout.draw(context.canvas, origin, text);
@@ -544,8 +544,8 @@ void BTextView::Draw(DrawContext& context) {
 
     // Haiku's Highlight(): B_OP_INVERT over the selection; NewGUI: or
     // the look's color under the text as it is (18.18)
-    const std::optional<gfx::Color> fill =
-        Look().TextSelectionBackground(context.palette, ControlState::Focused);
+    const std::optional<gfx::Color> fill = Look().text_selection_background(
+        context.palette, look::ControlState::focused);
     gfx::Region region;
     GetTextRegion(fSelStart, fSelEnd, &region);
     for (int32 i = 0; i < region.CountRects(); i++) {
@@ -1410,11 +1410,11 @@ void BTextView::AdoptSystemColors() {
   // Haiku's AdoptSystemColors(): the UI colors, which follow the
   // application's colors
   if (IsEditable()) {
-    SetViewUIColor(BColorWhich::DocumentBackground);
+    SetViewUIColor(look::ColorRole::document_background);
   } else {
-    SetViewUIColor(BColorWhich::DocumentBackground, _UneditableTint());
+    SetViewUIColor(look::ColorRole::document_background, _UneditableTint());
   }
-  SetTextUIColor(BColorWhich::DocumentText);
+  SetTextUIColor(look::ColorRole::document_text);
 }
 
 void BTextView::SetTextColor(std::optional<gfx::Color> color) {
@@ -1426,7 +1426,7 @@ void BTextView::SetTextColor(std::optional<gfx::Color> color) {
   Invalidate();
 }
 
-void BTextView::SetTextUIColor(BColorWhich which) {
+void BTextView::SetTextUIColor(look::ColorRole which) {
   if (fTextUIColor == which && !fTextColor.has_value()) {
     return;
   }
@@ -1989,11 +1989,11 @@ void BTextView::MakeEditable(bool editable) {
   }
 
   // Haiku's HasSystemColors()
-  float tint = kNoTint;
+  float tint = look::no_tint;
   const bool systemColors =
-      ViewUIColor(&tint) == BColorWhich::DocumentBackground &&
-      (tint == kNoTint || tint == _UneditableTint()) &&
-      !fTextColor.has_value() && fTextUIColor == BColorWhich::DocumentText;
+      ViewUIColor(&tint) == look::ColorRole::document_background &&
+      (tint == look::no_tint || tint == _UneditableTint()) &&
+      !fTextColor.has_value() && fTextUIColor == look::ColorRole::document_text;
 
   fEditable = editable;
 
@@ -3154,7 +3154,7 @@ std::vector<text::TextStyleRun> BTextView::_LayoutRuns() const {
 gfx::Color BTextView::_ResolvedColor(
     const std::optional<gfx::Color>& color) const {
   return color.value_or(
-      fTextColor.value_or(Palette::Current().Get(fTextUIColor)));
+      fTextColor.value_or(look::Palette::current().get(fTextUIColor)));
 }
 
 std::string BTextView::_FilterDisallowedChars(std::string_view text,
@@ -3980,7 +3980,7 @@ void BTextView::_UpdateInsets(const gfx::Rect& rect) {
   // only add default insets if text rect is set to bounds
   if (rect == bounds && (fEditable || fSelectable)) {
     const float hPadding =
-        Look().DefaultLabelSpacing(text::TextSystem::get_default());
+        Look().default_label_spacing(text::TextSystem::get_default());
     const float hInset = std::floor(hPadding / 2.0f);
     const float vInset = 1;
     fLayoutData.leftInset += hInset;
@@ -4001,11 +4001,11 @@ float BTextView::_TextHeight() const {
 float BTextView::_UneditableTint() const {
   // Haiku's rgb_color::IsLight(): brightness above 127
   const gfx::Color background =
-      Palette::Current().Get(BColorWhich::DocumentBackground);
+      look::Palette::current().get(look::ColorRole::document_background);
   const float brightness =
       (background.r * 299 + background.g * 587 + background.b * 114) * 255 /
       1000;
-  return brightness > 127 ? kDarken1Tint : 0.853f;
+  return brightness > 127 ? look::darken1_tint : 0.853f;
 }
 
 // #pragma mark - accessibility

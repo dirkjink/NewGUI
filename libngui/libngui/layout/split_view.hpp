@@ -104,7 +104,7 @@ class NGUI_EXPORT SplitView : public BView {
 
   void AttachedToWindow() override;
   /*!< Takes its parent's view color. */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The splitters, the dragged one pressed. */
   void MouseDown(gfx::Point where) override;
   /*!< Starts dragging the splitter under the mouse. */
@@ -118,7 +118,7 @@ class NGUI_EXPORT SplitView : public BView {
   /*!< Not allowed: returns nullptr. */
 
  protected:
-  virtual void draw_splitter(DrawContext& context, gfx::Rect frame,
+  virtual void draw_splitter(look::DrawContext& context, gfx::Rect frame,
                              BOrientation orientation, bool pressed);
   /*!< Hook: draws one splitter in \a frame. */
 

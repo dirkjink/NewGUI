@@ -20,61 +20,61 @@
 
 #include <libngui/look/private/drawing_engine.hpp>
 
-namespace ngui::detail {
+namespace ngui::look::details {
 
 using compat::BGradientLinear;
 using compat::BPoint;
 using compat::BRect;
 using compat::CompatView;
 using compat::rgb_color;
-using decor::FillRect;
-using decor::StrokeLine;
-using decor::StrokePoint;
-using decor::StrokeRect;
+using decor::fill_rect;
+using decor::stroke_line;
+using decor::stroke_point;
+using decor::stroke_rect;
 
 namespace {
 
-constexpr float kBorderResizeLength = 22.0f;
+constexpr float border_resize_length = 22.0f;
 
 constexpr unsigned char f = 0xff;  // way to write 0xff shorter
 
-constexpr unsigned char kInnerShadowBits[] = {
+constexpr unsigned char inner_shadow_bits[] = {
     f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, 0, f, f, f, f, f, f,
     0, f, 0, f, 0, f, f, f, f, 0, f, 0, 0, 0, 0, f, f, f, 0, f, 0, 0, 0, 0, 0,
     f, f, 0, f, 0, 0, 0, 0, 0, 0, f, 0, f, 0, 0, 0, 0, 0, 0, 0, f, f, 0, 0, 0,
     0, 0, 0, 0, 0, f, 0, f, 0, 0, 0, 0, 0, 0, 0, 0, f, 0, 0, 0, 0, 0, 0, 0, 0};
 
-constexpr unsigned char kOuterShadowBits[] = {
+constexpr unsigned char outer_shadow_bits[] = {
     f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f,
     f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, 0,
     f, f, f, f, f, f, f, 0, 0, 0, f, f, f, f, f, f, 0, f, 0, 0, f, f, f, f, f,
     0, f, 0, 0, 0, f, f, f, f, f, 0, 0, 0, 0, 0, f, f, f, f, 0, 0, 0, 0, 0, 0};
 
-constexpr unsigned char kBigInnerShadowBits[] = {
+constexpr unsigned char big_inner_shadow_bits[] = {
     f, f, f, f, f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, 0, 0, f, f, f, f,
     0, f, 0, f, f, f, 0, f, 0, 0, f, f, 0, f, 0, 0, 0, f, 0, 0, 0, 0, 0, 0};
 
-constexpr unsigned char kBigOuterShadowBits[] = {
+constexpr unsigned char big_outer_shadow_bits[] = {
     f, f, f, f, f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, f, f, f,
     f, f, 0, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, 0, 0, 0, 0, 0, 0};
 
-constexpr unsigned char kSmallInnerShadowBits[] = {
+constexpr unsigned char small_inner_shadow_bits[] = {
     f, f, f, 0, 0, f, f, 0, f, 0, f, 0, f, 0, 0, 0, f, 0, 0, 0, 0, 0, 0, 0, 0};
 
-constexpr unsigned char kSmallOuterShadowBits[] = {
+constexpr unsigned char small_outer_shadow_bits[] = {
     f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, 0, f, f, 0, 0, 0};
 
-constexpr unsigned char kGlintBits[] = {0, f, 0, f, 0, f, 0, f, f};
+constexpr unsigned char glint_bits[] = {0, f, 0, f, 0, f, 0, f, f};
 
 // What _GetBitmapForButton() puts into a bitmap of \a side × \a side pixels
 // and draws at \a left, \a top: the pixels of \a outer that are 0 in
-// \a outerColor, then those of \a inner (if any) that are 0 in
-// \a innerColor; the others are the background, which lies there already.
+// \a outer_color, then those of \a inner (if any) that are 0 in
+// \a inner_color; the others are the background, which lies there already.
 // \a rotated reads the bits backwards (turned by 180°).
-void DrawBits(CompatView& view, const unsigned char* outer,
-              const unsigned char* inner, std::size_t side, bool rotated,
-              float left, float top, rgb_color outerColor,
-              rgb_color innerColor) {
+void draw_bits(CompatView& view, const unsigned char* outer,
+               const unsigned char* inner, std::size_t side, bool rotated,
+               float left, float top, rgb_color outer_color,
+               rgb_color inner_color) {
   const std::size_t size = side * side;
   for (std::size_t i = 0; i < size; i++) {
     const std::size_t at = rotated ? size - 1 - i : i;
@@ -83,9 +83,9 @@ void DrawBits(CompatView& view, const unsigned char* outer,
         top + static_cast<float>(
                   at / side));  // NOLINT(bugprone-integer-division): the row
     if (outer[i] == 0) {
-      StrokePoint(view, point, outerColor);
+      stroke_point(view, point, outer_color);
     } else if (inner != nullptr && inner[i] == 0) {
-      StrokePoint(view, point, innerColor);
+      stroke_point(view, point, inner_color);
     }
   }
 }
@@ -94,56 +94,56 @@ void DrawBits(CompatView& view, const unsigned char* outer,
 
 BeDecorator::BeDecorator(const text::TextSystem& text) : Decorator(text) {}
 
-void BeDecorator::_GetComponentColors(Component component,
-                                      ComponentColors _colors,
-                                      const Tab* tab) const {
+void BeDecorator::get_component_colors(Component component,
+                                       ComponentColors colors,
+                                       const Tab* tab) const {
   // BeDecorator::GetComponentColors() without the highlights of stack and
   // tile and of resizing
   switch (component) {
-    case COMPONENT_TAB:
-      if (tab != nullptr && tab->buttonFocus) {
-        _colors[COLOR_TAB_FRAME_LIGHT] =
-            compat::tint_color(fFocusFrameColor, compat::B_DARKEN_2_TINT);
-        _colors[COLOR_TAB_FRAME_DARK] =
-            compat::tint_color(fFocusFrameColor, compat::B_DARKEN_3_TINT);
-        _colors[COLOR_TAB] = fFocusTabColor;
-        _colors[COLOR_TAB_LIGHT] = fFocusTabColorLight;
-        _colors[COLOR_TAB_BEVEL] = fFocusTabColorBevel;
-        _colors[COLOR_TAB_SHADOW] = fFocusTabColorShadow;
-        _colors[COLOR_TAB_TEXT] = fFocusTextColor;
+    case component_tab:
+      if (tab != nullptr && tab->button_focus) {
+        colors[color_tab_frame_light] =
+            compat::tint_color(focus_frame_color_, compat::B_DARKEN_2_TINT);
+        colors[color_tab_frame_dark] =
+            compat::tint_color(focus_frame_color_, compat::B_DARKEN_3_TINT);
+        colors[color_tab] = focus_tab_color_;
+        colors[color_tab_light] = focus_tab_color_light_;
+        colors[color_tab_bevel] = focus_tab_color_bevel_;
+        colors[color_tab_shadow] = focus_tab_color_shadow_;
+        colors[color_tab_text] = focus_text_color_;
       } else {
-        _colors[COLOR_TAB_FRAME_LIGHT] =
-            compat::tint_color(fNonFocusFrameColor, compat::B_DARKEN_2_TINT);
-        _colors[COLOR_TAB_FRAME_DARK] =
-            compat::tint_color(fNonFocusFrameColor, compat::B_DARKEN_3_TINT);
-        _colors[COLOR_TAB] = fNonFocusTabColor;
-        _colors[COLOR_TAB_LIGHT] = fNonFocusTabColorLight;
-        _colors[COLOR_TAB_BEVEL] = fNonFocusTabColorBevel;
-        _colors[COLOR_TAB_SHADOW] = fNonFocusTabColorShadow;
-        _colors[COLOR_TAB_TEXT] = fNonFocusTextColor;
+        colors[color_tab_frame_light] =
+            compat::tint_color(non_focus_frame_color_, compat::B_DARKEN_2_TINT);
+        colors[color_tab_frame_dark] =
+            compat::tint_color(non_focus_frame_color_, compat::B_DARKEN_3_TINT);
+        colors[color_tab] = non_focus_tab_color_;
+        colors[color_tab_light] = non_focus_tab_color_light_;
+        colors[color_tab_bevel] = non_focus_tab_color_bevel_;
+        colors[color_tab_shadow] = non_focus_tab_color_shadow_;
+        colors[color_tab_text] = non_focus_text_color_;
       }
       break;
 
-    case COMPONENT_CLOSE_BUTTON:
-    case COMPONENT_ZOOM_BUTTON:
-      if (tab != nullptr && tab->buttonFocus) {
-        _colors[COLOR_BUTTON] = fFocusTabColor;
-        _colors[COLOR_BUTTON_LIGHT] = fFocusTabColorLight;
+    case component_close_button:
+    case component_zoom_button:
+      if (tab != nullptr && tab->button_focus) {
+        colors[color_button] = focus_tab_color_;
+        colors[color_button_light] = focus_tab_color_light_;
       } else {
-        _colors[COLOR_BUTTON] = fNonFocusTabColor;
-        _colors[COLOR_BUTTON_LIGHT] = fNonFocusTabColorLight;
+        colors[color_button] = non_focus_tab_color_;
+        colors[color_button_light] = non_focus_tab_color_light_;
       }
       break;
 
-    case COMPONENT_LEFT_BORDER:
-    case COMPONENT_RIGHT_BORDER:
-    case COMPONENT_TOP_BORDER:
-    case COMPONENT_BOTTOM_BORDER:
-    case COMPONENT_RESIZE_CORNER:
+    case component_left_border:
+    case component_right_border:
+    case component_top_border:
+    case component_bottom_border:
+    case component_resize_corner:
     default: {
-      const rgb_color base = tab != nullptr && tab->buttonFocus
-                                 ? fFocusFrameColor
-                                 : fNonFocusFrameColor;
+      const rgb_color base = tab != nullptr && tab->button_focus
+                                 ? focus_frame_color_
+                                 : non_focus_frame_color_;
       const auto shade = [&base](int delta) {
         const auto channel = [delta](std::uint8_t value) {
           return static_cast<std::uint8_t>(std::clamp(value + delta, 0, 255));
@@ -151,175 +151,177 @@ void BeDecorator::_GetComponentColors(Component component,
         return rgb_color{channel(base.red), channel(base.green),
                          channel(base.blue), 255};
       };
-      _colors[0] = shade(-72);
-      _colors[1] = shade(64);
-      _colors[2] = shade(-8);
-      _colors[3] = shade(-88);
-      _colors[4] = shade(-72);
-      _colors[5] = shade(-128);
+      colors[0] = shade(-72);
+      colors[1] = shade(64);
+      colors[2] = shade(-8);
+      colors[3] = shade(-88);
+      colors[4] = shade(-72);
+      colors[5] = shade(-128);
       break;
     }
   }
 }
 
-void BeDecorator::_DrawFrame(CompatView& view, BRect invalid) {
-  if (fTopTab->look == Look::NoBorder) {
+void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
+  if (top_tab_->look == Look::no_border) {
     return;
   }
 
-  if (fBorderWidth <= 0) {
+  if (border_width_ <= 0) {
     return;
   }
 
   // Draw the border frame
-  BRect r = BRect(fTopBorder.LeftTop(), fBottomBorder.RightBottom());
-  switch (fTopTab->look) {
-    case Look::Titled:
-    case Look::Document:
-    case Look::Modal: {
+  BRect r = BRect(top_border_.LeftTop(), bottom_border_.RightBottom());
+  switch (top_tab_->look) {
+    case Look::titled:
+    case Look::document:
+    case Look::modal: {
       // top
-      if (invalid.Intersects(fTopBorder)) {
+      if (invalid.Intersects(top_border_)) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_TOP_BORDER, colors, fTopTab);
+        get_component_colors(component_top_border, colors, top_tab_);
 
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(r.left + step, r.top + step),
-                     BPoint(r.right - step, r.top + step), colors[i]);
+          stroke_line(view, BPoint(r.left + step, r.top + step),
+                      BPoint(r.right - step, r.top + step), colors[i]);
         }
-        if (fTitleBarRect.IsValid()) {
+        if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
           // (overwrites "white" from frame)
-          StrokeLine(view,
-                     BPoint(fTitleBarRect.left + 2, fTitleBarRect.bottom + 1),
-                     BPoint(fTitleBarRect.right - 2, fTitleBarRect.bottom + 1),
-                     colors[2]);
+          stroke_line(
+              view,
+              BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + 1),
+              BPoint(title_bar_rect_.right - 2, title_bar_rect_.bottom + 1),
+              colors[2]);
         }
       }
       // left
-      if (invalid.Intersects(
-              fLeftBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+      if (invalid.Intersects(left_border_.InsetByCopy(
+              0, -static_cast<float>(border_width_)))) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_LEFT_BORDER, colors, fTopTab);
+        get_component_colors(component_left_border, colors, top_tab_);
 
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(r.left + step, r.top + step),
-                     BPoint(r.left + step, r.bottom - step), colors[i]);
+          stroke_line(view, BPoint(r.left + step, r.top + step),
+                      BPoint(r.left + step, r.bottom - step), colors[i]);
         }
       }
       // bottom
-      if (invalid.Intersects(fBottomBorder)) {
+      if (invalid.Intersects(bottom_border_)) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_BOTTOM_BORDER, colors, fTopTab);
+        get_component_colors(component_bottom_border, colors, top_tab_);
 
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(r.left + step, r.bottom - step),
-                     BPoint(r.right - step, r.bottom - step),
-                     colors[(4 - i) == 4 ? 5 : (4 - i)]);
+          stroke_line(view, BPoint(r.left + step, r.bottom - step),
+                      BPoint(r.right - step, r.bottom - step),
+                      colors[(4 - i) == 4 ? 5 : (4 - i)]);
         }
       }
       // right
-      if (invalid.Intersects(
-              fRightBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+      if (invalid.Intersects(right_border_.InsetByCopy(
+              0, -static_cast<float>(border_width_)))) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_RIGHT_BORDER, colors, fTopTab);
+        get_component_colors(component_right_border, colors, top_tab_);
 
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(r.right - step, r.top + step),
-                     BPoint(r.right - step, r.bottom - step),
-                     colors[(4 - i) == 4 ? 5 : (4 - i)]);
+          stroke_line(view, BPoint(r.right - step, r.top + step),
+                      BPoint(r.right - step, r.bottom - step),
+                      colors[(4 - i) == 4 ? 5 : (4 - i)]);
         }
       }
       break;
     }
 
-    case Look::Floating: {
+    case Look::floating: {
       // top
-      if (invalid.Intersects(fTopBorder)) {
+      if (invalid.Intersects(top_border_)) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_TOP_BORDER, colors, fTopTab);
+        get_component_colors(component_top_border, colors, top_tab_);
 
         for (int i = 0; i < 3; i++) {
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(r.left + step, r.top + step),
-                     BPoint(r.right - step, r.top + step),
-                     colors[static_cast<std::ptrdiff_t>(i * 2)]);
+          stroke_line(view, BPoint(r.left + step, r.top + step),
+                      BPoint(r.right - step, r.top + step),
+                      colors[static_cast<std::ptrdiff_t>(i * 2)]);
         }
-        if (fTitleBarRect.IsValid()) {
+        if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
           // (overwrites "white" from frame)
-          StrokeLine(view,
-                     BPoint(fTitleBarRect.left + 2, fTitleBarRect.bottom + 1),
-                     BPoint(fTitleBarRect.right - 2, fTitleBarRect.bottom + 1),
-                     colors[2]);
+          stroke_line(
+              view,
+              BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + 1),
+              BPoint(title_bar_rect_.right - 2, title_bar_rect_.bottom + 1),
+              colors[2]);
         }
       }
       // left
-      if (invalid.Intersects(
-              fLeftBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+      if (invalid.Intersects(left_border_.InsetByCopy(
+              0, -static_cast<float>(border_width_)))) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_LEFT_BORDER, colors, fTopTab);
+        get_component_colors(component_left_border, colors, top_tab_);
 
         for (int i = 0; i < 3; i++) {
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(r.left + step, r.top + step),
-                     BPoint(r.left + step, r.bottom - step),
-                     colors[static_cast<std::ptrdiff_t>(i * 2)]);
+          stroke_line(view, BPoint(r.left + step, r.top + step),
+                      BPoint(r.left + step, r.bottom - step),
+                      colors[static_cast<std::ptrdiff_t>(i * 2)]);
         }
       }
       // bottom
-      if (invalid.Intersects(fBottomBorder)) {
+      if (invalid.Intersects(bottom_border_)) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_BOTTOM_BORDER, colors, fTopTab);
+        get_component_colors(component_bottom_border, colors, top_tab_);
 
         for (int i = 0; i < 3; i++) {
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(r.left + step, r.bottom - step),
-                     BPoint(r.right - step, r.bottom - step),
-                     colors[(2 - i) == 2 ? 5 : (2 - i) * 2]);
+          stroke_line(view, BPoint(r.left + step, r.bottom - step),
+                      BPoint(r.right - step, r.bottom - step),
+                      colors[(2 - i) == 2 ? 5 : (2 - i) * 2]);
         }
       }
       // right
-      if (invalid.Intersects(
-              fRightBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+      if (invalid.Intersects(right_border_.InsetByCopy(
+              0, -static_cast<float>(border_width_)))) {
         ComponentColors colors;
-        _GetComponentColors(COMPONENT_RIGHT_BORDER, colors, fTopTab);
+        get_component_colors(component_right_border, colors, top_tab_);
 
         for (int i = 0; i < 3; i++) {
           const auto step = static_cast<float>(i);
-          StrokeLine(view, BPoint(r.right - step, r.top + step),
-                     BPoint(r.right - step, r.bottom - step),
-                     colors[(2 - i) == 2 ? 5 : (2 - i) * 2]);
+          stroke_line(view, BPoint(r.right - step, r.top + step),
+                      BPoint(r.right - step, r.bottom - step),
+                      colors[(2 - i) == 2 ? 5 : (2 - i) * 2]);
         }
       }
       break;
     }
 
-    case Look::Bordered: {
+    case Look::bordered: {
       // TODO: Draw the borders individually!
       ComponentColors colors;
-      _GetComponentColors(COMPONENT_LEFT_BORDER, colors, fTopTab);
+      get_component_colors(component_left_border, colors, top_tab_);
 
-      StrokeRect(view, r, colors[5]);
+      stroke_rect(view, r, colors[5]);
       break;
     }
 
-    case Look::NoBorder:
+    case Look::no_border:
       // don't draw a border frame
       break;
   }
 
   // Draw the resize knob if we're supposed to: a document window's in
   // the content's corner
-  if (fResizable && fTopTab->look == Look::Document &&
-      invalid.Intersects(fResizeRect)) {
+  if (resizable_ && top_tab_->look == Look::document &&
+      invalid.Intersects(resize_rect_)) {
     ComponentColors colors;
-    _GetComponentColors(COMPONENT_RESIZE_CORNER, colors, fTopTab);
-    const float x = fResizeRect.right - 3;
-    const float y = fResizeRect.bottom - 3;
+    get_component_colors(component_resize_corner, colors, top_tab_);
+    const float x = resize_rect_.right - 3;
+    const float y = resize_rect_.bottom - 3;
     const BRect background(x - 13, y - 13, x, y);
 
     BGradientLinear gradient;
@@ -327,122 +329,122 @@ void BeDecorator::_DrawFrame(CompatView& view, BRect invalid) {
     gradient.SetEnd(background.RightBottom());
     gradient.AddColor(colors[1], 0);
     gradient.AddColor(colors[2], 255);
-    FillRect(view, background, gradient);
+    fill_rect(view, background, gradient);
 
-    StrokeLine(view, BPoint(x - 15, y - 15), BPoint(x - 15, y - 2), colors[0]);
-    StrokeLine(view, BPoint(x - 14, y - 14), BPoint(x - 14, y - 1), colors[1]);
-    StrokeLine(view, BPoint(x - 15, y - 15), BPoint(x - 2, y - 15), colors[0]);
-    StrokeLine(view, BPoint(x - 14, y - 14), BPoint(x - 1, y - 14), colors[1]);
-    if (_IsFocus(fTopTab)) {
+    stroke_line(view, BPoint(x - 15, y - 15), BPoint(x - 15, y - 2), colors[0]);
+    stroke_line(view, BPoint(x - 14, y - 14), BPoint(x - 14, y - 1), colors[1]);
+    stroke_line(view, BPoint(x - 15, y - 15), BPoint(x - 2, y - 15), colors[0]);
+    stroke_line(view, BPoint(x - 14, y - 14), BPoint(x - 1, y - 14), colors[1]);
+    if (has_focus(top_tab_)) {
       const compat::rgb_color white = {255, 255, 255, 255};
       for (int i = 1; i <= 4; i++) {
         for (int j = 1; j <= i; j++) {
           const auto fj = static_cast<float>(j);
           const auto fi = static_cast<float>(5 - i);
-          StrokePoint(view, BPoint(x - 3 * fj + 1, y - 3 * fi + 1), colors[0]);
-          StrokePoint(view, BPoint(x - 3 * fj + 2, y - 3 * fi + 2), white);
+          stroke_point(view, BPoint(x - 3 * fj + 1, y - 3 * fi + 1), colors[0]);
+          stroke_point(view, BPoint(x - 3 * fj + 2, y - 3 * fi + 2), white);
         }
       }
     }
   }
-  if (fResizable &&
-      (fTopTab->look == Look::Titled || fTopTab->look == Look::Floating ||
-       fTopTab->look == Look::Modal)) {
+  if (resizable_ &&
+      (top_tab_->look == Look::titled || top_tab_->look == Look::floating ||
+       top_tab_->look == Look::modal)) {
     ComponentColors colors;
-    _GetComponentColors(COMPONENT_RESIZE_CORNER, colors, fTopTab);
+    get_component_colors(component_resize_corner, colors, top_tab_);
 
-    if (invalid.Intersects(BRect(fRightBorder.right - kBorderResizeLength,
-                                 fBottomBorder.bottom - kBorderResizeLength,
-                                 fRightBorder.right - 1,
-                                 fBottomBorder.bottom - 1))) {
-      StrokeLine(
-          view,
-          BPoint(fRightBorder.left, fBottomBorder.bottom - kBorderResizeLength),
-          BPoint(fRightBorder.right - 1,
-                 fBottomBorder.bottom - kBorderResizeLength),
-          colors[0]);
-      StrokeLine(
-          view,
-          BPoint(fRightBorder.right - kBorderResizeLength, fBottomBorder.top),
-          BPoint(fRightBorder.right - kBorderResizeLength,
-                 fBottomBorder.bottom - 1),
-          colors[0]);
+    if (invalid.Intersects(BRect(right_border_.right - border_resize_length,
+                                 bottom_border_.bottom - border_resize_length,
+                                 right_border_.right - 1,
+                                 bottom_border_.bottom - 1))) {
+      stroke_line(view,
+                  BPoint(right_border_.left,
+                         bottom_border_.bottom - border_resize_length),
+                  BPoint(right_border_.right - 1,
+                         bottom_border_.bottom - border_resize_length),
+                  colors[0]);
+      stroke_line(view,
+                  BPoint(right_border_.right - border_resize_length,
+                         bottom_border_.top),
+                  BPoint(right_border_.right - border_resize_length,
+                         bottom_border_.bottom - 1),
+                  colors[0]);
     }
   }
 }
 
-void BeDecorator::_DrawTab(CompatView& view, Tab* tab, BRect invalid) {
-  const BRect& tabRect = tab->tabRect;
+void BeDecorator::draw_tab(CompatView& view, Tab* tab, BRect invalid) {
+  const BRect& tab_rect = tab->tab_rect;
   // If a window has a tab, this will draw it and any buttons which are
   // in it.
-  if (!tabRect.IsValid() || !invalid.Intersects(tabRect)) {
+  if (!tab_rect.IsValid() || !invalid.Intersects(tab_rect)) {
     return;
   }
 
   ComponentColors colors;
-  _GetComponentColors(COMPONENT_TAB, colors, tab);
+  get_component_colors(component_tab, colors, tab);
 
   // outer frame
-  StrokeLine(view, tabRect.LeftTop(), tabRect.LeftBottom(),
-             colors[COLOR_TAB_FRAME_LIGHT]);
-  StrokeLine(view, tabRect.LeftTop(), tabRect.RightTop(),
-             colors[COLOR_TAB_FRAME_LIGHT]);
-  StrokeLine(view, tabRect.RightTop(), tabRect.RightBottom(),
-             colors[COLOR_TAB_FRAME_DARK]);
+  stroke_line(view, tab_rect.LeftTop(), tab_rect.LeftBottom(),
+              colors[color_tab_frame_light]);
+  stroke_line(view, tab_rect.LeftTop(), tab_rect.RightTop(),
+              colors[color_tab_frame_light]);
+  stroke_line(view, tab_rect.RightTop(), tab_rect.RightBottom(),
+              colors[color_tab_frame_dark]);
 
-  const float tabBottom = tabRect.bottom;
+  const float tab_bottom = tab_rect.bottom;
 
   // bevel
-  StrokeLine(view, BPoint(tabRect.left + 1, tabRect.top + 1),
-             BPoint(tabRect.left + 1, tabBottom), colors[COLOR_TAB_BEVEL]);
-  StrokeLine(view, BPoint(tabRect.left + 1, tabRect.top + 1),
-             BPoint(tabRect.right - 1, tabRect.top + 1),
-             colors[COLOR_TAB_BEVEL]);
+  stroke_line(view, BPoint(tab_rect.left + 1, tab_rect.top + 1),
+              BPoint(tab_rect.left + 1, tab_bottom), colors[color_tab_bevel]);
+  stroke_line(view, BPoint(tab_rect.left + 1, tab_rect.top + 1),
+              BPoint(tab_rect.right - 1, tab_rect.top + 1),
+              colors[color_tab_bevel]);
 
-  StrokeLine(view, BPoint(tabRect.right - 1, tabRect.top + 2),
-             BPoint(tabRect.right - 1, tabBottom), colors[COLOR_TAB_SHADOW]);
+  stroke_line(view, BPoint(tab_rect.right - 1, tab_rect.top + 2),
+              BPoint(tab_rect.right - 1, tab_bottom), colors[color_tab_shadow]);
 
   // fill
-  FillRect(view,
-           BRect(tabRect.left + 2, tabRect.top + 2, tabRect.right - 2,
-                 tabRect.bottom),
-           colors[COLOR_TAB]);
+  fill_rect(view,
+            BRect(tab_rect.left + 2, tab_rect.top + 2, tab_rect.right - 2,
+                  tab_rect.bottom),
+            colors[color_tab]);
 
-  _DrawTitle(view, tab, tabRect);
+  draw_title(view, tab, tab_rect);
 
-  _DrawButtons(view, tab, invalid);
+  draw_buttons(view, tab, invalid);
 }
 
-void BeDecorator::_DrawTitle(CompatView& view, Tab* tab, BRect /* r*/) {
-  const BRect& tabRect = tab->tabRect;
-  const BRect& closeRect = tab->closeRect;
+void BeDecorator::draw_title(CompatView& view, Tab* tab, BRect /* r*/) {
+  const BRect& tab_rect = tab->tab_rect;
+  const BRect& close_rect = tab->close_rect;
 
   ComponentColors colors;
-  _GetComponentColors(COMPONENT_TAB, colors, tab);
+  get_component_colors(component_tab, colors, tab);
 
   view.SetDrawingMode(compat::B_OP_OVER);
-  view.SetHighColor(colors[COLOR_TAB_TEXT]);
-  view.SetLowColor(colors[COLOR_TAB]);
-  view.SetFont(&fFont);
+  view.SetHighColor(colors[color_tab_text]);
+  view.SetLowColor(colors[color_tab]);
+  view.SetFont(&font_);
 
   // figure out position of text
-  compat::font_height fontHeight;
-  fFont.GetHeight(&fontHeight);
+  compat::font_height font_height;
+  font_.GetHeight(&font_height);
 
-  BPoint titlePos;
-  titlePos.x = closeRect.IsValid() ? closeRect.right + tab->textOffset
-                                   : tabRect.left + tab->textOffset;
-  titlePos.y = std::floor(((tabRect.top + 2.0f) + tabRect.bottom +
-                           fontHeight.ascent + fontHeight.descent) /
-                              2.0f -
-                          fontHeight.descent + 0.5f);
+  BPoint title_pos;
+  title_pos.x = close_rect.IsValid() ? close_rect.right + tab->text_offset
+                                     : tab_rect.left + tab->text_offset;
+  title_pos.y = std::floor(((tab_rect.top + 2.0f) + tab_rect.bottom +
+                            font_height.ascent + font_height.descent) /
+                               2.0f -
+                           font_height.descent + 0.5f);
 
-  view.DrawString(tab->truncatedTitle.c_str(), titlePos);
+  view.DrawString(tab->truncated_title.c_str(), title_pos);
 
   view.SetDrawingMode(compat::B_OP_COPY);
 }
 
-void BeDecorator::_DrawClose(CompatView& view, Tab* tab, BRect frame) {
+void BeDecorator::draw_close(CompatView& view, Tab* tab, BRect frame) {
   // _GetBitmapForButton() of COMPONENT_CLOSE_BUTTON, drawn in place: a
   // bitmap of rect.IntegerWidth() × rect.IntegerHeight() pixels
   const auto width = static_cast<float>(frame.IntegerWidth());
@@ -452,70 +454,71 @@ void BeDecorator::_DrawClose(CompatView& view, Tab* tab, BRect frame) {
   }
 
   ComponentColors colors;
-  _GetComponentColors(COMPONENT_CLOSE_BUTTON, colors, tab);
+  get_component_colors(component_close_button, colors, tab);
 
-  const rgb_color buttonColor(colors[COLOR_BUTTON]);
-  const bool isGrayscale = buttonColor.red == buttonColor.green &&
-                           buttonColor.green == buttonColor.blue;
+  const rgb_color button_color(colors[color_button]);
+  const bool is_grayscale = button_color.red == button_color.green &&
+                            button_color.green == button_color.blue;
   const auto plus = [](std::uint8_t value, int delta) {
     return static_cast<std::uint8_t>(std::clamp(value + delta, 0, 255));
   };
 
-  rgb_color buttonColorLight1(buttonColor);
-  buttonColorLight1.red = plus(buttonColor.red, 35);
-  buttonColorLight1.green = plus(buttonColor.green, 35);
-  buttonColorLight1.blue = plus(buttonColor.blue, isGrayscale ? 35 : 0);
+  rgb_color button_color_light1(button_color);
+  button_color_light1.red = plus(button_color.red, 35);
+  button_color_light1.green = plus(button_color.green, 35);
+  button_color_light1.blue = plus(button_color.blue, is_grayscale ? 35 : 0);
   // grayscale color stays grayscale
 
-  rgb_color buttonColorLight2(buttonColor);
-  buttonColorLight2.red = plus(buttonColor.red, 52);
-  buttonColorLight2.green = plus(buttonColor.green, 52);
-  buttonColorLight2.blue = plus(buttonColor.blue, 26);
+  rgb_color button_color_light2(button_color);
+  button_color_light2.red = plus(button_color.red, 52);
+  button_color_light2.green = plus(button_color.green, 52);
+  button_color_light2.blue = plus(button_color.blue, 26);
 
-  rgb_color buttonColorShadow1(buttonColor);
-  buttonColorShadow1.red = plus(buttonColor.red, -21);
-  buttonColorShadow1.green = plus(buttonColor.green, -21);
-  buttonColorShadow1.blue = plus(buttonColor.blue, -21);
+  rgb_color button_color_shadow1(button_color);
+  button_color_shadow1.red = plus(button_color.red, -21);
+  button_color_shadow1.green = plus(button_color.green, -21);
+  button_color_shadow1.blue = plus(button_color.blue, -21);
 
   // BeOS R5 shadow2: active: 183, 131, 0 inactive: 160, 160, 160
-  rgb_color buttonColorShadow2(buttonColor);
-  buttonColorShadow2.red = plus(buttonColor.red, -72);
-  buttonColorShadow2.green = plus(buttonColor.green, -72);
-  buttonColorShadow2.blue = plus(buttonColor.blue, -72);
+  rgb_color button_color_shadow2(button_color);
+  button_color_shadow2.red = plus(button_color.red, -72);
+  button_color_shadow2.green = plus(button_color.green, -72);
+  button_color_shadow2.blue = plus(button_color.blue, -72);
 
   BRect rect(frame.left, frame.top, frame.left + width - 1,
              frame.top + height - 1);
 
   // fill the background
-  FillRect(view, rect, buttonColor);
+  fill_rect(view, rect, button_color);
 
   // draw outer bevel
-  _DrawBevelRect(view, rect, tab->closePressed, buttonColorLight2,
-                 buttonColorShadow2);
+  draw_bevel_rect(view, rect, tab->close_pressed, button_color_light2,
+                  button_color_shadow2);
 
   // inset by bevel
   rect.InsetBy(2, 2);
 
   // fill bg
-  FillRect(view, rect, buttonColorLight1);
+  fill_rect(view, rect, button_color_light1);
 
-  if (tab->closePressed) {
+  if (tab->close_pressed) {
     // Draw glint in bottom right, then combined inner and outer
     // shadow in top left, the bitmaps turned by 180°.
-    DrawBits(view, kGlintBits, nullptr, 3, true, rect.right - 2,
-             rect.bottom - 2, buttonColorLight2, buttonColorLight2);
-    DrawBits(view, kOuterShadowBits, kInnerShadowBits, 10, true, rect.left,
-             rect.top, buttonColorShadow1, buttonColor);
+    draw_bits(view, glint_bits, nullptr, 3, true, rect.right - 2,
+              rect.bottom - 2, button_color_light2, button_color_light2);
+    draw_bits(view, outer_shadow_bits, inner_shadow_bits, 10, true, rect.left,
+              rect.top, button_color_shadow1, button_color);
   } else {
     // draw glint, then draw combined outer and inner shadows
-    DrawBits(view, kGlintBits, nullptr, 3, false, rect.left, rect.top,
-             buttonColorLight2, buttonColorLight2);
-    DrawBits(view, kOuterShadowBits, kInnerShadowBits, 10, false,
-             rect.right - 9, rect.bottom - 9, buttonColorShadow1, buttonColor);
+    draw_bits(view, glint_bits, nullptr, 3, false, rect.left, rect.top,
+              button_color_light2, button_color_light2);
+    draw_bits(view, outer_shadow_bits, inner_shadow_bits, 10, false,
+              rect.right - 9, rect.bottom - 9, button_color_shadow1,
+              button_color);
   }
 }
 
-void BeDecorator::_DrawZoom(CompatView& view, Tab* tab, BRect frame) {
+void BeDecorator::draw_zoom(CompatView& view, Tab* tab, BRect frame) {
   if (frame.IntegerWidth() < 1) {
     return;
   }
@@ -528,133 +531,135 @@ void BeDecorator::_DrawZoom(CompatView& view, Tab* tab, BRect frame) {
   }
 
   ComponentColors colors;
-  _GetComponentColors(COMPONENT_ZOOM_BUTTON, colors, tab);
+  get_component_colors(component_zoom_button, colors, tab);
 
-  const rgb_color buttonColor(colors[COLOR_BUTTON]);
-  const bool isGrayscale = buttonColor.red == buttonColor.green &&
-                           buttonColor.green == buttonColor.blue;
+  const rgb_color button_color(colors[color_button]);
+  const bool is_grayscale = button_color.red == button_color.green &&
+                            button_color.green == button_color.blue;
   const auto plus = [](std::uint8_t value, int delta) {
     return static_cast<std::uint8_t>(std::clamp(value + delta, 0, 255));
   };
 
-  rgb_color buttonColorLight1(buttonColor);
-  buttonColorLight1.red = plus(buttonColor.red, 35);
-  buttonColorLight1.green = plus(buttonColor.green, 35);
-  buttonColorLight1.blue = plus(buttonColor.blue, isGrayscale ? 35 : 0);
+  rgb_color button_color_light1(button_color);
+  button_color_light1.red = plus(button_color.red, 35);
+  button_color_light1.green = plus(button_color.green, 35);
+  button_color_light1.blue = plus(button_color.blue, is_grayscale ? 35 : 0);
 
-  rgb_color buttonColorLight2(buttonColor);
-  buttonColorLight2.red = plus(buttonColor.red, 52);
-  buttonColorLight2.green = plus(buttonColor.green, 52);
-  buttonColorLight2.blue = plus(buttonColor.blue, 26);
+  rgb_color button_color_light2(button_color);
+  button_color_light2.red = plus(button_color.red, 52);
+  button_color_light2.green = plus(button_color.green, 52);
+  button_color_light2.blue = plus(button_color.blue, 26);
 
-  rgb_color buttonColorShadow1(buttonColor);
-  buttonColorShadow1.red = plus(buttonColor.red, -21);
-  buttonColorShadow1.green = plus(buttonColor.green, -21);
-  buttonColorShadow1.blue = plus(buttonColor.blue, -21);
+  rgb_color button_color_shadow1(button_color);
+  button_color_shadow1.red = plus(button_color.red, -21);
+  button_color_shadow1.green = plus(button_color.green, -21);
+  button_color_shadow1.blue = plus(button_color.blue, -21);
 
   // BeOS R5 shadow2: active: 210, 158, 0 inactive: 187, 187, 187
-  rgb_color buttonColorShadow2(buttonColor);
-  buttonColorShadow2.red = plus(buttonColor.red, -45);
-  buttonColorShadow2.green = plus(buttonColor.green, -45);
-  buttonColorShadow2.blue = plus(buttonColor.blue, -45);
+  rgb_color button_color_shadow2(button_color);
+  button_color_shadow2.red = plus(button_color.red, -45);
+  button_color_shadow2.green = plus(button_color.green, -45);
+  button_color_shadow2.blue = plus(button_color.blue, -45);
 
   const BRect rect(frame.left, frame.top, frame.left + width - 1,
                    frame.top + height - 1);
 
   // fill the background
-  FillRect(view, rect, buttonColor);
+  fill_rect(view, rect, button_color);
 
   // big rect
-  BRect bigRect(rect);
-  bigRect.left += std::floor(width * 3.0f / 14.0f);
-  bigRect.top += std::floor(height * 3.0f / 14.0f);
+  BRect big_rect(rect);
+  big_rect.left += std::floor(width * 3.0f / 14.0f);
+  big_rect.top += std::floor(height * 3.0f / 14.0f);
 
   // small rect
-  BRect smallRect(rect);
-  smallRect.right -= std::floor(width * 5.0f / 14.0f);
-  smallRect.bottom -= std::floor(height * 5.0f / 14.0f);
+  BRect small_rect(rect);
+  small_rect.right -= std::floor(width * 5.0f / 14.0f);
+  small_rect.bottom -= std::floor(height * 5.0f / 14.0f);
 
   // draw big rect bevel
-  _DrawBevelRect(view, bigRect, tab->zoomPressed, buttonColorLight2,
-                 buttonColorShadow2);
+  draw_bevel_rect(view, big_rect, tab->zoom_pressed, button_color_light2,
+                  button_color_shadow2);
 
   // inset past bevel
-  bigRect.InsetBy(2, 2);
+  big_rect.InsetBy(2, 2);
 
   // fill big rect bg
-  FillRect(view, bigRect, buttonColorLight1);
+  fill_rect(view, big_rect, button_color_light1);
 
   // some elements are covered by the small rect
   // so only draw the parts that get shown
-  if (tab->zoomPressed) {
+  if (tab->zoom_pressed) {
     // draw glint, turned by 180°
-    DrawBits(view, kGlintBits, nullptr, 3, true, bigRect.right - 2,
-             bigRect.bottom - 2, buttonColorLight2, buttonColorLight2);
+    draw_bits(view, glint_bits, nullptr, 3, true, big_rect.right - 2,
+              big_rect.bottom - 2, button_color_light2, button_color_light2);
   } else {
     // draw combined inner and outer shadow
-    DrawBits(view, kBigOuterShadowBits, kBigInnerShadowBits, 7, false,
-             bigRect.right - 6, bigRect.bottom - 6, buttonColorShadow1,
-             buttonColor);
+    draw_bits(view, big_outer_shadow_bits, big_inner_shadow_bits, 7, false,
+              big_rect.right - 6, big_rect.bottom - 6, button_color_shadow1,
+              button_color);
   }
 
   // draw small rect bevel
-  _DrawBevelRect(view, smallRect, tab->zoomPressed, buttonColorLight2,
-                 buttonColorShadow2);
+  draw_bevel_rect(view, small_rect, tab->zoom_pressed, button_color_light2,
+                  button_color_shadow2);
 
-  if (!tab->zoomPressed) {
+  if (!tab->zoom_pressed) {
     // undraw bottom left and top right corners
-    StrokePoint(view, smallRect.LeftBottom(), buttonColor);
-    StrokePoint(view, smallRect.RightTop(), buttonColor);
+    stroke_point(view, small_rect.LeftBottom(), button_color);
+    stroke_point(view, small_rect.RightTop(), button_color);
   }
 
   // inset past bevel
-  smallRect.InsetBy(2, 2);
+  small_rect.InsetBy(2, 2);
 
   // fill small rect bg
-  FillRect(view, smallRect, buttonColorLight1);
+  fill_rect(view, small_rect, button_color_light1);
 
   // draw small bitmap
-  if (tab->zoomPressed) {
+  if (tab->zoom_pressed) {
     // draw combined inner and outer shadow, turned by 180°
-    DrawBits(view, kSmallOuterShadowBits, kSmallInnerShadowBits, 5, true,
-             smallRect.left, smallRect.top, buttonColorShadow1, buttonColor);
+    draw_bits(view, small_outer_shadow_bits, small_inner_shadow_bits, 5, true,
+              small_rect.left, small_rect.top, button_color_shadow1,
+              button_color);
   } else {
     // draw combined inner and outer shadow
-    DrawBits(view, kSmallOuterShadowBits, kSmallInnerShadowBits, 5, false,
-             smallRect.right - 4, smallRect.bottom - 4, buttonColorShadow1,
-             buttonColor);
+    draw_bits(view, small_outer_shadow_bits, small_inner_shadow_bits, 5, false,
+              small_rect.right - 4, small_rect.bottom - 4, button_color_shadow1,
+              button_color);
   }
 
   // draw glint last (single pixel)
-  StrokePoint(view,
-              tab->zoomPressed ? smallRect.RightBottom() : smallRect.LeftTop(),
-              buttonColorLight2);
+  stroke_point(
+      view, tab->zoom_pressed ? small_rect.RightBottom() : small_rect.LeftTop(),
+      button_color_light2);
 }
 
-void BeDecorator::_GetButtonSizeAndOffset(const BRect& tabRect, float* _offset,
-                                          float* _size, float* _inset) const {
-  const float tabSize = tabRect.Height();
+void BeDecorator::get_button_size_and_offset(const BRect& tab_rect,
+                                             float* offset, float* size,
+                                             float* inset) const {
+  const float tab_size = tab_rect.Height();
 
-  *_offset = 5.0f;
-  *_inset = 0.0f;
+  *offset = 5.0f;
+  *inset = 0.0f;
 
-  *_size = std::max(0.0f, tabSize - 7.0f);
+  *size = std::max(0.0f, tab_size - 7.0f);
 }
 
-void BeDecorator::_DrawBevelRect(CompatView& view, const BRect rect, bool down,
-                                 rgb_color light, rgb_color shadow) {
+void BeDecorator::draw_bevel_rect(CompatView& view, const BRect rect, bool down,
+                                  rgb_color light, rgb_color shadow) {
   if (down) {
     const BRect inner(rect.InsetByCopy(1.0f, 1.0f));
 
-    StrokeLine(view, rect.LeftBottom(), rect.LeftTop(), shadow);
-    StrokeLine(view, rect.LeftTop(), rect.RightTop(), shadow);
-    StrokeLine(view, inner.LeftBottom(), inner.LeftTop(), shadow);
-    StrokeLine(view, inner.LeftTop(), inner.RightTop(), shadow);
+    stroke_line(view, rect.LeftBottom(), rect.LeftTop(), shadow);
+    stroke_line(view, rect.LeftTop(), rect.RightTop(), shadow);
+    stroke_line(view, inner.LeftBottom(), inner.LeftTop(), shadow);
+    stroke_line(view, inner.LeftTop(), inner.RightTop(), shadow);
 
-    StrokeLine(view, rect.RightTop(), rect.RightBottom(), light);
-    StrokeLine(view, rect.RightBottom(), rect.LeftBottom(), light);
-    StrokeLine(view, inner.RightTop(), inner.RightBottom(), light);
-    StrokeLine(view, inner.RightBottom(), inner.LeftBottom(), light);
+    stroke_line(view, rect.RightTop(), rect.RightBottom(), light);
+    stroke_line(view, rect.RightBottom(), rect.LeftBottom(), light);
+    stroke_line(view, inner.RightTop(), inner.RightBottom(), light);
+    stroke_line(view, inner.RightBottom(), inner.LeftBottom(), light);
   } else {
     BRect r1(rect);
     r1.left += 1.0f;
@@ -664,13 +669,13 @@ void BeDecorator::_DrawBevelRect(CompatView& view, const BRect rect, bool down,
     r2.bottom -= 1.0f;
     r2.right -= 1.0f;
 
-    StrokeRect(view, r2, shadow);
+    stroke_rect(view, r2, shadow);
     // inner dark box
-    StrokeRect(view, rect, shadow);
+    stroke_rect(view, rect, shadow);
     // outer dark box
-    StrokeRect(view, r1, light);
+    stroke_rect(view, r1, light);
     // light box
   }
 }
 
-}  // namespace ngui::detail
+}  // namespace ngui::look::details

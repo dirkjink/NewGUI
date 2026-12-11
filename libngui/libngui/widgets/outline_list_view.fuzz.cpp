@@ -26,7 +26,7 @@ class OutlineFuzzItem : public ngui::BListItem {
   OutlineFuzzItem(std::uint8_t key)
       : BListItem(key % 4, (key & 0x10) != 0), fKey(key) {}
 
-  void DrawItem(ngui::BView*, ngui::DrawContext&, ngui::gfx::Rect,
+  void DrawItem(ngui::BView*, ngui::look::DrawContext&, ngui::gfx::Rect,
                 const ngui::gfx::Color&, bool) override {}
 
   void Update(ngui::BView*, const ngui::text::TextSystem&,

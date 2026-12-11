@@ -67,23 +67,23 @@ void MenuFieldBar::AttachedToWindow() {
   }
 }
 
-void MenuFieldBar::Draw(DrawContext& context) {
+void MenuFieldBar::Draw(look::DrawContext& context) {
   (void)_RelayoutIfNeeded();
 
   gfx::Rect rect(Bounds());
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
   if (IsFocus()) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
   if (fIsInside) {
-    flags |= ControlState::Hover;
+    flags |= look::ControlState::hover;
   }
 
-  Look().DrawMenuFieldBackground(
-      context, rect, context.palette.Get(BColorWhich::ControlBackground),
+  Look().draw_menu_field_background(
+      context, rect, context.palette.get(look::ColorRole::control_background),
       fShowPopUpMarker, flags);
 
   DrawItems(context);
@@ -142,8 +142,8 @@ void MenuFieldBar::GetPreferredSize(float* width, float* height) {
   BMenuBar::GetPreferredSize(width, height);
   // NewGUI: the look may set the menu field's height (18.13)
   if (height != nullptr) {
-    if (const std::optional<float> lookHeight = Look().ControlHeight(
-            ControlKind::MenuField, text::TextSystem::get_default())) {
+    if (const std::optional<float> lookHeight = Look().control_height(
+            look::ControlKind::menu_field, text::TextSystem::get_default())) {
       *height = std::max(0.0f, *lookHeight - 2 * kMenuFieldMargin);
     }
   }
@@ -182,7 +182,7 @@ void MenuFieldBar::_Init() {
   top++;
   bottom--;
 
-  left = right = Look().DefaultLabelSpacing(text::TextSystem::get_default());
+  left = right = Look().default_label_spacing(text::TextSystem::get_default());
   SetItemMargins(left, top,
                  right + (fShowPopUpMarker ? kPopUpIndicatorWidth : 0), bottom);
 }

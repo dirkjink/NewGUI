@@ -34,13 +34,14 @@ struct LabelRun {
 
 // The glyph runs \a look draws for the label "Desk" at (10, 20) on \a base
 // with \a flags (fixed text system), nested lists included.
-std::vector<LabelRun> RunsOf(const ControlLook& look, gfx::Color base,
-                             ControlStateFlags flags) {
+std::vector<LabelRun> RunsOf(const look::ControlLook& look, gfx::Color base,
+                             look::ControlStateFlags flags) {
   const test::FixedTextSystem text;
   const gfx::Caps caps;
   gfx::Canvas canvas({0, 0, 100, 40});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
-  look.DrawLabel(context, "Desk", base, flags, gfx::Point{10, 20});
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
+  look.draw_label(context, "Desk", base, flags, gfx::Point{10, 20});
   std::vector<LabelRun> runs;
   const auto collect = [&runs](const auto& self,
                                const gfx::DisplayList& list) -> void {
@@ -59,15 +60,15 @@ std::vector<LabelRun> RunsOf(const ControlLook& look, gfx::Color base,
 
 TEST(LabelHaloTest, LabelsGetHaikusHalo) {
   // What is tested: The label "Desk" drawn by the Haiku, BeOS and Flat
-  // looks with ControlState::LabelHalo on a light (light gray) and on a
-  // dark (dark blue) background color; with LabelHalo and IgnoreOutline;
-  // and without LabelHalo.
+  // looks with ControlState::label_halo on a light (light gray) and on a
+  // dark (dark blue) background color; with label_halo and ignore_outline;
+  // and without label_halo.
   // Success criteria: As Haiku's DrawLabel() on its desktop: on the light
   // background black text over a white glow, drawn with false bold 2 at
   // alpha 30/255 and 1 at 65/255; on the dark one white text with a black
   // outline (false bold 1 at 30/255) and a black shadow one pixel right
-  // and down (alpha 200/255). With IgnoreOutline only the text, in black
-  // or white; without LabelHalo only the text in the panel text color, as
+  // and down (alpha 200/255). With ignore_outline only the text, in black
+  // or white; without label_halo only the text in the panel text color, as
   // before.
   // Why it matters: Labels stay readable on any background image by this
   // halo (false bold), as Haiku's on its desktop; NewGUI draws it where
@@ -89,17 +90,18 @@ TEST(LabelHaloTest, LabelsGetHaikusHalo) {
     EXPECT_NEAR(actual.a, expected.a, 1e-3f);
   };
 
-  for (const auto& look :
-       {CreateHaikuLook(), CreateBeLook(), CreateFlatLook()}) {
-    SCOPED_TRACE(std::string(look->Info().id));
+  for (const auto& look : {look::create_haiku_look(), look::create_be_look(),
+                           look::create_flat_look()}) {
+    SCOPED_TRACE(std::string(look->info().id));
 
     // When
     const std::vector<LabelRun> glow =
-        RunsOf(*look, light, ControlState::LabelHalo);
+        RunsOf(*look, light, look::ControlState::label_halo);
     const std::vector<LabelRun> outline =
-        RunsOf(*look, dark, ControlState::LabelHalo);
+        RunsOf(*look, dark, look::ControlState::label_halo);
     const std::vector<LabelRun> ignored = RunsOf(
-        *look, dark, ControlState::LabelHalo | ControlState::IgnoreOutline);
+        *look, dark,
+        look::ControlState::label_halo | look::ControlState::ignore_outline);
     const std::vector<LabelRun> plain = RunsOf(*look, light, {});
 
     // Then
@@ -125,7 +127,8 @@ TEST(LabelHaloTest, LabelsGetHaikusHalo) {
     EXPECT_EQ(ignored[0].bold, 0.0f);
     ASSERT_EQ(plain.size(), 1u);
     EXPECT_EQ(plain[0].bold, 0.0f);
-    expectColor(plain[0].color, Palette::Default().Get(BColorWhich::PanelText));
+    expectColor(plain[0].color,
+                look::Palette::get_default().get(look::ColorRole::panel_text));
   }
 }
 

@@ -72,7 +72,7 @@ class NGUI_EXPORT BAbstractSpinner : public BControl {
 
   void AttachedToWindow() override;
   /*!< Sets the text and the buttons from the value. */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The label and the frame of the text field. */
   void FrameResized(float width, float height) override;
   virtual void ValueChanged();
@@ -177,8 +177,8 @@ class NGUI_EXPORT BAbstractSpinner : public BControl {
     bool valid = false;
   };
 
-  void _DrawLabel(DrawContext& context);
-  void _DrawTextView(DrawContext& context);
+  void _DrawLabel(look::DrawContext& context);
+  void _DrawTextView(look::DrawContext& context);
   void _Geometry(const gfx::Rect& rect, gfx::Rect& textFrame,
                  gfx::Rect& decrementFrame, gfx::Rect& incrementFrame) const;
   void _InitObject();

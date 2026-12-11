@@ -15,8 +15,8 @@
  *   window (Haiku: in AttachedToWindow() and SetEnabled() with a window).
  * - FrameResized() is BControl's: views are redrawn whole.
  * - The margin between border and text view (Haiku's kFrameMargin, 2) and
- *   the height may be the look's (ControlLook::TextControlInsets(),
- *   ControlHeight(), specification 18.13).
+ *   the height may be the look's (ControlLook::text_control_insets(),
+ *   control_height(), specification 18.13).
  *
  * Authors (Haiku):
  *      Frans van Nispen (xlr8@tref.nl)
@@ -168,7 +168,7 @@ class BTextControl::LabelLayoutItem : public layout::AbstractLayoutItem {
 
     // NewGUI: a pixel count
     return {fParent->fLayoutData.labelWidth +
-                fParent->Look().DefaultLabelSpacing(
+                fParent->Look().default_label_spacing(
                     text::TextSystem::get_default()) +
                 1,
             fParent->fLayoutData.labelHeight};
@@ -240,7 +240,7 @@ class BTextControl::TextViewLayoutItem : public layout::AbstractLayoutItem {
 
     fParent->_ValidateLayoutData();
     gfx::Size size = fParent->fLayoutData.textViewMin;
-    const Insets margin = fParent->_Margin();
+    const look::Insets margin = fParent->_Margin();
     size.w += margin.left + margin.right;
     size.h += margin.top + margin.bottom;
     return size;
@@ -332,13 +332,14 @@ std::string_view BTextControl::Text() const { return fText->Text(); }
 int32 BTextControl::TextLength() const { return fText->TextLength(); }
 
 void BTextControl::MarkAsInvalid(bool invalid) {
-  const ControlStateFlags look = fLook;
+  const look::ControlStateFlags look = fLook;
 
   if (invalid) {
-    fLook |= ControlState::Invalid;
+    fLook |= look::ControlState::invalid;
   } else {
-    fLook = ControlStateFlags::FromRaw(
-        fLook.Raw() & ~ControlStateFlags(ControlState::Invalid).Raw());
+    fLook = look::ControlStateFlags::FromRaw(
+        fLook.Raw() &
+        ~look::ControlStateFlags(look::ControlState::invalid).Raw());
   }
 
   if (look != fLook) {
@@ -390,30 +391,30 @@ void BTextControl::SetDivider(float position) {
 
 float BTextControl::Divider() const { return fDivider; }
 
-void BTextControl::Draw(DrawContext& context) {
+void BTextControl::Draw(look::DrawContext& context) {
   const bool enabled = IsEnabled();
   const bool active =
       fText->IsFocus() && Window() != nullptr && Window()->IsActive();
 
   const gfx::Rect textFrame = fText->Frame();
-  const Insets margin = _Margin();
+  const look::Insets margin = _Margin();
   gfx::Rect rect = {textFrame.x0 - margin.left, textFrame.y0 - margin.top,
                     textFrame.x1 + margin.right, textFrame.y1 + margin.bottom};
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  const gfx::Color text = context.palette.Get(BColorWhich::PanelText);
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
 
-  ControlStateFlags flags = fLook;
+  look::ControlStateFlags flags = fLook;
   if (!enabled) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
 
   if (active) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
 
-  const ControlLook& look = Look();
-  look.DrawTextControlBorder(context, rect, base, flags);
+  const look::ControlLook& look = Look();
+  look.draw_text_control_border(context, rect, base, flags);
 
   if (!Label().empty()) {
     gfx::Rect labelRect;
@@ -425,8 +426,8 @@ void BTextControl::Draw(DrawContext& context) {
       labelRect.x1 = fDivider - kLabelInputSpacing + 1;
     }
 
-    look.DrawLabel(context, Label(), labelRect, base, flags,
-                   BAlignment{fLabelAlign, BVerticalAlignment::Middle}, &text);
+    look.draw_label(context, Label(), labelRect, base, flags,
+                    BAlignment{fLabelAlign, BVerticalAlignment::Middle}, &text);
   }
 }
 
@@ -606,13 +607,13 @@ void BTextControl::DoLayout() {
   } else {
     if (fLayoutData.labelWidth > 0) {
       divider = fLayoutData.labelWidth +
-                Look().DefaultLabelSpacing(text::TextSystem::get_default());
+                Look().default_label_spacing(text::TextSystem::get_default());
     }
     textFrame = {divider, 0, size.w, size.h};
   }
 
   // place the text view and set the divider
-  const Insets margin = _Margin();
+  const look::Insets margin = _Margin();
   textFrame = {textFrame.x0 + margin.left, textFrame.y0 + margin.top,
                textFrame.x1 - margin.right, textFrame.y1 - margin.bottom};
   layout::LayoutUtils::align_in_frame(fText, textFrame);
@@ -626,19 +627,19 @@ void BTextControl::DoLayout() {
 // #pragma mark - private
 
 void BTextControl::_UpdateTextViewColors(bool enable) {
-  const Palette palette = Palette::Current();
-  gfx::Color textColor = palette.Get(BColorWhich::DocumentText);
-  gfx::Color viewColor = palette.Get(BColorWhich::DocumentBackground);
+  const look::Palette palette = look::Palette::current();
+  gfx::Color textColor = palette.get(look::ColorRole::document_text);
+  gfx::Color viewColor = palette.get(look::ColorRole::document_background);
   const gfx::Color panel =
-      ViewColor().value_or(palette.Get(BColorWhich::PanelBackground));
+      ViewColor().value_or(palette.get(look::ColorRole::panel_background));
 
   if (!enable) {
     textColor = compat::ToColor(compat::disable_color(
         compat::ToRgbColor(textColor), compat::ToRgbColor(panel)));
     viewColor = compat::ToColor(compat::disable_color(
         compat::ToRgbColor(panel), compat::ToRgbColor(viewColor)));
-  } else if (fLook.Has(ControlState::Invalid)) {
-    viewColor = WithLightness(palette.Get(BColorWhich::Failure), viewColor);
+  } else if (fLook.Has(look::ControlState::invalid)) {
+    viewColor = WithLightness(palette.get(look::ColorRole::failure), viewColor);
   }
 
   fText->SetTextColor(textColor);
@@ -662,7 +663,7 @@ void BTextControl::_InitData(std::string_view label) {
 
 void BTextControl::_InitText(std::string_view initialText) {
   const gfx::Rect bounds = Bounds();
-  const Insets margin = _Margin();
+  const look::Insets margin = _Margin();
   const gfx::Rect frame = {fDivider + margin.left, bounds.y0 + margin.top,
                            bounds.x1 - margin.right, bounds.y1 - margin.bottom};
   const gfx::Rect textRect = {0, 0, std::max(frame.Width(), 0.0f),
@@ -709,7 +710,7 @@ void BTextControl::_LayoutTextView() {
   }
 
   // apply the frame margin
-  const Insets margin = _Margin();
+  const look::Insets margin = _Margin();
   frame = {frame.x0 + margin.left, frame.y0 + margin.top,
            frame.x1 - margin.right, frame.y1 - margin.bottom};
 
@@ -759,8 +760,8 @@ void BTextControl::_UpdateFrame() {
 
 // The margin between the border and the text view: the look's (18.13),
 // Haiku's kFrameMargin of 2 by default.
-Insets BTextControl::_Margin() const {
-  return Look().TextControlInsets(text::TextSystem::get_default());
+look::Insets BTextControl::_Margin() const {
+  return Look().text_control_insets(text::TextSystem::get_default());
 }
 
 void BTextControl::_ValidateLayoutData() {
@@ -783,7 +784,7 @@ void BTextControl::_ValidateLayoutData() {
   // compute the minimal divider
   float divider = 0;
   if (fLayoutData.labelWidth > 0) {
-    divider = fLayoutData.labelWidth + Look().DefaultLabelSpacing(system);
+    divider = fLayoutData.labelWidth + Look().default_label_spacing(system);
   }
 
   // If we shan't do real layout, we let the current divider take influence.
@@ -794,9 +795,9 @@ void BTextControl::_ValidateLayoutData() {
   // get the minimal (== preferred) text view size
   fLayoutData.textViewMin = fText->MinSize();
   // NewGUI: the look may set the height with the frame (18.13)
-  const Insets margin = _Margin();
+  const look::Insets margin = _Margin();
   if (const std::optional<float> height =
-          Look().ControlHeight(ControlKind::TextControl, system)) {
+          Look().control_height(look::ControlKind::text_control, system)) {
     fLayoutData.textViewMin.h =
         std::max(0.0f, *height - margin.top - margin.bottom);
   }

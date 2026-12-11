@@ -37,24 +37,26 @@ std::filesystem::path Plugin(const std::string& name) {
 }
 
 // The rectangle \a look leaves of [0, 100) × [0, 40) after
-// DrawButtonFrame() (the plugin's StubLook shrinks it by 1).
-gfx::Rect FrameLeft(const ControlLook& look) {
+// draw_button_frame() (the plugin's StubLook shrinks it by 1).
+gfx::Rect FrameLeft(const look::ControlLook& look) {
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::Caps caps;
   const test::FixedTextSystem text;
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   gfx::Rect rect{0, 0, 100, 40};
-  const gfx::Color panel = Palette::Default().Get(BColorWhich::PanelBackground);
-  look.DrawButtonFrame(context, rect, panel, panel);
+  const gfx::Color panel =
+      look::Palette::get_default().get(look::ColorRole::panel_background);
+  look.draw_button_frame(context, rect, panel, panel);
   return rect;
 }
 
 TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
-  // What is tested: LoadPlugins() of the test plugins' directory in a new
+  // What is tested: load_plugins() of the test plugins' directory in a new
   // registry: a valid plugin of the look "plugin-look", one that declines
   // the interface version, one with another build key, a library without
   // the plugin functions, a second plugin of "plugin-look", and a text
-  // file; then LoadPlugin() of a file that does not exist and of the
+  // file; then load_plugin() of a file that does not exist and of the
   // valid plugin again.
   // Success criteria: Only "plugin-look" is registered; its look draws
   // through the plugin's code (the frame shrinks by 1). Each refused
@@ -67,14 +69,14 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   // others (specification 18.6).
   //
   // Given
-  LookRegistry registry;
+  look::LookRegistry registry;
 
   // When
-  const LookPluginReport report =
-      registry.LoadPlugins(NGUI_TEST_LOOK_PLUGIN_DIR);
-  const auto look = registry.Find("plugin-look", registry.BackendCaps());
-  const auto missing = registry.LoadPlugin(Plugin("test_look_plugin_missing"));
-  const auto again = registry.LoadPlugin(Plugin("test_look_plugin"));
+  const look::LookPluginReport report =
+      registry.load_plugins(NGUI_TEST_LOOK_PLUGIN_DIR);
+  const auto look = registry.find("plugin-look", registry.backend_caps());
+  const auto missing = registry.load_plugin(Plugin("test_look_plugin_missing"));
+  const auto again = registry.load_plugin(Plugin("test_look_plugin"));
 
   // Then
   EXPECT_EQ(report.ids, (std::vector<std::string>{"plugin-look"}));
@@ -93,7 +95,7 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   EXPECT_TRUE(mentions(3, "test_look_plugin_twin")) << report.warnings[3];
   EXPECT_TRUE(mentions(3, "is empty or taken")) << report.warnings[3];
   ASSERT_TRUE(look.has_value()) << look.error().message;
-  EXPECT_EQ((*look)->Info().displayName, "Plugin look");
+  EXPECT_EQ((*look)->info().display_name, "Plugin look");
   EXPECT_EQ(FrameLeft(**look), (gfx::Rect{1, 1, 99, 39}));
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
@@ -104,7 +106,7 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
 TEST(LookPluginTest, ThePluginStaysLoadedWhileItsLookLives) {
   // What is tested: The look of the valid test plugin, taken from a
   // registry that is then destroyed, used afterwards; then released.
-  // Success criteria: The look still answers Info() and draws after its
+  // Success criteria: The look still answers info() and draws after its
   // registry is gone; releasing it destroys it in the plugin and unloads
   // the plugin without a crash or a sanitizer report.
   // Why it matters: The look's deleter holds the library (specification
@@ -112,15 +114,15 @@ TEST(LookPluginTest, ThePluginStaysLoadedWhileItsLookLives) {
   // still draws with it.
   //
   // Given
-  std::shared_ptr<const ControlLook> kept;
+  std::shared_ptr<const look::ControlLook> kept;
   {
-    LookRegistry registry;
-    ASSERT_TRUE(registry.LoadPlugin(Plugin("test_look_plugin")).has_value());
-    kept = *registry.Find("plugin-look", registry.BackendCaps());
+    look::LookRegistry registry;
+    ASSERT_TRUE(registry.load_plugin(Plugin("test_look_plugin")).has_value());
+    kept = *registry.find("plugin-look", registry.backend_caps());
   }
 
   // When
-  const std::string id(kept->Info().id);
+  const std::string id(kept->info().id);
   const gfx::Rect left = FrameLeft(*kept);
   kept.reset();
 
@@ -130,7 +132,7 @@ TEST(LookPluginTest, ThePluginStaysLoadedWhileItsLookLives) {
 }
 
 TEST(LookPluginTest, APluginsLookSuppliesItsOwnWindowFrame) {
-  // What is tested: CreateWindowDecorator() of the valid test plugin's
+  // What is tested: create_window_decorator() of the valid test plugin's
   // look, whose frame is the plugin's StubDecorator; the frame laid out
   // for a content of 200 x 100, then destroyed before the look.
   // Success criteria: The frame comes from the plugin: a title bar of 24
@@ -143,19 +145,20 @@ TEST(LookPluginTest, APluginsLookSuppliesItsOwnWindowFrame) {
   // window calls.
   //
   // Given
-  LookRegistry registry;
-  ASSERT_TRUE(registry.LoadPlugin(Plugin("test_look_plugin")).has_value());
-  std::shared_ptr<const ControlLook> look =
-      *registry.Find("plugin-look", registry.BackendCaps());
+  look::LookRegistry registry;
+  ASSERT_TRUE(registry.load_plugin(Plugin("test_look_plugin")).has_value());
+  std::shared_ptr<const look::ControlLook> look =
+      *registry.find("plugin-look", registry.backend_caps());
   const test::FixedTextSystem text;
 
   // When
-  std::unique_ptr<WindowDecorator> frame = look->CreateWindowDecorator(text);
+  std::unique_ptr<look::WindowDecorator> frame =
+      look->create_window_decorator(text);
   ASSERT_NE(frame, nullptr);
-  frame->SetContentSize({200, 100});
-  const gfx::Rect bounds = frame->Bounds();
+  frame->set_content_size({200, 100});
+  const gfx::Rect bounds = frame->bounds();
   const gfx::Rect minimize =
-      frame->ButtonRect(WindowDecorator::Region::MinimizeButton);
+      frame->button_rect(look::WindowDecorator::Region::minimize_button);
   frame.reset();
   look.reset();
 
@@ -175,7 +178,7 @@ TEST(LookPluginTest, TheEnvironmentNamesPluginDirectoriesAtStart) {
   // as decided for the plugins; nothing is loaded without the variable.
   //
   // Given
-  LookRegistry& registry = LookRegistry::Default();
+  look::LookRegistry& registry = look::LookRegistry::get_default();
   std::string current;
 #if defined(_WIN32)
   const std::string path =
@@ -190,13 +193,13 @@ TEST(LookPluginTest, TheEnvironmentNamesPluginDirectoriesAtStart) {
     const test::ScopedEnvironment plugins("NGUI_LOOK_PATH", path.c_str());
     const test::ScopedEnvironment look("NGUI_CONTROL_LOOK", "plugin-look");
     const BApplication app("application/x-vnd.ngui-look-plugin-test");
-    current = std::string(registry.Current()->Info().id);
+    current = std::string(registry.current()->info().id);
   }
-  ASSERT_TRUE(registry.SetCurrent("be").has_value());
+  ASSERT_TRUE(registry.set_current("be").has_value());
 
   // Then
   EXPECT_EQ(current, "plugin-look");
-  const auto ids = registry.Ids();
+  const auto ids = registry.ids();
   EXPECT_NE(std::find(ids.begin(), ids.end(), "plugin-look"), ids.end());
 }
 

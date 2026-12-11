@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/CheckBox.cpp (commit b1d497bb69).
- * NewGUI (see CheckBox.h): asynchronous tracking only, no icons, archiving
+ * NewGUI (see check_box.hpp): asynchronous tracking only, no icons, archiving
  * or scripting. Sizes are pixel counts (Haiku's plus 1); the box frame is
  * Haiku's inclusive one as a half-open rectangle, on the same pixels.
  * Measured with TextSystem::get_default() in the view's font (BView::SetFont();
@@ -67,29 +67,29 @@ BCheckBox::BCheckBox(std::string_view label, std::unique_ptr<BMessage> message)
 
 BCheckBox::~BCheckBox() {}
 
-void BCheckBox::Draw(DrawContext& context) {
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
+void BCheckBox::Draw(look::DrawContext& context) {
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
 
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
   if (fOutlined) {
-    flags |= ControlState::Clicked;
+    flags |= look::ControlState::clicked;
   }
 
   gfx::Rect checkBoxRect(_CheckBoxFrame());
   gfx::Rect rect(checkBoxRect);
-  look.DrawCheckBox(context, rect, base, flags);
+  look.draw_check_box(context, rect, base, flags);
 
   // Haiku: checkBoxRect.right + 1 + spacing, with an inclusive right
   gfx::Rect labelRect = Bounds();
-  labelRect.x0 = checkBoxRect.x1 + look.DefaultLabelSpacing(context.text);
+  labelRect.x0 = checkBoxRect.x1 + look.default_label_spacing(context.text);
 
   const BBitmap* icon = IconBitmap(BIconState::Inactive, !IsEnabled());
   const BAlignment alignment{BHorizontalAlignment::Left,
                              BVerticalAlignment::Middle};
-  look.DrawLabel(context, Label(), icon != nullptr ? icon->Image() : 0,
-                 labelRect, base, flags, alignment);
+  look.draw_label(context, Label(), icon != nullptr ? icon->Image() : 0,
+                  labelRect, base, flags, alignment);
 }
 
 void BCheckBox::MessageReceived(BMessage* message) {
@@ -237,12 +237,13 @@ gfx::Rect BCheckBox::_CheckBoxFrame(const text::FontHeight& fontHeight) const {
   // NewGUI: the look may set the side of the box and keep room around it
   // for the focus ring (18.14); Haiku's size mirrors the room (left and
   // top) to the right and bottom
-  const Insets room = Look().MarkFocusInsets(text::TextSystem::get_default());
+  const look::Insets room =
+      Look().mark_focus_insets(text::TextSystem::get_default());
   const float left =
       std::isfinite(room.left) ? std::max(0.0f, room.left) : 0.0f;
   const float top = std::isfinite(room.top) ? std::max(2.0f, room.top) : 2.0f;
-  if (const std::optional<float> side = Look().ControlHeight(
-          ControlKind::CheckBox, text::TextSystem::get_default())) {
+  if (const std::optional<float> side = Look().control_height(
+          look::ControlKind::check_box, text::TextSystem::get_default())) {
     return {left, top, left + *side, top + *side};
   }
   // Haiku's BRect(0, 2, ceilf(3 + ascent), ceilf(5 + ascent)), inclusive
@@ -269,13 +270,13 @@ gfx::Size BCheckBox::_ValidatePreferredSize() {
 
     const BBitmap* icon = IconBitmap(BIconState::Inactive);
     if (icon != nullptr) {
-      width += Look().DefaultLabelSpacing(text) + icon->Bounds().Width();
+      width += Look().default_label_spacing(text) + icon->Bounds().Width();
       // Haiku: the icon's inclusive height
       height = std::max(height, icon->Bounds().Height() - 1);
     }
 
     if (!Label().empty()) {
-      width += Look().DefaultLabelSpacing(text) +
+      width += Look().default_label_spacing(text) +
                std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
       height = std::max(
           height, std::ceil(6.0f + fontHeight.ascent + fontHeight.descent));

@@ -178,12 +178,13 @@ class NGUI_EXPORT BOutlineListView : public BListView {
   virtual gfx::Rect LatchRect(gfx::Rect itemRect, int32 level) const;
   /*!< Where the latch of an item at \a level in
        \a itemRect is. */
-  virtual void DrawLatch(DrawContext& context, gfx::Rect itemRect, int32 level,
-                         bool collapsed, bool highlighted, bool misTracked);
-  /*!< The look's latch (ControlLook::DrawDisclosure(),
+  virtual void DrawLatch(look::DrawContext& context, gfx::Rect itemRect,
+                         int32 level, bool collapsed, bool highlighted,
+                         bool misTracked);
+  /*!< The look's latch (ControlLook::draw_disclosure(),
        18.17), by default an arrow pointing right
        (collapsed) or down. */
-  void DrawItem(BListItem* item, DrawContext& context, gfx::Rect itemRect,
+  void DrawItem(BListItem* item, look::DrawContext& context, gfx::Rect itemRect,
                 bool complete = false) override;
   /*!< The latch, then the item right of it. */
 

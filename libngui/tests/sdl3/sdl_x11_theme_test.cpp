@@ -32,13 +32,13 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // Waits until the application's colors are \a palette; false after 5 s.
-bool WaitForColors(const Palette& palette) {
+bool WaitForColors(const look::Palette& palette) {
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (Palette::Current() != palette &&
+  while (look::Palette::current() != palette &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(10ms);
   }
-  return Palette::Current() == palette;
+  return look::Palette::current() == palette;
 }
 
 TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
@@ -72,11 +72,11 @@ TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
   if (app.Platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  const bool dark = WaitForColors(Palette::Dark());
+  const bool dark = WaitForColors(look::Palette::dark());
   const platform::SystemColorScheme reportedDark =
       app.Platform()->ColorScheme();
   portal.SwitchScheme(2);
-  const bool light = WaitForColors(Palette::Default());
+  const bool light = WaitForColors(look::Palette::get_default());
   const platform::SystemColorScheme reportedLight =
       app.Platform()->ColorScheme();
 
@@ -93,7 +93,7 @@ TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {
   // the system's choice; then the user picks GNOME's green (46, 194, 126),
   // then no accent color (SettingChanged of accent-color).
   // Success criteria: The application shows Haiku's dark colors with the
-  // blue accent (Palette::WithAccent()), then with the green one, then
+  // blue accent (Palette::with_accent()), then with the green one, then
   // without one, without being restarted. Skipped as above.
   // Why it matters: Following the system includes its accent color as the
   // color of focus and selection, also when the user changes it (as decided
@@ -118,11 +118,12 @@ TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {
   if (app.Platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  const bool withBlue = WaitForColors(Palette::Dark().WithAccent(blue));
+  const bool withBlue = WaitForColors(look::Palette::dark().with_accent(blue));
   portal.SetAccent(FakePortal::Rgb{46 / 255.0, 194 / 255.0, 126 / 255.0});
-  const bool withGreen = WaitForColors(Palette::Dark().WithAccent(green));
+  const bool withGreen =
+      WaitForColors(look::Palette::dark().with_accent(green));
   portal.SetAccent(std::nullopt);
-  const bool withNone = WaitForColors(Palette::Dark());
+  const bool withNone = WaitForColors(look::Palette::dark());
 
   // Then
   EXPECT_TRUE(withBlue);

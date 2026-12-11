@@ -384,7 +384,7 @@ void BOutlineListView::GetPreferredSize(float* width, float* height) {
       const float itemWidth =
           ItemAt(i)->Width() + text.font_size(text::FontRole::plain) +
           static_cast<float>(ItemAt(i)->OutlineLevel() + 1) *
-              Look().DefaultItemSpacing(text);
+              Look().default_item_spacing(text);
       if (itemWidth > maxWidth) {
         maxWidth = itemWidth;
       }
@@ -658,25 +658,25 @@ void BOutlineListView::ExpandOrCollapse(BListItem* item, bool expand) {
 gfx::Rect BOutlineListView::LatchRect(gfx::Rect itemRect, int32 level) const {
   // NewGUI (18.17): where the look places it, by default Haiku's
   return Look()
-      .OutlineRow(text::TextSystem::get_default(), itemRect, level, LookKind())
+      .outline_row(text::TextSystem::get_default(), itemRect, level, LookKind())
       .latch;
 }
 
-void BOutlineListView::DrawLatch(DrawContext& context, gfx::Rect itemRect,
+void BOutlineListView::DrawLatch(look::DrawContext& context, gfx::Rect itemRect,
                                  int32 level, bool collapsed,
                                  bool /* highlighted*/, bool /* misTracked*/) {
   // NewGUI (18.17): the look's latch of the kind of list, by default
   // Haiku's arrow
   const gfx::Rect latchRect = LatchRect(itemRect, level);
-  const ControlLook& look = Look();
-  const ListKind kind = LookKind();
+  const look::ControlLook& look = Look();
+  const look::ListKind kind = LookKind();
   const gfx::Color base =
-      look.ListBackground(context.palette, kind)
-          .value_or(context.palette.Get(BColorWhich::PanelBackground));
-  look.DrawListLatch(context, latchRect, base, !collapsed, {}, kind);
+      look.list_background(context.palette, kind)
+          .value_or(context.palette.get(look::ColorRole::panel_background));
+  look.draw_list_latch(context, latchRect, base, !collapsed, {}, kind);
 }
 
-void BOutlineListView::DrawItem(BListItem* item, DrawContext& context,
+void BOutlineListView::DrawItem(BListItem* item, look::DrawContext& context,
                                 gfx::Rect itemRect, bool complete) {
   const auto level = static_cast<int32>(item->fLevel);
   if (item->fHasSubitems) {
@@ -687,9 +687,9 @@ void BOutlineListView::DrawItem(BListItem* item, DrawContext& context,
   // NewGUI (18.17): where the look begins the item; Haiku's moved the left
   // edge to the latch's inclusive right edge
   itemRect.x0 = Look()
-                    .OutlineRow(text::TextSystem::get_default(), itemRect,
-                                level, LookKind())
-                    .contentLeft;
+                    .outline_row(text::TextSystem::get_default(), itemRect,
+                                 level, LookKind())
+                    .content_left;
   BListView::DrawItem(item, context, itemRect, complete);
 }
 

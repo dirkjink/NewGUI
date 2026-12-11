@@ -203,20 +203,20 @@ void ForEachView(BView* view, Visit visit) {
 
 // NewGUI (18.9): the cursor over a frame's \a region that resizes; the
 // arrow for a region that is no border or corner.
-BCursorID ResizeCursor(WindowDecorator::Region region) {
-  using Region = WindowDecorator::Region;
+BCursorID ResizeCursor(look::WindowDecorator::Region region) {
+  using Region = look::WindowDecorator::Region;
   switch (region) {
-    case Region::LeftBorder:
-    case Region::RightBorder:
+    case Region::left_border:
+    case Region::right_border:
       return BCursorID::ResizeEastWest;
-    case Region::TopBorder:
-    case Region::BottomBorder:
+    case Region::top_border:
+    case Region::bottom_border:
       return BCursorID::ResizeNorthSouth;
-    case Region::LeftTopCorner:
-    case Region::RightBottomCorner:
+    case Region::left_top_corner:
+    case Region::right_bottom_corner:
       return BCursorID::ResizeNorthWestSouthEast;
-    case Region::RightTopCorner:
-    case Region::LeftBottomCorner:
+    case Region::right_top_corner:
+    case Region::left_bottom_corner:
       return BCursorID::ResizeNorthEastSouthWest;
     default:
       return BCursorID::SystemDefault;
@@ -226,25 +226,25 @@ BCursorID ResizeCursor(WindowDecorator::Region region) {
 // NewGUI (18.9): what a press on a frame's \a region that resizes does in
 // the window system; nullopt for a region that is no border or corner.
 std::optional<platform::WindowFrameHit> ResizeHit(
-    WindowDecorator::Region region) {
-  using Region = WindowDecorator::Region;
+    look::WindowDecorator::Region region) {
+  using Region = look::WindowDecorator::Region;
   using Hit = platform::WindowFrameHit;
   switch (region) {
-    case Region::LeftBorder:
+    case Region::left_border:
       return Hit::ResizeLeft;
-    case Region::RightBorder:
+    case Region::right_border:
       return Hit::ResizeRight;
-    case Region::TopBorder:
+    case Region::top_border:
       return Hit::ResizeTop;
-    case Region::BottomBorder:
+    case Region::bottom_border:
       return Hit::ResizeBottom;
-    case Region::LeftTopCorner:
+    case Region::left_top_corner:
       return Hit::ResizeTopLeft;
-    case Region::RightTopCorner:
+    case Region::right_top_corner:
       return Hit::ResizeTopRight;
-    case Region::LeftBottomCorner:
+    case Region::left_bottom_corner:
       return Hit::ResizeBottomLeft;
-    case Region::RightBottomCorner:
+    case Region::right_bottom_corner:
       return Hit::ResizeBottomRight;
     default:
       return std::nullopt;
@@ -276,12 +276,12 @@ class BWindow::PopupSurface : public BHandler {
   float cornerRadius = 0;
   // NewGUI: how far a menu's shadow reaches beyond it (18.16); the
   // platform window is that much larger, the root at (left, top) in it
-  Insets shadow{0, 0, 0, 0};
+  look::Insets shadow{0, 0, 0, 0};
   // NewGUI: the window system draws the look's material behind the menu
   // (18.20); the look's shadow stays outside it
   bool material = false;
 
-  bool HasShadow() const { return shadow != Insets{0, 0, 0, 0}; }
+  bool HasShadow() const { return shadow != look::Insets{0, 0, 0, 0}; }
 
   // The platform window's frame on the screen around the root's \a frame.
   gfx::Rect Outer(const gfx::Rect& frame) const {
@@ -314,7 +314,7 @@ class BWindow::PopupSurface : public BHandler {
       return;
     }
     platformWindow->SetMaterials(
-        {{Inner(frame), cornerRadius, Material::Menu, dark}});
+        {{Inner(frame), cornerRadius, look::Material::menu, dark}});
   }
 };
 
@@ -399,7 +399,7 @@ struct BWindow::FrameTracking {
   };
 
   Action action = Action::Drag;
-  WindowDecorator::Region region = WindowDecorator::Region::None;
+  look::WindowDecorator::Region region = look::WindowDecorator::Region::none;
   gfx::Point start;  // the mouse on the screen
   gfx::Rect frame;   // the content area then
   float tabOffset = 0;
@@ -420,10 +420,10 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
     sWindowSerials.push_back(fSerial);
     sWindowPlaces.push_back({frame, false, 0});
   }
-  fLook = LookRegistry::DefaultLook();
-  fPalette = Palette::Current();
+  fLook = look::LookRegistry::default_look();
+  fPalette = look::Palette::current();
   fRoot = std::make_unique<BView>(Bounds(), "root", kFollowAll, BViewFlags());
-  fRoot->SetViewUIColor(BColorWhich::PanelBackground);
+  fRoot->SetViewUIColor(look::ColorRole::panel_background);
   fRoot->_Attach(this);
 
   const detail::PlatformUse use;
@@ -432,18 +432,18 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
     // a decorator, the window may be transparent)
     if (BApplication::WindowFrames() == BWindowFrames::Look &&
         look != BWindowLook::NoBorder && platform->HasTransparentWindows()) {
-      const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
+      const std::shared_ptr<const look::ControlLook> frameLook = _FrameLook();
       fDecorator =
-          frameLook->CreateWindowDecorator(text::TextSystem::get_default());
+          frameLook->create_window_decorator(text::TextSystem::get_default());
       if (fDecorator != nullptr) {
         fDecoratorLook = frameLook;
       }
     }
     if (fDecorator != nullptr) {
-      fDecorator->SetWindowLook(look);
-      fDecorator->SetFlags(flags);
-      fDecorator->SetTitle(fTitle);
-      fDecorator->SetContentSize({frame.Width(), frame.Height()});
+      fDecorator->set_window_look(look);
+      fDecorator->set_flags(flags);
+      fDecorator->set_title(fTitle);
+      fDecorator->set_content_size({frame.Width(), frame.Height()});
     }
     platform::WindowSpec spec;
     spec.title = fTitle;
@@ -592,43 +592,43 @@ BView* BWindow::RootView() const { return fRoot.get(); }
 
 // #pragma mark - Look and default button
 
-const ControlLook& BWindow::Look() const { return *fLook; }
+const look::ControlLook& BWindow::Look() const { return *fLook; }
 
 void BWindow::_TakeLook() {
-  fLook = fOwnLook != nullptr ? fOwnLook : LookRegistry::DefaultLook();
+  fLook = fOwnLook != nullptr ? fOwnLook : look::LookRegistry::default_look();
   // the colors too: one palette for the whole frame
-  fPalette = Palette::Current();
+  fPalette = look::Palette::current();
 }
 
 // The look whose frame the window gets: the application's choice
 // (BApplication::SetWindowFrames() with a look), if it is registered, fits
 // the backend and has a frame; otherwise the window's own look.
-std::shared_ptr<const ControlLook> BWindow::_FrameLook() const {
+std::shared_ptr<const look::ControlLook> BWindow::_FrameLook() const {
   const std::string id = BApplication::WindowFramesLook();
   if (id.empty()) {
     return fLook;
   }
   const gfx::Caps caps = fBackend != nullptr
                              ? fBackend->Capabilities()
-                             : LookRegistry::Default().BackendCaps();
-  auto found = LookRegistry::Default().Find(id, caps);
+                             : look::LookRegistry::get_default().backend_caps();
+  auto found = look::LookRegistry::get_default().find(id, caps);
   if (!found.has_value() || *found == nullptr ||
-      (*found)->CreateWindowDecorator(text::TextSystem::get_default()) ==
+      (*found)->create_window_decorator(text::TextSystem::get_default()) ==
           nullptr) {
     return fLook;
   }
   return *found;
 }
 
-const Palette& BWindow::_FramePalette() const { return fPalette; }
+const look::Palette& BWindow::_FramePalette() const { return fPalette; }
 
 std::expected<void, Error> BWindow::SetControlLook(std::string_view id) {
-  std::shared_ptr<const ControlLook> look;
+  std::shared_ptr<const look::ControlLook> look;
   if (!id.empty()) {
-    const gfx::Caps caps = fBackend != nullptr
-                               ? fBackend->Capabilities()
-                               : LookRegistry::Default().BackendCaps();
-    auto found = LookRegistry::Default().Find(id, caps);
+    const gfx::Caps caps =
+        fBackend != nullptr ? fBackend->Capabilities()
+                            : look::LookRegistry::get_default().backend_caps();
+    auto found = look::LookRegistry::get_default().find(id, caps);
     if (!found.has_value()) {
       return std::unexpected(found.error());
     }
@@ -648,16 +648,16 @@ void BWindow::_LookChanged() {
   _TakeLook();
   // NewGUI's frame follows the look, if the new one has a decorator; a
   // frame of the application's chosen look stays (SetWindowFrames())
-  const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
+  const std::shared_ptr<const look::ControlLook> frameLook = _FrameLook();
   if (fDecorator != nullptr && frameLook != fDecoratorLook) {
-    std::unique_ptr<WindowDecorator> next =
-        frameLook->CreateWindowDecorator(text::TextSystem::get_default());
+    std::unique_ptr<look::WindowDecorator> next =
+        frameLook->create_window_decorator(text::TextSystem::get_default());
     if (next != nullptr) {
-      next->SetWindowLook(fDecorator->WindowLook());
-      next->SetFlags(fDecorator->WindowFlags());
-      next->SetTitle(fDecorator->Title());
-      next->SetFocus(fDecorator->IsFocus());
-      next->SetContentSize({fFrame.Width(), fFrame.Height()});
+      next->set_window_look(fDecorator->window_look());
+      next->set_flags(fDecorator->window_flags());
+      next->set_title(fDecorator->title());
+      next->set_focus(fDecorator->is_focus());
+      next->set_content_size({fFrame.Width(), fFrame.Height()});
       // the old frame goes before the look that made it
       fDecorator = std::move(next);
       fDecoratorLook = frameLook;
@@ -881,7 +881,7 @@ void BWindow::ResizeTo(float width, float height) {
   height = std::clamp(height, fMinSize.h, fMaxSize.h);
   if (fDecorator != nullptr) {
     const gfx::Point before = _ContentOffset();
-    fDecorator->SetContentSize({width, height});
+    fDecorator->set_content_size({width, height});
     // a narrow window's tab may change where the content lies
     const gfx::Point after = _ContentOffset();
     if (fPlatformWindow != nullptr &&
@@ -1024,7 +1024,7 @@ std::expected<void, Error> BWindow::SetDecoratorSettings(
   }
   if (const std::expected<float, Error> location =
           settings.FindFloat("tab location")) {
-    if (fDecorator->SetTabLocation(*location)) {
+    if (fDecorator->set_tab_location(*location)) {
       _FrameChanged();
     }
   }
@@ -1041,13 +1041,13 @@ std::expected<void, Error> BWindow::GetDecoratorSettings(
     return Failure(ErrorCode::InvalidArgument, "no message");
   }
   // the tab on the desktop, as Haiku's decorators give it
-  const gfx::Rect tab = fDecorator->TitleBarRect();
+  const gfx::Rect tab = fDecorator->title_bar_rect();
   (void)settings->AddRect(
       "tab frame", {fFrame.x0 + tab.x0, fFrame.y0 + tab.y0, fFrame.x0 + tab.x1,
                     fFrame.y0 + tab.y1});
   // the frame's left side, which is the border's width in Haiku's frames
-  (void)settings->AddFloat("border width", -fDecorator->Bounds().x0);
-  (void)settings->AddFloat("tab location", fDecorator->TabOffset());
+  (void)settings->AddFloat("border width", -fDecorator->bounds().x0);
+  (void)settings->AddFloat("tab location", fDecorator->tab_offset());
   return {};
 }
 
@@ -1137,7 +1137,7 @@ void BWindow::Zoom() {
   // remove the area taken up by the tab and border (NewGUI: the frame
   // around the content, whatever its look draws)
   if (fDecorator != nullptr) {
-    const gfx::Rect bounds = fDecorator->Bounds();
+    const gfx::Rect bounds = fDecorator->bounds();
     zoomArea.x0 -= bounds.x0;
     zoomArea.y0 -= bounds.y0;
     zoomArea.x1 -= bounds.x1 - fFrame.Width();
@@ -1201,7 +1201,7 @@ void BWindow::SetTitle(std::string_view title) {
     fPlatformWindow->SetTitle(title);
   }
   if (fDecorator != nullptr) {
-    fDecorator->SetTitle(fTitle);
+    fDecorator->set_title(fTitle);
     _FrameChanged();
   }
 }
@@ -1246,19 +1246,19 @@ void BWindow::SetLook(BWindowLook look) {
     }
   } else {
     if (fDecorator == nullptr) {
-      const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
+      const std::shared_ptr<const look::ControlLook> frameLook = _FrameLook();
       fDecorator =
-          frameLook->CreateWindowDecorator(text::TextSystem::get_default());
+          frameLook->create_window_decorator(text::TextSystem::get_default());
       if (fDecorator == nullptr) {
         return;
       }
       fDecoratorLook = frameLook;
-      fDecorator->SetFlags(fFlags);
-      fDecorator->SetTitle(fTitle);
-      fDecorator->SetFocus(fActive);
-      fDecorator->SetContentSize({fFrame.Width(), fFrame.Height()});
+      fDecorator->set_flags(fFlags);
+      fDecorator->set_title(fTitle);
+      fDecorator->set_focus(fActive);
+      fDecorator->set_content_size({fFrame.Width(), fFrame.Height()});
     }
-    fDecorator->SetWindowLook(look);
+    fDecorator->set_window_look(look);
   }
   // the content stays where it is; the window around it changes
   if (fPlatformWindow != nullptr) {
@@ -1810,7 +1810,7 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
           std::max(0.0f, message->GetFloat("height", outer.Height()) -
                              (outer.Height() - fFrame.Height()));
       if (fDecorator != nullptr) {
-        fDecorator->SetContentSize({width, height});
+        fDecorator->set_content_size({width, height});
       }
       _Resized(width, height, message->GetFloat("be:scale", fScale));
       _FrameChanged();
@@ -1927,7 +1927,7 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
         }
       }
       if (fDecorator != nullptr) {
-        fDecorator->SetFocus(fActive);
+        fDecorator->set_focus(fActive);
         _FrameChanged();
       }
       WindowActivated(fActive);
@@ -2054,7 +2054,7 @@ void BWindow::_RootFrameChanged(BView* root) {
         current.Height() != outer.Height()) {
       popup->platformWindow->ResizeTo({outer.Width(), outer.Height()});
       popup->SetInputShape(frame);
-      popup->SetMaterial(frame, fPalette.IsDark());
+      popup->SetMaterial(frame, fPalette.is_dark());
     }
   }
   // A new size needs a new surface.
@@ -2080,11 +2080,11 @@ BView* BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip) {
   // NewGUI: a menu with the look's rounded corners (18.16), where the
   // platform's windows can be transparent there
   const bool menu = dynamic_cast<const MenuFrame*>(view.get()) != nullptr;
-  popup->cornerRadius = menu ? Look().MenuCornerRadius() : 0.0f;
+  popup->cornerRadius = menu ? Look().menu_corner_radius() : 0.0f;
   if (menu) {
     // and its shadow around it, none where the look gives no sensible
     // one
-    const Insets insets = Look().MenuShadowInsets();
+    const look::Insets insets = Look().menu_shadow_insets();
     const auto reach = [](float value) {
       return std::isfinite(value) && value > 0 ? std::min(value, kMaxMenuShadow)
                                                : 0.0f;
@@ -2099,7 +2099,9 @@ BView* BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip) {
       popup->cornerRadius = 0;
       popup->shadow = {0, 0, 0, 0};
     } else if (menu && platform->HasMaterials() &&
-               Look().MaterialTint(Material::Menu, fPalette).has_value()) {
+               Look()
+                   .material_tint(look::Material::menu, fPalette)
+                   .has_value()) {
       // NewGUI (18.20): the window system's material behind the menu;
       // the look draws its shadow beside it, not over the material
       popup->material = true;
@@ -2121,7 +2123,7 @@ BView* BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip) {
         popup->platformWindow = std::move(*window);
         popup->scale = popup->platformWindow->Scale();
         popup->SetInputShape(frame);
-        popup->SetMaterial(frame, fPalette.IsDark());
+        popup->SetMaterial(frame, fPalette.is_dark());
         popup->platformWindow->Show();
       }
     }
@@ -2636,7 +2638,7 @@ class DragImageView final : public BView {
       : BView(frame, "drag image", kFollowLeftTop, BViewFlag::WillDraw),
         fImage(std::move(image)) {}
 
-  void Draw(DrawContext& context) override {
+  void Draw(look::DrawContext& context) override {
     const gfx::Rect bounds = fImage->Bounds();
     context.canvas.DrawImage(fImage->Image(), bounds, bounds);
   }
@@ -3497,7 +3499,7 @@ gfx::Rect BWindow::_PlatformFrame(gfx::Rect content) const {
   if (fDecorator == nullptr) {
     return content;
   }
-  const gfx::Rect bounds = fDecorator->Bounds();
+  const gfx::Rect bounds = fDecorator->bounds();
   return {content.x0 + bounds.x0, content.y0 + bounds.y0,
           content.x0 + bounds.x1, content.y0 + bounds.y1};
 }
@@ -3507,7 +3509,7 @@ gfx::Point BWindow::_ContentOffset() const {
   if (fDecorator == nullptr) {
     return {0, 0};
   }
-  const gfx::Rect bounds = fDecorator->Bounds();
+  const gfx::Rect bounds = fDecorator->bounds();
   return {-bounds.x0, -bounds.y0};
 }
 
@@ -3540,7 +3542,7 @@ void BWindow::_FrameChanged() {
       return gfx::Rect{area.x0 + offset.x, area.y0 + offset.y,
                        area.x1 + offset.x, area.y1 + offset.y};
     };
-    for (const gfx::Rect& area : fDecorator->Footprint()) {
+    for (const gfx::Rect& area : fDecorator->footprint()) {
       layout.shape.push_back(moved(area));
     }
     // the mouse only on the frame and the content, not on a shadow
@@ -3549,25 +3551,25 @@ void BWindow::_FrameChanged() {
     layout.input.push_back(moved({0, 0, fFrame.Width(), fFrame.Height()}));
     // for a window system that moves and resizes by itself (Wayland):
     // the buttons for the window, the corner resizes, the rest moves
-    using Region = WindowDecorator::Region;
+    using Region = look::WindowDecorator::Region;
     for (const Region region :
-         {Region::CloseButton, Region::ZoomButton, Region::MinimizeButton}) {
-      const gfx::Rect button = fDecorator->ButtonRect(region);
+         {Region::close_button, Region::zoom_button, Region::minimize_button}) {
+      const gfx::Rect button = fDecorator->button_rect(region);
       if (button.x1 > button.x0 && button.y1 > button.y0) {
         layout.areas.push_back(
             {moved(button), platform::WindowFrameHit::Normal});
       }
     }
-    if (const gfx::Rect corner = fDecorator->ResizeRect();
+    if (const gfx::Rect corner = fDecorator->resize_rect();
         corner.x1 > corner.x0 && corner.y1 > corner.y0) {
       layout.areas.push_back(
           {moved(corner), platform::WindowFrameHit::ResizeBottomRight});
     }
     // NewGUI (18.9): the borders and corners that resize, before the
     // frame's parts that move
-    if (fDecorator->IsResizable()) {
-      for (const WindowDecorator::ResizeArea& area :
-           fDecorator->ResizeAreas()) {
+    if (fDecorator->is_resizable()) {
+      for (const look::WindowDecorator::ResizeArea& area :
+           fDecorator->resize_areas()) {
         if (const std::optional<platform::WindowFrameHit> hit =
                 ResizeHit(area.region)) {
           layout.areas.push_back({moved(area.rect), *hit});
@@ -3589,23 +3591,23 @@ gfx::DisplayListRef BWindow::_WithFrame(const gfx::DisplayListRef& content,
       _PlatformFrame({0, 0, fFrame.Width(), fFrame.Height()});
   const gfx::Point offset = _ContentOffset();
   gfx::Canvas canvas({0, 0, outer.Width(), outer.Height()});
-  DrawContext context{canvas, environment.caps, environment.palette,
-                      environment.text, environment.scale};
+  look::DrawContext context{canvas, environment.caps, environment.palette,
+                            environment.text, environment.scale};
   canvas.Save();
   canvas.Translate(offset.x, offset.y);
-  fDecorator->Draw(context);
+  fDecorator->draw(context);
   canvas.Restore();
   if (content != nullptr) {
     // the content leaves out what the frame covers (a document window's
     // resize knob), as Haiku's footprint does
     canvas.Save();
-    if (const gfx::Rect cutout = fDecorator->ContentCutout();
+    if (const gfx::Rect cutout = fDecorator->content_cutout();
         cutout.x1 > cutout.x0) {
       canvas.ClipOutRect({cutout.x0 + offset.x, cutout.y0 + offset.y,
                           cutout.x1 + offset.x, cutout.y1 + offset.y});
     }
     // NewGUI: cut to the frame's rounded corners (18.16)
-    if (const gfx::RRect shape = fDecorator->ContentShape();
+    if (const gfx::RRect shape = fDecorator->content_shape();
         !shape.rect.IsEmpty()) {
       canvas.ClipRRect({{shape.rect.x0 + offset.x, shape.rect.y0 + offset.y,
                          shape.rect.x1 + offset.x, shape.rect.y1 + offset.y},
@@ -3620,7 +3622,7 @@ gfx::DisplayListRef BWindow::_WithFrame(const gfx::DisplayListRef& content,
 // The mouse on NewGUI's frame (Haiku's DefaultWindowBehaviour): true if the
 // frame takes \a message, false if it is for the views.
 bool BWindow::_FrameMouse(BMessage* message) {
-  using Region = WindowDecorator::Region;
+  using Region = look::WindowDecorator::Region;
   using Action = FrameTracking::Action;
   // NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
   static constexpr const char* kRegions[] = {"none",
@@ -3657,21 +3659,21 @@ bool BWindow::_FrameMouse(BMessage* message) {
         case Action::ResizeBorder: {
           // the borders nearest to where it was pressed
           const Region region = tracking.region;
-          const bool left = region == Region::LeftBorder ||
-                            region == Region::LeftTopCorner ||
-                            region == Region::LeftBottomCorner;
-          const bool right = region == Region::RightBorder ||
-                             region == Region::RightTopCorner ||
-                             region == Region::RightBottomCorner;
+          const bool left = region == Region::left_border ||
+                            region == Region::left_top_corner ||
+                            region == Region::left_bottom_corner;
+          const bool right = region == Region::right_border ||
+                             region == Region::right_top_corner ||
+                             region == Region::right_bottom_corner;
           const bool top =
-              region == Region::TopBorder || region == Region::TitleBar ||
-              region == Region::CloseButton || region == Region::ZoomButton ||
-              region == Region::MinimizeButton ||
-              region == Region::LeftTopCorner ||
-              region == Region::RightTopCorner;
-          const bool bottom = region == Region::BottomBorder ||
-                              region == Region::LeftBottomCorner ||
-                              region == Region::RightBottomCorner;
+              region == Region::top_border || region == Region::title_bar ||
+              region == Region::close_button || region == Region::zoom_button ||
+              region == Region::minimize_button ||
+              region == Region::left_top_corner ||
+              region == Region::right_top_corner;
+          const bool bottom = region == Region::bottom_border ||
+                              region == Region::left_bottom_corner ||
+                              region == Region::right_bottom_corner;
           float width = tracking.frame.Width();
           float height = tracking.frame.Height();
           if (left) {
@@ -3695,14 +3697,14 @@ bool BWindow::_FrameMouse(BMessage* message) {
           break;
         }
         case Action::SlideTab:
-          if (fDecorator->SetTabLocation(tracking.tabOffset + dx)) {
+          if (fDecorator->set_tab_location(tracking.tabOffset + dx)) {
             _FrameChanged();
           }
           break;
         case Action::Button: {
-          const bool inside = fDecorator->RegionAt(where) == tracking.region;
-          if (inside != fDecorator->IsPressed(tracking.region)) {
-            fDecorator->SetPressed(tracking.region, inside);
+          const bool inside = fDecorator->region_at(where) == tracking.region;
+          if (inside != fDecorator->is_pressed(tracking.region)) {
+            fDecorator->set_pressed(tracking.region, inside);
             _FrameChanged();
           }
           break;
@@ -3719,16 +3721,16 @@ bool BWindow::_FrameMouse(BMessage* message) {
                                      fFrame.Width(), fFrame.Height(), fFrame.x0,
                                      fFrame.y0));
       if (ended->action == Action::Button &&
-          fDecorator->IsPressed(ended->region)) {
-        fDecorator->SetPressed(ended->region, false);
+          fDecorator->is_pressed(ended->region)) {
+        fDecorator->set_pressed(ended->region, false);
         _FrameChanged();
-        if (ended->region == Region::CloseButton) {
+        if (ended->region == Region::close_button) {
           BMessage quit(kQuitRequested);
           (void)quit.AddInt64("when", Clock::Default().Now().count());
           (void)PostMessage(quit, this);
-        } else if (ended->region == Region::ZoomButton) {
+        } else if (ended->region == Region::zoom_button) {
           Zoom();
-        } else if (ended->region == Region::MinimizeButton) {
+        } else if (ended->region == Region::minimize_button) {
           Minimize(true);
         }
       }
@@ -3741,28 +3743,28 @@ bool BWindow::_FrameMouse(BMessage* message) {
     // NewGUI: the part of the frame under the mouse, for frames that
     // show their buttons then (macOS); the views hear the move as well
     const bool exited = message->GetBool("be:exited", false);
-    const Region hover = exited ? Region::None : fDecorator->RegionAt(where);
-    if (hover != fDecorator->Hover()) {
+    const Region hover = exited ? Region::none : fDecorator->region_at(where);
+    if (hover != fDecorator->hover()) {
       detail::FrameTrace(std::format("hover ({}, {}): {}", where.x, where.y,
                                      kRegions[static_cast<int>(hover)]));
-      fDecorator->SetHover(hover);
+      fDecorator->set_hover(hover);
       _FrameChanged();
     }
     // NewGUI (18.9): the resize cursor where the frame resizes, also where
     // the window system does not show its own (SDL under macOS); the
     // cursor of the views elsewhere (_UpdateCursor())
     std::optional<std::uint8_t> cursor;
-    if (!exited && fDecorator->IsResizable()) {
-      for (const WindowDecorator::ResizeArea& area :
-           fDecorator->ResizeAreas()) {
+    if (!exited && fDecorator->is_resizable()) {
+      for (const look::WindowDecorator::ResizeArea& area :
+           fDecorator->resize_areas()) {
         if (area.rect.Contains(where)) {
           cursor = static_cast<std::uint8_t>(ResizeCursor(area.region));
           break;
         }
       }
-      if (!cursor.has_value() && fDecorator->ResizeRect().Contains(where)) {
-        cursor =
-            static_cast<std::uint8_t>(ResizeCursor(Region::RightBottomCorner));
+      if (!cursor.has_value() && fDecorator->resize_rect().Contains(where)) {
+        cursor = static_cast<std::uint8_t>(
+            ResizeCursor(Region::right_bottom_corner));
       }
     }
     fFrameCursor = cursor;
@@ -3771,23 +3773,23 @@ bool BWindow::_FrameMouse(BMessage* message) {
   if (message->what != kMouseDown) {
     return false;
   }
-  const Region region = fDecorator->RegionAt(where);
+  const Region region = fDecorator->region_at(where);
   const auto buttons = message->GetInt32("buttons", 1);
 
   // NewGUI (18.9): where the frame resizes by a border or corner with the
-  // primary button, also beyond the parts RegionAt() names
-  const WindowDecorator::ResizeArea* resizing = nullptr;
-  std::vector<WindowDecorator::ResizeArea> resizeAreas;
-  if ((buttons & 1) != 0 && fDecorator->IsResizable()) {
-    resizeAreas = fDecorator->ResizeAreas();
-    for (const WindowDecorator::ResizeArea& area : resizeAreas) {
+  // primary button, also beyond the parts region_at() names
+  const look::WindowDecorator::ResizeArea* resizing = nullptr;
+  std::vector<look::WindowDecorator::ResizeArea> resizeAreas;
+  if ((buttons & 1) != 0 && fDecorator->is_resizable()) {
+    resizeAreas = fDecorator->resize_areas();
+    for (const look::WindowDecorator::ResizeArea& area : resizeAreas) {
       if (area.rect.Contains(where)) {
         resizing = &area;
         break;
       }
     }
   }
-  if (region == Region::None && resizing == nullptr) {
+  if (region == Region::none && resizing == nullptr) {
     // beside the tab, where the window is transparent
     detail::FrameTrace(
         std::format("press ({}, {}) buttons {}: no part of the frame", where.x,
@@ -3805,29 +3807,29 @@ bool BWindow::_FrameMouse(BMessage* message) {
     trackedRegion = resizing->region;
   } else if ((buttons & 1) != 0) {
     switch (region) {
-      case Region::TitleBar:
+      case Region::title_bar:
         // tab sliding in any case if either shift key is held down
         if ((modifiers & static_cast<std::uint32_t>(BModifier::Shift)) != 0) {
           action = Action::SlideTab;
         }
         break;
-      case Region::CloseButton:
-        if (fDecorator->IsClosable()) {
+      case Region::close_button:
+        if (fDecorator->is_closable()) {
           action = Action::Button;
         }
         break;
-      case Region::ZoomButton:
-        if (fDecorator->IsZoomable()) {
+      case Region::zoom_button:
+        if (fDecorator->is_zoomable()) {
           action = Action::Button;
         }
         break;
-      case Region::MinimizeButton:
-        if (fDecorator->IsMinimizable()) {
+      case Region::minimize_button:
+        if (fDecorator->is_minimizable()) {
           action = Action::Button;
         }
         break;
-      case Region::RightBottomCorner:
-        if (fDecorator->IsResizable()) {
+      case Region::right_bottom_corner:
+        if (fDecorator->is_resizable()) {
           action = Action::Resize;
         }
         break;
@@ -3835,7 +3837,7 @@ bool BWindow::_FrameMouse(BMessage* message) {
         break;
     }
   } else if ((buttons & 2) != 0) {
-    if (!fDecorator->IsResizable()) {
+    if (!fDecorator->is_resizable()) {
       return true;
     }
     action = Action::ResizeBorder;
@@ -3866,9 +3868,9 @@ bool BWindow::_FrameMouse(BMessage* message) {
   tracking->region = trackedRegion;
   tracking->start = screen;
   tracking->frame = fFrame;
-  tracking->tabOffset = fDecorator->TabOffset();
+  tracking->tabOffset = fDecorator->tab_offset();
   if (action == Action::Button) {
-    fDecorator->SetPressed(region, true);
+    fDecorator->set_pressed(region, true);
     _FrameChanged();
   }
   fFrameTracking = std::move(tracking);
@@ -3931,7 +3933,7 @@ void BWindow::_Update() {
                                          gfx::Color{0, 0, 0, 0});
     } else {
       (void)fPlatformWindow->PresentList(
-          fLastFrame, fPalette.Get(BColorWhich::PanelBackground));
+          fLastFrame, fPalette.get(look::ColorRole::panel_background));
     }
     fDirty.clear();
     fFrameDirty = false;
@@ -3985,7 +3987,7 @@ void BWindow::_Update() {
       fBackend->Render(*_WithFrame(fLastFrame, environment), {0, 0});
     } else {
       fBackend->BeginPartialFrame(
-          *fSurface, fPalette.Get(BColorWhich::PanelBackground), areas);
+          *fSurface, fPalette.get(look::ColorRole::panel_background), areas);
       fBackend->Render(*fLastFrame, {0, 0});
     }
     fBackend->EndFrame(*fSurface);
@@ -4062,9 +4064,9 @@ void BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
   if (popup.HasShadow()) {
     // the look's shadow around the menu, the menu beside it (18.16)
     gfx::Canvas canvas({0, 0, outer.Width(), outer.Height()});
-    DrawContext context{canvas, caps, fPalette, text, popup.scale};
+    look::DrawContext context{canvas, caps, fPalette, text, popup.scale};
     context.materials = popup.material;
-    Look().DrawMenuShadow(context, popup.Inner(frame));
+    Look().draw_menu_shadow(context, popup.Inner(frame));
     canvas.DrawList(popup.lastFrame, {popup.shadow.left, popup.shadow.top});
     popup.lastFrame = canvas.Finish();
   }
@@ -4075,7 +4077,7 @@ void BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
       *popup.surface,
       popup.cornerRadius > 0 || popup.HasShadow() || popup.material
           ? gfx::Color{0, 0, 0, 0}
-          : fPalette.Get(BColorWhich::MenuBackground),
+          : fPalette.get(look::ColorRole::menu_background),
       popup.dirty);
   fBackend->Render(*popup.lastFrame, {0, 0});
   fBackend->EndFrame(*popup.surface);
@@ -4265,7 +4267,7 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
   }
 
   // a view in a group on the group's surface (18.11)
-  const Palette palette = view != nullptr ? view->_Palette() : fPalette;
+  const look::Palette palette = view != nullptr ? view->_Palette() : fPalette;
   const DrawEnvironment environment{caps, palette,
                                     text::TextSystem::get_default(), scale};
   BView* root = view != nullptr ? view : fRoot.get();
@@ -4280,7 +4282,8 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
   gfx::Canvas canvas({area.x0, area.y0, area.x1, area.y1});
   if (background) {
     canvas.FillRect(
-        area, gfx::Paint{.color = palette.Get(BColorWhich::PanelBackground)});
+        area,
+        gfx::Paint{.color = palette.get(look::ColorRole::panel_background)});
   }
   canvas.DrawList(root->RecordTree(environment), {0, 0});
   if (view == nullptr && options.includePopups) {
@@ -4292,15 +4295,15 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
       const gfx::Point at{frame.x0 - fFrame.x0, frame.y0 - fFrame.y0};
       const float radius = popup.cornerRadius;
       if (popup.HasShadow()) {
-        DrawContext context{canvas, caps, palette,
-                            text::TextSystem::get_default(), scale};
-        Look().DrawMenuShadow(
+        look::DrawContext context{canvas, caps, palette,
+                                  text::TextSystem::get_default(), scale};
+        Look().draw_menu_shadow(
             context, {at.x, at.y, at.x + frame.Width(), at.y + frame.Height()});
       }
       canvas.FillRRect(
           {{at.x, at.y, at.x + frame.Width(), at.y + frame.Height()},
            gfx::Radii::Uniform(radius)},
-          gfx::Paint{.color = fPalette.Get(BColorWhich::MenuBackground)});
+          gfx::Paint{.color = fPalette.get(look::ColorRole::menu_background)});
       const gfx::DisplayListRef list = popup.root->RecordTree(environment);
       canvas.DrawList(PopupList(list, {frame.Width(), frame.Height()}, radius),
                       at);
@@ -4392,7 +4395,8 @@ std::expected<BBitmap, Error> BWindow::_Snapshot(
     return Failure(ErrorCode::NotSupported,
                    "the backend has no offscreen surfaces");
   }
-  backend->BeginFrame(*surface, fPalette.Get(BColorWhich::PanelBackground));
+  backend->BeginFrame(*surface,
+                      fPalette.get(look::ColorRole::panel_background));
   backend->Render(*list, {-area.x0, -area.y0});
   backend->EndFrame(*surface);
   const std::optional<gfx::CpuPixels> pixels = surface->Pixels();

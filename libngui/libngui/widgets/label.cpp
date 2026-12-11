@@ -120,7 +120,7 @@ BAlignment BStringView::LayoutAlignment() {
       ExplicitAlignment(), BAlignment{fAlign, BVerticalAlignment::Middle});
 }
 
-void BStringView::Draw(DrawContext& context) {
+void BStringView::Draw(look::DrawContext& context) {
   if (fText.empty()) {
     return;
   }
@@ -135,7 +135,8 @@ void BStringView::Draw(DrawContext& context) {
   const float boundsBottom = bounds.y1 - 1;
 
   const std::vector<std::string_view> lines = Lines(fText);
-  const gfx::Paint paint{.color = context.palette.Get(BColorWhich::PanelText)};
+  const gfx::Paint paint{.color =
+                             context.palette.get(look::ColorRole::panel_text)};
   for (std::size_t i = 0; i < lines.size(); i++) {
     std::string line(lines[i]);
     float width = detail::ViewText::Width(_OwnFont(), text, line);

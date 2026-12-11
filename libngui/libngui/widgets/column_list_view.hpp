@@ -181,11 +181,12 @@ class NGUI_EXPORT BColumn {
   float MaxWidth() const;
   /*!< The largest width. */
 
-  virtual void DrawTitle(BView* owner, DrawContext& context, gfx::Rect rect,
-                         const gfx::Color& textColor);
-  /*!< Hook: draws the title in \a rect; draws nothing. */
-  virtual void DrawField(BField* field, BView* owner, DrawContext& context,
+  virtual void DrawTitle(BView* owner, look::DrawContext& context,
                          gfx::Rect rect, const gfx::Color& textColor);
+  /*!< Hook: draws the title in \a rect; draws nothing. */
+  virtual void DrawField(BField* field, BView* owner,
+                         look::DrawContext& context, gfx::Rect rect,
+                         const gfx::Color& textColor);
   /*!< Hook: draws \a field in \a rect, clipped to it;
        draws nothing. */
   virtual int CompareFields(BField* field1, BField* field2);
@@ -541,26 +542,26 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
        indentation (default 15; 0: no latches). */
   float LatchWidth() const;
   /*!< The width of the latch area. */
-  virtual void DrawLatch(BView* view, DrawContext& context, gfx::Rect frame,
-                         BLatchType type, BRow* row);
+  virtual void DrawLatch(BView* view, look::DrawContext& context,
+                         gfx::Rect frame, BLatchType type, BRow* row);
   /*!< Hook: draws the latch of \a row in \a frame, the
-       look's (ControlLook::DrawDisclosure(), 18.17), by
+       look's (ControlLook::draw_disclosure(), 18.17), by
        default an arrow pointing right (closed) or down
        (open). */
-  virtual void DrawRowBackground(BView* view, DrawContext& context,
+  virtual void DrawRowBackground(BView* view, look::DrawContext& context,
                                  gfx::Rect frame, BRow* row, int32 shownIndex,
-                                 ControlStateFlags state);
+                                 look::ControlStateFlags state);
   /*!< Hook (NewGUI): draws the background of \a row in
        \a frame, the row across the whole width of the
        rows. \a shownIndex counts the shown rows from 0,
        expanded subrows included, so that rows can
-       alternate. \a state has ControlState::Activated
+       alternate. \a state has ControlState::activated
        when the row is selected, Focused while the list
        has the focus in the active window and
-       SelectedBelow when the next shown row is selected
+       selected_below when the next shown row is selected
        too. By default the look draws the row
-       (ControlLook::DrawListRow() with
-       ListKind::Columns, 18.17) if it draws the rows;
+       (ControlLook::draw_list_row() with
+       ListKind::columns, 18.17) if it draws the rows;
        otherwise a selected row is filled with the
        selection color and the others are left alone, so
        that the list's background shows. The divider
@@ -587,7 +588,7 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
 
   void MakeFocus(bool focus = true) override;
   /*!< Highlights the border and the selection. */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The border. */
   void AttachedToWindow() override;
   /*!< The window is the target if none is set. */
@@ -645,7 +646,7 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
     BRow* row;
     float top;
     int32 level;
-    float height;  // the look's (ListRowHeight())
+    float height;  // the look's (list_row_height())
   };
 
   void _Init(BBorderStyle border, bool showHorizontalScrollBar);
@@ -665,7 +666,8 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
   gfx::Rect _FieldRect(const VisibleRow& row, const BColumn* column) const;
   float _TitleHeight() const;
   float _DefaultRowHeight() const;
-  gfx::Color _Color(BColumnListViewColor which, const Palette& palette) const;
+  gfx::Color _Color(BColumnListViewColor which,
+                    const look::Palette& palette) const;
 
   std::vector<std::unique_ptr<BRow>>* _Siblings(BRow* parent);
   const std::vector<std::unique_ptr<BRow>>* _Siblings(const BRow* parent) const;

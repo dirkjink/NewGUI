@@ -92,7 +92,8 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   window->Show();
   gfx::SkiaBackend cpu;
 
-  for (const auto& look : {CreateHaikuLook(), CreateFlatLook()}) {
+  for (const auto& look :
+       {look::create_haiku_look(), look::create_flat_look()}) {
     // When
     const gfx::DisplayListRef gallery = LookGallery(*look);
     ASSERT_TRUE(window->PresentList(gallery, {1, 1, 1, 1}).has_value());
@@ -104,7 +105,7 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
     EXPECT_EQ(shown.width(), reference->width());
     EXPECT_EQ(shown.height(), reference->height());
     const RasterizerComparison alike = compare_rasterizers(*reference, shown);
-    EXPECT_TRUE(alike.passed) << look->Info().id << ": " << alike.describe();
+    EXPECT_TRUE(alike.passed) << look->info().id << ": " << alike.describe();
   }
   window.reset();
 }

@@ -11,23 +11,23 @@
 #include <cmath>
 #include <cstdint>
 
-namespace ngui::detail {
+namespace ngui::look::details {
 
 namespace {
 
 // A component as Haiku's 8-bit value.
-float Byte(float value) {
+float byte(float value) {
   return std::round(std::clamp(value, 0.0f, 1.0f) * 255.0f);
 }
 
 }  // namespace
 
-HslColor HslColor::FromRgb(const gfx::Color& rgb) {
+HslColor HslColor::from_rgb(const gfx::Color& rgb) {
   HslColor result;
 
-  const float r = Byte(rgb.r) / 255.0f;
-  const float g = Byte(rgb.g) / 255.0f;
-  const float b = Byte(rgb.b) / 255.0f;
+  const float r = byte(rgb.r) / 255.0f;
+  const float g = byte(rgb.g) / 255.0f;
+  const float b = byte(rgb.b) / 255.0f;
 
   const float max = std::max(std::max(r, g), b);
   const float min = std::min(std::min(r, g), b);
@@ -56,7 +56,7 @@ HslColor HslColor::FromRgb(const gfx::Color& rgb) {
   return result;
 }
 
-gfx::Color HslColor::ToRgb() const {
+gfx::Color HslColor::to_rgb() const {
   // uint8(x * 255): truncated, as Haiku's to_rgb()
   const auto byte = [](float value) {
     return static_cast<std::uint8_t>(std::clamp(value, 0.0f, 1.0f) * 255);
@@ -70,15 +70,15 @@ gfx::Color HslColor::ToRgb() const {
                       ? (lightness * (1 + saturation))
                       : (lightness + saturation - lightness * saturation);
   const float p = 2 * lightness - q;
-  return gfx::Color::FromRgba8(byte(_HueToRgb(p, q, hue + 1.0f / 3)),
-                               byte(_HueToRgb(p, q, hue)),
-                               byte(_HueToRgb(p, q, hue - 1.0f / 3)), 255);
+  return gfx::Color::FromRgba8(byte(hue_to_rgb(p, q, hue + 1.0f / 3)),
+                               byte(hue_to_rgb(p, q, hue)),
+                               byte(hue_to_rgb(p, q, hue - 1.0f / 3)), 255);
 }
 
 // reference:
 // https://en.wikipedia.org/wiki/HSL_and_HSV#Color_conversion_formulae
-// (FromRgb() and ToRgb() are derived from the same)
-float HslColor::_HueToRgb(float p, float q, float t) {
+// (from_rgb() and to_rgb() are derived from the same)
+float HslColor::hue_to_rgb(float p, float q, float t) {
   if (t < 0) {
     t += 1;
   }
@@ -98,4 +98,4 @@ float HslColor::_HueToRgb(float p, float q, float t) {
   return p;
 }
 
-}  // namespace ngui::detail
+}  // namespace ngui::look::details

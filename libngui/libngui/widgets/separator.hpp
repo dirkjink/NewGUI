@@ -63,7 +63,7 @@ class NGUI_EXPORT BSeparatorView : public BView {
   ~BSeparatorView() override;
   /*!< Destroys it and its label view. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The line, interrupted by the label. */
   void GetPreferredSize(float* width, float* height) override;
   /*!< The label's size plus 5 pixels at each end. */

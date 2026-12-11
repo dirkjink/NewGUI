@@ -36,7 +36,7 @@ std::string_view MaterialStyle() {
 }
 
 // AppKit's material for \a material, or the one NGUI_MATERIAL names.
-NSVisualEffectMaterial EffectMaterial(Material material, std::string_view style) {
+NSVisualEffectMaterial EffectMaterial(look::Material material, std::string_view style) {
   if (style == "popover") {
     return NSVisualEffectMaterialPopover;
   }
@@ -47,7 +47,7 @@ NSVisualEffectMaterial EffectMaterial(Material material, std::string_view style)
     return NSVisualEffectMaterialSheet;
   }
   switch (material) {
-    case Material::Menu:
+    case look::Material::menu:
       return NSVisualEffectMaterialMenu;
   }
   return NSVisualEffectMaterialMenu;

@@ -38,5 +38,11 @@
   "ngui::layout::LayoutOptimizer::_Solve": "solve_active_set",
   "ngui::layout::ComplexLayouter::_Layout": "layout_elements",
   "ngui::layout::CollapsingLayouter::_AddConstraints": "pass_on_constraints",
-  "ngui::layout::SimpleLayouter::MyLayoutInfo::elementCount": "count"
+  "ngui::layout::SimpleLayouter::MyLayoutInfo::elementCount": "count",
+  "StubFrame::_Register": "register_look",
+  "EdgeFrame::_Register": "register_look",
+  "ngui::sCurrent": "current_palette",
+  "ngui::sCurrentLock": "current_palette_lock",
+  "ngui::kColorWhichCount": "color_role_count",
+  "ngui::detail::ToBRect": "to_brect"
 }

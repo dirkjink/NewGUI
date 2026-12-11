@@ -329,19 +329,20 @@ TEST(TextSkiaTest, TwiceTheScaleIsTwiceTheText) {
 // BButton::Draw(): frame, background, then the label centered in the whole
 // button in the control text color.
 DisplayListRef LabeledButton(const text::TextSystem& text,
-                             ControlStateFlags flags) {
-  const auto look = CreateBeLook();
+                             look::ControlStateFlags flags) {
+  const auto look = look::create_be_look();
   const gfx::Caps caps;
   Canvas canvas({0, 0, 100, 24});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
-  const Palette& palette = Palette::Default();
-  const Color base = palette.Get(BColorWhich::ControlBackground);
-  const Color background = palette.Get(BColorWhich::PanelBackground);
-  const Color textColor = palette.Get(BColorWhich::ControlText);
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
+  const look::Palette& palette = look::Palette::get_default();
+  const Color base = palette.get(look::ColorRole::control_background);
+  const Color background = palette.get(look::ColorRole::panel_background);
+  const Color textColor = palette.get(look::ColorRole::control_text);
   gfx::Rect rect{0, 0, 100, 24};
-  look->DrawButtonFrame(context, rect, base, background, flags);
-  look->DrawButtonBackground(context, rect, base, flags);
-  look->DrawLabel(
+  look->draw_button_frame(context, rect, base, background, flags);
+  look->draw_button_background(context, rect, base, flags);
+  look->draw_label(
       context, "Click me", 0, rect, base, flags,
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle},
       &textColor);
@@ -364,8 +365,8 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
 
   for (const bool pressed : {false, true}) {
     const DisplayListRef list = LabeledButton(
-        *text, pressed ? ControlStateFlags(ControlState::Activated)
-                       : ControlStateFlags());
+        *text, pressed ? look::ControlStateFlags(look::ControlState::activated)
+                       : look::ControlStateFlags());
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
@@ -401,7 +402,8 @@ DisplayListRef ButtonIn(const text::TextSystem& text, const char* state) {
   button.MoveTo({0, 0});
   const gfx::Caps caps;
   Canvas canvas({0, 0, 100, 30});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   button.Draw(context);
   return canvas.Finish();
 }
@@ -414,7 +416,7 @@ TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
   // (with the default button's extra ring), the background darkened when
   // pressed, the label centered, in the disabled color when disabled.
   // Why it matters: The first real control: its flags (ControlLook::
-  // Flags()) and drawing calls must give the look's pictures in every
+  // flags()) and drawing calls must give the look's pictures in every
   // state (21.3: all states at scale 1 and 2).
   //
   // Given
@@ -461,7 +463,8 @@ DisplayListRef ChoiceIn(const text::TextSystem& text, std::string_view kind,
   }
   const gfx::Caps caps;
   Canvas canvas({0, 0, 120, 24});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   control->Draw(context);
   return canvas.Finish();
 }
@@ -522,7 +525,7 @@ DisplayListRef SliderIn(const text::TextSystem& text, std::string_view kind,
                                        BOrientation::Horizontal,
                                        BThumbStyle::Triangle);
     const gfx::Color fill =
-        Palette::Default().Get(BColorWhich::KeyboardNavigation);
+        look::Palette::get_default().get(look::ColorRole::keyboard_navigation);
     slider->UseFillColor(true, &fill);
     slider->SetValue(70);
     size = {200, slider->PreferredSize().h};
@@ -540,7 +543,8 @@ DisplayListRef SliderIn(const text::TextSystem& text, std::string_view kind,
   slider->SetValue(slider->Value() - 1);
   const gfx::Caps caps;
   Canvas canvas({0, 0, size.w, size.h});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   slider->Draw(context);
   return canvas.Finish();
 }
@@ -605,7 +609,8 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
     bar.ResizeTo(size.w, size.h);
     const gfx::Caps caps;
     Canvas canvas({0, 0, size.w, size.h});
-    DrawContext context{canvas, caps, Palette::Default(), *text, 1};
+    look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
+                              1};
     bar.Draw(context);
     const DisplayListRef list = canvas.Finish();
     const std::string name = width > 150 ? "StatusBar" : "StatusBarTruncated";
@@ -656,7 +661,8 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
     box.ResizeTo(size.w, size.h);
     const gfx::Caps caps;
     Canvas canvas({0, 0, size.w, size.h});
-    DrawContext context{canvas, caps, Palette::Default(), *text, 1};
+    look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
+                              1};
     // the view color, as the window fills it
     canvas.FillRect({0, 0, size.w, size.h},
                     gfx::Paint{.color = *box.ViewColor()});
@@ -693,7 +699,8 @@ DisplayListRef RecordTree(BView& view, const text::TextSystem& text) {
   if (view.ViewColor().has_value()) {
     canvas.FillRect(bounds, gfx::Paint{.color = *view.ViewColor()});
   }
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   view.Draw(context);
   for (std::int32_t i = 0; i < view.CountChildren(); i++) {
     BView* child = view.ChildAt(i);
@@ -993,8 +1000,8 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
 
 TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
   // What is tested: The Haiku look's label "Desktop" drawn with
-  // ControlState::LabelHalo on a dark blue and on a light gray background,
-  // side by side ("LabelHalo"); with the bundled font, rendered by Skia at
+  // ControlState::label_halo on a dark blue and on a light gray background,
+  // side by side ("label_halo"); with the bundled font, rendered by Skia at
   // scale 1 and 2.
   // Success criteria: Within the text tolerance of 21.2: on the dark
   // background white text with a thin black outline and a shadow one pixel
@@ -1005,20 +1012,21 @@ TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  const auto look = CreateHaikuLook();
+  const auto look = look::create_haiku_look();
   const gfx::Color dark = gfx::Color::FromRgba8(20, 40, 90);
   const gfx::Color light = gfx::Color::FromRgba8(216, 216, 216);
   const gfx::Caps caps;
   Canvas canvas({0, 0, 200, 30});
   canvas.FillRect({0, 0, 100, 30}, gfx::Paint{.color = dark});
   canvas.FillRect({100, 0, 200, 30}, gfx::Paint{.color = light});
-  DrawContext context{canvas, caps, Palette::Default(), *text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
+                            1};
 
   // When
-  look->DrawLabel(context, "Desktop", dark, ControlState::LabelHalo,
-                  gfx::Point{20, 20});
-  look->DrawLabel(context, "Desktop", light, ControlState::LabelHalo,
-                  gfx::Point{120, 20});
+  look->draw_label(context, "Desktop", dark, look::ControlState::label_halo,
+                   gfx::Point{20, 20});
+  look->draw_label(context, "Desktop", light, look::ControlState::label_halo,
+                   gfx::Point{120, 20});
   const DisplayListRef list = canvas.Finish();
 
   // Then
@@ -1154,8 +1162,8 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
     const gfx::Rect bounds = fields[i]->Bounds();
     Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
     canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                    gfx::Paint{.color = Palette::Default().Get(
-                                   BColorWhich::PanelBackground)});
+                    gfx::Paint{.color = look::Palette::get_default().get(
+                                   look::ColorRole::panel_background)});
     canvas.DrawList(RecordTree(*fields[i], *text), {0, 0});
     const DisplayListRef list = canvas.Finish();
     for (const float scale : {1.0f, 2.0f}) {
@@ -1266,7 +1274,8 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
     BView& form = *window.AddChild(
         std::make_unique<BView>(gfx::Rect{0, 0, 260, 110}, "form",
                                 kFollowLeftTop, BViewFlag::WillDraw));
-    form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+    form.SetViewColor(
+        look::Palette::get_default().get(look::ColorRole::panel_background));
     // at \a frame, as high (horizontal) or wide (vertical) as it prefers
     const auto add = [&form](std::unique_ptr<BView> view, gfx::Rect frame) {
       const gfx::Size preferred = view->PreferredSize();
@@ -1301,8 +1310,8 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
     const gfx::Rect bounds = form.Bounds();
     Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
     canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                    gfx::Paint{.color = Palette::Default().Get(
-                                   BColorWhich::PanelBackground)});
+                    gfx::Paint{.color = look::Palette::get_default().get(
+                                   look::ColorRole::panel_background)});
     canvas.DrawList(RecordTree(form, *text), {0, 0});
     const DisplayListRef list = canvas.Finish();
 
@@ -1350,7 +1359,8 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
     BView& form = *window.AddChild(
         std::make_unique<BView>(gfx::Rect{0, 0, 260, 155}, "form",
                                 kFollowLeftTop, BViewFlag::WillDraw));
-    form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+    form.SetViewColor(
+        look::Palette::get_default().get(look::ColorRole::panel_background));
     const auto spinner = [&form](const char* label, float top, int32 value,
                                  BSpinnerButtonStyle style) {
       auto made = std::make_unique<BSpinner>(gfx::Rect{10, top, 250, top + 24},
@@ -1375,8 +1385,8 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
     const gfx::Rect bounds = form.Bounds();
     Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
     canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                    gfx::Paint{.color = Palette::Default().Get(
-                                   BColorWhich::PanelBackground)});
+                    gfx::Paint{.color = look::Palette::get_default().get(
+                                   look::ColorRole::panel_background)});
     canvas.DrawList(RecordTree(form, *text), {0, 0});
     const DisplayListRef list = canvas.Finish();
 
@@ -1445,7 +1455,8 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
     BView& form = *window.AddChild(
         std::make_unique<BView>(gfx::Rect{0, 0, 300, 120}, "form",
                                 kFollowLeftTop, BViewFlag::WillDraw));
-    form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+    form.SetViewColor(
+        look::Palette::get_default().get(look::ColorRole::panel_background));
     const auto add = [&form, &icon](std::unique_ptr<BControl> control) {
       BControl* added =
           static_cast<BControl*>(form.AddChild(std::move(control)));
@@ -1474,8 +1485,8 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
     const gfx::Rect bounds = form.Bounds();
     Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
     canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                    gfx::Paint{.color = Palette::Default().Get(
-                                   BColorWhich::PanelBackground)});
+                    gfx::Paint{.color = look::Palette::get_default().get(
+                                   look::ColorRole::panel_background)});
     canvas.DrawList(RecordTree(form, *text), {0, 0});
     const DisplayListRef list = canvas.Finish();
 
@@ -1507,7 +1518,7 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   // inside a button grown to fit it, the check box's label in the plain
   // font as before.
   // Why it matters: Haiku's views draw their text and their controls'
-  // labels in the view's font (BView::SetFont()); the look's DrawLabel()
+  // labels in the view's font (BView::SetFont()); the look's draw_label()
   // takes it from the DrawContext.
   //
   // Given
@@ -1515,7 +1526,8 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   text::TextSystem::set_default(text.get());
   const test::ScopedLook scoped("be");
   BView form({0, 0, 300, 120}, "form", kFollowLeftTop, BViewFlag::WillDraw);
-  form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+  form.SetViewColor(
+      look::Palette::get_default().get(look::ColorRole::panel_background));
   text::Font mono;
   ASSERT_TRUE(
       mono.set_family_and_style("Liberation Mono", "Regular").has_value());
@@ -1542,12 +1554,13 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   const gfx::Rect bounds = form.Bounds();
   Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
   canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                  gfx::Paint{.color = Palette::Default().Get(
-                                 BColorWhich::PanelBackground)});
+                  gfx::Paint{.color = look::Palette::get_default().get(
+                                 look::ColorRole::panel_background)});
   // recorded as a window does (BView::RecordTree()), which gives each view
   // its font
   const gfx::Caps caps;
-  const DrawEnvironment environment{caps, Palette::Default(), *text, 1};
+  const DrawEnvironment environment{caps, look::Palette::get_default(), *text,
+                                    1};
   canvas.DrawList(form.RecordTree(environment), {0, 0});
   const DisplayListRef list = canvas.Finish();
 
@@ -1597,7 +1610,8 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
       BView& form = *window.AddChild(
           std::make_unique<BView>(gfx::Rect{0, 0, 400, 80}, "form",
                                   kFollowLeftTop, BViewFlag::WillDraw));
-      form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+      form.SetViewColor(
+          look::Palette::get_default().get(look::ColorRole::panel_background));
       auto* control = static_cast<BColorControl*>(
           form.AddChild(std::make_unique<BColorControl>(
               gfx::Point{5, 5}, BColorControlLayout::Cells32x8, 8.0f,
@@ -1616,8 +1630,8 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
       const gfx::Rect bounds = form.Bounds();
       Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
       canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                      gfx::Paint{.color = Palette::Default().Get(
-                                     BColorWhich::PanelBackground)});
+                      gfx::Paint{.color = look::Palette::get_default().get(
+                                     look::ColorRole::panel_background)});
       canvas.DrawList(RecordTree(form, *text), {0, 0});
       const DisplayListRef list = canvas.Finish();
 
@@ -1665,7 +1679,8 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
     BView& form = *window.AddChild(
         std::make_unique<BView>(gfx::Rect{0, 0, 310, 225}, "form",
                                 kFollowLeftTop, BViewFlag::WillDraw));
-    form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+    form.SetViewColor(
+        look::Palette::get_default().get(look::ColorRole::panel_background));
     auto* balance = static_cast<BChannelSlider*>(
         form.AddChild(std::make_unique<BChannelSlider>(
             gfx::Rect{5, 5, 205, 80}, "balance", "Balance", nullptr, 3)));
@@ -1688,8 +1703,8 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
     const gfx::Rect bounds = form.Bounds();
     Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
     canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                    gfx::Paint{.color = Palette::Default().Get(
-                                   BColorWhich::PanelBackground)});
+                    gfx::Paint{.color = look::Palette::get_default().get(
+                                   look::ColorRole::panel_background)});
     canvas.DrawList(RecordTree(form, *text), {0, 0});
     const DisplayListRef list = canvas.Finish();
 
@@ -1766,7 +1781,8 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   BWindow window({0, 0, 300, 100}, "pictures");
   BView& form = *window.AddChild(std::make_unique<BView>(
       gfx::Rect{0, 0, 250, 42}, "form", kFollowLeftTop, BViewFlag::WillDraw));
-  form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+  form.SetViewColor(
+      look::Palette::get_default().get(look::ColorRole::panel_background));
   const auto add = [&form](float x, const BPicture& offPicture,
                            const BPicture& onPicture,
                            BPictureButtonBehavior behavior) {
@@ -1794,8 +1810,8 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   const gfx::Rect bounds = form.Bounds();
   Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
   canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                  gfx::Paint{.color = Palette::Default().Get(
-                                 BColorWhich::PanelBackground)});
+                  gfx::Paint{.color = look::Palette::get_default().get(
+                                 look::ColorRole::panel_background)});
   canvas.DrawList(RecordTree(form, *text), {0, 0});
   const DisplayListRef list = canvas.Finish();
 
@@ -2162,8 +2178,8 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
     const gfx::Rect bounds = controls[i]->Bounds();
     Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
     canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
-                    gfx::Paint{.color = Palette::Default().Get(
-                                   BColorWhich::PanelBackground)});
+                    gfx::Paint{.color = look::Palette::get_default().get(
+                                   look::ColorRole::panel_background)});
     canvas.DrawList(RecordTree(*controls[i], *text), {0, 0});
     const DisplayListRef list = canvas.Finish();
     for (const float scale : {1.0f, 2.0f}) {

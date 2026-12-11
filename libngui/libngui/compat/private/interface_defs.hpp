@@ -76,7 +76,7 @@ inline rgb_color ToRgbColor(const gfx::Color& color) {
 
 // Haiku's tint_color(), on 8-bit components like the original.
 inline rgb_color tint_color(rgb_color color, float tint) {
-  return ToRgbColor(TintColor(ToColor(color), tint));
+  return ToRgbColor(look::tint_color(ToColor(color), tint));
 }
 
 // Ported from Haiku: src/kits/interface/GraphicsDefs.cpp (commit
@@ -103,71 +103,78 @@ inline rgb_color disable_color(rgb_color color, rgb_color background) {
 }
 
 // The tints.
-inline constexpr float B_LIGHTEN_MAX_TINT = kLightenMaxTint;
-inline constexpr float B_LIGHTEN_2_TINT = kLighten2Tint;
-inline constexpr float B_LIGHTEN_1_TINT = kLighten1Tint;
-inline constexpr float B_NO_TINT = kNoTint;
-inline constexpr float B_DARKEN_1_TINT = kDarken1Tint;
-inline constexpr float B_DARKEN_2_TINT = kDarken2Tint;
-inline constexpr float B_DARKEN_3_TINT = kDarken3Tint;
-inline constexpr float B_DARKEN_4_TINT = kDarken4Tint;
-inline constexpr float B_DARKEN_MAX_TINT = kDarkenMaxTint;
-inline constexpr float B_DISABLED_LABEL_TINT = kDisabledLabelTint;
-inline constexpr float B_HIGHLIGHT_BACKGROUND_TINT = kHighlightBackgroundTint;
-inline constexpr float B_DISABLED_MARK_TINT = kDisabledMarkTint;
+inline constexpr float B_LIGHTEN_MAX_TINT = look::lighten_max_tint;
+inline constexpr float B_LIGHTEN_2_TINT = look::lighten2_tint;
+inline constexpr float B_LIGHTEN_1_TINT = look::lighten1_tint;
+inline constexpr float B_NO_TINT = look::no_tint;
+inline constexpr float B_DARKEN_1_TINT = look::darken1_tint;
+inline constexpr float B_DARKEN_2_TINT = look::darken2_tint;
+inline constexpr float B_DARKEN_3_TINT = look::darken3_tint;
+inline constexpr float B_DARKEN_4_TINT = look::darken4_tint;
+inline constexpr float B_DARKEN_MAX_TINT = look::darken_max_tint;
+inline constexpr float B_DISABLED_LABEL_TINT = look::disabled_label_tint;
+inline constexpr float B_HIGHLIGHT_BACKGROUND_TINT =
+    look::highlight_background_tint;
+inline constexpr float B_DISABLED_MARK_TINT = look::disabled_mark_tint;
 
 // The system colors; ui_color() is CompatView::UiColor(), which reads the
 // palette of the DrawContext.
-using color_which = BColorWhich;
+using color_which = look::ColorRole;
 
 inline constexpr color_which B_PANEL_BACKGROUND_COLOR =
-    BColorWhich::PanelBackground;
-inline constexpr color_which B_PANEL_TEXT_COLOR = BColorWhich::PanelText;
+    look::ColorRole::panel_background;
+inline constexpr color_which B_PANEL_TEXT_COLOR = look::ColorRole::panel_text;
 inline constexpr color_which B_DOCUMENT_BACKGROUND_COLOR =
-    BColorWhich::DocumentBackground;
-inline constexpr color_which B_DOCUMENT_TEXT_COLOR = BColorWhich::DocumentText;
+    look::ColorRole::document_background;
+inline constexpr color_which B_DOCUMENT_TEXT_COLOR =
+    look::ColorRole::document_text;
 inline constexpr color_which B_CONTROL_BACKGROUND_COLOR =
-    BColorWhich::ControlBackground;
-inline constexpr color_which B_CONTROL_TEXT_COLOR = BColorWhich::ControlText;
+    look::ColorRole::control_background;
+inline constexpr color_which B_CONTROL_TEXT_COLOR =
+    look::ColorRole::control_text;
 inline constexpr color_which B_CONTROL_BORDER_COLOR =
-    BColorWhich::ControlBorder;
+    look::ColorRole::control_border;
 inline constexpr color_which B_CONTROL_HIGHLIGHT_COLOR =
-    BColorWhich::ControlHighlight;
-inline constexpr color_which B_CONTROL_MARK_COLOR = BColorWhich::ControlMark;
+    look::ColorRole::control_highlight;
+inline constexpr color_which B_CONTROL_MARK_COLOR =
+    look::ColorRole::control_mark;
 inline constexpr color_which B_NAVIGATION_BASE_COLOR =
-    BColorWhich::KeyboardNavigation;
+    look::ColorRole::keyboard_navigation;
 inline constexpr color_which B_KEYBOARD_NAVIGATION_COLOR =
-    BColorWhich::KeyboardNavigation;
+    look::ColorRole::keyboard_navigation;
 inline constexpr color_which B_NAVIGATION_PULSE_COLOR =
-    BColorWhich::NavigationPulse;
-inline constexpr color_which B_SHINE_COLOR = BColorWhich::Shine;
-inline constexpr color_which B_SHADOW_COLOR = BColorWhich::Shadow;
+    look::ColorRole::navigation_pulse;
+inline constexpr color_which B_SHINE_COLOR = look::ColorRole::shine;
+inline constexpr color_which B_SHADOW_COLOR = look::ColorRole::shadow;
 inline constexpr color_which B_MENU_BACKGROUND_COLOR =
-    BColorWhich::MenuBackground;
+    look::ColorRole::menu_background;
 inline constexpr color_which B_MENU_SELECTED_BACKGROUND_COLOR =
-    BColorWhich::MenuSelectedBackground;
-inline constexpr color_which B_MENU_ITEM_TEXT_COLOR = BColorWhich::MenuItemText;
+    look::ColorRole::menu_selected_background;
+inline constexpr color_which B_MENU_ITEM_TEXT_COLOR =
+    look::ColorRole::menu_item_text;
 inline constexpr color_which B_MENU_SELECTED_ITEM_TEXT_COLOR =
-    BColorWhich::MenuSelectedItemText;
+    look::ColorRole::menu_selected_item_text;
 inline constexpr color_which B_MENU_SELECTED_BORDER_COLOR =
-    BColorWhich::MenuSelectedBorder;
+    look::ColorRole::menu_selected_border;
 inline constexpr color_which B_LIST_BACKGROUND_COLOR =
-    BColorWhich::ListBackground;
+    look::ColorRole::list_background;
 inline constexpr color_which B_LIST_SELECTED_BACKGROUND_COLOR =
-    BColorWhich::ListSelectedBackground;
-inline constexpr color_which B_LIST_ITEM_TEXT_COLOR = BColorWhich::ListItemText;
+    look::ColorRole::list_selected_background;
+inline constexpr color_which B_LIST_ITEM_TEXT_COLOR =
+    look::ColorRole::list_item_text;
 inline constexpr color_which B_LIST_SELECTED_ITEM_TEXT_COLOR =
-    BColorWhich::ListSelectedItemText;
+    look::ColorRole::list_selected_item_text;
 inline constexpr color_which B_SCROLL_BAR_THUMB_COLOR =
-    BColorWhich::ScrollBarThumb;
+    look::ColorRole::scroll_bar_thumb;
 inline constexpr color_which B_TOOL_TIP_BACKGROUND_COLOR =
-    BColorWhich::ToolTipBackground;
-inline constexpr color_which B_TOOL_TIP_TEXT_COLOR = BColorWhich::ToolTipText;
-inline constexpr color_which B_STATUS_BAR_COLOR = BColorWhich::StatusBar;
-inline constexpr color_which B_SUCCESS_COLOR = BColorWhich::Success;
-inline constexpr color_which B_FAILURE_COLOR = BColorWhich::Failure;
-inline constexpr color_which B_DESKTOP_COLOR = BColorWhich::Desktop;
-inline constexpr color_which B_WINDOW_TAB_COLOR = BColorWhich::WindowTab;
+    look::ColorRole::tool_tip_background;
+inline constexpr color_which B_TOOL_TIP_TEXT_COLOR =
+    look::ColorRole::tool_tip_text;
+inline constexpr color_which B_STATUS_BAR_COLOR = look::ColorRole::status_bar;
+inline constexpr color_which B_SUCCESS_COLOR = look::ColorRole::success;
+inline constexpr color_which B_FAILURE_COLOR = look::ColorRole::failure;
+inline constexpr color_which B_DESKTOP_COLOR = look::ColorRole::desktop;
+inline constexpr color_which B_WINDOW_TAB_COLOR = look::ColorRole::window_tab;
 
 // Patterns: only the solid ones exist; the Canvas has no patterns.
 enum pattern_kind { B_SOLID_HIGH, B_SOLID_LOW };

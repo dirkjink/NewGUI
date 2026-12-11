@@ -90,7 +90,7 @@ class NGUI_EXPORT BColorControl : public BControl {
   void MessageReceived(BMessage* message) override;
   /*!< A dropped color; a text field's Enter (the three
        numbers, each at most 255, invoke). */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The frame, the ramps or the cells, the selectors. */
   void MouseDown(gfx::Point where) override;
   /*!< Sets the component under it (or the cell) and
@@ -140,9 +140,9 @@ class NGUI_EXPORT BColorControl : public BControl {
  private:
   void _InitData(BColorControlLayout layout, float size);
   void _LayoutView();
-  void _DrawColorArea(DrawContext& context);
-  void _DrawSelectors(DrawContext& context);
-  void _DrawColorRamp(DrawContext& context, gfx::Rect rect,
+  void _DrawColorArea(look::DrawContext& context);
+  void _DrawSelectors(look::DrawContext& context);
+  void _DrawColorRamp(look::DrawContext& context, gfx::Rect rect,
                       const std::array<std::uint8_t, 3>& baseColor,
                       const std::array<std::uint8_t, 3>& compColor);
   gfx::Point _SelectorPosition(const gfx::Rect& rampRect,

@@ -230,8 +230,8 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
         SurfaceKind::Gpu);
     ASSERT_NE(surface, nullptr);
 
-    for (const auto& look :
-         {CreateBeLook(), CreateHaikuLook(), CreateFlatLook()}) {
+    for (const auto& look : {look::create_be_look(), look::create_haiku_look(),
+                             look::create_flat_look()}) {
       // When
       const DisplayListRef list = LookGallery(*look);
       Image readBack;
@@ -241,9 +241,9 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
       // Then
       ASSERT_TRUE(reference.has_value()) << reference.error().message;
       EXPECT_TRUE(compare_images(gpu, readBack, Tolerance::exact()).passed)
-          << look->Info().id << " at scale " << scale;
+          << look->info().id << " at scale " << scale;
       const RasterizerComparison alike = compare_rasterizers(*reference, gpu);
-      EXPECT_TRUE(alike.passed) << look->Info().id << " at scale " << scale
+      EXPECT_TRUE(alike.passed) << look->info().id << " at scale " << scale
                                 << ": " << alike.describe();
     }
     EXPECT_TRUE(backend.Capabilities().gpuSurfaces);

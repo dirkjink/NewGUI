@@ -281,7 +281,7 @@ gfx::Rect LayoutUtils::move_into_frame(gfx::Rect rect, gfx::Size frame_size) {
 // ComposeSpacing
 // Haiku's BControlLook::ComposeSpacing() (src/kits/interface/ControlLook.cpp),
 // with the look and the font given instead of be_control_look.
-float LayoutUtils::compose_spacing(float spacing, const ControlLook& look,
+float LayoutUtils::compose_spacing(float spacing, const look::ControlLook& look,
                                    const text::TextSystem& text) {
   // NewGUI: only the constants are converted to int; NaN and huge values
   // stay as they are (the conversion is undefined for them)
@@ -292,20 +292,21 @@ float LayoutUtils::compose_spacing(float spacing, const ControlLook& look,
   switch ((int)spacing) {
     case (int)use_default_spacing:
     case (int)use_item_spacing:
-      return look.DefaultItemSpacing(text);
+      return look.default_item_spacing(text);
     case (int)use_half_item_spacing:
-      return std::ceil(look.DefaultItemSpacing(text) * 0.5f);
+      return std::ceil(look.default_item_spacing(text) * 0.5f);
     case (int)use_window_spacing:
-      return look.DefaultItemSpacing(text);
+      return look.default_item_spacing(text);
     case (int)use_small_spacing:
-      return std::ceil(look.DefaultItemSpacing(text) * 0.7f);
+      return std::ceil(look.default_item_spacing(text) * 0.7f);
     case (int)use_corner_spacing:
-      return std::ceil(look.DefaultItemSpacing(text) * 1.272f);
+      return std::ceil(look.default_item_spacing(text) * 1.272f);
     case (int)use_big_spacing:
-      return std::ceil(look.DefaultItemSpacing(text) * 1.8f);
+      return std::ceil(look.default_item_spacing(text) * 1.8f);
 
     case (int)use_border_spacing:
-      return std::max(1.0f, std::floor(look.DefaultItemSpacing(text) / 11.0f));
+      return std::max(1.0f,
+                      std::floor(look.default_item_spacing(text) / 11.0f));
 
     default:
       break;
@@ -321,7 +322,7 @@ float LayoutUtils::compose_spacing(float spacing) {
     return spacing;
   }
 
-  return compose_spacing(spacing, *LookRegistry::DefaultLook(),
+  return compose_spacing(spacing, *look::LookRegistry::default_look(),
                          text::TextSystem::get_default());
 }
 

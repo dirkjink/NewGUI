@@ -5,7 +5,7 @@
  */
 
 // The surface of groups (specification 18.11): a look that fills boxes and
-// the content of tab views (ControlLook::GroupBackground()) gives the views
+// the content of tab views (ControlLook::group_background()) gives the views
 // in them its color as their panel background, and a box puts its label
 // above the surface.
 
@@ -40,18 +40,19 @@ const gfx::Color kSurface = gfx::Color::FromRgba8(51, 102, 204, 255);
 // surface kSurface.
 class SurfaceLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"surface", "Surface", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"surface", "Surface", 1, look::ConformanceLevel::c1, {}};
   }
 
-  std::optional<gfx::Color> GroupBackground(const Palette&) const override {
+  std::optional<gfx::Color> group_background(
+      const look::Palette&) const override {
     return kSurface;
   }
 };
 
 // \a window in SurfaceLook.
 void UseSurfaceLook(BWindow& window) {
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "surface", [] { return std::make_shared<const SurfaceLook>(); });
   (void)registered;
   ASSERT_TRUE(window.SetControlLook("surface").has_value());
@@ -110,10 +111,11 @@ TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   BWindow window({0, 0, 300, 200}, "surface");
   UseSurfaceLook(window);
   const BoxInWindow in(window);
-  const gfx::Color panel = Palette::Current().Get(BColorWhich::PanelBackground);
+  const gfx::Color panel =
+      look::Palette::current().get(look::ColorRole::panel_background);
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   const DrawEnvironment environment{caps, palette, text, 1};
 
   // When
@@ -147,13 +149,15 @@ TEST(GroupSurfaceTest, HaikusLooksKeepTheirBoxes) {
   //
   // Given
   BWindow window({0, 0, 300, 200}, "no surface");
-  ASSERT_FALSE(window.Look().GroupBackground(Palette::Current()).has_value());
+  ASSERT_FALSE(
+      window.Look().group_background(look::Palette::current()).has_value());
 
   // When
   const BoxInWindow in(window);
 
   // Then
-  const gfx::Color panel = Palette::Current().Get(BColorWhich::PanelBackground);
+  const gfx::Color panel =
+      look::Palette::current().get(look::ColorRole::panel_background);
   const float labelHeight = in.box->LabelView()->PreferredSize().h;
   EXPECT_EQ(in.group->ViewColor(), panel);
   EXPECT_EQ(in.option->ViewColor(), panel);
@@ -184,7 +188,7 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   tabs->Layout(true);
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   const DrawEnvironment environment{caps, palette, text, 1};
   (void)tabs->RecordTree(environment);
   const bool recorded = page->IsValid();
@@ -196,7 +200,7 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   tabs->SetBorder(BBorderStyle::Plain);
 
   // Then
-  const gfx::Color panel = palette.Get(BColorWhich::PanelBackground);
+  const gfx::Color panel = palette.get(look::ColorRole::panel_background);
   EXPECT_TRUE(recorded);
   EXPECT_EQ(onFancy, kSurface);
   EXPECT_EQ(containerOnFancy, kSurface);

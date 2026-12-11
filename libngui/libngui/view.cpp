@@ -686,9 +686,9 @@ bool BView::IsPrinting() const {
   return fWindow != nullptr && fWindow->fPrinting;
 }
 
-void BView::Draw(DrawContext&) {}
+void BView::Draw(look::DrawContext&) {}
 
-void BView::DrawAfterChildren(DrawContext&) {}
+void BView::DrawAfterChildren(look::DrawContext&) {}
 
 void BView::Invalidate() {
   fList.reset();
@@ -823,12 +823,12 @@ void BView::SetViewColor(std::optional<gfx::Color> color) {
 std::optional<gfx::Color> BView::ViewColor() const {
   if (fViewUIColor.has_value()) {
     // in the colors of the frame being drawn, on the surface of its group
-    return TintColor(_Palette().Get(*fViewUIColor), fViewUITint);
+    return look::tint_color(_Palette().get(*fViewUIColor), fViewUITint);
   }
   return fViewColor;
 }
 
-void BView::SetViewUIColor(BColorWhich which, float tint) {
+void BView::SetViewUIColor(look::ColorRole which, float tint) {
   if (fViewUIColor != which || fViewUITint != tint) {
     Invalidate();
   }
@@ -838,7 +838,7 @@ void BView::SetViewUIColor(BColorWhich which, float tint) {
   fColorsSet = true;
 }
 
-std::optional<BColorWhich> BView::ViewUIColor(float* tint) const {
+std::optional<look::ColorRole> BView::ViewUIColor(float* tint) const {
   if (tint != nullptr) {
     *tint = fViewUITint;
   }
@@ -851,8 +851,8 @@ void BView::AdoptViewColors(const BView* view) {
   if (view == nullptr) {
     return;
   }
-  float tint = kNoTint;
-  if (const std::optional<BColorWhich> which = view->ViewUIColor(&tint)) {
+  float tint = look::no_tint;
+  if (const std::optional<look::ColorRole> which = view->ViewUIColor(&tint)) {
     SetViewUIColor(*which, tint);
   } else {
     SetViewColor(view->ViewColor());
@@ -862,7 +862,8 @@ void BView::AdoptViewColors(const BView* view) {
 bool BView::HasDefaultColors() const { return !fColorsSet; }
 
 bool BView::HasSystemColors() const {
-  return fViewUIColor == BColorWhich::PanelBackground && fViewUITint == kNoTint;
+  return fViewUIColor == look::ColorRole::panel_background &&
+         fViewUITint == look::no_tint;
 }
 
 gfx::Point BView::LeftTop() const {
@@ -948,39 +949,40 @@ gfx::DisplayListRef BView::_RecordOwn(const DrawEnvironment& environment) {
   if (fViewUIColor.has_value()) {
     canvas.FillRect(
         Bounds(),
-        gfx::Paint{.color = TintColor(environment.palette.Get(*fViewUIColor),
-                                      fViewUITint)});
+        gfx::Paint{.color = look::tint_color(
+                       environment.palette.get(*fViewUIColor), fViewUITint)});
   } else if (fViewColor.has_value()) {
     canvas.FillRect(Bounds(), gfx::Paint{.color = *fViewColor});
   }
   // Haiku's view bitmap: over the background, under Draw()
   _DrawViewBitmap(canvas);
   if (fFlags.Has(BViewFlag::WillDraw)) {
-    DrawContext context{canvas,
-                        environment.caps,
-                        environment.palette,
-                        environment.text,
-                        environment.scale,
-                        fFont.has_value() ? &*fFont : nullptr,
-                        environment.materials};
+    look::DrawContext context{canvas,
+                              environment.caps,
+                              environment.palette,
+                              environment.text,
+                              environment.scale,
+                              fFont.has_value() ? &*fFont : nullptr,
+                              environment.materials};
     Draw(context);
   }
   return canvas.Finish();
 }
 
 std::optional<gfx::Color> BView::_ChildSurface(
-    const BView& /* child*/, const Palette& /* palette*/) const {
+    const BView& /* child*/, const look::Palette& /* palette*/) const {
   return std::nullopt;
 }
 
-Palette BView::_Palette() const {
+look::Palette BView::_Palette() const {
   if (fParent == nullptr) {
-    return Window() != nullptr ? Window()->_FramePalette() : Palette::Current();
+    return Window() != nullptr ? Window()->_FramePalette()
+                               : look::Palette::current();
   }
-  Palette palette = fParent->_Palette();
+  look::Palette palette = fParent->_Palette();
   if (const std::optional<gfx::Color> surface =
           fParent->_ChildSurface(*this, palette)) {
-    palette.Set(BColorWhich::PanelBackground, *surface);
+    palette.set(look::ColorRole::panel_background, *surface);
   }
   return palette;
 }
@@ -988,13 +990,13 @@ Palette BView::_Palette() const {
 gfx::DisplayListRef BView::_RecordChildrenOver(
     const DrawEnvironment& environment) {
   gfx::Canvas canvas(Bounds());
-  DrawContext context{canvas,
-                      environment.caps,
-                      environment.palette,
-                      environment.text,
-                      environment.scale,
-                      fFont.has_value() ? &*fFont : nullptr,
-                      environment.materials};
+  look::DrawContext context{canvas,
+                            environment.caps,
+                            environment.palette,
+                            environment.text,
+                            environment.scale,
+                            fFont.has_value() ? &*fFont : nullptr,
+                            environment.materials};
   DrawAfterChildren(context);
   return canvas.Finish();
 }
@@ -1067,8 +1069,8 @@ gfx::DisplayListRef BView::RecordTree(const DrawEnvironment& environment) {
     gfx::DisplayListRef list;
     if (const std::optional<gfx::Color> surface =
             _ChildSurface(*child, environment.palette)) {
-      Palette inside = environment.palette;
-      inside.Set(BColorWhich::PanelBackground, *surface);
+      look::Palette inside = environment.palette;
+      inside.set(look::ColorRole::panel_background, *surface);
       list = child->RecordTree({environment.caps, inside, environment.text,
                                 environment.scale, environment.materials});
     } else {
@@ -1112,15 +1114,15 @@ void BView::MakeFocus(bool focus) {
   }
 }
 
-const ControlLook& BView::Look() const {
+const look::ControlLook& BView::Look() const {
   if (fWindow != nullptr) {
     return fWindow->Look();
   }
 
   // Outside a window the reference stays valid until the next call on this
   // thread, even if the current look is replaced meanwhile.
-  thread_local std::shared_ptr<const ControlLook> current;
-  current = LookRegistry::DefaultLook();
+  thread_local std::shared_ptr<const look::ControlLook> current;
+  current = look::LookRegistry::default_look();
   return *current;
 }
 

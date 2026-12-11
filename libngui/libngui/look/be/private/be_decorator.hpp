@@ -12,30 +12,30 @@
 
 #include <libngui/look/private/decorator.hpp>
 
-namespace ngui::detail {
+namespace ngui::look::details {
 
 class BeDecorator : public Decorator {
  public:
   explicit BeDecorator(const text::TextSystem& text);
 
  protected:
-  void _DrawFrame(compat::CompatView& view, compat::BRect rect) override;
-  void _DrawTab(compat::CompatView& view, Tab* tab,
+  void draw_frame(compat::CompatView& view, compat::BRect rect) override;
+  void draw_tab(compat::CompatView& view, Tab* tab,
                 compat::BRect rect) override;
-  void _DrawTitle(compat::CompatView& view, Tab* tab,
+  void draw_title(compat::CompatView& view, Tab* tab,
                   compat::BRect rect) override;
-  void _DrawClose(compat::CompatView& view, Tab* tab,
+  void draw_close(compat::CompatView& view, Tab* tab,
                   compat::BRect rect) override;
-  void _DrawZoom(compat::CompatView& view, Tab* tab,
+  void draw_zoom(compat::CompatView& view, Tab* tab,
                  compat::BRect rect) override;
-  void _GetButtonSizeAndOffset(const compat::BRect& tabRect, float* offset,
-                               float* size, float* inset) const override;
+  void get_button_size_and_offset(const compat::BRect& tab_rect, float* offset,
+                                  float* size, float* inset) const override;
 
  private:
-  void _GetComponentColors(Component component, ComponentColors colors,
-                           const Tab* tab) const;
-  void _DrawBevelRect(compat::CompatView& view, compat::BRect rect, bool down,
-                      compat::rgb_color light, compat::rgb_color shadow);
+  void get_component_colors(Component component, ComponentColors colors,
+                            const Tab* tab) const;
+  void draw_bevel_rect(compat::CompatView& view, compat::BRect rect, bool down,
+                       compat::rgb_color light, compat::rgb_color shadow);
 };
 
-}  // namespace ngui::detail
+}  // namespace ngui::look::details

@@ -10,11 +10,11 @@
 #include <libngui/export.hpp>
 #include <libngui/look/control_look.hpp>
 
-namespace ngui {
+namespace ngui::look {
 
 /*! The flat look, id "flat" (specification 18, 23.2: M13-Flat): Haiku's
     FlatControlLook, an add-on there, ported 1:1. It derives from the Haiku
-    look (CreateHaikuLook()) and draws flatter frames, buttons, scroll bars,
+    look (create_haiku_look()) and draws flatter frames, buttons, scroll bars,
     sliders and tabs. Needs conformance level C2 for its linear gradients.
 
     Deviations from Haiku, all documented in the port:
@@ -25,6 +25,6 @@ namespace ngui {
       as in the Haiku look (Haiku's flat look swaps the two colors).
 */
 NGUI_EXPORT
-std::shared_ptr<const ControlLook> CreateFlatLook();
+std::shared_ptr<const ControlLook> create_flat_look();
 
-}  // namespace ngui
+}  // namespace ngui::look

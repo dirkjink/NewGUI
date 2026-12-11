@@ -63,10 +63,10 @@ class NGUI_EXPORT BListView : public BView, public BInvoker {
   ~BListView() override;
   /*!< Destroys the view and its items. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< Its items, one below the other; first the look's
        row backgrounds where it draws them
-       (ControlLook::ListRowsByLook(), 18.17). */
+       (ControlLook::list_rows_by_look(), 18.17). */
   void AttachedToWindow() override;
   /*!< Measures the items; the window is the target if
        none is set. */
@@ -168,14 +168,14 @@ class NGUI_EXPORT BListView : public BView, public BInvoker {
   /*!< NewGUI (18.17): marks the list as a sidebar, a
        list of places or sources beside a window's
        content (macOS's source list), which the look
-       may draw differently (ListKind::SidebarList,
-       SidebarOutline); redraws it. Not by default. */
+       may draw differently (ListKind::sidebar_list,
+       sidebar_outline); redraws it. Not by default. */
   bool IsSidebar() const;
   /*!< Whether the list is marked as a sidebar. */
-  ListKind LookKind() const;
+  look::ListKind LookKind() const;
   /*!< NewGUI (18.17): the kind of list the look draws
-       it as: ListKind::List or Outline, as a sidebar
-       SidebarList or SidebarOutline. */
+       it as: ListKind::list or Outline, as a sidebar
+       sidebar_list or sidebar_outline. */
   using BView::ScrollTo;
   void ScrollTo(int32 index);
   /*!< Scrolls so that item \a index is visible. */
@@ -274,10 +274,10 @@ class NGUI_EXPORT BListView : public BView, public BInvoker {
   virtual bool DoMiscellaneous(MiscCode code, MiscData* data);
   /*!< Replaces, moves or swaps items; BOutlineListView
        changes what that means. */
-  virtual void DrawItem(BListItem* item, DrawContext& context,
+  virtual void DrawItem(BListItem* item, look::DrawContext& context,
                         gfx::Rect itemRect, bool complete = false);
   /*!< Draws \a item in its text color
-       (ControlLook::ListItemTextColor(), 18.17; dimmed
+       (ControlLook::list_item_text_color(), 18.17; dimmed
        when disabled). */
 
  private:
@@ -295,7 +295,7 @@ class NGUI_EXPORT BListView : public BView, public BInvoker {
     bool isDragging;
   };
 
-  ControlStateFlags _RowFlags(const BListItem* item) const;
+  look::ControlStateFlags _RowFlags(const BListItem* item) const;
   void _InitObject(BListViewType type);
   void _FixupScrollBar();
   void _InvalidateFrom(int32 index);

@@ -80,8 +80,8 @@ BSeparatorView::BSeparatorView(std::unique_ptr<BView> labelView,
 
 BSeparatorView::~BSeparatorView() = default;
 
-void BSeparatorView::Draw(DrawContext& context) {
-  gfx::Color bgColor = context.palette.Get(BColorWhich::PanelBackground);
+void BSeparatorView::Draw(look::DrawContext& context) {
+  gfx::Color bgColor = context.palette.get(look::ColorRole::panel_background);
   if (BView* parent = Parent()) {
     if (parent->ViewColor().has_value()) {
       bgColor = *parent->ViewColor();
@@ -102,11 +102,13 @@ void BSeparatorView::Draw(DrawContext& context) {
     if (fOrientation == BOrientation::Horizontal) {
       bounds.y0 = std::floor((bounds.y0 + bounds.y1 - borderSize) / 2);
       bounds.y1 = bounds.y0 + borderSize;
-      Look().DrawBorder(context, bounds, bgColor, fBorder, {}, Border::Top);
+      Look().draw_border(context, bounds, bgColor, fBorder, {},
+                         look::Border::top);
     } else {
       bounds.x0 = std::floor((bounds.x0 + bounds.x1 - borderSize) / 2);
       bounds.x1 = bounds.x0 + borderSize;
-      Look().DrawBorder(context, bounds, bgColor, fBorder, {}, Border::Left);
+      Look().draw_border(context, bounds, bgColor, fBorder, {},
+                         look::Border::left);
     }
     canvas.Restore();
   }
@@ -114,8 +116,8 @@ void BSeparatorView::Draw(DrawContext& context) {
   if (!fLabel.empty()) {
     const text::FontHeight fontHeight =
         detail::ViewText::Height(context.font, context.text, _FontRole());
-    const gfx::Paint paint{.color =
-                               context.palette.Get(BColorWhich::PanelText)};
+    const gfx::Paint paint{
+        .color = context.palette.get(look::ColorRole::panel_text)};
     const text::ShapedText shaped = detail::ViewText::Shape(
         context.font, context.text, fLabel, _FontRole());
     shaped.draw(canvas,

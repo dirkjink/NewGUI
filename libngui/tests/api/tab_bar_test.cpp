@@ -6,7 +6,7 @@
 
 // The tab bar a look asks for (specification 18.12): Haiku's, the tabs at
 // the start of their side above the box, or centered with the box running
-// through their middle (ControlLook::TabBar()); the label of the selected
+// through their middle (ControlLook::tab_bar()); the label of the selected
 // tab drawn activated.
 
 #include <libngui/widgets/tab_view.hpp>
@@ -38,8 +38,8 @@ using namespace ngui::test;
 struct Seen {
   std::vector<std::string> order;  // "box" and "tab"
   gfx::Rect box;
-  BorderFlags borders;
-  std::vector<std::pair<std::string, ControlStateFlags>> labels;
+  look::BorderFlags borders;
+  std::vector<std::pair<std::string, look::ControlStateFlags>> labels;
 };
 Seen gSeen;
 
@@ -47,35 +47,37 @@ Seen gSeen;
 // into gSeen; Haiku's tab bar.
 class RecordingLook : public StubLook {
  public:
-  using StubLook::DrawLabel;
+  using StubLook::draw_label;
 
-  LookInfo Info() const override {
-    return {"recording tabs", "Recording tabs", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {
+        "recording tabs", "Recording tabs", 1, look::ConformanceLevel::c1, {}};
   }
 
-  void DrawGroupFrame(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                      BorderFlags borders) const override {
+  void draw_group_frame(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                        look::BorderFlags borders) const override {
     gSeen.order.emplace_back("box");
     gSeen.box = rect;
     gSeen.borders = borders;
   }
 
-  void DrawActiveTab(DrawContext&, gfx::Rect&, const gfx::Color&,
-                     ControlStateFlags, BorderFlags, Border, std::int32_t,
-                     std::int32_t, std::int32_t, std::int32_t) const override {
-    gSeen.order.emplace_back("tab");
-  }
-
-  void DrawInactiveTab(DrawContext&, gfx::Rect&, const gfx::Color&,
-                       ControlStateFlags, BorderFlags, Border, std::int32_t,
-                       std::int32_t, std::int32_t,
+  void draw_active_tab(look::DrawContext&, gfx::Rect&, const gfx::Color&,
+                       look::ControlStateFlags, look::BorderFlags, look::Border,
+                       std::int32_t, std::int32_t, std::int32_t,
                        std::int32_t) const override {
     gSeen.order.emplace_back("tab");
   }
 
-  void DrawLabel(DrawContext&, std::string_view label, gfx::Rect,
-                 const gfx::Color&, ControlStateFlags flags, const BAlignment&,
-                 const gfx::Color*) const override {
+  void draw_inactive_tab(look::DrawContext&, gfx::Rect&, const gfx::Color&,
+                         look::ControlStateFlags, look::BorderFlags,
+                         look::Border, std::int32_t, std::int32_t, std::int32_t,
+                         std::int32_t) const override {
+    gSeen.order.emplace_back("tab");
+  }
+
+  void draw_label(look::DrawContext&, std::string_view label, gfx::Rect,
+                  const gfx::Color&, look::ControlStateFlags flags,
+                  const BAlignment&, const gfx::Color*) const override {
     gSeen.labels.emplace_back(std::string(label), flags);
   }
 };
@@ -83,12 +85,13 @@ class RecordingLook : public StubLook {
 // The recording look with the tabs centered and the box through them.
 class CenteredLook : public RecordingLook {
  public:
-  LookInfo Info() const override {
-    return {"centered tabs", "Centered tabs", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {
+        "centered tabs", "Centered tabs", 1, look::ConformanceLevel::c1, {}};
   }
 
-  TabBarLayout TabBar() const override {
-    return {.centered = true, .overContent = true};
+  look::TabBarLayout tab_bar() const override {
+    return {.centered = true, .over_content = true};
   }
 };
 
@@ -96,10 +99,10 @@ class CenteredLook : public RecordingLook {
 // second selected, in \a window drawn by the look \a id, recorded.
 BTabView* RecordedTabs(BWindow& window, std::string_view id) {
   static const bool registered =
-      LookRegistry::Default().Register(
+      look::LookRegistry::get_default().add(
           "recording tabs",
           [] { return std::make_shared<const RecordingLook>(); }) &&
-      LookRegistry::Default().Register("centered tabs", [] {
+      look::LookRegistry::get_default().add("centered tabs", [] {
         return std::make_shared<const CenteredLook>();
       });
   (void)registered;
@@ -117,13 +120,13 @@ BTabView* RecordedTabs(BWindow& window, std::string_view id) {
   gSeen = {};
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   (void)tabs->RecordTree({caps, palette, text, 1});
   return tabs;
 }
 
 // The flags the label \a label was drawn with.
-ControlStateFlags LabelFlags(std::string_view label) {
+look::ControlStateFlags LabelFlags(std::string_view label) {
   for (const auto& [drawn, flags] : gSeen.labels) {
     if (drawn == label) {
       return flags;
@@ -135,7 +138,7 @@ ControlStateFlags LabelFlags(std::string_view label) {
 
 TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
   // What is tested: A tab view of 300 × 150 with three tabs, the second
-  //   selected, in a look with Haiku's tab bar (the default of TabBar()),
+  //   selected, in a look with Haiku's tab bar (the default of tab_bar()),
   //   recorded.
   // Success criteria: The first tab begins after the window spacing; the
   //   tabs are drawn before the box, which begins below them without its
@@ -143,7 +146,7 @@ TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
   //   others not, none as a control.
   // Why it matters: Haiku's looks keep their tab views; the activated label
   //   is new for every look, and Haiku's draw labels without
-  //   ControlState::IsControl as before.
+  //   ControlState::is_control as before.
   //
   // Given
   BWindow window({0, 0, 320, 200}, "tabs");
@@ -157,16 +160,17 @@ TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
   EXPECT_EQ(gSeen.order,
             (std::vector<std::string>{"tab", "tab", "tab", "box"}));
   EXPECT_EQ(gSeen.box.y0, tabs->TabHeight());
-  EXPECT_EQ(gSeen.borders, kAllBorders & ~BorderFlags(Border::Top));
-  EXPECT_TRUE(LabelFlags("Two").Has(ControlState::Activated));
-  EXPECT_FALSE(LabelFlags("One").Has(ControlState::Activated));
-  EXPECT_FALSE(LabelFlags("Three").Has(ControlState::Activated));
-  EXPECT_FALSE(LabelFlags("Two").Has(ControlState::IsControl));
+  EXPECT_EQ(gSeen.borders,
+            look::all_borders & ~look::BorderFlags(look::Border::top));
+  EXPECT_TRUE(LabelFlags("Two").Has(look::ControlState::activated));
+  EXPECT_FALSE(LabelFlags("One").Has(look::ControlState::activated));
+  EXPECT_FALSE(LabelFlags("Three").Has(look::ControlState::activated));
+  EXPECT_FALSE(LabelFlags("Two").Has(look::ControlState::is_control));
 }
 
 TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
   // What is tested: The tab view of the test above in a look that centers
-  //   the tabs and runs the box through them (TabBar()).
+  //   the tabs and runs the box through them (tab_bar()).
   // Success criteria: The three tabs, each as wide as the first, lie in the
   //   middle of the 300 points: the first begins at
   //   floor((300 - 3 × width) / 2). The box is drawn first, closed on every
@@ -189,9 +193,9 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
   EXPECT_EQ(gSeen.order,
             (std::vector<std::string>{"box", "tab", "tab", "tab"}));
   EXPECT_EQ(gSeen.box.y0, std::floor(tabs->TabHeight() / 2));
-  EXPECT_EQ(gSeen.borders, kAllBorders);
-  EXPECT_TRUE(LabelFlags("Two").Has(ControlState::Activated));
-  EXPECT_FALSE(LabelFlags("One").Has(ControlState::Activated));
+  EXPECT_EQ(gSeen.borders, look::all_borders);
+  EXPECT_TRUE(LabelFlags("Two").Has(look::ControlState::activated));
+  EXPECT_FALSE(LabelFlags("One").Has(look::ControlState::activated));
 }
 
 }  // namespace

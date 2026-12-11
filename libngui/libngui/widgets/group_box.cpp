@@ -15,7 +15,7 @@
  *   bold (Haiku sets be_bold_font), measured with TextSystem::get_default().
  * - The view color is the panel background, or the parent's when attached
  *   (AdoptParentColors()).
- * - A look that fills groups (ControlLook::GroupBackground(), specification
+ * - A look that fills groups (ControlLook::group_background(), specification
  *   18.11) gets a fancy box with its label above the surface, the child
  *   spaced by the look's group frame insets; the children but the label
  *   view lie on the surface (_ChildSurface()).
@@ -157,7 +157,7 @@ const std::string& BBox::Label() const { return fLabel; }
 
 BView* BBox::LabelView() const { return fLabelView; }
 
-void BBox::Draw(DrawContext& context) {
+void BBox::Draw(look::DrawContext& context) {
   _ValidateLayoutData();
 
   gfx::Canvas& canvas = context.canvas;
@@ -194,8 +194,8 @@ void BBox::Draw(DrawContext& context) {
     float lineHeight = fontHeight.ascent + fontHeight.descent;
     float yOffset = std::round(lineHeight / 6.0f);
 
-    const gfx::Paint paint{.color =
-                               context.palette.Get(BColorWhich::PanelText)};
+    const gfx::Paint paint{
+        .color = context.palette.get(look::ColorRole::panel_text)};
     const text::ShapedText shaped = detail::ViewText::Shape(
         context.font, context.text, fLabel, _FontRole());
     shaped.draw(canvas, {10.0f, fontHeight.ascent - yOffset}, paint);
@@ -357,10 +357,10 @@ void BBox::_InitObject() {
   _SetFontRole(text::FontRole::bold);
 
   // AdoptSystemColors()
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
 }
 
-void BBox::_DrawPlain(DrawContext& context, gfx::Rect /* labelBox*/) {
+void BBox::_DrawPlain(look::DrawContext& context, gfx::Rect /* labelBox*/) {
   compat::CompatView view(context);
   BRect rect = ToBRect(Bounds());
   rect.top += TopBorderOffset();
@@ -370,8 +370,8 @@ void BBox::_DrawPlain(DrawContext& context, gfx::Rect /* labelBox*/) {
   lightTint = compat::B_LIGHTEN_1_TINT;
   shadowTint = compat::B_DARKEN_1_TINT;
 
-  const compat::rgb_color viewColor = compat::ToRgbColor(
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground)));
+  const compat::rgb_color viewColor = compat::ToRgbColor(ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background)));
 
   if (rect.Height() == 0.0f || rect.Width() == 0.0f) {
     // used as separator
@@ -398,32 +398,32 @@ void BBox::_DrawPlain(DrawContext& context, gfx::Rect /* labelBox*/) {
   }
 }
 
-void BBox::_DrawFancy(DrawContext& context, gfx::Rect /* labelBox*/) {
+void BBox::_DrawFancy(look::DrawContext& context, gfx::Rect /* labelBox*/) {
   BRect rect = ToBRect(Bounds());
   rect.top += TopBorderOffset();
 
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
   gfx::Rect frame = FromBRect(rect);
   if (rect.Height() == 1.0f) {
     // used as horizontal separator
-    Look().DrawGroupFrame(context, frame, base, Border::Top);
+    Look().draw_group_frame(context, frame, base, look::Border::top);
   } else if (rect.Width() == 1.0f) {
     // used as vertical separator
-    Look().DrawGroupFrame(context, frame, base, Border::Left);
+    Look().draw_group_frame(context, frame, base, look::Border::left);
   } else {
     // used as box
-    Look().DrawGroupFrame(context, frame, base);
+    Look().draw_group_frame(context, frame, base);
   }
 }
 
-std::optional<gfx::Color> BBox::_ChildSurface(const BView& child,
-                                              const Palette& palette) const {
+std::optional<gfx::Color> BBox::_ChildSurface(
+    const BView& child, const look::Palette& palette) const {
   // the label view lies above the surface, on the box's own background
   if (fStyle != BBorderStyle::Fancy || &child == fLabelView) {
     return std::nullopt;
   }
-  return Look().GroupBackground(palette);
+  return Look().group_background(palette);
 }
 
 void BBox::_ClearLabel() {
@@ -477,10 +477,10 @@ void BBox::_ValidateLayoutData() {
   // border; NewGUI: a look that fills groups (18.11) puts the label above
   // the surface and spaces the child from its edges by its frame insets
   fLayoutData.surface = fStyle == BBorderStyle::Fancy &&
-                        Look().GroupBackground(_Palette()).has_value();
+                        Look().group_background(_Palette()).has_value();
   if (fLayoutData.surface) {
-    const Insets insets = Look().FrameInsets(text::TextSystem::get_default(),
-                                             FrameType::Group, {});
+    const look::Insets insets = Look().frame_insets(
+        text::TextSystem::get_default(), look::FrameType::group, {});
     fLayoutData.insetLeft = insets.left;
     fLayoutData.insetTop = labelHeight + insets.top;
     fLayoutData.insetRight = insets.right;

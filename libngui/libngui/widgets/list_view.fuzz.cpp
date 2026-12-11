@@ -25,7 +25,7 @@ class FuzzItem : public ngui::BListItem {
  public:
   FuzzItem(float height, std::uint8_t key) : fKey(key), fFixedHeight(height) {}
 
-  void DrawItem(ngui::BView*, ngui::DrawContext&, ngui::gfx::Rect,
+  void DrawItem(ngui::BView*, ngui::look::DrawContext&, ngui::gfx::Rect,
                 const ngui::gfx::Color&, bool) override {}
 
   void Update(ngui::BView*, const ngui::text::TextSystem&,

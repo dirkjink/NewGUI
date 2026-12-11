@@ -24,19 +24,20 @@ namespace {
 
 class PluginLook : public ngui::test::StubLook {
  public:
-  ngui::LookInfo Info() const override {
-    return {"plugin-look", "Plugin look", 1, ngui::ConformanceLevel::C1, {}};
+  ngui::look::LookInfo info() const override {
+    return {
+        "plugin-look", "Plugin look", 1, ngui::look::ConformanceLevel::c1, {}};
   }
 
   // a window frame of the plugin's own (18.9)
-  std::unique_ptr<ngui::WindowDecorator> CreateWindowDecorator(
+  std::unique_ptr<ngui::look::WindowDecorator> create_window_decorator(
       const ngui::text::TextSystem& text) const override {
     return std::make_unique<ngui::test::StubDecorator>(text);
   }
 };
 
 #if NGUI_TEST_PLUGIN_VARIANT != 1 && NGUI_TEST_PLUGIN_VARIANT != 3
-ngui::ControlLook* CreatePluginLook() { return new PluginLook(); }
+ngui::look::ControlLook* CreatePluginLook() { return new PluginLook(); }
 #endif
 
 }  // namespace
@@ -47,31 +48,31 @@ NGUI_LOOK_PLUGIN(CreatePluginLook)
 
 #elif NGUI_TEST_PLUGIN_VARIANT == 1
 
-NGUI_LOOK_PLUGIN_EXPORT ngui::ControlLook* ngui_create_control_look(
+NGUI_LOOK_PLUGIN_EXPORT ngui::look::ControlLook* ngui_create_control_look(
     std::uint32_t /* interfaceVersion*/) {
   // built for an interface version the toolkit does not have (L12)
   return nullptr;
 }
 
 NGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(
-    ngui::ControlLook* look) {
+    ngui::look::ControlLook* look) {
   delete look;
 }
 
 NGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {
-  static const std::string key = ngui::LookPluginBuildKey();
+  static const std::string key = ngui::look::extension::look_plugin_build_key();
   return key.c_str();
 }
 
 #elif NGUI_TEST_PLUGIN_VARIANT == 2
 
-NGUI_LOOK_PLUGIN_EXPORT ngui::ControlLook* ngui_create_control_look(
+NGUI_LOOK_PLUGIN_EXPORT ngui::look::ControlLook* ngui_create_control_look(
     std::uint32_t /* interfaceVersion*/) {
   return CreatePluginLook();
 }
 
 NGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(
-    ngui::ControlLook* look) {
+    ngui::look::ControlLook* look) {
   delete look;
 }
 

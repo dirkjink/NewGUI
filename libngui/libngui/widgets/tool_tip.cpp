@@ -60,7 +60,7 @@ class ToolTipView : public BView {
  public:
   ToolTipView()
       : BView({0, 0, 10, 10}, "tool tip", kFollowLeftTop, BViewFlag::WillDraw) {
-    SetViewUIColor(BColorWhich::ToolTipBackground);
+    SetViewUIColor(look::ColorRole::tool_tip_background);
     auto layout = std::make_unique<layout::GroupLayout>(BOrientation::Vertical);
     // NewGUI: one pixel more for the border
     const float inset =
@@ -69,13 +69,13 @@ class ToolTipView : public BView {
     (void)SetLayout(std::move(layout));
   }
 
-  void Draw(DrawContext& context) override {
+  void Draw(look::DrawContext& context) override {
     // NewGUI: the one pixel border of B_BORDERED_WINDOW_LOOK, as
     // MenuFrame draws it.
     const gfx::Rect bounds = Bounds();
     compat::CompatView view(context);
     view.SetHighColor(compat::tint_color(
-        compat::ToRgbColor(context.palette.Get(BColorWhich::WindowBorder)),
+        compat::ToRgbColor(context.palette.get(look::ColorRole::window_border)),
         compat::B_DARKEN_3_TINT));
     view.StrokeRect(BRect(bounds.x0, bounds.y0, bounds.x1 - 1, bounds.y1 - 1));
   }
@@ -128,8 +128,8 @@ std::unique_ptr<BTextView> MakeTextView(std::string_view text) {
   auto view = std::make_unique<BTextView>("tool tip text");
   view->SetText(text);
   view->MakeEditable(false);
-  view->SetViewUIColor(BColorWhich::ToolTipBackground);
-  view->SetTextUIColor(BColorWhich::ToolTipText);
+  view->SetViewUIColor(look::ColorRole::tool_tip_background);
+  view->SetTextUIColor(look::ColorRole::tool_tip_text);
   view->SetWordWrap(false);
   // NewGUI: SetWordWrap() scrolled to the caret while the view had no
   // size yet (as Haiku's does); a tooltip shows its text from the start.

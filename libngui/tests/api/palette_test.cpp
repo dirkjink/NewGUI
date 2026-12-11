@@ -12,10 +12,10 @@
 
 namespace {
 
-using ngui::BColorWhich;
-using ngui::Palette;
-using ngui::TintColor;
 using ngui::gfx::Color;
+using ngui::look::ColorRole;
+using ngui::look::Palette;
+using ngui::look::tint_color;
 
 std::uint8_t Byte(float value) {
   // Values in [0, 1], as in the library.
@@ -24,36 +24,36 @@ std::uint8_t Byte(float value) {
 }
 
 TEST(PaletteTest, DefaultsAreHaikus) {
-  // What is tested: Some colors of Palette::Default() and Set().
+  // What is tested: Some colors of Palette::get_default() and set().
   // Success criteria: Panel background 216, control border 172, control
-  // mark (27, 82, 140), failure (255, 65, 54); Set() changes only its role.
+  // mark (27, 82, 140), failure (255, 65, 54); set() changes only its role.
   // Why it matters: The ported looks derive all their colors from the
   // palette (specification 18.1, L3); with other defaults they could not
   // match Haiku's reference images.
   //
   // Given
-  const Palette& palette = Palette::Default();
+  const Palette& palette = Palette::get_default();
   Palette changed = palette;
 
   // When
-  changed.Set(BColorWhich::PanelBackground, {1, 0, 0, 1});
+  changed.set(ColorRole::panel_background, {1, 0, 0, 1});
 
   // Then
-  EXPECT_EQ(palette.Get(BColorWhich::PanelBackground),
+  EXPECT_EQ(palette.get(ColorRole::panel_background),
             Color::FromRgba8(216, 216, 216));
-  EXPECT_EQ(palette.Get(BColorWhich::ControlBorder),
+  EXPECT_EQ(palette.get(ColorRole::control_border),
             Color::FromRgba8(172, 172, 172));
-  EXPECT_EQ(palette.Get(BColorWhich::ControlMark),
+  EXPECT_EQ(palette.get(ColorRole::control_mark),
             Color::FromRgba8(27, 82, 140));
-  EXPECT_EQ(palette.Get(BColorWhich::Failure), Color::FromRgba8(255, 65, 54));
-  EXPECT_EQ(changed.Get(BColorWhich::PanelBackground), (Color{1, 0, 0, 1}));
-  EXPECT_EQ(changed.Get(BColorWhich::MenuBackground),
-            palette.Get(BColorWhich::MenuBackground));
+  EXPECT_EQ(palette.get(ColorRole::failure), Color::FromRgba8(255, 65, 54));
+  EXPECT_EQ(changed.get(ColorRole::panel_background), (Color{1, 0, 0, 1}));
+  EXPECT_EQ(changed.get(ColorRole::menu_background),
+            palette.get(ColorRole::menu_background));
   EXPECT_FALSE(changed == palette);
 }
 
 TEST(PaletteTest, TintColorMatchesHaiku) {
-  // What is tested: TintColor() of the panel gray 216 with every named
+  // What is tested: tint_color() of the panel gray 216 with every named
   // tint, and of a color with alpha.
   // Success criteria: Exactly what Haiku's tint_color() computes: 255,
   // 239, 231, 216, 184, 152, 128, 96, 0; alpha stays unchanged. (The
@@ -67,18 +67,19 @@ TEST(PaletteTest, TintColorMatchesHaiku) {
   const Color gray = Color::FromRgba8(216, 216, 216);
 
   // When / Then
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kLightenMaxTint).r), 255);
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kLighten2Tint).r), 239);
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kLighten1Tint).r), 231);
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kNoTint).r), 216);
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kDarken1Tint).r), 184);
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kDarken2Tint).r), 152);
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kDarken3Tint).r), 128);
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kDarken4Tint).r), 96);
-  EXPECT_EQ(Byte(TintColor(gray, ngui::kDarkenMaxTint).r), 0);
-  EXPECT_EQ(
-      Byte(TintColor(Color::FromRgba8(216, 100, 0, 128), ngui::kDarken1Tint).a),
-      128);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::lighten_max_tint).r), 255);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::lighten2_tint).r), 239);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::lighten1_tint).r), 231);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::no_tint).r), 216);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken1_tint).r), 184);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken2_tint).r), 152);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken3_tint).r), 128);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken4_tint).r), 96);
+  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken_max_tint).r), 0);
+  EXPECT_EQ(Byte(tint_color(Color::FromRgba8(216, 100, 0, 128),
+                            ngui::look::darken1_tint)
+                     .a),
+            128);
 }
 
 }  // namespace

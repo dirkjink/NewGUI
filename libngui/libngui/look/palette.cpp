@@ -18,159 +18,159 @@
 #include <libngui/look/private/hsl.hpp>
 #include <libngui/private/window_list.hpp>
 
-namespace ngui {
+namespace ngui::look {
 
 namespace {
 
 // Haiku's _kDefaultColors (src/kits/interface/InterfaceDefs.cpp, commit
-// b1d497bb69), in the order of BColorWhich.
-constexpr std::uint8_t kDefaultColors[kColorWhichCount][4] = {
-    {216, 216, 216, 255},  // PanelBackground
-    {216, 216, 216, 255},  // MenuBackground
-    {255, 203, 0, 255},    // WindowTab
-    {0, 0, 229, 255},      // KeyboardNavigation
+// b1d497bb69), in the order of ColorRole.
+constexpr std::uint8_t default_colors[color_role_count][4] = {
+    {216, 216, 216, 255},  // panel_background
+    {216, 216, 216, 255},  // menu_background
+    {255, 203, 0, 255},    // window_tab
+    {0, 0, 229, 255},      // keyboard_navigation
     {51, 102, 152, 255},   // Desktop
-    {153, 153, 153, 255},  // MenuSelectedBackground
-    {0, 0, 0, 255},        // MenuItemText
-    {0, 0, 0, 255},        // MenuSelectedItemText
-    {0, 0, 0, 255},        // MenuSelectedBorder
-    {0, 0, 0, 255},        // PanelText
-    {255, 255, 255, 255},  // DocumentBackground
-    {0, 0, 0, 255},        // DocumentText
-    {222, 222, 222, 255},  // ControlBackground
-    {0, 0, 0, 255},        // ControlText
-    {172, 172, 172, 255},  // ControlBorder
-    {102, 152, 203, 255},  // ControlHighlight
-    {0, 0, 0, 255},        // NavigationPulse
+    {153, 153, 153, 255},  // menu_selected_background
+    {0, 0, 0, 255},        // menu_item_text
+    {0, 0, 0, 255},        // menu_selected_item_text
+    {0, 0, 0, 255},        // menu_selected_border
+    {0, 0, 0, 255},        // panel_text
+    {255, 255, 255, 255},  // document_background
+    {0, 0, 0, 255},        // document_text
+    {222, 222, 222, 255},  // control_background
+    {0, 0, 0, 255},        // control_text
+    {172, 172, 172, 255},  // control_border
+    {102, 152, 203, 255},  // control_highlight
+    {0, 0, 0, 255},        // navigation_pulse
     {255, 255, 255, 255},  // Shine
     {0, 0, 0, 255},        // Shadow
-    {255, 255, 216, 255},  // ToolTipBackground
-    {0, 0, 0, 255},        // ToolTipText
-    {0, 0, 0, 255},        // WindowText
-    {232, 232, 232, 255},  // WindowInactiveTab
-    {80, 80, 80, 255},     // WindowInactiveText
-    {224, 224, 224, 255},  // WindowBorder
-    {232, 232, 232, 255},  // WindowInactiveBorder
-    {27, 82, 140, 255},    // ControlMark
+    {255, 255, 216, 255},  // tool_tip_background
+    {0, 0, 0, 255},        // tool_tip_text
+    {0, 0, 0, 255},        // window_text
+    {232, 232, 232, 255},  // window_inactive_tab
+    {80, 80, 80, 255},     // window_inactive_text
+    {224, 224, 224, 255},  // window_border
+    {232, 232, 232, 255},  // window_inactive_border
+    {27, 82, 140, 255},    // control_mark
     {255, 255, 255, 255},  // ListBackground
-    {190, 190, 190, 255},  // ListSelectedBackground
-    {0, 0, 0, 255},        // ListItemText
-    {0, 0, 0, 255},        // ListSelectedItemText
-    {216, 216, 216, 255},  // ScrollBarThumb
-    {51, 102, 187, 255},   // LinkText
-    {102, 152, 203, 255},  // LinkHover
-    {145, 112, 155, 255},  // LinkVisited
-    {121, 142, 203, 255},  // LinkActive
-    {50, 150, 255, 255},   // StatusBar
+    {190, 190, 190, 255},  // list_selected_background
+    {0, 0, 0, 255},        // list_item_text
+    {0, 0, 0, 255},        // list_selected_item_text
+    {216, 216, 216, 255},  // scroll_bar_thumb
+    {51, 102, 187, 255},   // link_text
+    {102, 152, 203, 255},  // link_hover
+    {145, 112, 155, 255},  // link_visited
+    {121, 142, 203, 255},  // link_active
+    {50, 150, 255, 255},   // status_bar
     {46, 204, 64, 255},    // Success
     {255, 65, 54, 255},    // Failure
 };
 
 // Haiku's _kDefaultColorsDark, src/kits/interface/InterfaceDefs.cpp (commit
-// b1d497bb69), in the order of BColorWhich.
-constexpr std::array<std::array<std::uint8_t, 4>, kColorWhichCount>
-    kDarkColors = {{
-        {43, 43, 43, 255},     // PanelBackground
-        {28, 28, 28, 255},     // MenuBackground
-        {227, 73, 17, 255},    // WindowTab
-        {0, 0, 229, 255},      // KeyboardNavigation
+// b1d497bb69), in the order of ColorRole.
+constexpr std::array<std::array<std::uint8_t, 4>, color_role_count>
+    dark_colors = {{
+        {43, 43, 43, 255},     // panel_background
+        {28, 28, 28, 255},     // menu_background
+        {227, 73, 17, 255},    // window_tab
+        {0, 0, 229, 255},      // keyboard_navigation
         {51, 102, 152, 255},   // Desktop
-        {90, 90, 90, 255},     // MenuSelectedBackground
-        {255, 255, 255, 255},  // MenuItemText
-        {255, 255, 255, 255},  // MenuSelectedItemText
-        {0, 0, 0, 255},        // MenuSelectedBorder
-        {253, 253, 253, 255},  // PanelText
-        {0, 0, 0, 255},        // DocumentBackground
-        {234, 234, 234, 255},  // DocumentText
-        {29, 29, 29, 255},     // ControlBackground
-        {230, 230, 230, 255},  // ControlText
-        {195, 195, 195, 255},  // ControlBorder
-        {75, 124, 168, 255},   // ControlHighlight
-        {0, 0, 0, 255},        // NavigationPulse
+        {90, 90, 90, 255},     // menu_selected_background
+        {255, 255, 255, 255},  // menu_item_text
+        {255, 255, 255, 255},  // menu_selected_item_text
+        {0, 0, 0, 255},        // menu_selected_border
+        {253, 253, 253, 255},  // panel_text
+        {0, 0, 0, 255},        // document_background
+        {234, 234, 234, 255},  // document_text
+        {29, 29, 29, 255},     // control_background
+        {230, 230, 230, 255},  // control_text
+        {195, 195, 195, 255},  // control_border
+        {75, 124, 168, 255},   // control_highlight
+        {0, 0, 0, 255},        // navigation_pulse
         {255, 255, 255, 255},  // Shine
         {0, 0, 0, 255},        // Shadow
-        {76, 68, 79, 255},     // ToolTipBackground
-        {255, 255, 255, 255},  // ToolTipText
-        {255, 255, 255, 255},  // WindowText
-        {203, 32, 9, 255},     // WindowInactiveTab
-        {255, 255, 255, 255},  // WindowInactiveText
-        {227, 73, 17, 255},    // WindowBorder
-        {203, 32, 9, 255},     // WindowInactiveBorder
-        {27, 82, 140, 255},    // ControlMark
+        {76, 68, 79, 255},     // tool_tip_background
+        {255, 255, 255, 255},  // tool_tip_text
+        {255, 255, 255, 255},  // window_text
+        {203, 32, 9, 255},     // window_inactive_tab
+        {255, 255, 255, 255},  // window_inactive_text
+        {227, 73, 17, 255},    // window_border
+        {203, 32, 9, 255},     // window_inactive_border
+        {27, 82, 140, 255},    // control_mark
         {0, 0, 0, 255},        // ListBackground
-        {90, 90, 90, 255},     // ListSelectedBackground
-        {255, 255, 255, 255},  // ListItemText
-        {255, 255, 255, 255},  // ListSelectedItemText
-        {39, 39, 39, 255},     // ScrollBarThumb
-        {106, 112, 212, 255},  // LinkText
-        {102, 152, 203, 255},  // LinkHover
-        {145, 112, 155, 255},  // LinkVisited
-        {121, 142, 203, 255},  // LinkActive
-        {50, 150, 255, 255},   // StatusBar
+        {90, 90, 90, 255},     // list_selected_background
+        {255, 255, 255, 255},  // list_item_text
+        {255, 255, 255, 255},  // list_selected_item_text
+        {39, 39, 39, 255},     // scroll_bar_thumb
+        {106, 112, 212, 255},  // link_text
+        {102, 152, 203, 255},  // link_hover
+        {145, 112, 155, 255},  // link_visited
+        {121, 142, 203, 255},  // link_active
+        {50, 150, 255, 255},   // status_bar
         {46, 204, 64, 255},    // Success
         {255, 40, 54, 255},    // Failure
     }};
 
-// The application's colors (Palette::Current()), from any thread.
-std::mutex sCurrentLock;
-std::optional<Palette> sCurrent;
+// The application's colors (Palette::current()), from any thread.
+std::mutex current_palette_lock;
+std::optional<Palette> current_palette;
 
 // A float component as Haiku's 8-bit value.
-std::uint8_t _ToByte(float value) {
+std::uint8_t to_byte(float value) {
   const float clamped = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
   return static_cast<std::uint8_t>(std::lround(clamped * 255.0f));
 }
 
 }  // namespace
 
-const Palette& Palette::Default() {
-  static const Palette sDefault = [] {
+const Palette& Palette::get_default() {
+  static const Palette light = [] {
     Palette palette;
-    for (std::size_t i = 0; i < kColorWhichCount; i++) {
-      const auto& c = kDefaultColors[i];
-      palette.fColors[i] = gfx::Color::FromRgba8(c[0], c[1], c[2], c[3]);
+    for (std::size_t i = 0; i < color_role_count; i++) {
+      const auto& c = default_colors[i];
+      palette.colors_[i] = gfx::Color::FromRgba8(c[0], c[1], c[2], c[3]);
     }
     return palette;
   }();
-  return sDefault;
+  return light;
 }
 
-const Palette& Palette::Dark() {
-  static const Palette sDark = [] {
+const Palette& Palette::dark() {
+  static const Palette dark = [] {
     Palette palette;
-    for (std::size_t i = 0; i < kColorWhichCount; i++) {
-      const auto& c = kDarkColors[i];
-      palette.fColors[i] = gfx::Color::FromRgba8(c[0], c[1], c[2], c[3]);
+    for (std::size_t i = 0; i < color_role_count; i++) {
+      const auto& c = dark_colors[i];
+      palette.colors_[i] = gfx::Color::FromRgba8(c[0], c[1], c[2], c[3]);
     }
     return palette;
   }();
-  return sDark;
+  return dark;
 }
 
-Palette Palette::Current() {
-  std::scoped_lock lock(sCurrentLock);
-  return sCurrent.value_or(Default());
+Palette Palette::current() {
+  std::scoped_lock lock(current_palette_lock);
+  return current_palette.value_or(get_default());
 }
 
-void Palette::SetCurrent(const Palette& palette) {
+void Palette::set_current(const Palette& palette) {
   {
-    std::scoped_lock lock(sCurrentLock);
-    if (sCurrent.value_or(Default()) == palette) {
+    std::scoped_lock lock(current_palette_lock);
+    if (current_palette.value_or(get_default()) == palette) {
       return;
     }
-    sCurrent = palette;
+    current_palette = palette;
   }
   // every window draws anew in the new colors (B_COLORS_UPDATED)
   detail::PostToWindows(kColorsUpdated);
 }
 
-bool Palette::IsDark() const {
+bool Palette::is_dark() const {
   // Haiku's rgb_color::IsDark() of the panel background: the perceived
   // brightness (Brightness(), http://alienryderflex.com/hsp.html) at most
   // 127
-  const gfx::Color panel = Get(BColorWhich::PanelBackground);
+  const gfx::Color panel = get(ColorRole::panel_background);
   const auto component = [](float value) {
-    return static_cast<float>(_ToByte(value));
+    return static_cast<float>(to_byte(value));
   };
   const float red = component(panel.r);
   const float green = component(panel.g);
@@ -180,57 +180,59 @@ bool Palette::IsDark() const {
   return brightness <= 127;
 }
 
-Palette Palette::WithAccent(const gfx::Color& accent) const {
+Palette Palette::with_accent(const gfx::Color& accent) const {
   // Haiku's ColorsView::_SetColor() of B_STATUS_BAR_COLOR with the secondary
   // colors picked automatically (src/preferences/appearance/ColorsView.cpp)
   Palette result = *this;
-  result.Set(BColorWhich::StatusBar, accent);
-  const detail::HslColor statusColorHSL = detail::HslColor::FromRgb(accent);
+  result.set(ColorRole::status_bar, accent);
+  const details::HslColor status_color_hsl =
+      details::HslColor::from_rgb(accent);
 
-  detail::HslColor controlHighlight = statusColorHSL;
-  controlHighlight.saturation =
-      std::max(0.2f, controlHighlight.saturation / 2.f);
-  result.Set(BColorWhich::ControlHighlight, controlHighlight.ToRgb());
+  details::HslColor control_highlight = status_color_hsl;
+  control_highlight.saturation =
+      std::max(0.2f, control_highlight.saturation / 2.f);
+  result.set(ColorRole::control_highlight, control_highlight.to_rgb());
 
-  detail::HslColor controlMark = statusColorHSL;
-  controlMark.saturation = std::max(0.2f, controlMark.saturation * 0.67f);
-  controlMark.lightness = std::max(0.25f, controlMark.lightness * 0.55f);
-  result.Set(BColorWhich::ControlMark, controlMark.ToRgb());
+  details::HslColor control_mark = status_color_hsl;
+  control_mark.saturation = std::max(0.2f, control_mark.saturation * 0.67f);
+  control_mark.lightness = std::max(0.25f, control_mark.lightness * 0.55f);
+  result.set(ColorRole::control_mark, control_mark.to_rgb());
 
-  detail::HslColor keyboardNavHSL = statusColorHSL;
-  keyboardNavHSL.lightness = std::max(0.2f, keyboardNavHSL.lightness * 0.75f);
-  const gfx::Color keyboardNav = keyboardNavHSL.ToRgb();
+  details::HslColor keyboard_nav_hsl = status_color_hsl;
+  keyboard_nav_hsl.lightness =
+      std::max(0.2f, keyboard_nav_hsl.lightness * 0.75f);
+  const gfx::Color keyboard_nav = keyboard_nav_hsl.to_rgb();
   // Use primary color channel only.
-  const std::uint8_t red = _ToByte(keyboardNav.r);
-  const std::uint8_t green = _ToByte(keyboardNav.g);
-  const std::uint8_t blue = _ToByte(keyboardNav.b);
+  const std::uint8_t red = to_byte(keyboard_nav.r);
+  const std::uint8_t green = to_byte(keyboard_nav.g);
+  const std::uint8_t blue = to_byte(keyboard_nav.b);
   if (blue >= std::max(red, green)) {
-    result.Set(BColorWhich::KeyboardNavigation,
+    result.set(ColorRole::keyboard_navigation,
                gfx::Color::FromRgba8(0, 0, blue, 255));
   } else if (red >= std::max(green, blue)) {
-    result.Set(BColorWhich::KeyboardNavigation,
+    result.set(ColorRole::keyboard_navigation,
                gfx::Color::FromRgba8(red, 0, 0, 255));
   } else {
-    result.Set(BColorWhich::KeyboardNavigation,
+    result.set(ColorRole::keyboard_navigation,
                gfx::Color::FromRgba8(0, green, 0, 255));
   }
   return result;
 }
 
-gfx::Color Palette::Get(BColorWhich which) const {
-  return fColors[static_cast<std::size_t>(which)];
+gfx::Color Palette::get(ColorRole which) const {
+  return colors_[static_cast<std::size_t>(which)];
 }
 
-void Palette::Set(BColorWhich which, const gfx::Color& color) {
-  fColors[static_cast<std::size_t>(which)] = color;
+void Palette::set(ColorRole which, const gfx::Color& color) {
+  colors_[static_cast<std::size_t>(which)] = color;
 }
 
-gfx::Color TintColor(const gfx::Color& color, float tint) {
+gfx::Color tint_color(const gfx::Color& color, float tint) {
   // Haiku's tint_color(), src/kits/interface/InterfaceDefs.cpp:
   //   LIGHTEN(x) ((uint8)(255.0f - (255.0f - x) * tint))
   //   DARKEN(x)  ((uint8)(x * (2 - tint)))
   const auto tinted = [tint](float component) {
-    const float x = _ToByte(component);
+    const float x = to_byte(component);
     const float value =
         tint < 1.0f ? 255.0f - (255.0f - x) * tint : x * (2 - tint);
     const float clamped =
@@ -238,7 +240,7 @@ gfx::Color TintColor(const gfx::Color& color, float tint) {
     return static_cast<std::uint8_t>(clamped);
   };
   return gfx::Color::FromRgba8(tinted(color.r), tinted(color.g),
-                               tinted(color.b), _ToByte(color.a));
+                               tinted(color.b), to_byte(color.a));
 }
 
-}  // namespace ngui
+}  // namespace ngui::look

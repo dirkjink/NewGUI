@@ -489,7 +489,8 @@ std::expected<void, Error> Driver::replay(const remote::Recording& recording) {
     return idle;
   }
   if (!recording.start.look.empty()) {
-    if (auto look = LookRegistry::Default().SetCurrent(recording.start.look);
+    if (auto look =
+            look::LookRegistry::get_default().set_current(recording.start.look);
         !look.has_value()) {
       return look;
     }

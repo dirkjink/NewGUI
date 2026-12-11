@@ -8,7 +8,7 @@
  * src/kits/interface/ControlLook.cpp (commit b1d497bb69). Internal to the
  * compatibility layer (specification 17): the constants of BControlLook and
  * ShouldDraw(), as base of the 1:1 ports. The virtual interface is the one of
- * ngui::ControlLook; a port's adapter converts at it.
+ * ngui::look::ControlLook; a port's adapter converts at it.
  */
 #pragma once
 

@@ -30,12 +30,13 @@ using ngui::test::FixedTextSystem;
 
 // What \a draw records on a Canvas of 100 × 40 with the default palette and
 // the fixed metrics, as text, and the rectangle it leaves.
-std::string Recorded(const test::LookCall& call, ControlStateFlags state,
+std::string Recorded(const test::LookCall& call, look::ControlStateFlags state,
                      gfx::Rect* left = nullptr) {
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::Caps caps;
   const FixedTextSystem text;
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   gfx::Rect rect{0, 0, 100, 40};
   call.draw(context, rect, state);
   if (left != nullptr) {
@@ -44,7 +45,8 @@ std::string Recorded(const test::LookCall& call, ControlStateFlags state,
   return gfx::DumpText(*canvas.Finish());
 }
 
-const gfx::Color kPanel = Palette::Default().Get(BColorWhich::PanelBackground);
+const gfx::Color kPanel =
+    look::Palette::get_default().get(look::ColorRole::panel_background);
 
 // The drawing methods FlatControlLook overrides (FlatControlLook.h), by the
 // names of test::every_look_call() (DrawTabs draws the active tab).
@@ -71,7 +73,7 @@ const std::set<std::string> kOverridden = {"DrawButtonFrame",
                                            "DrawScrollBarBorder"};
 
 TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
-  // What is tested: Info(); the default registry; the label alignment and
+  // What is tested: info(); the default registry; the label alignment and
   // spacings, the scroll bar width and the insets of every frame and
   // background type, at font size 12 and 16, with and without the default
   // button state, compared with the Haiku look.
@@ -83,8 +85,8 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
   // move a single view (specification 18.2).
   //
   // Given
-  const auto flat = CreateFlatLook();
-  const auto haiku = CreateHaikuLook();
+  const auto flat = look::create_flat_look();
+  const auto haiku = look::create_haiku_look();
   const FixedTextSystem text;
   class Larger : public FixedTextSystem {
    public:
@@ -92,46 +94,48 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
   } larger;
 
   // When / Then
-  EXPECT_EQ(flat->Info().id, "flat");
-  EXPECT_EQ(flat->Info().displayName, "Flat");
-  EXPECT_EQ(flat->Info().required, ConformanceLevel::C2);
-  const auto ids = LookRegistry::Default().Ids();
+  EXPECT_EQ(flat->info().id, "flat");
+  EXPECT_EQ(flat->info().display_name, "Flat");
+  EXPECT_EQ(flat->info().required, look::ConformanceLevel::c2);
+  const auto ids = look::LookRegistry::get_default().ids();
   EXPECT_NE(std::find(ids.begin(), ids.end(), "flat"), ids.end());
-  const auto available = LookRegistry::Default().Available();
-  EXPECT_TRUE(
-      std::any_of(available.begin(), available.end(),
-                  [](const LookInfo& info) { return info.id == "flat"; }));
-  EXPECT_EQ(flat->DefaultLabelAlignment(), haiku->DefaultLabelAlignment());
+  const auto available = look::LookRegistry::get_default().available();
+  EXPECT_TRUE(std::any_of(
+      available.begin(), available.end(),
+      [](const look::LookInfo& info) { return info.id == "flat"; }));
+  EXPECT_EQ(flat->default_label_alignment(), haiku->default_label_alignment());
   for (const text::TextSystem* metrics :
        {static_cast<const text::TextSystem*>(&text),
         static_cast<const text::TextSystem*>(&larger)}) {
-    EXPECT_EQ(flat->DefaultLabelSpacing(*metrics),
-              haiku->DefaultLabelSpacing(*metrics));
-    EXPECT_EQ(flat->DefaultItemSpacing(*metrics),
-              haiku->DefaultItemSpacing(*metrics));
+    EXPECT_EQ(flat->default_label_spacing(*metrics),
+              haiku->default_label_spacing(*metrics));
+    EXPECT_EQ(flat->default_item_spacing(*metrics),
+              haiku->default_item_spacing(*metrics));
     for (const BOrientation orientation :
          {BOrientation::Horizontal, BOrientation::Vertical}) {
-      EXPECT_EQ(flat->ScrollBarWidth(*metrics, orientation),
-                haiku->ScrollBarWidth(*metrics, orientation));
+      EXPECT_EQ(flat->scroll_bar_width(*metrics, orientation),
+                haiku->scroll_bar_width(*metrics, orientation));
     }
-    for (const ControlStateFlags state :
-         {ControlStateFlags{},
-          ControlStateFlags{ControlState::DefaultButton}}) {
-      for (const FrameType type :
-           {FrameType::Button, FrameType::Group, FrameType::MenuField,
-            FrameType::ScrollView, FrameType::TextControl}) {
-        EXPECT_EQ(flat->FrameInsets(*metrics, type, state),
-                  haiku->FrameInsets(*metrics, type, state))
+    for (const look::ControlStateFlags state :
+         {look::ControlStateFlags{},
+          look::ControlStateFlags{look::ControlState::default_button}}) {
+      for (const look::FrameType type :
+           {look::FrameType::button, look::FrameType::group,
+            look::FrameType::menu_field, look::FrameType::scroll_view,
+            look::FrameType::text_control}) {
+        EXPECT_EQ(flat->frame_insets(*metrics, type, state),
+                  haiku->frame_insets(*metrics, type, state))
             << static_cast<int>(type);
       }
-      for (const BackgroundType type :
-           {BackgroundType::Button, BackgroundType::ButtonWithPopUp,
-            BackgroundType::Menu, BackgroundType::MenuBar,
-            BackgroundType::MenuField, BackgroundType::MenuItem,
-            BackgroundType::HorizontalScrollBar,
-            BackgroundType::VerticalScrollBar}) {
-        EXPECT_EQ(flat->BackgroundInsets(*metrics, type, state),
-                  haiku->BackgroundInsets(*metrics, type, state))
+      for (const look::BackgroundType type :
+           {look::BackgroundType::button,
+            look::BackgroundType::button_with_pop_up,
+            look::BackgroundType::menu, look::BackgroundType::menu_bar,
+            look::BackgroundType::menu_field, look::BackgroundType::menu_item,
+            look::BackgroundType::horizontal_scroll_bar,
+            look::BackgroundType::vertical_scroll_bar}) {
+        EXPECT_EQ(flat->background_insets(*metrics, type, state),
+                  haiku->background_insets(*metrics, type, state))
             << static_cast<int>(type);
       }
     }
@@ -150,8 +154,8 @@ TEST(FlatLookTest, OnlyTheOverriddenMethodsDrawDifferently) {
   // else changed on the way.
   //
   // Given
-  const auto flat = CreateFlatLook();
-  const auto haiku = CreateHaikuLook();
+  const auto flat = look::create_flat_look();
+  const auto haiku = look::create_haiku_look();
   const std::vector<test::LookCall> flatCalls = test::every_look_call(*flat);
   const std::vector<test::LookCall> haikuCalls = test::every_look_call(*haiku);
   ASSERT_EQ(flatCalls.size(), haikuCalls.size());
@@ -161,7 +165,7 @@ TEST(FlatLookTest, OnlyTheOverriddenMethodsDrawDifferently) {
   std::set<std::string> same;
   for (std::size_t i = 0; i < flatCalls.size(); i++) {
     bool differs = false;
-    for (const ControlStateFlags state : test::look_states()) {
+    for (const look::ControlStateFlags state : test::look_states()) {
       differs = differs ||
                 Recorded(flatCalls[i], state) != Recorded(haikuCalls[i], state);
     }
@@ -185,10 +189,10 @@ TEST(FlatLookTest, EveryMethodDraws) {
   // adapter; this exercises every path from the public interface into it.
   //
   // Given
-  const auto look = CreateFlatLook();
+  const auto look = look::create_flat_look();
 
   for (const test::LookCall& call : test::every_look_call(*look)) {
-    for (const ControlStateFlags state : test::look_states()) {
+    for (const look::ControlStateFlags state : test::look_states()) {
       // When
       gfx::Rect rect;
       const std::string recorded = Recorded(call, state, &rect);
@@ -203,7 +207,7 @@ TEST(FlatLookTest, EveryMethodDraws) {
 }
 
 TEST(FlatLookTest, ButtonIsFlat) {
-  // What is tested: DrawButtonFrame() and DrawButtonBackground() of an
+  // What is tested: draw_button_frame() and draw_button_background() of an
   // enabled button in the panel color 216 on [0, 100) × [0, 24), recorded
   // as a DisplayList.
   // Success criteria: The dump equals the snapshot
@@ -214,17 +218,18 @@ TEST(FlatLookTest, ButtonIsFlat) {
   // the reference pins every operation of the port.
   //
   // Given
-  const auto look = CreateFlatLook();
+  const auto look = look::create_flat_look();
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::Caps caps;
   const FixedTextSystem text;
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   gfx::Rect rect{0, 0, 100, 24};
 
   // When
-  look->DrawButtonFrame(context, rect, kPanel, kPanel);
+  look->draw_button_frame(context, rect, kPanel, kPanel);
   const gfx::Rect frame = rect;
-  look->DrawButtonBackground(context, rect, kPanel);
+  look->draw_button_background(context, rect, kPanel);
   const gfx::DisplayListRef list = canvas.Finish();
 
   // Then
@@ -234,7 +239,7 @@ TEST(FlatLookTest, ButtonIsFlat) {
 }
 
 TEST(FlatLookTest, SliderBarColorFollowsTheBase) {
-  // What is tested: SliderBarColor() with a light base (the panel color)
+  // What is tested: slider_bar_color() with a light base (the panel color)
   // and a dark one, with the default palette.
   // Success criteria: The panel color tinted by 1.05 for a light base and
   // by 0.95 for a dark one, as FlatControlLook::SliderBarColor() does.
@@ -242,14 +247,14 @@ TEST(FlatLookTest, SliderBarColorFollowsTheBase) {
   // the base color, so sliders stay visible in dark palettes.
   //
   // Given
-  const auto look = CreateFlatLook();
+  const auto look = look::create_flat_look();
 
   // When / Then
-  EXPECT_EQ(look->SliderBarColor(Palette::Default(), kPanel),
-            TintColor(kPanel, 1.05f));
-  EXPECT_EQ(look->SliderBarColor(Palette::Default(),
-                                 gfx::Color::FromRgba8(40, 40, 40, 255)),
-            TintColor(kPanel, 0.95f));
+  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
+            look::tint_color(kPanel, 1.05f));
+  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(),
+                                   gfx::Color::FromRgba8(40, 40, 40, 255)),
+            look::tint_color(kPanel, 0.95f));
 }
 
 }  // namespace

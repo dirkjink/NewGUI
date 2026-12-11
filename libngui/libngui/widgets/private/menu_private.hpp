@@ -26,7 +26,7 @@ class MenuScroller : public BView {
  public:
   MenuScroller(gfx::Rect frame, bool upper);
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
 
   bool IsEnabled() const;
   void SetEnabled(bool enabled);
@@ -52,7 +52,7 @@ class MenuFrame : public BView {
  public:
   MenuFrame(gfx::Rect frame, BMenu* menu, float border);
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
 
   // The menu is a child, laid out at its full height.
   void AttachScrollers();

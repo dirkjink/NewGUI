@@ -50,7 +50,8 @@ TEST(CompatSkiaTest, VerticalGradientRowsAreHaikus) {
   gfx::Canvas canvas({0, 0, 4, 10});
   const gfx::Caps caps;
   const FixedTextSystem text;
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   {
     CompatView view(context);
     view.FillRect(BRect(0, 0, 3, 9), gradient);

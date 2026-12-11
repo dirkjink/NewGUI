@@ -9,11 +9,11 @@
 #include <libngui/look/flat/private/flat_control_look.hpp>
 #include <libngui/look/private/ported_look.hpp>
 
-namespace ngui {
+namespace ngui::look {
 
-std::shared_ptr<const ControlLook> CreateFlatLook() {
-  return std::make_shared<const detail::PortedLook<compat::FlatControlLook>>(
-      LookInfo{"flat", "Flat", 1, ConformanceLevel::C2, {}});
+std::shared_ptr<const ControlLook> create_flat_look() {
+  return std::make_shared<const details::PortedLook<compat::FlatControlLook>>(
+      LookInfo{"flat", "Flat", 1, ConformanceLevel::c2, {}});
 }
 
-}  // namespace ngui
+}  // namespace ngui::look

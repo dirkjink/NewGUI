@@ -15,13 +15,14 @@
  *   as Haiku's repeater thread (snooze_until(), snooze(25000)).
  * - The modifiers and buttons come from the window's current message
  *   (Haiku: modifiers(), the "buttons" field).
- * - Sizes are pixel counts; ControlLook::ScrollBarWidth() is Haiku's
+ * - Sizes are pixel counts; ControlLook::scroll_bar_width() is Haiku's
  *   GetScrollBarWidth(), one less.
- * - A look may leave out the arrow buttons (ControlLook::HasScrollBarArrows(),
- *   specification 18.13); the thumb then moves along the whole bar.
- * - Over the content (ControlLook::ScrollBarsOverlay(), BScrollBarInfo::style,
- *   specification 18.15) only the thumb is drawn, while the bar scrolls or
- *   the mouse is on it and for a moment after, fading out.
+ * - A look may leave out the arrow buttons
+ * (ControlLook::has_scroll_bar_arrows(), specification 18.13); the thumb then
+ * moves along the whole bar.
+ * - Over the content (ControlLook::scroll_bars_overlay(),
+ * BScrollBarInfo::style, specification 18.15) only the thumb is drawn, while
+ * the bar scrolls or the mouse is on it and for a moment after, fading out.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
@@ -232,25 +233,26 @@ void BScrollBar::AttachedToWindow() {
   _UpdateThumbFrame();
 }
 
-void BScrollBar::Draw(DrawContext& context) {
-  const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
-  const gfx::Color text = context.palette.Get(BColorWhich::PanelText);
-  const ControlLook& look = Look();
+void BScrollBar::Draw(look::DrawContext& context) {
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::panel_background);
+  const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
+  const look::ControlLook& look = Look();
 
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
   bool scrollingEnabled =
       fMin < fMax && fProportion >= 0.0f && fProportion < 1.0f;
   if (scrollingEnabled) {
-    flags |= ControlState::PartiallyActivated;
+    flags |= look::ControlState::partially_activated;
   }
 
   if (!fPrivateData->fEnabled || !scrollingEnabled) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
 
   bool isFocused = fPrivateData->fBorderHighlighted;
   if (isFocused) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
 
   // NewGUI: over the content only the thumb, while shown (18.15)
@@ -263,12 +265,12 @@ void BScrollBar::Draw(DrawContext& context) {
       return;
     }
     if (fPrivateData->fMouseInside) {
-      flags |= ControlState::Hover;
+      flags |= look::ControlState::hover;
     }
-    look.DrawOverlayScrollBar(context, Bounds(),
-                              FromBRect(fPrivateData->fThumbFrame),
-                              context.palette.Get(BColorWhich::ScrollBarThumb),
-                              flags, fOrientation, opacity);
+    look.draw_overlay_scroll_bar(
+        context, Bounds(), FromBRect(fPrivateData->fThumbFrame),
+        context.palette.get(look::ColorRole::scroll_bar_thumb), flags,
+        fOrientation, opacity);
     return;
   }
 
@@ -276,13 +278,15 @@ void BScrollBar::Draw(DrawContext& context) {
   const bool arrows = _Arrows();
 
   const auto buttonFlags = [&](int32 button) {
-    return fPrivateData->fButtonDown == button ? flags | ControlState::Activated
-                                               : flags;
+    return fPrivateData->fButtonDown == button
+               ? flags | look::ControlState::activated
+               : flags;
   };
 
   // draw border
   BRect rect = ToBRect(Bounds());
-  look.DrawScrollBarBorder(context, FromBRect(rect), base, flags, fOrientation);
+  look.draw_scroll_bar_border(context, FromBRect(rect), base, flags,
+                              fOrientation);
 
   // inset past border
   rect.InsetBy(1, 1);
@@ -295,22 +299,23 @@ void BScrollBar::Draw(DrawContext& context) {
     BRect buttonFrame(rect.left, rect.top, rect.left + rect.Height(),
                       rect.bottom);
 
-    look.DrawScrollBarButton(context, FromBRect(buttonFrame), base, text,
-                             buttonFlags(ARROW1), ArrowDirection::Left,
-                             fOrientation, fPrivateData->fButtonDown == ARROW1);
+    look.draw_scroll_bar_button(context, FromBRect(buttonFrame), base, text,
+                                buttonFlags(ARROW1), look::ArrowDirection::left,
+                                fOrientation,
+                                fPrivateData->fButtonDown == ARROW1);
 
     if (doubleArrows) {
       buttonFrame.OffsetBy(rect.Height() + 1, 0.0f);
-      look.DrawScrollBarButton(context, FromBRect(buttonFrame), base, text,
-                               buttonFlags(ARROW2), ArrowDirection::Right,
-                               fOrientation,
-                               fPrivateData->fButtonDown == ARROW2);
+      look.draw_scroll_bar_button(context, FromBRect(buttonFrame), base, text,
+                                  buttonFlags(ARROW2),
+                                  look::ArrowDirection::right, fOrientation,
+                                  fPrivateData->fButtonDown == ARROW2);
 
       buttonFrame.OffsetTo(rect.right - ((rect.Height() * 2) + 1), rect.top);
-      look.DrawScrollBarButton(context, FromBRect(buttonFrame), base, text,
-                               buttonFlags(ARROW3), ArrowDirection::Left,
-                               fOrientation,
-                               fPrivateData->fButtonDown == ARROW3);
+      look.draw_scroll_bar_button(context, FromBRect(buttonFrame), base, text,
+                                  buttonFlags(ARROW3),
+                                  look::ArrowDirection::left, fOrientation,
+                                  fPrivateData->fButtonDown == ARROW3);
 
       thumbBG.left += rect.Height() * 2 + 2;
       thumbBG.right -= rect.Height() * 2 + 2;
@@ -320,28 +325,30 @@ void BScrollBar::Draw(DrawContext& context) {
     }
 
     buttonFrame.OffsetTo(rect.right - rect.Height(), rect.top);
-    look.DrawScrollBarButton(context, FromBRect(buttonFrame), base, text,
-                             buttonFlags(ARROW4), ArrowDirection::Right,
-                             fOrientation, fPrivateData->fButtonDown == ARROW4);
+    look.draw_scroll_bar_button(context, FromBRect(buttonFrame), base, text,
+                                buttonFlags(ARROW4),
+                                look::ArrowDirection::right, fOrientation,
+                                fPrivateData->fButtonDown == ARROW4);
   } else {
     BRect buttonFrame(rect.left, rect.top, rect.right, rect.top + rect.Width());
 
-    look.DrawScrollBarButton(context, FromBRect(buttonFrame), base, text,
-                             buttonFlags(ARROW1), ArrowDirection::Up,
-                             fOrientation, fPrivateData->fButtonDown == ARROW1);
+    look.draw_scroll_bar_button(context, FromBRect(buttonFrame), base, text,
+                                buttonFlags(ARROW1), look::ArrowDirection::up,
+                                fOrientation,
+                                fPrivateData->fButtonDown == ARROW1);
 
     if (doubleArrows) {
       buttonFrame.OffsetBy(0, rect.Width() + 1);
-      look.DrawScrollBarButton(context, FromBRect(buttonFrame), base, text,
-                               buttonFlags(ARROW2), ArrowDirection::Down,
-                               fOrientation,
-                               fPrivateData->fButtonDown == ARROW2);
+      look.draw_scroll_bar_button(context, FromBRect(buttonFrame), base, text,
+                                  buttonFlags(ARROW2),
+                                  look::ArrowDirection::down, fOrientation,
+                                  fPrivateData->fButtonDown == ARROW2);
 
       buttonFrame.OffsetTo(rect.left, rect.bottom - ((rect.Width() * 2) + 1));
-      look.DrawScrollBarButton(context, FromBRect(buttonFrame), base, text,
-                               buttonFlags(ARROW3), ArrowDirection::Up,
-                               fOrientation,
-                               fPrivateData->fButtonDown == ARROW3);
+      look.draw_scroll_bar_button(context, FromBRect(buttonFrame), base, text,
+                                  buttonFlags(ARROW3), look::ArrowDirection::up,
+                                  fOrientation,
+                                  fPrivateData->fButtonDown == ARROW3);
 
       thumbBG.top += rect.Width() * 2 + 2;
       thumbBG.bottom -= rect.Width() * 2 + 2;
@@ -351,9 +358,10 @@ void BScrollBar::Draw(DrawContext& context) {
     }
 
     buttonFrame.OffsetTo(rect.left, rect.bottom - rect.Width());
-    look.DrawScrollBarButton(context, FromBRect(buttonFrame), base, text,
-                             buttonFlags(ARROW4), ArrowDirection::Down,
-                             fOrientation, fPrivateData->fButtonDown == ARROW4);
+    look.draw_scroll_bar_button(context, FromBRect(buttonFrame), base, text,
+                                buttonFlags(ARROW4), look::ArrowDirection::down,
+                                fOrientation,
+                                fPrivateData->fButtonDown == ARROW4);
   }
 
   // fill background besides the thumb
@@ -363,22 +371,22 @@ void BScrollBar::Draw(DrawContext& context) {
         BRect(thumbBG.left, thumbBG.top, rect.left - 1, thumbBG.bottom));
     gfx::Rect rightOfThumb = FromBRect(
         BRect(rect.right + 1, thumbBG.top, thumbBG.right, thumbBG.bottom));
-    look.DrawScrollBarBackground(context, leftOfThumb, rightOfThumb, base,
-                                 flags, fOrientation);
+    look.draw_scroll_bar_background(context, leftOfThumb, rightOfThumb, base,
+                                    flags, fOrientation);
   } else {
     gfx::Rect topOfThumb = FromBRect(
         BRect(thumbBG.left, thumbBG.top, thumbBG.right, rect.top - 1));
     gfx::Rect bottomOfThumb = FromBRect(
         BRect(thumbBG.left, rect.bottom + 1, thumbBG.right, thumbBG.bottom));
-    look.DrawScrollBarBackground(context, topOfThumb, bottomOfThumb, base,
-                                 flags, fOrientation);
+    look.draw_scroll_bar_background(context, topOfThumb, bottomOfThumb, base,
+                                    flags, fOrientation);
   }
 
   // draw thumb
   gfx::Rect thumb = FromBRect(fPrivateData->fThumbFrame);
-  look.DrawScrollBarThumb(
-      context, thumb, context.palette.Get(BColorWhich::ScrollBarThumb), flags,
-      fOrientation, fPrivateData->fScrollBarInfo.knob);
+  look.draw_scroll_bar_thumb(
+      context, thumb, context.palette.get(look::ColorRole::scroll_bar_thumb),
+      flags, fOrientation, fPrivateData->fScrollBarInfo.knob);
 }
 
 void BScrollBar::FrameResized(float newWidth, float newHeight) {
@@ -788,12 +796,12 @@ void BScrollBar::SetBorderHighlighted(bool highlight) {
 }
 
 void BScrollBar::GetPreferredSize(float* _width, float* _height) {
-  // NewGUI: pixel counts; ScrollBarWidth() is Haiku's size, one less.
-  const ControlLook& look = Look();
+  // NewGUI: pixel counts; scroll_bar_width() is Haiku's size, one less.
+  const look::ControlLook& look = Look();
   const text::TextSystem& text = text::TextSystem::get_default();
   if (fOrientation == BOrientation::Vertical) {
     if (_width) {
-      *_width = look.ScrollBarWidth(text, BOrientation::Vertical) + 1;
+      *_width = look.scroll_bar_width(text, BOrientation::Vertical) + 1;
     }
     if (_height) {
       *_height = _MinSize().h;
@@ -803,7 +811,7 @@ void BScrollBar::GetPreferredSize(float* _width, float* _height) {
       *_width = _MinSize().w;
     }
     if (_height) {
-      *_height = look.ScrollBarWidth(text, BOrientation::Horizontal) + 1;
+      *_height = look.scroll_bar_width(text, BOrientation::Horizontal) + 1;
     }
   }
 }
@@ -835,7 +843,7 @@ gfx::Size BScrollBar::PreferredSize() {
 // NewGUI: whether the look gives scroll bars arrow buttons (18.13); over
 // the content they have none (18.15).
 bool BScrollBar::_Arrows() const {
-  return !IsOverlay() && Look().HasScrollBarArrows();
+  return !IsOverlay() && Look().has_scroll_bar_arrows();
 }
 
 bool BScrollBar::IsOverlay() const {
@@ -847,7 +855,7 @@ bool BScrollBar::IsOverlay() const {
     case BScrollBarStyle::FromLook:
       break;
   }
-  return Look().ScrollBarsOverlay();
+  return Look().scroll_bars_overlay();
 }
 
 // NewGUI: shows an overlay scroll bar for kOverlayShown from now (18.15).

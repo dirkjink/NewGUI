@@ -290,7 +290,7 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   print::SkiaPrintService service(text->get(), {.system_printers = false});
   gfx::Canvas canvas({0, 0, 240, 160});
   canvas.FillRect({0, 0, 240, 160}, {.color = {0.9f, 0.9f, 0.9f, 1}});
-  canvas.DrawList(LookGallery(*CreateHaikuLook()), {0, 0});
+  canvas.DrawList(LookGallery(*look::create_haiku_look()), {0, 0});
   (*text)
       ->shape("Printed", text::FontRole::plain)
       .draw(canvas, {8, 150}, {.color = {0, 0, 0, 1}});

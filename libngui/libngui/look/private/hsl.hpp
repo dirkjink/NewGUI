@@ -12,18 +12,18 @@
 
 #include <libngui/gfx/color.hpp>
 
-namespace ngui::detail {
+namespace ngui::look::details {
 
 struct HslColor {
   float hue = 0;
   float saturation = 0;
   float lightness = 0;
 
-  static HslColor FromRgb(const gfx::Color& rgb);
-  gfx::Color ToRgb() const;
+  static HslColor from_rgb(const gfx::Color& rgb);
+  gfx::Color to_rgb() const;
 
  private:
-  static float _HueToRgb(float p, float q, float t);
+  static float hue_to_rgb(float p, float q, float t);
 };
 
-}  // namespace ngui::detail
+}  // namespace ngui::look::details

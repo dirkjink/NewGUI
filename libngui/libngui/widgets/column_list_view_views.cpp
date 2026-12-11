@@ -64,7 +64,7 @@ ColumnTitleView::ColumnTitleView(BColumnListView* master)
   SetViewColor(std::nullopt);
 }
 
-void ColumnTitleView::Draw(DrawContext& context) {
+void ColumnTitleView::Draw(look::DrawContext& context) {
   const gfx::Rect bounds = Bounds();
   gfx::Canvas& canvas = context.canvas;
   const gfx::Color base =
@@ -78,8 +78,8 @@ void ColumnTitleView::Draw(DrawContext& context) {
 
   // NewGUI (18.17): the look draws the titles' background, lines and sort
   // indicators
-  const ControlLook& look = Look();
-  look.DrawColumnTitleBackground(context, bounds, base, {});
+  const look::ControlLook& look = Look();
+  look.draw_column_title_background(context, bounds, base, {});
 
   float left = fMaster->fLatchWidth;
   for (const std::unique_ptr<BColumn>& column : fMaster->fColumns) {
@@ -94,8 +94,8 @@ void ColumnTitleView::Draw(DrawContext& context) {
     }
 
     if (column.get() == fPressed && (fPressedInside || fMoving)) {
-      look.DrawColumnTitleBackground(context, rect, base,
-                                     ControlState::Clicked);
+      look.draw_column_title_background(context, rect, base,
+                                        look::ControlState::clicked);
     }
 
     gfx::Rect titleRect = rect;
@@ -105,10 +105,10 @@ void ColumnTitleView::Draw(DrawContext& context) {
         fMaster->fSortingEnabled && sort != fMaster->fSortColumns.end();
     const bool primary = sorted && sort == fMaster->fSortColumns.begin();
     if (sorted) {
-      const gfx::Rect indicator = look.SortIndicatorFrame(rect);
+      const gfx::Rect indicator = look.sort_indicator_frame(rect);
       if (!indicator.IsEmpty()) {
-        look.DrawSortIndicator(context, indicator, base, column->fSortAscending,
-                               primary);
+        look.draw_sort_indicator(context, indicator, base,
+                                 column->fSortAscending, primary);
         titleRect.x1 = indicator.x0;
       }
     }
@@ -116,7 +116,7 @@ void ColumnTitleView::Draw(DrawContext& context) {
     if (column->fShowHeading) {
       canvas.Save();
       canvas.ClipRect(titleRect);
-      if (primary && look.BoldSortedColumnTitle()) {
+      if (primary && look.bold_sorted_column_title()) {
         text::Font bold(context.font != nullptr ? *context.font
                                                 : text::Font::plain());
         bold.set_face(text::FontFace::bold);
@@ -130,12 +130,12 @@ void ColumnTitleView::Draw(DrawContext& context) {
       canvas.Restore();
     }
 
-    look.DrawColumnTitleSeparator(context, rect, line, light,
-                                  BOrientation::Vertical);
+    look.draw_column_title_separator(context, rect, line, light,
+                                     BOrientation::Vertical);
   }
 
-  look.DrawColumnTitleSeparator(context, bounds, line, light,
-                                BOrientation::Horizontal);
+  look.draw_column_title_separator(context, bounds, line, light,
+                                   BOrientation::Horizontal);
 }
 
 void ColumnTitleView::MouseDown(gfx::Point where) {
@@ -349,10 +349,10 @@ ColumnRowView::ColumnRowView(BColumnListView* master)
   SetViewColor(std::nullopt);
 }
 
-void ColumnRowView::Draw(DrawContext& context) {
+void ColumnRowView::Draw(look::DrawContext& context) {
   const gfx::Rect bounds = Bounds();
   gfx::Canvas& canvas = context.canvas;
-  const Palette& palette = context.palette;
+  const look::Palette& palette = context.palette;
   FillLine(canvas, bounds,
            fMaster->_Color(BColumnListViewColor::Background, palette));
 
@@ -368,10 +368,10 @@ void ColumnRowView::Draw(DrawContext& context) {
   const gfx::Color text = fMaster->_Color(BColumnListViewColor::Text, palette);
   const gfx::Color selectedText =
       fMaster->_Color(BColumnListViewColor::SelectionText, palette);
-  const gfx::Color focus = palette.Get(BColorWhich::KeyboardNavigation);
-  const ControlLook& look = Look();
-  const bool rowsByLook = look.ListRowsByLook();
-  const bool dividers = look.ColumnRowDividers();
+  const gfx::Color focus = palette.get(look::ColorRole::keyboard_navigation);
+  const look::ControlLook& look = Look();
+  const bool rowsByLook = look.list_rows_by_look();
+  const bool dividers = look.column_row_dividers();
 
   // the first row reaching into the bounds
   auto first =
@@ -393,17 +393,17 @@ void ColumnRowView::Draw(DrawContext& context) {
     }
 
     // NewGUI (18.17): the look may draw the selected row
-    ControlStateFlags rowFlags;
+    look::ControlStateFlags rowFlags;
     if (row->fIsSelected) {
-      rowFlags |= ControlState::Activated;
+      rowFlags |= look::ControlState::activated;
     }
     if (highlighted) {
-      rowFlags |= ControlState::Focused;
+      rowFlags |= look::ControlState::focused;
     }
     // and whether the next row continues the selection
     if (const auto next = std::next(shown);
         row->fIsSelected && next != rows.end() && next->row->fIsSelected) {
-      rowFlags |= ControlState::SelectedBelow;
+      rowFlags |= look::ControlState::selected_below;
     }
     // NewGUI: the hook draws the background, by default the look's row or
     // the selection; clipped, so that an override stays in its row
@@ -445,8 +445,9 @@ void ColumnRowView::Draw(DrawContext& context) {
       canvas.Save();
       canvas.ClipRect(fieldRect);
       column->DrawField(field, this, context, fieldRect,
-                        rowsByLook ? look.ListItemTextColor(palette, rowFlags,
-                                                            ListKind::Columns)
+                        rowsByLook
+                            ? look.list_item_text_color(palette, rowFlags,
+                                                        look::ListKind::columns)
                         : row->fIsSelected ? selectedText
                                            : text);
       canvas.Restore();

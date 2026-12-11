@@ -34,7 +34,7 @@
 #include <dlfcn.h>
 #endif
 
-namespace ngui {
+namespace ngui::look {
 
 namespace {
 
@@ -45,18 +45,18 @@ using BuildKeyFunction = const char* (*)();
 // The file name extensions of plugins; on macOS also CMake's for MODULE
 // libraries.
 #if defined(_WIN32)
-constexpr std::array<std::string_view, 1> kLibraryExtensions = {".dll"};
+constexpr std::array<std::string_view, 1> library_extensions = {".dll"};
 #elif defined(__APPLE__)
-constexpr std::array<std::string_view, 2> kLibraryExtensions = {".dylib",
+constexpr std::array<std::string_view, 2> library_extensions = {".dylib",
                                                                 ".so"};
 #else
-constexpr std::array<std::string_view, 1> kLibraryExtensions = {".so"};
+constexpr std::array<std::string_view, 1> library_extensions = {".so"};
 #endif
 
 // A loaded shared library, unloaded when the last reference goes.
 class PluginLibrary {
  public:
-  static std::expected<std::shared_ptr<PluginLibrary>, Error> Open(
+  static std::expected<std::shared_ptr<PluginLibrary>, Error> open(
       const std::filesystem::path& file) {
 #if defined(_WIN32)
     // only the plugin's own directory and the system's, not the current
@@ -93,54 +93,54 @@ class PluginLibrary {
 
   ~PluginLibrary() {
 #if defined(_WIN32)
-    ::FreeLibrary(static_cast<HMODULE>(fHandle));
+    ::FreeLibrary(static_cast<HMODULE>(handle_));
 #else
-    ::dlclose(fHandle);
+    ::dlclose(handle_);
 #endif
   }
 
   // The function \a name exports, or nullptr.
   template <typename Function>
-  Function Symbol(const char* name) const {
+  Function symbol(const char* name) const {
 #if defined(_WIN32)
     // over void (*)(), the generic function pointer, which casts to any
     // other without -Wcast-function-type
     const FARPROC symbol =
-        ::GetProcAddress(static_cast<HMODULE>(fHandle), name);
+        ::GetProcAddress(static_cast<HMODULE>(handle_), name);
     return reinterpret_cast<Function>(reinterpret_cast<void (*)()>(symbol));
 #else
-    return reinterpret_cast<Function>(::dlsym(fHandle, name));
+    return reinterpret_cast<Function>(::dlsym(handle_, name));
 #endif
   }
 
  private:
-  explicit PluginLibrary(void* handle) : fHandle(handle) {}
+  explicit PluginLibrary(void* handle) : handle_(handle) {}
 
-  void* fHandle;
+  void* handle_;
 };
 
 }  // namespace
 
-std::expected<std::string, Error> LookRegistry::LoadPlugin(
+std::expected<std::string, Error> LookRegistry::load_plugin(
     const std::filesystem::path& file) {
-  auto library = PluginLibrary::Open(file);
+  auto library = PluginLibrary::open(file);
   if (!library.has_value()) {
     return std::unexpected(library.error());
   }
 
   const auto create =
-      (*library)->Symbol<CreateFunction>("ngui_create_control_look");
+      (*library)->symbol<CreateFunction>("ngui_create_control_look");
   const auto destroy =
-      (*library)->Symbol<DestroyFunction>("ngui_destroy_control_look");
-  const auto buildKey =
-      (*library)->Symbol<BuildKeyFunction>("ngui_look_plugin_build_key");
-  if (create == nullptr || destroy == nullptr || buildKey == nullptr) {
+      (*library)->symbol<DestroyFunction>("ngui_destroy_control_look");
+  const auto build_key =
+      (*library)->symbol<BuildKeyFunction>("ngui_look_plugin_build_key");
+  if (create == nullptr || destroy == nullptr || build_key == nullptr) {
     return Failure(ErrorCode::InvalidArgument,
                    file.string() + " is no look plugin (NGUI_LOOK_PLUGIN())");
   }
 
-  const char* theirs = buildKey();
-  const std::string ours = LookPluginBuildKey();
+  const char* theirs = build_key();
+  const std::string ours = extension::look_plugin_build_key();
   if (theirs == nullptr || ours != theirs) {
     return Failure(ErrorCode::NotSupported,
                    file.string() + " was built for \"" +
@@ -148,11 +148,11 @@ std::expected<std::string, Error> LookRegistry::LoadPlugin(
                        "\", this program is \"" + ours + "\"");
   }
 
-  ControlLook* made = create(ControlLook::kInterfaceVersion);
+  ControlLook* made = create(ControlLook::interface_version);
   if (made == nullptr) {
     return Failure(ErrorCode::NotSupported,
                    file.string() + " declines the look interface version " +
-                       std::to_string(ControlLook::kInterfaceVersion) +
+                       std::to_string(ControlLook::interface_version) +
                        " (L12)");
   }
   // The look keeps its library loaded: the deleter holds it and drops it
@@ -162,10 +162,10 @@ std::expected<std::string, Error> LookRegistry::LoadPlugin(
         destroy(const_cast<ControlLook*>(gone));
       });
 
-  std::string id(look->Info().id);
+  std::string id(look->info().id);
   // Each call returns the same look.
   // NOLINTNEXTLINE(performance-no-automatic-move)
-  if (!Register(id, [look] { return look; })) {
+  if (!add(id, [look] { return look; })) {
     return Failure(
         ErrorCode::InvalidArgument,
         file.string() + ": the look id \"" + id + "\" is empty or taken");
@@ -173,7 +173,7 @@ std::expected<std::string, Error> LookRegistry::LoadPlugin(
   return id;
 }
 
-LookPluginReport LookRegistry::LoadPlugins(
+LookPluginReport LookRegistry::load_plugins(
     const std::filesystem::path& directory) {
   LookPluginReport report;
   std::error_code error;
@@ -181,9 +181,9 @@ LookPluginReport LookRegistry::LoadPlugins(
   for (std::filesystem::directory_iterator entry(directory, error), end;
        !error && entry != end; entry.increment(error)) {
     if (entry->is_regular_file(error) &&
-        std::ranges::find(kLibraryExtensions,
+        std::ranges::find(library_extensions,
                           entry->path().extension().string()) !=
-            kLibraryExtensions.end()) {
+            library_extensions.end()) {
       files.push_back(entry->path());
     }
   }
@@ -194,7 +194,7 @@ LookPluginReport LookRegistry::LoadPlugins(
 
   std::sort(files.begin(), files.end());
   for (const std::filesystem::path& file : files) {
-    if (auto id = LoadPlugin(file)) {
+    if (auto id = load_plugin(file)) {
       report.ids.push_back(std::move(*id));
     } else {
       report.warnings.push_back(id.error().message);
@@ -203,4 +203,4 @@ LookPluginReport LookRegistry::LoadPlugins(
   return report;
 }
 
-}  // namespace ngui
+}  // namespace ngui::look

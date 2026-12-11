@@ -175,7 +175,7 @@ class HalfBlackView : public BView {
   HalfBlackView()
       : BView({0, 0, 40, 20}, "half", kFollowLeftTop, BViewFlag::WillDraw) {}
 
-  void Draw(DrawContext& context) override {
+  void Draw(look::DrawContext& context) override {
     context.canvas.FillRect({0, 0, 40, 20}, {.color = {1, 1, 1, 1}});
     context.canvas.FillRect({0, 0, 20, 20}, {.color = {0, 0, 0, 0.5f}});
   }

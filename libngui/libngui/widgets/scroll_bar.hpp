@@ -22,7 +22,7 @@ namespace ngui {
 
 /*! Where scroll bars lie (NewGUI, specification 18.15). */
 enum class BScrollBarStyle : std::uint8_t {
-  FromLook, /*!< As the look has them (ControlLook::ScrollBarsOverlay()). */
+  FromLook, /*!< As the look has them (ControlLook::scroll_bars_overlay()). */
   Legacy,   /*!< Beside the content, always shown (Haiku's). */
   Overlay   /*!< Over the content, shown while it scrolls or the mouse is on
                  them. */
@@ -35,7 +35,7 @@ struct NGUI_EXPORT BScrollBarInfo {
   /*!< The thumb shows the visible part. */
   bool doubleArrows = false;
   /*!< Two arrows at each end. */
-  KnobStyle knob = KnobStyle::None;
+  look::KnobStyle knob = look::KnobStyle::none;
   /*!< The grip on the thumb. */
   std::int32_t minKnobSize = 15;
   /*!< The smallest thumb at a 12 pixel font, 9 .. 50. */
@@ -86,7 +86,7 @@ class NGUI_EXPORT BScrollBar : public BView {
   void AttachedToWindow() override;
   /*!< NewGUI: places the thumb for the window's look,
        which may have no arrows or lie over the content. */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< Border, arrows, background and thumb. */
   void FrameResized(float width, float height) override;
   /*!< Moves the thumb to the new size. */

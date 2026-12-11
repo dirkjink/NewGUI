@@ -47,7 +47,8 @@ using ngui::test::FixedTextSystem;
 // ("size=12 ").
 std::string GlyphSizes(BView& view, const text::TextSystem& text) {
   const gfx::Caps caps;
-  const DrawEnvironment environment{caps, Palette::Default(), text, 1};
+  const DrawEnvironment environment{caps, look::Palette::get_default(), text,
+                                    1};
   view.Invalidate();
   const std::string dump = gfx::DumpText(*view.RecordTree(environment));
   std::string sizes;
