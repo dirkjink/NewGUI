@@ -963,7 +963,7 @@ A practical aid is **pseudo-localization** (`NGUI_LANGUAGE=x-pseudo`): all texts
 
 ### 18.2 Numbers, dates and times
 
-Numbers and dates are also written differently depending on the country: "1.234,5" in Germany, "1,234.5" in the USA; "30.11.2026" or "11/30/2026". `BNumberFormat`, `BDateFormat` and `BTimeFormat` write them the way the operating system provides for the user's setting.
+Numbers and dates are also written differently depending on the country: "1.234,5" in Germany, "1,234.5" in the USA; "30.11.2026" or "11/30/2026". `NumberFormat`, `DateFormat` and `TimeFormat` write them the way the operating system provides for the user's setting.
 
 <sub>Created in PRs #90, #91.</sub>
 

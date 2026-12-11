@@ -6,8 +6,8 @@
  *
  * Ported from Haiku: src/kits/interface/DecimalSpinner.cpp (commit
  * b1d497bb69), without archiving. NewGUI: the listed scripting properties
- * are answered; the number format is the user's (BNumberFormat), parsed
- * with BNumberFormat::Parse().
+ * are answered; the number format is the user's (NumberFormat), parsed
+ * with NumberFormat::parse().
  *
  * Authors (Haiku):
  *      John Scipione, jscipione@gmail.com
@@ -201,7 +201,7 @@ void BDecimalSpinner::SetPrecision(uint32 precision) {
   }
 
   fPrecision = precision;
-  // NewGUI: the precision is an argument of BNumberFormat::Format()
+  // NewGUI: the precision is an argument of NumberFormat::format()
 }
 
 double BDecimalSpinner::MinValue() const { return fMinValue; }
@@ -252,7 +252,7 @@ void BDecimalSpinner::SetValue(double value) {
 
   // update the text view
   TextView()->SetText(
-      fNumberFormat.Format(value, static_cast<int>(fPrecision)));
+      fNumberFormat.format(value, static_cast<int>(fPrecision)));
 
   // update the up and down arrows
   SetIncrementEnabled(IsEnabled() && value < fMaxValue);
@@ -270,7 +270,7 @@ void BDecimalSpinner::SetValue(double value) {
 }
 
 void BDecimalSpinner::SetValueFromText() {
-  const auto parsedValue = fNumberFormat.Parse(TextView()->Text());
+  const auto parsedValue = fNumberFormat.parse(TextView()->Text());
   if (parsedValue.has_value()) {
     SetValue(roundTo(*parsedValue, Precision()));
   } else {

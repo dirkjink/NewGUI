@@ -18,12 +18,12 @@
 #include <libngui/export.hpp>
 #include <libngui/locale/catalog.hpp>
 
-namespace ngui {
+namespace ngui::locale {
 
 /*! The languages of the user and the catalog of the application (Haiku's
-    BLocaleRoster, module G7): B_TRANSLATE() translates with Catalog().
+    LocaleRoster, module G7): B_TRANSLATE() translates with Catalog().
 
-    PreferredLanguages() come from the environment: NGUI_LANGUAGE (a list
+    preferred_languages() come from the environment: NGUI_LANGUAGE (a list
     separated by ":", e.g. "x-pseudo" for pseudo-localization), then as
     gettext does LANGUAGE (unless the locale is "C"), LC_ALL, LC_MESSAGES
     and LANG; under Windows the user's display languages. Each in gettext's
@@ -32,52 +32,52 @@ namespace ngui {
 
     Differences to Haiku: no BLocale, BCountry or formatting conventions
     here (they come with the next step of module G7), no catalogs of
-    add-ons; an application loads its catalog with LoadCatalog(), from
+    add-ons; an application loads its catalog with load_catalog(), from
     gettext's layout \<directory\>/\<language\>/LC_MESSAGES/\<domain\>.mo. A
     catalog that is replaced stays alive until the roster goes, since the
     texts of B_TRANSLATE() point into it. Thread-safe.
 */
-class NGUI_EXPORT BLocaleRoster {
+class NGUI_EXPORT LocaleRoster {
  public:
-  static BLocaleRoster* Default();
+  static LocaleRoster* get_default();
   /*!< The roster of the process. */
 
-  std::vector<std::string> PreferredLanguages() const;
+  std::vector<std::string> preferred_languages() const;
   /*!< The user's languages, the most preferred first
        (see the class), or those set. */
-  void SetPreferredLanguages(std::vector<std::string> languages);
+  void set_preferred_languages(std::vector<std::string> languages);
   /*!< Uses \a languages (in gettext's form or as BCP 47
        tags) instead of the system's; empty for the
        system's again. */
 
-  std::shared_ptr<const BCatalog> Catalog() const;
+  std::shared_ptr<const Catalog> catalog() const;
   /*!< The catalog of B_TRANSLATE(); nullptr: none, the
        texts stay as they are. */
-  void SetCatalog(std::shared_ptr<const BCatalog> catalog);
+  void set_catalog(std::shared_ptr<const Catalog> catalog);
   /*!< Makes \a catalog the one of B_TRANSLATE(). */
-  std::expected<void, Error> LoadCatalog(
+  std::expected<void, Error> load_catalog(
       std::string_view domain, std::vector<std::string> directories = {});
   /*!< Makes the catalog of \a domain for the first
        preferred language that has one the catalog of
        B_TRANSLATE(): \<directory\>/\<language\>/LC_MESSAGES/
        \<domain\>.mo in \a directories (by default those of
-       CatalogDirectories()). "x-pseudo" takes Pseudo(); an
+       catalog_directories()). "x-pseudo" takes pseudo(); an
        English language before any catalog takes none (the
        texts are English). NotFound, and no catalog, if
        none is there. */
 
-  static std::vector<std::string> CatalogDirectories();
-  /*!< Where LoadCatalog() looks by default: "locale"
+  static std::vector<std::string> catalog_directories();
+  /*!< Where load_catalog() looks by default: "locale"
        beside the executable and "../share/locale" from
        it. */
 
  private:
-  BLocaleRoster() = default;
+  LocaleRoster() = default;
 
-  mutable std::mutex fLock;
-  std::optional<std::vector<std::string>> fLanguages;
-  std::shared_ptr<const BCatalog> fCatalog;
-  std::vector<std::shared_ptr<const BCatalog>> fReplaced;
+  mutable std::mutex lock_;
+  std::optional<std::vector<std::string>> languages_;
+  std::shared_ptr<const Catalog> catalog_;
+  std::vector<std::shared_ptr<const Catalog>> replaced_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::locale

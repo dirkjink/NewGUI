@@ -32,7 +32,7 @@ struct RecordingStart {
   std::string signature; /*!< The application's signature. */
   std::string look;      /*!< The current look's id (LookRegistry). */
   std::vector<std::string> languages;
-  /*!< The preferred languages (BLocaleRoster); a
+  /*!< The preferred languages (LocaleRoster); a
        replay does not change them. */
   std::vector<RecordedWindow> windows;
   /*!< The windows, in the order they were made; a

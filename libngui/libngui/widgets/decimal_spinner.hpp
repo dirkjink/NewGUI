@@ -108,7 +108,7 @@ class NGUI_EXPORT BDecimalSpinner : public BAbstractSpinner {
   double fStep = 0;
   double fValue = 0;
   uint32 fPrecision = 0;
-  BNumberFormat fNumberFormat;
+  locale::NumberFormat fNumberFormat;
 };
 
 }  // namespace ngui

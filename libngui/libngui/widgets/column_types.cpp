@@ -242,13 +242,15 @@ float BDateColumn::GetPreferredWidth(BField* field, BView* parent) const {
 std::string BDateColumn::_Form(std::time_t time, int form) const {
   switch (form) {
     case 0:
-      return fDateFormat.Format(time, BDateFormatStyle::Long) + " " +
-             fTimeFormat.Format(time, BTimeFormatStyle::Short);
+      return fDateFormat.format(time, locale::DateFormatStyle::long_form) +
+             " " +
+             fTimeFormat.format(time, locale::TimeFormatStyle::short_form);
     case 1:
-      return fDateFormat.Format(time, BDateFormatStyle::Short) + " " +
-             fTimeFormat.Format(time, BTimeFormatStyle::Short);
+      return fDateFormat.format(time, locale::DateFormatStyle::short_form) +
+             " " +
+             fTimeFormat.format(time, locale::TimeFormatStyle::short_form);
     default:
-      return fDateFormat.Format(time, BDateFormatStyle::Short);
+      return fDateFormat.format(time, locale::DateFormatStyle::short_form);
   }
 }
 
@@ -308,7 +310,7 @@ std::string BSizeColumn::FormatSize(std::uint64_t size) {
     value /= 1024;
     unit++;
   }
-  return BNumberFormat().Format(value, 2) + " " + kUnits[unit];
+  return locale::NumberFormat().format(value, 2) + " " + kUnits[unit];
 }
 
 // #pragma mark - BIntegerField
@@ -329,7 +331,7 @@ BIntegerColumn::BIntegerColumn(std::string_view title, float width,
 void BIntegerColumn::DrawField(BField* field, BView* owner,
                                DrawContext& context, gfx::Rect rect,
                                const gfx::Color& textColor) {
-  DrawString(fNumberFormat.Format(
+  DrawString(fNumberFormat.format(
                  std::int64_t{static_cast<BIntegerField*>(field)->Value()}),
              owner, context, rect, textColor);
 }
@@ -345,7 +347,7 @@ bool BIntegerColumn::AcceptsField(const BField* field) const {
 
 void BIntegerColumn::GetFieldText(BField* field, std::string* into) const {
   if (into != nullptr) {
-    *into = fNumberFormat.Format(
+    *into = fNumberFormat.format(
         std::int64_t{static_cast<BIntegerField*>(field)->Value()});
   }
 }
@@ -354,7 +356,7 @@ float BIntegerColumn::GetPreferredWidth(BField* field, BView* parent) const {
   if (field == nullptr) {
     return BTitledColumn::GetPreferredWidth(field, parent);
   }
-  return TextWidth(parent, fNumberFormat.Format(std::int64_t{
+  return TextWidth(parent, fNumberFormat.format(std::int64_t{
                                static_cast<BIntegerField*>(field)->Value()})) +
          2 * kTextMargin;
 }

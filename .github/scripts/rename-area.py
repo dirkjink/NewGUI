@@ -299,7 +299,7 @@ def rename_in_text(out):
     call = re.compile(r'(?<![\w.-])(' + '|'.join(map(re.escape, callable_)) + r')(?=\(\))') \
         if callable_ else None
 
-    qual = re.compile(r'(?<![\w:])(' + '|'.join(map(re.escape, qualified_)) + r')\b') \
+    qual = re.compile(r'(?<!Haiku\'s )(?<![\w:])(' + '|'.join(map(re.escape, qualified_)) + r')\b') \
         if qualified_ else None
 
     def sub(t):

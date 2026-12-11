@@ -223,7 +223,8 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   // When
   const LintReport report = LintMatrix(matrix, makeApplication, openWindows);
   const TextSystem* after = &TextSystem::Default();
-  const bool catalogBack = BLocaleRoster::Default()->Catalog() == nullptr;
+  const bool catalogBack =
+      locale::LocaleRoster::get_default()->catalog() == nullptr;
   TextSystem::SetDefault(nullptr);
 
   // Then

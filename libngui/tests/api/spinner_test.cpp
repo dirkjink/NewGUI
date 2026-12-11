@@ -627,23 +627,23 @@ TEST(NumberFormatTest, ParseReadsTheLocalesNumbers) {
   // format; Haiku's BNumberFormat::Parse().
   //
   // Given
-  const BNumberFormat c("C");
-  const BNumberFormat german("de_DE");
+  const locale::NumberFormat c("C");
+  const locale::NumberFormat german("de_DE");
 
   // When / Then
-  EXPECT_DOUBLE_EQ(*c.Parse("1234.5"), 1234.5);
-  EXPECT_DOUBLE_EQ(*c.Parse(" -3 "), -3);
-  EXPECT_DOUBLE_EQ(*c.Parse("+2"), 2);
-  EXPECT_DOUBLE_EQ(*c.Parse("0.001"), 0.001);
-  EXPECT_DOUBLE_EQ(*c.Parse("12345678901234567890"), 1.2345678901234567e19);
+  EXPECT_DOUBLE_EQ(*c.parse("1234.5"), 1234.5);
+  EXPECT_DOUBLE_EQ(*c.parse(" -3 "), -3);
+  EXPECT_DOUBLE_EQ(*c.parse("+2"), 2);
+  EXPECT_DOUBLE_EQ(*c.parse("0.001"), 0.001);
+  EXPECT_DOUBLE_EQ(*c.parse("12345678901234567890"), 1.2345678901234567e19);
   // beyond 10^308 in the scaling (found by fuzzing): small, not 0
-  EXPECT_NEAR(*c.Parse("0." + std::string(310, '0') + "3") / 3e-311, 1, 1e-9);
+  EXPECT_NEAR(*c.parse("0." + std::string(310, '0') + "3") / 3e-311, 1, 1e-9);
   for (const char* bad : {"", "1.2.3", "1,234", "x", "-"}) {
-    EXPECT_EQ(c.Parse(bad).error().code, ErrorCode::BadData) << bad;
+    EXPECT_EQ(c.parse(bad).error().code, ErrorCode::BadData) << bad;
   }
-  if (german.IsSystemLocale()) {
-    EXPECT_DOUBLE_EQ(*german.Parse(german.Format(1234.5, 1)), 1234.5);
-    EXPECT_DOUBLE_EQ(*german.Parse("1,5"), 1.5);
+  if (german.is_system_locale()) {
+    EXPECT_DOUBLE_EQ(*german.parse(german.format(1234.5, 1)), 1234.5);
+    EXPECT_DOUBLE_EQ(*german.parse("1,5"), 1.5);
   }
 }
 

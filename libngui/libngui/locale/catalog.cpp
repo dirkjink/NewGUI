@@ -27,37 +27,37 @@
 #include <libngui/locale/private/plural_forms.hpp>
 #include <libngui/private/utf8_path.hpp>
 
-namespace ngui {
+namespace ngui::locale {
 
-struct BCatalog::Data {
+struct Catalog::Data {
   std::unordered_map<std::string, std::string> entries;
   // msgid (with its context) to its translation
   std::string language;
-  locale::PluralForms plural;
+  details::PluralForms plural;
   bool pseudo = false;
   mutable std::mutex lock;
-  mutable std::unordered_map<std::string, std::string> pseudoTexts;
+  mutable std::unordered_map<std::string, std::string> pseudo_texts;
   // pseudo: the texts made so far, by original
 };
 
 namespace {
 
-constexpr std::uint32_t kMagic = 0x950412de;
-constexpr char kContextSeparator = '\x04';
+constexpr std::uint32_t magic = 0x950412de;
+constexpr char context_separator = '\x04';
 
 // A 32-bit word of the file at \a offset, in its byte order.
-std::uint32_t Word(std::span<const std::byte> data, std::size_t offset,
-                   bool bigEndian) {
+std::uint32_t word(std::span<const std::byte> data, std::size_t offset,
+                   bool big_endian) {
   std::uint32_t value = 0;
   for (std::size_t i = 0; i < 4; i++) {
     const auto byte = static_cast<std::uint32_t>(data[offset + i]);
-    value |= bigEndian ? byte << (8 * (3 - i)) : byte << (8 * i);
+    value |= big_endian ? byte << (8 * (3 - i)) : byte << (8 * i);
   }
   return value;
 }
 
 // The value of the header field \a name ("Language"), up to its line end.
-std::string_view HeaderField(std::string_view header, std::string_view name) {
+std::string_view header_field(std::string_view header, std::string_view name) {
   std::size_t at = 0;
   while (at < header.size()) {
     const std::size_t end = std::min(header.find('\n', at), header.size());
@@ -76,7 +76,7 @@ std::string_view HeaderField(std::string_view header, std::string_view name) {
 }
 
 // The \a index'th form of a translation (forms joined by \0), or nullptr.
-const char* Form(const std::string& translation, std::size_t index) {
+const char* form(const std::string& translation, std::size_t index) {
   std::size_t at = 0;
   for (std::size_t i = 0; i < index; i++) {
     at = translation.find('\0', at);
@@ -91,9 +91,9 @@ const char* Form(const std::string& translation, std::size_t index) {
 // The pseudo-localized form of \a text: letters accented, printf
 // conversions (%d, %1$s, %%) and {...} placeholders kept, a third longer
 // and in brackets.
-std::string PseudoText(std::string_view text) {
-  static constexpr std::string_view kPlain = "aceinosuyzACEINOSUYZ";
-  static constexpr std::string_view kAccented[] = {
+std::string pseudo_text(std::string_view text) {
+  static constexpr std::string_view plain = "aceinosuyzACEINOSUYZ";
+  static constexpr std::string_view accented[] = {
       "á", "ç", "é", "í", "ñ", "ó", "š", "ú", "ý", "ž",
       "Á", "Ç", "É", "Í", "Ñ", "Ó", "Š", "Ú", "Ý", "Ž"};
   std::string result = "[";
@@ -119,9 +119,9 @@ std::string PseudoText(std::string_view text) {
         continue;
       }
     }
-    const std::size_t plain = kPlain.find(c);
-    if (plain != std::string_view::npos) {
-      result.append(kAccented[plain]);
+    const std::size_t at = plain.find(c);
+    if (at != std::string_view::npos) {
+      result.append(accented[at]);
     } else {
       result.push_back(c);
     }
@@ -136,29 +136,29 @@ std::string PseudoText(std::string_view text) {
 
 }  // namespace
 
-BCatalog::BCatalog() : fData(std::make_unique<Data>()) {}
+Catalog::Catalog() : data_(std::make_unique<Data>()) {}
 
-BCatalog::~BCatalog() = default;
+Catalog::~Catalog() = default;
 
-std::expected<std::shared_ptr<const BCatalog>, Error> BCatalog::FromData(
+std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
     std::span<const std::byte> data) {
   if (data.size() < 28) {
     return Failure(ErrorCode::BadData, "too short for a .mo file");
   }
-  bool bigEndian = false;
-  if (Word(data, 0, false) != kMagic) {
-    if (Word(data, 0, true) != kMagic) {
+  bool big_endian = false;
+  if (word(data, 0, false) != magic) {
+    if (word(data, 0, true) != magic) {
       return Failure(ErrorCode::BadData, "not a .mo file");
     }
-    bigEndian = true;
+    big_endian = true;
   }
-  if ((Word(data, 4, bigEndian) >> 16) > 1) {
+  if ((word(data, 4, big_endian) >> 16) > 1) {
     return Failure(ErrorCode::BadData, "a .mo file of an unknown revision");
   }
 
-  const std::uint64_t count = Word(data, 8, bigEndian);
-  const std::uint64_t originals = Word(data, 12, bigEndian);
-  const std::uint64_t translations = Word(data, 16, bigEndian);
+  const std::uint64_t count = word(data, 8, big_endian);
+  const std::uint64_t originals = word(data, 12, big_endian);
+  const std::uint64_t translations = word(data, 16, big_endian);
   if (originals + count * 8 > data.size() ||
       translations + count * 8 > data.size()) {
     return Failure(ErrorCode::BadData,
@@ -168,9 +168,9 @@ std::expected<std::shared_ptr<const BCatalog>, Error> BCatalog::FromData(
   // the string the table entry at \a at points to
   const auto string = [&](std::uint64_t at, std::string_view* out) {
     const std::uint64_t length =
-        Word(data, static_cast<std::size_t>(at), bigEndian);
+        word(data, static_cast<std::size_t>(at), big_endian);
     const std::uint64_t offset =
-        Word(data, static_cast<std::size_t>(at + 4), bigEndian);
+        word(data, static_cast<std::size_t>(at + 4), big_endian);
     if (offset + length > data.size()) {
       return false;
     }
@@ -182,9 +182,9 @@ std::expected<std::shared_ptr<const BCatalog>, Error> BCatalog::FromData(
   // Entries may point to the same bytes; each is copied, so a small file
   // could ask for any amount of memory. A file of msgfmt's holds each
   // string once; a few shared ones are allowed.
-  const std::uint64_t mostCopied = 4 * static_cast<std::uint64_t>(data.size());
+  const std::uint64_t most_copied = 4 * static_cast<std::uint64_t>(data.size());
   std::uint64_t copied = 0;
-  std::shared_ptr<BCatalog> catalog(new BCatalog());
+  std::shared_ptr<Catalog> catalog(new Catalog());
   for (std::uint64_t i = 0; i < count; i++) {
     std::string_view original;
     std::string_view translation;
@@ -197,16 +197,16 @@ std::expected<std::shared_ptr<const BCatalog>, Error> BCatalog::FromData(
       // many headers on the same bytes would make loading take time
       // quadratic in the size of the file
       copied += translation.size();
-      if (copied > mostCopied) {
+      if (copied > most_copied) {
         return Failure(ErrorCode::BadData,
                        "the strings of the .mo file overlap too much");
       }
-      catalog->fData->language = HeaderField(translation, "Language");
+      catalog->data_->language = header_field(translation, "Language");
       if (const std::string_view rule =
-              HeaderField(translation, "Plural-Forms");
+              header_field(translation, "Plural-Forms");
           !rule.empty()) {
-        if (auto plural = locale::PluralForms::Parse(rule)) {
-          catalog->fData->plural = std::move(*plural);
+        if (auto plural = details::PluralForms::parse(rule)) {
+          catalog->data_->plural = std::move(*plural);
         }
       }
       continue;
@@ -214,17 +214,17 @@ std::expected<std::shared_ptr<const BCatalog>, Error> BCatalog::FromData(
     // a plural message by its singular
     const std::string_view key = original.substr(0, original.find('\0'));
     copied += key.size() + translation.size();
-    if (copied > mostCopied) {
+    if (copied > most_copied) {
       return Failure(ErrorCode::BadData,
                      "the strings of the .mo file overlap too much");
     }
-    catalog->fData->entries.insert_or_assign(std::string(key),
+    catalog->data_->entries.insert_or_assign(std::string(key),
                                              std::string(translation));
   }
   return catalog;
 }
 
-std::expected<std::shared_ptr<const BCatalog>, Error> BCatalog::Load(
+std::expected<std::shared_ptr<const Catalog>, Error> Catalog::load(
     std::string_view path) {
   const std::optional<std::filesystem::path> utf8 = detail::PathFromUtf8(path);
   if (!utf8.has_value()) {
@@ -237,81 +237,81 @@ std::expected<std::shared_ptr<const BCatalog>, Error> BCatalog::Load(
   }
   const std::vector<char> bytes((std::istreambuf_iterator<char>(file)),
                                 std::istreambuf_iterator<char>());
-  return FromData(std::as_bytes(std::span(bytes)));
+  return from_data(std::as_bytes(std::span(bytes)));
 }
 
-std::shared_ptr<const BCatalog> BCatalog::Pseudo() {
-  std::shared_ptr<BCatalog> catalog(new BCatalog());
-  catalog->fData->pseudo = true;
-  catalog->fData->language = "x-pseudo";
+std::shared_ptr<const Catalog> Catalog::pseudo() {
+  std::shared_ptr<Catalog> catalog(new Catalog());
+  catalog->data_->pseudo = true;
+  catalog->data_->language = "x-pseudo";
   return catalog;
 }
 
-const char* BCatalog::GetString(const char* string, const char* context,
+const char* Catalog::get_string(const char* string, const char* context,
                                 const char*) const {
   if (string == nullptr) {
     return nullptr;
   }
-  if (fData->pseudo) {
-    std::scoped_lock lock(fData->lock);
-    auto [entry, added] = fData->pseudoTexts.try_emplace(string);
+  if (data_->pseudo) {
+    std::scoped_lock lock(data_->lock);
+    auto [entry, added] = data_->pseudo_texts.try_emplace(string);
     if (added) {
-      entry->second = PseudoText(string);
+      entry->second = pseudo_text(string);
     }
     return entry->second.c_str();
   }
   if (context != nullptr && *context != '\0') {
     std::string key(context);
-    key.push_back(kContextSeparator);
+    key.push_back(context_separator);
     key.append(string);
-    if (const auto found = fData->entries.find(key);
-        found != fData->entries.end()) {
+    if (const auto found = data_->entries.find(key);
+        found != data_->entries.end()) {
       return found->second.c_str();
     }
   }
-  if (const auto found = fData->entries.find(string);
-      found != fData->entries.end()) {
+  if (const auto found = data_->entries.find(string);
+      found != data_->entries.end()) {
     return found->second.c_str();
   }
   return string;
 }
 
-const char* BCatalog::GetPluralString(const char* singular, const char* plural,
-                                      std::uint64_t count,
-                                      const char* context) const {
+const char* Catalog::get_plural_string(const char* singular, const char* plural,
+                                       std::uint64_t count,
+                                       const char* context) const {
   if (singular == nullptr || plural == nullptr) {
     return count == 1 ? singular : plural;
   }
   const char* source = count == 1 ? singular : plural;
-  if (fData->pseudo) {
-    return GetString(source, context);
+  if (data_->pseudo) {
+    return get_string(source, context);
   }
 
   const std::string* translation = nullptr;
   if (context != nullptr && *context != '\0') {
     std::string key(context);
-    key.push_back(kContextSeparator);
+    key.push_back(context_separator);
     key.append(singular);
-    if (const auto found = fData->entries.find(key);
-        found != fData->entries.end()) {
+    if (const auto found = data_->entries.find(key);
+        found != data_->entries.end()) {
       translation = &found->second;
     }
   }
   if (translation == nullptr) {
-    if (const auto found = fData->entries.find(singular);
-        found != fData->entries.end()) {
+    if (const auto found = data_->entries.find(singular);
+        found != data_->entries.end()) {
       translation = &found->second;
     }
   }
   if (translation == nullptr) {
     return source;
   }
-  const char* form = Form(*translation, fData->plural.FormFor(count));
-  return form != nullptr ? form : source;
+  const char* chosen = form(*translation, data_->plural.form_for(count));
+  return chosen != nullptr ? chosen : source;
 }
 
-const std::string& BCatalog::Language() const { return fData->language; }
+const std::string& Catalog::language() const { return data_->language; }
 
-std::size_t BCatalog::CountItems() const { return fData->entries.size(); }
+std::size_t Catalog::count_items() const { return data_->entries.size(); }
 
-}  // namespace ngui
+}  // namespace ngui::locale

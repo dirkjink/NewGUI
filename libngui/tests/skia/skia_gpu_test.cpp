@@ -42,7 +42,7 @@ using namespace ngui::gfx;
 using namespace ngui::test;
 
 // An OpenGL context of \a width × \a height pixels over an EGL pbuffer,
-// current on this thread while it lives; Valid() is false if EGL or
+// current on this thread while it lives; valid() is false if EGL or
 // desktop OpenGL is missing.
 class PbufferContext {
  public:

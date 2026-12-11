@@ -77,7 +77,7 @@ struct NGUI_TESTKIT_EXPORT LintConfiguration {
   std::string name; /*!< Names the findings, e.g. "2x". */
   float scale = 1;  /*!< The virtual screen's scale. */
   bool pseudoLocalized = false;
-  /*!< Texts through BCatalog::Pseudo(): a third longer
+  /*!< Texts through Catalog::pseudo(): a third longer
        (the application's texts must use B_TRANSLATE). */
   const TextSystem* text = nullptr;
   /*!< A text system to use, e.g. a larger font
