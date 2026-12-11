@@ -428,7 +428,7 @@ TEST(CanvasTest, RestoreWithoutSaveIsAProgrammingError) {
   Canvas canvas({0, 0, 10, 10});
 
   // When / Then
-  EXPECT_DEBUG_DEATH(canvas.restore(), "without a matching Save");
+  EXPECT_DEBUG_DEATH(canvas.restore(), "without a matching save");
   canvas.fill_rect({0, 0, 1, 1}, Paint{});
   EXPECT_EQ(canvas.finish()->op_count(), 1u);
 }
