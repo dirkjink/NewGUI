@@ -38,7 +38,9 @@
 namespace ngui {
 
 class Palette;
+namespace text {
 class TextSystem;
+}
 
 namespace detail {
 
@@ -56,7 +58,7 @@ class Decorator : public WindowDecorator {
                    in the plain font */
   };
 
-  explicit Decorator(const TextSystem& text);
+  explicit Decorator(const text::TextSystem& text);
   virtual ~Decorator();
 
   /*! Whether \a look has a tab (Titled, Document, Floating). */
@@ -183,7 +185,7 @@ class Decorator : public WindowDecorator {
   float _TitleWidth(const std::string& title) const;
   float _SingleTabOffsetAndSize(float& tabSize);
 
-  const TextSystem& fText;
+  const text::TextSystem& fText;
   compat::BFont fFont;
 
   Tab fTab;
@@ -220,7 +222,7 @@ class Decorator : public WindowDecorator {
 /*! The decorator of the look \a lookId ("be" ...), nullptr for a look
     without one (the window system's frame stays). */
 std::unique_ptr<Decorator> MakeDecorator(std::string_view lookId,
-                                         const TextSystem& text);
+                                         const text::TextSystem& text);
 
 }  // namespace detail
 }  // namespace ngui

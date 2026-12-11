@@ -10,7 +10,7 @@
 
 namespace ngui {
 
-WindowDecorator::WindowDecorator(const TextSystem& text) : fText(text) {}
+WindowDecorator::WindowDecorator(const text::TextSystem& text) : fText(text) {}
 
 WindowDecorator::~WindowDecorator() = default;
 
@@ -126,6 +126,6 @@ bool WindowDecorator::SetTabLocation(float /* offset*/) { return false; }
 
 float WindowDecorator::TabOffset() const { return 0; }
 
-const TextSystem& WindowDecorator::Text() const { return fText; }
+const text::TextSystem& WindowDecorator::Text() const { return fText; }
 
 }  // namespace ngui

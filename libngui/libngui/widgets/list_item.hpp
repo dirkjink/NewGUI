@@ -16,8 +16,12 @@
 namespace ngui {
 
 class BView;
+namespace text {
 class TextSystem;
-class BFont;
+}
+namespace text {
+class Font;
+}
 struct DrawContext;
 
 /*! An item of a BListView (Haiku's BListItem): its height and width,
@@ -64,7 +68,8 @@ class NGUI_EXPORT BListItem {
                         const gfx::Color& textColor, bool complete = false) = 0;
   /*!< Draws it into \a frame of \a owner; \a complete
        asks for the background too. */
-  virtual void Update(BView* owner, const TextSystem& text, const BFont* font);
+  virtual void Update(BView* owner, const text::TextSystem& text,
+                      const text::Font* font);
   /*!< Measures it for \a owner: the owner's width and
        the height of a line of \a font, the list's
        (BView::SetFont()); nullptr for the plain one. As

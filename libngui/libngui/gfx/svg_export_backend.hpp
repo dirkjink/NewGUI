@@ -12,8 +12,10 @@
 #include <libngui/gfx/export_backend.hpp>
 
 namespace ngui {
+namespace text {
 class TextSystem;
 }
+}  // namespace ngui
 
 namespace ngui::gfx {
 
@@ -27,7 +29,7 @@ namespace ngui::gfx {
       as PNG data: URIs, once each, drawn with `<use>`; nested lists become
       `<g transform="translate(…)">`.
     - Glyph runs are the glyphs' outlines from the text system
-      (TextSystem::GlyphOutline()), each glyph once in `<defs>`, or `<text>`
+      (TextSystem::glyph_outline()), each glyph once in `<defs>`, or `<text>`
       with the font's family and per-character positions (ExportOptions::
       TextMode).
 
@@ -39,9 +41,9 @@ namespace ngui::gfx {
 */
 class NGUI_EXPORT SvgExportBackend final : public ExportBackend {
  public:
-  explicit SvgExportBackend(const TextSystem* text = nullptr);
+  explicit SvgExportBackend(const text::TextSystem* text = nullptr);
   /*!< Glyphs from \a text (outlines, family names);
-       TextSystem::Default() if nullptr. */
+       TextSystem::get_default() if nullptr. */
 
   Caps Capabilities() const override;
   /*!< The core profile, Bézier paths and concave polygons. */
@@ -51,15 +53,14 @@ class NGUI_EXPORT SvgExportBackend final : public ExportBackend {
   /*!< Writes \a list as SVG. */
 
  private:
-  const TextSystem* fText;
+  const text::TextSystem* fText;
 };
 
 /*! \a list as an SVG document of \a bounds, through SvgExportBackend with
-    \a text (TextSystem::Default() if nullptr). */
+    \a text (TextSystem::get_default() if nullptr). */
 NGUI_EXPORT
-std::expected<std::string, Error> ExportSvg(const DisplayList& list,
-                                            const Rect& bounds,
-                                            const ExportOptions& options = {},
-                                            const TextSystem* text = nullptr);
+std::expected<std::string, Error> ExportSvg(
+    const DisplayList& list, const Rect& bounds,
+    const ExportOptions& options = {}, const text::TextSystem* text = nullptr);
 
 }  // namespace ngui::gfx

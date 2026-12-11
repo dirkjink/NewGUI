@@ -168,7 +168,9 @@ class BTextControl::LabelLayoutItem : public BAbstractLayoutItem {
 
     // NewGUI: a pixel count
     return {fParent->fLayoutData.labelWidth +
-                fParent->Look().DefaultLabelSpacing(TextSystem::Default()) + 1,
+                fParent->Look().DefaultLabelSpacing(
+                    text::TextSystem::get_default()) +
+                1,
             fParent->fLayoutData.labelHeight};
   }
 
@@ -507,7 +509,7 @@ void BTextControl::ResizeToPreferred() {
   fDivider = 0.0f;
   if (!Label().empty()) {
     fDivider = std::ceil(detail::ViewText::Width(
-                   _OwnFont(), TextSystem::Default(), Label())) +
+                   _OwnFont(), text::TextSystem::get_default(), Label())) +
                2.0f;
   }
 
@@ -603,7 +605,7 @@ void BTextControl::DoLayout() {
   } else {
     if (fLayoutData.labelWidth > 0) {
       divider = fLayoutData.labelWidth +
-                Look().DefaultLabelSpacing(TextSystem::Default());
+                Look().DefaultLabelSpacing(text::TextSystem::get_default());
     }
     textFrame = {divider, 0, size.w, size.h};
   }
@@ -757,7 +759,7 @@ void BTextControl::_UpdateFrame() {
 // The margin between the border and the text view: the look's (18.13),
 // Haiku's kFrameMargin of 2 by default.
 Insets BTextControl::_Margin() const {
-  return Look().TextControlInsets(TextSystem::Default());
+  return Look().TextControlInsets(text::TextSystem::get_default());
 }
 
 void BTextControl::_ValidateLayoutData() {
@@ -765,9 +767,9 @@ void BTextControl::_ValidateLayoutData() {
     return;
   }
 
-  const TextSystem& system = TextSystem::Default();
+  const text::TextSystem& system = text::TextSystem::get_default();
   if (!Label().empty()) {
-    const FontHeight fh = detail::ViewText::Height(_OwnFont(), system);
+    const text::FontHeight fh = detail::ViewText::Height(_OwnFont(), system);
     fLayoutData.labelWidth =
         std::ceil(detail::ViewText::Width(_OwnFont(), system, Label()));
     // NewGUI: a pixel count, one more than Haiku's height

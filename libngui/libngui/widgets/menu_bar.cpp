@@ -327,7 +327,8 @@ void BMenuBar::StartMenuBar(int32 menuIndex, bool sticky, bool showMenu,
 }
 
 void BMenuBar::_InitData() {
-  const float fontSize = TextSystem::Default().FontSize(FontRole::Plain);
+  const float fontSize =
+      text::TextSystem::get_default().font_size(text::FontRole::plain);
   float lr = fontSize * 2.0f / 3.0f, tb = fontSize / 6.0f;
   SetItemMargins(lr, tb, lr, tb);
 

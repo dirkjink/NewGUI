@@ -8,7 +8,7 @@
  * NewGUI (see CheckBox.h): asynchronous tracking only, no icons, archiving
  * or scripting. Sizes are pixel counts (Haiku's plus 1); the box frame is
  * Haiku's inclusive one as a half-open rectangle, on the same pixels.
- * Measured with TextSystem::Default() in the view's font (BView::SetFont();
+ * Measured with TextSystem::get_default() in the view's font (BView::SetFont();
  * the plain role without one).
  *
  * Authors (Haiku):
@@ -36,7 +36,8 @@ namespace {
 
 // The least height of a check box made with a frame (its constructor).
 float MinimumHeight() {
-  const FontHeight fontHeight = TextSystem::Default().Height(FontRole::Plain);
+  const text::FontHeight fontHeight =
+      text::TextSystem::get_default().height(text::FontRole::plain);
   // NewGUI: a pixel count
   return std::ceil(6.0f + fontHeight.ascent + fontHeight.descent) + 1;
 }
@@ -230,16 +231,16 @@ void BCheckBox::LayoutInvalidated(bool /* descendants*/) {
   fPreferredSize = kUnsetSize;
 }
 
-gfx::Rect BCheckBox::_CheckBoxFrame(const FontHeight& fontHeight) const {
+gfx::Rect BCheckBox::_CheckBoxFrame(const text::FontHeight& fontHeight) const {
   // NewGUI: the look may set the side of the box and keep room around it
   // for the focus ring (18.14); Haiku's size mirrors the room (left and
   // top) to the right and bottom
-  const Insets room = Look().MarkFocusInsets(TextSystem::Default());
+  const Insets room = Look().MarkFocusInsets(text::TextSystem::get_default());
   const float left =
       std::isfinite(room.left) ? std::max(0.0f, room.left) : 0.0f;
   const float top = std::isfinite(room.top) ? std::max(2.0f, room.top) : 2.0f;
-  if (const std::optional<float> side =
-          Look().ControlHeight(ControlKind::CheckBox, TextSystem::Default())) {
+  if (const std::optional<float> side = Look().ControlHeight(
+          ControlKind::CheckBox, text::TextSystem::get_default())) {
     return {left, top, left + *side, top + *side};
   }
   // Haiku's BRect(0, 2, ceilf(3 + ascent), ceilf(5 + ascent)), inclusive
@@ -249,13 +250,14 @@ gfx::Rect BCheckBox::_CheckBoxFrame(const FontHeight& fontHeight) const {
 
 gfx::Rect BCheckBox::_CheckBoxFrame() const {
   return _CheckBoxFrame(
-      detail::ViewText::Height(_OwnFont(), TextSystem::Default()));
+      detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default()));
 }
 
 gfx::Size BCheckBox::_ValidatePreferredSize() {
   if (!BLayoutUtils::IsSet(fPreferredSize.w)) {
-    const TextSystem& text = TextSystem::Default();
-    const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
+    const text::TextSystem& text = text::TextSystem::get_default();
+    const text::FontHeight fontHeight =
+        detail::ViewText::Height(_OwnFont(), text);
 
     // Haiku: rect.right + rect.left and rect.bottom + rect.top of its
     // inclusive box frame

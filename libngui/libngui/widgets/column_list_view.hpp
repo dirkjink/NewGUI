@@ -509,15 +509,16 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
 
   // Appearance
 
-  void SetFont(const BFont& font, BFontModeFlags mode = kFontAll) override;
+  void SetFont(const text::Font& font,
+               text::FontModeFlags mode = text::font_all) override;
   /*!< The font of the rows and of the titles (Haiku:
        deprecated, but kept). */
-  void SetFont(BColumnListViewFont which, const BFont& font,
-               BFontModeFlags mode = kFontAll);
+  void SetFont(BColumnListViewFont which, const text::Font& font,
+               text::FontModeFlags mode = text::font_all);
   /*!< The font of the rows or of the titles; the titles'
        height follows theirs (Haiku: the plain font's,
        and row heights stay as set, as Haiku's). */
-  void GetFont(BColumnListViewFont which, BFont* font) const;
+  void GetFont(BColumnListViewFont which, text::Font* font) const;
   /*!< The font of the rows or of the titles. */
   using BView::GetFont;
   void SetColor(BColumnListViewColor which, gfx::Color color);

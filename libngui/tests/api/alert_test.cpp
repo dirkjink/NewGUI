@@ -110,7 +110,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   const float factor = 12.0f / 11.0f;
   const auto go = [](BButtonWidth width, BButtonSpacing spacing) {
     auto alert = std::make_unique<AskableAlert>("Title", "Something happened.",
@@ -154,7 +154,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
     Key(alert, "\n");
     (void)alert.WaitForLooperQuit(5s);
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A looper that keeps the "which" of the kAnswered messages it gets.
@@ -197,7 +197,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   auto answers = std::make_shared<std::vector<int32>>();
   const BMessenger looper =
       *BLooper::Run(std::make_unique<AnswerLooper>(answers));
@@ -245,7 +245,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
 
   (void)looper.SendMessage(kQuitRequested);
   (void)looper.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A view that counts the mouse buttons pressed on it.

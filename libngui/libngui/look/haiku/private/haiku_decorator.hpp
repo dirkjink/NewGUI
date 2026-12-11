@@ -16,7 +16,7 @@ namespace ngui::detail {
 
 class HaikuDecorator : public Decorator {
  public:
-  explicit HaikuDecorator(const TextSystem& text);
+  explicit HaikuDecorator(const text::TextSystem& text);
 
  protected:
   void _DrawFrame(compat::CompatView& view, compat::BRect rect) override;

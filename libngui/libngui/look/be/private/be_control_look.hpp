@@ -31,7 +31,7 @@ namespace ngui::compat {
 
 class BeControlLook : public BControlLook {
  public:
-  BeControlLook(const TextSystem& text, const Palette& palette);
+  BeControlLook(const text::TextSystem& text, const Palette& palette);
   virtual ~BeControlLook();
 
   virtual BAlignment DefaultLabelAlignment() const;
@@ -320,7 +320,7 @@ class BeControlLook : public BControlLook {
                   const rgb_color& bottom, uint32 borders = B_ALL_BORDERS);
 
  private:
-  const TextSystem& fText;
+  const text::TextSystem& fText;
   // NewGUI: for be_plain_font.
   const Palette& fPalette;
   // NewGUI: for ui_color() without a view.

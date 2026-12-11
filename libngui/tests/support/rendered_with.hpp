@@ -50,7 +50,8 @@ template <typename BackendT>
 class RenderedWith {
  public:
   RenderedWith(const DisplayListRef& list, Size device, float scale = 1,
-               Point offset = {0, 0}, std::span<const FontFile> fonts = {});
+               Point offset = {0, 0},
+               std::span<const text::FontFile> fonts = {});
 
   Rgba At(int x, int y) const;
 
@@ -62,10 +63,10 @@ class RenderedWith {
 template <typename BackendT>
 RenderedWith<BackendT>::RenderedWith(const DisplayListRef& list, Size device,
                                      float scale, Point offset,
-                                     std::span<const FontFile> fonts)
+                                     std::span<const text::FontFile> fonts)
     : fSurface(fBackend.CreateOffscreenSurface(device, scale)) {
-  for (const FontFile& font : fonts) {
-    (void)fBackend.AddFont(font.id, font.data, font.faceIndex);
+  for (const text::FontFile& font : fonts) {
+    (void)fBackend.AddFont(font.id, font.data, font.face_index);
   }
   fBackend.BeginFrame(*fSurface, {1, 1, 1, 1});
   fBackend.Render(*list, offset);

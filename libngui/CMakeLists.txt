@@ -106,13 +106,13 @@ configure_file(libngui/version.hpp.in "${PROJECT_BINARY_DIR}/libngui/version.hpp
 # (ngui::svg). The list matches kSystemIcons in gfx/icon_utils.cpp.
 set(libngui_embedded_icons)
 foreach(icon IN ITEMS
-        "Alert_Info|kAlertInfo"
-        "Alert_Idea|kAlertIdea"
-        "Alert_Warning|kAlertWarning"
-        "Alert_Stop|kAlertStop"
-        "Notify_Notice|kNotifyNotice"
-        "Notify_Achtung|kNotifyAchtung"
-        "Notify_Danger|kNotifyDanger")
+        "Alert_Info|alert_info"
+        "Alert_Idea|alert_idea"
+        "Alert_Warning|alert_warning"
+        "Alert_Stop|alert_stop"
+        "Notify_Notice|notify_notice"
+        "Notify_Achtung|notify_achtung"
+        "Notify_Danger|notify_danger")
     string(REPLACE "|" ";" parts "${icon}")
     list(GET parts 0 file)
     list(GET parts 1 symbol)
@@ -121,7 +121,8 @@ foreach(icon IN ITEMS
     add_custom_command(
         OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
-            "-DSYMBOL=${symbol}" -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
+            -DNAMESPACE=ngui::gfx::embedded "-DSYMBOL=${symbol}"
+            -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
         DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
         COMMENT "Embedding ${file}.svg"
         VERBATIM)
@@ -681,12 +682,12 @@ if(LIBNGUI_WITH_TEXT)
     find_package(SheenBidi CONFIG REQUIRED)
     set(libngui_embedded_fonts)
     foreach(font IN ITEMS
-            "NotoSans-Regular|kNotoSansRegular"
-            "NotoSans-Bold|kNotoSansBold"
-            "NotoSansMono-Regular|kNotoSansMonoRegular"
-            "LiberationSans-Regular|kLiberationSansRegular"
-            "LiberationSans-Bold|kLiberationSansBold"
-            "LiberationMono-Regular|kLiberationMonoRegular")
+            "NotoSans-Regular|noto_sans_regular"
+            "NotoSans-Bold|noto_sans_bold"
+            "NotoSansMono-Regular|noto_sans_mono_regular"
+            "LiberationSans-Regular|liberation_sans_regular"
+            "LiberationSans-Bold|liberation_sans_bold"
+            "LiberationMono-Regular|liberation_mono_regular")
         string(REPLACE "|" ";" parts "${font}")
         list(GET parts 0 file)
         list(GET parts 1 symbol)
@@ -695,7 +696,8 @@ if(LIBNGUI_WITH_TEXT)
         add_custom_command(
             OUTPUT "${output}"
             COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
-                "-DSYMBOL=${symbol}" -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
+                -DNAMESPACE=ngui::text::embedded "-DSYMBOL=${symbol}"
+                -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             COMMENT "Embedding ${file}.ttf"
             VERBATIM)

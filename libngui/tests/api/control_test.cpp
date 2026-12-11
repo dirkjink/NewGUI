@@ -394,7 +394,7 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
   BStringView lines({0, 0, 100, 30}, "lines", "Hi\nYou");
   lines.SetAlignment(BHorizontalAlignment::Right);
   BStringView narrow({0, 0, 30, 20}, "narrow", "Hello");
-  narrow.SetTruncation(TruncationMode::End);
+  narrow.SetTruncation(text::TruncationMode::end);
 
   // When
   gfx::Canvas canvas({0, 0, 100, 30});

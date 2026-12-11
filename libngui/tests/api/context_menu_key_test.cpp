@@ -201,7 +201,7 @@ TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const BMessenger window = *BLooper::Run(std::make_unique<TextWindow>());
 
   // When
@@ -211,7 +211,7 @@ TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
   EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(reply.GetInt32("popups", -1), 1);

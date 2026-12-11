@@ -33,9 +33,11 @@ class StubLook : public ControlLook {
     return {BHorizontalAlignment::Left, BVerticalAlignment::Middle};
   }
 
-  float DefaultLabelSpacing(const TextSystem&) const override { return 5; }
+  float DefaultLabelSpacing(const text::TextSystem&) const override {
+    return 5;
+  }
 
-  float DefaultItemSpacing(const TextSystem&) const override { return 5; }
+  float DefaultItemSpacing(const text::TextSystem&) const override { return 5; }
 
   void DrawButtonFrame(DrawContext&, gfx::Rect& rect, const gfx::Color&,
                        const gfx::Color&, ControlStateFlags,
@@ -271,12 +273,12 @@ class StubLook : public ControlLook {
     Record("DrawLabel");
   }
 
-  Insets FrameInsets(const TextSystem&, FrameType,
+  Insets FrameInsets(const text::TextSystem&, FrameType,
                      ControlStateFlags) const override {
     return {1, 2, 3, 4};
   }
 
-  Insets BackgroundInsets(const TextSystem&, BackgroundType,
+  Insets BackgroundInsets(const text::TextSystem&, BackgroundType,
                           ControlStateFlags) const override {
     return {1, 2, 3, 4};
   }
@@ -324,7 +326,7 @@ class StubLook : public ControlLook {
     Record("DrawScrollBarBorder");
   }
 
-  float ScrollBarWidth(const TextSystem&, BOrientation) const override {
+  float ScrollBarWidth(const text::TextSystem&, BOrientation) const override {
     return 5;
   }
 

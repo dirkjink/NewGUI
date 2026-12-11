@@ -52,17 +52,17 @@ std::string_view Text(std::span<const std::byte> bytes) {
 
 // The gallery of the Haiku look with two lines of text in the bundled fonts
 // and a picture of 16 × 16 pixels below it, on white.
-DisplayListRef Gallery(const TextSystem& text, ImageHandle picture) {
+DisplayListRef Gallery(const text::TextSystem& text, ImageHandle picture) {
   const DisplayListRef controls = LookGallery(*CreateHaikuLook());
   const Rect bounds = controls->Bounds();
   Canvas canvas({0, 0, bounds.Width(), bounds.Height() + 60});
   canvas.FillRect({0, 0, bounds.Width(), bounds.Height() + 60},
                   {.color = {1, 1, 1, 1}});
   canvas.DrawList(controls, {-bounds.x0, -bounds.y0});
-  text.Shape("Printed by NewGUI", FontRole::Plain)
-      .Draw(canvas, {6, bounds.Height() + 18}, {.color = {0, 0, 0, 1}});
-  text.Shape("Bold and blue", FontRole::Bold)
-      .Draw(canvas, {6, bounds.Height() + 38},
+  text.shape("Printed by NewGUI", text::FontRole::plain)
+      .draw(canvas, {6, bounds.Height() + 18}, {.color = {0, 0, 0, 1}});
+  text.shape("Bold and blue", text::FontRole::bold)
+      .draw(canvas, {6, bounds.Height() + 38},
             {.color = {0.1f, 0.2f, 0.7f, 1}});
   canvas.DrawImage(picture, {0, 0, 16, 16},
                    {150, bounds.Height() + 24, 182, bounds.Height() + 56});
@@ -104,13 +104,13 @@ TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
   if (!CanRaster() || !CanReadText()) {
     GTEST_SKIP() << "no pdftoppm or pdftotext";
   }
-  const auto text = text::FontTextSystem::CreateBundled(12);
+  const auto text = text::FontTextSystem::create_bundled(12);
   ASSERT_TRUE(text.has_value());
   const ImageHandle picture = Picture();
   const DisplayListRef list = Gallery(**text, picture);
   SkiaBackend cpu;
-  for (const FontFile& font : (*text)->Fonts()) {
-    (void)cpu.AddFont(font.id, font.data, font.faceIndex);
+  for (const text::FontFile& font : (*text)->fonts()) {
+    (void)cpu.AddFont(font.id, font.data, font.face_index);
   }
 
   // When

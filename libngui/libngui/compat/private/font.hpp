@@ -37,8 +37,9 @@ class BFont {
   BFont();
   // Without metrics until GetFont() fills it, as in
   // `BFont font; view->GetFont(&font);`.
-  BFont(const TextSystem& text, FontRole role = FontRole::Plain);
-  BFont(const TextSystem& text, const FontSpec& spec);
+  BFont(const text::TextSystem& text,
+        text::FontRole role = text::FontRole::plain);
+  BFont(const text::TextSystem& text, const text::FontSpec& spec);
   // a font of NewGUI's (ngui::BFont::Spec()), e.g. a
   // view's (BView::SetFont())
 
@@ -46,8 +47,8 @@ class BFont {
   void SetSize(float size);
   float FalseBoldWidth() const;
   void SetFalseBoldWidth(float width);
-  FontRole Role() const;
-  const TextSystem& Text() const;
+  text::FontRole Role() const;
+  const text::TextSystem& Text() const;
 
   float StringWidth(const char* string) const;
   void GetHeight(font_height* height) const;
@@ -57,33 +58,37 @@ class BFont {
   // FontSpec, which has its size.
   float Scale() const;
   // \a string shaped in this font at its size.
-  ShapedText Shape(const char* string) const;
+  text::ShapedText Shape(const char* string) const;
 
  private:
-  static const TextSystem& _NoText();
+  static const text::TextSystem& _NoText();
 
-  const TextSystem* fText;
-  FontRole fRole;
+  const text::TextSystem* fText;
+  text::FontRole fRole;
   float fSize;
   float fFalseBoldWidth = 0;
-  std::optional<FontSpec> fSpec;
+  std::optional<text::FontSpec> fSpec;
 };
 
-inline const TextSystem& BFont::_NoText() {
-  class NoText : public TextSystem {
+inline const text::TextSystem& BFont::_NoText() {
+  class NoText : public text::TextSystem {
    public:
-    float FontSize(FontRole) const override { return 0; }
+    float font_size(text::FontRole) const override { return 0; }
 
-    FontHeight Height(FontRole) const override { return {0, 0, 0}; }
+    text::FontHeight height(text::FontRole) const override { return {0, 0, 0}; }
 
-    float StringWidth(std::string_view, FontRole) const override { return 0; }
+    float string_width(std::string_view, text::FontRole) const override {
+      return 0;
+    }
 
-    std::string Truncate(std::string_view text, float, TruncationMode,
-                         FontRole) const override {
+    std::string truncate(std::string_view text, float, text::TruncationMode,
+                         text::FontRole) const override {
       return std::string(text);
     }
 
-    ShapedText Shape(std::string_view, FontRole) const override { return {}; }
+    text::ShapedText shape(std::string_view, text::FontRole) const override {
+      return {};
+    }
   };
   static const NoText kNoText;
   return kNoText;
@@ -91,14 +96,14 @@ inline const TextSystem& BFont::_NoText() {
 
 inline BFont::BFont() : BFont(_NoText()) {}
 
-inline BFont::BFont(const TextSystem& text, FontRole role)
-    : fText(&text), fRole(role), fSize(text.FontSize(role)) {}
+inline BFont::BFont(const text::TextSystem& text, text::FontRole role)
+    : fText(&text), fRole(role), fSize(text.font_size(role)) {}
 
-inline BFont::BFont(const TextSystem& text, const FontSpec& spec)
+inline BFont::BFont(const text::TextSystem& text, const text::FontSpec& spec)
     : fText(&text),
-      fRole(FontRole::Plain),
+      fRole(text::FontRole::plain),
       fSize(spec.size),
-      fFalseBoldWidth(spec.falseBoldWidth),
+      fFalseBoldWidth(spec.false_bold_width),
       fSpec(spec) {}
 
 inline float BFont::Size() const { return fSize; }
@@ -119,26 +124,26 @@ inline void BFont::SetFalseBoldWidth(float width) {
   fFalseBoldWidth = width > 0 ? width : 0;
 }
 
-inline FontRole BFont::Role() const { return fRole; }
+inline text::FontRole BFont::Role() const { return fRole; }
 
-inline const TextSystem& BFont::Text() const { return *fText; }
+inline const text::TextSystem& BFont::Text() const { return *fText; }
 
 inline float BFont::Scale() const {
   if (fSpec.has_value()) {
     return 1.0f;
   }
-  const float roleSize = fText->FontSize(fRole);
+  const float roleSize = fText->font_size(fRole);
   return roleSize > 0 ? fSize / roleSize : 1.0f;
 }
 
-inline ShapedText BFont::Shape(const char* string) const {
+inline text::ShapedText BFont::Shape(const char* string) const {
   const std::string_view text = string != nullptr ? string : "";
   if (fSpec.has_value()) {
-    return fText->Shape(text, *fSpec);
+    return fText->shape(text, *fSpec);
   }
-  ShapedText shaped = fText->Shape(text, fRole);
+  text::ShapedText shaped = fText->shape(text, fRole);
   const float scale = Scale();
-  shaped.sizePx *= scale;
+  shaped.size_px *= scale;
   shaped.advance *= scale;
   for (gfx::Point& position : shaped.positions) {
     position.x *= scale;
@@ -149,18 +154,18 @@ inline ShapedText BFont::Shape(const char* string) const {
 
 inline float BFont::StringWidth(const char* string) const {
   if (fSpec.has_value()) {
-    return fText->StringWidth(string != nullptr ? string : "", *fSpec);
+    return fText->string_width(string != nullptr ? string : "", *fSpec);
   }
-  return fText->StringWidth(string != nullptr ? string : "", fRole) * Scale();
+  return fText->string_width(string != nullptr ? string : "", fRole) * Scale();
 }
 
 inline void BFont::GetHeight(font_height* height) const {
   if (fSpec.has_value()) {
-    const FontHeight metrics = fText->Height(*fSpec);
+    const text::FontHeight metrics = fText->height(*fSpec);
     *height = {metrics.ascent, metrics.descent, metrics.leading};
     return;
   }
-  const FontHeight metrics = fText->Height(fRole);
+  const text::FontHeight metrics = fText->height(fRole);
   const float scale = Scale();
   *height = {metrics.ascent * scale, metrics.descent * scale,
              metrics.leading * scale};
@@ -168,15 +173,15 @@ inline void BFont::GetHeight(font_height* height) const {
 
 inline void BFont::TruncateString(std::string* inOut, uint32 mode,
                                   float width) const {
-  const TruncationMode truncation =
-      mode == B_TRUNCATE_BEGINNING ? TruncationMode::Beginning
-      : mode == B_TRUNCATE_MIDDLE  ? TruncationMode::Middle
-                                   : TruncationMode::End;
+  const text::TruncationMode truncation =
+      mode == B_TRUNCATE_BEGINNING ? text::TruncationMode::beginning
+      : mode == B_TRUNCATE_MIDDLE  ? text::TruncationMode::middle
+                                   : text::TruncationMode::end;
   std::string shown =
       fSpec.has_value()
-          ? fText->Truncate(*inOut, width, truncation, *fSpec)
-          : fText->Truncate(*inOut, width / Scale(), truncation, fRole);
-  TextSystem::ReportTruncation(*inOut, shown);
+          ? fText->truncate(*inOut, width, truncation, *fSpec)
+          : fText->truncate(*inOut, width / Scale(), truncation, fRole);
+  text::TextSystem::report_truncation(*inOut, shown);
   *inOut = std::move(shown);
 }
 

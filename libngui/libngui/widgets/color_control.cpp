@@ -234,14 +234,15 @@ void BColorControl::_InitData(BColorControlLayout layout, float size) {
   const char* green = "Green:";
   const char* blue = "Blue:";
 
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   const auto width = [this, &text](std::string_view string) {
     return detail::ViewText::Width(_OwnFont(), text, string);
   };
   const float labelWidth =
       std::max(width(red), std::max(width(green), width(blue))) +
       kTextFieldsHSpacing;
-  const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
+  const text::FontHeight fontHeight =
+      detail::ViewText::Height(_OwnFont(), text);
   const float labelHeight = fontHeight.ascent + fontHeight.descent;
   // enough room for 3 digits plus 3 digits of padding; NewGUI: pixel
   // counts
@@ -564,8 +565,9 @@ gfx::Rect BColorControl::_RampFrame(std::uint8_t rampIndex) const {
 }
 
 void BColorControl::_SetCellSize(float size) {
-  fCellSize = std::max(
-      kMinCellSize, std::ceil(size * BFont::Plain().Size() / kDefaultFontSize));
+  fCellSize =
+      std::max(kMinCellSize,
+               std::ceil(size * text::Font::plain().size() / kDefaultFontSize));
 }
 
 float BColorControl::_TextRectOffset() {

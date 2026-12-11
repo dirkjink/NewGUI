@@ -161,7 +161,7 @@ class RunningTips {
   explicit RunningTips(gfx::Rect frame = {100, 100, 500, 400})
       : fApp("application/x-vnd.ngui-tool-tip-test") {
     Clock::SetDefault(&fClock);
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fApp.SetPulseRate(Clock::Time::zero());
     auto platform = std::make_unique<FakePlatform>();
     fPlatform = platform.get();
@@ -184,7 +184,7 @@ class RunningTips {
     (void)fWindow.WaitForLooperQuit(5s);
     (void)AppMessenger().SendMessage(kQuitRequested);
     fRunner.join();
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
     Clock::SetDefault(nullptr);
   }
 
@@ -271,7 +271,7 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextToolTip tip("Hello");
   BTextToolTip twoLines("One\nTwo");
   BView view({0, 0, 10, 10}, "view", BResizingMode{}, BViewFlags{});
@@ -319,7 +319,7 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   EXPECT_EQ(longestShow, 3s);
   EXPECT_EQ(shortestHide, 0ms);
   EXPECT_EQ(longestHide, 500ms);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ToolTipTest, ARestingMouseShowsTheTip) {

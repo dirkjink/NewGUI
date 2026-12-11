@@ -152,7 +152,7 @@ std::expected<void, Error> PdfDocument::Close() {
 
 int PdfDocument::PageCount() const { return fData->pages; }
 
-PdfExportBackend::PdfExportBackend(const TextSystem* text,
+PdfExportBackend::PdfExportBackend(const text::TextSystem* text,
                                    const PdfOptions& options)
     : fText(text),
       fOptions(options),
@@ -181,10 +181,11 @@ std::expected<void, Error> PdfExportBackend::Export(
                   bounds.Height() * pointsPerPixel};
 
   // the fonts the text system has loaded by now, fallbacks too
-  const TextSystem& text = fText != nullptr ? *fText : TextSystem::Default();
-  for (const FontFile& font : text.Fonts()) {
+  const text::TextSystem& text =
+      fText != nullptr ? *fText : text::TextSystem::get_default();
+  for (const text::FontFile& font : text.fonts()) {
     if (fFonts.insert(font.id).second) {
-      (void)fBackend->AddFont(font.id, font.data, font.faceIndex);
+      (void)fBackend->AddFont(font.id, font.data, font.face_index);
     }
   }
 
@@ -201,7 +202,7 @@ std::expected<void, Error> PdfExportBackend::Export(
 
 std::expected<std::vector<std::byte>, Error> ExportPdf(
     const DisplayList& list, const Rect& bounds, const ExportOptions& options,
-    const TextSystem* text, const PdfOptions& pdf) {
+    const text::TextSystem* text, const PdfOptions& pdf) {
   PdfExportBackend backend(text, pdf);
   std::ostringstream out(std::ios::binary);
   if (auto exported = backend.Export(list, bounds, out, options);

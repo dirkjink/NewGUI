@@ -389,12 +389,11 @@ def main():
     # included); a name of a source file is one per place.
     msg = re.compile(r"invalid case style for (.+?) '([^']+)'")
     entities = {}
+    ported = {}     # name in compat/ (kept as Haiku's) -> whether it is a type
     for d in fixes:
         m = d['DiagnosticMessage']
         path = m['FilePath']
         if not path.startswith(top + ROOT):
-            continue
-        if path[len(top + ROOT):].startswith('compat/'):
             continue
         mm = msg.match(m['Message'])
         if not mm:
@@ -402,6 +401,9 @@ def main():
         kind, old = mm.group(1), mm.group(2)
         is_type = kind.split()[-1] in ('class', 'struct', 'union', 'enum', 'typedef') \
             or kind.endswith('type alias')
+        if path[len(top + ROOT):].startswith('compat/'):
+            ported[old] = ported.get(old, False) or is_type
+            continue
         sc = scopes(path, m['FileOffset'])
         qual = qualified(sc, old)
         if qual and (is_type or path.endswith('.hpp')):
@@ -523,6 +525,9 @@ def main():
     for e in entities.values():
         owners[e['old']] += 1
         type_owners[e['old']] += e['type']
+    for name, is_type in ported.items():
+        owners[name] += 1
+        type_owners[name] += is_type
     uses_area = re.compile(r'^\s*#\s*include\s*[<"](?:libngui/)?' + (
         re.escape(args.area) + '/' if args.area != 'core' else ''), re.M)
     words = {}      # word -> [(file, offset, whether the file uses the area)]
@@ -557,6 +562,8 @@ def main():
                     r'(?:\.|->)\s*$', t[max(0, off - 20):off]) and not re.match(
                     r'\s*\(', t[off + len(old):off + len(old) + 20]):
                 pass
+            elif ported.get(owner) and f.startswith(top + ROOT + 'compat/'):
+                continue        # compat::BFont, not ngui::BFont
             elif not (owner and re.match('[A-Z]', owner) and re.search(
                     r'\b' + re.escape(owner) + r'\s*::\s*$', t[max(0, off - 100):off])):
                 continue

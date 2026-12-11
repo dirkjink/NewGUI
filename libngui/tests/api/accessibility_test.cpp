@@ -152,7 +152,7 @@ class WindowApp {
       : fApp("application/x-vnd.ngui-accessibility-test"),
         fDriver(fApp),
         fTitle(std::move(title)) {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     auto window = std::make_unique<TestWindow>();
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
@@ -162,7 +162,7 @@ class WindowApp {
   ~WindowApp() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   Driver& Drive() { return fDriver; }

@@ -173,10 +173,10 @@ std::vector<LintFinding> lint_window(BWindow& window,
   // so that a report belongs to the view that drew
   const gfx::Caps caps;
   const DrawEnvironment environment{caps, Palette::Current(),
-                                    TextSystem::Default(), 1};
+                                    text::TextSystem::get_default(), 1};
   for (const Entry& entry : entries) {
     std::set<std::string> cut;
-    TextSystem::SetTruncationObserver(
+    text::TextSystem::set_truncation_observer(
         [&](std::string_view text, std::string_view shown) {
           truncated.insert(entry.view);
           if (cut.insert(std::string(text)).second) {
@@ -187,7 +187,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
         });
     entry.view->Invalidate();
     (void)entry.view->RecordTree(environment);
-    TextSystem::SetTruncationObserver(nullptr);
+    text::TextSystem::set_truncation_observer(nullptr);
   }
   // the window's next frame records them in its own environment again
   for (const Entry& entry : entries) {
@@ -388,12 +388,12 @@ LintReport lint_matrix(
     const LintOptions& options) {
   LintReport report;
   for (const LintConfiguration& configuration : configurations) {
-    const TextSystem* text = &TextSystem::Default();
+    const text::TextSystem* text = &text::TextSystem::get_default();
     const std::shared_ptr<const locale::Catalog> catalog =
         locale::LocaleRoster::get_default()->catalog();
     const std::string look(LookRegistry::Default().Current()->Info().id);
     if (configuration.text != nullptr) {
-      TextSystem::SetDefault(configuration.text);
+      text::TextSystem::set_default(configuration.text);
     }
     if (configuration.pseudo_localized) {
       locale::LocaleRoster::get_default()->set_catalog(
@@ -424,7 +424,7 @@ LintReport lint_matrix(
     }
     (void)LookRegistry::Default().SetCurrent(look);
     locale::LocaleRoster::get_default()->set_catalog(catalog);
-    TextSystem::SetDefault(text);
+    text::TextSystem::set_default(text);
   }
   return report;
 }

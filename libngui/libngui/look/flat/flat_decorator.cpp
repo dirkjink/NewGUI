@@ -41,7 +41,7 @@ constexpr float kBorderResizeLength = 22.0f;
 
 }  // namespace
 
-FlatDecorator::FlatDecorator(const TextSystem& text) : Decorator(text) {}
+FlatDecorator::FlatDecorator(const text::TextSystem& text) : Decorator(text) {}
 
 void FlatDecorator::_GetComponentColors(Component component,
                                         ComponentColors _colors,

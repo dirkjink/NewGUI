@@ -94,7 +94,7 @@ class ColumnRowView : public BView {
 };
 
 // The baseline of a line of a font of \a height centered vertically in rect.
-float ColumnTextBaseline(const gfx::Rect& rect, const FontHeight& height);
+float ColumnTextBaseline(const gfx::Rect& rect, const text::FontHeight& height);
 
 // The horizontal scroll bar: scrolls the titles along with the rows.
 class ColumnScrollBar : public BScrollBar {

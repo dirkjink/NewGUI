@@ -43,7 +43,8 @@ constexpr float kRowDividerTint = 1.07f;
 
 // A line of the plain font and 4 pixels, as BStringItem's.
 float DefaultRowHeight() {
-  const FontHeight height = TextSystem::Default().Height(FontRole::Plain);
+  const text::FontHeight height =
+      text::TextSystem::get_default().height(text::FontRole::plain);
   return std::ceil(height.ascent) + std::ceil(height.descent) +
          std::ceil(height.leading) + 4;
 }
@@ -74,7 +75,8 @@ bool IsInSubtree(const BRow* row, const BRow* root,
 
 }  // namespace
 
-float ColumnTextBaseline(const gfx::Rect& rect, const FontHeight& height) {
+float ColumnTextBaseline(const gfx::Rect& rect,
+                         const text::FontHeight& height) {
   return std::round(rect.y0 +
                     (rect.Height() - height.ascent - height.descent) / 2 +
                     height.ascent);
@@ -903,14 +905,15 @@ void BColumnListView::ScrollTo(const BRow* row) {
 
 // #pragma mark - appearance
 
-void BColumnListView::SetFont(const BFont& font, BFontModeFlags mode) {
+void BColumnListView::SetFont(const text::Font& font,
+                              text::FontModeFlags mode) {
   BView::SetFont(font, mode);
   SetFont(BColumnListViewFont::Row, font, mode);
   SetFont(BColumnListViewFont::Header, font, mode);
 }
 
-void BColumnListView::SetFont(BColumnListViewFont which, const BFont& font,
-                              BFontModeFlags mode) {
+void BColumnListView::SetFont(BColumnListViewFont which, const text::Font& font,
+                              text::FontModeFlags mode) {
   if (which == BColumnListViewFont::Row) {
     fRowView->SetFont(font, mode);
   } else {
@@ -921,7 +924,8 @@ void BColumnListView::SetFont(BColumnListViewFont which, const BFont& font,
   Invalidate();
 }
 
-void BColumnListView::GetFont(BColumnListViewFont which, BFont* font) const {
+void BColumnListView::GetFont(BColumnListViewFont which,
+                              text::Font* font) const {
   if (which == BColumnListViewFont::Row) {
     fRowView->GetFont(font);
   } else {
@@ -957,7 +961,7 @@ gfx::Point BColumnListView::SuggestTextPosition(const BRow* row,
   if (rect.IsEmpty()) {
     return {0, 0};
   }
-  FontHeight height;
+  text::FontHeight height;
   fRowView->GetFontHeight(&height);
   return {rect.x0 + kTextMargin, ColumnTextBaseline(rect, height)};
 }
@@ -988,8 +992,8 @@ void BColumnListView::DrawLatch(BView* view, DrawContext& context,
 
   // a square as large as the font, centered
   const float fontSize = context.font != nullptr
-                             ? context.font->Size()
-                             : context.text.FontSize(FontRole::Plain);
+                             ? context.font->size()
+                             : context.text.font_size(text::FontRole::plain);
   const float size = std::min({fontSize, frame.Width(), frame.Height()});
   const float left = std::floor(frame.x0 + (frame.Width() - size) / 2);
   const float top = std::floor(frame.y0 + (frame.Height() - size) / 2);
@@ -1274,7 +1278,7 @@ void BColumnListView::KeyDown(std::string_view bytes) {
 
 gfx::Size BColumnListView::MinSize() {
   const float border = BorderSize(fBorderStyle);
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   const float scrollBar =
       _BarsOverlay() ? 0.0f
                      : Look().ScrollBarWidth(text, BOrientation::Vertical);
@@ -1289,7 +1293,7 @@ gfx::Size BColumnListView::MinSize() {
 
 gfx::Size BColumnListView::PreferredSize() {
   const float border = BorderSize(fBorderStyle);
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   const float scrollBar =
       _BarsOverlay() ? 0.0f
                      : Look().ScrollBarWidth(text, BOrientation::Vertical);
@@ -1495,7 +1499,7 @@ void BColumnListView::_Init(BBorderStyle border, bool showHorizontalScrollBar) {
 void BColumnListView::_LayoutChildren() {
   const gfx::Rect bounds = Bounds();
   const float border = BorderSize(fBorderStyle);
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   const float scrollBar = Look().ScrollBarWidth(text, BOrientation::Vertical);
   const float horizontal =
       fHorizontalScrollBar != nullptr
@@ -1551,7 +1555,8 @@ float BColumnListView::_BottomRowHeight() const {
       (_BarsOverlay() && fStatusView == nullptr)) {
     return 0;
   }
-  return Look().ScrollBarWidth(TextSystem::Default(), BOrientation::Horizontal);
+  return Look().ScrollBarWidth(text::TextSystem::get_default(),
+                               BOrientation::Horizontal);
 }
 
 void BColumnListView::_RowsChanged() {
@@ -1718,11 +1723,11 @@ gfx::Rect BColumnListView::_FieldRect(const VisibleRow& row,
 
 float BColumnListView::_TitleHeight() const {
   // a line of the titles' font
-  FontHeight height;
+  text::FontHeight height;
   if (fTitleView != nullptr) {
     fTitleView->GetFontHeight(&height);
   } else {
-    height = TextSystem::Default().Height(FontRole::Plain);
+    height = text::TextSystem::get_default().height(text::FontRole::plain);
   }
   // NewGUI (18.17): as high as the look makes it
   return Look().ColumnTitleHeight(std::ceil(height.ascent) +

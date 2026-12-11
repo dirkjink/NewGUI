@@ -82,7 +82,7 @@ TEST(AlertIconTest, TheTypeGivesTheIcon) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   const svg::LunaSvgRenderer renderer;
   VectorIconRenderer::SetDefault(&renderer);
   const gfx::Rect large{0, 0, 32, 32};
@@ -107,7 +107,7 @@ TEST(AlertIconTest, TheTypeGivesTheIcon) {
   EXPECT_EQ(empty, std::nullopt);
   EXPECT_EQ(given, (gfx::Rect{0, 0, 16, 16}));
   EXPECT_EQ(withoutRenderer, std::nullopt);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

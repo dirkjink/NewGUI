@@ -16,7 +16,7 @@
  * - Asynchronous tracking only; the modification message is sent with
  *   Invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
  * - Draw() does not fill the background; the view does (its view color).
- * - Text is measured with TextSystem::Default() and drawn with the
+ * - Text is measured with TextSystem::get_default() and drawn with the
  *   DrawContext's text system, plain font role.
  *
  * Authors (Haiku):
@@ -58,8 +58,8 @@ BRect ToBRect(const gfx::Rect& rect) {
 float Distance(int32 from, int32 to) { return (float)((double)to - from); }
 
 // The height of \a view's font (BView::FontHeightOf(*this)).
-FontHeight FontHeightOf(const BView& view) {
-  FontHeight height;
+text::FontHeight FontHeightOf(const BView& view) {
+  text::FontHeight height;
   view.GetFontHeight(&height);
   return height;
 }
@@ -510,8 +510,8 @@ void BSlider::DrawText(DrawContext& context) {
   const ControlLook& look = Look();
   ControlStateFlags flags = look.Flags(*this);
 
-  const TextSystem& textSystem = context.text;
-  const FontHeight fontHeight =
+  const text::TextSystem& textSystem = context.text;
+  const text::FontHeight fontHeight =
       detail::ViewText::Height(_OwnFont(), textSystem);
   const auto stringWidth = [&](std::string_view string) {
     return detail::ViewText::Width(_OwnFont(), textSystem, string);
@@ -609,7 +609,7 @@ void BSlider::UpdateTextChanged() {
 gfx::Rect BSlider::BarFrame() const {
   BRect frame(ToBRect(Bounds()));
 
-  const FontHeight fontHeight = FontHeightOf(*this);
+  const text::FontHeight fontHeight = FontHeightOf(*this);
 
   float textHeight =
       std::ceil(fontHeight.ascent) + std::ceil(fontHeight.descent);
@@ -687,7 +687,7 @@ gfx::Rect BSlider::ThumbFrame() const {
 
   BRect frame(ToBRect(Bounds()));
 
-  const FontHeight fontHeight = FontHeightOf(*this);
+  const text::FontHeight fontHeight = FontHeightOf(*this);
 
   float textHeight =
       std::ceil(fontHeight.ascent) + std::ceil(fontHeight.descent);
@@ -1005,7 +1005,7 @@ void BSlider::_SetLocationForValue(int32 value) {
 
 // NewGUI: the look's size of a block thumb (18.14), pixel counts.
 std::optional<gfx::Size> BSlider::_LookThumbSize() const {
-  return Look().SliderThumbSize(TextSystem::Default(), fOrientation);
+  return Look().SliderThumbSize(text::TextSystem::get_default(), fOrientation);
 }
 
 float BSlider::_MinPosition() const {
@@ -1032,7 +1032,7 @@ gfx::Size BSlider::_ValidateMinSize() {
     return fMinSize;
   }
 
-  const FontHeight fontHeight = FontHeightOf(*this);
+  const text::FontHeight fontHeight = FontHeightOf(*this);
 
   float width = 0.0f;
   float height = 0.0f;

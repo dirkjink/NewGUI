@@ -96,7 +96,7 @@ struct ColorState {
 class RunningColor {
  public:
   RunningColor() {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fWindow = *BLooper::Run(std::make_unique<ColorWindow>());
     BMessage activated(kWindowActivated);
     (void)activated.AddBool("active", true);
@@ -106,7 +106,7 @@ class RunningColor {
   ~RunningColor() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   void Send(const BMessage& message) {
@@ -160,7 +160,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
 
   // When
@@ -173,7 +173,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
     texts.emplace_back(
         static_cast<BTextControl*>(control.FindView(name))->Text());
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(packed, Packed(200, 100, 50));
@@ -195,7 +195,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
   const BView* red = control.FindView("_red");
 
@@ -211,7 +211,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   control.SetLayout(BColorControlLayout::Cells32x8);
   control.SetPaletteMode(true);
   const gfx::Rect palette = control.Bounds();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(bounds.Width(), 261 - 1 + 6 + fieldWidth);
@@ -309,7 +309,7 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
   auto* green = static_cast<BTextControl*>(control.FindView("_green"));
   auto* blue = static_cast<BTextControl*>(control.FindView("_blue"));
@@ -321,7 +321,7 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   control.MessageReceived(&entered);
   const int32 value = control.Value();
   const std::string blueText(blue->Text());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(value, Packed(0, 200, 255));
@@ -421,7 +421,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
   control.SetValue(gfx::Color::FromRgba8(40, 80, 120));
 
@@ -440,7 +440,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   control.SetEnabled(false);
   const auto disabled = control.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, hex);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::color_well);
@@ -488,7 +488,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-color-drop-test");
   Driver driver(app);
   auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 600, 300},
@@ -515,7 +515,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   const int32 disabled = ValueOf(ref);
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(dropped, Packed(40, 80, 120));

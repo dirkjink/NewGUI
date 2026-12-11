@@ -148,7 +148,9 @@ class BScrollBar::Private {
         fButtonDown(NOARROW) {
     fScrollBarInfo.minKnobSize =
         (int32)((float)fScrollBarInfo.minKnobSize *
-                (TextSystem::Default().FontSize(FontRole::Plain) / 12.0f));
+                (text::TextSystem::get_default().font_size(
+                     text::FontRole::plain) /
+                 12.0f));
   }
 
   BScrollBar* fScrollBar;
@@ -788,7 +790,7 @@ void BScrollBar::SetBorderHighlighted(bool highlight) {
 void BScrollBar::GetPreferredSize(float* _width, float* _height) {
   // NewGUI: pixel counts; ScrollBarWidth() is Haiku's size, one less.
   const ControlLook& look = Look();
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   if (fOrientation == BOrientation::Vertical) {
     if (_width) {
       *_width = look.ScrollBarWidth(text, BOrientation::Vertical) + 1;

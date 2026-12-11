@@ -8,7 +8,7 @@
  * NewGUI (see Button.h): the mouse is followed asynchronously; no pause
  * before invoking; no icons, archiving or scripting. Sizes are pixel
  * counts: the preferred size and the minimum height of the frame
- * constructor are Haiku's plus 1. Measured with TextSystem::Default() in
+ * constructor are Haiku's plus 1. Measured with TextSystem::get_default() in
  * the view's font (BView::SetFont(); the plain role without one); the
  * frame constructor's minimum height in the plain font, as Haiku's.
  *
@@ -54,10 +54,11 @@ namespace {
 // The least height of a button made with a frame (its constructor): the
 // plain font's size and height.
 float MinimumHeight() {
-  const TextSystem& text = TextSystem::Default();
-  const FontHeight fh = text.Height(FontRole::Plain);
+  const text::TextSystem& text = text::TextSystem::get_default();
+  const text::FontHeight fh = text.height(text::FontRole::plain);
   // NewGUI: a pixel count
-  return text.FontSize(FontRole::Plain) + std::ceil(fh.ascent + fh.descent) + 1;
+  return text.font_size(text::FontRole::plain) +
+         std::ceil(fh.ascent + fh.descent) + 1;
 }
 
 }  // namespace
@@ -353,7 +354,7 @@ void BButton::LayoutInvalidated(bool /* descendants*/) {
 gfx::Size BButton::_ValidatePreferredSize() {
   if (fPreferredSize.w < 0) {
     const ControlLook& look = Look();
-    const TextSystem& text = TextSystem::Default();
+    const text::TextSystem& text = text::TextSystem::get_default();
     const BackgroundType backgroundType = fBehavior == BBehavior::PopUp
                                               ? BackgroundType::ButtonWithPopUp
                                               : BackgroundType::Button;
@@ -386,7 +387,8 @@ gfx::Size BButton::_ValidatePreferredSize() {
     float height = -1;
 
     if (hasLabel) {
-      const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
+      const text::FontHeight fontHeight =
+          detail::ViewText::Height(_OwnFont(), text);
       float textHeight = fontHeight.ascent + fontHeight.descent;
       height = std::ceil(textHeight * 1.8f);
       float margins = height - std::ceil(textHeight);
@@ -426,7 +428,8 @@ gfx::Rect BButton::_PopUpRect() const {
   }
 
   const Insets insets = Look().FrameAndBackgroundInsets(
-      TextSystem::Default(), FrameType::Button, BackgroundType::ButtonWithPopUp,
+      text::TextSystem::get_default(), FrameType::Button,
+      BackgroundType::ButtonWithPopUp,
       IsDefault() ? ControlStateFlags(ControlState::DefaultButton)
                   : ControlStateFlags());
 

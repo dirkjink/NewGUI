@@ -71,10 +71,10 @@ class FormWindow : public BWindow {
 class FormApp {
  public:
   FormApp()
-      : fText(std::move(*text::FontTextSystem::CreateBundled())),
+      : fText(std::move(*text::FontTextSystem::create_bundled())),
         fApp("application/x-vnd.ngui-snapshot-skia-test") {
     (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
-    TextSystem::SetDefault(fText.get());
+    text::TextSystem::set_default(fText.get());
     fDriver = std::make_unique<Driver>(fApp);
     auto window = std::make_unique<FormWindow>();
     window->Show();
@@ -86,7 +86,7 @@ class FormApp {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
     fDriver.reset();
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   Driver& Drive() { return *fDriver; }

@@ -38,7 +38,7 @@ const SourceFont* Find(const std::vector<SourceFont>& fonts,
 
 TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
   // What is tested: The CoreText source over the fonts macOS brings:
-  // List(); Fallback() for "A" like Helvetica, for 日 and for م like Noto
+  // list(); fallback() for "A" like Helvetica, for 日 and for م like Noto
   // Sans, which macOS does not have, and for U+10FFFD, which no font has.
   // Skipped on other systems.
   // Success criteria: The list has Helvetica Regular and Bold, both in
@@ -53,24 +53,24 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
   // 2026-12-04).
   //
   // Given
-  auto source = CreateCoreTextSource();
+  auto source = create_core_text_source();
   if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
-  const FontFamilyStyle helvetica{"Helvetica", "Regular", 1, BFontFace::Regular,
-                                  false};
-  const FontFamilyStyle sans{"Noto Sans", "Regular", 1, BFontFace::Regular,
-                             false};
+  const text::FontFamilyStyle helvetica{"Helvetica", "Regular", 1,
+                                        text::FontFace::regular, false};
+  const text::FontFamilyStyle sans{"Noto Sans", "Regular", 1,
+                                   text::FontFace::regular, false};
 
   // When
-  const std::vector<SourceFont> fonts = (*source)->List();
+  const std::vector<SourceFont> fonts = (*source)->list();
   const std::optional<FontLocation> latin =
-      (*source)->Fallback(U'A', helvetica);
-  const std::optional<FontLocation> han = (*source)->Fallback(U'日', sans);
-  const std::optional<FontLocation> arabic = (*source)->Fallback(U'م', sans);
+      (*source)->fallback(U'A', helvetica);
+  const std::optional<FontLocation> han = (*source)->fallback(U'日', sans);
+  const std::optional<FontLocation> arabic = (*source)->fallback(U'م', sans);
   const std::optional<FontLocation> none =
-      (*source)->Fallback(U'\U0010FFFD', sans);
+      (*source)->fallback(U'\U0010FFFD', sans);
 
   // Then
   const SourceFont* regular = Find(fonts, "Helvetica", "Regular");
@@ -82,9 +82,9 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
   EXPECT_TRUE(regular->location.path.ends_with("/Helvetica.ttc"))
       << regular->location.path;
   EXPECT_EQ(bold->location.path, regular->location.path);
-  EXPECT_NE(bold->location.faceIndex, regular->location.faceIndex);
-  EXPECT_TRUE(bold->face.Has(BFontFace::Bold));
-  EXPECT_FALSE(regular->face.Has(BFontFace::Bold));
+  EXPECT_NE(bold->location.face_index, regular->location.face_index);
+  EXPECT_TRUE(bold->face.Has(text::FontFace::bold));
+  EXPECT_FALSE(regular->face.Has(text::FontFace::bold));
   EXPECT_TRUE(menlo->fixed);
   EXPECT_FALSE(regular->fixed);
   std::set<std::pair<std::string, std::string>> seen;
@@ -120,28 +120,29 @@ TEST(CoreTextSourceTest, ATextSystemUsesTheSystemsFonts) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  auto source = CreateCoreTextSource();
+  auto source = create_core_text_source();
   if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
-  const auto text = std::move(*FontTextSystem::Create(std::move(*source)));
+  const auto text = std::move(*FontTextSystem::create(std::move(*source)));
 
   // When
-  const ShapedText shaped = text->Shape("a日", FontRole::Plain);
-  TextSystem::SetDefault(text.get());
-  BFont font;
-  const bool chosen = font.SetFamilyAndStyle("Helvetica", "Bold").has_value();
-  const float width = font.StringWidth("A");
-  TextSystem::SetDefault(nullptr);
+  const text::ShapedText shaped = text->shape("a日", text::FontRole::plain);
+  text::TextSystem::set_default(text.get());
+  text::Font font;
+  const bool chosen =
+      font.set_family_and_style("Helvetica", "Bold").has_value();
+  const float width = font.string_width("A");
+  text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(shaped.fontRuns.size(), 2u);
-  EXPECT_EQ(shaped.fontRuns[0].font, 1u);
-  EXPECT_GE(shaped.fontRuns[1].font, 7u);
+  ASSERT_EQ(shaped.font_runs.size(), 2u);
+  EXPECT_EQ(shaped.font_runs[0].font, 1u);
+  EXPECT_GE(shaped.font_runs[1].font, 7u);
   ASSERT_EQ(shaped.glyphs.size(), 2u);
   EXPECT_NE(shaped.glyphs[1], 0u);
-  EXPECT_TRUE(text->Style("Helvetica", "Bold").has_value());
+  EXPECT_TRUE(text->style("Helvetica", "Bold").has_value());
   EXPECT_TRUE(chosen);
   EXPECT_NEAR(width, 0.722f * 12, 0.02f);
 }

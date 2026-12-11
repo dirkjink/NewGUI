@@ -1040,10 +1040,10 @@ TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
   tabs->AddTab(Page("Advanced", {80, 60}));
   tabs->ResizeTo(300, 200);
   tabs->Layout(true);
-  const float general =
-      TextSystem::Default().StringWidth("General", FontRole::Plain);
-  const float advanced =
-      TextSystem::Default().StringWidth("Advanced", FontRole::Plain);
+  const float general = text::TextSystem::get_default().string_width(
+      "General", text::FontRole::plain);
+  const float advanced = text::TextSystem::get_default().string_width(
+      "Advanced", text::FontRole::plain);
   // a tab from \a start to \a end along its side
   const auto onSide = [](BTabSide side, float start, float end) {
     switch (side) {

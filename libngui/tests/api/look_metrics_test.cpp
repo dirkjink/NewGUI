@@ -58,7 +58,7 @@ class SizedLook : public StubLook {
   }
 
   std::optional<float> ControlHeight(ControlKind kind,
-                                     const TextSystem&) const override {
+                                     const text::TextSystem&) const override {
     switch (kind) {
       case ControlKind::Button:
         return 30.0f;
@@ -75,7 +75,7 @@ class SizedLook : public StubLook {
     return std::nullopt;
   }
 
-  Insets TextControlInsets(const TextSystem&) const override {
+  Insets TextControlInsets(const text::TextSystem&) const override {
     return {5, 4, 5, 4};
   }
 
@@ -178,14 +178,14 @@ class FocusRoomLook : public StubLook {
   }
 
   std::optional<float> ControlHeight(ControlKind kind,
-                                     const TextSystem&) const override {
+                                     const text::TextSystem&) const override {
     if (kind == ControlKind::CheckBox || kind == ControlKind::RadioButton) {
       return 16.0f;
     }
     return std::nullopt;
   }
 
-  Insets MarkFocusInsets(const TextSystem&) const override {
+  Insets MarkFocusInsets(const text::TextSystem&) const override {
     return {3, 3, 3, 3};
   }
 

@@ -26,7 +26,8 @@ namespace ngui::test {
 
 class StubDecorator : public WindowDecorator {
  public:
-  explicit StubDecorator(const TextSystem& text) : WindowDecorator(text) {}
+  explicit StubDecorator(const text::TextSystem& text)
+      : WindowDecorator(text) {}
 
   static constexpr float kTitleBarHeight = 24;
 
@@ -131,7 +132,7 @@ class StubFrameLook : public StubLook {
   }
 
   std::unique_ptr<WindowDecorator> CreateWindowDecorator(
-      const TextSystem& text) const override {
+      const text::TextSystem& text) const override {
     return std::make_unique<StubDecorator>(text);
   }
 };

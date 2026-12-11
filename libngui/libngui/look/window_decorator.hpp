@@ -83,7 +83,7 @@ class NGUI_EXPORT WindowDecorator {
     Hover        /*!< SetHover() */
   };
 
-  explicit WindowDecorator(const TextSystem& text);
+  explicit WindowDecorator(const text::TextSystem& text);
   /*!< A frame for a titled window, closable, zoomable,
        minimizable and resizable, without title or focus,
        around an empty content; it measures with \a text,
@@ -198,11 +198,11 @@ class NGUI_EXPORT WindowDecorator {
   /*!< The window's state changed as \a change says: the
        decorator lays itself out anew. */
 
-  const TextSystem& Text() const;
+  const text::TextSystem& Text() const;
   /*!< The text system to measure the title with. */
 
  private:
-  const TextSystem& fText;
+  const text::TextSystem& fText;
   BWindowLook fWindowLook = BWindowLook::Titled;
   BWindowFlags fFlags;
   std::string fTitle;

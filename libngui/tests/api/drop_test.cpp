@@ -155,14 +155,14 @@ struct DropState {
 class RunningDrops {
  public:
   explicit RunningDrops(bool filtered = false) {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fWindow = *BLooper::Run(std::make_unique<DropWindow>(filtered));
   }
 
   ~RunningDrops() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   void Event(std::uint32_t what, gfx::Point where, std::string_view field = {},

@@ -67,10 +67,10 @@ Decorator::Look DecoratorLook(BWindowLook look) {
 
 }  // namespace
 
-Decorator::Decorator(const TextSystem& text)
+Decorator::Decorator(const text::TextSystem& text)
     : WindowDecorator(text),
       fText(text),
-      fFont(text, FontRole::Bold),
+      fFont(text, text::FontRole::bold),
       fFrame(0, 0, -1, -1) {
   _DoLayout();
 }
@@ -92,9 +92,9 @@ void Decorator::StateChanged(Change change) {
       fTab.look = DecoratorLook(WindowLook());
       // TabDecorator::_UpdateFont(): a floating window's tab in the
       // plain font, the others in the bold one
-      fFont =
-          compat::BFont(fText, fTab.look == Look::Floating ? FontRole::Plain
-                                                           : FontRole::Bold);
+      fFont = compat::BFont(fText, fTab.look == Look::Floating
+                                       ? text::FontRole::plain
+                                       : text::FontRole::bold);
       _DoLayout();
       break;
     case Change::Flags:
@@ -609,7 +609,7 @@ float Decorator::_TitleWidth(const std::string& title) const {
   }
   const float scale = fFont.Scale();
   for (float width = shaped; width < shaped * 2 + 16; width += 1) {
-    if (fText.Truncate(title, width / scale, TruncationMode::Middle,
+    if (fText.truncate(title, width / scale, text::TruncationMode::middle,
                        fFont.Role()) == title) {
       return width;
     }
@@ -634,7 +634,7 @@ float Decorator::_SingleTabOffsetAndSize(float& tabSize) {
 }
 
 std::unique_ptr<Decorator> MakeDecorator(std::string_view lookId,
-                                         const TextSystem& text) {
+                                         const text::TextSystem& text) {
   // the looks ported from Haiku, each with Haiku's decorator for it
   if (lookId == "be") {
     return std::make_unique<BeDecorator>(text);

@@ -49,7 +49,8 @@ static const float kButtonPopUpIndicatorWidth = 11;
 static const rgb_color kBlack = {0, 0, 0, 255};
 static const rgb_color kWhite = {255, 255, 255, 255};
 
-BeControlLook::BeControlLook(const TextSystem& text, const Palette& palette)
+BeControlLook::BeControlLook(const text::TextSystem& text,
+                             const Palette& palette)
     : fText(text), fPalette(palette) {}
 
 BeControlLook::~BeControlLook() {}
@@ -59,11 +60,13 @@ BAlignment BeControlLook::DefaultLabelAlignment() const {
 }
 
 float BeControlLook::DefaultLabelSpacing() const {
-  return ceilf(static_cast<float>(fText.FontSize(FontRole::Plain) / 2.0));
+  return ceilf(
+      static_cast<float>(fText.font_size(text::FontRole::plain) / 2.0));
 }
 
 float BeControlLook::DefaultItemSpacing() const {
-  return ceilf(static_cast<float>(fText.FontSize(FontRole::Plain) * 0.85));
+  return ceilf(
+      static_cast<float>(fText.font_size(text::FontRole::plain) * 0.85));
 }
 
 void BeControlLook::DrawButtonFrame(BView* view, BRect& rect,

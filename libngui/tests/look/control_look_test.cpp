@@ -18,18 +18,20 @@ namespace {
 using namespace ngui;
 
 // A text system with fixed metrics, enough for looks that only measure.
-class FixedTextSystem : public TextSystem {
+class FixedTextSystem : public text::TextSystem {
  public:
-  float FontSize(FontRole) const override { return 12; }
-  FontHeight Height(FontRole) const override { return {9, 3, 1}; }
-  float StringWidth(std::string_view text, FontRole) const override {
+  float font_size(text::FontRole) const override { return 12; }
+  text::FontHeight height(text::FontRole) const override { return {9, 3, 1}; }
+  float string_width(std::string_view text, text::FontRole) const override {
     return 7.0f * static_cast<float>(text.size());
   }
-  std::string Truncate(std::string_view text, float, TruncationMode,
-                       FontRole) const override {
+  std::string truncate(std::string_view text, float, text::TruncationMode,
+                       text::FontRole) const override {
     return std::string(text);
   }
-  ShapedText Shape(std::string_view, FontRole) const override { return {}; }
+  text::ShapedText shape(std::string_view, text::FontRole) const override {
+    return {};
+  }
 };
 
 TEST(ControlLookTest, FramesShrinkTheRectangle) {

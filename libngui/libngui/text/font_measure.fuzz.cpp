@@ -24,7 +24,7 @@ namespace {
 
 // The characters BFont measures in \a text: a lead byte and its
 // continuation bytes, the first byte always starting one.
-std::size_t CountCharacters(std::string_view text) {
+std::size_t count_characters(std::string_view text) {
   std::size_t count = text.empty() ? 0 : 1;
   for (std::size_t i = 1; i < text.size(); i++) {
     if ((static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
@@ -34,7 +34,7 @@ std::size_t CountCharacters(std::string_view text) {
   return count;
 }
 
-bool IsFinite(const ngui::gfx::Rect& rect) {
+bool is_finite(const ngui::gfx::Rect& rect) {
   return std::isfinite(rect.x0) && std::isfinite(rect.y0) &&
          std::isfinite(rect.x1) && std::isfinite(rect.y1);
 }
@@ -55,49 +55,49 @@ NGUI_FUZZ_TARGET(FontMeasure) {
   // character by character; broken UTF-8 must not throw it off.
   //
   // Given
-  static const std::unique_ptr<ngui::text::FontTextSystem> kText =
-      std::move(*ngui::text::FontTextSystem::CreateBundled());
+  static const std::unique_ptr<ngui::text::FontTextSystem> text_system =
+      std::move(*ngui::text::FontTextSystem::create_bundled());
   if (data.empty()) {
     return;
   }
-  ngui::TextSystem::SetDefault(kText.get());
-  ngui::BFont font =
-      ngui::BFont::OfRole(static_cast<ngui::FontRole>(data[0] % 3));
-  font.SetSize(static_cast<float>(data[0] / 3 % 64 + 1));
-  font.SetSpacing(static_cast<ngui::BFontSpacing>(data[0] % 4));
+  ngui::text::TextSystem::set_default(text_system.get());
+  ngui::text::Font font =
+      ngui::text::Font::of_role(static_cast<ngui::text::FontRole>(data[0] % 3));
+  font.set_size(static_cast<float>(data[0] / 3 % 64 + 1));
+  font.set_spacing(static_cast<ngui::text::FontSpacing>(data[0] % 4));
   const std::string text(reinterpret_cast<const char*>(data.data() + 1),
                          std::min<std::size_t>(data.size() - 1, 64));
-  const ngui::BEscapementDelta delta{1.5f, -2.5f};
+  const ngui::text::EscapementDelta delta{1.5f, -2.5f};
   const std::string_view strings[] = {text};
 
   // When
-  const std::vector<float> escapements = font.GetEscapements(text);
-  const std::vector<float> spaced = font.GetEscapements(text, &delta);
-  const std::vector<ngui::BEdgeInfo> edges = font.GetEdges(text);
+  const std::vector<float> escapements = font.get_escapements(text);
+  const std::vector<float> spaced = font.get_escapements(text, &delta);
+  const std::vector<ngui::text::EdgeInfo> edges = font.get_edges(text);
   const std::vector<ngui::gfx::Rect> glyphs =
-      font.GetBoundingBoxesAsGlyphs(text);
-  const std::vector<ngui::gfx::Rect> string = font.GetBoundingBoxesAsString(
-      text, ngui::BFontMetricMode::Screen, &delta);
+      font.get_bounding_boxes_as_glyphs(text);
+  const std::vector<ngui::gfx::Rect> string = font.get_bounding_boxes_as_string(
+      text, ngui::text::FontMetricMode::screen, &delta);
   const std::vector<ngui::gfx::Rect> whole =
-      font.GetBoundingBoxesForStrings(strings);
-  const auto shapes = font.GetGlyphShapes(text);
-  const std::vector<bool> has = font.GetHasGlyphs(text);
-  const std::vector<bool> hasHere = font.GetHasGlyphs(text, false);
-  ngui::TextSystem::SetDefault(nullptr);
+      font.get_bounding_boxes_for_strings(strings);
+  const auto shapes = font.get_glyph_shapes(text);
+  const std::vector<bool> has = font.get_has_glyphs(text);
+  const std::vector<bool> has_here = font.get_has_glyphs(text, false);
+  ngui::text::TextSystem::set_default(nullptr);
 
   // Then
-  const std::size_t count = CountCharacters(text);
+  const std::size_t count = count_characters(text);
   NGUI_FUZZ_CHECK(escapements.size() == count && spaced.size() == count);
   NGUI_FUZZ_CHECK(edges.size() == count && glyphs.size() == count);
   NGUI_FUZZ_CHECK(string.size() == count && shapes.size() == count);
-  NGUI_FUZZ_CHECK(has.size() == count && hasHere.size() == count);
-  NGUI_FUZZ_CHECK(whole.size() == 1 && IsFinite(whole[0]));
+  NGUI_FUZZ_CHECK(has.size() == count && has_here.size() == count);
+  NGUI_FUZZ_CHECK(whole.size() == 1 && is_finite(whole[0]));
   for (std::size_t i = 0; i < count; i++) {
     NGUI_FUZZ_CHECK(std::isfinite(escapements[i]) && std::isfinite(spaced[i]));
     NGUI_FUZZ_CHECK(std::isfinite(edges[i].left) &&
                     std::isfinite(edges[i].right));
-    NGUI_FUZZ_CHECK(IsFinite(glyphs[i]) && IsFinite(string[i]));
+    NGUI_FUZZ_CHECK(is_finite(glyphs[i]) && is_finite(string[i]));
     NGUI_FUZZ_CHECK(shapes[i] != nullptr);
-    NGUI_FUZZ_CHECK(!hasHere[i] || has[i]);
+    NGUI_FUZZ_CHECK(!has_here[i] || has[i]);
   }
 }

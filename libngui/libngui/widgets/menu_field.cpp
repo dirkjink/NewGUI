@@ -112,7 +112,9 @@ class BMenuField::LabelLayoutItem : public BAbstractLayoutItem {
 
     // NewGUI: a pixel count
     return {fParent->fLayoutData.labelWidth +
-                fParent->Look().DefaultLabelSpacing(TextSystem::Default()) + 1,
+                fParent->Look().DefaultLabelSpacing(
+                    text::TextSystem::get_default()) +
+                1,
             fParent->fLayoutData.labelHeight};
   }
 
@@ -584,7 +586,7 @@ void BMenuField::DoLayout() {
                        fLayoutData.labelLayoutItem->Frame().x0);
   } else if (fLayoutData.labelWidth > 0) {
     divider = fLayoutData.labelWidth +
-              Look().DefaultLabelSpacing(TextSystem::Default());
+              Look().DefaultLabelSpacing(text::TextSystem::get_default());
   }
 
   // menu bar
@@ -757,9 +759,9 @@ void BMenuField::_ValidateLayoutData() {
     return;
   }
 
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   if (!fLabel.empty()) {
-    const FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
+    const text::FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
     fLayoutData.labelWidth =
         std::ceil(detail::ViewText::Width(_OwnFont(), text, fLabel));
     // NewGUI: a pixel count, one more than Haiku's height

@@ -26,7 +26,9 @@
 namespace ngui {
 
 class BControl;
-class BFont;
+namespace text {
+class Font;
+}
 class WindowDecorator;
 
 // The vocabulary shared by all looks (specification 18.3, L5): the meaning
@@ -151,9 +153,9 @@ struct LookFont {
     the current look. Only fonts the text system bundles count, so that every
     machine shows the same; others leave the role to the text system. */
 struct LookFonts {
-  LookFont plain; /*!< FontRole::Plain. */
-  LookFont bold;  /*!< FontRole::Bold. */
-  LookFont fixed; /*!< FontRole::Fixed. */
+  LookFont plain; /*!< FontRole::plain. */
+  LookFont bold;  /*!< FontRole::bold. */
+  LookFont fixed; /*!< FontRole::fixed. */
 };
 
 /*! The controls whose height a look may set (ControlLook::ControlHeight(),
@@ -228,12 +230,12 @@ struct NGUI_EXPORT LookInfo {
 /*! Everything a look draws with (specification 18.3, L1): the Canvas, the
     capabilities of the active backend, the palette and the text system. */
 struct DrawContext {
-  gfx::Canvas& canvas;    /*!< Core profile (specification 6). */
-  const gfx::Caps& caps;  /*!< Capabilities of the active backend. */
-  const Palette& palette; /*!< System colors. */
-  const TextSystem& text; /*!< Metrics and shaping. */
-  float scale;            /*!< Only informative, e.g. for icon sizes. */
-  const BFont* font = nullptr;
+  gfx::Canvas& canvas;          /*!< Core profile (specification 6). */
+  const gfx::Caps& caps;        /*!< Capabilities of the active backend. */
+  const Palette& palette;       /*!< System colors. */
+  const text::TextSystem& text; /*!< Metrics and shaping. */
+  float scale;                  /*!< Only informative, e.g. for icon sizes. */
+  const text::Font* font = nullptr;
   /*!< The font of the view being drawn
        (BView::SetFont()); nullptr for the plain one. The
        looks draw labels in it. */
@@ -348,9 +350,9 @@ class NGUI_EXPORT ControlLook {
 
   virtual BAlignment DefaultLabelAlignment() const = 0;
   /*!< Where labels go by default. */
-  virtual float DefaultLabelSpacing(const TextSystem& text) const = 0;
+  virtual float DefaultLabelSpacing(const text::TextSystem& text) const = 0;
   /*!< Space between a label and its control. */
-  virtual float DefaultItemSpacing(const TextSystem& text) const = 0;
+  virtual float DefaultItemSpacing(const text::TextSystem& text) const = 0;
   /*!< Space between items, e.g. in a layout. */
 
   // Drawing: it affects only the DisplayList.
@@ -619,17 +621,18 @@ class NGUI_EXPORT ControlLook {
                          const gfx::Color* textColor = nullptr) const = 0;
   /*!< \a label and \a icon with \a alignment. */
 
-  virtual Insets FrameInsets(const TextSystem& text, FrameType frameType,
+  virtual Insets FrameInsets(const text::TextSystem& text, FrameType frameType,
                              ControlStateFlags flags) const = 0;
   /*!< The border a Draw…Frame() method consumes; a look
        may scale it with the plain font of \a text (Haiku's
        look does, with be_plain_font). */
-  virtual Insets BackgroundInsets(const TextSystem& text,
+  virtual Insets BackgroundInsets(const text::TextSystem& text,
                                   BackgroundType backgroundType,
                                   ControlStateFlags flags) const = 0;
   /*!< The border a Draw…Background() method consumes;
        may depend on the plain font of \a text. */
-  Insets FrameAndBackgroundInsets(const TextSystem& text, FrameType frameType,
+  Insets FrameAndBackgroundInsets(const text::TextSystem& text,
+                                  FrameType frameType,
                                   BackgroundType backgroundType,
                                   ControlStateFlags flags) const;
   /*!< Both together, as Haiku's GetInsets(). */
@@ -676,7 +679,7 @@ class NGUI_EXPORT ControlLook {
                                    ControlStateFlags flags,
                                    BOrientation orientation) const = 0;
   /*!< The border of a scroll bar. */
-  virtual float ScrollBarWidth(const TextSystem& text,
+  virtual float ScrollBarWidth(const text::TextSystem& text,
                                BOrientation orientation) const = 0;
   /*!< Width of a vertical or height of a horizontal scroll
        bar; it grows with the font, as Haiku's. */
@@ -693,7 +696,7 @@ class NGUI_EXPORT ControlLook {
   // Added in interface version 3 (L8)
 
   virtual std::unique_ptr<WindowDecorator> CreateWindowDecorator(
-      const TextSystem& text) const;
+      const text::TextSystem& text) const;
   /*!< A new frame for a window in this look, which
        measures with \a text (18.9); nullptr for a look
        without one, which leaves the window system's frame
@@ -733,12 +736,12 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 7 (L8)
 
-  virtual std::optional<float> ControlHeight(ControlKind kind,
-                                             const TextSystem& text) const;
+  virtual std::optional<float> ControlHeight(
+      ControlKind kind, const text::TextSystem& text) const;
   /*!< The height of a control of \a kind, a pixel count
        (18.13). std::nullopt by default: the control
        computes it from the font, as in Haiku. */
-  virtual Insets TextControlInsets(const TextSystem& text) const;
+  virtual Insets TextControlInsets(const text::TextSystem& text) const;
   /*!< How far a text control's text view lies inside
        the border it draws (18.13). 2 on every side by
        default, Haiku's. */
@@ -755,11 +758,11 @@ class NGUI_EXPORT ControlLook {
   // Added in interface version 8 (L8)
 
   virtual std::optional<gfx::Size> SliderThumbSize(
-      const TextSystem& text, BOrientation orientation) const;
+      const text::TextSystem& text, BOrientation orientation) const;
   /*!< The size of a slider's block thumb, pixel counts
        (18.14). std::nullopt by default: Haiku's, 18 along
        the bar and 8 more than the bar across it. */
-  virtual gfx::Size SwitchSize(const TextSystem& text) const;
+  virtual gfx::Size SwitchSize(const text::TextSystem& text) const;
   /*!< The size of a switch without its label, pixel
        counts (18.14). By default as high as the plain
        font's line and twice as wide. */
@@ -884,7 +887,8 @@ class NGUI_EXPORT ControlLook {
        Update() and BColumnListView's rows take it, and
        BStringItem centers its text in the extra space.
        By default \a height, as in Haiku. */
-  virtual float ListRowTextInset(const TextSystem& text, ListKind kind) const;
+  virtual float ListRowTextInset(const text::TextSystem& text,
+                                 ListKind kind) const;
   /*!< How far BStringItem's text begins from the left
        of its row in a list of \a kind (18.17). By
        default DefaultLabelSpacing(), as in Haiku. */
@@ -932,7 +936,7 @@ class NGUI_EXPORT ControlLook {
   /*!< Whether the title of the column sorted by first
        is drawn in the bold face of the titles' font
        (18.17). False by default. */
-  virtual Insets MenuItemMargins(const TextSystem& text) const;
+  virtual Insets MenuItemMargins(const text::TextSystem& text) const;
   /*!< The margins around the label of an item in a
        menu (BMenu::SetItemMargins(), 18.16); the left
        one holds the item's mark. Haiku's by default:
@@ -994,8 +998,9 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 20 (L8)
 
-  virtual OutlineRowLayout OutlineRow(const TextSystem& text, gfx::Rect row,
-                                      std::int32_t level, ListKind kind) const;
+  virtual OutlineRowLayout OutlineRow(const text::TextSystem& text,
+                                      gfx::Rect row, std::int32_t level,
+                                      ListKind kind) const;
   /*!< Where an outline list of \a kind
        (ListKind::Outline, SidebarOutline) places the
        latch and the item of a \a row at \a level
@@ -1007,7 +1012,7 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 21 (L8)
 
-  virtual gfx::Size ColorWellSize(const TextSystem& text,
+  virtual gfx::Size ColorWellSize(const text::TextSystem& text,
                                   ColorWellStyle style) const;
   /*!< The size of a color well (BColorWell, 18.19) in
        \a style. By default a button's height
@@ -1040,7 +1045,7 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 23 (L8)
 
-  virtual Insets MarkFocusInsets(const TextSystem& text) const;
+  virtual Insets MarkFocusInsets(const text::TextSystem& text) const;
   /*!< The room a check box or radio button keeps
        around its box for the focus ring (18.14): the
        box lies that far in from the control's left and

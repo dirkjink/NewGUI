@@ -43,12 +43,13 @@ class NGUI_EXPORT BStringView : public BView {
   /*!< Left, right or centered. */
   BHorizontalAlignment Alignment() const;
   /*!< The alignment (left by default). */
-  void SetTruncation(std::optional<TruncationMode> truncation);
+  void SetTruncation(std::optional<text::TruncationMode> truncation);
   /*!< How too wide lines are shortened; none by default
        (B_NO_TRUNCATION). */
-  std::optional<TruncationMode> Truncation() const;
+  std::optional<text::TruncationMode> Truncation() const;
   /*!< How too wide lines are shortened. */
-  void SetFont(const BFont& font, BFontModeFlags mode = kFontAll) override;
+  void SetFont(const text::Font& font,
+               text::FontModeFlags mode = text::font_all) override;
   /*!< As BView's; the preferred width follows the text in
        the new font. */
 
@@ -85,7 +86,7 @@ class NGUI_EXPORT BStringView : public BView {
   float _StringWidth(std::string_view text);
 
   std::string fText;
-  std::optional<TruncationMode> fTruncation;
+  std::optional<text::TruncationMode> fTruncation;
   BHorizontalAlignment fAlign = BHorizontalAlignment::Left;
   gfx::Size fPreferredSize;
 };

@@ -28,8 +28,8 @@ class FuzzItem : public ngui::BListItem {
   void DrawItem(ngui::BView*, ngui::DrawContext&, ngui::gfx::Rect,
                 const ngui::gfx::Color&, bool) override {}
 
-  void Update(ngui::BView*, const ngui::TextSystem&,
-              const ngui::BFont*) override {
+  void Update(ngui::BView*, const ngui::text::TextSystem&,
+              const ngui::text::Font*) override {
     SetHeight(fFixedHeight);
   }
 

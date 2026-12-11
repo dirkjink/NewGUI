@@ -9,5 +9,18 @@
   "ngui::detail::kRecordWindowState": "window_state_request",
   "ngui::detail::sRecorder": "running_recorder",
   "ngui::detail::sRecording": "recorder_runs",
-  "ngui::remote::detail::kInvalid": "invalid_socket"
+  "ngui::remote::detail::kInvalid": "invalid_socket",
+  "ngui::sDefault": "default_text_system",
+  "ngui::B_UTF8_ELLIPSIS": "utf8_ellipsis",
+  "ngui::TextLayout::maxWidth": "limit",
+  "ngui::text::kFamily": "family_object",
+  "ngui::text::kStyle": "style_object",
+  "ngui::text::kFile": "file_object",
+  "ngui::text::kIndex": "index_object",
+  "ngui::text::kWeight": "weight_object",
+  "ngui::text::kSlant": "slant_object",
+  "ngui::text::kSpacing": "spacing_object",
+  "ngui::text::kCharSet": "char_set_object",
+  "ngui::text::kFontFormat": "font_format_object",
+  "ngui::text::kMono": "spacing_mono"
 }

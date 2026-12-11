@@ -285,15 +285,15 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   // they must show what the PDF shows.
   //
   // Given
-  const auto text = text::FontTextSystem::CreateBundled(12);
+  const auto text = text::FontTextSystem::create_bundled(12);
   ASSERT_TRUE(text.has_value());
   print::SkiaPrintService service(text->get(), {.system_printers = false});
   gfx::Canvas canvas({0, 0, 240, 160});
   canvas.FillRect({0, 0, 240, 160}, {.color = {0.9f, 0.9f, 0.9f, 1}});
   canvas.DrawList(LookGallery(*CreateHaikuLook()), {0, 0});
   (*text)
-      ->Shape("Printed", FontRole::Plain)
-      .Draw(canvas, {8, 150}, {.color = {0, 0, 0, 1}});
+      ->shape("Printed", text::FontRole::plain)
+      .draw(canvas, {8, 150}, {.color = {0, 0, 0, 1}});
   const print::PrintPage page{
       {300, 200},
       {{canvas.Finish(), {0, 0, 240, 160}, {0, 0}, 0.75f},

@@ -115,7 +115,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-driver-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -145,7 +145,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
       window.find_if([](BView& view) { return view.IsFocus(); });
   (void)form.SendMessage(kQuitRequested);
   (void)form.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(ok.is_valid());
@@ -177,7 +177,7 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-driver-idle-test");
   Driver driver(app);
   const BMessenger form = OpenForm();
@@ -196,7 +196,7 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   const std::string after = driver.window("Form").find("count").text();
   (void)form.SendMessage(kQuitRequested);
   (void)form.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(busyIdle.has_value());
@@ -224,7 +224,7 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   std::optional<Error> otherError;
   {
     BApplication other("application/x-vnd.ngui-driver-other");
@@ -250,7 +250,7 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   ASSERT_TRUE(form.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(form.WaitForLooperQuit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(existed);

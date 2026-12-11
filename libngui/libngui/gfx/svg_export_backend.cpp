@@ -188,7 +188,7 @@ const char* JoinName(Paint::Join join) {
 // The SVG of one export: the defs found on the way and the body.
 class Writer {
  public:
-  Writer(const TextSystem& text, const ExportOptions& options)
+  Writer(const text::TextSystem& text, const ExportOptions& options)
       : fText(text), fOptions(options) {}
 
   void List(const DisplayList& list, int depth);
@@ -213,7 +213,7 @@ class Writer {
   static std::string _BoldStroke(const Op& op);
   void _DefLine(const std::string& element);
 
-  const TextSystem& fText;
+  const text::TextSystem& fText;
   const ExportOptions& fOptions;
   std::string fBody;
   int fDepth = 1;
@@ -408,7 +408,7 @@ std::optional<std::string> Writer::_Glyph(FontId font, std::uint32_t glyph,
   }
   std::optional<std::string> id;
   if (const std::optional<Path> outline =
-          fText.GlyphOutline(font, glyph, sizePx)) {
+          fText.glyph_outline(font, glyph, sizePx)) {
     id = "p" + std::to_string(fNextId++);
     _DefLine("<path id=\"" + *id + "\" d=\"" +
              PathData(outline->Verbs(), outline->Points()) + "\"/>");
@@ -461,13 +461,13 @@ bool Writer::_TextRun(const Op& op) {
   std::string family = "sans-serif";
   std::string weight;
   std::string style;
-  for (const FontFamilyStyle& font : fText.Styles()) {
+  for (const text::FontFamilyStyle& font : fText.styles()) {
     if (font.font == record.font) {
       family = font.family;
-      if (font.face.Has(BFontFace::Bold)) {
+      if (font.face.Has(text::FontFace::bold)) {
         weight = " font-weight=\"bold\"";
       }
-      if (font.face.Has(BFontFace::Italic)) {
+      if (font.face.Has(text::FontFace::italic)) {
         style = " font-style=\"italic\"";
       }
       break;
@@ -804,7 +804,8 @@ std::string Writer::Document(const Rect& bounds) const {
 
 }  // namespace
 
-SvgExportBackend::SvgExportBackend(const TextSystem* text) : fText(text) {}
+SvgExportBackend::SvgExportBackend(const text::TextSystem* text)
+    : fText(text) {}
 
 Caps SvgExportBackend::Capabilities() const {
   Caps caps;
@@ -824,7 +825,8 @@ std::expected<void, Error> SvgExportBackend::Export(
     return Failure(ErrorCode::InvalidArgument,
                    "the scale of an export must be positive");
   }
-  Writer writer(fText != nullptr ? *fText : TextSystem::Default(), options);
+  Writer writer(fText != nullptr ? *fText : text::TextSystem::get_default(),
+                options);
   writer.List(list, 0);
   out << writer.Document(bounds);
   if (!out) {
@@ -836,7 +838,7 @@ std::expected<void, Error> SvgExportBackend::Export(
 std::expected<std::string, Error> ExportSvg(const DisplayList& list,
                                             const Rect& bounds,
                                             const ExportOptions& options,
-                                            const TextSystem* text) {
+                                            const text::TextSystem* text) {
   std::ostringstream out;
   SvgExportBackend backend(text);
   if (auto exported = backend.Export(list, bounds, out, options); !exported) {

@@ -34,8 +34,8 @@ using ngui::test::FixedTextSystem;
 // pixels standing on the baseline; glyph 0 has none (unknown).
 class OutlineText : public FixedTextSystem {
  public:
-  std::optional<Path> GlyphOutline(FontId, std::uint32_t glyph,
-                                   float) const override {
+  std::optional<Path> glyph_outline(FontId, std::uint32_t glyph,
+                                    float) const override {
     if (glyph == 0) {
       return std::nullopt;
     }
@@ -48,8 +48,8 @@ class OutlineText : public FixedTextSystem {
     return path;
   }
 
-  std::vector<FontFamilyStyle> Styles() const override {
-    return {{"Test Sans", "Bold", 1, BFontFace::Bold, false}};
+  std::vector<text::FontFamilyStyle> styles() const override {
+    return {{"Test Sans", "Bold", 1, text::FontFace::bold, false}};
   }
 };
 

@@ -64,7 +64,9 @@ inline constexpr float kUseBorderInsets = kUseBorderSpacing;
 class BLayoutItem;
 class BView;
 class ControlLook;
+namespace text {
 class TextSystem;
+}
 
 /*! Size arithmetic of the layout engine (module G10), as Haiku's
     BLayoutUtils.
@@ -127,10 +129,10 @@ class NGUI_EXPORT BLayoutUtils {
   static float ComposeSpacing(float spacing);
   /*!< \a spacing with the spacing constants resolved by
        the current look (LookRegistry, the BeOS look if
-       none is selected) and TextSystem::Default(), until
+       none is selected) and TextSystem::get_default(), until
        windows have looks of their own (module M17b). */
   static float ComposeSpacing(float spacing, const ControlLook& look,
-                              const TextSystem& text);
+                              const text::TextSystem& text);
   /*!< \a spacing with the spacing constants resolved by
        \a look for \a text, as Haiku's
        BControlLook::ComposeSpacing(); other values stay. */

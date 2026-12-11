@@ -668,7 +668,7 @@ gfx::Rect BTabView::TabFrame(int32 index) const {
     return {};
   }
 
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   const float padding = std::ceil(Look().DefaultLabelSpacing(text) * 3.3f);
   const float height = TabHeight();
   const BRect bounds(ToBRect(Bounds()));
@@ -876,8 +876,8 @@ void BTabView::SetTabHeight(float height) {
 float BTabView::TabHeight() const {
   // NewGUI: the look's height, a pixel count (18.13)
   if (!fTabHeightSet) {
-    if (const std::optional<float> height =
-            Look().ControlHeight(ControlKind::TabBar, TextSystem::Default())) {
+    if (const std::optional<float> height = Look().ControlHeight(
+            ControlKind::TabBar, text::TextSystem::get_default())) {
       return *height - 1;
     }
   }
@@ -951,8 +951,8 @@ void BTabView::_InitObject(bool layouted, BButtonWidth width) {
 
   SetViewUIColor(BColorWhich::PanelBackground);
 
-  const TextSystem& text = TextSystem::Default();
-  const FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
+  const text::TextSystem& text = text::TextSystem::get_default();
+  const text::FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
   fTabHeight = std::ceil(fh.ascent + fh.descent + fh.leading +
                          (Look().DefaultLabelSpacing(text) * 1.3f));
 

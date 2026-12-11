@@ -58,14 +58,16 @@ class SizingLook : public StubLook {
   }
 
   std::optional<float> ControlHeight(ControlKind kind,
-                                     const TextSystem&) const override {
+                                     const text::TextSystem&) const override {
     if (kind == ControlKind::CheckBox || kind == ControlKind::RadioButton) {
       return 14.0f;
     }
     return std::nullopt;
   }
 
-  gfx::Size SwitchSize(const TextSystem&) const override { return {40, 20}; }
+  gfx::Size SwitchSize(const text::TextSystem&) const override {
+    return {40, 20};
+  }
 
   void DrawSwitch(DrawContext&, gfx::Rect&, const gfx::Color&,
                   ControlStateFlags flags) const override {
@@ -74,7 +76,7 @@ class SizingLook : public StubLook {
 
   bool HasStepper() const override { return true; }
 
-  Insets TextControlInsets(const TextSystem&) const override {
+  Insets TextControlInsets(const text::TextSystem&) const override {
     return {6, 5, 6, 5};
   }
 
@@ -100,7 +102,7 @@ class SizingLook : public StubLook {
   }
 
   std::optional<gfx::Size> SliderThumbSize(
-      const TextSystem&, BOrientation orientation) const override {
+      const text::TextSystem&, BOrientation orientation) const override {
     return orientation == BOrientation::Horizontal ? gfx::Size{20, 16}
                                                    : gfx::Size{16, 20};
   }
@@ -208,7 +210,7 @@ TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {
   // Then
   EXPECT_EQ(look.Calls(),
             (std::vector<std::string>{"DrawSliderBar", "DrawSliderThumb"}));
-  const FontHeight height = text.Height(FontRole::Plain);
+  const text::FontHeight height = text.height(text::FontRole::plain);
   EXPECT_EQ(size.h, std::ceil(height.ascent + height.descent) + 2);
   EXPECT_EQ(size.w, 2 * size.h);
 }

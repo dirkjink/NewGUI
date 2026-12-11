@@ -433,7 +433,8 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
     if (BApplication::WindowFrames() == BWindowFrames::Look &&
         look != BWindowLook::NoBorder && platform->HasTransparentWindows()) {
       const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
-      fDecorator = frameLook->CreateWindowDecorator(TextSystem::Default());
+      fDecorator =
+          frameLook->CreateWindowDecorator(text::TextSystem::get_default());
       if (fDecorator != nullptr) {
         fDecoratorLook = frameLook;
       }
@@ -612,7 +613,8 @@ std::shared_ptr<const ControlLook> BWindow::_FrameLook() const {
                              : LookRegistry::Default().BackendCaps();
   auto found = LookRegistry::Default().Find(id, caps);
   if (!found.has_value() || *found == nullptr ||
-      (*found)->CreateWindowDecorator(TextSystem::Default()) == nullptr) {
+      (*found)->CreateWindowDecorator(text::TextSystem::get_default()) ==
+          nullptr) {
     return fLook;
   }
   return *found;
@@ -649,7 +651,7 @@ void BWindow::_LookChanged() {
   const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
   if (fDecorator != nullptr && frameLook != fDecoratorLook) {
     std::unique_ptr<WindowDecorator> next =
-        frameLook->CreateWindowDecorator(TextSystem::Default());
+        frameLook->CreateWindowDecorator(text::TextSystem::get_default());
     if (next != nullptr) {
       next->SetWindowLook(fDecorator->WindowLook());
       next->SetFlags(fDecorator->WindowFlags());
@@ -1244,7 +1246,8 @@ void BWindow::SetLook(BWindowLook look) {
   } else {
     if (fDecorator == nullptr) {
       const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
-      fDecorator = frameLook->CreateWindowDecorator(TextSystem::Default());
+      fDecorator =
+          frameLook->CreateWindowDecorator(text::TextSystem::get_default());
       if (fDecorator == nullptr) {
         return;
       }
@@ -3914,7 +3917,7 @@ void BWindow::_Update() {
   }
   // the application's way of blending (specification 24.1)
   fBackend->SetBlending(BApplication::Blending());
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   const gfx::Caps caps = fBackend->Capabilities();
 
   if (drawMain && platformDraws) {
@@ -4028,7 +4031,7 @@ void BWindow::_UpdateAccessibility() {
 }
 
 void BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
-                           const TextSystem& text) {
+                           const text::TextSystem& text) {
   if (popup.dirty.empty() && popup.surface != nullptr) {
     return;
   }
@@ -4085,14 +4088,14 @@ void BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
 // The backend draws the glyph runs of the text system, so it needs its
 // fonts: all of them for a new text system, then those it has loaded
 // since (fallbacks found while recording the frame).
-void BWindow::_AddFonts(const TextSystem& text) {
+void BWindow::_AddFonts(const text::TextSystem& text) {
   if (fFontsOf != &text) {
     fFontsOf = &text;
     fFontsAdded = 0;
   }
-  const std::vector<FontFile> fonts = text.Fonts();
+  const std::vector<text::FontFile> fonts = text.fonts();
   for (std::size_t i = fFontsAdded; i < fonts.size(); i++) {
-    (void)fBackend->AddFont(fonts[i].id, fonts[i].data, fonts[i].faceIndex);
+    (void)fBackend->AddFont(fonts[i].id, fonts[i].data, fonts[i].face_index);
   }
   fFontsAdded = fonts.size();
 }
@@ -4262,8 +4265,8 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
 
   // a view in a group on the group's surface (18.11)
   const Palette palette = view != nullptr ? view->_Palette() : fPalette;
-  const DrawEnvironment environment{caps, palette, TextSystem::Default(),
-                                    scale};
+  const DrawEnvironment environment{caps, palette,
+                                    text::TextSystem::get_default(), scale};
   BView* root = view != nullptr ? view : fRoot.get();
   const gfx::Rect bounds = view != nullptr ? view->Bounds() : Bounds();
   const gfx::Rect area = options.area.value_or(bounds);
@@ -4288,8 +4291,8 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
       const gfx::Point at{frame.x0 - fFrame.x0, frame.y0 - fFrame.y0};
       const float radius = popup.cornerRadius;
       if (popup.HasShadow()) {
-        DrawContext context{canvas, caps, palette, TextSystem::Default(),
-                            scale};
+        DrawContext context{canvas, caps, palette,
+                            text::TextSystem::get_default(), scale};
         Look().DrawMenuShadow(
             context, {at.x, at.y, at.x + frame.Width(), at.y + frame.Height()});
       }
@@ -4354,10 +4357,10 @@ std::expected<BBitmap, Error> BWindow::_Snapshot(
     own = std::move(*made);
     backend = own.get();
   }
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   if (own != nullptr) {
-    for (const FontFile& font : text.Fonts()) {
-      (void)own->AddFont(font.id, font.data, font.faceIndex);
+    for (const text::FontFile& font : text.fonts()) {
+      (void)own->AddFont(font.id, font.data, font.face_index);
     }
   }
   backend->SetBlending(BApplication::Blending());
@@ -4374,9 +4377,9 @@ std::expected<BBitmap, Error> BWindow::_Snapshot(
   if (own == nullptr) {
     _AddFonts(text);
   } else {
-    const std::vector<FontFile> fonts = text.Fonts();
-    for (const FontFile& font : fonts) {
-      (void)own->AddFont(font.id, font.data, font.faceIndex);
+    const std::vector<text::FontFile> fonts = text.fonts();
+    for (const text::FontFile& font : fonts) {
+      (void)own->AddFont(font.id, font.data, font.face_index);
     }
   }
 

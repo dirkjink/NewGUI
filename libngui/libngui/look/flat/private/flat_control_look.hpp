@@ -29,7 +29,7 @@ namespace ngui::compat {
 
 class FlatControlLook : public HaikuControlLook {
  public:
-  FlatControlLook(const TextSystem& text, const Palette& palette);
+  FlatControlLook(const text::TextSystem& text, const Palette& palette);
   virtual ~FlatControlLook();
 
   virtual void DrawButtonFrame(BView* view, BRect& rect,

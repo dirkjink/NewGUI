@@ -24,18 +24,19 @@ using ngui::test::FixedTextSystem;
 // FixedTextSystem with a taller bold font: ascent 15.
 class TallBold : public FixedTextSystem {
  public:
-  FontHeight Height(FontRole role) const override {
-    return role == FontRole::Bold ? FontHeight{15, 3, 1} : FontHeight{9, 3, 1};
+  text::FontHeight height(text::FontRole role) const override {
+    return role == text::FontRole::bold ? text::FontHeight{15, 3, 1}
+                                        : text::FontHeight{9, 3, 1};
   }
 };
 
 // The [start, end) of each line.
 std::vector<std::pair<std::size_t, std::size_t>> Lines(
-    const TextLayout& layout) {
+    const text::TextLayout& layout) {
   std::vector<std::pair<std::size_t, std::size_t>> lines;
-  lines.reserve(static_cast<std::size_t>(layout.CountLines()));
-  for (int32 i = 0; i < layout.CountLines(); i++) {
-    lines.emplace_back(layout.LineAt(i).start, layout.LineAt(i).end);
+  lines.reserve(static_cast<std::size_t>(layout.count_lines()));
+  for (int32 i = 0; i < layout.count_lines(); i++) {
+    lines.emplace_back(layout.line_at(i).start, layout.line_at(i).end);
   }
   return lines;
 }
@@ -60,27 +61,29 @@ TEST(TextLayoutTest, LinesWrapAsInHaikusTextView) {
   const FixedTextSystem text;
 
   // When
-  const TextLayout wrapped(text, "Hello world foo", FontRole::Plain,
-                           {.width = 50});
-  const TextLayout word(text, "abcdefghij", FontRole::Plain, {.width = 30});
-  const TextLayout breaks(text, "ab\n\ncd\n", FontRole::Plain, {.wrap = false});
+  const text::TextLayout wrapped(text, "Hello world foo", text::FontRole::plain,
+                                 {.width = 50});
+  const text::TextLayout word(text, "abcdefghij", text::FontRole::plain,
+                              {.width = 30});
+  const text::TextLayout breaks(text, "ab\n\ncd\n", text::FontRole::plain,
+                                {.wrap = false});
 
   // Then
   EXPECT_EQ(Lines(wrapped), (Ranges{{0, 6}, {6, 12}, {12, 15}}));
-  EXPECT_EQ(wrapped.LineAt(1).top, 14);
-  EXPECT_EQ(wrapped.LineAt(2).top, 28);
-  EXPECT_EQ(wrapped.Height(), 42);
-  EXPECT_EQ(wrapped.LineAt(0).width, 42);
-  EXPECT_EQ(wrapped.LineAt(2).width, 21);
-  EXPECT_EQ(wrapped.Baseline(1), 14 + 9 + 1);
+  EXPECT_EQ(wrapped.line_at(1).top, 14);
+  EXPECT_EQ(wrapped.line_at(2).top, 28);
+  EXPECT_EQ(wrapped.height(), 42);
+  EXPECT_EQ(wrapped.line_at(0).width, 42);
+  EXPECT_EQ(wrapped.line_at(2).width, 21);
+  EXPECT_EQ(wrapped.baseline(1), 14 + 9 + 1);
   EXPECT_EQ(Lines(word), (Ranges{{0, 4}, {4, 8}, {8, 10}}));
   EXPECT_EQ(Lines(breaks), (Ranges{{0, 3}, {3, 4}, {4, 7}, {7, 7}}));
-  EXPECT_EQ(breaks.LineAt(0).width, 14);
-  EXPECT_EQ(breaks.Height(), 56);
+  EXPECT_EQ(breaks.line_at(0).width, 14);
+  EXPECT_EQ(breaks.height(), 56);
 }
 
 TEST(TextLayoutTest, PointsAndOffsetsAsInHaikusTextView) {
-  // What is tested: PointAt() and OffsetAt() of "Hello world foo" wrapped
+  // What is tested: point_at() and offset_at() of "Hello world foo" wrapped
   // at 50, and of "ab\n" (no wrapping).
   // Success criteria: The caret after "H" is at (7, 0) with the line's
   // height 14; the offset where a line wraps belongs to the next line,
@@ -95,30 +98,31 @@ TEST(TextLayoutTest, PointsAndOffsetsAsInHaikusTextView) {
   //
   // Given
   const FixedTextSystem text;
-  const TextLayout layout(text, "Hello world foo", FontRole::Plain,
-                          {.width = 50});
-  const TextLayout breaks(text, "ab\n", FontRole::Plain, {.wrap = false});
+  const text::TextLayout layout(text, "Hello world foo", text::FontRole::plain,
+                                {.width = 50});
+  const text::TextLayout breaks(text, "ab\n", text::FontRole::plain,
+                                {.wrap = false});
   float height = 0;
   float lastHeight = 0;
 
   // When
-  const gfx::Point afterH = layout.PointAt(1, &height);
-  const gfx::Point wrapped = layout.PointAt(6);
-  const gfx::Point last = breaks.PointAt(3, &lastHeight);
+  const gfx::Point afterH = layout.point_at(1, &height);
+  const gfx::Point wrapped = layout.point_at(6);
+  const gfx::Point last = breaks.point_at(3, &lastHeight);
 
   // Then
   EXPECT_EQ(afterH, (gfx::Point{7, 0}));
   EXPECT_EQ(height, 14);
   EXPECT_EQ(wrapped, (gfx::Point{0, 14}));
-  EXPECT_EQ(layout.OffsetAt({10, 5}), 1u);
-  EXPECT_EQ(layout.OffsetAt({12, 5}), 2u);
-  EXPECT_EQ(layout.OffsetAt({200, 5}), 5u);
-  EXPECT_EQ(layout.OffsetAt({200, 20}), 11u);
-  EXPECT_EQ(layout.OffsetAt({200, 30}), 15u);
-  EXPECT_EQ(layout.OffsetAt({5, -1}), 0u);
-  EXPECT_EQ(layout.OffsetAt({5, 100}), 15u);
-  EXPECT_EQ(breaks.OffsetAt({100, 5}), 2u);
-  EXPECT_EQ(breaks.LineAtOffset(3), 1);
+  EXPECT_EQ(layout.offset_at({10, 5}), 1u);
+  EXPECT_EQ(layout.offset_at({12, 5}), 2u);
+  EXPECT_EQ(layout.offset_at({200, 5}), 5u);
+  EXPECT_EQ(layout.offset_at({200, 20}), 11u);
+  EXPECT_EQ(layout.offset_at({200, 30}), 15u);
+  EXPECT_EQ(layout.offset_at({5, -1}), 0u);
+  EXPECT_EQ(layout.offset_at({5, 100}), 15u);
+  EXPECT_EQ(breaks.offset_at({100, 5}), 2u);
+  EXPECT_EQ(breaks.line_at_offset(3), 1);
   EXPECT_EQ(last, (gfx::Point{0, 14}));
   EXPECT_EQ(lastHeight, 13);
 }
@@ -138,31 +142,32 @@ TEST(TextLayoutTest, AlignmentTabsAndRoles) {
   //
   // Given
   const TallBold text;
-  const std::array<TextStyleRun, 2> runs = {
-      TextStyleRun{0, text.RoleFont(FontRole::Plain)},
-      TextStyleRun{3, text.RoleFont(FontRole::Bold)}};
+  const std::array<text::TextStyleRun, 2> runs = {
+      text::TextStyleRun{0, text.role_font(text::FontRole::plain)},
+      text::TextStyleRun{3, text.role_font(text::FontRole::bold)}};
 
   // When
-  const TextLayout centered(
-      text, "ab", FontRole::Plain,
+  const text::TextLayout centered(
+      text, "ab", text::FontRole::plain,
       {.width = 100, .alignment = BHorizontalAlignment::Center});
-  const TextLayout right(
-      text, "ab", FontRole::Plain,
+  const text::TextLayout right(
+      text, "ab", text::FontRole::plain,
       {.width = 100, .alignment = BHorizontalAlignment::Right});
-  const TextLayout tabs(text, "a\tb", FontRole::Plain, {.wrap = false});
-  const TextLayout styled(text, "ab cd", runs, {.wrap = false});
-  const TextLayout wrapped(text, "Hello world foo", FontRole::Plain,
-                           {.width = 50});
+  const text::TextLayout tabs(text, "a\tb", text::FontRole::plain,
+                              {.wrap = false});
+  const text::TextLayout styled(text, "ab cd", runs, {.wrap = false});
+  const text::TextLayout wrapped(text, "Hello world foo", text::FontRole::plain,
+                                 {.width = 50});
 
   // Then
-  EXPECT_EQ(centered.PointAt(0).x, 43);
-  EXPECT_EQ(centered.OffsetAt({50, 5}), 1u);
-  EXPECT_EQ(right.PointAt(2).x, 100);
-  EXPECT_EQ(tabs.PointAt(2).x, 28);
-  EXPECT_EQ(tabs.PointAt(3).x, 35);
-  EXPECT_EQ(styled.LineAt(0).ascent, 15);
-  EXPECT_EQ(styled.LineHeight(0), 20);
-  EXPECT_EQ(wrapped.SelectionRects(9, 3),
+  EXPECT_EQ(centered.point_at(0).x, 43);
+  EXPECT_EQ(centered.offset_at({50, 5}), 1u);
+  EXPECT_EQ(right.point_at(2).x, 100);
+  EXPECT_EQ(tabs.point_at(2).x, 28);
+  EXPECT_EQ(tabs.point_at(3).x, 35);
+  EXPECT_EQ(styled.line_at(0).ascent, 15);
+  EXPECT_EQ(styled.line_height(0), 20);
+  EXPECT_EQ(wrapped.selection_rects(9, 3),
             (std::vector<gfx::Rect>{{21, 0, 42, 14}, {0, 14, 21, 28}}));
 }
 
@@ -178,22 +183,22 @@ TEST(TextLayoutTest, TheCaretMovesByGraphemes) {
   //
   // Given
   const FixedTextSystem text;
-  const TextLayout layout(text, "a\xC3\xA9 b-c\n", FontRole::Plain,
-                          {.wrap = false});
+  const text::TextLayout layout(text, "a\xC3\xA9 b-c\n", text::FontRole::plain,
+                                {.wrap = false});
 
   // When / Then
-  EXPECT_EQ(layout.CaretRight(1), 3u);
-  EXPECT_EQ(layout.CaretLeft(3), 1u);
-  EXPECT_EQ(layout.NextBoundary(0, TextBoundary::Word), 3u);
-  EXPECT_EQ(layout.NextBoundary(3, TextBoundary::Word), 4u);
-  EXPECT_EQ(layout.NextBoundary(4, TextBoundary::Word), 5u);
-  EXPECT_EQ(layout.PreviousBoundary(7, TextBoundary::Word), 6u);
-  EXPECT_TRUE(layout.IsBoundary(4, TextBoundary::Line));
-  EXPECT_FALSE(layout.IsBoundary(3, TextBoundary::Line));
-  EXPECT_TRUE(layout.IsBoundary(8, TextBoundary::MandatoryLine));
-  EXPECT_TRUE(layout.IsBoundary(0, TextBoundary::Word));
-  EXPECT_EQ(layout.CaretRight(8), 8u);
-  EXPECT_EQ(layout.CaretLeft(0), 0u);
+  EXPECT_EQ(layout.caret_right(1), 3u);
+  EXPECT_EQ(layout.caret_left(3), 1u);
+  EXPECT_EQ(layout.next_boundary(0, text::TextBoundary::word), 3u);
+  EXPECT_EQ(layout.next_boundary(3, text::TextBoundary::word), 4u);
+  EXPECT_EQ(layout.next_boundary(4, text::TextBoundary::word), 5u);
+  EXPECT_EQ(layout.previous_boundary(7, text::TextBoundary::word), 6u);
+  EXPECT_TRUE(layout.is_boundary(4, text::TextBoundary::line));
+  EXPECT_FALSE(layout.is_boundary(3, text::TextBoundary::line));
+  EXPECT_TRUE(layout.is_boundary(8, text::TextBoundary::mandatory_line));
+  EXPECT_TRUE(layout.is_boundary(0, text::TextBoundary::word));
+  EXPECT_EQ(layout.caret_right(8), 8u);
+  EXPECT_EQ(layout.caret_left(0), 0u);
 }
 
 TEST(TextLayoutTest, HiddenTextIsBulletsAtTheTextsOffsets) {
@@ -220,38 +225,40 @@ TEST(TextLayoutTest, HiddenTextIsBulletsAtTheTextsOffsets) {
   }
 
   // When
-  const TextLayout hidden(text, secret, FontRole::Plain,
-                          {.wrap = false, .hideText = true});
-  const TextLayout shown(text, bullets, FontRole::Plain, {.wrap = false});
-  const TextLayout wrapped(text, secret, FontRole::Plain,
-                           {.width = 50, .hideText = true});
+  const text::TextLayout hidden(text, secret, text::FontRole::plain,
+                                {.wrap = false, .hide_text = true});
+  const text::TextLayout shown(text, bullets, text::FontRole::plain,
+                               {.wrap = false});
+  const text::TextLayout wrapped(text, secret, text::FontRole::plain,
+                                 {.width = 50, .hide_text = true});
 
   // Then
-  EXPECT_EQ(hidden.CountLines(), 1);
-  EXPECT_EQ(hidden.MaxWidth(), shown.MaxWidth());
-  EXPECT_EQ(hidden.MaxWidth(), 126.0f);
-  EXPECT_EQ(hidden.PointAt(1).x, 21.0f);
-  EXPECT_EQ(hidden.PointAt(3).x, 42.0f);
-  EXPECT_EQ(hidden.PointAt(7).x, 126.0f);
-  EXPECT_EQ(hidden.OffsetAt({43, 5}), 3u);
-  EXPECT_EQ(hidden.CaretRight(1), 3u);
-  EXPECT_EQ(hidden.CaretLeft(3), 1u);
-  EXPECT_EQ(hidden.NextBoundary(0, TextBoundary::Word), 7u);
-  EXPECT_EQ(hidden.PreviousBoundary(7, TextBoundary::Word), 0u);
-  EXPECT_FALSE(hidden.IsBoundary(4, TextBoundary::Line));
-  EXPECT_FALSE(hidden.IsBoundary(6, TextBoundary::MandatoryLine));
-  EXPECT_FALSE(hidden.HasRightToLeft());
-  ASSERT_GE(wrapped.CountLines(), 2);
-  EXPECT_EQ(wrapped.LineAt(0).end, 3u);
-  EXPECT_EQ(wrapped.LineAt(0).width, 42.0f);
+  EXPECT_EQ(hidden.count_lines(), 1);
+  EXPECT_EQ(hidden.max_width(), shown.max_width());
+  EXPECT_EQ(hidden.max_width(), 126.0f);
+  EXPECT_EQ(hidden.point_at(1).x, 21.0f);
+  EXPECT_EQ(hidden.point_at(3).x, 42.0f);
+  EXPECT_EQ(hidden.point_at(7).x, 126.0f);
+  EXPECT_EQ(hidden.offset_at({43, 5}), 3u);
+  EXPECT_EQ(hidden.caret_right(1), 3u);
+  EXPECT_EQ(hidden.caret_left(3), 1u);
+  EXPECT_EQ(hidden.next_boundary(0, text::TextBoundary::word), 7u);
+  EXPECT_EQ(hidden.previous_boundary(7, text::TextBoundary::word), 0u);
+  EXPECT_FALSE(hidden.is_boundary(4, text::TextBoundary::line));
+  EXPECT_FALSE(hidden.is_boundary(6, text::TextBoundary::mandatory_line));
+  EXPECT_FALSE(hidden.has_right_to_left());
+  ASSERT_GE(wrapped.count_lines(), 2);
+  EXPECT_EQ(wrapped.line_at(0).end, 3u);
+  EXPECT_EQ(wrapped.line_at(0).width, 42.0f);
 }
 
 // FixedTextSystem that counts the bytes it shapes.
 class CountingTextSystem : public FixedTextSystem {
  public:
-  ShapedText Shape(std::string_view text, FontRole role) const override {
+  text::ShapedText shape(std::string_view text,
+                         text::FontRole role) const override {
     shapedBytes += text.size();
-    return FixedTextSystem::Shape(text, role);
+    return FixedTextSystem::shape(text, role);
   }
 
   mutable std::size_t shapedBytes = 0;
@@ -274,23 +281,24 @@ TEST(TextLayoutTest, AWordWiderThanManyLinesIsNotMeasuredWholeForEachLine) {
   const std::string word(20000, 'x');
 
   // When
-  const TextLayout layout(text, word, FontRole::Plain, {.width = 200});
+  const text::TextLayout layout(text, word, text::FontRole::plain,
+                                {.width = 200});
 
   // Then
-  EXPECT_EQ(layout.CountLines(), 715);
-  EXPECT_EQ(layout.LineAt(0).end, 28u);
-  EXPECT_EQ(layout.LineAt(714).start, 714u * 28u);
+  EXPECT_EQ(layout.count_lines(), 715);
+  EXPECT_EQ(layout.line_at(0).end, 28u);
+  EXPECT_EQ(layout.line_at(714).start, 714u * 28u);
   EXPECT_LT(text.shapedBytes, 20u * word.size());
 }
 
 // FixedTextSystem that counts the bytes of the paragraphs it orders.
 class OrderCountingTextSystem : public FixedTextSystem {
  public:
-  std::vector<DirectionRun> VisualRuns(std::string_view paragraph,
-                                       std::size_t lineStart,
-                                       std::size_t lineEnd) const override {
+  std::vector<text::DirectionRun> visual_runs(
+      std::string_view paragraph, std::size_t lineStart,
+      std::size_t lineEnd) const override {
     orderedBytes += paragraph.size();
-    return FixedTextSystem::VisualRuns(paragraph, lineStart, lineEnd);
+    return FixedTextSystem::visual_runs(paragraph, lineStart, lineEnd);
   }
 
   mutable std::size_t orderedBytes = 0;
@@ -298,11 +306,11 @@ class OrderCountingTextSystem : public FixedTextSystem {
 
 TEST(TextLayoutTest, ALongLeftToRightParagraphIsOrderedOnce) {
   // What is tested: One paragraph of 1000 times "word " (5000 bytes)
-  // wrapped at a width of 200, with a text system whose VisualRuns()
+  // wrapped at a width of 200, with a text system whose visual_runs()
   // counts the bytes of the paragraphs it is given and orders them left
   // to right, as the default does.
   // Success criteria: It has 200 lines of five words (the trailing space
-  // hanging over); VisualRuns() is given fewer than twice the paragraph's
+  // hanging over); visual_runs() is given fewer than twice the paragraph's
   // bytes in all (once for all of it instead of all of it for each line,
   // 200 times as many).
   // Why it matters: Finding 23 of the defect analysis of 2026-12-06: a
@@ -318,16 +326,17 @@ TEST(TextLayoutTest, ALongLeftToRightParagraphIsOrderedOnce) {
   }
 
   // When
-  const TextLayout layout(text, paragraph, FontRole::Plain, {.width = 200});
+  const text::TextLayout layout(text, paragraph, text::FontRole::plain,
+                                {.width = 200});
 
   // Then
-  EXPECT_EQ(layout.CountLines(), 200);
-  EXPECT_EQ(layout.LineAt(0).end, 25u);
+  EXPECT_EQ(layout.count_lines(), 200);
+  EXPECT_EQ(layout.line_at(0).end, 25u);
   EXPECT_LT(text.orderedBytes, 2u * paragraph.size());
 }
 
 TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime) {
-  // What is tested: CaretPositions() of the text system that is used
+  // What is tested: caret_positions() of the text system that is used
   // while no other is set (fixed advances, no glyphs), for 40000 "é" (two
   // bytes each).
   // Success criteria: The caret before the k-th "é" stands at k times the
@@ -338,17 +347,17 @@ TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime) {
   // fuzz targets run without fonts, and their text views timed out.
   //
   // Given
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   std::string accents;
   for (int i = 0; i < 40000; i++) {
     accents += "\xC3\xA9";
   }
-  const float advance = text.StringWidth("\xC3\xA9", FontRole::Plain);
+  const float advance = text.string_width("\xC3\xA9", text::FontRole::plain);
 
   // When
   const auto start = std::chrono::steady_clock::now();
   const std::vector<float> carets =
-      text.CaretPositions(accents, FontRole::Plain);
+      text.caret_positions(accents, text::FontRole::plain);
   const auto elapsed = std::chrono::steady_clock::now() - start;
 
   // Then
@@ -356,7 +365,8 @@ TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime) {
   EXPECT_FLOAT_EQ(carets[2], advance);
   EXPECT_FLOAT_EQ(carets[3], advance);
   EXPECT_FLOAT_EQ(carets[2000], 1000 * advance);
-  EXPECT_FLOAT_EQ(carets.back(), text.StringWidth(accents, FontRole::Plain));
+  EXPECT_FLOAT_EQ(carets.back(),
+                  text.string_width(accents, text::FontRole::plain));
   EXPECT_LT(elapsed, std::chrono::seconds(1));
 }
 

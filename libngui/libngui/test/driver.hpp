@@ -37,7 +37,7 @@ class WindowRef;
 /*! What a test fixes so that runs repeat (specification 20.3): a
     ManualClock as Clock::Default() (rule T1: time moves only by
     Driver::advance()), English without a catalog. The text system stays
-    the application's (FontTextSystem::CreateBundled() gives the same
+    the application's (FontTextSystem::create_bundled() gives the same
     metrics everywhere). Restores the defaults when it goes; one at a time.
 */
 class NGUI_TESTKIT_EXPORT TestEnvironment {

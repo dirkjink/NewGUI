@@ -96,7 +96,7 @@ class Session {
       : fApp("application/x-vnd.ngui-scripting-test"),
         fDriver(fApp),
         fAppMessenger(&fApp) {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     auto window = std::make_unique<SettingsWindow>();
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
@@ -106,7 +106,7 @@ class Session {
   ~Session() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   // \a message to the application, the reply.

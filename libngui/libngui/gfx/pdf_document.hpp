@@ -24,8 +24,10 @@
 #include <libngui/gfx/size.hpp>
 
 namespace ngui {
+namespace text {
 class TextSystem;
 }
+}  // namespace ngui
 
 namespace ngui::gfx {
 
@@ -129,9 +131,9 @@ class NGUI_SKIA_EXPORT PdfDocument {
 */
 class NGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
  public:
-  explicit PdfExportBackend(const TextSystem* text = nullptr,
+  explicit PdfExportBackend(const text::TextSystem* text = nullptr,
                             const PdfOptions& options = {});
-  /*!< Fonts from \a text (TextSystem::Default() if
+  /*!< Fonts from \a text (TextSystem::get_default() if
        nullptr), added before each export; \a options for
        the documents. */
   ~PdfExportBackend() override;
@@ -148,18 +150,18 @@ class NGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
        kPdfMaxPageSize, IoError if \a out fails. */
 
  private:
-  const TextSystem* fText;
+  const text::TextSystem* fText;
   PdfOptions fOptions;
   std::unique_ptr<SkiaBackend> fBackend;
   std::set<FontId> fFonts;
 };
 
 /*! \a list as a PDF document of one page over \a bounds, through
-    PdfExportBackend with \a text (TextSystem::Default() if nullptr). */
+    PdfExportBackend with \a text (TextSystem::get_default() if nullptr). */
 NGUI_SKIA_EXPORT
 std::expected<std::vector<std::byte>, Error> ExportPdf(
     const DisplayList& list, const Rect& bounds,
-    const ExportOptions& options = {}, const TextSystem* text = nullptr,
+    const ExportOptions& options = {}, const text::TextSystem* text = nullptr,
     const PdfOptions& pdf = {});
 
 }  // namespace ngui::gfx

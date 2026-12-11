@@ -117,9 +117,10 @@ void ColumnTitleView::Draw(DrawContext& context) {
       canvas.Save();
       canvas.ClipRect(titleRect);
       if (primary && look.BoldSortedColumnTitle()) {
-        BFont bold(context.font != nullptr ? *context.font : BFont::Plain());
-        bold.SetFace(BFontFace::Bold);
-        const BFont* const plain = context.font;
+        text::Font bold(context.font != nullptr ? *context.font
+                                                : text::Font::plain());
+        bold.set_face(text::FontFace::bold);
+        const text::Font* const plain = context.font;
         context.font = &bold;
         column->DrawTitle(this, context, titleRect, text);
         context.font = plain;

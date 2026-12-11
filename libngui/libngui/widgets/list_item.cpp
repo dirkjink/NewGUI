@@ -53,9 +53,9 @@ void BListItem::SetHeight(float height) { fHeight = height; }
 
 void BListItem::SetWidth(float width) { fWidth = width; }
 
-void BListItem::Update(BView* owner, const TextSystem& text,
-                       const BFont* font) {
-  const FontHeight fh = detail::ViewText::Height(font, text);
+void BListItem::Update(BView* owner, const text::TextSystem& text,
+                       const text::Font* font) {
+  const text::FontHeight fh = detail::ViewText::Height(font, text);
   SetWidth(owner->Bounds().Width());
   // NewGUI (18.17): as high as the look makes the row
   SetHeight(owner->Look().ListRowHeight(

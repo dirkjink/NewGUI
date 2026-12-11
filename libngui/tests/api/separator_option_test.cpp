@@ -56,7 +56,7 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BSeparatorView plain(BOrientation::Horizontal, BBorderStyle::Plain);
   BSeparatorView fancy(BOrientation::Horizontal, BBorderStyle::Fancy);
   BSeparatorView none(BOrientation::Horizontal, BBorderStyle::None);
@@ -81,7 +81,7 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   withView.Layout(true);
   const gfx::Rect labelFrame = labelView->Frame();
   std::unique_ptr<BView> taken = withView.SetLabel(std::unique_ptr<BView>());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(width, 10);
@@ -136,7 +136,7 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BOptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
 
   // When
@@ -166,7 +166,7 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   popUp.SetEnabled(false);
   accessibility::AccessibleInfo info;
   popUp.GetAccessibleInfo(&info);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(firstValue, 1);
@@ -234,7 +234,7 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BOptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
   ASSERT_TRUE(popUp.AddOption("Small", 1).has_value());
   ASSERT_TRUE(popUp.AddOption("Large", 3).has_value());
@@ -251,7 +251,7 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   popUp.MenuField()->Menu()->ItemAt(2)->SetMarked(true);
   int32 markedValue = 7;
   const int32 marked = popUp.SelectedOption(nullptr, &markedValue);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(at);
@@ -279,7 +279,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-option-test");
   Driver driver(app);
   auto values = std::make_shared<std::vector<int32>>();
@@ -306,7 +306,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(value, 2);

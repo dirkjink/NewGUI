@@ -54,7 +54,7 @@ std::string Name(BMouseTransit transit) {
   return "?";
 }
 
-std::string At(gfx::Point point) {
+std::string at(gfx::Point point) {
   return std::to_string(static_cast<int>(point.x)) + "," +
          std::to_string(static_cast<int>(point.y));
 }
@@ -73,7 +73,7 @@ class EventView : public BView {
   void AttachedToWindow() override { fRecord->Add(Name() + " attached"); }
 
   void MouseDown(gfx::Point where) override {
-    fRecord->Add(Name() + " down " + At(where));
+    fRecord->Add(Name() + " down " + at(where));
     if (trackMouse) {
       SetMouseEventMask(BEventMask::Pointer);
       MakeFocus();
@@ -81,12 +81,12 @@ class EventView : public BView {
   }
 
   void MouseUp(gfx::Point where) override {
-    fRecord->Add(Name() + " up " + At(where));
+    fRecord->Add(Name() + " up " + at(where));
   }
 
   void MouseMoved(gfx::Point where, BMouseTransit transit,
                   const BMessage*) override {
-    fRecord->Add(Name() + " " + ::Name(transit) + " " + At(where));
+    fRecord->Add(Name() + " " + ::Name(transit) + " " + at(where));
   }
 
   void KeyDown(std::string_view bytes) override {
@@ -502,32 +502,33 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
 class FontsTextSystem : public FixedTextSystem {
  public:
   FontsTextSystem(gfx::FontId first, gfx::FontId second, gfx::FontId loaded = 0)
-      : fFonts{FontFile{first, FontRole::Plain,
-                        std::as_bytes(std::span(kBytes))},
-               FontFile{second, FontRole::Bold,
-                        std::as_bytes(std::span(kBytes))}},
+      : fFonts{text::FontFile{first, text::FontRole::plain,
+                              std::as_bytes(std::span(kBytes))},
+               text::FontFile{second, text::FontRole::bold,
+                              std::as_bytes(std::span(kBytes))}},
         fLoaded(loaded) {}
 
-  std::vector<FontFile> Fonts() const override {
+  std::vector<text::FontFile> fonts() const override {
     std::scoped_lock lock(fLock);
     return fFonts;
   }
 
-  ShapedText Shape(std::string_view text, FontRole role) const override {
+  text::ShapedText shape(std::string_view text,
+                         text::FontRole role) const override {
     {
       std::scoped_lock lock(fLock);
       if (fLoaded != 0 && fFonts.size() == 2) {
         fFonts.push_back(
-            {fLoaded, FontRole::Plain, std::as_bytes(std::span(kBytes))});
+            {fLoaded, text::FontRole::plain, std::as_bytes(std::span(kBytes))});
       }
     }
-    return FixedTextSystem::Shape(text, role);
+    return FixedTextSystem::shape(text, role);
   }
 
  private:
   static constexpr char kBytes[] = "font";
   mutable std::mutex fLock;
-  mutable std::vector<FontFile> fFonts;
+  mutable std::vector<text::FontFile> fFonts;
   gfx::FontId fLoaded;
 };
 
@@ -547,7 +548,7 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   // Given
   const FontsTextSystem first(1, 2, 9);
   const FontsTextSystem second(7, 8);
-  TextSystem::SetDefault(&first);
+  text::TextSystem::set_default(&first);
   auto added = std::make_shared<std::vector<gfx::FontId>>();
   auto backend = std::make_unique<PixelBackend>();
   backend->addedFonts = added;
@@ -565,12 +566,12 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   (void)Ask(window);
   ASSERT_TRUE(toView.SendMessage(kInvalidate).has_value());
   const BMessage secondFrame = Ask(window);
-  TextSystem::SetDefault(&second);
+  text::TextSystem::set_default(&second);
   ASSERT_TRUE(toView.SendMessage(kInvalidate).has_value());
   const BMessage thirdFrame = Ask(window);
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(secondFrame.GetInt64("frames", 0), 2);
@@ -1093,7 +1094,7 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   auto record = std::make_shared<MenuWindowRecord>();
   const BMessenger window = *BLooper::Run(std::make_unique<MenuWindow>(record));
 
@@ -1105,7 +1106,7 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
       window.SendMessage(BMessage(kCloseAllPopups), &closed, 5s).has_value());
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(opened.GetBool("opened", false));
@@ -1130,7 +1131,7 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   auto record = std::make_shared<MenuWindowRecord>();
   const BMessenger window = *BLooper::Run(std::make_unique<MenuWindow>(record));
   BMessage opened;
@@ -1139,7 +1140,7 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
   // When
   ASSERT_TRUE(window.SendMessage(kQuitDirectly).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(opened.GetInt32("popups", -1), 1);

@@ -92,7 +92,7 @@ class WellApp {
       : fApp("application/x-vnd.ngui-color-well-test") {
     gChanged = 0;
     gDefault = 0;
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     (void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>());
     fDriver = std::make_unique<Driver>(fApp);
     auto window = std::make_unique<WellWindow>(withDefaultButton);
@@ -105,7 +105,7 @@ class WellApp {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
     fDriver.reset();
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   Driver& Drive() { return *fDriver; }
@@ -478,7 +478,7 @@ class WellLook : public StubLook {
     return {"wells", "Wells", 1, ConformanceLevel::C1, {}};
   }
 
-  gfx::Size ColorWellSize(const TextSystem&,
+  gfx::Size ColorWellSize(const text::TextSystem&,
                           ColorWellStyle style) const override {
     return {style == ColorWellStyle::Expanded ? 70.0f : 50.0f, 20};
   }
@@ -504,7 +504,7 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   (void)LookRegistry::Default().Register(
       "wells", [] { return std::make_shared<const WellLook>(); });
   BWindow window({0, 0, 300, 200}, "wells");
@@ -554,7 +554,7 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   ASSERT_EQ(minimal.size(), 1u);
   EXPECT_EQ(minimal[0].style, ColorWellStyle::Minimal);
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A stub look that records whether each button frame it is asked for is

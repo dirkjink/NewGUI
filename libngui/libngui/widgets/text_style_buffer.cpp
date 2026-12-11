@@ -21,30 +21,31 @@ namespace ngui {
 
 namespace {
 
-void SetStyleFromMode(BFontModeFlags mode, const BFont* fromFont, BFont* toFont,
+void SetStyleFromMode(text::FontModeFlags mode, const text::Font* fromFont,
+                      text::Font* toFont,
                       const std::optional<gfx::Color>* fromColor,
                       std::optional<gfx::Color>* toColor) {
   if (fromFont != nullptr && toFont != nullptr) {
-    if (mode.Has(BFontMode::FamilyAndStyle)) {
+    if (mode.Has(text::FontMode::family_and_style)) {
       std::string family;
       std::string style;
-      fromFont->GetFamilyAndStyle(&family, &style);
-      (void)toFont->SetFamilyAndStyle(family, style);
+      fromFont->get_family_and_style(&family, &style);
+      (void)toFont->set_family_and_style(family, style);
     }
 
-    if (mode.Has(BFontMode::Face)) {
-      toFont->SetFace(fromFont->Face());
+    if (mode.Has(text::FontMode::face)) {
+      toFont->set_face(fromFont->face());
     }
 
-    if (mode.Has(BFontMode::Size)) {
-      toFont->SetSize(fromFont->Size());
+    if (mode.Has(text::FontMode::size)) {
+      toFont->set_size(fromFont->size());
     }
 
     // NewGUI: no shear and false bold width
   }
 
   if (fromColor != nullptr && toColor != nullptr &&
-      (mode.Raw() == 0 || mode == kFontAll)) {
+      (mode.Raw() == 0 || mode == text::font_all)) {
     *toColor = *fromColor;
   }
 }
@@ -53,21 +54,21 @@ void SetStyleFromMode(BFontModeFlags mode, const BFont* fromFont, BFont* toFont,
 // NewGUI: family and style are compared by name (Haiku compared the whole
 // fonts, so that different sizes cleared B_FONT_FAMILY_AND_STYLE too).
 void FixupMode(const TextStyle& firstStyle, const TextStyle& otherStyle,
-               BFontModeFlags& mode, bool& sameColor) {
-  if (mode.Has(BFontMode::FamilyAndStyle)) {
+               text::FontModeFlags& mode, bool& sameColor) {
+  if (mode.Has(text::FontMode::family_and_style)) {
     std::string firstFamily;
     std::string firstStyleName;
     std::string otherFamily;
     std::string otherStyleName;
-    firstStyle.font.GetFamilyAndStyle(&firstFamily, &firstStyleName);
-    otherStyle.font.GetFamilyAndStyle(&otherFamily, &otherStyleName);
+    firstStyle.font.get_family_and_style(&firstFamily, &firstStyleName);
+    otherStyle.font.get_family_and_style(&otherFamily, &otherStyleName);
     if (firstFamily != otherFamily || firstStyleName != otherStyleName) {
-      mode &= ~BFontModeFlags(BFontMode::FamilyAndStyle);
+      mode &= ~text::FontModeFlags(text::FontMode::family_and_style);
     }
   }
-  if (mode.Has(BFontMode::Size)) {
-    if (firstStyle.font.Size() != otherStyle.font.Size()) {
-      mode &= ~BFontModeFlags(BFontMode::Size);
+  if (mode.Has(text::FontMode::size)) {
+    if (firstStyle.font.size() != otherStyle.font.size()) {
+      mode &= ~text::FontModeFlags(text::FontMode::size);
     }
   }
   if (firstStyle.color != otherStyle.color) {
@@ -77,7 +78,7 @@ void FixupMode(const TextStyle& firstStyle, const TextStyle& otherStyle,
 
 }  // namespace
 
-TextStyleBuffer::TextStyleBuffer(const BFont& font,
+TextStyleBuffer::TextStyleBuffer(const text::Font& font,
                                  std::optional<gfx::Color> color)
     : fNullStyle{font, color} {}
 
@@ -95,7 +96,8 @@ void TextStyleBuffer::SyncNullStyle(int32 offset) {
   fValidNullStyle = true;
 }
 
-void TextStyleBuffer::SetNullStyle(BFontModeFlags mode, const BFont* font,
+void TextStyleBuffer::SetNullStyle(text::FontModeFlags mode,
+                                   const text::Font* font,
                                    const std::optional<gfx::Color>* color,
                                    int32 offset) {
   if (!fValidNullStyle && !fRuns.empty()) {
@@ -109,19 +111,20 @@ void TextStyleBuffer::SetNullStyle(BFontModeFlags mode, const BFont* font,
 
 const TextStyle& TextStyleBuffer::NullStyle() const { return fNullStyle; }
 
-void TextStyleBuffer::ReplaceFont(const BFont& from, const BFont& to) {
+void TextStyleBuffer::ReplaceFont(const text::Font& from,
+                                  const text::Font& to) {
   std::string fromFamily;
   std::string fromStyle;
   std::string toFamily;
   std::string toStyle;
-  from.GetFamilyAndStyle(&fromFamily, &fromStyle);
-  to.GetFamilyAndStyle(&toFamily, &toStyle);
-  const auto replace = [&](BFont& font) {
+  from.get_family_and_style(&fromFamily, &fromStyle);
+  to.get_family_and_style(&toFamily, &toStyle);
+  const auto replace = [&](text::Font& font) {
     std::string family;
     std::string style;
-    font.GetFamilyAndStyle(&family, &style);
+    font.get_family_and_style(&family, &style);
     if (family == fromFamily && style == fromStyle) {
-      (void)font.SetFamilyAndStyle(toFamily, toStyle);
+      (void)font.set_family_and_style(toFamily, toStyle);
     }
   };
   for (TextStyleRunEntry& run : fRuns) {
@@ -131,8 +134,8 @@ void TextStyleBuffer::ReplaceFont(const BFont& from, const BFont& to) {
 }
 
 void TextStyleBuffer::SetStyleRange(int32 fromOffset, int32 toOffset,
-                                    int32 textLen, BFontModeFlags mode,
-                                    const BFont* font,
+                                    int32 textLen, text::FontModeFlags mode,
+                                    const text::Font* font,
                                     const std::optional<gfx::Color>* color) {
   // Copies, as Haiku's pointers into the null style stay valid while it
   // changes.
@@ -283,11 +286,12 @@ void TextStyleBuffer::RemoveStyleRange(int32 fromOffset, int32 toOffset) {
   }
 }
 
-void TextStyleBuffer::ContinuousGetStyle(BFont* outFont, BFontModeFlags* ioMode,
+void TextStyleBuffer::ContinuousGetStyle(text::Font* outFont,
+                                         text::FontModeFlags* ioMode,
                                          std::optional<gfx::Color>* outColor,
                                          bool* sameColor, int32 fromOffset,
                                          int32 toOffset) const {
-  BFontModeFlags mode = kFontAll;
+  text::FontModeFlags mode = text::font_all;
 
   if (fRuns.empty()) {
     if (ioMode != nullptr) {

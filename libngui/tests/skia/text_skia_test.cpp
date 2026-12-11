@@ -94,10 +94,10 @@ using namespace std::chrono_literals;
 
 // "OK" in the bundled plain font at 12 px, black, its baseline starting at
 // (4, 16) in a list of 40 × 24.
-DisplayListRef Ok(const TextSystem& text) {
-  const ShapedText shaped = text.Shape("OK", FontRole::Plain);
+DisplayListRef Ok(const text::TextSystem& text) {
+  const text::ShapedText shaped = text.shape("OK", text::FontRole::plain);
   Canvas canvas({0, 0, 40, 24});
-  shaped.Draw(canvas, {4, 16}, Paint{.color = {0, 0, 0, 1}});
+  shaped.draw(canvas, {4, 16}, Paint{.color = {0, 0, 0, 1}});
   return canvas.Finish();
 }
 
@@ -147,13 +147,13 @@ TEST(TextSkiaTest, GlyphRunsAreDrawnInTheTextSystemsFont) {
   // Given
   // Noto's metrics: a look that names no fonts of its own
   const test::ScopedLook noto("haiku");
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
   const DisplayListRef list = Ok(*text);
   SkiaBackend backend;
   const std::array<std::byte, 4> junk{};
 
   // When
-  const Rendered withFonts(list, {40, 24}, 1, {0, 0}, text->Fonts());
+  const Rendered withFonts(list, {40, 24}, 1, {0, 0}, text->fonts());
   const Rendered withoutFonts(list, {40, 24});
 
   // Then
@@ -166,7 +166,7 @@ TEST(TextSkiaTest, GlyphRunsAreDrawnInTheTextSystemsFont) {
   EXPECT_GE(ink.bottom, 15);
   EXPECT_LE(ink.bottom, 16);
   EXPECT_EQ(Measure(withoutFonts, 40, 24).total, 0);
-  EXPECT_TRUE(backend.AddFont(1, text->Fonts()[0].data));
+  EXPECT_TRUE(backend.AddFont(1, text->fonts()[0].data));
   EXPECT_FALSE(backend.AddFont(2, junk));
 }
 
@@ -174,8 +174,8 @@ TEST(TextSkiaTest, GlyphRunsAreDrawnInTheTextSystemsFont) {
 // (tests/data/fonts/README.md).
 class CollectionSource : public text::FontSource {
  public:
-  std::optional<text::FontLocation> Fallback(
-      char32_t codePoint, const FontFamilyStyle&) const override {
+  std::optional<text::FontLocation> fallback(
+      char32_t codePoint, const text::FontFamilyStyle&) const override {
     const std::string path =
         std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
     if (codePoint >= 0x4e00 && codePoint <= 0x9fff) {
@@ -191,7 +191,7 @@ class CollectionSource : public text::FontSource {
 TEST(TextSkiaTest, FallbackFontsAreDrawnWithTheirFaces) {
   // What is tested: "日한" shaped by a text system whose source finds the
   // test collection (日 in face 0, 한 in face 1), drawn at 24 px with
-  // ShapedText::Draw() and rendered with the text system's fonts.
+  // ShapedText::draw() and rendered with the text system's fonts.
   // Success criteria: Both glyphs are drawn: ink in the em of each (x 4 to
   // 28 and 28 to 52), full black in both. The backend got the faces by
   // their index: with every font handed over as face 0, 한 (its glyph
@@ -201,22 +201,23 @@ TEST(TextSkiaTest, FallbackFontsAreDrawnWithTheirFaces) {
   //
   // Given
   const auto text = std::move(
-      *text::FontTextSystem::Create(std::make_unique<CollectionSource>(), 24));
-  const ShapedText shaped = text->Shape("\u65e5\ud55c", FontRole::Plain);
+      *text::FontTextSystem::create(std::make_unique<CollectionSource>(), 24));
+  const text::ShapedText shaped =
+      text->shape("\u65e5\ud55c", text::FontRole::plain);
   Canvas canvas({0, 0, 60, 32});
-  shaped.Draw(canvas, {4, 26}, Paint{.color = {0, 0, 0, 1}});
+  shaped.draw(canvas, {4, 26}, Paint{.color = {0, 0, 0, 1}});
   const DisplayListRef list = canvas.Finish();
 
   // When
-  const Rendered rendered(list, {60, 32}, 1, {0, 0}, text->Fonts());
-  std::vector<FontFile> firstFaces = text->Fonts();
-  for (FontFile& font : firstFaces) {
-    font.faceIndex = 0;
+  const Rendered rendered(list, {60, 32}, 1, {0, 0}, text->fonts());
+  std::vector<text::FontFile> firstFaces = text->fonts();
+  for (text::FontFile& font : firstFaces) {
+    font.face_index = 0;
   }
   const Rendered wrongFace(list, {60, 32}, 1, {0, 0}, firstFaces);
 
   // Then
-  ASSERT_EQ(shaped.fontRuns.size(), 2u);
+  ASSERT_EQ(shaped.font_runs.size(), 2u);
   int leftDarkest = 0;
   int rightDarkest = 0;
   int differing = 0;
@@ -241,8 +242,8 @@ TEST(TextSkiaTest, FallbackFontsAreDrawnWithTheirFaces) {
 // Hebrew and Arabic from the test fonts (tests/data/fonts/README.md).
 class RightToLeftSource : public text::FontSource {
  public:
-  std::optional<text::FontLocation> Fallback(
-      char32_t codePoint, const FontFamilyStyle&) const override {
+  std::optional<text::FontLocation> fallback(
+      char32_t codePoint, const text::FontFamilyStyle&) const override {
     const std::string directory(NGUI_TEST_FONTS_DIR);
     if (codePoint >= 0x0590 && codePoint <= 0x05ff) {
       return text::FontLocation{directory + "/NotoSansHebrew-Subset.ttf", 0};
@@ -272,21 +273,22 @@ TEST(TextSkiaTest, RightToLeftTextMatchesItsSnapshot) {
   // Noto, as the reference shows it: a look that names no fonts of its own
   const test::ScopedLook noto("haiku");
   const auto text = std::move(
-      *text::FontTextSystem::Create(std::make_unique<RightToLeftSource>()));
-  const TextLayout layout(*text,
-                          "Hello \u05e9\u05dc\u05d5\u05dd (123) world\n"
-                          "\u0645\u0631\u062d\u0628\u0627 (abc)\n"
-                          "\u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd!",
-                          FontRole::Plain, {.width = 240});
+      *text::FontTextSystem::create(std::make_unique<RightToLeftSource>()));
+  const text::TextLayout layout(
+      *text,
+      "Hello \u05e9\u05dc\u05d5\u05dd (123) world\n"
+      "\u0645\u0631\u062d\u0628\u0627 (abc)\n"
+      "\u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd!",
+      text::FontRole::plain, {.width = 240});
   Canvas canvas({0, 0, 240, 60});
-  layout.Draw(canvas, {4, 2}, {0, 0, 0, 1});
+  layout.draw(canvas, {4, 2}, {0, 0, 0, 1});
   const DisplayListRef list = canvas.Finish();
 
   for (const float scale : {1.0f, 2.0f}) {
     // When
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
-      ASSERT_TRUE(backend.AddFont(font.id, font.data, font.faceIndex));
+    for (const text::FontFile& font : text->fonts()) {
+      ASSERT_TRUE(backend.AddFont(font.id, font.data, font.face_index));
     }
     const auto image = render_to_image(backend, *list, scale);
 
@@ -308,10 +310,10 @@ TEST(TextSkiaTest, TwiceTheScaleIsTwiceTheText) {
   // sharp on HiDPI screens instead of being scaled as pixels.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
 
   // When
-  const Rendered rendered(Ok(*text), {80, 48}, 2, {0, 0}, text->Fonts());
+  const Rendered rendered(Ok(*text), {80, 48}, 2, {0, 0}, text->fonts());
 
   // Then
   const Ink ink = Measure(rendered, 80, 48);
@@ -326,7 +328,8 @@ TEST(TextSkiaTest, TwiceTheScaleIsTwiceTheText) {
 // A BeOS button of 100 × 24 labeled "Click me", drawn as Haiku's
 // BButton::Draw(): frame, background, then the label centered in the whole
 // button in the control text color.
-DisplayListRef LabeledButton(const TextSystem& text, ControlStateFlags flags) {
+DisplayListRef LabeledButton(const text::TextSystem& text,
+                             ControlStateFlags flags) {
   const auto look = CreateBeLook();
   const gfx::Caps caps;
   Canvas canvas({0, 0, 100, 24});
@@ -357,7 +360,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
   // snapshots pin it down (there are no references from Haiku, 21.3).
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
 
   for (const bool pressed : {false, true}) {
     const DisplayListRef list = LabeledButton(
@@ -366,7 +369,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -385,7 +388,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
 
 // A BButton "Cancel" of 100 × 30 in \a state drawn by itself (Draw()), as
 // in a window, with the bundled font.
-DisplayListRef ButtonIn(const TextSystem& text, const char* state) {
+DisplayListRef ButtonIn(const text::TextSystem& text, const char* state) {
   BButton button({0, 0, 100, 30}, "button", "Cancel", nullptr);
   if (std::string_view(state) == "Default") {
     button.MakeDefault(true);
@@ -415,14 +418,14 @@ TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
   // state (21.3: all states at scale 1 and 2).
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
 
   for (const char* state : {"Normal", "Default", "Disabled", "Pressed"}) {
     const DisplayListRef list = ButtonIn(*text, state);
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -439,7 +442,7 @@ TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
 }
 
 // A check box or radio button of 120 × 24 labeled "Option" in \a state.
-DisplayListRef ChoiceIn(const TextSystem& text, std::string_view kind,
+DisplayListRef ChoiceIn(const text::TextSystem& text, std::string_view kind,
                         std::string_view state) {
   std::unique_ptr<BControl> control;
   if (kind == "CheckBox") {
@@ -476,8 +479,8 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
   // every state (21.3), placed by the controls as in Haiku.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   const std::pair<const char*, const char*> cases[] = {
       {"CheckBox", "Off"},      {"CheckBox", "On"},     {"CheckBox", "Partial"},
@@ -487,7 +490,7 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -501,12 +504,12 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A slider in \a kind ("Horizontal", "Triangle", "Vertical"), at its
 // preferred size along the cross axis, drawn by itself.
-DisplayListRef SliderIn(const TextSystem& text, std::string_view kind,
+DisplayListRef SliderIn(const text::TextSystem& text, std::string_view kind,
                         gfx::Size& size) {
   std::unique_ptr<BSlider> slider;
   if (kind == "Vertical") {
@@ -555,8 +558,8 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
   // with its own geometry; both must match (21.3).
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* kind : {"Horizontal", "Triangle", "Vertical"}) {
     gfx::Size size;
@@ -564,7 +567,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -578,7 +581,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
@@ -592,8 +595,8 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
   // Why it matters: The texts and the fill are where Haiku puts them.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const float width : {200.0f, 120.0f}) {
     BStatusBar bar("bar", "Copying: ", " of 10");
@@ -610,7 +613,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -624,7 +627,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
@@ -639,8 +642,8 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
   // is clipped out of the frame (Canvas::ClipOutRect()).
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* kind : {"Fancy", "Plain", "Separator"}) {
     const std::string_view name = kind;
@@ -663,7 +666,7 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -677,13 +680,13 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // \a view and its children as the window records them (BView::
 // RecordTree()): the view color, Draw() in its bounds, then each child
 // clipped to its frame, scrolled by its bounds' origin.
-DisplayListRef RecordTree(BView& view, const TextSystem& text) {
+DisplayListRef RecordTree(BView& view, const text::TextSystem& text) {
   const gfx::Rect bounds = view.Bounds();
   const gfx::Caps caps;
   Canvas canvas(bounds);
@@ -718,8 +721,8 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
   // with the look's pieces; both must fit (21.3).
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* kind : {"", "Plain"}) {
     const bool plain = std::string_view(kind) == "Plain";
@@ -752,7 +755,7 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
@@ -767,8 +770,8 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
   // split layout gives it; both must fit.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* kind : {"", "Vertical"}) {
     const bool vertical = std::string_view(kind) == "Vertical";
@@ -802,7 +805,7 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
@@ -822,8 +825,8 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
   // Haiku's tab geometry.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* kind : {"", "Bottom", "Left", "Right"}) {
     const bool bottom = std::string_view(kind) == "Bottom";
@@ -856,7 +859,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -870,7 +873,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
@@ -889,8 +892,8 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
   // Haiku's geometry and symbols.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   const auto item = [](std::string_view label, uint32 shortcut = 0,
                        BModifierFlags modifiers = {}) {
     return std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(1),
@@ -924,7 +927,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -938,7 +941,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
@@ -953,8 +956,8 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
   // titles.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 400, 100}, "menus");
   auto* bar = static_cast<BMenuBar*>(
       window.AddChild(std::make_unique<BMenuBar>("bar")));
@@ -972,7 +975,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
   for (const float scale : {1.0f, 2.0f}) {
     // When
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *list, scale);
@@ -985,7 +988,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
@@ -1001,7 +1004,7 @@ TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
   // this way (false bold); it must look like a halo, not like bold text.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
   const auto look = CreateHaikuLook();
   const gfx::Color dark = gfx::Color::FromRgba8(20, 40, 90);
   const gfx::Color light = gfx::Color::FromRgba8(216, 216, 216);
@@ -1021,7 +1024,7 @@ TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
   // Then
   for (const float scale : {1.0f, 2.0f}) {
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *list, scale);
@@ -1047,8 +1050,8 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
   // drawn by the look in the bar and in the popups.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   const auto item = [](std::string_view label) {
     return std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(1));
   };
@@ -1086,7 +1089,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
        {std::pair{"MenuBarOpen", barList}, std::pair{"MenuPopup", popupList}}) {
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -1099,7 +1102,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
     }
   }
   mouse(kMouseUp, {290, 190});
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
@@ -1116,8 +1119,8 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   // look together; all three must fit.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   const auto menu = [] {
     auto popUp = std::make_unique<BPopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
@@ -1157,7 +1160,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
     const DisplayListRef list = canvas.Finish();
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -1174,7 +1177,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   (void)up.AddInt32("buttons", 0);
   window.DispatchMessage(&up, &window);
   window.DispatchMessage(&down, &window);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
@@ -1190,8 +1193,8 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
   // and its bar where the bar item put it; a form must line up.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   const auto menu = [](std::initializer_list<const char*> labels, int marked) {
     auto popUp = std::make_unique<BPopUpMenu>("menu");
     for (const char* label : labels) {
@@ -1221,7 +1224,7 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
   // Then
   for (const float scale : {1.0f, 2.0f}) {
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *list, scale);
@@ -1232,7 +1235,7 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
@@ -1253,8 +1256,8 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
   // look.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* look : {"be", "haiku", "flat"}) {
     const test::ScopedLook scoped(look);
@@ -1305,7 +1308,7 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
     // Then
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -1317,7 +1320,7 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
@@ -1337,8 +1340,8 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
   //
   // Given
   const test::ScopedEnvironment numbers("LC_ALL", "C");
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* look : {"be", "haiku", "flat"}) {
     const test::ScopedLook scoped(look);
@@ -1379,7 +1382,7 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
     // Then
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -1391,7 +1394,7 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // An RGBA32 icon of 16 × 16 pixels: an orange disc with a soft edge on
@@ -1431,8 +1434,8 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
   // derived bitmaps mark the state.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   const std::unique_ptr<BBitmap> icon = DiscIcon();
 
   for (const char* look : {"be", "haiku", "flat"}) {
@@ -1478,7 +1481,7 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
     // Then
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -1490,7 +1493,7 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
@@ -1507,17 +1510,18 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   // takes it from the DrawContext.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   const test::ScopedLook scoped("be");
   BView form({0, 0, 300, 120}, "form", kFollowLeftTop, BViewFlag::WillDraw);
   form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
-  BFont mono;
-  ASSERT_TRUE(mono.SetFamilyAndStyle("Liberation Mono", "Regular").has_value());
-  mono.SetSize(18);
-  BFont bold;
-  ASSERT_TRUE(bold.SetFamilyAndStyle("Noto Sans", "Bold").has_value());
-  bold.SetSize(16);
+  text::Font mono;
+  ASSERT_TRUE(
+      mono.set_family_and_style("Liberation Mono", "Regular").has_value());
+  mono.set_size(18);
+  text::Font bold;
+  ASSERT_TRUE(bold.set_family_and_style("Noto Sans", "Bold").has_value());
+  bold.set_size(16);
   auto* string =
       static_cast<BStringView*>(form.AddChild(std::make_unique<BStringView>(
           gfx::Rect{5, 5, 6, 6}, "string", "Mono 18")));
@@ -1549,7 +1553,7 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   // Then
   for (const float scale : {1.0f, 2.0f}) {
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *list, scale);
@@ -1560,7 +1564,7 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
@@ -1581,8 +1585,8 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
   // the frame and the fields come from the look.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* look : {"be", "haiku", "flat"}) {
     const test::ScopedLook scoped(look);
@@ -1619,7 +1623,7 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
       // Then
       for (const float scale : {1.0f, 2.0f}) {
         SkiaBackend backend;
-        for (const FontFile& font : text->Fonts()) {
+        for (const text::FontFile& font : text->fonts()) {
           ASSERT_TRUE(backend.AddFont(font.id, font.data));
         }
         const auto image = render_to_image(backend, *list, scale);
@@ -1632,7 +1636,7 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
       }
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
@@ -1651,8 +1655,8 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
   // look's slider bar and thumb.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
 
   for (const char* look : {"be", "haiku", "flat"}) {
     const test::ScopedLook scoped(look);
@@ -1691,7 +1695,7 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
     // Then
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -1703,7 +1707,7 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A picture of 32 × 32 for the picture buttons: a rounded square in
@@ -1732,8 +1736,8 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   // bitmaps.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   const BPicture off =
       LampPicture({0.55f, 0.55f, 0.55f, 1}, {0.2f, 0.2f, 0.2f, 1});
   const BPicture on = LampPicture({0.1f, 0.6f, 0.2f, 1}, {0.9f, 1, 0.6f, 1});
@@ -1802,7 +1806,7 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
     EXPECT_IMAGE_SNAPSHOT(*rendered, "PictureButtons",
                           {.look = "be", .backend = "skia", .scale = scale});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
@@ -1827,8 +1831,8 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   // widths.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "text");
   auto* view =
       static_cast<BTextView*>(window.AddChild(std::make_unique<BTextView>(
@@ -1843,7 +1847,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
     const DisplayListRef list = RecordTree(*view, *text);
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -1875,7 +1879,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   view->MakeFocus(false);
   view->MakeEditable(false);
   snapshot("TextViewReadOnly");
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
@@ -1890,8 +1894,8 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   // stands where its offset in the real text puts it.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "text");
   BMessage activated(kWindowActivated);
   (void)activated.AddBool("active", true);
@@ -1915,7 +1919,7 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
     view.Select(caret, caret);
     const DisplayListRef list = RecordTree(view, *text);
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       EXPECT_TRUE(backend.AddFont(font.id, font.data));
     }
     auto image = render_to_image(backend, *list, scale);
@@ -1932,7 +1936,7 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
     EXPECT_FALSE(password ==
                  Image(password.width(), password.height(), password.at(0, 0)));
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
@@ -1949,22 +1953,22 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   // Haiku's text_run_array).
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "text");
   auto* view =
       static_cast<BTextView*>(window.AddChild(std::make_unique<BTextView>(
           gfx::Rect{0, 0, 200, 70}, "view", gfx::Rect{0, 0, 200, 70})));
   view->SetStylable(true);
   view->SetText("Plain, bold, big and red text that wraps");
-  const BFont bold = BFont::Bold();
-  BFont big = BFont::Plain();
-  big.SetSize(20);
-  BFont mono = BFont::Fixed();
+  const text::Font bold = text::Font::bold();
+  text::Font big = text::Font::plain();
+  big.set_size(20);
+  text::Font mono = text::Font::fixed();
   const gfx::Color red = gfx::Color::FromRgba8(200, 0, 0);
   view->SetFontAndColor(7, 11, &bold);
-  view->SetFontAndColor(13, 16, &big, BFontMode::Size);
-  view->SetFontAndColor(21, 24, nullptr, BFontModeFlags{}, &red);
+  view->SetFontAndColor(13, 16, &big, text::FontMode::size);
+  view->SetFontAndColor(21, 24, nullptr, text::FontModeFlags{}, &red);
   view->SetFontAndColor(25, 29, &mono);
   view->MakeFocus(true);
   BMessage activated(kWindowActivated);
@@ -1978,7 +1982,7 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   // Then
   for (const float scale : {1.0f, 2.0f}) {
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *list, scale);
@@ -1989,7 +1993,7 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
@@ -2013,12 +2017,12 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
 #else
   GTEST_SKIP() << "the alert's icon needs the vcpkg feature svg";
 #endif
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   constexpr std::uint32_t kRecord = FourCharCode("RCRD");
   class RecordingAlert : public BAlert {
    public:
-    RecordingAlert(const TextSystem& textSystem)
+    RecordingAlert(const text::TextSystem& textSystem)
         : BAlert("Alert",
                  "Save changes to the document \"Untitled\" before closing?",
                  "Cancel", "Don't save", "Save", BButtonWidth::AsUsual,
@@ -2038,7 +2042,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
     DisplayListRef recorded;
 
    private:
-    const TextSystem& fText;
+    const text::TextSystem& fText;
   };
   auto owned = std::make_unique<RecordingAlert>(*text);
   RecordingAlert* alert = owned.get();
@@ -2052,7 +2056,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
   // Then
   for (const float scale : {1.0f, 2.0f}) {
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *list, scale);
@@ -2068,7 +2072,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
   (void)messenger.SendMessage(key);
   (void)messenger.WaitForLooperQuit(5s);
   VectorIconRenderer::SetDefault(nullptr);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
@@ -2082,8 +2086,8 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
   // Why it matters: Tooltips explain controls; they look like Haiku's.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({100, 100, 400, 300}, "tips");
   BView* view = window.AddChild(std::make_unique<BView>(
       gfx::Rect{10, 10, 110, 40}, "view", BResizingMode{}, BViewFlags{}));
@@ -2099,7 +2103,7 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
   // Then
   for (const float scale : {1.0f, 2.0f}) {
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *list, scale);
@@ -2110,7 +2114,7 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
@@ -2130,8 +2134,8 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
   // view and the look together; all must fit.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "controls");
   std::array<BTextControl*, 4> controls{};
   for (std::size_t i = 0; i < controls.size(); i++) {
@@ -2163,7 +2167,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
     const DisplayListRef list = canvas.Finish();
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
-      for (const FontFile& font : text->Fonts()) {
+      for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
       const auto image = render_to_image(backend, *list, scale);
@@ -2175,7 +2179,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
@@ -2192,8 +2196,8 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   // together; all must fit.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "lists");
   auto owned = std::make_unique<BListView>(gfx::Rect{0, 0, 140, 80}, "list");
   BListView& list = *owned;
@@ -2215,7 +2219,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   for (const float scale : {1.0f, 2.0f}) {
     // When
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *recorded, scale);
@@ -2228,7 +2232,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
@@ -2246,8 +2250,8 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   // together; all must fit.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "lists");
   auto owned =
       std::make_unique<BOutlineListView>(gfx::Rect{0, 0, 160, 120}, "outline");
@@ -2272,7 +2276,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   for (const float scale : {1.0f, 2.0f}) {
     // When
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *recorded, scale);
@@ -2285,7 +2289,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
@@ -2306,8 +2310,8 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   // are drawn by different parts; all must line up.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "columns");
   auto& list = static_cast<BColumnListView&>(
       *window.AddChild(std::make_unique<BColumnListView>(
@@ -2317,7 +2321,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   BColumn* nameColumn = name.get();
   list.AddColumn(std::move(name), 0);
   list.AddColumn(std::make_unique<BStringColumn>("Size", 70.0f, 40.0f, 300.0f,
-                                                 TruncationMode::End,
+                                                 text::TruncationMode::end,
                                                  BHorizontalAlignment::Right),
                  1);
   auto row = [](const char* rowName, const char* size) {
@@ -2349,7 +2353,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   for (const float scale : {1.0f, 2.0f}) {
     // When
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *recorded, scale);
@@ -2362,7 +2366,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
@@ -2381,8 +2385,8 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
   // Why it matters: Each field type draws itself; all must fit the row.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 400, 200}, "columns");
   auto& list = static_cast<BColumnListView&>(
       *window.AddChild(std::make_unique<BColumnListView>(
@@ -2430,7 +2434,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
   for (const float scale : {1.0f, 2.0f}) {
     // When
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *recorded, scale);
@@ -2443,7 +2447,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
@@ -2460,8 +2464,8 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   // menu between them shows the part it is scrolled to.
   //
   // Given
-  const auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   auto platform = std::make_unique<test::FakePlatform>();
   platform->displays = {{{0, 0, 300, 160}, 1, true}};
   BApplication app("application/x-vnd.ngui-scrolling-menu-snapshot");
@@ -2523,7 +2527,7 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   // Then
   for (const float scale : {1.0f, 2.0f}) {
     SkiaBackend backend;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
     const auto image = render_to_image(backend, *recorded, scale);
@@ -2534,7 +2538,7 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

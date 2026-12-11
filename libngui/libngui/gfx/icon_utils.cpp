@@ -32,24 +32,24 @@
 #include <libngui/private/environment.hpp>
 #include <libngui/private/utf8_path.hpp>
 
-namespace ngui::embedded {
+namespace ngui::gfx::embedded {
 
-extern const unsigned char kAlertInfo[];
-extern const std::size_t kAlertInfoSize;
-extern const unsigned char kAlertIdea[];
-extern const std::size_t kAlertIdeaSize;
-extern const unsigned char kAlertWarning[];
-extern const std::size_t kAlertWarningSize;
-extern const unsigned char kAlertStop[];
-extern const std::size_t kAlertStopSize;
-extern const unsigned char kNotifyNotice[];
-extern const std::size_t kNotifyNoticeSize;
-extern const unsigned char kNotifyAchtung[];
-extern const std::size_t kNotifyAchtungSize;
-extern const unsigned char kNotifyDanger[];
-extern const std::size_t kNotifyDangerSize;
+extern const unsigned char alert_info[];
+extern const std::size_t alert_info_size;
+extern const unsigned char alert_idea[];
+extern const std::size_t alert_idea_size;
+extern const unsigned char alert_warning[];
+extern const std::size_t alert_warning_size;
+extern const unsigned char alert_stop[];
+extern const std::size_t alert_stop_size;
+extern const unsigned char notify_notice[];
+extern const std::size_t notify_notice_size;
+extern const unsigned char notify_achtung[];
+extern const std::size_t notify_achtung_size;
+extern const unsigned char notify_danger[];
+extern const std::size_t notify_danger_size;
 
-}  // namespace ngui::embedded
+}  // namespace ngui::gfx::embedded
 
 namespace ngui {
 
@@ -66,13 +66,17 @@ struct SystemIcon {
 // The icons NewGUI shows itself, built into the library (the list in
 // src/CMakeLists.txt).
 const std::array<SystemIcon, 7> kSystemIcons = {{
-    {"Alert_Info", embedded::kAlertInfo, &embedded::kAlertInfoSize},
-    {"Alert_Idea", embedded::kAlertIdea, &embedded::kAlertIdeaSize},
-    {"Alert_Warning", embedded::kAlertWarning, &embedded::kAlertWarningSize},
-    {"Alert_Stop", embedded::kAlertStop, &embedded::kAlertStopSize},
-    {"Notify_Notice", embedded::kNotifyNotice, &embedded::kNotifyNoticeSize},
-    {"Notify_Achtung", embedded::kNotifyAchtung, &embedded::kNotifyAchtungSize},
-    {"Notify_Danger", embedded::kNotifyDanger, &embedded::kNotifyDangerSize},
+    {"Alert_Info", gfx::embedded::alert_info, &gfx::embedded::alert_info_size},
+    {"Alert_Idea", gfx::embedded::alert_idea, &gfx::embedded::alert_idea_size},
+    {"Alert_Warning", gfx::embedded::alert_warning,
+     &gfx::embedded::alert_warning_size},
+    {"Alert_Stop", gfx::embedded::alert_stop, &gfx::embedded::alert_stop_size},
+    {"Notify_Notice", gfx::embedded::notify_notice,
+     &gfx::embedded::notify_notice_size},
+    {"Notify_Achtung", gfx::embedded::notify_achtung,
+     &gfx::embedded::notify_achtung_size},
+    {"Notify_Danger", gfx::embedded::notify_danger,
+     &gfx::embedded::notify_danger_size},
 }};
 
 // Larger files are no icons (Haiku's largest SVG has some 100 KB).

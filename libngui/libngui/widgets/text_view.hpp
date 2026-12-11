@@ -41,7 +41,7 @@ struct TextStyleRunEntry;
 struct BTextRun {
   int32 offset = 0; /*!< Where it begins, relative to the start
                          of the text it styles. */
-  BFont font;       /*!< Its font. */
+  text::Font font;  /*!< Its font. */
   gfx::Color color; /*!< Its color. */
 };
 
@@ -107,7 +107,7 @@ class NGUI_EXPORT BTextView : public BView {
   /*!< A text view at \a frame whose text goes into
        \a textRect (its own coordinates). */
   BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
-            const BFont* initialFont, const gfx::Color* initialColor,
+            const text::Font* initialFont, const gfx::Color* initialColor,
             BResizingMode resizingMode = kFollowLeftTop,
             BViewFlags flags = BViewFlag::WillDraw);
   /*!< As above; its text has \a initialFont (nullptr:
@@ -116,7 +116,7 @@ class NGUI_EXPORT BTextView : public BView {
   explicit BTextView(std::string_view name,
                      BViewFlags flags = BViewFlag::WillDraw);
   /*!< A text view for a layout. */
-  BTextView(std::string_view name, const BFont* initialFont,
+  BTextView(std::string_view name, const text::Font* initialFont,
             const gfx::Color* initialColor,
             BViewFlags flags = BViewFlag::WillDraw);
   /*!< As above, with \a initialFont and \a initialColor
@@ -253,20 +253,22 @@ class NGUI_EXPORT BTextView : public BView {
        \a which and follows the application's colors
        (B_DOCUMENT_TEXT_COLOR by default). */
 
-  void SetFontAndColor(const BFont* font, BFontModeFlags mode = kFontAll,
+  void SetFontAndColor(const text::Font* font,
+                       text::FontModeFlags mode = text::font_all,
                        const gfx::Color* color = nullptr);
   /*!< Styles the selection (or, without one, what is
        typed next); \a mode says which properties of
        \a font count, the color counts with all or none.
        Not stylable: all of the text. */
-  void SetFontAndColor(int32 startOffset, int32 endOffset, const BFont* font,
-                       BFontModeFlags mode = kFontAll,
+  void SetFontAndColor(int32 startOffset, int32 endOffset,
+                       const text::Font* font,
+                       text::FontModeFlags mode = text::font_all,
                        const gfx::Color* color = nullptr);
   /*!< Styles the text between the offsets. */
-  void GetFontAndColor(int32 offset, BFont* font,
+  void GetFontAndColor(int32 offset, text::Font* font,
                        gfx::Color* color = nullptr) const;
   /*!< The style at \a offset. */
-  void GetFontAndColor(BFont* font, BFontModeFlags* mode,
+  void GetFontAndColor(text::Font* font, text::FontModeFlags* mode,
                        gfx::Color* color = nullptr,
                        bool* sameColor = nullptr) const;
   /*!< The style of the selection: \a mode keeps what
@@ -520,7 +522,7 @@ class NGUI_EXPORT BTextView : public BView {
     gfx::Point pressed;  // where, in the view
   };
 
-  void _InitObject(gfx::Rect textRect, const BFont* initialFont = nullptr,
+  void _InitObject(gfx::Rect textRect, const text::Font* initialFont = nullptr,
                    const gfx::Color* initialColor = nullptr);
   void _ValidateLayoutData();
   void _ResetTextRect();
@@ -539,8 +541,8 @@ class NGUI_EXPORT BTextView : public BView {
                      const BTextRunArray* runs = nullptr, bool refresh = true);
   bool _ExceedsMaxBytes(int32 removedBytes, std::size_t insertedBytes) const;
   void _ApplyStyleRange(int32 fromOffset, int32 toOffset,
-                        BFontModeFlags mode = kFontAll,
-                        const BFont* font = nullptr,
+                        text::FontModeFlags mode = text::font_all,
+                        const text::Font* font = nullptr,
                         const std::optional<gfx::Color>* color = nullptr,
                         bool syncNullStyle = true);
   void _SetRunArray(int32 startOffset, int32 endOffset,
@@ -551,7 +553,7 @@ class NGUI_EXPORT BTextView : public BView {
                      const std::vector<TextStyleRunEntry>& runs);
   void _InsertStyled(int32 offset, std::string_view text,
                      const std::vector<TextStyleRunEntry>& runs);
-  std::vector<TextStyleRun> _LayoutRuns() const;
+  std::vector<text::TextStyleRun> _LayoutRuns() const;
   gfx::Color _ResolvedColor(const std::optional<gfx::Color>& color) const;
   bool _MessageDropped(BMessage* message, gfx::Point where);
   std::string _FilterDisallowedChars(std::string_view text,
@@ -598,7 +600,7 @@ class NGUI_EXPORT BTextView : public BView {
   float _UneditableTint() const;
 
   std::string fText;
-  TextLayout fLayout;
+  text::TextLayout fLayout;
   gfx::Rect fTextRect = {0, 0, 0, 0};
   int32 fSelStart = 0;
   int32 fSelEnd = 0;
@@ -633,7 +635,7 @@ class NGUI_EXPORT BTextView : public BView {
   std::unique_ptr<TextStyleBuffer> fStyles;
   // the role fonts when it was made or the look last changed
   // (be_plain_font, be_bold_font, be_fixed_font)
-  std::array<BFont, 3> fRoleFonts;
+  std::array<text::Font, 3> fRoleFonts;
   bool fStylable = false;
   std::unique_ptr<InlineInput> fInline;
   std::vector<std::pair<uint32, BModifierFlags>> fInstalledShortcuts;

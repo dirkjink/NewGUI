@@ -23,53 +23,54 @@
 #include <cstdint>
 #include <vector>
 
-namespace ngui {
+namespace ngui::text {
 
 namespace {
 
-const char* const B_UTF8_ELLIPSIS = "\xE2\x80\xA6";
+const char* const utf8_ellipsis = "\xE2\x80\xA6";
 
 // The code points of a string, as BString counts its "chars".
 class Chars {
  public:
-  explicit Chars(std::string_view string) : fString(string) {
+  explicit Chars(std::string_view string) : string_(string) {
     for (std::size_t i = 0; i < string.size(); i++) {
       if ((static_cast<unsigned char>(string[i]) & 0xc0) != 0x80) {
-        fStarts.push_back(i);
+        starts_.push_back(i);
       }
     }
   }
 
-  int32_t Count() const { return static_cast<int32_t>(fStarts.size()); }
+  int32_t count() const { return static_cast<int32_t>(starts_.size()); }
 
   // The code points [first, first + count).
-  std::string_view Range(int32_t first, int32_t count) const {
+  std::string_view range(int32_t first, int32_t count) const {
     const auto begin = static_cast<std::size_t>(first);
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
     const auto end = static_cast<std::size_t>(first + count);
     const std::size_t from =
-        begin < fStarts.size() ? fStarts[begin] : fString.size();
-    const std::size_t to = end < fStarts.size() ? fStarts[end] : fString.size();
-    return fString.substr(from, to - from);
+        begin < starts_.size() ? starts_[begin] : string_.size();
+    const std::size_t to = end < starts_.size() ? starts_[end] : string_.size();
+    return string_.substr(from, to - from);
   }
 
  private:
-  std::string_view fString;
-  std::vector<std::size_t> fStarts;
+  std::string_view string_;
+  std::vector<std::size_t> starts_;
 };
 
 }  // namespace
 
-std::string TruncateString(std::string_view text, TruncationMode mode,
-                           float width, std::span<const float> escapementArray,
-                           float fontSize, float ellipsisWidth) {
+std::string details::truncate_string(std::string_view text, TruncationMode mode,
+                                     float width,
+                                     std::span<const float> escapement_array,
+                                     float font_size, float ellipsis_width) {
   const Chars chars(text);
-  const int32_t charCount = chars.Count();
-  if (static_cast<std::size_t>(charCount) > escapementArray.size()) {
+  const int32_t char_count = chars.count();
+  if (static_cast<std::size_t>(char_count) > escapement_array.size()) {
     return std::string(text);
   }
   const auto escapement = [&](int32_t i) {
-    return escapementArray[static_cast<std::size_t>(i)];
+    return escapement_array[static_cast<std::size_t>(i)];
   };
 
   // add a tiny amount to the width to make floating point inaccuracy
@@ -77,41 +78,41 @@ std::string TruncateString(std::string_view text, TruncationMode mode,
   width += 1.f / 128;
 
   switch (mode) {
-    case TruncationMode::Beginning: {
-      float totalWidth = 0;
-      for (int32_t i = charCount - 1; i >= 0; i--) {
-        float charWidth = escapement(i) * fontSize;
-        if (totalWidth + charWidth > width) {
+    case TruncationMode::beginning: {
+      float total_width = 0;
+      for (int32_t i = char_count - 1; i >= 0; i--) {
+        float char_width = escapement(i) * font_size;
+        if (total_width + char_width > width) {
           // we need to truncate
-          while (totalWidth + ellipsisWidth > width) {
+          while (total_width + ellipsis_width > width) {
             // remove chars until there's enough space for the
             // ellipsis
-            if (++i == charCount) {
+            if (++i == char_count) {
               // we've reached the end of the string and still
               // no space, so return an empty string
               return std::string();
             }
 
-            totalWidth -= escapement(i) * fontSize;
+            total_width -= escapement(i) * font_size;
           }
 
-          return B_UTF8_ELLIPSIS +
-                 std::string(chars.Range(i + 1, charCount - (i + 1)));
+          return utf8_ellipsis +
+                 std::string(chars.range(i + 1, char_count - (i + 1)));
         }
 
-        totalWidth += charWidth;
+        total_width += char_width;
       }
 
       break;
     }
 
-    case TruncationMode::End: {
-      float totalWidth = 0;
-      for (int32_t i = 0; i < charCount; i++) {
-        float charWidth = escapement(i) * fontSize;
-        if (totalWidth + charWidth > width) {
+    case TruncationMode::end: {
+      float total_width = 0;
+      for (int32_t i = 0; i < char_count; i++) {
+        float char_width = escapement(i) * font_size;
+        if (total_width + char_width > width) {
           // we need to truncate
-          while (totalWidth + ellipsisWidth > width) {
+          while (total_width + ellipsis_width > width) {
             // remove chars until there's enough space for the
             // ellipsis
             if (i-- == 0) {
@@ -120,63 +121,64 @@ std::string TruncateString(std::string_view text, TruncationMode mode,
               return std::string();
             }
 
-            totalWidth -= escapement(i) * fontSize;
+            total_width -= escapement(i) * font_size;
           }
 
-          return std::string(chars.Range(0, i)) + B_UTF8_ELLIPSIS;
+          return std::string(chars.range(0, i)) + utf8_ellipsis;
         }
 
-        totalWidth += charWidth;
+        total_width += char_width;
       }
 
       break;
     }
 
-    case TruncationMode::Middle: {
-      float leftWidth = 0;
-      float rightWidth = 0;
-      int32_t leftIndex = 0;
-      int32_t rightIndex = charCount - 1;
+    case TruncationMode::middle: {
+      float left_width = 0;
+      float right_width = 0;
+      int32_t left_index = 0;
+      int32_t right_index = char_count - 1;
       bool left = true;
 
-      for (int32_t i = 0; i < charCount; i++) {
-        float charWidth = escapement(left ? leftIndex : rightIndex) * fontSize;
+      for (int32_t i = 0; i < char_count; i++) {
+        float char_width =
+            escapement(left ? left_index : right_index) * font_size;
 
-        if (leftWidth + rightWidth + charWidth > width) {
+        if (left_width + right_width + char_width > width) {
           // we need to truncate
-          while (leftWidth + rightWidth + ellipsisWidth > width) {
+          while (left_width + right_width + ellipsis_width > width) {
             // remove chars until there's enough space for the
             // ellipsis
-            if (leftIndex == 0 && rightIndex == charCount - 1) {
+            if (left_index == 0 && right_index == char_count - 1) {
               // we've reached both ends of the string and still
               // no space, so return an empty string
               return std::string();
             }
 
-            if (leftIndex > 0 &&
-                (rightIndex == charCount - 1 || leftWidth > rightWidth)) {
+            if (left_index > 0 &&
+                (right_index == char_count - 1 || left_width > right_width)) {
               // remove char on the left
-              leftWidth -= escapement(--leftIndex) * fontSize;
+              left_width -= escapement(--left_index) * font_size;
             } else {
               // remove char on the right
-              rightWidth -= escapement(++rightIndex) * fontSize;
+              right_width -= escapement(++right_index) * font_size;
             }
           }
 
-          return std::string(chars.Range(0, leftIndex)) + B_UTF8_ELLIPSIS +
-                 std::string(
-                     chars.Range(rightIndex + 1, charCount - (rightIndex + 1)));
+          return std::string(chars.range(0, left_index)) + utf8_ellipsis +
+                 std::string(chars.range(right_index + 1,
+                                         char_count - (right_index + 1)));
         }
 
         if (left) {
-          leftIndex++;
-          leftWidth += charWidth;
+          left_index++;
+          left_width += char_width;
         } else {
-          rightIndex--;
-          rightWidth += charWidth;
+          right_index--;
+          right_width += char_width;
         }
 
-        left = rightWidth > leftWidth;
+        left = right_width > left_width;
       }
 
       break;
@@ -187,4 +189,4 @@ std::string TruncateString(std::string_view text, TruncationMode mode,
   return std::string(text);
 }
 
-}  // namespace ngui
+}  // namespace ngui::text

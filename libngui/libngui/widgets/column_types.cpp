@@ -30,9 +30,9 @@ constexpr int kDateForms = 3;
 // The width of text in the font of parent, the view the column measures for
 // (Haiku: parent->StringWidth()).
 float TextWidth(const BView* parent, std::string_view text) {
-  return parent != nullptr
-             ? parent->StringWidth(text)
-             : TextSystem::Default().StringWidth(text, FontRole::Plain);
+  return parent != nullptr ? parent->StringWidth(text)
+                           : text::TextSystem::get_default().string_width(
+                                 text, text::FontRole::plain);
 }
 
 template <typename T>
@@ -77,7 +77,7 @@ float BTitledColumn::GetPreferredWidth(BField* field, BView* parent) const {
 void BTitledColumn::DrawString(std::string_view string, BView* /* owner*/,
                                DrawContext& context, gfx::Rect rect,
                                const gfx::Color& color) {
-  const TextSystem& text = context.text;
+  const text::TextSystem& text = context.text;
   const float available = rect.Width() - 2 * kTextMargin;
   if (string.empty() || available <= 0) {
     return;
@@ -85,10 +85,10 @@ void BTitledColumn::DrawString(std::string_view string, BView* /* owner*/,
 
   std::string shown(string);
   // in the font of the view drawn (Haiku: owner's)
-  const BFont* font = context.font;
+  const text::Font* font = context.font;
   if (detail::ViewText::Width(font, text, shown) > available) {
     shown = detail::ViewText::Truncate(font, text, string, available,
-                                       TruncationMode::End);
+                                       text::TruncationMode::end);
   }
   const float width = detail::ViewText::Width(font, text, shown);
 
@@ -107,7 +107,7 @@ void BTitledColumn::DrawString(std::string_view string, BView* /* owner*/,
   }
 
   detail::ViewText::Shape(font, text, shown)
-      .Draw(context.canvas,
+      .draw(context.canvas,
             {std::round(x),
              ColumnTextBaseline(rect, detail::ViewText::Height(font, text))},
             gfx::Paint{.color = color});
@@ -129,7 +129,7 @@ const std::string& BStringField::String() const { return fString; }
 
 BStringColumn::BStringColumn(std::string_view title, float width,
                              float minWidth, float maxWidth,
-                             TruncationMode truncate,
+                             text::TruncationMode truncate,
                              BHorizontalAlignment alignment)
     : BTitledColumn(title, width, minWidth, maxWidth, alignment),
       fTruncate(truncate) {}

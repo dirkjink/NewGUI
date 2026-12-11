@@ -496,7 +496,7 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-window-placement-test");
   Driver driver(app);
   std::atomic<int> pulses = 0;
@@ -524,7 +524,7 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   const int withFlag = pulses - withoutFlag;
   (void)messenger.SendMessage(kQuitRequested);
   (void)messenger.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(flags, BViewFlags(BViewFlag::WillDraw));

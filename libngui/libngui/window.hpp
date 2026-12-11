@@ -196,7 +196,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   /*!< The backend to render with, before the first frame;
        otherwise the one of BackendRegistry::Default() with
        the highest priority. The window adds the fonts of
-       TextSystem::Default() to it (Backend::AddFont()). */
+       TextSystem::get_default() to it (Backend::AddFont()). */
 
   // Views
 
@@ -673,8 +673,8 @@ class NGUI_EXPORT BWindow : public BLooper {
   void _PublishPlace(bool toFront);
   void _ViewCursorChanged(const BView* view);
   void _UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
-                    const TextSystem& text);
-  void _AddFonts(const TextSystem& text);
+                    const text::TextSystem& text);
+  void _AddFonts(const text::TextSystem& text);
   std::expected<BBitmap, Error> _Snapshot(const BSnapshotOptions& options,
                                           BView* view);
   std::expected<BBitmap, Error> _CaptureFrame();
@@ -749,7 +749,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   // passed on last (module P3)
   std::unique_ptr<gfx::Backend> fBackend;
   gfx::SurfaceRef fSurface;
-  const TextSystem* fFontsOf = nullptr;
+  const text::TextSystem* fFontsOf = nullptr;
   std::size_t fFontsAdded = 0;
   // The text system whose fonts fBackend has.
   gfx::Rect fFrame;

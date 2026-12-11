@@ -40,7 +40,7 @@ using namespace std::chrono_literals;
 std::unique_ptr<BStringView> Label(gfx::Rect frame, std::string_view name,
                                    std::string_view text) {
   auto label = std::make_unique<BStringView>(frame, name, text);
-  label->SetTruncation(TruncationMode::End);
+  label->SetTruncation(text::TruncationMode::end);
   return label;
 }
 
@@ -128,7 +128,7 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-lint-test");
   Driver driver(app);
   const BMessenger window = Open<BrokenWindow>();
@@ -139,7 +139,7 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   const LintReport report = lint(driver.window("Broken"), options);
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(Findings(report, LintCheck::overlap),
@@ -174,7 +174,7 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-lint-clean-test");
   Driver driver(app);
   const BMessenger window = Open<CleanWindow>();
@@ -195,7 +195,7 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   EXPECT_LAYOUT_SNAPSHOT(clean, "Clean");
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
@@ -212,7 +212,7 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const std::vector<LintConfiguration> matrix = default_lint_matrix();
   const auto makeApplication = [] {
     return std::make_unique<BApplication>(
@@ -222,10 +222,10 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
 
   // When
   const LintReport report = lint_matrix(matrix, makeApplication, openWindows);
-  const TextSystem* after = &TextSystem::Default();
+  const text::TextSystem* after = &text::TextSystem::get_default();
   const bool catalogBack =
       locale::LocaleRoster::get_default()->catalog() == nullptr;
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(report.findings.size(), 1u) << report.text();

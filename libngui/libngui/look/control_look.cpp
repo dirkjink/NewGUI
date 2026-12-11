@@ -25,7 +25,7 @@ void ControlLook::DrawLabel(DrawContext& context, std::string_view label,
             textColor);
 }
 
-Insets ControlLook::FrameAndBackgroundInsets(const TextSystem& text,
+Insets ControlLook::FrameAndBackgroundInsets(const text::TextSystem& text,
                                              FrameType frameType,
                                              BackgroundType backgroundType,
                                              ControlStateFlags flags) const {
@@ -69,7 +69,7 @@ ControlStateFlags ControlLook::Flags(const BControl& control) const {
 }
 
 std::unique_ptr<WindowDecorator> ControlLook::CreateWindowDecorator(
-    const TextSystem& /* text*/) const {
+    const text::TextSystem& /* text*/) const {
   return nullptr;
 }
 
@@ -86,11 +86,11 @@ std::optional<gfx::Color> ControlLook::GroupBackground(
 TabBarLayout ControlLook::TabBar() const { return {}; }
 
 std::optional<float> ControlLook::ControlHeight(
-    ControlKind /* kind*/, const TextSystem& /* text*/) const {
+    ControlKind /* kind*/, const text::TextSystem& /* text*/) const {
   return std::nullopt;
 }
 
-Insets ControlLook::TextControlInsets(const TextSystem& /* text*/) const {
+Insets ControlLook::TextControlInsets(const text::TextSystem& /* text*/) const {
   // Haiku's BTextControl: kFrameMargin
   return {2, 2, 2, 2};
 }
@@ -104,12 +104,12 @@ void ControlLook::DrawTabContentFrame(DrawContext& context, gfx::Rect& rect,
 }
 
 std::optional<gfx::Size> ControlLook::SliderThumbSize(
-    const TextSystem& /* text*/, BOrientation /* orientation*/) const {
+    const text::TextSystem& /* text*/, BOrientation /* orientation*/) const {
   return std::nullopt;
 }
 
-gfx::Size ControlLook::SwitchSize(const TextSystem& text) const {
-  const FontHeight height = text.Height(FontRole::Plain);
+gfx::Size ControlLook::SwitchSize(const text::TextSystem& text) const {
+  const text::FontHeight height = text.height(text::FontRole::plain);
   const float side = std::ceil(height.ascent + height.descent) + 2;
   return {2 * side, side};
 }
@@ -220,7 +220,7 @@ void ControlLook::DrawStepperButton(DrawContext& context, gfx::Rect& rect,
 
 float ControlLook::ListRowHeight(float height) const { return height; }
 
-float ControlLook::ListRowTextInset(const TextSystem& text,
+float ControlLook::ListRowTextInset(const text::TextSystem& text,
                                     ListKind /* kind*/) const {
   return DefaultLabelSpacing(text);
 }
@@ -275,7 +275,7 @@ void ControlLook::DrawSortIndicator(DrawContext& context, gfx::Rect rect,
 
 bool ControlLook::BoldSortedColumnTitle() const { return false; }
 
-Insets ControlLook::MenuItemMargins(const TextSystem& text) const {
+Insets ControlLook::MenuItemMargins(const text::TextSystem& text) const {
   // Haiku's BMenu::_InitData()
   const float labelSpacing = DefaultLabelSpacing(text);
   return {std::ceil(labelSpacing * 2.3f), std::ceil(labelSpacing / 3.0f),
@@ -309,10 +309,10 @@ void ControlLook::DrawListLatch(DrawContext& context, gfx::Rect rect,
   DrawDisclosure(context, rect, base, expanded, flags);
 }
 
-gfx::Size ControlLook::ColorWellSize(const TextSystem& text,
+gfx::Size ControlLook::ColorWellSize(const text::TextSystem& text,
                                      ColorWellStyle style) const {
   // a button's height (Haiku's: the line and 6), twice as wide
-  const FontHeight height = text.Height(FontRole::Plain);
+  const text::FontHeight height = text.height(text::FontRole::plain);
   const float side = std::ceil(height.ascent + height.descent) + 6;
   const float width = style == ColorWellStyle::Expanded ? 3 * side : 2 * side;
   return {width, side};
@@ -374,16 +374,16 @@ std::optional<gfx::Color> ControlLook::MaterialTint(
   return std::nullopt;
 }
 
-Insets ControlLook::MarkFocusInsets(const TextSystem& /* text*/) const {
+Insets ControlLook::MarkFocusInsets(const text::TextSystem& /* text*/) const {
   return {0, 0, 0, 0};
 }
 
-OutlineRowLayout ControlLook::OutlineRow(const TextSystem& text, gfx::Rect row,
-                                         std::int32_t level,
+OutlineRowLayout ControlLook::OutlineRow(const text::TextSystem& text,
+                                         gfx::Rect row, std::int32_t level,
                                          ListKind /* kind*/) const {
   // Haiku's BOutlineListView::LatchRect() and DrawItem()
-  const float latchWidth = text.FontSize(FontRole::Plain);
-  const float latchHeight = text.FontSize(FontRole::Plain);
+  const float latchWidth = text.font_size(text::FontRole::plain);
+  const float latchHeight = text.font_size(text::FontRole::plain);
   const float indentOffset =
       static_cast<float>(level) * DefaultItemSpacing(text);
   // Haiku's inclusive height

@@ -45,7 +45,7 @@ using ngui::test::FixedTextSystem;
 
 // The sizes of the glyph runs \a view records, as the dump writes them
 // ("size=12 ").
-std::string GlyphSizes(BView& view, const TextSystem& text) {
+std::string GlyphSizes(BView& view, const text::TextSystem& text) {
   const gfx::Caps caps;
   const DrawEnvironment environment{caps, Palette::Default(), text, 1};
   view.Invalidate();
@@ -61,7 +61,7 @@ std::string GlyphSizes(BView& view, const TextSystem& text) {
 TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne) {
   // What is tested: A new view's GetFont(), StringWidth() and
   // GetFontHeight(); then SetFontSize(24).
-  // Success criteria: The font is BFont::Plain(); the width and height are
+  // Success criteria: The font is Font::plain(); the width and height are
   // the plain role's. With size 24 the font is 24 and the width twice the
   // plain one (12), the height scaled likewise.
   // Why it matters: Views follow the look's plain font until the program
@@ -70,28 +70,28 @@ TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne) {
   //
   // Given
   const FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BView view({0, 0, 100, 20}, "view", kFollowLeftTop, BViewFlags());
-  BFont font;
-  FontHeight plainHeight;
-  FontHeight largeHeight;
+  text::Font font;
+  text::FontHeight plainHeight;
+  text::FontHeight largeHeight;
 
   // When
   view.GetFont(&font);
   const float plainWidth = view.StringWidth("abc");
   view.GetFontHeight(&plainHeight);
   view.SetFontSize(24);
-  BFont large;
+  text::Font large;
   view.GetFont(&large);
   const float largeWidth = view.StringWidth("abc");
   view.GetFontHeight(&largeHeight);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(font, BFont::Plain());
-  EXPECT_EQ(plainWidth, text.StringWidth("abc", FontRole::Plain));
-  EXPECT_EQ(plainHeight.ascent, text.Height(FontRole::Plain).ascent);
-  EXPECT_EQ(large.Size(), 24);
+  EXPECT_EQ(font, text::Font::plain());
+  EXPECT_EQ(plainWidth, text.string_width("abc", text::FontRole::plain));
+  EXPECT_EQ(plainHeight.ascent, text.height(text::FontRole::plain).ascent);
+  EXPECT_EQ(large.size(), 24);
   EXPECT_FLOAT_EQ(largeWidth, 2 * plainWidth);
   EXPECT_FLOAT_EQ(largeHeight.ascent, 2 * plainHeight.ascent);
 }
@@ -103,13 +103,13 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   // another font.
   // Success criteria: Each grows in width and height; their text (the
   // string view's own, the look's label of the others) is drawn at 24
-  // instead of 12. SetFont() with BFontMode::Size takes only the size.
+  // instead of 12. SetFont() with FontMode::size takes only the size.
   // Why it matters: Haiku's controls show and measure their label in the
   // view's font; a label in a larger font must not be cut off.
   //
   // Given
   const FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BStringView string({0, 0, 100, 20}, "string", "Label");
   BButton button({0, 0, 100, 20}, "button", "Label", nullptr);
   BCheckBox check({0, 0, 100, 20}, "check", "Label", nullptr);
@@ -138,12 +138,12 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
     after[i] = preferred(*views[i]);
     sizesAfter[i] = GlyphSizes(*views[i], text);
   }
-  BFont other = BFont::Fixed();
-  other.SetSize(18);
-  string.SetFont(other, BFontMode::Size);
-  BFont onlySize;
+  text::Font other = text::Font::fixed();
+  other.set_size(18);
+  string.SetFont(other, text::FontMode::size);
+  text::Font onlySize;
   string.GetFont(&onlySize);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   for (int i = 0; i < 4; i++) {
@@ -153,8 +153,8 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
     EXPECT_EQ(sizesBefore[i], "12 ");
     EXPECT_EQ(sizesAfter[i], "24 ");
   }
-  EXPECT_EQ(onlySize.Size(), 18);
-  EXPECT_FALSE(onlySize.IsFixed());
+  EXPECT_EQ(onlySize.size(), 18);
+  EXPECT_FALSE(onlySize.is_fixed());
 }
 
 TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
@@ -172,7 +172,7 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   //
   // Given
   const FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BStatusBar status({0, 0, 100, 20}, "status", "Label");
   BTextControl field({0, 0, 100, 20}, "field", "Label", "text", nullptr);
   BSlider slider({0, 0, 100, 20}, "slider", "Label", nullptr, 0, 10);
@@ -184,11 +184,11 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   BView* views[] = {&status, &field, &slider, &spinner, &box, &separator};
   // the size the layout asks for (the spinner measures only there)
   const auto preferred = [](BView& view) { return view.PreferredSize(); };
-  BFont boxFont;
+  text::Font boxFont;
   box.GetFont(&boxFont);
-  BFont separatorFont;
+  text::Font separatorFont;
   separator.GetFont(&separatorFont);
-  BFont statusFont;
+  text::Font statusFont;
   status.GetFont(&statusFont);
   gfx::Size before[6];
   for (int i = 0; i < 6; i++) {
@@ -207,12 +207,12 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   }
   const std::string boxAfter = GlyphSizes(box, text);
   const std::string separatorAfter = GlyphSizes(separator, text);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(boxFont, BFont::Bold());
-  EXPECT_EQ(separatorFont, BFont::Bold());
-  EXPECT_EQ(statusFont, BFont::Plain());
+  EXPECT_EQ(boxFont, text::Font::bold());
+  EXPECT_EQ(separatorFont, text::Font::bold());
+  EXPECT_EQ(statusFont, text::Font::plain());
   for (int i = 0; i < 6; i++) {
     SCOPED_TRACE(views[i]->Name());
     EXPECT_TRUE(after[i].w > before[i].w || after[i].h > before[i].h);
@@ -236,7 +236,7 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   //
   // Given
   const FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BListView list({0, 0, 100, 60}, "list");
   (void)list.AddItem(std::make_unique<BStringItem>("One"));
   (void)list.AddItem(std::make_unique<BStringItem>("Two"));
@@ -266,7 +266,7 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   menu.ResizeToPreferred();
   const std::string listGlyphsAfter = GlyphSizes(list, text);
   const std::string menuGlyphsAfter = GlyphSizes(menu, text);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_GT(itemAfter, itemBefore);
@@ -293,7 +293,7 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   //
   // Given
   const FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BColumnListView list({0, 0, 300, 200}, "list", kFollowLeftTop,
                        BViewFlag::WillDraw);
   auto column = std::make_unique<BStringColumn>("Name", 10.0f, 10.0f, 400.0f);
@@ -304,8 +304,8 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
     row->SetField(std::make_unique<BStringField>(string), 0);
     ASSERT_TRUE(list.AddRow(std::move(row)));
   }
-  BFont large = BFont::Plain();
-  large.SetSize(24);
+  text::Font large = text::Font::plain();
+  large.set_size(24);
   list.ResizeColumnToPreferred(0);
   const float widthPlain = name->Width();
   const std::string glyphsPlain = GlyphSizes(list, text);
@@ -319,11 +319,11 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   list.SetFont(BColumnListViewFont::Header, large);
   const std::string glyphsBoth = GlyphSizes(list, text);
   const float heightBoth = list.PreferredSize().h;
-  BFont row;
-  BFont header;
+  text::Font row;
+  text::Font header;
   list.GetFont(BColumnListViewFont::Row, &row);
   list.GetFont(BColumnListViewFont::Header, &header);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(glyphsPlain, "12 12 12 ");
@@ -331,8 +331,8 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   EXPECT_EQ(glyphsBoth, "24 24 24 ");
   EXPECT_GT(widthRow, widthPlain);
   EXPECT_GT(heightBoth, heightPlain);
-  EXPECT_EQ(row.Size(), 24);
-  EXPECT_EQ(header.Size(), 24);
+  EXPECT_EQ(row.size(), 24);
+  EXPECT_EQ(header.size(), 24);
 }
 
 TEST(ViewFontTest, ATextViewStartsInItsInitialFont) {
@@ -348,9 +348,9 @@ TEST(ViewFontTest, ATextViewStartsInItsInitialFont) {
   //
   // Given
   const FixedTextSystem text;
-  TextSystem::SetDefault(&text);
-  BFont large = BFont::Bold();
-  large.SetSize(24);
+  text::TextSystem::set_default(&text);
+  text::Font large = text::Font::bold();
+  large.set_size(24);
   const gfx::Color red{1, 0, 0, 1};
   BTextView styled({0, 0, 200, 100}, "styled", {0, 0, 200, 100}, &large, &red);
   BTextView plain({0, 0, 200, 100}, "plain", {0, 0, 200, 100});
@@ -358,26 +358,26 @@ TEST(ViewFontTest, ATextViewStartsInItsInitialFont) {
   // When
   styled.SetText("ab");
   plain.SetText("ab");
-  BFont plainBefore;
+  text::Font plainBefore;
   plain.GetFontAndColor(0, &plainBefore, nullptr);
-  BFont bigger = BFont::Plain();
-  bigger.SetSize(30);
+  text::Font bigger = text::Font::plain();
+  bigger.set_size(30);
   plain.SetFont(bigger);
-  BFont styledFont;
+  text::Font styledFont;
   gfx::Color styledColor{};
   styled.GetFontAndColor(0, &styledFont, &styledColor);
-  BFont plainAfter;
+  text::Font plainAfter;
   plain.GetFontAndColor(0, &plainAfter, nullptr);
   const float styledLine = styled.LineHeight(0);
   const float plainLine = plain.LineHeight(0);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(styledFont == large);
   EXPECT_EQ(styledColor, red);
   EXPECT_GT(styledLine, plainLine);
-  EXPECT_TRUE(plainBefore == BFont::Plain());
-  EXPECT_TRUE(plainAfter == BFont::Plain());
+  EXPECT_TRUE(plainBefore == text::Font::plain());
+  EXPECT_TRUE(plainAfter == text::Font::plain());
 }
 
 }  // namespace

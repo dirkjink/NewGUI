@@ -97,7 +97,7 @@ struct SpinState {
 class RunningSpinner {
  public:
   RunningSpinner() {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fWindow = *BLooper::Run(std::make_unique<SpinnerWindow>());
     BMessage activated(kWindowActivated);
     (void)activated.AddBool("active", true);
@@ -107,7 +107,7 @@ class RunningSpinner {
   ~RunningSpinner() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
@@ -164,7 +164,7 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BSpinner spinner({0, 0, 200, 24}, "count",
                    "Count:", std::make_unique<BMessage>(kStepped));
   spinner.SetRange(0, 5);
@@ -188,7 +188,7 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   spinner.TextView()->SetText("x");
   spinner.SetValueFromText();
   const int32 none = spinner.Value();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(seven, "5");
@@ -217,7 +217,7 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BSpinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
   spinner.SetRange(std::numeric_limits<int32>::min(),
                    std::numeric_limits<int32>::max());
@@ -235,7 +235,7 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   const int32 trailing = take("-7x");
   const int32 twoSigns = take("+-3");
   const int32 beyond = take("2147483648");
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(nines, std::numeric_limits<int32>::max());
@@ -363,7 +363,7 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BSpinner labeled({0, 0, 200, 24}, "count", "Count:", nullptr);
   BSpinner bare({0, 0, 200, 24}, "bare", "", nullptr);
   const float spacing =
@@ -375,7 +375,7 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   const gfx::Rect increment = labeled.FindView("increment")->Frame();
   const gfx::Size min = labeled.MinSize();
   const gfx::Size bareMin = bare.MinSize();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(field.x0, labeled.Divider() + 2);
@@ -402,7 +402,7 @@ TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
   // Given
   const ScopedEnvironment numbers("LC_ALL", "C");
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BDecimalSpinner spinner({0, 0, 200, 24}, "zoom", "Zoom:", nullptr);
 
   // When
@@ -428,7 +428,7 @@ TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
   spinner.SetPrecision(1);
   spinner.SetValue(1.26);
   const std::string coarse(spinner.TextView()->Text());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(half, "1.50");
@@ -457,7 +457,7 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BSpinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
   spinner.SetRange(0, 5);
   spinner.SetValue(4);
@@ -484,7 +484,7 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   spinner.GetAccessibleInfo(&disabled);
   const auto refused = spinner.PerformAccessibleAction(
       accessibility::AccessibleAction::increment, BMessage());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::spin_button);
@@ -555,7 +555,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-spinner-script-test");
   Driver driver(app);
   auto owned = std::make_unique<ScriptedWindow>();
@@ -596,7 +596,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   const BMessage suites = ask(Script(kGetProperty, "Suites", "zoom"));
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(value.GetInt32("result", -1), 3);

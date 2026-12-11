@@ -129,7 +129,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-system-menu-test");
   ASSERT_TRUE(
       app.UsePlatform(std::make_unique<HeadlessPlatform>(
@@ -165,7 +165,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   const std::vector<SystemMenuItem> without = platform->SystemMenuBar();
   ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(menus.size(), 2u);
@@ -207,7 +207,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-no-system-menu-test");
   Driver driver(app);
   std::atomic<int> opened = 0;
@@ -225,7 +225,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
       window.platform_window()->CountSystemMenuBarUpdates();
   ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(visible);

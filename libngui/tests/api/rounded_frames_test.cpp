@@ -136,7 +136,7 @@ class RoundLook : public StubLook {
   }
 
   std::unique_ptr<WindowDecorator> CreateWindowDecorator(
-      const TextSystem& text) const override {
+      const text::TextSystem& text) const override {
     return std::make_unique<RoundDecorator>(text);
   }
 
@@ -195,7 +195,7 @@ class RoundApp {
                             : shadow        ? "round-shadow"
                                             : "round")),
         fApp("application/x-vnd.ngui-rounded-frames-test") {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     BApplication::SetWindowFrames(BWindowFrames::Look);
     HeadlessPlatform::Options options;
     options.materials = materials;
@@ -213,7 +213,7 @@ class RoundApp {
     (void)fWindow.WaitForLooperQuit(5s);
     fDriver.reset();
     BApplication::SetWindowFrames(BWindowFrames::System);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   Driver& Drive() { return *fDriver; }

@@ -167,7 +167,7 @@ void BSwitch::LayoutInvalidated(bool /* descendants*/) {
 // The switch's own part: the look's size at the left, vertically in the
 // middle.
 gfx::Rect BSwitch::_SwitchFrame() const {
-  const gfx::Size size = Look().SwitchSize(TextSystem::Default());
+  const gfx::Size size = Look().SwitchSize(text::TextSystem::get_default());
   const gfx::Rect bounds = Bounds();
   const float top = std::floor((bounds.y0 + bounds.y1 - size.h) / 2);
   return {bounds.x0, top, bounds.x0 + size.w, top + size.h};
@@ -175,12 +175,13 @@ gfx::Rect BSwitch::_SwitchFrame() const {
 
 gfx::Size BSwitch::_ValidatePreferredSize() {
   if (!BLayoutUtils::IsSet(fPreferredSize.w)) {
-    const TextSystem& text = TextSystem::Default();
+    const text::TextSystem& text = text::TextSystem::get_default();
     const gfx::Size size = Look().SwitchSize(text);
     float width = size.w;
     float height = size.h;
     if (!Label().empty()) {
-      const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
+      const text::FontHeight fontHeight =
+          detail::ViewText::Height(_OwnFont(), text);
       width += Look().DefaultLabelSpacing(text) +
                std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
       height =

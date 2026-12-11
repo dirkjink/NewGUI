@@ -96,7 +96,7 @@ class ColorApp {
  public:
   explicit ColorApp(SystemColorScheme system)
       : fApp("application/x-vnd.ngui-color-scheme-test") {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     HeadlessPlatform::Options options;
     options.colorScheme = system;
     auto owned = std::make_unique<HeadlessPlatform>(options);
@@ -127,7 +127,7 @@ class ColorApp {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
     fDriver.reset();
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   Driver& Drive() { return *fDriver; }

@@ -112,7 +112,7 @@ struct TextState {
 class RunningText {
  public:
   RunningText() {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fWindow = *BLooper::Run(std::make_unique<TextWindow>());
     BMessage activated(kWindowActivated);
     (void)activated.AddBool("active", true);
@@ -122,7 +122,7 @@ class RunningText {
   ~RunningText() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
@@ -355,7 +355,7 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextView view({0, 0, 100, 50}, "view", {0, 0, 100, 50});
 
   // When
@@ -385,7 +385,7 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
   EXPECT_EQ(cut, "abcde");
   EXPECT_EQ(full, "abcde");
   EXPECT_EQ(end.x, 97);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A text view whose lines may begin only at \a only.
@@ -414,7 +414,7 @@ TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextView plain({0, 0, 120, 50}, "view", {0, 0, 120, 50});
   OneBreakTextView chosen(5);
 
@@ -433,7 +433,7 @@ TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
   EXPECT_EQ(chosenSecond, 5);
   EXPECT_TRUE(atFive);
   EXPECT_FALSE(atTwo);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // The "text/plain" of the system clipboard.
@@ -630,7 +630,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   // Given
   test::TestEnvironment environment;
   test::FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-text-resizable-test");
   test::Driver driver(app);
   auto owned = std::make_unique<BWindow>(gfx::Rect{0, 0, 300, 100}, "fit",
@@ -673,7 +673,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   const gfx::Rect fixed = set("abcdefghijkl");
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(wraps);
@@ -942,7 +942,7 @@ TEST(TextViewTest, SizesForTheLayout) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
   view.SetText("aaaa bbbb cccc dddd");
 
@@ -986,7 +986,7 @@ TEST(TextViewTest, SizesForTheLayout) {
   EXPECT_EQ(min.h, 14 + 6 + 8);
   EXPECT_EQ(unwrapped.w, 7 * 19 + 5 + 7);
   EXPECT_EQ(preferred.w, unwrapped.w);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextViewTest, TheColorSpaceIsKept) {
@@ -1024,7 +1024,7 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BClipboard clipboard("limits");
   BTextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
   source.SetText("XYZ");
@@ -1058,7 +1058,7 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   int32 pastedEnd = -1;
   pasted.GetSelection(&pastedStart, &pastedEnd);
   pasted.Undo(&clipboard);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(over.Text(), "abcd");
@@ -1091,7 +1091,7 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   const auto valueOf = [](std::string_view text) {
     BMessage data;
     (void)data.AddString("value", text);
@@ -1128,7 +1128,7 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   int32 replacedEnd = -1;
   replaced.GetSelection(&replacedStart, &replacedEnd);
   replaced.Undo(nullptr);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(setResult.has_value());
@@ -1155,7 +1155,7 @@ TEST(TextViewTest, AReversedRangeDeletesNothing) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
   view.SetText("hello");
   view.Select(5, 5);
@@ -1165,7 +1165,7 @@ TEST(TextViewTest, AReversedRangeDeletesNothing) {
   int32 start = -1;
   int32 end = -1;
   view.GetSelection(&start, &end);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(view.Text(), "hello");
@@ -1185,7 +1185,7 @@ TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
   view.SetText("abc");
   view.Select(3, 3);
@@ -1196,7 +1196,7 @@ TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect) {
   view.KeyDown("y");
   const std::string typed(view.Text());
   view.Undo(nullptr);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(typed, "abcxy");
@@ -1273,7 +1273,7 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
   //
   // Given
   test::FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   static const bool registered = LookRegistry::Default().Register(
       "selection-color",
       [] { return std::make_shared<const SelectionLook>(); });
@@ -1301,7 +1301,7 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
   // When
   const std::string inverted = recorded(false);
   const std::string filled = recorded(true);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   const std::string selection = "FillRect rect=[3 1 38 15] color=";
@@ -1321,10 +1321,10 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
 // all of the text once.
 class LayoutCounter : public test::FixedTextSystem {
  public:
-  std::vector<TextBoundaryFlags> Boundaries(
+  std::vector<text::TextBoundaryFlags> boundaries(
       std::string_view text) const override {
     layouts++;
-    return FixedTextSystem::Boundaries(text);
+    return FixedTextSystem::boundaries(text);
   }
 
   mutable int layouts = 0;
@@ -1341,7 +1341,7 @@ TEST(TextViewTest, UndoingACutLaysTheTextOutOnce) {
   //
   // Given
   LayoutCounter text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BClipboard clipboard("undo-layout");
   BTextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
   view.SetStylable(true);
@@ -1352,7 +1352,7 @@ TEST(TextViewTest, UndoingACutLaysTheTextOutOnce) {
   // When
   text.layouts = 0;
   view.Undo(&clipboard);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(view.Text(), "Hello world");

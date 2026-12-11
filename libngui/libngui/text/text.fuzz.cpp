@@ -19,7 +19,7 @@
 namespace {
 
 // Whether \a text is valid UTF-8 (no cut code point, no stray byte).
-bool IsValidUtf8(std::string_view text) {
+bool is_valid_utf8(std::string_view text) {
   std::size_t i = 0;
   while (i < text.size()) {
     const auto lead = static_cast<unsigned char>(text[i]);
@@ -43,18 +43,18 @@ bool IsValidUtf8(std::string_view text) {
 
 // Whether \a truncated is \a text with a part replaced by one ellipsis:
 // a beginning of the text, "…", an end of it, together shorter than it; for
-// End the end is empty, for Beginning the beginning.
-bool IsTruncationOf(std::string_view truncated, std::string_view text,
-                    ngui::TruncationMode mode) {
-  constexpr std::string_view kEllipsis = "\xE2\x80\xA6";
-  for (std::size_t at = truncated.find(kEllipsis); at != std::string_view::npos;
-       at = truncated.find(kEllipsis, at + 1)) {
+// end the end is empty, for beginning the beginning.
+bool is_truncation_of(std::string_view truncated, std::string_view text,
+                      ngui::text::TruncationMode mode) {
+  constexpr std::string_view ellipsis = "\xE2\x80\xA6";
+  for (std::size_t at = truncated.find(ellipsis); at != std::string_view::npos;
+       at = truncated.find(ellipsis, at + 1)) {
     const std::string_view head = truncated.substr(0, at);
-    const std::string_view tail = truncated.substr(at + kEllipsis.size());
-    if (mode == ngui::TruncationMode::End && !tail.empty()) {
+    const std::string_view tail = truncated.substr(at + ellipsis.size());
+    if (mode == ngui::text::TruncationMode::end && !tail.empty()) {
       continue;
     }
-    if (mode == ngui::TruncationMode::Beginning && !head.empty()) {
+    if (mode == ngui::text::TruncationMode::beginning && !head.empty()) {
       continue;
     }
     if (head.size() + tail.size() < text.size() && text.starts_with(head) &&
@@ -67,7 +67,7 @@ bool IsTruncationOf(std::string_view truncated, std::string_view text,
 
 // The paragraphs of \a text: split at the paragraph separators of UAX #9
 // (type B: LF, CR, U+001C to U+001E, U+0085, U+2029), without them.
-std::vector<std::string_view> Paragraphs(std::string_view text) {
+std::vector<std::string_view> paragraphs(std::string_view text) {
   std::vector<std::string_view> paragraphs;
   std::size_t start = 0;
   std::size_t i = 0;
@@ -96,7 +96,7 @@ std::vector<std::string_view> Paragraphs(std::string_view text) {
 }  // namespace
 
 NGUI_FUZZ_TARGET(Text) {
-  // What is tested: Shape(), StringWidth() and Truncate() of the bundled
+  // What is tested: shape(), string_width() and truncate() of the bundled
   // text system with arbitrary bytes as text: the first byte chooses the
   // role and the truncation mode, the second the width.
   // Success criteria: No crash or sanitizer report; the clusters are
@@ -104,39 +104,40 @@ NGUI_FUZZ_TARGET(Text) {
   // run, never decrease; the visual runs of the bidirectional algorithm
   // cover each paragraph once, each in it; the font runs (the
   // fallback to the other bundled fonts) cover the glyphs in order, and
-  // Runs() views each glyph once; a truncated valid
+  // runs() views each glyph once; a truncated valid
   // UTF-8 text is valid UTF-8 again, and the text itself, empty, or a
-  // beginning and an end of it joined by "…" (for End only a beginning,
-  // for Beginning only an end).
+  // beginning and an end of it joined by "…" (for end only a beginning,
+  // for beginning only an end).
   // Why it matters: Labels and text views get text from users and files;
   // truncation cuts it by characters and must never split one.
   //
   // Given
-  static const std::unique_ptr<ngui::text::FontTextSystem> kText =
-      std::move(*ngui::text::FontTextSystem::CreateBundled());
+  static const std::unique_ptr<ngui::text::FontTextSystem> text_system =
+      std::move(*ngui::text::FontTextSystem::create_bundled());
   if (data.size() < 2) {
     return;
   }
-  const auto role = static_cast<ngui::FontRole>(data[0] % 3);
-  const auto mode = static_cast<ngui::TruncationMode>((data[0] / 3) % 3);
+  const auto role = static_cast<ngui::text::FontRole>(data[0] % 3);
+  const auto mode = static_cast<ngui::text::TruncationMode>((data[0] / 3) % 3);
   const float width = static_cast<float>(data[1]);
   const std::string text(reinterpret_cast<const char*>(data.data() + 2),
                          data.size() - 2);
 
   // When
-  const ngui::ShapedText shaped = kText->Shape(text, role);
-  const float measured = kText->StringWidth(text, role);
-  const std::string truncated = kText->Truncate(text, width, mode, role);
+  const ngui::text::ShapedText shaped = text_system->shape(text, role);
+  const float measured = text_system->string_width(text, role);
+  const std::string truncated = text_system->truncate(text, width, mode, role);
 
   // Then
-  bool leftToRight = true;
-  for (const std::string_view paragraph : Paragraphs(text)) {
-    const std::vector<ngui::DirectionRun> runs =
-        kText->VisualRuns(paragraph, 0, paragraph.size());
-    leftToRight = leftToRight && runs.size() == 1 &&
-                  runs[0].direction == ngui::TextDirection::LeftToRight;
+  bool left_to_right = true;
+  for (const std::string_view paragraph : paragraphs(text)) {
+    const std::vector<ngui::text::DirectionRun> runs =
+        text_system->visual_runs(paragraph, 0, paragraph.size());
+    left_to_right =
+        left_to_right && runs.size() == 1 &&
+        runs[0].direction == ngui::text::TextDirection::left_to_right;
     std::size_t covered = 0;
-    for (const ngui::DirectionRun& run : runs) {
+    for (const ngui::text::DirectionRun& run : runs) {
       NGUI_FUZZ_CHECK(run.start <= run.end && run.end <= paragraph.size());
       covered += run.end - run.start;
     }
@@ -145,28 +146,28 @@ NGUI_FUZZ_TARGET(Text) {
   std::uint32_t previous = 0;
   for (const std::uint32_t cluster : shaped.clusters) {
     NGUI_FUZZ_CHECK(cluster < text.size());
-    NGUI_FUZZ_CHECK(!leftToRight || cluster >= previous);
+    NGUI_FUZZ_CHECK(!left_to_right || cluster >= previous);
     previous = cluster;
   }
   NGUI_FUZZ_CHECK(shaped.glyphs.size() == shaped.positions.size());
   NGUI_FUZZ_CHECK(measured == shaped.advance);
-  std::size_t runEnd = 0;
-  for (const ngui::ShapedFontRun& run : shaped.fontRuns) {
-    NGUI_FUZZ_CHECK(run.end >= runEnd && run.end <= shaped.glyphs.size());
+  std::size_t run_end = 0;
+  for (const ngui::text::ShapedFontRun& run : shaped.font_runs) {
+    NGUI_FUZZ_CHECK(run.end >= run_end && run.end <= shaped.glyphs.size());
     NGUI_FUZZ_CHECK(run.font >= 1 && run.font <= 6);
-    runEnd = run.end;
+    run_end = run.end;
   }
-  NGUI_FUZZ_CHECK(shaped.fontRuns.empty() || runEnd == shaped.glyphs.size());
+  NGUI_FUZZ_CHECK(shaped.font_runs.empty() || run_end == shaped.glyphs.size());
   std::size_t viewed = 0;
-  for (const ngui::gfx::GlyphRun& run : shaped.Runs()) {
+  for (const ngui::gfx::GlyphRun& run : shaped.runs()) {
     NGUI_FUZZ_CHECK(run.glyphs.size() == run.positions.size());
     NGUI_FUZZ_CHECK(run.clusters.size() == run.glyphs.size());
     viewed += run.glyphs.size();
   }
   NGUI_FUZZ_CHECK(viewed == shaped.glyphs.size());
-  if (IsValidUtf8(text)) {
-    NGUI_FUZZ_CHECK(IsValidUtf8(truncated));
+  if (is_valid_utf8(text)) {
+    NGUI_FUZZ_CHECK(is_valid_utf8(truncated));
     NGUI_FUZZ_CHECK(truncated == text || truncated.empty() ||
-                    IsTruncationOf(truncated, text, mode));
+                    is_truncation_of(truncated, text, mode));
   }
 }

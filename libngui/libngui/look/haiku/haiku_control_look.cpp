@@ -52,7 +52,7 @@ static const int32 kButtonPopUpIndicatorWidth = kUseItemSpacing;
 static const rgb_color kBlack = {0, 0, 0, 255};
 static const rgb_color kWhite = {255, 255, 255, 255};
 
-HaikuControlLook::HaikuControlLook(const TextSystem& text,
+HaikuControlLook::HaikuControlLook(const text::TextSystem& text,
                                    const Palette& palette)
     : fText(text), fPalette(palette) {}
 
@@ -63,11 +63,13 @@ BAlignment HaikuControlLook::DefaultLabelAlignment() const {
 }
 
 float HaikuControlLook::DefaultLabelSpacing() const {
-  return ceilf(static_cast<float>(fText.FontSize(FontRole::Plain) / 2.0));
+  return ceilf(
+      static_cast<float>(fText.font_size(text::FontRole::plain) / 2.0));
 }
 
 float HaikuControlLook::DefaultItemSpacing() const {
-  return ceilf(static_cast<float>(fText.FontSize(FontRole::Plain) * 0.85));
+  return ceilf(
+      static_cast<float>(fText.font_size(text::FontRole::plain) * 0.85));
 }
 
 // NewGUI: ui_color() reads the palette given to the constructor, the one
@@ -2320,7 +2322,7 @@ void HaikuControlLook::GetFrameInsets(frame_type frameType, uint32 flags,
       break;
   }
 
-  inset = ceilf(inset * (fText.FontSize(FontRole::Plain) / 12.0f));
+  inset = ceilf(inset * (fText.font_size(text::FontRole::plain) / 12.0f));
 
   _left = inset;
   _top = inset;

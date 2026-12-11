@@ -60,7 +60,7 @@ constexpr float kFrameMargin = 2.0f;
 // around it, as in a text control (ControlLook::TextControlInsets(), 18.13;
 // Haiku's kFrameMargin by default).
 Insets MarginOf(const ControlLook& look) {
-  return look.TextControlInsets(TextSystem::Default());
+  return look.TextControlInsets(text::TextSystem::get_default());
 }
 
 // Where a layout item has not been placed yet.
@@ -231,7 +231,7 @@ class BAbstractSpinner::Button : public BView {
       case BSpinnerButtonStyle::PlusMinus: {
         // NewGUI: the plain font's size; the lines in the control
         // text color (Haiku's high color)
-        const float inset = std::floor(BFont::Plain().Size() / 4);
+        const float inset = std::floor(text::Font::plain().size() / 4);
         rect.InsetBy(inset, inset);
         // Haiku's inclusive width and height: one less
         if (static_cast<int>(rect.Width() - 1) % 2 != 0) {
@@ -515,7 +515,9 @@ class BAbstractSpinner::LabelLayoutItem : public BAbstractLayoutItem {
 
     // NewGUI: a pixel count
     return {fParent->fLayoutData.labelWidth +
-                fParent->Look().DefaultLabelSpacing(TextSystem::Default()) + 1,
+                fParent->Look().DefaultLabelSpacing(
+                    text::TextSystem::get_default()) +
+                1,
             fParent->fLayoutData.labelHeight};
   }
 
@@ -748,7 +750,7 @@ void BAbstractSpinner::ResizeToPreferred() {
   BControl::ResizeToPreferred();
 
   if (!Label().empty()) {
-    const TextSystem& text = TextSystem::Default();
+    const text::TextSystem& text = text::TextSystem::get_default();
     fDivider = std::ceil(detail::ViewText::Width(_OwnFont(), text, Label())) +
                Look().DefaultLabelSpacing(text);
   } else {
@@ -996,7 +998,7 @@ void BAbstractSpinner::DoLayout() {
               fLayoutData.labelLayoutItem->Frame().x0;
   } else if (fLayoutData.labelWidth > 0) {
     divider = fLayoutData.labelWidth +
-              Look().DefaultLabelSpacing(TextSystem::Default());
+              Look().DefaultLabelSpacing(text::TextSystem::get_default());
   }
   fDivider = divider;
 
@@ -1034,7 +1036,7 @@ void BAbstractSpinner::_DrawLabel(DrawContext& context) {
   }
 
   // vertical position
-  const FontHeight fontHeight =
+  const text::FontHeight fontHeight =
       detail::ViewText::Height(context.font, context.text);
   const gfx::Rect rect = Bounds();
   const float y =
@@ -1081,7 +1083,7 @@ void BAbstractSpinner::_InitObject() {
   fButtonStyle = BSpinnerButtonStyle::PlusMinus;
 
   if (!Label().empty()) {
-    const TextSystem& text = TextSystem::Default();
+    const text::TextSystem& text = text::TextSystem::get_default();
     fDivider = detail::ViewText::Width(_OwnFont(), text, Label()) +
                Look().DefaultLabelSpacing(text);
   } else {
@@ -1227,9 +1229,10 @@ void BAbstractSpinner::_ValidateLayoutData() {
     return;
   }
 
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   if (!Label().empty()) {
-    const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
+    const text::FontHeight fontHeight =
+        detail::ViewText::Height(_OwnFont(), text);
     fLayoutData.labelWidth = detail::ViewText::Width(_OwnFont(), text, Label());
     // NewGUI: a pixel count
     fLayoutData.labelHeight =

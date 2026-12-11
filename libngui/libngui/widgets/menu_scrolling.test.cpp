@@ -164,7 +164,7 @@ class RunningLongMenu {
   explicit RunningLongMenu(int32 marked = -1)
       : fApp("application/x-vnd.ngui-menu-scrolling-test") {
     Clock::SetDefault(&fClock);
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fApp.SetPulseRate(Clock::Time::zero());
     EXPECT_TRUE(fApp.UsePlatform(std::make_unique<FakePlatform>()).has_value());
     fRunner = std::thread([this] { (void)fApp.Run(); });
@@ -188,7 +188,7 @@ class RunningLongMenu {
     (void)fWindow.WaitForLooperQuit(5s);
     (void)AppMessenger().SendMessage(kQuitRequested);
     fRunner.join();
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
     Clock::SetDefault(nullptr);
   }
 

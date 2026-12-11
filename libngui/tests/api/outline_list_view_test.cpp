@@ -87,7 +87,7 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 200}, "outline");
   auto& list = static_cast<BOutlineListView&>(
       *window.AddChild(std::make_unique<BOutlineListView>(
@@ -132,7 +132,7 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
             (std::vector<std::string>{"Kits", "Support", "Storage", "Apps"}));
   EXPECT_EQ(Visible(list), Full(list));
   EXPECT_EQ(list.CountItemsUnder(kits, false), 2);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
@@ -156,7 +156,7 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 200}, "outline");
   auto& list = static_cast<BOutlineListView&>(
       *window.AddChild(std::make_unique<BOutlineListView>(
@@ -214,7 +214,7 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   EXPECT_FALSE(pastTheEnd);
   EXPECT_EQ(list.FullListCountItems(), 0);
   EXPECT_EQ(list.CountItems(), 0);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
@@ -231,7 +231,7 @@ TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 200}, "outline");
   auto& list = static_cast<BOutlineListView&>(
       *window.AddChild(std::make_unique<BOutlineListView>(
@@ -260,7 +260,7 @@ TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
             (std::vector<std::string>{"Kits", "Support", "Interface", "Group",
                                       "Storage", "Apps"}));
   EXPECT_EQ(list.Superitem(list.FullListItemAt(4)), list.FullListItemAt(3));
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
@@ -277,7 +277,7 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 200}, "outline");
   auto& list = static_cast<BOutlineListView&>(
       *window.AddChild(std::make_unique<BOutlineListView>(
@@ -305,7 +305,7 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
                                       "Storage", "Support", "Apps"}));
   EXPECT_EQ(Visible(list), Full(list));
   EXPECT_EQ(list.ItemFrame(6).y0, 6 * 17);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // An outline whose SelectionChanged() records the full list.
@@ -554,7 +554,7 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BMessenger window = *BLooper::Run(std::make_unique<OutlineWindow>());
   BMessage activated(kWindowActivated);
   (void)activated.AddBool("active", true);
@@ -616,7 +616,7 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
 
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

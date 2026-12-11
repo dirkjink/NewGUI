@@ -217,7 +217,8 @@ void BScrollView::FrameResized(float newWidth, float newHeight) {
     // NewGUI: Haiku's size (pixels - 1)
     const gfx::Size preferred = fTarget->PreferredSize();
     const gfx::Size size{preferred.w - 1, preferred.h - 1};
-    const float fontSize = TextSystem::Default().FontSize(FontRole::Plain);
+    const float fontSize =
+        text::TextSystem::get_default().font_size(text::FontRole::plain);
     if (fHorizontalScrollBar != nullptr) {
       float delta = size.w - bounds.Width(),
             proportion = bounds.Width() / size.w;

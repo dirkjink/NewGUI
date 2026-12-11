@@ -6,7 +6,7 @@
  *
  * NewGUI's BFont (see Font.h): Haiku's API over the text system instead of
  * the app_server. Family and style are kept by name and resolved against
- * TextSystem::Default() when the font is measured.
+ * TextSystem::get_default() when the font is measured.
  */
 
 #include <libngui/text/font.hpp>
@@ -28,14 +28,14 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/shape.hpp>
 
-namespace ngui {
+namespace ngui::text {
 
 namespace {
 
 // The style \a family / \a style of \a text, or nullptr.
-const FontFamilyStyle* FindStyle(const std::vector<FontFamilyStyle>& styles,
-                                 std::string_view family,
-                                 std::string_view style) {
+const FontFamilyStyle* find_style(const std::vector<FontFamilyStyle>& styles,
+                                  std::string_view family,
+                                  std::string_view style) {
   for (const FontFamilyStyle& entry : styles) {
     if (entry.family == family && entry.style == style) {
       return &entry;
@@ -46,13 +46,13 @@ const FontFamilyStyle* FindStyle(const std::vector<FontFamilyStyle>& styles,
 
 // The style of \a family whose face has the bold and italic of \a face, or
 // nullptr.
-const FontFamilyStyle* FindFace(const std::vector<FontFamilyStyle>& styles,
-                                std::string_view family, BFontFaceFlags face) {
-  const bool bold = face.Has(BFontFace::Bold);
-  const bool italic = face.Has(BFontFace::Italic);
+const FontFamilyStyle* find_face(const std::vector<FontFamilyStyle>& styles,
+                                 std::string_view family, FontFaceFlags face) {
+  const bool bold = face.Has(FontFace::bold);
+  const bool italic = face.Has(FontFace::italic);
   for (const FontFamilyStyle& entry : styles) {
-    if (entry.family == family && entry.face.Has(BFontFace::Bold) == bold &&
-        entry.face.Has(BFontFace::Italic) == italic) {
+    if (entry.family == family && entry.face.Has(FontFace::bold) == bold &&
+        entry.face.Has(FontFace::italic) == italic) {
       return &entry;
     }
   }
@@ -61,38 +61,39 @@ const FontFamilyStyle* FindFace(const std::vector<FontFamilyStyle>& styles,
 
 }  // namespace
 
-BFont::BFont() : BFont(Plain()) {}
+Font::Font() : Font(plain()) {}
 
-BFont BFont::Plain() { return OfRole(FontRole::Plain); }
+Font Font::plain() { return of_role(FontRole::plain); }
 
-BFont BFont::Bold() { return OfRole(FontRole::Bold); }
+Font Font::bold() { return of_role(FontRole::bold); }
 
-BFont BFont::Fixed() { return OfRole(FontRole::Fixed); }
+Font Font::fixed() { return of_role(FontRole::fixed); }
 
-BFont BFont::OfRole(FontRole role) {
-  const TextSystem& text = TextSystem::Default();
-  const FontSpec spec = text.RoleFont(role);
-  for (const FontFamilyStyle& entry : text.Styles()) {
+Font Font::of_role(FontRole role) {
+  const TextSystem& text = TextSystem::get_default();
+  const FontSpec spec = text.role_font(role);
+  for (const FontFamilyStyle& entry : text.styles()) {
     if (entry.font == spec.font) {
-      return BFont(entry.family, entry.style, spec.size);
+      return Font(entry.family, entry.style, spec.size);
     }
   }
-  return BFont({}, {}, spec.size);
+  return Font({}, {}, spec.size);
 }
 
-BFont::BFont(std::string family, std::string style, float size)
-    : fFamily(std::move(family)), fStyle(std::move(style)), fSize(size) {}
+Font::Font(std::string family, std::string style, float size)
+    : family_(std::move(family)), style_(std::move(style)), size_(size) {}
 
-std::expected<void, Error> BFont::SetFamilyAndStyle(std::string_view family,
-                                                    std::string_view style) {
-  const std::vector<FontFamilyStyle> styles = TextSystem::Default().Styles();
+std::expected<void, Error> Font::set_family_and_style(std::string_view family,
+                                                      std::string_view style) {
+  const std::vector<FontFamilyStyle> styles =
+      TextSystem::get_default().styles();
   if (family.empty()) {
-    family = fFamily;
+    family = family_;
   }
 
   const FontFamilyStyle* found = nullptr;
   if (style.empty()) {
-    found = FindFace(styles, family, BFontFace::Regular);
+    found = find_face(styles, family, FontFace::regular);
     if (found == nullptr) {
       const auto first = std::find_if(styles.begin(), styles.end(),
                                       [family](const FontFamilyStyle& entry) {
@@ -103,98 +104,99 @@ std::expected<void, Error> BFont::SetFamilyAndStyle(std::string_view family,
       }
     }
   } else {
-    found = FindStyle(styles, family, style);
+    found = find_style(styles, family, style);
   }
 
   if (found == nullptr) {
     return Failure(ErrorCode::NotFound, "no such font family or style");
   }
 
-  fFamily = found->family;
-  fStyle = found->style;
+  family_ = found->family;
+  style_ = found->style;
   return {};
 }
 
-std::expected<void, Error> BFont::SetFamilyAndFace(std::string_view family,
-                                                   BFontFaceFlags face) {
-  const std::vector<FontFamilyStyle> styles = TextSystem::Default().Styles();
+std::expected<void, Error> Font::set_family_and_face(std::string_view family,
+                                                     FontFaceFlags face) {
+  const std::vector<FontFamilyStyle> styles =
+      TextSystem::get_default().styles();
   if (family.empty()) {
-    family = fFamily;
+    family = family_;
   }
 
-  const FontFamilyStyle* found = FindFace(styles, family, face);
+  const FontFamilyStyle* found = find_face(styles, family, face);
   if (found == nullptr) {
     return Failure(ErrorCode::NotFound, "no such font family or face");
   }
 
-  fFamily = found->family;
-  fStyle = found->style;
+  family_ = found->family;
+  style_ = found->style;
   return {};
 }
 
-void BFont::SetSize(float size) {
+void Font::set_size(float size) {
   // not infinity either: no text can be laid out in it
   if (size > 0 && std::isfinite(size)) {
-    fSize = size;
+    size_ = size;
   }
 }
 
-void BFont::SetSpacing(BFontSpacing spacing) { fSpacing = spacing; }
+void Font::set_spacing(FontSpacing spacing) { spacing_ = spacing; }
 
-BFontSpacing BFont::Spacing() const { return fSpacing; }
+FontSpacing Font::spacing() const { return spacing_; }
 
-void BFont::SetFalseBoldWidth(float width) {
-  fFalseBoldWidth = std::isfinite(width) && width > 0 ? width : 0;
+void Font::set_false_bold_width(float width) {
+  false_bold_width_ = std::isfinite(width) && width > 0 ? width : 0;
 }
 
-float BFont::FalseBoldWidth() const { return fFalseBoldWidth; }
+float Font::false_bold_width() const { return false_bold_width_; }
 
-void BFont::SetFace(BFontFaceFlags face) {
-  (void)SetFamilyAndFace(fFamily, face);
+void Font::set_face(FontFaceFlags face) {
+  (void)set_family_and_face(family_, face);
 }
 
-void BFont::GetFamilyAndStyle(std::string* family, std::string* style) const {
+void Font::get_family_and_style(std::string* family, std::string* style) const {
   if (family != nullptr) {
-    *family = fFamily;
+    *family = family_;
   }
   if (style != nullptr) {
-    *style = fStyle;
+    *style = style_;
   }
 }
 
-float BFont::Size() const { return fSize; }
+float Font::size() const { return size_; }
 
-BFontFaceFlags BFont::Face() const {
+FontFaceFlags Font::face() const {
   const std::optional<FontFamilyStyle> entry =
-      TextSystem::Default().Style(fFamily, fStyle);
-  return entry.has_value() ? entry->face : BFontFaceFlags(BFontFace::Regular);
+      TextSystem::get_default().style(family_, style_);
+  return entry.has_value() ? entry->face : FontFaceFlags(FontFace::regular);
 }
 
-bool BFont::IsFixed() const {
+bool Font::is_fixed() const {
   const std::optional<FontFamilyStyle> entry =
-      TextSystem::Default().Style(fFamily, fStyle);
+      TextSystem::get_default().style(family_, style_);
   return entry.has_value() && entry->fixed;
 }
 
-void BFont::GetHeight(FontHeight* height) const {
+void Font::get_height(FontHeight* height) const {
   if (height != nullptr) {
-    *height = TextSystem::Default().Height(Spec());
+    *height = TextSystem::get_default().height(spec());
   }
 }
 
-float BFont::StringWidth(std::string_view string) const {
-  return TextSystem::Default().StringWidth(string, Spec());
+float Font::string_width(std::string_view string) const {
+  return TextSystem::get_default().string_width(string, spec());
 }
 
-void BFont::TruncateString(std::string* inOut, TruncationMode mode,
+void Font::truncate_string(std::string* in_out, TruncationMode mode,
                            float width) const {
-  if (inOut == nullptr) {
+  if (in_out == nullptr) {
     return;
   }
   std::string shown =
-      TextSystem::Default().Truncate(*inOut, width, mode, Spec());
-  TextSystem::ReportTruncation(*inOut, shown);
-  *inOut = std::move(shown);
+      TextSystem::get_default().truncate(*in_out, width, mode, spec());
+  TextSystem::report_truncation(*in_out, shown);
+  *in_out = std::move(shown);
 }
 
 // #pragma mark - measuring characters
@@ -202,7 +204,7 @@ void BFont::TruncateString(std::string* inOut, TruncationMode mode,
 namespace {
 
 // Haiku's GlyphLayoutEngine::IsWhiteSpace()
-bool IsWhiteSpace(std::string_view character) {
+bool is_white_space(std::string_view character) {
   for (const std::string_view space :
        {"\t", "\v", "\f", " ", "\u00a0", "\n", "\r", "\u2028", "\u2029"}) {
     if (character == space) {
@@ -213,7 +215,7 @@ bool IsWhiteSpace(std::string_view character) {
 }
 
 // The characters of \a text: a lead byte and its continuation bytes each.
-std::vector<std::string_view> Characters(std::string_view text) {
+std::vector<std::string_view> split_characters(std::string_view text) {
   std::vector<std::string_view> characters;
   std::size_t start = 0;
   for (std::size_t i = 1; i <= text.size(); i++) {
@@ -232,27 +234,27 @@ struct Laid {
   float advance = 0;
   gfx::Rect bounds = {0, 0, 0, 0};
   gfx::Path outline;
-  bool hasGlyph = false;
-  bool inFont = false;
+  bool has_glyph = false;
+  bool in_font = false;
 };
 
-Laid LayOut(std::string_view character, const FontSpec& spec) {
-  const TextSystem& text = TextSystem::Default();
-  const ShapedText shaped = text.Shape(character, spec);
+Laid lay_out(std::string_view character, const FontSpec& spec) {
+  const TextSystem& text = TextSystem::get_default();
+  const ShapedText shaped = text.shape(character, spec);
   Laid laid;
   laid.advance = shaped.advance;
-  laid.inFont = !shaped.glyphs.empty();
+  laid.in_font = !shaped.glyphs.empty();
   bool first = true;
   for (std::size_t i = 0; i < shaped.glyphs.size(); i++) {
-    const gfx::FontId font = shaped.FontOf(i);
+    const gfx::FontId font = shaped.font_of(i);
     if (shaped.glyphs[i] != 0) {
-      laid.hasGlyph = true;
+      laid.has_glyph = true;
     }
     if (shaped.glyphs[i] == 0 || font != spec.font) {
-      laid.inFont = false;
+      laid.in_font = false;
     }
     const std::optional<gfx::Path> outline =
-        text.GlyphOutline(font, shaped.glyphs[i], spec.size);
+        text.glyph_outline(font, shaped.glyphs[i], spec.size);
     if (!outline.has_value()) {
       continue;
     }
@@ -296,107 +298,108 @@ Laid LayOut(std::string_view character, const FontSpec& spec) {
 }
 
 // The advance of \a character with \a delta (Haiku's escapement_delta).
-float WithDelta(float advance, std::string_view character,
-                const BEscapementDelta* delta) {
+float with_delta(float advance, std::string_view character,
+                 const EscapementDelta* delta) {
   if (delta == nullptr) {
     return advance;
   }
-  return advance + (IsWhiteSpace(character) ? delta->space : delta->nonspace);
+  return advance + (is_white_space(character) ? delta->space : delta->nonspace);
 }
 
 }  // namespace
 
-gfx::Rect BFont::BoundingBox() const {
-  return TextSystem::Default().FontBounds(Spec());
+gfx::Rect Font::bounding_box() const {
+  return TextSystem::get_default().font_bounds(spec());
 }
 
-std::vector<std::string> BFont::GetTruncatedStrings(
+std::vector<std::string> Font::get_truncated_strings(
     std::span<const std::string_view> strings, TruncationMode mode,
     float width) const {
   std::vector<std::string> truncated;
   for (const std::string_view string : strings) {
     std::string shown(string);
-    TruncateString(&shown, mode, width);
+    truncate_string(&shown, mode, width);
     truncated.push_back(std::move(shown));
   }
   return truncated;
 }
 
-std::vector<float> BFont::GetStringWidths(
+std::vector<float> Font::get_string_widths(
     std::span<const std::string_view> strings) const {
   std::vector<float> widths;
   for (const std::string_view string : strings) {
-    widths.push_back(StringWidth(string));
+    widths.push_back(string_width(string));
   }
   return widths;
 }
 
-std::vector<float> BFont::GetEscapements(std::string_view characters,
-                                         const BEscapementDelta* delta) const {
-  const FontSpec spec = Spec();
+std::vector<float> Font::get_escapements(std::string_view characters,
+                                         const EscapementDelta* delta) const {
+  const FontSpec font_spec = spec();
   std::vector<float> escapements;
-  for (const std::string_view character : Characters(characters)) {
-    const Laid laid = LayOut(character, spec);
-    escapements.push_back(
-        spec.size > 0 ? WithDelta(laid.advance, character, delta) / spec.size
-                      : 0);
+  for (const std::string_view character : split_characters(characters)) {
+    const Laid laid = lay_out(character, font_spec);
+    escapements.push_back(font_spec.size > 0
+                              ? with_delta(laid.advance, character, delta) /
+                                    font_spec.size
+                              : 0);
   }
   return escapements;
 }
 
-std::vector<BEdgeInfo> BFont::GetEdges(std::string_view characters) const {
-  const FontSpec spec = Spec();
-  std::vector<BEdgeInfo> edges;
-  for (const std::string_view character : Characters(characters)) {
-    const Laid laid = LayOut(character, spec);
-    if (laid.outline.Points().empty() || !(spec.size > 0)) {
+std::vector<EdgeInfo> Font::get_edges(std::string_view characters) const {
+  const FontSpec font_spec = spec();
+  std::vector<EdgeInfo> edges;
+  for (const std::string_view character : split_characters(characters)) {
+    const Laid laid = lay_out(character, font_spec);
+    if (laid.outline.Points().empty() || !(font_spec.size > 0)) {
       edges.push_back({});
       continue;
     }
-    edges.push_back({laid.bounds.x0 / spec.size,
-                     (laid.bounds.x1 - laid.advance) / spec.size});
+    edges.push_back({laid.bounds.x0 / font_spec.size,
+                     (laid.bounds.x1 - laid.advance) / font_spec.size});
   }
   return edges;
 }
 
-std::vector<gfx::Rect> BFont::GetBoundingBoxesAsGlyphs(
-    std::string_view characters, BFontMetricMode /* mode*/) const {
-  const FontSpec spec = Spec();
+std::vector<gfx::Rect> Font::get_bounding_boxes_as_glyphs(
+    std::string_view characters, FontMetricMode /* mode*/) const {
+  const FontSpec font_spec = spec();
   std::vector<gfx::Rect> boxes;
-  for (const std::string_view character : Characters(characters)) {
-    boxes.push_back(LayOut(character, spec).bounds);
+  for (const std::string_view character : split_characters(characters)) {
+    boxes.push_back(lay_out(character, font_spec).bounds);
   }
   return boxes;
 }
 
-std::vector<gfx::Rect> BFont::GetBoundingBoxesAsString(
-    std::string_view characters, BFontMetricMode /* mode*/,
-    const BEscapementDelta* delta) const {
-  const FontSpec spec = Spec();
+std::vector<gfx::Rect> Font::get_bounding_boxes_as_string(
+    std::string_view characters, FontMetricMode /* mode*/,
+    const EscapementDelta* delta) const {
+  const FontSpec font_spec = spec();
   std::vector<gfx::Rect> boxes;
   float x = 0;
-  for (const std::string_view character : Characters(characters)) {
-    const Laid laid = LayOut(character, spec);
+  for (const std::string_view character : split_characters(characters)) {
+    const Laid laid = lay_out(character, font_spec);
     gfx::Rect box = laid.bounds;
     if (!laid.outline.Points().empty()) {
       box = {box.x0 + x, box.y0, box.x1 + x, box.y1};
     }
     boxes.push_back(box);
-    x += WithDelta(laid.advance, character, delta);
+    x += with_delta(laid.advance, character, delta);
   }
   return boxes;
 }
 
-std::vector<gfx::Rect> BFont::GetBoundingBoxesForStrings(
-    std::span<const std::string_view> strings, BFontMetricMode mode,
-    std::span<const BEscapementDelta> deltas) const {
+std::vector<gfx::Rect> Font::get_bounding_boxes_for_strings(
+    std::span<const std::string_view> strings, FontMetricMode mode,
+    std::span<const EscapementDelta> deltas) const {
   std::vector<gfx::Rect> boxes;
   for (std::size_t i = 0; i < strings.size(); i++) {
-    const BEscapementDelta* delta = i < deltas.size() ? &deltas[i] : nullptr;
+    const EscapementDelta* delta = i < deltas.size() ? &deltas[i] : nullptr;
     gfx::Rect box = {0, 0, 0, 0};
     bool first = true;
     const std::vector<gfx::Rect> each =
-        GetBoundingBoxesAsString(strings[i], mode, delta);
+        get_bounding_boxes_as_string(strings[i], mode, delta);
     for (std::size_t j = 0; j < each.size(); j++) {
       if (each[j].IsEmpty()) {
         continue;
@@ -409,12 +412,12 @@ std::vector<gfx::Rect> BFont::GetBoundingBoxesForStrings(
   return boxes;
 }
 
-std::vector<std::unique_ptr<BShape>> BFont::GetGlyphShapes(
+std::vector<std::unique_ptr<BShape>> Font::get_glyph_shapes(
     std::string_view characters) const {
-  const FontSpec spec = Spec();
+  const FontSpec font_spec = spec();
   std::vector<std::unique_ptr<BShape>> shapes;
-  for (const std::string_view character : Characters(characters)) {
-    const Laid laid = LayOut(character, spec);
+  for (const std::string_view character : split_characters(characters)) {
+    const Laid laid = lay_out(character, font_spec);
     auto shape = std::make_unique<BShape>();
     const std::span<const gfx::Point> points = laid.outline.Points();
     std::size_t point = 0;
@@ -440,28 +443,28 @@ std::vector<std::unique_ptr<BShape>> BFont::GetGlyphShapes(
   return shapes;
 }
 
-std::vector<bool> BFont::GetHasGlyphs(std::string_view characters,
-                                      bool useFallbacks) const {
-  const FontSpec spec = Spec();
+std::vector<bool> Font::get_has_glyphs(std::string_view characters,
+                                       bool use_fallbacks) const {
+  const FontSpec font_spec = spec();
   std::vector<bool> has;
-  for (const std::string_view character : Characters(characters)) {
-    const Laid laid = LayOut(character, spec);
-    has.push_back(useFallbacks ? laid.hasGlyph : laid.inFont);
+  for (const std::string_view character : split_characters(characters)) {
+    const Laid laid = lay_out(character, font_spec);
+    has.push_back(use_fallbacks ? laid.has_glyph : laid.in_font);
   }
   return has;
 }
 
-BUnicodeBlock BFont::Blocks() const {
+UnicodeBlock Font::blocks() const {
   const std::optional<std::vector<CodePointRange>> ranges =
-      TextSystem::Default().CodePoints(Spec().font);
+      TextSystem::get_default().code_points(spec().font);
   if (!ranges) {
     return {~std::uint64_t{0}, ~std::uint64_t{0}};
   }
 
   // each block that a range of the font overlaps; both lists ascend
-  BUnicodeBlock blocks;
+  UnicodeBlock blocks;
   std::size_t at = 0;
-  for (const BUnicodeBlockRange& block : kUnicodeBlockRanges) {
+  for (const UnicodeBlockRange& block : unicode_block_ranges) {
     while (at < ranges->size() && (*ranges)[at].last < block.start) {
       at++;
     }
@@ -475,9 +478,9 @@ BUnicodeBlock BFont::Blocks() const {
   return blocks;
 }
 
-bool BFont::IncludesBlock(char32_t start, char32_t end) const {
+bool Font::includes_block(char32_t start, char32_t end) const {
   const std::optional<std::vector<CodePointRange>> ranges =
-      TextSystem::Default().CodePoints(Spec().font);
+      TextSystem::get_default().code_points(spec().font);
   if (!ranges) {
     return false;
   }
@@ -487,64 +490,64 @@ bool BFont::IncludesBlock(char32_t start, char32_t end) const {
                              });
 }
 
-std::expected<void, Error> BFont::LoadFont(const std::filesystem::path& file,
+std::expected<void, Error> Font::load_font(const std::filesystem::path& file,
                                            std::uint32_t index) {
   const std::expected<FontFamilyStyle, Error> added =
-      TextSystem::Default().AddFont(file, index);
+      TextSystem::get_default().add_font(file, index);
   if (!added) {
     return std::unexpected(added.error());
   }
-  fFamily = added->family;
-  fStyle = added->style;
+  family_ = added->family;
+  style_ = added->style;
   return {};
 }
 
-std::expected<void, Error> BFont::LoadFont(std::span<const std::byte> data,
+std::expected<void, Error> Font::load_font(std::span<const std::byte> data,
                                            std::uint32_t index) {
   const std::expected<FontFamilyStyle, Error> added =
-      TextSystem::Default().AddFont(data, index);
+      TextSystem::get_default().add_font(data, index);
   if (!added) {
     return std::unexpected(added.error());
   }
-  fFamily = added->family;
-  fStyle = added->style;
+  family_ = added->family;
+  style_ = added->style;
   return {};
 }
 
-std::expected<void, Error> BFont::UnloadFont() {
+std::expected<void, Error> Font::unload_font() {
   if (std::expected<void, Error> removed =
-          TextSystem::Default().RemoveFont(fFamily, fStyle);
+          TextSystem::get_default().remove_font(family_, style_);
       !removed) {
     return removed;
   }
   // the plain font, at this size (Haiku: family, style and face)
-  const BFont plain = Plain();
-  fFamily = plain.fFamily;
-  fStyle = plain.fStyle;
+  const Font plain_font = plain();
+  family_ = plain_font.family_;
+  style_ = plain_font.style_;
   return {};
 }
 
-FontSpec BFont::Spec() const {
-  const TextSystem& text = TextSystem::Default();
+FontSpec Font::spec() const {
+  const TextSystem& text = TextSystem::get_default();
   if (const std::optional<FontFamilyStyle> entry =
-          text.Style(fFamily, fStyle)) {
-    return {entry->font, fSize, fSpacing, fFalseBoldWidth};
+          text.style(family_, style_)) {
+    return {entry->font, size_, spacing_, false_bold_width_};
   }
 
   // a font the text system does not have: its plain font
-  return {text.RoleFont(FontRole::Plain).font, fSize, fSpacing,
-          fFalseBoldWidth};
+  return {text.role_font(FontRole::plain).font, size_, spacing_,
+          false_bold_width_};
 }
 
-bool BFont::operator==(const BFont& other) const {
-  return fFamily == other.fFamily && fStyle == other.fStyle &&
-         fSize == other.fSize && fSpacing == other.fSpacing &&
-         fFalseBoldWidth == other.fFalseBoldWidth;
+bool Font::operator==(const Font& other) const {
+  return family_ == other.family_ && style_ == other.style_ &&
+         size_ == other.size_ && spacing_ == other.spacing_ &&
+         false_bold_width_ == other.false_bold_width_;
 }
 
-std::vector<std::string> BFont::Families() {
+std::vector<std::string> Font::families() {
   std::vector<std::string> families;
-  for (const FontFamilyStyle& entry : TextSystem::Default().Styles()) {
+  for (const FontFamilyStyle& entry : TextSystem::get_default().styles()) {
     if (std::find(families.begin(), families.end(), entry.family) ==
         families.end()) {
       families.push_back(entry.family);
@@ -553,9 +556,9 @@ std::vector<std::string> BFont::Families() {
   return families;
 }
 
-std::vector<std::string> BFont::Styles(std::string_view family) {
+std::vector<std::string> Font::styles(std::string_view family) {
   std::vector<std::string> styles;
-  for (const FontFamilyStyle& entry : TextSystem::Default().Styles()) {
+  for (const FontFamilyStyle& entry : TextSystem::get_default().styles()) {
     if (entry.family == family) {
       styles.push_back(entry.style);
     }
@@ -563,4 +566,4 @@ std::vector<std::string> BFont::Styles(std::string_view family) {
   return styles;
 }
 
-}  // namespace ngui
+}  // namespace ngui::text
