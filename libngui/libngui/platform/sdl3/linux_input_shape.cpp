@@ -25,13 +25,13 @@
 #include <X11/extensions/shape.h>
 #endif
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
 // \a function bound to \a name in \a library; false if it is not there.
 template <typename Function>
-bool Bind(void* library, Function& function, const char* name) {
+bool bind(void* library, Function& function, const char* name) {
   // POSIX: a function's address passes through dlsym()'s void*.
   void* symbol = dlsym(library, name);
   function = reinterpret_cast<Function>(symbol);
@@ -47,7 +47,7 @@ struct WholeRect {
 };
 
 // \a rect grown to whole units.
-WholeRect Whole(const gfx::Rect& rect) {
+WholeRect to_whole(const gfx::Rect& rect) {
   const int x0 = static_cast<int>(std::floor(rect.x0));
   const int y0 = static_cast<int>(std::floor(rect.y0));
   const int x1 = static_cast<int>(std::ceil(rect.x1));
@@ -63,67 +63,67 @@ namespace {
 
 // The requests used here, by their opcodes in wayland.xml: the protocol's
 // inline functions name the interfaces' symbols, which come with dlopen().
-constexpr std::uint32_t kDisplayGetRegistry = 1;
-constexpr std::uint32_t kRegistryBind = 0;
-constexpr std::uint32_t kCompositorCreateRegion = 1;
-constexpr std::uint32_t kRegionDestroy = 0;
-constexpr std::uint32_t kRegionAdd = 1;
-constexpr std::uint32_t kSurfaceSetInputRegion = 5;
+constexpr std::uint32_t display_get_registry = 1;
+constexpr std::uint32_t registry_bind = 0;
+constexpr std::uint32_t compositor_create_region = 1;
+constexpr std::uint32_t region_destroy = 0;
+constexpr std::uint32_t region_add = 1;
+constexpr std::uint32_t surface_set_input_region = 5;
 
 // The functions of libwayland-client used here, from the library SDL loaded
 // too (libwayland-client.so.0).
 struct WaylandClient {
   void* library = nullptr;
-  wl_proxy* (*MarshalFlags)(wl_proxy*, std::uint32_t, const wl_interface*,
-                            std::uint32_t, std::uint32_t, ...) = nullptr;
-  int (*AddListener)(wl_proxy*, void (**)(void), void*) = nullptr;
-  std::uint32_t (*GetVersion)(wl_proxy*) = nullptr;
-  void* (*CreateWrapper)(void*) = nullptr;
-  void (*WrapperDestroy)(void*) = nullptr;
-  void (*ProxyDestroy)(wl_proxy*) = nullptr;
-  void (*SetQueue)(wl_proxy*, wl_event_queue*) = nullptr;
-  wl_event_queue* (*CreateQueue)(wl_display*) = nullptr;
-  int (*RoundtripQueue)(wl_display*, wl_event_queue*) = nullptr;
-  int (*Flush)(wl_display*) = nullptr;
-  const wl_interface* registryInterface = nullptr;
-  const wl_interface* compositorInterface = nullptr;
-  const wl_interface* regionInterface = nullptr;
+  wl_proxy* (*marshal_flags)(wl_proxy*, std::uint32_t, const wl_interface*,
+                             std::uint32_t, std::uint32_t, ...) = nullptr;
+  int (*add_listener)(wl_proxy*, void (**)(void), void*) = nullptr;
+  std::uint32_t (*get_version)(wl_proxy*) = nullptr;
+  void* (*create_wrapper)(void*) = nullptr;
+  void (*wrapper_destroy)(void*) = nullptr;
+  void (*proxy_destroy)(wl_proxy*) = nullptr;
+  void (*set_queue)(wl_proxy*, wl_event_queue*) = nullptr;
+  wl_event_queue* (*create_queue)(wl_display*) = nullptr;
+  int (*roundtrip_queue)(wl_display*, wl_event_queue*) = nullptr;
+  int (*flush)(wl_display*) = nullptr;
+  const wl_interface* registry_interface = nullptr;
+  const wl_interface* compositor_interface = nullptr;
+  const wl_interface* region_interface = nullptr;
 
-  bool Load() {
+  bool load() {
     library = dlopen("libwayland-client.so.0", RTLD_NOW | RTLD_LOCAL);
     if (library == nullptr) {
       return false;
     }
-    bool complete = Bind(library, MarshalFlags, "wl_proxy_marshal_flags");
-    complete = Bind(library, AddListener, "wl_proxy_add_listener") && complete;
-    complete = Bind(library, GetVersion, "wl_proxy_get_version") && complete;
+    bool complete = bind(library, marshal_flags, "wl_proxy_marshal_flags");
+    complete = bind(library, add_listener, "wl_proxy_add_listener") && complete;
+    complete = bind(library, get_version, "wl_proxy_get_version") && complete;
     complete =
-        Bind(library, CreateWrapper, "wl_proxy_create_wrapper") && complete;
+        bind(library, create_wrapper, "wl_proxy_create_wrapper") && complete;
     complete =
-        Bind(library, WrapperDestroy, "wl_proxy_wrapper_destroy") && complete;
-    complete = Bind(library, ProxyDestroy, "wl_proxy_destroy") && complete;
-    complete = Bind(library, SetQueue, "wl_proxy_set_queue") && complete;
+        bind(library, wrapper_destroy, "wl_proxy_wrapper_destroy") && complete;
+    complete = bind(library, proxy_destroy, "wl_proxy_destroy") && complete;
+    complete = bind(library, set_queue, "wl_proxy_set_queue") && complete;
     complete =
-        Bind(library, CreateQueue, "wl_display_create_queue") && complete;
-    complete =
-        Bind(library, RoundtripQueue, "wl_display_roundtrip_queue") && complete;
-    complete = Bind(library, Flush, "wl_display_flush") && complete;
-    registryInterface = static_cast<const wl_interface*>(
+        bind(library, create_queue, "wl_display_create_queue") && complete;
+    complete = bind(library, roundtrip_queue, "wl_display_roundtrip_queue") &&
+               complete;
+    complete = bind(library, flush, "wl_display_flush") && complete;
+    registry_interface = static_cast<const wl_interface*>(
         dlsym(library, "wl_registry_interface"));
-    compositorInterface = static_cast<const wl_interface*>(
+    compositor_interface = static_cast<const wl_interface*>(
         dlsym(library, "wl_compositor_interface"));
-    regionInterface =
+    region_interface =
         static_cast<const wl_interface*>(dlsym(library, "wl_region_interface"));
-    return complete && registryInterface != nullptr &&
-           compositorInterface != nullptr && regionInterface != nullptr;
+    return complete && registry_interface != nullptr &&
+           compositor_interface != nullptr && region_interface != nullptr;
   }
 };
 
 // libwayland-client, loaded once; null if it is not there.
-const WaylandClient* Wayland() {
+const WaylandClient* load_wayland() {
   static const WaylandClient* const client = [] {
     static WaylandClient loaded;
-    return loaded.Load() ? &loaded : nullptr;
+    return loaded.load() ? &loaded : nullptr;
   }();
   return client;
 }
@@ -135,8 +135,8 @@ struct Globals {
   wl_proxy* compositor = nullptr;
 };
 
-void Global(void* data, wl_proxy* /* registry*/, std::uint32_t name,
-            const char* interface, std::uint32_t version) {
+void global_added(void* data, wl_proxy* /* registry*/, std::uint32_t name,
+                  const char* interface, std::uint32_t version) {
   auto* globals = static_cast<Globals*>(data);
   if (globals->compositor != nullptr ||
       std::strcmp(interface, "wl_compositor") != 0) {
@@ -145,56 +145,56 @@ void Global(void* data, wl_proxy* /* registry*/, std::uint32_t name,
   // version 1 has create_region already
   const std::uint32_t bound = std::min<std::uint32_t>(version, 4);
   const WaylandClient& client = *globals->client;
-  globals->compositor = client.MarshalFlags(
-      globals->registry, kRegistryBind, client.compositorInterface, bound, 0,
-      name, client.compositorInterface->name, bound, nullptr);
+  globals->compositor = client.marshal_flags(
+      globals->registry, registry_bind, client.compositor_interface, bound, 0,
+      name, client.compositor_interface->name, bound, nullptr);
 }
 
-void GlobalRemove(void* /* data*/, wl_proxy* /* registry*/,
-                  std::uint32_t /* name*/) {}
+void global_removed(void* /* data*/, wl_proxy* /* registry*/,
+                    std::uint32_t /* name*/) {}
 
 // wl_registry_listener: its functions in the protocol's order.
 struct RegistryListener {
   void (*global)(void*, wl_proxy*, std::uint32_t, const char*, std::uint32_t);
-  void (*globalRemove)(void*, wl_proxy*, std::uint32_t);
+  void (*global_remove)(void*, wl_proxy*, std::uint32_t);
 };
 
-const RegistryListener kRegistryListener{Global, GlobalRemove};
+const RegistryListener registry_listener{global_added, global_removed};
 
 // The wl_compositor of \a display, bound once on a queue of its own (SDL's
 // events stay on SDL's queue); null if there is none.
-wl_proxy* Compositor(const WaylandClient& client, wl_display* display) {
+wl_proxy* bind_compositor(const WaylandClient& client, wl_display* display) {
   static std::map<wl_display*, wl_proxy*> compositors;
   if (const auto found = compositors.find(display);
       found != compositors.end()) {
     return found->second;
   }
-  wl_event_queue* const queue = client.CreateQueue(display);
+  wl_event_queue* const queue = client.create_queue(display);
   if (queue == nullptr) {
     return nullptr;
   }
-  void* const wrapper = client.CreateWrapper(display);
+  void* const wrapper = client.create_wrapper(display);
   if (wrapper == nullptr) {
     return nullptr;
   }
-  client.SetQueue(static_cast<wl_proxy*>(wrapper), queue);
-  wl_proxy* const registry = client.MarshalFlags(
-      static_cast<wl_proxy*>(wrapper), kDisplayGetRegistry,
-      client.registryInterface,
-      client.GetVersion(static_cast<wl_proxy*>(wrapper)), 0, nullptr);
-  client.WrapperDestroy(wrapper);
+  client.set_queue(static_cast<wl_proxy*>(wrapper), queue);
+  wl_proxy* const registry = client.marshal_flags(
+      static_cast<wl_proxy*>(wrapper), display_get_registry,
+      client.registry_interface,
+      client.get_version(static_cast<wl_proxy*>(wrapper)), 0, nullptr);
+  client.wrapper_destroy(wrapper);
   if (registry == nullptr) {
     return nullptr;
   }
   Globals globals{&client, registry};
   // a listener is a table of functions, as the protocol's code casts it
-  (void)client.AddListener(
+  (void)client.add_listener(
       registry,
       reinterpret_cast<void (**)(void)>(
-          const_cast<RegistryListener*>(&kRegistryListener)),
+          const_cast<RegistryListener*>(&registry_listener)),
       &globals);
-  (void)client.RoundtripQueue(display, queue);
-  client.ProxyDestroy(registry);
+  (void)client.roundtrip_queue(display, queue);
+  client.proxy_destroy(registry);
   // the queue stays with the compositor, which sends no events
   compositors.emplace(display, globals.compositor);
   return globals.compositor;
@@ -202,43 +202,43 @@ wl_proxy* Compositor(const WaylandClient& client, wl_display* display) {
 
 }  // namespace
 
-bool SetInputShapeWayland(void* display, void* surface,
-                          const std::vector<gfx::Rect>& input) {
-  const WaylandClient* const client = Wayland();
+bool set_input_shape_wayland(void* display, void* surface,
+                             const std::vector<gfx::Rect>& input) {
+  const WaylandClient* const client = load_wayland();
   if (client == nullptr || display == nullptr || surface == nullptr) {
     return false;
   }
-  auto* const wlSurface = static_cast<wl_proxy*>(surface);
+  auto* const wl_surface = static_cast<wl_proxy*>(surface);
   if (input.empty()) {
     // no region: the whole surface takes the mouse
-    (void)client->MarshalFlags(wlSurface, kSurfaceSetInputRegion, nullptr,
-                               client->GetVersion(wlSurface), 0, nullptr);
-    (void)client->Flush(static_cast<wl_display*>(display));
+    (void)client->marshal_flags(wl_surface, surface_set_input_region, nullptr,
+                                client->get_version(wl_surface), 0, nullptr);
+    (void)client->flush(static_cast<wl_display*>(display));
     return true;
   }
   wl_proxy* const compositor =
-      Compositor(*client, static_cast<wl_display*>(display));
+      bind_compositor(*client, static_cast<wl_display*>(display));
   if (compositor == nullptr) {
     return false;
   }
-  wl_proxy* const region = client->MarshalFlags(
-      compositor, kCompositorCreateRegion, client->regionInterface,
-      client->GetVersion(compositor), 0, nullptr);
+  wl_proxy* const region = client->marshal_flags(
+      compositor, compositor_create_region, client->region_interface,
+      client->get_version(compositor), 0, nullptr);
   if (region == nullptr) {
     return false;
   }
   for (const gfx::Rect& rect : input) {
-    const WholeRect area = Whole(rect);
-    (void)client->MarshalFlags(region, kRegionAdd, nullptr,
-                               client->GetVersion(region), 0, area.x, area.y,
-                               area.width, area.height);
+    const WholeRect area = to_whole(rect);
+    (void)client->marshal_flags(region, region_add, nullptr,
+                                client->get_version(region), 0, area.x, area.y,
+                                area.width, area.height);
   }
-  (void)client->MarshalFlags(wlSurface, kSurfaceSetInputRegion, nullptr,
-                             client->GetVersion(wlSurface), 0, region);
-  (void)client->MarshalFlags(region, kRegionDestroy, nullptr,
-                             client->GetVersion(region),
-                             WL_MARSHAL_FLAG_DESTROY);
-  (void)client->Flush(static_cast<wl_display*>(display));
+  (void)client->marshal_flags(wl_surface, surface_set_input_region, nullptr,
+                              client->get_version(wl_surface), 0, region);
+  (void)client->marshal_flags(region, region_destroy, nullptr,
+                              client->get_version(region),
+                              WL_MARSHAL_FLAG_DESTROY);
+  (void)client->flush(static_cast<wl_display*>(display));
   return true;
 }
 
@@ -253,72 +253,72 @@ namespace {
 struct XShape {
   void* library = nullptr;
   void* xlib = nullptr;
-  Bool (*QueryExtension)(Display*, int*, int*) = nullptr;
-  void (*CombineRectangles)(Display*, Window, int, int, int, XRectangle*, int,
-                            int, int) = nullptr;
-  void (*CombineMask)(Display*, Window, int, int, int, Pixmap, int) = nullptr;
-  int (*Flush)(Display*) = nullptr;
+  Bool (*query_extension)(Display*, int*, int*) = nullptr;
+  void (*combine_rectangles)(Display*, Window, int, int, int, XRectangle*, int,
+                             int, int) = nullptr;
+  void (*combine_mask)(Display*, Window, int, int, int, Pixmap, int) = nullptr;
+  int (*flush)(Display*) = nullptr;
 
-  bool Load() {
+  bool load() {
     library = dlopen("libXext.so.6", RTLD_NOW | RTLD_LOCAL);
     xlib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
     if (library == nullptr || xlib == nullptr) {
       return false;
     }
-    bool complete = Bind(library, QueryExtension, "XShapeQueryExtension");
-    complete =
-        Bind(library, CombineRectangles, "XShapeCombineRectangles") && complete;
-    complete = Bind(library, CombineMask, "XShapeCombineMask") && complete;
-    complete = Bind(xlib, Flush, "XFlush") && complete;
+    bool complete = bind(library, query_extension, "XShapeQueryExtension");
+    complete = bind(library, combine_rectangles, "XShapeCombineRectangles") &&
+               complete;
+    complete = bind(library, combine_mask, "XShapeCombineMask") && complete;
+    complete = bind(xlib, flush, "XFlush") && complete;
     return complete;
   }
 };
 
 // libXext, loaded once; null if it is not there.
-const XShape* Shape() {
+const XShape* load_xshape() {
   static const XShape* const shape = [] {
     static XShape loaded;
-    return loaded.Load() ? &loaded : nullptr;
+    return loaded.load() ? &loaded : nullptr;
   }();
   return shape;
 }
 
 }  // namespace
 
-bool SetInputShapeX11(void* display, std::uint64_t window,
-                      const std::vector<gfx::Rect>& input) {
-  const XShape* const shape = Shape();
-  auto* const xDisplay = static_cast<Display*>(display);
-  if (shape == nullptr || xDisplay == nullptr || window == 0) {
+bool set_input_shape_x11(void* display, std::uint64_t window,
+                         const std::vector<gfx::Rect>& input) {
+  const XShape* const shape = load_xshape();
+  auto* const x_display = static_cast<Display*>(display);
+  if (shape == nullptr || x_display == nullptr || window == 0) {
     return false;
   }
-  int eventBase = 0;
-  int errorBase = 0;
-  if (!shape->QueryExtension(xDisplay, &eventBase, &errorBase)) {
+  int event_base = 0;
+  int error_base = 0;
+  if (!shape->query_extension(x_display, &event_base, &error_base)) {
     return false;
   }
-  const auto xWindow = static_cast<Window>(window);
+  const auto x_window = static_cast<Window>(window);
   if (input.empty()) {
     // no mask: the whole window takes the mouse
-    shape->CombineMask(xDisplay, xWindow, ShapeInput, 0, 0, None, ShapeSet);
+    shape->combine_mask(x_display, x_window, ShapeInput, 0, 0, None, ShapeSet);
   } else {
     std::vector<XRectangle> rectangles;
     rectangles.reserve(input.size());
     for (const gfx::Rect& rect : input) {
-      const WholeRect area = Whole(rect);
+      const WholeRect area = to_whole(rect);
       rectangles.push_back({static_cast<short>(area.x),
                             static_cast<short>(area.y),
                             static_cast<unsigned short>(area.width),
                             static_cast<unsigned short>(area.height)});
     }
-    shape->CombineRectangles(
-        xDisplay, xWindow, ShapeInput, 0, 0, rectangles.data(),
+    shape->combine_rectangles(
+        x_display, x_window, ShapeInput, 0, 0, rectangles.data(),
         static_cast<int>(rectangles.size()), ShapeSet, Unsorted);
   }
-  (void)shape->Flush(xDisplay);
+  (void)shape->flush(x_display);
   return true;
 }
 
 #endif  // NGUI_WITH_X11_INPUT_SHAPE
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

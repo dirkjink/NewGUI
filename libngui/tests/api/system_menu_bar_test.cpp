@@ -5,7 +5,7 @@
  */
 
 // The key menu bar in a menu bar of the system (macOS, module P3), on the
-// headless platform acting as one that has it (Options::systemMenuBar).
+// headless platform acting as one that has it (Options::system_menu_bar).
 
 #include <libngui/widgets/menu_bar.hpp>
 
@@ -99,9 +99,10 @@ class MenuWindow : public BWindow {
 };
 
 // The entry labeled \a label among \a items, or an empty one.
-SystemMenuItem Entry(const std::vector<SystemMenuItem>& items,
-                     const std::string& label) {
-  for (const SystemMenuItem& item : items) {
+extension::SystemMenuItem Entry(
+    const std::vector<extension::SystemMenuItem>& items,
+    const std::string& label) {
+  for (const extension::SystemMenuItem& item : items) {
     if (item.label == label) {
       return item;
     }
@@ -133,7 +134,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   BApplication app("application/x-vnd.ngui-system-menu-test");
   ASSERT_TRUE(
       app.UsePlatform(std::make_unique<HeadlessPlatform>(
-                          HeadlessPlatform::Options{.systemMenuBar = true}))
+                          HeadlessPlatform::Options{.system_menu_bar = true}))
           .has_value());
   Driver driver(app);
   std::atomic<int> opened = 0;
@@ -148,13 +149,16 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   ASSERT_NE(platform, nullptr);
 
   // When
-  const std::vector<SystemMenuItem> menus = platform->SystemMenuBar();
+  const std::vector<extension::SystemMenuItem> menus =
+      platform->system_menu_bar();
   const bool barVisible = window.find("bar").is_visible();
-  const SystemMenuItem open = Entry(Entry(menus, "File").items, "Open");
-  ASSERT_TRUE(platform->ChooseSystemMenuItem(open.id).has_value());
+  const extension::SystemMenuItem open =
+      Entry(Entry(menus, "File").items, "Open");
+  ASSERT_TRUE(platform->choose_system_menu_item(open.id).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<SystemMenuItem> afterOpening = platform->SystemMenuBar();
-  ASSERT_TRUE(platform->ChooseSystemMenuItem(4711).has_value());
+  const std::vector<extension::SystemMenuItem> afterOpening =
+      platform->system_menu_bar();
+  ASSERT_TRUE(platform->choose_system_menu_item(4711).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int openedOnce = opened;
   (void)window.find("bar").run([](BView& view) {
@@ -162,7 +166,8 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool barBack = window.find("bar").is_visible();
-  const std::vector<SystemMenuItem> without = platform->SystemMenuBar();
+  const std::vector<extension::SystemMenuItem> without =
+      platform->system_menu_bar();
   ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
   text::TextSystem::set_default(nullptr);
@@ -171,7 +176,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   ASSERT_EQ(menus.size(), 2u);
   EXPECT_EQ(menus[0].label, "File");
   EXPECT_EQ(menus[1].label, "Edit");
-  const std::vector<SystemMenuItem>& file = menus[0].items;
+  const std::vector<extension::SystemMenuItem>& file = menus[0].items;
   ASSERT_EQ(file.size(), 4u);
   EXPECT_EQ(file[0].label, "Open");
   EXPECT_EQ(file[0].shortcut, static_cast<std::uint32_t>('O'));
@@ -183,7 +188,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   EXPECT_TRUE(file[2].items[0].marked);
   EXPECT_EQ(file[3].label, "Quit");
   EXPECT_FALSE(file[3].enabled);
-  const SystemMenuItem undo = Entry(menus[1].items, "Undo");
+  const extension::SystemMenuItem undo = Entry(menus[1].items, "Undo");
   EXPECT_EQ(undo.shortcut, static_cast<std::uint32_t>('Z'));
   EXPECT_TRUE(undo.modifiers.Has(BModifier::Shift));
   EXPECT_FALSE(barVisible);
@@ -222,7 +227,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   WindowRef window = driver.window("Menus");
   const bool visible = window.find("bar").is_visible();
   const std::size_t updates =
-      window.platform_window()->CountSystemMenuBarUpdates();
+      window.platform_window()->count_system_menu_bar_updates();
   ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
   text::TextSystem::set_default(nullptr);

@@ -151,30 +151,31 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   // When
   const auto sent = mail.Send(5s);
   const auto sentPlain = plain.Send();
-  const std::vector<NotificationSpec> shown = platform->Notifications();
+  const std::vector<extension::NotificationSpec> shown =
+      platform->notifications();
 
   // Then
   ASSERT_TRUE(sent.has_value()) << sent.error().message;
   ASSERT_TRUE(sentPlain.has_value());
   ASSERT_EQ(shown.size(), 2u);
-  EXPECT_EQ(shown[0].kind, NotificationSpec::Kind::Important);
+  EXPECT_EQ(shown[0].kind, extension::NotificationSpec::Kind::important);
   EXPECT_EQ(shown[0].application, "example-mail");
   EXPECT_EQ(shown[0].group, "Mail");
   EXPECT_EQ(shown[0].title, "New mail");
   EXPECT_EQ(shown[0].content, "From Ada");
   EXPECT_EQ(shown[0].timeout, 5000ms);
   EXPECT_EQ(shown[0].target, AppMessenger());
-  ASSERT_TRUE(shown[0].onClick.has_value());
+  ASSERT_TRUE(shown[0].on_click.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-  EXPECT_EQ(shown[0].onClick->what, kOpenMail);
-  EXPECT_EQ(shown[0].iconWidth, 2);
-  EXPECT_EQ(shown[0].iconHeight, 1);
+  EXPECT_EQ(shown[0].on_click->what, kOpenMail);
+  EXPECT_EQ(shown[0].icon_width, 2);
+  EXPECT_EQ(shown[0].icon_height, 1);
   EXPECT_EQ(shown[0].icon,
             (std::vector<std::uint8_t>{255, 0, 0, 255, 0, 0, 128, 255}));
-  EXPECT_EQ(shown[1].kind, NotificationSpec::Kind::Information);
+  EXPECT_EQ(shown[1].kind, extension::NotificationSpec::Kind::information);
   EXPECT_EQ(shown[1].timeout, -1ms);
-  EXPECT_FALSE(shown[1].onClick.has_value());
+  EXPECT_FALSE(shown[1].on_click.has_value());
   EXPECT_TRUE(shown[1].icon.empty());
 }
 
@@ -183,7 +184,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   // progress notification with the id "fetch" (progress 0.25) and a
   // click message, then again with the same id (progress 0.75), then one
   // without a click; the user clicks the first and the last
-  // (ClickNotification()).
+  // (click_notification()).
   // Success criteria: The platform shows two notifications: the second
   // sending took the place of the first (progress 0.75). The click on it
   // gives the application kOpenMail with "mailbox" "inbox" once; the
@@ -212,9 +213,10 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   progress.SetProgress(0.75f);
   ASSERT_TRUE(progress.Send().has_value());
   ASSERT_TRUE(plain.Send().has_value());
-  const std::vector<NotificationSpec> shown = platform->Notifications();
-  const auto clicked = platform->ClickNotification(0);
-  const auto refused = platform->ClickNotification(1);
+  const std::vector<extension::NotificationSpec> shown =
+      platform->notifications();
+  const auto clicked = platform->click_notification(0);
+  const auto refused = platform->click_notification(1);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // Then

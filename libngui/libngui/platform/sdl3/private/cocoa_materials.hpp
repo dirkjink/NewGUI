@@ -15,14 +15,14 @@
 
 #include <libngui/platform/extension/platform.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 #ifdef __APPLE__
 // The NSWindow \a window shows \a areas (window coordinates in points, the
 // top left of its content at 0, 0) behind its pixels; none for \a areas
 // empty.
-void SetMaterialsCocoa(std::uintptr_t window,
-                       const std::vector<MaterialArea>& areas);
+void set_materials_cocoa(std::uintptr_t window,
+                         const std::vector<extension::MaterialArea>& areas);
 #endif
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

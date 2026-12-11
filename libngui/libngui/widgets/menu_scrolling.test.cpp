@@ -169,7 +169,7 @@ class RunningLongMenu {
     EXPECT_TRUE(fApp.UsePlatform(std::make_unique<FakePlatform>()).has_value());
     fRunner = std::thread([this] { (void)fApp.Run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (platform::Current() == nullptr &&
+    while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }

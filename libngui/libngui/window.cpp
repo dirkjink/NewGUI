@@ -75,7 +75,7 @@ struct WindowPlace {
   std::uint64_t front = 0;  // larger: activated or shown later
   BWindowFeel feel = BWindowFeel::Normal;
   // its platform window, while the window lives (SendBehind())
-  platform::PlatformWindow* platformWindow = nullptr;
+  platform::extension::PlatformWindow* platformWindow = nullptr;
 };
 std::vector<WindowPlace> sWindowPlaces;
 std::uint64_t sNextFront = 1;
@@ -111,8 +111,9 @@ BMessenger WindowAt(gfx::Point screen) {
 
 // What of \a message goes to other applications (module P4): its MIME
 // fields, and its "paths" as a text/uri-list.
-std::vector<platform::DragItem> DragItemsOf(const BMessage& message) {
-  std::vector<platform::DragItem> items;
+std::vector<platform::extension::DragItem> DragItemsOf(
+    const BMessage& message) {
+  std::vector<platform::extension::DragItem> items;
   for (const BFieldInfo& field : message.Fields(BTypeCode::Mime)) {
     if (auto data = message.FindData(field.name, BTypeCode::Mime);
         data.has_value()) {
@@ -167,7 +168,7 @@ BView* ViewAt(BView* view, gfx::Point point) {
 
 // Shows the \a dirty areas of \a surface in \a window, in device pixels
 // rounded outwards.
-void Present(platform::PlatformWindow& window, gfx::Surface& surface,
+void Present(platform::extension::PlatformWindow& window, gfx::Surface& surface,
              const std::vector<gfx::Rect>& dirty, float scale) {
   const std::optional<gfx::CpuPixels> pixels = surface.Pixels();
   if (!pixels.has_value()) {
@@ -189,7 +190,7 @@ void Present(platform::PlatformWindow& window, gfx::Surface& surface,
                      device(std::ceil(static_cast<double>(rect.x1) * scale)),
                      device(std::ceil(static_cast<double>(rect.y1) * scale))});
   }
-  (void)window.Present(*pixels, areas);
+  (void)window.present(*pixels, areas);
 }
 
 // The views of a subtree, depth first.
@@ -225,27 +226,27 @@ BCursorID ResizeCursor(look::WindowDecorator::Region region) {
 
 // NewGUI (18.9): what a press on a frame's \a region that resizes does in
 // the window system; nullopt for a region that is no border or corner.
-std::optional<platform::WindowFrameHit> ResizeHit(
+std::optional<platform::extension::WindowFrameHit> ResizeHit(
     look::WindowDecorator::Region region) {
   using Region = look::WindowDecorator::Region;
-  using Hit = platform::WindowFrameHit;
+  using Hit = platform::extension::WindowFrameHit;
   switch (region) {
     case Region::left_border:
-      return Hit::ResizeLeft;
+      return Hit::resize_left;
     case Region::right_border:
-      return Hit::ResizeRight;
+      return Hit::resize_right;
     case Region::top_border:
-      return Hit::ResizeTop;
+      return Hit::resize_top;
     case Region::bottom_border:
-      return Hit::ResizeBottom;
+      return Hit::resize_bottom;
     case Region::left_top_corner:
-      return Hit::ResizeTopLeft;
+      return Hit::resize_top_left;
     case Region::right_top_corner:
-      return Hit::ResizeTopRight;
+      return Hit::resize_top_right;
     case Region::left_bottom_corner:
-      return Hit::ResizeBottomLeft;
+      return Hit::resize_bottom_left;
     case Region::right_bottom_corner:
-      return Hit::ResizeBottomRight;
+      return Hit::resize_bottom_right;
     default:
       return std::nullopt;
   }
@@ -267,7 +268,7 @@ class BWindow::PopupSurface : public BHandler {
 
   BWindow* fWindow;
   std::unique_ptr<BView> root;
-  std::unique_ptr<platform::PlatformWindow> platformWindow;
+  std::unique_ptr<platform::extension::PlatformWindow> platformWindow;
   gfx::SurfaceRef surface;
   float scale = 1;
   std::vector<gfx::Rect> dirty;
@@ -302,9 +303,9 @@ class BWindow::PopupSurface : public BHandler {
     if (platformWindow == nullptr || !HasShadow()) {
       return;
     }
-    platform::WindowFrameLayout layout;
+    platform::extension::WindowFrameLayout layout;
     layout.input = {Inner(frame)};
-    platformWindow->SetFrameLayout(layout);
+    platformWindow->set_frame_layout(layout);
   }
 
   // Tells the platform window where the menu's material lies, for the
@@ -313,7 +314,7 @@ class BWindow::PopupSurface : public BHandler {
     if (platformWindow == nullptr || !material) {
       return;
     }
-    platformWindow->SetMaterials(
+    platformWindow->set_materials(
         {{Inner(frame), cornerRadius, look::Material::menu, dark}});
   }
 };
@@ -427,11 +428,11 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
   fRoot->_Attach(this);
 
   const detail::PlatformUse use;
-  if (platform::Platform* platform = use.Get()) {
+  if (platform::extension::Platform* platform = use.Get()) {
     // NewGUI draws the frame where it is asked to and can (the look has
     // a decorator, the window may be transparent)
     if (BApplication::WindowFrames() == BWindowFrames::Look &&
-        look != BWindowLook::NoBorder && platform->HasTransparentWindows()) {
+        look != BWindowLook::NoBorder && platform->has_transparent_windows()) {
       const std::shared_ptr<const look::ControlLook> frameLook = _FrameLook();
       fDecorator =
           frameLook->create_window_decorator(text::TextSystem::get_default());
@@ -445,7 +446,7 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
       fDecorator->set_title(fTitle);
       fDecorator->set_content_size({frame.Width(), frame.Height()});
     }
-    platform::WindowSpec spec;
+    platform::extension::WindowSpec spec;
     spec.title = fTitle;
     spec.frame = _PlatformFrame(frame);
     spec.decorated = look != BWindowLook::NoBorder && fDecorator == nullptr;
@@ -454,10 +455,10 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
     fLookFrames = spec.transparent;
     spec.resizable = !flags.Has(BWindowFlag::NotResizable);
     spec.target = BMessenger(this);
-    auto window = platform->CreatePlatformWindow(spec);
+    auto window = platform->create_platform_window(spec);
     if (window.has_value()) {
       fPlatformWindow = std::move(*window);
-      fScale = fPlatformWindow->Scale();
+      fScale = fPlatformWindow->scale();
       std::scoped_lock lock(sWindowsLock);
       const auto own = std::ranges::find(sWindows, BMessenger(this));
       if (own != sWindows.end()) {
@@ -664,8 +665,8 @@ void BWindow::_LookChanged() {
       // the content stays where it is; the window around it changes
       if (fPlatformWindow != nullptr) {
         const gfx::Rect outer = _PlatformFrame(fFrame);
-        fPlatformWindow->MoveTo({outer.x0, outer.y0});
-        fPlatformWindow->ResizeTo({outer.Width(), outer.Height()});
+        fPlatformWindow->move_to({outer.x0, outer.y0});
+        fPlatformWindow->resize_to({outer.Width(), outer.Height()});
         SetSizeLimits(fMinSize.w, fMaxSize.w, fMinSize.h, fMaxSize.h);
       }
       fSurface.reset();
@@ -772,7 +773,7 @@ void BWindow::SetSizeLimits(float minWidth, float maxWidth, float minHeight,
     const gfx::Rect outer = _PlatformFrame(fFrame);
     const float extraWidth = outer.Width() - fFrame.Width();
     const float extraHeight = outer.Height() - fFrame.Height();
-    fPlatformWindow->SetSizeLimits(
+    fPlatformWindow->set_size_limits(
         {fMinSize.w + extraWidth, fMinSize.h + extraHeight},
         {fMaxSize.w + extraWidth, fMaxSize.h + extraHeight});
   }
@@ -829,7 +830,7 @@ void BWindow::Show() {
         (fFeel == BWindowFeel::FloatingSubset &&
          (!detail::AppIsActive() || !_FrontInSubset()));
     if (fPlatformWindow != nullptr && !fHiddenByFeel) {
-      fPlatformWindow->Show();
+      fPlatformWindow->show();
     }
     _AddDirty(Bounds());
     _UpdateModal();
@@ -844,7 +845,7 @@ void BWindow::Hide() {
       fToolTip->Close();
     }
     if (fPlatformWindow != nullptr && !fHiddenByFeel) {
-      fPlatformWindow->Hide();
+      fPlatformWindow->hide();
     }
     fHiddenByFeel = false;
     _UpdateModal();
@@ -864,7 +865,7 @@ gfx::Rect BWindow::Bounds() const {
 void BWindow::MoveTo(gfx::Point where) {
   if (fPlatformWindow != nullptr) {
     const gfx::Point offset = _ContentOffset();
-    fPlatformWindow->MoveTo({where.x - offset.x, where.y - offset.y});
+    fPlatformWindow->move_to({where.x - offset.x, where.y - offset.y});
   }
   const gfx::Point old = {fFrame.x0, fFrame.y0};
   fFrame = {where.x, where.y, where.x + fFrame.Width(),
@@ -886,12 +887,12 @@ void BWindow::ResizeTo(float width, float height) {
     const gfx::Point after = _ContentOffset();
     if (fPlatformWindow != nullptr &&
         (before.x != after.x || before.y != after.y)) {
-      fPlatformWindow->MoveTo({fFrame.x0 - after.x, fFrame.y0 - after.y});
+      fPlatformWindow->move_to({fFrame.x0 - after.x, fFrame.y0 - after.y});
     }
   }
   if (fPlatformWindow != nullptr) {
     const gfx::Rect outer = _PlatformFrame({0, 0, width, height});
-    fPlatformWindow->ResizeTo({outer.Width(), outer.Height()});
+    fPlatformWindow->resize_to({outer.Width(), outer.Height()});
   }
   _Resized(width, height, fScale);
   // the frame of the new size
@@ -983,7 +984,7 @@ gfx::Rect BWindow::DecoratorFrame() const {
     return _PlatformFrame(fFrame);
   }
   if (fPlatformWindow != nullptr) {
-    if (const std::optional<gfx::Rect> outer = fPlatformWindow->OuterFrame()) {
+    if (const std::optional<gfx::Rect> outer = fPlatformWindow->outer_frame()) {
       return *outer;
     }
   }
@@ -1076,18 +1077,19 @@ std::optional<gfx::Rect> BWindow::_ScreenArea() const {
   // the screen with the window's middle, else the first; without the
   // system's panels
   const detail::PlatformUse use;
-  platform::Platform* platform = use.Get();
+  platform::extension::Platform* platform = use.Get();
   if (platform == nullptr) {
     return std::nullopt;
   }
-  const std::vector<platform::DisplayInfo> displays = platform->Displays();
+  const std::vector<platform::extension::DisplayInfo> displays =
+      platform->displays();
   if (displays.empty()) {
     return std::nullopt;
   }
   const gfx::Point center = {(fFrame.x0 + fFrame.x1) / 2,
                              (fFrame.y0 + fFrame.y1) / 2};
-  const platform::DisplayInfo* screen = &displays.front();
-  for (const platform::DisplayInfo& display : displays) {
+  const platform::extension::DisplayInfo* screen = &displays.front();
+  for (const platform::extension::DisplayInfo& display : displays) {
     if (display.frame.Contains(center)) {
       screen = &display;
     }
@@ -1198,7 +1200,7 @@ void BWindow::SetTitle(std::string_view title) {
     }
   }
   if (fPlatformWindow != nullptr) {
-    fPlatformWindow->SetTitle(title);
+    fPlatformWindow->set_title(title);
   }
   if (fDecorator != nullptr) {
     fDecorator->set_title(fTitle);
@@ -1216,7 +1218,7 @@ void BWindow::Activate(bool active) {
     Minimize(false);
   }
   if (active && fPlatformWindow != nullptr) {
-    fPlatformWindow->Activate();
+    fPlatformWindow->activate();
   }
 }
 
@@ -1228,7 +1230,7 @@ void BWindow::SetLook(BWindowLook look) {
   if (!fLookFrames) {
     // the window system's frame
     if (fPlatformWindow != nullptr) {
-      fPlatformWindow->SetDecorated(look != BWindowLook::NoBorder);
+      fPlatformWindow->set_decorated(look != BWindowLook::NoBorder);
     }
     return;
   }
@@ -1263,11 +1265,11 @@ void BWindow::SetLook(BWindowLook look) {
   // the content stays where it is; the window around it changes
   if (fPlatformWindow != nullptr) {
     const gfx::Rect outer = _PlatformFrame(fFrame);
-    fPlatformWindow->MoveTo({outer.x0, outer.y0});
-    fPlatformWindow->ResizeTo({outer.Width(), outer.Height()});
+    fPlatformWindow->move_to({outer.x0, outer.y0});
+    fPlatformWindow->resize_to({outer.Width(), outer.Height()});
     SetSizeLimits(fMinSize.w, fMaxSize.w, fMinSize.h, fMaxSize.h);
     if (fDecorator == nullptr) {
-      fPlatformWindow->SetFrameLayout({});
+      fPlatformWindow->set_frame_layout({});
     }
   }
   fSurface.reset();
@@ -1330,7 +1332,7 @@ void BWindow::_ApplyFeel() {
       fFeel == BWindowFeel::FloatingApp || fFeel == BWindowFeel::FloatingAll ||
       fFeel == BWindowFeel::FloatingSubset || fFeel == BWindowFeel::ModalAll;
   if (onTop != fOnTop && fPlatformWindow != nullptr) {
-    fPlatformWindow->SetAlwaysOnTop(onTop);
+    fPlatformWindow->set_always_on_top(onTop);
   }
   fOnTop = onTop;
   _PublishPlace(false);
@@ -1344,9 +1346,9 @@ void BWindow::_ApplyFeel() {
   fHiddenByFeel = away;
   if (fPlatformWindow != nullptr) {
     if (away) {
-      fPlatformWindow->Hide();
+      fPlatformWindow->hide();
     } else {
-      fPlatformWindow->Show();
+      fPlatformWindow->show();
     }
   }
   _PublishPlace(!away);
@@ -1392,7 +1394,7 @@ std::expected<void, Error> BWindow::SendBehind(const BMessenger& window) {
           : nullptr;
   // under the lock: the other window's platform window lives meanwhile
   if (fPlatformWindow != nullptr) {
-    const std::expected<void, Error> sent = fPlatformWindow->SendBehind(
+    const std::expected<void, Error> sent = fPlatformWindow->send_behind(
         behind != nullptr ? behind->platformWindow : nullptr);
     if (!sent.has_value()) {
       return sent;
@@ -1435,7 +1437,7 @@ void BWindow::Minimize(bool minimize) {
   }
   fMinimized = minimize;
   if (fPlatformWindow != nullptr) {
-    fPlatformWindow->Minimize(minimize);
+    fPlatformWindow->minimize(minimize);
   }
   // brought back, it comes to the front
   _PublishPlace(!minimize);
@@ -1773,7 +1775,7 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
     case kDropFile:
     case kDropText:
     case kDropComplete:
-    case platform::kDropData:
+    case platform::extension::drop_data:
       _ToContent(message);
       _DropEvent(message);
       return;
@@ -1889,7 +1891,7 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
       fAccessibleTree.reset();
       _ScheduleUpdate();
       return;
-    case platform::kSystemMenuInvoked:
+    case platform::extension::system_menu_invoked:
       // an item chosen in the system's menu bar, if it still is there
       if (BMenuItem* item = _SystemMenuItem(
               static_cast<std::uint64_t>(message->GetInt64("id", 0)));
@@ -1897,12 +1899,12 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
         (void)item->Invoke();
       }
       return;
-    case platform::kSystemMenusBeginning:
+    case platform::extension::system_menus_beginning:
       // the items as the program makes them up for the opening menu
       MenusBeginning();
       _UpdateSystemMenuBar();
       return;
-    case platform::kSystemMenusEnded:
+    case platform::extension::system_menus_ended:
       MenusEnded();
       return;
     case remote::details::window_state_request:
@@ -2046,13 +2048,13 @@ void BWindow::_RootFrameChanged(BView* root) {
   const gfx::Rect frame = root->Frame();
   const gfx::Rect outer = popup->Outer(frame);
   if (popup->platformWindow != nullptr) {
-    const gfx::Rect current = popup->platformWindow->Frame();
+    const gfx::Rect current = popup->platformWindow->frame();
     if (current.x0 != outer.x0 || current.y0 != outer.y0) {
-      popup->platformWindow->MoveTo({outer.x0, outer.y0});
+      popup->platformWindow->move_to({outer.x0, outer.y0});
     }
     if (current.Width() != outer.Width() ||
         current.Height() != outer.Height()) {
-      popup->platformWindow->ResizeTo({outer.Width(), outer.Height()});
+      popup->platformWindow->resize_to({outer.Width(), outer.Height()});
       popup->SetInputShape(frame);
       popup->SetMaterial(frame, fPalette.is_dark());
     }
@@ -2094,11 +2096,11 @@ BView* BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip) {
   }
   if (fPlatformWindow != nullptr) {
     const detail::PlatformUse use;
-    platform::Platform* platform = use.Get();
-    if (platform == nullptr || !platform->HasTransparentWindows()) {
+    platform::extension::Platform* platform = use.Get();
+    if (platform == nullptr || !platform->has_transparent_windows()) {
       popup->cornerRadius = 0;
       popup->shadow = {0, 0, 0, 0};
-    } else if (menu && platform->HasMaterials() &&
+    } else if (menu && platform->has_materials() &&
                Look()
                    .material_tint(look::Material::menu, fPalette)
                    .has_value()) {
@@ -2107,7 +2109,7 @@ BView* BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip) {
       popup->material = true;
     }
     if (platform != nullptr) {
-      platform::WindowSpec spec;
+      platform::extension::WindowSpec spec;
       spec.transparent =
           popup->cornerRadius > 0 || popup->HasShadow() || popup->material;
       spec.title = fTitle;
@@ -2118,13 +2120,13 @@ BView* BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip) {
       spec.parent = fPlatformWindow.get();
       spec.popup = true;
       spec.tooltip = tooltip;
-      auto window = platform->CreatePlatformWindow(spec);
+      auto window = platform->create_platform_window(spec);
       if (window.has_value()) {
         popup->platformWindow = std::move(*window);
-        popup->scale = popup->platformWindow->Scale();
+        popup->scale = popup->platformWindow->scale();
         popup->SetInputShape(frame);
         popup->SetMaterial(frame, fPalette.is_dark());
-        popup->platformWindow->Show();
+        popup->platformWindow->show();
       }
     }
   }
@@ -2528,7 +2530,7 @@ void BWindow::_DropEvent(BMessage* message) {
       fDropTextSeen = false;
       fDropData.MakeEmpty();
       return;
-    case platform::kDropData:
+    case platform::extension::drop_data:
       // everything at once, by MIME type (module P4)
       for (const BFieldInfo& field : message->Fields(BTypeCode::Mime)) {
         const auto data = message->FindData(field.name, BTypeCode::Mime);
@@ -2719,10 +2721,11 @@ void BWindow::_DragTo(gfx::Point screen, bool drop) {
   fDrag->over = over;
   // out of the application's windows: to the system, if it takes the data
   if (!over.IsValid() && !drop && fPlatformWindow != nullptr &&
-      fPlatformWindow->CanDragToSystem()) {
-    std::vector<platform::DragItem> items = DragItemsOf(fDrag->message);
+      fPlatformWindow->can_drag_to_system()) {
+    std::vector<platform::extension::DragItem> items =
+        DragItemsOf(fDrag->message);
     if (!items.empty() &&
-        fPlatformWindow->StartSystemDrag(std::move(items)).has_value()) {
+        fPlatformWindow->start_system_drag(std::move(items)).has_value()) {
       _EndDrag();
       return;
     }
@@ -2845,9 +2848,10 @@ void BWindow::_PublishPlace(bool toFront) {
 
 void BWindow::_UpdateCursor(const BView* under) {
   fCursorView = under;
-  std::optional<platform::CursorShape> cursor;
+  std::optional<platform::extension::CursorSpec> cursor;
   if (fFrameCursor.has_value()) {
-    cursor = platform::CursorShape{.system = *fFrameCursor, .image = nullptr};
+    cursor = platform::extension::CursorSpec{.system = *fFrameCursor,
+                                             .image = nullptr};
   } else if (under != nullptr && under->fCursor != nullptr) {
     cursor = under->fCursor->Shape();
   }
@@ -3534,10 +3538,10 @@ void BWindow::_FrameChanged() {
   fFrameDirty = true;
   fMainUpdateWanted = true;
   if (fPlatformWindow != nullptr) {
-    platform::WindowFrameLayout layout;
-    layout.contentOffset = _ContentOffset();
-    layout.contentSize = {fFrame.Width(), fFrame.Height()};
-    const gfx::Point offset = layout.contentOffset;
+    platform::extension::WindowFrameLayout layout;
+    layout.content_offset = _ContentOffset();
+    layout.content_size = {fFrame.Width(), fFrame.Height()};
+    const gfx::Point offset = layout.content_offset;
     const auto moved = [offset](const gfx::Rect& area) {
       return gfx::Rect{area.x0 + offset.x, area.y0 + offset.y,
                        area.x1 + offset.x, area.y1 + offset.y};
@@ -3557,29 +3561,30 @@ void BWindow::_FrameChanged() {
       const gfx::Rect button = fDecorator->button_rect(region);
       if (button.x1 > button.x0 && button.y1 > button.y0) {
         layout.areas.push_back(
-            {moved(button), platform::WindowFrameHit::Normal});
+            {moved(button), platform::extension::WindowFrameHit::normal});
       }
     }
     if (const gfx::Rect corner = fDecorator->resize_rect();
         corner.x1 > corner.x0 && corner.y1 > corner.y0) {
       layout.areas.push_back(
-          {moved(corner), platform::WindowFrameHit::ResizeBottomRight});
+          {moved(corner),
+           platform::extension::WindowFrameHit::resize_bottom_right});
     }
     // NewGUI (18.9): the borders and corners that resize, before the
     // frame's parts that move
     if (fDecorator->is_resizable()) {
       for (const look::WindowDecorator::ResizeArea& area :
            fDecorator->resize_areas()) {
-        if (const std::optional<platform::WindowFrameHit> hit =
+        if (const std::optional<platform::extension::WindowFrameHit> hit =
                 ResizeHit(area.region)) {
           layout.areas.push_back({moved(area.rect), *hit});
         }
       }
     }
     for (const gfx::Rect& area : layout.shape) {
-      layout.areas.push_back({area, platform::WindowFrameHit::Move});
+      layout.areas.push_back({area, platform::extension::WindowFrameHit::move});
     }
-    fPlatformWindow->SetFrameLayout(layout);
+    fPlatformWindow->set_frame_layout(layout);
   }
   _ScheduleUpdate();
 }
@@ -3902,7 +3907,7 @@ void BWindow::_Update() {
   // The platform renders the frames itself (phase G, on the GPU): the
   // window hands over its list.
   const bool platformDraws =
-      fPlatformWindow != nullptr && fPlatformWindow->DrawsLists();
+      fPlatformWindow != nullptr && fPlatformWindow->draws_lists();
   // NewGUI: a frame of the content area only if it needs one (not when
   // only a popup changed).
   const bool drawMain = fMainUpdateWanted || fFrameCount == 0 ||
@@ -3929,10 +3934,10 @@ void BWindow::_Update() {
     fFrameCount++;
     if (fDecorator != nullptr) {
       // NewGUI's frame around the content, on a transparent window
-      (void)fPlatformWindow->PresentList(_WithFrame(fLastFrame, environment),
-                                         gfx::Color{0, 0, 0, 0});
+      (void)fPlatformWindow->present_list(_WithFrame(fLastFrame, environment),
+                                          gfx::Color{0, 0, 0, 0});
     } else {
-      (void)fPlatformWindow->PresentList(
+      (void)fPlatformWindow->present_list(
           fLastFrame, fPalette.get(look::ColorRole::panel_background));
     }
     fDirty.clear();
@@ -3941,7 +3946,7 @@ void BWindow::_Update() {
     if (fSurface == nullptr) {
       gfx::NativeWindow native;
       if (fPlatformWindow != nullptr) {
-        native = fPlatformWindow->Native();
+        native = fPlatformWindow->native();
       }
       // the whole window, with NewGUI's frame
       const gfx::Rect outer = _PlatformFrame(fFrame);
@@ -4010,7 +4015,8 @@ void BWindow::_Update() {
 // Passes the accessibility tree on to the platform when it changed, while
 // assistive technology listens.
 void BWindow::_UpdateAccessibility() {
-  if (fPlatformWindow == nullptr || !fPlatformWindow->IsAccessibilityActive()) {
+  if (fPlatformWindow == nullptr ||
+      !fPlatformWindow->is_accessibility_active()) {
     fAccessibleTree.reset();
     return;
   }
@@ -4026,9 +4032,9 @@ void BWindow::_UpdateAccessibility() {
       node.bounds = {node.bounds.x0 + offset.x, node.bounds.y0 + offset.y,
                      node.bounds.x1 + offset.x, node.bounds.y1 + offset.y};
     }
-    fPlatformWindow->UpdateAccessibility(inWindow);
+    fPlatformWindow->update_accessibility(inWindow);
   } else {
-    fPlatformWindow->UpdateAccessibility(tree);
+    fPlatformWindow->update_accessibility(tree);
   }
   fAccessibleTree = std::move(tree);
 }
@@ -4043,7 +4049,7 @@ void BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
   if (popup.surface == nullptr) {
     gfx::NativeWindow native;
     if (popup.platformWindow != nullptr) {
-      native = popup.platformWindow->Native();
+      native = popup.platformWindow->native();
     }
     native.size = {outer.Width(), outer.Height()};
     native.scale = popup.scale;
@@ -4412,8 +4418,8 @@ std::expected<BBitmap, Error> BWindow::_CaptureFrame() {
     return Failure(ErrorCode::NotFound, "no frame shown yet");
   }
   // a frame the platform rendered (phase G): what it shows
-  if (fPlatformWindow != nullptr && fPlatformWindow->DrawsLists()) {
-    const auto shown = fPlatformWindow->ReadShownFrame();
+  if (fPlatformWindow != nullptr && fPlatformWindow->draws_lists()) {
+    const auto shown = fPlatformWindow->read_shown_frame();
     if (!shown.has_value()) {
       return std::unexpected(shown.error());
     }
@@ -4444,15 +4450,16 @@ void BWindow::_SetTextInputArea(gfx::Rect rect, int32 cursor) {
   if (fPlatformWindow != nullptr) {
     // in the window, with NewGUI's frame around the content
     const gfx::Point offset = _ContentOffset();
-    fPlatformWindow->SetTextInputArea({rect.x0 + offset.x, rect.y0 + offset.y,
-                                       rect.x1 + offset.x, rect.y1 + offset.y},
-                                      cursor);
+    fPlatformWindow->set_text_input_area(
+        {rect.x0 + offset.x, rect.y0 + offset.y, rect.x1 + offset.x,
+         rect.y1 + offset.y},
+        cursor);
   }
 }
 
 void BWindow::_ClearComposition() {
   if (fPlatformWindow != nullptr) {
-    fPlatformWindow->ClearComposition();
+    fPlatformWindow->clear_composition();
   }
 }
 
@@ -4509,11 +4516,12 @@ namespace {
 
 // The items of \a menu for the system's menu bar (module P3); the id of an
 // entry is its item's address, checked against the menus when chosen.
-std::vector<platform::SystemMenuItem> SystemItemsOf(const BMenu& menu) {
-  std::vector<platform::SystemMenuItem> items;
+std::vector<platform::extension::SystemMenuItem> SystemItemsOf(
+    const BMenu& menu) {
+  std::vector<platform::extension::SystemMenuItem> items;
   for (int32 index = 0; index < menu.CountItems(); index++) {
     const BMenuItem* item = menu.ItemAt(index);
-    platform::SystemMenuItem entry;
+    platform::extension::SystemMenuItem entry;
     entry.id = reinterpret_cast<std::uintptr_t>(item);
     if (dynamic_cast<const BSeparatorItem*>(item) != nullptr) {
       entry.separator = true;
@@ -4553,10 +4561,10 @@ BMenuItem* FindSystemItem(const BMenu& menu, std::uint64_t id) {
 // Passes the key menu bar on to the system's menu bar when it changed, and
 // hides it in the window (module P3).
 void BWindow::_UpdateSystemMenuBar() {
-  if (fPlatformWindow == nullptr || !fPlatformWindow->HasSystemMenuBar()) {
+  if (fPlatformWindow == nullptr || !fPlatformWindow->has_system_menu_bar()) {
     return;
   }
-  std::vector<platform::SystemMenuItem> menus;
+  std::vector<platform::extension::SystemMenuItem> menus;
   if (fKeyMenuBar != nullptr && fKeyMenuBar->UsesSystemMenuBar()) {
     if (!fKeyMenuBar->fHiddenForSystemMenuBar) {
       fKeyMenuBar->fHiddenForSystemMenuBar = true;
@@ -4568,7 +4576,7 @@ void BWindow::_UpdateSystemMenuBar() {
     return;
   }
   fSystemMenus = menus;
-  fPlatformWindow->SetSystemMenuBar(std::move(menus));
+  fPlatformWindow->set_system_menu_bar(std::move(menus));
 }
 
 BMenuItem* BWindow::_SystemMenuItem(std::uint64_t id) const {

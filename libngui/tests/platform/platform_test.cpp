@@ -55,12 +55,12 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
   // injected from another thread, interleaved with messages sent through
   // AppMessenger() while the loop waits for platform events.
   // Success criteria: Events and messages are all handled on the main
-  // thread; a message wakes the loop out of WaitForEvents(); the
-  // platform's events reach their target as messages; platform::Current()
-  // is the platform while the application runs and nullptr afterwards.
-  // Why it matters: On macOS and with SDL the window system's events must
-  // be fetched on the main thread, which is also the application's
-  // thread; neither may starve the other (module P1).
+  // thread; a message wakes the loop out of wait_for_events(); the
+  // platform's events reach their target as messages;
+  // platform::extension::current() is the platform while the application runs
+  // and nullptr afterwards. Why it matters: On macOS and with SDL the window
+  // system's events must be fetched on the main thread, which is also the
+  // application's thread; neither may starve the other (module P1).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -69,7 +69,7 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
   RecordingApp app(record);
   ASSERT_TRUE(app.UsePlatform(std::move(owned)).has_value());
   EXPECT_EQ(app.Platform(), platform);
-  platform::Platform* during = nullptr;
+  platform::extension::Platform* during = nullptr;
   std::thread::id mainThread;
 
   // When
@@ -79,11 +79,11 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
   });
   ASSERT_TRUE(record->WaitForEntry("ready", 1));
   platform->Inject([&] {
-    during = platform::Current();
+    during = platform::extension::current();
     (void)AppMessenger().SendMessage(1);
   });
   ASSERT_TRUE(record->WaitForEntry("message:1", 1));
-  // Once the loop has gone back into WaitForEvents(), a message must
+  // Once the loop has gone back into wait_for_events(), a message must
   // wake it; without the waker this would hang until the timeout.
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (!platform->IsBlocked() &&
@@ -98,7 +98,7 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
 
   // Then
   EXPECT_EQ(during, platform);
-  EXPECT_EQ(platform::Current(), nullptr);
+  EXPECT_EQ(platform::extension::current(), nullptr);
   EXPECT_TRUE(idle);
   for (const std::thread::id thread : record->threads) {
     EXPECT_EQ(thread, mainThread);
@@ -125,10 +125,12 @@ TEST(PlatformTest, UsePlatformIsForBeforeRun) {
 
   // When / Then
   EXPECT_EQ(app.Platform(), nullptr);
-  EXPECT_EQ(app.UsePlatform(std::unique_ptr<platform::Platform>()).error().code,
+  EXPECT_EQ(app.UsePlatform(std::unique_ptr<platform::extension::Platform>())
+                .error()
+                .code,
             ErrorCode::InvalidArgument);
   ASSERT_TRUE(app.UsePlatform(std::make_unique<FakePlatform>()).has_value());
-  EXPECT_EQ(app.Platform()->Name(), "fake");
+  EXPECT_EQ(app.Platform()->name(), "fake");
   std::thread runner([&] { (void)app.Run(); });
   ASSERT_TRUE(record->WaitForEntry("ready", 1));
   ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
@@ -142,7 +144,7 @@ struct EndingState {
   std::mutex lock;
   std::condition_variable changed;
   std::thread::id mainThread;
-  // work queued for the main thread, which RunQueuedWork() runs
+  // work queued for the main thread, which run_queued_work() runs
   std::deque<std::function<void()>> work;
   int served = 0;
   // the next ColorScheme() of another thread is held: it waits until the
@@ -157,7 +159,7 @@ struct EndingState {
 };
 
 // A platform that asks the main thread for its colors, as SdlPlatform's
-// OnMain() does, and notes a use after its destruction.
+// on_main() does, and notes a use after its destruction.
 class EndingPlatform : public FakePlatform {
  public:
   explicit EndingPlatform(std::shared_ptr<EndingState> state)
@@ -168,7 +170,7 @@ class EndingPlatform : public FakePlatform {
     fState->destroyed = true;
   }
 
-  platform::SystemColorScheme ColorScheme() const override {
+  platform::extension::SystemColorScheme color_scheme() const override {
     // only the state from here on: the platform may be gone after a
     // wait
     const std::shared_ptr<EndingState> state = fState;
@@ -177,12 +179,12 @@ class EndingPlatform : public FakePlatform {
       state->usedDestroyed++;
     }
     if (std::this_thread::get_id() == state->mainThread) {
-      return platform::SystemColorScheme::Light;
+      return platform::extension::SystemColorScheme::light;
     }
     state->calls++;
     state->changed.notify_all();
     if (!state->holdNext) {
-      return platform::SystemColorScheme::Light;
+      return platform::extension::SystemColorScheme::light;
     }
     state->holdNext = false;
     state->held = true;
@@ -198,10 +200,10 @@ class EndingPlatform : public FakePlatform {
     if (!state->changed.wait_for(lock, 5s, [&] { return state->served > 0; })) {
       state->timedOut = true;
     }
-    return platform::SystemColorScheme::Light;
+    return platform::extension::SystemColorScheme::light;
   }
 
-  void RunQueuedWork() override {
+  void run_queued_work() override {
     std::deque<std::function<void()>> work;
     {
       std::scoped_lock lock(fState->lock);
@@ -248,7 +250,7 @@ class EndingApp : public BApplication {
 
 TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   // What is tested: An application whose platform answers ColorScheme()
-  // on the main thread only (as SdlPlatform's OnMain()). One thread is
+  // on the main thread only (as SdlPlatform's on_main()). One thread is
   // inside BApplication::SetColorScheme() when the loop ends and only
   // then queues its work for the main thread; another calls
   // SetColorScheme() in a tight loop while Run() ends, and on after the

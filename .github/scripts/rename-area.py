@@ -209,10 +209,15 @@ def is_private(rel):
         and os.path.exists(ROOT + os.path.join(folder, 'private', stem + '.hpp'))
 
 
-def moved_namespace(ns, area, private=False):
+# Directories of an implementation that had a namespace of their own.
+IMPLEMENTATIONS = {'platform': ('sdl3',)}
+
+
+def moved_namespace(ns, area, rel=''):
     """The namespace of the area's code after the switch: ngui ->
     ngui::<area>, ngui::detail -> ngui::<area>::details; what an area's
-    private/ declares is in its details (rule 3 of CONVENTION.md 5)."""
+    private/ declares is in its details (rule 3 of CONVENTION.md 5), what
+    its extension/ declares in its extension. rel is the file."""
     parts = ns.split('::') if ns else []
     if not parts or parts[0] != 'ngui':
         return ns
@@ -223,11 +228,11 @@ def moved_namespace(ns, area, private=False):
         rest = rest[1:]
     if area == 'layout' and rest[:1] == ['BLayoutBuilder']:
         rest = rest[1:] if rest[1:2] == ['internal'] else ['builder'] + rest[1:]
-    details = private
-    if rest[:1] and rest[0] in ('detail', 'internal', 'details'):
-        details = True
+    part = 'details' if is_private(rel) else 'extension' if '/extension/' in rel else None
+    if rest[:1] and rest[0] in ('detail', 'internal', 'details') + IMPLEMENTATIONS.get(area, ()):
+        part = 'details'
         rest = rest[1:]
-    head = ['ngui'] + ([area] if area != 'core' else []) + (['details'] if details else [])
+    head = ['ngui'] + ([area] if area != 'core' else []) + ([part] if part else [])
     return '::'.join(head + rest)
 
 
@@ -276,7 +281,7 @@ def rename_namespaces(area):
             t = open(path, encoding='utf-8').read()
 
             def ns(m):
-                return m.group(1) + moved_namespace(m.group(2), area, is_private(rel))
+                return m.group(1) + moved_namespace(m.group(2), area, rel)
 
             n = re.sub(r'(\bnamespace\s+)(ngui(?:::\w+)*)(?=\s*\{)', ns, t)
             n = re.sub(r'(//\s*namespace\s+)(ngui(?:::\w+)*)\b', ns, n)
@@ -514,7 +519,7 @@ def main():
         at_ns = movable and qual is not None and ns and qual == ns + '::' + old
         if at_ns:
             target = entry.rsplit('::', 1)[0] if entry else moved_namespace(
-                ns, args.area, is_private(path[len(top + ROOT):]))
+                ns, args.area, path[len(top + ROOT):])
         else:
             target = ns
         if new in KEYWORDS:
@@ -586,7 +591,8 @@ def main():
             if owners[old] == 1 and near and not private_to(decl, f) \
                     and not (kind == 'enum constant' and '_' not in old):
                 pass
-            elif is_type and type_owners[old] == 1 and not re.search(
+            elif is_type and type_owners[old] == 1 and not private_to(decl, f) \
+                    and not re.search(
                     r'(?:\.|->)\s*$', t[max(0, off - 20):off]) and not re.match(
                     r'\s*\(', t[off + len(old):off + len(old) + 20]):
                 pass
@@ -612,8 +618,7 @@ def main():
                 rel = path[len(top + ROOT):] if path.startswith(top + ROOT) else None
                 here = None
                 if rel is not None and in_area(rel):
-                    here = moved_namespace(namespace_of(scopes(path, off)), args.area,
-                                           is_private(rel))
+                    here = moved_namespace(namespace_of(scopes(path, off)), args.area, rel)
                 start, end, repl = qualify(t, off, length, old, new, ns, target,
                                            here, (path, off) in decl)
             out.append({'FilePath': path, 'Offset': start, 'Length': end - start,

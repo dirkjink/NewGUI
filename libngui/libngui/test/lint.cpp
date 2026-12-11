@@ -340,7 +340,7 @@ LintReport lint(const WindowRef& window, const LintOptions& options) {
     return report;
   }
   (void)RunOnLooper(
-      platform_window->Target(),
+      platform_window->target(),
       [&](BLooper& looper) {
         if (auto* target = dynamic_cast<BWindow*>(&looper)) {
           report.findings = lint_window(*target, options);
@@ -357,7 +357,7 @@ std::string layout_text(const WindowRef& window) {
     return {};
   }
   (void)RunOnLooper(
-      platform_window->Target(),
+      platform_window->target(),
       [&](BLooper& looper) {
         auto* target = dynamic_cast<BWindow*>(&looper);
         if (target == nullptr) {
@@ -414,7 +414,7 @@ LintReport lint_matrix(
       (void)driver.wait_for_idle();
       for (const WindowRef& window : driver.windows()) {
         platform::HeadlessWindow* platform_window = window.platform_window();
-        if (platform_window == nullptr || platform_window->IsPopup()) {
+        if (platform_window == nullptr || platform_window->is_popup()) {
           continue;
         }
         for (LintFinding& finding : lint(window, options).findings) {

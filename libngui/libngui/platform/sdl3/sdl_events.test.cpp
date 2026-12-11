@@ -19,22 +19,22 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::platform;
-using namespace ngui::platform::sdl3;
+using namespace ngui::platform::details;
 
-constexpr SDL_WindowID kWindow = 7;
+constexpr SDL_WindowID window_id = 7;
 
 // What SDL's Alt and GUI modifiers become: on PC keyboards (Alt, Windows or
 // Super key) Command and Option, on Mac keyboards (Option, Cmd) Option and
 // Command.
 #ifdef __APPLE__
-constexpr BModifier kFromAlt = BModifier::Option;
-constexpr BModifier kFromGui = BModifier::Command;
+constexpr BModifier alt_modifier = BModifier::Option;
+constexpr BModifier gui_modifier = BModifier::Command;
 #else
-constexpr BModifier kFromAlt = BModifier::Command;
-constexpr BModifier kFromGui = BModifier::Option;
+constexpr BModifier alt_modifier = BModifier::Command;
+constexpr BModifier gui_modifier = BModifier::Option;
 #endif
 
-TranslationContext Context() {
+TranslationContext make_context() {
   TranslationContext context;
   context.when = Clock::Time(1234);
   context.modifiers = BModifierFlags(BModifier::Shift).Raw();
@@ -42,11 +42,11 @@ TranslationContext Context() {
   return context;
 }
 
-SDL_Event Button(bool down, std::uint8_t button, float x, float y,
-                 std::uint8_t clicks) {
+SDL_Event button_event(bool down, std::uint8_t button, float x, float y,
+                       std::uint8_t clicks) {
   SDL_Event event{};
   event.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
-  event.button.windowID = kWindow;
+  event.button.windowID = window_id;
   event.button.button = button;
   event.button.down = down;
   event.button.clicks = clicks;
@@ -55,11 +55,11 @@ SDL_Event Button(bool down, std::uint8_t button, float x, float y,
   return event;
 }
 
-SDL_Event Key(bool down, SDL_Scancode scancode, SDL_Keymod modifiers,
-              bool repeat = false, SDL_Keycode key = SDLK_UNKNOWN) {
+SDL_Event key_event(bool down, SDL_Scancode scancode, SDL_Keymod modifiers,
+                    bool repeat = false, SDL_Keycode key = SDLK_UNKNOWN) {
   SDL_Event event{};
   event.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
-  event.key.windowID = kWindow;
+  event.key.windowID = window_id;
   event.key.scancode = scancode;
   event.key.key = key;
   event.key.mod = modifiers;
@@ -68,7 +68,7 @@ SDL_Event Key(bool down, SDL_Scancode scancode, SDL_Keymod modifiers,
   return event;
 }
 
-SDL_Event Text(const char* text, SDL_WindowID window = kWindow) {
+SDL_Event text_event(const char* text, SDL_WindowID window = window_id) {
   SDL_Event event{};
   event.type = SDL_EVENT_TEXT_INPUT;
   event.text.windowID = window;
@@ -76,11 +76,11 @@ SDL_Event Text(const char* text, SDL_WindowID window = kWindow) {
   return event;
 }
 
-SDL_Event WindowEvent(SDL_EventType type, std::int32_t data1 = 0,
-                      std::int32_t data2 = 0) {
+SDL_Event window_event(SDL_EventType type, std::int32_t data1 = 0,
+                       std::int32_t data2 = 0) {
   SDL_Event event{};
   event.type = type;
-  event.window.windowID = kWindow;
+  event.window.windowID = window_id;
   event.window.data1 = data1;
   event.window.data2 = data2;
   return event;
@@ -100,27 +100,29 @@ TEST(SdlEventsTest, MouseEventsBecomeHaikusMessages) {
   // Given
   SDL_Event motion{};
   motion.type = SDL_EVENT_MOUSE_MOTION;
-  motion.motion.windowID = kWindow;
+  motion.motion.windowID = window_id;
   motion.motion.x = 3;
   motion.motion.y = 4;
   motion.motion.state = SDL_BUTTON_RMASK;
   SDL_Event wheel{};
   wheel.type = SDL_EVENT_MOUSE_WHEEL;
-  wheel.wheel.windowID = kWindow;
+  wheel.wheel.windowID = window_id;
   wheel.wheel.y = -1;
   SDL_Event flipped = wheel;
   flipped.wheel.direction = SDL_MOUSEWHEEL_FLIPPED;
   const std::vector<SDL_Event> events = {
-      Button(true, SDL_BUTTON_LEFT, 10.5f, 20, 2),
-      Button(false, SDL_BUTTON_LEFT, 10.5f, 20, 2), motion, wheel, flipped};
+      button_event(true, SDL_BUTTON_LEFT, 10.5f, 20, 2),
+      button_event(false, SDL_BUTTON_LEFT, 10.5f, 20, 2), motion, wheel,
+      flipped};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 5u);
   const BMessage& down = messages[0].message;
-  EXPECT_EQ(messages[0].window, kWindow);
+  EXPECT_EQ(messages[0].window, window_id);
   EXPECT_EQ(down.what, kMouseDown);
   EXPECT_EQ(down.GetPoint("where", {}), (gfx::Point{10.5f, 20}));
   EXPECT_EQ(down.GetInt32("buttons", -1), 1);
@@ -149,16 +151,17 @@ TEST(SdlEventsTest, KeysCarryTheTextTheyType) {
   //
   // Given
   const std::vector<SDL_Event> events = {
-      Key(true, SDL_SCANCODE_A, SDL_KMOD_LSHIFT),
-      Text("A"),
-      Key(true, SDL_SCANCODE_B, SDL_KMOD_NONE, true),
-      Key(false, SDL_SCANCODE_A, SDL_KMOD_NONE),
-      Text("ä"),
-      Key(true, SDL_SCANCODE_C, SDL_KMOD_NONE),
-      Text("c", kWindow + 1)};
+      key_event(true, SDL_SCANCODE_A, SDL_KMOD_LSHIFT),
+      text_event("A"),
+      key_event(true, SDL_SCANCODE_B, SDL_KMOD_NONE, true),
+      key_event(false, SDL_SCANCODE_A, SDL_KMOD_NONE),
+      text_event("ä"),
+      key_event(true, SDL_SCANCODE_C, SDL_KMOD_NONE),
+      text_event("c", window_id + 1)};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
@@ -175,7 +178,7 @@ TEST(SdlEventsTest, KeysCarryTheTextTheyType) {
   EXPECT_EQ(messages[3].message.GetInt32("key", -1), 0);
   EXPECT_EQ(messages[3].message.GetString("bytes", "?"), "ä");
   EXPECT_EQ(messages[4].message.GetString("bytes", "?"), "");
-  EXPECT_EQ(messages[5].window, kWindow + 1);
+  EXPECT_EQ(messages[5].window, window_id + 1);
   EXPECT_EQ(messages[5].message.GetString("bytes", "?"), "c");
 }
 
@@ -191,16 +194,17 @@ TEST(SdlEventsTest, KeysWithoutTextCarryHaikusBytes) {
   //
   // Given
   const std::vector<SDL_Event> events = {
-      Key(true, SDL_SCANCODE_RETURN, SDL_KMOD_NONE),
-      Key(true, SDL_SCANCODE_TAB, SDL_KMOD_NONE),
-      Key(true, SDL_SCANCODE_ESCAPE, SDL_KMOD_NONE),
-      Key(true, SDL_SCANCODE_LEFT, SDL_KMOD_NONE),
-      Key(true, SDL_SCANCODE_F5, SDL_KMOD_NONE),
-      Key(false, SDL_SCANCODE_RETURN, SDL_KMOD_NONE),
-      Key(true, SDL_SCANCODE_Q, SDL_KMOD_NONE)};
+      key_event(true, SDL_SCANCODE_RETURN, SDL_KMOD_NONE),
+      key_event(true, SDL_SCANCODE_TAB, SDL_KMOD_NONE),
+      key_event(true, SDL_SCANCODE_ESCAPE, SDL_KMOD_NONE),
+      key_event(true, SDL_SCANCODE_LEFT, SDL_KMOD_NONE),
+      key_event(true, SDL_SCANCODE_F5, SDL_KMOD_NONE),
+      key_event(false, SDL_SCANCODE_RETURN, SDL_KMOD_NONE),
+      key_event(true, SDL_SCANCODE_Q, SDL_KMOD_NONE)};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 7u);
@@ -226,26 +230,27 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
   //
   // Given
   const std::vector<SDL_Event> events = {
-      Key(true, SDL_SCANCODE_N, SDL_KMOD_LALT, false, SDLK_N),
-      Key(true, SDL_SCANCODE_W, SDL_KMOD_LCTRL, false, SDLK_W),
-      Key(true, SDL_SCANCODE_K, SDL_KMOD_LGUI, false, SDLK_K),
-      Key(true, SDL_SCANCODE_N, SDL_KMOD_NONE, false, SDLK_N)};
+      key_event(true, SDL_SCANCODE_N, SDL_KMOD_LALT, false, SDLK_N),
+      key_event(true, SDL_SCANCODE_W, SDL_KMOD_LCTRL, false, SDLK_W),
+      key_event(true, SDL_SCANCODE_K, SDL_KMOD_LGUI, false, SDLK_K),
+      key_event(true, SDL_SCANCODE_N, SDL_KMOD_NONE, false, SDLK_N)};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 4u);
   EXPECT_EQ(messages[0].message.GetString("bytes", "?"), "n");
   EXPECT_EQ(messages[0].message.GetInt32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(kFromAlt).Raw()));
+            static_cast<std::int32_t>(BModifierFlags(alt_modifier).Raw()));
   EXPECT_EQ(messages[1].message.GetString("bytes", "?"), "w");
   EXPECT_EQ(
       messages[1].message.GetInt32("modifiers", 0),
       static_cast<std::int32_t>(BModifierFlags(BModifier::Control).Raw()));
   EXPECT_EQ(messages[2].message.GetString("bytes", "?"), "k");
   EXPECT_EQ(messages[2].message.GetInt32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(kFromGui).Raw()));
+            static_cast<std::int32_t>(BModifierFlags(gui_modifier).Raw()));
   EXPECT_EQ(messages[3].message.GetString("bytes", "?"), "");
 }
 
@@ -265,7 +270,7 @@ TEST(SdlEventsTest, CompositionBecomesInputMethodEvents) {
                           std::int32_t length) {
     SDL_Event event{};
     event.type = SDL_EVENT_TEXT_EDITING;
-    event.edit.windowID = kWindow;
+    event.edit.windowID = window_id;
     event.edit.text = text;
     event.edit.start = start;
     event.edit.length = length;
@@ -276,7 +281,8 @@ TEST(SdlEventsTest, CompositionBecomesInputMethodEvents) {
       editing(japanese, 1, 2), editing(japanese, 1, 0), editing("", 0, 0)};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 3u);
@@ -305,16 +311,17 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   //
   // Given
   const std::vector<SDL_Event> events = {
-      WindowEvent(SDL_EVENT_WINDOW_RESIZED, 640, 480),
-      WindowEvent(SDL_EVENT_WINDOW_MOVED, 30, 40),
-      WindowEvent(SDL_EVENT_WINDOW_FOCUS_GAINED),
-      WindowEvent(SDL_EVENT_WINDOW_FOCUS_LOST),
-      WindowEvent(SDL_EVENT_WINDOW_MOUSE_LEAVE),
-      WindowEvent(SDL_EVENT_WINDOW_CLOSE_REQUESTED),
-      WindowEvent(SDL_EVENT_WINDOW_EXPOSED)};
+      window_event(SDL_EVENT_WINDOW_RESIZED, 640, 480),
+      window_event(SDL_EVENT_WINDOW_MOVED, 30, 40),
+      window_event(SDL_EVENT_WINDOW_FOCUS_GAINED),
+      window_event(SDL_EVENT_WINDOW_FOCUS_LOST),
+      window_event(SDL_EVENT_WINDOW_MOUSE_LEAVE),
+      window_event(SDL_EVENT_WINDOW_CLOSE_REQUESTED),
+      window_event(SDL_EVENT_WINDOW_EXPOSED)};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
@@ -328,14 +335,14 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   EXPECT_TRUE(messages[4].message.GetBool("be:exited", false));
   EXPECT_EQ(messages[5].message.what, kQuitRequested);
 
-  EXPECT_EQ(Modifiers(SDL_KMOD_RALT), BModifierFlags(kFromAlt).Raw());
-  EXPECT_EQ(Modifiers(SDL_KMOD_LCTRL),
+  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), BModifierFlags(alt_modifier).Raw());
+  EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL),
             BModifierFlags(BModifier::Control).Raw());
-  EXPECT_EQ(Modifiers(SDL_KMOD_LGUI), BModifierFlags(kFromGui).Raw());
+  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), BModifierFlags(gui_modifier).Raw());
   EXPECT_EQ(
-      Modifiers(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
+      modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
       (BModifier::CapsLock | BModifier::NumLock | BModifier::ScrollLock).Raw());
-  EXPECT_EQ(Buttons(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
+  EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
 }
 
 TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
@@ -349,13 +356,14 @@ TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
   //
   // Given
   const std::vector<SDL_Event> events = {
-      WindowEvent(SDL_EVENT_WINDOW_MINIMIZED),
-      WindowEvent(SDL_EVENT_WINDOW_RESTORED),
-      WindowEvent(SDL_EVENT_WINDOW_MINIMIZED),
-      WindowEvent(SDL_EVENT_WINDOW_MAXIMIZED)};
+      window_event(SDL_EVENT_WINDOW_MINIMIZED),
+      window_event(SDL_EVENT_WINDOW_RESTORED),
+      window_event(SDL_EVENT_WINDOW_MINIMIZED),
+      window_event(SDL_EVENT_WINDOW_MAXIMIZED)};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 4u);
@@ -373,7 +381,7 @@ TEST(SdlEventsTest, QuitAsksTheApplication) {
   // What is tested: SDL_EVENT_QUIT, which SDL sends for SIGINT and
   // SIGTERM and when the session ends.
   // Success criteria: It becomes kQuitRequested with "when" for the
-  // application (kApplicationEvent), not for a window.
+  // application (application_event), not for a window.
   // Why it matters: A program ends cleanly when the system or the
   // terminal asks it to (Haiku: B_QUIT_REQUESTED to be_app); before, the
   // request was dropped.
@@ -384,11 +392,12 @@ TEST(SdlEventsTest, QuitAsksTheApplication) {
   const std::vector<SDL_Event> events = {quit};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 1u);
-  EXPECT_EQ(messages[0].window, kApplicationEvent);
+  EXPECT_EQ(messages[0].window, application_event);
   EXPECT_EQ(messages[0].message.what, kQuitRequested);
   EXPECT_TRUE(messages[0].message.HasInt64("when"));
 }
@@ -396,8 +405,8 @@ TEST(SdlEventsTest, QuitAsksTheApplication) {
 TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {
   // What is tested: SDL_EVENT_SYSTEM_THEME_CHANGED, which SDL sends when
   // the user switches the system between light and dark.
-  // Success criteria: It becomes kSystemColorsChanged with "when" for the
-  // application (kApplicationEvent).
+  // Success criteria: It becomes system_colors_changed with "when" for the
+  // application (application_event).
   // Why it matters: The application follows the system's colors while it
   // runs (module G6); it reads the new choice from the platform.
   //
@@ -407,12 +416,13 @@ TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {
   const std::vector<SDL_Event> events = {theme};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 1u);
-  EXPECT_EQ(messages[0].window, kApplicationEvent);
-  EXPECT_EQ(messages[0].message.what, platform::kSystemColorsChanged);
+  EXPECT_EQ(messages[0].window, application_event);
+  EXPECT_EQ(messages[0].message.what, extension::system_colors_changed);
   EXPECT_TRUE(messages[0].message.HasInt64("when"));
 }
 
@@ -444,7 +454,8 @@ TEST(SdlEventsTest, DropsBecomePlatformEvents) {
       drop(SDL_EVENT_DROP_COMPLETE, 13, 23, nullptr)};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
@@ -476,34 +487,35 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   // Given
   BApplication::SetCommandKey(BCommandKey::Control);
   const std::vector<SDL_Event> events = {
-      Key(true, SDL_SCANCODE_C, SDL_KMOD_LCTRL, false, SDLK_C),
-      Key(true, SDL_SCANCODE_C, SDL_KMOD_LALT, false, SDLK_C)};
+      key_event(true, SDL_SCANCODE_C, SDL_KMOD_LCTRL, false, SDLK_C),
+      key_event(true, SDL_SCANCODE_C, SDL_KMOD_LALT, false, SDLK_C)};
 
   // When
-  const std::vector<TranslatedEvent> messages = Translate(events, Context());
-  const std::uint32_t ctrl = Modifiers(SDL_KMOD_RCTRL);
-  const std::uint32_t alt = Modifiers(SDL_KMOD_LALT);
-  const std::uint32_t super = Modifiers(SDL_KMOD_LGUI);
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
+  const std::uint32_t ctrl = modifiers_of(SDL_KMOD_RCTRL);
+  const std::uint32_t alt = modifiers_of(SDL_KMOD_LALT);
+  const std::uint32_t super = modifiers_of(SDL_KMOD_LGUI);
   BApplication::SetCommandKey(BCommandKey::Alt);
 
   // Then
 #ifdef __APPLE__
-  const BModifier fromCtrl = BModifier::Control;
-  const BModifier fromAlt = kFromAlt;
+  const BModifier from_ctrl = BModifier::Control;
+  const BModifier from_alt = alt_modifier;
 #else
-  const BModifier fromCtrl = BModifier::Command;
-  const BModifier fromAlt = BModifier::Control;
+  const BModifier from_ctrl = BModifier::Command;
+  const BModifier from_alt = BModifier::Control;
 #endif
   ASSERT_EQ(messages.size(), 2u);
   EXPECT_EQ(messages[0].message.GetString("bytes", "?"), "c");
   EXPECT_EQ(messages[0].message.GetInt32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(fromCtrl).Raw()));
+            static_cast<std::int32_t>(BModifierFlags(from_ctrl).Raw()));
   EXPECT_EQ(messages[1].message.GetString("bytes", "?"), "c");
   EXPECT_EQ(messages[1].message.GetInt32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(fromAlt).Raw()));
-  EXPECT_EQ(ctrl, BModifierFlags(fromCtrl).Raw());
-  EXPECT_EQ(alt, BModifierFlags(fromAlt).Raw());
-  EXPECT_EQ(super, BModifierFlags(kFromGui).Raw());
+            static_cast<std::int32_t>(BModifierFlags(from_alt).Raw()));
+  EXPECT_EQ(ctrl, BModifierFlags(from_ctrl).Raw());
+  EXPECT_EQ(alt, BModifierFlags(from_alt).Raw());
+  EXPECT_EQ(super, BModifierFlags(gui_modifier).Raw());
 }
 
 }  // namespace

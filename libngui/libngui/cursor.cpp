@@ -6,8 +6,8 @@
  */
 
 // Ported from Haiku: src/kits/app/Cursor.cpp (commit b1d497bb69), without
-// the app_server: a cursor is a platform::CursorShape. The R5 cursor data
-// are turned into an image as Haiku's ServerCursor did (a set color bit is
+// the app_server: a cursor is a platform::extension::CursorSpec. The R5 cursor
+// data are turned into an image as Haiku's ServerCursor did (a set color bit is
 // black, a clear one white, the mask decides what is shown). CursorState
 // takes the part of Haiku's ServerApp that decides which cursor shows.
 
@@ -52,7 +52,7 @@ BCursor::BCursor(const BBitmap& bitmap, gfx::Point hotspot) {
     fValid = false;
     return;
   }
-  auto image = std::make_shared<platform::CursorImage>();
+  auto image = std::make_shared<platform::extension::CursorImage>();
   image->width = width;
   image->height = height;
   const auto clamp = [](float value, std::int32_t size) {
@@ -135,7 +135,7 @@ BCursor::BCursor(std::span<const std::uint8_t> cursorData) {
     fValid = false;
     return;
   }
-  auto image = std::make_shared<platform::CursorImage>();
+  auto image = std::make_shared<platform::extension::CursorImage>();
   image->width = 16;
   image->height = 16;
   image->hotspot = {static_cast<float>(cursorData[3]),
@@ -169,7 +169,7 @@ bool BCursor::operator==(const BCursor& other) const {
   return fValid == other.fValid && fShape == other.fShape;
 }
 
-const platform::CursorShape& BCursor::Shape() const { return fShape; }
+const platform::extension::CursorSpec& BCursor::Shape() const { return fShape; }
 
 // #pragma mark - CursorState
 
@@ -180,14 +180,14 @@ CursorState& CursorState::Default() {
   return state;
 }
 
-void CursorState::SetAppCursor(const platform::CursorShape& cursor) {
+void CursorState::SetAppCursor(const platform::extension::CursorSpec& cursor) {
   std::scoped_lock lock(fLock);
   fApp = cursor;
   _Apply();
 }
 
 void CursorState::SetViewCursor(
-    const std::optional<platform::CursorShape>& cursor) {
+    const std::optional<platform::extension::CursorSpec>& cursor) {
   std::scoped_lock lock(fLock);
   fView = cursor;
   _Apply();
@@ -235,7 +235,7 @@ void CursorState::PlatformChanged() {
   _Apply();
 }
 
-platform::CursorShape CursorState::Shown() const {
+platform::extension::CursorSpec CursorState::Shown() const {
   std::scoped_lock lock(fLock);
   return fView.value_or(fApp);
 }
@@ -247,7 +247,7 @@ bool CursorState::IsVisible() const {
 
 void CursorState::_Apply() {
   const detail::PlatformUse use;
-  platform::Platform* platform = use.Get();
+  platform::extension::Platform* platform = use.Get();
   if (platform == nullptr) {
     return;
   }
@@ -257,15 +257,15 @@ void CursorState::_Apply() {
     fShown.reset();
     fVisible.reset();
   }
-  const platform::CursorShape shape = fView.value_or(fApp);
+  const platform::extension::CursorSpec shape = fView.value_or(fApp);
   if (!fShown.has_value() || !(*fShown == shape)) {
     fShown = shape;
-    platform->SetCursor(shape);
+    platform->set_cursor(shape);
   }
   const bool visible = fHideLevel == 0 && !fObscured;
   if (fVisible != visible) {
     fVisible = visible;
-    platform->SetCursorVisible(visible);
+    platform->set_cursor_visible(visible);
   }
 }
 

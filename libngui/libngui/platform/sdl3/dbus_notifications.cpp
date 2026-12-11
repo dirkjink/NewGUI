@@ -21,22 +21,22 @@
 
 #include <libngui/platform/sdl3/private/dbus.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
-constexpr const char* kService = "org.freedesktop.Notifications";
-constexpr const char* kPath = "/org/freedesktop/Notifications";
-constexpr const char* kInterface = "org.freedesktop.Notifications";
+constexpr const char* notifications_service = "org.freedesktop.Notifications";
+constexpr const char* notifications_path = "/org/freedesktop/Notifications";
+constexpr const char* notifications_interface = "org.freedesktop.Notifications";
 
 // The urgency of the specification: 0 low, 1 normal, 2 critical.
-std::uint8_t UrgencyOf(NotificationSpec::Kind kind) {
+std::uint8_t urgency_of(extension::NotificationSpec::Kind kind) {
   switch (kind) {
-    case NotificationSpec::Kind::Important:
-    case NotificationSpec::Kind::Error:
+    case extension::NotificationSpec::Kind::important:
+    case extension::NotificationSpec::Kind::error:
       return 2;
-    case NotificationSpec::Kind::Information:
-    case NotificationSpec::Kind::Progress:
+    case extension::NotificationSpec::Kind::information:
+    case extension::NotificationSpec::Kind::progress:
       break;
   }
   return 1;
@@ -50,7 +50,7 @@ struct DbusNotifications::Impl {
   std::thread thread;
   std::mutex lock;
   // the notifications to send, each with the application's ID
-  std::deque<std::pair<NotificationSpec, std::string>> queue;
+  std::deque<std::pair<extension::NotificationSpec, std::string>> queue;
   // the connection is lost (the session bus went away), the thread ended;
   // under lock
   bool lost = false;
@@ -63,236 +63,239 @@ struct DbusNotifications::Impl {
   Impl(const dbus::Library& functions, DBusConnection* bus)
       : dbus(functions), connection(bus) {}
 
-  void Run() {
+  void run() {
     while (!stop) {
-      std::deque<std::pair<NotificationSpec, std::string>> sending;
+      std::deque<std::pair<extension::NotificationSpec, std::string>> sending;
       {
         std::scoped_lock guard(lock);
         sending.swap(queue);
       }
       for (const auto& [spec, desktopEntry] : sending) {
-        Notify(spec, desktopEntry);
+        notify(spec, desktopEntry);
       }
-      // waits a little for the server's signals (and Show() meanwhile)
-      if (!dbus.ReadWrite(connection, 50)) {
-        // disconnected: what Show() queued meanwhile is not shown
+      // waits a little for the server's signals (and show() meanwhile)
+      if (!dbus.read_write(connection, 50)) {
+        // disconnected: what show() queued meanwhile is not shown
         std::scoped_lock guard(lock);
         lost = true;
         queue.clear();
         break;
       }
-      while (DBusMessage* message = dbus.PopMessage(connection)) {
-        Received(message);
-        dbus.MessageUnref(message);
+      while (DBusMessage* message = dbus.pop_message(connection)) {
+        received(message);
+        dbus.message_unref(message);
       }
     }
   }
 
-  void AppendString(DBusMessageIter* iter, const std::string& text) {
+  void append_string(DBusMessageIter* iter, const std::string& text) {
     const char* value = text.c_str();
-    (void)dbus.AppendBasic(iter, DBUS_TYPE_STRING, &value);
+    (void)dbus.append_basic(iter, DBUS_TYPE_STRING, &value);
   }
 
   // One entry of the hints, a{sv}, with a value of \a signature.
   template <typename Fill>
-  void AppendHint(DBusMessageIter* hints, const char* name,
-                  const char* signature, Fill fill) {
+  void append_hint(DBusMessageIter* hints, const char* name,
+                   const char* signature, Fill fill) {
     DBusMessageIter entry;
     DBusMessageIter variant;
-    (void)dbus.OpenContainer(hints, DBUS_TYPE_DICT_ENTRY, nullptr, &entry);
-    (void)dbus.AppendBasic(&entry, DBUS_TYPE_STRING, &name);
-    (void)dbus.OpenContainer(&entry, DBUS_TYPE_VARIANT, signature, &variant);
+    (void)dbus.open_container(hints, DBUS_TYPE_DICT_ENTRY, nullptr, &entry);
+    (void)dbus.append_basic(&entry, DBUS_TYPE_STRING, &name);
+    (void)dbus.open_container(&entry, DBUS_TYPE_VARIANT, signature, &variant);
     fill(&variant);
-    (void)dbus.CloseContainer(&entry, &variant);
-    (void)dbus.CloseContainer(hints, &entry);
+    (void)dbus.close_container(&entry, &variant);
+    (void)dbus.close_container(hints, &entry);
   }
 
-  void Notify(const NotificationSpec& spec, const std::string& desktopEntry) {
+  void notify(const extension::NotificationSpec& spec,
+              const std::string& desktop_entry) {
     DBusMessage* call =
-        dbus.NewMethodCall(kService, kPath, kInterface, "Notify");
+        dbus.new_method_call(notifications_service, notifications_path,
+                             notifications_interface, "Notify");
     if (call == nullptr) {
       return;
     }
     DBusMessageIter args;
-    dbus.IterInitAppend(call, &args);
+    dbus.iter_init_append(call, &args);
     // app_name, replaces_id, app_icon, summary, body
-    AppendString(&args, spec.group.empty() ? spec.application : spec.group);
+    append_string(&args, spec.group.empty() ? spec.application : spec.group);
     dbus_uint32_t replaces = 0;
     if (const auto found = ids.find(spec.id);
         !spec.id.empty() && found != ids.end()) {
       replaces = found->second;
     }
-    (void)dbus.AppendBasic(&args, DBUS_TYPE_UINT32, &replaces);
-    AppendString(&args, "");
-    AppendString(&args, spec.title);
-    AppendString(&args, spec.content);
+    (void)dbus.append_basic(&args, DBUS_TYPE_UINT32, &replaces);
+    append_string(&args, "");
+    append_string(&args, spec.title);
+    append_string(&args, spec.content);
     // actions: the default one (a click on it) with a click message
     DBusMessageIter actions;
-    (void)dbus.OpenContainer(&args, DBUS_TYPE_ARRAY, "s", &actions);
-    if (spec.onClick.has_value()) {
-      AppendString(&actions, "default");
-      AppendString(&actions, "Open");
+    (void)dbus.open_container(&args, DBUS_TYPE_ARRAY, "s", &actions);
+    if (spec.on_click.has_value()) {
+      append_string(&actions, "default");
+      append_string(&actions, "Open");
     }
-    (void)dbus.CloseContainer(&args, &actions);
+    (void)dbus.close_container(&args, &actions);
     // hints
     DBusMessageIter hints;
-    (void)dbus.OpenContainer(&args, DBUS_TYPE_ARRAY, "{sv}", &hints);
-    AppendHint(&hints, "urgency", "y", [&](DBusMessageIter* value) {
-      const unsigned char urgency = UrgencyOf(spec.kind);
-      (void)dbus.AppendBasic(value, DBUS_TYPE_BYTE, &urgency);
+    (void)dbus.open_container(&args, DBUS_TYPE_ARRAY, "{sv}", &hints);
+    append_hint(&hints, "urgency", "y", [&](DBusMessageIter* value) {
+      const unsigned char urgency = urgency_of(spec.kind);
+      (void)dbus.append_basic(value, DBUS_TYPE_BYTE, &urgency);
     });
     // the application's desktop file, by which the desktop shows its name
     // and icon and keeps its settings for notifications
-    if (!desktopEntry.empty()) {
-      AppendHint(&hints, "desktop-entry", "s", [&](DBusMessageIter* value) {
-        AppendString(value, desktopEntry);
+    if (!desktop_entry.empty()) {
+      append_hint(&hints, "desktop-entry", "s", [&](DBusMessageIter* value) {
+        append_string(value, desktop_entry);
       });
     }
-    if (spec.kind == NotificationSpec::Kind::Progress) {
-      AppendHint(&hints, "value", "i", [&](DBusMessageIter* value) {
+    if (spec.kind == extension::NotificationSpec::Kind::progress) {
+      append_hint(&hints, "value", "i", [&](DBusMessageIter* value) {
         const auto percent =
             static_cast<dbus_int32_t>(std::lround(spec.progress * 100));
-        (void)dbus.AppendBasic(value, DBUS_TYPE_INT32, &percent);
+        (void)dbus.append_basic(value, DBUS_TYPE_INT32, &percent);
       });
     }
-    const auto pixels = static_cast<std::size_t>(spec.iconWidth) *
-                        static_cast<std::size_t>(spec.iconHeight);
-    if (spec.iconWidth > 0 && spec.iconHeight > 0 &&
+    const auto pixels = static_cast<std::size_t>(spec.icon_width) *
+                        static_cast<std::size_t>(spec.icon_height);
+    if (spec.icon_width > 0 && spec.icon_height > 0 &&
         spec.icon.size() == pixels * 4) {
       // width, height, rowstride, has_alpha, bits_per_sample, channels,
       // data: RGBA, not premultiplied
-      AppendHint(
+      append_hint(
           &hints, "image-data", "(iiibiiay)", [&](DBusMessageIter* value) {
             DBusMessageIter image;
-            (void)dbus.OpenContainer(value, DBUS_TYPE_STRUCT, nullptr, &image);
-            const dbus_int32_t width = spec.iconWidth;
-            const dbus_int32_t height = spec.iconHeight;
-            const dbus_int32_t stride = spec.iconWidth * 4;
+            (void)dbus.open_container(value, DBUS_TYPE_STRUCT, nullptr, &image);
+            const dbus_int32_t width = spec.icon_width;
+            const dbus_int32_t height = spec.icon_height;
+            const dbus_int32_t stride = spec.icon_width * 4;
             const dbus_bool_t alpha = TRUE;
             const dbus_int32_t bits = 8;
             const dbus_int32_t channels = 4;
-            (void)dbus.AppendBasic(&image, DBUS_TYPE_INT32, &width);
-            (void)dbus.AppendBasic(&image, DBUS_TYPE_INT32, &height);
-            (void)dbus.AppendBasic(&image, DBUS_TYPE_INT32, &stride);
-            (void)dbus.AppendBasic(&image, DBUS_TYPE_BOOLEAN, &alpha);
-            (void)dbus.AppendBasic(&image, DBUS_TYPE_INT32, &bits);
-            (void)dbus.AppendBasic(&image, DBUS_TYPE_INT32, &channels);
+            (void)dbus.append_basic(&image, DBUS_TYPE_INT32, &width);
+            (void)dbus.append_basic(&image, DBUS_TYPE_INT32, &height);
+            (void)dbus.append_basic(&image, DBUS_TYPE_INT32, &stride);
+            (void)dbus.append_basic(&image, DBUS_TYPE_BOOLEAN, &alpha);
+            (void)dbus.append_basic(&image, DBUS_TYPE_INT32, &bits);
+            (void)dbus.append_basic(&image, DBUS_TYPE_INT32, &channels);
             DBusMessageIter bytes;
-            (void)dbus.OpenContainer(&image, DBUS_TYPE_ARRAY, "y", &bytes);
+            (void)dbus.open_container(&image, DBUS_TYPE_ARRAY, "y", &bytes);
             const unsigned char* data = spec.icon.data();
-            (void)dbus.AppendFixedArray(&bytes, DBUS_TYPE_BYTE, &data,
-                                        static_cast<int>(spec.icon.size()));
-            (void)dbus.CloseContainer(&image, &bytes);
-            (void)dbus.CloseContainer(value, &image);
+            (void)dbus.append_fixed_array(&bytes, DBUS_TYPE_BYTE, &data,
+                                          static_cast<int>(spec.icon.size()));
+            (void)dbus.close_container(&image, &bytes);
+            (void)dbus.close_container(value, &image);
           });
     }
-    (void)dbus.CloseContainer(&args, &hints);
+    (void)dbus.close_container(&args, &hints);
     // expire_timeout: -1 for the server's choice
     const auto timeout = static_cast<dbus_int32_t>(
         spec.timeout.count() < 0
             ? -1
             : std::min<std::int64_t>(spec.timeout.count(), INT32_MAX));
-    (void)dbus.AppendBasic(&args, DBUS_TYPE_INT32, &timeout);
+    (void)dbus.append_basic(&args, DBUS_TYPE_INT32, &timeout);
 
     DBusError error;
-    dbus.ErrorInit(&error);
+    dbus.error_init(&error);
     DBusMessage* reply =
-        dbus.SendWithReplyAndBlock(connection, call, 5000, &error);
-    dbus.MessageUnref(call);
+        dbus.send_with_reply_and_block(connection, call, 5000, &error);
+    dbus.message_unref(call);
     dbus_uint32_t id = 0;
     if (reply != nullptr) {
-      (void)dbus.GetArgs(reply, &error, DBUS_TYPE_UINT32, &id,
-                         DBUS_TYPE_INVALID);
-      dbus.MessageUnref(reply);
+      (void)dbus.get_args(reply, &error, DBUS_TYPE_UINT32, &id,
+                          DBUS_TYPE_INVALID);
+      dbus.message_unref(reply);
     }
-    dbus.ErrorFree(&error);
+    dbus.error_free(&error);
     if (id == 0) {
       return;
     }
     if (!spec.id.empty()) {
       ids[spec.id] = id;
     }
-    if (spec.onClick.has_value()) {
-      clicks.insert_or_assign(id, std::make_pair(spec.target, *spec.onClick));
+    if (spec.on_click.has_value()) {
+      clicks.insert_or_assign(id, std::make_pair(spec.target, *spec.on_click));
     } else {
       clicks.erase(id);
     }
   }
 
-  void Received(DBusMessage* message) {
+  void received(DBusMessage* message) {
     DBusError error;
-    dbus.ErrorInit(&error);
+    dbus.error_init(&error);
     dbus_uint32_t id = 0;
-    if (dbus.IsSignal(message, kInterface, "ActionInvoked")) {
+    if (dbus.is_signal(message, notifications_interface, "ActionInvoked")) {
       const char* action = nullptr;
-      if (dbus.GetArgs(message, &error, DBUS_TYPE_UINT32, &id, DBUS_TYPE_STRING,
-                       &action, DBUS_TYPE_INVALID) &&
+      if (dbus.get_args(message, &error, DBUS_TYPE_UINT32, &id,
+                        DBUS_TYPE_STRING, &action, DBUS_TYPE_INVALID) &&
           action != nullptr && std::string_view(action) == "default") {
         if (const auto found = clicks.find(id); found != clicks.end()) {
           (void)found->second.first.SendMessage(found->second.second);
         }
       }
-    } else if (dbus.IsSignal(message, kInterface, "NotificationClosed")) {
+    } else if (dbus.is_signal(message, notifications_interface,
+                              "NotificationClosed")) {
       dbus_uint32_t reason = 0;
-      if (dbus.GetArgs(message, &error, DBUS_TYPE_UINT32, &id, DBUS_TYPE_UINT32,
-                       &reason, DBUS_TYPE_INVALID)) {
+      if (dbus.get_args(message, &error, DBUS_TYPE_UINT32, &id,
+                        DBUS_TYPE_UINT32, &reason, DBUS_TYPE_INVALID)) {
         clicks.erase(id);
         std::erase_if(ids,
                       [id](const auto& entry) { return entry.second == id; });
       }
     }
-    dbus.ErrorFree(&error);
+    dbus.error_free(&error);
   }
 };
 
 DbusNotifications::DbusNotifications(std::unique_ptr<Impl> impl)
-    : fImpl(std::move(impl)) {}
+    : impl_(std::move(impl)) {}
 
 std::expected<std::unique_ptr<DbusNotifications>, Error>
-DbusNotifications::Create() {
-  const dbus::Library* dbus = dbus::Load();
+DbusNotifications::create() {
+  const dbus::Library* dbus = dbus::load();
   if (dbus == nullptr) {
     return Failure(ErrorCode::NotSupported, "no libdbus");
   }
-  auto connected = dbus::ConnectSession(*dbus);
+  auto connected = dbus::connect_session(*dbus);
   if (!connected.has_value()) {
     return std::unexpected(connected.error());
   }
   DBusConnection* connection = *connected;
   DBusError error;
-  dbus->ErrorInit(&error);
+  dbus->error_init(&error);
   // the server's signals of clicks and closing
-  dbus->BusAddMatch(connection,
-                    "type='signal',interface='org.freedesktop.Notifications'",
-                    &error);
-  dbus->ErrorFree(&error);
+  dbus->bus_add_match(connection,
+                      "type='signal',interface='org.freedesktop.Notifications'",
+                      &error);
+  dbus->error_free(&error);
   auto impl = std::make_unique<Impl>(*dbus, connection);
   Impl* running = impl.get();
-  impl->thread = std::thread([running] { running->Run(); });
+  impl->thread = std::thread([running] { running->run(); });
   return std::unique_ptr<DbusNotifications>(
       new DbusNotifications(std::move(impl)));
 }
 
 DbusNotifications::~DbusNotifications() {
-  fImpl->stop = true;
-  fImpl->thread.join();
-  fImpl->dbus.ConnectionClose(fImpl->connection);
-  fImpl->dbus.ConnectionUnref(fImpl->connection);
+  impl_->stop = true;
+  impl_->thread.join();
+  impl_->dbus.connection_close(impl_->connection);
+  impl_->dbus.connection_unref(impl_->connection);
 }
 
-std::expected<void, Error> DbusNotifications::Show(
-    const NotificationSpec& spec, std::string_view desktopEntry) {
-  std::scoped_lock guard(fImpl->lock);
-  if (fImpl->lost) {
+std::expected<void, Error> DbusNotifications::show(
+    const extension::NotificationSpec& spec, std::string_view desktop_entry) {
+  std::scoped_lock guard(impl_->lock);
+  if (impl_->lost) {
     return Failure(ErrorCode::IoError, "the session bus went away");
   }
-  fImpl->queue.emplace_back(spec, std::string(desktopEntry));
+  impl_->queue.emplace_back(spec, std::string(desktop_entry));
   return {};
 }
 
-bool DbusNotifications::IsConnected() const {
-  std::scoped_lock guard(fImpl->lock);
-  return !fImpl->lost;
+bool DbusNotifications::is_connected() const {
+  std::scoped_lock guard(impl_->lock);
+  return !impl_->lost;
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

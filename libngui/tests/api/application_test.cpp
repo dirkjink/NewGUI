@@ -467,10 +467,10 @@ TEST(ApplicationTest, TheAppMetadataGoesToThePlatform) {
   // When
   const auto before = app.SetAppMetadata("Example", "1.2", "org.example.App");
   const auto used = app.UsePlatform(std::move(owned));
-  const platform::AppMetadata first = headless->AppMetadata();
+  const platform::extension::AppMetadata first = headless->app_metadata();
   const auto after =
       app.SetAppMetadata("Example", "1.3", "org.example.App-2_b");
-  const platform::AppMetadata second = headless->AppMetadata();
+  const platform::extension::AppMetadata second = headless->app_metadata();
   std::vector<std::optional<ErrorCode>> errors;
   for (const std::string& id : refused) {
     const auto result = app.SetAppMetadata("Example", "1.4", id);
@@ -478,7 +478,7 @@ TEST(ApplicationTest, TheAppMetadataGoesToThePlatform) {
                          ? std::nullopt
                          : std::optional<ErrorCode>(result.error().code));
   }
-  const platform::AppMetadata kept = headless->AppMetadata();
+  const platform::extension::AppMetadata kept = headless->app_metadata();
   const std::string keptInApp = app.AppMetadata().version;
   const auto empty = app.SetAppMetadata("Example", "", "");
 
@@ -499,7 +499,7 @@ TEST(ApplicationTest, TheAppMetadataGoesToThePlatform) {
   EXPECT_EQ(kept.id, "org.example.App-2_b");
   EXPECT_EQ(keptInApp, "1.3");
   EXPECT_TRUE(empty.has_value());
-  EXPECT_EQ(headless->AppMetadata().id, "");
+  EXPECT_EQ(headless->app_metadata().id, "");
 }
 
 }  // namespace

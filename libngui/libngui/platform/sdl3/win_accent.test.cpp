@@ -39,38 +39,38 @@ using namespace std::chrono_literals;
 class TestKey {
  public:
   TestKey()
-      : fPath(L"Software\\NewGUI-Tests\\Accent-" +
+      : path_(L"Software\\NewGUI-Tests\\Accent-" +
               std::to_wstring(GetCurrentProcessId())) {
-    (void)RegCreateKeyExW(HKEY_CURRENT_USER, fPath.c_str(), 0, nullptr, 0,
-                          KEY_SET_VALUE, nullptr, &fKey, nullptr);
+    (void)RegCreateKeyExW(HKEY_CURRENT_USER, path_.c_str(), 0, nullptr, 0,
+                          KEY_SET_VALUE, nullptr, &key_, nullptr);
   }
 
   ~TestKey() {
-    if (fKey != nullptr) {
-      RegCloseKey(fKey);
+    if (key_ != nullptr) {
+      RegCloseKey(key_);
     }
-    (void)RegDeleteTreeW(HKEY_CURRENT_USER, fPath.c_str());
+    (void)RegDeleteTreeW(HKEY_CURRENT_USER, path_.c_str());
   }
 
   TestKey(const TestKey&) = delete;
   TestKey& operator=(const TestKey&) = delete;
 
-  const std::wstring& Path() const { return fPath; }
+  const std::wstring& path() const { return path_; }
 
-  void Set(DWORD abgr) {
-    (void)RegSetValueExW(fKey, L"AccentColor", 0, REG_DWORD,
+  void set(DWORD abgr) {
+    (void)RegSetValueExW(key_, L"AccentColor", 0, REG_DWORD,
                          reinterpret_cast<const BYTE*>(&abgr), sizeof(abgr));
   }
 
-  void Remove() { (void)RegDeleteValueW(fKey, L"AccentColor"); }
+  void remove() { (void)RegDeleteValueW(key_, L"AccentColor"); }
 
  private:
-  std::wstring fPath;
-  HKEY fKey = nullptr;
+  std::wstring path_;
+  HKEY key_ = nullptr;
 };
 
 // Waits until \a changes reaches \a count; false after 5 s.
-bool WaitForChanges(const std::atomic<int>& changes, int count) {
+bool wait_for_changes(const std::atomic<int>& changes, int count) {
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (changes < count && std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(5ms);
@@ -80,7 +80,7 @@ bool WaitForChanges(const std::atomic<int>& changes, int count) {
 
 TEST(WinAccentTest, TheRegistrysAccentColorIsHeard) {
   // What is tested: A key with AccentColor 0xFFE48435 (blue, 53, 132, 228,
-  // as 0xAABBGGRR); NewGUI reads it (CreateWinAccent()); the user picks
+  // as 0xAABBGGRR); NewGUI reads it (create_win_accent()); the user picks
   // 0xFF7EC22E (green, 46, 194, 126), then the value is removed.
   // Success criteria: The color is the blue one at once; after each change
   // the callback ran once more and the color is the green one, then none.
@@ -90,40 +90,40 @@ TEST(WinAccentTest, TheRegistrysAccentColorIsHeard) {
   //
   // Given
   TestKey key;
-  key.Set(0xFFE48435);
+  key.set(0xFFE48435);
   std::atomic<int> changes = 0;
 
   // When
-  const std::unique_ptr<platform::sdl3::SystemAccent> accent =
-      platform::sdl3::CreateWinAccent(key.Path(), L"AccentColor",
-                                      [&changes] { ++changes; });
+  const std::unique_ptr<platform::details::SystemAccent> accent =
+      platform::details::create_win_accent(key.path(), L"AccentColor",
+                                           [&changes] { ++changes; });
   ASSERT_NE(accent, nullptr);
-  const std::optional<gfx::Color> blue = accent->Color();
-  key.Set(0xFF7EC22E);
-  const bool heardGreen = WaitForChanges(changes, 1);
-  const std::optional<gfx::Color> green = accent->Color();
-  key.Remove();
-  const bool heardNone = WaitForChanges(changes, 2);
-  const std::optional<gfx::Color> none = accent->Color();
+  const std::optional<gfx::Color> blue = accent->color();
+  key.set(0xFF7EC22E);
+  const bool heard_green = wait_for_changes(changes, 1);
+  const std::optional<gfx::Color> green = accent->color();
+  key.remove();
+  const bool heard_none = wait_for_changes(changes, 2);
+  const std::optional<gfx::Color> none = accent->color();
 
   // Then
   EXPECT_EQ(blue, gfx::Color::FromRgba8(53, 132, 228, 255));
-  EXPECT_TRUE(heardGreen);
+  EXPECT_TRUE(heard_green);
   EXPECT_EQ(green, gfx::Color::FromRgba8(46, 194, 126, 255));
-  EXPECT_TRUE(heardNone);
+  EXPECT_TRUE(heard_none);
   EXPECT_EQ(none, std::nullopt);
 }
 
 TEST(WinAccentTest, WithoutTheKeyThereIsNoAccent) {
   // What is tested: A key that does not exist.
-  // Success criteria: CreateWinAccent() returns nullptr.
+  // Success criteria: create_win_accent() returns nullptr.
   // Why it matters: Without the desktop window manager's key NewGUI keeps
   // Haiku's own colors instead of failing.
   //
   // When
-  const std::unique_ptr<platform::sdl3::SystemAccent> accent =
-      platform::sdl3::CreateWinAccent(L"Software\\NewGUI-Tests\\NoSuchKey",
-                                      L"AccentColor", [] {});
+  const std::unique_ptr<platform::details::SystemAccent> accent =
+      platform::details::create_win_accent(L"Software\\NewGUI-Tests\\NoSuchKey",
+                                           L"AccentColor", [] {});
 
   // Then
   EXPECT_EQ(accent, nullptr);

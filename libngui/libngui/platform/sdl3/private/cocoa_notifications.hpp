@@ -7,7 +7,7 @@
 
 // The system's notifications on macOS (module P5): UNUserNotificationCenter,
 // which only an application bundle may use (it throws for a program
-// without one). Objective-C++ inside (CocoaNotifications.mm), plain C++
+// without one). Objective-C++ inside (cocoa_notifications.mm), plain C++
 // outside; from any thread.
 
 #include <expected>
@@ -17,7 +17,7 @@
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 /*! What a notification becomes for UNUserNotificationCenter: the request's
     identifier (the notification's id, so a new one with it takes the place
@@ -29,39 +29,39 @@ struct CocoaNotificationContent {
   std::string title;
   std::string body;
   std::string thread;
-  bool timeSensitive = false;
+  bool time_sensitive = false;
 };
 
 /*! \a spec as content of a request. */
-CocoaNotificationContent ContentOf(const NotificationSpec& spec);
+CocoaNotificationContent content_of(const extension::NotificationSpec& spec);
 
 /*! The application's notifications: asks for permission once, then adds a
     request per notification; a click on one (its default action) sends its
-    onClick to its target. macOS keeps a notification until the user removes
+    on_click to its target. macOS keeps a notification until the user removes
     it, so the timeout is not used. */
 class CocoaNotifications {
  public:
-  static std::expected<std::unique_ptr<CocoaNotifications>, Error> Create();
+  static std::expected<std::unique_ptr<CocoaNotifications>, Error> create();
   /*!< NotSupported outside an application bundle (no
        bundle identifier). */
   ~CocoaNotifications();
   /*!< No more clicks. */
 
-  void Show(const NotificationSpec& spec);
+  void show(const extension::NotificationSpec& spec);
   /*!< Hands \a spec to the notification center; from any
        thread. */
 
   // For tests
-  static void Clicked(const std::string& identifier);
+  static void clicked(const std::string& identifier);
   /*!< Acts as the user clicking the notification
-       \a identifier: its onClick goes to its target. */
-  static void Remember(const std::string& identifier,
-                       const NotificationSpec& spec);
+       \a identifier: its on_click goes to its target. */
+  static void remember(const std::string& identifier,
+                       const extension::NotificationSpec& spec);
   /*!< Keeps what a click on \a identifier sends, as
-       Show() does. */
+       show() does. */
 
  private:
   CocoaNotifications() = default;
 };
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

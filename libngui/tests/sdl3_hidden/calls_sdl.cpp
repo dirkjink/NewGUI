@@ -14,6 +14,6 @@
 extern "C" bool SDL_Init(std::uint32_t flags);
 
 int main() {
-  const bool platform = ngui::platform::SdlPlatform::Create().has_value();
+  const bool platform = ngui::platform::SdlPlatform::create().has_value();
   return platform && SDL_Init(0) ? 0 : 1;
 }

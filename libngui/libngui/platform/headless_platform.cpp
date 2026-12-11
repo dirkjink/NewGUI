@@ -28,21 +28,21 @@ struct HeadlessWindow::Shared {
   std::vector<HeadlessWindow*> windows;
   HeadlessWindow* active = nullptr;
   std::vector<HeadlessWindow*> stacking;  // front to back
-  ClipboardData clipboard;
-  CursorShape cursor;
-  bool cursorVisible = true;
+  extension::ClipboardData clipboard;
+  extension::CursorSpec cursor;
+  bool cursor_visible = true;
   HeadlessPlatform::FileDialogAnswer answer;
-  std::vector<FileDialogSpec> dialogs;
-  std::vector<NotificationSpec> notifications;
-  AppMetadata appMetadata;
-  bool systemMenuBar = false;
-  bool systemDrag = false;
+  std::vector<extension::FileDialogSpec> dialogs;
+  std::vector<extension::NotificationSpec> notifications;
+  extension::AppMetadata app_metadata;
+  bool system_menu_bar = false;
+  bool system_drag = false;
 };
 
 namespace {
 
 // The application became active or inactive, as a window system tells it.
-void SendAppActivated(bool active) {
+void send_app_activated(bool active) {
   BMessage message(kAppActivated);
   (void)message.AddBool("active", active);
   (void)AppMessenger().SendMessage(message);
@@ -53,138 +53,139 @@ void SendAppActivated(bool active) {
 // #pragma mark - HeadlessWindow
 
 HeadlessWindow::HeadlessWindow(std::shared_ptr<Shared> shared,
-                               const WindowSpec& spec, float scale)
-    : fShared(std::move(shared)),
-      fTitle(spec.title),
-      fFrame(spec.frame),
-      fScale(scale),
-      fTarget(spec.target),
-      fParent(spec.parent),
-      fPopup(spec.popup),
-      fDecorated(spec.decorated),
-      fTransparent(spec.transparent) {}
+                               const extension::WindowSpec& spec, float scale)
+    : shared_(std::move(shared)),
+      title_(spec.title),
+      frame_(spec.frame),
+      scale_(scale),
+      target_(spec.target),
+      parent_(spec.parent),
+      popup_(spec.popup),
+      decorated_(spec.decorated),
+      transparent_(spec.transparent) {}
 
 HeadlessWindow::~HeadlessWindow() {
-  bool wasActive = false;
+  bool was_active = false;
   {
-    std::scoped_lock lock(fShared->lock);
-    std::erase(fShared->windows, this);
-    std::erase(fShared->stacking, this);
-    wasActive = fShared->active == this;
-    if (wasActive) {
-      fShared->active = nullptr;
+    std::scoped_lock lock(shared_->lock);
+    std::erase(shared_->windows, this);
+    std::erase(shared_->stacking, this);
+    was_active = shared_->active == this;
+    if (was_active) {
+      shared_->active = nullptr;
     }
   }
-  if (wasActive) {
-    SendAppActivated(false);
+  if (was_active) {
+    send_app_activated(false);
   }
 }
 
-void HeadlessWindow::SetTitle(std::string_view title) {
-  std::scoped_lock lock(fLock);
-  fTitle = title;
+void HeadlessWindow::set_title(std::string_view title) {
+  std::scoped_lock lock(lock_);
+  title_ = title;
 }
 
-void HeadlessWindow::Show() {
+void HeadlessWindow::show() {
   {
-    std::scoped_lock lock(fLock);
-    fShown = true;
+    std::scoped_lock lock(lock_);
+    shown_ = true;
   }
-  _ToFront();
+  to_front();
 }
 
-void HeadlessWindow::_ToFront() {
-  std::scoped_lock lock(fShared->lock);
-  std::erase(fShared->stacking, this);
-  fShared->stacking.insert(fShared->stacking.begin(), this);
+void HeadlessWindow::to_front() {
+  std::scoped_lock lock(shared_->lock);
+  std::erase(shared_->stacking, this);
+  shared_->stacking.insert(shared_->stacking.begin(), this);
 }
 
-std::expected<void, Error> HeadlessWindow::SendBehind(PlatformWindow* other) {
+std::expected<void, Error> HeadlessWindow::send_behind(
+    extension::PlatformWindow* other) {
   auto* behind = dynamic_cast<HeadlessWindow*>(other);
   if ((other != nullptr && behind == nullptr) || behind == this) {
     return Failure(ErrorCode::InvalidArgument,
                    "no other window of this platform");
   }
-  std::scoped_lock lock(fShared->lock);
-  std::erase(fShared->stacking, this);
+  std::scoped_lock lock(shared_->lock);
+  std::erase(shared_->stacking, this);
   const auto place = behind != nullptr
-                         ? std::ranges::find(fShared->stacking, behind)
-                         : fShared->stacking.end();
-  fShared->stacking.insert(place == fShared->stacking.end() ? place : place + 1,
+                         ? std::ranges::find(shared_->stacking, behind)
+                         : shared_->stacking.end();
+  shared_->stacking.insert(place == shared_->stacking.end() ? place : place + 1,
                            this);
   return {};
 }
 
-void HeadlessWindow::Hide() {
-  std::scoped_lock lock(fLock);
-  fShown = false;
+void HeadlessWindow::hide() {
+  std::scoped_lock lock(lock_);
+  shown_ = false;
 }
 
-void HeadlessWindow::MoveTo(gfx::Point where) {
-  std::scoped_lock lock(fLock);
-  fFrame = {where.x, where.y, where.x + fFrame.Width(),
-            where.y + fFrame.Height()};
+void HeadlessWindow::move_to(gfx::Point where) {
+  std::scoped_lock lock(lock_);
+  frame_ = {where.x, where.y, where.x + frame_.Width(),
+            where.y + frame_.Height()};
 }
 
-void HeadlessWindow::ResizeTo(gfx::Size size) {
-  std::scoped_lock lock(fLock);
-  fFrame = {fFrame.x0, fFrame.y0, fFrame.x0 + size.w, fFrame.y0 + size.h};
+void HeadlessWindow::resize_to(gfx::Size size) {
+  std::scoped_lock lock(lock_);
+  frame_ = {frame_.x0, frame_.y0, frame_.x0 + size.w, frame_.y0 + size.h};
 }
 
-void HeadlessWindow::SetSizeLimits(gfx::Size min, gfx::Size max) {
-  std::scoped_lock lock(fLock);
-  fMinSize = min;
-  fMaxSize = max;
+void HeadlessWindow::set_size_limits(gfx::Size min, gfx::Size max) {
+  std::scoped_lock lock(lock_);
+  min_size_ = min;
+  max_size_ = max;
 }
 
-gfx::Rect HeadlessWindow::Frame() const {
-  std::scoped_lock lock(fLock);
-  return fFrame;
+gfx::Rect HeadlessWindow::frame() const {
+  std::scoped_lock lock(lock_);
+  return frame_;
 }
 
-float HeadlessWindow::Scale() const { return fScale; }
+float HeadlessWindow::scale() const { return scale_; }
 
-gfx::NativeWindow HeadlessWindow::Native() const {
-  std::scoped_lock lock(fLock);
+gfx::NativeWindow HeadlessWindow::native() const {
+  std::scoped_lock lock(lock_);
   gfx::NativeWindow native;
-  native.size = {fFrame.Width(), fFrame.Height()};
-  native.scale = fScale;
+  native.size = {frame_.Width(), frame_.Height()};
+  native.scale = scale_;
   return native;
 }
 
-void HeadlessWindow::SetTarget(BMessenger target) {
-  std::scoped_lock lock(fLock);
-  fTarget = std::move(target);
+void HeadlessWindow::set_target(BMessenger target) {
+  std::scoped_lock lock(lock_);
+  target_ = std::move(target);
 }
 
-void HeadlessWindow::Activate() {
+void HeadlessWindow::activate() {
   // as a window system tells both windows
   BMessage inactive(kWindowActivated);
   (void)inactive.AddBool("active", false);
   HeadlessWindow* previous = nullptr;
   {
-    std::scoped_lock lock(fShared->lock);
-    previous = fShared->active;
-    std::erase(fShared->stacking, this);
-    fShared->stacking.insert(fShared->stacking.begin(), this);
+    std::scoped_lock lock(shared_->lock);
+    previous = shared_->active;
+    std::erase(shared_->stacking, this);
+    shared_->stacking.insert(shared_->stacking.begin(), this);
     if (previous == this) {
       return;
     }
-    fShared->active = this;
+    shared_->active = this;
     // sent under the lock: a window that goes away meanwhile waits for it
     if (previous != nullptr) {
-      (void)previous->Send(inactive);
+      (void)previous->send(inactive);
     }
   }
   BMessage active(kWindowActivated);
   (void)active.AddBool("active", true);
-  (void)Send(active);
+  (void)send(active);
   if (previous == nullptr) {
-    SendAppActivated(true);
+    send_app_activated(true);
   }
 }
 
-std::expected<void, Error> HeadlessWindow::Present(
+std::expected<void, Error> HeadlessWindow::present(
     const gfx::CpuPixels& pixels, std::span<const gfx::IntRect>) {
   auto frame = std::make_shared<PresentedFrame>();
   frame->width = pixels.width;
@@ -192,205 +193,209 @@ std::expected<void, Error> HeadlessWindow::Present(
   frame->stride = pixels.stride;
   frame->format = pixels.format;
   frame->bytes.assign(pixels.bytes.begin(), pixels.bytes.end());
-  std::scoped_lock lock(fLock);
-  fLastFrame = std::move(frame);
-  fFrames++;
+  std::scoped_lock lock(lock_);
+  last_frame_ = std::move(frame);
+  frames_++;
   return {};
 }
 
-std::string HeadlessWindow::Title() const {
-  std::scoped_lock lock(fLock);
-  return fTitle;
+std::string HeadlessWindow::title() const {
+  std::scoped_lock lock(lock_);
+  return title_;
 }
 
-bool HeadlessWindow::IsShown() const {
-  std::scoped_lock lock(fLock);
-  return fShown;
+bool HeadlessWindow::is_shown() const {
+  std::scoped_lock lock(lock_);
+  return shown_;
 }
 
-void HeadlessWindow::SetAlwaysOnTop(bool onTop) {
-  std::scoped_lock lock(fLock);
-  fOnTop = onTop;
+void HeadlessWindow::set_always_on_top(bool on_top) {
+  std::scoped_lock lock(lock_);
+  on_top_ = on_top;
 }
 
-bool HeadlessWindow::IsAlwaysOnTop() const {
-  std::scoped_lock lock(fLock);
-  return fOnTop;
+bool HeadlessWindow::is_always_on_top() const {
+  std::scoped_lock lock(lock_);
+  return on_top_;
 }
 
-void HeadlessWindow::SetDecorated(bool decorated) {
-  std::scoped_lock lock(fLock);
-  fDecorated = decorated;
+void HeadlessWindow::set_decorated(bool decorated) {
+  std::scoped_lock lock(lock_);
+  decorated_ = decorated;
 }
 
-bool HeadlessWindow::IsDecorated() const {
-  std::scoped_lock lock(fLock);
-  return fDecorated;
+bool HeadlessWindow::is_decorated() const {
+  std::scoped_lock lock(lock_);
+  return decorated_;
 }
 
-bool HeadlessWindow::IsTransparent() const {
-  std::scoped_lock lock(fLock);
-  return fTransparent;
+bool HeadlessWindow::is_transparent() const {
+  std::scoped_lock lock(lock_);
+  return transparent_;
 }
 
-bool HeadlessWindow::IsMinimized() const {
-  std::scoped_lock lock(fLock);
-  return fMinimized;
+bool HeadlessWindow::is_minimized() const {
+  std::scoped_lock lock(lock_);
+  return minimized_;
 }
 
-void HeadlessWindow::Minimize(bool minimize) {
+void HeadlessWindow::minimize(bool minimize) {
   {
-    std::scoped_lock lock(fLock);
-    fMinimized = minimize;
+    std::scoped_lock lock(lock_);
+    minimized_ = minimize;
   }
   BMessage message(kMinimize);
   (void)message.AddBool("minimize", minimize);
-  (void)Send(message);
+  (void)send(message);
 }
 
-bool HeadlessWindow::IsPopup() const { return fPopup; }
+bool HeadlessWindow::is_popup() const { return popup_; }
 
-PlatformWindow* HeadlessWindow::Parent() const { return fParent; }
+extension::PlatformWindow* HeadlessWindow::parent() const { return parent_; }
 
-std::pair<gfx::Size, gfx::Size> HeadlessWindow::SizeLimits() const {
-  std::scoped_lock lock(fLock);
-  return {fMinSize, fMaxSize};
+std::pair<gfx::Size, gfx::Size> HeadlessWindow::size_limits() const {
+  std::scoped_lock lock(lock_);
+  return {min_size_, max_size_};
 }
 
-BMessenger HeadlessWindow::Target() const {
-  std::scoped_lock lock(fLock);
-  return fTarget;
+BMessenger HeadlessWindow::target() const {
+  std::scoped_lock lock(lock_);
+  return target_;
 }
 
 std::shared_ptr<const HeadlessWindow::PresentedFrame>
-HeadlessWindow::LastFrame() const {
-  std::scoped_lock lock(fLock);
-  return fLastFrame;
+HeadlessWindow::last_frame() const {
+  std::scoped_lock lock(lock_);
+  return last_frame_;
 }
 
-std::size_t HeadlessWindow::CountFrames() const {
-  std::scoped_lock lock(fLock);
-  return fFrames;
+std::size_t HeadlessWindow::count_frames() const {
+  std::scoped_lock lock(lock_);
+  return frames_;
 }
 
-bool HeadlessWindow::IsAccessibilityActive() const {
-  std::scoped_lock lock(fLock);
-  return fAccessibilityActive;
+bool HeadlessWindow::is_accessibility_active() const {
+  std::scoped_lock lock(lock_);
+  return accessibility_active_;
 }
 
-void HeadlessWindow::UpdateAccessibility(
+void HeadlessWindow::update_accessibility(
     const accessibility::AccessibleTree& tree) {
-  std::scoped_lock lock(fLock);
-  fAccessibleTree = tree;
-  fAccessibleUpdates++;
+  std::scoped_lock lock(lock_);
+  accessible_tree_ = tree;
+  accessible_updates_++;
 }
 
-void HeadlessWindow::SetAccessibilityActive(bool active) {
+void HeadlessWindow::set_accessibility_active(bool active) {
   {
-    std::scoped_lock lock(fLock);
-    fAccessibilityActive = active;
+    std::scoped_lock lock(lock_);
+    accessibility_active_ = active;
   }
   // not an input event (Record & Replay leaves it out)
   if (active) {
-    (void)Target().SendMessage(accessibility::accessibility_requested);
+    (void)target().SendMessage(accessibility::accessibility_requested);
   }
 }
 
 std::optional<accessibility::AccessibleTree>
-HeadlessWindow::LastAccessibleTree() const {
-  std::scoped_lock lock(fLock);
-  return fAccessibleTree;
+HeadlessWindow::last_accessible_tree() const {
+  std::scoped_lock lock(lock_);
+  return accessible_tree_;
 }
 
-std::size_t HeadlessWindow::CountAccessibleUpdates() const {
-  std::scoped_lock lock(fLock);
-  return fAccessibleUpdates;
+std::size_t HeadlessWindow::count_accessible_updates() const {
+  std::scoped_lock lock(lock_);
+  return accessible_updates_;
 }
 
-bool HeadlessWindow::CanDragToSystem() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->systemDrag && !fPopup;
+bool HeadlessWindow::can_drag_to_system() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->system_drag && !popup_;
 }
 
-std::expected<void, Error> HeadlessWindow::StartSystemDrag(
-    std::vector<DragItem> items) {
-  if (!CanDragToSystem()) {
+std::expected<void, Error> HeadlessWindow::start_system_drag(
+    std::vector<extension::DragItem> items) {
+  if (!can_drag_to_system()) {
     return Failure(ErrorCode::NotSupported, "no drags to other applications");
   }
-  std::scoped_lock lock(fLock);
-  fSystemDrags.push_back(std::move(items));
+  std::scoped_lock lock(lock_);
+  system_drags_.push_back(std::move(items));
   return {};
 }
 
-void HeadlessWindow::SetFrameLayout(const WindowFrameLayout& layout) {
-  std::scoped_lock lock(fLock);
-  fFrameLayout = layout;
+void HeadlessWindow::set_frame_layout(
+    const extension::WindowFrameLayout& layout) {
+  std::scoped_lock lock(lock_);
+  frame_layout_ = layout;
 }
 
-WindowFrameLayout HeadlessWindow::FrameLayout() const {
-  std::scoped_lock lock(fLock);
-  return fFrameLayout;
+extension::WindowFrameLayout HeadlessWindow::frame_layout() const {
+  std::scoped_lock lock(lock_);
+  return frame_layout_;
 }
 
-void HeadlessWindow::SetMaterials(const std::vector<MaterialArea>& areas) {
-  std::scoped_lock lock(fLock);
-  fMaterials = areas;
+void HeadlessWindow::set_materials(
+    const std::vector<extension::MaterialArea>& areas) {
+  std::scoped_lock lock(lock_);
+  materials_ = areas;
 }
 
-std::vector<MaterialArea> HeadlessWindow::Materials() const {
-  std::scoped_lock lock(fLock);
-  return fMaterials;
+std::vector<extension::MaterialArea> HeadlessWindow::materials() const {
+  std::scoped_lock lock(lock_);
+  return materials_;
 }
 
-std::vector<std::vector<DragItem>> HeadlessWindow::SystemDrags() const {
-  std::scoped_lock lock(fLock);
-  return fSystemDrags;
+std::vector<std::vector<extension::DragItem>> HeadlessWindow::system_drags()
+    const {
+  std::scoped_lock lock(lock_);
+  return system_drags_;
 }
 
-bool HeadlessWindow::HasSystemMenuBar() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->systemMenuBar && !fPopup;
+bool HeadlessWindow::has_system_menu_bar() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->system_menu_bar && !popup_;
 }
 
-void HeadlessWindow::SetSystemMenuBar(std::vector<SystemMenuItem> menus) {
-  std::scoped_lock lock(fLock);
-  fSystemMenus = std::move(menus);
-  fSystemMenuUpdates++;
+void HeadlessWindow::set_system_menu_bar(
+    std::vector<extension::SystemMenuItem> menus) {
+  std::scoped_lock lock(lock_);
+  system_menus_ = std::move(menus);
+  system_menu_updates_++;
 }
 
-std::vector<SystemMenuItem> HeadlessWindow::SystemMenuBar() const {
-  std::scoped_lock lock(fLock);
-  return fSystemMenus;
+std::vector<extension::SystemMenuItem> HeadlessWindow::system_menu_bar() const {
+  std::scoped_lock lock(lock_);
+  return system_menus_;
 }
 
-std::size_t HeadlessWindow::CountSystemMenuBarUpdates() const {
-  std::scoped_lock lock(fLock);
-  return fSystemMenuUpdates;
+std::size_t HeadlessWindow::count_system_menu_bar_updates() const {
+  std::scoped_lock lock(lock_);
+  return system_menu_updates_;
 }
 
-std::expected<void, Error> HeadlessWindow::ChooseSystemMenuItem(
+std::expected<void, Error> HeadlessWindow::choose_system_menu_item(
     std::uint64_t id) const {
-  if (auto opened = Send(BMessage(kSystemMenusBeginning));
+  if (auto opened = send(BMessage(extension::system_menus_beginning));
       !opened.has_value()) {
     return opened;
   }
-  BMessage chosen(kSystemMenuInvoked);
+  BMessage chosen(extension::system_menu_invoked);
   (void)chosen.AddInt64("id", static_cast<std::int64_t>(id));
-  if (auto sent = Send(chosen); !sent.has_value()) {
+  if (auto sent = send(chosen); !sent.has_value()) {
     return sent;
   }
-  return Send(BMessage(kSystemMenusEnded));
+  return send(BMessage(extension::system_menus_ended));
 }
 
-std::expected<void, Error> HeadlessWindow::Send(const BMessage& message) const {
+std::expected<void, Error> HeadlessWindow::send(const BMessage& message) const {
   // an event of the platform, for Record & Replay
   BMessage event(message);
   PlatformEventMark::Set(event);
-  return Target().SendMessage(event);
+  return target().SendMessage(event);
 }
 
-std::expected<void, Error> HeadlessWindow::RequestClose() const {
-  return Send(BMessage(kQuitRequested));
+std::expected<void, Error> HeadlessWindow::request_close() const {
+  return send(BMessage(kQuitRequested));
 }
 
 // #pragma mark - HeadlessPlatform
@@ -398,276 +403,281 @@ std::expected<void, Error> HeadlessWindow::RequestClose() const {
 HeadlessPlatform::HeadlessPlatform() : HeadlessPlatform(Options{}) {}
 
 HeadlessPlatform::HeadlessPlatform(const Options& options)
-    : fOptions(options), fShared(std::make_shared<HeadlessWindow::Shared>()) {
-  fShared->systemMenuBar = options.systemMenuBar;
-  fShared->systemDrag = options.systemDrag;
+    : options_(options), shared_(std::make_shared<HeadlessWindow::Shared>()) {
+  shared_->system_menu_bar = options.system_menu_bar;
+  shared_->system_drag = options.system_drag;
 }
 
 HeadlessPlatform::~HeadlessPlatform() = default;
 
-std::string_view HeadlessPlatform::Name() const { return "headless"; }
+std::string_view HeadlessPlatform::name() const { return "headless"; }
 
-std::expected<std::unique_ptr<PlatformWindow>, Error>
-HeadlessPlatform::CreatePlatformWindow(const WindowSpec& spec) {
+std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
+HeadlessPlatform::create_platform_window(const extension::WindowSpec& spec) {
   if (spec.popup && spec.parent == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "a popup needs a parent window");
   }
-  std::scoped_lock lock(fShared->lock);
+  std::scoped_lock lock(shared_->lock);
   std::unique_ptr<HeadlessWindow> window(
-      new HeadlessWindow(fShared, spec, fOptions.scale));
-  fShared->windows.push_back(window.get());
+      new HeadlessWindow(shared_, spec, options_.scale));
+  shared_->windows.push_back(window.get());
   return window;
 }
 
-std::vector<DisplayInfo> HeadlessPlatform::Displays() const {
-  std::scoped_lock lock(fShared->lock);
-  return {{{0, 0, fOptions.screen.w, fOptions.screen.h},
-           fOptions.scale,
+std::vector<extension::DisplayInfo> HeadlessPlatform::displays() const {
+  std::scoped_lock lock(shared_->lock);
+  return {{{0, 0, options_.screen.w, options_.screen.h},
+           options_.scale,
            true,
-           fOptions.usable}};
+           options_.usable}};
 }
 
-void HeadlessPlatform::SetScreen(gfx::Size size, float scale) {
+void HeadlessPlatform::set_screen(gfx::Size size, float scale) {
   BMessage changed(kScreenChanged);
   (void)changed.AddRect("frame", {0, 0, size.w, size.h});
   (void)changed.AddFloat("scale", scale);
   // sent under the lock: a window that goes away meanwhile waits for it
-  std::scoped_lock lock(fShared->lock);
-  fOptions.screen = size;
-  fOptions.scale = scale;
-  for (HeadlessWindow* window : fShared->windows) {
-    if (!window->IsPopup()) {
-      (void)window->Send(changed);
+  std::scoped_lock lock(shared_->lock);
+  options_.screen = size;
+  options_.scale = scale;
+  for (HeadlessWindow* window : shared_->windows) {
+    if (!window->is_popup()) {
+      (void)window->send(changed);
     }
   }
 }
 
-void HeadlessPlatform::ProcessEvents() {
+void HeadlessPlatform::process_events() {
   std::deque<std::function<void()>> work;
   {
-    std::scoped_lock lock(fShared->lock);
-    if (fShared->work.empty()) {
+    std::scoped_lock lock(shared_->lock);
+    if (shared_->work.empty()) {
       return;
     }
-    work.swap(fShared->work);
-    fShared->processing = true;
+    work.swap(shared_->work);
+    shared_->processing = true;
   }
   for (std::function<void()>& item : work) {
     item();
   }
-  std::scoped_lock lock(fShared->lock);
-  fShared->processing = false;
-  fShared->activity++;
+  std::scoped_lock lock(shared_->lock);
+  shared_->processing = false;
+  shared_->activity++;
 }
 
-void HeadlessPlatform::WaitForEvents() {
-  std::unique_lock lock(fShared->lock);
-  fShared->changed.wait(
-      lock, [&] { return fShared->woken || !fShared->work.empty(); });
-  fShared->woken = false;
+void HeadlessPlatform::wait_for_events() {
+  std::unique_lock lock(shared_->lock);
+  shared_->changed.wait(
+      lock, [&] { return shared_->woken || !shared_->work.empty(); });
+  shared_->woken = false;
 }
 
-void HeadlessPlatform::Wake() {
+void HeadlessPlatform::wake() {
   {
-    std::scoped_lock lock(fShared->lock);
-    fShared->woken = true;
+    std::scoped_lock lock(shared_->lock);
+    shared_->woken = true;
   }
-  fShared->changed.notify_all();
+  shared_->changed.notify_all();
 }
 
-std::expected<void, Error> HeadlessPlatform::SetClipboard(
-    const ClipboardData& data) {
-  std::scoped_lock lock(fShared->lock);
-  fShared->clipboard = data;
+std::expected<void, Error> HeadlessPlatform::set_clipboard(
+    const extension::ClipboardData& data) {
+  std::scoped_lock lock(shared_->lock);
+  shared_->clipboard = data;
   return {};
 }
 
-std::expected<ClipboardData, Error> HeadlessPlatform::Clipboard() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->clipboard;
+std::expected<extension::ClipboardData, Error> HeadlessPlatform::clipboard()
+    const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->clipboard;
 }
 
-void HeadlessPlatform::SetCursor(const CursorShape& cursor) {
-  std::scoped_lock lock(fShared->lock);
-  fShared->cursor = cursor;
+void HeadlessPlatform::set_cursor(const extension::CursorSpec& cursor) {
+  std::scoped_lock lock(shared_->lock);
+  shared_->cursor = cursor;
 }
 
-void HeadlessPlatform::SetCursorVisible(bool visible) {
-  std::scoped_lock lock(fShared->lock);
-  fShared->cursorVisible = visible;
+void HeadlessPlatform::set_cursor_visible(bool visible) {
+  std::scoped_lock lock(shared_->lock);
+  shared_->cursor_visible = visible;
 }
 
-std::expected<void, Error> HeadlessPlatform::ShowFileDialog(
-    const FileDialogSpec& spec, std::function<void(FileDialogResult)> done) {
+std::expected<void, Error> HeadlessPlatform::show_file_dialog(
+    const extension::FileDialogSpec& spec,
+    std::function<void(extension::FileDialogResult)> done) {
   if (!done) {
     return Failure(ErrorCode::InvalidArgument, "no callback");
   }
   FileDialogAnswer answer;
   {
-    std::scoped_lock lock(fShared->lock);
-    fShared->dialogs.push_back(spec);
-    answer = fShared->answer;
+    std::scoped_lock lock(shared_->lock);
+    shared_->dialogs.push_back(spec);
+    answer = shared_->answer;
   }
   // later, as a real dialog answers
-  Post([spec, answer = std::move(answer), done = std::move(done)] {
-    done(answer ? answer(spec) : FileDialogResult(std::vector<std::string>()));
+  post([spec, answer = std::move(answer), done = std::move(done)] {
+    done(answer ? answer(spec)
+                : extension::FileDialogResult(std::vector<std::string>()));
   });
   return {};
 }
 
-bool HeadlessPlatform::HasTransparentWindows() const { return true; }
+bool HeadlessPlatform::has_transparent_windows() const { return true; }
 
-bool HeadlessPlatform::HasMaterials() const { return fOptions.materials; }
+bool HeadlessPlatform::has_materials() const { return options_.materials; }
 
-SystemColorScheme HeadlessPlatform::ColorScheme() const {
-  std::scoped_lock lock(fShared->lock);
-  return fOptions.colorScheme;
+extension::SystemColorScheme HeadlessPlatform::color_scheme() const {
+  std::scoped_lock lock(shared_->lock);
+  return options_.color_scheme;
 }
 
-std::optional<gfx::Color> HeadlessPlatform::AccentColor() const {
-  std::scoped_lock lock(fShared->lock);
-  return fOptions.accentColor;
+std::optional<gfx::Color> HeadlessPlatform::accent_color() const {
+  std::scoped_lock lock(shared_->lock);
+  return options_.accent_color;
 }
 
-void HeadlessPlatform::SetAccentColor(std::optional<gfx::Color> accent) {
+void HeadlessPlatform::set_accent_color(std::optional<gfx::Color> accent) {
   {
-    std::scoped_lock lock(fShared->lock);
-    if (fOptions.accentColor == accent) {
+    std::scoped_lock lock(shared_->lock);
+    if (options_.accent_color == accent) {
       return;
     }
-    fOptions.accentColor = accent;
+    options_.accent_color = accent;
   }
-  (void)AppMessenger().SendMessage(kSystemColorsChanged);
+  (void)AppMessenger().SendMessage(extension::system_colors_changed);
 }
 
-void HeadlessPlatform::SetColorScheme(SystemColorScheme scheme) {
+void HeadlessPlatform::set_color_scheme(extension::SystemColorScheme scheme) {
   {
-    std::scoped_lock lock(fShared->lock);
-    if (fOptions.colorScheme == scheme) {
+    std::scoped_lock lock(shared_->lock);
+    if (options_.color_scheme == scheme) {
       return;
     }
-    fOptions.colorScheme = scheme;
+    options_.color_scheme = scheme;
   }
-  (void)AppMessenger().SendMessage(kSystemColorsChanged);
+  (void)AppMessenger().SendMessage(extension::system_colors_changed);
 }
 
-std::expected<void, Error> HeadlessPlatform::ShowNotification(
-    const NotificationSpec& spec) {
-  std::scoped_lock lock(fShared->lock);
+std::expected<void, Error> HeadlessPlatform::show_notification(
+    const extension::NotificationSpec& spec) {
+  std::scoped_lock lock(shared_->lock);
   if (!spec.id.empty()) {
-    for (NotificationSpec& shown : fShared->notifications) {
+    for (extension::NotificationSpec& shown : shared_->notifications) {
       if (shown.id == spec.id) {
         shown = spec;
         return {};
       }
     }
   }
-  fShared->notifications.push_back(spec);
+  shared_->notifications.push_back(spec);
   return {};
 }
 
-void HeadlessPlatform::Post(std::function<void()> work) {
+void HeadlessPlatform::post(std::function<void()> work) {
   {
-    std::scoped_lock lock(fShared->lock);
-    fShared->work.push_back(std::move(work));
-    fShared->activity++;
+    std::scoped_lock lock(shared_->lock);
+    shared_->work.push_back(std::move(work));
+    shared_->activity++;
   }
-  fShared->changed.notify_all();
+  shared_->changed.notify_all();
 }
 
-std::vector<HeadlessWindow*> HeadlessPlatform::Windows() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->windows;
+std::vector<HeadlessWindow*> HeadlessPlatform::windows() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->windows;
 }
 
-void HeadlessPlatform::DeactivateAll() {
+void HeadlessPlatform::deactivate_all() {
   BMessage inactive(kWindowActivated);
   (void)inactive.AddBool("active", false);
   {
     // sent under the lock: a window that goes away meanwhile waits for it
-    std::scoped_lock lock(fShared->lock);
-    HeadlessWindow* previous = std::exchange(fShared->active, nullptr);
+    std::scoped_lock lock(shared_->lock);
+    HeadlessWindow* previous = std::exchange(shared_->active, nullptr);
     if (previous == nullptr) {
       return;
     }
-    (void)previous->Send(inactive);
+    (void)previous->send(inactive);
   }
-  SendAppActivated(false);
+  send_app_activated(false);
 }
 
-std::vector<HeadlessWindow*> HeadlessPlatform::StackingOrder() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->stacking;
+std::vector<HeadlessWindow*> HeadlessPlatform::stacking_order() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->stacking;
 }
 
-HeadlessWindow* HeadlessPlatform::ActiveWindow() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->active;
+HeadlessWindow* HeadlessPlatform::active_window() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->active;
 }
 
-CursorShape HeadlessPlatform::Cursor() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->cursor;
+extension::CursorSpec HeadlessPlatform::cursor() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->cursor;
 }
 
-bool HeadlessPlatform::CursorVisible() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->cursorVisible;
+bool HeadlessPlatform::cursor_visible() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->cursor_visible;
 }
 
-void HeadlessPlatform::SetFileDialogAnswer(FileDialogAnswer answer) {
-  std::scoped_lock lock(fShared->lock);
-  fShared->answer = std::move(answer);
+void HeadlessPlatform::set_file_dialog_answer(FileDialogAnswer answer) {
+  std::scoped_lock lock(shared_->lock);
+  shared_->answer = std::move(answer);
 }
 
-std::vector<FileDialogSpec> HeadlessPlatform::FileDialogs() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->dialogs;
+std::vector<extension::FileDialogSpec> HeadlessPlatform::file_dialogs() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->dialogs;
 }
 
-std::vector<NotificationSpec> HeadlessPlatform::Notifications() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->notifications;
+std::vector<extension::NotificationSpec> HeadlessPlatform::notifications()
+    const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->notifications;
 }
 
-void HeadlessPlatform::SetAppMetadata(const platform::AppMetadata& metadata) {
-  std::scoped_lock lock(fShared->lock);
-  fShared->appMetadata = metadata;
+void HeadlessPlatform::set_app_metadata(
+    const extension::AppMetadata& metadata) {
+  std::scoped_lock lock(shared_->lock);
+  shared_->app_metadata = metadata;
 }
 
-platform::AppMetadata HeadlessPlatform::AppMetadata() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->appMetadata;
+extension::AppMetadata HeadlessPlatform::app_metadata() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->app_metadata;
 }
 
-std::expected<void, Error> HeadlessPlatform::ClickNotification(
+std::expected<void, Error> HeadlessPlatform::click_notification(
     std::size_t index) const {
   BMessenger target;
   BMessage click;
   {
-    std::scoped_lock lock(fShared->lock);
-    if (index >= fShared->notifications.size()) {
+    std::scoped_lock lock(shared_->lock);
+    if (index >= shared_->notifications.size()) {
       return Failure(ErrorCode::InvalidArgument, "no such notification");
     }
-    const NotificationSpec& shown = fShared->notifications[index];
-    if (!shown.onClick.has_value()) {
+    const extension::NotificationSpec& shown = shared_->notifications[index];
+    if (!shown.on_click.has_value()) {
       return Failure(ErrorCode::InvalidArgument,
                      "the notification takes no click");
     }
     target = shown.target;
-    click = *shown.onClick;
+    click = *shown.on_click;
   }
   return target.SendMessage(click);
 }
 
-bool HeadlessPlatform::IsIdle() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->work.empty() && !fShared->processing;
+bool HeadlessPlatform::is_idle() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->work.empty() && !shared_->processing;
 }
 
-std::uint64_t HeadlessPlatform::Activity() const {
-  std::scoped_lock lock(fShared->lock);
-  return fShared->activity;
+std::uint64_t HeadlessPlatform::activity() const {
+  std::scoped_lock lock(shared_->lock);
+  return shared_->activity;
 }
 
 }  // namespace ngui::platform

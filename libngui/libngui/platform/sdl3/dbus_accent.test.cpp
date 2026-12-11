@@ -6,7 +6,7 @@
 
 // The accent color on Linux (module G6), from the desktop's portal
 // (org.freedesktop.appearance accent-color), without SDL: the test is the
-// portal (FakePortal.h) on a session bus of its own (dbus-run-session in the
+// portal (fake_portal.hpp) on a session bus of its own (dbus-run-session in the
 // CI); skipped without one or when a real portal owns the name.
 
 #include <atomic>
@@ -32,7 +32,7 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // Waits until \a changes reaches \a count; false after 5 s.
-bool WaitForChanges(const std::atomic<int>& changes, int count) {
+bool wait_for_changes(const std::atomic<int>& changes, int count) {
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (changes < count && std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(5ms);
@@ -42,7 +42,7 @@ bool WaitForChanges(const std::atomic<int>& changes, int count) {
 
 TEST(DbusAccentTest, ThePortalsAccentColorIsHeard) {
   // What is tested: The portal says GNOME's blue accent (53, 132, 228 as
-  // doubles); NewGUI asks it (CreateSystemAccent()); the user picks green
+  // doubles); NewGUI asks it (create_system_accent()); the user picks green
   // (46, 194, 126), then none (components outside 0 to 1), each a
   // SettingChanged.
   // Success criteria: The color is the blue one at once; after each change
@@ -62,22 +62,22 @@ TEST(DbusAccentTest, ThePortalsAccentColorIsHeard) {
   std::atomic<int> changes = 0;
 
   // When
-  const std::unique_ptr<platform::sdl3::SystemAccent> accent =
-      platform::sdl3::CreateSystemAccent([&changes] { ++changes; });
+  const std::unique_ptr<platform::details::SystemAccent> accent =
+      platform::details::create_system_accent([&changes] { ++changes; });
   ASSERT_NE(accent, nullptr);
-  const std::optional<gfx::Color> blue = accent->Color();
+  const std::optional<gfx::Color> blue = accent->color();
   portal.SetAccent(FakePortal::Rgb{46 / 255.0, 194 / 255.0, 126 / 255.0});
-  const bool heardGreen = WaitForChanges(changes, 1);
-  const std::optional<gfx::Color> green = accent->Color();
+  const bool heard_green = wait_for_changes(changes, 1);
+  const std::optional<gfx::Color> green = accent->color();
   portal.SetAccent(std::nullopt);
-  const bool heardNone = WaitForChanges(changes, 2);
-  const std::optional<gfx::Color> none = accent->Color();
+  const bool heard_none = wait_for_changes(changes, 2);
+  const std::optional<gfx::Color> none = accent->color();
 
   // Then
   EXPECT_EQ(blue, gfx::Color::FromRgba8(53, 132, 228, 255));
-  EXPECT_TRUE(heardGreen);
+  EXPECT_TRUE(heard_green);
   EXPECT_EQ(green, gfx::Color::FromRgba8(46, 194, 126, 255));
-  EXPECT_TRUE(heardNone);
+  EXPECT_TRUE(heard_none);
   EXPECT_EQ(none, std::nullopt);
 }
 
@@ -100,14 +100,14 @@ TEST(DbusAccentTest, ADesktopWithoutAnAccentColorHasNone) {
   std::atomic<int> changes = 0;
 
   // When
-  const std::unique_ptr<platform::sdl3::SystemAccent> accent =
-      platform::sdl3::CreateSystemAccent([&changes] { ++changes; });
+  const std::unique_ptr<platform::details::SystemAccent> accent =
+      platform::details::create_system_accent([&changes] { ++changes; });
   ASSERT_NE(accent, nullptr);
   portal.SwitchScheme(1);
   std::this_thread::sleep_for(200ms);
 
   // Then
-  EXPECT_EQ(accent->Color(), std::nullopt);
+  EXPECT_EQ(accent->color(), std::nullopt);
   EXPECT_EQ(changes, 0);
 }
 
@@ -115,7 +115,7 @@ TEST(DbusAccentTest, AThreadAskingForTheAccentDoesNotWaitForAnother) {
   // What is tested: The portal says GNOME's blue accent but leaves the
   // first Read of it unanswered, as a hanging portal would (the call times
   // out after 1 s); a thread asks the SDL platform for the accent color
-  // (AccentColor()), the first ask of the process; while its Read hangs,
+  // (accent_color()), the first ask of the process; while its Read hangs,
   // the test thread asks too.
   // Success criteria: The test thread's ask returns the blue accent, from
   // a Read of its own, without waiting for the other thread; afterwards
@@ -136,25 +136,25 @@ TEST(DbusAccentTest, AThreadAskingForTheAccentDoesNotWaitForAnother) {
   }
   portal.IgnoreAccentReads(1);
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "offscreen");
-  auto created = platform::SdlPlatform::Create();
+  auto created = platform::SdlPlatform::create();
   ASSERT_TRUE(created.has_value());
   const platform::SdlPlatform& platform = **created;
   const gfx::Color blue = gfx::Color::FromRgba8(53, 132, 228, 255);
 
   // When
-  std::thread first([&platform] { (void)platform.AccentColor(); });
+  std::thread first([&platform] { (void)platform.accent_color(); });
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (portal.AccentReads() < 1 &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(5ms);
   }
-  const bool firstAsked = portal.AccentReads() >= 1;
-  const std::optional<gfx::Color> asked = platform.AccentColor();
+  const bool first_asked = portal.AccentReads() >= 1;
+  const std::optional<gfx::Color> asked = platform.accent_color();
   first.join();
-  const std::optional<gfx::Color> kept = platform.AccentColor();
+  const std::optional<gfx::Color> kept = platform.accent_color();
 
   // Then
-  ASSERT_TRUE(firstAsked);
+  ASSERT_TRUE(first_asked);
   EXPECT_EQ(asked, blue);
   EXPECT_EQ(kept, blue);
 }

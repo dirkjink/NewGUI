@@ -20,7 +20,7 @@
 
 using ngui::BMessage;
 using ngui::BMessenger;
-using ngui::platform::NotificationSpec;
+using ngui::platform::extension::NotificationSpec;
 
 namespace {
 
@@ -32,15 +32,15 @@ struct Click {
 };
 
 // The clicks by notification identifier; a click is forgotten once it was
-// delivered, and beyond kMaxClicks the oldest goes: the center tells no
+// delivered, and beyond max_clicks the oldest goes: the center tells no
 // closing, and a notification without an id has an identifier of its own
 // each time.
-constexpr std::size_t kMaxClicks = 256;
-std::mutex sLock;
-std::map<std::string, Click> sClicks;
-std::uint64_t sLastClick = 0;
+constexpr std::size_t max_clicks = 256;
+std::mutex clicks_lock;
+std::map<std::string, Click> clicks;
+std::uint64_t last_click = 0;
 
-NSString* StringOf(const std::string& text) {
+NSString* to_ns_string(const std::string& text) {
   NSString* string = [[NSString alloc] initWithBytes:text.data()
                                               length:text.size()
                                             encoding:NSUTF8StringEncoding];
@@ -49,23 +49,23 @@ NSString* StringOf(const std::string& text) {
 
 // The icon as a PNG file in the temporary folder, for an attachment (the
 // center moves it into its own store); nil without one.
-NSURL* IconFile(const NotificationSpec& spec) {
+NSURL* icon_file(const NotificationSpec& spec) {
   const auto pixels =
-      static_cast<std::size_t>(spec.iconWidth) * static_cast<std::size_t>(spec.iconHeight);
-  if (spec.iconWidth <= 0 || spec.iconHeight <= 0 || spec.icon.size() != pixels * 4) {
+      static_cast<std::size_t>(spec.icon_width) * static_cast<std::size_t>(spec.icon_height);
+  if (spec.icon_width <= 0 || spec.icon_height <= 0 || spec.icon.size() != pixels * 4) {
     return nil;
   }
   NSBitmapImageRep* image =
       [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
-                                              pixelsWide:spec.iconWidth
-                                              pixelsHigh:spec.iconHeight
+                                              pixelsWide:spec.icon_width
+                                              pixelsHigh:spec.icon_height
                                            bitsPerSample:8
                                          samplesPerPixel:4
                                                 hasAlpha:YES
                                                 isPlanar:NO
                                           colorSpaceName:NSDeviceRGBColorSpace
                                             bitmapFormat:NSBitmapFormatAlphaNonpremultiplied
-                                             bytesPerRow:spec.iconWidth * 4
+                                             bytesPerRow:spec.icon_width * 4
                                             bitsPerPixel:32];
   if (image == nil) {
     return nil;
@@ -79,7 +79,7 @@ NSURL* IconFile(const NotificationSpec& spec) {
 }
 
 // Removes the icon's file of a request the center did not take; nil: none.
-void RemoveIconFile(NSURL* file) {
+void remove_icon_file(NSURL* file) {
   if (file != nil) {
     (void)[NSFileManager.defaultManager removeItemAtURL:file error:nil];
   }
@@ -108,7 +108,7 @@ void RemoveIconFile(NSURL* file) {
   (void)center;
   if ([response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier]) {
     if (const char* identifier = response.notification.request.identifier.UTF8String) {
-      ngui::platform::sdl3::CocoaNotifications::Clicked(identifier);
+      ngui::platform::details::CocoaNotifications::clicked(identifier);
     }
   }
   completionHandler();
@@ -118,57 +118,57 @@ void RemoveIconFile(NSURL* file) {
 
 namespace {
 
-NGUINotificationDelegate* sDelegate = nil;
+NGUINotificationDelegate* center_delegate = nil;
 
 }  // namespace
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
-CocoaNotificationContent ContentOf(const NotificationSpec& spec) {
+CocoaNotificationContent content_of(const NotificationSpec& spec) {
   CocoaNotificationContent content;
   content.identifier = spec.id.empty() ? std::string(NSUUID.UUID.UUIDString.UTF8String) : spec.id;
   content.title = spec.title;
   content.body = spec.content;
-  if (spec.kind == NotificationSpec::Kind::Progress) {
+  if (spec.kind == NotificationSpec::Kind::progress) {
     const long percent = std::lround(std::clamp(spec.progress, 0.0f, 1.0f) * 100);
     content.body += (content.body.empty() ? "" : "\n") + std::to_string(percent) + " %";
   }
   content.thread = spec.group.empty() ? spec.application : spec.group;
-  content.timeSensitive =
-      spec.kind == NotificationSpec::Kind::Important || spec.kind == NotificationSpec::Kind::Error;
+  content.time_sensitive =
+      spec.kind == NotificationSpec::Kind::important || spec.kind == NotificationSpec::Kind::error;
   return content;
 }
 
-std::expected<std::unique_ptr<CocoaNotifications>, Error> CocoaNotifications::Create() {
+std::expected<std::unique_ptr<CocoaNotifications>, Error> CocoaNotifications::create() {
   // The center throws for a program without a bundle.
   if (NSBundle.mainBundle.bundleIdentifier == nil) {
     return Failure(ErrorCode::NotSupported, "notifications need an application bundle");
   }
   UNUserNotificationCenter* center = UNUserNotificationCenter.currentNotificationCenter;
-  if (sDelegate == nil) {
-    sDelegate = [[NGUINotificationDelegate alloc] init];
+  if (center_delegate == nil) {
+    center_delegate = [[NGUINotificationDelegate alloc] init];
   }
-  center.delegate = sDelegate;
+  center.delegate = center_delegate;
   return std::unique_ptr<CocoaNotifications>(new CocoaNotifications());
 }
 
 CocoaNotifications::~CocoaNotifications() {
-  std::scoped_lock guard(sLock);
-  sClicks.clear();
+  std::scoped_lock guard(clicks_lock);
+  clicks.clear();
 }
 
-void CocoaNotifications::Show(const NotificationSpec& spec) {
-  const CocoaNotificationContent content = ContentOf(spec);
-  Remember(content.identifier, spec);
+void CocoaNotifications::show(const NotificationSpec& spec) {
+  const CocoaNotificationContent content = content_of(spec);
+  remember(content.identifier, spec);
   UNMutableNotificationContent* request = [[UNMutableNotificationContent alloc] init];
-  request.title = StringOf(content.title);
-  request.body = StringOf(content.body);
-  request.threadIdentifier = StringOf(content.thread);
-  request.interruptionLevel = content.timeSensitive ? UNNotificationInterruptionLevelTimeSensitive
-                                                    : UNNotificationInterruptionLevelActive;
+  request.title = to_ns_string(content.title);
+  request.body = to_ns_string(content.body);
+  request.threadIdentifier = to_ns_string(content.thread);
+  request.interruptionLevel = content.time_sensitive ? UNNotificationInterruptionLevelTimeSensitive
+                                                     : UNNotificationInterruptionLevelActive;
   // the center moves the icon's file into its own store when it takes the
   // request; otherwise it is removed
-  NSURL* file = IconFile(spec);
+  NSURL* file = icon_file(spec);
   if (file != nil) {
     UNNotificationAttachment* icon = [UNNotificationAttachment attachmentWithIdentifier:@"icon"
                                                                                     URL:file
@@ -177,18 +177,18 @@ void CocoaNotifications::Show(const NotificationSpec& spec) {
     if (icon != nil) {
       request.attachments = @[ icon ];
     } else {
-      RemoveIconFile(file);
+      remove_icon_file(file);
       file = nil;
     }
   }
-  NSString* identifier = StringOf(content.identifier);
+  NSString* identifier = to_ns_string(content.identifier);
   UNUserNotificationCenter* center = UNUserNotificationCenter.currentNotificationCenter;
   // asked once; macOS remembers the answer
   [center requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound
                         completionHandler:^(BOOL granted, NSError* error) {
                           (void)error;
                           if (!granted) {
-                            RemoveIconFile(file);
+                            remove_icon_file(file);
                             return;
                           }
                           [center addNotificationRequest:[UNNotificationRequest
@@ -197,40 +197,40 @@ void CocoaNotifications::Show(const NotificationSpec& spec) {
                                                                            trigger:nil]
                                    withCompletionHandler:^(NSError* failed) {
                                      if (failed != nil) {
-                                       RemoveIconFile(file);
+                                       remove_icon_file(file);
                                      }
                                    }];
                         }];
 }
 
-void CocoaNotifications::Clicked(const std::string& identifier) {
+void CocoaNotifications::clicked(const std::string& identifier) {
   BMessenger target;
   BMessage message;
   {
-    std::scoped_lock guard(sLock);
-    const auto found = sClicks.find(identifier);
-    if (found == sClicks.end()) {
+    std::scoped_lock guard(clicks_lock);
+    const auto found = clicks.find(identifier);
+    if (found == clicks.end()) {
       return;
     }
     // the click removed the notification from the center
     target = found->second.target;
     message = std::move(found->second.message);
-    sClicks.erase(found);
+    clicks.erase(found);
   }
   (void)target.SendMessage(message);
 }
 
-void CocoaNotifications::Remember(const std::string& identifier, const NotificationSpec& spec) {
-  std::scoped_lock guard(sLock);
-  if (!spec.onClick.has_value()) {
-    sClicks.erase(identifier);
+void CocoaNotifications::remember(const std::string& identifier, const NotificationSpec& spec) {
+  std::scoped_lock guard(clicks_lock);
+  if (!spec.on_click.has_value()) {
+    clicks.erase(identifier);
     return;
   }
-  sClicks.insert_or_assign(identifier, Click{spec.target, *spec.onClick, ++sLastClick});
-  if (sClicks.size() > kMaxClicks) {
-    sClicks.erase(std::ranges::min_element(sClicks, {},
-                                           [](const auto& entry) { return entry.second.order; }));
+  clicks.insert_or_assign(identifier, Click{spec.target, *spec.on_click, ++last_click});
+  if (clicks.size() > max_clicks) {
+    clicks.erase(
+        std::ranges::min_element(clicks, {}, [](const auto& entry) { return entry.second.order; }));
   }
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

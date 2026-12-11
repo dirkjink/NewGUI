@@ -19,20 +19,20 @@
 
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
 // The byte of a key that types no text, as Haiku's B_ENTER ...; empty for
 // the others. By scancode, since these keys do not depend on the layout.
-std::string_view ControlBytes(SDL_Scancode scancode) {
-  static constexpr char kBytes[] = {
+std::string_view control_bytes(SDL_Scancode scancode) {
+  static constexpr char bytes[] = {
       keys::kEnter,     keys::kTab,        keys::kBackspace,  keys::kEscape,
       keys::kLeftArrow, keys::kRightArrow, keys::kUpArrow,    keys::kDownArrow,
       keys::kInsert,    keys::kDelete,     keys::kHome,       keys::kEnd,
       keys::kPageUp,    keys::kPageDown,   keys::kFunctionKey};
   const auto byte = [](int index) {
-    return std::string_view(&kBytes[index], 1);
+    return std::string_view(&bytes[index], 1);
   };
   switch (scancode) {
     case SDL_SCANCODE_RETURN:
@@ -72,15 +72,16 @@ std::string_view ControlBytes(SDL_Scancode scancode) {
   }
 }
 
-BMessage Stamped(std::uint32_t what, const TranslationContext& context) {
+BMessage stamped(std::uint32_t what, const TranslationContext& context) {
   BMessage message(what);
   (void)message.AddInt64("when", context.when.count());
   return message;
 }
 
-BMessage MouseMessage(std::uint32_t what, float x, float y,
-                      std::int32_t buttons, const TranslationContext& context) {
-  BMessage message = Stamped(what, context);
+BMessage mouse_message(std::uint32_t what, float x, float y,
+                       std::int32_t buttons,
+                       const TranslationContext& context) {
+  BMessage message = stamped(what, context);
   (void)message.AddPoint("where", {x, y});
   (void)message.AddInt32("buttons", buttons);
   (void)message.AddInt32("modifiers",
@@ -88,7 +89,7 @@ BMessage MouseMessage(std::uint32_t what, float x, float y,
   return message;
 }
 
-std::int32_t ButtonBit(std::uint8_t button) {
+std::int32_t button_bit(std::uint8_t button) {
   switch (button) {
     case SDL_BUTTON_LEFT:
       return 1;
@@ -104,7 +105,8 @@ std::int32_t ButtonBit(std::uint8_t button) {
 }  // namespace
 
 // The byte offset of a character (internal).
-static std::int32_t ByteOffset(std::string_view text, std::int32_t characters) {
+static std::int32_t byte_offset(std::string_view text,
+                                std::int32_t characters) {
   // the byte offset of the character \a characters of UTF-8 \a text (its
   // end if there are fewer)
   std::int32_t count = 0;
@@ -120,7 +122,7 @@ static std::int32_t ByteOffset(std::string_view text, std::int32_t characters) {
   return static_cast<std::int32_t>(text.size());
 }
 
-std::uint32_t Modifiers(SDL_Keymod modifiers) {
+std::uint32_t modifiers_of(SDL_Keymod modifiers) {
 #ifdef __APPLE__
   // Mac keyboards: Cmd (SDL's GUI) is Command and Option (SDL's Alt) is
   // Option, as in Haiku's keymaps for them; Ctrl is Control.
@@ -132,11 +134,12 @@ std::uint32_t Modifiers(SDL_Keymod modifiers) {
   // keymap; with BCommandKey::Control the two swap, as usual under Windows
   // and Linux (BApplication::SetCommandKey()). The Windows or Super key is
   // Option.
-  const bool ctrlIsCommand = BApplication::CommandKey() == BCommandKey::Control;
+  const bool ctrl_is_command =
+      BApplication::CommandKey() == BCommandKey::Control;
   const auto command =
-      static_cast<SDL_Keymod>(ctrlIsCommand ? SDL_KMOD_CTRL : SDL_KMOD_ALT);
+      static_cast<SDL_Keymod>(ctrl_is_command ? SDL_KMOD_CTRL : SDL_KMOD_ALT);
   const auto control =
-      static_cast<SDL_Keymod>(ctrlIsCommand ? SDL_KMOD_ALT : SDL_KMOD_CTRL);
+      static_cast<SDL_Keymod>(ctrl_is_command ? SDL_KMOD_ALT : SDL_KMOD_CTRL);
   const auto option = static_cast<SDL_Keymod>(SDL_KMOD_GUI);
 #endif
   BModifierFlags flags;
@@ -164,7 +167,7 @@ std::uint32_t Modifiers(SDL_Keymod modifiers) {
   return flags.Raw();
 }
 
-std::int32_t Buttons(SDL_MouseButtonFlags buttons) {
+std::int32_t buttons_of(SDL_MouseButtonFlags buttons) {
   std::int32_t bits = 0;
   if ((buttons & SDL_BUTTON_LMASK) != 0) {
     bits |= 1;
@@ -178,22 +181,22 @@ std::int32_t Buttons(SDL_MouseButtonFlags buttons) {
   return bits;
 }
 
-std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
+std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
                                        const TranslationContext& context) {
   std::vector<TranslatedEvent> translated;
   for (std::size_t i = 0; i < events.size(); i++) {
     const SDL_Event& event = events[i];
-    // a drop with all its data: kDropData, then kDropComplete
-    if (context.dropData != 0 && event.type == context.dropData) {
+    // a drop with all its data: drop_data, then kDropComplete
+    if (context.drop_data != 0 && event.type == context.drop_data) {
       if (const auto* payload =
               static_cast<const DropPayload*>(event.user.data1)) {
-        BMessage data = Stamped(platform::kDropData, context);
+        BMessage data = stamped(extension::drop_data, context);
         (void)data.AddPoint("where", payload->where);
-        for (const DragItem& item : payload->items) {
+        for (const extension::DragItem& item : payload->items) {
           (void)data.AddData(item.type, BTypeCode::Mime, item.data);
         }
         translated.push_back({event.user.windowID, std::move(data)});
-        BMessage complete = Stamped(kDropComplete, context);
+        BMessage complete = stamped(kDropComplete, context);
         (void)complete.AddPoint("where", payload->where);
         translated.push_back({event.user.windowID, std::move(complete)});
       }
@@ -204,11 +207,11 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
       case SDL_EVENT_MOUSE_BUTTON_UP: {
         const SDL_MouseButtonEvent& button = event.button;
         // "buttons" holds the buttons down after the event.
-        const std::int32_t bit = ButtonBit(button.button);
+        const std::int32_t bit = button_bit(button.button);
         const std::int32_t buttons =
             button.down ? (context.buttons | bit) : (context.buttons & ~bit);
-        BMessage message = MouseMessage(button.down ? kMouseDown : kMouseUp,
-                                        button.x, button.y, buttons, context);
+        BMessage message = mouse_message(button.down ? kMouseDown : kMouseUp,
+                                         button.x, button.y, buttons, context);
         if (button.down) {
           (void)message.AddInt32("clicks", button.clicks);
         }
@@ -218,8 +221,9 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
       case SDL_EVENT_MOUSE_MOTION: {
         const SDL_MouseMotionEvent& motion = event.motion;
         translated.push_back(
-            {motion.windowID, MouseMessage(kMouseMoved, motion.x, motion.y,
-                                           Buttons(motion.state), context)});
+            {motion.windowID,
+             mouse_message(kMouseMoved, motion.x, motion.y,
+                           buttons_of(motion.state), context)});
         break;
       }
       case SDL_EVENT_MOUSE_WHEEL: {
@@ -228,7 +232,7 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
         // delta is positive downwards.
         const float flip =
             wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0f : 1.0f;
-        BMessage message = Stamped(kMouseWheelChanged, context);
+        BMessage message = stamped(kMouseWheelChanged, context);
         (void)message.AddFloat("be:wheel_delta_x", flip * wheel.x);
         (void)message.AddFloat("be:wheel_delta_y", -flip * wheel.y);
         translated.push_back({wheel.windowID, std::move(message)});
@@ -237,10 +241,10 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
       case SDL_EVENT_KEY_DOWN:
       case SDL_EVENT_KEY_UP: {
         const SDL_KeyboardEvent& key = event.key;
-        BMessage message = Stamped(key.down ? kKeyDown : kKeyUp, context);
+        BMessage message = stamped(key.down ? kKeyDown : kKeyUp, context);
         (void)message.AddInt32("key", static_cast<std::int32_t>(key.scancode));
-        (void)message.AddInt32("modifiers",
-                               static_cast<std::int32_t>(Modifiers(key.mod)));
+        (void)message.AddInt32(
+            "modifiers", static_cast<std::int32_t>(modifiers_of(key.mod)));
         std::string_view bytes;
         if (key.down && i + 1 < events.size() &&
             events[i + 1].type == SDL_EVENT_TEXT_INPUT &&
@@ -252,7 +256,7 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
         // Keys that type no text carry Haiku's bytes, on key up as
         // well.
         if (bytes.empty()) {
-          bytes = ControlBytes(key.scancode);
+          bytes = control_bytes(key.scancode);
         }
         // With Command, Control or Option held SDL types no text:
         // the key's character of the keyboard layout, as Haiku's
@@ -277,7 +281,7 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
         const SDL_TextEditingEvent& editing = event.edit;
         const std::string_view text =
             editing.text != nullptr ? editing.text : "";
-        BMessage message = Stamped(kInputMethodEvent, context);
+        BMessage message = stamped(kInputMethodEvent, context);
         if (text.empty()) {
           (void)message.AddInt32("be:opcode", kInputMethodStopped);
         } else {
@@ -286,11 +290,12 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
           (void)message.AddBool("be:confirmed", false);
           // SDL counts characters, Haiku bytes
           const std::int32_t start =
-              ByteOffset(text, std::max(editing.start, 0));
+              byte_offset(text, std::max(editing.start, 0));
           const std::int32_t end =
-              editing.length > 0 ? ByteOffset(text, std::max(editing.start, 0) +
-                                                        editing.length)
-                                 : start;
+              editing.length > 0
+                  ? byte_offset(text,
+                                std::max(editing.start, 0) + editing.length)
+                  : start;
           (void)message.AddInt32("be:selection", start);
           (void)message.AddInt32("be:selection", end);
         }
@@ -301,7 +306,7 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
         // Text without a key before it: an input method or a
         // composed character.
         const SDL_TextInputEvent& text = event.text;
-        BMessage message = Stamped(kKeyDown, context);
+        BMessage message = stamped(kKeyDown, context);
         (void)message.AddInt32("key", 0);
         (void)message.AddInt32("modifiers",
                                static_cast<std::int32_t>(context.modifiers));
@@ -314,7 +319,7 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
         // The logical size; the pixel size follows from it and the
         // scale.
         const SDL_WindowEvent& window = event.window;
-        BMessage message = Stamped(kWindowResized, context);
+        BMessage message = stamped(kWindowResized, context);
         (void)message.AddFloat("width", static_cast<float>(window.data1));
         (void)message.AddFloat("height", static_cast<float>(window.data2));
         (void)message.AddFloat(
@@ -324,7 +329,7 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
       }
       case SDL_EVENT_WINDOW_MOVED: {
         const SDL_WindowEvent& window = event.window;
-        BMessage message = Stamped(kWindowMoved, context);
+        BMessage message = stamped(kWindowMoved, context);
         (void)message.AddPoint("where", {static_cast<float>(window.data1),
                                          static_cast<float>(window.data2)});
         translated.push_back({window.windowID, std::move(message)});
@@ -332,7 +337,7 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
       }
       case SDL_EVENT_WINDOW_FOCUS_GAINED:
       case SDL_EVENT_WINDOW_FOCUS_LOST: {
-        BMessage message = Stamped(kWindowActivated, context);
+        BMessage message = stamped(kWindowActivated, context);
         (void)message.AddBool("active",
                               event.type == SDL_EVENT_WINDOW_FOCUS_GAINED);
         translated.push_back({event.window.windowID, std::move(message)});
@@ -343,25 +348,25 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
       case SDL_EVENT_WINDOW_MAXIMIZED: {
         // back from minimized as a normal or a maximized window; the
         // window ignores "false" when it was not minimized
-        BMessage message = Stamped(kMinimize, context);
+        BMessage message = stamped(kMinimize, context);
         (void)message.AddBool("minimize",
                               event.type == SDL_EVENT_WINDOW_MINIMIZED);
         translated.push_back({event.window.windowID, std::move(message)});
         break;
       }
       case SDL_EVENT_WINDOW_MOUSE_LEAVE: {
-        BMessage message = MouseMessage(kMouseMoved, -1, -1, 0, context);
+        BMessage message = mouse_message(kMouseMoved, -1, -1, 0, context);
         (void)message.AddBool("be:exited", true);
         translated.push_back({event.window.windowID, std::move(message)});
         break;
       }
       case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
         translated.push_back(
-            {event.window.windowID, Stamped(kQuitRequested, context)});
+            {event.window.windowID, stamped(kQuitRequested, context)});
         break;
       case SDL_EVENT_DROP_BEGIN:
         translated.push_back(
-            {event.drop.windowID, Stamped(kDropBegin, context)});
+            {event.drop.windowID, stamped(kDropBegin, context)});
         break;
       case SDL_EVENT_DROP_POSITION:
       case SDL_EVENT_DROP_FILE:
@@ -378,7 +383,7 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
         } else if (event.type == SDL_EVENT_DROP_TEXT) {
           what = kDropText;
         }
-        BMessage message = Stamped(what, context);
+        BMessage message = stamped(what, context);
         (void)message.AddPoint("where", {drop.x, drop.y});
         if (drop.data != nullptr) {
           if (what == kDropFile) {
@@ -395,14 +400,14 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
         // asked to quit (Haiku: B_QUIT_REQUESTED to be_app), and with
         // it its windows
         translated.push_back(
-            {kApplicationEvent, Stamped(kQuitRequested, context)});
+            {application_event, stamped(kQuitRequested, context)});
         break;
       case SDL_EVENT_SYSTEM_THEME_CHANGED:
         // the user switched the system to light or dark (module G6):
         // the application takes its colors anew
         translated.push_back(
-            {kApplicationEvent,
-             Stamped(platform::kSystemColorsChanged, context)});
+            {application_event,
+             stamped(extension::system_colors_changed, context)});
         break;
       default:
         break;
@@ -411,4 +416,4 @@ std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
   return translated;
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

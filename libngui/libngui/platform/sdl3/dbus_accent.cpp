@@ -22,44 +22,44 @@
 
 #include <libngui/platform/sdl3/private/dbus.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
-constexpr const char* kPortal = "org.freedesktop.portal.Desktop";
-constexpr const char* kPortalPath = "/org/freedesktop/portal/desktop";
-constexpr const char* kSettings = "org.freedesktop.portal.Settings";
-constexpr const char* kNamespace = "org.freedesktop.appearance";
-constexpr const char* kKey = "accent-color";
+constexpr const char* portal = "org.freedesktop.portal.Desktop";
+constexpr const char* portal_path = "/org/freedesktop/portal/desktop";
+constexpr const char* settings_interface = "org.freedesktop.portal.Settings";
+constexpr const char* appearance_namespace = "org.freedesktop.appearance";
+constexpr const char* accent_key = "accent-color";
 // how long the portal may take to answer; it may be started for the call
-constexpr int kReadTimeoutMs = 1000;
+constexpr int read_timeout_ms = 1000;
 
 // The color of a value (ddd), inside as many variants as it comes in (Read()
 // wraps it twice); std::nullopt for another value or a component outside 0
 // to 1.
-std::optional<gfx::Color> ColorOf(const dbus::Library& dbus,
-                                  DBusMessageIter* value) {
+std::optional<gfx::Color> color_of(const dbus::Library& dbus,
+                                   DBusMessageIter* value) {
   DBusMessageIter iter = *value;
-  while (dbus.IterArgType(&iter) == DBUS_TYPE_VARIANT) {
+  while (dbus.iter_arg_type(&iter) == DBUS_TYPE_VARIANT) {
     DBusMessageIter inner;
-    dbus.IterRecurse(&iter, &inner);
+    dbus.iter_recurse(&iter, &inner);
     iter = inner;
   }
-  if (dbus.IterArgType(&iter) != DBUS_TYPE_STRUCT) {
+  if (dbus.iter_arg_type(&iter) != DBUS_TYPE_STRUCT) {
     return std::nullopt;
   }
   DBusMessageIter fields;
-  dbus.IterRecurse(&iter, &fields);
+  dbus.iter_recurse(&iter, &fields);
   double rgb[3] = {};
   for (int i = 0; i < 3; i++) {
-    if (dbus.IterArgType(&fields) != DBUS_TYPE_DOUBLE) {
+    if (dbus.iter_arg_type(&fields) != DBUS_TYPE_DOUBLE) {
       return std::nullopt;
     }
-    dbus.IterGetBasic(&fields, &rgb[i]);
+    dbus.iter_get_basic(&fields, &rgb[i]);
     if (!(rgb[i] >= 0.0 && rgb[i] <= 1.0)) {
       return std::nullopt;
     }
-    (void)dbus.IterNext(&fields);
+    (void)dbus.iter_next(&fields);
   }
   const auto byte = [](double component) {
     return static_cast<std::uint8_t>(std::lround(component * 255.0));
@@ -71,127 +71,128 @@ class DbusAccent final : public SystemAccent {
  public:
   DbusAccent(const dbus::Library& dbus, DBusConnection* connection,
              Changed changed)
-      : fDbus(dbus), fConnection(connection), fChanged(std::move(changed)) {
-    fColor = _Read();
-    fThread = std::thread([this] { _Run(); });
+      : dbus_(dbus), connection_(connection), changed_(std::move(changed)) {
+    color_ = read();
+    thread_ = std::thread([this] { run(); });
   }
 
   ~DbusAccent() override {
-    fStop = true;
-    fThread.join();
-    fDbus.ConnectionClose(fConnection);
-    fDbus.ConnectionUnref(fConnection);
+    stop_ = true;
+    thread_.join();
+    dbus_.connection_close(connection_);
+    dbus_.connection_unref(connection_);
   }
 
-  std::optional<gfx::Color> Color() const override {
-    std::scoped_lock lock(fLock);
-    return fColor;
+  std::optional<gfx::Color> color() const override {
+    std::scoped_lock lock(lock_);
+    return color_;
   }
 
  private:
   // Read(namespace, key) of the portal, answered while starting.
-  std::optional<gfx::Color> _Read() {
+  std::optional<gfx::Color> read() {
     DBusMessage* call =
-        fDbus.NewMethodCall(kPortal, kPortalPath, kSettings, "Read");
+        dbus_.new_method_call(portal, portal_path, settings_interface, "Read");
     if (call == nullptr) {
       return std::nullopt;
     }
     DBusMessageIter args;
-    fDbus.IterInitAppend(call, &args);
-    (void)fDbus.AppendBasic(&args, DBUS_TYPE_STRING, &kNamespace);
-    (void)fDbus.AppendBasic(&args, DBUS_TYPE_STRING, &kKey);
+    dbus_.iter_init_append(call, &args);
+    (void)dbus_.append_basic(&args, DBUS_TYPE_STRING, &appearance_namespace);
+    (void)dbus_.append_basic(&args, DBUS_TYPE_STRING, &accent_key);
     DBusError error;
-    fDbus.ErrorInit(&error);
-    DBusMessage* reply =
-        fDbus.SendWithReplyAndBlock(fConnection, call, kReadTimeoutMs, &error);
-    fDbus.MessageUnref(call);
-    fDbus.ErrorFree(&error);
+    dbus_.error_init(&error);
+    DBusMessage* reply = dbus_.send_with_reply_and_block(
+        connection_, call, read_timeout_ms, &error);
+    dbus_.message_unref(call);
+    dbus_.error_free(&error);
     if (reply == nullptr) {
       return std::nullopt;
     }
     std::optional<gfx::Color> color;
     DBusMessageIter value;
-    if (fDbus.IterInit(reply, &value)) {
-      color = ColorOf(fDbus, &value);
+    if (dbus_.iter_init(reply, &value)) {
+      color = color_of(dbus_, &value);
     }
-    fDbus.MessageUnref(reply);
+    dbus_.message_unref(reply);
     return color;
   }
 
-  void _Run() {
-    while (!fStop) {
-      if (!fDbus.ReadWrite(fConnection, 50)) {
+  void run() {
+    while (!stop_) {
+      if (!dbus_.read_write(connection_, 50)) {
         break;
       }
-      while (DBusMessage* message = fDbus.PopMessage(fConnection)) {
-        _Received(message);
-        fDbus.MessageUnref(message);
+      while (DBusMessage* message = dbus_.pop_message(connection_)) {
+        received(message);
+        dbus_.message_unref(message);
       }
     }
   }
 
   // SettingChanged(namespace, key, value) of the accent color.
-  void _Received(DBusMessage* message) {
-    if (!fDbus.IsSignal(message, kSettings, "SettingChanged")) {
+  void received(DBusMessage* message) {
+    if (!dbus_.is_signal(message, settings_interface, "SettingChanged")) {
       return;
     }
     DBusMessageIter args;
-    if (!fDbus.IterInit(message, &args)) {
+    if (!dbus_.iter_init(message, &args)) {
       return;
     }
     const char* strings[2] = {};
     for (const char*& text : strings) {
-      if (fDbus.IterArgType(&args) != DBUS_TYPE_STRING) {
+      if (dbus_.iter_arg_type(&args) != DBUS_TYPE_STRING) {
         return;
       }
-      fDbus.IterGetBasic(&args, &text);
-      (void)fDbus.IterNext(&args);
+      dbus_.iter_get_basic(&args, &text);
+      (void)dbus_.iter_next(&args);
     }
-    if (std::strcmp(strings[0], kNamespace) != 0 ||
-        std::strcmp(strings[1], kKey) != 0) {
+    if (std::strcmp(strings[0], appearance_namespace) != 0 ||
+        std::strcmp(strings[1], accent_key) != 0) {
       return;
     }
-    const std::optional<gfx::Color> color = ColorOf(fDbus, &args);
+    const std::optional<gfx::Color> color = color_of(dbus_, &args);
     {
-      std::scoped_lock lock(fLock);
-      if (fColor == color) {
+      std::scoped_lock lock(lock_);
+      if (color_ == color) {
         return;
       }
-      fColor = color;
+      color_ = color;
     }
-    fChanged();
+    changed_();
   }
 
-  const dbus::Library& fDbus;
-  DBusConnection* fConnection;
-  Changed fChanged;
-  mutable std::mutex fLock;
-  std::optional<gfx::Color> fColor;
-  std::atomic<bool> fStop = false;
-  std::thread fThread;
+  const dbus::Library& dbus_;
+  DBusConnection* connection_;
+  Changed changed_;
+  mutable std::mutex lock_;
+  std::optional<gfx::Color> color_;
+  std::atomic<bool> stop_ = false;
+  std::thread thread_;
 };
 
 }  // namespace
 
-std::unique_ptr<SystemAccent> CreateSystemAccent(
+std::unique_ptr<SystemAccent> create_system_accent(
     SystemAccent::Changed changed) {
-  const dbus::Library* dbus = dbus::Load();
+  const dbus::Library* dbus = dbus::load();
   if (dbus == nullptr) {
     return nullptr;
   }
-  auto connected = dbus::ConnectSession(*dbus);
+  auto connected = dbus::connect_session(*dbus);
   if (!connected.has_value()) {
     return nullptr;
   }
   DBusError error;
-  dbus->ErrorInit(&error);
-  dbus->BusAddMatch(*connected,
-                    "type='signal',interface='org.freedesktop.portal.Settings',"
-                    "member='SettingChanged',"
-                    "arg0='org.freedesktop.appearance',arg1='accent-color'",
-                    &error);
-  dbus->ErrorFree(&error);
+  dbus->error_init(&error);
+  dbus->bus_add_match(
+      *connected,
+      "type='signal',interface='org.freedesktop.portal.Settings',"
+      "member='SettingChanged',"
+      "arg0='org.freedesktop.appearance',arg1='accent-color'",
+      &error);
+  dbus->error_free(&error);
   return std::make_unique<DbusAccent>(*dbus, *connected, std::move(changed));
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

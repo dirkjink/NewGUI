@@ -13,7 +13,7 @@
 
 #import <AppKit/AppKit.h>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
@@ -28,13 +28,13 @@ struct Shape {
   int ignored = -1;
 };
 
-std::vector<Shape>& Shapes() {
+std::vector<Shape>& watched_shapes() {
   static std::vector<Shape> shapes;
   return shapes;
 }
 
 // Whether the mouse is in one of \a input of \a window.
-bool MouseIn(NSWindow* window, const std::vector<gfx::Rect>& input) {
+bool mouse_in(NSWindow* window, const std::vector<gfx::Rect>& input) {
   const NSPoint mouse = [NSEvent mouseLocation];
   const NSRect content = [window contentRectForFrameRect:[window frame]];
   // in the content's points, the top left at 0, 0 (AppKit's y goes up)
@@ -49,13 +49,13 @@ bool MouseIn(NSWindow* window, const std::vector<gfx::Rect>& input) {
 // Not while a button is held: a drag that began in the window (resizing it
 // at its corner, the window following the mouse late) stays with it, even
 // where the mouse is over the shadow for a moment; the release updates.
-void Update() {
-  std::vector<Shape>& shapes = Shapes();
+void update() {
+  std::vector<Shape>& shapes = watched_shapes();
   std::erase_if(shapes, [](const Shape& shape) { return shape.window == nil; });
   const bool pressed = [NSEvent pressedMouseButtons] != 0;
   for (Shape& shape : shapes) {
     NSWindow* window = shape.window;
-    const BOOL ignore = MouseIn(window, shape.input) ? NO : YES;
+    const BOOL ignore = mouse_in(window, shape.input) ? NO : YES;
     if (ignore == YES && pressed) {
       continue;
     }
@@ -74,18 +74,18 @@ void Update() {
   }
 }
 
-// Update() after the event: SDL sets ignoresMouseEvents itself when a
+// update() after the event: SDL sets ignoresMouseEvents itself when a
 // transparent window gets a mouse event (without a shape of SDL's to NO).
-void UpdateAfterEvent() {
+void update_after_event() {
   dispatch_async(dispatch_get_main_queue(), ^{
-    Update();
+    update();
   });
 }
 
 // Follows the mouse: over the application's windows (a local monitor) and
 // over the others' (a global one, which mouse movements need no permission
 // for), since a window that ignores the mouse gets no more movements.
-void Monitor() {
+void monitor_mouse() {
   // for the process's life; removeMonitor: would need these objects
   static id monitors[2] = {nil, nil};
   if (monitors[0] != nil) {
@@ -98,23 +98,23 @@ void Monitor() {
                            NSEventMaskOtherMouseUp;
   monitors[0] = [NSEvent addLocalMonitorForEventsMatchingMask:mask
                                                       handler:^NSEvent*(NSEvent* event) {
-                                                        UpdateAfterEvent();
+                                                        update_after_event();
                                                         return event;
                                                       }];
   monitors[1] = [NSEvent addGlobalMonitorForEventsMatchingMask:mask
                                                        handler:^(NSEvent*) {
-                                                         UpdateAfterEvent();
+                                                         update_after_event();
                                                        }];
 }
 
 }  // namespace
 
-void SetInputShapeCocoa(std::uintptr_t handle, const std::vector<gfx::Rect>& input) {
+void set_input_shape_cocoa(std::uintptr_t handle, const std::vector<gfx::Rect>& input) {
   NSWindow* window = (__bridge NSWindow*)reinterpret_cast<void*>(handle);
   if (window == nil) {
     return;
   }
-  std::vector<Shape>& shapes = Shapes();
+  std::vector<Shape>& shapes = watched_shapes();
   // a new shape keeps the last decision: the window's parts change at
   // each resize, the decision is traced only when it changes
   int ignored = -1;
@@ -131,8 +131,8 @@ void SetInputShapeCocoa(std::uintptr_t handle, const std::vector<gfx::Rect>& inp
     return;
   }
   shapes.push_back({window, input, ignored});
-  Monitor();
-  Update();
+  monitor_mouse();
+  update();
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

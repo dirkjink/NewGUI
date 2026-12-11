@@ -14,40 +14,40 @@
 
 #include <libngui/platform/extension/platform.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 /*! What a press at \a where (window coordinates) does in a window with
     \a layout: the first area containing it, Normal outside them. */
-inline SDL_HitTestResult HitOf(const WindowFrameLayout& layout,
-                               gfx::Point where) {
-  for (const WindowFrameArea& area : layout.areas) {
+inline SDL_HitTestResult hit_of(const extension::WindowFrameLayout& layout,
+                                gfx::Point where) {
+  for (const extension::WindowFrameArea& area : layout.areas) {
     if (!area.rect.Contains(where)) {
       continue;
     }
     switch (area.hit) {
-      case WindowFrameHit::Normal:
+      case extension::WindowFrameHit::normal:
         return SDL_HITTEST_NORMAL;
-      case WindowFrameHit::Move:
+      case extension::WindowFrameHit::move:
         return SDL_HITTEST_DRAGGABLE;
-      case WindowFrameHit::ResizeLeft:
+      case extension::WindowFrameHit::resize_left:
         return SDL_HITTEST_RESIZE_LEFT;
-      case WindowFrameHit::ResizeRight:
+      case extension::WindowFrameHit::resize_right:
         return SDL_HITTEST_RESIZE_RIGHT;
-      case WindowFrameHit::ResizeTop:
+      case extension::WindowFrameHit::resize_top:
         return SDL_HITTEST_RESIZE_TOP;
-      case WindowFrameHit::ResizeBottom:
+      case extension::WindowFrameHit::resize_bottom:
         return SDL_HITTEST_RESIZE_BOTTOM;
-      case WindowFrameHit::ResizeTopLeft:
+      case extension::WindowFrameHit::resize_top_left:
         return SDL_HITTEST_RESIZE_TOPLEFT;
-      case WindowFrameHit::ResizeTopRight:
+      case extension::WindowFrameHit::resize_top_right:
         return SDL_HITTEST_RESIZE_TOPRIGHT;
-      case WindowFrameHit::ResizeBottomLeft:
+      case extension::WindowFrameHit::resize_bottom_left:
         return SDL_HITTEST_RESIZE_BOTTOMLEFT;
-      case WindowFrameHit::ResizeBottomRight:
+      case extension::WindowFrameHit::resize_bottom_right:
         return SDL_HITTEST_RESIZE_BOTTOMRIGHT;
     }
   }
   return SDL_HITTEST_NORMAL;
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

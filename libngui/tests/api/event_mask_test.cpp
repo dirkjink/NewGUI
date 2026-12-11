@@ -124,7 +124,7 @@ class EventApp {
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
     (void)fDriver.wait_for_idle();
-    fDriver.window("Events").platform_window()->Activate();
+    fDriver.window("Events").platform_window()->activate();
     (void)fDriver.wait_for_idle();
     (void)fHeard.Take();
   }
@@ -154,7 +154,7 @@ class EventApp {
     if (what == kMouseDown) {
       (void)message.AddInt32("clicks", 1);
     }
-    (void)fDriver.window("Events").platform_window()->Send(message);
+    (void)fDriver.window("Events").platform_window()->send(message);
     (void)fDriver.wait_for_idle();
   }
 

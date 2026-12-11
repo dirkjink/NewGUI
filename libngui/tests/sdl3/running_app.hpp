@@ -36,7 +36,7 @@ class RunningApp {
     std::promise<platform::SdlPlatform*> started;
     fThread = std::thread(
         [this, &started, appActivated = std::move(appActivated)]() mutable {
-          auto platform = platform::SdlPlatform::Create();
+          auto platform = platform::SdlPlatform::create();
           if (!platform.has_value()) {
             started.set_value(nullptr);
             return;
@@ -52,9 +52,10 @@ class RunningApp {
     fPlatform = started.get_future().get();
     // Run() makes the platform the current one only after the thread
     // has signaled; the system clipboard, cursors and dialogs reach
-    // it through platform::Current().
+    // it through platform::extension::current().
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (fPlatform != nullptr && platform::Current() != fPlatform &&
+    while (fPlatform != nullptr &&
+           platform::extension::current() != fPlatform &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }
@@ -75,7 +76,7 @@ class RunningApp {
   auto OnMain(Work work) -> decltype(work()) {
     std::packaged_task<decltype(work())()> task(std::move(work));
     auto result = task.get_future();
-    fPlatform->RunOnMainThread([&task] { task(); });
+    fPlatform->run_on_main_thread([&task] { task(); });
     return result.get();
   }
 

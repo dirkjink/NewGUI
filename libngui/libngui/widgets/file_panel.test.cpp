@@ -101,7 +101,7 @@ class RunningPanels {
     EXPECT_TRUE(fApp.UsePlatform(std::move(fake)).has_value());
     fRunner = std::thread([this] { (void)fApp.Run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (platform::Current() == nullptr &&
+    while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }
@@ -154,7 +154,7 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
   ASSERT_TRUE(panel.Show().has_value());
   const bool showing = panel.IsShowing();
   ASSERT_TRUE(panel.Show().has_value());
-  const std::vector<platform::FileDialogSpec> dialogs =
+  const std::vector<platform::extension::FileDialogSpec> dialogs =
       app.Platform().Dialogs();
   ASSERT_TRUE(app.Platform().AnswerDialog(
       0, std::vector<std::string>{"/home/a.png", "/home/b ä.jpg"}));
@@ -164,12 +164,12 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
   EXPECT_TRUE(showing);
   EXPECT_FALSE(panel.IsShowing());
   ASSERT_EQ(dialogs.size(), 1u);
-  EXPECT_EQ(dialogs[0].kind, platform::FileDialogSpec::Kind::Open);
+  EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::open);
   EXPECT_TRUE(dialogs[0].many);
   EXPECT_EQ(dialogs[0].location, "/home");
   EXPECT_EQ(dialogs[0].title, "Open a picture");
-  EXPECT_EQ(dialogs[0].acceptLabel, "Load");
-  EXPECT_EQ(dialogs[0].cancelLabel, "Never mind");
+  EXPECT_EQ(dialogs[0].accept_label, "Load");
+  EXPECT_EQ(dialogs[0].cancel_label, "Never mind");
   ASSERT_EQ(dialogs[0].filters.size(), 1u);
   EXPECT_EQ(dialogs[0].filters[0].second, "png;jpg");
   EXPECT_EQ(dialogs[0].parent, nullptr);
@@ -214,12 +214,12 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
   ASSERT_TRUE(
       app.Platform().AnswerDialog(2, Failure(ErrorCode::IoError, "no portal")));
   const std::vector<BMessage> received = app.Received().WaitFor(4);
-  const std::vector<platform::FileDialogSpec> dialogs =
+  const std::vector<platform::extension::FileDialogSpec> dialogs =
       app.Platform().Dialogs();
 
   // Then
   ASSERT_EQ(dialogs.size(), 3u);
-  EXPECT_EQ(dialogs[0].kind, platform::FileDialogSpec::Kind::Save);
+  EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::save);
   EXPECT_FALSE(dialogs[0].many);
   // joined with the system's separator (a backslash under Windows)
   EXPECT_EQ(dialogs[0].location,
@@ -268,7 +268,7 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
   panel.AddFilter("Everything", "*");
   panel.AddFilter("Odd", "x-y_1");
   const auto shown = panel.Show();
-  const std::vector<platform::FileDialogSpec> dialogs =
+  const std::vector<platform::extension::FileDialogSpec> dialogs =
       app.Platform().Dialogs();
   ASSERT_TRUE(app.Platform().AnswerDialog(0, std::vector<std::string>{}));
 
@@ -340,7 +340,7 @@ TEST(FilePanelTest, ASaveNameThatIsNoUtf8IsLeftOutOnWindows) {
   ASSERT_TRUE(panel.Show().has_value());
   ASSERT_TRUE(app.Platform().AnswerDialog(0, std::vector<std::string>{}));
   (void)app.Received().WaitFor(1);
-  const std::vector<platform::FileDialogSpec> dialogs =
+  const std::vector<platform::extension::FileDialogSpec> dialogs =
       app.Platform().Dialogs();
 
   // Then
@@ -389,7 +389,7 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   const std::vector<BMessage> received = app->Received().WaitFor(2);
   BMessage reply;
   ASSERT_TRUE(window.SendMessage(BMessage(kShowPanel), &reply).has_value());
-  const std::vector<platform::FileDialogSpec> dialogs =
+  const std::vector<platform::extension::FileDialogSpec> dialogs =
       app->Platform().Dialogs();
   const std::vector<test::FakeWindow*> windows = app->Platform().Windows();
   (void)window.SendMessage(kQuitRequested);
@@ -400,7 +400,7 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
 
   // Then
   ASSERT_EQ(dialogs.size(), 4u);
-  EXPECT_EQ(dialogs[0].kind, platform::FileDialogSpec::Kind::Folder);
+  EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::folder);
   ASSERT_EQ(received.size(), 2u);
   EXPECT_EQ(received[0].GetString("paths", ""), "/kept");
   EXPECT_EQ(received[1].what, kCancel);

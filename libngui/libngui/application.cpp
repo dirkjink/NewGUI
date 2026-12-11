@@ -80,7 +80,7 @@ std::mutex sLock;
 bool sExists = false;
 BMessenger sMessenger;
 std::string sSignature;
-platform::Platform* sPlatform = nullptr;
+platform::extension::Platform* sPlatform = nullptr;
 // the calls of other threads that hold sPlatform (detail::PlatformUse);
 // signaled as the last one ends
 int sPlatformUses = 0;
@@ -120,16 +120,17 @@ bool IsApplicationSignature(std::string_view signature) {
 // The platform as event source of the application's loop.
 class BApplication::PlatformEvents : public BLooper::EventSource {
  public:
-  explicit PlatformEvents(platform::Platform& platform) : fPlatform(platform) {}
+  explicit PlatformEvents(platform::extension::Platform& platform)
+      : fPlatform(platform) {}
 
-  void ProcessEvents() override { fPlatform.ProcessEvents(); }
+  void ProcessEvents() override { fPlatform.process_events(); }
 
-  void WaitForEvents() override { fPlatform.WaitForEvents(); }
+  void WaitForEvents() override { fPlatform.wait_for_events(); }
 
-  void Wake() override { fPlatform.Wake(); }
+  void Wake() override { fPlatform.wake(); }
 
  private:
-  platform::Platform& fPlatform;
+  platform::extension::Platform& fPlatform;
 };
 
 BApplication::BApplication(std::string_view signature, int argc, char** argv)
@@ -282,7 +283,7 @@ BApplication::~BApplication() {
 }
 
 std::expected<void, Error> BApplication::UsePlatform(
-    std::unique_ptr<platform::Platform> platform) {
+    std::unique_ptr<platform::extension::Platform> platform) {
   if (platform == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no platform");
   }
@@ -290,12 +291,13 @@ std::expected<void, Error> BApplication::UsePlatform(
     return Failure(ErrorCode::InvalidArgument, "the application runs already");
   }
   fPlatform = std::move(platform);
-  fPlatform->SetAppMetadata(fAppMetadata);
+  fPlatform->set_app_metadata(fAppMetadata);
   return {};
 }
 
 std::expected<void, Error> BApplication::UsePlatform(std::string_view name) {
-  auto platform = platform::PlatformRegistry::Default().CreatePreferred(name);
+  auto platform =
+      platform::PlatformRegistry::get_default().create_preferred(name);
   if (!platform.has_value()) {
     return std::unexpected(platform.error());
   }
@@ -314,16 +316,18 @@ std::expected<void, Error> BApplication::SetAppMetadata(
   }
   fAppMetadata = {std::string(name), std::string(version), std::string(id)};
   if (fPlatform != nullptr) {
-    fPlatform->SetAppMetadata(fAppMetadata);
+    fPlatform->set_app_metadata(fAppMetadata);
   }
   return {};
 }
 
-const platform::AppMetadata& BApplication::AppMetadata() const {
+const platform::extension::AppMetadata& BApplication::AppMetadata() const {
   return fAppMetadata;
 }
 
-platform::Platform* BApplication::Platform() const { return fPlatform.get(); }
+platform::extension::Platform* BApplication::Platform() const {
+  return fPlatform.get();
+}
 
 std::expected<void, Error> BApplication::InitCheck() const {
   if (!fValidSignature) {
@@ -359,7 +363,7 @@ int BApplication::Run() {
     _RunOnThisThread();
   } else {
     waitingWork.emplace(
-        [platform = fPlatform.get()] { platform->RunQueuedWork(); });
+        [platform = fPlatform.get()] { platform->run_queued_work(); });
     {
       std::scoped_lock lock(sLock);
       sPlatform = fPlatform.get();
@@ -481,7 +485,7 @@ void BApplication::DispatchMessage(BMessage* message, BHandler* handler) {
       }
       break;
     }
-    case platform::kSystemColorsChanged:
+    case platform::extension::system_colors_changed:
       // the user switched the system's colors
       detail::ApplyColorScheme();
       break;
@@ -618,10 +622,11 @@ void detail::ApplyColorScheme() {
   std::optional<gfx::Color> accent;
   if (sColorScheme == BColorScheme::System) {
     const PlatformUse use;
-    if (platform::Platform* platform = use.Get()) {
-      dark = platform->ColorScheme() == platform::SystemColorScheme::Dark;
+    if (platform::extension::Platform* platform = use.Get()) {
+      dark = platform->color_scheme() ==
+             platform::extension::SystemColorScheme::dark;
       if (sAccentColor == BAccentColor::System) {
-        accent = platform->AccentColor();
+        accent = platform->accent_color();
       }
     }
   }
@@ -667,84 +672,94 @@ std::string detail::AppSignature() {
   return sSignature;
 }
 
-void platform::PlatformWindow::Activate() {}
+void platform::extension::PlatformWindow::activate() {}
 
-void platform::PlatformWindow::SetAlwaysOnTop(bool /* onTop*/) {}
+void platform::extension::PlatformWindow::set_always_on_top(bool /* onTop*/) {}
 
-std::optional<gfx::Rect> platform::PlatformWindow::OuterFrame() const {
+std::optional<gfx::Rect> platform::extension::PlatformWindow::outer_frame()
+    const {
   return std::nullopt;
 }
 
-void platform::PlatformWindow::SetDecorated(bool /* decorated*/) {}
+void platform::extension::PlatformWindow::set_decorated(bool /* decorated*/) {}
 
-void platform::PlatformWindow::Minimize(bool /* minimize*/) {}
+void platform::extension::PlatformWindow::minimize(bool /* minimize*/) {}
 
-std::expected<void, Error> platform::PlatformWindow::SendBehind(
-    PlatformWindow* /* other*/) {
+std::expected<void, Error> platform::extension::PlatformWindow::send_behind(
+    platform::extension::PlatformWindow* /* other*/) {
   return Failure(ErrorCode::NotSupported,
                  "the window system does not restack windows");
 }
 
-void platform::PlatformWindow::SetTextInputArea(gfx::Rect /* rect*/,
-                                                int32 /* cursor*/) {}
+void platform::extension::PlatformWindow::set_text_input_area(
+    gfx::Rect /* rect*/, int32 /* cursor*/) {}
 
-void platform::PlatformWindow::ClearComposition() {}
+void platform::extension::PlatformWindow::clear_composition() {}
 
-bool platform::PlatformWindow::IsAccessibilityActive() const { return false; }
+bool platform::extension::PlatformWindow::is_accessibility_active() const {
+  return false;
+}
 
-bool platform::PlatformWindow::DrawsLists() const { return false; }
+bool platform::extension::PlatformWindow::draws_lists() const { return false; }
 
-std::expected<void, Error>
-// The virtual's signature in Platform.hpp.
-// NOLINTNEXTLINE(performance-unnecessary-value-param)
-platform::PlatformWindow::PresentList(gfx::DisplayListRef /* frame*/,
-                                      const gfx::Color& /* clear*/) {
+std::expected<void, Error> platform::extension::PlatformWindow::present_list(
+    // The virtual's signature in platform.hpp.
+    // NOLINTNEXTLINE(performance-unnecessary-value-param)
+    gfx::DisplayListRef /* frame*/, const gfx::Color& /* clear*/) {
   return Failure(ErrorCode::NotSupported, "the platform does not render lists");
 }
 
-std::expected<platform::ShownFrame, Error>
-platform::PlatformWindow::ReadShownFrame() {
+std::expected<platform::extension::ShownFrame, Error>
+platform::extension::PlatformWindow::read_shown_frame() {
   return Failure(ErrorCode::NotSupported, "the platform does not render lists");
 }
 
-bool platform::PlatformWindow::CanDragToSystem() const { return false; }
+bool platform::extension::PlatformWindow::can_drag_to_system() const {
+  return false;
+}
 
 std::expected<void, Error>
-// The virtual's signature in Platform.hpp.
-// NOLINTNEXTLINE(performance-unnecessary-value-param)
-platform::PlatformWindow::StartSystemDrag(std::vector<DragItem> /* items*/) {
+platform::extension::PlatformWindow::start_system_drag(
+    // The virtual's signature in platform.hpp.
+    // NOLINTNEXTLINE(performance-unnecessary-value-param)
+    std::vector<platform::extension::DragItem> /* items*/) {
   return Failure(ErrorCode::NotSupported,
                  "the platform has no drags to other applications");
 }
 
-bool platform::PlatformWindow::HasSystemMenuBar() const { return false; }
-
-void
-// The virtual's signature in Platform.hpp.
-// NOLINTBEGIN(performance-unnecessary-value-param)
-platform::PlatformWindow::SetSystemMenuBar(
-    std::vector<SystemMenuItem> /* menus*/) {}
-// NOLINTEND(performance-unnecessary-value-param)
-
-void platform::PlatformWindow::SetFrameLayout(
-    const WindowFrameLayout& /* layout*/) {}
-
-void platform::PlatformWindow::SetMaterials(
-    const std::vector<MaterialArea>& /* areas*/) {}
-
-bool platform::Platform::HasTransparentWindows() const { return false; }
-
-bool platform::Platform::HasMaterials() const { return false; }
-
-platform::SystemColorScheme platform::Platform::ColorScheme() const {
-  return SystemColorScheme::Unknown;
+bool platform::extension::PlatformWindow::has_system_menu_bar() const {
+  return false;
 }
 
-std::optional<gfx::Color> platform::Platform::AccentColor() const {
+void
+// The virtual's signature in platform.hpp.
+// NOLINTBEGIN(performance-unnecessary-value-param)
+platform::extension::PlatformWindow::set_system_menu_bar(
+    std::vector<platform::extension::SystemMenuItem> /* menus*/) {}
+// NOLINTEND(performance-unnecessary-value-param)
+
+void platform::extension::PlatformWindow::set_frame_layout(
+    const platform::extension::WindowFrameLayout& /* layout*/) {}
+
+void platform::extension::PlatformWindow::set_materials(
+    const std::vector<platform::extension::MaterialArea>& /* areas*/) {}
+
+bool platform::extension::Platform::has_transparent_windows() const {
+  return false;
+}
+
+bool platform::extension::Platform::has_materials() const { return false; }
+
+platform::extension::SystemColorScheme
+platform::extension::Platform::color_scheme() const {
+  return platform::extension::SystemColorScheme::unknown;
+}
+
+std::optional<gfx::Color> platform::extension::Platform::accent_color() const {
   return std::nullopt;
 }
 
-void platform::PlatformWindow::UpdateAccessibility(
+void platform::extension::PlatformWindow::update_accessibility(
     const accessibility::AccessibleTree& /* tree*/) {}
 
 void BApplication::SetCursor(const BCursor& cursor) {
@@ -763,7 +778,8 @@ bool BApplication::IsCursorHidden() {
   return detail::CursorState::Default().IsHidden();
 }
 
-bool platform::CursorShape::operator==(const CursorShape& other) const {
+bool platform::extension::CursorSpec::operator==(
+    const platform::extension::CursorSpec& other) const {
   if (image != nullptr || other.image != nullptr) {
     return image != nullptr && other.image != nullptr &&
            (image == other.image || *image == *other.image);
@@ -771,38 +787,40 @@ bool platform::CursorShape::operator==(const CursorShape& other) const {
   return system == other.system;
 }
 
-void platform::Platform::RunQueuedWork() {}
+void platform::extension::Platform::run_queued_work() {}
 
-void platform::Platform::SetCursor(const CursorShape& /* cursor*/) {}
+void platform::extension::Platform::set_cursor(
+    const platform::extension::CursorSpec& /* cursor*/) {}
 
-void platform::Platform::SetCursorVisible(bool /* visible*/) {}
+void platform::extension::Platform::set_cursor_visible(bool /* visible*/) {}
 
-std::expected<void, Error> platform::Platform::ShowFileDialog(
-    const FileDialogSpec& /* spec*/,
-    // The virtual's signature in Platform.hpp.
+std::expected<void, Error> platform::extension::Platform::show_file_dialog(
+    const platform::extension::FileDialogSpec& /* spec*/,
+    // The virtual's signature in platform.hpp.
     // NOLINTNEXTLINE(performance-unnecessary-value-param)
-    std::function<void(FileDialogResult)> /* done*/) {
+    std::function<void(platform::extension::FileDialogResult)> /* done*/) {
   return Failure(ErrorCode::NotSupported, "no file dialogs");
 }
 
-std::expected<void, Error> platform::Platform::ShowNotification(
-    const NotificationSpec& /* spec*/) {
+std::expected<void, Error> platform::extension::Platform::show_notification(
+    const platform::extension::NotificationSpec& /* spec*/) {
   return Failure(ErrorCode::NotSupported, "no notifications");
 }
 
-void platform::Platform::SetAppMetadata(const AppMetadata& /* metadata*/) {}
+void platform::extension::Platform::set_app_metadata(
+    const platform::extension::AppMetadata& /* metadata*/) {}
 
-std::expected<void, Error> platform::Platform::SetClipboard(
-    const ClipboardData& /* data*/) {
+std::expected<void, Error> platform::extension::Platform::set_clipboard(
+    const platform::extension::ClipboardData& /* data*/) {
   return Failure(ErrorCode::NotSupported, "no clipboard");
 }
 
-std::expected<platform::ClipboardData, Error> platform::Platform::Clipboard()
-    const {
+std::expected<platform::extension::ClipboardData, Error>
+platform::extension::Platform::clipboard() const {
   return Failure(ErrorCode::NotSupported, "no clipboard");
 }
 
-platform::Platform* platform::Current() {
+platform::extension::Platform* platform::extension::current() {
   std::scoped_lock lock(sLock);
   return sPlatform;
 }
@@ -827,7 +845,9 @@ detail::PlatformUse::~PlatformUse() {
   }
 }
 
-platform::Platform* detail::PlatformUse::Get() const { return fPlatform; }
+platform::extension::Platform* detail::PlatformUse::Get() const {
+  return fPlatform;
+}
 
 // #pragma mark - Scripting
 

@@ -359,7 +359,7 @@ void MenuTracker::Stop(BMenuItem* chosen, bool endedLater) {
     done(chosen);
   }
   if (ended && endedLater) {
-    (void)window->PostMessage(platform::kSystemMenusEnded);
+    (void)window->PostMessage(platform::extension::system_menus_ended);
   } else if (ended) {
     window->MenusEnded();
   }

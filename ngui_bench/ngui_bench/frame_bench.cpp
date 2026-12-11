@@ -213,8 +213,8 @@ class Scene {
   Scene& operator=(const Scene&) = delete;
 
   platform::HeadlessWindow* PlatformWindow() const {
-    for (platform::HeadlessWindow* window : fDriver->platform().Windows()) {
-      if (!window->IsPopup()) {
+    for (platform::HeadlessWindow* window : fDriver->platform().windows()) {
+      if (!window->is_popup()) {
         return window;
       }
     }
@@ -225,10 +225,10 @@ class Scene {
   // time from sending to the frame.
   std::chrono::duration<double> Frame(std::uint32_t what) const {
     const platform::HeadlessWindow* window = PlatformWindow();
-    const std::size_t before = window->CountFrames();
+    const std::size_t before = window->count_frames();
     const auto start = std::chrono::steady_clock::now();
     (void)fWindow.SendMessage(what);
-    while (window->CountFrames() == before) {
+    while (window->count_frames() == before) {
       std::this_thread::yield();
     }
     return std::chrono::steady_clock::now() - start;
@@ -293,7 +293,7 @@ void PresentBenchmark(benchmark::State& state, DeviceSize size, float scale) {
   const std::vector<gfx::IntRect> areas = {{0, 0, size.width, size.height}};
   platform::HeadlessWindow* window = scene.PlatformWindow();
   for (auto _ : state) {
-    benchmark::DoNotOptimize(window->Present(*pixels, areas));
+    benchmark::DoNotOptimize(window->present(*pixels, areas));
   }
   state.counters["pixels"] = static_cast<double>(size.width) * size.height;
 }

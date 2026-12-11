@@ -37,18 +37,18 @@ std::string NameOf(const std::string& signature) {
   return std::string(name);
 }
 
-platform::NotificationSpec::Kind KindOf(BNotificationType type) {
+platform::extension::NotificationSpec::Kind KindOf(BNotificationType type) {
   switch (type) {
     case BNotificationType::Important:
-      return platform::NotificationSpec::Kind::Important;
+      return platform::extension::NotificationSpec::Kind::important;
     case BNotificationType::Error:
-      return platform::NotificationSpec::Kind::Error;
+      return platform::extension::NotificationSpec::Kind::error;
     case BNotificationType::Progress:
-      return platform::NotificationSpec::Kind::Progress;
+      return platform::extension::NotificationSpec::Kind::progress;
     case BNotificationType::Information:
       break;
   }
-  return platform::NotificationSpec::Kind::Information;
+  return platform::extension::NotificationSpec::Kind::information;
 }
 
 // Haiku's notification icon of \a type (data/icons/haiku/svg/Notify_*, by
@@ -72,20 +72,20 @@ std::string_view IconNameOf(BNotificationType type) {
 constexpr float kDefaultIconSize = 64;
 
 // \a icon into \a spec as RGBA bytes, not premultiplied.
-void PutIcon(platform::NotificationSpec& spec, const BBitmap& icon) {
+void PutIcon(platform::extension::NotificationSpec& spec, const BBitmap& icon) {
   // B_RGBA32 lies as B, G, R, A in memory
   BBitmap rgba(icon.Bounds(), BColorSpace::RGBA32);
   if (!rgba.IsValid() || !rgba.ImportBits(icon).has_value()) {
     return;
   }
   const gfx::Rect bounds = rgba.Bounds();
-  spec.iconWidth = static_cast<std::int32_t>(bounds.x1 - bounds.x0);
-  spec.iconHeight = static_cast<std::int32_t>(bounds.y1 - bounds.y0);
+  spec.icon_width = static_cast<std::int32_t>(bounds.x1 - bounds.x0);
+  spec.icon_height = static_cast<std::int32_t>(bounds.y1 - bounds.y0);
   const auto row = static_cast<std::size_t>(rgba.BytesPerRow());
-  const auto width = static_cast<std::size_t>(spec.iconWidth);
-  spec.icon.resize(width * static_cast<std::size_t>(spec.iconHeight) * 4);
+  const auto width = static_cast<std::size_t>(spec.icon_width);
+  spec.icon.resize(width * static_cast<std::size_t>(spec.icon_height) * 4);
   const std::span<const std::uint8_t> bits = std::as_const(rgba).Bits();
-  for (std::size_t y = 0; y < static_cast<std::size_t>(spec.iconHeight); y++) {
+  for (std::size_t y = 0; y < static_cast<std::size_t>(spec.icon_height); y++) {
     for (std::size_t x = 0; x < width; x++) {
       const std::uint8_t* from = bits.data() + y * row + x * 4;
       std::uint8_t* to = spec.icon.data() + (y * width + x) * 4;
@@ -189,11 +189,11 @@ std::expected<void, Error> BNotification::SetIcon(const BBitmap* icon) {
 
 std::expected<void, Error> BNotification::Send(Clock::Time timeout) const {
   const detail::PlatformUse use;
-  platform::Platform* platform = use.Get();
+  platform::extension::Platform* platform = use.Get();
   if (platform == nullptr) {
     return Failure(ErrorCode::NotSupported, "no running application");
   }
-  platform::NotificationSpec spec;
+  platform::extension::NotificationSpec spec;
   spec.kind = KindOf(fType);
   spec.application = fSourceName;
   spec.group = fGroup;
@@ -206,7 +206,7 @@ std::expected<void, Error> BNotification::Send(Clock::Time timeout) const {
           ? std::chrono::milliseconds(-1)
           : std::chrono::duration_cast<std::chrono::milliseconds>(timeout);
   spec.target = AppMessenger();
-  spec.onClick = fOnClick;
+  spec.on_click = fOnClick;
   if (fIcon != nullptr) {
     PutIcon(spec, *fIcon);
   } else {
@@ -218,7 +218,7 @@ std::expected<void, Error> BNotification::Send(Clock::Time timeout) const {
       PutIcon(spec, icon);
     }
   }
-  return platform->ShowNotification(spec);
+  return platform->show_notification(spec);
 }
 
 }  // namespace ngui

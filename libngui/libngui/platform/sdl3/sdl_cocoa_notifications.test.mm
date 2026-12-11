@@ -30,13 +30,13 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::platform;
-using namespace ngui::platform::sdl3;
+using namespace ngui::platform::details;
 using namespace ngui::test;
 
-constexpr std::uint32_t kOpened = 0x6f70656e;  // 'open'
+constexpr std::uint32_t opened_message = 0x6f70656e;  // 'open'
 
 TEST(SdlCocoaNotificationsTest, ANotificationBecomesARequest) {
-  // What is tested: Notifications as content of requests (ContentOf()):
+  // What is tested: Notifications as content of requests (content_of()):
   // an Important one from "example-mail" in the group "Mail" with the id
   // "mail"; a Progress one at 0.75 with the text "Fetching" and no id; an
   // Information one.
@@ -49,40 +49,40 @@ TEST(SdlCocoaNotificationsTest, ANotificationBecomesARequest) {
   // Haiku's groups do (module P5).
   //
   // Given
-  NotificationSpec mail;
-  mail.kind = NotificationSpec::Kind::Important;
+  extension::NotificationSpec mail;
+  mail.kind = extension::NotificationSpec::Kind::important;
   mail.application = "example-mail";
   mail.group = "Mail";
   mail.id = "mail";
   mail.title = "New mail";
   mail.content = "From Ada";
-  NotificationSpec progress;
-  progress.kind = NotificationSpec::Kind::Progress;
+  extension::NotificationSpec progress;
+  progress.kind = extension::NotificationSpec::Kind::progress;
   progress.application = "example-mail";
   progress.content = "Fetching";
   progress.progress = 0.75f;
-  NotificationSpec plain;
+  extension::NotificationSpec plain;
 
   // When
-  const CocoaNotificationContent first = ContentOf(mail);
-  const CocoaNotificationContent second = ContentOf(progress);
-  const CocoaNotificationContent third = ContentOf(plain);
+  const CocoaNotificationContent first = content_of(mail);
+  const CocoaNotificationContent second = content_of(progress);
+  const CocoaNotificationContent third = content_of(plain);
 
   // Then
   EXPECT_EQ(first.identifier, "mail");
   EXPECT_EQ(first.title, "New mail");
   EXPECT_EQ(first.body, "From Ada");
   EXPECT_EQ(first.thread, "Mail");
-  EXPECT_TRUE(first.timeSensitive);
+  EXPECT_TRUE(first.time_sensitive);
   EXPECT_EQ(second.identifier.size(), 36u);
   EXPECT_EQ(second.body, "Fetching\n75 %");
   EXPECT_EQ(second.thread, "example-mail");
-  EXPECT_FALSE(second.timeSensitive);
+  EXPECT_FALSE(second.time_sensitive);
   EXPECT_NE(third.identifier, second.identifier);
 }
 
 TEST(SdlCocoaNotificationsTest, WithoutABundleThereAreNone) {
-  // What is tested: CocoaNotifications::Create() in the test program,
+  // What is tested: CocoaNotifications::create() in the test program,
   // which is no application bundle (no bundle identifier).
   // Success criteria: It fails with NotSupported (instead of
   // UNUserNotificationCenter throwing).
@@ -95,7 +95,7 @@ TEST(SdlCocoaNotificationsTest, WithoutABundleThereAreNone) {
   }
 
   // When
-  const auto created = CocoaNotifications::Create();
+  const auto created = CocoaNotifications::create();
 
   // Then
   ASSERT_FALSE(created.has_value());
@@ -103,11 +103,11 @@ TEST(SdlCocoaNotificationsTest, WithoutABundleThereAreNone) {
 }
 
 TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage) {
-  // What is tested: The click messages kept by identifier (Remember(), as
-  // Show() keeps them): "mail" with kOpened to a looper of the test, then
+  // What is tested: The click messages kept by identifier (remember(), as
+  // show() keeps them): "mail" with opened_message to a looper of the test, then
   // "done" without one; the user clicks "done", "mail" and "unknown"
-  // (Clicked(), as the center's delegate does for the default action).
-  // Success criteria: The looper gets kOpened once.
+  // (clicked(), as the center's delegate does for the default action).
+  // Success criteria: The looper gets opened_message once.
   // Why it matters: A click on a notification must reach the application
   // (module P5), and only for the notification that has a click message.
   //
@@ -116,22 +116,23 @@ TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage) {
   const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
   const BMessenger looper = *started;
-  NotificationSpec mail;
+  extension::NotificationSpec mail;
   mail.target = looper;
-  mail.onClick = BMessage(kOpened);
-  NotificationSpec done;
+  mail.on_click = BMessage(opened_message);
+  extension::NotificationSpec done;
 
   // When
-  CocoaNotifications::Remember("mail", mail);
-  CocoaNotifications::Remember("done", done);
-  CocoaNotifications::Clicked("done");
-  CocoaNotifications::Clicked("mail");
-  CocoaNotifications::Clicked("unknown");
+  CocoaNotifications::remember("mail", mail);
+  CocoaNotifications::remember("done", done);
+  CocoaNotifications::clicked("done");
+  CocoaNotifications::clicked("mail");
+  CocoaNotifications::clicked("unknown");
   const bool clicked = record->WaitFor(1);
 
   // Then
   ASSERT_TRUE(clicked);
-  EXPECT_EQ(record->Received(), (std::vector<std::string>{"looper:" + std::to_string(kOpened)}));
+  EXPECT_EQ(record->Received(),
+            (std::vector<std::string>{"looper:" + std::to_string(opened_message)}));
   (void)looper.SendMessage(kQuitRequested);
 }
 
@@ -149,39 +150,40 @@ TEST(SdlCocoaNotificationsTest, ClicksAreForgottenOnceDeliveredOrOld) {
   // without end (finding 29 of the defect analysis of 2026-12-06).
   //
   // Given
-  constexpr std::uint32_t kFirst = 0x66727374;  // 'frst'
-  constexpr std::uint32_t kOther = 0x6f746872;  // 'othr'
-  constexpr std::uint32_t kLast = 0x6c617374;   // 'last'
+  constexpr std::uint32_t first_message = 0x66727374;  // 'frst'
+  constexpr std::uint32_t other_message = 0x6f746872;  // 'othr'
+  constexpr std::uint32_t last_message = 0x6c617374;   // 'last'
   auto record = std::make_shared<LooperRecord>();
   const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
   const BMessenger looper = *started;
-  NotificationSpec first;
+  extension::NotificationSpec first;
   first.target = looper;
-  first.onClick = BMessage(kFirst);
-  NotificationSpec other;
+  first.on_click = BMessage(first_message);
+  extension::NotificationSpec other;
   other.target = looper;
-  other.onClick = BMessage(kOther);
-  NotificationSpec last;
+  other.on_click = BMessage(other_message);
+  extension::NotificationSpec last;
   last.target = looper;
-  last.onClick = BMessage(kLast);
-  CocoaNotifications::Remember("first", first);
+  last.on_click = BMessage(last_message);
+  CocoaNotifications::remember("first", first);
   for (int i = 0; i < 256; i++) {
-    CocoaNotifications::Remember("n" + std::to_string(i), other);
+    CocoaNotifications::remember("n" + std::to_string(i), other);
   }
 
   // When
-  CocoaNotifications::Clicked("first");
-  CocoaNotifications::Clicked("n255");
-  CocoaNotifications::Clicked("n255");
-  CocoaNotifications::Remember("last", last);
-  CocoaNotifications::Clicked("last");
+  CocoaNotifications::clicked("first");
+  CocoaNotifications::clicked("n255");
+  CocoaNotifications::clicked("n255");
+  CocoaNotifications::remember("last", last);
+  CocoaNotifications::clicked("last");
   const bool clicked = record->WaitFor(2);
 
   // Then
   ASSERT_TRUE(clicked);
-  EXPECT_EQ(record->Received(), (std::vector<std::string>{"looper:" + std::to_string(kOther),
-                                                          "looper:" + std::to_string(kLast)}));
+  EXPECT_EQ(record->Received(),
+            (std::vector<std::string>{"looper:" + std::to_string(other_message),
+                                      "looper:" + std::to_string(last_message)}));
   (void)looper.SendMessage(kQuitRequested);
 }
 

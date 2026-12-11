@@ -20,43 +20,43 @@
 #endif
 #include <windows.h>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
 class WinAccent final : public SystemAccent {
  public:
   WinAccent(HKEY key, std::wstring value, Changed changed)
-      : fKey(key),
-        fValue(std::move(value)),
-        fChanged(std::move(changed)),
-        fKeyChanged(CreateEventW(nullptr, FALSE, FALSE, nullptr)),
-        fStop(CreateEventW(nullptr, TRUE, FALSE, nullptr)) {
-    fColor = _Read();
-    // armed before the thread runs, so no change after _Read() is missed
-    _Arm();
-    fThread = std::thread([this] { _Run(); });
+      : key_(key),
+        value_(std::move(value)),
+        changed_(std::move(changed)),
+        key_changed_(CreateEventW(nullptr, FALSE, FALSE, nullptr)),
+        stop_(CreateEventW(nullptr, TRUE, FALSE, nullptr)) {
+    color_ = read();
+    // armed before the thread runs, so no change after read() is missed
+    arm();
+    thread_ = std::thread([this] { run(); });
   }
 
   ~WinAccent() override {
-    SetEvent(fStop);
-    fThread.join();
-    RegCloseKey(fKey);
-    CloseHandle(fKeyChanged);
-    CloseHandle(fStop);
+    SetEvent(stop_);
+    thread_.join();
+    RegCloseKey(key_);
+    CloseHandle(key_changed_);
+    CloseHandle(stop_);
   }
 
-  std::optional<gfx::Color> Color() const override {
-    std::scoped_lock lock(fLock);
-    return fColor;
+  std::optional<gfx::Color> color() const override {
+    std::scoped_lock lock(lock_);
+    return color_;
   }
 
  private:
   // 0xAABBGGRR, std::nullopt without the value
-  std::optional<gfx::Color> _Read() const {
+  std::optional<gfx::Color> read() const {
     DWORD abgr = 0;
     DWORD size = sizeof(abgr);
-    if (RegGetValueW(fKey, nullptr, fValue.c_str(), RRF_RT_REG_DWORD, nullptr,
+    if (RegGetValueW(key_, nullptr, value_.c_str(), RRF_RT_REG_DWORD, nullptr,
                      &abgr, &size) != ERROR_SUCCESS) {
       return std::nullopt;
     }
@@ -66,44 +66,44 @@ class WinAccent final : public SystemAccent {
     return gfx::Color::FromRgba8(byte(0), byte(8), byte(16), 255);
   }
 
-  void _Arm() {
-    // asynchronous: fKeyChanged is signaled once; armed anew after each
-    (void)RegNotifyChangeKeyValue(fKey, FALSE, REG_NOTIFY_CHANGE_LAST_SET,
-                                  fKeyChanged, TRUE);
+  void arm() {
+    // asynchronous: key_changed_ is signaled once; armed anew after each
+    (void)RegNotifyChangeKeyValue(key_, FALSE, REG_NOTIFY_CHANGE_LAST_SET,
+                                  key_changed_, TRUE);
   }
 
-  void _Run() {
-    const HANDLE events[] = {fStop, fKeyChanged};
+  void run() {
+    const HANDLE events[] = {stop_, key_changed_};
     while (WaitForMultipleObjects(2, events, FALSE, INFINITE) ==
            WAIT_OBJECT_0 + 1) {
-      _Arm();
-      const std::optional<gfx::Color> color = _Read();
+      arm();
+      const std::optional<gfx::Color> color = read();
       {
-        std::scoped_lock lock(fLock);
-        if (fColor == color) {
+        std::scoped_lock lock(lock_);
+        if (color_ == color) {
           continue;
         }
-        fColor = color;
+        color_ = color;
       }
-      fChanged();
+      changed_();
     }
   }
 
-  HKEY fKey;
-  std::wstring fValue;
-  Changed fChanged;
-  HANDLE fKeyChanged;
-  HANDLE fStop;
-  mutable std::mutex fLock;
-  std::optional<gfx::Color> fColor;
-  std::thread fThread;
+  HKEY key_;
+  std::wstring value_;
+  Changed changed_;
+  HANDLE key_changed_;
+  HANDLE stop_;
+  mutable std::mutex lock_;
+  std::optional<gfx::Color> color_;
+  std::thread thread_;
 };
 
 }  // namespace
 
-std::unique_ptr<SystemAccent> CreateWinAccent(const std::wstring& key,
-                                              const std::wstring& value,
-                                              SystemAccent::Changed changed) {
+std::unique_ptr<SystemAccent> create_win_accent(const std::wstring& key,
+                                                const std::wstring& value,
+                                                SystemAccent::Changed changed) {
   HKEY opened = nullptr;
   if (RegOpenKeyExW(HKEY_CURRENT_USER, key.c_str(), 0,
                     KEY_QUERY_VALUE | KEY_NOTIFY, &opened) != ERROR_SUCCESS) {
@@ -112,10 +112,10 @@ std::unique_ptr<SystemAccent> CreateWinAccent(const std::wstring& key,
   return std::make_unique<WinAccent>(opened, value, std::move(changed));
 }
 
-std::unique_ptr<SystemAccent> CreateSystemAccent(
+std::unique_ptr<SystemAccent> create_system_accent(
     SystemAccent::Changed changed) {
-  return CreateWinAccent(L"Software\\Microsoft\\Windows\\DWM", L"AccentColor",
-                         std::move(changed));
+  return create_win_accent(L"Software\\Microsoft\\Windows\\DWM", L"AccentColor",
+                           std::move(changed));
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

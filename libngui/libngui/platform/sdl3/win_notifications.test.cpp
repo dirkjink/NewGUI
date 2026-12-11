@@ -44,14 +44,14 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::platform;
-using namespace ngui::platform::sdl3;
+using namespace ngui::platform::details;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kOpened = 0x6f70656e;  // 'open'
+constexpr std::uint32_t opened_message = 0x6f70656e;  // 'open'
 
 TEST(WinNotificationsTest, ANotificationBecomesABalloon) {
-  // What is tested: Notifications as balloons (BalloonOf()): an Important
+  // What is tested: Notifications as balloons (balloon_of()): an Important
   // one from "example-mail" in the group "Mail"; an Error one without a
   // group; a Progress one at 0.75 with the text "Fetching"; one with a
   // 32 × 32 icon; one with a title of 70 "é" and a text of 254 "a" and
@@ -66,34 +66,34 @@ TEST(WinNotificationsTest, ANotificationBecomesABalloon) {
   // broken character (module P5).
   //
   // Given
-  NotificationSpec important;
-  important.kind = NotificationSpec::Kind::Important;
+  extension::NotificationSpec important;
+  important.kind = extension::NotificationSpec::Kind::important;
   important.application = "example-mail";
   important.group = "Mail";
   important.title = "New mail";
-  NotificationSpec error;
-  error.kind = NotificationSpec::Kind::Error;
+  extension::NotificationSpec error;
+  error.kind = extension::NotificationSpec::Kind::error;
   error.application = "example-mail";
-  NotificationSpec progress;
-  progress.kind = NotificationSpec::Kind::Progress;
+  extension::NotificationSpec progress;
+  progress.kind = extension::NotificationSpec::Kind::progress;
   progress.content = "Fetching";
   progress.progress = 0.75f;
-  NotificationSpec icon;
-  icon.iconWidth = 32;
-  icon.iconHeight = 32;
+  extension::NotificationSpec icon;
+  icon.icon_width = 32;
+  icon.icon_height = 32;
   icon.icon.assign(32 * 32 * 4, 255);
-  NotificationSpec longer;
+  extension::NotificationSpec longer;
   for (int i = 0; i < 70; i++) {
     longer.title += "\xC3\xA9";
   }
   longer.content = std::string(254, 'a') + "\xF0\x9F\x98\x80";
 
   // When
-  const Balloon first = BalloonOf(important);
-  const Balloon second = BalloonOf(error);
-  const Balloon third = BalloonOf(progress);
-  const Balloon fourth = BalloonOf(icon);
-  const Balloon fifth = BalloonOf(longer);
+  const Balloon first = balloon_of(important);
+  const Balloon second = balloon_of(error);
+  const Balloon third = balloon_of(progress);
+  const Balloon fourth = balloon_of(icon);
+  const Balloon fifth = balloon_of(longer);
 
   // Then
   EXPECT_EQ(first.tip, L"Mail");
@@ -112,18 +112,18 @@ TEST(WinNotificationsTest, ANotificationBecomesABalloon) {
 
 TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   // What is tested: The icon in the notification area (WinNotifications)
-  // shows a notification with a click message (kOpened to a looper of the
-  // test) and a 16 × 16 icon; the shell's click on the balloon
+  // shows a notification with a click message (opened_message to a looper of
+  // the test) and a 16 × 16 icon; the shell's click on the balloon
   // (NIN_BALLOONUSERCLICK to the icon's window) comes; then a
   // notification without a click message and a click on it.
-  // Success criteria: Both balloons are shown; the looper gets kOpened
+  // Success criteria: Both balloons are shown; the looper gets opened_message
   // once, after the first click only. Skipped without a taskbar.
   // Why it matters: On Windows the balloon is the notification (module
   // P5); its click must reach the application, and a balloon without a
   // click message must not send the one before it.
   //
   // Given
-  auto created = WinNotifications::Create();
+  auto created = WinNotifications::create();
   if (!created.has_value()) {
     GTEST_SKIP() << created.error().message;
   }
@@ -132,48 +132,49 @@ TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
   const BMessenger looper = *started;
-  NotificationSpec mail;
+  extension::NotificationSpec mail;
   mail.application = "example-mail";
   mail.title = "New mail";
   mail.content = "From Ada";
-  mail.iconWidth = 16;
-  mail.iconHeight = 16;
+  mail.icon_width = 16;
+  mail.icon_height = 16;
   mail.icon.assign(16 * 16 * 4, 200);
   mail.target = looper;
-  mail.onClick = BMessage(kOpened);
-  NotificationSpec plain;
+  mail.on_click = BMessage(opened_message);
+  extension::NotificationSpec plain;
   plain.title = "Done";
-  auto* window = static_cast<HWND>(notifications.Window());
+  auto* window = static_cast<HWND>(notifications.window());
   const auto click = [window] {
-    (void)SendMessageW(window, kNotificationIconMessage, 0,
+    (void)SendMessageW(window, notification_icon_message, 0,
                        MAKELPARAM(NIN_BALLOONUSERCLICK, 1));
   };
-  const auto waitShown = [&notifications](std::size_t count) {
+  const auto wait_shown = [&notifications](std::size_t count) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (notifications.CountShown() < count &&
+    while (notifications.count_shown() < count &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(5ms);
     }
-    return notifications.CountShown() >= count;
+    return notifications.count_shown() >= count;
   };
 
   // When
-  notifications.Show(mail);
-  const bool shownFirst = waitShown(1);
+  notifications.show(mail);
+  const bool shown_first = wait_shown(1);
   click();
   const bool clicked = record->WaitFor(1);
-  notifications.Show(plain);
-  const bool shownSecond = waitShown(2);
+  notifications.show(plain);
+  const bool shown_second = wait_shown(2);
   click();
   std::this_thread::sleep_for(100ms);
 
   // Then
-  EXPECT_TRUE(shownFirst);
-  EXPECT_TRUE(shownSecond);
+  EXPECT_TRUE(shown_first);
+  EXPECT_TRUE(shown_second);
   ASSERT_TRUE(clicked);
   const std::vector<std::string> received = record->Received();
-  EXPECT_EQ(received,
-            (std::vector<std::string>{"looper:" + std::to_string(kOpened)}));
+  EXPECT_EQ(
+      received,
+      (std::vector<std::string>{"looper:" + std::to_string(opened_message)}));
   (void)looper.SendMessage(kQuitRequested);
 }
 

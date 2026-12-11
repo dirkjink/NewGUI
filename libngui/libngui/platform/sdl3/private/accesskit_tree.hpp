@@ -18,21 +18,21 @@
 
 #include <libngui/platform/sdl3/private/accesskit.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 // The node of \a node as AccessKit has it; the window's node (the tree's
 // first) scales logical to device pixels by \a scale.
-accesskit_node* MakeNode(const accessibility::AccessibleNode& node, bool root,
-                         double scale);
+accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
+                          double scale);
 // The whole of \a tree as an update; the caller owns it.
-accesskit_tree_update* MakeTreeUpdate(const accessibility::AccessibleTree& tree,
-                                      double scale);
+accesskit_tree_update* make_tree_update(
+    const accessibility::AccessibleTree& tree, double scale);
 // A tree of the window alone (node \a id, \a title), before the window
 // passed its own on.
-accesskit_tree_update* MakePlaceholderUpdate(std::uint64_t id,
-                                             const std::string& title);
+accesskit_tree_update* make_placeholder_update(std::uint64_t id,
+                                               const std::string& title);
 // \a request as accessible_action for the window; nullopt for an action
 // NewGUI does not take.
-std::optional<BMessage> ActionMessage(const accesskit_action_request& request);
+std::optional<BMessage> action_message(const accesskit_action_request& request);
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

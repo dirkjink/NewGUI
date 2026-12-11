@@ -191,7 +191,7 @@ struct MessageDelivery {
 
 // The work a thread goes on doing while it waits for another thread: set
 // for its lifetime on the thread that makes it. BApplication::Run() sets
-// the platform's RunQueuedWork() on the main thread, since the window it
+// the platform's run_queued_work() on the main thread, since the window it
 // waits for may itself be waiting for work queued for the main thread
 // (e.g. a BAlert made in the window's QuitRequested(), whose platform
 // window the main thread creates). The waits for a reply and for a

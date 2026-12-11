@@ -16,11 +16,11 @@
 
 #include <libngui/private/environment.hpp>
 
-namespace ngui::platform::sdl3::dbus {
+namespace ngui::platform::details::dbus {
 
 namespace {
 
-bool Bind(Library& dbus) {
+bool bind(Library& dbus) {
   dbus.library = dlopen("libdbus-1.so.3", RTLD_NOW | RTLD_LOCAL);
   if (dbus.library == nullptr) {
     return false;
@@ -33,34 +33,35 @@ bool Bind(Library& dbus) {
     function =
         reinterpret_cast<std::remove_reference_t<decltype(function)>>(symbol);
   };
-  bind(dbus.ErrorInit, "dbus_error_init");
-  bind(dbus.ErrorFree, "dbus_error_free");
-  bind(dbus.BusGetPrivate, "dbus_bus_get_private");
-  bind(dbus.BusAddMatch, "dbus_bus_add_match");
-  bind(dbus.ConnectionClose, "dbus_connection_close");
-  bind(dbus.ConnectionUnref, "dbus_connection_unref");
-  bind(dbus.SetExitOnDisconnect, "dbus_connection_set_exit_on_disconnect");
-  bind(dbus.ReadWrite, "dbus_connection_read_write");
-  bind(dbus.PopMessage, "dbus_connection_pop_message");
-  bind(dbus.SendWithReplyAndBlock, "dbus_connection_send_with_reply_and_block");
-  bind(dbus.NewMethodCall, "dbus_message_new_method_call");
-  bind(dbus.MessageUnref, "dbus_message_unref");
-  bind(dbus.IsSignal, "dbus_message_is_signal");
-  bind(dbus.GetArgs, "dbus_message_get_args");
-  bind(dbus.IterInitAppend, "dbus_message_iter_init_append");
-  bind(dbus.AppendBasic, "dbus_message_iter_append_basic");
-  bind(dbus.AppendFixedArray, "dbus_message_iter_append_fixed_array");
-  bind(dbus.OpenContainer, "dbus_message_iter_open_container");
-  bind(dbus.CloseContainer, "dbus_message_iter_close_container");
-  bind(dbus.IterInit, "dbus_message_iter_init");
-  bind(dbus.IterArgType, "dbus_message_iter_get_arg_type");
-  bind(dbus.IterRecurse, "dbus_message_iter_recurse");
-  bind(dbus.IterGetBasic, "dbus_message_iter_get_basic");
-  bind(dbus.IterNext, "dbus_message_iter_next");
+  bind(dbus.error_init, "dbus_error_init");
+  bind(dbus.error_free, "dbus_error_free");
+  bind(dbus.bus_get_private, "dbus_bus_get_private");
+  bind(dbus.bus_add_match, "dbus_bus_add_match");
+  bind(dbus.connection_close, "dbus_connection_close");
+  bind(dbus.connection_unref, "dbus_connection_unref");
+  bind(dbus.set_exit_on_disconnect, "dbus_connection_set_exit_on_disconnect");
+  bind(dbus.read_write, "dbus_connection_read_write");
+  bind(dbus.pop_message, "dbus_connection_pop_message");
+  bind(dbus.send_with_reply_and_block,
+       "dbus_connection_send_with_reply_and_block");
+  bind(dbus.new_method_call, "dbus_message_new_method_call");
+  bind(dbus.message_unref, "dbus_message_unref");
+  bind(dbus.is_signal, "dbus_message_is_signal");
+  bind(dbus.get_args, "dbus_message_get_args");
+  bind(dbus.iter_init_append, "dbus_message_iter_init_append");
+  bind(dbus.append_basic, "dbus_message_iter_append_basic");
+  bind(dbus.append_fixed_array, "dbus_message_iter_append_fixed_array");
+  bind(dbus.open_container, "dbus_message_iter_open_container");
+  bind(dbus.close_container, "dbus_message_iter_close_container");
+  bind(dbus.iter_init, "dbus_message_iter_init");
+  bind(dbus.iter_arg_type, "dbus_message_iter_get_arg_type");
+  bind(dbus.iter_recurse, "dbus_message_iter_recurse");
+  bind(dbus.iter_get_basic, "dbus_message_iter_get_basic");
+  bind(dbus.iter_next, "dbus_message_iter_next");
   return complete;
 }
 
-bool HasSessionBus() {
+bool has_session_bus() {
   if (detail::EnvironmentVariable("DBUS_SESSION_BUS_ADDRESS").has_value()) {
     return true;
   }
@@ -73,30 +74,30 @@ bool HasSessionBus() {
 
 }  // namespace
 
-const Library* Load() {
+const Library* load() {
   static const Library* const library = []() -> const Library* {
     static Library functions;
-    return Bind(functions) ? &functions : nullptr;
+    return bind(functions) ? &functions : nullptr;
   }();
   return library;
 }
 
-std::expected<DBusConnection*, Error> ConnectSession(const Library& dbus) {
-  if (!HasSessionBus()) {
+std::expected<DBusConnection*, Error> connect_session(const Library& dbus) {
+  if (!has_session_bus()) {
     return Failure(ErrorCode::NotSupported, "no session bus");
   }
   DBusError error;
-  dbus.ErrorInit(&error);
-  DBusConnection* connection = dbus.BusGetPrivate(DBUS_BUS_SESSION, &error);
+  dbus.error_init(&error);
+  DBusConnection* connection = dbus.bus_get_private(DBUS_BUS_SESSION, &error);
   if (connection == nullptr) {
     const std::string message =
         error.message != nullptr ? error.message : "no session bus";
-    dbus.ErrorFree(&error);
+    dbus.error_free(&error);
     return Failure(ErrorCode::NotSupported, message);
   }
-  dbus.ErrorFree(&error);
-  dbus.SetExitOnDisconnect(connection, FALSE);
+  dbus.error_free(&error);
+  dbus.set_exit_on_disconnect(connection, FALSE);
   return connection;
 }
 
-}  // namespace ngui::platform::sdl3::dbus
+}  // namespace ngui::platform::details::dbus

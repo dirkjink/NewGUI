@@ -15,49 +15,49 @@
 
 #include <libngui/error.hpp>
 
-namespace ngui::platform::sdl3::dbus {
+namespace ngui::platform::details::dbus {
 
 /*! The functions of libdbus NewGUI needs, from libdbus-1.so.3. */
 struct Library {
   void* library = nullptr;
-  void (*ErrorInit)(DBusError*) = nullptr;
-  void (*ErrorFree)(DBusError*) = nullptr;
-  DBusConnection* (*BusGetPrivate)(DBusBusType, DBusError*) = nullptr;
-  void (*BusAddMatch)(DBusConnection*, const char*, DBusError*) = nullptr;
-  void (*ConnectionClose)(DBusConnection*) = nullptr;
-  void (*ConnectionUnref)(DBusConnection*) = nullptr;
-  void (*SetExitOnDisconnect)(DBusConnection*, dbus_bool_t) = nullptr;
-  dbus_bool_t (*ReadWrite)(DBusConnection*, int) = nullptr;
-  DBusMessage* (*PopMessage)(DBusConnection*) = nullptr;
-  DBusMessage* (*SendWithReplyAndBlock)(DBusConnection*, DBusMessage*, int,
-                                        DBusError*) = nullptr;
-  DBusMessage* (*NewMethodCall)(const char*, const char*, const char*,
-                                const char*) = nullptr;
-  void (*MessageUnref)(DBusMessage*) = nullptr;
-  dbus_bool_t (*IsSignal)(DBusMessage*, const char*, const char*) = nullptr;
-  dbus_bool_t (*GetArgs)(DBusMessage*, DBusError*, int, ...) = nullptr;
-  void (*IterInitAppend)(DBusMessage*, DBusMessageIter*) = nullptr;
-  dbus_bool_t (*AppendBasic)(DBusMessageIter*, int, const void*) = nullptr;
-  dbus_bool_t (*AppendFixedArray)(DBusMessageIter*, int, const void*,
-                                  int) = nullptr;
-  dbus_bool_t (*OpenContainer)(DBusMessageIter*, int, const char*,
-                               DBusMessageIter*) = nullptr;
-  dbus_bool_t (*CloseContainer)(DBusMessageIter*, DBusMessageIter*) = nullptr;
-  dbus_bool_t (*IterInit)(DBusMessage*, DBusMessageIter*) = nullptr;
-  int (*IterArgType)(DBusMessageIter*) = nullptr;
-  void (*IterRecurse)(DBusMessageIter*, DBusMessageIter*) = nullptr;
-  void (*IterGetBasic)(DBusMessageIter*, void*) = nullptr;
-  dbus_bool_t (*IterNext)(DBusMessageIter*) = nullptr;
+  void (*error_init)(DBusError*) = nullptr;
+  void (*error_free)(DBusError*) = nullptr;
+  DBusConnection* (*bus_get_private)(DBusBusType, DBusError*) = nullptr;
+  void (*bus_add_match)(DBusConnection*, const char*, DBusError*) = nullptr;
+  void (*connection_close)(DBusConnection*) = nullptr;
+  void (*connection_unref)(DBusConnection*) = nullptr;
+  void (*set_exit_on_disconnect)(DBusConnection*, dbus_bool_t) = nullptr;
+  dbus_bool_t (*read_write)(DBusConnection*, int) = nullptr;
+  DBusMessage* (*pop_message)(DBusConnection*) = nullptr;
+  DBusMessage* (*send_with_reply_and_block)(DBusConnection*, DBusMessage*, int,
+                                            DBusError*) = nullptr;
+  DBusMessage* (*new_method_call)(const char*, const char*, const char*,
+                                  const char*) = nullptr;
+  void (*message_unref)(DBusMessage*) = nullptr;
+  dbus_bool_t (*is_signal)(DBusMessage*, const char*, const char*) = nullptr;
+  dbus_bool_t (*get_args)(DBusMessage*, DBusError*, int, ...) = nullptr;
+  void (*iter_init_append)(DBusMessage*, DBusMessageIter*) = nullptr;
+  dbus_bool_t (*append_basic)(DBusMessageIter*, int, const void*) = nullptr;
+  dbus_bool_t (*append_fixed_array)(DBusMessageIter*, int, const void*,
+                                    int) = nullptr;
+  dbus_bool_t (*open_container)(DBusMessageIter*, int, const char*,
+                                DBusMessageIter*) = nullptr;
+  dbus_bool_t (*close_container)(DBusMessageIter*, DBusMessageIter*) = nullptr;
+  dbus_bool_t (*iter_init)(DBusMessage*, DBusMessageIter*) = nullptr;
+  int (*iter_arg_type)(DBusMessageIter*) = nullptr;
+  void (*iter_recurse)(DBusMessageIter*, DBusMessageIter*) = nullptr;
+  void (*iter_get_basic)(DBusMessageIter*, void*) = nullptr;
+  dbus_bool_t (*iter_next)(DBusMessageIter*) = nullptr;
 };
 
 /*! libdbus, loaded on first use; nullptr without it (or with one that
     lacks a function). */
-const Library* Load();
+const Library* load();
 
 /*! A private connection to the session bus that does not end the process
     when it closes; NotSupported without libdbus or without a session bus to
     connect to (DBUS_SESSION_BUS_ADDRESS or $XDG_RUNTIME_DIR/bus; libdbus would
     otherwise try to launch one through X11). */
-std::expected<DBusConnection*, Error> ConnectSession(const Library& dbus);
+std::expected<DBusConnection*, Error> connect_session(const Library& dbus);
 
-}  // namespace ngui::platform::sdl3::dbus
+}  // namespace ngui::platform::details::dbus

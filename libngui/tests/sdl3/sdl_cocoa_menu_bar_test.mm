@@ -112,7 +112,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
   //
   // Given
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "cocoa");
-  auto platform = SdlPlatform::Create();
+  auto platform = SdlPlatform::create();
   if (!platform.has_value()) {
     GTEST_SKIP() << "no Cocoa video: " << platform.error().message;
   }
@@ -137,7 +137,8 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
     // until Run() has made the platform the current one: the
     // application's messenger is valid before, but a window made then
     // gets no Cocoa window
-    while (ngui::platform::Current() != raw && std::chrono::steady_clock::now() < deadline) {
+    while (ngui::platform::extension::current() != raw &&
+           std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
     auto owned = std::make_unique<MenuWindow>(opened, hidden);
@@ -145,7 +146,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
     const BMessenger window = *BLooper::Run(std::move(owned));
     const auto onMain = [raw](std::function<void()> work) {
       std::promise<void> done;
-      raw->RunOnMainThread([&work, &done] {
+      raw->run_on_main_thread([&work, &done] {
         work();
         done.set_value();
       });

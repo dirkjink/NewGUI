@@ -133,7 +133,7 @@ int main(int argc, char** argv)
     gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
     auto fonts = text::FontTextSystem::create(text::system_font_source());
     text::TextSystem::set_default(fonts->get());
-    (void)platform::SdlPlatform::Register(platform::PlatformRegistry::Default());
+    (void)platform::SdlPlatform::add_to_registry(platform::PlatformRegistry::get_default());
 
     CounterApp app(argc, argv);
     (void)app.UsePlatform(std::string_view());

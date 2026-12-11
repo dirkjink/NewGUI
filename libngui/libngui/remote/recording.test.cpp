@@ -138,7 +138,7 @@ void fill_in(Driver& driver) {
   WindowRef popup;
   for (WindowRef& candidate : driver.windows()) {
     if (candidate.platform_window() != nullptr &&
-        candidate.platform_window()->IsPopup()) {
+        candidate.platform_window()->is_popup()) {
       popup = candidate;
     }
   }

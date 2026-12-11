@@ -114,11 +114,11 @@ class NGUI_EXPORT BCursor {
   bool operator==(const BCursor& other) const;
   /*!< The same system cursor, or the same image. */
 
-  const platform::CursorShape& Shape() const;
+  const platform::extension::CursorSpec& Shape() const;
   /*!< NewGUI: what the platform shows. */
 
  private:
-  platform::CursorShape fShape;
+  platform::extension::CursorSpec fShape;
   bool fValid = true;
 };
 

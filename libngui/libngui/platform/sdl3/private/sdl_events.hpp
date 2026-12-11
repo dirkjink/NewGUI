@@ -20,10 +20,10 @@
 #include <libngui/clock.hpp>
 #include <libngui/message.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 // A message for the window \a window, or for the application if it is 0
-// (kApplicationEvent).
+// (application_event).
 struct TranslatedEvent {
   SDL_WindowID window;
   BMessage message;
@@ -31,7 +31,7 @@ struct TranslatedEvent {
 
 // The "window" of a message for the application: SDL counts its windows
 // from 1.
-inline constexpr SDL_WindowID kApplicationEvent = 0;
+inline constexpr SDL_WindowID application_event = 0;
 
 // What the translation needs to know beyond the events.
 struct TranslationContext {
@@ -39,17 +39,17 @@ struct TranslationContext {
   std::uint32_t modifiers = 0;  // for mouse events, as BModifier bits
   std::int32_t buttons = 0;     // the mouse buttons down, as "buttons"
   std::function<float(SDL_WindowID)> scale;  // device pixels per logical pixel
-  std::uint32_t dropData = 0;                // the event type of a DropPayload,
+  std::uint32_t drop_data = 0;               // the event type of a DropPayload,
                                              // 0 for none (module P4)
 };
 
-std::uint32_t Modifiers(SDL_Keymod modifiers);
-std::int32_t Buttons(SDL_MouseButtonFlags buttons);
+std::uint32_t modifiers_of(SDL_Keymod modifiers);
+std::int32_t buttons_of(SDL_MouseButtonFlags buttons);
 
 // The messages of \a events, in order. A key down followed by the text it
 // typed becomes one kKeyDown with "bytes"; text on its own becomes a
 // kKeyDown with key 0. Events NewGUI does not use are left out.
-std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
+std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
                                        const TranslationContext& context);
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

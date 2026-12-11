@@ -14,9 +14,9 @@
 #endif
 #include <windows.h>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
-bool StackBehindWin32(std::uintptr_t window, std::uintptr_t sibling) {
+bool stack_behind_win32(std::uintptr_t window, std::uintptr_t sibling) {
   // SetWindowPos() puts a window after (behind) the one it is given
   HWND after = sibling != 0 ? reinterpret_cast<HWND>(sibling) : HWND_BOTTOM;
   return SetWindowPos(
@@ -24,4 +24,4 @@ bool StackBehindWin32(std::uintptr_t window, std::uintptr_t sibling) {
              SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER) != 0;
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

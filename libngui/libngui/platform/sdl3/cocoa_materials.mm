@@ -15,12 +15,12 @@
 
 #import <AppKit/AppKit.h>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
 // The views' identifier, so that the next call finds and replaces them.
-NSString* const kMaterialView = @"ngui.material";
+NSString* const material_view = @"ngui.material";
 
 // Which of AppKit's views draws the materials (18.20): "glass" (the default:
 // macOS 26's NSGlassEffectView, regular, as macOS 26's menus; where AppKit
@@ -30,13 +30,13 @@ NSString* const kMaterialView = @"ngui.material";
 // "sheet" (NSVisualEffectView with that material instead). Compared with
 // macOS's menus on the desktop (docs/adr/128-materials.md), the regular glass
 // came closest.
-std::string_view MaterialStyle() {
+std::string_view material_style() {
   const char* style = std::getenv("NGUI_MATERIAL");
   return style != nullptr && *style != '\0' ? std::string_view(style) : std::string_view("glass");
 }
 
 // AppKit's material for \a material, or the one NGUI_MATERIAL names.
-NSVisualEffectMaterial EffectMaterial(look::Material material, std::string_view style) {
+NSVisualEffectMaterial effect_material(look::Material material, std::string_view style) {
   if (style == "popover") {
     return NSVisualEffectMaterialPopover;
   }
@@ -54,7 +54,7 @@ NSVisualEffectMaterial EffectMaterial(look::Material material, std::string_view 
 }
 
 // A mask of corners of \a radius, stretched in the middle to any size.
-NSImage* RoundedMask(CGFloat radius) {
+NSImage* rounded_mask(CGFloat radius) {
   const CGFloat side = 2 * radius + 1;
   NSImage* image = [NSImage imageWithSize:NSMakeSize(side, side)
                                   flipped:NO
@@ -72,19 +72,19 @@ NSImage* RoundedMask(CGFloat radius) {
 
 }  // namespace
 
-void SetMaterialsCocoa(std::uintptr_t handle, const std::vector<MaterialArea>& areas) {
+void set_materials_cocoa(std::uintptr_t handle, const std::vector<extension::MaterialArea>& areas) {
   NSWindow* window = (__bridge NSWindow*)reinterpret_cast<void*>(handle);
   if (window == nil || window.contentView == nil) {
     return;
   }
   NSView* content = window.contentView;
   for (NSView* view in [content.subviews copy]) {
-    if ([view.identifier isEqualToString:kMaterialView]) {
+    if ([view.identifier isEqualToString:material_view]) {
       [view removeFromSuperview];
     }
   }
   const CGFloat height = content.bounds.size.height;
-  for (const MaterialArea& area : areas) {
+  for (const extension::MaterialArea& area : areas) {
     const gfx::Rect& rect = area.rect;
     if (!(rect.x1 > rect.x0) || !(rect.y1 > rect.y0)) {
       continue;
@@ -92,13 +92,13 @@ void SetMaterialsCocoa(std::uintptr_t handle, const std::vector<MaterialArea>& a
     // AppKit's y goes up unless the view is flipped
     const NSRect frame = NSMakeRect(rect.x0, content.isFlipped ? rect.y0 : height - rect.y1,
                                     rect.x1 - rect.x0, rect.y1 - rect.y0);
-    const std::string_view style = MaterialStyle();
+    const std::string_view style = material_style();
     NSView* view = nil;
     // macOS 26's glass, looked up at run time: the SDK of the build may
     // not have it
     Class glass = NSClassFromString(@"NSGlassEffectView");
-    const bool wantsGlass = style == "glass" || style == "glass-clear";
-    if (wantsGlass && glass != nil) {
+    const bool wants_glass = style == "glass" || style == "glass-clear";
+    if (wants_glass && glass != nil) {
       view = [[glass alloc] initWithFrame:frame];
       if ([view respondsToSelector:@selector(setCornerRadius:)]) {
         [view setValue:@(area.radius) forKey:@"cornerRadius"];
@@ -108,15 +108,15 @@ void SetMaterialsCocoa(std::uintptr_t handle, const std::vector<MaterialArea>& a
       }
     } else {
       NSVisualEffectView* effect = [[NSVisualEffectView alloc] initWithFrame:frame];
-      effect.material = EffectMaterial(area.material, style);
+      effect.material = effect_material(area.material, style);
       effect.blendingMode = NSVisualEffectBlendingModeBehindWindow;
       effect.state = NSVisualEffectStateActive;
       if (area.radius > 0) {
-        effect.maskImage = RoundedMask(area.radius);
+        effect.maskImage = rounded_mask(area.radius);
       }
       view = effect;
     }
-    view.identifier = kMaterialView;
+    view.identifier = material_view;
     // in the colors the window draws in, not the system's
     view.appearance =
         [NSAppearance appearanceNamed:area.dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
@@ -134,4 +134,4 @@ void SetMaterialsCocoa(std::uintptr_t handle, const std::vector<MaterialArea>& a
   // the look draws the menu's shadow beside the material.
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

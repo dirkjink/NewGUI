@@ -69,16 +69,17 @@ float LargeIconSize() {
 // 480, as Haiku's fallback).
 gfx::Rect ScreenFrame(std::optional<gfx::Point> where = std::nullopt) {
   const detail::PlatformUse use;
-  if (platform::Platform* platform = use.Get()) {
-    const std::vector<platform::DisplayInfo> displays = platform->Displays();
+  if (platform::extension::Platform* platform = use.Get()) {
+    const std::vector<platform::extension::DisplayInfo> displays =
+        platform->displays();
     if (where.has_value()) {
-      for (const platform::DisplayInfo& display : displays) {
+      for (const platform::extension::DisplayInfo& display : displays) {
         if (display.frame.Contains(*where)) {
           return display.frame;
         }
       }
     }
-    for (const platform::DisplayInfo& display : displays) {
+    for (const platform::extension::DisplayInfo& display : displays) {
       if (display.primary) {
         return display.frame;
       }

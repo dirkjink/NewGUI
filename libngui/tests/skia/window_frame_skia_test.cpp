@@ -82,7 +82,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   const BMessenger framed = *BLooper::Run(std::move(owned));
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   WindowRef window = driver->window("Frames");
-  window.platform_window()->Activate();
+  window.platform_window()->activate();
   ASSERT_TRUE(driver->wait_for_idle().has_value());
 
   // When / Then
@@ -92,12 +92,12 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
 
   // the close button pressed (the mouse stays on it)
   platform::HeadlessWindow* platformWindow = window.platform_window();
-  const gfx::Point offset = platformWindow->FrameLayout().contentOffset;
+  const gfx::Point offset = platformWindow->frame_layout().content_offset;
   BMessage down(kMouseDown);
   (void)down.AddPoint("where", {offset.x + 5, offset.y - 12});
   (void)down.AddInt32("buttons", 1);
   (void)down.AddInt32("clicks", 1);
-  (void)platformWindow->Send(down);
+  (void)platformWindow->send(down);
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   EXPECT_IMAGE_SNAPSHOT(
       Shown(window), "Pressed",
@@ -105,11 +105,11 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   BMessage up(kMouseMoved);
   (void)up.AddPoint("where", {offset.x + 100, offset.y + 60});
   (void)up.AddInt32("buttons", 1);
-  (void)platformWindow->Send(up);
+  (void)platformWindow->send(up);
   BMessage released(kMouseUp);
   (void)released.AddPoint("where", {offset.x + 100, offset.y + 60});
   (void)released.AddInt32("buttons", 0);
-  (void)platformWindow->Send(released);
+  (void)platformWindow->send(released);
 
   // another window takes the focus
   auto other = std::make_unique<BWindow>(gfx::Rect{500, 500, 600, 560}, "Other",
@@ -117,7 +117,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   other->Show();
   const BMessenger otherWindow = *BLooper::Run(std::move(other));
   ASSERT_TRUE(driver->wait_for_idle().has_value());
-  driver->window("Other").platform_window()->Activate();
+  driver->window("Other").platform_window()->activate();
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   EXPECT_IMAGE_SNAPSHOT(
       Shown(window), "Inactive",
@@ -160,7 +160,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     const BMessenger framed = *BLooper::Run(std::move(owned));
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     WindowRef window = driver->window("Frames");
-    window.platform_window()->Activate();
+    window.platform_window()->activate();
     ASSERT_TRUE(driver->wait_for_idle().has_value());
 
     // When / Then
@@ -173,7 +173,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     other->Show();
     const BMessenger otherWindow = *BLooper::Run(std::move(other));
     ASSERT_TRUE(driver->wait_for_idle().has_value());
-    driver->window("Other").platform_window()->Activate();
+    driver->window("Other").platform_window()->activate();
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     EXPECT_IMAGE_SNAPSHOT(
         Shown(window), "Inactive",
@@ -224,7 +224,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
       const BMessenger framed = *BLooper::Run(std::move(owned));
       ASSERT_TRUE(driver->wait_for_idle().has_value());
       WindowRef window = driver->window("Frames");
-      window.platform_window()->Activate();
+      window.platform_window()->activate();
       ASSERT_TRUE(driver->wait_for_idle().has_value());
 
       // When / Then

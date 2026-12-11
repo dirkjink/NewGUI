@@ -52,8 +52,8 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // The pixels \a window shows, as an Image.
-Image Shown(PlatformWindow& window) {
-  const auto shown = window.ReadShownFrame();
+Image Shown(extension::PlatformWindow& window) {
+  const auto shown = window.read_shown_frame();
   if (!shown.has_value()) {
     return {};
   }
@@ -65,9 +65,9 @@ Image Shown(PlatformWindow& window) {
 TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   // What is tested: With GPU rendering on and Skia registered: a window of
   // 240 × 136, the gallery of controls in the Haiku look handed over as a
-  // list (PresentList()), then the one in the flat look; what the window
-  // shows, read from its framebuffer (ReadShownFrame()).
-  // Success criteria: The window draws lists (DrawsLists()); it shows
+  // list (present_list()), then the one in the flat look; what the window
+  // shows, read from its framebuffer (read_shown_frame()).
+  // Success criteria: The window draws lists (draws_lists()); it shows
   // each gallery at its size in device pixels, looking like the same
   // rendered on the CPU (compare_rasterizers()), the second replacing the
   // first. Skipped where there is no OpenGL.
@@ -79,26 +79,26 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  app.Platform()->SetGpuRendering(true);
-  WindowSpec spec;
+  app.Platform()->set_gpu_rendering(true);
+  extension::WindowSpec spec;
   spec.title = "gpu";
   spec.frame = {10, 20, 250, 156};
-  auto created = app.Platform()->CreatePlatformWindow(spec);
+  auto created = app.Platform()->create_platform_window(spec);
   ASSERT_TRUE(created.has_value()) << created.error().message;
-  std::unique_ptr<PlatformWindow> window = std::move(*created);
-  if (!window->DrawsLists()) {
+  std::unique_ptr<extension::PlatformWindow> window = std::move(*created);
+  if (!window->draws_lists()) {
     GTEST_SKIP() << "no OpenGL for the offscreen driver";
   }
-  window->Show();
+  window->show();
   gfx::SkiaBackend cpu;
 
   for (const auto& look :
        {look::create_haiku_look(), look::create_flat_look()}) {
     // When
     const gfx::DisplayListRef gallery = LookGallery(*look);
-    ASSERT_TRUE(window->PresentList(gallery, {1, 1, 1, 1}).has_value());
+    ASSERT_TRUE(window->present_list(gallery, {1, 1, 1, 1}).has_value());
     const Image shown = Shown(*window);
-    const auto reference = render_to_image(cpu, *gallery, window->Scale());
+    const auto reference = render_to_image(cpu, *gallery, window->scale());
 
     // Then
     ASSERT_TRUE(reference.has_value()) << reference.error().message;
@@ -115,7 +115,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   // SDL is told to load OpenGL and EGL from files that do not exist; a
   // window made then and a frame presented to it.
   // Success criteria: The platform takes the variable; the window draws
-  // on the CPU (no lists), Present() of pixels works, PresentList() is
+  // on the CPU (no lists), present() of pixels works, present_list() is
   // NotSupported.
   // Why it matters: The GPU is a request, not a requirement: a program
   // started with it on a machine without OpenGL must still show its
@@ -128,24 +128,24 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "cpu";
   spec.frame = {10, 20, 40, 30};
 
   // When
-  auto created = app.Platform()->CreatePlatformWindow(spec);
+  auto created = app.Platform()->create_platform_window(spec);
   ASSERT_TRUE(created.has_value()) << created.error().message;
-  std::unique_ptr<PlatformWindow> window = std::move(*created);
-  window->Show();
+  std::unique_ptr<extension::PlatformWindow> window = std::move(*created);
+  window->show();
   std::vector<std::byte> pixels(30 * 10 * 4, std::byte{255});
   const std::array<gfx::IntRect, 1> all = {{{0, 0, 30, 10}}};
-  const auto presented = window->Present(
+  const auto presented = window->present(
       {30, 10, 120, gfx::PixelFormat::Bgra8Premul, pixels}, all);
-  const auto list = window->PresentList(nullptr, {1, 1, 1, 1});
+  const auto list = window->present_list(nullptr, {1, 1, 1, 1});
 
   // Then
-  EXPECT_TRUE(app.Platform()->GpuRendering());
-  EXPECT_FALSE(window->DrawsLists());
+  EXPECT_TRUE(app.Platform()->gpu_rendering());
+  EXPECT_FALSE(window->draws_lists());
   EXPECT_TRUE(presented.has_value());
   ASSERT_FALSE(list.has_value());
   EXPECT_EQ(list.error().code, ErrorCode::NotSupported);
@@ -185,13 +185,13 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  app.Platform()->SetGpuRendering(true);
+  app.Platform()->set_gpu_rendering(true);
   {
-    WindowSpec probe;
+    extension::WindowSpec probe;
     probe.frame = {0, 0, 10, 10};
-    auto created = app.Platform()->CreatePlatformWindow(probe);
+    auto created = app.Platform()->create_platform_window(probe);
     ASSERT_TRUE(created.has_value()) << created.error().message;
-    if (!(*created)->DrawsLists()) {
+    if (!(*created)->draws_lists()) {
       GTEST_SKIP() << "no OpenGL for the offscreen driver";
     }
   }
@@ -245,13 +245,13 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  app.Platform()->SetGpuRendering(true);
+  app.Platform()->set_gpu_rendering(true);
   {
-    WindowSpec probe;
+    extension::WindowSpec probe;
     probe.frame = {0, 0, 10, 10};
-    auto created = app.Platform()->CreatePlatformWindow(probe);
+    auto created = app.Platform()->create_platform_window(probe);
     ASSERT_TRUE(created.has_value()) << created.error().message;
-    if (!(*created)->DrawsLists()) {
+    if (!(*created)->draws_lists()) {
       GTEST_SKIP() << "no OpenGL for the offscreen driver";
     }
   }
@@ -268,7 +268,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   // When
   std::promise<std::expected<BBitmap, Error>> onMain;
   auto captured = onMain.get_future();
-  app.Platform()->RunOnMainThread([&onMain, window] {
+  app.Platform()->run_on_main_thread([&onMain, window] {
     onMain.set_value(BWindow::CaptureFrame(window).get());
   });
   if (captured.wait_for(5s) != std::future_status::ready) {

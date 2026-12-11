@@ -1035,7 +1035,8 @@ int Main(int argc, char** argv) {
     BIconUtils::SetSystemIconDirectory(directory / "icons" / "haiku");
   }
   // SDL3, or the platform NGUI_PLATFORM names (headless for tests)
-  (void)platform::SdlPlatform::Register(platform::PlatformRegistry::Default());
+  (void)platform::SdlPlatform::add_to_registry(
+      platform::PlatformRegistry::get_default());
   DemoApp app(argc, argv);
   if (auto used = app.UsePlatform(std::string_view()); !used.has_value()) {
     std::fprintf(stderr, "%s\n", used.error().message.c_str());

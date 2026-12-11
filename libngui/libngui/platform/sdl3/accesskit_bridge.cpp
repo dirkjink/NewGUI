@@ -31,15 +31,15 @@
 
 #include <libngui/version.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
 // Far from the tokens of views and windows: the window alone, before it
 // passed its tree on.
-constexpr std::uint64_t kPlaceholderId = std::uint64_t{1} << 62;
+constexpr std::uint64_t placeholder_id = std::uint64_t{1} << 62;
 
-accesskit_role RoleOf(const accessibility::AccessibleInfo& info) {
+accesskit_role role_of(const accessibility::AccessibleInfo& info) {
   switch (info.role) {
     case accessibility::AccessibleRole::window:
       return ACCESSKIT_ROLE_WINDOW;
@@ -132,7 +132,7 @@ struct ActionPair {
   accesskit_action theirs;
 };
 
-constexpr ActionPair kActions[] = {
+constexpr ActionPair actions[] = {
     {accessibility::AccessibleAction::click, ACCESSKIT_ACTION_CLICK},
     {accessibility::AccessibleAction::focus, ACCESSKIT_ACTION_FOCUS},
     {accessibility::AccessibleAction::increment, ACCESSKIT_ACTION_INCREMENT},
@@ -147,11 +147,11 @@ constexpr ActionPair kActions[] = {
 
 // The node of item \a item of the node \a owner (window.cpp gives items such
 // ids).
-std::uint64_t ItemId(std::uint64_t owner, std::int32_t item) {
+std::uint64_t item_id(std::uint64_t owner, std::int32_t item) {
   return (owner << 32) | (static_cast<std::uint64_t>(item) + 1);
 }
 
-accesskit_tree_info* TreeInfo(std::uint64_t root) {
+accesskit_tree_info* tree_info(std::uint64_t root) {
   accesskit_tree_info* info = accesskit_tree_info_new(root);
   accesskit_tree_info_set_toolkit_name(info, "NewGUI");
   accesskit_tree_info_set_toolkit_version(info, kVersionString);
@@ -162,24 +162,25 @@ accesskit_tree_info* TreeInfo(std::uint64_t root) {
 // address: freeing an adapter on Linux only queues its removal for
 // AccessKit's thread (accesskit_unix 0.24, Adapter::drop), which may still
 // call the handlers while and after the bridge goes. A handler finds its
-// bridge under sBridgesLock, which a bridge takes to leave.
-std::mutex sBridgesLock;
-std::map<std::uintptr_t, AccessKitBridge*> sBridges;
-std::uintptr_t sLastBridge = 0;
+// bridge under live_bridges_lock, which a bridge takes to leave.
+std::mutex live_bridges_lock;
+std::map<std::uintptr_t, AccessKitBridge*> live_bridges;
+std::uintptr_t last_bridge = 0;
 
 // The bridge of a handler's \a userdata, nullptr once it is gone; under
-// sBridgesLock.
-AccessKitBridge* BridgeOf(void* userdata) {
-  const auto found = sBridges.find(reinterpret_cast<std::uintptr_t>(userdata));
-  return found != sBridges.end() ? found->second : nullptr;
+// live_bridges_lock.
+AccessKitBridge* bridge_of(void* userdata) {
+  const auto found =
+      live_bridges.find(reinterpret_cast<std::uintptr_t>(userdata));
+  return found != live_bridges.end() ? found->second : nullptr;
 }
 
 }  // namespace
 
-accesskit_node* MakeNode(const accessibility::AccessibleNode& node, bool root,
-                         double scale) {
+accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
+                          double scale) {
   const accessibility::AccessibleInfo& info = node.info;
-  accesskit_node* made = accesskit_node_new(RoleOf(info));
+  accesskit_node* made = accesskit_node_new(role_of(info));
   if (!info.name.empty()) {
     accesskit_node_set_label(made, info.name.c_str());
   }
@@ -249,9 +250,9 @@ accesskit_node* MakeNode(const accessibility::AccessibleNode& node, bool root,
         *info.text_selection;
     accesskit_node_set_text_selection(
         made,
-        {{ItemId(node.id, selection.anchor.item),
+        {{item_id(node.id, selection.anchor.item),
           static_cast<std::size_t>(std::max(selection.anchor.character, 0))},
-         {ItemId(node.id, selection.focus.item),
+         {item_id(node.id, selection.focus.item),
           static_cast<std::size_t>(std::max(selection.focus.character, 0))}});
   }
   if (info.live == accessibility::AccessibleLive::polite) {
@@ -288,7 +289,7 @@ accesskit_node* MakeNode(const accessibility::AccessibleNode& node, bool root,
   if (states.Has(accessibility::AccessibleState::modal)) {
     accesskit_node_set_modal(made);
   }
-  for (const ActionPair& action : kActions) {
+  for (const ActionPair& action : actions) {
     if (info.actions.Has(action.ours)) {
       accesskit_node_add_action(made, action.theirs);
     }
@@ -305,23 +306,23 @@ accesskit_node* MakeNode(const accessibility::AccessibleNode& node, bool root,
   return made;
 }
 
-accesskit_tree_update* MakeTreeUpdate(const accessibility::AccessibleTree& tree,
-                                      double scale) {
+accesskit_tree_update* make_tree_update(
+    const accessibility::AccessibleTree& tree, double scale) {
   if (tree.nodes.empty()) {
-    return MakePlaceholderUpdate(kPlaceholderId, {});
+    return make_placeholder_update(placeholder_id, {});
   }
   accesskit_tree_update* update = accesskit_tree_update_with_capacity_and_focus(
       tree.nodes.size(), tree.focus);
   for (std::size_t i = 0; i < tree.nodes.size(); i++) {
     accesskit_tree_update_push_node(update, tree.nodes[i].id,
-                                    MakeNode(tree.nodes[i], i == 0, scale));
+                                    make_node(tree.nodes[i], i == 0, scale));
   }
-  accesskit_tree_update_set_tree_info(update, TreeInfo(tree.nodes.front().id));
+  accesskit_tree_update_set_tree_info(update, tree_info(tree.nodes.front().id));
   return update;
 }
 
-accesskit_tree_update* MakePlaceholderUpdate(std::uint64_t id,
-                                             const std::string& title) {
+accesskit_tree_update* make_placeholder_update(std::uint64_t id,
+                                               const std::string& title) {
   accesskit_tree_update* update =
       accesskit_tree_update_with_capacity_and_focus(1, id);
   accesskit_node* window = accesskit_node_new(ACCESSKIT_ROLE_WINDOW);
@@ -329,20 +330,21 @@ accesskit_tree_update* MakePlaceholderUpdate(std::uint64_t id,
     accesskit_node_set_label(window, title.c_str());
   }
   accesskit_tree_update_push_node(update, id, window);
-  accesskit_tree_update_set_tree_info(update, TreeInfo(id));
+  accesskit_tree_update_set_tree_info(update, tree_info(id));
   return update;
 }
 
-std::optional<BMessage> ActionMessage(const accesskit_action_request& request) {
+std::optional<BMessage> action_message(
+    const accesskit_action_request& request) {
   const ActionPair* pair = nullptr;
-  for (const ActionPair& action : kActions) {
+  for (const ActionPair& action : actions) {
     if (action.theirs == request.action) {
       pair = &action;
     }
   }
-  constexpr auto kLargest =
+  constexpr auto largest =
       static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
-  if (pair == nullptr || request.target_node > kLargest) {
+  if (pair == nullptr || request.target_node > largest) {
     return std::nullopt;
   }
   BMessage message(accessibility::accessible_action);
@@ -383,21 +385,21 @@ std::optional<BMessage> ActionMessage(const accesskit_action_request& request) {
 // #pragma mark - AccessKitBridge
 
 AccessKitBridge::AccessKitBridge(BMessenger target, std::string title)
-    : fTarget(std::move(target)), fTitle(std::move(title)) {
-  std::scoped_lock bridges(sBridgesLock);
-  fNumber = ++sLastBridge;
-  sBridges.emplace(fNumber, this);
+    : target_(std::move(target)), title_(std::move(title)) {
+  std::scoped_lock bridges(live_bridges_lock);
+  number_ = ++last_bridge;
+  live_bridges.emplace(number_, this);
 }
 
-std::unique_ptr<AccessKitBridge> AccessKitBridge::Create(SDL_Window* window,
+std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
                                                          BMessenger target,
                                                          std::string title) {
-  if constexpr (!kHasAccessKitAdapter) {
+  if constexpr (!has_accesskit_adapter) {
     return nullptr;
   }
   std::unique_ptr<AccessKitBridge> bridge(
       new AccessKitBridge(std::move(target), std::move(title)));
-  void* handlers = reinterpret_cast<void*>(bridge->fNumber);
+  void* handlers = reinterpret_cast<void*>(bridge->number_);
 #if defined(_WIN32)
   auto* hwnd = static_cast<HWND>(
       SDL_GetPointerProperty(SDL_GetWindowProperties(window),
@@ -405,30 +407,30 @@ std::unique_ptr<AccessKitBridge> AccessKitBridge::Create(SDL_Window* window,
   if (hwnd == nullptr) {
     return nullptr;
   }
-  bridge->fAdapter = accesskit_windows_subclassing_adapter_new(
-      hwnd, &_Activated, handlers, &_Action, handlers);
+  bridge->adapter_ = accesskit_windows_subclassing_adapter_new(
+      hwnd, &activated, handlers, &action, handlers);
 #elif defined(__linux__)
   (void)window;
-  bridge->fAdapter = accesskit_unix_adapter_new(
-      &_Activated, handlers, &_Action, handlers, &_Deactivated, handlers);
+  bridge->adapter_ = accesskit_unix_adapter_new(
+      &activated, handlers, &action, handlers, &deactivated, handlers);
 #elif defined(__APPLE__)
   // SDL's Cocoa window; none with the offscreen driver
-  void* nsWindow =
+  void* ns_window =
       SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                              SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-  if (nsWindow == nullptr) {
+  if (ns_window == nullptr) {
     return nullptr;
   }
   // SDL keeps the keyboard focus on the window, not on its content view:
   // its class asks the view for the focused element (once per class; it
   // cannot be undone, AccessKit is linked statically).
   static std::once_flag forwarder;
-  std::call_once(forwarder, [nsWindow] {
+  std::call_once(forwarder, [ns_window] {
     accesskit_macos_add_focus_forwarder_to_window_class(
-        object_getClassName(static_cast<id>(nsWindow)));
+        object_getClassName(static_cast<id>(ns_window)));
   });
-  bridge->fAdapter = accesskit_macos_subclassing_adapter_for_window(
-      nsWindow, &_Activated, handlers, &_Action, handlers);
+  bridge->adapter_ = accesskit_macos_subclassing_adapter_for_window(
+      ns_window, &activated, handlers, &action, handlers);
 #else
   (void)window;
   (void)handlers;
@@ -439,64 +441,64 @@ std::unique_ptr<AccessKitBridge> AccessKitBridge::Create(SDL_Window* window,
 AccessKitBridge::~AccessKitBridge() {
   // a handler running now ends first; later ones find no bridge
   {
-    std::scoped_lock bridges(sBridgesLock);
-    sBridges.erase(fNumber);
+    std::scoped_lock bridges(live_bridges_lock);
+    live_bridges.erase(number_);
   }
 #if defined(_WIN32)
-  if (fAdapter != nullptr) {
-    accesskit_windows_subclassing_adapter_free(fAdapter);
+  if (adapter_ != nullptr) {
+    accesskit_windows_subclassing_adapter_free(adapter_);
   }
 #elif defined(__linux__)
-  if (fAdapter != nullptr) {
-    accesskit_unix_adapter_free(fAdapter);
+  if (adapter_ != nullptr) {
+    accesskit_unix_adapter_free(adapter_);
   }
 #elif defined(__APPLE__)
-  if (fAdapter != nullptr) {
-    accesskit_macos_subclassing_adapter_free(fAdapter);
+  if (adapter_ != nullptr) {
+    accesskit_macos_subclassing_adapter_free(adapter_);
   }
 #endif
 }
 
-bool AccessKitBridge::IsActive() const { return fActive.load(); }
+bool AccessKitBridge::is_active() const { return active_.load(); }
 
-void AccessKitBridge::SetTree(const accessibility::AccessibleTree& tree,
-                              double scale) {
-  std::scoped_lock lock(fLock);
-  fTree = tree;
-  fScale = scale;
+void AccessKitBridge::set_tree(const accessibility::AccessibleTree& tree,
+                               double scale) {
+  std::scoped_lock lock(lock_);
+  tree_ = tree;
+  scale_ = scale;
 }
 
-void AccessKitBridge::Push() {
-  // without the lock: the adapter asks _Update() for the tree
+void AccessKitBridge::push() {
+  // without the lock: the adapter asks update() for the tree
 #if defined(_WIN32)
-  if (fAdapter == nullptr) {
+  if (adapter_ == nullptr) {
     return;
   }
   if (accesskit_windows_queued_events* events =
           accesskit_windows_subclassing_adapter_update_if_active(
-              fAdapter, &_Update, this)) {
+              adapter_, &update, this)) {
     accesskit_windows_queued_events_raise(events);
   }
 #elif defined(__linux__)
-  if (fAdapter != nullptr) {
-    accesskit_unix_adapter_update_if_active(fAdapter, &_Update, this);
+  if (adapter_ != nullptr) {
+    accesskit_unix_adapter_update_if_active(adapter_, &update, this);
   }
 #elif defined(__APPLE__)
-  if (fAdapter == nullptr) {
+  if (adapter_ == nullptr) {
     return;
   }
   if (accesskit_macos_queued_events* events =
-          accesskit_macos_subclassing_adapter_update_if_active(
-              fAdapter, &_Update, this)) {
+          accesskit_macos_subclassing_adapter_update_if_active(adapter_,
+                                                               &update, this)) {
     accesskit_macos_queued_events_raise(events);
   }
 #endif
 }
 
-void AccessKitBridge::SetFocused(bool focused) {
+void AccessKitBridge::set_focused(bool focused) {
 #if defined(__linux__)
-  if (fAdapter != nullptr) {
-    accesskit_unix_adapter_update_window_focus_state(fAdapter, focused);
+  if (adapter_ != nullptr) {
+    accesskit_unix_adapter_update_window_focus_state(adapter_, focused);
   }
 #else
   // the subclassing adapter follows the window's focus itself
@@ -504,11 +506,11 @@ void AccessKitBridge::SetFocused(bool focused) {
 #endif
 }
 
-void AccessKitBridge::SetBounds(double x0, double y0, double x1, double y1) {
+void AccessKitBridge::set_bounds(double x0, double y0, double x1, double y1) {
 #if defined(__linux__)
-  if (fAdapter != nullptr) {
+  if (adapter_ != nullptr) {
     const accesskit_rect bounds{x0, y0, x1, y1};
-    accesskit_unix_adapter_set_root_window_bounds(fAdapter, bounds, bounds);
+    accesskit_unix_adapter_set_root_window_bounds(adapter_, bounds, bounds);
   }
 #else
   (void)x0;
@@ -518,65 +520,65 @@ void AccessKitBridge::SetBounds(double x0, double y0, double x1, double y1) {
 #endif
 }
 
-accesskit_tree_update* AccessKitBridge::_CurrentUpdate() {
-  std::scoped_lock lock(fLock);
-  if (fTree.has_value() && !fTree->nodes.empty()) {
-    return MakeTreeUpdate(*fTree, fScale);
+accesskit_tree_update* AccessKitBridge::current_update() {
+  std::scoped_lock lock(lock_);
+  if (tree_.has_value() && !tree_->nodes.empty()) {
+    return make_tree_update(*tree_, scale_);
   }
-  return MakePlaceholderUpdate(kPlaceholderId, fTitle);
+  return make_placeholder_update(placeholder_id, title_);
 }
 
 // Assistive technology begins to listen (on Linux on AccessKit's thread,
 // on Windows and macOS on the window's, the main thread).
-accesskit_tree_update* AccessKitBridge::_Activated(void* userdata) {
+accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
   BMessenger target;
   {
-    std::scoped_lock bridges(sBridgesLock);
-    AccessKitBridge* bridge = BridgeOf(userdata);
+    std::scoped_lock bridges(live_bridges_lock);
+    AccessKitBridge* bridge = bridge_of(userdata);
     // gone: no tree, AccessKit removes the adapter next
     if (bridge == nullptr) {
       return nullptr;
     }
-    bridge->fActive = true;
-    std::scoped_lock lock(bridge->fLock);
-    target = bridge->fTarget;
+    bridge->active_ = true;
+    std::scoped_lock lock(bridge->lock_);
+    target = bridge->target_;
   }
-  // sent without sBridgesLock, which a bridge going elsewhere waits for
+  // sent without live_bridges_lock, which a bridge going elsewhere waits for
   (void)target.SendMessage(accessibility::accessibility_requested);
-  std::scoped_lock bridges(sBridgesLock);
-  AccessKitBridge* bridge = BridgeOf(userdata);
-  return bridge != nullptr ? bridge->_CurrentUpdate() : nullptr;
+  std::scoped_lock bridges(live_bridges_lock);
+  AccessKitBridge* bridge = bridge_of(userdata);
+  return bridge != nullptr ? bridge->current_update() : nullptr;
 }
 
-void AccessKitBridge::_Action(accesskit_action_request* request,
-                              void* userdata) {
-  std::optional<BMessage> message = ActionMessage(*request);
+void AccessKitBridge::action(accesskit_action_request* request,
+                             void* userdata) {
+  std::optional<BMessage> message = action_message(*request);
   accesskit_action_request_free(request);
   if (!message.has_value()) {
     return;
   }
   BMessenger target;
   {
-    std::scoped_lock bridges(sBridgesLock);
-    AccessKitBridge* bridge = BridgeOf(userdata);
+    std::scoped_lock bridges(live_bridges_lock);
+    AccessKitBridge* bridge = bridge_of(userdata);
     if (bridge == nullptr) {
       return;
     }
-    std::scoped_lock lock(bridge->fLock);
-    target = bridge->fTarget;
+    std::scoped_lock lock(bridge->lock_);
+    target = bridge->target_;
   }
   (void)target.SendMessage(*message);
 }
 
-void AccessKitBridge::_Deactivated(void* userdata) {
-  std::scoped_lock bridges(sBridgesLock);
-  if (AccessKitBridge* bridge = BridgeOf(userdata)) {
-    bridge->fActive = false;
+void AccessKitBridge::deactivated(void* userdata) {
+  std::scoped_lock bridges(live_bridges_lock);
+  if (AccessKitBridge* bridge = bridge_of(userdata)) {
+    bridge->active_ = false;
   }
 }
 
-accesskit_tree_update* AccessKitBridge::_Update(void* userdata) {
-  return static_cast<AccessKitBridge*>(userdata)->_CurrentUpdate();
+accesskit_tree_update* AccessKitBridge::update(void* userdata) {
+  return static_cast<AccessKitBridge*>(userdata)->current_update();
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

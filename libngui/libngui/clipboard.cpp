@@ -74,7 +74,7 @@ uint32 BClipboard::SystemCount() const {
 
 bool BClipboard::Lock() {
   // NewGUI: the thread that holds the lock may be waiting for the main
-  // thread, in Clipboard() or SetClipboard() of a platform that runs them
+  // thread, in clipboard() or set_clipboard() of a platform that runs them
   // there; BLocker goes on with that work while the main thread waits.
   if (!fLock.Lock()) {
     return false;
@@ -130,9 +130,10 @@ BClipboard& BClipboard::System() {
 void BClipboard::_DownloadFromSystem() {
   // The system clipboard comes from the platform, if it has one.
   const detail::PlatformUse use;
-  platform::Platform* platform = fName == kSystemName ? use.Get() : nullptr;
+  platform::extension::Platform* platform =
+      fName == kSystemName ? use.Get() : nullptr;
   if (platform != nullptr) {
-    if (auto data = platform->Clipboard()) {
+    if (auto data = platform->clipboard()) {
       BMessage content;
       for (const auto& [mime, bytes] : *data) {
         (void)content.AddData(mime, BTypeCode::Mime, bytes);
@@ -156,19 +157,20 @@ std::expected<void, Error> BClipboard::_UploadToSystem() {
   }
 
   const detail::PlatformUse use;
-  platform::Platform* platform = fName == kSystemName ? use.Get() : nullptr;
+  platform::extension::Platform* platform =
+      fName == kSystemName ? use.Get() : nullptr;
   if (platform == nullptr) {
     return {};
   }
 
-  platform::ClipboardData data;
+  platform::extension::ClipboardData data;
   for (const BFieldInfo& field : fData.Fields(BTypeCode::Mime)) {
     if (auto bytes = fData.FindData(field.name, BTypeCode::Mime)) {
       data.emplace_back(field.name,
                         std::vector<std::byte>(bytes->begin(), bytes->end()));
     }
   }
-  if (auto result = platform->SetClipboard(data);
+  if (auto result = platform->set_clipboard(data);
       !result.has_value() && result.error().code != ErrorCode::NotSupported) {
     return result;
   }

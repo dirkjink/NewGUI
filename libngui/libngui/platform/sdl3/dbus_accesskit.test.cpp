@@ -31,7 +31,7 @@
 namespace {
 
 using namespace ngui;
-using namespace ngui::platform::sdl3;
+using namespace ngui::platform::details;
 using namespace std::chrono_literals;
 
 // The accessibility bus of the desktop, enabled (IsEnabled true), with its
@@ -41,32 +41,32 @@ class FakeAccessibilityBus {
   FakeAccessibilityBus() {
     DBusError error;
     dbus_error_init(&error);
-    fConnection = dbus_bus_get_private(DBUS_BUS_SESSION, &error);
+    connection_ = dbus_bus_get_private(DBUS_BUS_SESSION, &error);
     dbus_error_free(&error);
-    if (fConnection == nullptr) {
+    if (connection_ == nullptr) {
       return;
     }
-    dbus_connection_set_exit_on_disconnect(fConnection, FALSE);
-    fOwner = true;
+    dbus_connection_set_exit_on_disconnect(connection_, FALSE);
+    owner_ = true;
     for (const char* name : {"org.a11y.Bus", "org.a11y.atspi.Registry"}) {
-      fOwner = fOwner && dbus_bus_request_name(
-                             fConnection, name, DBUS_NAME_FLAG_DO_NOT_QUEUE,
+      owner_ = owner_ && dbus_bus_request_name(
+                             connection_, name, DBUS_NAME_FLAG_DO_NOT_QUEUE,
                              &error) == DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER;
       dbus_error_free(&error);
     }
-    if (fOwner) {
-      fThread = std::thread([this] { _Serve(); });
+    if (owner_) {
+      thread_ = std::thread([this] { serve(); });
     }
   }
 
   ~FakeAccessibilityBus() {
-    fStop = true;
-    if (fThread.joinable()) {
-      fThread.join();
+    stop_ = true;
+    if (thread_.joinable()) {
+      thread_.join();
     }
-    if (fConnection != nullptr) {
-      dbus_connection_close(fConnection);
-      dbus_connection_unref(fConnection);
+    if (connection_ != nullptr) {
+      dbus_connection_close(connection_);
+      dbus_connection_unref(connection_);
     }
   }
 
@@ -74,15 +74,15 @@ class FakeAccessibilityBus {
   FakeAccessibilityBus& operator=(const FakeAccessibilityBus&) = delete;
 
   // Whether the test's bus owns the names (the desktop's does not run).
-  bool IsOwner() const { return fOwner; }
+  bool is_owner() const { return owner_; }
 
  private:
-  void _Serve() {
-    while (!fStop) {
-      (void)dbus_connection_read_write(fConnection, 20);
-      while (DBusMessage* message = dbus_connection_pop_message(fConnection)) {
+  void serve() {
+    while (!stop_) {
+      (void)dbus_connection_read_write(connection_, 20);
+      while (DBusMessage* message = dbus_connection_pop_message(connection_)) {
         if (dbus_message_get_type(message) == DBUS_MESSAGE_TYPE_METHOD_CALL) {
-          _Answer(message);
+          answer(message);
         }
         dbus_message_unref(message);
       }
@@ -90,7 +90,7 @@ class FakeAccessibilityBus {
   }
 
   // Appends {name: variant of the boolean value} to \a dict.
-  static void _AppendEntry(DBusMessageIter* dict, const char* name,
+  static void append_entry(DBusMessageIter* dict, const char* name,
                            dbus_bool_t value) {
     DBusMessageIter entry;
     DBusMessageIter variant;
@@ -104,7 +104,7 @@ class FakeAccessibilityBus {
     (void)dbus_message_iter_close_container(dict, &entry);
   }
 
-  void _Answer(DBusMessage* call) {
+  void answer(DBusMessage* call) {
     DBusMessage* reply = nullptr;
     DBusMessageIter args;
     if (dbus_message_is_method_call(call, "org.freedesktop.DBus.Properties",
@@ -115,8 +115,8 @@ class FakeAccessibilityBus {
       dbus_message_iter_init_append(reply, &args);
       (void)dbus_message_iter_open_container(&args, DBUS_TYPE_ARRAY, "{sv}",
                                              &dict);
-      _AppendEntry(&dict, "IsEnabled", TRUE);
-      _AppendEntry(&dict, "ScreenReaderEnabled", FALSE);
+      append_entry(&dict, "IsEnabled", TRUE);
+      append_entry(&dict, "ScreenReaderEnabled", FALSE);
       (void)dbus_message_iter_close_container(&args, &dict);
     } else if (dbus_message_is_method_call(
                    call, "org.freedesktop.DBus.Properties", "Get")) {
@@ -145,7 +145,7 @@ class FakeAccessibilityBus {
     } else if (dbus_message_is_method_call(call, "org.a11y.atspi.Socket",
                                            "Embed")) {
       // the desktop's root, as the registry answers
-      const char* name = dbus_bus_get_unique_name(fConnection);
+      const char* name = dbus_bus_get_unique_name(connection_);
       const char* path = "/org/a11y/atspi/accessible/root";
       reply = dbus_message_new_method_return(call);
       DBusMessageIter fields;
@@ -160,24 +160,24 @@ class FakeAccessibilityBus {
       reply =
           dbus_message_new_error(call, DBUS_ERROR_UNKNOWN_METHOD, "not served");
     }
-    (void)dbus_connection_send(fConnection, reply, nullptr);
+    (void)dbus_connection_send(connection_, reply, nullptr);
     dbus_message_unref(reply);
-    dbus_connection_flush(fConnection);
+    dbus_connection_flush(connection_);
   }
 
-  DBusConnection* fConnection = nullptr;
-  bool fOwner = false;
-  std::atomic<bool> fStop = false;
-  std::thread fThread;
+  DBusConnection* connection_ = nullptr;
+  bool owner_ = false;
+  std::atomic<bool> stop_ = false;
+  std::thread thread_;
 };
 
 // Waits until \a bridge's adapter was activated; false after 5 s.
-bool WaitUntilActive(const AccessKitBridge& bridge) {
+bool wait_until_active(const platform::details::AccessKitBridge& bridge) {
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (!bridge.IsActive() && std::chrono::steady_clock::now() < deadline) {
+  while (!bridge.is_active() && std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(10ms);
   }
-  return bridge.IsActive();
+  return bridge.is_active();
 }
 
 TEST(DbusAccessKitTest, AnAdapterFreedBeforeAccessKitTookItCallsNoHandler) {
@@ -201,26 +201,30 @@ TEST(DbusAccessKitTest, AnAdapterFreedBeforeAccessKitTookItCallsNoHandler) {
     GTEST_SKIP() << "no session bus";
   }
   const FakeAccessibilityBus bus;
-  if (!bus.IsOwner()) {
+  if (!bus.is_owner()) {
     GTEST_SKIP() << "the desktop's accessibility bus runs";
   }
-  const std::unique_ptr<AccessKitBridge> listening =
-      AccessKitBridge::Create(nullptr, BMessenger(), "Listening");
+  const std::unique_ptr<platform::details::AccessKitBridge> listening =
+      platform::details::AccessKitBridge::create(nullptr, BMessenger(),
+                                                 "Listening");
   ASSERT_NE(listening, nullptr);
-  if (!WaitUntilActive(*listening)) {
+  if (!wait_until_active(*listening)) {
     GTEST_SKIP() << "AccessKit started earlier in this process, without an "
                     "accessibility bus";
   }
 
   // When
-  AccessKitBridge::Create(nullptr, BMessenger(), "Closed at once").reset();
-  const std::unique_ptr<AccessKitBridge> after =
-      AccessKitBridge::Create(nullptr, BMessenger(), "After");
+  platform::details::AccessKitBridge::create(nullptr, BMessenger(),
+                                             "Closed at once")
+      .reset();
+  const std::unique_ptr<platform::details::AccessKitBridge> after =
+      platform::details::AccessKitBridge::create(nullptr, BMessenger(),
+                                                 "After");
   ASSERT_NE(after, nullptr);
-  const bool afterActive = WaitUntilActive(*after);
+  const bool after_active = wait_until_active(*after);
 
   // Then
-  EXPECT_TRUE(afterActive);
+  EXPECT_TRUE(after_active);
 }
 
 }  // namespace
