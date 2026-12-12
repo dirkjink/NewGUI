@@ -374,7 +374,7 @@ std::size_t TextLayout::edge_offset(std::int32_t line_num, std::size_t index,
 std::size_t TextLayout::next_boundary(std::size_t offset,
                                       TextBoundary kind) const {
   for (std::size_t i = offset + 1; i < boundaries_.size(); i++) {
-    if (boundaries_[i].Has(kind)) {
+    if (boundaries_[i].has(kind)) {
       return i;
     }
   }
@@ -385,7 +385,7 @@ std::size_t TextLayout::previous_boundary(std::size_t offset,
                                           TextBoundary kind) const {
   offset = std::min(offset, text_.size());
   for (std::size_t i = offset; i-- > 0;) {
-    if (boundaries_[i].Has(kind)) {
+    if (boundaries_[i].has(kind)) {
       return i;
     }
   }
@@ -393,7 +393,7 @@ std::size_t TextLayout::previous_boundary(std::size_t offset,
 }
 
 bool TextLayout::is_boundary(std::size_t offset, TextBoundary kind) const {
-  return offset < boundaries_.size() && boundaries_[offset].Has(kind);
+  return offset < boundaries_.size() && boundaries_[offset].has(kind);
 }
 
 std::vector<gfx::Rect> TextLayout::selection_rects(std::size_t from,
@@ -493,11 +493,11 @@ void TextLayout::layout(const TextSystem& system) {
     if (options_.line_breaks) {
       for (std::size_t i = 1; i < text_.size(); i++) {
         TextBoundaryFlags& flags = boundaries_[i];
-        if (!flags.Has(TextBoundary::grapheme) ||
-            flags.Has(TextBoundary::mandatory_line)) {
+        if (!flags.has(TextBoundary::grapheme) ||
+            flags.has(TextBoundary::mandatory_line)) {
           continue;
         }
-        if (options_.line_breaks(i, flags.Has(TextBoundary::line))) {
+        if (options_.line_breaks(i, flags.has(TextBoundary::line))) {
           flags = flags | TextBoundary::line;
         } else {
           flags = flags & ~TextBoundaryFlags(TextBoundary::line);

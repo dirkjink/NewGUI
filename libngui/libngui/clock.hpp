@@ -40,22 +40,22 @@ class NGUI_EXPORT Clock {
 
   virtual ~Clock() = default;
 
-  virtual Time Now() const = 0;
+  virtual Time now() const = 0;
   /*!< The current time. */
-  virtual TimerId Schedule(Time when, std::function<void()> action) = 0;
+  virtual TimerId schedule(Time when, std::function<void()> action) = 0;
   /*!< Runs \a action once at \a when, or as soon as
        possible if that has passed. */
-  virtual bool Cancel(TimerId timer) = 0;
+  virtual bool cancel(TimerId timer) = 0;
   /*!< Cancels \a timer; false if it ran or is unknown. An
        action that is running is not waited for. */
-  virtual std::optional<Time> NextTimer() const = 0;
+  virtual std::optional<Time> next_timer() const = 0;
   /*!< When the earliest scheduled action is due, for the
        idle check of the test driver (20.4, T3). */
 
-  static Clock& Default();
+  static Clock& get_default();
   /*!< The clock of the process: the system clock, unless
-       SetDefault() replaced it. */
-  static void SetDefault(Clock* clock);
+       set_default() replaced it. */
+  static void set_default(Clock* clock);
   /*!< Replaces the default clock, e.g. with a ManualClock
        in tests (M22); nullptr restores the system clock.
        Set it before anything schedules on it. */
@@ -70,27 +70,27 @@ class NGUI_EXPORT SystemClock final : public Clock {
   ~SystemClock() override;
   /*!< Drops pending actions and joins the thread. */
 
-  static SystemClock& Instance();
+  static SystemClock& instance();
   /*!< The clock of the process. */
 
-  Time Now() const override;
+  Time now() const override;
   /*!< Microseconds since the steady clock's epoch. */
-  TimerId Schedule(Time when, std::function<void()> action) override;
+  TimerId schedule(Time when, std::function<void()> action) override;
   /*!< See Clock. */
-  bool Cancel(TimerId timer) override;
+  bool cancel(TimerId timer) override;
   /*!< See Clock. */
-  std::optional<Time> NextTimer() const override;
+  std::optional<Time> next_timer() const override;
   /*!< See Clock. */
 
  private:
-  void _Run();
+  void run();
 
-  mutable std::mutex fLock;
-  std::condition_variable fChanged;
-  std::multimap<Time, std::pair<TimerId, std::function<void()>>> fTimers;
-  TimerId fNextId = 1;
-  bool fStopping = false;
-  std::thread fThread;
+  mutable std::mutex lock_;
+  std::condition_variable changed_;
+  std::multimap<Time, std::pair<TimerId, std::function<void()>>> timers_;
+  TimerId next_id_ = 1;
+  bool stopping_ = false;
+  std::thread thread_;
 };
 
 /*! A clock that stands still until the test advances it (specification
@@ -101,25 +101,25 @@ class NGUI_EXPORT ManualClock final : public Clock {
   explicit ManualClock(Time start = Time::zero());
   /*!< A clock at \a start. */
 
-  Time Now() const override;
+  Time now() const override;
   /*!< The time the clock was advanced to. */
-  TimerId Schedule(Time when, std::function<void()> action) override;
-  /*!< See Clock; nothing runs until Advance(). */
-  bool Cancel(TimerId timer) override;
+  TimerId schedule(Time when, std::function<void()> action) override;
+  /*!< See Clock; nothing runs until advance(). */
+  bool cancel(TimerId timer) override;
   /*!< See Clock. */
-  std::optional<Time> NextTimer() const override;
+  std::optional<Time> next_timer() const override;
   /*!< See Clock. */
 
-  void Advance(Time duration);
+  void advance(Time duration);
   /*!< Moves time forward by \a duration. Each due action
-       runs with Now() at its own time, so that actions it
+       runs with now() at its own time, so that actions it
        schedules in turn are due when they should be. */
 
  private:
-  mutable std::mutex fLock;
-  Time fNow;
-  std::multimap<Time, std::pair<TimerId, std::function<void()>>> fTimers;
-  TimerId fNextId = 1;
+  mutable std::mutex lock_;
+  Time now_;
+  std::multimap<Time, std::pair<TimerId, std::function<void()>>> timers_;
+  TimerId next_id_ = 1;
 };
 
 }  // namespace ngui

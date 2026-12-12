@@ -19,39 +19,39 @@ namespace ngui::test {
 
 // Asks a StackWindow to go behind another: the messenger "behind", none
 // for behind all; the reply has the bool "done".
-inline constexpr std::uint32_t kSendBehind = FourCharCode("SBHD");
+inline constexpr std::uint32_t kSendBehind = four_char_code("SBHD");
 
 class StackWindow : public BWindow {
  public:
   StackWindow(gfx::Rect frame, const char* title)
       : BWindow(frame, title, BWindowLook::Titled) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kSendBehind) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kSendBehind);
-    (void)reply.AddBool(
+    Message reply(kSendBehind);
+    (void)reply.add_bool(
         "done",
-        SendBehind(message->GetMessenger("behind", BMessenger())).has_value());
-    (void)message->SendReply(reply);
+        SendBehind(message->get_messenger("behind", Messenger())).has_value());
+    (void)message->send_reply(reply);
   }
 };
 
 // Asks \a window, a StackWindow, to go behind \a behind (or all if it is
 // invalid); whether it did.
-inline bool AskSendBehind(const BMessenger& window, const BMessenger& behind) {
-  BMessage request(kSendBehind);
-  if (behind.IsValid()) {
-    (void)request.AddMessenger("behind", behind);
+inline bool AskSendBehind(const Messenger& window, const Messenger& behind) {
+  Message request(kSendBehind);
+  if (behind.is_valid()) {
+    (void)request.add_messenger("behind", behind);
   }
-  BMessage reply;
-  if (!window.SendMessage(request, &reply, std::chrono::seconds(5))
+  Message reply;
+  if (!window.send_message(request, &reply, std::chrono::seconds(5))
            .has_value()) {
     return false;
   }
-  return reply.GetBool("done", false);
+  return reply.get_bool("done", false);
 }
 
 }  // namespace ngui::test

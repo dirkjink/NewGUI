@@ -206,7 +206,7 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   EXPECT_EQ(stack->owner(), &owner);
   EXPECT_EQ(stack->target_view(), &owner);
   EXPECT_EQ(owner.GetLayout(), stack);
-  EXPECT_TRUE(owner.Flags().Has(BViewFlag::SupportsLayout));
+  EXPECT_TRUE(owner.Flags().has(BViewFlag::SupportsLayout));
   EXPECT_EQ(replaced->count_items(), 2);
 }
 

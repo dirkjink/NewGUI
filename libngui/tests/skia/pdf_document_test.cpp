@@ -215,7 +215,7 @@ TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused) {
   // What is tested: draw() with 1e38 points per pixel, which times the
   // resolution's 8 dots per point is beyond float, and with
   // FLT_MAX / 4; then with the default factor.
-  // Success criteria: Both huge factors are InvalidArgument and leave the
+  // Success criteria: Both huge factors are invalid_argument and leave the
   // page usable: the default factor draws afterwards.
   // Why it matters: The infinite scale made NaN device coordinates, which
   // std::clamp() passed on to a cast to int: undefined, and a blank page.
@@ -237,9 +237,9 @@ TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused) {
 
   // Then
   ASSERT_FALSE(huge.has_value());
-  EXPECT_EQ(huge.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(huge.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(nearMax.has_value());
-  EXPECT_EQ(nearMax.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(nearMax.error().code, ErrorCode::invalid_argument);
   EXPECT_TRUE(plain.has_value());
   EXPECT_TRUE(document.close().has_value());
 }
@@ -252,7 +252,7 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
   // a stream that fails.
   // Success criteria: Both exports are the same bytes; the document
   // without pages is a PDF with one page; the wrong uses are
-  // InvalidArgument, the failing stream IoError, a second close() does
+  // invalid_argument, the failing stream io_error, a second close() does
   // nothing.
   // Why it matters: Documents are compared and archived: the same content
   // must give the same file, without dates or random IDs; and a program
@@ -276,7 +276,7 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
     EXPECT_TRUE(document.close().has_value());
     const auto afterClose = document.begin_page({10, 10});
     ASSERT_FALSE(afterClose.has_value());
-    EXPECT_EQ(afterClose.error().code, ErrorCode::InvalidArgument);
+    EXPECT_EQ(afterClose.error().code, ErrorCode::invalid_argument);
   }
   std::ostringstream unused(std::ios::binary);
   PdfDocument document(backend, unused);
@@ -303,14 +303,14 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
   for (const auto* wrong :
        {&withoutPage, &zeroPage, &hugePage, &emptyArea, &zeroScale}) {
     ASSERT_FALSE(wrong->has_value());
-    EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
+    EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
   }
   for (const auto* wrong : {&emptyBounds, &infinite, &noScale}) {
     ASSERT_FALSE(wrong->has_value());
-    EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
+    EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
   }
   ASSERT_FALSE(failed.has_value());
-  EXPECT_EQ(failed.error().code, ErrorCode::IoError);
+  EXPECT_EQ(failed.error().code, ErrorCode::io_error);
 }
 
 }  // namespace

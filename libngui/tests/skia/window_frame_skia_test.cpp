@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The frame of the look "be" drawn by Skia (BWindowFrames::Look): Haiku's
+// The frame of the look "be" drawn by Skia (WindowFrames::look): Haiku's
 // BeDecorator around a window's content, the yellow tab of BeOS R5 with its
 // close and zoom buttons, on a transparent window.
 
@@ -50,7 +50,7 @@ class FramedWindow : public BWindow {
       : BWindow({100, 100, 340, 220}, "Frames", look) {
     (void)UseBackend(std::make_unique<gfx::SkiaBackend>());
     AddChild(std::make_unique<widgets::Button>(
-        gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<BMessage>(1)));
+        gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<Message>(1)));
   }
 };
 
@@ -74,12 +74,12 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  BApplication::SetWindowFrames(BWindowFrames::Look);
-  BApplication app("application/x-vnd.ngui-window-frame-skia-test");
+  Application::set_window_frames(WindowFrames::look);
+  Application app("application/x-vnd.ngui-window-frame-skia-test");
   auto driver = std::make_unique<Driver>(app);
   auto owned = std::make_unique<FramedWindow>();
   owned->Show();
-  const BMessenger framed = *BLooper::Run(std::move(owned));
+  const Messenger framed = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   WindowRef window = driver->window("Frames");
   window.platform_window()->activate();
@@ -93,29 +93,29 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   // the close button pressed (the mouse stays on it)
   platform::HeadlessWindow* platformWindow = window.platform_window();
   const gfx::Point offset = platformWindow->frame_layout().content_offset;
-  BMessage down(kMouseDown);
-  (void)down.AddPoint("where", {offset.x + 5, offset.y - 12});
-  (void)down.AddInt32("buttons", 1);
-  (void)down.AddInt32("clicks", 1);
+  Message down(msg_mouse_down);
+  (void)down.add_point("where", {offset.x + 5, offset.y - 12});
+  (void)down.add_int32("buttons", 1);
+  (void)down.add_int32("clicks", 1);
   (void)platformWindow->send(down);
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   EXPECT_IMAGE_SNAPSHOT(
       Shown(window), "Pressed",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
-  BMessage up(kMouseMoved);
-  (void)up.AddPoint("where", {offset.x + 100, offset.y + 60});
-  (void)up.AddInt32("buttons", 1);
+  Message up(msg_mouse_moved);
+  (void)up.add_point("where", {offset.x + 100, offset.y + 60});
+  (void)up.add_int32("buttons", 1);
   (void)platformWindow->send(up);
-  BMessage released(kMouseUp);
-  (void)released.AddPoint("where", {offset.x + 100, offset.y + 60});
-  (void)released.AddInt32("buttons", 0);
+  Message released(msg_mouse_up);
+  (void)released.add_point("where", {offset.x + 100, offset.y + 60});
+  (void)released.add_int32("buttons", 0);
   (void)platformWindow->send(released);
 
   // another window takes the focus
   auto other = std::make_unique<BWindow>(gfx::Rect{500, 500, 600, 560}, "Other",
                                          BWindowLook::Titled);
   other->Show();
-  const BMessenger otherWindow = *BLooper::Run(std::move(other));
+  const Messenger otherWindow = *Looper::run(std::move(other));
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   driver->window("Other").platform_window()->activate();
   ASSERT_TRUE(driver->wait_for_idle().has_value());
@@ -123,12 +123,12 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
       Shown(window), "Inactive",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 
-  (void)otherWindow.SendMessage(kQuitRequested);
-  (void)framed.SendMessage(kQuitRequested);
-  (void)otherWindow.WaitForLooperQuit(5s);
-  (void)framed.WaitForLooperQuit(5s);
+  (void)otherWindow.send_message(msg_quit_requested);
+  (void)framed.send_message(msg_quit_requested);
+  (void)otherWindow.wait_for_looper_quit(5s);
+  (void)framed.wait_for_looper_quit(5s);
   driver.reset();
-  BApplication::SetWindowFrames(BWindowFrames::System);
+  Application::set_window_frames(WindowFrames::system);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -149,15 +149,15 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  BApplication::SetWindowFrames(BWindowFrames::Look);
+  Application::set_window_frames(WindowFrames::look);
 
   for (const char* look : {"haiku", "flat"}) {
     (void)look::LookRegistry::get_default().set_current(look);
-    BApplication app("application/x-vnd.ngui-window-frame-skia-test");
+    Application app("application/x-vnd.ngui-window-frame-skia-test");
     auto driver = std::make_unique<Driver>(app);
     auto owned = std::make_unique<FramedWindow>();
     owned->Show();
-    const BMessenger framed = *BLooper::Run(std::move(owned));
+    const Messenger framed = *Looper::run(std::move(owned));
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     WindowRef window = driver->window("Frames");
     window.platform_window()->activate();
@@ -171,7 +171,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     auto other = std::make_unique<BWindow>(gfx::Rect{500, 500, 600, 560},
                                            "Other", BWindowLook::Titled);
     other->Show();
-    const BMessenger otherWindow = *BLooper::Run(std::move(other));
+    const Messenger otherWindow = *Looper::run(std::move(other));
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     driver->window("Other").platform_window()->activate();
     ASSERT_TRUE(driver->wait_for_idle().has_value());
@@ -179,15 +179,15 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
         Shown(window), "Inactive",
         {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
-    (void)otherWindow.SendMessage(kQuitRequested);
-    (void)framed.SendMessage(kQuitRequested);
-    (void)otherWindow.WaitForLooperQuit(5s);
-    (void)framed.WaitForLooperQuit(5s);
+    (void)otherWindow.send_message(msg_quit_requested);
+    (void)framed.send_message(msg_quit_requested);
+    (void)otherWindow.wait_for_looper_quit(5s);
+    (void)framed.wait_for_looper_quit(5s);
     driver.reset();
   }
 
   (void)look::LookRegistry::get_default().set_current("be");
-  BApplication::SetWindowFrames(BWindowFrames::System);
+  Application::set_window_frames(WindowFrames::system);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -209,7 +209,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  BApplication::SetWindowFrames(BWindowFrames::Look);
+  Application::set_window_frames(WindowFrames::look);
 
   for (const char* look : {"be", "haiku", "flat"}) {
     (void)look::LookRegistry::get_default().set_current(look);
@@ -217,11 +217,11 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
          {std::pair{BWindowLook::Floating, "Floating"},
           std::pair{BWindowLook::Modal, "Modal"},
           std::pair{BWindowLook::Document, "Document"}}) {
-      BApplication app("application/x-vnd.ngui-window-frame-skia-test");
+      Application app("application/x-vnd.ngui-window-frame-skia-test");
       auto driver = std::make_unique<Driver>(app);
       auto owned = std::make_unique<FramedWindow>(windowLook);
       owned->Show();
-      const BMessenger framed = *BLooper::Run(std::move(owned));
+      const Messenger framed = *Looper::run(std::move(owned));
       ASSERT_TRUE(driver->wait_for_idle().has_value());
       WindowRef window = driver->window("Frames");
       window.platform_window()->activate();
@@ -232,14 +232,14 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
           Shown(window), name,
           {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
-      (void)framed.SendMessage(kQuitRequested);
-      (void)framed.WaitForLooperQuit(5s);
+      (void)framed.send_message(msg_quit_requested);
+      (void)framed.wait_for_looper_quit(5s);
       driver.reset();
     }
   }
 
   (void)look::LookRegistry::get_default().set_current("be");
-  BApplication::SetWindowFrames(BWindowFrames::System);
+  Application::set_window_frames(WindowFrames::system);
   text::TextSystem::set_default(nullptr);
 }
 

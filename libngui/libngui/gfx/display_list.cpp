@@ -56,7 +56,7 @@ const T* trailing(const std::byte* header) {
 }
 
 std::unexpected<Error> invalid_list(const char* what) {
-  return Failure(ErrorCode::BadData, what);
+  return failure(ErrorCode::bad_data, what);
 }
 
 bool all_zero(std::span<const std::byte> bytes) {

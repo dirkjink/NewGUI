@@ -20,6 +20,6 @@ namespace ngui::platform::details {
 // an entry sends system_menu_invoked with its id to \a window, opening and
 // closing one of \a menus system_menus_beginning and system_menus_ended.
 void install_menu_bar(const std::vector<extension::SystemMenuItem>& menus,
-                      BMessenger window);
+                      Messenger window);
 
 }  // namespace ngui::platform::details

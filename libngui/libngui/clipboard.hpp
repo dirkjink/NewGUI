@@ -20,72 +20,72 @@
 
 namespace ngui {
 
-/*! A clipboard (Haiku's BClipboard): a BMessage whose fields are named by
-    MIME type, with data of BTypeCode::Mime, e.g. "text/plain" with UTF-8
-    text. Lock() fetches its content, Data() gives the message to read or,
-    after Clear(), to fill, Commit() publishes it; Unlock() ends.
+/*! A clipboard (Haiku's BClipboard): a Message whose fields are named by
+    MIME type, with data of TypeCode::mime, e.g. "text/plain" with UTF-8
+    text. lock() fetches its content, data() gives the message to read or,
+    after clear(), to fill, commit() publishes it; unlock() ends.
 
     Clipboards of the same name share their content within the process.
-    System() is the system clipboard (Haiku's be_clipboard): with a
-    platform (BApplication::UsePlatform()) its content is the window
+    system() is the system clipboard (Haiku's be_clipboard): with a
+    platform (Application::use_platform()) its content is the window
     system's, so it reaches other applications; without one it stays in
     the process.
 
     Differences to Haiku: no watching (StartWatching(), B_CLIPBOARD_CHANGED)
     and no DataSource(); the counts count the commits of this process.
 */
-class NGUI_EXPORT BClipboard {
+class NGUI_EXPORT Clipboard {
  public:
-  explicit BClipboard(std::string_view name);
+  explicit Clipboard(std::string_view name);
   /*!< The clipboard \a name ("system" is the system's). */
-  ~BClipboard();
+  ~Clipboard();
   /*!< Default. */
-  BClipboard(const BClipboard&) = delete;
-  BClipboard& operator=(const BClipboard&) = delete;
+  Clipboard(const Clipboard&) = delete;
+  Clipboard& operator=(const Clipboard&) = delete;
 
-  const std::string& Name() const;
+  const std::string& name() const;
   /*!< Its name. */
-  std::uint32_t LocalCount() const;
+  std::uint32_t local_count() const;
   /*!< The count of the content last fetched. */
-  std::uint32_t SystemCount() const;
+  std::uint32_t system_count() const;
   /*!< The count of the content now: it grows with each
-       Commit() of a clipboard of this name. */
+       commit() of a clipboard of this name. */
 
-  bool Lock();
+  bool lock();
   /*!< Locks it and fetches the content; recursive. */
-  void Unlock();
+  void unlock();
   /*!< Unlocks it. */
-  bool IsLocked() const;
+  bool is_locked() const;
   /*!< Whether the calling thread holds the lock. */
 
-  std::expected<void, Error> Clear();
-  /*!< Empties Data(); while locked. */
-  std::expected<void, Error> Commit();
-  /*!< Publishes Data(); while locked. */
-  std::expected<void, Error> Commit(bool failIfChanged);
-  /*!< As Commit(); with \a failIfChanged it fails
-       (InvalidArgument) if the content changed since it was
+  std::expected<void, Error> clear();
+  /*!< Empties data(); while locked. */
+  std::expected<void, Error> commit();
+  /*!< Publishes data(); while locked. */
+  std::expected<void, Error> commit(bool fail_if_changed);
+  /*!< As commit(); with \a failIfChanged it fails
+       (invalid_argument) if the content changed since it was
        fetched. */
-  std::expected<void, Error> Revert();
+  std::expected<void, Error> revert();
   /*!< Fetches the content again, dropping changes. */
 
-  BMessage* Data() const;
+  Message* data() const;
   /*!< The content; nullptr unless locked. */
 
-  static BClipboard& System();
+  static Clipboard& system();
   /*!< The system clipboard (Haiku's be_clipboard). */
 
  private:
   struct Store;
 
-  void _DownloadFromSystem();
-  std::expected<void, Error> _UploadToSystem();
+  void download_from_system();
+  std::expected<void, Error> upload_to_system();
 
-  std::string fName;
-  std::shared_ptr<Store> fStore;
-  mutable BMessage fData;
-  BLocker fLock;
-  std::uint32_t fCount = 0;
+  std::string name_;
+  std::shared_ptr<Store> store_;
+  mutable Message data_;
+  Locker lock_;
+  std::uint32_t count_ = 0;
 };
 
 }  // namespace ngui

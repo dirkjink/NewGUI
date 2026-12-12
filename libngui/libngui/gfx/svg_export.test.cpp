@@ -336,7 +336,7 @@ TEST(SvgExportTest, FalseBoldIsAStroke) {
 TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors) {
   // What is tested: write() with empty bounds, a scale of 0, and a
   // stream that fails.
-  // Success criteria: InvalidArgument, InvalidArgument and IoError;
+  // Success criteria: invalid_argument, invalid_argument and io_error;
   // capabilities() reports the core profile with Bézier paths and
   // concave polygons, nothing else.
   // Why it matters: An export to a full disk must say so instead of
@@ -359,11 +359,11 @@ TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors) {
 
   // Then
   ASSERT_FALSE(empty.has_value());
-  EXPECT_EQ(empty.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(empty.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(unscaled.has_value());
-  EXPECT_EQ(unscaled.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(unscaled.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(failed.has_value());
-  EXPECT_EQ(failed.error().code, ErrorCode::IoError);
+  EXPECT_EQ(failed.error().code, ErrorCode::io_error);
   extension::Caps expected;
   expected.bezier_paths = true;
   expected.concave_polygons = true;
@@ -387,7 +387,7 @@ TEST(SvgExportTest, EmbeddedImagesArePngs) {
 
   // When
   const std::vector<std::uint8_t> png =
-      details::encode_stored_png(300, 300, pixels);
+      gfx::details::encode_stored_png(300, 300, pixels);
   const auto decoded = test::decode_png(std::as_bytes(std::span(png)));
   const std::array<std::uint8_t, 3> man = {'M', 'a', 'n'};
 
@@ -396,9 +396,9 @@ TEST(SvgExportTest, EmbeddedImagesArePngs) {
   ASSERT_EQ(decoded->width(), 300);
   ASSERT_EQ(decoded->height(), 300);
   EXPECT_TRUE(std::ranges::equal(decoded->bytes(), pixels));
-  EXPECT_EQ(details::base64(std::span(man).first(1)), "TQ==");
-  EXPECT_EQ(details::base64(std::span(man).first(2)), "TWE=");
-  EXPECT_EQ(details::base64(man), "TWFu");
+  EXPECT_EQ(gfx::details::base64(std::span(man).first(1)), "TQ==");
+  EXPECT_EQ(gfx::details::base64(std::span(man).first(2)), "TWE=");
+  EXPECT_EQ(gfx::details::base64(man), "TWFu");
 }
 
 }  // namespace

@@ -102,7 +102,7 @@ void write(Recorder& recorder, const RecordedEvent& event) {
   // an event too large for a frame (a drop of more than 16 MiB): the
   // recording would go on without it and replay something else
   if (!frame.has_value()) {
-    recorder.error = Error{ErrorCode::IoError,
+    recorder.error = Error{ErrorCode::io_error,
                            "cannot record an event: " + frame.error().message};
     return;
   }
@@ -112,7 +112,7 @@ void write(Recorder& recorder, const RecordedEvent& event) {
           frame->size() ||
       std::fflush(recorder.file) != 0) {
     recorder.error =
-        Error{ErrorCode::IoError,
+        Error{ErrorCode::io_error,
               "cannot write " + recorder.path + ": " +
                   std::error_code(errno, std::generic_category()).message()};
   }
@@ -159,35 +159,36 @@ std::string bullets(std::string_view text) {
 }
 
 // The number of items of the field \a name, 0 without it.
-std::int32_t count(const BMessage& message, std::string_view name) {
-  const auto info = message.GetInfo(name);
+std::int32_t count(const Message& message, std::string_view name) {
+  const auto info = message.get_info(name);
   return info.has_value() ? info->count : 0;
 }
 
-std::expected<BMessage, Error> decode_at(std::span<const std::byte> bytes,
-                                         std::size_t* offset, bool* end) {
+std::expected<Message, Error> decode_at(std::span<const std::byte> bytes,
+                                        std::size_t* offset, bool* end) {
   *end = false;
   const std::size_t left = bytes.size() - *offset;
   if (left < 4) {
     *end = true;
-    return BMessage();
+    return Message();
   }
   std::uint32_t size = 0;
   for (int i = 3; i >= 0; i--) {
     size = (size << 8) | std::to_integer<std::uint32_t>(bytes[*offset + i]);
   }
   if (size > max_frame_size) {
-    return Failure(ErrorCode::BadData, "a frame of the recording is too large");
+    return failure(ErrorCode::bad_data,
+                   "a frame of the recording is too large");
   }
   if (left - 4 < size) {
     // cut off: where the recording ends
     *end = true;
-    return BMessage();
+    return Message();
   }
   auto message = decode_frame(bytes.subspan(*offset, 4 + std::size_t{size}));
   *offset += 4 + std::size_t{size};
   if (!message.has_value()) {
-    return Failure(ErrorCode::BadData, "a frame of the recording is damaged");
+    return failure(ErrorCode::bad_data, "a frame of the recording is damaged");
   }
   return message;
 }
@@ -197,15 +198,15 @@ std::expected<BMessage, Error> decode_at(std::span<const std::byte> bytes,
 std::expected<void, Error> start_recorder(const std::filesystem::path& path,
                                           const RecordingStart& start) {
   if (current_recorder() != nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "a recording is running");
+    return failure(ErrorCode::invalid_argument, "a recording is running");
   }
   auto recorder = std::make_shared<Recorder>();
-  recorder->path = ngui::detail::Utf8FromPath(path);
+  recorder->path = ngui::details::utf8_from_path(path);
   recorder->file = open_private(path);
   if (recorder->file == nullptr) {
     const int error = errno;
-    return Failure(
-        ErrorCode::IoError,
+    return failure(
+        ErrorCode::io_error,
         "cannot write " + recorder->path + ": " +
             std::error_code(error, std::generic_category()).message());
   }
@@ -216,7 +217,7 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   if (std::fwrite(frame->data(), 1, frame->size(), recorder->file) !=
           frame->size() ||
       std::fflush(recorder->file) != 0) {
-    return Failure(ErrorCode::IoError, "cannot write " + recorder->path);
+    return failure(ErrorCode::io_error, "cannot write " + recorder->path);
   }
 
   const std::vector<ngui::detail::WindowEntry> windows =
@@ -225,18 +226,18 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
     recorder->start_serials.push_back(window.serial);
   }
   recorder->first_new_serial = ngui::detail::NextWindowSerial();
-  recorder->begin = Clock::Default().Now();
+  recorder->begin = Clock::get_default().now();
   {
     const std::scoped_lock lock(recorder_lock);
     if (running_recorder != nullptr) {
-      return Failure(ErrorCode::InvalidArgument, "a recording is running");
+      return failure(ErrorCode::invalid_argument, "a recording is running");
     }
     running_recorder = recorder;
     recorder_runs.store(true, std::memory_order_release);
   }
   // the windows' frames and scales as their first events
   for (const ngui::detail::WindowEntry& window : windows) {
-    (void)window.messenger.SendMessage(window_state_request);
+    (void)window.messenger.send_message(window_state_request);
   }
   return {};
 }
@@ -257,7 +258,7 @@ std::expected<void, Error> stop_recorder() {
       std::fclose(std::exchange(recorder->file, nullptr)) != 0 &&
       !recorder->error.has_value()) {
     recorder->error =
-        Error{ErrorCode::IoError,
+        Error{ErrorCode::io_error,
               "cannot write " + recorder->path + ": " +
                   std::error_code(errno, std::generic_category()).message()};
   }
@@ -269,14 +270,14 @@ std::expected<void, Error> stop_recorder() {
 
 bool is_recording() { return recorder_runs.load(std::memory_order_acquire); }
 
-void record_platform_event(BLooper& looper, const BHandler* target,
-                           const BMessage& message) {
+void record_platform_event(Looper& looper, const Handler* target,
+                           const Message& message) {
   const std::shared_ptr<Recorder> recorder = current_recorder();
   if (recorder == nullptr) {
     return;
   }
   RecordedEvent event;
-  event.time = Clock::Default().Now() - recorder->begin;
+  event.time = Clock::get_default().now() - recorder->begin;
   if (const auto* window = dynamic_cast<const BWindow*>(&looper)) {
     event.window =
         window_number(*recorder, ngui::WindowAccess::Serial(*window));
@@ -297,54 +298,55 @@ void record_window_state(BWindow& window, const gfx::Rect& frame, float scale) {
     return;
   }
   RecordedEvent event;
-  event.time = Clock::Default().Now() - recorder->begin;
+  event.time = Clock::get_default().now() - recorder->begin;
   event.window = window_number(*recorder, ngui::WindowAccess::Serial(window));
   if (event.window < 0) {
     return;
   }
-  event.message = BMessage(kWindowMoved);
-  (void)event.message.AddPoint("where", {frame.x0, frame.y0});
+  event.message = Message(msg_window_moved);
+  (void)event.message.add_point("where", {frame.x0, frame.y0});
   write(*recorder, event);
-  event.message = BMessage(kWindowResized);
-  (void)event.message.AddFloat("width", frame.width());
-  (void)event.message.AddFloat("height", frame.height());
-  (void)event.message.AddFloat("be:scale", scale);
+  event.message = Message(msg_window_resized);
+  (void)event.message.add_float("width", frame.width());
+  (void)event.message.add_float("height", frame.height());
+  (void)event.message.add_float("be:scale", scale);
   write(*recorder, event);
 }
 
 bool is_typing(std::uint32_t what) {
-  return what == kKeyDown || what == kKeyUp || what == kInputMethodEvent;
+  return what == msg_key_down || what == msg_key_up ||
+         what == msg_input_method_event;
 }
 
-BMessage mask_typing(const BMessage& event) {
-  BMessage masked(event);
-  if (event.what == kKeyDown || event.what == kKeyUp) {
-    const auto modifiers = BModifierFlags::FromRaw(
-        static_cast<std::uint32_t>(event.GetInt32("modifiers", 0)));
-    const bool shortcut = modifiers.Has(BModifier::Command) ||
-                          modifiers.Has(BModifier::Control) ||
-                          modifiers.Has(BModifier::Option);
+Message mask_typing(const Message& event) {
+  Message masked(event);
+  if (event.what == msg_key_down || event.what == msg_key_up) {
+    const auto modifiers = BModifierFlags::from_raw(
+        static_cast<std::uint32_t>(event.get_int32("modifiers", 0)));
+    const bool shortcut = modifiers.has(BModifier::Command) ||
+                          modifiers.has(BModifier::Control) ||
+                          modifiers.has(BModifier::Option);
     const std::int32_t items = count(event, "bytes");
     for (std::int32_t i = 0; i < items && !shortcut; i++) {
-      const std::string bytes(event.FindString("bytes", i).value_or(""));
-      (void)masked.ReplaceString("bytes", i, bullets(bytes));
+      const std::string bytes(event.find_string("bytes", i).value_or(""));
+      (void)masked.replace_string("bytes", i, bullets(bytes));
     }
-    if (event.HasInt32("key")) {
-      (void)masked.ReplaceInt32("key", 0);
+    if (event.has_int32("key")) {
+      (void)masked.replace_int32("key", 0);
     }
-  } else if (event.what == kInputMethodEvent) {
-    if (const auto text = event.FindString("be:string")) {
+  } else if (event.what == msg_input_method_event) {
+    if (const auto text = event.find_string("be:string")) {
       const std::string original(*text);
-      (void)masked.ReplaceString("be:string", bullets(original));
+      (void)masked.replace_string("be:string", bullets(original));
       // the selection's byte offsets into the masked text
       const std::int32_t items = count(event, "be:selection");
       for (std::int32_t i = 0; i < items; i++) {
         const std::int32_t offset =
-            event.FindInt32("be:selection", i).value_or(0);
+            event.find_int32("be:selection", i).value_or(0);
         const std::size_t clamped =
             static_cast<std::size_t>(std::clamp<std::int32_t>(
                 offset, 0, static_cast<std::int32_t>(original.size())));
-        (void)masked.ReplaceInt32(
+        (void)masked.replace_int32(
             "be:selection", i,
             static_cast<std::int32_t>(
                 bullets(original.substr(0, clamped)).size()));
@@ -354,27 +356,27 @@ BMessage mask_typing(const BMessage& event) {
   return masked;
 }
 
-BMessage start_message(const RecordingStart& start) {
-  BMessage message(recording_start);
-  (void)message.AddInt32("format", recording_format);
-  (void)message.AddString("signature", start.signature);
-  (void)message.AddString("look", start.look);
+Message start_message(const RecordingStart& start) {
+  Message message(recording_start);
+  (void)message.add_int32("format", recording_format);
+  (void)message.add_string("signature", start.signature);
+  (void)message.add_string("look", start.look);
   for (const std::string& language : start.languages) {
-    (void)message.AddString("language", language);
+    (void)message.add_string("language", language);
   }
   for (const RecordedWindow& window : start.windows) {
-    (void)message.AddString("window", window.title);
+    (void)message.add_string("window", window.title);
   }
   return message;
 }
 
-BMessage event_message(const RecordedEvent& event) {
-  BMessage message(recorded_event);
-  (void)message.AddInt64("time", event.time.count());
-  (void)message.AddInt32("window", event.window);
-  (void)message.AddInt32("popup", event.popup);
-  (void)message.AddBool("masked", event.masked);
-  (void)message.AddMessage("event", event.message);
+Message event_message(const RecordedEvent& event) {
+  Message message(recorded_event);
+  (void)message.add_int64("time", event.time.count());
+  (void)message.add_int32("window", event.window);
+  (void)message.add_int32("popup", event.popup);
+  (void)message.add_bool("masked", event.masked);
+  (void)message.add_message("event", event.message);
   return message;
 }
 
@@ -392,20 +394,20 @@ std::expected<Recording, Error> Recording::read(
     return std::unexpected(first.error());
   }
   if (end || first->what != details::recording_start) {
-    return Failure(ErrorCode::BadData, "no recording: its start is missing");
+    return failure(ErrorCode::bad_data, "no recording: its start is missing");
   }
-  if (first->GetInt32("format", 0) != details::recording_format) {
-    return Failure(ErrorCode::BadData, "a recording of another format");
+  if (first->get_int32("format", 0) != details::recording_format) {
+    return failure(ErrorCode::bad_data, "a recording of another format");
   }
-  recording.start.signature = first->GetString("signature", "");
-  recording.start.look = first->GetString("look", "");
+  recording.start.signature = first->get_string("signature", "");
+  recording.start.look = first->get_string("look", "");
   for (std::int32_t i = 0; i < details::count(*first, "language"); i++) {
     recording.start.languages.emplace_back(
-        first->FindString("language", i).value_or(""));
+        first->find_string("language", i).value_or(""));
   }
   for (std::int32_t i = 0; i < details::count(*first, "window"); i++) {
     recording.start.windows.push_back(
-        {std::string(first->FindString("window", i).value_or(""))});
+        {std::string(first->find_string("window", i).value_or(""))});
   }
 
   while (true) {
@@ -416,16 +418,16 @@ std::expected<Recording, Error> Recording::read(
     if (end) {
       break;
     }
-    auto event = frame->FindMessage("event");
+    auto event = frame->find_message("event");
     if (frame->what != details::recorded_event || !event.has_value()) {
-      return Failure(ErrorCode::BadData,
+      return failure(ErrorCode::bad_data,
                      "a frame of the recording is no event");
     }
     RecordedEvent recorded;
-    recorded.time = Clock::Time(frame->GetInt64("time", 0));
-    recorded.window = frame->GetInt32("window", -1);
-    recorded.popup = frame->GetInt32("popup", -1);
-    recorded.masked = frame->GetBool("masked", false);
+    recorded.time = Clock::Time(frame->get_int64("time", 0));
+    recorded.window = frame->get_int32("window", -1);
+    recorded.popup = frame->get_int32("popup", -1);
+    recorded.masked = frame->get_bool("masked", false);
     recorded.message = std::move(*event);
     recording.events.push_back(std::move(recorded));
   }
@@ -436,14 +438,14 @@ std::expected<Recording, Error> Recording::load(
     const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   if (!file) {
-    return Failure(ErrorCode::IoError,
-                   "cannot read " + detail::Utf8FromPath(path));
+    return failure(ErrorCode::io_error,
+                   "cannot read " + ngui::details::utf8_from_path(path));
   }
   std::vector<char> chars((std::istreambuf_iterator<char>(file)),
                           std::istreambuf_iterator<char>());
   if (file.bad()) {
-    return Failure(ErrorCode::IoError,
-                   "cannot read " + detail::Utf8FromPath(path));
+    return failure(ErrorCode::io_error,
+                   "cannot read " + ngui::details::utf8_from_path(path));
   }
   return read(std::as_bytes(std::span(chars)));
 }
@@ -490,8 +492,8 @@ std::expected<void, Error> Recording::save(
   if (!written || error) {
     std::error_code ignored;
     std::filesystem::remove(partial, ignored);
-    return Failure(ErrorCode::IoError,
-                   "cannot write " + detail::Utf8FromPath(path));
+    return failure(ErrorCode::io_error,
+                   "cannot write " + ngui::details::utf8_from_path(path));
   }
   return {};
 }

@@ -58,7 +58,7 @@ struct DbusNotifications::Impl {
   // on the thread only: the server's ids of the notifications by their
   // ids, and what a click on one sends where
   std::map<std::string, dbus_uint32_t> ids;
-  std::map<dbus_uint32_t, std::pair<BMessenger, BMessage>> clicks;
+  std::map<dbus_uint32_t, std::pair<Messenger, Message>> clicks;
 
   Impl(const dbus::Library& functions, DBusConnection* bus)
       : dbus(functions), connection(bus) {}
@@ -231,7 +231,7 @@ struct DbusNotifications::Impl {
                         DBUS_TYPE_STRING, &action, DBUS_TYPE_INVALID) &&
           action != nullptr && std::string_view(action) == "default") {
         if (const auto found = clicks.find(id); found != clicks.end()) {
-          (void)found->second.first.SendMessage(found->second.second);
+          (void)found->second.first.send_message(found->second.second);
         }
       }
     } else if (dbus.is_signal(message, notifications_interface,
@@ -255,7 +255,7 @@ std::expected<std::unique_ptr<DbusNotifications>, Error>
 DbusNotifications::create() {
   const dbus::Library* dbus = dbus::load();
   if (dbus == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no libdbus");
+    return failure(ErrorCode::not_supported, "no libdbus");
   }
   auto connected = dbus::connect_session(*dbus);
   if (!connected.has_value()) {
@@ -287,7 +287,7 @@ std::expected<void, Error> DbusNotifications::show(
     const extension::NotificationSpec& spec, std::string_view desktop_entry) {
   std::scoped_lock guard(impl_->lock);
   if (impl_->lost) {
-    return Failure(ErrorCode::IoError, "the session bus went away");
+    return failure(ErrorCode::io_error, "the session bus went away");
   }
   impl_->queue.emplace_back(spec, std::string(desktop_entry));
   return {};

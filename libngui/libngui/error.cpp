@@ -8,27 +8,27 @@
 
 namespace ngui {
 
-const char* ErrorCodeName(ErrorCode code) {
+const char* error_code_name(ErrorCode code) {
   switch (code) {
-    case ErrorCode::InvalidArgument:
+    case ErrorCode::invalid_argument:
       return "InvalidArgument";
-    case ErrorCode::OutOfRange:
+    case ErrorCode::out_of_range:
       return "OutOfRange";
-    case ErrorCode::NotSupported:
+    case ErrorCode::not_supported:
       return "NotSupported";
-    case ErrorCode::NotFound:
+    case ErrorCode::not_found:
       return "NotFound";
-    case ErrorCode::OutOfMemory:
+    case ErrorCode::out_of_memory:
       return "OutOfMemory";
-    case ErrorCode::BadData:
+    case ErrorCode::bad_data:
       return "BadData";
-    case ErrorCode::IoError:
+    case ErrorCode::io_error:
       return "IoError";
-    case ErrorCode::TimedOut:
+    case ErrorCode::timed_out:
       return "TimedOut";
-    case ErrorCode::BadType:
+    case ErrorCode::bad_type:
       return "BadType";
-    case ErrorCode::BadScriptSyntax:
+    case ErrorCode::bad_script_syntax:
       return "BadScriptSyntax";
   }
   return "Unknown";

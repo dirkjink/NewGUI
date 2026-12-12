@@ -13,7 +13,7 @@
 #include <libngui/messenger.hpp>
 
 namespace ngui {
-class BHandler;
+class Handler;
 class BWindow;
 }  // namespace ngui
 
@@ -27,7 +27,7 @@ void PostToWindows(std::uint32_t what);
 // threads (the application's scripting, specification 20.7) find a window
 // by its title without touching it.
 struct WindowEntry {
-  BMessenger messenger;
+  Messenger messenger;
   std::string title;
   std::uint64_t serial = 0;
   // its place in the order the windows were made
@@ -51,8 +51,7 @@ struct WindowAccess {
   static std::uint64_t Serial(const BWindow& window);
   // The index of \a handler among the window's open popups, -1 if it is
   // none of them.
-  static std::int32_t PopupIndex(const BWindow& window,
-                                 const BHandler* handler);
+  static std::int32_t PopupIndex(const BWindow& window, const Handler* handler);
   // Whether what is typed goes into a view kept out of recordings: the
   // focus, or a view it is in, is BView::IsInputPrivate(), or a text view
   // that hides typing (specification 20.8, T5).

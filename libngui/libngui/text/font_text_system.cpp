@@ -277,7 +277,7 @@ FontFaceFlags face_of(hb_font_t* font) {
   if (italic > 0 || hb_style_get_value(font, HB_STYLE_TAG_SLANT_ANGLE) != 0) {
     face |= FontFace::italic;
   }
-  if (face.IsEmpty()) {
+  if (face.is_empty()) {
     face = FontFace::regular;
   }
   return face;
@@ -362,7 +362,7 @@ FontTextSystem::create_bundled(float size) {
 std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
     std::unique_ptr<FontSource> fonts, float size) {
   if (!(size > 0)) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "the font size must be positive");
   }
   std::unique_ptr<FontTextSystem> system(new FontTextSystem());
@@ -399,7 +399,7 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
                                    static_cast<unsigned int>(entry.size),
                                    HB_MEMORY_MODE_READONLY, nullptr, nullptr),
                     0)) {
-      return Failure(ErrorCode::BadData, "a bundled font cannot be read");
+      return failure(ErrorCode::bad_data, "a bundled font cannot be read");
     }
     system->fonts_.push_back(std::move(font));
   }
@@ -542,7 +542,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add(
     style = face_name(font->face, HB_OT_NAME_ID_FONT_SUBFAMILY);
   }
   if (family.empty()) {
-    return Failure(ErrorCode::BadData, "the font has no family name");
+    return failure(ErrorCode::bad_data, "the font has no family name");
   }
   if (style.empty()) {
     style = "Regular";
@@ -554,7 +554,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add(
   std::scoped_lock lock(lock_);
   const std::pair key(family, style);
   if (style_index_.contains(key)) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "a font of this family and style exists");
   }
   const gfx::FontId id = next_id_++;
@@ -1203,14 +1203,14 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
   hb_blob_t* blob = hb_blob_create_from_file_or_fail(
       reinterpret_cast<const char*>(file.u8string().c_str()));
   if (blob == nullptr) {
-    return Failure(ErrorCode::NotFound, "the font file cannot be read");
+    return failure(ErrorCode::not_found, "the font file cannot be read");
   }
   auto font = std::make_unique<Font>();
   if (face_index >= hb_face_count(blob) || !font->open(blob, face_index)) {
     if (font->blob == nullptr) {
       hb_blob_destroy(blob);
     }
-    return Failure(ErrorCode::BadData, "no font at this index of the file");
+    return failure(ErrorCode::bad_data, "no font at this index of the file");
   }
   font->file.face_index = face_index;
   return add(std::move(font));
@@ -1219,7 +1219,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
 std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
     std::span<const std::byte> data, std::uint32_t face_index) const {
   if (data.empty() || data.size() > std::numeric_limits<unsigned int>::max()) {
-    return Failure(ErrorCode::BadData, "no font in these bytes");
+    return failure(ErrorCode::bad_data, "no font in these bytes");
   }
   // a copy, freed with the blob: the caller's bytes may go
   auto* copy = new std::vector<std::byte>(data.begin(), data.end());
@@ -1232,7 +1232,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
     if (font->blob == nullptr) {
       hb_blob_destroy(blob);
     }
-    return Failure(ErrorCode::BadData, "no font at this index of the bytes");
+    return failure(ErrorCode::bad_data, "no font at this index of the bytes");
   }
   font->file.face_index = face_index;
   return add(std::move(font));
@@ -1246,7 +1246,7 @@ std::expected<void, Error> FontTextSystem::remove_font(
       style_index_.find(std::pair(std::string(family), std::string(style)));
   if (found == style_index_.end() ||
       std::ranges::find(added_, styles_[found->second].font) == added_.end()) {
-    return Failure(ErrorCode::NotFound,
+    return failure(ErrorCode::not_found,
                    "no font added with this family and style");
   }
   std::erase(added_, styles_[found->second].font);

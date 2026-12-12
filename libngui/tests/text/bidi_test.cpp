@@ -447,9 +447,9 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
           gfx::Rect{0, 0, 300, 1400}, "text", gfx::Rect{0, 0, 300, 1400})));
   view->set_text(content);
   view->MakeFocus(true);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   const gfx::extension::Caps caps;
   const auto glyphRuns = [&] {
     const std::string dump = gfx::dump_text(
@@ -585,7 +585,7 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
                         {0, 8}, {0, 8}, {9, 12}}));
 }
 
-constexpr std::uint32_t kAskText = FourCharCode("ASKT");
+constexpr std::uint32_t kAskText = four_char_code("ASKT");
 
 // A window with a focused text view of 300 × 50 holding \a content; it
 // answers kAskText with the text and the selection.
@@ -596,27 +596,27 @@ class TextWindow : public BWindow {
     auto view = std::make_unique<widgets::TextView>(
         gfx::Rect{0, 0, 300, 50}, "text", gfx::Rect{0, 0, 300, 50});
     view->set_text(content);
-    fView = static_cast<widgets::TextView*>(AddChild(std::move(view)));
-    fView->MakeFocus(true);
+    view_ = static_cast<widgets::TextView*>(AddChild(std::move(view)));
+    view_->MakeFocus(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kAskText) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
     std::int32_t start = 0;
     std::int32_t end = 0;
-    fView->get_selection(&start, &end);
-    BMessage reply(kAskText);
-    (void)reply.AddString("text", fView->text());
-    (void)reply.AddInt32("start", start);
-    (void)reply.AddInt32("end", end);
-    (void)message->SendReply(reply);
+    view_->get_selection(&start, &end);
+    Message reply(kAskText);
+    (void)reply.add_string("text", view_->text());
+    (void)reply.add_int32("start", start);
+    (void)reply.add_int32("end", end);
+    (void)message->send_reply(reply);
   }
 
  private:
-  widgets::TextView* fView = nullptr;
+  widgets::TextView* view_ = nullptr;
 };
 
 TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
@@ -637,25 +637,24 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
   auto text = WithRightToLeft();
   text::TextSystem::set_default(text.get());
   const std::string content = std::string(kShalom) + " abc";
-  const BMessenger window =
-      *BLooper::Run(std::make_unique<TextWindow>(content));
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  EXPECT_TRUE(window.SendMessage(activated).has_value());
+  const Messenger window = *Looper::run(std::make_unique<TextWindow>(content));
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+  EXPECT_TRUE(window.send_message(activated).has_value());
   using State = std::tuple<std::string, std::int32_t, std::int32_t>;
   const auto press = [&window](char key) -> std::optional<State> {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", std::string(1, key));
-    (void)message.AddInt32(
+    Message message(msg_key_down);
+    (void)message.add_string("bytes", std::string(1, key));
+    (void)message.add_int32(
         "modifiers",
-        static_cast<std::int32_t>(BModifierFlags(BModifier::Option).Raw()));
-    BMessage reply;
-    if (!window.SendMessage(message).has_value() ||
-        !window.SendMessage(BMessage(kAskText), &reply, 5s).has_value()) {
+        static_cast<std::int32_t>(BModifierFlags(BModifier::Option).raw()));
+    Message reply;
+    if (!window.send_message(message).has_value() ||
+        !window.send_message(Message(kAskText), &reply, 5s).has_value()) {
       return std::nullopt;
     }
-    return State{std::string(reply.GetString("text", "?")),
-                 reply.GetInt32("start", -1), reply.GetInt32("end", -1)};
+    return State{std::string(reply.get_string("text", "?")),
+                 reply.get_int32("start", -1), reply.get_int32("end", -1)};
   };
 
   // When
@@ -671,8 +670,8 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
     states.push_back(*state);
   }
   if (answered) {
-    (void)window.SendMessage(kQuitRequested);
-    (void)window.WaitForLooperQuit(5s);
+    (void)window.send_message(msg_quit_requested);
+    (void)window.wait_for_looper_quit(5s);
   } else {
     // the window's thread still uses it
     (void)text.release();

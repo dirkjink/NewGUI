@@ -43,9 +43,9 @@ namespace {
 
 // The application became active or inactive, as a window system tells it.
 void send_app_activated(bool active) {
-  BMessage message(kAppActivated);
-  (void)message.AddBool("active", active);
-  (void)AppMessenger().SendMessage(message);
+  Message message(msg_app_activated);
+  (void)message.add_bool("active", active);
+  (void)app_messenger().send_message(message);
 }
 
 }  // namespace
@@ -103,7 +103,7 @@ std::expected<void, Error> HeadlessWindow::send_behind(
     extension::PlatformWindow* other) {
   auto* behind = dynamic_cast<HeadlessWindow*>(other);
   if ((other != nullptr && behind == nullptr) || behind == this) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "no other window of this platform");
   }
   std::scoped_lock lock(shared_->lock);
@@ -153,15 +153,15 @@ gfx::extension::NativeWindow HeadlessWindow::native() const {
   return native;
 }
 
-void HeadlessWindow::set_target(BMessenger target) {
+void HeadlessWindow::set_target(Messenger target) {
   std::scoped_lock lock(lock_);
   target_ = std::move(target);
 }
 
 void HeadlessWindow::activate() {
   // as a window system tells both windows
-  BMessage inactive(kWindowActivated);
-  (void)inactive.AddBool("active", false);
+  Message inactive(msg_window_activated);
+  (void)inactive.add_bool("active", false);
   HeadlessWindow* previous = nullptr;
   {
     std::scoped_lock lock(shared_->lock);
@@ -177,8 +177,8 @@ void HeadlessWindow::activate() {
       (void)previous->send(inactive);
     }
   }
-  BMessage active(kWindowActivated);
-  (void)active.AddBool("active", true);
+  Message active(msg_window_activated);
+  (void)active.add_bool("active", true);
   (void)send(active);
   if (previous == nullptr) {
     send_app_activated(true);
@@ -244,8 +244,8 @@ void HeadlessWindow::minimize(bool minimize) {
     std::scoped_lock lock(lock_);
     minimized_ = minimize;
   }
-  BMessage message(kMinimize);
-  (void)message.AddBool("minimize", minimize);
+  Message message(msg_minimize);
+  (void)message.add_bool("minimize", minimize);
   (void)send(message);
 }
 
@@ -258,7 +258,7 @@ std::pair<gfx::Size, gfx::Size> HeadlessWindow::size_limits() const {
   return {min_size_, max_size_};
 }
 
-BMessenger HeadlessWindow::target() const {
+Messenger HeadlessWindow::target() const {
   std::scoped_lock lock(lock_);
   return target_;
 }
@@ -293,7 +293,7 @@ void HeadlessWindow::set_accessibility_active(bool active) {
   }
   // not an input event (Record & Replay leaves it out)
   if (active) {
-    (void)target().SendMessage(accessibility::accessibility_requested);
+    (void)target().send_message(accessibility::accessibility_requested);
   }
 }
 
@@ -316,7 +316,7 @@ bool HeadlessWindow::can_drag_to_system() const {
 std::expected<void, Error> HeadlessWindow::start_system_drag(
     std::vector<extension::DragItem> items) {
   if (!can_drag_to_system()) {
-    return Failure(ErrorCode::NotSupported, "no drags to other applications");
+    return failure(ErrorCode::not_supported, "no drags to other applications");
   }
   std::scoped_lock lock(lock_);
   system_drags_.push_back(std::move(items));
@@ -375,27 +375,27 @@ std::size_t HeadlessWindow::count_system_menu_bar_updates() const {
 
 std::expected<void, Error> HeadlessWindow::choose_system_menu_item(
     std::uint64_t id) const {
-  if (auto opened = send(BMessage(extension::system_menus_beginning));
+  if (auto opened = send(Message(extension::system_menus_beginning));
       !opened.has_value()) {
     return opened;
   }
-  BMessage chosen(extension::system_menu_invoked);
-  (void)chosen.AddInt64("id", static_cast<std::int64_t>(id));
+  Message chosen(extension::system_menu_invoked);
+  (void)chosen.add_int64("id", static_cast<std::int64_t>(id));
   if (auto sent = send(chosen); !sent.has_value()) {
     return sent;
   }
-  return send(BMessage(extension::system_menus_ended));
+  return send(Message(extension::system_menus_ended));
 }
 
-std::expected<void, Error> HeadlessWindow::send(const BMessage& message) const {
+std::expected<void, Error> HeadlessWindow::send(const Message& message) const {
   // an event of the platform, for Record & Replay
-  BMessage event(message);
-  PlatformEventMark::Set(event);
-  return target().SendMessage(event);
+  Message event(message);
+  ngui::details::PlatformEventMark::set(event);
+  return target().send_message(event);
 }
 
 std::expected<void, Error> HeadlessWindow::request_close() const {
-  return send(BMessage(kQuitRequested));
+  return send(Message(msg_quit_requested));
 }
 
 // #pragma mark - HeadlessPlatform
@@ -415,7 +415,8 @@ std::string_view HeadlessPlatform::name() const { return "headless"; }
 std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
 HeadlessPlatform::create_platform_window(const extension::WindowSpec& spec) {
   if (spec.popup && spec.parent == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "a popup needs a parent window");
+    return failure(ErrorCode::invalid_argument,
+                   "a popup needs a parent window");
   }
   std::scoped_lock lock(shared_->lock);
   std::unique_ptr<HeadlessWindow> window(
@@ -433,9 +434,9 @@ std::vector<extension::DisplayInfo> HeadlessPlatform::displays() const {
 }
 
 void HeadlessPlatform::set_screen(gfx::Size size, float scale) {
-  BMessage changed(kScreenChanged);
-  (void)changed.AddRect("frame", {0, 0, size.w, size.h});
-  (void)changed.AddFloat("scale", scale);
+  Message changed(msg_screen_changed);
+  (void)changed.add_rect("frame", {0, 0, size.w, size.h});
+  (void)changed.add_float("scale", scale);
   // sent under the lock: a window that goes away meanwhile waits for it
   std::scoped_lock lock(shared_->lock);
   options_.screen = size;
@@ -507,7 +508,7 @@ std::expected<void, Error> HeadlessPlatform::show_file_dialog(
     const extension::FileDialogSpec& spec,
     std::function<void(extension::FileDialogResult)> done) {
   if (!done) {
-    return Failure(ErrorCode::InvalidArgument, "no callback");
+    return failure(ErrorCode::invalid_argument, "no callback");
   }
   FileDialogAnswer answer;
   {
@@ -545,7 +546,7 @@ void HeadlessPlatform::set_accent_color(std::optional<gfx::Color> accent) {
     }
     options_.accent_color = accent;
   }
-  (void)AppMessenger().SendMessage(extension::system_colors_changed);
+  (void)app_messenger().send_message(extension::system_colors_changed);
 }
 
 void HeadlessPlatform::set_color_scheme(extension::SystemColorScheme scheme) {
@@ -556,7 +557,7 @@ void HeadlessPlatform::set_color_scheme(extension::SystemColorScheme scheme) {
     }
     options_.color_scheme = scheme;
   }
-  (void)AppMessenger().SendMessage(extension::system_colors_changed);
+  (void)app_messenger().send_message(extension::system_colors_changed);
 }
 
 std::expected<void, Error> HeadlessPlatform::show_notification(
@@ -589,8 +590,8 @@ std::vector<HeadlessWindow*> HeadlessPlatform::windows() const {
 }
 
 void HeadlessPlatform::deactivate_all() {
-  BMessage inactive(kWindowActivated);
-  (void)inactive.AddBool("active", false);
+  Message inactive(msg_window_activated);
+  (void)inactive.add_bool("active", false);
   {
     // sent under the lock: a window that goes away meanwhile waits for it
     std::scoped_lock lock(shared_->lock);
@@ -652,22 +653,22 @@ extension::AppMetadata HeadlessPlatform::app_metadata() const {
 
 std::expected<void, Error> HeadlessPlatform::click_notification(
     std::size_t index) const {
-  BMessenger target;
-  BMessage click;
+  Messenger target;
+  Message click;
   {
     std::scoped_lock lock(shared_->lock);
     if (index >= shared_->notifications.size()) {
-      return Failure(ErrorCode::InvalidArgument, "no such notification");
+      return failure(ErrorCode::invalid_argument, "no such notification");
     }
     const extension::NotificationSpec& shown = shared_->notifications[index];
     if (!shown.on_click.has_value()) {
-      return Failure(ErrorCode::InvalidArgument,
+      return failure(ErrorCode::invalid_argument,
                      "the notification takes no click");
     }
     target = shown.target;
     click = *shown.on_click;
   }
-  return target.SendMessage(click);
+  return target.send_message(click);
 }
 
 bool HeadlessPlatform::is_idle() const {

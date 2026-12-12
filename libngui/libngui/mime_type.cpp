@@ -23,10 +23,10 @@ namespace ngui {
 namespace {
 
 // B_MIME_TYPE_LENGTH: B_ATTR_NAME_LENGTH (255) - 15
-constexpr std::size_t kMimeTypeLength = 240;
+constexpr std::size_t mime_type_length = 240;
 
 // Haiku's isValidMimeChar(): no white space, controls or separators
-bool IsValidMimeChar(char c) {
+bool is_valid_mime_char(char c) {
   const auto value = static_cast<unsigned char>(c);
   if (value <= 32 || value >= 127) {
     return false;
@@ -39,25 +39,25 @@ bool IsValidMimeChar(char c) {
   return true;
 }
 
-char Lower(char c) {
+char lower(char c) {
   return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
 }
 
-bool EqualsIgnoringCase(std::string_view a, std::string_view b) {
+bool equals_ignoring_case(std::string_view a, std::string_view b) {
   if (a.size() != b.size()) {
     return false;
   }
   for (std::size_t i = 0; i < a.size(); i++) {
-    if (Lower(a[i]) != Lower(b[i])) {
+    if (lower(a[i]) != lower(b[i])) {
       return false;
     }
   }
   return true;
 }
 
-const detail::MimeTableEntry* Find(std::string_view type) {
-  for (const detail::MimeTableEntry& entry : detail::kMimeTable) {
-    if (EqualsIgnoringCase(entry.type, type)) {
+const details::MimeTableEntry* find(std::string_view type) {
+  for (const details::MimeTableEntry& entry : details::mime_table) {
+    if (equals_ignoring_case(entry.type, type)) {
       return &entry;
     }
   }
@@ -66,7 +66,7 @@ const detail::MimeTableEntry* Find(std::string_view type) {
 
 // The words of \a text, separated by spaces.
 template <typename Each>
-void ForEachWord(std::string_view text, Each each) {
+void for_each_word(std::string_view text, Each each) {
   std::size_t start = 0;
   while (start < text.size()) {
     std::size_t end = text.find(' ', start);
@@ -82,104 +82,104 @@ void ForEachWord(std::string_view text, Each each) {
 
 }  // namespace
 
-BMimeType::BMimeType(std::string_view type) { (void)SetTo(type); }
+MimeType::MimeType(std::string_view type) { (void)set_to(type); }
 
-std::expected<void, Error> BMimeType::SetTo(std::string_view type) {
-  if (!IsValid(type)) {
-    fType.clear();
-    fInvalid = true;
-    return Failure(ErrorCode::InvalidArgument, "not a valid MIME type");
+std::expected<void, Error> MimeType::set_to(std::string_view type) {
+  if (!is_valid(type)) {
+    type_.clear();
+    invalid_ = true;
+    return failure(ErrorCode::invalid_argument, "not a valid MIME type");
   }
-  fType = type;
-  fInvalid = false;
+  type_ = type;
+  invalid_ = false;
   return {};
 }
 
-void BMimeType::Unset() {
-  fType.clear();
-  fInvalid = false;
+void MimeType::unset() {
+  type_.clear();
+  invalid_ = false;
 }
 
-std::expected<void, Error> BMimeType::InitCheck() const {
-  if (fType.empty()) {
-    return Failure(ErrorCode::InvalidArgument,
-                   fInvalid ? "not a valid MIME type" : "no MIME type");
+std::expected<void, Error> MimeType::init_check() const {
+  if (type_.empty()) {
+    return failure(ErrorCode::invalid_argument,
+                   invalid_ ? "not a valid MIME type" : "no MIME type");
   }
   return {};
 }
 
-const std::string& BMimeType::Type() const { return fType; }
+const std::string& MimeType::type() const { return type_; }
 
-bool BMimeType::IsValid() const { return !fType.empty(); }
+bool MimeType::is_valid() const { return !type_.empty(); }
 
-bool BMimeType::IsSupertypeOnly() const {
-  return !fType.empty() && fType.find('/') == std::string::npos;
+bool MimeType::is_supertype_only() const {
+  return !type_.empty() && type_.find('/') == std::string::npos;
 }
 
-std::expected<BMimeType, Error> BMimeType::GetSupertype() const {
-  const std::size_t slash = fType.find('/');
-  if (fType.empty() || slash == std::string::npos) {
-    return Failure(ErrorCode::InvalidArgument, "no supertype");
+std::expected<MimeType, Error> MimeType::get_supertype() const {
+  const std::size_t slash = type_.find('/');
+  if (type_.empty() || slash == std::string::npos) {
+    return failure(ErrorCode::invalid_argument, "no supertype");
   }
-  return BMimeType(std::string_view(fType).substr(0, slash));
+  return MimeType(std::string_view(type_).substr(0, slash));
 }
 
-bool BMimeType::Contains(const BMimeType& type) const {
+bool MimeType::contains(const MimeType& type) const {
   if (*this == type) {
     return true;
   }
-  const auto super = type.GetSupertype();
+  const auto super = type.get_supertype();
   return super.has_value() && *this == *super;
 }
 
-bool BMimeType::IsInstalled() const {
-  return !fType.empty() && Find(fType) != nullptr;
+bool MimeType::is_installed() const {
+  return !type_.empty() && find(type_) != nullptr;
 }
 
-std::string BMimeType::ShortDescription() const {
-  const detail::MimeTableEntry* entry = fType.empty() ? nullptr : Find(fType);
-  return entry != nullptr ? std::string(entry->shortDescription)
+std::string MimeType::short_description() const {
+  const details::MimeTableEntry* entry = type_.empty() ? nullptr : find(type_);
+  return entry != nullptr ? std::string(entry->short_description)
                           : std::string();
 }
 
-std::vector<std::string> BMimeType::FileExtensions() const {
+std::vector<std::string> MimeType::file_extensions() const {
   std::vector<std::string> extensions;
-  const detail::MimeTableEntry* entry = fType.empty() ? nullptr : Find(fType);
+  const details::MimeTableEntry* entry = type_.empty() ? nullptr : find(type_);
   if (entry != nullptr) {
-    ForEachWord(entry->extensions, [&extensions](std::string_view word) {
+    for_each_word(entry->extensions, [&extensions](std::string_view word) {
       extensions.emplace_back(word);
     });
   }
   return extensions;
 }
 
-std::expected<void, Error> BMimeType::GetIcon(gfx::Bitmap* icon) const {
-  const detail::MimeTableEntry* entry = fType.empty() ? nullptr : Find(fType);
+std::expected<void, Error> MimeType::get_icon(gfx::Bitmap* icon) const {
+  const details::MimeTableEntry* entry = type_.empty() ? nullptr : find(type_);
   if (entry == nullptr || entry->icon.empty()) {
-    return Failure(ErrorCode::NotFound, "the type has no icon");
+    return failure(ErrorCode::not_found, "the type has no icon");
   }
   return gfx::IconUtils::get_system_icon(entry->icon, icon);
 }
 
-bool BMimeType::IsValid(std::string_view type) {
-  if (type.empty() || type.size() >= kMimeTypeLength) {
+bool MimeType::is_valid(std::string_view type) {
+  if (type.empty() || type.size() >= mime_type_length) {
     return false;
   }
-  bool foundSlash = false;
+  bool found_slash = false;
   for (std::size_t i = 0; i < type.size(); i++) {
     if (type[i] == '/') {
-      if (foundSlash || i == 0 || i == type.size() - 1) {
+      if (found_slash || i == 0 || i == type.size() - 1) {
         return false;
       }
-      foundSlash = true;
-    } else if (!IsValidMimeChar(type[i])) {
+      found_slash = true;
+    } else if (!is_valid_mime_char(type[i])) {
       return false;
     }
   }
   return true;
 }
 
-BMimeType BMimeType::GuessMimeType(std::string_view filename) {
+MimeType MimeType::guess_mime_type(std::string_view filename) {
   // the extension: after the last dot of the last part of the path
   const std::size_t slash = filename.find_last_of("/\\");
   const std::string_view name =
@@ -187,25 +187,25 @@ BMimeType BMimeType::GuessMimeType(std::string_view filename) {
   const std::size_t dot = name.rfind('.');
   if (dot != std::string_view::npos && dot + 1 < name.size()) {
     const std::string_view extension = name.substr(dot + 1);
-    for (const detail::MimeTableEntry& entry : detail::kMimeTable) {
+    for (const details::MimeTableEntry& entry : details::mime_table) {
       bool found = false;
-      ForEachWord(entry.extensions, [&](std::string_view word) {
-        found = found || EqualsIgnoringCase(word, extension);
+      for_each_word(entry.extensions, [&](std::string_view word) {
+        found = found || equals_ignoring_case(word, extension);
       });
       if (found) {
-        return BMimeType(entry.type);
+        return MimeType(entry.type);
       }
     }
   }
-  return BMimeType(kFileMimeType);
+  return MimeType(file_mime_type);
 }
 
-bool BMimeType::operator==(const BMimeType& other) const {
-  return EqualsIgnoringCase(fType, other.fType);
+bool MimeType::operator==(const MimeType& other) const {
+  return equals_ignoring_case(type_, other.type_);
 }
 
-bool BMimeType::operator==(std::string_view type) const {
-  return *this == BMimeType(type);
+bool MimeType::operator==(std::string_view type) const {
+  return *this == MimeType(type);
 }
 
 }  // namespace ngui

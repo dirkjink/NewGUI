@@ -79,7 +79,7 @@ TEST(FontTextSystemTest, MetricsComeFromTheBundledFonts) {
   EXPECT_NEAR(large->height(text::FontRole::plain).ascent, 25.656f, kTolerance);
   EXPECT_EQ(text->string_width("", text::FontRole::plain), 0);
   EXPECT_EQ(FontTextSystem::create_bundled(0).error().code,
-            ErrorCode::InvalidArgument);
+            ErrorCode::invalid_argument);
 }
 
 TEST(FontTextSystemTest, ShapingGivesGlyphsPositionsAndClusters) {
@@ -188,7 +188,7 @@ std::vector<std::size_t> With(const std::vector<text::TextBoundaryFlags>& flags,
                               text::TextBoundary kind) {
   std::vector<std::size_t> offsets;
   for (std::size_t i = 0; i < flags.size(); i++) {
-    if (flags[i].Has(kind)) {
+    if (flags[i].has(kind)) {
       offsets.push_back(i);
     }
   }

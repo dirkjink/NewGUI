@@ -12,38 +12,38 @@
 
 #include <libngui/app_defs.hpp>
 
-namespace ngui {
+namespace ngui::details {
 
 namespace {
 
 // The WaitingWork of this thread.
-thread_local const std::function<void()>* tWaitingWork = nullptr;
+thread_local const std::function<void()>* t_waiting_work = nullptr;
 
-// The ports of the process, for States(); expired ones are dropped as
+// The ports of the process, for states(); expired ones are dropped as
 // they are found.
-std::mutex sPortsLock;
-std::vector<std::weak_ptr<LooperPort>>& Ports() {
+std::mutex ports_lock;
+std::vector<std::weak_ptr<LooperPort>>& port_registry() {
   static std::vector<std::weak_ptr<LooperPort>> ports;
   return ports;
 }
 
 }  // namespace
 
-std::shared_ptr<LooperPort> LooperPort::Create() {
+std::shared_ptr<LooperPort> LooperPort::create() {
   auto port = std::make_shared<LooperPort>();
-  std::scoped_lock lock(sPortsLock);
-  std::erase_if(Ports(), [](const std::weak_ptr<LooperPort>& old) {
+  std::scoped_lock lock(ports_lock);
+  std::erase_if(port_registry(), [](const std::weak_ptr<LooperPort>& old) {
     return old.expired();
   });
-  Ports().push_back(port);
+  port_registry().push_back(port);
   return port;
 }
 
-std::vector<LooperPort::State> LooperPort::States() {
+std::vector<LooperPort::State> LooperPort::states() {
   std::vector<std::shared_ptr<LooperPort>> ports;
   {
-    std::scoped_lock lock(sPortsLock);
-    for (const std::weak_ptr<LooperPort>& weak : Ports()) {
+    std::scoped_lock lock(ports_lock);
+    for (const std::weak_ptr<LooperPort>& weak : port_registry()) {
       if (auto port = weak.lock()) {
         ports.push_back(std::move(port));
       }
@@ -51,18 +51,18 @@ std::vector<LooperPort::State> LooperPort::States() {
   }
   std::vector<State> states;
   for (const std::shared_ptr<LooperPort>& port : ports) {
-    std::scoped_lock lock(port->fLock);
+    std::scoped_lock lock(port->lock_);
     // a closed looper takes no part; one that has not started yet does,
     // with the messages it will handle
-    if (port->fClosed) {
+    if (port->closed_) {
       continue;
     }
     State state;
-    state.name = port->fName;
-    state.queued = port->fQueue.size();
-    state.dispatching = port->fDispatching;
-    state.handling = port->fHandling;
-    for (const std::unique_ptr<BMessage>& message : port->fQueue) {
+    state.name = port->name_;
+    state.queued = port->queue_.size();
+    state.dispatching = port->dispatching_;
+    state.handling = port->handling_;
+    for (const std::unique_ptr<Message>& message : port->queue_) {
       state.waiting.push_back(message->what);
     }
     states.push_back(std::move(state));
@@ -70,87 +70,87 @@ std::vector<LooperPort::State> LooperPort::States() {
   return states;
 }
 
-std::uint64_t LooperPort::Activity() { return sActivity.load(); }
+std::uint64_t LooperPort::activity() { return activity_count.load(); }
 
-bool LooperPort::HasQueued() const {
-  std::scoped_lock lock(fLock);
-  return !fQueue.empty();
+bool LooperPort::has_queued() const {
+  std::scoped_lock lock(lock_);
+  return !queue_.empty();
 }
 
-void LooperPort::SetName(std::string name) {
-  std::scoped_lock lock(fLock);
-  fName = std::move(name);
+void LooperPort::set_name(std::string name) {
+  std::scoped_lock lock(lock_);
+  name_ = std::move(name);
 }
 
-void LooperPort::_Dispatched() {
-  if (fDispatching) {
-    fDispatching = false;
-    sActivity++;
+void LooperPort::dispatched() {
+  if (dispatching_) {
+    dispatching_ = false;
+    activity_count++;
   }
 }
 
 namespace {
 
-// The work of RunOnLooper() by number. A request that times out takes its
+// The work of run_on_looper() by number. A request that times out takes its
 // work back if it has not started; if it has, it waits for the end, since
 // the work refers to the caller's variables.
 struct RequestedWork {
-  std::function<void(BLooper&)> work;
+  std::function<void(Looper&)> work;
   bool running = false;
   bool done = false;
 };
 
-std::mutex sWorkLock;
-std::condition_variable sWorkChanged;
-std::uint64_t sNextWork = 1;
+std::mutex work_lock;
+std::condition_variable work_changed;
+std::uint64_t next_work = 1;
 
-std::unordered_map<std::uint64_t, RequestedWork>& Work() {
+std::unordered_map<std::uint64_t, RequestedWork>& requested_work_table() {
   static std::unordered_map<std::uint64_t, RequestedWork> work;
   return work;
 }
 
 }  // namespace
 
-std::expected<void, Error> RunOnLooper(const BMessenger& looper,
-                                       std::function<void(BLooper&)> work,
-                                       std::chrono::microseconds timeout) {
+std::expected<void, Error> run_on_looper(const Messenger& looper,
+                                         std::function<void(Looper&)> work,
+                                         std::chrono::microseconds timeout) {
   std::uint64_t number = 0;
   {
-    std::scoped_lock lock(sWorkLock);
-    number = sNextWork++;
-    Work().emplace(number, RequestedWork{std::move(work)});
+    std::scoped_lock lock(work_lock);
+    number = next_work++;
+    requested_work_table().emplace(number, RequestedWork{std::move(work)});
   }
-  BMessage request(kRunOnLooper);
-  (void)request.AddInt64("work", static_cast<std::int64_t>(number));
-  BMessage reply;
-  const auto sent = looper.SendMessage(request, &reply, timeout);
+  Message request(msg_run_on_looper);
+  (void)request.add_int64("work", static_cast<std::int64_t>(number));
+  Message reply;
+  const auto sent = looper.send_message(request, &reply, timeout);
   {
-    std::unique_lock lock(sWorkLock);
-    sWorkChanged.wait(lock, [&] {
-      const auto found = Work().find(number);
-      return found == Work().end() || !found->second.running;
+    std::unique_lock lock(work_lock);
+    work_changed.wait(lock, [&] {
+      const auto found = requested_work_table().find(number);
+      return found == requested_work_table().end() || !found->second.running;
     });
-    Work().erase(number);
+    requested_work_table().erase(number);
   }
   if (!sent.has_value()) {
     return std::unexpected(sent.error());
   }
-  if (reply.what != kRunOnLooper) {
-    return Failure(ErrorCode::NotFound, "the looper is gone");
+  if (reply.what != msg_run_on_looper) {
+    return failure(ErrorCode::not_found, "the looper is gone");
   }
   return {};
 }
 
-bool RunRequestedWork(BLooper& looper, BMessage& message) {
-  if (message.what != kRunOnLooper) {
+bool run_requested_work(Looper& looper, Message& message) {
+  if (message.what != msg_run_on_looper) {
     return false;
   }
-  const auto number = static_cast<std::uint64_t>(message.GetInt64("work", 0));
-  std::function<void(BLooper&)>* work = nullptr;
+  const auto number = static_cast<std::uint64_t>(message.get_int64("work", 0));
+  std::function<void(Looper&)>* work = nullptr;
   {
-    std::scoped_lock lock(sWorkLock);
-    const auto found = Work().find(number);
-    if (found != Work().end() && !found->second.done) {
+    std::scoped_lock lock(work_lock);
+    const auto found = requested_work_table().find(number);
+    if (found != requested_work_table().end() && !found->second.done) {
       found->second.running = true;
       work = &found->second.work;
     }
@@ -160,170 +160,171 @@ bool RunRequestedWork(BLooper& looper, BMessage& message) {
     (*work)(looper);
   }
   {
-    std::scoped_lock lock(sWorkLock);
-    if (const auto found = Work().find(number); found != Work().end()) {
+    std::scoped_lock lock(work_lock);
+    if (const auto found = requested_work_table().find(number);
+        found != requested_work_table().end()) {
       found->second.running = false;
       found->second.done = true;
     }
   }
-  sWorkChanged.notify_all();
-  (void)message.SendReply(BMessage(kRunOnLooper));
+  work_changed.notify_all();
+  (void)message.send_reply(Message(msg_run_on_looper));
   return true;
 }
 
-std::expected<void, Error> LooperPort::Push(std::unique_ptr<BMessage> message) {
+std::expected<void, Error> LooperPort::push(std::unique_ptr<Message> message) {
   bool queued = false;
   std::function<void()> waker;
   {
-    std::scoped_lock lock(fLock);
-    if (!fClosed) {
-      sActivity++;
-      fQueue.push_back(std::move(message));
-      fAvailable.notify_one();
-      waker = fWaker;
+    std::scoped_lock lock(lock_);
+    if (!closed_) {
+      activity_count++;
+      queue_.push_back(std::move(message));
+      available_.notify_one();
+      waker = waker_;
       if (waker) {
-        fWakersRunning++;
+        wakers_running_++;
       }
       queued = true;
     }
   }
   if (!queued) {
     // Refused: the message dies here, outside the lock, which may wake
-    // its sender with kNoReply.
-    return Failure(ErrorCode::NotFound, "the looper has quit");
+    // its sender with msg_no_reply.
+    return failure(ErrorCode::not_found, "the looper has quit");
   }
   if (waker) {
     waker();
     {
-      std::scoped_lock lock(fLock);
-      fWakersRunning--;
+      std::scoped_lock lock(lock_);
+      wakers_running_--;
     }
-    fWakersDone.notify_all();
+    wakers_done_.notify_all();
   }
   return {};
 }
 
-std::unique_ptr<BMessage> LooperPort::Pop() {
-  std::unique_lock lock(fLock);
-  _Dispatched();
-  fAvailable.wait(lock, [this] { return !fQueue.empty() || fClosed; });
-  if (fQueue.empty()) {
+std::unique_ptr<Message> LooperPort::pop() {
+  std::unique_lock lock(lock_);
+  dispatched();
+  available_.wait(lock, [this] { return !queue_.empty() || closed_; });
+  if (queue_.empty()) {
     return nullptr;
   }
-  std::unique_ptr<BMessage> message = std::move(fQueue.front());
-  fQueue.pop_front();
-  fDispatching = true;
-  fHandling = message->what;
+  std::unique_ptr<Message> message = std::move(queue_.front());
+  queue_.pop_front();
+  dispatching_ = true;
+  handling_ = message->what;
   return message;
 }
 
-std::unique_ptr<BMessage> LooperPort::TryPop() {
-  std::scoped_lock lock(fLock);
-  _Dispatched();
-  if (fQueue.empty()) {
+std::unique_ptr<Message> LooperPort::try_pop() {
+  std::scoped_lock lock(lock_);
+  dispatched();
+  if (queue_.empty()) {
     return nullptr;
   }
-  std::unique_ptr<BMessage> message = std::move(fQueue.front());
-  fQueue.pop_front();
-  fDispatching = true;
-  fHandling = message->what;
+  std::unique_ptr<Message> message = std::move(queue_.front());
+  queue_.pop_front();
+  dispatching_ = true;
+  handling_ = message->what;
   return message;
 }
 
-void LooperPort::SetWaker(std::function<void()> waker) {
-  std::unique_lock lock(fLock);
-  fWaker = std::move(waker);
-  // A Push() may still be calling the old waker outside the lock.
-  fWakersDone.wait(lock, [this] { return fWakersRunning == 0; });
+void LooperPort::set_waker(std::function<void()> waker) {
+  std::unique_lock lock(lock_);
+  waker_ = std::move(waker);
+  // A push() may still be calling the old waker outside the lock.
+  wakers_done_.wait(lock, [this] { return wakers_running_ == 0; });
 }
 
-void LooperPort::Close() {
-  std::deque<std::unique_ptr<BMessage>> dropped;
+void LooperPort::close() {
+  std::deque<std::unique_ptr<Message>> dropped;
   {
-    std::scoped_lock lock(fLock);
-    _Dispatched();
-    fClosed = true;
-    dropped.swap(fQueue);
+    std::scoped_lock lock(lock_);
+    dispatched();
+    closed_ = true;
+    dropped.swap(queue_);
   }
-  fAvailable.notify_all();
+  available_.notify_all();
   // The dropped messages are destroyed here, outside the lock.
 }
 
-bool LooperPort::IsOpen() const {
-  std::scoped_lock lock(fLock);
-  return !fClosed;
+bool LooperPort::is_open() const {
+  std::scoped_lock lock(lock_);
+  return !closed_;
 }
 
-void LooperPort::SetThread(std::thread::id thread) {
-  std::scoped_lock lock(fLock);
-  fThread = thread;
+void LooperPort::set_thread(std::thread::id thread) {
+  std::scoped_lock lock(lock_);
+  thread_ = thread;
 }
 
-std::thread::id LooperPort::Thread() const {
-  std::scoped_lock lock(fLock);
-  return fThread;
+std::thread::id LooperPort::thread() const {
+  std::scoped_lock lock(lock_);
+  return thread_;
 }
 
-void LooperPort::SetStarted(bool started) {
-  std::scoped_lock lock(fLock);
-  fStarted = started;
+void LooperPort::set_started(bool started) {
+  std::scoped_lock lock(lock_);
+  started_ = started;
 }
 
-bool LooperPort::HasStarted() const {
-  std::scoped_lock lock(fLock);
-  return fStarted;
+bool LooperPort::has_started() const {
+  std::scoped_lock lock(lock_);
+  return started_;
 }
 
-void LooperPort::Finish() {
+void LooperPort::finish() {
   {
-    std::scoped_lock lock(fLock);
-    fDone = true;
+    std::scoped_lock lock(lock_);
+    done_ = true;
   }
-  fFinished.notify_all();
+  finished_.notify_all();
 }
 
-bool LooperPort::WaitFinished(std::chrono::microseconds timeout) {
-  std::unique_lock lock(fLock);
-  return WaitServingWork(fFinished, lock, timeout, [this] { return fDone; });
+bool LooperPort::wait_finished(std::chrono::microseconds timeout) {
+  std::unique_lock lock(lock_);
+  return wait_serving_work(finished_, lock, timeout, [this] { return done_; });
 }
 
-void ReplyWaiter::Deliver(BMessage reply) {
+void ReplyWaiter::deliver(Message reply) {
   {
-    std::scoped_lock lock(fLock);
-    if (fReply.has_value()) {
+    std::scoped_lock lock(lock_);
+    if (reply_.has_value()) {
       return;
     }
-    fReply = std::move(reply);
+    reply_ = std::move(reply);
   }
-  fArrived.notify_all();
+  arrived_.notify_all();
 }
 
-std::optional<BMessage> ReplyWaiter::Wait(std::chrono::microseconds timeout) {
-  std::unique_lock lock(fLock);
-  if (!WaitServingWork(fArrived, lock, timeout,
-                       [this] { return fReply.has_value(); })) {
+std::optional<Message> ReplyWaiter::wait(std::chrono::microseconds timeout) {
+  std::unique_lock lock(lock_);
+  if (!wait_serving_work(arrived_, lock, timeout,
+                         [this] { return reply_.has_value(); })) {
     return std::nullopt;
   }
-  return std::move(fReply);
+  return std::move(reply_);
 }
 
 WaitingWork::WaitingWork(std::function<void()> work)
-    : fWork(std::move(work)), fPrevious(tWaitingWork) {
-  tWaitingWork = &fWork;
+    : work_(std::move(work)), previous_(t_waiting_work) {
+  t_waiting_work = &work_;
 }
 
-WaitingWork::~WaitingWork() { tWaitingWork = fPrevious; }
+WaitingWork::~WaitingWork() { t_waiting_work = previous_; }
 
-const std::function<void()>* WaitingWork::Current() { return tWaitingWork; }
+const std::function<void()>* WaitingWork::current() { return t_waiting_work; }
 
 namespace {
 
 // A thread of LooperThreads.
 struct LooperThread {
   std::uint64_t serial = 0;
-  BMessenger looper;
+  Messenger looper;
   std::string name;
-  bool asked = false;  // sent kQuitNow by QuitAll()
+  bool asked = false;  // sent quit_now by quit_all()
 };
 
 // The threads of LooperThreads. Never destroyed: a thread that was not
@@ -334,14 +335,14 @@ struct LooperThreadList {
   std::vector<LooperThread> threads;
 };
 
-LooperThreadList& ThreadList() {
+LooperThreadList& thread_list() {
   static LooperThreadList* const list = new LooperThreadList;
   return *list;
 }
 
 // The thread of \a serial has ended, or could not be started.
-void EndLooperThread(std::uint64_t serial) {
-  LooperThreadList& list = ThreadList();
+void end_looper_thread(std::uint64_t serial) {
+  LooperThreadList& list = thread_list();
   // signaled under the lock: the waiter cannot go on, nor the process
   // end, before the lock is released
   std::scoped_lock lock(list.lock);
@@ -352,44 +353,44 @@ void EndLooperThread(std::uint64_t serial) {
 }
 
 // Ends the count of its thread as the thread's thread_local objects are
-// destroyed: LooperThreads::Entered() makes it first, so it goes last.
+// destroyed: LooperThreads::entered() makes it first, so it goes last.
 class LooperThreadExit {
  public:
-  explicit LooperThreadExit(std::uint64_t serial) : fSerial(serial) {}
+  explicit LooperThreadExit(std::uint64_t serial) : serial_(serial) {}
 
-  ~LooperThreadExit() { EndLooperThread(fSerial); }
+  ~LooperThreadExit() { end_looper_thread(serial_); }
 
   LooperThreadExit(const LooperThreadExit&) = delete;
   LooperThreadExit& operator=(const LooperThreadExit&) = delete;
 
  private:
-  std::uint64_t fSerial;
+  std::uint64_t serial_;
 };
 
 }  // namespace
 
-void LooperThreads::Starting(std::uint64_t serial, BMessenger looper,
+void LooperThreads::starting(std::uint64_t serial, Messenger looper,
                              std::string name) {
-  LooperThreadList& list = ThreadList();
+  LooperThreadList& list = thread_list();
   std::scoped_lock lock(list.lock);
   list.threads.push_back({serial, std::move(looper), std::move(name), false});
-  // a QuitAll() under way quits it as well
+  // a quit_all() under way quits it as well
   list.changed.notify_all();
 }
 
-void LooperThreads::NotStarted(std::uint64_t serial) {
-  EndLooperThread(serial);
+void LooperThreads::not_started(std::uint64_t serial) {
+  end_looper_thread(serial);
 }
 
-void LooperThreads::Entered(std::uint64_t serial) {
+void LooperThreads::entered(std::uint64_t serial) {
   thread_local const LooperThreadExit ending(serial);
   (void)ending;
 }
 
-std::vector<std::string> LooperThreads::QuitAll(
+std::vector<std::string> LooperThreads::quit_all(
     std::chrono::microseconds timeout) {
-  LooperThreadList& list = ThreadList();
-  // beyond the clock's range the wait is infinite, as in WaitServingWork()
+  LooperThreadList& list = thread_list();
+  // beyond the clock's range the wait is infinite, as in wait_serving_work()
   const auto now = std::chrono::steady_clock::now();
   const auto longest = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::time_point::max() - now);
@@ -402,7 +403,7 @@ std::vector<std::string> LooperThreads::QuitAll(
   };
   std::unique_lock lock(list.lock);
   for (;;) {
-    std::vector<BMessenger> ask;
+    std::vector<Messenger> ask;
     for (LooperThread& thread : list.threads) {
       if (!thread.asked) {
         thread.asked = true;
@@ -412,8 +413,8 @@ std::vector<std::string> LooperThreads::QuitAll(
     if (!ask.empty()) {
       // outside the lock: a looper may start another as it quits
       lock.unlock();
-      for (const BMessenger& looper : ask) {
-        (void)looper.SendMessage(kQuitNow);
+      for (const Messenger& looper : ask) {
+        (void)looper.send_message(quit_now);
       }
       lock.lock();
       continue;
@@ -430,7 +431,7 @@ std::vector<std::string> LooperThreads::QuitAll(
     // this thread (the main thread's platform work), which a looper
     // may need as it quits
     const std::size_t count = list.threads.size();
-    (void)WaitServingWork(list.changed, lock, left, [&] {
+    (void)wait_serving_work(list.changed, lock, left, [&] {
       return list.threads.size() != count || !settled();
     });
   }
@@ -442,28 +443,28 @@ std::vector<std::string> LooperThreads::QuitAll(
   return names;
 }
 
-ReplyToken::ReplyToken(std::weak_ptr<ReplyWaiter> waiterOfSender,
-                       BMessenger replyAddress)
-    : waiter(std::move(waiterOfSender)), replyTo(std::move(replyAddress)) {}
+ReplyToken::ReplyToken(std::weak_ptr<ReplyWaiter> waiter_of_sender,
+                       Messenger reply_address)
+    : waiter(std::move(waiter_of_sender)), reply_to(std::move(reply_address)) {}
 
 ReplyToken::~ReplyToken() {
   // B_NO_REPLY: a waiting sender must not wait for ever.
-  if (fAnswered) {
+  if (answered_) {
     return;
   }
   if (const std::shared_ptr<ReplyWaiter> sender = waiter.lock()) {
-    sender->Deliver(BMessage(kNoReply));
+    sender->deliver(Message(msg_no_reply));
   }
 }
 
-bool ReplyToken::IsWaiting() const { return !fAnswered && !waiter.expired(); }
+bool ReplyToken::is_waiting() const { return !answered_ && !waiter.expired(); }
 
-bool ReplyToken::Answer() {
-  if (fAnswered) {
+bool ReplyToken::answer() {
+  if (answered_) {
     return false;
   }
-  fAnswered = true;
+  answered_ = true;
   return true;
 }
 
-}  // namespace ngui
+}  // namespace ngui::details

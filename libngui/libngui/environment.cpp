@@ -11,9 +11,9 @@
 #include <cstdint>
 #include <cstdlib>
 
-namespace ngui::detail {
+namespace ngui::details {
 
-std::optional<std::string> EnvironmentVariable(const char* name) {
+std::optional<std::string> environment_variable(const char* name) {
 #ifdef _MSC_VER
   char* value = nullptr;
   std::size_t length = 0;
@@ -32,7 +32,7 @@ std::optional<std::string> EnvironmentVariable(const char* name) {
 #endif
 }
 
-std::optional<gfx::Color> ParseHexColor(std::string_view text) {
+std::optional<gfx::Color> parse_hex_color(std::string_view text) {
   if (text.size() != 7 || text[0] != '#') {
     return std::nullopt;
   }
@@ -47,4 +47,4 @@ std::optional<gfx::Color> ParseHexColor(std::string_view text) {
   return gfx::Color::from_rgba8(rgb[0], rgb[1], rgb[2], 255);
 }
 
-}  // namespace ngui::detail
+}  // namespace ngui::details

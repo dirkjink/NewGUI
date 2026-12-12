@@ -378,7 +378,7 @@ void dump_view(BView* view, int level, std::string& output) {
 
   output += std::format("{}view {} ({} {}):\n", indent,
                         static_cast<const void*>(view), class_name(*view),
-                        view->Name());
+                        view->name());
   output += sizes(indent, view->Frame(), view->MinSize(), view->MaxSize(),
                   view->PreferredSize());
 

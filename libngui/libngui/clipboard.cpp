@@ -28,150 +28,150 @@ namespace ngui {
 
 namespace {
 
-constexpr std::string_view kSystemName = "system";
+constexpr std::string_view system_name = "system";
 
 }  // namespace
 
 // What the clipboards of one name share.
-struct BClipboard::Store {
+struct Clipboard::Store {
   std::mutex lock;
-  BMessage data;
+  Message data;
   std::uint32_t count = 0;
 
-  static std::shared_ptr<Store> Named(std::string_view name) {
-    static std::mutex sLock;
-    static std::map<std::string, std::weak_ptr<Store>, std::less<>> sStores;
-    std::scoped_lock guard(sLock);
-    auto found = sStores.find(name);
-    if (found != sStores.end()) {
+  static std::shared_ptr<Store> named(std::string_view name) {
+    static std::mutex lock;
+    static std::map<std::string, std::weak_ptr<Store>, std::less<>> stores;
+    std::scoped_lock guard(lock);
+    auto found = stores.find(name);
+    if (found != stores.end()) {
       if (std::shared_ptr<Store> store = found->second.lock()) {
         return store;
       }
     }
     auto store = std::make_shared<Store>();
-    sStores[std::string(name)] = store;
+    stores[std::string(name)] = store;
     return store;
   }
 };
 
-BClipboard::BClipboard(std::string_view name)
-    : fName(name), fStore(Store::Named(name)) {}
+Clipboard::Clipboard(std::string_view name)
+    : name_(name), store_(Store::named(name)) {}
 
-BClipboard::~BClipboard() {}
+Clipboard::~Clipboard() {}
 
-const std::string& BClipboard::Name() const { return fName; }
+const std::string& Clipboard::name() const { return name_; }
 
-std::uint32_t BClipboard::LocalCount() const {
+std::uint32_t Clipboard::local_count() const {
   // NewGUI: fCount is written under the store's lock, by any thread.
-  std::scoped_lock guard(fStore->lock);
-  return fCount;
+  std::scoped_lock guard(store_->lock);
+  return count_;
 }
 
-std::uint32_t BClipboard::SystemCount() const {
-  std::scoped_lock guard(fStore->lock);
-  return fStore->count;
+std::uint32_t Clipboard::system_count() const {
+  std::scoped_lock guard(store_->lock);
+  return store_->count;
 }
 
-bool BClipboard::Lock() {
+bool Clipboard::lock() {
   // NewGUI: the thread that holds the lock may be waiting for the main
   // thread, in clipboard() or set_clipboard() of a platform that runs them
-  // there; BLocker goes on with that work while the main thread waits.
-  if (!fLock.Lock()) {
+  // there; Locker goes on with that work while the main thread waits.
+  if (!lock_.lock()) {
     return false;
   }
 
-  _DownloadFromSystem();
+  download_from_system();
   return true;
 }
 
-void BClipboard::Unlock() { fLock.Unlock(); }
+void Clipboard::unlock() { lock_.unlock(); }
 
-bool BClipboard::IsLocked() const { return fLock.IsLocked(); }
+bool Clipboard::is_locked() const { return lock_.is_locked(); }
 
-std::expected<void, Error> BClipboard::Clear() {
-  if (!IsLocked()) {
-    return Failure(ErrorCode::InvalidArgument, "the clipboard is not locked");
+std::expected<void, Error> Clipboard::clear() {
+  if (!is_locked()) {
+    return failure(ErrorCode::invalid_argument, "the clipboard is not locked");
   }
 
-  fData.MakeEmpty();
+  data_.make_empty();
   return {};
 }
 
-std::expected<void, Error> BClipboard::Commit() { return Commit(false); }
+std::expected<void, Error> Clipboard::commit() { return commit(false); }
 
-std::expected<void, Error> BClipboard::Commit(bool failIfChanged) {
-  if (!IsLocked()) {
-    return Failure(ErrorCode::InvalidArgument, "the clipboard is not locked");
+std::expected<void, Error> Clipboard::commit(bool fail_if_changed) {
+  if (!is_locked()) {
+    return failure(ErrorCode::invalid_argument, "the clipboard is not locked");
   }
 
-  if (failIfChanged && SystemCount() != fCount) {
-    return Failure(ErrorCode::InvalidArgument, "the clipboard changed");
+  if (fail_if_changed && system_count() != count_) {
+    return failure(ErrorCode::invalid_argument, "the clipboard changed");
   }
 
-  return _UploadToSystem();
+  return upload_to_system();
 }
 
-std::expected<void, Error> BClipboard::Revert() {
-  if (!IsLocked()) {
-    return Failure(ErrorCode::InvalidArgument, "the clipboard is not locked");
+std::expected<void, Error> Clipboard::revert() {
+  if (!is_locked()) {
+    return failure(ErrorCode::invalid_argument, "the clipboard is not locked");
   }
 
-  _DownloadFromSystem();
+  download_from_system();
   return {};
 }
 
-BMessage* BClipboard::Data() const { return IsLocked() ? &fData : nullptr; }
+Message* Clipboard::data() const { return is_locked() ? &data_ : nullptr; }
 
-BClipboard& BClipboard::System() {
-  static BClipboard sSystem(kSystemName);
-  return sSystem;
+Clipboard& Clipboard::system() {
+  static Clipboard system(system_name);
+  return system;
 }
 
-void BClipboard::_DownloadFromSystem() {
+void Clipboard::download_from_system() {
   // The system clipboard comes from the platform, if it has one.
-  const detail::PlatformUse use;
+  const details::PlatformUse use;
   platform::extension::Platform* platform =
-      fName == kSystemName ? use.Get() : nullptr;
+      name_ == system_name ? use.get() : nullptr;
   if (platform != nullptr) {
     if (auto data = platform->clipboard()) {
-      BMessage content;
+      Message content;
       for (const auto& [mime, bytes] : *data) {
-        (void)content.AddData(mime, BTypeCode::Mime, bytes);
+        (void)content.add_data(mime, TypeCode::mime, bytes);
       }
-      std::scoped_lock guard(fStore->lock);
-      fStore->data = std::move(content);
+      std::scoped_lock guard(store_->lock);
+      store_->data = std::move(content);
     }
   }
 
-  std::scoped_lock guard(fStore->lock);
-  fData = fStore->data;
-  fCount = fStore->count;
+  std::scoped_lock guard(store_->lock);
+  data_ = store_->data;
+  count_ = store_->count;
 }
 
-std::expected<void, Error> BClipboard::_UploadToSystem() {
+std::expected<void, Error> Clipboard::upload_to_system() {
   {
-    std::scoped_lock guard(fStore->lock);
-    fStore->data = fData;
-    fStore->count++;
-    fCount = fStore->count;
+    std::scoped_lock guard(store_->lock);
+    store_->data = data_;
+    store_->count++;
+    count_ = store_->count;
   }
 
-  const detail::PlatformUse use;
+  const details::PlatformUse use;
   platform::extension::Platform* platform =
-      fName == kSystemName ? use.Get() : nullptr;
+      name_ == system_name ? use.get() : nullptr;
   if (platform == nullptr) {
     return {};
   }
 
   platform::extension::ClipboardData data;
-  for (const BFieldInfo& field : fData.Fields(BTypeCode::Mime)) {
-    if (auto bytes = fData.FindData(field.name, BTypeCode::Mime)) {
+  for (const FieldInfo& field : data_.fields(TypeCode::mime)) {
+    if (auto bytes = data_.find_data(field.name, TypeCode::mime)) {
       data.emplace_back(field.name,
                         std::vector<std::byte>(bytes->begin(), bytes->end()));
     }
   }
   if (auto result = platform->set_clipboard(data);
-      !result.has_value() && result.error().code != ErrorCode::NotSupported) {
+      !result.has_value() && result.error().code != ErrorCode::not_supported) {
     return result;
   }
   return {};

@@ -36,9 +36,6 @@
 #include <windows.h>
 
 #include <shellapi.h>
-// windows.h names these as macros (SendMessageW ...); BMessenger has them
-#undef SendMessage
-#undef DispatchMessage
 
 namespace {
 
@@ -129,9 +126,9 @@ TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   }
   WinNotifications& notifications = **created;
   auto record = std::make_shared<LooperRecord>();
-  const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
+  const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
-  const BMessenger looper = *started;
+  const Messenger looper = *started;
   extension::NotificationSpec mail;
   mail.application = "example-mail";
   mail.title = "New mail";
@@ -140,7 +137,7 @@ TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   mail.icon_height = 16;
   mail.icon.assign(16 * 16 * 4, 200);
   mail.target = looper;
-  mail.on_click = BMessage(opened_message);
+  mail.on_click = Message(opened_message);
   extension::NotificationSpec plain;
   plain.title = "Done";
   auto* window = static_cast<HWND>(notifications.window());
@@ -175,7 +172,7 @@ TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   EXPECT_EQ(
       received,
       (std::vector<std::string>{"looper:" + std::to_string(opened_message)}));
-  (void)looper.SendMessage(kQuitRequested);
+  (void)looper.send_message(msg_quit_requested);
 }
 
 }  // namespace

@@ -59,7 +59,7 @@ void UseSurfaceLook(BWindow& window) {
 }
 
 // How often \a what occurs in \a text.
-int Count(const std::string& text, const std::string& what) {
+int count(const std::string& text, const std::string& what) {
   int count = 0;
   for (std::size_t at = text.find(what); at != std::string::npos;
        at = text.find(what, at + 1)) {
@@ -131,9 +131,9 @@ TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   EXPECT_EQ(in.box->label_view()->ViewColor(), panel);
   EXPECT_EQ(in.box->ViewColor(), panel);
   EXPECT_EQ(in.fixed->ViewColor(), (gfx::Color{1, 1, 1, 1}));
-  EXPECT_EQ(Count(recorded, "color=(0.2 0.4 0.8 1)"), 2) << recorded;
+  EXPECT_EQ(count(recorded, "color=(0.2 0.4 0.8 1)"), 2) << recorded;
   ASSERT_TRUE(exported.has_value()) << exported.error().message;
-  EXPECT_EQ(Count(gfx::dump_text(**exported), "color=(0.2 0.4 0.8 1)"), 3)
+  EXPECT_EQ(count(gfx::dump_text(**exported), "color=(0.2 0.4 0.8 1)"), 3)
       << gfx::dump_text(**exported);
   EXPECT_EQ(in.box->top_border_offset(), labelHeight);
   EXPECT_EQ(in.box->inner_frame(), (gfx::Rect{1, labelHeight + 2, 197, 96}));

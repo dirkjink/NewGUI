@@ -12,45 +12,45 @@
 
 namespace ngui {
 
-BInvoker::BInvoker() = default;
+Invoker::Invoker() = default;
 
-BInvoker::BInvoker(std::unique_ptr<BMessage> message, BMessenger target)
-    : fMessage(std::move(message)), fTarget(std::move(target)) {}
+Invoker::Invoker(std::unique_ptr<Message> message, Messenger target)
+    : message_(std::move(message)), target_(std::move(target)) {}
 
-BInvoker::~BInvoker() = default;
+Invoker::~Invoker() = default;
 
-void BInvoker::SetMessage(std::unique_ptr<BMessage> message) {
-  fMessage = std::move(message);
+void Invoker::set_message(std::unique_ptr<Message> message) {
+  message_ = std::move(message);
 }
 
-BMessage* BInvoker::Message() const { return fMessage.get(); }
+Message* Invoker::message() const { return message_.get(); }
 
-std::uint32_t BInvoker::Command() const {
-  return fMessage != nullptr ? fMessage->what : 0;
+std::uint32_t Invoker::command() const {
+  return message_ != nullptr ? message_->what : 0;
 }
 
-void BInvoker::SetTarget(BMessenger target) { fTarget = std::move(target); }
+void Invoker::set_target(Messenger target) { target_ = std::move(target); }
 
-void BInvoker::SetTarget(const BHandler* handler, const BLooper* looper) {
-  fTarget = BMessenger(handler, looper);
+void Invoker::set_target(const Handler* handler, const Looper* looper) {
+  target_ = Messenger(handler, looper);
 }
 
-const BMessenger& BInvoker::Messenger() const { return fTarget; }
+const Messenger& Invoker::messenger() const { return target_; }
 
-bool BInvoker::IsTargetLocal() const { return true; }
+bool Invoker::is_target_local() const { return true; }
 
-void BInvoker::SetHandlerForReply(BHandler* handler) {
-  fReplyTo = handler != nullptr ? BMessenger(handler) : BMessenger();
+void Invoker::set_handler_for_reply(Handler* handler) {
+  reply_to_ = handler != nullptr ? Messenger(handler) : Messenger();
 }
 
-const BMessenger& BInvoker::HandlerForReply() const { return fReplyTo; }
+const Messenger& Invoker::handler_for_reply() const { return reply_to_; }
 
-std::expected<void, Error> BInvoker::Invoke(const BMessage* message) {
-  const BMessage* sent = message != nullptr ? message : fMessage.get();
+std::expected<void, Error> Invoker::invoke(const Message* message) {
+  const Message* sent = message != nullptr ? message : message_.get();
   if (sent == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message to send");
+    return failure(ErrorCode::invalid_argument, "no message to send");
   }
-  return fTarget.SendMessage(*sent, fReplyTo);
+  return target_.send_message(*sent, reply_to_);
 }
 
 }  // namespace ngui

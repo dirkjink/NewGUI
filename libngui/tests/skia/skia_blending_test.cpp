@@ -214,28 +214,28 @@ std::optional<int> ShownRed(Driver& driver) {
 TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
   // What is tested: An application started with NGUI_BLENDING=linear, a
   // window drawing black at half opacity over white with Skia on the
-  // headless platform; then BApplication::SetBlending(encoded) while it
+  // headless platform; then Application::set_blending(encoded) while it
   // is open.
-  // Success criteria: Blending() is linear and the window shows 188; after
+  // Success criteria: blending() is linear and the window shows 188; after
   // set_blending(encoded) it shows 128 without being touched otherwise,
-  // and Blending() is encoded.
+  // and blending() is encoded.
   // Why it matters: The choice is the application's (process-wide), from
   // the environment or the API, and switching it reaches every open
   // window at once.
   //
   // Given
   const ScopedEnvironment variable("NGUI_BLENDING", "linear");
-  BApplication app("application/x-vnd.ngui-blending-test");
+  Application app("application/x-vnd.ngui-blending-test");
   Driver driver(app);
   auto window = std::make_unique<HalfBlackWindow>();
   window->Show();
-  const BMessenger shown = *BLooper::Run(std::move(window));
+  const Messenger shown = *Looper::run(std::move(window));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
-  const gfx::extension::Blending started = BApplication::Blending();
+  const gfx::extension::Blending started = Application::blending();
   const std::optional<int> linear = ShownRed(driver);
-  BApplication::SetBlending(gfx::extension::Blending::encoded);
+  Application::set_blending(gfx::extension::Blending::encoded);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::optional<int> encoded = ShownRed(driver);
 
@@ -244,9 +244,9 @@ TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
   ASSERT_TRUE(linear.has_value() && encoded.has_value());
   EXPECT_NEAR(*linear, 188, 2);
   EXPECT_NEAR(*encoded, 128, 2);
-  EXPECT_EQ(BApplication::Blending(), gfx::extension::Blending::encoded);
-  (void)shown.SendMessage(kQuitRequested);
-  (void)shown.WaitForLooperQuit(5s);
+  EXPECT_EQ(Application::blending(), gfx::extension::Blending::encoded);
+  (void)shown.send_message(msg_quit_requested);
+  (void)shown.wait_for_looper_quit(5s);
 }
 
 }  // namespace

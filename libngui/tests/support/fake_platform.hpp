@@ -44,12 +44,12 @@ class FakeWindow : public platform::extension::PlatformWindow {
 
   void show() override {
     std::scoped_lock lock(fLock);
-    fShown = true;
+    shown_ = true;
   }
 
   void hide() override {
     std::scoped_lock lock(fLock);
-    fShown = false;
+    shown_ = false;
   }
 
   void move_to(gfx::Point where) override {
@@ -90,7 +90,7 @@ class FakeWindow : public platform::extension::PlatformWindow {
     return native;
   }
 
-  void set_target(BMessenger target) override {
+  void set_target(Messenger target) override {
     std::scoped_lock lock(fLock);
     fTarget = std::move(target);
   }
@@ -104,24 +104,24 @@ class FakeWindow : public platform::extension::PlatformWindow {
       fPresentedSize = {static_cast<float>(pixels.width),
                         static_cast<float>(pixels.height)};
     }
-    fChanged.notify_all();
+    changed_.notify_all();
     return {};
   }
 
   // Sends \a message to the window's target, as the window system would.
-  void Send(const BMessage& message) {
-    BMessenger target;
+  void send(const Message& message) {
+    Messenger target;
     {
       std::scoped_lock lock(fLock);
       target = fTarget;
     }
-    (void)target.SendMessage(message);
+    (void)target.send_message(message);
   }
 
   // Waits until \a count frames have been presented; false after 5 s.
   bool WaitForPresents(std::size_t count) {
     std::unique_lock lock(fLock);
-    return fChanged.wait_for(lock, std::chrono::seconds(5),
+    return changed_.wait_for(lock, std::chrono::seconds(5),
                              [&] { return fPresented.size() >= count; });
   }
 
@@ -137,21 +137,21 @@ class FakeWindow : public platform::extension::PlatformWindow {
 
   bool is_shown() const {
     std::scoped_lock lock(fLock);
-    return fShown;
+    return shown_;
   }
 
  private:
   mutable std::mutex fLock;
-  std::condition_variable fChanged;
+  std::condition_variable changed_;
   gfx::Rect fFrame;
   gfx::Size fMinSize = {0, 0};
   gfx::Size fMaxSize = {0, 0};
   float fScale;
-  BMessenger fTarget;
+  Messenger fTarget;
   platform::extension::PlatformWindow* fParent = nullptr;
   bool fPopup = false;
   bool fToolTip = false;
-  bool fShown = false;
+  bool shown_ = false;
   std::vector<std::vector<gfx::IntRect>> fPresented;
   gfx::Size fPresentedSize{0, 0};
 };
@@ -172,7 +172,7 @@ class FakePlatform : public platform::extension::Platform {
   }
 
   // The windows made so far, in order; they belong to whoever made them.
-  std::vector<FakeWindow*> Windows() {
+  std::vector<FakeWindow*> windows() {
     std::scoped_lock lock(fLock);
     return fWindows;
   }
@@ -257,7 +257,7 @@ class FakePlatform : public platform::extension::Platform {
     std::unique_lock lock(fLock);
     fWaits++;
     fBlocked = true;
-    fChanged.wait(lock, [this] { return fWoken || !fEvents.empty(); });
+    changed_.wait(lock, [this] { return fWoken || !fEvents.empty(); });
     fBlocked = false;
     fWoken = false;
   }
@@ -268,7 +268,7 @@ class FakePlatform : public platform::extension::Platform {
       fWoken = true;
       fWakes++;
     }
-    fChanged.notify_all();
+    changed_.notify_all();
   }
 
   // Queues \a event for the main thread, as a window system would.
@@ -277,7 +277,7 @@ class FakePlatform : public platform::extension::Platform {
       std::scoped_lock lock(fLock);
       fEvents.push_back(std::move(event));
     }
-    fChanged.notify_all();
+    changed_.notify_all();
   }
 
   // Whether the main thread is blocked in wait_for_events() right now.
@@ -298,7 +298,7 @@ class FakePlatform : public platform::extension::Platform {
 
  private:
   std::mutex fLock;
-  std::condition_variable fChanged;
+  std::condition_variable changed_;
   std::deque<std::function<void()>> fEvents;
   std::vector<std::thread::id> fProcessThreads;
   std::vector<FakeWindow*> fWindows;

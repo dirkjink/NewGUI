@@ -18,11 +18,11 @@
 
 namespace ngui {
 
-class BLooper;
-class BMessage;
+class Looper;
+class Message;
 
 /*! Something that receives messages in a looper (module G3), as Haiku's
-    BHandler: a looper calls MessageReceived() on its thread. A handler that
+    Handler: a looper calls message_received() on its thread. A handler that
     does not handle a message passes it to its next handler.
 
     A looper does not own its handlers; a handler that is destroyed leaves
@@ -31,73 +31,73 @@ class BMessage;
     **Scripting** (specification 20.7): a message with specifiers is
     resolved by the looper before it is handled; each handler on the way
     turns the current specifier into the handler that holds the property
-    (ResolveSpecifier()), the last one handles the message. Every handler
-    answers kGetProperty for "Suites" and "InternalName" and
-    kGetSupportedSuites, and replies kMessageNotUnderstood to a scripting
-    message nobody handles.
+    (resolve_specifier()), the last one handles the message. Every handler
+    answers msg_get_property for "Suites" and "InternalName" and
+    msg_get_supported_suites, and replies msg_message_not_understood to a
+   scripting message nobody handles.
 */
-class NGUI_EXPORT BHandler {
+class NGUI_EXPORT Handler {
  public:
-  explicit BHandler(std::string_view name = {});
+  explicit Handler(std::string_view name = {});
   /*!< A handler outside any looper. */
-  virtual ~BHandler();
+  virtual ~Handler();
   /*!< Leaves its looper. */
 
-  BHandler(const BHandler&) = delete;
+  Handler(const Handler&) = delete;
   /*!< Not copyable. */
-  BHandler& operator=(const BHandler&) = delete;
+  Handler& operator=(const Handler&) = delete;
   /*!< Not copyable. */
 
-  virtual void MessageReceived(BMessage* message);
+  virtual void message_received(Message* message);
   /*!< Handles \a message; the default answers the
-       scripting messages of BHandler and passes the rest to
+       scripting messages of Handler and passes the rest to
        the next handler. */
-  virtual BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                                     const BMessage& specifier,
+  virtual Handler* resolve_specifier(Message* message, std::int32_t index,
+                                     const Message& specifier,
                                      std::uint32_t form,
                                      std::string_view property);
   /*!< The handler for the current specifier of
        \a message (\a index, \a specifier with its \a form
        and \a property): this one if it has the property,
-       another one after PopSpecifier() if the specifier
+       another one after pop_specifier() if the specifier
        names it, or nullptr after replying an error. The
-       default knows the properties of BHandler. */
-  virtual std::expected<void, Error> GetSupportedSuites(BMessage* data);
+       default knows the properties of Handler. */
+  virtual std::expected<void, Error> get_supported_suites(Message* data);
   /*!< Adds the suites ("suite/vnd.Be-handler") and the
        property tables ("messages") it understands; a
        subclass adds its own and calls this. */
 
-  BLooper* Looper() const;
+  Looper* looper() const;
   /*!< The looper it belongs to, nullptr if none. */
-  const std::string& Name() const;
+  const std::string& name() const;
   /*!< Its name. */
-  void SetName(std::string_view name);
+  void set_name(std::string_view name);
   /*!< Renames it. */
-  BHandler* NextHandler() const;
-  /*!< Where unhandled messages go; AddHandler() makes it
+  Handler* next_handler() const;
+  /*!< Where unhandled messages go; add_handler() makes it
        the looper. */
-  void SetNextHandler(BHandler* handler);
+  void set_next_handler(Handler* handler);
   /*!< Changes the next handler; it must be in the same
        looper. */
 
-  BMessageFilter* AddFilter(std::unique_ptr<BMessageFilter> filter);
+  MessageFilter* add_filter(std::unique_ptr<MessageFilter> filter);
   /*!< Adds a filter for the messages to this handler, after
        the others; returns it, nullptr for nullptr. */
-  std::unique_ptr<BMessageFilter> RemoveFilter(BMessageFilter* filter);
+  std::unique_ptr<MessageFilter> remove_filter(MessageFilter* filter);
   /*!< Takes \a filter back; nullptr if it is not here. */
-  std::vector<BMessageFilter*> FilterList() const;
+  std::vector<MessageFilter*> filter_list() const;
   /*!< Its filters, in order. */
 
  private:
-  friend class BLooper;
-  friend class BMessenger;
+  friend class Looper;
+  friend class Messenger;
   friend class BWindow;
 
-  std::string fName;
-  BLooper* fLooper = nullptr;
-  BHandler* fNextHandler = nullptr;
-  std::int32_t fToken;
-  std::vector<std::unique_ptr<BMessageFilter>> fFilters;
+  std::string name_;
+  Looper* looper_ = nullptr;
+  Handler* next_handler_ = nullptr;
+  std::int32_t token_;
+  std::vector<std::unique_ptr<MessageFilter>> filters_;
 };
 
 }  // namespace ngui

@@ -6,7 +6,7 @@
 
 // ngui-hey: scripting messages to a running NewGUI application from the
 // command line (specification 20.7), in the language of Haiku's hey. The
-// application must allow it (BApplication::EnableRemoteControl() or
+// application must allow it (Application::enable_remote_control() or
 // NGUI_REMOTE_CONTROL=1).
 
 #include <algorithm>
@@ -147,7 +147,7 @@ int Main(int argc, char** argv) {
                                       : remote::details::describe_reply(*reply);
       std::fputs(text.c_str(), stdout);
     }
-    status = ScriptingResult(*reply).has_value() ? EXIT_SUCCESS : 1;
+    status = scripting_result(*reply).has_value() ? EXIT_SUCCESS : 1;
     if (status == EXIT_SUCCESS) {
       break;
     }

@@ -24,12 +24,12 @@ using Time = Clock::Time;
 
 TEST(ClockTest, ManualClockRunsDueActionsInOrder) {
   // What is tested: A ManualClock with actions at 30, 10, 20 and 50 ms,
-  // one of them canceled, one scheduling another 5 ms later; Advance()
+  // one of them canceled, one scheduling another 5 ms later; advance()
   // by 25 ms and by 10 ms.
-  // Success criteria: Nothing runs before Advance(); the first advance
+  // Success criteria: Nothing runs before advance(); the first advance
   // runs 10, 20 and the follow-up at 15 in order of time, each seeing
-  // Now() at its own time; the second runs 30; the canceled action never
-  // runs; NextTimer() names the earliest pending action.
+  // now() at its own time; the second runs 30; the canceled action never
+  // runs; next_timer() names the earliest pending action.
   // Why it matters: Rule T1 (specification 20.3): tests drive time
   // themselves, e.g. a blinking cursor or a message runner, without
   // waiting and without races.
@@ -39,30 +39,30 @@ TEST(ClockTest, ManualClockRunsDueActionsInOrder) {
   std::vector<std::string> ran;
   const auto log = [&](const std::string& name) {
     return [&ran, &clock, name] {
-      ran.push_back(name + "@" + std::to_string(clock.Now().count() / 1000));
+      ran.push_back(name + "@" + std::to_string(clock.now().count() / 1000));
     };
   };
-  clock.Schedule(Time(30ms), log("c"));
-  clock.Schedule(Time(10ms), [&] {
+  clock.schedule(Time(30ms), log("c"));
+  clock.schedule(Time(10ms), [&] {
     log("a")();
-    clock.Schedule(clock.Now() + Time(5ms), log("follow"));
+    clock.schedule(clock.now() + Time(5ms), log("follow"));
   });
-  clock.Schedule(Time(20ms), log("b"));
-  const Clock::TimerId canceled = clock.Schedule(Time(50ms), log("never"));
+  clock.schedule(Time(20ms), log("b"));
+  const Clock::TimerId canceled = clock.schedule(Time(50ms), log("never"));
 
   // When / Then
   EXPECT_TRUE(ran.empty());
-  EXPECT_EQ(clock.NextTimer(), Time(10ms));
-  clock.Advance(25ms);
+  EXPECT_EQ(clock.next_timer(), Time(10ms));
+  clock.advance(25ms);
   EXPECT_EQ(ran, (std::vector<std::string>{"a@10", "follow@15", "b@20"}));
-  EXPECT_EQ(clock.Now(), Time(25ms));
-  EXPECT_TRUE(clock.Cancel(canceled));
-  EXPECT_FALSE(clock.Cancel(canceled));
-  clock.Advance(100ms);
+  EXPECT_EQ(clock.now(), Time(25ms));
+  EXPECT_TRUE(clock.cancel(canceled));
+  EXPECT_FALSE(clock.cancel(canceled));
+  clock.advance(100ms);
   EXPECT_EQ(ran.back(), "c@30");
   EXPECT_EQ(ran.size(), 4u);
-  EXPECT_EQ(clock.NextTimer(), std::nullopt);
-  EXPECT_EQ(clock.Now(), Time(125ms));
+  EXPECT_EQ(clock.next_timer(), std::nullopt);
+  EXPECT_EQ(clock.now(), Time(125ms));
 }
 
 TEST(ClockTest, SystemClockRunsActionsOnItsThread) {
@@ -74,17 +74,17 @@ TEST(ClockTest, SystemClockRunsActionsOnItsThread) {
   // the clock's own thread keeps the loopers free.
   //
   // Given
-  SystemClock& clock = SystemClock::Instance();
+  SystemClock& clock = SystemClock::instance();
   std::promise<std::pair<Time, std::thread::id>> ran;
   std::atomic<bool> cancelledRan = false;
-  const Time start = clock.Now();
+  const Time start = clock.now();
 
   // When
   const Clock::TimerId canceled =
-      clock.Schedule(start + Time(5ms), [&] { cancelledRan = true; });
-  EXPECT_TRUE(clock.Cancel(canceled));
-  clock.Schedule(start + Time(20ms), [&] {
-    ran.set_value({clock.Now(), std::this_thread::get_id()});
+      clock.schedule(start + Time(5ms), [&] { cancelledRan = true; });
+  EXPECT_TRUE(clock.cancel(canceled));
+  clock.schedule(start + Time(20ms), [&] {
+    ran.set_value({clock.now(), std::this_thread::get_id()});
   });
   auto future = ran.get_future();
   ASSERT_EQ(future.wait_for(5s), std::future_status::ready);
@@ -115,9 +115,9 @@ void RunAFarTimer(
   std::atomic<bool> farRan = false;
   std::promise<void> nearRan;
   SystemClock clock;
-  clock.Schedule(Time::max(), [&] { farRan = true; });
+  clock.schedule(Time::max(), [&] { farRan = true; });
   const std::clock_t start = std::clock();
-  clock.Schedule(clock.Now() + Time(20ms), [&] { nearRan.set_value(); });
+  clock.schedule(clock.now() + Time(20ms), [&] { nearRan.set_value(); });
   const bool nearInTime =
       nearRan.get_future().wait_for(5s) == std::future_status::ready;
   std::this_thread::sleep_for(500ms);
@@ -160,10 +160,10 @@ TEST(ClockTest, ATimerBeyondTheSteadyClocksRangeLetsTheClockSleep) {
 }
 
 TEST(ClockTest, TheDefaultClockCanBeReplaced) {
-  // What is tested: Clock::Default() before, during and after
-  // SetDefault() with a ManualClock.
+  // What is tested: Clock::get_default() before, during and after
+  // set_default() with a ManualClock.
   // Success criteria: The system clock by default, the manual clock while
-  // it is set, the system clock again after SetDefault(nullptr).
+  // it is set, the system clock again after set_default(nullptr).
   // Why it matters: The test environment (M22) swaps in a manual clock
   // for the whole toolkit.
   //
@@ -171,11 +171,11 @@ TEST(ClockTest, TheDefaultClockCanBeReplaced) {
   ManualClock manual;
 
   // When / Then
-  EXPECT_EQ(&Clock::Default(), &SystemClock::Instance());
-  Clock::SetDefault(&manual);
-  EXPECT_EQ(&Clock::Default(), &manual);
-  Clock::SetDefault(nullptr);
-  EXPECT_EQ(&Clock::Default(), &SystemClock::Instance());
+  EXPECT_EQ(&Clock::get_default(), &SystemClock::instance());
+  Clock::set_default(&manual);
+  EXPECT_EQ(&Clock::get_default(), &manual);
+  Clock::set_default(nullptr);
+  EXPECT_EQ(&Clock::get_default(), &SystemClock::instance());
 }
 
 }  // namespace

@@ -5,7 +5,7 @@
  */
 
 // The accent color on Windows (module G6), from the registry as the desktop
-// window manager keeps it (AccentColor, 0xAABBGGRR). The test writes a key of
+// window manager keeps it (accent_color, 0xAABBGGRR). The test writes a key of
 // its own below HKEY_CURRENT_USER, not the system's, and removes it.
 
 #include <atomic>
@@ -79,7 +79,7 @@ bool wait_for_changes(const std::atomic<int>& changes, int count) {
 }
 
 TEST(WinAccentTest, TheRegistrysAccentColorIsHeard) {
-  // What is tested: A key with AccentColor 0xFFE48435 (blue, 53, 132, 228,
+  // What is tested: A key with accent_color 0xFFE48435 (blue, 53, 132, 228,
   // as 0xAABBGGRR); NewGUI reads it (create_win_accent()); the user picks
   // 0xFF7EC22E (green, 46, 194, 126), then the value is removed.
   // Success criteria: The color is the blue one at once; after each change

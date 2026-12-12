@@ -303,39 +303,39 @@ void ColumnListView::expand_or_collapse(Row* row, bool expand) {
   }
 }
 
-std::expected<void, Error> ColumnListView::Invoke(const BMessage* message) {
+std::expected<void, Error> ColumnListView::invoke(const Message* message) {
   if (message == nullptr) {
-    message = Message();
+    message = this->message();
   }
   if (message == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message to send");
+    return failure(ErrorCode::invalid_argument, "no message to send");
   }
 
-  BMessage clone = *message;
-  (void)clone.AddInt64("when", Clock::Default().Now().count());
-  (void)clone.AddPointer("source", this);
-  return BInvoker::Invoke(&clone);
+  Message clone = *message;
+  (void)clone.add_int64("when", Clock::get_default().now().count());
+  (void)clone.add_pointer("source", this);
+  return Invoker::invoke(&clone);
 }
 
-void ColumnListView::item_invoked() { (void)Invoke(); }
+void ColumnListView::item_invoked() { (void)invoke(); }
 
 bool ColumnListView::initiate_drag(gfx::Point /* where*/,
                                    bool /* wasSelected*/) {
   return false;
 }
 
-void ColumnListView::message_dropped(BMessage* message, gfx::Point /* where*/) {
+void ColumnListView::message_dropped(Message* message, gfx::Point /* where*/) {
   // NewGUI: on to the parents and the window (Haiku: nothing)
-  MessageReceived(message);
+  message_received(message);
 }
 
-void ColumnListView::set_invocation_message(std::unique_ptr<BMessage> message) {
-  SetMessage(std::move(message));
+void ColumnListView::set_invocation_message(std::unique_ptr<Message> message) {
+  set_message(std::move(message));
 }
 
-BMessage* ColumnListView::invocation_message() const { return Message(); }
+Message* ColumnListView::invocation_message() const { return message(); }
 
-std::uint32_t ColumnListView::invocation_command() const { return Command(); }
+std::uint32_t ColumnListView::invocation_command() const { return command(); }
 
 Row* ColumnListView::focus_row() const { return focus_row_; }
 
@@ -423,15 +423,15 @@ Row* ColumnListView::current_selection(Row* last_selected) const {
 
 void ColumnListView::selection_changed() {
   if (selection_message_ != nullptr) {
-    (void)Invoke(selection_message_.get());
+    (void)invoke(selection_message_.get());
   }
 }
 
-void ColumnListView::set_selection_message(std::unique_ptr<BMessage> message) {
+void ColumnListView::set_selection_message(std::unique_ptr<Message> message) {
   selection_message_ = std::move(message);
 }
 
-BMessage* ColumnListView::selection_message() const {
+Message* ColumnListView::selection_message() const {
   return selection_message_.get();
 }
 
@@ -1023,36 +1023,36 @@ void ColumnListView::draw_row_background(BView* view,
         look::ListKind::columns);
     return;
   }
-  if (!state.Has(look::ControlState::activated)) {
+  if (!state.has(look::ControlState::activated)) {
     return;
   }
 
   const ColumnListViewColor which =
-      state.Has(look::ControlState::focused)
+      state.has(look::ControlState::focused)
           ? ColumnListViewColor::selection
           : ColumnListViewColor::non_focus_selection;
   context.canvas.fill_rect(
       frame, gfx::Paint{.color = color_in(which, context.palette)});
 }
 
-void ColumnListView::save_state(BMessage* state) const {
+void ColumnListView::save_state(Message* state) const {
   if (state == nullptr) {
     return;
   }
 
   for (const std::unique_ptr<Column>& column : columns_) {
-    (void)state->AddInt32("columnID", column->field_id_);
-    (void)state->AddFloat("columnWidth", column->width_);
-    (void)state->AddBool("columnVisible", column->visible_);
+    (void)state->add_int32("columnID", column->field_id_);
+    (void)state->add_float("columnWidth", column->width_);
+    (void)state->add_bool("columnVisible", column->visible_);
   }
   for (const Column* column : sort_columns_) {
-    (void)state->AddInt32("sortID", column->field_id_);
-    (void)state->AddBool("sortAscending", column->sort_ascending_);
+    (void)state->add_int32("sortID", column->field_id_);
+    (void)state->add_bool("sortAscending", column->sort_ascending_);
   }
-  (void)state->AddBool("sortingEnabled", sorting_enabled_);
+  (void)state->add_bool("sortingEnabled", sorting_enabled_);
 }
 
-void ColumnListView::load_state(const BMessage& state) {
+void ColumnListView::load_state(const Message& state) {
   auto find = [this](std::int32_t id, std::size_t from) -> std::size_t {
     for (std::size_t i = from; i < columns_.size(); i++) {
       if (columns_[i]->field_id_ == id) {
@@ -1064,7 +1064,7 @@ void ColumnListView::load_state(const BMessage& state) {
 
   // the named columns first, in their order
   std::size_t placed = 0;
-  for (std::int32_t i = 0; auto id = state.FindInt32("columnID", i); i++) {
+  for (std::int32_t i = 0; auto id = state.find_int32("columnID", i); i++) {
     const std::size_t found = find(*id, placed);
     if (found == columns_.size()) {
       continue;
@@ -1072,11 +1072,11 @@ void ColumnListView::load_state(const BMessage& state) {
 
     std::unique_ptr<Column> column = std::move(columns_[found]);
     columns_.erase(columns_.begin() + static_cast<std::ptrdiff_t>(found));
-    if (auto width = state.FindFloat("columnWidth", i)) {
+    if (auto width = state.find_float("columnWidth", i)) {
       column->width_ =
           std::clamp(*width, column->min_width_, column->max_width_);
     }
-    if (auto visible = state.FindBool("columnVisible", i)) {
+    if (auto visible = state.find_bool("columnVisible", i)) {
       column->visible_ = *visible;
     }
     columns_.insert(columns_.begin() + static_cast<std::ptrdiff_t>(placed),
@@ -1084,9 +1084,9 @@ void ColumnListView::load_state(const BMessage& state) {
     placed++;
   }
 
-  if (state.FindInt32("sortID", 0).has_value()) {
+  if (state.find_int32("sortID", 0).has_value()) {
     sort_columns_.clear();
-    for (std::int32_t i = 0; auto id = state.FindInt32("sortID", i); i++) {
+    for (std::int32_t i = 0; auto id = state.find_int32("sortID", i); i++) {
       const std::size_t found = find(*id, 0);
       if (found == columns_.size()) {
         continue;
@@ -1097,11 +1097,11 @@ void ColumnListView::load_state(const BMessage& state) {
         continue;
       }
       column->sort_ascending_ =
-          state.FindBool("sortAscending", i).value_or(true);
+          state.find_bool("sortAscending", i).value_or(true);
       sort_columns_.push_back(column);
     }
   }
-  if (auto enabled = state.FindBool("sortingEnabled")) {
+  if (auto enabled = state.find_bool("sortingEnabled")) {
     sorting_enabled_ = *enabled;
   }
 
@@ -1153,8 +1153,8 @@ void ColumnListView::Draw(look::DrawContext& context) {
 
 void ColumnListView::AttachedToWindow() {
   BView::AttachedToWindow();
-  if (!Messenger().IsValid()) {
-    SetTarget(BMessenger(Window()));
+  if (!messenger().is_valid()) {
+    set_target(Messenger(Window()));
   }
   // the window's look may make the rows higher
   visible_rows_valid_ = false;
@@ -1168,14 +1168,14 @@ void ColumnListView::AllAttached() {
   layout_children();
 }
 
-void ColumnListView::MessageReceived(BMessage* message) {
+void ColumnListView::message_received(Message* message) {
   // NewGUI: the new look may lay the bars over the rows (18.15) and make
   // the rows higher
-  if (message->what == kLookChanged) {
+  if (message->what == msg_look_changed) {
     visible_rows_valid_ = false;
     layout_children();
   }
-  BView::MessageReceived(message);
+  BView::message_received(message);
 }
 
 void ColumnListView::WindowActivated(bool active) {
@@ -1426,7 +1426,7 @@ void ColumnListView::GetAccessibleItems(
 
 std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
     std::int32_t index, accessibility::AccessibleAction action,
-    const BMessage& /* data*/) {
+    const Message& /* data*/) {
   std::vector<Column*> columns;
   for (const std::unique_ptr<Column>& column : columns_) {
     if (column->visible_) {
@@ -1435,14 +1435,14 @@ std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
   }
   const auto per_row = static_cast<std::int32_t>(columns.size()) + 1;
   if (index < 0) {
-    return Failure(ErrorCode::NotFound, "no such item");
+    return failure(ErrorCode::not_found, "no such item");
   }
 
   // the titles' row and its column headers
   if (index < per_row) {
     if (index == 0 || action != accessibility::AccessibleAction::click ||
         !sorting_enabled_) {
-      return Failure(ErrorCode::NotSupported,
+      return failure(ErrorCode::not_supported,
                      "the item does not take this action");
     }
     title_clicked(columns[static_cast<std::size_t>(index - 1)], {});
@@ -1453,7 +1453,7 @@ std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
   const std::vector<VisibleRow>& rows = visible_rows();
   const auto shown = static_cast<std::size_t>((index - per_row) / per_row);
   if (shown >= rows.size()) {
-    return Failure(ErrorCode::NotFound, "no such item");
+    return failure(ErrorCode::not_found, "no such item");
   }
   Row* row = rows[shown].row;
   switch (action) {
@@ -1467,13 +1467,13 @@ std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
     case accessibility::AccessibleAction::expand:
     case accessibility::AccessibleAction::collapse:
       if (!row->has_latch()) {
-        return Failure(ErrorCode::NotSupported, "the row has no subrows");
+        return failure(ErrorCode::not_supported, "the row has no subrows");
       }
       expand_or_collapse(row,
                          action == accessibility::AccessibleAction::expand);
       return {};
     default:
-      return Failure(ErrorCode::NotSupported,
+      return failure(ErrorCode::not_supported,
                      "the item does not take this action");
   }
 }
@@ -2059,10 +2059,10 @@ void ColumnListView::notify_selection() {
 void ColumnListView::click_row(Row* row, BModifierFlags modifiers) {
   const bool multiple = selection_mode_ == ListViewType::multiple_selection;
   bool changed = false;
-  if (multiple && modifiers.Has(BModifier::Shift) &&
+  if (multiple && modifiers.has(BModifier::Shift) &&
       visible_index_of(anchor_row_) >= 0) {
-    changed = select_range(anchor_row_, row, modifiers.Has(BModifier::Command));
-  } else if (multiple && modifiers.Has(BModifier::Command)) {
+    changed = select_range(anchor_row_, row, modifiers.has(BModifier::Command));
+  } else if (multiple && modifiers.has(BModifier::Command)) {
     row->is_selected_ = !row->is_selected_;
     changed = true;
     anchor_row_ = row;
@@ -2090,10 +2090,10 @@ void ColumnListView::move_focus(std::int32_t visible_index,
   Row* row = rows[index].row;
 
   bool changed = false;
-  if (modifiers.Has(BModifier::Control)) {
+  if (modifiers.has(BModifier::Control)) {
     // only the focus moves (the window keeps keys with Command)
   } else if (selection_mode_ == ListViewType::multiple_selection &&
-             modifiers.Has(BModifier::Shift)) {
+             modifiers.has(BModifier::Shift)) {
     if (visible_index_of(anchor_row_) < 0) {
       anchor_row_ = focus_row_ != nullptr ? focus_row_ : row;
     }
@@ -2118,7 +2118,7 @@ void ColumnListView::title_clicked(Column* column, BModifierFlags modifiers) {
 
   const bool sorted = std::find(sort_columns_.begin(), sort_columns_.end(),
                                 column) != sort_columns_.end();
-  if (modifiers.Has(BModifier::Shift)) {
+  if (modifiers.has(BModifier::Shift)) {
     set_sort_column(column, true, sorted ? !column->sort_ascending_ : true);
   } else if (sort_columns_.size() == 1 && sorted) {
     set_sort_column(column, true, !column->sort_ascending_);
@@ -2144,10 +2144,10 @@ std::int32_t ColumnListView::count_visible_columns() const {
 
 BModifierFlags ColumnListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
-  const BMessage* current =
-      Window() != nullptr ? Window()->CurrentMessage() : nullptr;
-  return BModifierFlags::FromRaw(static_cast<std::uint32_t>(
-      current != nullptr ? current->GetInt32("modifiers", 0) : 0));
+  const Message* current =
+      Window() != nullptr ? Window()->current_message() : nullptr;
+  return BModifierFlags::from_raw(static_cast<std::uint32_t>(
+      current != nullptr ? current->get_int32("modifiers", 0) : 0));
 }
 
 }  // namespace ngui::widgets

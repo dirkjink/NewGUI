@@ -7,7 +7,7 @@
  * Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
  * Without archiving, scripting, icons and notices (see Control.h). The label
  * is a std::string, empty for none (Haiku: NULL); the message is owned by
- * the BInvoker as std::unique_ptr.
+ * the Invoker as std::unique_ptr.
  *
  * Authors (Haiku):
  *      Marc Flerackers, mflerackers@androme.be
@@ -31,20 +31,20 @@
 namespace ngui::widgets {
 
 Control::Control(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+                 std::unique_ptr<Message> message, BResizingMode resizing_mode,
                  BViewFlags flags)
     : BView(frame, name, resizing_mode, flags) {
   init_data();
   set_label(label);
-  SetMessage(std::move(message));
+  set_message(std::move(message));
 }
 
 Control::Control(std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BViewFlags flags)
+                 std::unique_ptr<Message> message, BViewFlags flags)
     : BView(name, flags) {
   init_data();
   set_label(label);
-  SetMessage(std::move(message));
+  set_message(std::move(message));
 }
 
 Control::~Control() = default;
@@ -58,8 +58,8 @@ void Control::WindowActivated(bool active) {
 }
 
 void Control::AttachedToWindow() {
-  if (!Messenger().IsValid()) {
-    SetTarget(Window());
+  if (!messenger().is_valid()) {
+    set_target(Window());
   }
 
   BView::AttachedToWindow();
@@ -87,7 +87,7 @@ void Control::KeyDown(std::string_view bytes) {
     }
 
     set_value(value() ? control_off : control_on);
-    (void)Invoke();
+    (void)invoke();
   } else {
     BView::KeyDown(bytes);
   }
@@ -128,7 +128,7 @@ void Control::set_enabled(bool enabled) {
 
   if (enabled_ && wants_nav_) {
     SetFlags(Flags() | BViewFlag::Navigable);
-  } else if (!enabled_ && Flags().Has(BViewFlag::Navigable)) {
+  } else if (!enabled_ && Flags().has(BViewFlag::Navigable)) {
     wants_nav_ = true;
     SetFlags(Flags() & ~BViewFlags(BViewFlag::Navigable));
   } else {
@@ -183,20 +183,20 @@ const gfx::Bitmap* Control::icon_bitmap(BIconState which, bool disabled) const {
   return icon_ != nullptr ? icon_->bitmap(which, disabled) : nullptr;
 }
 
-std::expected<void, Error> Control::Invoke(const BMessage* message) {
+std::expected<void, Error> Control::invoke(const Message* message) {
   if (message == nullptr) {
-    message = Message();
+    message = this->message();
   }
   if (message == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message to send");
+    return failure(ErrorCode::invalid_argument, "no message to send");
   }
 
-  BMessage clone = *message;
-  (void)clone.AddInt64("when", Clock::Default().Now().count());
-  (void)clone.AddPointer("source", this);
-  (void)clone.AddInt32("be:value", value_);
+  Message clone = *message;
+  (void)clone.add_int64("when", Clock::get_default().now().count());
+  (void)clone.add_pointer("source", this);
+  (void)clone.add_int32("be:value", value_);
 
-  return BInvoker::Invoke(&clone);
+  return Invoker::invoke(&clone);
 }
 
 bool Control::is_focus_changing() const { return focus_changing_; }
@@ -213,7 +213,7 @@ void Control::init_data() {
   enabled_ = true;
   focus_changing_ = false;
   tracking_ = false;
-  wants_nav_ = Flags().Has(BViewFlag::Navigable);
+  wants_nav_ = Flags().has(BViewFlag::Navigable);
 }
 
 // #pragma mark - Scripting
@@ -221,92 +221,94 @@ void Control::init_data() {
 namespace {
 
 // Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
-const std::vector<BPropertyInfoEntry> control_properties = {
+const std::vector<PropertyInfoEntry> control_properties = {
     {"Enabled",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {msg_get_property, msg_set_property},
+     {direct_specifier},
      "Whether it takes input.",
      0,
-     {BTypeCode::Bool}},
+     {TypeCode::boolean}},
     {"Label",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {msg_get_property, msg_set_property},
+     {direct_specifier},
      "Its label.",
      0,
-     {BTypeCode::String}},
+     {TypeCode::string}},
     {"Value",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {msg_get_property, msg_set_property},
+     {direct_specifier},
      "Its value.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
 };
 
 }  // namespace
 
-void Control::MessageReceived(BMessage* message) {
-  if ((message->what == kGetProperty || message->what == kSetProperty) &&
-      message->HasSpecifiers()) {
-    const auto specifier = message->GetCurrentSpecifier();
+void Control::message_received(Message* message) {
+  if ((message->what == msg_get_property ||
+       message->what == msg_set_property) &&
+      message->has_specifiers()) {
+    const auto specifier = message->get_current_specifier();
     if (specifier.has_value()) {
-      const bool get = message->what == kGetProperty;
-      BMessage reply(kReply);
+      const bool get = message->what == msg_get_property;
+      Message reply(msg_reply);
       std::optional<std::expected<void, Error>> result;
       if (specifier->property == "Label") {
         if (get) {
-          result = reply.AddString("result", label());
-        } else if (const auto label = message->FindString("data")) {
+          result = reply.add_string("result", label());
+        } else if (const auto label = message->find_string("data")) {
           set_label(*label);
           result = std::expected<void, Error>();
         }
       } else if (specifier->property == "Value") {
         if (get) {
-          result = reply.AddInt32("result", value());
-        } else if (const auto value = message->FindInt32("data")) {
+          result = reply.add_int32("result", value());
+        } else if (const auto value = message->find_int32("data")) {
           set_value(*value);
           result = std::expected<void, Error>();
         }
       } else if (specifier->property == "Enabled") {
         if (get) {
-          result = reply.AddBool("result", is_enabled());
-        } else if (const auto enabled = message->FindBool("data")) {
+          result = reply.add_bool("result", is_enabled());
+        } else if (const auto enabled = message->find_bool("data")) {
           set_enabled(*enabled);
           result = std::expected<void, Error>();
         }
       }
       if (result.has_value()) {
-        detail::SendScriptingReply(*message, std::move(reply), *result);
+        ngui::details::send_scripting_reply(*message, std::move(reply),
+                                            *result);
         return;
       }
     }
   }
-  BView::MessageReceived(message);
+  BView::message_received(message);
 }
 
-BHandler* Control::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                    const BMessage& specifier,
+Handler* Control::resolve_specifier(Message* message, std::int32_t index,
+                                    const Message& specifier,
                                     std::uint32_t form,
                                     std::string_view property) {
-  if (BPropertyInfo(control_properties)
-          .FindMatch(*message, 0, form, property) >= 0) {
+  if (PropertyInfo(control_properties)
+          .find_match(*message, 0, form, property) >= 0) {
     return this;
   }
-  return BView::ResolveSpecifier(message, index, specifier, form, property);
+  return BView::resolve_specifier(message, index, specifier, form, property);
 }
 
-std::expected<void, Error> Control::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> Control::get_supported_suites(Message* data) {
   if (data == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
-  if (auto added = data->AddString("suites", "suite/vnd.Be-control"); !added) {
+  if (auto added = data->add_string("suites", "suite/vnd.Be-control"); !added) {
     return added;
   }
-  if (auto added = data->AddMessage(
-          "messages", BPropertyInfo(control_properties).ToMessage());
+  if (auto added = data->add_message(
+          "messages", PropertyInfo(control_properties).to_message());
       !added) {
     return added;
   }
-  return BView::GetSupportedSuites(data);
+  return BView::get_supported_suites(data);
 }
 
 // #pragma mark - accessibility
@@ -330,12 +332,12 @@ void Control::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> Control::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleAction(action, data);
   }
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the control is disabled");
+    return failure(ErrorCode::not_supported, "the control is disabled");
   }
   // as Space does
   KeyDown(std::string(1, keys::kSpace));

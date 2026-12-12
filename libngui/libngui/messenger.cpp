@@ -18,149 +18,150 @@
 
 namespace ngui {
 
-BMessenger::BMessenger(const BHandler* handler, const BLooper* looper) {
+Messenger::Messenger(const Handler* handler, const Looper* looper) {
   if (handler != nullptr) {
-    if (handler->fLooper == nullptr) {
+    if (handler->looper_ == nullptr) {
       return;
     }
-    fPort = handler->fLooper->fPort;
-    fPortSerial = handler->fLooper->fPort->Serial();
+    port_ = handler->looper_->port_;
+    port_serial_ = handler->looper_->port_->serial();
     // The looper itself as target means its preferred handler only if
     // asked for with nullptr; as a handler it has a token of its own.
-    fToken = handler->fToken;
+    token_ = handler->token_;
   } else if (looper != nullptr) {
-    fPort = looper->fPort;
-    fPortSerial = looper->fPort->Serial();
-    fToken = 0;
+    port_ = looper->port_;
+    port_serial_ = looper->port_->serial();
+    token_ = 0;
   }
 }
 
-std::expected<void, Error> BMessenger::SetTo(const BHandler* handler,
-                                             const BLooper* looper) {
-  *this = BMessenger();
-  if (handler != nullptr && looper != nullptr && handler->fLooper != looper) {
-    return Failure(ErrorCode::InvalidArgument,
+std::expected<void, Error> Messenger::set_to(const Handler* handler,
+                                             const Looper* looper) {
+  *this = Messenger();
+  if (handler != nullptr && looper != nullptr && handler->looper_ != looper) {
+    return failure(ErrorCode::invalid_argument,
                    "the handler belongs to another looper");
   }
-  *this = BMessenger(handler, looper);
-  if (fPort.expired()) {
-    return Failure(ErrorCode::InvalidArgument,
+  *this = Messenger(handler, looper);
+  if (port_.expired()) {
+    return failure(ErrorCode::invalid_argument,
                    "neither handler nor looper is in a looper");
   }
   return {};
 }
 
-bool BMessenger::IsValid() const {
-  const std::shared_ptr<LooperPort> port = fPort.lock();
-  return port != nullptr && port->IsOpen();
+bool Messenger::is_valid() const {
+  const std::shared_ptr<details::LooperPort> port = port_.lock();
+  return port != nullptr && port->is_open();
 }
 
-bool BMessenger::IsTargetLocal() const { return true; }
+bool Messenger::is_target_local() const { return true; }
 
-std::expected<void, Error> BMessenger::_Send(
-    std::unique_ptr<BMessage> message) const {
-  const std::shared_ptr<LooperPort> port = fPort.lock();
+std::expected<void, Error> Messenger::send(
+    std::unique_ptr<Message> message) const {
+  const std::shared_ptr<details::LooperPort> port = port_.lock();
   if (port == nullptr) {
-    return Failure(ErrorCode::NotFound, "the looper has quit");
+    return failure(ErrorCode::not_found, "the looper has quit");
   }
-  if (message->fDelivery == nullptr) {
-    message->fDelivery = std::make_unique<MessageDelivery>();
+  if (message->delivery_ == nullptr) {
+    message->delivery_ = std::make_unique<details::MessageDelivery>();
   }
-  message->fDelivery->handlerToken = fToken;
-  return port->Push(std::move(message));
+  message->delivery_->handler_token = token_;
+  return port->push(std::move(message));
 }
 
-std::expected<void, Error> BMessenger::ForwardMessage(
-    std::unique_ptr<BMessage> message) const {
+std::expected<void, Error> Messenger::forward_message(
+    std::unique_ptr<Message> message) const {
   if (message == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message to forward");
+    return failure(ErrorCode::invalid_argument, "no message to forward");
   }
   // its reply token stays; the new looper delivers it anew
-  if (message->fDelivery != nullptr) {
-    message->fDelivery->delivered = false;
+  if (message->delivery_ != nullptr) {
+    message->delivery_->delivered = false;
   }
-  return _Send(std::move(message));
+  return send(std::move(message));
 }
 
-std::expected<void, Error> BMessenger::SendMessage(std::uint32_t command,
-                                                   BHandler* replyTo) const {
-  return SendMessage(BMessage(command),
-                     replyTo != nullptr ? BMessenger(replyTo) : BMessenger());
+std::expected<void, Error> Messenger::send_message(std::uint32_t command,
+                                                   Handler* reply_to) const {
+  return send_message(Message(command),
+                      reply_to != nullptr ? Messenger(reply_to) : Messenger());
 }
 
-std::expected<void, Error> BMessenger::SendMessage(
-    const BMessage& message) const {
-  return SendMessage(message, BMessenger());
+std::expected<void, Error> Messenger::send_message(
+    const Message& message) const {
+  return send_message(message, Messenger());
 }
 
-std::expected<void, Error> BMessenger::SendMessage(
-    const BMessage& message, const BMessenger& replyTo) const {
-  auto copy = std::make_unique<BMessage>(message);
-  copy->fDelivery = std::make_unique<MessageDelivery>();
-  if (replyTo.fPort.lock() != nullptr) {
-    copy->fDelivery->reply =
-        std::make_unique<ReplyToken>(std::weak_ptr<ReplyWaiter>(), replyTo);
+std::expected<void, Error> Messenger::send_message(
+    const Message& message, const Messenger& reply_to) const {
+  auto copy = std::make_unique<Message>(message);
+  copy->delivery_ = std::make_unique<details::MessageDelivery>();
+  if (reply_to.port_.lock() != nullptr) {
+    copy->delivery_->reply = std::make_unique<details::ReplyToken>(
+        std::weak_ptr<details::ReplyWaiter>(), reply_to);
   }
-  return _Send(std::move(copy));
+  return send(std::move(copy));
 }
 
-std::expected<void, Error> BMessenger::SendMessage(
-    const BMessage& message, BMessage* reply,
-    std::chrono::microseconds replyTimeout) const {
+std::expected<void, Error> Messenger::send_message(
+    const Message& message, Message* reply,
+    std::chrono::microseconds reply_timeout) const {
   if (reply == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no reply message");
+    return failure(ErrorCode::invalid_argument, "no reply message");
   }
-  const std::shared_ptr<LooperPort> port = fPort.lock();
+  const std::shared_ptr<details::LooperPort> port = port_.lock();
   if (port == nullptr) {
-    return Failure(ErrorCode::NotFound, "the looper has quit");
+    return failure(ErrorCode::not_found, "the looper has quit");
   }
-  if (port->Thread() == std::this_thread::get_id()) {
-    return Failure(ErrorCode::InvalidArgument,
+  if (port->thread() == std::this_thread::get_id()) {
+    return failure(ErrorCode::invalid_argument,
                    "waiting for its own looper would deadlock");
   }
 
-  const auto waiter = std::make_shared<ReplyWaiter>();
-  auto copy = std::make_unique<BMessage>(message);
-  copy->fDelivery = std::make_unique<MessageDelivery>();
-  copy->fDelivery->reply = std::make_unique<ReplyToken>(waiter, BMessenger());
-  const std::expected<void, Error> sent = _Send(std::move(copy));
+  const auto waiter = std::make_shared<details::ReplyWaiter>();
+  auto copy = std::make_unique<Message>(message);
+  copy->delivery_ = std::make_unique<details::MessageDelivery>();
+  copy->delivery_->reply =
+      std::make_unique<details::ReplyToken>(waiter, Messenger());
+  const std::expected<void, Error> sent = send(std::move(copy));
   if (!sent.has_value()) {
     return sent;
   }
 
-  std::optional<BMessage> answer = waiter->Wait(replyTimeout);
+  std::optional<Message> answer = waiter->wait(reply_timeout);
   if (!answer.has_value()) {
-    return Failure(ErrorCode::TimedOut, "no reply in time");
+    return failure(ErrorCode::timed_out, "no reply in time");
   }
   *reply = std::move(*answer);
   return {};
 }
 
-std::expected<void, Error> BMessenger::WaitForLooperQuit(
+std::expected<void, Error> Messenger::wait_for_looper_quit(
     std::chrono::microseconds timeout) const {
-  const std::shared_ptr<LooperPort> port = fPort.lock();
+  const std::shared_ptr<details::LooperPort> port = port_.lock();
   if (port == nullptr) {
     return {};
   }
-  if (port->Thread() == std::this_thread::get_id()) {
-    return Failure(ErrorCode::InvalidArgument,
+  if (port->thread() == std::this_thread::get_id()) {
+    return failure(ErrorCode::invalid_argument,
                    "a looper cannot wait for itself");
   }
-  if (!port->WaitFinished(timeout)) {
-    return Failure(ErrorCode::TimedOut, "the looper still runs");
+  if (!port->wait_finished(timeout)) {
+    return failure(ErrorCode::timed_out, "the looper still runs");
   }
   return {};
 }
 
-bool BMessenger::operator==(const BMessenger& other) const {
-  return !fPort.owner_before(other.fPort) && !other.fPort.owner_before(fPort) &&
-         fToken == other.fToken;
+bool Messenger::operator==(const Messenger& other) const {
+  return !port_.owner_before(other.port_) && !other.port_.owner_before(port_) &&
+         token_ == other.token_;
 }
 
-std::size_t BMessenger::HashValue() const {
+std::size_t Messenger::hash_value() const {
   // stable while the messenger lives, also after its looper ended
-  return std::hash<std::uint64_t>{}(fPortSerial * 0x9e3779b97f4a7c15ull ^
-                                    static_cast<std::uint32_t>(fToken));
+  return std::hash<std::uint64_t>{}(port_serial_ * 0x9e3779b97f4a7c15ull ^
+                                    static_cast<std::uint32_t>(token_));
 }
 
 }  // namespace ngui

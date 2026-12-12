@@ -27,12 +27,12 @@ namespace ngui::widgets {
 class NGUI_EXPORT Spinner : public AbstractSpinner {
  public:
   Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message,
+          std::unique_ptr<Message> message,
           BResizingMode resizing_mode = kFollowLeftTop,
           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A spinner at \a frame that sends \a message. */
   Spinner(std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message,
+          std::unique_ptr<Message> message,
           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A spinner for a layout. */
   ~Spinner() override;
@@ -42,14 +42,14 @@ class NGUI_EXPORT Spinner : public AbstractSpinner {
   void decrement() override;
   /*!< The value minus 1. */
 
-  std::expected<void, Error> GetSupportedSuites(BMessage* message) override;
+  std::expected<void, Error> get_supported_suites(Message* message) override;
   /*!< "suite/vnd.Haiku-intenger-spinner" (sic) and the
        abstract spinner's. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Itself for "MinValue" and "MaxValue". */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< Scripting of "MinValue" and "MaxValue". */
   void AttachedToWindow() override;
   /*!< Shows the value. */

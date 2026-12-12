@@ -25,11 +25,12 @@ namespace ngui::platform::details {
 using ScreenToContent = std::function<gfx::Point(long x, long y)>;
 
 // Replaces the drop target of the window \a hwnd (an HWND) by one that sends
-// kDropBegin, kDropPosition, drop_data and kDropComplete to \a target, at
-// points of its content in logical pixels (device pixels divided by what
+// msg_drop_begin, msg_drop_position, drop_data and msg_drop_complete to \a
+// target, at points of its content in logical pixels (device pixels divided by
+// what
 // \a density gives). Returns what revoke_drop_target() takes, or nullptr if
 // OLE refuses.
-void* register_drop_target(void* hwnd, BMessenger target,
+void* register_drop_target(void* hwnd, Messenger target,
                            std::function<float()> density);
 
 // Takes the drop target away from \a hwnd again and releases \a handle.
@@ -46,6 +47,6 @@ std::vector<extension::DragItem> items_of(void* data_object);
 
 // For tests: an IDropTarget* as register_drop_target() makes it, not
 // registered (one reference).
-void* make_drop_target(BMessenger target, ScreenToContent to_content);
+void* make_drop_target(Messenger target, ScreenToContent to_content);
 
 }  // namespace ngui::platform::details

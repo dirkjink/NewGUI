@@ -22,51 +22,51 @@ namespace ngui {
     one interval after construction, then every interval, \a count times or
     until the runner is destroyed.
 
-    Differences to Haiku: the clock is a parameter (Clock::Default() if
+    Differences to Haiku: the clock is a parameter (Clock::get_default() if
     omitted); there is no be_app_messenger as default reply target;
-    StartSending() returns nothing to keep, the runner then lives until its
+    start_sending() returns nothing to keep, the runner then lives until its
     count is reached or the target is gone.
 */
-class NGUI_EXPORT BMessageRunner {
+class NGUI_EXPORT MessageRunner {
  public:
-  BMessageRunner(BMessenger target, const BMessage& message,
-                 Clock::Time interval, std::int32_t count = -1,
-                 BMessenger replyTo = {}, Clock* clock = nullptr);
+  MessageRunner(Messenger target, const Message& message, Clock::Time interval,
+                std::int32_t count = -1, Messenger reply_to = {},
+                Clock* clock = nullptr);
   /*!< Starts sending copies of \a message; \a count -1 is
-       unlimited. InitCheck() tells whether it runs. */
-  ~BMessageRunner();
+       unlimited. init_check() tells whether it runs. */
+  ~MessageRunner();
   /*!< Stops sending. */
 
-  BMessageRunner(const BMessageRunner&) = delete;
+  MessageRunner(const MessageRunner&) = delete;
   /*!< Not copyable. */
-  BMessageRunner& operator=(const BMessageRunner&) = delete;
+  MessageRunner& operator=(const MessageRunner&) = delete;
   /*!< Not copyable. */
 
-  std::expected<void, Error> InitCheck() const;
-  /*!< InvalidArgument for an interval <= 0, a count of 0 or
+  std::expected<void, Error> init_check() const;
+  /*!< invalid_argument for an interval <= 0, a count of 0 or
        an invalid target. */
-  std::expected<void, Error> SetInterval(Clock::Time interval);
+  std::expected<void, Error> set_interval(Clock::Time interval);
   /*!< A new interval, counted from now. */
-  std::expected<void, Error> SetCount(std::int32_t count);
+  std::expected<void, Error> set_count(std::int32_t count);
   /*!< How many messages are still to be sent; -1 for no
        limit, 0 stops. */
-  Clock::Time Interval() const;
+  Clock::Time interval() const;
   /*!< The interval. */
-  std::int32_t Count() const;
+  std::int32_t count() const;
   /*!< The messages still to be sent; -1 for no limit. */
 
-  static std::expected<void, Error> StartSending(BMessenger target,
-                                                 const BMessage& message,
-                                                 Clock::Time interval,
-                                                 std::int32_t count,
-                                                 Clock* clock = nullptr);
+  static std::expected<void, Error> start_sending(Messenger target,
+                                                  const Message& message,
+                                                  Clock::Time interval,
+                                                  std::int32_t count,
+                                                  Clock* clock = nullptr);
   /*!< Sends \a count copies without a runner object;
-       InvalidArgument for an unlimited count. */
+       invalid_argument for an unlimited count. */
 
  private:
   struct State;
 
-  std::shared_ptr<State> fState;
+  std::shared_ptr<State> state_;
 };
 
 }  // namespace ngui

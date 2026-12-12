@@ -98,10 +98,10 @@ std::expected<void, Error> SkiaPrintService::print(
     std::string_view job_name, std::span<const PrintPage> pages,
     const PrintSettings& settings) {
   if (pages.empty()) {
-    return Failure(ErrorCode::InvalidArgument, "no pages");
+    return failure(ErrorCode::invalid_argument, "no pages");
   }
   if (!std::ranges::all_of(pages, valid_page)) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "a page without a size PDF can hold");
   }
   const std::vector<PrinterInfo> known = printers();
@@ -111,10 +111,10 @@ std::expected<void, Error> SkiaPrintService::print(
                                         : info.name == settings.printer;
       });
   if (printer == known.end()) {
-    return Failure(ErrorCode::NotFound, "no printer " + settings.printer);
+    return failure(ErrorCode::not_found, "no printer " + settings.printer);
   }
   if (printer->writes_file && settings.file.empty()) {
-    return Failure(ErrorCode::InvalidArgument, "the PDF printer needs a file");
+    return failure(ErrorCode::invalid_argument, "the PDF printer needs a file");
   }
 
   const std::scoped_lock lock(data_->lock);
@@ -158,13 +158,13 @@ std::expected<void, Error> SkiaPrintService::print(
   if (printer->writes_file) {
     // UTF-8, not the narrow string MSVC takes in the system's code page
     const std::optional<std::filesystem::path> path =
-        detail::PathFromUtf8(settings.file);
+        ngui::details::path_from_utf8(settings.file);
     if (!path.has_value()) {
-      return Failure(ErrorCode::IoError, "cannot write " + settings.file);
+      return failure(ErrorCode::io_error, "cannot write " + settings.file);
     }
     file.open(*path, std::ios::binary | std::ios::trunc);
     if (!file) {
-      return Failure(ErrorCode::IoError, "cannot write " + settings.file);
+      return failure(ErrorCode::io_error, "cannot write " + settings.file);
     }
     out = &file;
   }
@@ -221,17 +221,17 @@ std::expected<gfx::Bitmap, Error> SkiaPrintService::render_page(
 std::expected<gfx::Bitmap, Error> SkiaPrintService::render_page_locked(
     const PrintPage& page, float dpi) {
   if (!valid_page(page) || !std::isfinite(dpi) || dpi <= 0) {
-    return Failure(ErrorCode::InvalidArgument, "no page or resolution");
+    return failure(ErrorCode::invalid_argument, "no page or resolution");
   }
   const float width = std::round(page.size.w / 72 * dpi);
   const float height = std::round(page.size.h / 72 * dpi);
   if (width < 1 || height < 1 || width > 16384 || height > 16384) {
-    return Failure(ErrorCode::OutOfRange,
+    return failure(ErrorCode::out_of_range,
                    "the page is too large at this resolution");
   }
   gfx::Bitmap bitmap({0, 0, width, height}, gfx::ColorSpace::rgba32);
   if (!bitmap.is_valid()) {
-    return Failure(ErrorCode::OutOfRange,
+    return failure(ErrorCode::out_of_range,
                    "the page is too large at this resolution");
   }
   // B, G, R, A in memory; opaque, so premultiplied or not is the same
@@ -242,7 +242,7 @@ std::expected<gfx::Bitmap, Error> SkiaPrintService::render_page_locked(
       SkSurfaces::WrapPixels(info, bitmap.bits().data(),
                              static_cast<std::size_t>(bitmap.bytes_per_row()));
   if (surface == nullptr) {
-    return Failure(ErrorCode::OutOfMemory, "no raster for the page");
+    return failure(ErrorCode::out_of_memory, "no raster for the page");
   }
   SkCanvas* canvas = surface->getCanvas();
   canvas->clear(SK_ColorWHITE);

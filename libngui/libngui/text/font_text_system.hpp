@@ -59,8 +59,8 @@ class NGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   static std::expected<std::unique_ptr<FontTextSystem>, Error> create_bundled(
       float size = default_size);
   /*!< The text system with the bundled fonts at \a size,
-       without fonts of the system; InvalidArgument for a
-       size that is not positive, BadData if a font
+       without fonts of the system; invalid_argument for a
+       size that is not positive, bad_data if a font
        cannot be read. */
   static std::expected<std::unique_ptr<FontTextSystem>, Error> create(
       std::unique_ptr<FontSource> fonts, float size = default_size);

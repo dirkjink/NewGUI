@@ -35,16 +35,16 @@ using namespace ngui;
 using namespace std::chrono_literals;
 using test::FakePlatform;
 
-constexpr std::uint32_t show_panel = FourCharCode("SHOW");
+constexpr std::uint32_t show_panel = four_char_code("SHOW");
 
 // The messages a looper received, shared with the test.
 struct Inbox {
   std::mutex lock;
   std::condition_variable changed;
-  std::vector<BMessage> messages;
+  std::vector<Message> messages;
 
   // The messages, once there are \a count (or after 5 s).
-  std::vector<BMessage> wait_for(std::size_t count) {
+  std::vector<Message> wait_for(std::size_t count) {
     std::unique_lock guard(lock);
     changed.wait_for(guard, 5s, [&] { return messages.size() >= count; });
     return messages;
@@ -52,12 +52,12 @@ struct Inbox {
 };
 
 // A looper that keeps what it receives in an Inbox.
-class InboxLooper : public BLooper {
+class InboxLooper : public Looper {
  public:
   explicit InboxLooper(std::shared_ptr<Inbox> inbox)
-      : BLooper("inbox"), inbox_(std::move(inbox)) {}
+      : Looper("inbox"), inbox_(std::move(inbox)) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     {
       std::scoped_lock guard(inbox_->lock);
       inbox_->messages.push_back(*message);
@@ -76,13 +76,13 @@ class PanelWindow : public BWindow {
   explicit PanelWindow(widgets::FilePanel* panel)
       : BWindow({0, 0, 100, 100}, "panel"), panel_(panel) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == show_panel) {
       (void)panel_->show();
-      (void)message->SendReply(BMessage(show_panel));
+      (void)message->send_reply(Message(show_panel));
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
  private:
@@ -95,38 +95,38 @@ class RunningPanels {
   RunningPanels()
       : app_("application/x-vnd.ngui-file-panel-test"),
         inbox_(std::make_shared<Inbox>()) {
-    app_.SetPulseRate(Clock::Time::zero());
+    app_.set_pulse_rate(Clock::Time::zero());
     auto fake = std::make_unique<FakePlatform>();
     platform_ = fake.get();
-    EXPECT_TRUE(app_.UsePlatform(std::move(fake)).has_value());
-    runner_ = std::thread([this] { (void)app_.Run(); });
+    EXPECT_TRUE(app_.use_platform(std::move(fake)).has_value());
+    runner_ = std::thread([this] { (void)app_.run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }
-    target_ = *BLooper::Run(std::make_unique<InboxLooper>(inbox_));
+    target_ = *Looper::run(std::make_unique<InboxLooper>(inbox_));
   }
 
   ~RunningPanels() {
-    (void)target_.SendMessage(kQuitRequested);
-    (void)target_.WaitForLooperQuit(5s);
-    (void)AppMessenger().SendMessage(kQuitRequested);
+    (void)target_.send_message(msg_quit_requested);
+    (void)target_.wait_for_looper_quit(5s);
+    (void)app_messenger().send_message(msg_quit_requested);
     runner_.join();
   }
 
   FakePlatform& platform() { return *platform_; }
 
-  BMessenger target() const { return target_; }
+  Messenger target() const { return target_; }
 
   Inbox& received() { return *inbox_; }
 
  private:
-  BApplication app_;
+  Application app_;
   FakePlatform* platform_ = nullptr;
   std::thread runner_;
   std::shared_ptr<Inbox> inbox_;
-  BMessenger target_;
+  Messenger target_;
 };
 
 TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
@@ -136,8 +136,8 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
   // Success criteria: One system dialog: Open, many, at /home, with the
   // title, labels and filter. While it shows, is_showing() is true and a
   // second show() opens no second dialog. The target gets
-  // kRefsReceived with both paths in "paths" (UTF-8 kept), then kCancel
-  // with "old_what" kRefsReceived and "source" the panel, as Haiku's panel
+  // msg_refs_received with both paths in "paths" (UTF-8 kept), then msg_cancel
+  // with "old_what" msg_refs_received and "source" the panel, as Haiku's panel
   // does when it closes; then is_showing() is false.
   // Why it matters: Applications open documents through FilePanel, as in
   // Haiku, now with the system's dialog.
@@ -158,7 +158,7 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
       app.platform().Dialogs();
   ASSERT_TRUE(app.platform().AnswerDialog(
       0, std::vector<std::string>{"/home/a.png", "/home/b ä.jpg"}));
-  const std::vector<BMessage> received = app.received().wait_for(2);
+  const std::vector<Message> received = app.received().wait_for(2);
 
   // Then
   EXPECT_TRUE(showing);
@@ -174,13 +174,13 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
   EXPECT_EQ(dialogs[0].filters[0].second, "png;jpg");
   EXPECT_EQ(dialogs[0].parent, nullptr);
   ASSERT_EQ(received.size(), 2u);
-  EXPECT_EQ(received[0].what, kRefsReceived);
-  EXPECT_EQ(received[0].GetString("paths", ""), "/home/a.png");
-  EXPECT_EQ(received[0].FindString("paths", 1).value_or(""), "/home/b ä.jpg");
-  EXPECT_EQ(received[1].what, kCancel);
-  EXPECT_EQ(received[1].GetInt32("old_what", 0),
-            static_cast<std::int32_t>(kRefsReceived));
-  EXPECT_EQ(received[1].GetPointer("source", nullptr), &panel);
+  EXPECT_EQ(received[0].what, msg_refs_received);
+  EXPECT_EQ(received[0].get_string("paths", ""), "/home/a.png");
+  EXPECT_EQ(received[0].find_string("paths", 1).value_or(""), "/home/b ä.jpg");
+  EXPECT_EQ(received[1].what, msg_cancel);
+  EXPECT_EQ(received[1].get_int32("old_what", 0),
+            static_cast<std::int32_t>(msg_refs_received));
+  EXPECT_EQ(received[1].get_pointer("source", nullptr), &panel);
 }
 
 TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
@@ -190,16 +190,16 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
   // Success criteria: The dialog is Save, not many, at /tmp/x and
   // out.txt, joined with the system's separator. The choice comes in the
   // panel's message with "directory" /tmp/x/sub and "name" out.txt, then
-  // kCancel with "old_what" 'SVME'. A canceled dialog sends only kCancel;
-  // a failing one kCancel with "error".
+  // msg_cancel with "old_what" 'SVME'. A canceled dialog sends only msg_cancel;
+  // a failing one msg_cancel with "error".
   // Why it matters: Saving goes through B_SAVE_REQUESTED's fields, as in
   // Haiku; a program learns that the panel closed either way.
   //
   // Given
   RunningPanels app;
-  constexpr std::uint32_t save_me = FourCharCode("SVME");
+  constexpr std::uint32_t save_me = four_char_code("SVME");
   widgets::FilePanel panel(widgets::FilePanelMode::save, app.target(), "/tmp/x",
-                           {}, true, std::make_unique<BMessage>(save_me));
+                           {}, true, std::make_unique<Message>(save_me));
   panel.set_save_text("out.txt");
 
   // When
@@ -211,9 +211,9 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
   ASSERT_TRUE(app.platform().AnswerDialog(1, std::vector<std::string>{}));
   (void)app.received().wait_for(3);
   ASSERT_TRUE(panel.show().has_value());
-  ASSERT_TRUE(
-      app.platform().AnswerDialog(2, Failure(ErrorCode::IoError, "no portal")));
-  const std::vector<BMessage> received = app.received().wait_for(4);
+  ASSERT_TRUE(app.platform().AnswerDialog(
+      2, failure(ErrorCode::io_error, "no portal")));
+  const std::vector<Message> received = app.received().wait_for(4);
   const std::vector<platform::extension::FileDialogSpec> dialogs =
       app.platform().Dialogs();
 
@@ -226,25 +226,25 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
             (std::filesystem::path("/tmp/x") / "out.txt").string());
   ASSERT_EQ(received.size(), 4u);
   EXPECT_EQ(received[0].what, save_me);
-  EXPECT_EQ(received[0].GetString("directory", ""), "/tmp/x/sub");
-  EXPECT_EQ(received[0].GetString("name", ""), "out.txt");
-  EXPECT_EQ(received[1].what, kCancel);
-  EXPECT_EQ(received[1].GetInt32("old_what", 0),
+  EXPECT_EQ(received[0].get_string("directory", ""), "/tmp/x/sub");
+  EXPECT_EQ(received[0].get_string("name", ""), "out.txt");
+  EXPECT_EQ(received[1].what, msg_cancel);
+  EXPECT_EQ(received[1].get_int32("old_what", 0),
             static_cast<std::int32_t>(save_me));
-  EXPECT_EQ(received[2].what, kCancel);
-  EXPECT_EQ(received[3].what, kCancel);
-  EXPECT_EQ(received[3].GetString("error", ""), "no portal");
+  EXPECT_EQ(received[2].what, msg_cancel);
+  EXPECT_EQ(received[3].what, msg_cancel);
+  EXPECT_EQ(received[3].get_string("error", ""), "no portal");
 }
 
 TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
   // What is tested: show() with filters whose patterns SDL's dialogs do
   // not take ("*.zip", "", "zip;", ";zip", "zip;;gz", "pdf ps", "*;zip"),
   // then with patterns they take ("tar.gz;7z", "*", "x-y_1").
-  // Success criteria: Each of the first fails with InvalidArgument whose
+  // Success criteria: Each of the first fails with invalid_argument whose
   // message names the pattern, shows no dialog and leaves the panel not
   // showing. The others show one dialog with all three filters.
   // Why it matters: SDL shows no dialog for such a pattern and tells only
-  // the dialog's callback, so the panel answered with a silent kCancel:
+  // the dialog's callback, so the panel answered with a silent msg_cancel:
   // Beezer's "New" passed "*.zip" and did nothing. The headless platform
   // takes any pattern, so Beezer's tests did not see it.
   //
@@ -275,7 +275,7 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
   // Then
   for (std::size_t i = 0; i < refused.size(); i++) {
     ASSERT_FALSE(results[i].has_value()) << refused[i];
-    EXPECT_EQ(results[i].error().code, ErrorCode::InvalidArgument)
+    EXPECT_EQ(results[i].error().code, ErrorCode::invalid_argument)
         << refused[i];
     EXPECT_NE(results[i].error().message.find("\"" + refused[i] + "\""),
               std::string::npos)
@@ -292,7 +292,7 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
 }
 
 TEST(FilePanelTest, TextThatIsNoUtf8IsNoPathOnWindowsOnly) {
-  // What is tested: detail::PathFromUtf8() of "a\xFF" (a byte that is no
+  // What is tested: details::path_from_utf8() of "a\xFF" (a byte that is no
   // UTF-8) and of "a\xC3\xA9" (UTF-8 for "aé").
   // Success criteria: Under Windows "a\xFF" is no path (nullopt), and
   // nothing is thrown; elsewhere its bytes are the path. "aé" is a path
@@ -303,8 +303,8 @@ TEST(FilePanelTest, TextThatIsNoUtf8IsNoPathOnWindowsOnly) {
   // a file took such text from programs and let the exception escape.
   //
   // When
-  const auto broken = detail::PathFromUtf8("a\xFF");
-  const auto accented = detail::PathFromUtf8("a\xC3\xA9");
+  const auto broken = ngui::details::path_from_utf8("a\xFF");
+  const auto accented = ngui::details::path_from_utf8("a\xC3\xA9");
 
   // Then
 #ifdef _WIN32
@@ -361,7 +361,7 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   // Success criteria: Directories alone make a folder dialog. A hidden
   // panel's answer is dropped (nothing arrives). A destroyed panel's
   // answer still reaches the target. The modal panel's dialog is modal to
-  // the window that showed it. Without a platform show() is NotSupported.
+  // the window that showed it. Without a platform show() is not_supported.
   // Why it matters: Panels live in windows and may go away before the
   // user answers; the system's dialog must not outlive them unsafely.
   //
@@ -374,8 +374,7 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
       widgets::FilePanelMode::open, app->target());
   widgets::FilePanel modal(widgets::FilePanelMode::open, app->target(), {}, {},
                            true, nullptr, true);
-  const BMessenger window =
-      *BLooper::Run(std::make_unique<PanelWindow>(&modal));
+  const Messenger window = *Looper::run(std::make_unique<PanelWindow>(&modal));
 
   // When
   ASSERT_TRUE(folders.show().has_value());
@@ -387,14 +386,14 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   destroyed.reset();
   ASSERT_TRUE(
       app->platform().AnswerDialog(2, std::vector<std::string>{"/kept"}));
-  const std::vector<BMessage> received = app->received().wait_for(2);
-  BMessage reply;
-  ASSERT_TRUE(window.SendMessage(BMessage(show_panel), &reply).has_value());
+  const std::vector<Message> received = app->received().wait_for(2);
+  Message reply;
+  ASSERT_TRUE(window.send_message(Message(show_panel), &reply).has_value());
   const std::vector<platform::extension::FileDialogSpec> dialogs =
       app->platform().Dialogs();
-  const std::vector<test::FakeWindow*> windows = app->platform().Windows();
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  const std::vector<test::FakeWindow*> windows = app->platform().windows();
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   app.reset();
   widgets::FilePanel orphan;
   const auto without_platform = orphan.show();
@@ -403,12 +402,12 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   ASSERT_EQ(dialogs.size(), 4u);
   EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::folder);
   ASSERT_EQ(received.size(), 2u);
-  EXPECT_EQ(received[0].GetString("paths", ""), "/kept");
-  EXPECT_EQ(received[1].what, kCancel);
+  EXPECT_EQ(received[0].get_string("paths", ""), "/kept");
+  EXPECT_EQ(received[1].what, msg_cancel);
   ASSERT_FALSE(windows.empty());
   EXPECT_EQ(dialogs[3].parent, windows.back());
   ASSERT_FALSE(without_platform.has_value());
-  EXPECT_EQ(without_platform.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(without_platform.error().code, ErrorCode::not_supported);
 }
 
 }  // namespace

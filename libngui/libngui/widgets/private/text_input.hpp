@@ -32,7 +32,7 @@ class TextInput : public widgets::TextView {
 
   void set_initial_text();
 
-  void paste(BClipboard* clipboard) override;
+  void paste(Clipboard* clipboard) override;
 
   // part of its text control, which is the accessible node
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;

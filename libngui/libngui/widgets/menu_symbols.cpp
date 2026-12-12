@@ -237,7 +237,7 @@ bool ctrl_is_command() {
 #ifdef __APPLE__
   return false;
 #else
-  return BApplication::CommandKey() == BCommandKey::Control;
+  return Application::command_key() == CommandKey::control;
 #endif
 }
 

@@ -24,9 +24,9 @@ namespace ngui {
     it as often. Loopers and windows build on it.
 
     Differences to Haiku:
-    - LockWithTimeout() takes a std::chrono duration and returns
+    - lock_with_timeout() takes a std::chrono duration and returns
       std::expected; a timeout or a zero timeout on a held lock gives
-      ErrorCode::TimedOut (B_TIMED_OUT, B_WOULD_BLOCK).
+      ErrorCode::timed_out (B_TIMED_OUT, B_WOULD_BLOCK).
     - Thread ids are std::thread::id; there is no semaphore (Sem()) and no
       benaphore option, the lock is always cheap when it is free.
     - lock(), try_lock() and unlock() make it a Lockable, so that
@@ -41,57 +41,55 @@ namespace ngui {
       creates a platform window); Haiku's app_server has a thread of its
       own.
 */
-class NGUI_EXPORT BLocker {
+class NGUI_EXPORT Locker {
  public:
   /*! Wait without a time limit (B_INFINITE_TIMEOUT). */
-  static constexpr std::chrono::microseconds kInfiniteTimeout =
+  static constexpr std::chrono::microseconds infinite_timeout =
       (std::chrono::microseconds::max)();
 
-  BLocker(std::string_view name = {});
+  Locker(std::string_view name = {});
   /*!< An unlocked locker; \a name is for debugging. */
-  ~BLocker();
+  ~Locker();
   /*!< See the class description. */
 
-  BLocker(const BLocker&) = delete;
+  Locker(const Locker&) = delete;
   /*!< Not copyable. */
-  BLocker& operator=(const BLocker&) = delete;
+  Locker& operator=(const Locker&) = delete;
   /*!< Not copyable. */
 
-  bool Lock();
+  bool lock();
   /*!< Waits until the calling thread holds the lock;
-       always true. */
-  std::expected<void, Error> LockWithTimeout(std::chrono::microseconds timeout);
-  /*!< As Lock(), but waits at most \a timeout; TimedOut if
+       always true. With unlock() and try_lock() for
+       std::scoped_lock. */
+  std::expected<void, Error> lock_with_timeout(
+      std::chrono::microseconds timeout);
+  /*!< As lock(), but waits at most \a timeout; timed_out if
        the lock stays held by another thread. */
-  void Unlock();
+  void unlock();
   /*!< Releases one level; the lock is free when every
-       Lock() is matched. */
+       lock() is matched. */
 
-  std::thread::id LockingThread() const;
+  std::thread::id locking_thread() const;
   /*!< The holder; std::thread::id() if it is free. */
-  bool IsLocked() const;
+  bool is_locked() const;
   /*!< Whether the calling thread holds the lock. */
-  std::int32_t CountLocks() const;
+  std::int32_t count_locks() const;
   /*!< How often the holder has locked it, 0 if free. */
-  std::int32_t CountLockRequests() const;
+  std::int32_t count_lock_requests() const;
   /*!< Threads that hold or wait for the lock. */
-  const std::string& Name() const;
+  const std::string& name() const;
   /*!< The name given to the constructor. */
 
-  void lock();
-  /*!< Lock(), for std::scoped_lock. */
   bool try_lock();
-  /*!< LockWithTimeout(0) succeeded. */
-  void unlock();
-  /*!< Unlock(). */
+  /*!< lock_with_timeout(0) succeeded. */
 
  private:
-  std::string fName;
-  mutable std::mutex fMutex;
-  std::condition_variable fFree;
-  std::thread::id fOwner;
-  std::int32_t fCount = 0;
-  std::int32_t fWaiting = 0;
+  std::string name_;
+  mutable std::mutex mutex_;
+  std::condition_variable free_;
+  std::thread::id owner_;
+  std::int32_t count_ = 0;
+  std::int32_t waiting_ = 0;
 };
 
 }  // namespace ngui

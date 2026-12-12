@@ -22,117 +22,117 @@
 namespace ngui {
 
 /*! How a notification matters (Haiku's notification_type). */
-enum class BNotificationType : std::uint8_t {
-  Information, /*!< B_INFORMATION_NOTIFICATION: something to know. */
-  Important,   /*!< B_IMPORTANT_NOTIFICATION: something to see soon. */
-  Error,       /*!< B_ERROR_NOTIFICATION: something that went wrong. */
-  Progress     /*!< B_PROGRESS_NOTIFICATION: how far a task has come. */
+enum class NotificationType : std::uint8_t {
+  information, /*!< B_INFORMATION_NOTIFICATION: something to know. */
+  important,   /*!< B_IMPORTANT_NOTIFICATION: something to see soon. */
+  error,       /*!< B_ERROR_NOTIFICATION: something that went wrong. */
+  progress     /*!< B_PROGRESS_NOTIFICATION: how far a task has come. */
 };
 
 /*! A notification of the system (module P5, Haiku's BNotification): a
     headline, a text and an icon that the system shows outside the
     application's windows for a while, in a group; one of type Progress
-    with how far a task has come. Send() hands it to the platform's
+    with how far a task has come. send() hands it to the platform's
     notifications: those of the desktop over D-Bus on Linux.
 
     Differences to Haiku: no archiving; instead of starting an application
     or opening files (OnClickApp(), OnClickFile(), OnClickRef(),
     OnClickArg()), a click sends a message to the application
-    (SetOnClickMessage()), as the user may have clicked long after; Send()
+    (set_on_click_message()), as the user may have clicked long after; send()
     takes the time it shows as a Clock::Time and returns an Error instead of
-    a status_t. SourceName() is the end of the application's signature.
+    a status_t. source_name() is the end of the application's signature.
     Without an icon of its own a notification shows Haiku's notification
     icon of its type (Notify_Notice for information and progress,
     Notify_Achtung for important ones, Notify_Danger for errors; 64 × 64,
     with a vector icon renderer) where Haiku shows the application's icon.
     Strings are UTF-8.
 */
-class NGUI_EXPORT BNotification {
+class NGUI_EXPORT Notification {
  public:
-  explicit BNotification(BNotificationType type);
+  explicit Notification(NotificationType type);
   /*!< An empty notification of \a type, from the
        running application. */
-  BNotification(const BNotification& other);
+  Notification(const Notification& other);
   /*!< A copy, with a copy of the icon. */
-  BNotification& operator=(const BNotification& other);
+  Notification& operator=(const Notification& other);
   /*!< Becomes a copy of \a other. */
-  BNotification(BNotification&& other) noexcept;
+  Notification(Notification&& other) noexcept;
   /*!< Takes over \a other. */
-  BNotification& operator=(BNotification&& other) noexcept;
+  Notification& operator=(Notification&& other) noexcept;
   /*!< Takes over \a other. */
-  ~BNotification();
+  ~Notification();
   /*!< Default. */
 
-  const std::string& SourceSignature() const;
+  const std::string& source_signature() const;
   /*!< The signature of the application that made it,
        empty without one. */
-  const std::string& SourceName() const;
+  const std::string& source_name() const;
   /*!< The application's name: the end of its signature
        ("application/x-vnd.example-mail" gives
        "example-mail"). */
-  BNotificationType Type() const;
+  NotificationType type() const;
   /*!< How it matters. */
 
-  const std::string& Group() const;
+  const std::string& group() const;
   /*!< The group it shows in, empty for the
        application's. */
-  void SetGroup(std::string_view group);
+  void set_group(std::string_view group);
   /*!< Sets the group. */
-  const std::string& Title() const;
+  const std::string& title() const;
   /*!< The headline. */
-  void SetTitle(std::string_view title);
+  void set_title(std::string_view title);
   /*!< Sets the headline. */
-  const std::string& Content() const;
+  const std::string& content() const;
   /*!< The text. */
-  void SetContent(std::string_view content);
+  void set_content(std::string_view content);
   /*!< Sets the text. */
-  const std::string& MessageID() const;
+  const std::string& message_id() const;
   /*!< Its id: sent again with the same id, it takes the
        place of the one shown before (a progress, say). */
-  void SetMessageID(std::string_view id);
+  void set_message_id(std::string_view id);
   /*!< Sets the id; empty for a new notification each
        time. */
-  float Progress() const;
+  float progress() const;
   /*!< How far the task has come, from 0 to 1 (type
        Progress). */
-  void SetProgress(float progress);
+  void set_progress(float progress);
   /*!< Sets the progress, limited to 0 to 1. */
 
-  const BMessage* OnClickMessage() const;
+  const Message* on_click_message() const;
   /*!< What a click sends to the application, nullptr
        for none. */
-  void SetOnClickMessage(const BMessage& message);
+  void set_on_click_message(const Message& message);
   /*!< NewGUI: a click on it sends \a message to the
-       application (AppMessenger()). */
-  void ClearOnClickMessage();
+       application (app_messenger()). */
+  void clear_on_click_message();
   /*!< NewGUI: no message for a click. */
 
-  const gfx::Bitmap* Icon() const;
-  /*!< The icon, nullptr for none (Send() then shows
+  const gfx::Bitmap* icon() const;
+  /*!< The icon, nullptr for none (send() then shows
        Haiku's notification icon of the type). */
-  std::expected<void, Error> SetIcon(const gfx::Bitmap* icon);
+  std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
   /*!< Takes a copy of \a icon; nullptr for none.
-       InvalidArgument for an invalid bitmap. */
+       invalid_argument for an invalid bitmap. */
 
-  std::expected<void, Error> Send(Clock::Time timeout = Clock::Time(-1)) const;
+  std::expected<void, Error> send(Clock::Time timeout = Clock::Time(-1)) const;
   /*!< Hands it to the system's notifications, to show
        for \a timeout (negative: as long as the system
-       likes). NotSupported without a platform that has
+       likes). not_supported without a platform that has
        them, or without a running application. From any
-       thread, at any time: once the application's Run()
-       is ending, NotSupported as well. */
+       thread, at any time: once the application's run()
+       is ending, not_supported as well. */
 
  private:
-  BNotificationType fType;
-  std::string fSourceSignature;
-  std::string fSourceName;
-  std::string fGroup;
-  std::string fTitle;
-  std::string fContent;
-  std::string fID;
-  float fProgress = 0;
-  std::optional<BMessage> fOnClick;
-  std::unique_ptr<gfx::Bitmap> fIcon;
+  NotificationType type_;
+  std::string source_signature_;
+  std::string source_name_;
+  std::string group_;
+  std::string title_;
+  std::string content_;
+  std::string id_;
+  float progress_ = 0;
+  std::optional<Message> on_click_;
+  std::unique_ptr<gfx::Bitmap> icon_;
 };
 
 }  // namespace ngui

@@ -128,7 +128,7 @@ class NGUI_EXPORT MenuBar : public Menu {
   /*!< Role menu_bar; its items as Menu's. */
   std::expected<void, Error> PerformAccessibleItemAction(
       std::int32_t index, accessibility::AccessibleAction action,
-      const BMessage& data) override;
+      const Message& data) override;
   /*!< Click opens the item's menu, as the keyboard does; while
        its menus are open, as Menu's. */
 

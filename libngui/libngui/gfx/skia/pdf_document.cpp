@@ -67,18 +67,19 @@ PdfDocument::~PdfDocument() { (void)close(); }
 
 std::expected<void, Error> PdfDocument::begin_page(Size size) {
   if (data_->closed || data_->document == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "the document is closed");
+    return failure(ErrorCode::invalid_argument, "the document is closed");
   }
   if (!is_positive(size.w) || !is_positive(size.h)) {
-    return Failure(ErrorCode::InvalidArgument, "a page without a size");
+    return failure(ErrorCode::invalid_argument, "a page without a size");
   }
   if (size.w > pdf_max_page_size || size.h > pdf_max_page_size) {
-    return Failure(ErrorCode::InvalidArgument, "a page larger than PDF allows");
+    return failure(ErrorCode::invalid_argument,
+                   "a page larger than PDF allows");
   }
   (void)end_page();
   data_->page = data_->document->beginPage(size.w, size.h);
   if (data_->page == nullptr) {
-    return Failure(ErrorCode::NotSupported, "Skia cannot begin the page");
+    return failure(ErrorCode::not_supported, "Skia cannot begin the page");
   }
   data_->pages++;
   return {};
@@ -88,13 +89,13 @@ std::expected<void, Error> PdfDocument::draw(const DisplayList& list,
                                              const Rect& area, Point at,
                                              float points_per_pixel) {
   if (data_->page == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no page begun");
+    return failure(ErrorCode::invalid_argument, "no page begun");
   }
   if (!area.is_finite() || !(area.width() > 0) || !(area.height() > 0)) {
-    return Failure(ErrorCode::InvalidArgument, "an empty area");
+    return failure(ErrorCode::invalid_argument, "an empty area");
   }
   if (!at.is_finite() || !is_positive(points_per_pixel)) {
-    return Failure(ErrorCode::InvalidArgument, "no place on the page");
+    return failure(ErrorCode::invalid_argument, "no place on the page");
   }
 
   // Device units of the resolution's grid: A1 edges are rounded to them,
@@ -102,7 +103,7 @@ std::expected<void, Error> PdfDocument::draw(const DisplayList& list,
   const float dots_per_point = data_->resolution / 72;
   const float scale = points_per_pixel * dots_per_point;
   if (!std::isfinite(scale)) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "a factor too large for the resolution");
   }
   SkCanvas* canvas = data_->page;
@@ -145,7 +146,7 @@ std::expected<void, Error> PdfDocument::close() {
                    static_cast<std::streamsize>(bytes->size()));
   data_->out.flush();
   if (!data_->out) {
-    return Failure(ErrorCode::IoError, "the PDF could not be written");
+    return failure(ErrorCode::io_error, "the PDF could not be written");
   }
   return {};
 }
@@ -171,10 +172,10 @@ std::expected<void, Error> PdfExportBackend::write(
     const DisplayList& list, const Rect& bounds, std::ostream& out,
     const ExportOptions& options) {
   if (!bounds.is_finite() || !(bounds.width() > 0) || !(bounds.height() > 0)) {
-    return Failure(ErrorCode::InvalidArgument, "empty bounds");
+    return failure(ErrorCode::invalid_argument, "empty bounds");
   }
   if (!is_positive(options.scale)) {
-    return Failure(ErrorCode::InvalidArgument, "a scale that is not positive");
+    return failure(ErrorCode::invalid_argument, "a scale that is not positive");
   }
   const float points_per_pixel = pdf_points_per_pixel * options.scale;
   const Size page{bounds.width() * points_per_pixel,

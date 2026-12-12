@@ -47,7 +47,7 @@ class NGUI_EXPORT PictureButton : public Control {
  public:
   PictureButton(
       gfx::Rect frame, std::string_view name, const gfx::Picture& off,
-      const gfx::Picture& on, std::unique_ptr<BMessage> message,
+      const gfx::Picture& on, std::unique_ptr<Message> message,
       PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
       BResizingMode resizing_mode = kFollowLeftTop,
       BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
@@ -55,7 +55,7 @@ class NGUI_EXPORT PictureButton : public Control {
        enabled. */
   PictureButton(
       std::string_view name, const gfx::Picture& off, const gfx::Picture& on,
-      std::unique_ptr<BMessage> message,
+      std::unique_ptr<Message> message,
       PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
       BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< NewGUI: a button for a layout. */
@@ -72,7 +72,7 @@ class NGUI_EXPORT PictureButton : public Control {
   /*!< Over it: a one-state button off again, then it
        invokes. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< While pressed: the value from before the press
        outside it, the new one over it. */
   void GetPreferredSize(float* width, float* height) override;

@@ -28,11 +28,11 @@ namespace ngui::svg {
     vcpkg-ports/plutovg) bounds them. Media queries on the width are
     resolved for the width drawn (resolve_media_queries()), so Haiku's icons
     show their level of detail. An SVG whose
-    content reaches more than 65536 pixels out of the bitmap is BadData:
+    content reaches more than 65536 pixels out of the bitmap is bad_data:
     plutovg's rasterizer hangs on such coordinates where long has 32 bits
     (Windows). Clip paths and masks are not measured; NewGUI's plutovg
     (overlay port vcpkg-ports/plutovg) clamps their points instead. An SVG with
-    more than 8 `<svg>` elements, the outer one included, is BadData as
+    more than 8 `<svg>` elements, the outer one included, is bad_data as
     well: lunasvg's work for the viewports of nested ones doubles with
     every level.
 
@@ -47,13 +47,13 @@ class NGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
                                     gfx::Bitmap& result) const override;
   /*!< Draws the SVG \a icon into \a result (rgba32), fitted
        by its width and height (or view box), centered;
-       InvalidArgument for another bitmap, BadData for an
+       invalid_argument for another bitmap, bad_data for an
        SVG lunasvg cannot read, without size, reaching too
        far or with too many `<svg>` elements. */
   std::expected<gfx::Size, Error> intrinsic_size(
       std::span<const std::uint8_t> icon) const override;
   /*!< The SVG's width and height (from its view box
-       where it has none); BadData for an SVG lunasvg
+       where it has none); bad_data for an SVG lunasvg
        cannot read, without size or with too many `<svg>`
        elements. */
   std::expected<std::optional<gfx::Point>, Error> circle_center(
@@ -62,9 +62,9 @@ class NGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
   /*!< The point cx, cy of the element \a id (a circle;
        numbers in user units, alone or in px), through its
        transforms and the view box, where render() would
-       put it in a bitmap of \a size. InvalidArgument for
+       put it in a bitmap of \a size. invalid_argument for
        a size no bitmap has (below 1 pixel, at least 2^31,
-       or NaN), BadData for an SVG lunasvg cannot read,
+       or NaN), bad_data for an SVG lunasvg cannot read,
        without size or with too many `<svg>` elements, or
        a center in other units. */
 };

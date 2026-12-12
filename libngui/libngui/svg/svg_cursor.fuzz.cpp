@@ -16,13 +16,13 @@
 
 NGUI_FUZZ_TARGET(SvgCursor) {
   // What is tested: Arbitrary bytes as the SVG of a cursor, drawn by
-  // BCursor::FromSvg() with the lunasvg renderer at a scale of 0.25 to 4
+  // Cursor::from_svg() with the lunasvg renderer at a scale of 0.25 to 4
   // as the first byte says; the renderer's circle_center() of the same
   // bytes for the hot spot's id, at a size of 1 to 64 pixels.
-  // Success criteria: No crash, hang or sanitizer report. FromSvg() gives
-  // a cursor or InvalidArgument or BadData; a cursor's image is at most
-  // kSvgMaxSize pixels each way, has all its bytes, and its hot spot lies
-  // inside it on a whole pixel. circle_center() gives BadData or a finite
+  // Success criteria: No crash, hang or sanitizer report. from_svg() gives
+  // a cursor or invalid_argument or bad_data; a cursor's image is at most
+  // svg_max_size pixels each way, has all its bytes, and its hot spot lies
+  // inside it on a whole pixel. circle_center() gives bad_data or a finite
   // point or none.
   // Why it matters: Cursor files come from themes and resources of any
   // origin; the hot spot's coordinates are parsed by NewGUI itself.
@@ -39,14 +39,14 @@ NGUI_FUZZ_TARGET(SvgCursor) {
   const float scale = 0.25f * static_cast<float>(1 + data[0] % 16);
   const auto svg = data.subspan(1);
 
-  const std::expected<BCursor, Error> cursor = BCursor::FromSvg(svg, scale);
+  const std::expected<Cursor, Error> cursor = Cursor::from_svg(svg, scale);
   if (cursor.has_value()) {
-    const platform::extension::CursorImage* image = cursor->Shape().image.get();
+    const platform::extension::CursorImage* image = cursor->shape().image.get();
     NGUI_FUZZ_CHECK(image != nullptr);
     NGUI_FUZZ_CHECK(
         image->width >= 1 && image->height >= 1 &&
-        image->width <= static_cast<std::int32_t>(BCursor::kSvgMaxSize) &&
-        image->height <= static_cast<std::int32_t>(BCursor::kSvgMaxSize));
+        image->width <= static_cast<std::int32_t>(Cursor::svg_max_size) &&
+        image->height <= static_cast<std::int32_t>(Cursor::svg_max_size));
     NGUI_FUZZ_CHECK(image->rgba.size() ==
                     static_cast<std::size_t>(image->width) *
                         static_cast<std::size_t>(image->height) * 4);
@@ -56,19 +56,19 @@ NGUI_FUZZ_TARGET(SvgCursor) {
                     image->hotspot.x == std::floor(image->hotspot.x) &&
                     image->hotspot.y == std::floor(image->hotspot.y));
   } else {
-    NGUI_FUZZ_CHECK(cursor.error().code == ErrorCode::InvalidArgument ||
-                    cursor.error().code == ErrorCode::BadData);
+    NGUI_FUZZ_CHECK(cursor.error().code == ErrorCode::invalid_argument ||
+                    cursor.error().code == ErrorCode::bad_data);
   }
 
   const float side = static_cast<float>(1 + data[0] % 64);
   const auto center =
-      renderer.circle_center(svg, BCursor::kSvgHotspotId, {side, side});
+      renderer.circle_center(svg, Cursor::svg_hotspot_id, {side, side});
   if (center.has_value()) {
     if (center->has_value()) {
       NGUI_FUZZ_CHECK(std::isfinite((*center)->x) &&
                       std::isfinite((*center)->y));
     }
   } else {
-    NGUI_FUZZ_CHECK(center.error().code == ErrorCode::BadData);
+    NGUI_FUZZ_CHECK(center.error().code == ErrorCode::bad_data);
   }
 }

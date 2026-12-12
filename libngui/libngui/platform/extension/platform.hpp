@@ -79,20 +79,20 @@ struct SystemMenuItem {
 };
 
 /*! The user changed the system's colors (light or dark): to the
-    application, which takes its colors anew (BApplication::ColorScheme()). */
-inline constexpr std::uint32_t system_colors_changed = FourCharCode("_SCC");
+    application, which takes its colors anew (Application::color_scheme()). */
+inline constexpr std::uint32_t system_colors_changed = four_char_code("_SCC");
 
 /*! A system menu item was chosen: to the window, with its id in "id"
     (int64). */
-inline constexpr std::uint32_t system_menu_invoked = FourCharCode("_SMI");
+inline constexpr std::uint32_t system_menu_invoked = four_char_code("_SMI");
 
 /*! A menu of the system menu bar is about to open: to the window, which
     calls MenusBeginning() and passes its menus on again. */
-inline constexpr std::uint32_t system_menus_beginning = FourCharCode("_SMB");
+inline constexpr std::uint32_t system_menus_beginning = four_char_code("_SMB");
 
 /*! The menus of the system menu bar have closed: to the window, which calls
     MenusEnded(). */
-inline constexpr std::uint32_t system_menus_ended = FourCharCode("_SME");
+inline constexpr std::uint32_t system_menus_ended = four_char_code("_SME");
 
 /*! Data that goes to or comes from another application by drag & drop
     (module P4): a MIME type and its bytes, such as "text/plain" (UTF-8) or
@@ -106,9 +106,9 @@ struct DragItem {
 };
 
 /*! Data dropped from another application, all of it at once: to the
-    window, between kDropBegin/kDropPosition and kDropComplete, with "where"
-    and each item as a field of its MIME type (BTypeCode::Mime). */
-inline constexpr std::uint32_t drop_data = FourCharCode("_DRD");
+    window, between msg_drop_begin/msg_drop_position and msg_drop_complete, with
+   "where" and each item as a field of its MIME type (TypeCode::mime). */
+inline constexpr std::uint32_t drop_data = four_char_code("_DRD");
 
 /*! What a new window looks like (module P1). Look and feel of BWindow
     map onto it (G9). */
@@ -123,7 +123,7 @@ struct WindowSpec {
                                          window (a palette): a smaller
                                          frame where the system has
                                          one, not in the task bar. */
-  BMessenger target;                /*!< Where its events go. */
+  Messenger target;                 /*!< Where its events go. */
   PlatformWindow* parent = nullptr; /*!< For a popup: the window it
                                          belongs to, which must
                                          outlive it. */
@@ -183,7 +183,7 @@ struct MaterialArea {
   /*!< Same area, same material. */
 };
 
-/*! The frame NewGUI draws around a window's content (BWindowFrames::Look),
+/*! The frame NewGUI draws around a window's content (WindowFrames::look),
     for the platform: where the content lies in the window and which areas
     the frame covers (the rest is transparent). */
 struct WindowFrameLayout {
@@ -209,9 +209,9 @@ struct WindowFrameLayout {
 };
 
 /*! A window of the window system (module P1). Its events go to its target
-    as messages (app_defs.hpp: kMouseDown, kWindowResized ...). All methods may
-    be called from any thread; an implementation forwards them to the main
-    thread where the window system needs that.
+    as messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). All
+   methods may be called from any thread; an implementation forwards them to the
+   main thread where the window system needs that.
 */
 class NGUI_EXPORT PlatformWindow {
  public:
@@ -242,7 +242,7 @@ class NGUI_EXPORT PlatformWindow {
   /*!< Device pixels per logical pixel. */
   virtual gfx::extension::NativeWindow native() const = 0;
   /*!< For Backend::create_window_surface(). */
-  virtual void set_target(BMessenger target) = 0;
+  virtual void set_target(Messenger target) = 0;
   /*!< Where its events go from now on. */
   virtual void activate();
   /*!< Raises it and gives it the focus, as far as the
@@ -257,13 +257,13 @@ class NGUI_EXPORT PlatformWindow {
        by default. */
   virtual void minimize(bool minimize);
   /*!< Minimizes it, or with false brings it back. The
-       window system answers with kMinimize. Nothing by
+       window system answers with msg_minimize. Nothing by
        default. */
   virtual std::expected<void, Error> send_behind(PlatformWindow* other);
   /*!< Puts it right behind \a other, a window of the same
        platform, or with nullptr behind all windows, as far
        as the window system lets a program; \a other is
-       valid only during the call. NotSupported by default
+       valid only during the call. not_supported by default
        and where the window system does not let a program
        restack its windows (Wayland). */
   virtual void set_text_input_area(gfx::Rect rect, std::int32_t cursor);
@@ -305,10 +305,10 @@ class NGUI_EXPORT PlatformWindow {
   /*!< Shows \a frame, the whole content area in logical
        pixels, on \a clear, rendered by the platform at
        the window's scale; from the window's thread, the
-       list is kept. NotSupported by default. */
+       list is kept. not_supported by default. */
   virtual std::expected<ShownFrame, Error> read_shown_frame();
   /*!< What the window shows of the last present_list()
-       (BWindow::CaptureFrame()). NotSupported by
+       (BWindow::CaptureFrame()). not_supported by
        default. */
 
   virtual bool can_drag_to_system() const;
@@ -320,7 +320,7 @@ class NGUI_EXPORT PlatformWindow {
        to the system: \a items go to the program it is
        dropped on, from the main thread, while the mouse
        button is down (module P4). The window then gets a
-       kMouseUp when it ends. NotSupported by default. */
+       msg_mouse_up when it ends. not_supported by default. */
 
   virtual bool has_system_menu_bar() const;
   /*!< Whether the window's menus belong in a menu bar of
@@ -332,7 +332,7 @@ class NGUI_EXPORT PlatformWindow {
        front. Ignored by default. */
   virtual void set_frame_layout(const WindowFrameLayout& layout);
   /*!< The frame its BWindow draws around the content
-       (BWindowFrames::Look): mouse positions come in
+       (WindowFrames::look): mouse positions come in
        window coordinates, the content at
        layout.contentOffset. Ignored by default. */
   virtual void set_materials(const std::vector<MaterialArea>& areas);
@@ -363,7 +363,7 @@ struct CursorImage {
 /*! The mouse cursor to show: a system cursor by Haiku's BCursorID value, or
     an image. */
 struct NGUI_EXPORT CursorSpec {
-  std::uint8_t system = 1; /*!< A BCursorID value; ignored with an
+  std::uint8_t system = 1; /*!< A StandardCursor value; ignored with an
                                 image. */
   std::shared_ptr<const CursorImage> image;
   /*!< The image, or nullptr. */
@@ -413,7 +413,7 @@ struct NGUI_EXPORT FileDialogSpec {
     canceled. */
 using FileDialogResult = std::expected<std::vector<std::string>, Error>;
 
-/*! A notification of the system (module P5): what BNotification::Send()
+/*! A notification of the system (module P5): what Notification::send()
     hands on. */
 struct NGUI_EXPORT NotificationSpec {
   /*! How it matters (Haiku's notification_type). */
@@ -443,13 +443,13 @@ struct NGUI_EXPORT NotificationSpec {
   std::chrono::milliseconds timeout{-1};
   /*!< How long it shows, negative for
        as long as the system likes. */
-  BMessenger target;                /*!< Where a click goes. */
-  std::optional<BMessage> on_click; /*!< Sent to target when the user
+  Messenger target;                /*!< Where a click goes. */
+  std::optional<Message> on_click; /*!< Sent to target when the user
                                         clicks it; nullopt for no click. */
 };
 
 /*! What the desktop knows an application by (module P1): its name, version
-    and ID, as BApplication::SetAppMetadata() sets them. */
+    and ID, as Application::set_app_metadata() sets them. */
 struct AppMetadata {
   std::string name;    /*!< Its name for people ("Beezer"); empty
                             for none. */
@@ -461,7 +461,7 @@ struct AppMetadata {
 };
 
 /*! The window system (module P1): windows, screens and the events of the
-    main thread. BApplication::UsePlatform() hands it to the application,
+    main thread. Application::use_platform() hands it to the application,
     whose loop then waits for the platform's events and its own messages
     together, on the main thread.
 
@@ -472,8 +472,8 @@ struct AppMetadata {
     SdlPlatform does) runs them in process_events() and run_queued_work().
     While the application's thread waits for a window, it calls
     run_queued_work(), so such calls from the window go on meanwhile: in
-    BApplication::QuitRequested(), at the end of BApplication::Run(), in a
-    synchronous BMessenger::SendMessage() and in BClipboard::Lock().
+    Application::quit_requested(), at the end of Application::run(), in a
+    synchronous Messenger::send_message() and in Clipboard::lock().
 */
 class NGUI_EXPORT Platform {
  public:
@@ -505,10 +505,10 @@ class NGUI_EXPORT Platform {
 
   virtual std::expected<void, Error> set_clipboard(const ClipboardData& data);
   /*!< Puts \a data on the system clipboard; from any
-       thread. NotSupported by default. */
+       thread. not_supported by default. */
   virtual std::expected<ClipboardData, Error> clipboard() const;
   /*!< What the system clipboard holds; from any thread.
-       NotSupported by default. */
+       not_supported by default. */
 
   virtual void set_cursor(const CursorSpec& cursor);
   /*!< Shows \a cursor for the mouse; from any thread.
@@ -521,7 +521,7 @@ class NGUI_EXPORT Platform {
       const FileDialogSpec& spec, std::function<void(FileDialogResult)> done);
   /*!< Shows the system's file dialog and returns at once;
        \a done gets the result later, on any thread. From
-       any thread. NotSupported by default. */
+       any thread. not_supported by default. */
 
   virtual SystemColorScheme color_scheme() const;
   /*!< Light or dark as the user chose for the system;
@@ -544,7 +544,7 @@ class NGUI_EXPORT Platform {
       const NotificationSpec& spec);
   /*!< Hands \a spec to the system's notifications and
        returns at once; a click later sends its on_click to
-       its target. From any thread. NotSupported by
+       its target. From any thread. not_supported by
        default. */
   virtual void set_app_metadata(const AppMetadata& metadata);
   /*!< What the desktop knows the application by, for
@@ -553,15 +553,15 @@ class NGUI_EXPORT Platform {
 };
 
 /*! The platform of the running application, nullptr without one. Valid
-    while BApplication::Run() runs; windows must be closed before it
-    returns. The thread that runs the application may use it until Run()
-    returns. Another thread cannot know when Run() ends: the pointer may
+    while Application::run() runs; windows must be closed before it
+    returns. The thread that runs the application may use it until run()
+    returns. Another thread cannot know when run() ends: the pointer may
     be gone right after this returns. The functions of NewGUI that may be
-    called from any thread (BApplication::SetColorScheme(),
-    BNotification::Send(), the system BClipboard, the cursor functions,
+    called from any thread (Application::set_color_scheme(),
+    Notification::send(), the system Clipboard, the cursor functions,
     FilePanel::show(), the windows) therefore hold the platform for the
-    length of their call: the end of Run() waits for them, and once it has
-    begun they do nothing, or return NotSupported. */
+    length of their call: the end of run() waits for them, and once it has
+    begun they do nothing, or return not_supported. */
 NGUI_EXPORT
 Platform* current();
 

@@ -757,7 +757,7 @@ bool SkiaBackend::add_font(FontId font, std::span<const std::byte> font_file,
 std::expected<std::vector<std::byte>, Error> SkiaBackend::encode_png(
     const extension::PixelData& pixels) {
   if (!pixels.is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "no pixels");
+    return failure(ErrorCode::invalid_argument, "no pixels");
   }
   const SkImageInfo info =
       SkImageInfo::Make(pixels.width, pixels.height, kRGBA_8888_SkColorType,
@@ -765,7 +765,7 @@ std::expected<std::vector<std::byte>, Error> SkiaBackend::encode_png(
   const SkPixmap pixmap(info, pixels.bytes.data(), pixels.stride);
   SkDynamicMemoryWStream stream;
   if (!SkPngEncoder::Encode(&stream, pixmap, {})) {
-    return Failure(ErrorCode::IoError, "Skia cannot encode the PNG");
+    return failure(ErrorCode::io_error, "Skia cannot encode the PNG");
   }
   const sk_sp<SkData> data = stream.detachAsData();
   const auto* bytes = static_cast<const std::byte*>(data->data());

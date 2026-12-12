@@ -31,8 +31,8 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kOk = FourCharCode("OKAY");
-constexpr std::uint32_t kRemoveName = FourCharCode("RMNM");
+constexpr std::uint32_t kOk = four_char_code("OKAY");
+constexpr std::uint32_t kRemoveName = four_char_code("RMNM");
 
 // A form: a box with an OK button that counts in a label, a check box, a
 // text field, and a disabled button.
@@ -41,16 +41,15 @@ class FormWindow : public BWindow {
   FormWindow() : BWindow({100, 100, 400, 300}, "Form", BWindowLook::Titled) {
     auto box =
         std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 290, 190}, "box");
-    box->AddChild(
-        std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35}, "ok", "OK",
-                                          std::make_unique<BMessage>(kOk)));
+    box->AddChild(std::make_unique<widgets::Button>(
+        gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<Message>(kOk)));
     box->AddChild(std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 45, 150, 65}, "autosave", "Save automatically", nullptr));
     box->AddChild(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 75, 270, 100}, "name", "Name:", "", nullptr));
     auto off = std::make_unique<widgets::Button>(
         gfx::Rect{100, 10, 180, 35}, "off", "Off",
-        std::make_unique<BMessage>(kOk));
+        std::make_unique<Message>(kOk));
     off->set_enabled(false);
     box->AddChild(std::move(off));
     AddChild(std::move(box));
@@ -58,7 +57,7 @@ class FormWindow : public BWindow {
                                               "count", "0"));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kOk) {
       fCount++;
       static_cast<widgets::Label*>(FindView("count"))
@@ -71,7 +70,7 @@ class FormWindow : public BWindow {
       }
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
  private:
@@ -79,24 +78,24 @@ class FormWindow : public BWindow {
 };
 
 // A looper that keeps itself busy for ever.
-class BusyLooper : public BLooper {
+class BusyLooper : public Looper {
  public:
-  BusyLooper() : BLooper("busy") {}
+  BusyLooper() : Looper("busy") {}
 
-  void MessageReceived(BMessage* message) override {
-    if (message->what == FourCharCode("SPIN")) {
-      (void)PostMessage(FourCharCode("SPIN"));
+  void message_received(Message* message) override {
+    if (message->what == four_char_code("SPIN")) {
+      (void)post_message(four_char_code("SPIN"));
       return;
     }
-    BLooper::MessageReceived(message);
+    Looper::message_received(message);
   }
 };
 
 // Opens the form on the application's platform.
-BMessenger OpenForm() {
+Messenger OpenForm() {
   auto window = std::make_unique<FormWindow>();
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
 TEST(DriverTest, InputTakesTheWayOfRealInput) {
@@ -117,10 +116,10 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-driver-test");
+  Application app("application/x-vnd.ngui-driver-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
-  const BMessenger form = OpenForm();
+  const Messenger form = OpenForm();
 
   // When
   WindowRef window = driver.window("Form");
@@ -145,8 +144,8 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   const std::optional<std::int32_t> autosave = window.find("autosave").value();
   const ViewRef focusAfterTab =
       window.find_if([](BView& view) { return view.IsFocus(); });
-  (void)form.SendMessage(kQuitRequested);
-  (void)form.WaitForLooperQuit(5s);
+  (void)form.send_message(msg_quit_requested);
+  (void)form.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -180,29 +179,29 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-driver-idle-test");
+  Application app("application/x-vnd.ngui-driver-idle-test");
   Driver driver(app);
-  const BMessenger form = OpenForm();
-  const BMessenger busy = *BLooper::Run(std::make_unique<BusyLooper>());
+  const Messenger form = OpenForm();
+  const Messenger busy = *Looper::run(std::make_unique<BusyLooper>());
 
   // When
-  ASSERT_TRUE(busy.SendMessage(FourCharCode("SPIN")).has_value());
+  ASSERT_TRUE(busy.send_message(four_char_code("SPIN")).has_value());
   const auto busyIdle = driver.wait_for_idle(50ms);
-  (void)busy.SendMessage(kQuitRequested);
-  (void)busy.WaitForLooperQuit(5s);
-  (void)environment.clock().Schedule(environment.clock().Now() + 100ms,
-                                     [form] { (void)form.SendMessage(kOk); });
+  (void)busy.send_message(msg_quit_requested);
+  (void)busy.wait_for_looper_quit(5s);
+  (void)environment.clock().schedule(environment.clock().now() + 100ms,
+                                     [form] { (void)form.send_message(kOk); });
   const auto aheadIdle = driver.wait_for_idle();
   const std::string before = driver.window("Form").find("count").text();
   const auto advanced = driver.advance(100ms);
   const std::string after = driver.window("Form").find("count").text();
-  (void)form.SendMessage(kQuitRequested);
-  (void)form.WaitForLooperQuit(5s);
+  (void)form.send_message(msg_quit_requested);
+  (void)form.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(busyIdle.has_value());
-  EXPECT_EQ(busyIdle.error().code, ErrorCode::TimedOut);
+  EXPECT_EQ(busyIdle.error().code, ErrorCode::timed_out);
   EXPECT_NE(busyIdle.error().message.find("\"busy\""), std::string::npos)
       << busyIdle.error().message;
   EXPECT_NE(busyIdle.error().message.find("SPIN"), std::string::npos);
@@ -217,9 +216,9 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   // window, then closed; a driver for an application that has another
   // platform.
   // Success criteria: The removed view no longer exists: no value, no
-  // frame, no text, and a click on it is NotFound. The closed window is
+  // frame, no text, and a click on it is not_found. The closed window is
   // invalid and has no title. The driver of the other application says
-  // InvalidArgument.
+  // invalid_argument.
   // Why it matters: A test must not reach into views that are gone; the
   // queries run on the window's thread and check first.
   //
@@ -229,28 +228,28 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   text::TextSystem::set_default(&text);
   std::optional<Error> otherError;
   {
-    BApplication other("application/x-vnd.ngui-driver-other");
+    Application other("application/x-vnd.ngui-driver-other");
     ASSERT_TRUE(
-        other.UsePlatform(std::make_unique<FakePlatform>()).has_value());
+        other.use_platform(std::make_unique<FakePlatform>()).has_value());
     Driver otherDriver(other);
     if (auto check = otherDriver.init_check(); !check.has_value()) {
       otherError = check.error();
     }
   }
-  BApplication app("application/x-vnd.ngui-driver-gone-test");
+  Application app("application/x-vnd.ngui-driver-gone-test");
   Driver driver(app);
-  const BMessenger form = OpenForm();
+  const Messenger form = OpenForm();
   WindowRef window = driver.window("Form");
   const ViewRef name = window.find("name");
   const bool existed = name.exists();
 
   // When
-  ASSERT_TRUE(form.SendMessage(kRemoveName).has_value());
+  ASSERT_TRUE(form.send_message(kRemoveName).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool exists = name.exists();
   const auto click = driver.click(name);
-  ASSERT_TRUE(form.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(form.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(form.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(form.wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -261,13 +260,13 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   EXPECT_FALSE(name.frame().has_value());
   EXPECT_EQ(name.text(), "");
   ASSERT_FALSE(click.has_value());
-  EXPECT_EQ(click.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(click.error().code, ErrorCode::not_found);
   EXPECT_FALSE(window.is_valid());
   EXPECT_EQ(window.title(), "");
   ASSERT_TRUE(otherError.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-  EXPECT_EQ(otherError->code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(otherError->code, ErrorCode::invalid_argument);
 }
 
 }  // namespace

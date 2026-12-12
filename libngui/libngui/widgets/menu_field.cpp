@@ -287,22 +287,22 @@ void MenuField::AllAttached() {
   BView::AllAttached();
 
   // NewGUI: only without layout, which sizes the field otherwise.
-  if (Flags().Has(BViewFlag::SupportsLayout)) {
+  if (Flags().has(BViewFlag::SupportsLayout)) {
     return;
   }
   fit_without_layout();
 }
 
-void MenuField::MessageReceived(BMessage* message) {
+void MenuField::message_received(Message* message) {
   // NewGUI: the look's font may be another (LookInfo::fonts): without a
   // layout the menu bar and the field take the heights they would have
   // had from the start (18.7)
-  if (message->what == kLookChanged &&
-      !Flags().Has(BViewFlag::SupportsLayout)) {
+  if (message->what == msg_look_changed &&
+      !Flags().has(BViewFlag::SupportsLayout)) {
     init_object2();
     fit_without_layout();
   }
-  BView::MessageReceived(message);
+  BView::message_received(message);
 }
 
 void MenuField::fit_without_layout() {
@@ -455,7 +455,7 @@ void MenuField::set_divider(float position) {
 
   divider_ = position;
 
-  if (Flags().Has(BViewFlag::SupportsLayout)) {
+  if (Flags().has(BViewFlag::SupportsLayout)) {
     // We should never get here, since layout support means, we also
     // layout the divider, and don't use this method at all.
     Relayout();
@@ -553,7 +553,7 @@ void MenuField::LayoutInvalidated(bool /* descendants*/) {
 
 void MenuField::DoLayout() {
   // Bail out, if we shan't do layout.
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     return;
   }
 
@@ -694,7 +694,7 @@ void MenuField::draw_menu_bar(look::DrawContext& context) {
 void MenuField::init_menu_bar(std::unique_ptr<Menu> menu, gfx::Rect frame,
                               bool fixed_size) {
   std::unique_ptr<details::MenuFieldBar> menu_bar;
-  if (Flags().Has(BViewFlag::SupportsLayout)) {
+  if (Flags().has(BViewFlag::SupportsLayout)) {
     menu_bar = std::make_unique<details::MenuFieldBar>(this);
   } else {
     frame.x0 = menu_bar_offset();
@@ -781,7 +781,7 @@ void MenuField::validate_layout_data() {
   }
 
   // If we shan't do real layout, we let the current divider take influence.
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     divider = std::max(divider, divider_);
   }
 
@@ -869,12 +869,12 @@ void MenuField::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> MenuField::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleAction(action, data);
   }
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the menu field is disabled");
+    return failure(ErrorCode::not_supported, "the menu field is disabled");
   }
   // as Space does
   KeyDown(std::string(1, keys::kSpace));

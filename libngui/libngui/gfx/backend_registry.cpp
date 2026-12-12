@@ -58,7 +58,7 @@ BackendRegistry::create(std::string_view name) const {
     const std::scoped_lock lock(lock_);
     const auto found = std::ranges::find(entries_, name, &Entry::name);
     if (found == entries_.end()) {
-      return Failure(ErrorCode::NotFound,
+      return failure(ErrorCode::not_found,
                      "no backend named " + std::string(name));
     }
     factory = found->factory;
@@ -66,7 +66,7 @@ BackendRegistry::create(std::string_view name) const {
   // Outside the lock: a factory may take long (GPU setup) or register.
   std::unique_ptr<extension::Backend> backend = factory();
   if (backend == nullptr) {
-    return Failure(ErrorCode::NotSupported,
+    return failure(ErrorCode::not_supported,
                    "backend " + std::string(name) + " failed");
   }
   return backend;
@@ -78,12 +78,12 @@ BackendRegistry::create_preferred(std::string_view preferred) const {
   // the user's choice, as NGUI_PLATFORM for the platform
   std::string wanted(preferred);
   if (wanted.empty()) {
-    wanted = detail::EnvironmentVariable("NGUI_BACKEND").value_or("");
+    wanted = ngui::details::environment_variable("NGUI_BACKEND").value_or("");
   }
   {
     const std::scoped_lock lock(lock_);
     if (entries_.empty()) {
-      return Failure(ErrorCode::NotFound, "no backend registered");
+      return failure(ErrorCode::not_found, "no backend registered");
     }
     const auto found = std::ranges::find(entries_, wanted, &Entry::name);
     name = found != entries_.end() ? found->name : entries_.front().name;

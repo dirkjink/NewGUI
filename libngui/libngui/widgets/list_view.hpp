@@ -46,7 +46,7 @@ enum class ListViewType : std::uint8_t {
      Haiku's lost track: after selecting a range with a disabled end and
      after moving, swapping or replacing items.
 */
-class NGUI_EXPORT ListView : public BView, public BInvoker {
+class NGUI_EXPORT ListView : public BView, public Invoker {
  public:
   ListView(gfx::Rect frame, std::string_view name,
            ListViewType type = ListViewType::single_selection,
@@ -83,7 +83,7 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   /*!< Selects; a double click invokes. */
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< In a single selection list, the selection follows
        the pressed mouse. */
 
@@ -117,15 +117,15 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   virtual bool remove_items(std::int32_t index, std::int32_t count);
   /*!< Takes \a count items out and destroys them. */
 
-  virtual void set_selection_message(std::unique_ptr<BMessage> message);
+  virtual void set_selection_message(std::unique_ptr<Message> message);
   /*!< Sent when the selection changes. */
-  virtual void set_invocation_message(std::unique_ptr<BMessage> message);
-  /*!< Sent when it is invoked (BInvoker's message). */
-  BMessage* selection_message() const;
+  virtual void set_invocation_message(std::unique_ptr<Message> message);
+  /*!< Sent when it is invoked (Invoker's message). */
+  Message* selection_message() const;
   /*!< The selection message, or nullptr. */
   std::uint32_t selection_command() const;
   /*!< Its what, or 0. */
-  BMessage* invocation_message() const;
+  Message* invocation_message() const;
   /*!< The invocation message, or nullptr. */
   std::uint32_t invocation_command() const;
   /*!< Its what, or 0. */
@@ -191,19 +191,19 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   /*!< Whether item \a index is selected. */
   std::int32_t current_selection(std::int32_t index = 0) const;
   /*!< The \a index-th selected item, or -1. */
-  std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
+  std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /*!< Sends \a message (or the invocation message) with
        "when", "source" and the selected "index"es. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< Scripting: counts "Item" and invokes items by
        index or range; counts, gets, sets and invokes the
        "Selection" (Haiku's properties); otherwise as
        BView's. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Its scripting properties; otherwise as BView's. */
-  std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
+  std::expected<void, Error> get_supported_suites(Message* data) override;
   /*!< "suite/vnd.Be-list-view" and BView's. */
 
   void deselect_all();
@@ -252,7 +252,7 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
        Selected, Disabled; Click. */
   std::expected<void, Error> PerformAccessibleItemAction(
       std::int32_t index, accessibility::AccessibleAction action,
-      const BMessage& data) override;
+      const Message& data) override;
   /*!< Click selects the item (alone), as a click does. */
 
  protected:
@@ -322,7 +322,7 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   std::int32_t first_selected_ = -1;
   std::int32_t last_selected_ = -1;
   std::int32_t anchor_index_ = -1;
-  std::unique_ptr<BMessage> select_message_;
+  std::unique_ptr<Message> select_message_;
   ScrollView* scroll_view_ = nullptr;
   TrackData track_;
   bool sidebar_ = false;

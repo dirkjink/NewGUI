@@ -1079,17 +1079,17 @@ void OutlineListView::GetAccessibleItems(
 
 std::expected<void, Error> OutlineListView::PerformAccessibleItemAction(
     std::int32_t index, accessibility::AccessibleAction action,
-    const BMessage& data) {
+    const Message& data) {
   if (action != accessibility::AccessibleAction::expand &&
       action != accessibility::AccessibleAction::collapse) {
     return ListView::PerformAccessibleItemAction(index, action, data);
   }
   ListItem* item = item_at(index);
   if (item == nullptr) {
-    return Failure(ErrorCode::NotFound, "no such item");
+    return failure(ErrorCode::not_found, "no such item");
   }
   if (!item->has_subitems()) {
-    return Failure(ErrorCode::NotSupported, "the item has no subitems");
+    return failure(ErrorCode::not_supported, "the item has no subitems");
   }
   if (action == accessibility::AccessibleAction::expand) {
     expand(item);

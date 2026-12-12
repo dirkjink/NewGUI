@@ -487,7 +487,7 @@ MenuItem* Menu::find_item(std::string_view label) const {
 MenuItem* Menu::find_item(std::uint32_t command) const {
   for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
-    if (item->Message() != nullptr && item->Command() == command) {
+    if (item->message() != nullptr && item->command() == command) {
       return item;
     }
 
@@ -502,17 +502,17 @@ MenuItem* Menu::find_item(std::uint32_t command) const {
   return nullptr;
 }
 
-void Menu::set_target_for_items(const BHandler* handler) {
+void Menu::set_target_for_items(const Handler* handler) {
   for (std::int32_t i = 0; i < count_items(); i++) {
-    item_at(i)->SetTarget(handler);
+    item_at(i)->set_target(handler);
   }
 }
 
 void
 // NOLINTNEXTLINE(performance-unnecessary-value-param): Haiku's API
-Menu::set_target_for_items(BMessenger messenger) {
+Menu::set_target_for_items(Messenger messenger) {
   for (std::int32_t i = 0; i < count_items(); i++) {
-    item_at(i)->SetTarget(messenger);
+    item_at(i)->set_target(messenger);
   }
 }
 
@@ -966,21 +966,21 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
     float height;
     item->get_content_size(&width, &height);
 
-    if (item->modifiers_.Raw() != 0 && item->shortcut_ != 0) {
+    if (item->modifiers_.raw() != 0 && item->shortcut_ != 0) {
       width += font_size;
-      if (item->modifiers_.Has(BModifier::Command)) {
+      if (item->modifiers_.has(BModifier::Command)) {
         command = true;
       }
 
-      if (item->modifiers_.Has(BModifier::Control)) {
+      if (item->modifiers_.has(BModifier::Control)) {
         control = true;
       }
 
-      if (item->modifiers_.Has(BModifier::Shift)) {
+      if (item->modifiers_.has(BModifier::Shift)) {
         shift = true;
       }
 
-      if (item->modifiers_.Has(BModifier::Option)) {
+      if (item->modifiers_.has(BModifier::Option)) {
         option = true;
       }
     }
@@ -999,7 +999,7 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
 
   // Compute the extra space needed for shortcuts and submenus
   // NewGUI: the symbols of the keys that are Command and Control (Alt and
-  // Ctrl as in Haiku's default keymap, BApplication::SetCommandKey())
+  // Ctrl as in Haiku's default keymap, Application::set_command_key())
   if (command) {
     frame.x1 += details::menu_symbol_width(details::command_symbol()) + 1;
   }
@@ -1779,21 +1779,21 @@ void Menu::GetAccessibleItems(
 
 std::expected<void, Error> Menu::PerformAccessibleItemAction(
     std::int32_t index, accessibility::AccessibleAction action,
-    const BMessage& data) {
+    const Message& data) {
   MenuItem* item = item_at(index);
   if (item == nullptr) {
-    return Failure(ErrorCode::NotFound, "no such item");
+    return failure(ErrorCode::not_found, "no such item");
   }
   if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleItemAction(index, action, data);
   }
   if (!item->is_enabled() || !is_enabled() ||
       dynamic_cast<SeparatorItem*>(item) != nullptr) {
-    return Failure(ErrorCode::NotSupported, "the item is disabled");
+    return failure(ErrorCode::not_supported, "the item is disabled");
   }
   BWindow* window = root_window();
   if (window == nullptr || window->fMenuTracking == nullptr) {
-    return Failure(ErrorCode::NotSupported, "the menu is not open");
+    return failure(ErrorCode::not_supported, "the menu is not open");
   }
   window->fMenuTracking->choose(item);
   return {};

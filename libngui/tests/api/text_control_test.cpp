@@ -29,7 +29,7 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
 
 TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   // What is tested: With the fixed text system (7 px per byte, lines of
@@ -73,8 +73,8 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   EXPECT_EQ(control.divider(), 99);
   EXPECT_EQ(control.text_view()->Frame(), (gfx::Rect{101, 2, 198, 18}));
   EXPECT_EQ(control.text(), "abc");
-  EXPECT_FALSE(control.Flags().Has(BViewFlag::Navigable));
-  EXPECT_TRUE(control.text_view()->Flags().Has(BViewFlag::Navigable));
+  EXPECT_FALSE(control.Flags().has(BViewFlag::Navigable));
+  EXPECT_TRUE(control.text_view()->Flags().has(BViewFlag::Navigable));
   EXPECT_EQ(lines.text(), "a b");
   EXPECT_EQ(fieldLeft(first), fieldLeft(second));
   EXPECT_EQ(fieldLeft(second), second->Frame().x0 + second->divider() + 2);
@@ -98,8 +98,8 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   widgets::TextField control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
   control.text_view()->set_max_bytes(4);
   control.text_view()->disallow_char('x');
-  BMessage data;
-  (void)data.AddString("value", "Gxracey");
+  Message data;
+  (void)data.add_string("value", "Gxracey");
 
   // When
   const auto result = control.PerformAccessibleAction(
@@ -120,34 +120,34 @@ class FormWindow : public BWindow {
   FormWindow() : BWindow({0, 0, 300, 200}, "form") {
     auto first = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 10, 210, 30}, "first", "First:", "",
-        std::make_unique<BMessage>(1));
-    first->set_modification_message(std::make_unique<BMessage>(2));
+        std::make_unique<Message>(1));
+    first->set_modification_message(std::make_unique<Message>(2));
     fFirst = static_cast<widgets::TextField*>(AddChild(std::move(first)));
     AddChild(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 50, 210, 70}, "second", "Second:", "", nullptr));
     fFirst->MakeFocus(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == 1 || message->what == 2) {
       fReceived.push_back(static_cast<std::int32_t>(message->what));
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (std::int32_t what : fReceived) {
-      (void)reply.AddInt32("received", what);
+      (void)reply.add_int32("received", what);
     }
-    (void)reply.AddString("text", fFirst->text());
+    (void)reply.add_string("text", fFirst->text());
     BView* focus = CurrentFocus();
-    (void)reply.AddString("focus",
-                          focus != nullptr && focus->Parent() != nullptr
-                              ? focus->Parent()->Name()
-                              : "");
-    (void)message->SendReply(reply);
+    (void)reply.add_string("focus",
+                           focus != nullptr && focus->Parent() != nullptr
+                               ? focus->Parent()->name()
+                               : "");
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -170,26 +170,27 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BMessenger window = *BLooper::Run(std::make_unique<FormWindow>());
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  (void)window.SendMessage(activated);
+  Messenger window = *Looper::run(std::make_unique<FormWindow>());
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+  (void)window.send_message(activated);
   const auto key = [&](std::string_view bytes, BModifierFlags modifiers = {}) {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", bytes);
-    (void)message.AddInt32("modifiers",
-                           static_cast<std::int32_t>(modifiers.Raw()));
-    (void)window.SendMessage(message);
+    Message message(msg_key_down);
+    (void)message.add_string("bytes", bytes);
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)window.send_message(message);
   };
   const auto ask = [&] {
-    BMessage reply;
-    (void)window.SendMessage(BMessage(kAsk), &reply);
-    (void)window.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)window.send_message(Message(kAsk), &reply);
+    (void)window.send_message(Message(kAsk), &reply);
     return reply;
   };
-  const auto received = [](const BMessage& reply) {
+  const auto received = [](const Message& reply) {
     std::vector<std::int32_t> values;
-    for (std::int32_t i = 0; auto value = reply.FindInt32("received", i); i++) {
+    for (std::int32_t i = 0; auto value = reply.find_int32("received", i);
+         i++) {
       values.push_back(*value);
     }
     return values;
@@ -198,29 +199,29 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   // When
   key("a");
   key("b");
-  const BMessage typed = ask();
+  const Message typed = ask();
   key("\n");
   key("\n");
-  const BMessage entered = ask();
+  const Message entered = ask();
   key("c");
   key("\t");
-  const BMessage tabbed = ask();
+  const Message tabbed = ask();
   key("\t", BModifier::Shift);
   key("\t");
-  const BMessage left = ask();
+  const Message left = ask();
 
   // Then
   EXPECT_EQ(received(typed), (std::vector<std::int32_t>{2, 2}));
-  EXPECT_EQ(typed.GetString("text", "?"), "ab");
+  EXPECT_EQ(typed.get_string("text", "?"), "ab");
   EXPECT_EQ(received(entered), (std::vector<std::int32_t>{2, 2, 1}));
   EXPECT_EQ(received(tabbed), (std::vector<std::int32_t>{2, 2, 1, 2, 2, 1}));
-  EXPECT_EQ(tabbed.GetString("text", "?"), "c");
-  EXPECT_EQ(tabbed.GetString("focus", "?"), "second");
+  EXPECT_EQ(tabbed.get_string("text", "?"), "c");
+  EXPECT_EQ(tabbed.get_string("focus", "?"), "second");
   EXPECT_EQ(received(left), received(tabbed));
-  EXPECT_EQ(left.GetString("focus", "?"), "second");
+  EXPECT_EQ(left.get_string("focus", "?"), "second");
 
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 }
 

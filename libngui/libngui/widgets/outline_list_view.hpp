@@ -167,7 +167,7 @@ class NGUI_EXPORT OutlineListView : public ListView {
        subitems. */
   std::expected<void, Error> PerformAccessibleItemAction(
       std::int32_t index, accessibility::AccessibleAction action,
-      const BMessage& data) override;
+      const Message& data) override;
   /*!< Expand and Collapse as expand() and collapse(); the
        rest as ListView's. */
 

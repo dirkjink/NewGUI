@@ -164,49 +164,49 @@ TEST(BoxTest, TheLabelViewStaysOutOfTheLayout) {
 
 // What the scroll tests ask a running window: the value of the scroll bar
 // "bar" and the top left corner of the bounds of the view "target".
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
 
 class ScrollWindow : public BWindow {
  public:
   ScrollWindow() : BWindow({0, 0, 300, 200}, "scrolling") {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     auto* bar = static_cast<widgets::ScrollBar*>(FindView("bar"));
-    (void)reply.AddFloat("value", bar->value());
-    (void)reply.AddPoint("scroll", {FindView("target")->Bounds().x0,
-                                    FindView("target")->Bounds().y0});
-    (void)message->SendReply(reply);
+    (void)reply.add_float("value", bar->value());
+    (void)reply.add_point("scroll", {FindView("target")->Bounds().x0,
+                                     FindView("target")->Bounds().y0});
+    (void)message->send_reply(reply);
   }
 };
 
-BMessage Event(std::uint32_t what, gfx::Point where, std::int32_t buttons = 0,
-               BModifierFlags modifiers = {}) {
-  BMessage message(what);
-  (void)message.AddPoint("where", where);
-  (void)message.AddInt32("buttons", buttons);
-  (void)message.AddInt32("modifiers",
-                         static_cast<std::int32_t>(modifiers.Raw()));
+Message Event(std::uint32_t what, gfx::Point where, std::int32_t buttons = 0,
+              BModifierFlags modifiers = {}) {
+  Message message(what);
+  (void)message.add_point("where", where);
+  (void)message.add_int32("buttons", buttons);
+  (void)message.add_int32("modifiers",
+                          static_cast<std::int32_t>(modifiers.raw()));
   return message;
 }
 
-BMessage Wheel(float deltaY, BModifierFlags modifiers = {}) {
-  BMessage message(kMouseWheelChanged);
-  (void)message.AddFloat("be:wheel_delta_x", 0);
-  (void)message.AddFloat("be:wheel_delta_y", deltaY);
-  (void)message.AddInt32("modifiers",
-                         static_cast<std::int32_t>(modifiers.Raw()));
+Message Wheel(float deltaY, BModifierFlags modifiers = {}) {
+  Message message(msg_mouse_wheel_changed);
+  (void)message.add_float("be:wheel_delta_x", 0);
+  (void)message.add_float("be:wheel_delta_y", deltaY);
+  (void)message.add_int32("modifiers",
+                          static_cast<std::int32_t>(modifiers.raw()));
   return message;
 }
 
-float AskValue(const BMessenger& window) {
-  BMessage reply;
-  EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-  return reply.GetFloat("value", -1);
+float AskValue(const Messenger& window) {
+  Message reply;
+  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  return reply.get_float("value", -1);
 }
 
 TEST(ScrollBarTest, SizesFollowHaikusFormula) {
@@ -300,35 +300,35 @@ TEST(ScrollBarTest, ClicksAndDragsChangeTheValue) {
   owned->AddChild(std::make_unique<widgets::ScrollBar>(
       gfx::Rect{0, 0, 15, 100}, "bar", target, 0.0f, 1000.0f,
       BOrientation::Vertical));
-  const BMessenger window = *BLooper::Run(std::move(owned));
-  const auto send = [&](const BMessage& message) {
-    EXPECT_TRUE(window.SendMessage(message).has_value());
+  const Messenger window = *Looper::run(std::move(owned));
+  const auto send = [&](const Message& message) {
+    EXPECT_TRUE(window.send_message(message).has_value());
   };
 
   // When / Then
-  send(Event(kMouseDown, {7, 92}, 1));
-  send(Event(kMouseUp, {7, 92}));
+  send(Event(msg_mouse_down, {7, 92}, 1));
+  send(Event(msg_mouse_up, {7, 92}));
   EXPECT_FLOAT_EQ(AskValue(window), 1);
-  send(Event(kMouseDown, {7, 92}, 1, BModifier::Shift));
-  send(Event(kMouseUp, {7, 92}));
+  send(Event(msg_mouse_down, {7, 92}, 1, BModifier::Shift));
+  send(Event(msg_mouse_up, {7, 92}));
   EXPECT_FLOAT_EQ(AskValue(window), 11);
-  send(Event(kMouseDown, {7, 60}, 1));
-  send(Event(kMouseUp, {7, 60}));
+  send(Event(msg_mouse_down, {7, 60}, 1));
+  send(Event(msg_mouse_up, {7, 60}));
   EXPECT_FLOAT_EQ(AskValue(window), 21);
   for (int i = 0; i < 3; i++) {
-    send(Event(kMouseDown, {7, 5}, 1, BModifier::Shift));
-    send(Event(kMouseUp, {7, 5}));
+    send(Event(msg_mouse_down, {7, 5}, 1, BModifier::Shift));
+    send(Event(msg_mouse_up, {7, 5}));
   }
   EXPECT_FLOAT_EQ(AskValue(window), 0);
-  send(Event(kMouseDown, {7, 20}, 1));
-  send(Event(kMouseMoved, {7, 34}, 1));
-  send(Event(kMouseUp, {7, 34}));
+  send(Event(msg_mouse_down, {7, 20}, 1));
+  send(Event(msg_mouse_moved, {7, 34}, 1));
+  send(Event(msg_mouse_up, {7, 34}));
   EXPECT_FLOAT_EQ(AskValue(window), 304);
-  send(Event(kMouseDown, {7, 26}, 2));
-  send(Event(kMouseUp, {7, 26}));
+  send(Event(msg_mouse_down, {7, 26}, 2));
+  send(Event(msg_mouse_up, {7, 26}));
   EXPECT_FLOAT_EQ(AskValue(window), 125);
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 }
 
 TEST(ScrollBarTest, DoubleArrowsSitAtBothEnds) {
@@ -359,7 +359,7 @@ TEST(ScrollBarTest, DoubleArrowsSitAtBothEnds) {
   owned->AddChild(std::make_unique<widgets::ScrollBar>(
       gfx::Rect{0, 0, 200, 15}, "bar", target, 0.0f, 100.0f,
       BOrientation::Horizontal));
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   auto shortOwned = std::make_unique<ScrollWindow>();
   BView* shortTarget = shortOwned->AddChild(
       std::make_unique<BView>(gfx::Rect{0, 20, 90, 120}, "target",
@@ -367,11 +367,11 @@ TEST(ScrollBarTest, DoubleArrowsSitAtBothEnds) {
   shortOwned->AddChild(std::make_unique<widgets::ScrollBar>(
       gfx::Rect{0, 0, 90, 15}, "bar", shortTarget, 0.0f, 100.0f,
       BOrientation::Horizontal));
-  const BMessenger shortWindow = *BLooper::Run(std::move(shortOwned));
+  const Messenger shortWindow = *Looper::run(std::move(shortOwned));
   ASSERT_TRUE(widgets::set_scroll_bar_info(saved).has_value());
-  const auto click = [](const BMessenger& to, float x) {
-    EXPECT_TRUE(to.SendMessage(Event(kMouseDown, {x, 7}, 1)).has_value());
-    EXPECT_TRUE(to.SendMessage(Event(kMouseUp, {x, 7})).has_value());
+  const auto click = [](const Messenger& to, float x) {
+    EXPECT_TRUE(to.send_message(Event(msg_mouse_down, {x, 7}, 1)).has_value());
+    EXPECT_TRUE(to.send_message(Event(msg_mouse_up, {x, 7})).has_value());
     return AskValue(to);
   };
 
@@ -385,9 +385,9 @@ TEST(ScrollBarTest, DoubleArrowsSitAtBothEnds) {
   // Then
   EXPECT_EQ(values, (std::vector<float>{1, 0, 1, 0}));
   EXPECT_FLOAT_EQ(paged, 10);
-  for (const BMessenger& running : {window, shortWindow}) {
-    ASSERT_TRUE(running.SendMessage(kQuitRequested).has_value());
-    ASSERT_TRUE(running.WaitForLooperQuit(5s).has_value());
+  for (const Messenger& running : {window, shortWindow}) {
+    ASSERT_TRUE(running.send_message(msg_quit_requested).has_value());
+    ASSERT_TRUE(running.wait_for_looper_quit(5s).has_value());
   }
 }
 
@@ -403,7 +403,7 @@ TEST(ScrollBarTest, AHeldArrowRepeatsAfterTheDelay) {
   //
   // Given
   ManualClock clock;
-  Clock::SetDefault(&clock);
+  Clock::set_default(&clock);
   auto owned = std::make_unique<ScrollWindow>();
   BView* target = owned->AddChild(
       std::make_unique<BView>(gfx::Rect{20, 0, 120, 100}, "target",
@@ -411,22 +411,23 @@ TEST(ScrollBarTest, AHeldArrowRepeatsAfterTheDelay) {
   owned->AddChild(std::make_unique<widgets::ScrollBar>(
       gfx::Rect{0, 0, 15, 100}, "bar", target, 0.0f, 1000.0f,
       BOrientation::Vertical));
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
 
   // When
-  ASSERT_TRUE(window.SendMessage(Event(kMouseDown, {7, 92}, 1)).has_value());
+  ASSERT_TRUE(
+      window.send_message(Event(msg_mouse_down, {7, 92}, 1)).has_value());
   const float pressed = AskValue(window);
-  clock.Advance(299ms);
+  clock.advance(299ms);
   const float beforeDelay = AskValue(window);
-  clock.Advance(101ms);
+  clock.advance(101ms);
   const float held = AskValue(window);
-  ASSERT_TRUE(window.SendMessage(Event(kMouseUp, {7, 92})).has_value());
+  ASSERT_TRUE(window.send_message(Event(msg_mouse_up, {7, 92})).has_value());
   (void)AskValue(window);
-  clock.Advance(100ms);
+  clock.advance(100ms);
   const float released = AskValue(window);
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  Clock::SetDefault(nullptr);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+  Clock::set_default(nullptr);
 
   // Then
   EXPECT_FLOAT_EQ(pressed, 1);
@@ -456,28 +457,28 @@ TEST(ScrollBarTest, TheWheelScrollsTheViewUnderTheMouse) {
   owned->AddChild(std::make_unique<widgets::ScrollBar>(
       gfx::Rect{0, 0, 15, 100}, "bar", target, 0.0f, 1000.0f,
       BOrientation::Vertical));
-  const BMessenger window = *BLooper::Run(std::move(owned));
-  const auto send = [&](const BMessage& message) {
-    EXPECT_TRUE(window.SendMessage(message).has_value());
+  const Messenger window = *Looper::run(std::move(owned));
+  const auto send = [&](const Message& message) {
+    EXPECT_TRUE(window.send_message(message).has_value());
   };
 
   // When / Then
-  send(Event(kMouseMoved, {30, 10}));
+  send(Event(msg_mouse_moved, {30, 10}));
   send(Wheel(2));
   EXPECT_FLOAT_EQ(AskValue(window), 6);
   send(Wheel(2, BModifier::Shift));
   EXPECT_FLOAT_EQ(AskValue(window), 26);
-  send(Event(kMouseMoved, {80, 60}));
+  send(Event(msg_mouse_moved, {80, 60}));
   send(Wheel(2));
   EXPECT_FLOAT_EQ(AskValue(window), 32);
-  send(Event(kMouseMoved, {7, 50}));
+  send(Event(msg_mouse_moved, {7, 50}));
   send(Wheel(2));
-  BMessage reply;
-  ASSERT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-  EXPECT_FLOAT_EQ(reply.GetFloat("value", -1), 38);
-  EXPECT_EQ(reply.GetPoint("scroll", {}), (gfx::Point{0, 38}));
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  Message reply;
+  ASSERT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  EXPECT_FLOAT_EQ(reply.get_float("value", -1), 38);
+  EXPECT_EQ(reply.get_point("scroll", {}), (gfx::Point{0, 38}));
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 }
 
 TEST(ScrollViewTest, AtAFrameItSurroundsTheTarget) {

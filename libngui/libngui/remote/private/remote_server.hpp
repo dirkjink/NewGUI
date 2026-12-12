@@ -35,7 +35,7 @@ std::expected<std::string, Error> new_token();
 std::expected<void, Error> write_token(const std::filesystem::path& path,
                                        std::string_view token);
 
-// The token in \a path; NotFound without the file, BadData unless it holds
+// The token in \a path; not_found without the file, bad_data unless it holds
 // exactly a token's 64 characters.
 std::expected<std::string, Error> read_token(const std::filesystem::path& path);
 
@@ -43,7 +43,7 @@ class RemoteServer {
  public:
   // Listens at \a path and passes requests to \a application.
   static std::expected<std::unique_ptr<RemoteServer>, Error> start(
-      const std::filesystem::path& path, const BMessenger& application);
+      const std::filesystem::path& path, const Messenger& application);
   ~RemoteServer();
   // stops the thread and removes the socket
 
@@ -51,16 +51,16 @@ class RemoteServer {
 
  private:
   RemoteServer(std::filesystem::path path, std::string token, Socket listener,
-               BMessenger application);
+               Messenger application);
   void run();
   bool welcome(Socket& connection);
   void serve(Socket& connection);
-  std::expected<BMessage, Error> ask_application(BMessage request);
+  std::expected<Message, Error> ask_application(Message request);
 
   std::filesystem::path path_;
   std::string token_;
   Socket listener_;
-  BMessenger application_;
+  Messenger application_;
   std::atomic<bool> stop_ = false;
   std::thread thread_;
 };

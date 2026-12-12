@@ -28,14 +28,6 @@
 
 #include <ole2.h>
 #include <shellapi.h>
-// windows.h's macros would turn BMessenger::SendMessage() into
-// SendMessageA() and BLooper::DispatchMessage() into DispatchMessageA()
-#ifdef SendMessage
-#undef SendMessage
-#endif
-#ifdef DispatchMessage
-#undef DispatchMessage
-#endif
 
 #include <gtest/gtest.h>
 
@@ -75,18 +67,18 @@ class ScopedOle {
 };
 
 // A looper that keeps the messages it gets.
-class Collector : public BLooper {
+class Collector : public Looper {
  public:
   struct Received {
     std::mutex lock;
     std::condition_variable changed;
-    std::vector<BMessage> messages;
+    std::vector<Message> messages;
   };
 
   explicit Collector(std::shared_ptr<Received> received)
-      : BLooper("collector"), received_(std::move(received)) {}
+      : Looper("collector"), received_(std::move(received)) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     {
       std::scoped_lock lock(received_->lock);
       received_->messages.push_back(*message);
@@ -176,11 +168,11 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
   // mapping that moves screen points by (-100, -50): a data object with
   // text and a PNG entering at (110, 60), moving to (130, 70) and dropped
   // there; then one that enters and leaves.
-  // Success criteria: The window gets kDropBegin, kDropPosition at
-  // (10, 10), kDropPosition at (30, 20), and at the drop kDropPosition,
-  // drop_data with text/plain and image/png, kDropComplete, all at
+  // Success criteria: The window gets msg_drop_begin, msg_drop_position at
+  // (10, 10), msg_drop_position at (30, 20), and at the drop msg_drop_position,
+  // drop_data with text/plain and image/png, msg_drop_complete, all at
   // (30, 20); the effect is a copy. The drag that leaves ends with
-  // kDropComplete and no data.
+  // msg_drop_complete and no data.
   // Why it matters: Windows hands drops to the window's IDropTarget; the
   // window's views must get the drag's position and all its data by MIME
   // type, as from SDL on the other systems (module P4).
@@ -188,8 +180,7 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
   // Given
   const ScopedOle ole;
   auto received = std::make_shared<Collector::Received>();
-  const BMessenger window =
-      *BLooper::Run(std::make_unique<Collector>(received));
+  const Messenger window = *Looper::run(std::make_unique<Collector>(received));
   auto* target =
       static_cast<IDropTarget*>(make_drop_target(window, [](long x, long y) {
         return gfx::Point{static_cast<float>(x - 100),
@@ -208,38 +199,38 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
   (void)target->DragLeave();
   target->Release();
   data->Release();
-  std::vector<BMessage> messages;
+  std::vector<Message> messages;
   {
     std::unique_lock lock(received->lock);
     (void)received->changed.wait_for(
         lock, 5s, [&] { return received->messages.size() >= 9; });
     messages = received->messages;
   }
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   ASSERT_EQ(messages.size(), 9u);
-  EXPECT_EQ(messages[0].what, kDropBegin);
-  EXPECT_EQ(messages[1].what, kDropPosition);
-  EXPECT_EQ(messages[1].GetPoint("where", {}), (gfx::Point{10, 10}));
-  EXPECT_EQ(messages[2].what, kDropPosition);
-  EXPECT_EQ(messages[2].GetPoint("where", {}), (gfx::Point{30, 20}));
-  EXPECT_EQ(messages[3].what, kDropPosition);
+  EXPECT_EQ(messages[0].what, msg_drop_begin);
+  EXPECT_EQ(messages[1].what, msg_drop_position);
+  EXPECT_EQ(messages[1].get_point("where", {}), (gfx::Point{10, 10}));
+  EXPECT_EQ(messages[2].what, msg_drop_position);
+  EXPECT_EQ(messages[2].get_point("where", {}), (gfx::Point{30, 20}));
+  EXPECT_EQ(messages[3].what, msg_drop_position);
   EXPECT_EQ(messages[4].what, extension::drop_data);
-  EXPECT_EQ(messages[4].GetPoint("where", {}), (gfx::Point{30, 20}));
-  const auto text = messages[4].FindData("text/plain", BTypeCode::Mime);
+  EXPECT_EQ(messages[4].get_point("where", {}), (gfx::Point{30, 20}));
+  const auto text = messages[4].find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
   EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()),
                              text->size()),
             "hi");
-  EXPECT_TRUE(messages[4].HasData("image/png", BTypeCode::Mime));
-  EXPECT_EQ(messages[5].what, kDropComplete);
+  EXPECT_TRUE(messages[4].has_data("image/png", TypeCode::mime));
+  EXPECT_EQ(messages[5].what, msg_drop_complete);
   EXPECT_EQ(drop_effect, static_cast<DWORD>(DROPEFFECT_COPY));
-  EXPECT_EQ(messages[6].what, kDropBegin);
-  EXPECT_EQ(messages[7].what, kDropPosition);
-  EXPECT_EQ(messages[8].what, kDropComplete);
-  EXPECT_FALSE(messages[8].HasData("text/plain"));
+  EXPECT_EQ(messages[6].what, msg_drop_begin);
+  EXPECT_EQ(messages[7].what, msg_drop_position);
+  EXPECT_EQ(messages[8].what, msg_drop_complete);
+  EXPECT_FALSE(messages[8].has_data("text/plain"));
 }
 
 }  // namespace

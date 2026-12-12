@@ -174,16 +174,16 @@ class RoundWindow : public BWindow {
         std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 200, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
     (void)file->add_item(std::make_unique<widgets::MenuItem>(
-        "New", std::make_unique<BMessage>(1)));
+        "New", std::make_unique<Message>(1)));
     (void)bar->add_item(std::move(file));
     AddChild(std::move(bar));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == 1) {
       fRendered->invoked = true;
     } else {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
     }
   }
 
@@ -201,25 +201,25 @@ class RoundApp {
       : fLook((_Register(), look != nullptr ? look
                             : shadow        ? "round-shadow"
                                             : "round")),
-        fApp("application/x-vnd.ngui-rounded-frames-test") {
+        app_("application/x-vnd.ngui-rounded-frames-test") {
     text::TextSystem::set_default(&fText);
-    BApplication::SetWindowFrames(BWindowFrames::Look);
+    Application::set_window_frames(WindowFrames::look);
     HeadlessPlatform::Options options;
     options.materials = materials;
     options.color_scheme = scheme;
-    (void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>(options));
-    fDriver = std::make_unique<Driver>(fApp);
+    (void)app_.use_platform(std::make_unique<HeadlessPlatform>(options));
+    fDriver = std::make_unique<Driver>(app_);
     auto window = std::make_unique<RoundWindow>(rendered);
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
 
   ~RoundApp() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(msg_quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
-    BApplication::SetWindowFrames(BWindowFrames::System);
+    Application::set_window_frames(WindowFrames::system);
     text::TextSystem::set_default(nullptr);
   }
 
@@ -243,21 +243,21 @@ class RoundApp {
 
   ScopedLook fLook;
   FixedTextSystem fText;
-  BApplication fApp;
+  Application app_;
   std::unique_ptr<Driver> fDriver;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 // A mouse event \a what at \a where in \a window, the button down for
-// kMouseDown, as the platform sends it.
+// msg_mouse_down, as the platform sends it.
 std::expected<void, Error> Mouse(HeadlessWindow& window, std::uint32_t what,
                                  gfx::Point where) {
-  BMessage message(what);
-  (void)message.AddPoint("where", where);
-  (void)message.AddInt32("buttons", what == kMouseDown ? 1 : 0);
-  (void)message.AddInt32("modifiers", 0);
-  if (what == kMouseDown) {
-    (void)message.AddInt32("clicks", 1);
+  Message message(what);
+  (void)message.add_point("where", where);
+  (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
+  (void)message.add_int32("modifiers", 0);
+  if (what == msg_mouse_down) {
+    (void)message.add_int32("clicks", 1);
   }
   return window.send(message);
 }
@@ -312,7 +312,8 @@ HeadlessWindow* OpenFileMenu(RoundApp& app) {
   }
   const gfx::Point offset = main->frame_layout().content_offset;
   const gfx::Point title{offset.x + 15, offset.y + 10};
-  for (const std::uint32_t what : {kMouseMoved, kMouseDown, kMouseUp}) {
+  for (const std::uint32_t what :
+       {msg_mouse_moved, msg_mouse_down, msg_mouse_up}) {
     if (!Mouse(*main, what, title).has_value()) {
       return nullptr;
     }
@@ -402,10 +403,10 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow) {
   // When
   // (the menu takes the item under the mouse once it has seen it move)
   const gfx::Point item{4 + 20, 30 + 12};
-  ASSERT_TRUE(Mouse(*popup, kMouseMoved, item).has_value());
+  ASSERT_TRUE(Mouse(*popup, msg_mouse_moved, item).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  ASSERT_TRUE(Mouse(*popup, kMouseDown, item).has_value());
-  ASSERT_TRUE(Mouse(*popup, kMouseUp, item).has_value());
+  ASSERT_TRUE(Mouse(*popup, msg_mouse_down, item).has_value());
+  ASSERT_TRUE(Mouse(*popup, msg_mouse_up, item).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
 
   // Then

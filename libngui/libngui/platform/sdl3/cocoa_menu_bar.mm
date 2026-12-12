@@ -18,24 +18,24 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 
-using ngui::BMessage;
-using ngui::BMessenger;
 using ngui::BModifier;
+using ngui::Message;
+using ngui::Messenger;
 using ngui::platform::extension::SystemMenuItem;
 
 // What the items and menus report to: the window whose menus they are,
 // and the application for "About".
 @interface NGUIMenuTarget : NSObject <NSMenuDelegate> {
-  BMessenger _window;
+  Messenger _window;
 }
-- (instancetype)initWithWindow:(BMessenger)window;
+- (instancetype)initWithWindow:(Messenger)window;
 - (void)choose:(NSMenuItem*)item;
 - (void)about:(id)sender;
 @end
 
 @implementation NGUIMenuTarget
 
-- (instancetype)initWithWindow:(BMessenger)window {
+- (instancetype)initWithWindow:(Messenger)window {
   self = [super init];
   if (self != nil) {
     _window = window;
@@ -44,25 +44,25 @@ using ngui::platform::extension::SystemMenuItem;
 }
 
 - (void)choose:(NSMenuItem*)item {
-  BMessage message(ngui::platform::extension::system_menu_invoked);
-  (void)message.AddInt64("id", static_cast<std::int64_t>([static_cast<NSNumber*>(
-                                   item.representedObject) unsignedLongLongValue]));
-  (void)_window.SendMessage(message);
+  Message message(ngui::platform::extension::system_menu_invoked);
+  (void)message.add_int64("id", static_cast<std::int64_t>([static_cast<NSNumber*>(
+                                    item.representedObject) unsignedLongLongValue]));
+  (void)_window.send_message(message);
 }
 
 - (void)about:(id)sender {
   (void)sender;
-  (void)ngui::AppMessenger().SendMessage(ngui::kAboutRequested);
+  (void)ngui::app_messenger().send_message(ngui::msg_about_requested);
 }
 
 - (void)menuWillOpen:(NSMenu*)menu {
   (void)menu;
-  (void)_window.SendMessage(ngui::platform::extension::system_menus_beginning);
+  (void)_window.send_message(ngui::platform::extension::system_menus_beginning);
 }
 
 - (void)menuDidClose:(NSMenu*)menu {
   (void)menu;
-  (void)_window.SendMessage(ngui::platform::extension::system_menus_ended);
+  (void)_window.send_message(ngui::platform::extension::system_menus_ended);
 }
 
 @end
@@ -72,7 +72,7 @@ namespace {
 // NSMenu keeps neither its items' targets nor its delegate: the target of
 // the menus shown stays here, with the window they are of.
 NGUIMenuTarget* menu_target = nil;
-BMessenger menu_window;
+Messenger menu_window;
 
 NSString* to_ns_string(const std::string& text) {
   NSString* string = [NSString stringWithUTF8String:text.c_str()];
@@ -88,16 +88,16 @@ void set_shortcut(NSMenuItem* item, const SystemMenuItem& entry) {
   const unichar character = static_cast<unichar>(std::tolower(static_cast<int>(entry.shortcut)));
   item.keyEquivalent = [NSString stringWithCharacters:&character length:1];
   NSEventModifierFlags mask = 0;
-  if (!entry.modifiers.Has(BModifier::NoCommand)) {
+  if (!entry.modifiers.has(BModifier::NoCommand)) {
     mask |= NSEventModifierFlagCommand;
   }
-  if (entry.modifiers.Has(BModifier::Shift)) {
+  if (entry.modifiers.has(BModifier::Shift)) {
     mask |= NSEventModifierFlagShift;
   }
-  if (entry.modifiers.Has(BModifier::Control)) {
+  if (entry.modifiers.has(BModifier::Control)) {
     mask |= NSEventModifierFlagControl;
   }
-  if (entry.modifiers.Has(BModifier::Option)) {
+  if (entry.modifiers.has(BModifier::Option)) {
     mask |= NSEventModifierFlagOption;
   }
   item.keyEquivalentModifierMask = mask;
@@ -202,7 +202,7 @@ NSMenuItem* application_menu() {
   others.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
   [menu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
   [menu addItem:[NSMenuItem separatorItem]];
-  // terminate: asks SDL, which asks the application (kQuitRequested)
+  // terminate: asks SDL, which asks the application (msg_quit_requested)
   [menu addItemWithTitle:[@"Quit " stringByAppendingString:name]
                   action:@selector(terminate:)
            keyEquivalent:@"q"];
@@ -214,7 +214,7 @@ NSMenuItem* application_menu() {
 }  // namespace
 
 void ngui::platform::details::install_menu_bar(const std::vector<SystemMenuItem>& menus,
-                                               BMessenger window) {
+                                               Messenger window) {
   // the same window's menus in the same shape: in place (index 0 is the
   // application menu)
   NSMenu* shown = NSApp.mainMenu;

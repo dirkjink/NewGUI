@@ -51,8 +51,8 @@ class NGUI_EXPORT ExportBackend {
                                            std::ostream& out,
                                            const ExportOptions& options) = 0;
   /*!< Writes \a list, cut to \a bounds (logical pixels),
-       to \a out. InvalidArgument for empty bounds or a scale
-       that is not positive, IoError if \a out fails. */
+       to \a out. invalid_argument for empty bounds or a scale
+       that is not positive, io_error if \a out fails. */
 };
 
 }  // namespace ngui::gfx

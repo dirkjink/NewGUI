@@ -142,7 +142,7 @@ void Region::move_from(Region& other) {
     other.make_empty();
     return;
   }
-  // Haiku overwrites fData here without freeing it, which leaks the
+  // Haiku overwrites data_ here without freeing it, which leaks the
   // buffer of every region that is moved into (still so in Haiku's
   // commit 80fcf2df19; found by the fuzz target Region).
   if (data_ != &bounds_) {

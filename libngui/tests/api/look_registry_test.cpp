@@ -112,10 +112,10 @@ TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
   // What is tested: set_current() and available() on a backend with the
   // core profile only, then with radial gradients; an unknown id; looks
   // whose factory fails or reports another id.
-  // Success criteria: "fancy" is refused with NotSupported and missing
+  // Success criteria: "fancy" is refused with not_supported and missing
   // from available() until the backend reports radial gradients; an
-  // unknown id gives NotFound; a failing factory and a wrong id give
-  // NotSupported; on every failure the current look stays; each factory
+  // unknown id gives not_found; a failing factory and a wrong id give
+  // not_supported; on every failure the current look stays; each factory
   // runs once, its look is kept.
   // Why it matters: Rule L9 and the test it asks for (18.7: a backend with
   // deliberately reduced Caps); a look is shared by all windows (L4), so
@@ -140,11 +140,12 @@ TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
 
   // When / Then: core profile only.
   EXPECT_EQ(registry.set_current("fancy").error().code,
-            ErrorCode::NotSupported);
-  EXPECT_EQ(registry.set_current("missing").error().code, ErrorCode::NotFound);
+            ErrorCode::not_supported);
+  EXPECT_EQ(registry.set_current("missing").error().code, ErrorCode::not_found);
   EXPECT_EQ(registry.set_current("failing").error().code,
-            ErrorCode::NotSupported);
-  EXPECT_EQ(registry.set_current("liar").error().code, ErrorCode::NotSupported);
+            ErrorCode::not_supported);
+  EXPECT_EQ(registry.set_current("liar").error().code,
+            ErrorCode::not_supported);
   EXPECT_EQ(registry.current()->info().id, "plain");
   std::vector<std::string> ids;
   for (const look::LookInfo& info : registry.available()) {
@@ -173,7 +174,7 @@ TEST(LookRegistryTest, StartFallsBackToTheBeOSLook) {
   // Success criteria: Empty selects "be"; "plain" is selected without a
   // warning; "missing" and "fancy" select "be" with a warning that names
   // the setting and the reason; without "be" the start fails with
-  // NotFound.
+  // not_found.
   // Why it matters: At start a wrong setting must not leave a program
   // without a look: L9 prescribes the fallback "be", which runs on every
   // backend, and a logged warning.
@@ -203,7 +204,7 @@ TEST(LookRegistryTest, StartFallsBackToTheBeOSLook) {
   EXPECT_NE(fancy->warning.find("capabilities"), std::string::npos)
       << fancy->warning;
   EXPECT_EQ(registry.current()->info().id, "be");
-  EXPECT_EQ(nothing.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(nothing.error().code, ErrorCode::not_found);
 }
 
 TEST(LookRegistryTest, DefaultRegistryStartsWithTheBeOSLook) {

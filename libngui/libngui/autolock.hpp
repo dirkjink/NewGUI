@@ -9,53 +9,53 @@
 
 namespace ngui {
 
-/*! Locks a BLocker for the lifetime of a scope, as Haiku's BAutolock
+/*! Locks a Locker for the lifetime of a scope, as Haiku's BAutolock
     (module G1). Unlike std::scoped_lock it can be asked whether the lock
     was taken and can unlock early; with loopers (G3) locking may fail.
 
     \code
-    BAutolock lock(fLocker);
-    if (!lock.IsLocked())
+    Autolock lock(locker_);
+    if (!lock.is_locked())
         return;
     \endcode
 */
-class BAutolock {
+class Autolock {
  public:
-  explicit BAutolock(BLocker& locker);
+  explicit Autolock(Locker& locker);
   /*!< Locks \a locker. */
-  explicit BAutolock(BLocker* locker);
+  explicit Autolock(Locker* locker);
   /*!< Locks \a locker; holds nothing if it is nullptr. */
-  ~BAutolock();
-  /*!< Unlocks, unless Unlock() did already. */
+  ~Autolock();
+  /*!< Unlocks, unless unlock() did already. */
 
-  BAutolock(const BAutolock&) = delete;
+  Autolock(const Autolock&) = delete;
   /*!< Not copyable. */
-  BAutolock& operator=(const BAutolock&) = delete;
+  Autolock& operator=(const Autolock&) = delete;
   /*!< Not copyable. */
 
-  bool IsLocked() const;
+  bool is_locked() const;
   /*!< Whether this object holds the lock. */
-  void Unlock();
+  void unlock();
   /*!< Unlocks early; the destructor then does nothing. */
 
  private:
-  BLocker* fLocker;
-  bool fLocked;
+  Locker* locker_;
+  bool locked_;
 };
 
-inline BAutolock::BAutolock(BLocker& locker) : BAutolock(&locker) {}
+inline Autolock::Autolock(Locker& locker) : Autolock(&locker) {}
 
-inline BAutolock::BAutolock(BLocker* locker)
-    : fLocker(locker), fLocked(locker != nullptr && locker->Lock()) {}
+inline Autolock::Autolock(Locker* locker)
+    : locker_(locker), locked_(locker != nullptr && locker->lock()) {}
 
-inline BAutolock::~BAutolock() { Unlock(); }
+inline Autolock::~Autolock() { unlock(); }
 
-inline bool BAutolock::IsLocked() const { return fLocked; }
+inline bool Autolock::is_locked() const { return locked_; }
 
-inline void BAutolock::Unlock() {
-  if (fLocked) {
-    fLocker->Unlock();
-    fLocked = false;
+inline void Autolock::unlock() {
+  if (locked_) {
+    locker_->unlock();
+    locked_ = false;
   }
 }
 

@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// SDL's hit test for the frames NewGUI draws (BWindowFrames::Look): what the
+// SDL's hit test for the frames NewGUI draws (WindowFrames::look): what the
 // window system does with a press on a point of the window, from the frame's
 // layout. A window system that places windows itself (Wayland) moves and
 // resizes them only this way.

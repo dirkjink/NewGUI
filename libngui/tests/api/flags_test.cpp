@@ -40,12 +40,12 @@ using StateFlags = ngui::Flags<State>;
 using BorderFlags = ngui::Flags<Border>;
 
 static_assert(std::is_trivially_copyable_v<StateFlags>);
-static_assert(ngui::FlagEnum<State>);
-static_assert(!ngui::FlagEnum<test_flags::NotOptedIn>);
+static_assert(ngui::flag_enum<State>);
+static_assert(!ngui::flag_enum<test_flags::NotOptedIn>);
 
 TEST(FlagsTest, CombineAndQuery) {
-  // What is tested: Building a set with `E | E`, querying it with Has(),
-  // HasAny() and IsEmpty(), and Raw().
+  // What is tested: Building a set with `E | E`, querying it with has(),
+  // has_any() and is_empty(), and raw().
   // Success criteria: The set holds exactly the combined flags, and its raw
   // value is the bitwise or of the enumerators.
   // Why it matters: Control states and border masks of the looks are written
@@ -55,17 +55,17 @@ TEST(FlagsTest, CombineAndQuery) {
   constexpr StateFlags state = State::Focused | State::Clicked;
 
   // When / Then
-  static_assert(state.Has(State::Focused) && state.Has(State::Clicked));
-  static_assert(!state.Has(State::Disabled));
-  static_assert(state.HasAny(State::Clicked | State::Disabled));
-  static_assert(!StateFlags().HasAny(State::Focused));
-  static_assert(StateFlags().IsEmpty());
-  static_assert(state.Raw() == 0b011u);
-  static_assert(StateFlags::FromRaw(0b011u) == state);
+  static_assert(state.has(State::Focused) && state.has(State::Clicked));
+  static_assert(!state.has(State::Disabled));
+  static_assert(state.has_any(State::Clicked | State::Disabled));
+  static_assert(!StateFlags().has_any(State::Focused));
+  static_assert(StateFlags().is_empty());
+  static_assert(state.raw() == 0b011u);
+  static_assert(StateFlags::from_raw(0b011u) == state);
 }
 
 TEST(FlagsTest, ModifyInPlace) {
-  // What is tested: Set(), Clear() and the compound operators.
+  // What is tested: set(), clear() and the compound operators.
   // Success criteria: Each modifies exactly the bits of its operand.
   // Why it matters: Views update their state flags in place on every event;
   // a wrong mask would leave a control stuck in a state.
@@ -74,7 +74,7 @@ TEST(FlagsTest, ModifyInPlace) {
   BorderFlags borders = Border::Left;
 
   // When
-  borders.Set(Border::Top).Set(Border::Left, false);
+  borders.set(Border::Top).set(Border::Left, false);
   borders |= Border::Bottom;
 
   // Then
@@ -83,11 +83,11 @@ TEST(FlagsTest, ModifyInPlace) {
   EXPECT_EQ(borders, Border::Right | Border::Bottom);
   borders &= Border::Right;
   EXPECT_EQ(borders, BorderFlags(Border::Right));
-  borders.Clear(Border::Right);
-  EXPECT_TRUE(borders.IsEmpty());
-  EXPECT_EQ((~BorderFlags(Border::Left)).Raw(), 0xfeu);
-  EXPECT_EQ((BorderFlags(Border::Left) & Border::Right).Raw(), 0u);
-  EXPECT_EQ((BorderFlags(Border::Left) ^ Border::Left).Raw(), 0u);
+  borders.clear(Border::Right);
+  EXPECT_TRUE(borders.is_empty());
+  EXPECT_EQ((~BorderFlags(Border::Left)).raw(), 0xfeu);
+  EXPECT_EQ((BorderFlags(Border::Left) & Border::Right).raw(), 0u);
+  EXPECT_EQ((BorderFlags(Border::Left) ^ Border::Left).raw(), 0u);
 }
 
 }  // namespace

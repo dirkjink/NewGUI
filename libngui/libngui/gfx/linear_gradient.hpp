@@ -58,7 +58,7 @@ struct NGUI_EXPORT LinearGradient {
   static std::expected<LinearGradient, Error> create(
       Point p0, Point p1, std::span<const GradientStop> stops);
   /*!< The gradient from \a p0 to \a p1 with \a stops;
-       ErrorCode::InvalidArgument unless is_valid() would hold. */
+       ErrorCode::invalid_argument unless is_valid() would hold. */
 
   bool operator==(const LinearGradient& other) const;
   /*!< Same points and the same used stops. */

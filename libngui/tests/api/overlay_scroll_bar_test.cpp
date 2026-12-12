@@ -151,7 +151,7 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   //
   // Given
   ManualClock clock;
-  Clock::SetDefault(&clock);
+  Clock::set_default(&clock);
   BWindow window({0, 0, 300, 100}, "fade");
   UseOverlayLook(window);
   auto* bar = static_cast<widgets::ScrollBar*>(
@@ -170,28 +170,28 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   ASSERT_EQ(gDrawn.size(), 1u);
   EXPECT_EQ(gDrawn.back().opacity, 1);
 
-  clock.Advance(1100ms);
+  clock.advance(1100ms);
   Record(*bar);
   ASSERT_EQ(gDrawn.size(), 2u);
   EXPECT_NEAR(gDrawn.back().opacity, 0.6f, 0.01f);
 
-  clock.Advance(200ms);
+  clock.advance(200ms);
   Record(*bar);
   EXPECT_EQ(gDrawn.size(), 2u);
 
   bar->MouseMoved({50, 5}, BMouseTransit::Entered, nullptr);
-  clock.Advance(5s);
+  clock.advance(5s);
   Record(*bar);
   ASSERT_EQ(gDrawn.size(), 3u);
   EXPECT_EQ(gDrawn.back().opacity, 1);
-  EXPECT_TRUE(gDrawn.back().flags.Has(look::ControlState::hover));
+  EXPECT_TRUE(gDrawn.back().flags.has(look::ControlState::hover));
 
   bar->MouseMoved({50, 50}, BMouseTransit::Exited, nullptr);
-  clock.Advance(1300ms);
+  clock.advance(1300ms);
   Record(*bar);
   EXPECT_EQ(gDrawn.size(), 3u);
 
-  Clock::SetDefault(nullptr);
+  Clock::set_default(nullptr);
 }
 
 TEST(OverlayScrollBarTest, AScrollViewLaysItsBarsOverItsTarget) {

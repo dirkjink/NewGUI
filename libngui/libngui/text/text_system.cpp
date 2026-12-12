@@ -420,17 +420,17 @@ std::optional<std::vector<CodePointRange>> TextSystem::code_points(
 std::expected<FontFamilyStyle, Error> TextSystem::add_font(
     const std::filesystem::path& /* file*/,
     std::uint32_t /* face_index*/) const {
-  return Failure(ErrorCode::NotSupported, "this text system cannot add fonts");
+  return failure(ErrorCode::not_supported, "this text system cannot add fonts");
 }
 
 std::expected<FontFamilyStyle, Error> TextSystem::add_font(
     std::span<const std::byte> /* data*/, std::uint32_t /* face_index*/) const {
-  return Failure(ErrorCode::NotSupported, "this text system cannot add fonts");
+  return failure(ErrorCode::not_supported, "this text system cannot add fonts");
 }
 
 std::expected<void, Error> TextSystem::remove_font(
     std::string_view /* family*/, std::string_view /* style*/) const {
-  return Failure(ErrorCode::NotSupported,
+  return failure(ErrorCode::not_supported,
                  "this text system cannot remove fonts");
 }
 

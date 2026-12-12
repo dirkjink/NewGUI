@@ -25,9 +25,9 @@
 #include <mach-o/dyld.h>
 #endif
 
-namespace ngui::detail {
+namespace ngui::details {
 
-std::filesystem::path ExecutablePath() {
+std::filesystem::path executable_path() {
 #if defined(_WIN32)
   std::wstring buffer(MAX_PATH, L'\0');
   while (true) {
@@ -69,7 +69,7 @@ std::filesystem::path ExecutablePath() {
 #endif
 }
 
-std::int64_t ProcessId() {
+std::int64_t process_id() {
 #ifdef _WIN32
   return static_cast<std::int64_t>(_getpid());
 #else
@@ -77,4 +77,4 @@ std::int64_t ProcessId() {
 #endif
 }
 
-}  // namespace ngui::detail
+}  // namespace ngui::details

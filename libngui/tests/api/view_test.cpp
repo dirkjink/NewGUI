@@ -189,7 +189,7 @@ class DetachChecker : public BView {
          i++) {
       parentWhole = Parent()->ChildAt(i) != nullptr;
     }
-    foundSelf = parentWhole && Window()->FindView(Name()) == this;
+    foundSelf = parentWhole && Window()->FindView(name()) == this;
     if (*fVictim != nullptr) {
       removed = (*fVictim)->RemoveSelf();
     }
@@ -274,7 +274,7 @@ TEST(ViewTest, RemovingAParentDetachesEveryChild) {
   EXPECT_EQ(s->Window(), nullptr);
   EXPECT_EQ(c->Window(), nullptr);
   EXPECT_EQ(t->Window(), nullptr);
-  EXPECT_EQ(window.IndexOf(t), -1);
+  EXPECT_EQ(window.index_of(t), -1);
 }
 
 // A view whose first FrameResized() changes its siblings: it removes the one
@@ -285,10 +285,10 @@ class SiblingChanger : public BView {
       : BView(frame, "changer", kFollowAll, BViewFlag::FrameEvents) {}
 
   void FrameResized(float /* width*/, float /* height*/) override {
-    if (fChanged) {
+    if (changed_) {
       return;
     }
-    fChanged = true;
+    changed_ = true;
     if (BView* found = Parent()->FindView("victim")) {
       removed = found->RemoveSelf();
     }
@@ -301,7 +301,7 @@ class SiblingChanger : public BView {
   std::unique_ptr<BView> removed;
 
  private:
-  bool fChanged = false;
+  bool changed_ = false;
 };
 
 TEST(ViewTest, AFrameHookMayChangeTheSiblingsThatFollow) {

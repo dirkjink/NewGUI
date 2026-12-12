@@ -12,18 +12,18 @@
 
 namespace ngui {
 
-BLocker::BLocker(std::string_view name) : fName(name) {}
+Locker::Locker(std::string_view name) : name_(name) {}
 
-BLocker::~BLocker() = default;
+Locker::~Locker() = default;
 
-bool BLocker::Lock() { return LockWithTimeout(kInfiniteTimeout).has_value(); }
+bool Locker::lock() { return lock_with_timeout(infinite_timeout).has_value(); }
 
-std::expected<void, Error> BLocker::LockWithTimeout(
+std::expected<void, Error> Locker::lock_with_timeout(
     std::chrono::microseconds timeout) {
   const std::thread::id self = std::this_thread::get_id();
-  std::unique_lock guard(fMutex);
-  if (fOwner == self) {
-    fCount++;
+  std::unique_lock guard(mutex_);
+  if (owner_ == self) {
+    count_++;
     return {};
   }
 
@@ -33,62 +33,58 @@ std::expected<void, Error> BLocker::LockWithTimeout(
   // meanwhile (WaitingWork): the holder may be waiting for it, e.g. a
   // window that holds a lock shared with the application and creates a
   // platform window.
-  fWaiting++;
-  const bool acquired =
-      WaitServingWork(fFree, guard, timeout, [this] { return fCount == 0; });
-  fWaiting--;
+  waiting_++;
+  const bool acquired = details::wait_serving_work(
+      free_, guard, timeout, [this] { return count_ == 0; });
+  waiting_--;
   if (!acquired) {
-    return Failure(ErrorCode::TimedOut, "the lock \"" + fName + "\" is held");
+    return failure(ErrorCode::timed_out, "the lock \"" + name_ + "\" is held");
   }
-  fOwner = self;
-  fCount = 1;
+  owner_ = self;
+  count_ = 1;
   return {};
 }
 
-void BLocker::Unlock() {
-  std::unique_lock guard(fMutex);
-  const bool owned = fOwner == std::this_thread::get_id() && fCount > 0;
+void Locker::unlock() {
+  std::unique_lock guard(mutex_);
+  const bool owned = owner_ == std::this_thread::get_id() && count_ > 0;
   assert(owned &&
          "BLocker::Unlock() from a thread that does not hold the lock");
   if (!owned) {
     return;
   }
-  if (--fCount > 0) {
+  if (--count_ > 0) {
     return;
   }
-  fOwner = std::thread::id();
+  owner_ = std::thread::id();
   guard.unlock();
-  fFree.notify_one();
+  free_.notify_one();
 }
 
-std::thread::id BLocker::LockingThread() const {
-  std::scoped_lock guard(fMutex);
-  return fOwner;
+std::thread::id Locker::locking_thread() const {
+  std::scoped_lock guard(mutex_);
+  return owner_;
 }
 
-bool BLocker::IsLocked() const {
-  std::scoped_lock guard(fMutex);
-  return fCount > 0 && fOwner == std::this_thread::get_id();
+bool Locker::is_locked() const {
+  std::scoped_lock guard(mutex_);
+  return count_ > 0 && owner_ == std::this_thread::get_id();
 }
 
-std::int32_t BLocker::CountLocks() const {
-  std::scoped_lock guard(fMutex);
-  return fCount;
+std::int32_t Locker::count_locks() const {
+  std::scoped_lock guard(mutex_);
+  return count_;
 }
 
-std::int32_t BLocker::CountLockRequests() const {
-  std::scoped_lock guard(fMutex);
-  return fWaiting + (fCount > 0 ? 1 : 0);
+std::int32_t Locker::count_lock_requests() const {
+  std::scoped_lock guard(mutex_);
+  return waiting_ + (count_ > 0 ? 1 : 0);
 }
 
-const std::string& BLocker::Name() const { return fName; }
+const std::string& Locker::name() const { return name_; }
 
-void BLocker::lock() { Lock(); }
-
-bool BLocker::try_lock() {
-  return LockWithTimeout(std::chrono::microseconds::zero()).has_value();
+bool Locker::try_lock() {
+  return lock_with_timeout(std::chrono::microseconds::zero()).has_value();
 }
-
-void BLocker::unlock() { Unlock(); }
 
 }  // namespace ngui

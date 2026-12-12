@@ -26,14 +26,6 @@
 #include <ole2.h>
 #include <shellapi.h>
 #include <shlobj.h>
-// windows.h's macros would turn BMessenger::SendMessage() into
-// SendMessageA() and BLooper::DispatchMessage() into DispatchMessageA()
-#ifdef SendMessage
-#undef SendMessage
-#endif
-#ifdef DispatchMessage
-#undef DispatchMessage
-#endif
 
 #include <libngui/app_defs.hpp>
 #include <libngui/message.hpp>
@@ -106,7 +98,8 @@ std::vector<Format> formats_of(const std::vector<extension::DragItem>& items) {
       formats.push_back({registered(L"text/plain;charset=utf-8"), item.data});
     } else if (item.type == "text/uri-list") {
       std::wstring files;
-      for (const std::string& path : detail::PathsOf(as_text(item.data))) {
+      for (const std::string& path :
+           ngui::details::paths_of(as_text(item.data))) {
         std::wstring wide = to_wide(path);
         std::replace(wide.begin(), wide.end(), L'/', L'\\');
         files += wide;
@@ -342,11 +335,12 @@ std::string name_of(CLIPFORMAT format) {
                     : std::string();
 }
 
-// The IDropTarget of a window: kDropBegin, kDropPosition, then at the drop
-// drop_data with every item, and kDropComplete (also when the drag leaves).
+// The IDropTarget of a window: msg_drop_begin, msg_drop_position, then at the
+// drop drop_data with every item, and msg_drop_complete (also when the drag
+// leaves).
 class DropTarget final : public IDropTarget {
  public:
-  DropTarget(BMessenger target, ScreenToContent to_content)
+  DropTarget(Messenger target, ScreenToContent to_content)
       : target_(std::move(target)), to_content_(std::move(to_content)) {}
 
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override {
@@ -374,43 +368,43 @@ class DropTarget final : public IDropTarget {
 
   HRESULT STDMETHODCALLTYPE DragEnter(IDataObject*, DWORD, POINTL point,
                                       DWORD* effect) override {
-    send(BMessage(kDropBegin), point);
-    send(BMessage(kDropPosition), point);
+    send(Message(msg_drop_begin), point);
+    send(Message(msg_drop_position), point);
     choose_effect(effect);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE DragOver(DWORD, POINTL point,
                                      DWORD* effect) override {
-    send(BMessage(kDropPosition), point);
+    send(Message(msg_drop_position), point);
     choose_effect(effect);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE DragLeave() override {
-    send(BMessage(kDropComplete), last_);
+    send(Message(msg_drop_complete), last_);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD, POINTL point,
                                  DWORD* effect) override {
-    send(BMessage(kDropPosition), point);
-    BMessage dropped(extension::drop_data);
+    send(Message(msg_drop_position), point);
+    Message dropped(extension::drop_data);
     for (const extension::DragItem& item : items_of(data)) {
-      (void)dropped.AddData(item.type, BTypeCode::Mime, item.data);
+      (void)dropped.add_data(item.type, TypeCode::mime, item.data);
     }
     send(std::move(dropped), point);
-    send(BMessage(kDropComplete), point);
+    send(Message(msg_drop_complete), point);
     choose_effect(effect);
     return S_OK;
   }
 
  private:
-  void send(BMessage message, POINTL point) {
+  void send(Message message, POINTL point) {
     last_ = point;
-    (void)message.AddPoint("where", to_content_(point.x, point.y));
-    PlatformEventMark::Set(message);
-    (void)target_.SendMessage(message);
+    (void)message.add_point("where", to_content_(point.x, point.y));
+    ngui::details::PlatformEventMark::set(message);
+    (void)target_.send_message(message);
   }
 
   // A copy where the source allows it.
@@ -424,14 +418,14 @@ class DropTarget final : public IDropTarget {
   }
 
   std::atomic<ULONG> references_ = 1;
-  BMessenger target_;
+  Messenger target_;
   ScreenToContent to_content_;
   POINTL last_{0, 0};
 };
 
 }  // namespace
 
-void* register_drop_target(void* hwnd, BMessenger target,
+void* register_drop_target(void* hwnd, Messenger target,
                            std::function<float()> density) {
   auto* window = static_cast<HWND>(hwnd);
   ScreenToContent to_content = [window, density = std::move(density)](long x,
@@ -523,7 +517,7 @@ std::vector<extension::DragItem> items_of(void* data_object) {
         std::wstring path(DragQueryFileW(drop, i, nullptr, 0), L'\0');
         (void)DragQueryFileW(drop, i, path.data(),
                              static_cast<UINT>(path.size() + 1));
-        uris += detail::FileUri(to_utf8(path)) + "\r\n";
+        uris += ngui::details::file_uri(to_utf8(path)) + "\r\n";
       }
       ReleaseStgMedium(&medium);
       if (!uris.empty()) {
@@ -550,7 +544,7 @@ std::vector<extension::DragItem> items_of(void* data_object) {
   return items;
 }
 
-void* make_drop_target(BMessenger target, ScreenToContent to_content) {
+void* make_drop_target(Messenger target, ScreenToContent to_content) {
   return static_cast<IDropTarget*>(
       new DropTarget(std::move(target), std::move(to_content)));
 }

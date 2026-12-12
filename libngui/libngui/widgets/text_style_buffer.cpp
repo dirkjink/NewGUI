@@ -26,18 +26,18 @@ void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
                          const std::optional<gfx::Color>* from_color,
                          std::optional<gfx::Color>* to_color) {
   if (from_font != nullptr && to_font != nullptr) {
-    if (mode.Has(text::FontMode::family_and_style)) {
+    if (mode.has(text::FontMode::family_and_style)) {
       std::string family;
       std::string style;
       from_font->get_family_and_style(&family, &style);
       (void)to_font->set_family_and_style(family, style);
     }
 
-    if (mode.Has(text::FontMode::face)) {
+    if (mode.has(text::FontMode::face)) {
       to_font->set_face(from_font->face());
     }
 
-    if (mode.Has(text::FontMode::size)) {
+    if (mode.has(text::FontMode::size)) {
       to_font->set_size(from_font->size());
     }
 
@@ -45,7 +45,7 @@ void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
   }
 
   if (from_color != nullptr && to_color != nullptr &&
-      (mode.Raw() == 0 || mode == text::font_all)) {
+      (mode.raw() == 0 || mode == text::font_all)) {
     *to_color = *from_color;
   }
 }
@@ -55,7 +55,7 @@ void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
 // fonts, so that different sizes cleared B_FONT_FAMILY_AND_STYLE too).
 void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
                 text::FontModeFlags& mode, bool& same_color) {
-  if (mode.Has(text::FontMode::family_and_style)) {
+  if (mode.has(text::FontMode::family_and_style)) {
     std::string first_family;
     std::string first_style_name;
     std::string other_family;
@@ -66,7 +66,7 @@ void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
       mode &= ~text::FontModeFlags(text::FontMode::family_and_style);
     }
   }
-  if (mode.Has(text::FontMode::size)) {
+  if (mode.has(text::FontMode::size)) {
     if (first_style.font.size() != other_style.font.size()) {
       mode &= ~text::FontModeFlags(text::FontMode::size);
     }

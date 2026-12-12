@@ -47,7 +47,7 @@ class FormWindow : public BWindow {
     auto box =
         std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 230, 150}, "box");
     box->AddChild(std::make_unique<widgets::Button>(
-        gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<BMessage>(1)));
+        gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<Message>(1)));
     auto check = std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 45, 200, 65}, "check", "Save automatically", nullptr);
     check->set_value(widgets::control_on);
@@ -57,7 +57,7 @@ class FormWindow : public BWindow {
     auto popUp = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
       popUp->add_item(std::make_unique<widgets::MenuItem>(
-          label, std::make_unique<BMessage>(2)));
+          label, std::make_unique<Message>(2)));
     }
     popUp->item_at(1)->set_marked(true);
     auto field = std::make_unique<widgets::MenuField>(
@@ -73,20 +73,20 @@ class FormApp {
  public:
   FormApp()
       : fText(std::move(*text::FontTextSystem::create_bundled())),
-        fApp("application/x-vnd.ngui-snapshot-skia-test") {
+        app_("application/x-vnd.ngui-snapshot-skia-test") {
     (void)gfx::SkiaBackend::add_to_registry(
         gfx::BackendRegistry::get_default());
     text::TextSystem::set_default(fText.get());
-    fDriver = std::make_unique<Driver>(fApp);
+    fDriver = std::make_unique<Driver>(app_);
     auto window = std::make_unique<FormWindow>();
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
 
   ~FormApp() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(msg_quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
     text::TextSystem::set_default(nullptr);
   }
@@ -98,9 +98,9 @@ class FormApp {
  private:
   TestEnvironment fEnvironment;
   std::unique_ptr<text::FontTextSystem> fText;
-  BApplication fApp;
+  Application app_;
   std::unique_ptr<Driver> fDriver;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 // Whether \a part is \a whole's pixels from (\a left, \a top) on.
@@ -217,7 +217,7 @@ TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
 TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
   // look after the application switched to Haiku's dark colors
-  // (BColorScheme::Dark), against its reference snapshot.
+  // (ColorScheme::dark), against its reference snapshot.
   // Success criteria: It matches SnapshotSkiaTest_DarkForm.be.skia.1x.png
   // within the text tolerance: the same controls on Haiku's dark panel, a
   // black text field with light text, light labels.
@@ -229,7 +229,7 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   FormApp app;
 
   // When
-  BApplication::SetColorScheme(BColorScheme::Dark);
+  Application::set_color_scheme(ColorScheme::dark);
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   WindowRef window = app.Window();
 
@@ -237,13 +237,13 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   EXPECT_IMAGE_SNAPSHOT(
       window, "DarkForm",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
-  BApplication::SetColorScheme(BColorScheme::Light);
+  Application::set_color_scheme(ColorScheme::light);
 }
 
 TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
   // look after the application switched to blending in linear light
-  // (BApplication::SetBlending(linear)), against its reference snapshot.
+  // (Application::set_blending(linear)), against its reference snapshot.
   // Success criteria: It matches SnapshotSkiaTest_LinearForm.be.skia.1x.png
   // within the text tolerance: the same controls and colors, with lighter
   // antialiased edges and text and gradients that run in linear light.
@@ -254,7 +254,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   FormApp app;
 
   // When
-  BApplication::SetBlending(gfx::extension::Blending::linear);
+  Application::set_blending(gfx::extension::Blending::linear);
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   WindowRef window = app.Window();
 
@@ -262,7 +262,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   EXPECT_IMAGE_SNAPSHOT(
       window, "LinearForm",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
-  BApplication::SetBlending(gfx::extension::Blending::encoded);
+  Application::set_blending(gfx::extension::Blending::encoded);
 }
 
 TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {

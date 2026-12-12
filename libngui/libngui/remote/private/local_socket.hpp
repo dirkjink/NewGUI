@@ -8,7 +8,7 @@
 // A local stream socket (AF_UNIX: Unix domain sockets, on Windows since
 // Windows 10 1803) for remote control (specification 20.7, rule T4), and
 // the frames of the protocol: a little-endian uint32 length, then a
-// flattened BMessage.
+// flattened Message.
 
 #include <atomic>
 #include <chrono>
@@ -67,8 +67,8 @@ class Socket {
   // platform allows (about 100 bytes); an old file there is removed.
   // Only the user may connect: on POSIX the file gets mode 0600.
   static std::expected<Socket, Error> listen(const std::filesystem::path& path);
-  // A connection to the socket at \a path; NotFound if no one listens
-  // there, TimedOut if it takes no connection within \a timeout (a
+  // A connection to the socket at \a path; not_found if no one listens
+  // there, timed_out if it takes no connection within \a timeout (a
   // negative one is none).
   static std::expected<Socket, Error> connect(
       const std::filesystem::path& path, std::chrono::milliseconds timeout);
@@ -84,15 +84,15 @@ class Socket {
   // socket's directory in the user's profile keeps others out).
   bool peer_is_same_user() const;
 
-  // Writes all of \a bytes; TimedOut unless the other end took all of
+  // Writes all of \a bytes; timed_out unless the other end took all of
   // them within \a timeout (in all, not for each piece), or as soon as
   // \a stop becomes true.
   std::expected<void, Error> write_all(std::span<const std::byte> bytes,
                                        std::chrono::milliseconds timeout,
                                        const std::atomic<bool>* stop = nullptr);
-  // Reads exactly \a bytes.size() bytes; TimedOut unless all of them came
-  // within \a timeout (in all, not for each piece), NotFound if the other
-  // end closed, TimedOut as well if \a stop becomes true.
+  // Reads exactly \a bytes.size() bytes; timed_out unless all of them came
+  // within \a timeout (in all, not for each piece), not_found if the other
+  // end closed, timed_out as well if \a stop becomes true.
   std::expected<void, Error> read_exact(
       std::span<std::byte> bytes, std::chrono::milliseconds timeout,
       const std::atomic<bool>* stop = nullptr);
@@ -103,19 +103,19 @@ class Socket {
 
 // \a message as a frame.
 std::expected<std::vector<std::byte>, Error> encode_frame(
-    const BMessage& message);
+    const Message& message);
 
-// The message of the frame \a frame (length and payload): BadData if the
+// The message of the frame \a frame (length and payload): bad_data if the
 // length does not match or is too large, or the payload is no message.
-std::expected<BMessage, Error> decode_frame(std::span<const std::byte> frame);
+std::expected<Message, Error> decode_frame(std::span<const std::byte> frame);
 
-std::expected<void, Error> write_frame(Socket& socket, const BMessage& message,
+std::expected<void, Error> write_frame(Socket& socket, const Message& message,
                                        std::chrono::milliseconds timeout,
                                        const std::atomic<bool>* stop = nullptr);
-// The next frame's message, all of it within \a timeout: BadData if its
+// The next frame's message, all of it within \a timeout: bad_data if its
 // length is larger than \a limit (nothing more is read then) or the
 // payload is no message.
-std::expected<BMessage, Error> read_frame(
+std::expected<Message, Error> read_frame(
     Socket& socket, std::chrono::milliseconds timeout,
     const std::atomic<bool>* stop = nullptr,
     std::uint32_t limit = max_frame_size);

@@ -307,7 +307,7 @@ class NGUI_EXPORT Column {
       multiple selection list and without Shift or Command, changes the
       selection when the button goes up (as Haiku's BListView), so that a
       selection of several rows can be dragged; Haiku selects the row alone
-      at once. message_dropped() passes the message on to MessageReceived()
+      at once. message_dropped() passes the message on to message_received()
       by default (the list's parents and the window get it); Haiku's does
       nothing.
     - save_state() and load_state() keep the columns by their logical field
@@ -317,7 +317,7 @@ class NGUI_EXPORT Column {
     - New: draw_row_background() draws the background of each row, so that a
       subclass can color rows by their data or let them alternate.
 */
-class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
+class NGUI_EXPORT ColumnListView : public BView, public Invoker {
  public:
   ColumnListView(gfx::Rect frame, std::string_view name,
                  BResizingMode resizing_mode, BViewFlags flags,
@@ -337,12 +337,12 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   /*!< Shows or hides the subrows of \a row; collapsing
        deselects them and moves the focus row out of
        them. */
-  std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
+  std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /*!< Sends \a message (or the invocation message) with
        "when" and "source". */
   virtual void item_invoked();
-  /*!< Hook: a row was invoked; calls Invoke(). */
-  virtual void set_invocation_message(std::unique_ptr<BMessage> message);
+  /*!< Hook: a row was invoked; calls invoke(). */
+  virtual void set_invocation_message(std::unique_ptr<Message> message);
   /*!< The message item_invoked() sends. */
   virtual bool initiate_drag(gfx::Point where, bool was_selected);
   /*!< Hook: the mouse was pressed on a row at \a where
@@ -353,14 +353,14 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
        (DragMessage() of scroll_view()) and returns true;
        the selection then stays as it is. Nothing by
        default (false), as in Haiku. */
-  virtual void message_dropped(BMessage* message, gfx::Point where);
+  virtual void message_dropped(Message* message, gfx::Point where);
   /*!< Hook: \a message was dropped on the rows at
        \a where (in the coordinates of the rows, as
        row_at()): rows dragged with DragMessage(), or files
-       (kSimpleData with "paths") and data from other
+       (msg_simple_data with "paths") and data from other
        applications. By default it goes on to
-       MessageReceived(). */
-  BMessage* invocation_message() const;
+       message_received(). */
+  Message* invocation_message() const;
   /*!< The invocation message, or nullptr. */
   std::uint32_t invocation_command() const;
   /*!< Its what, or 0. */
@@ -397,9 +397,9 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   virtual void selection_changed();
   /*!< Hook: the selection changed; sends the selection
        message. */
-  virtual void set_selection_message(std::unique_ptr<BMessage> message);
+  virtual void set_selection_message(std::unique_ptr<Message> message);
   /*!< The message selection_changed() sends. */
-  BMessage* selection_message() const;
+  Message* selection_message() const;
   /*!< The selection message, or nullptr. */
   std::uint32_t selection_command() const;
   /*!< Its what, or 0. */
@@ -578,13 +578,13 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
        are drawn over it. Override it to color rows by
        their data, and call it for the rows you leave as
        they are. */
-  void save_state(BMessage* state) const;
+  void save_state(Message* state) const;
   /*!< Adds the order, widths and visibility of the
        columns ("columnID", "columnWidth",
        "columnVisible", in order) and the sorting
        ("sortID", "sortAscending", "sorting_enabled") to
        \a state. */
-  void load_state(const BMessage& state);
+  void load_state(const Message& state);
   /*!< Puts the columns named in \a state (by logical
        field index) first, in its order, with its widths
        and visibility, and sorts as it says. */
@@ -604,8 +604,8 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   void AllAttached() override;
   /*!< Lays the rows out once the scroll bars know
        the window's look (18.15). */
-  void MessageReceived(BMessage* message) override;
-  /*!< kLookChanged lays the rows out anew: under the
+  void message_received(Message* message) override;
+  /*!< msg_look_changed lays the rows out anew: under the
        scroll bars if the look lays them over the
        content (18.15). */
   void WindowActivated(bool active) override;
@@ -637,7 +637,7 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
        (Column::get_field_text()). */
   std::expected<void, Error> PerformAccessibleItemAction(
       std::int32_t index, accessibility::AccessibleAction action,
-      const BMessage& data) override;
+      const Message& data) override;
   /*!< On a column header, Click sorts as a click on the
        title. On a row or its cells, Click selects the row
        alone, Focus makes it the focus row (and focuses
@@ -717,7 +717,7 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   BView* status_view_ = nullptr;
   Row* focus_row_ = nullptr;
   Row* anchor_row_ = nullptr;
-  std::unique_ptr<BMessage> selection_message_;
+  std::unique_ptr<Message> selection_message_;
   ListViewType selection_mode_ = ListViewType::multiple_selection;
   BBorderStyle border_style_ = BBorderStyle::None;
   float latch_width_ = 15.0f;

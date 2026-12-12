@@ -56,7 +56,7 @@ class ToolTipPopup;
 namespace ngui {
 
 struct WindowAccess;
-class BMessageRunner;
+class MessageRunner;
 
 /*! How a window looks (Haiku's window_look, as far as the platform can
     show it). */
@@ -118,10 +118,10 @@ enum class BWindowFlag : std::uint32_t {
       1u << 3,           /*!< B_AUTO_UPDATE_SIZE_LIMITS: the size limits follow
                               the root view's minimum and maximum size. */
   NotZoomable = 1u << 4, /*!< B_NOT_ZOOMABLE: no zoom button in the frame
-                              NewGUI draws (BWindowFrames::Look); Zoom() still
+                              NewGUI draws (WindowFrames::look); Zoom() still
                               works. */
   NotMinimizable = 1u << 5 /*!< B_NOT_MINIMIZABLE: no minimize button in the
-                                frame NewGUI draws (BWindowFrames::Look), where
+                                frame NewGUI draws (WindowFrames::look), where
                                 its look has one; Minimize() still works. */
 };
 NGUI_FLAG_ENUM(BWindowFlag)
@@ -174,7 +174,7 @@ struct BWindowAlignmentInfo {
     draws them.
 
     Life: made on any thread before it runs, then handed to its thread with
-    BLooper::Run() (CONVENTION.md, section N2.4); Show() makes it visible. Its
+    Looper::run() (CONVENTION.md, section N2.4); Show() makes it visible. Its
     platform window is created in the constructor if an application with a
     platform runs; without one the window still records and renders, for
     tests.
@@ -191,12 +191,12 @@ struct BWindowAlignmentInfo {
     the views with BViewFlag::Navigable (a view's default KeyDown() does
     that, so views that use Tab themselves override it), Option+Tab through
     those with NavigableJump, Shift goes backwards. The close button asks
-    QuitRequested().
+    quit_requested().
 
-    The application knows its windows: BApplication::QuitRequested() asks
+    The application knows its windows: Application::quit_requested() asks
     them, and windows left when the application ends are quit.
 */
-class NGUI_EXPORT BWindow : public BLooper {
+class NGUI_EXPORT BWindow : public Looper {
  public:
   BWindow(gfx::Rect frame, std::string_view title,
           BWindowLook look = BWindowLook::Titled, BWindowFlags flags = {});
@@ -251,7 +251,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   /*!< Gives the window a look of its own that overrides the
        current one (18.5), e.g. for a live preview; an empty
        \a id goes back to the current one. Lays out and draws
-       anew. NotFound or NotSupported as
+       anew. not_found or not_supported as
        LookRegistry::find() for the window's backend; the
        look is unchanged then. Call with the window locked. */
   widgets::Button* DefaultButton() const;
@@ -304,7 +304,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   /*!< The content area on the desktop. */
   gfx::Rect DecoratorFrame() const;
   /*!< The window with its frame (border and tab) on the
-       desktop: the one NewGUI draws (BWindowFrames::Look),
+       desktop: the one NewGUI draws (WindowFrames::look),
        else the window system's if it tells it; else, as
        Haiku without decorator settings, a border of 5
        (Bordered: 1, NoBorder: none) and no tab. */
@@ -372,17 +372,17 @@ class NGUI_EXPORT BWindow : public BLooper {
   virtual void Minimize(bool minimize);
   /*!< Minimizes it, or with false brings it back, as
        Haiku's: not a modal or hidden window. Also the hook
-       of kMinimize: called so when the user minimizes it
+       of msg_minimize: called so when the user minimizes it
        or brings it back. */
   bool IsMinimized() const;
   /*!< It is minimized. */
-  std::expected<void, Error> SendBehind(const BMessenger& window);
+  std::expected<void, Error> SendBehind(const Messenger& window);
   /*!< Puts it right behind \a window, another window of
        the application (Haiku takes a BWindow*), or with an
        invalid messenger behind all windows; IsFront()
-       follows. InvalidArgument for itself or a messenger
+       follows. invalid_argument for itself or a messenger
        that is no window of the application;
-       NotSupported where the window system does not let a
+       not_supported where the window system does not let a
        program restack its windows (Wayland), the order then
        unchanged. */
   void Activate(bool active = true);
@@ -390,7 +390,7 @@ class NGUI_EXPORT BWindow : public BLooper {
        gives the focus away; NewGUI: does nothing). */
   void SetLook(BWindowLook look);
   /*!< Changes how it looks while it is there, as Haiku's:
-       the frame NewGUI draws (BWindowFrames::Look) or the
+       the frame NewGUI draws (WindowFrames::look) or the
        window system's follows, the content keeps its
        place and size. A window made without a frame of
        NewGUI's gets the system's; the system's utility
@@ -418,15 +418,15 @@ class NGUI_EXPORT BWindow : public BLooper {
   bool IsOffscreenWindow() const;
   /*!< Always false: NewGUI has no windows that draw into
        a bitmap (Haiku: those of BBitmap's views). */
-  std::expected<void, Error> AddToSubset(const BMessenger& window);
+  std::expected<void, Error> AddToSubset(const Messenger& window);
   /*!< Adds \a window, another window of the application
        with the normal feel, to its subset, as Haiku's
        (which takes a BWindow*): a ModalSubset window then
        takes its input, a FloatingSubset window floats
-       above it. InvalidArgument for another feel of
+       above it. invalid_argument for another feel of
        either, or a messenger that is no window. */
-  std::expected<void, Error> RemoveFromSubset(const BMessenger& window);
-  /*!< Takes \a window out of its subset; InvalidArgument
+  std::expected<void, Error> RemoveFromSubset(const Messenger& window);
+  /*!< Takes \a window out of its subset; invalid_argument
        if it is not in it. */
 
   gfx::DisplayListRef DisplayList() const;
@@ -461,16 +461,16 @@ class NGUI_EXPORT BWindow : public BLooper {
        goes out when it is drawn. */
   void Sync() const;
   /*!< Nothing, as Flush(). */
-  std::expected<void, Error> SetDecoratorSettings(const BMessage& settings);
+  std::expected<void, Error> SetDecoratorSettings(const Message& settings);
   /*!< Sets the float "tab location" (pixels from the left
        of the frame) of the frame NewGUI draws, as Haiku's
-       decorators take it. NotSupported for a window in the
+       decorators take it. not_supported for a window in the
        window system's frame. */
-  std::expected<void, Error> GetDecoratorSettings(BMessage* settings) const;
+  std::expected<void, Error> GetDecoratorSettings(Message* settings) const;
   /*!< The rect "tab frame" (on the desktop, as Haiku's),
        float "border width" and float "tab location" of the
        frame NewGUI draws, added to \a settings.
-       NotSupported for a window in the window system's
+       not_supported for a window in the window system's
        frame. */
   std::expected<void, Error> SetWindowAlignment(
       BWindowAlignment mode, std::int32_t h, std::int32_t hOffset = 0,
@@ -479,7 +479,7 @@ class NGUI_EXPORT BWindow : public BLooper {
       std::int32_t heightOffset = 0);
   /*!< Keeps the alignment for GetWindowAlignment(); it
        does not move or size the window, as Haiku's
-       app_server does not either. InvalidArgument for a
+       app_server does not either. invalid_argument for a
        negative step or an offset not below its step. */
   BWindowAlignmentInfo GetWindowAlignment() const;
   /*!< As set; no steps at first. */
@@ -499,10 +499,10 @@ class NGUI_EXPORT BWindow : public BLooper {
        after pending layout and drawing (S1), as its
        backend draws them in CPU raster at the same scale,
        bit for bit (S2); also hidden. From any thread while
-       it lives (see the BMessenger form). */
+       it lives (see the Messenger form). */
   static std::future<std::expected<gfx::Bitmap, Error>> Snapshot(
-      const BMessenger& window, const BSnapshotOptions& options = {});
-  /*!< Snapshot() of the window \a window; NotFound if it
+      const Messenger& window, const BSnapshotOptions& options = {});
+  /*!< Snapshot() of the window \a window; not_found if it
        is gone. On that window's own thread the result is
        ready at once, also in its message filters. On the
        main thread of a running application the call waits
@@ -512,10 +512,10 @@ class NGUI_EXPORT BWindow : public BLooper {
        thread, waiting for the future deadlocks if
        \a window waits for that one at the same time. */
   std::future<std::expected<gfx::Bitmap, Error>> CaptureFrame();
-  /*!< The frame shown last, as it is (level b); NotFound
+  /*!< The frame shown last, as it is (level b); not_found
        before the first. From any thread while it lives. */
   static std::future<std::expected<gfx::Bitmap, Error>> CaptureFrame(
-      const BMessenger& window);
+      const Messenger& window);
   /*!< CaptureFrame() of the window \a window; on its
        own thread and on the main thread at once, as
        Snapshot(). */
@@ -530,21 +530,21 @@ class NGUI_EXPORT BWindow : public BLooper {
        \a options' backend (the window's if empty) at its
        scale. From any thread while it lives. */
   static std::future<std::expected<gfx::DisplayListRef, Error>> Record(
-      const BMessenger& window, const BSnapshotOptions& options = {});
-  /*!< Record() of the window \a window; NotFound if it
+      const Messenger& window, const BSnapshotOptions& options = {});
+  /*!< Record() of the window \a window; not_found if it
        is gone. On its own thread and on the main thread at
        once, as Snapshot(). */
 
   // Keyboard shortcuts
 
   void AddShortcut(std::uint32_t key, BModifierFlags modifiers,
-                   std::unique_ptr<BMessage> message);
+                   std::unique_ptr<Message> message);
   /*!< Sends \a message to the window when \a key is typed
        with \a modifiers; Command is always needed, unless
        BModifier::NoCommand is given. Replaces a shortcut
        of the same keys. */
   void AddShortcut(std::uint32_t key, BModifierFlags modifiers,
-                   std::unique_ptr<BMessage> message, BHandler* target);
+                   std::unique_ptr<Message> message, Handler* target);
   /*!< As above, to \a target; nullptr for the focus view
        (or the window without one). A shortcut for a view
        is removed when the view leaves the window. */
@@ -591,7 +591,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   /*!< It became active or inactive; then the views'
        hooks are called. */
   virtual void ScreenChanged(gfx::Rect screenFrame, float scale);
-  /*!< Its screen changed (kScreenChanged): it moved to
+  /*!< Its screen changed (msg_screen_changed): it moved to
        another one, or the screen's size or scale changed;
        \a screenFrame on the desktop, \a scale device pixels
        per logical pixel (Haiku: a color space). Nothing by
@@ -600,26 +600,26 @@ class NGUI_EXPORT BWindow : public BLooper {
   /*!< Hook: a menu of the window is about to open. */
   virtual void MenusEnded();
   /*!< Hook: the menus of the window have closed. */
-  void Quit() override;
-  /*!< As BLooper's, and ends the menus, the tooltip and a
+  void quit() override;
+  /*!< As Looper's, and ends the menus, the tooltip and a
        drag and closes the popups at once, while the window
        is whole: done callbacks and MenusEnded() may use the
        subclass. */
-  void DispatchMessage(BMessage* message, BHandler* handler) override;
+  void dispatch_message(Message* message, Handler* handler) override;
   /*!< The platform's events to the views, then as
-       BLooper's. */
-  void MessageReceived(BMessage* message) override;
+       Looper's. */
+  void message_received(Message* message) override;
   /*!< Answers its scripting properties "Active", "Frame",
        "Hidden" and "Title" (get and set); otherwise as
-       BLooper's. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+       Looper's. */
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Its properties; "View" leads to the root view, whose
        children are the top views (Haiku: the top view),
        without taking the specifier. */
-  std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
-  /*!< "suite/vnd.Be-window" and BLooper's. */
+  std::expected<void, Error> get_supported_suites(Message* data) override;
+  /*!< "suite/vnd.Be-window" and Looper's. */
 
   // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
 
@@ -645,7 +645,7 @@ class NGUI_EXPORT BWindow : public BLooper {
        accessible_action does an action of a node. */
 
  private:
-  friend class BApplication;
+  friend class Application;
   friend class BView;
 
   class PopupSurface;
@@ -670,10 +670,10 @@ class NGUI_EXPORT BWindow : public BLooper {
   PopupSurface* _PopupOf(const BView* root) const;
   bool _InPopup(const BView* view) const;
   BView* _ViewWithToken(std::int32_t token) const;
-  void _AccessibleAction(BMessage* message);
+  void _AccessibleAction(Message* message);
   void _UpdateAccessibility();
-  void _PopupEvent(PopupSurface* popup, BMessage* message);
-  void _WheelToMenus(const BMessage* message);
+  void _PopupEvent(PopupSurface* popup, Message* message);
+  void _WheelToMenus(const Message* message);
   BView* _OpenPopup(std::unique_ptr<BView> view, bool tooltip);
   std::unique_ptr<BView> _ClosePopup(BView* view);
   void _ClosePopups();
@@ -681,13 +681,13 @@ class NGUI_EXPORT BWindow : public BLooper {
   void _MouseIdleCheck();
   void _CheckToolTipOwner(const BView* under);
   void _UpdateCursor(const BView* under);
-  void _DropEvent(BMessage* message);
-  void _DragMoved(gfx::Point where, const BMessage& drag);
-  void _StartDrag(const BMessage& message, std::unique_ptr<gfx::Bitmap> image,
-                  gfx::Point offset, BMessenger replyTo);
+  void _DropEvent(Message* message);
+  void _DragMoved(gfx::Point where, const Message& drag);
+  void _StartDrag(const Message& message, std::unique_ptr<gfx::Bitmap> image,
+                  gfx::Point offset, Messenger replyTo);
   void _DragTo(gfx::Point screen, bool drop);
   void _EndDrag();
-  void _DragTrack(BMessage* track);
+  void _DragTrack(Message* track);
   void _PublishPlace(bool toFront);
   void _ViewCursorChanged(const BView* view);
   void _UpdatePopup(PopupSurface& popup, const gfx::extension::Caps& caps,
@@ -712,12 +712,12 @@ class NGUI_EXPORT BWindow : public BLooper {
   void _DisposeLater(std::unique_ptr<BView> view);
   gfx::Rect _PlatformFrame(gfx::Rect content) const;
   gfx::Point _ContentOffset() const;
-  void _ToContent(BMessage* message) const;
-  bool _FrameMouse(BMessage* message);
+  void _ToContent(Message* message) const;
+  bool _FrameMouse(Message* message);
   void _FrameChanged();
   gfx::DisplayListRef _WithFrame(const gfx::DisplayListRef& content,
                                  const DrawEnvironment& environment);
-  bool _HandleKeyDown(BMessage* event);
+  bool _HandleKeyDown(Message* event);
   void _AddShortcut(std::uint32_t* key, BModifierFlags* modifiers,
                     widgets::MenuItem* item);
   Shortcut* _FindShortcut(std::uint32_t key, BModifierFlags modifiers) const;
@@ -725,16 +725,16 @@ class NGUI_EXPORT BWindow : public BLooper {
   void _SetFocus(BView* view);
   void _SetMouseCapture(BView* view);
   void _Update();
-  void _MouseEvent(BMessage* message, BView* root);
-  void _KeyEvent(BMessage* message);
+  void _MouseEvent(Message* message, BView* root);
+  void _KeyEvent(Message* message);
   void _KeyboardNavigation();
   BView* _FindNextNavigable(BView* focus, BViewFlags flags) const;
   BView* _FindPreviousNavigable(BView* focus, BViewFlags flags) const;
   BView* _LastViewChild(BView* parent) const;
 
-  static std::vector<BMessenger> _Windows();
+  static std::vector<Messenger> _Windows();
   void _UpdateModal();
-  bool _BlockedByModal(BMessenger* modal) const;
+  bool _BlockedByModal(Messenger* modal) const;
   void _Resized(float width, float height, float scale);
   void _LayoutInvalidated();
   void _TakeLook();
@@ -804,7 +804,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   bool fHiddenByFeel = false;
   // FloatingApp while the application is inactive
   bool fOnTop = false;
-  std::vector<BMessenger> fSubset;
+  std::vector<Messenger> fSubset;
   // AddToSubset(): the windows a subset feel is for
   BWindowLook fWindowLook = BWindowLook::Titled;
   bool fLookFrames = false;
@@ -814,7 +814,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   // DisableUpdates(); a frame waits meanwhile
   bool fUpdateDeferred = false;
   Clock::Time fPulseRate = std::chrono::milliseconds(500);
-  std::unique_ptr<BMessageRunner> fPulseRunner;
+  std::unique_ptr<MessageRunner> fPulseRunner;
   std::shared_ptr<const look::ControlLook> fLook;
   look::Palette fPalette;
   // the application's colors for this frame
@@ -836,13 +836,13 @@ class NGUI_EXPORT BWindow : public BLooper {
   // destroyed after the message being dispatched
   const BView* fCursorView = nullptr;
   std::optional<std::uint8_t> fFrameCursor;
-  // NewGUI (18.9): a resize cursor (a BCursorID) over
+  // NewGUI (18.9): a resize cursor (a StandardCursor) over
   // the part of NewGUI's frame that resizes, before
   // the cursor of the view under the mouse
   std::vector<std::string> fDropPaths;
   std::string fDropText;
   bool fDropTextSeen = false;
-  BMessage fDropData;
+  Message fDropData;
   // MIME data of a drop from another application
   BView* fDragView = nullptr;
   std::uint64_t fViewsDetached = 0;
@@ -852,13 +852,13 @@ class NGUI_EXPORT BWindow : public BLooper {
   struct Drag;
   std::unique_ptr<Drag> fDrag;
   // a drag started in this window (DragMessage())
-  std::optional<BMessage> fDragOver;
+  std::optional<Message> fDragOver;
   // the message dragged over this window, for the
   // exit of its view
   // the view under the mouse whose cursor shows
   std::unique_ptr<widgets::details::ToolTipPopup> fToolTip;
   // the tooltip shown, once one was
-  std::unique_ptr<BMessageRunner> fIdleRunner;
+  std::unique_ptr<MessageRunner> fIdleRunner;
   Clock::Time fLastMove{0};
   bool fIdlePending = false;
   bool fInViewTransaction = false;
@@ -873,7 +873,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   // its code may be a plugin's (declared before it, so
   // that it goes after it)
   std::unique_ptr<look::WindowDecorator> fDecorator;
-  // the frame NewGUI draws (BWindowFrames::Look),
+  // the frame NewGUI draws (WindowFrames::look),
   // nullptr for the window system's
   struct FrameTracking;
   std::unique_ptr<FrameTracking> fFrameTracking;

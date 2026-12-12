@@ -52,7 +52,7 @@ accesskit_role role_of(const accessibility::AccessibleInfo& info) {
     case accessibility::AccessibleRole::label:
       return ACCESSKIT_ROLE_LABEL;
     case accessibility::AccessibleRole::button:
-      return info.states.Has(accessibility::AccessibleState::is_default)
+      return info.states.has(accessibility::AccessibleState::is_default)
                  ? ACCESSKIT_ROLE_DEFAULT_BUTTON
                  : ACCESSKIT_ROLE_BUTTON;
     case accessibility::AccessibleRole::check_box:
@@ -154,7 +154,7 @@ std::uint64_t item_id(std::uint64_t owner, std::int32_t item) {
 accesskit_tree_info* tree_info(std::uint64_t root) {
   accesskit_tree_info* info = accesskit_tree_info_new(root);
   accesskit_tree_info_set_toolkit_name(info, "NewGUI");
-  accesskit_tree_info_set_toolkit_version(info, kVersionString);
+  accesskit_tree_info_set_toolkit_version(info, version_string);
   return info;
 }
 
@@ -262,12 +262,12 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
   }
 
   const accessibility::AccessibleStates states = info.states;
-  if (states.Has(accessibility::AccessibleState::disabled)) {
+  if (states.has(accessibility::AccessibleState::disabled)) {
     accesskit_node_set_disabled(made);
   }
-  if (states.Has(accessibility::AccessibleState::mixed)) {
+  if (states.has(accessibility::AccessibleState::mixed)) {
     accesskit_node_set_toggled(made, ACCESSKIT_TOGGLED_MIXED);
-  } else if (states.Has(accessibility::AccessibleState::checked)) {
+  } else if (states.has(accessibility::AccessibleState::checked)) {
     accesskit_node_set_toggled(made, ACCESSKIT_TOGGLED_TRUE);
   } else if (info.role == accessibility::AccessibleRole::check_box ||
              info.role == accessibility::AccessibleRole::radio_button ||
@@ -275,22 +275,22 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
              info.role == accessibility::AccessibleRole::toggle_switch) {
     accesskit_node_set_toggled(made, ACCESSKIT_TOGGLED_FALSE);
   }
-  if (states.Has(accessibility::AccessibleState::selected)) {
+  if (states.has(accessibility::AccessibleState::selected)) {
     accesskit_node_set_selected(made, true);
   }
-  if (states.Has(accessibility::AccessibleState::expanded)) {
+  if (states.has(accessibility::AccessibleState::expanded)) {
     accesskit_node_set_expanded(made, true);
-  } else if (states.Has(accessibility::AccessibleState::collapsed)) {
+  } else if (states.has(accessibility::AccessibleState::collapsed)) {
     accesskit_node_set_expanded(made, false);
   }
-  if (states.Has(accessibility::AccessibleState::read_only)) {
+  if (states.has(accessibility::AccessibleState::read_only)) {
     accesskit_node_set_read_only(made);
   }
-  if (states.Has(accessibility::AccessibleState::modal)) {
+  if (states.has(accessibility::AccessibleState::modal)) {
     accesskit_node_set_modal(made);
   }
   for (const ActionPair& action : actions) {
-    if (info.actions.Has(action.ours)) {
+    if (info.actions.has(action.ours)) {
       accesskit_node_add_action(made, action.theirs);
     }
   }
@@ -334,8 +334,7 @@ accesskit_tree_update* make_placeholder_update(std::uint64_t id,
   return update;
 }
 
-std::optional<BMessage> action_message(
-    const accesskit_action_request& request) {
+std::optional<Message> action_message(const accesskit_action_request& request) {
   const ActionPair* pair = nullptr;
   for (const ActionPair& action : actions) {
     if (action.theirs == request.action) {
@@ -347,16 +346,16 @@ std::optional<BMessage> action_message(
   if (pair == nullptr || request.target_node > largest) {
     return std::nullopt;
   }
-  BMessage message(accessibility::accessible_action);
-  (void)message.AddInt64("node",
-                         static_cast<std::int64_t>(request.target_node));
-  (void)message.AddInt32("action", static_cast<std::int32_t>(pair->ours));
+  Message message(accessibility::accessible_action);
+  (void)message.add_int64("node",
+                          static_cast<std::int64_t>(request.target_node));
+  (void)message.add_int32("action", static_cast<std::int32_t>(pair->ours));
   if (request.data.has_value) {
     const accesskit_action_data& data = request.data.value;
     if (data.tag == ACCESSKIT_ACTION_DATA_VALUE && data.value != nullptr) {
-      (void)message.AddString("value", data.value);
+      (void)message.add_string("value", data.value);
     } else if (data.tag == ACCESSKIT_ACTION_DATA_NUMERIC_VALUE) {
-      (void)message.AddDouble("number", data.numeric_value);
+      (void)message.add_double("number", data.numeric_value);
     } else if (data.tag == ACCESSKIT_ACTION_DATA_SET_TEXT_SELECTION) {
       // positions in text runs: items of the target's node
       const accesskit_text_selection& selection = data.set_text_selection;
@@ -371,12 +370,12 @@ std::optional<BMessage> action_message(
             index, static_cast<std::size_t>(
                        std::numeric_limits<std::int32_t>::max())));
       };
-      (void)message.AddInt32("anchorItem", item(selection.anchor.node));
-      (void)message.AddInt32("anchorCharacter",
-                             character(selection.anchor.character_index));
-      (void)message.AddInt32("focusItem", item(selection.focus.node));
-      (void)message.AddInt32("focusCharacter",
-                             character(selection.focus.character_index));
+      (void)message.add_int32("anchorItem", item(selection.anchor.node));
+      (void)message.add_int32("anchorCharacter",
+                              character(selection.anchor.character_index));
+      (void)message.add_int32("focusItem", item(selection.focus.node));
+      (void)message.add_int32("focusCharacter",
+                              character(selection.focus.character_index));
     }
   }
   return message;
@@ -384,7 +383,7 @@ std::optional<BMessage> action_message(
 
 // #pragma mark - AccessKitBridge
 
-AccessKitBridge::AccessKitBridge(BMessenger target, std::string title)
+AccessKitBridge::AccessKitBridge(Messenger target, std::string title)
     : target_(std::move(target)), title_(std::move(title)) {
   std::scoped_lock bridges(live_bridges_lock);
   number_ = ++last_bridge;
@@ -392,7 +391,7 @@ AccessKitBridge::AccessKitBridge(BMessenger target, std::string title)
 }
 
 std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
-                                                         BMessenger target,
+                                                         Messenger target,
                                                          std::string title) {
   if constexpr (!has_accesskit_adapter) {
     return nullptr;
@@ -531,7 +530,7 @@ accesskit_tree_update* AccessKitBridge::current_update() {
 // Assistive technology begins to listen (on Linux on AccessKit's thread,
 // on Windows and macOS on the window's, the main thread).
 accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
-  BMessenger target;
+  Messenger target;
   {
     std::scoped_lock bridges(live_bridges_lock);
     AccessKitBridge* bridge = bridge_of(userdata);
@@ -544,7 +543,7 @@ accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
     target = bridge->target_;
   }
   // sent without live_bridges_lock, which a bridge going elsewhere waits for
-  (void)target.SendMessage(accessibility::accessibility_requested);
+  (void)target.send_message(accessibility::accessibility_requested);
   std::scoped_lock bridges(live_bridges_lock);
   AccessKitBridge* bridge = bridge_of(userdata);
   return bridge != nullptr ? bridge->current_update() : nullptr;
@@ -552,12 +551,12 @@ accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
 
 void AccessKitBridge::action(accesskit_action_request* request,
                              void* userdata) {
-  std::optional<BMessage> message = action_message(*request);
+  std::optional<Message> message = action_message(*request);
   accesskit_action_request_free(request);
   if (!message.has_value()) {
     return;
   }
-  BMessenger target;
+  Messenger target;
   {
     std::scoped_lock bridges(live_bridges_lock);
     AccessKitBridge* bridge = bridge_of(userdata);
@@ -567,7 +566,7 @@ void AccessKitBridge::action(accesskit_action_request* request,
     std::scoped_lock lock(bridge->lock_);
     target = bridge->target_;
   }
-  (void)target.SendMessage(*message);
+  (void)target.send_message(*message);
 }
 
 void AccessKitBridge::deactivated(void* userdata) {

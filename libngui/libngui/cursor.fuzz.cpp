@@ -28,14 +28,14 @@ NGUI_FUZZ_TARGET(Cursor) {
   // the conversion reads bitmaps of any color space.
   //
   using namespace ngui;
-  const BCursor r5(data);
-  const bool wellFormed = data.size() == 68 && data[0] == 16 && data[1] == 1 &&
-                          data[2] < 16 && data[3] < 16;
-  NGUI_FUZZ_CHECK(r5.InitCheck().has_value() == wellFormed);
-  if (wellFormed) {
+  const Cursor r5(data);
+  const bool well_formed = data.size() == 68 && data[0] == 16 && data[1] == 1 &&
+                           data[2] < 16 && data[3] < 16;
+  NGUI_FUZZ_CHECK(r5.init_check().has_value() == well_formed);
+  if (well_formed) {
     NGUI_FUZZ_CHECK(
-        r5.Shape().image != nullptr && r5.Shape().image->width == 16 &&
-        r5.Shape().image->rgba.size() == static_cast<std::size_t>(16 * 16 * 4));
+        r5.shape().image != nullptr && r5.shape().image->width == 16 &&
+        r5.shape().image->rgba.size() == static_cast<std::size_t>(16 * 16 * 4));
   }
 
   if (data.size() < 11) {
@@ -44,19 +44,19 @@ NGUI_FUZZ_TARGET(Cursor) {
   const float width = static_cast<float>(1 + data[0] % 32);
   const float height = static_cast<float>(1 + data[1] % 32);
   const auto space = static_cast<gfx::ColorSpace>(data[2] % 15);
-  float hotspotX = 0;
-  float hotspotY = 0;
-  std::memcpy(&hotspotX, data.data() + 3, 4);
-  std::memcpy(&hotspotY, data.data() + 7, 4);
+  float hotspot_x = 0;
+  float hotspot_y = 0;
+  std::memcpy(&hotspot_x, data.data() + 3, 4);
+  std::memcpy(&hotspot_y, data.data() + 7, 4);
   gfx::Bitmap bitmap({0, 0, width, height}, space);
   if (bitmap.is_valid()) {
     const std::span<const std::uint8_t> pixels = data.subspan(11);
     (void)bitmap.import_bits(pixels, bitmap.bytes_per_row(), 0, space);
   }
-  const BCursor cursor(bitmap, {hotspotX, hotspotY});
-  NGUI_FUZZ_CHECK(cursor.InitCheck().has_value() == bitmap.is_valid());
+  const Cursor cursor(bitmap, {hotspot_x, hotspot_y});
+  NGUI_FUZZ_CHECK(cursor.init_check().has_value() == bitmap.is_valid());
   if (bitmap.is_valid()) {
-    const platform::extension::CursorImage& image = *cursor.Shape().image;
+    const platform::extension::CursorImage& image = *cursor.shape().image;
     NGUI_FUZZ_CHECK(image.width == static_cast<std::int32_t>(width) &&
                     image.height == static_cast<std::int32_t>(height));
     NGUI_FUZZ_CHECK(image.rgba.size() ==

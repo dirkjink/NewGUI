@@ -337,9 +337,9 @@ class NGUI_EXPORT TextSystem {
        collection has several) for the process (Haiku's
        Font::load_font(), BFont's way to it): its family
        and style from its name table, now in styles().
-       InvalidArgument if a font of that family and style
-       exists, NotFound or BadData if the file cannot be
-       read or is no font; NotSupported by default. */
+       invalid_argument if a font of that family and style
+       exists, not_found or bad_data if the file cannot be
+       read or is no font; not_supported by default. */
   virtual std::expected<FontFamilyStyle, Error> add_font(
       std::span<const std::byte> data, std::uint32_t face_index = 0) const;
   /*!< As above, from the bytes of a font file (copied).
@@ -349,7 +349,7 @@ class NGUI_EXPORT TextSystem {
   /*!< Takes a font that add_font() added out of styles()
        (Haiku's BFont::UnloadFont()); the file stays
        loaded, since glyph runs and backends may still
-       draw it. NotFound for any other font; NotSupported
+       draw it. not_found for any other font; not_supported
        by default. */
 
   static const TextSystem& get_default();

@@ -49,15 +49,15 @@ class ButtonWindow : public BWindow {
   explicit ButtonWindow(std::atomic<int>& presses)
       : BWindow({200, 200, 420, 300}, "Accessible", BWindowLook::Titled), fPresses(presses) {
     AddChild(std::make_unique<widgets::Button>(gfx::Rect{20, 20, 200, 60}, "press", "Press me",
-                                               std::make_unique<BMessage>(kPressed)));
+                                               std::make_unique<Message>(kPressed)));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kPressed) {
       fPresses++;
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
  private:
@@ -111,9 +111,9 @@ TEST(SdlCocoaAccessibilityTest, VoiceOverFindsAndPressesAButton) {
     GTEST_SKIP() << "no Cocoa video: " << platform.error().message;
   }
   SdlPlatform* raw = platform->get();
-  BApplication app("application/x-vnd.ngui-cocoa-test");
-  app.SetPulseRate(Clock::Time::zero());
-  (void)app.UsePlatform(std::move(*platform));
+  Application app("application/x-vnd.ngui-cocoa-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  (void)app.use_platform(std::move(*platform));
   std::atomic<int> presses = 0;
   bool found = false;
   bool pressed = false;
@@ -121,7 +121,7 @@ TEST(SdlCocoaAccessibilityTest, VoiceOverFindsAndPressesAButton) {
   // When
   std::thread steps([&] {
     const auto deadline = std::chrono::steady_clock::now() + 10s;
-    // until Run() has made the platform the current one: the
+    // until run() has made the platform the current one: the
     // application's messenger is valid before, but a window made then
     // gets no Cocoa window
     while (ngui::platform::extension::current() != raw &&
@@ -130,7 +130,7 @@ TEST(SdlCocoaAccessibilityTest, VoiceOverFindsAndPressesAButton) {
     }
     auto window = std::make_unique<ButtonWindow>(presses);
     window->Show();
-    (void)BLooper::Run(std::move(window));
+    (void)Looper::run(std::move(window));
     // on the main thread, as AppKit wants: until the tree is there
     const auto onMain = [raw](std::function<void()> work) {
       std::promise<void> done;
@@ -159,9 +159,9 @@ TEST(SdlCocoaAccessibilityTest, VoiceOverFindsAndPressesAButton) {
     while (found && presses == 0 && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
-    (void)AppMessenger().SendMessage(kQuitRequested);
+    (void)app_messenger().send_message(msg_quit_requested);
   });
-  (void)app.Run();
+  (void)app.run();
   steps.join();
 
   // Then

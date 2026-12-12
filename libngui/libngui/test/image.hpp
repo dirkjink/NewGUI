@@ -84,13 +84,13 @@ class NGUI_TESTKIT_EXPORT Image {
   std::vector<std::uint8_t> bytes_;
 };
 
-/*! Decodes a PNG of any color type and depth to RGBA8. Fails with BadData if
-    \a data is no PNG, and with OutOfRange if the image exceeds
+/*! Decodes a PNG of any color type and depth to RGBA8. Fails with bad_data if
+    \a data is no PNG, and with out_of_range if the image exceeds
     max_image_dimension or max_image_pixels. */
 NGUI_TESTKIT_EXPORT
 std::expected<Image, Error> decode_png(std::span<const std::byte> data);
 
-/*! Reads and decodes the PNG file at \a path; IoError if it cannot be read. */
+/*! Reads and decodes the PNG file at \a path; io_error if it cannot be read. */
 NGUI_TESTKIT_EXPORT
 std::expected<Image, Error> read_png(const std::filesystem::path& path);
 

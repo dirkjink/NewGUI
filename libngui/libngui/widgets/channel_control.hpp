@@ -27,14 +27,14 @@ namespace ngui::widgets {
     Each channel starts at 0 between 0 and 100. Subclasses draw it and say
     how many channels they can have (ChannelSlider).
 
-    Invoke() adds "be:current_channel" to the message; invoke_channel() also
+    invoke() adds "be:current_channel" to the message; invoke_channel() also
     each channel's value as "be:channel_value" and whether it changed as
     "be:channel_changed".
 
     Differences to Haiku: the values are kept in vectors (Haiku's
     SetChannelCount() copied too few bytes, get_limits() wrote one value per
     channel into its two pointers: NewGUI's gives channel 0's); errors as
-    std::expected (OutOfRange for a channel, InvalidArgument for a minimum
+    std::expected (out_of_range for a channel, invalid_argument for a minimum
     above its maximum); labels as std::string_view, empty for none. The
     scripting properties Haiku lists ("ChannelCount", "current_channel",
     "MaxLimitLabel", "MinLimitLabel") are answered; Haiku only listed them.
@@ -43,15 +43,13 @@ namespace ngui::widgets {
 class NGUI_EXPORT ChannelControl : public Control {
  public:
   ChannelControl(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> model,
-                 std::int32_t channel_count = 1,
+                 std::unique_ptr<Message> model, std::int32_t channel_count = 1,
                  BResizingMode resizing_mode = kFollowLeftTop,
                  BViewFlags flags = BViewFlag::WillDraw);
   /*!< A control at \a frame with \a channel_count
        channels that sends \a model. */
   ChannelControl(std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> model,
-                 std::int32_t channel_count = 1,
+                 std::unique_ptr<Message> model, std::int32_t channel_count = 1,
                  BViewFlags flags = BViewFlag::WillDraw);
   /*!< A control for a layout. */
   ~ChannelControl() override;
@@ -61,28 +59,28 @@ class NGUI_EXPORT ChannelControl : public Control {
   void KeyDown(std::string_view bytes) override = 0;
   void GetPreferredSize(float* width, float* height) override = 0;
 
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< Scripting of its properties; otherwise as
        Control's. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Itself for its properties. */
-  std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
+  std::expected<void, Error> get_supported_suites(Message* data) override;
   /*!< "suite/vnd.Be-channel-control" and Control's. */
 
-  virtual void set_modification_message(std::unique_ptr<BMessage> message);
+  virtual void set_modification_message(std::unique_ptr<Message> message);
   /*!< What it sends while a value is being changed;
        nullptr for nothing. */
-  BMessage* modification_message() const;
+  Message* modification_message() const;
   /*!< The modification message, or nullptr. */
 
-  std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
+  std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /*!< As Control's, with "be:current_channel". */
   virtual std::expected<void, Error> invoke_channel(
-      const BMessage* message = nullptr, std::int32_t from_channel = 0,
+      const Message* message = nullptr, std::int32_t from_channel = 0,
       std::int32_t channel_count = -1, std::span<const bool> mask = {});
-  /*!< As Invoke(), with the values of the channels from
+  /*!< As invoke(), with the values of the channels from
        \a from_channel (all to the end for -1) as
        "be:channel_value" and "be:channel_changed" (from
        \a mask, true without one). */
@@ -92,7 +90,7 @@ class NGUI_EXPORT ChannelControl : public Control {
 
   virtual std::expected<void, Error> set_current_channel(std::int32_t channel);
   /*!< Which channel the control's value is;
-       OutOfRange if there is none. */
+       out_of_range if there is none. */
   std::int32_t current_channel() const;
   /*!< The current channel. */
   virtual std::int32_t count_channels() const;
@@ -101,7 +99,7 @@ class NGUI_EXPORT ChannelControl : public Control {
   /*!< How many it can have. */
   virtual std::expected<void, Error> set_channel_count(std::int32_t count);
   /*!< Fewer or more channels (new ones at 0 from 0 to
-       100); OutOfRange below 0 or from
+       100); out_of_range below 0 or from
        max_channel_count(). */
 
   std::int32_t value_for(std::int32_t channel) const;
@@ -194,7 +192,7 @@ class NGUI_EXPORT ChannelControl : public Control {
   std::string min_label_;
   std::string max_label_;
   std::map<std::int32_t, LimitLabel> multi_labels_;
-  std::unique_ptr<BMessage> modification_msg_;
+  std::unique_ptr<Message> modification_msg_;
 };
 
 }  // namespace ngui::widgets

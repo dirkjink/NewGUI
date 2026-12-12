@@ -250,10 +250,10 @@ void details::ToolTipPopup::hide() {
   hidden_ = true;
   const Clock::Time delay = ToolTipManager::manager()->hide_delay();
   if (delay > Clock::Time::zero()) {
-    closer_ = std::make_unique<BMessageRunner>(
-        BMessenger(window_), BMessage(details::tool_tip_close), delay, 1);
+    closer_ = std::make_unique<MessageRunner>(
+        Messenger(window_), Message(details::tool_tip_close), delay, 1);
   } else {
-    (void)BMessenger(window_).SendMessage(details::tool_tip_close);
+    (void)Messenger(window_).send_message(details::tool_tip_close);
   }
 }
 

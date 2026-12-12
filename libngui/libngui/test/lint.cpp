@@ -5,7 +5,7 @@
  */
 
 // The layout lint and the layout snapshot of specification 20.5 and 20.6,
-// on the window's thread (RunOnLooper()).
+// on the window's thread (run_on_looper()).
 
 #include <libngui/test/lint.hpp>
 
@@ -84,7 +84,7 @@ struct Entry {
 bool excluded(const BView& view, const std::string& path,
               const LintOptions& options) {
   return std::ranges::any_of(options.exclude, [&](const std::string& excluded) {
-    return excluded == view.Name() || excluded == path;
+    return excluded == view.name() || excluded == path;
   });
 }
 
@@ -97,7 +97,7 @@ void collect(BView* view, const std::string& path, const LintOptions& options,
   entries->push_back({view, path, view->ConvertToWindow(view->Bounds())});
   for (std::int32_t i = 0; i < view->CountChildren(); i++) {
     BView* child = view->ChildAt(i);
-    collect(child, path + "/" + child->Name(), options, entries);
+    collect(child, path + "/" + child->name(), options, entries);
   }
 }
 
@@ -136,7 +136,7 @@ bool needs_name(const accessibility::AccessibleInfo& info) {
     case accessibility::AccessibleRole::tree_table:
       return true;
     case accessibility::AccessibleRole::multiline_text_input:
-      return !info.states.Has(accessibility::AccessibleState::read_only);
+      return !info.states.has(accessibility::AccessibleState::read_only);
     default:
       return false;
   }
@@ -150,7 +150,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
   std::vector<Entry> entries;
   for (std::int32_t i = 0; i < window.CountChildren(); i++) {
     BView* top = window.ChildAt(i);
-    collect(top, top->Name(), options, &entries);
+    collect(top, top->name(), options, &entries);
   }
   std::vector<LintFinding> findings;
   const auto add = [&](LintCheck check, LintSeverity severity,
@@ -250,7 +250,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
   if (options.focus_order) {
     const Entry* previous = nullptr;
     for (const Entry& entry : entries) {
-      if (!entry.view->Flags().Has(BViewFlag::Navigable)) {
+      if (!entry.view->Flags().has(BViewFlag::Navigable)) {
         continue;
       }
       if (previous != nullptr &&
@@ -281,7 +281,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
 
 void layout_lines(const BView& view, int depth, std::ostringstream& out) {
   out << std::string(static_cast<std::size_t>(depth) * 2, ' ')
-      << class_name(view) << " \"" << view.Name() << "\" "
+      << class_name(view) << " \"" << view.name() << "\" "
       << rect_text(view.Frame());
   if (view.IsHidden()) {
     out << " hidden";
@@ -339,9 +339,9 @@ LintReport lint(const WindowRef& window, const LintOptions& options) {
   if (platform_window == nullptr) {
     return report;
   }
-  (void)RunOnLooper(
+  (void)ngui::details::run_on_looper(
       platform_window->target(),
-      [&](BLooper& looper) {
+      [&](Looper& looper) {
         if (auto* target = dynamic_cast<BWindow*>(&looper)) {
           report.findings = lint_window(*target, options);
         }
@@ -356,9 +356,9 @@ std::string layout_text(const WindowRef& window) {
   if (platform_window == nullptr) {
     return {};
   }
-  (void)RunOnLooper(
+  (void)ngui::details::run_on_looper(
       platform_window->target(),
-      [&](BLooper& looper) {
+      [&](Looper& looper) {
         auto* target = dynamic_cast<BWindow*>(&looper);
         if (target == nullptr) {
           return;
@@ -383,7 +383,7 @@ std::vector<LintConfiguration> default_lint_matrix() {
 
 LintReport lint_matrix(
     std::span<const LintConfiguration> configurations,
-    const std::function<std::unique_ptr<BApplication>()>& make_application,
+    const std::function<std::unique_ptr<Application>()>& make_application,
     const std::function<void(Driver&)>& open_windows,
     const LintOptions& options) {
   LintReport report;
@@ -404,10 +404,10 @@ LintReport lint_matrix(
       (void)look::LookRegistry::get_default().set_current(configuration.look);
     }
     {
-      std::unique_ptr<BApplication> app = make_application();
+      std::unique_ptr<Application> app = make_application();
       platform::HeadlessPlatform::Options screen;
       screen.scale = configuration.scale;
-      (void)app->UsePlatform(
+      (void)app->use_platform(
           std::make_unique<platform::HeadlessPlatform>(screen));
       Driver driver(*app);
       open_windows(driver);

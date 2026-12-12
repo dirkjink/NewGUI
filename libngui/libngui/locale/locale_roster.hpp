@@ -63,7 +63,7 @@ class NGUI_EXPORT LocaleRoster {
        \<domain\>.mo in \a directories (by default those of
        catalog_directories()). "x-pseudo" takes pseudo(); an
        English language before any catalog takes none (the
-       texts are English). NotFound, and no catalog, if
+       texts are English). not_found, and no catalog, if
        none is there. */
 
   static std::vector<std::string> catalog_directories();

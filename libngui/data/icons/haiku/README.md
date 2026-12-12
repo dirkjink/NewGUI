@@ -9,7 +9,7 @@ ported. The converter reads HVIF too, for an application's own icon (the
 ## Contents
 
 - `svg/` – 708 SVGs converted from Icon-O-Matic native files (`IMSG` +
-  flattened BMessage; native `HMF1`, BeOS R5 `1BOF` and Dano `2BOF` message
+  flattened Message; native `HMF1`, BeOS R5 `1BOF` and Dano `2BOF` message
   formats), including `flags/` and `Pulse/`.
 - `wonderbrush-png/` – the 6 `*.wonderbrush` documents flattened to PNG. They
   consist of imported bitmaps, shapes and text, so there is no vector source;

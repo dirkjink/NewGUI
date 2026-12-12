@@ -8,7 +8,7 @@
  * b1d497bb69), _BTextInput_, without archiving. NewGUI: make_resizable(true)
  * is set_word_wrap(false) (the text view does not resize itself, as in Haiku
  * without a container view); the modification message is sent with
- * Invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
+ * invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
  *
  * Authors (Haiku):
  *      Frans van Nispen (xlr8@tref.nl)
@@ -46,7 +46,7 @@ void TextInput::KeyDown(std::string_view bytes) {
       }
 
       if (!previous_text_.has_value() || text() != *previous_text_) {
-        (void)control->Invoke();
+        (void)control->invoke();
         previous_text_ = std::string(text());
       }
 
@@ -82,7 +82,7 @@ void TextInput::MakeFocus(bool state) {
     widgets::TextField* control = text_control();
     if (control != nullptr &&
         (!previous_text_.has_value() || text() != *previous_text_)) {
-      (void)control->Invoke();
+      (void)control->invoke();
     }
 
     previous_text_.reset();
@@ -107,7 +107,7 @@ gfx::Size TextInput::MinSize() {
 
 void TextInput::set_initial_text() { previous_text_ = std::string(text()); }
 
-void TextInput::paste(BClipboard* clipboard) {
+void TextInput::paste(Clipboard* clipboard) {
   widgets::TextView::paste(clipboard);
   Invalidate();
 }
@@ -125,7 +125,7 @@ void TextInput::insert_text(std::string_view text, std::int32_t offset,
 
   if (widgets::TextField* control = text_control();
       control != nullptr && control->modification_message() != nullptr) {
-    (void)control->Invoke(control->modification_message());
+    (void)control->invoke(control->modification_message());
   }
 }
 
@@ -134,7 +134,7 @@ void TextInput::delete_text(std::int32_t from_offset, std::int32_t to_offset) {
 
   if (widgets::TextField* control = text_control();
       control != nullptr && control->modification_message() != nullptr) {
-    (void)control->Invoke(control->modification_message());
+    (void)control->invoke(control->modification_message());
   }
 }
 

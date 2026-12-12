@@ -205,7 +205,7 @@ TEST(DbusAccessKitTest, AnAdapterFreedBeforeAccessKitTookItCallsNoHandler) {
     GTEST_SKIP() << "the desktop's accessibility bus runs";
   }
   const std::unique_ptr<platform::details::AccessKitBridge> listening =
-      platform::details::AccessKitBridge::create(nullptr, BMessenger(),
+      platform::details::AccessKitBridge::create(nullptr, Messenger(),
                                                  "Listening");
   ASSERT_NE(listening, nullptr);
   if (!wait_until_active(*listening)) {
@@ -214,12 +214,11 @@ TEST(DbusAccessKitTest, AnAdapterFreedBeforeAccessKitTookItCallsNoHandler) {
   }
 
   // When
-  platform::details::AccessKitBridge::create(nullptr, BMessenger(),
+  platform::details::AccessKitBridge::create(nullptr, Messenger(),
                                              "Closed at once")
       .reset();
   const std::unique_ptr<platform::details::AccessKitBridge> after =
-      platform::details::AccessKitBridge::create(nullptr, BMessenger(),
-                                                 "After");
+      platform::details::AccessKitBridge::create(nullptr, Messenger(), "After");
   ASSERT_NE(after, nullptr);
   const bool after_active = wait_until_active(*after);
 

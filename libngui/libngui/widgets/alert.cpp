@@ -48,7 +48,7 @@ namespace ngui::widgets {
 
 namespace {
 
-constexpr std::uint32_t alert_button_msg = FourCharCode("ALTB");
+constexpr std::uint32_t alert_button_msg = four_char_code("ALTB");
 
 constexpr float button_offset_spacing = 62.0f;
 constexpr float button_usual_width = 55.0f;
@@ -68,8 +68,8 @@ float large_icon_size() {
 // The screen the point is on (the primary one, without a platform 640 ×
 // 480, as Haiku's fallback).
 gfx::Rect screen_frame_at(std::optional<gfx::Point> where = std::nullopt) {
-  const detail::PlatformUse use;
-  if (platform::extension::Platform* platform = use.Get()) {
+  const ngui::details::PlatformUse use;
+  if (platform::extension::Platform* platform = use.get()) {
     const std::vector<platform::extension::DisplayInfo> displays =
         platform->displays();
     if (where.has_value()) {
@@ -215,28 +215,29 @@ class AlertIconView : public BView {
 }  // namespace
 
 // Presses the button whose key was typed (Haiku's _BAlertFilter_).
-class Alert::KeyFilter : public BMessageFilter {
+class Alert::KeyFilter : public MessageFilter {
  public:
-  explicit KeyFilter(Alert* alert) : BMessageFilter(kKeyDown), alert_(alert) {}
+  explicit KeyFilter(Alert* alert)
+      : MessageFilter(msg_key_down), alert_(alert) {}
 
-  BFilterResult Filter(BMessage* message, BHandler** /* target*/) override {
-    if (message->what != kKeyDown) {
-      return BFilterResult::Dispatch;
+  FilterResult filter(Message* message, Handler** /* target*/) override {
+    if (message->what != msg_key_down) {
+      return FilterResult::dispatch;
     }
 
-    const auto bytes = message->FindString("bytes");
+    const auto bytes = message->find_string("bytes");
     if (!bytes.has_value() || bytes->size() != 1) {
-      return BFilterResult::Dispatch;
+      return FilterResult::dispatch;
     }
 
     const char byte = (*bytes)[0];
     for (std::int32_t i = 0; i < alert_->count_buttons(); ++i) {
       if (byte == alert_->shortcut(i) && alert_->button_at(i) != nullptr) {
         alert_->button_at(i)->KeyDown(" ");
-        return BFilterResult::Skip;
+        return FilterResult::skip;
       }
     }
-    return BFilterResult::Dispatch;
+    return FilterResult::dispatch;
   }
 
  private:
@@ -321,31 +322,31 @@ char Alert::shortcut(std::int32_t index) const {
   return 0;
 }
 
-std::expected<BMessenger, Error> Alert::go(std::unique_ptr<Alert> alert,
-                                           std::unique_ptr<BInvoker> invoker) {
+std::expected<Messenger, Error> Alert::go(std::unique_ptr<Alert> alert,
+                                          std::unique_ptr<Invoker> invoker) {
   if (alert == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no alert");
+    return failure(ErrorCode::invalid_argument, "no alert");
   }
   alert->invoker_ = std::move(invoker);
   return show_alert(std::move(alert));
 }
 
-std::expected<BMessenger, Error> Alert::go(
+std::expected<Messenger, Error> Alert::go(
     std::unique_ptr<Alert> alert,
     std::function<void(std::int32_t which)> done) {
   if (alert == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no alert");
+    return failure(ErrorCode::invalid_argument, "no alert");
   }
   alert->done_ = std::move(done);
   return show_alert(std::move(alert));
 }
 
-void Alert::MessageReceived(BMessage* message) {
+void Alert::message_received(Message* message) {
   if (message->what != alert_button_msg) {
-    return BWindow::MessageReceived(message);
+    return BWindow::message_received(message);
   }
 
-  const std::int32_t which = message->GetInt32("which", -1);
+  const std::int32_t which = message->get_int32("which", -1);
   if (which < 0 || reported_) {
     return;
   }
@@ -354,18 +355,18 @@ void Alert::MessageReceived(BMessage* message) {
   // alert has quit
   reported_ = true;
   if (invoker_ != nullptr) {
-    if (BMessage* out = invoker_->Message()) {
-      if (!out->ReplaceInt32("which", 0, which).has_value()) {
-        (void)out->AddInt32("which", which);
+    if (Message* out = invoker_->message()) {
+      if (!out->replace_int32("which", 0, which).has_value()) {
+        (void)out->add_int32("which", which);
       }
-      (void)invoker_->Invoke();
+      (void)invoker_->invoke();
     }
   }
   if (done_) {
     done_(which);
   }
 
-  (void)PostMessage(kQuitRequested);
+  (void)post_message(msg_quit_requested);
 }
 
 void Alert::add_button(std::string_view label, char key) {
@@ -456,12 +457,12 @@ void Alert::init(std::string_view text, std::string_view button1,
   add_button(button2);
   add_button(button3);
 
-  (void)AddCommonFilter(std::make_unique<KeyFilter>(this));
+  (void)add_common_filter(std::make_unique<KeyFilter>(this));
 }
 
 Button* Alert::create_button(std::int32_t which, std::string_view label) {
-  auto message = std::make_unique<BMessage>(alert_button_msg);
-  (void)message->AddInt32("which", which);
+  auto message = std::make_unique<Message>(alert_button_msg);
+  (void)message->add_int32("which", which);
 
   const std::string name = "_b" + std::to_string(which) + "_";
   return new Button(name, label, std::move(message));
@@ -564,10 +565,10 @@ gfx::Point Alert::position_in(const gfx::Rect& frame) const {
   return point;
 }
 
-std::expected<BMessenger, Error> Alert::show_alert(
+std::expected<Messenger, Error> Alert::show_alert(
     std::unique_ptr<Alert> alert) {
   if (alert->count_buttons() == 0) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "an alert must have at least one button");
   }
 
@@ -579,7 +580,7 @@ std::expected<BMessenger, Error> Alert::show_alert(
 
   alert->prepare(parent_frame.has_value() ? &*parent_frame : nullptr);
   alert->Show();
-  return BLooper::Run(std::move(alert));
+  return Looper::run(std::move(alert));
 }
 
 // #pragma mark - accessibility

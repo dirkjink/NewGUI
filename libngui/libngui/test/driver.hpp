@@ -35,7 +35,7 @@ class Driver;
 class WindowRef;
 
 /*! What a test fixes so that runs repeat (specification 20.3): a
-    ManualClock as Clock::Default() (rule T1: time moves only by
+    ManualClock as Clock::get_default() (rule T1: time moves only by
     Driver::advance()), English without a catalog. The text system stays
     the application's (FontTextSystem::create_bundled() gives the same
     metrics everywhere). Restores the defaults when it goes; one at a time.
@@ -44,7 +44,7 @@ class NGUI_TESTKIT_EXPORT TestEnvironment {
  public:
   TestEnvironment();
   /*!< Sets the clock, the language and Haiku's light
-       colors (BColorScheme::Light). */
+       colors (ColorScheme::light). */
   ~TestEnvironment();
   /*!< Restores the system clock and the user's
        languages. */
@@ -92,7 +92,7 @@ class NGUI_TESTKIT_EXPORT ViewRef {
 
   std::expected<void, Error> run(const std::function<void(BView&)>& work) const;
   /*!< Runs \a work with the view on its window's thread;
-       NotFound if it is gone. */
+       not_found if it is gone. */
 
   template <typename T, typename Work>
   auto with(Work work) const
@@ -104,9 +104,9 @@ class NGUI_TESTKIT_EXPORT ViewRef {
   friend class WindowRef;
   friend class Driver;
 
-  ViewRef(BMessenger window, BView* view);
+  ViewRef(Messenger window, BView* view);
 
-  BMessenger window_;
+  Messenger window_;
   BView* view_ = nullptr;
 };
 
@@ -159,10 +159,10 @@ class NGUI_TESTKIT_EXPORT WindowRef {
  private:
   friend class Driver;
 
-  WindowRef(Driver* driver, BMessenger target);
+  WindowRef(Driver* driver, Messenger target);
 
   Driver* driver_ = nullptr;
-  BMessenger target_;
+  Messenger target_;
 };
 
 /*! Drives an application in a test (specification 20.4): runs it on the
@@ -188,7 +188,7 @@ class NGUI_TESTKIT_EXPORT Driver {
   /*! The longest wait_for_idle() waits by default. */
   static constexpr std::chrono::milliseconds default_timeout{5000};
 
-  explicit Driver(BApplication& app);
+  explicit Driver(Application& app);
   /*!< Runs \a app on the headless platform (choosing it
        if \a app has no platform yet) on a thread of its
        own. init_check() tells whether that worked. */
@@ -199,7 +199,7 @@ class NGUI_TESTKIT_EXPORT Driver {
   Driver& operator=(const Driver&) = delete;
 
   std::expected<void, Error> init_check() const;
-  /*!< InvalidArgument if the application has another
+  /*!< invalid_argument if the application has another
        platform. */
   platform::HeadlessPlatform& platform() const;
   /*!< The headless platform. */
@@ -208,12 +208,12 @@ class NGUI_TESTKIT_EXPORT Driver {
       std::chrono::milliseconds timeout = default_timeout);
   /*!< Waits until the application is idle: no looper
        has a message queued or in hand, the platform has
-       no work, and no timer of Clock::Default() is due
-       (layout and drawing go as messages). TimedOut with
+       no work, and no timer of Clock::get_default() is due
+       (layout and drawing go as messages). timed_out with
        a report of what is busy otherwise. */
   std::expected<void, Error> advance(Clock::Time duration);
   /*!< Moves the TestEnvironment's clock forward (its
-       timers run) and waits until idle; InvalidArgument
+       timers run) and waits until idle; invalid_argument
        without a ManualClock. */
 
   WindowRef window(std::string_view title);
@@ -229,7 +229,7 @@ class NGUI_TESTKIT_EXPORT Driver {
   /*!< Moves the mouse to the middle of \a view, presses
        and releases \a buttons, as a click of the user;
        its window is activated first, as a window system
-       does. NotFound if the view is gone. */
+       does. not_found if the view is gone. */
   std::expected<void, Error> click_at(const WindowRef& window, gfx::Point where,
                                       std::int32_t buttons = 1,
                                       std::int32_t clicks = 1);
@@ -254,13 +254,12 @@ class NGUI_TESTKIT_EXPORT Driver {
        window. */
   std::expected<void, Error> perform_accessible_action(
       const WindowRef& window, std::uint64_t node,
-      accessibility::AccessibleAction action,
-      const BMessage& data = BMessage());
+      accessibility::AccessibleAction action, const Message& data = Message());
   /*!< Asks the view \a node of \a window's
        accessibility tree to do \a action, as assistive
        technology does (accessible_action with the items
        of \a data), and waits until idle: the view's
-       answer, NotFound if there is no such node. */
+       answer, not_found if there is no such node. */
   std::expected<void, Error> replay(const remote::Recording& recording);
   /*!< Plays \a recording back (specification 20.8): makes
        its look current, then sends each event to its
@@ -269,17 +268,17 @@ class NGUI_TESTKIT_EXPORT Driver {
        on to it, and the application gets idle after each
        event. The windows of its start are the windows now,
        in the order they were made, the windows made later
-       follow in that order. NotFound if there are not as
+       follow in that order. not_found if there are not as
        many windows at the start, or the window or popup of
        an event is not there when it comes (the application
-       went another way); InvalidArgument without a
+       went another way); invalid_argument without a
        ManualClock. Masked typing comes as it was recorded,
        as bullets. */
 
  private:
   friend class WindowRef;
 
-  platform::HeadlessWindow* platform_window(const BMessenger& target) const;
+  platform::HeadlessWindow* platform_window(const Messenger& target) const;
   platform::HeadlessWindow* key_window() const;
   std::expected<void, Error> send_key(platform::HeadlessWindow* window,
                                       std::string_view bytes,
@@ -293,7 +292,7 @@ class NGUI_TESTKIT_EXPORT Driver {
                                    std::int32_t buttons, std::int32_t clicks);
   std::string report() const;
 
-  BApplication& app_;
+  Application& app_;
   platform::HeadlessPlatform* platform_ = nullptr;
   std::thread runner_;
   std::optional<Error> error_;
@@ -319,9 +318,9 @@ ViewRef WindowRef::find(std::string_view name) const {
   const std::string wanted(name);
   return find_if([&](BView& view) {
     if constexpr (std::is_same_v<T, BView>) {
-      return view.Name() == wanted;
+      return view.name() == wanted;
     } else {
-      return view.Name() == wanted && dynamic_cast<T*>(&view) != nullptr;
+      return view.name() == wanted && dynamic_cast<T*>(&view) != nullptr;
     }
   });
 }

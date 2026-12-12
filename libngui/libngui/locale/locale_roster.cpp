@@ -69,7 +69,8 @@ std::expected<void, Error> LocaleRoster::load_catalog(
   }
   // a part the system cannot take is empty, and that file is not found
   const auto utf8_path = [](std::string_view text) {
-    return detail::PathFromUtf8(text).value_or(std::filesystem::path());
+    return ngui::details::path_from_utf8(text).value_or(
+        std::filesystem::path());
   };
   for (const std::string& language : preferred_languages()) {
     if (language == "x-pseudo") {
@@ -97,7 +98,8 @@ std::expected<void, Error> LocaleRoster::load_catalog(
     }
   }
   set_catalog(nullptr);
-  return Failure(ErrorCode::NotFound, "no catalog for the preferred languages");
+  return failure(ErrorCode::not_found,
+                 "no catalog for the preferred languages");
 }
 
 std::vector<std::string> LocaleRoster::catalog_directories() {
@@ -106,7 +108,7 @@ std::vector<std::string> LocaleRoster::catalog_directories() {
     return {};
   }
   const std::optional<std::filesystem::path> utf8 =
-      detail::PathFromUtf8(executable);
+      ngui::details::path_from_utf8(executable);
   if (!utf8.has_value()) {
     return {};
   }

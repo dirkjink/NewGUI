@@ -65,9 +65,9 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
     GTEST_SKIP() << "no Cocoa video: " << platform.error().message;
   }
   SdlPlatform* raw = platform->get();
-  BApplication app("application/x-vnd.ngui-cocoa-stacking-test");
-  app.SetPulseRate(Clock::Time::zero());
-  (void)app.UsePlatform(std::move(*platform));
+  Application app("application/x-vnd.ngui-cocoa-stacking-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  (void)app.use_platform(std::move(*platform));
   bool shown = false;
   bool twoSent = false;
   bool twoBehind = false;
@@ -77,7 +77,7 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
   // When
   std::thread steps([&] {
     const auto deadline = std::chrono::steady_clock::now() + 10s;
-    // until Run() has made the platform the current one: a window made
+    // until run() has made the platform the current one: a window made
     // before gets no Cocoa window
     while (ngui::platform::extension::current() != raw &&
            std::chrono::steady_clock::now() < deadline) {
@@ -108,10 +108,10 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
     };
     auto ownedOne = std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
     ownedOne->Show();
-    const BMessenger one = *BLooper::Run(std::move(ownedOne));
+    const Messenger one = *Looper::run(std::move(ownedOne));
     auto ownedTwo = std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
     ownedTwo->Show();
-    const BMessenger two = *BLooper::Run(std::move(ownedTwo));
+    const Messenger two = *Looper::run(std::move(ownedTwo));
     while (!shown && std::chrono::steady_clock::now() < deadline) {
       onMain([&] { shown = PlaceOf(@"One") >= 0 && PlaceOf(@"Two") >= 0; });
       if (!shown) {
@@ -120,15 +120,15 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
     }
     twoSent = AskSendBehind(two, one);
     twoBehind = behind(@"Two", @"One");
-    oneSent = AskSendBehind(one, BMessenger());
+    oneSent = AskSendBehind(one, Messenger());
     oneBehind = behind(@"One", @"Two");
-    (void)one.SendMessage(kQuitRequested);
-    (void)one.WaitForLooperQuit(5s);
-    (void)two.SendMessage(kQuitRequested);
-    (void)two.WaitForLooperQuit(5s);
-    (void)AppMessenger().SendMessage(kQuitRequested);
+    (void)one.send_message(msg_quit_requested);
+    (void)one.wait_for_looper_quit(5s);
+    (void)two.send_message(msg_quit_requested);
+    (void)two.wait_for_looper_quit(5s);
+    (void)app_messenger().send_message(msg_quit_requested);
   });
-  (void)app.Run();
+  (void)app.run();
   steps.join();
 
   // Then

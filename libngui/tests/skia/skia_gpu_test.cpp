@@ -87,7 +87,7 @@ class PbufferContext {
     const EGLint size[] = {EGL_WIDTH, width, EGL_HEIGHT, height, EGL_NONE};
     fSurface = eglCreatePbufferSurface(fDisplay, config, size);
     fContext = eglCreateContext(fDisplay, config, EGL_NO_CONTEXT, nullptr);
-    fValid = fSurface != EGL_NO_SURFACE && fContext != EGL_NO_CONTEXT &&
+    valid_ = fSurface != EGL_NO_SURFACE && fContext != EGL_NO_CONTEXT &&
              eglMakeCurrent(fDisplay, fSurface, fSurface, fContext) == EGL_TRUE;
   }
 
@@ -108,7 +108,7 @@ class PbufferContext {
   PbufferContext(const PbufferContext&) = delete;
   PbufferContext& operator=(const PbufferContext&) = delete;
 
-  bool Valid() const { return fValid; }
+  bool Valid() const { return valid_; }
 
   // The window a backend sees: no native handles, the pbuffer's size and
   // eglGetProcAddress() for the functions of OpenGL.
@@ -128,7 +128,7 @@ class PbufferContext {
   EGLDisplay fDisplay = EGL_NO_DISPLAY;
   EGLSurface fSurface = EGL_NO_SURFACE;
   EGLContext fContext = EGL_NO_CONTEXT;
-  bool fValid = false;
+  bool valid_ = false;
 };
 
 // What the default framebuffer of the current OpenGL context holds, read

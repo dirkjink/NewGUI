@@ -29,36 +29,36 @@ namespace {
 
 using namespace ngui;
 
-constexpr std::uint32_t kWhat = FourCharCode("TEST");
+constexpr std::uint32_t kWhat = four_char_code("TEST");
 
 // A message with one field of every flattenable type, the integers at
 // their limits, and a nested message.
-BMessage EveryType() {
-  BMessage nested(FourCharCode("NEST"));
-  (void)nested.AddString("inner", "ä");
+Message EveryType() {
+  Message nested(four_char_code("NEST"));
+  (void)nested.add_string("inner", "ä");
 
-  BMessage message(kWhat);
-  (void)message.AddBool("bool", true);
-  (void)message.AddInt8("int8", std::numeric_limits<std::int8_t>::min());
-  (void)message.AddUInt8("uint8", 255);
-  (void)message.AddInt16("int16", -32768);
-  (void)message.AddUInt16("uint16", 65535);
-  (void)message.AddInt32("int32", std::numeric_limits<std::int32_t>::min());
-  (void)message.AddUInt32("uint32", 0xdeadbeef);
-  (void)message.AddInt64("int64", std::numeric_limits<std::int64_t>::min());
-  (void)message.AddUInt64("uint64", std::numeric_limits<std::uint64_t>::max());
-  (void)message.AddFloat("float", -0.0f);
-  (void)message.AddDouble("double", std::numeric_limits<double>::quiet_NaN());
-  (void)message.AddString("string", "Grüße\n");
-  (void)message.AddPoint("point", {1.5f, -2});
-  (void)message.AddRect("rect", {0, 0, 10, 20});
-  (void)message.AddSize("size", {3, 4});
-  (void)message.AddColor("color", {0.25f, 0.5f, 0.75f, 1});
-  (void)message.AddMessage("message", nested);
+  Message message(kWhat);
+  (void)message.add_bool("bool", true);
+  (void)message.add_int8("int8", std::numeric_limits<std::int8_t>::min());
+  (void)message.add_uint8("uint8", 255);
+  (void)message.add_int16("int16", -32768);
+  (void)message.add_uint16("uint16", 65535);
+  (void)message.add_int32("int32", std::numeric_limits<std::int32_t>::min());
+  (void)message.add_uint32("uint32", 0xdeadbeef);
+  (void)message.add_int64("int64", std::numeric_limits<std::int64_t>::min());
+  (void)message.add_uint64("uint64", std::numeric_limits<std::uint64_t>::max());
+  (void)message.add_float("float", -0.0f);
+  (void)message.add_double("double", std::numeric_limits<double>::quiet_NaN());
+  (void)message.add_string("string", "Grüße\n");
+  (void)message.add_point("point", {1.5f, -2});
+  (void)message.add_rect("rect", {0, 0, 10, 20});
+  (void)message.add_size("size", {3, 4});
+  (void)message.add_color("color", {0.25f, 0.5f, 0.75f, 1});
+  (void)message.add_message("message", nested);
   const std::array<std::byte, 3> raw = {std::byte{1}, std::byte{0},
                                         std::byte{255}};
-  (void)message.AddData("raw", static_cast<BTypeCode>(FourCharCode("MyTy")),
-                        raw);
+  (void)message.add_data("raw", static_cast<TypeCode>(four_char_code("MyTy")),
+                         raw);
   return message;
 }
 
@@ -68,189 +68,191 @@ TEST(MessageTest, TypedFieldsKeepTheirItems) {
   // Success criteria: Items come back in the order they were added and
   // with their exact values; Get gives the item or the default; Replace
   // changes one item; Has tells whether an item of that type exists.
-  // Why it matters: BMessage is how every part of the toolkit talks
+  // Why it matters: Message is how every part of the toolkit talks
   // (module G2); ported code uses exactly these method families.
   //
   // Given
-  BMessage message(kWhat);
+  Message message(kWhat);
 
   // When
-  ASSERT_TRUE(message.AddInt32("value", 1).has_value());
-  ASSERT_TRUE(message.AddInt32("value", 2).has_value());
-  ASSERT_TRUE(message.AddString("label", "OK").has_value());
-  ASSERT_TRUE(message.AddRect("frame", {1, 2, 30, 40}).has_value());
-  ASSERT_TRUE(message.ReplaceInt32("value", 1, 3).has_value());
-  ASSERT_TRUE(message.AddPointer("target", &message).has_value());
+  ASSERT_TRUE(message.add_int32("value", 1).has_value());
+  ASSERT_TRUE(message.add_int32("value", 2).has_value());
+  ASSERT_TRUE(message.add_string("label", "OK").has_value());
+  ASSERT_TRUE(message.add_rect("frame", {1, 2, 30, 40}).has_value());
+  ASSERT_TRUE(message.replace_int32("value", 1, 3).has_value());
+  ASSERT_TRUE(message.add_pointer("target", &message).has_value());
 
   // Then
   EXPECT_EQ(message.what, kWhat);
-  EXPECT_EQ(*message.FindInt32("value"), 1);
-  EXPECT_EQ(*message.FindInt32("value", 1), 3);
-  EXPECT_EQ(*message.FindString("label"), "OK");
-  EXPECT_EQ(*message.FindRect("frame"), (gfx::Rect{1, 2, 30, 40}));
-  EXPECT_EQ(*message.FindPointer("target"), &message);
-  EXPECT_EQ(message.GetInt32("value", 7), 1);
-  EXPECT_EQ(message.GetInt32("missing", 7), 7);
-  EXPECT_EQ(message.GetString("value", "fallback"), "fallback");
-  EXPECT_TRUE(message.HasInt32("value", 1));
-  EXPECT_FALSE(message.HasInt32("value", 2));
-  EXPECT_FALSE(message.HasString("value"));
-  EXPECT_TRUE(message.HasData("value"));
-  EXPECT_TRUE(message.HasData("value", BTypeCode::Int32, 1));
-  EXPECT_FALSE(message.HasData("value", BTypeCode::String));
+  EXPECT_EQ(*message.find_int32("value"), 1);
+  EXPECT_EQ(*message.find_int32("value", 1), 3);
+  EXPECT_EQ(*message.find_string("label"), "OK");
+  EXPECT_EQ(*message.find_rect("frame"), (gfx::Rect{1, 2, 30, 40}));
+  EXPECT_EQ(*message.find_pointer("target"), &message);
+  EXPECT_EQ(message.get_int32("value", 7), 1);
+  EXPECT_EQ(message.get_int32("missing", 7), 7);
+  EXPECT_EQ(message.get_string("value", "fallback"), "fallback");
+  EXPECT_TRUE(message.has_int32("value", 1));
+  EXPECT_FALSE(message.has_int32("value", 2));
+  EXPECT_FALSE(message.has_string("value"));
+  EXPECT_TRUE(message.has_data("value"));
+  EXPECT_TRUE(message.has_data("value", TypeCode::int32, 1));
+  EXPECT_FALSE(message.has_data("value", TypeCode::string));
 }
 
 TEST(MessageTest, ErrorsMatchHaikusStatusCodes) {
   // What is tested: Find, Add and Replace with a missing field, a missing
   // index, another type and an empty name.
-  // Success criteria: NotFound (B_NAME_NOT_FOUND), OutOfRange
-  // (B_BAD_INDEX), BadType (B_BAD_TYPE) and InvalidArgument; a failed Add
+  // Success criteria: not_found (B_NAME_NOT_FOUND), out_of_range
+  // (B_BAD_INDEX), bad_type (B_BAD_TYPE) and invalid_argument; a failed Add
   // changes nothing.
   // Why it matters: Haiku code distinguishes these cases, e.g. a missing
   // optional field from a wrong one; the codes map them one to one.
   //
   // Given
-  BMessage message;
-  (void)message.AddInt32("value", 1);
+  Message message;
+  (void)message.add_int32("value", 1);
 
   // When / Then
-  EXPECT_EQ(message.FindInt32("missing").error().code, ErrorCode::NotFound);
-  EXPECT_EQ(message.FindInt32("value", 1).error().code, ErrorCode::OutOfRange);
-  EXPECT_EQ(message.FindInt32("value", -1).error().code, ErrorCode::OutOfRange);
-  EXPECT_EQ(message.FindString("value").error().code, ErrorCode::BadType);
-  EXPECT_EQ(message.AddString("value", "x").error().code, ErrorCode::BadType);
-  EXPECT_EQ(message.AddInt32("", 1).error().code, ErrorCode::InvalidArgument);
-  EXPECT_EQ(message.ReplaceInt32("missing", 1).error().code,
-            ErrorCode::NotFound);
-  EXPECT_EQ(message.ReplaceInt32("value", 1, 5).error().code,
-            ErrorCode::OutOfRange);
-  EXPECT_EQ(message.ReplaceFloat("value", 1.0f).error().code,
-            ErrorCode::BadType);
-  EXPECT_EQ(message.GetInfo("value")->count, 1);
+  EXPECT_EQ(message.find_int32("missing").error().code, ErrorCode::not_found);
+  EXPECT_EQ(message.find_int32("value", 1).error().code,
+            ErrorCode::out_of_range);
+  EXPECT_EQ(message.find_int32("value", -1).error().code,
+            ErrorCode::out_of_range);
+  EXPECT_EQ(message.find_string("value").error().code, ErrorCode::bad_type);
+  EXPECT_EQ(message.add_string("value", "x").error().code, ErrorCode::bad_type);
+  EXPECT_EQ(message.add_int32("", 1).error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(message.replace_int32("missing", 1).error().code,
+            ErrorCode::not_found);
+  EXPECT_EQ(message.replace_int32("value", 1, 5).error().code,
+            ErrorCode::out_of_range);
+  EXPECT_EQ(message.replace_float("value", 1.0f).error().code,
+            ErrorCode::bad_type);
+  EXPECT_EQ(message.get_info("value")->count, 1);
 }
 
 TEST(MessageTest, FieldsCanBeListedRenamedAndRemoved) {
-  // What is tested: CountNames(), Fields(), GetInfo(), Rename(),
-  // RemoveData(), RemoveName(), MakeEmpty() and IsEmpty().
+  // What is tested: count_names(), fields(), get_info(), rename(),
+  // remove_data(), remove_name(), make_empty() and is_empty().
   // Success criteria: Fields are listed in the order they were added,
   // filtered by type; a rename keeps the position and refuses an empty or
-  // taken name; removing the last item removes the field; MakeEmpty()
+  // taken name; removing the last item removes the field; make_empty()
   // keeps what.
   // Why it matters: Generic code (scripting, the test driver, diagnostics)
   // walks the fields of a message it does not know.
   //
   // Given
-  BMessage message(kWhat);
-  (void)message.AddInt32("a", 1);
-  (void)message.AddString("b", "x");
-  (void)message.AddInt32("c", 2);
-  (void)message.AddInt32("c", 3);
+  Message message(kWhat);
+  (void)message.add_int32("a", 1);
+  (void)message.add_string("b", "x");
+  (void)message.add_int32("c", 2);
+  (void)message.add_int32("c", 3);
 
   // When / Then
-  EXPECT_EQ(message.CountNames(), 3);
-  EXPECT_EQ(message.CountNames(BTypeCode::Int32), 2);
-  EXPECT_EQ(message.Fields(BTypeCode::Int32),
-            (std::vector<BFieldInfo>{{"a", BTypeCode::Int32, 1},
-                                     {"c", BTypeCode::Int32, 2}}));
-  EXPECT_EQ(*message.GetInfo("b"), (BFieldInfo{"b", BTypeCode::String, 1}));
-  EXPECT_EQ(message.GetInfo("z").error().code, ErrorCode::NotFound);
+  EXPECT_EQ(message.count_names(), 3);
+  EXPECT_EQ(message.count_names(TypeCode::int32), 2);
+  EXPECT_EQ(message.fields(TypeCode::int32),
+            (std::vector<FieldInfo>{{"a", TypeCode::int32, 1},
+                                    {"c", TypeCode::int32, 2}}));
+  EXPECT_EQ(*message.get_info("b"), (FieldInfo{"b", TypeCode::string, 1}));
+  EXPECT_EQ(message.get_info("z").error().code, ErrorCode::not_found);
 
-  EXPECT_TRUE(message.Rename("a", "first").has_value());
-  EXPECT_EQ(message.Rename("first", "b").error().code,
-            ErrorCode::InvalidArgument);
-  EXPECT_EQ(message.Rename("first", "").error().code,
-            ErrorCode::InvalidArgument);
-  EXPECT_EQ(message.Fields().front().name, "first");
+  EXPECT_TRUE(message.rename("a", "first").has_value());
+  EXPECT_EQ(message.rename("first", "b").error().code,
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(message.rename("first", "").error().code,
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(message.fields().front().name, "first");
 
-  EXPECT_TRUE(message.RemoveData("c", 0).has_value());
-  EXPECT_EQ(*message.FindInt32("c"), 3);
-  EXPECT_TRUE(message.RemoveData("c").has_value());
-  EXPECT_FALSE(message.HasData("c"));
-  EXPECT_EQ(message.RemoveData("c").error().code, ErrorCode::NotFound);
-  EXPECT_TRUE(message.RemoveName("b").has_value());
-  EXPECT_EQ(message.CountNames(), 1);
+  EXPECT_TRUE(message.remove_data("c", 0).has_value());
+  EXPECT_EQ(*message.find_int32("c"), 3);
+  EXPECT_TRUE(message.remove_data("c").has_value());
+  EXPECT_FALSE(message.has_data("c"));
+  EXPECT_EQ(message.remove_data("c").error().code, ErrorCode::not_found);
+  EXPECT_TRUE(message.remove_name("b").has_value());
+  EXPECT_EQ(message.count_names(), 1);
 
-  message.MakeEmpty();
-  EXPECT_TRUE(message.IsEmpty());
+  message.make_empty();
+  EXPECT_TRUE(message.is_empty());
   EXPECT_EQ(message.what, kWhat);
 }
 
 TEST(MessageTest, NestedMessagesAndRawDataAreValues) {
-  // What is tested: AddMessage() followed by a change of the original;
-  // copying a message; AddData(), FindData() and ReplaceData() with an
+  // What is tested: add_message() followed by a change of the original;
+  // copying a message; add_data(), find_data() and replace_data() with an
   // application's own type, and with a type that has typed methods.
   // Success criteria: A nested message and a copy are independent values;
-  // raw bytes come back exactly; AddData() refuses Int32 and Any with
-  // BadType, FindData() on an Int32 field gives BadType.
+  // raw bytes come back exactly; add_data() refuses Int32 and Any with
+  // bad_type, find_data() on an Int32 field gives bad_type.
   // Why it matters: Messages are values that travel between threads; a
   // shared nested message changed by its sender would be a data race.
   //
   // Given
-  BMessage inner(FourCharCode("INNR"));
-  (void)inner.AddInt32("x", 1);
-  BMessage outer;
-  (void)outer.AddMessage("inner", inner);
-  const auto ownType = static_cast<BTypeCode>(FourCharCode("MyTy"));
+  Message inner(four_char_code("INNR"));
+  (void)inner.add_int32("x", 1);
+  Message outer;
+  (void)outer.add_message("inner", inner);
+  const auto ownType = static_cast<TypeCode>(four_char_code("MyTy"));
   const std::array<std::byte, 2> bytes = {std::byte{7}, std::byte{8}};
   const std::array<std::byte, 1> other = {std::byte{9}};
 
   // When
-  (void)inner.ReplaceInt32("x", 2);
-  BMessage copy = outer;
-  (void)copy.AddInt32("extra", 1);
-  (void)outer.AddData("raw", ownType, bytes);
-  (void)outer.AddInt32("number", 1);
+  (void)inner.replace_int32("x", 2);
+  Message copy = outer;
+  (void)copy.add_int32("extra", 1);
+  (void)outer.add_data("raw", ownType, bytes);
+  (void)outer.add_int32("number", 1);
 
   // Then
-  EXPECT_EQ(*outer.FindMessage("inner")->FindInt32("x"), 1);
-  EXPECT_EQ(outer.FindMessage("inner")->what, FourCharCode("INNR"));
-  EXPECT_FALSE(outer.HasData("extra"));
-  const auto found = outer.FindData("raw", ownType);
+  EXPECT_EQ(*outer.find_message("inner")->find_int32("x"), 1);
+  EXPECT_EQ(outer.find_message("inner")->what, four_char_code("INNR"));
+  EXPECT_FALSE(outer.has_data("extra"));
+  const auto found = outer.find_data("raw", ownType);
   ASSERT_TRUE(found.has_value());
   EXPECT_EQ(std::vector<std::byte>(found->begin(), found->end()),
             std::vector<std::byte>(bytes.begin(), bytes.end()));
-  EXPECT_TRUE(outer.ReplaceData("raw", ownType, 0, other).has_value());
-  EXPECT_EQ(outer.FindData("raw", BTypeCode::Any)->size(), 1u);
-  EXPECT_EQ(outer.AddData("n", BTypeCode::Int32, bytes).error().code,
-            ErrorCode::BadType);
-  EXPECT_EQ(outer.AddData("n", BTypeCode::Any, bytes).error().code,
-            ErrorCode::BadType);
-  EXPECT_EQ(outer.FindData("number", BTypeCode::Any).error().code,
-            ErrorCode::BadType);
+  EXPECT_TRUE(outer.replace_data("raw", ownType, 0, other).has_value());
+  EXPECT_EQ(outer.find_data("raw", TypeCode::any)->size(), 1u);
+  EXPECT_EQ(outer.add_data("n", TypeCode::int32, bytes).error().code,
+            ErrorCode::bad_type);
+  EXPECT_EQ(outer.add_data("n", TypeCode::any, bytes).error().code,
+            ErrorCode::bad_type);
+  EXPECT_EQ(outer.find_data("number", TypeCode::any).error().code,
+            ErrorCode::bad_type);
 }
 
 TEST(MessageTest, FlatteningIsCanonical) {
-  // What is tested: Flatten() and FromFlattened() of a message with every
+  // What is tested: flatten() and from_flattened() of a message with every
   // flattenable type, -0.0, NaN, the integer limits, UTF-8 strings and a
   // nested message; the exact bytes of a small message; pointers.
   // Success criteria: The round trip gives an equal message and flattening
   // it again gives the same bytes; the small message has exactly the
-  // documented layout; a pointer field, also nested, gives NotSupported.
+  // documented layout; a pointer field, also nested, gives not_supported.
   // Why it matters: Flattened messages go to the clipboard, through drag
   // and drop and to remote control (specification 20.7); a canonical form
   // makes them comparable and testable.
   //
   // Given
-  const BMessage message = EveryType();
-  BMessage small(FourCharCode("abcd"));
-  (void)small.AddBool("b", true);
-  BMessage withPointer;
-  (void)withPointer.AddPointer("p", &small);
-  BMessage nestedPointer;
-  (void)nestedPointer.AddMessage("m", withPointer);
+  const Message message = EveryType();
+  Message small(four_char_code("abcd"));
+  (void)small.add_bool("b", true);
+  Message withPointer;
+  (void)withPointer.add_pointer("p", &small);
+  Message nestedPointer;
+  (void)nestedPointer.add_message("m", withPointer);
 
   // When
-  const auto bytes = message.Flatten();
+  const auto bytes = message.flatten();
   ASSERT_TRUE(bytes.has_value());
-  const auto restored = BMessage::FromFlattened(*bytes);
+  const auto restored = Message::from_flattened(*bytes);
 
   // Then
   ASSERT_TRUE(restored.has_value()) << restored.error().message;
   EXPECT_EQ(*restored, message);
-  EXPECT_EQ(*restored->Flatten(), *bytes);
-  EXPECT_TRUE(std::isnan(*restored->FindDouble("double")));
-  EXPECT_TRUE(std::signbit(*restored->FindFloat("float")));
-  EXPECT_EQ(*restored->FindString("string"), "Grüße\n");
+  EXPECT_EQ(*restored->flatten(), *bytes);
+  EXPECT_TRUE(std::isnan(*restored->find_double("double")));
+  EXPECT_TRUE(std::signbit(*restored->find_float("float")));
+  EXPECT_EQ(*restored->find_string("string"), "Grüße\n");
 
   const std::vector<std::uint8_t> expected = {
       'N', 'G', 'M', 'S', 1,    // magic, version
@@ -260,7 +262,7 @@ TEST(MessageTest, FlatteningIsCanonical) {
       'L', 'O', 'O', 'B',       // type 'BOOL', little-endian
       1,   0,   0,   0,         // one item
       1};                       // true
-  const auto smallBytes = *small.Flatten();
+  const auto smallBytes = *small.flatten();
   std::vector<std::uint8_t> actual;
   actual.reserve(smallBytes.size());
   for (const std::byte byte : smallBytes) {
@@ -268,27 +270,27 @@ TEST(MessageTest, FlatteningIsCanonical) {
   }
   EXPECT_EQ(actual, expected);
 
-  EXPECT_EQ(withPointer.Flatten().error().code, ErrorCode::NotSupported);
-  EXPECT_EQ(nestedPointer.Flatten().error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(withPointer.flatten().error().code, ErrorCode::not_supported);
+  EXPECT_EQ(nestedPointer.flatten().error().code, ErrorCode::not_supported);
 }
 
 TEST(MessageTest, DamagedFlattenedDataIsRefused) {
-  // What is tested: Unflatten() of every proper prefix of a flattened
+  // What is tested: unflatten() of every proper prefix of a flattened
   // message, of the message with a trailing byte, a wrong magic, a wrong
   // version, a bool of 2, a repeated field name, a field count that the
   // data cannot hold, and 65 nested levels.
-  // Success criteria: BadData for all of them, OutOfRange for the
+  // Success criteria: bad_data for all of them, out_of_range for the
   // nesting; the message being unflattened into is unchanged.
   // Why it matters: Flattened messages come from other processes; damaged
   // or forged data must neither crash nor allocate without bound.
   //
   // Given
-  const std::vector<std::byte> good = *EveryType().Flatten();
-  BMessage target(FourCharCode("KEEP"));
-  (void)target.AddInt32("kept", 1);
-  const BMessage before = target;
+  const std::vector<std::byte> good = *EveryType().flatten();
+  Message target(four_char_code("KEEP"));
+  (void)target.add_int32("kept", 1);
+  const Message before = target;
   const auto refused = [&](std::vector<std::byte> data) {
-    const auto result = target.Unflatten(data);
+    const auto result = target.unflatten(data);
     return result.has_value() ? ErrorCode{} : result.error().code;
   };
   const auto changed = [&](std::size_t offset, std::uint8_t value) {
@@ -301,42 +303,42 @@ TEST(MessageTest, DamagedFlattenedDataIsRefused) {
   for (std::size_t length = 0; length < good.size(); length++) {
     const std::vector<std::byte> prefix(
         good.begin(), good.begin() + static_cast<std::ptrdiff_t>(length));
-    ASSERT_EQ(refused(prefix), ErrorCode::BadData) << "length " << length;
+    ASSERT_EQ(refused(prefix), ErrorCode::bad_data) << "length " << length;
   }
   std::vector<std::byte> trailing = good;
   trailing.push_back(std::byte{0});
-  EXPECT_EQ(refused(trailing), ErrorCode::BadData);
-  EXPECT_EQ(refused(changed(0, 'X')), ErrorCode::BadData);
-  EXPECT_EQ(refused(changed(4, 2)), ErrorCode::BadData);
+  EXPECT_EQ(refused(trailing), ErrorCode::bad_data);
+  EXPECT_EQ(refused(changed(0, 'X')), ErrorCode::bad_data);
+  EXPECT_EQ(refused(changed(4, 2)), ErrorCode::bad_data);
   // The first field is "bool": name length at 13, name at 17, type at 21,
   // count at 25, the item at 29.
-  EXPECT_EQ(refused(changed(29, 2)), ErrorCode::BadData);
-  EXPECT_EQ(refused(changed(9, 0xff)), ErrorCode::BadData);
+  EXPECT_EQ(refused(changed(29, 2)), ErrorCode::bad_data);
+  EXPECT_EQ(refused(changed(9, 0xff)), ErrorCode::bad_data);
 
-  BMessage twice;
-  (void)twice.AddInt32("a", 1);
-  (void)twice.AddInt32("b", 2);
-  std::vector<std::byte> repeated = *twice.Flatten();
+  Message twice;
+  (void)twice.add_int32("a", 1);
+  (void)twice.add_int32("b", 2);
+  std::vector<std::byte> repeated = *twice.flatten();
   // The second field starts at 13 + (4 + 1 + 4 + 4 + 4) = 30, its name
   // after the length at 34.
   ASSERT_EQ(repeated[34], std::byte{'b'});
   repeated[34] = std::byte{'a'};
-  EXPECT_EQ(refused(repeated), ErrorCode::BadData);
-  EXPECT_NE(BMessage::FromFlattened(repeated).error().message.find("repeated"),
+  EXPECT_EQ(refused(repeated), ErrorCode::bad_data);
+  EXPECT_NE(Message::from_flattened(repeated).error().message.find("repeated"),
             std::string::npos);
 
-  BMessage deep;
+  Message deep;
   for (int level = 0; level < 65; level++) {
-    BMessage outer;
-    (void)outer.AddMessage("m", deep);
+    Message outer;
+    (void)outer.add_message("m", deep);
     deep = outer;
   }
-  EXPECT_EQ(refused(*deep.Flatten()), ErrorCode::OutOfRange);
+  EXPECT_EQ(refused(*deep.flatten()), ErrorCode::out_of_range);
   EXPECT_EQ(target, before);
 }
 
 TEST(MessageTest, ToStringListsTheFields) {
-  // What is tested: ToString() of a message with an int32, a string and a
+  // What is tested: to_string() of a message with an int32, a string and a
   // nested message.
   // Success criteria: what and the types as four-character codes, every
   // item, the nested message indented.
@@ -344,16 +346,16 @@ TEST(MessageTest, ToStringListsTheFields) {
   // does not become idle (specification 20.4, T3).
   //
   // Given
-  BMessage nested(FourCharCode("NEST"));
-  (void)nested.AddBool("on", true);
-  BMessage message(FourCharCode("ABCD"));
-  (void)message.AddInt32("n", -1);
-  (void)message.AddInt32("n", 2);
-  (void)message.AddString("s", "x");
-  (void)message.AddMessage("m", nested);
+  Message nested(four_char_code("NEST"));
+  (void)nested.add_bool("on", true);
+  Message message(four_char_code("ABCD"));
+  (void)message.add_int32("n", -1);
+  (void)message.add_int32("n", 2);
+  (void)message.add_string("s", "x");
+  (void)message.add_message("m", nested);
 
   // When / Then
-  EXPECT_EQ(message.ToString(),
+  EXPECT_EQ(message.to_string(),
             "BMessage('ABCD') {\n"
             "  n 'LONG': -1 2\n"
             "  s 'CSTR': \"x\"\n"
@@ -365,47 +367,48 @@ TEST(MessageTest, ToStringListsTheFields) {
 
 // Every method of one type family on a field "f" with two items, \a first
 // and \a second, next to a field "raw" of raw data.
-#define CHECK_FAMILY(Name, first, second)                                      \
-  do {                                                                         \
-    SCOPED_TRACE(#Name);                                                       \
-    BMessage message(kWhat);                                                   \
-    EXPECT_TRUE(message.Add##Name("f", first).has_value());                    \
-    EXPECT_TRUE(message.Add##Name("f", second).has_value());                   \
-    EXPECT_TRUE(message.Find##Name("f", 1) == (second));                       \
-    EXPECT_TRUE(message.Replace##Name("f", 1, first).has_value());             \
-    EXPECT_TRUE(message.Replace##Name("f", second).has_value());               \
-    EXPECT_TRUE(message.Find##Name("f") == (second));                          \
-    EXPECT_TRUE(message.Find##Name("f", 1) == (first));                        \
-    EXPECT_TRUE(message.Has##Name("f", 1));                                    \
-    EXPECT_FALSE(message.Has##Name("f", 2));                                   \
-    EXPECT_EQ(message.Find##Name("f", 2).error().code, ErrorCode::OutOfRange); \
-    EXPECT_EQ(message.Find##Name("missing").error().code,                      \
-              ErrorCode::NotFound);                                            \
-    EXPECT_EQ(message.Replace##Name("missing", first).error().code,            \
-              ErrorCode::NotFound);                                            \
-    EXPECT_EQ(message.Replace##Name("f", 5, first).error().code,               \
-              ErrorCode::OutOfRange);                                          \
-    (void)message.AddData("raw", BTypeCode::Raw, kRawBytes);                   \
-    EXPECT_EQ(message.Find##Name("raw").error().code, ErrorCode::BadType);     \
-    EXPECT_FALSE(message.Has##Name("raw"));                                    \
-    EXPECT_EQ(message.Add##Name("raw", first).error().code,                    \
-              ErrorCode::BadType);                                             \
-    EXPECT_EQ(message.Replace##Name("raw", first).error().code,                \
-              ErrorCode::BadType);                                             \
-    BMessage copy = message;                                                   \
-    EXPECT_TRUE(copy == message);                                              \
-    (void)copy.Replace##Name("f", first);                                      \
-    EXPECT_FALSE(copy == message);                                             \
+#define CHECK_FAMILY(Name, first, second)                                    \
+  do {                                                                       \
+    SCOPED_TRACE(#Name);                                                     \
+    Message message(kWhat);                                                  \
+    EXPECT_TRUE(message.add_##Name("f", first).has_value());                 \
+    EXPECT_TRUE(message.add_##Name("f", second).has_value());                \
+    EXPECT_TRUE(message.find_##Name("f", 1) == (second));                    \
+    EXPECT_TRUE(message.replace_##Name("f", 1, first).has_value());          \
+    EXPECT_TRUE(message.replace_##Name("f", second).has_value());            \
+    EXPECT_TRUE(message.find_##Name("f") == (second));                       \
+    EXPECT_TRUE(message.find_##Name("f", 1) == (first));                     \
+    EXPECT_TRUE(message.has_##Name("f", 1));                                 \
+    EXPECT_FALSE(message.has_##Name("f", 2));                                \
+    EXPECT_EQ(message.find_##Name("f", 2).error().code,                      \
+              ErrorCode::out_of_range);                                      \
+    EXPECT_EQ(message.find_##Name("missing").error().code,                   \
+              ErrorCode::not_found);                                         \
+    EXPECT_EQ(message.replace_##Name("missing", first).error().code,         \
+              ErrorCode::not_found);                                         \
+    EXPECT_EQ(message.replace_##Name("f", 5, first).error().code,            \
+              ErrorCode::out_of_range);                                      \
+    (void)message.add_data("raw", TypeCode::raw, kRawBytes);                 \
+    EXPECT_EQ(message.find_##Name("raw").error().code, ErrorCode::bad_type); \
+    EXPECT_FALSE(message.has_##Name("raw"));                                 \
+    EXPECT_EQ(message.add_##Name("raw", first).error().code,                 \
+              ErrorCode::bad_type);                                          \
+    EXPECT_EQ(message.replace_##Name("raw", first).error().code,             \
+              ErrorCode::bad_type);                                          \
+    Message copy = message;                                                  \
+    EXPECT_TRUE(copy == message);                                            \
+    (void)copy.replace_##Name("f", first);                                   \
+    EXPECT_FALSE(copy == message);                                           \
   } while (false)
 
-// Get##Name with a missing field and with an item.
-#define CHECK_GET(Name, value, fallback)                               \
-  do {                                                                 \
-    SCOPED_TRACE(#Name);                                               \
-    BMessage message;                                                  \
-    (void)message.Add##Name("f", value);                               \
-    EXPECT_TRUE(message.Get##Name("f", fallback) == (value));          \
-    EXPECT_TRUE(message.Get##Name("missing", fallback) == (fallback)); \
+// get_##Name with a missing field and with an item.
+#define CHECK_GET(Name, value, fallback)                                \
+  do {                                                                  \
+    SCOPED_TRACE(#Name);                                                \
+    Message message;                                                    \
+    (void)message.add_##Name("f", value);                               \
+    EXPECT_TRUE(message.get_##Name("f", fallback) == (value));          \
+    EXPECT_TRUE(message.get_##Name("missing", fallback) == (fallback)); \
   } while (false)
 
 constexpr std::array<std::byte, 3> kRawBytes = {std::byte{1}, std::byte{2},
@@ -417,94 +420,95 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   // without the field; Find, Replace and Has out of range, of a missing
   // field and of a field of raw data; a copy and a changed copy.
   // Success criteria: The items come back as added and replaced; a
-  // missing index is OutOfRange, a missing field NotFound, another type
-  // BadType (also for Add to it); a copy is equal, a changed copy is not.
+  // missing index is out_of_range, a missing field not_found, another type
+  // bad_type (also for Add to it); a copy is equal, a changed copy is not.
   // Why it matters: The methods of each type are generated by one macro;
   // each type's instance is its own code that ported code calls (the
   // coverage showed most of them untested).
   //
   // Given
-  BMessage nestedA(FourCharCode("NSTA"));
-  (void)nestedA.AddInt32("n", 1);
-  BMessage nestedB(FourCharCode("NSTB"));
+  Message nestedA(four_char_code("NSTA"));
+  (void)nestedA.add_int32("n", 1);
+  Message nestedB(four_char_code("NSTB"));
   int pointee = 0;
 
   // When / Then
-  CHECK_FAMILY(Bool, true, false);
-  CHECK_FAMILY(Int8, std::int8_t{-8}, std::int8_t{8});
-  CHECK_FAMILY(UInt8, std::uint8_t{8}, std::uint8_t{250});
-  CHECK_FAMILY(Int16, std::int16_t{-16}, std::int16_t{16});
-  CHECK_FAMILY(UInt16, std::uint16_t{16}, std::uint16_t{65000});
-  CHECK_FAMILY(Int32, -32, 32);
-  CHECK_FAMILY(UInt32, 32u, 4000000000u);
-  CHECK_FAMILY(Int64, std::int64_t{-64}, std::int64_t{1} << 40);
-  CHECK_FAMILY(UInt64, std::uint64_t{64}, std::uint64_t{1} << 63);
-  CHECK_FAMILY(Float, 0.5f, -1.25f);
-  CHECK_FAMILY(Double, 0.25, -2.5);
-  CHECK_FAMILY(Pointer, static_cast<const void*>(&pointee),
+  CHECK_FAMILY(bool, true, false);
+  CHECK_FAMILY(int8, std::int8_t{-8}, std::int8_t{8});
+  CHECK_FAMILY(uint8, std::uint8_t{8}, std::uint8_t{250});
+  CHECK_FAMILY(int16, std::int16_t{-16}, std::int16_t{16});
+  CHECK_FAMILY(uint16, std::uint16_t{16}, std::uint16_t{65000});
+  CHECK_FAMILY(int32, -32, 32);
+  CHECK_FAMILY(uint32, 32u, 4000000000u);
+  CHECK_FAMILY(int64, std::int64_t{-64}, std::int64_t{1} << 40);
+  CHECK_FAMILY(uint64, std::uint64_t{64}, std::uint64_t{1} << 63);
+  CHECK_FAMILY(float, 0.5f, -1.25f);
+  CHECK_FAMILY(double, 0.25, -2.5);
+  CHECK_FAMILY(pointer, static_cast<const void*>(&pointee),
                static_cast<const void*>(&nestedA));
-  CHECK_FAMILY(String, "one", "two");
-  CHECK_FAMILY(Point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
-  CHECK_FAMILY(Rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
-  CHECK_FAMILY(Size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
-  CHECK_FAMILY(Color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 1, 0.5f}));
-  CHECK_FAMILY(Message, nestedA, nestedB);
+  CHECK_FAMILY(string, "one", "two");
+  CHECK_FAMILY(point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
+  CHECK_FAMILY(rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
+  CHECK_FAMILY(size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
+  CHECK_FAMILY(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 1, 0.5f}));
+  CHECK_FAMILY(message, nestedA, nestedB);
 
-  CHECK_GET(Bool, true, false);
-  CHECK_GET(Int8, std::int8_t{-8}, std::int8_t{0});
-  CHECK_GET(UInt8, std::uint8_t{8}, std::uint8_t{0});
-  CHECK_GET(Int16, std::int16_t{-16}, std::int16_t{0});
-  CHECK_GET(UInt16, std::uint16_t{16}, std::uint16_t{0});
-  CHECK_GET(UInt32, 32u, 0u);
-  CHECK_GET(Int64, std::int64_t{-64}, std::int64_t{0});
-  CHECK_GET(UInt64, std::uint64_t{64}, std::uint64_t{0});
-  CHECK_GET(Float, 0.5f, 0.0f);
-  CHECK_GET(Double, 0.25, 0.0);
-  CHECK_GET(Pointer, static_cast<const void*>(&pointee),
+  CHECK_GET(bool, true, false);
+  CHECK_GET(int8, std::int8_t{-8}, std::int8_t{0});
+  CHECK_GET(uint8, std::uint8_t{8}, std::uint8_t{0});
+  CHECK_GET(int16, std::int16_t{-16}, std::int16_t{0});
+  CHECK_GET(uint16, std::uint16_t{16}, std::uint16_t{0});
+  CHECK_GET(uint32, 32u, 0u);
+  CHECK_GET(int64, std::int64_t{-64}, std::int64_t{0});
+  CHECK_GET(uint64, std::uint64_t{64}, std::uint64_t{0});
+  CHECK_GET(float, 0.5f, 0.0f);
+  CHECK_GET(double, 0.25, 0.0);
+  CHECK_GET(pointer, static_cast<const void*>(&pointee),
             static_cast<const void*>(nullptr));
-  CHECK_GET(Size, (gfx::Size{1, 2}), (gfx::Size{0, 0}));
-  CHECK_GET(Color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 0, 0}));
+  CHECK_GET(size, (gfx::Size{1, 2}), (gfx::Size{0, 0}));
+  CHECK_GET(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 0, 0}));
 }
 
 #undef CHECK_GET
 #undef CHECK_FAMILY
 
 TEST(MessageTest, RawDataAndDamagedInputAreChecked) {
-  // What is tested: ReplaceData() of raw data, with a typed type and with
-  // Any; Unflatten() of damaged data into a message with a field;
-  // RemoveName() and RemoveData() of what is not there; Rename() to the
+  // What is tested: replace_data() of raw data, with a typed type and with
+  // Any; unflatten() of damaged data into a message with a field;
+  // remove_name() and remove_data() of what is not there; rename() to the
   // same name.
   // Success criteria: Raw data is replaced; typed types and Any are
-  // BadType, as for AddData(). Damaged data is refused and leaves the
-  // message as it was. A missing field is NotFound, a missing item
-  // OutOfRange; renaming a field to its own name is fine.
+  // bad_type, as for add_data(). Damaged data is refused and leaves the
+  // message as it was. A missing field is not_found, a missing item
+  // out_of_range; renaming a field to its own name is fine.
   // Why it matters: Messages come from other code and, flattened, from
   // outside; every way in has to refuse what does not fit.
   //
   // Given
-  BMessage message(kWhat);
-  (void)message.AddData("raw", BTypeCode::Raw, kRawBytes);
+  Message message(kWhat);
+  (void)message.add_data("raw", TypeCode::raw, kRawBytes);
   const std::array<std::byte, 1> other = {std::byte{9}};
   const std::array<std::byte, 4> damaged = {std::byte{'N'}, std::byte{'G'},
                                             std::byte{'M'}, std::byte{'S'}};
 
   // When / Then
-  EXPECT_TRUE(message.ReplaceData("raw", BTypeCode::Raw, 0, other).has_value());
-  EXPECT_EQ(message.FindData("raw", BTypeCode::Raw)->size(), 1u);
-  EXPECT_EQ(message.ReplaceData("raw", BTypeCode::Int32, 0, other).error().code,
-            ErrorCode::BadType);
-  EXPECT_EQ(message.ReplaceData("raw", BTypeCode::Any, 0, other).error().code,
-            ErrorCode::BadType);
-  EXPECT_FALSE(message.Unflatten(damaged).has_value());
-  EXPECT_TRUE(message.HasData("raw"));
+  EXPECT_TRUE(message.replace_data("raw", TypeCode::raw, 0, other).has_value());
+  EXPECT_EQ(message.find_data("raw", TypeCode::raw)->size(), 1u);
+  EXPECT_EQ(message.replace_data("raw", TypeCode::int32, 0, other).error().code,
+            ErrorCode::bad_type);
+  EXPECT_EQ(message.replace_data("raw", TypeCode::any, 0, other).error().code,
+            ErrorCode::bad_type);
+  EXPECT_FALSE(message.unflatten(damaged).has_value());
+  EXPECT_TRUE(message.has_data("raw"));
   EXPECT_EQ(message.what, kWhat);
-  EXPECT_EQ(message.RemoveName("missing").error().code, ErrorCode::NotFound);
-  EXPECT_EQ(message.RemoveData("raw", 3).error().code, ErrorCode::OutOfRange);
-  EXPECT_TRUE(message.Rename("raw", "raw").has_value());
+  EXPECT_EQ(message.remove_name("missing").error().code, ErrorCode::not_found);
+  EXPECT_EQ(message.remove_data("raw", 3).error().code,
+            ErrorCode::out_of_range);
+  EXPECT_TRUE(message.rename("raw", "raw").has_value());
 }
 
 TEST(MessageTest, ToStringShowsEveryType) {
-  // What is tested: ToString() of a message with a negative and an
+  // What is tested: to_string() of a message with a negative and an
   // unsigned integer, a float, a point, a rect, a size, a color, raw data
   // and a bool, and what with a byte that cannot be printed.
   // Success criteria: Each item in its form (sizes as "WxH", raw data as
@@ -513,19 +517,19 @@ TEST(MessageTest, ToStringShowsEveryType) {
   // hangs (specification 20.4, T3); every type must be readable there.
   //
   // Given
-  BMessage message(0x41420143);  // 'AB', 0x01, 'C'
-  (void)message.AddInt8("i", -3);
-  (void)message.AddUInt64("u", 7);
-  (void)message.AddFloat("f", 0.5f);
-  (void)message.AddPoint("p", {1, 2});
-  (void)message.AddRect("r", {1, 2, 3, 4});
-  (void)message.AddSize("s", {5, 6});
-  (void)message.AddColor("c", {1, 0, 0, 1});
-  (void)message.AddData("d", BTypeCode::Raw, kRawBytes);
-  (void)message.AddBool("b", false);
+  Message message(0x41420143);  // 'AB', 0x01, 'C'
+  (void)message.add_int8("i", -3);
+  (void)message.add_uint64("u", 7);
+  (void)message.add_float("f", 0.5f);
+  (void)message.add_point("p", {1, 2});
+  (void)message.add_rect("r", {1, 2, 3, 4});
+  (void)message.add_size("s", {5, 6});
+  (void)message.add_color("c", {1, 0, 0, 1});
+  (void)message.add_data("d", TypeCode::raw, kRawBytes);
+  (void)message.add_bool("b", false);
 
   // When
-  const std::string text = message.ToString();
+  const std::string text = message.to_string();
 
   // Then
   EXPECT_NE(text.find("BMessage('AB?C')"), std::string::npos);
@@ -541,209 +545,209 @@ TEST(MessageTest, ToStringShowsEveryType) {
 }
 
 TEST(MessageTest, SetReplacesTheFirstItemOrAdds) {
-  // What is tested: SetInt32() on a message without the field, then twice
-  // on it after a second item was added; SetString(), SetPoint(),
-  // SetAlignment() and SetData() (an own type) the same way; SetInt32() on
+  // What is tested: set_int32() on a message without the field, then twice
+  // on it after a second item was added; set_string(), set_point(),
+  // set_alignment() and set_data() (an own type) the same way; set_int32() on
   // a field of strings.
   // Success criteria: The first Set adds the field; later ones replace
   // item 0 and leave the others (Haiku's SetData(): ReplaceData(), else
-  // AddData()); a field of another type is BadType and stays.
+  // AddData()); a field of another type is bad_type and stays.
   // Why it matters: Ported code sets fields without asking first whether
   // they exist.
   //
   // Given
-  BMessage message(kWhat);
+  Message message(kWhat);
   const std::array<std::byte, 2> first = {std::byte{1}, std::byte{2}};
   const std::array<std::byte, 1> second = {std::byte{9}};
-  const auto own = static_cast<BTypeCode>(FourCharCode("MyTy"));
+  const auto own = static_cast<TypeCode>(four_char_code("MyTy"));
 
   // When
-  ASSERT_TRUE(message.SetInt32("count", 1).has_value());
-  (void)message.AddInt32("count", 2);
-  ASSERT_TRUE(message.SetInt32("count", 3).has_value());
-  ASSERT_TRUE(message.SetString("name", "a").has_value());
-  ASSERT_TRUE(message.SetString("name", "b").has_value());
-  ASSERT_TRUE(message.SetPoint("where", {1, 2}).has_value());
+  ASSERT_TRUE(message.set_int32("count", 1).has_value());
+  (void)message.add_int32("count", 2);
+  ASSERT_TRUE(message.set_int32("count", 3).has_value());
+  ASSERT_TRUE(message.set_string("name", "a").has_value());
+  ASSERT_TRUE(message.set_string("name", "b").has_value());
+  ASSERT_TRUE(message.set_point("where", {1, 2}).has_value());
   ASSERT_TRUE(message
-                  .SetAlignment("align", {BHorizontalAlignment::Left,
-                                          BVerticalAlignment::Top})
+                  .set_alignment("align", {BHorizontalAlignment::Left,
+                                           BVerticalAlignment::Top})
                   .has_value());
   ASSERT_TRUE(message
-                  .SetAlignment("align", {BHorizontalAlignment::Right,
-                                          BVerticalAlignment::Bottom})
+                  .set_alignment("align", {BHorizontalAlignment::Right,
+                                           BVerticalAlignment::Bottom})
                   .has_value());
-  ASSERT_TRUE(message.SetData("raw", own, first).has_value());
-  ASSERT_TRUE(message.SetData("raw", own, second).has_value());
-  const auto wrong = message.SetInt32("name", 5);
+  ASSERT_TRUE(message.set_data("raw", own, first).has_value());
+  ASSERT_TRUE(message.set_data("raw", own, second).has_value());
+  const auto wrong = message.set_int32("name", 5);
 
   // Then
-  EXPECT_EQ(message.FindInt32("count", 0).value_or(-1), 3);
-  EXPECT_EQ(message.FindInt32("count", 1).value_or(-1), 2);
-  EXPECT_EQ(message.GetString("name", ""), "b");
-  EXPECT_EQ(message.GetPoint("where", {}), (gfx::Point{1, 2}));
+  EXPECT_EQ(message.find_int32("count", 0).value_or(-1), 3);
+  EXPECT_EQ(message.find_int32("count", 1).value_or(-1), 2);
+  EXPECT_EQ(message.get_string("name", ""), "b");
+  EXPECT_EQ(message.get_point("where", {}), (gfx::Point{1, 2}));
   EXPECT_EQ(
-      message.GetAlignment("align", {}),
+      message.get_alignment("align", {}),
       (BAlignment{BHorizontalAlignment::Right, BVerticalAlignment::Bottom}));
-  ASSERT_TRUE(message.FindData("raw", own).has_value());
-  EXPECT_EQ(message.FindData("raw", own)->size(), 1u);
+  ASSERT_TRUE(message.find_data("raw", own).has_value());
+  EXPECT_EQ(message.find_data("raw", own)->size(), 1u);
   ASSERT_FALSE(wrong.has_value());
-  EXPECT_EQ(wrong.error().code, ErrorCode::BadType);
-  EXPECT_EQ(message.GetString("name", ""), "b");
+  EXPECT_EQ(wrong.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(message.get_string("name", ""), "b");
 }
 
 TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   // What is tested: An alignment field (two items) flattened and read
   // back; its bytes with a horizontal part of 9; a messenger field: Add,
-  // Find, Get, Replace, Has, Flatten(); bytes that name a messenger field.
+  // Find, Get, Replace, Has, flatten(); bytes that name a messenger field.
   // Success criteria: The alignments come back equal; 9 is no
-  // BHorizontalAlignment, BadData; a messenger is found as added, its
-  // field cannot be flattened (NotSupported, as pointers), and data that
-  // claims one is BadData.
+  // BHorizontalAlignment, bad_data; a messenger is found as added, its
+  // field cannot be flattened (not_supported, as pointers), and data that
+  // claims one is bad_data.
   // Why it matters: Haiku's messages carry alignments (B_ALIGNMENT_TYPE)
   // and messengers (B_MESSENGER_TYPE) for replies to other handlers;
   // messengers point into this process and must not travel.
   //
   // Given
-  BMessage message(kWhat);
-  (void)message.AddAlignment(
+  Message message(kWhat);
+  (void)message.add_alignment(
       "align", {BHorizontalAlignment::Center, BVerticalAlignment::Middle});
-  (void)message.AddAlignment(
+  (void)message.add_alignment(
       "align", {BHorizontalAlignment::UseFullWidth, BVerticalAlignment::Unset});
-  BMessage withMessenger(kWhat);
-  const BMessenger none;
+  Message withMessenger(kWhat);
+  const Messenger none;
 
   // When
-  const std::vector<std::byte> bytes = *message.Flatten();
-  const auto back = BMessage::FromFlattened(bytes);
+  const std::vector<std::byte> bytes = *message.flatten();
+  const auto back = Message::from_flattened(bytes);
   std::vector<std::byte> bad = bytes;
   // the first item behind the header (13: "NGMS", version, what, field
   // count), the name (4 + 5), type and count (8)
   bad[13 + 4 + 5 + 8] = std::byte{9};
-  const auto refused = BMessage::FromFlattened(bad);
-  ASSERT_TRUE(withMessenger.AddMessenger("reply", none).has_value());
-  const bool has = withMessenger.HasMessenger("reply");
-  const BMessenger found = withMessenger.GetMessenger("reply", BMessenger());
-  ASSERT_TRUE(withMessenger.ReplaceMessenger("reply", none).has_value());
-  const auto flattened = withMessenger.Flatten();
-  std::vector<std::byte> forged = *message.Flatten();
+  const auto refused = Message::from_flattened(bad);
+  ASSERT_TRUE(withMessenger.add_messenger("reply", none).has_value());
+  const bool has = withMessenger.has_messenger("reply");
+  const Messenger found = withMessenger.get_messenger("reply", Messenger());
+  ASSERT_TRUE(withMessenger.replace_messenger("reply", none).has_value());
+  const auto flattened = withMessenger.flatten();
+  std::vector<std::byte> forged = *message.flatten();
   // the field's type: 'ALGN' becomes 'MSNG' (little-endian)
-  const std::uint32_t messengerType = FourCharCode("MSNG");
+  const std::uint32_t messengerType = four_char_code("MSNG");
   std::memcpy(forged.data() + 13 + 4 + 5, &messengerType, 4);
-  const auto forgedBack = BMessage::FromFlattened(forged);
+  const auto forgedBack = Message::from_flattened(forged);
 
   // Then
   ASSERT_TRUE(back.has_value()) << back.error().message;
   EXPECT_EQ(*back, message);
   ASSERT_FALSE(refused.has_value());
-  EXPECT_EQ(refused.error().code, ErrorCode::BadData);
+  EXPECT_EQ(refused.error().code, ErrorCode::bad_data);
   EXPECT_EQ(refused.error().message, "an alignment out of range");
   EXPECT_TRUE(has);
   EXPECT_TRUE(found == none);
-  EXPECT_FALSE(withMessenger.HasAlignment("reply"));
+  EXPECT_FALSE(withMessenger.has_alignment("reply"));
   ASSERT_FALSE(flattened.has_value());
-  EXPECT_EQ(flattened.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(flattened.error().code, ErrorCode::not_supported);
   ASSERT_FALSE(forgedBack.has_value());
-  EXPECT_EQ(forgedBack.error().code, ErrorCode::BadData);
+  EXPECT_EQ(forgedBack.error().code, ErrorCode::bad_data);
   EXPECT_EQ(forgedBack.error().message, "a field of type 'MSNG'");
 }
 
 TEST(MessageTest, StringListsComparingAndAppending) {
-  // What is tested: AddStrings() and FindStrings(); HasSameData() of
+  // What is tested: add_strings() and find_strings(); has_same_data() of
   // messages that differ in what, in the order of their fields, and in a
   // nested message's field order, with and without ignoring the order
-  // and deep; Append() of a message to one that shares a field, to
-  // itself, and to one with that field in another type; PrintToStream().
-  // Success criteria: The strings come back in order, FindStrings() of
-  // another type is BadType. what does not count; the field order counts
+  // and deep; append() of a message to one that shares a field, to
+  // itself, and to one with that field in another type; print_to_stream().
+  // Success criteria: The strings come back in order, find_strings() of
+  // another type is bad_type. what does not count; the field order counts
   // only without ignoreFieldOrder; nested messages are compared exactly
-  // unless deep. Append() adds each item to the field of its name (the
+  // unless deep. append() adds each item to the field of its name (the
   // shared field gets both), doubles a message appended to itself, and
-  // stops with BadType at a field of another type. PrintToStream() writes
-  // ToString().
+  // stops with bad_type at a field of another type. print_to_stream() writes
+  // to_string().
   // Why it matters: Haiku's BMessage offers these for ported code
   // (settings, scripting replies, tests of their own).
   //
   // Given
   const std::vector<std::string> names = {"a", "b", "c"};
-  BMessage list(kWhat);
-  BMessage ab(1);
-  (void)ab.AddInt32("a", 1);
-  (void)ab.AddString("b", "x");
-  BMessage ba(2);
-  (void)ba.AddString("b", "x");
-  (void)ba.AddInt32("a", 1);
-  BMessage outerAb(3);
-  (void)outerAb.AddMessage("inner", ab);
-  BMessage outerBa(3);
-  (void)outerBa.AddMessage("inner", ba);
-  BMessage target(4);
-  (void)target.AddInt32("a", 0);
-  BMessage clash(5);
-  (void)clash.AddString("a", "text");
+  Message list(kWhat);
+  Message ab(1);
+  (void)ab.add_int32("a", 1);
+  (void)ab.add_string("b", "x");
+  Message ba(2);
+  (void)ba.add_string("b", "x");
+  (void)ba.add_int32("a", 1);
+  Message outerAb(3);
+  (void)outerAb.add_message("inner", ab);
+  Message outerBa(3);
+  (void)outerBa.add_message("inner", ba);
+  Message target(4);
+  (void)target.add_int32("a", 0);
+  Message clash(5);
+  (void)clash.add_string("a", "text");
 
   // When
-  ASSERT_TRUE(list.AddStrings("names", names).has_value());
-  const auto strings = list.FindStrings("names");
-  (void)list.AddInt32("number", 1);
-  const auto wrongType = list.FindStrings("number");
-  ASSERT_TRUE(target.Append(ab).has_value());
-  BMessage doubled = ab;
-  ASSERT_TRUE(doubled.Append(doubled).has_value());
-  const auto clashed = clash.Append(ab);
+  ASSERT_TRUE(list.add_strings("names", names).has_value());
+  const auto strings = list.find_strings("names");
+  (void)list.add_int32("number", 1);
+  const auto wrongType = list.find_strings("number");
+  ASSERT_TRUE(target.append(ab).has_value());
+  Message doubled = ab;
+  ASSERT_TRUE(doubled.append(doubled).has_value());
+  const auto clashed = clash.append(ab);
   testing::internal::CaptureStdout();
-  ab.PrintToStream();
+  ab.print_to_stream();
   const std::string printed = testing::internal::GetCapturedStdout();
 
   // Then
   ASSERT_TRUE(strings.has_value());
   EXPECT_EQ(*strings, names);
   ASSERT_FALSE(wrongType.has_value());
-  EXPECT_EQ(wrongType.error().code, ErrorCode::BadType);
-  EXPECT_TRUE(ab.HasSameData(ba));
-  EXPECT_FALSE(ab.HasSameData(ba, false));
+  EXPECT_EQ(wrongType.error().code, ErrorCode::bad_type);
+  EXPECT_TRUE(ab.has_same_data(ba));
+  EXPECT_FALSE(ab.has_same_data(ba, false));
   EXPECT_FALSE(ab == ba);
-  EXPECT_FALSE(outerAb.HasSameData(outerBa));
-  EXPECT_TRUE(outerAb.HasSameData(outerBa, true, true));
-  EXPECT_FALSE(outerAb.HasSameData(outerBa, false, true));
-  EXPECT_EQ(target.FindInt32("a", 0).value_or(-1), 0);
-  EXPECT_EQ(target.FindInt32("a", 1).value_or(-1), 1);
-  EXPECT_EQ(target.GetString("b", ""), "x");
-  EXPECT_EQ(doubled.FindInt32("a", 1).value_or(-1), 1);
-  EXPECT_TRUE(doubled.FindString("b", 1).has_value());
+  EXPECT_FALSE(outerAb.has_same_data(outerBa));
+  EXPECT_TRUE(outerAb.has_same_data(outerBa, true, true));
+  EXPECT_FALSE(outerAb.has_same_data(outerBa, false, true));
+  EXPECT_EQ(target.find_int32("a", 0).value_or(-1), 0);
+  EXPECT_EQ(target.find_int32("a", 1).value_or(-1), 1);
+  EXPECT_EQ(target.get_string("b", ""), "x");
+  EXPECT_EQ(doubled.find_int32("a", 1).value_or(-1), 1);
+  EXPECT_TRUE(doubled.find_string("b", 1).has_value());
   ASSERT_FALSE(clashed.has_value());
-  EXPECT_EQ(clashed.error().code, ErrorCode::BadType);
-  EXPECT_EQ(printed, ab.ToString());
+  EXPECT_EQ(clashed.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(printed, ab.to_string());
 }
 
 TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
-  // What is tested: IsSystem() of kQuitRequested ('_QRQ'), of 'TEST', of
-  // '_qrq' and of '_QR1'; FlattenedSize() of a message with every
+  // What is tested: is_system() of msg_quit_requested ('_QRQ'), of 'TEST', of
+  // '_qrq' and of '_QR1'; flattened_size() of a message with every
   // flattenable type and of one with a pointer.
   // Success criteria: Only '_' with three capital letters is a system
-  // code; FlattenedSize() is the size Flatten() gives, and a pointer field
-  // is NotSupported as in Flatten().
+  // code; flattened_size() is the size flatten() gives, and a pointer field
+  // is not_supported as in flatten().
   // Why it matters: Haiku's code tells its own messages from the
-  // system's with IsSystem(), and sizes buffers with FlattenedSize().
+  // system's with is_system(), and sizes buffers with flattened_size().
   //
   // Given
-  const BMessage everyType = EveryType();
-  BMessage withPointer(kWhat);
+  const Message everyType = EveryType();
+  Message withPointer(kWhat);
   int target = 0;
-  (void)withPointer.AddPointer("pointer", &target);
+  (void)withPointer.add_pointer("pointer", &target);
 
   // When
-  const auto size = everyType.FlattenedSize();
-  const auto pointerSize = withPointer.FlattenedSize();
+  const auto size = everyType.flattened_size();
+  const auto pointerSize = withPointer.flattened_size();
 
   // Then
-  EXPECT_TRUE(BMessage(kQuitRequested).IsSystem());
-  EXPECT_FALSE(BMessage(kWhat).IsSystem());
-  EXPECT_FALSE(BMessage(FourCharCode("_qrq")).IsSystem());
-  EXPECT_FALSE(BMessage(FourCharCode("_QR1")).IsSystem());
+  EXPECT_TRUE(Message(msg_quit_requested).is_system());
+  EXPECT_FALSE(Message(kWhat).is_system());
+  EXPECT_FALSE(Message(four_char_code("_qrq")).is_system());
+  EXPECT_FALSE(Message(four_char_code("_QR1")).is_system());
   ASSERT_TRUE(size.has_value());
-  EXPECT_EQ(*size, everyType.Flatten()->size());
+  EXPECT_EQ(*size, everyType.flatten()->size());
   ASSERT_FALSE(pointerSize.has_value());
-  EXPECT_EQ(pointerSize.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(pointerSize.error().code, ErrorCode::not_supported);
 }
 
 // A flattened message of \a levels nested levels, each with one message
@@ -776,7 +780,7 @@ std::vector<std::byte> NestedCountLies(int levels, std::size_t padding) {
     header(1);
     put(1);
     data.push_back(std::byte{'m'});
-    put(static_cast<std::uint32_t>(BTypeCode::Message));
+    put(static_cast<std::uint32_t>(TypeCode::message));
     put((4 + lengths[level + 1]) / 4);
     put(lengths[level + 1]);
   }
@@ -794,18 +798,18 @@ int ReadNestedCountLies() {
   if (!test::LimitAddressSpace(static_cast<std::size_t>(256 * 1024 * 1024))) {
     return 2;
   }
-  const auto message = BMessage::FromFlattened(data);
-  if (message.has_value() || message.error().code != ErrorCode::BadData) {
+  const auto message = Message::from_flattened(data);
+  if (message.has_value() || message.error().code != ErrorCode::bad_data) {
     return 3;
   }
   return 0;
 }
 
 TEST(MessageTest, ForgedItemCountsReserveLittle) {
-  // What is tested: FromFlattened() of a 4 MiB message nested 60 levels
+  // What is tested: from_flattened() of a 4 MiB message nested 60 levels
   // deep whose item counts each claim a quarter of the bytes left, in a
   // death test's child whose address space has 256 MiB to spare.
-  // Success criteria: It is refused as BadData; the child does not run
+  // Success criteria: It is refused as bad_data; the child does not run
   // out of memory.
   // Why it matters: Remote control reads frames of up to 16 MiB from
   // other processes. A reservation by the forged counts took about ten
@@ -838,7 +842,7 @@ std::vector<std::byte> ManyFields(std::uint32_t count, bool repeatFirst) {
     }
   };
   put(std::string_view("NGMS\x01", 5));
-  put32(FourCharCode("MANY"));
+  put32(four_char_code("MANY"));
   put32(count);
   for (std::uint32_t f = 0; f < count; f++) {
     const std::uint32_t number = repeatFirst && f == count - 1 ? 0u : f;
@@ -848,7 +852,7 @@ std::vector<std::byte> ManyFields(std::uint32_t count, bool repeatFirst) {
     name = "f" + std::string(7 - name.size(), '0') + name;
     put32(static_cast<std::uint32_t>(name.size()));
     put(name);
-    put32(static_cast<std::uint32_t>(BTypeCode::Bool));
+    put32(static_cast<std::uint32_t>(TypeCode::boolean));
     put32(1);
     data.push_back(std::byte{1});
   }
@@ -856,13 +860,13 @@ std::vector<std::byte> ManyFields(std::uint32_t count, bool repeatFirst) {
 }
 
 TEST(MessageTest, ManyFieldsUnflattenInLinearTime) {
-  // What is tested: FromFlattened() of a forged message with 200000
+  // What is tested: from_flattened() of a forged message with 200000
   // fields of distinct names, and of the same message whose last name
   // repeats the first.
   // Success criteria: Both take less than 30 s together (linear: about
   // 0.2 s optimized, 6 s in the Debug build with coverage instrumentation
   // of the docs workflow); the first gives all 200000 fields, the second
-  // is refused as BadData.
+  // is refused as bad_data.
   // Why it matters: Remote control reads frames of up to 16 MiB from
   // other processes, room for about a million fields. The check for a
   // repeated name compared every name with all before it, about 5 * 10^11
@@ -877,18 +881,18 @@ TEST(MessageTest, ManyFieldsUnflattenInLinearTime) {
 
   // When
   const auto start = std::chrono::steady_clock::now();
-  const std::expected<BMessage, Error> read = BMessage::FromFlattened(distinct);
-  const std::expected<BMessage, Error> refused =
-      BMessage::FromFlattened(repeated);
+  const std::expected<Message, Error> read = Message::from_flattened(distinct);
+  const std::expected<Message, Error> refused =
+      Message::from_flattened(repeated);
   const auto took = std::chrono::steady_clock::now() - start;
 
   // Then
   EXPECT_LT(took, std::chrono::seconds(30));
   ASSERT_TRUE(read.has_value());
-  EXPECT_EQ(read->CountNames(), static_cast<std::int32_t>(kFields));
-  EXPECT_TRUE(read->GetBool("f0199999", false));
+  EXPECT_EQ(read->count_names(), static_cast<std::int32_t>(kFields));
+  EXPECT_TRUE(read->get_bool("f0199999", false));
   ASSERT_FALSE(refused.has_value());
-  EXPECT_EQ(refused.error().code, ErrorCode::BadData);
+  EXPECT_EQ(refused.error().code, ErrorCode::bad_data);
 }
 
 }  // namespace

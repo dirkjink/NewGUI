@@ -54,7 +54,7 @@ TEST(FontTest, TheRolesHaveTheirFonts) {
   EXPECT_TRUE(text::Font() == plain);
   EXPECT_EQ(family_and_style(bold),
             (std::pair<std::string, std::string>{"Default", "Bold"}));
-  EXPECT_TRUE(bold.face().Has(text::FontFace::bold));
+  EXPECT_TRUE(bold.face().has(text::FontFace::bold));
   EXPECT_FALSE(plain.is_fixed());
   EXPECT_EQ(family_and_style(mono),
             (std::pair<std::string, std::string>{"Default Mono", "Regular"}));
@@ -74,7 +74,7 @@ TEST(FontTest, FamilyStyleAndFaceAreChosen) {
   // of 0.
   // Success criteria: Bold chooses the family's Bold style; a face the
   // family lacks leaves the style. An empty style takes the regular one.
-  // Unknown names and faces are NotFound and change nothing; a size not
+  // Unknown names and faces are not_found and change nothing; a size not
   // above 0 is ignored.
   // Why it matters: Font menus and styled text pick fonts by name and
   // face, as with Haiku's BFont.
@@ -103,7 +103,7 @@ TEST(FontTest, FamilyStyleAndFaceAreChosen) {
   EXPECT_EQ(monoNames,
             (std::pair<std::string, std::string>{"Default Mono", "Regular"}));
   ASSERT_FALSE(unknownFamily.has_value());
-  EXPECT_EQ(unknownFamily.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unknownFamily.error().code, ErrorCode::not_found);
   EXPECT_FALSE(unknownStyle.has_value());
   EXPECT_FALSE(boldMono.has_value());
   EXPECT_EQ(family_and_style(font), monoNames);

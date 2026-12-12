@@ -40,7 +40,7 @@ enum class ThumbStyle : std::uint8_t {
 class NGUI_EXPORT Slider : public Control {
  public:
   Slider(gfx::Rect frame, std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message, std::int32_t min_value,
+         std::unique_ptr<Message> message, std::int32_t min_value,
          std::int32_t max_value, ThumbStyle thumb_type = ThumbStyle::block,
          BResizingMode resizing_mode = kFollowLeftTop,
          BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
@@ -48,7 +48,7 @@ class NGUI_EXPORT Slider : public Control {
   /*!< A horizontal slider at \a frame from \a min_value
        to \a max_value. */
   Slider(gfx::Rect frame, std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message, std::int32_t min_value,
+         std::unique_ptr<Message> message, std::int32_t min_value,
          std::int32_t max_value, BOrientation posture,
          ThumbStyle thumb_type = ThumbStyle::block,
          BResizingMode resizing_mode = kFollowLeftTop,
@@ -56,7 +56,7 @@ class NGUI_EXPORT Slider : public Control {
                             BViewFlag::FrameEvents);
   /*!< A slider at \a frame in \a posture. */
   Slider(std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message, std::int32_t min_value,
+         std::unique_ptr<Message> message, std::int32_t min_value,
          std::int32_t max_value, BOrientation posture,
          ThumbStyle thumb_type = ThumbStyle::block,
          BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
@@ -74,15 +74,15 @@ class NGUI_EXPORT Slider : public Control {
   /*!< Arrows, Home and End move the value. */
   void KeyUp(std::string_view bytes) override;
   /*!< Sends the message after a key moved the value. */
-  void MessageReceived(BMessage* message) override;
-  /*!< NewGUI: kColorsUpdated gives the default bar the
+  void message_received(Message* message) override;
+  /*!< NewGUI: msg_colors_updated gives the default bar the
        application's new colors; then as Control's. */
   void MouseDown(gfx::Point where) override;
   /*!< Moves the thumb there and follows the mouse. */
   void MouseUp(gfx::Point where) override;
   /*!< Sends the message if the value changed. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Moves the thumb while following the mouse. */
 
   void set_label(std::string_view label) override;
@@ -139,9 +139,9 @@ class NGUI_EXPORT Slider : public Control {
   /*!< The preferred size, never smaller than its current
        length (as Haiku's, for compatibility). */
 
-  virtual void set_modification_message(std::unique_ptr<BMessage> message);
+  virtual void set_modification_message(std::unique_ptr<Message> message);
   /*!< The message sent while the value changes. */
-  BMessage* modification_message() const;
+  Message* modification_message() const;
   /*!< The modification message, or nullptr. */
 
   virtual void set_snooze_amount(std::int32_t micro_seconds);
@@ -207,9 +207,9 @@ class NGUI_EXPORT Slider : public Control {
        increment, decrement and set_value instead of
        click. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< Increment and Decrement as the arrow keys do, SetValue
-       ("number") as set_value() and Invoke(). */
+       ("number") as set_value() and invoke(). */
 
  protected:
   void LayoutInvalidated(bool descendants) override;
@@ -232,7 +232,7 @@ class NGUI_EXPORT Slider : public Control {
   void init_bar_color();
   void init_object();
 
-  std::unique_ptr<BMessage> modification_message_;
+  std::unique_ptr<Message> modification_message_;
   std::int32_t snooze_amount_ = 20000;
 
   gfx::Color bar_color_;

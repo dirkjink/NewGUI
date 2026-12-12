@@ -77,7 +77,7 @@ class NGUI_EXPORT MenuField : public BView {
   /*!< Takes its parent's view color. */
   void AllAttached() override;
   /*!< Without layout: fits its height to the menu bar. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< NewGUI: when the look changes, without layout the
        menu bar and the field take the heights of the new
        look's font (specification 18.7). */
@@ -146,7 +146,7 @@ class NGUI_EXPORT MenuField : public BView {
   /*!< Role combo_box: its label as name, the marked item
        as value; click. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< Click opens its menu, as Space does. */
 
  protected:

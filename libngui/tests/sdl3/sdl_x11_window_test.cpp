@@ -70,7 +70,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
                                          "Limited", BWindowLook::Titled);
   owned->SetSizeLimits(200, 300, 100, layout::size_unlimited);
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
 
   // When
   Window handle = 0;
@@ -106,8 +106,8 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
     }
     std::this_thread::sleep_for(20ms);
   }
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   XCloseDisplay(display);
 
   // Then
@@ -191,11 +191,11 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   auto ownedOne =
       std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
   ownedOne->Show();
-  const BMessenger one = *BLooper::Run(std::move(ownedOne));
+  const Messenger one = *Looper::run(std::move(ownedOne));
   auto ownedTwo =
       std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
   ownedTwo->Show();
-  const BMessenger two = *BLooper::Run(std::move(ownedTwo));
+  const Messenger two = *Looper::run(std::move(ownedTwo));
   Window oneHandle = 0;
   Window twoHandle = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -216,12 +216,12 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   // When
   const bool twoSent = AskSendBehind(two, one);
   const bool twoBelow = waitUntilBelow(twoHandle, oneHandle);
-  const bool oneSent = AskSendBehind(one, BMessenger());
+  const bool oneSent = AskSendBehind(one, Messenger());
   const bool oneBelow = waitUntilBelow(oneHandle, twoHandle);
-  (void)one.SendMessage(kQuitRequested);
-  (void)one.WaitForLooperQuit(5s);
-  (void)two.SendMessage(kQuitRequested);
-  (void)two.WaitForLooperQuit(5s);
+  (void)one.send_message(msg_quit_requested);
+  (void)one.wait_for_looper_quit(5s);
+  (void)two.send_message(msg_quit_requested);
+  (void)two.wait_for_looper_quit(5s);
   XCloseDisplay(display);
 
   // Then
@@ -256,7 +256,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
   auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
                                          "Palette", BWindowLook::Floating);
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
 
   // When
   Window handle = 0;
@@ -286,8 +286,8 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
     }
     XFree(data);
   }
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   XCloseDisplay(display);
 
   // Then
@@ -317,7 +317,7 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
                                          BWindowLook::Floating,
                                          BWindowFeel::FloatingAll);
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
 
   // When
   const Atom stateAtom = XInternAtom(display, "_NET_WM_STATE", False);
@@ -348,8 +348,8 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
       std::this_thread::sleep_for(20ms);
     }
   }
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   XCloseDisplay(display);
 
   // Then

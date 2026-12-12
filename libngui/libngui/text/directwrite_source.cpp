@@ -277,14 +277,14 @@ class DirectWriteSource final : public FontSource {
     source.use_user_locale();
 
     DWRITE_FONT_WEIGHT weight = DWRITE_FONT_WEIGHT_NORMAL;
-    if (like.face.Has(FontFace::bold)) {
+    if (like.face.has(FontFace::bold)) {
       weight = DWRITE_FONT_WEIGHT_BOLD;
-    } else if (like.face.Has(FontFace::heavy)) {
+    } else if (like.face.has(FontFace::heavy)) {
       weight = DWRITE_FONT_WEIGHT_HEAVY;
-    } else if (like.face.Has(FontFace::light)) {
+    } else if (like.face.has(FontFace::light)) {
       weight = DWRITE_FONT_WEIGHT_LIGHT;
     }
-    const DWRITE_FONT_STYLE style = like.face.Has(FontFace::italic)
+    const DWRITE_FONT_STYLE style = like.face.has(FontFace::italic)
                                         ? DWRITE_FONT_STYLE_ITALIC
                                         : DWRITE_FONT_STYLE_NORMAL;
     const std::wstring family = to_wide(like.family);
@@ -348,7 +348,7 @@ class DirectWriteSource final : public FontSource {
         if (font->GetStyle() != DWRITE_FONT_STYLE_NORMAL) {
           face |= FontFace::italic;
         }
-        if (face.IsEmpty()) {
+        if (face.is_empty()) {
           face = FontFace::regular;
         }
         const Com<IDWriteFont1> font1 = font.as<IDWriteFont1>();
@@ -377,14 +377,14 @@ std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source() {
   if (FAILED(DWriteCreateFactory(
           DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory2),
           reinterpret_cast<IUnknown**>(factory.out())))) {
-    return Failure(ErrorCode::IoError,
+    return failure(ErrorCode::io_error,
                    "DirectWrite 2 (Windows 8.1) cannot be started");
   }
   Com<IDWriteFontFallback> fallback;
   Com<IDWriteFontCollection> fonts;
   if (FAILED(factory->GetSystemFontFallback(fallback.out())) ||
       FAILED(factory->GetSystemFontCollection(fonts.out(), FALSE))) {
-    return Failure(ErrorCode::IoError, "DirectWrite has no system fonts");
+    return failure(ErrorCode::io_error, "DirectWrite has no system fonts");
   }
   return std::make_unique<DirectWriteSource>(
       std::move(factory), std::move(fallback), std::move(fonts));
@@ -393,7 +393,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source() {
 #else
 
 std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source() {
-  return Failure(ErrorCode::NotSupported, "no DirectWrite on this system");
+  return failure(ErrorCode::not_supported, "no DirectWrite on this system");
 }
 
 #endif

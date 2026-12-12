@@ -62,11 +62,12 @@ bool bind(Library& dbus) {
 }
 
 bool has_session_bus() {
-  if (detail::EnvironmentVariable("DBUS_SESSION_BUS_ADDRESS").has_value()) {
+  if (ngui::details::environment_variable("DBUS_SESSION_BUS_ADDRESS")
+          .has_value()) {
     return true;
   }
   const std::optional<std::string> runtime =
-      detail::EnvironmentVariable("XDG_RUNTIME_DIR");
+      ngui::details::environment_variable("XDG_RUNTIME_DIR");
   std::error_code error;
   return runtime.has_value() &&
          std::filesystem::exists(*runtime + "/bus", error);
@@ -84,7 +85,7 @@ const Library* load() {
 
 std::expected<DBusConnection*, Error> connect_session(const Library& dbus) {
   if (!has_session_bus()) {
-    return Failure(ErrorCode::NotSupported, "no session bus");
+    return failure(ErrorCode::not_supported, "no session bus");
   }
   DBusError error;
   dbus.error_init(&error);
@@ -93,7 +94,7 @@ std::expected<DBusConnection*, Error> connect_session(const Library& dbus) {
     const std::string message =
         error.message != nullptr ? error.message : "no session bus";
     dbus.error_free(&error);
-    return Failure(ErrorCode::NotSupported, message);
+    return failure(ErrorCode::not_supported, message);
   }
   dbus.error_free(&error);
   dbus.set_exit_on_disconnect(connection, FALSE);

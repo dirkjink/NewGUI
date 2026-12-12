@@ -135,13 +135,13 @@ void ExpectLookAlike(const look::ControlLook& look,
       if (!antialiased.contains(call.name)) {
         const ImageComparison comparison =
             compare_images(reference, actual, Tolerance::exact());
-        EXPECT_TRUE(comparison.passed) << call.name << " flags " << state.Raw()
+        EXPECT_TRUE(comparison.passed) << call.name << " flags " << state.raw()
                                        << ": " << comparison.describe();
         continue;
       }
       const RasterizerComparison alike = compare_rasterizers(reference, actual);
       EXPECT_TRUE(alike.passed)
-          << call.name << " flags " << state.Raw() << ": " << alike.describe();
+          << call.name << " flags " << state.raw() << ": " << alike.describe();
     }
   }
 }

@@ -122,11 +122,11 @@ std::string node_line(const AccessibleNode& node) {
   if (!info.description.empty()) {
     line += " \"" + info.description + "\"";
   }
-  const std::string states = names(info.states.Raw(), state_names);
+  const std::string states = names(info.states.raw(), state_names);
   if (!states.empty()) {
     line += " [" + states + "]";
   }
-  const std::string actions = names(info.actions.Raw(), action_names);
+  const std::string actions = names(info.actions.raw(), action_names);
   if (!actions.empty()) {
     line += " {" + actions + "}";
   }

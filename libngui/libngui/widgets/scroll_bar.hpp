@@ -52,7 +52,7 @@ NGUI_EXPORT
 ScrollBarInfo get_scroll_bar_info();
 
 /*! Changes the settings of scroll bars made from now on (Haiku's
-    set_scroll_bar_info()); InvalidArgument if min_knob_size is not within
+    set_scroll_bar_info()); invalid_argument if min_knob_size is not within
     9 .. 50. Thread-safe. */
 NGUI_EXPORT
 std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info);
@@ -64,8 +64,8 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info);
     300 ms, every 25 ms) and the mouse wheel change it; the secondary
     button moves the thumb where it is clicked.
 
-    Differences to Haiku: buttons repeat with a BMessageRunner on the
-    window's clock (Clock::Default()) instead of a thread of its own, so a
+    Differences to Haiku: buttons repeat with a MessageRunner on the
+    window's clock (Clock::get_default()) instead of a thread of its own, so a
     repeat needs the bar in a window; the mouse wheel over the bar is not
     passed on to its parents as well. Sizes are pixel counts, one more than
     Haiku's.
@@ -90,12 +90,12 @@ class NGUI_EXPORT ScrollBar : public BView {
   /*!< Border, arrows, background and thumb. */
   void FrameResized(float width, float height) override;
   /*!< Moves the thumb to the new size. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< The mouse wheel and the repeat of a held button. */
   void MouseDown(gfx::Point where) override;
   /*!< Starts dragging the thumb or scrolling by a step. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Drags the thumb, or pauses a repeat outside its
        button. */
   void MouseUp(gfx::Point where) override;
@@ -165,7 +165,7 @@ class NGUI_EXPORT ScrollBar : public BView {
   /*!< Role scroll_bar: the value in its range, the small step;
        increment and decrement. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< Increment and Decrement by the small step. */
 
  private:

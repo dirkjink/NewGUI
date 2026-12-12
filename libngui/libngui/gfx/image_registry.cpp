@@ -22,7 +22,7 @@ ImageRegistry& ImageRegistry::get_default() {
 std::expected<ImageHandle, Error> ImageRegistry::add(
     const extension::PixelData& pixels) {
   if (!pixels.is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "invalid pixel data");
+    return failure(ErrorCode::invalid_argument, "invalid pixel data");
   }
 
   // Packed copy: rows of width * 4 bytes.
@@ -37,7 +37,7 @@ std::expected<ImageHandle, Error> ImageRegistry::add(
 
   const std::scoped_lock lock(lock_);
   if (last_handle_ == UINT32_MAX) {
-    return Failure(ErrorCode::OutOfRange, "image handles exhausted");
+    return failure(ErrorCode::out_of_range, "image handles exhausted");
   }
   const ImageHandle handle = ++last_handle_;
   images_.emplace(handle, std::move(image));

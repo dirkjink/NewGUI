@@ -28,9 +28,9 @@
 #include <libngui/view.hpp>
 
 namespace ngui {
-class BClipboard;
-class BHandler;
-class BMessageRunner;
+class Clipboard;
+class Handler;
+class MessageRunner;
 }  // namespace ngui
 
 namespace ngui::gfx {
@@ -96,7 +96,7 @@ enum class UndoState : std::uint8_t {
     (Haiku's have B_PULSE_NEEDED) and its window does not wake up for
     nothing; a subclass that wants Pulse() sets the flag. count_lines()
     counts the empty line after a final line break. Input methods
-    (kInputMethodEvent) compose their text inline, on Haiku's colors; the
+    (msg_input_method_event) compose their text inline, on Haiku's colors; the
     window's platform shows their candidates at the caret. The secondary
     button opens Haiku's context menu (undo, redo, cut, copy, paste,
     select all); while selecting, the view scrolls
@@ -142,7 +142,7 @@ class NGUI_EXPORT TextView : public BView {
        lines (triple click), extends with Shift. */
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Extends the selection while the button is down. */
   void WindowActivated(bool active) override;
   void KeyDown(std::string_view bytes) override;
@@ -152,22 +152,22 @@ class NGUI_EXPORT TextView : public BView {
   /*!< Edits the text and moves the caret. */
   void FrameResized(float new_width, float new_height) override;
   void MakeFocus(bool focus = true) override;
-  void MessageReceived(BMessage* message) override;
-  /*!< kCut, kCopy, kPaste (the system clipboard),
-       kUndo, kSelectAll, kInputMethodEvent, and the
+  void message_received(Message* message) override;
+  /*!< msg_cut, msg_copy, msg_paste (the system clipboard),
+       msg_undo, msg_select_all, msg_input_method_event, and the
        navigation shortcuts it installs while active;
        dropped messages it accepts. */
-  virtual bool accepts_drop(const BMessage* message);
+  virtual bool accepts_drop(const Message* message);
   /*!< Whether it takes a dropped message: editable, and
        text ("text/plain") in it. */
-  virtual void get_drag_parameters(BMessage* drag,
+  virtual void get_drag_parameters(Message* drag,
                                    std::unique_ptr<gfx::Bitmap>* bitmap,
-                                   gfx::Point* point, BHandler** handler);
+                                   gfx::Point* point, Handler** handler);
   /*!< What dragging the selection drags (Haiku's
        GetDragParameters()): adds "be:originator" (this
        view), the text as "text/plain" and its runs as
        "application/x-vnd.Be-text_run_array" (both
-       BTypeCode::Mime) to \a drag; no bitmap (the
+       TypeCode::mime) to \a drag; no bitmap (the
        selection itself is shown) and no handler for
        replies (the view). */
 
@@ -202,21 +202,21 @@ class NGUI_EXPORT TextView : public BView {
   void go_to_line(std::int32_t line_number);
   /*!< Puts the caret at the start of a line. */
 
-  virtual void cut(BClipboard* clipboard);
+  virtual void cut(Clipboard* clipboard);
   /*!< Copies the selection to \a clipboard and deletes
        it. */
-  virtual void copy(BClipboard* clipboard);
+  virtual void copy(Clipboard* clipboard);
   /*!< Puts the selection on \a clipboard as
        "text/plain". */
-  virtual void paste(BClipboard* clipboard);
+  virtual void paste(Clipboard* clipboard);
   /*!< Replaces the selection with the "text/plain" of
        \a clipboard, without disallowed characters. */
   void clear();
   /*!< Deletes the selection, to be undone as such. */
-  virtual bool accepts_paste(BClipboard* clipboard);
+  virtual bool accepts_paste(Clipboard* clipboard);
   /*!< Whether \a clipboard has text to paste here. */
 
-  virtual void undo(BClipboard* clipboard);
+  virtual void undo(Clipboard* clipboard);
   /*!< Undoes the last change, or redoes what was
        undone. */
   UndoState undo_state(bool* is_redo) const;
@@ -231,7 +231,7 @@ class NGUI_EXPORT TextView : public BView {
        character, for passwords (Haiku's password mode).
        Turning it on deletes the text (as Haiku) and what
        could undo it. While it is on, the text cannot be
-       cut or copied by the shortcuts (kCut, kCopy), a
+       cut or copied by the shortcuts (msg_cut, msg_copy), a
        double click selects all of it, and scripting
        (TextField's "Value" and "Text") cannot read
        it; text() still has it. */
@@ -302,7 +302,7 @@ class NGUI_EXPORT TextView : public BView {
        big endian), as on the clipboard. */
   static std::expected<TextRunArray, Error> unflatten_run_array(
       std::span<const std::byte> data);
-  /*!< The runs of flattened \a data; BadData if it is
+  /*!< The runs of flattened \a data; bad_data if it is
        not in that format. */
 
   std::int32_t line_at(std::int32_t offset) const;
@@ -442,7 +442,7 @@ class NGUI_EXPORT TextView : public BView {
   /*!< Its text runs (get_accessible_text()), not for a
        label. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< SetValue ("value") sets the text;
        set_text_selection selects between the positions;
        replace_selected_text replaces the selection by
@@ -524,7 +524,7 @@ class NGUI_EXPORT TextView : public BView {
     std::int32_t sel_start;
     std::int32_t sel_end;
     gfx::Point where;  // the mouse, on the screen
-    std::unique_ptr<BMessageRunner> runner;
+    std::unique_ptr<MessageRunner> runner;
     // scrolls while the mouse stands outside
     bool dragging;
     // pressed in the selection: moving drags it
@@ -568,13 +568,13 @@ class NGUI_EXPORT TextView : public BView {
                      const std::vector<details::TextStyleRunEntry>& runs);
   std::vector<text::TextStyleRun> layout_runs() const;
   gfx::Color resolved_color(const std::optional<gfx::Color>& color) const;
-  bool message_dropped(BMessage* message, gfx::Point where);
+  bool message_dropped(Message* message, gfx::Point where);
   std::string filter_disallowed_chars(std::string_view text,
                                       TextRunArray* run_array = nullptr) const;
   TextRunArray resolved_runs(
       const std::vector<details::TextStyleRunEntry>& runs) const;
   TypingUndoBuffer* typing_undo();
-  void handle_input_method_changed(BMessage* message);
+  void handle_input_method_changed(Message* message);
   void remove_inline_input();
   void cancel_input_method();
   void update_text_input_area();
@@ -587,7 +587,7 @@ class NGUI_EXPORT TextView : public BView {
   bool perform_mouse_moved(gfx::Point where);
   void perform_auto_scrolling();
   void show_context_menu(gfx::Point where);
-  void track_mouse(gfx::Point where, const BMessage* message);
+  void track_mouse(gfx::Point where, const Message* message);
   void track_drag(gfx::Point where);
   void drag_caret(std::int32_t offset);
   void initiate_drag();
@@ -642,7 +642,7 @@ class NGUI_EXPORT TextView : public BView {
   std::optional<TrackState> tracking_mouse_;
   LayoutData layout_data_;
   std::int32_t last_click_offset_ = -1;
-  std::unique_ptr<BMessageRunner> caret_runner_;
+  std::unique_ptr<MessageRunner> caret_runner_;
   std::unique_ptr<UndoBuffer> undo_;
   std::optional<gfx::Color> text_color_;
   look::ColorRole text_ui_color_ = look::ColorRole::document_text;

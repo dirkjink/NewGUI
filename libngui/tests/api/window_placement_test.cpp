@@ -56,11 +56,11 @@ class PulseView : public BView {
 // "still" without it.
 class PlaceApp {
  public:
-  PlaceApp() : fApp("application/x-vnd.ngui-window-placement-test") {
+  PlaceApp() : app_("application/x-vnd.ngui-window-placement-test") {
     HeadlessPlatform::Options options;
     options.usable = {0, 30, 1920, 1080};
-    (void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>(options));
-    fDriver = std::make_unique<Driver>(fApp);
+    (void)app_.use_platform(std::make_unique<HeadlessPlatform>(options));
+    fDriver = std::make_unique<Driver>(app_);
     auto window = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
                                             "Place", BWindowLook::Titled);
     (void)window->UseBackend(std::make_unique<PixelBackend>());
@@ -71,13 +71,13 @@ class PlaceApp {
                                                  "still", BViewFlag::WillDraw,
                                                  fStillPulses));
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
 
   ~PlaceApp() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(msg_quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
   }
 
@@ -97,9 +97,9 @@ class PlaceApp {
 
  private:
   TestEnvironment fEnvironment;
-  BApplication fApp;
+  Application app_;
   std::unique_ptr<Driver> fDriver;
-  BMessenger fWindow;
+  Messenger fWindow;
   std::atomic<int> fPulses = 0;
   std::atomic<int> fStillPulses = 0;
 };
@@ -361,9 +361,9 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   // IsOffscreenWindow(); SetWindowAlignment() valid and with an offset not
   // below its step, and GetWindowAlignment().
   // Success criteria: The frame is the content with a border of 5, 1 and
-  // none, as Haiku's fallback; the decorator settings are NotSupported;
+  // none, as Haiku's fallback; the decorator settings are not_supported;
   // the window is no offscreen window; the alignment is kept as set and a
-  // wrong one is InvalidArgument and changes nothing.
+  // wrong one is invalid_argument and changes nothing.
   // Why it matters: Haiku's code places windows by the frame around them
   // and asks for these when it is ported.
   //
@@ -387,8 +387,8 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
     bordered = window.DecoratorFrame();
     window.SetLook(BWindowLook::NoBorder);
     none = window.DecoratorFrame();
-    BMessage settings;
-    (void)settings.AddFloat("tab location", 20);
+    Message settings;
+    (void)settings.add_float("tab location", 20);
     setSettings = window.SetDecoratorSettings(settings);
     getSettings = window.GetDecoratorSettings(&settings);
     offscreen = window.IsOffscreenWindow();
@@ -404,14 +404,14 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   EXPECT_EQ(bordered, (gfx::Rect{99, 99, 301, 201}));
   EXPECT_EQ(none, (gfx::Rect{100, 100, 300, 200}));
   ASSERT_FALSE(setSettings.has_value());
-  EXPECT_EQ(setSettings.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(setSettings.error().code, ErrorCode::not_supported);
   ASSERT_FALSE(getSettings.has_value());
-  EXPECT_EQ(getSettings.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(getSettings.error().code, ErrorCode::not_supported);
   EXPECT_FALSE(offscreen);
   EXPECT_EQ(initial, BWindowAlignmentInfo{});
   EXPECT_TRUE(aligned.has_value());
   ASSERT_FALSE(wrong.has_value());
-  EXPECT_EQ(wrong.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(wrong.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(alignment, (BWindowAlignmentInfo{BWindowAlignment::Pixel, 8, 2, 4,
                                              0, 16, 0, 0, 0}));
 }
@@ -498,7 +498,7 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-window-placement-test");
+  Application app("application/x-vnd.ngui-window-placement-test");
   Driver driver(app);
   std::atomic<int> pulses = 0;
   auto window = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200}, "Text",
@@ -506,7 +506,7 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   (void)window->UseBackend(std::make_unique<PixelBackend>());
   window->AddChild(std::make_unique<PulseTextView>(pulses));
   window->Show();
-  const BMessenger messenger = *BLooper::Run(std::move(window));
+  const Messenger messenger = *Looper::run(std::move(window));
   (void)driver.wait_for_idle();
   BViewFlags flags;
 
@@ -523,8 +523,8 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   (void)driver.advance(500ms);
   (void)driver.advance(500ms);
   const int withFlag = pulses - withoutFlag;
-  (void)messenger.SendMessage(kQuitRequested);
-  (void)messenger.WaitForLooperQuit(5s);
+  (void)messenger.send_message(msg_quit_requested);
+  (void)messenger.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -558,14 +558,14 @@ TEST(WindowPlacementTest, TheWindowKnowsTheViewTheMouseWasLastOver) {
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   app.OnWindow([&](BWindow& window) {
     const BView* view = window.LastMouseMovedView();
-    afterFirst = view != nullptr ? view->Name() : "none";
+    afterFirst = view != nullptr ? view->name() : "none";
   });
   ASSERT_TRUE(
       app.Drive().click_at(app.Drive().window("Place"), {150, 50}).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   app.OnWindow([&](BWindow& window) {
     const BView* view = window.LastMouseMovedView();
-    afterSecond = view != nullptr ? view->Name() : "none";
+    afterSecond = view != nullptr ? view->name() : "none";
     std::unique_ptr<BView> removed =
         window.RemoveChild(window.FindView("still"));
     noneAfterRemoval = window.LastMouseMovedView() == nullptr;

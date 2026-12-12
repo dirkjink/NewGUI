@@ -20,7 +20,7 @@ namespace ngui::widgets {
 
 /*! What an option of a OptionControl sends to it: its value as "be:value"
     (Haiku's B_OPTION_CONTROL_VALUE). */
-inline constexpr std::uint32_t option_control_value = FourCharCode("_BMV");
+inline constexpr std::uint32_t option_control_value = four_char_code("_BMV");
 
 /*! A control that chooses one of several named options, each with an int32
     value (Haiku's BOptionControl); its value is the chosen option's value.
@@ -29,22 +29,22 @@ inline constexpr std::uint32_t option_control_value = FourCharCode("_BMV");
     value and invokes.
 
     Differences to Haiku: names come as std::string_view (valid until the
-    option changes), errors as std::expected (NotFound, OutOfRange).
+    option changes), errors as std::expected (not_found, out_of_range).
 */
 class NGUI_EXPORT OptionControl : public Control {
  public:
   OptionControl(gfx::Rect frame, std::string_view name, std::string_view label,
-                std::unique_ptr<BMessage> message,
+                std::unique_ptr<Message> message,
                 BResizingMode resizing_mode = kFollowLeftTop,
                 BViewFlags flags = BViewFlag::WillDraw);
   /*!< A control at \a frame that sends \a message. */
   OptionControl(std::string_view name, std::string_view label,
-                std::unique_ptr<BMessage> message,
+                std::unique_ptr<Message> message,
                 BViewFlags flags = BViewFlag::WillDraw);
   /*!< A control for a layout. */
   ~OptionControl() override;
 
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< option_control_value: takes its "be:value" and
        invokes; otherwise as Control's. */
 
@@ -67,13 +67,13 @@ class NGUI_EXPORT OptionControl : public Control {
   /*!< The index of the chosen option, -1 if none. */
   virtual std::expected<void, Error> select_option_for(std::int32_t value);
   /*!< Chooses the option with \a value (set_value());
-       NotFound if there is none. */
+       not_found if there is none. */
   virtual std::expected<void, Error> select_option_for(std::string_view name);
-  /*!< Chooses the option named \a name; NotFound if there
+  /*!< Chooses the option named \a name; not_found if there
        is none. */
 
  protected:
-  std::unique_ptr<BMessage> make_value_message(std::int32_t value);
+  std::unique_ptr<Message> make_value_message(std::int32_t value);
   /*!< option_control_value with \a value as "be:value". */
 };
 

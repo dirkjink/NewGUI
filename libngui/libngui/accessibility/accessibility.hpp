@@ -38,17 +38,17 @@ namespace ngui::accessibility {
     node's id, "action" (int32) an AccessibleAction, for set_value "value"
     (string) or "number" (double). A reply, if asked for, has "error" as
     scripting replies have (0 for done). */
-inline constexpr std::uint32_t accessible_action = FourCharCode("_ACA");
+inline constexpr std::uint32_t accessible_action = four_char_code("_ACA");
 
 /*! To a window (from any thread through its messenger): announce "text"
     (string) to assistive technology, "live" (int32) an AccessibleLive, as
     BWindow::Announce() does. */
-inline constexpr std::uint32_t announce = FourCharCode("_ANN");
+inline constexpr std::uint32_t announce = four_char_code("_ANN");
 
 /*! From a platform to a window: assistive technology began to listen, the
     window passes its whole accessibility tree on at its next update
     (platform::extension::PlatformWindow::update_accessibility()). */
-inline constexpr std::uint32_t accessibility_requested = FourCharCode("_ARQ");
+inline constexpr std::uint32_t accessibility_requested = four_char_code("_ARQ");
 
 /*! What a view is to assistive technology. */
 enum class AccessibleRole : std::uint8_t {

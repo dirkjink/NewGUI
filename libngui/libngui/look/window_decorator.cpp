@@ -35,19 +35,19 @@ void WindowDecorator::set_flags(BWindowFlags flags) {
 BWindowFlags WindowDecorator::window_flags() const { return flags_; }
 
 bool WindowDecorator::is_closable() const {
-  return !flags_.Has(BWindowFlag::NotClosable);
+  return !flags_.has(BWindowFlag::NotClosable);
 }
 
 bool WindowDecorator::is_zoomable() const {
-  return !flags_.Has(BWindowFlag::NotZoomable);
+  return !flags_.has(BWindowFlag::NotZoomable);
 }
 
 bool WindowDecorator::is_minimizable() const {
-  return !flags_.Has(BWindowFlag::NotMinimizable);
+  return !flags_.has(BWindowFlag::NotMinimizable);
 }
 
 bool WindowDecorator::is_resizable() const {
-  return !flags_.Has(BWindowFlag::NotResizable);
+  return !flags_.has(BWindowFlag::NotResizable);
 }
 
 void WindowDecorator::set_title(std::string_view title) {

@@ -59,7 +59,7 @@ template's.
 | Documentation comments (section 8) *(until converted)* | Doxygen `/*! */`, and `/*!< */` after a member (for methods on the line below) | Haiku's form; they become `///` |
 | clang-tidy (section 10, Appendix B) *(until converted)* | `bugprone-*` and `performance-*` only, with the exclusions and the Haiku naming options in `.clang-tidy` | the other check groups follow with the names, as in Beezer |
 | The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks, which are in that namespace too, keep Haiku's names; the naming check leaves them out, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
-| Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Haiku's `SendMessage`, `PostMessage` and `DispatchMessage` are exempt until the switch; the API reference page "NewGUI and the platform's headers" says how to deal with them on Windows |
+| Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Until the switch the value `None` of a few enumerations is an Xlib macro; the API reference page "NewGUI and the platform's headers" says how to deal with it |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::Main()` | section 5, rule 5 |
 
 ### N2. API rules
@@ -87,19 +87,19 @@ later. They apply to all code, ported code included.
    signature.
 4. **Concurrency:** between windows, only messages. No access to the views of
    another window, no locking from outside.
-   **Loopers belong to their thread** (G3, for `BWindow` and `BApplication`
-   alike): `BLooper::Run(std::unique_ptr<BLooper>)` hands the looper to its
-   thread and returns a `BMessenger`. The thread destroys the looper when its
-   loop ends. Other threads end it with `kQuitRequested` through the
-   messenger; `Quit()`, `Lock()`, `AddHandler()` and `PostMessage()` belong to
-   the looper's own thread or to the time before `Run()`. Haiku's
+   **Loopers belong to their thread** (G3, for `BWindow` and `Application`
+   alike): `Looper::run(std::unique_ptr<Looper>)` hands the looper to its
+   thread and returns a `Messenger`. The thread destroys the looper when its
+   loop ends. Other threads end it with `msg_quit_requested` through the
+   messenger; `quit()`, `lock()`, `add_handler()` and `post_message()` belong
+   to the looper's own thread or to the time before `run()`. Haiku's
    `new BLooper`, `delete this` in `Quit()` and `LockLooper()` from other
    threads do not exist.
    **The application belongs to `main`** (G4):
-   `MyApp app(signature, argc, argv); return app.Run();`. `Run()` blocks the
+   `MyApp app(signature, argc, argv); return app.run();`. `run()` blocks the
    main thread with the application's loop. There is no global pointer like
    Haiku's `be_app`; other threads reach the application through
-   `AppMessenger()`, the counterpart of `be_app_messenger`.
+   `app_messenger()`, the counterpart of `be_app_messenger`.
 5. **Enumerations** are `enum class`. Sets of flags are `XxxFlag` plus
    `XxxFlags = Flags<XxxFlag>` (specification L5). Haiku's `B_` constants
    become enumerators: `B_CONTROL_ON` → `BControlValue::On`.

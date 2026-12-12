@@ -19,7 +19,7 @@ NGUI_FUZZ_TARGET(VectorIcon) {
   // to 64 pixels in B_RGBA32 or another color space, as the first three
   // bytes say.
   // Success criteria: No crash, hang or sanitizer report. The result is
-  // either drawn or BadData (the bitmap is valid and a renderer is
+  // either drawn or bad_data (the bitmap is valid and a renderer is
   // installed). A drawn B_RGBA32 bitmap has no color where it is fully
   // transparent (alpha 0 means 0, 0, 0, as the renderer writes it).
   // Why it matters: Icons may come from files and resources of any
@@ -47,7 +47,7 @@ NGUI_FUZZ_TARGET(VectorIcon) {
   const auto result =
       ngui::gfx::IconUtils::get_vector_icon(data.subspan(3), &bitmap);
   NGUI_FUZZ_CHECK(result.has_value() ||
-                  result.error().code == ngui::ErrorCode::BadData);
+                  result.error().code == ngui::ErrorCode::bad_data);
   if (result.has_value() && space == ngui::gfx::ColorSpace::rgba32) {
     const std::span<const std::uint8_t> bits = bitmap.bits();
     for (std::size_t i = 0; i + 3 < bits.size(); i += 4) {

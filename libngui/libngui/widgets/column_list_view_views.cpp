@@ -44,9 +44,9 @@ constexpr float row_drag_sensitivity = 5.0f;
 constexpr float edge_slop = 3.0f;
 
 std::int32_t buttons_of(const BView& view) {
-  const BMessage* current =
-      view.Window() != nullptr ? view.Window()->CurrentMessage() : nullptr;
-  return current != nullptr ? current->GetInt32("buttons", 0) : 0;
+  const Message* current =
+      view.Window() != nullptr ? view.Window()->current_message() : nullptr;
+  return current != nullptr ? current->get_int32("buttons", 0) : 0;
 }
 
 void fill_line(gfx::Canvas& canvas, const gfx::Rect& rect,
@@ -141,7 +141,7 @@ void details::ColumnTitleView::Draw(look::DrawContext& context) {
 void details::ColumnTitleView::MouseDown(gfx::Point where) {
   const std::int32_t buttons = buttons_of(*this);
   if ((buttons & secondary_mouse_button) != 0) {
-    if (master_->column_flags_.Has(ColumnFlag::pop_up)) {
+    if (master_->column_flags_.has(ColumnFlag::pop_up)) {
       open_menu(where);
     }
     return;
@@ -149,7 +149,7 @@ void details::ColumnTitleView::MouseDown(gfx::Point where) {
 
   Column* edge = edge_at(where.x);
   if (edge != nullptr) {
-    const Clock::Time now = Clock::Default().Now();
+    const Clock::Time now = Clock::get_default().now();
     if (edge == last_edge_ && last_edge_time_.has_value() &&
         now - *last_edge_time_ < click_speed) {
       last_edge_ = nullptr;
@@ -199,7 +199,7 @@ void details::ColumnTitleView::MouseUp(gfx::Point where) {
   const gfx::Rect bounds = Bounds();
   const bool off = where.y < bounds.y0 - bounds.height() ||
                    where.y >= bounds.y1 + bounds.height();
-  if (off && master_->column_flags_.Has(ColumnFlag::remove) &&
+  if (off && master_->column_flags_.has(ColumnFlag::remove) &&
       master_->count_visible_columns() > 1) {
     master_->set_column_visible(column, false);
     return;
@@ -212,7 +212,7 @@ void details::ColumnTitleView::MouseUp(gfx::Point where) {
 
 void details::ColumnTitleView::MouseMoved(gfx::Point where,
                                           BMouseTransit transit,
-                                          const BMessage* drag_message) {
+                                          const Message* drag_message) {
   if (resizing_ != nullptr) {
     resizing_->set_width(where.x - resize_offset_ -
                          master_->column_left(resizing_));
@@ -225,7 +225,7 @@ void details::ColumnTitleView::MouseMoved(gfx::Point where,
     return BView::MouseMoved(where, transit, drag_message);
   }
 
-  if (!moving_ && master_->column_flags_.Has(ColumnFlag::move) &&
+  if (!moving_ && master_->column_flags_.has(ColumnFlag::move) &&
       std::fabs(where.x - drag_start_) > drag_threshold) {
     moving_ = true;
   }
@@ -254,12 +254,12 @@ void details::ColumnTitleView::MouseMoved(gfx::Point where,
   }
 }
 
-void details::ColumnTitleView::MessageReceived(BMessage* message) {
+void details::ColumnTitleView::message_received(Message* message) {
   if (message->what != toggle_column) {
-    return BView::MessageReceived(message);
+    return BView::message_received(message);
   }
 
-  Column* column = master_->column_at(message->GetInt32("index", -1));
+  Column* column = master_->column_at(message->get_int32("index", -1));
   if (column == nullptr ||
       (column->visible_ && master_->count_visible_columns() <= 1)) {
     return;
@@ -283,7 +283,7 @@ void details::ColumnTitleView::forget_column(const Column* column) {
 }
 
 Column* details::ColumnTitleView::edge_at(float x) const {
-  if (!master_->column_flags_.Has(ColumnFlag::resize)) {
+  if (!master_->column_flags_.has(ColumnFlag::resize)) {
     return nullptr;
   }
 
@@ -311,12 +311,12 @@ void details::ColumnTitleView::open_menu(gfx::Point where) {
       continue;
     }
 
-    auto message = std::make_unique<BMessage>(toggle_column);
-    (void)message->AddInt32("index", i);
+    auto message = std::make_unique<Message>(toggle_column);
+    (void)message->add_int32("index", i);
     auto item = std::make_unique<MenuItem>(name, std::move(message));
     item->set_marked(column->visible_);
     item->set_enabled(!column->visible_ || !last_shown);
-    (void)item->SetTarget(this);
+    (void)item->set_target(this);
     (void)menu->add_item(std::move(item));
   }
   if (menu->count_items() == 0) {
@@ -335,7 +335,7 @@ void details::ColumnTitleView::update_cursor(gfx::Point where) {
 
   resize_cursor_ = edge;
   if (edge) {
-    SetViewCursor(BCursor(BCursorID::ResizeEastWest));
+    SetViewCursor(Cursor(StandardCursor::resize_east_west));
   } else {
     ClearViewCursor();
   }
@@ -489,8 +489,8 @@ void details::ColumnRowView::MouseDown(gfx::Point where) {
   }
 
   if (shown == nullptr) {
-    if (!modifiers.Has(BModifier::Shift) &&
-        !modifiers.Has(BModifier::Command)) {
+    if (!modifiers.has(BModifier::Shift) &&
+        !modifiers.has(BModifier::Command)) {
       master_->deselect_all();
     }
     return BView::MouseDown(where);
@@ -512,7 +512,7 @@ void details::ColumnRowView::MouseDown(gfx::Point where) {
     SetMouseEventMask(BEventMask::Pointer);
   }
 
-  const Clock::Time now = Clock::Default().Now();
+  const Clock::Time now = Clock::get_default().now();
   const bool double_click =
       last_click_time_.has_value() && now - *last_click_time_ < click_speed &&
       last_click_row_ == row &&
@@ -538,7 +538,7 @@ void details::ColumnRowView::MouseDown(gfx::Point where) {
   select_on_release_ =
       row->is_selected_ &&
       master_->selection_mode_ == ListViewType::multiple_selection &&
-      !modifiers.Has(BModifier::Shift) && !modifiers.Has(BModifier::Command) &&
+      !modifiers.has(BModifier::Shift) && !modifiers.has(BModifier::Command) &&
       (master_->current_selection() != row ||
        master_->current_selection(row) != nullptr);
   SetMouseEventMask(BEventMask::Pointer);
@@ -588,7 +588,7 @@ void details::ColumnRowView::MouseUp(gfx::Point where) {
 }
 
 void details::ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                                        const BMessage* drag_message) {
+                                        const Message* drag_message) {
   if (latch_row_ != nullptr) {
     const std::int32_t index = master_->visible_index_of(latch_row_);
     const bool inside =
@@ -642,13 +642,13 @@ void details::ColumnRowView::FrameResized(float new_width, float new_height) {
   master_->fix_scroll_bars();
 }
 
-void details::ColumnRowView::MessageReceived(BMessage* message) {
+void details::ColumnRowView::message_received(Message* message) {
   // As Haiku's OutlineView: what is dropped on the rows goes to the list
-  if (message->WasDropped()) {
-    master_->message_dropped(message, ConvertFromScreen(message->DropPoint()));
+  if (message->was_dropped()) {
+    master_->message_dropped(message, ConvertFromScreen(message->drop_point()));
     return;
   }
-  BView::MessageReceived(message);
+  BView::message_received(message);
 }
 
 void details::ColumnRowView::forget_row(const Row* row) {

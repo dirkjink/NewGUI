@@ -30,7 +30,7 @@ NGUI_FUZZ_TARGET(FontLoad) {
   // lists; its height, widths, bounds and glyph shapes are finite, one per
   // character; includes_block() of each block's range agrees with blocks();
   // the first unload succeeds and gives the plain font, the second gives
-  // NotFound.
+  // not_found.
   // Why it matters: Programs load fonts from files and memory they do not
   // control; the name, style and post tables are read by NewGUI's own
   // code.
@@ -91,5 +91,5 @@ NGUI_FUZZ_TARGET(FontLoad) {
   NGUI_FUZZ_CHECK(blocks_agree);
   NGUI_FUZZ_CHECK(unloaded.has_value() && plain);
   NGUI_FUZZ_CHECK(!again.has_value() &&
-                  again.error().code == ngui::ErrorCode::NotFound);
+                  again.error().code == ngui::ErrorCode::not_found);
 }

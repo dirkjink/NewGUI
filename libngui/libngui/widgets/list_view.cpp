@@ -9,7 +9,7 @@
  * - The list owns its items (std::unique_ptr).
  * - Items get the text color as a parameter (Haiku: SetHighColor()) and
  *   the text system (Haiku: the view's font).
- * - Selection and invocation messages go through Invoke() (Haiku:
+ * - Selection and invocation messages go through invoke() (Haiku:
  *   InvokeNotify()); the view is redrawn whole.
  * - The click time is the Clock's, 500 ms (Haiku: get_click_speed()).
  * - Sizes are pixel counts; an item's frame is half-open, its Bottom() is
@@ -128,8 +128,8 @@ void ListView::AttachedToWindow() {
   BView::AttachedToWindow();
   update_items();
 
-  if (!Messenger().IsValid()) {
-    SetTarget(BMessenger(Window()));
+  if (!messenger().is_valid()) {
+    set_target(Messenger(Window()));
   }
 
   fixup_scroll_bar();
@@ -160,7 +160,7 @@ void ListView::KeyDown(std::string_view bytes) {
   }
 
   const bool extend = list_type_ == ListViewType::multiple_selection &&
-                      modifiers().Has(BModifier::Shift);
+                      modifiers().has(BModifier::Shift);
 
   if (first_selected_ == -1 &&
       (bytes[0] == keys::kUpArrow || bytes[0] == keys::kDownArrow)) {
@@ -289,7 +289,7 @@ void ListView::KeyDown(std::string_view bytes) {
 
     case keys::kEnter:
     case keys::kSpace:
-      (void)Invoke();
+      (void)invoke();
       break;
 
     default:
@@ -309,7 +309,7 @@ void ListView::MouseDown(gfx::Point where) {
   const std::int32_t index = index_of(where);
   const gfx::Point delta = {where.x - track_.drag_start.x,
                             where.y - track_.drag_start.y};
-  const Clock::Time now = Clock::Default().Now();
+  const Clock::Time now = Clock::get_default().now();
 
   // was this a double click?
   bool double_click = false;
@@ -324,7 +324,7 @@ void ListView::MouseDown(gfx::Point where) {
   if (double_click && index >= first_selected_ && index <= last_selected_) {
     track_.drag_start = {1e9f, 1e9f};
     track_.last_click_time.reset();
-    (void)Invoke();
+    (void)invoke();
     return BView::MouseDown(where);
   }
 
@@ -390,7 +390,7 @@ void ListView::MouseUp(gfx::Point where) {
 }
 
 void ListView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                          const BMessage* drag_message) {
+                          const Message* drag_message) {
   if (!track_.is_active) {
     return BView::MouseMoved(where, transit, drag_message);
   }
@@ -701,21 +701,21 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
   return true;
 }
 
-void ListView::set_selection_message(std::unique_ptr<BMessage> message) {
+void ListView::set_selection_message(std::unique_ptr<Message> message) {
   select_message_ = std::move(message);
 }
 
-void ListView::set_invocation_message(std::unique_ptr<BMessage> message) {
-  BInvoker::SetMessage(std::move(message));
+void ListView::set_invocation_message(std::unique_ptr<Message> message) {
+  Invoker::set_message(std::move(message));
 }
 
-BMessage* ListView::invocation_message() const { return BInvoker::Message(); }
+Message* ListView::invocation_message() const { return Invoker::message(); }
 
 std::uint32_t ListView::invocation_command() const {
-  return BInvoker::Command();
+  return Invoker::command();
 }
 
-BMessage* ListView::selection_message() const { return select_message_.get(); }
+Message* ListView::selection_message() const { return select_message_.get(); }
 
 std::uint32_t ListView::selection_command() const {
   if (select_message_ != nullptr) {
@@ -913,31 +913,31 @@ std::int32_t ListView::current_selection(std::int32_t index) const {
   return -1;
 }
 
-std::expected<void, Error> ListView::Invoke(const BMessage* message) {
+std::expected<void, Error> ListView::invoke(const Message* message) {
   if (message == nullptr) {
-    message = Message();
+    message = this->message();
   }
   if (message == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message to send");
+    return failure(ErrorCode::invalid_argument, "no message to send");
   }
 
-  BMessage clone = *message;
-  (void)clone.AddInt64("when", Clock::Default().Now().count());
-  (void)clone.AddPointer("source", this);
+  Message clone = *message;
+  (void)clone.add_int64("when", Clock::get_default().now().count());
+  (void)clone.add_pointer("source", this);
 
   if (list_type_ == ListViewType::single_selection) {
-    (void)clone.AddInt32("index", first_selected_);
+    (void)clone.add_int32("index", first_selected_);
   } else {
     if (first_selected_ >= 0) {
       for (std::int32_t i = first_selected_; i <= last_selected_; i++) {
         if (item_at(i)->is_selected()) {
-          (void)clone.AddInt32("index", i);
+          (void)clone.add_int32("index", i);
         }
       }
     }
   }
 
-  return BInvoker::Invoke(&clone);
+  return Invoker::invoke(&clone);
 }
 
 void ListView::deselect_all() {
@@ -1351,7 +1351,7 @@ void ListView::update_selection_range() {
 void ListView::notify_selection() {
   selection_changed();
   if (select_message_ != nullptr) {
-    (void)Invoke(select_message_.get());
+    (void)invoke(select_message_.get());
   }
 }
 
@@ -1535,7 +1535,7 @@ void ListView::do_selection(std::int32_t index) {
   if (list_type_ == ListViewType::multiple_selection) {
     // multiple-selection list
 
-    if (modifiers.Has(BModifier::Shift)) {
+    if (modifiers.has(BModifier::Shift)) {
       if (index >= first_selected_ && index < last_selected_) {
         // clicked inside of selected items block, deselect all
         // except from the first selected index to item index
@@ -1545,7 +1545,7 @@ void ListView::do_selection(std::int32_t index) {
         select(std::min(index, first_selected_ == -1 ? index : first_selected_),
                std::max(index, last_selected_));
       }
-    } else if (modifiers.Has(BModifier::Command)) {
+    } else if (modifiers.has(BModifier::Command)) {
       // toggle selection state
       if (item->is_selected()) {
         deselect(index);
@@ -1559,7 +1559,7 @@ void ListView::do_selection(std::int32_t index) {
     // single-selection list
 
     // toggle selection state
-    if (modifiers.Has(BModifier::Command) && item->is_selected()) {
+    if (modifiers.has(BModifier::Command) && item->is_selected()) {
       deselect(index);
     } else {
       select(index);
@@ -1569,10 +1569,10 @@ void ListView::do_selection(std::int32_t index) {
 
 BModifierFlags ListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
-  const BMessage* current =
-      Window() != nullptr ? Window()->CurrentMessage() : nullptr;
-  return BModifierFlags::FromRaw(static_cast<std::uint32_t>(
-      current != nullptr ? current->GetInt32("modifiers", 0) : 0));
+  const Message* current =
+      Window() != nullptr ? Window()->current_message() : nullptr;
+  return BModifierFlags::from_raw(static_cast<std::uint32_t>(
+      current != nullptr ? current->get_int32("modifiers", 0) : 0));
 }
 
 // #pragma mark - Scripting
@@ -1580,72 +1580,73 @@ BModifierFlags ListView::modifiers() const {
 namespace {
 
 // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
-// sProperties; the indices are those of ListView::MessageReceived().
-const std::vector<BPropertyInfoEntry> list_view_properties = {
+// sProperties; the indices are those of ListView::message_received().
+const std::vector<PropertyInfoEntry> list_view_properties = {
     {"Item",
-     {kCountProperties},
-     {kDirectSpecifier},
+     {msg_count_properties},
+     {direct_specifier},
      "Returns the number of BListItems currently in the list.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"Item",
-     {kExecuteProperty},
-     {kIndexSpecifier, kReverseIndexSpecifier, kRangeSpecifier,
-      kReverseRangeSpecifier},
+     {msg_execute_property},
+     {index_specifier, reverse_index_specifier, range_specifier,
+      reverse_range_specifier},
      "Select and invoke the specified items, first removing any existing "
      "selection.",
      0,
      {}},
     {"Selection",
-     {kCountProperties},
-     {kDirectSpecifier},
+     {msg_count_properties},
+     {direct_specifier},
      "Returns int32 count of items in the selection.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"Selection",
-     {kExecuteProperty},
-     {kDirectSpecifier},
+     {msg_execute_property},
+     {direct_specifier},
      "Invoke items in selection.",
      0,
      {}},
     {"Selection",
-     {kGetProperty},
-     {kDirectSpecifier},
+     {msg_get_property},
+     {direct_specifier},
      "Returns int32 indices of all items in the selection.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"Selection",
-     {kSetProperty},
-     {kIndexSpecifier, kReverseIndexSpecifier, kRangeSpecifier,
-      kReverseRangeSpecifier},
+     {msg_set_property},
+     {index_specifier, reverse_index_specifier, range_specifier,
+      reverse_range_specifier},
      "Extends current selection or deselects specified items. Boolean field "
      "\"data\" "
      "chooses selection or deselection.",
      0,
-     {BTypeCode::Bool}},
+     {TypeCode::boolean}},
     {"Selection",
-     {kSetProperty},
-     {kDirectSpecifier},
+     {msg_set_property},
+     {direct_specifier},
      "Select or deselect all items in the selection. Boolean field \"data\" "
      "chooses "
      "selection or deselection.",
      0,
-     {BTypeCode::Bool}},
+     {TypeCode::boolean}},
 };
 
 // The items an index or range specifier names: [first, last); empty if
 // they are not all in the list (Haiku: B_BAD_INDEX).
-std::pair<std::int32_t, std::int32_t> specified_items(const BMessage& specifier,
+std::pair<std::int32_t, std::int32_t> specified_items(const Message& specifier,
                                                       std::uint32_t form,
                                                       std::int32_t count) {
-  const std::int32_t first = detail::SpecifiedIndex(specifier, form, count);
-  if (form == kIndexSpecifier || form == kReverseIndexSpecifier) {
+  const std::int32_t first =
+      ngui::details::specified_index(specifier, form, count);
+  if (form == index_specifier || form == reverse_index_specifier) {
     if (first < 0 || first >= count) {
       return {0, 0};
     }
     return {first, first + 1};
   }
-  const std::int32_t range = specifier.GetInt32("range", -1);
+  const std::int32_t range = specifier.get_int32("range", -1);
   // Haiku: beg >= 0 && beg <= end && end < CountItems(), with end =
   // beg + range; NewGUI: compared without computing end first, which
   // can overflow
@@ -1657,29 +1658,29 @@ std::pair<std::int32_t, std::int32_t> specified_items(const BMessage& specifier,
 
 }  // namespace
 
-void ListView::MessageReceived(BMessage* message) {
+void ListView::message_received(Message* message) {
   // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69).
-  const auto specifier = message->HasSpecifiers()
-                             ? message->GetCurrentSpecifier()
-                             : std::expected<BSpecifier, Error>(std::unexpected(
-                                   Error{ErrorCode::BadScriptSyntax, ""}));
+  const auto specifier = message->has_specifiers()
+                             ? message->get_current_specifier()
+                             : std::expected<Specifier, Error>(std::unexpected(
+                                   Error{ErrorCode::bad_script_syntax, ""}));
   const std::int32_t match =
       specifier.has_value()
-          ? BPropertyInfo(list_view_properties)
-                .FindMatch(*message, specifier->index, specifier->form,
-                           specifier->property)
+          ? PropertyInfo(list_view_properties)
+                .find_match(*message, specifier->index, specifier->form,
+                            specifier->property)
           : -1;
   if (match < 0) {
-    BView::MessageReceived(message);
+    BView::message_received(message);
     return;
   }
-  BMessage reply(kReply);
+  Message reply(msg_reply);
   std::expected<void, Error> result;
   const auto bad_index =
-      std::unexpected(Error{ErrorCode::OutOfRange, "no such items"});
+      std::unexpected(Error{ErrorCode::out_of_range, "no such items"});
   switch (match) {
     case 0:
-      result = reply.AddInt32("result", count_items());
+      result = reply.add_int32("result", count_items());
       break;
     case 1: {
       const auto [first, end] =
@@ -1689,11 +1690,11 @@ void ListView::MessageReceived(BMessage* message) {
       } else if (list_type_ != ListViewType::multiple_selection &&
                  end - first > 1) {
         result =
-            std::unexpected(Error{ErrorCode::InvalidArgument,
+            std::unexpected(Error{ErrorCode::invalid_argument,
                                   "a single selection list selects one item"});
       } else {
         select(first, end - 1, false);
-        result = Invoke();
+        result = invoke();
       }
       break;
     }
@@ -1702,21 +1703,21 @@ void ListView::MessageReceived(BMessage* message) {
       for (std::int32_t i = 0; i < count_items(); i++) {
         count += item_at(i)->is_selected() ? 1 : 0;
       }
-      result = reply.AddInt32("result", count);
+      result = reply.add_int32("result", count);
       break;
     }
     case 3:
-      result = Invoke();
+      result = invoke();
       break;
     case 4:
       for (std::int32_t i = 0; result.has_value() && i < count_items(); i++) {
         if (item_at(i)->is_selected()) {
-          result = reply.AddInt32("result", i);
+          result = reply.add_int32("result", i);
         }
       }
       break;
     case 5: {
-      const auto select = message->FindBool("data");
+      const auto select = message->find_bool("data");
       const auto [first, end] =
           specified_items(specifier->specifier, specifier->form, count_items());
       if (!select.has_value()) {
@@ -1734,7 +1735,7 @@ void ListView::MessageReceived(BMessage* message) {
       break;
     }
     case 6: {
-      const auto select = message->FindBool("data");
+      const auto select = message->find_bool("data");
       if (!select.has_value()) {
         result = std::unexpected(select.error());
       } else if (*select) {
@@ -1747,34 +1748,34 @@ void ListView::MessageReceived(BMessage* message) {
     default:
       break;
   }
-  detail::SendScriptingReply(*message, std::move(reply), result);
+  ngui::details::send_scripting_reply(*message, std::move(reply), result);
 }
 
-BHandler* ListView::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                     const BMessage& specifier,
+Handler* ListView::resolve_specifier(Message* message, std::int32_t index,
+                                     const Message& specifier,
                                      std::uint32_t form,
                                      std::string_view property) {
-  if (BPropertyInfo(list_view_properties)
-          .FindMatch(*message, 0, form, property) >= 0) {
+  if (PropertyInfo(list_view_properties)
+          .find_match(*message, 0, form, property) >= 0) {
     return this;
   }
-  return BView::ResolveSpecifier(message, index, specifier, form, property);
+  return BView::resolve_specifier(message, index, specifier, form, property);
 }
 
-std::expected<void, Error> ListView::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> ListView::get_supported_suites(Message* data) {
   if (data == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
-  if (auto added = data->AddString("suites", "suite/vnd.Be-list-view");
+  if (auto added = data->add_string("suites", "suite/vnd.Be-list-view");
       !added) {
     return added;
   }
-  if (auto added = data->AddMessage(
-          "messages", BPropertyInfo(list_view_properties).ToMessage());
+  if (auto added = data->add_message(
+          "messages", PropertyInfo(list_view_properties).to_message());
       !added) {
     return added;
   }
-  return BView::GetSupportedSuites(data);
+  return BView::get_supported_suites(data);
 }
 
 // #pragma mark - accessibility
@@ -1814,15 +1815,15 @@ void ListView::GetAccessibleItems(
 
 std::expected<void, Error> ListView::PerformAccessibleItemAction(
     std::int32_t index, accessibility::AccessibleAction action,
-    const BMessage& data) {
+    const Message& data) {
   if (index < 0 || index >= count_items()) {
-    return Failure(ErrorCode::NotFound, "no such item");
+    return failure(ErrorCode::not_found, "no such item");
   }
   if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleItemAction(index, action, data);
   }
   if (!item_at(index)->is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the item is disabled");
+    return failure(ErrorCode::not_supported, "the item is disabled");
   }
   select(index);
   scroll_to_selection();

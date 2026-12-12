@@ -6,8 +6,8 @@
 
 // The test driver of specification 20.4 over the headless platform: input
 // as the platform's messages to the windows (as SdlEvents.cpp makes them),
-// queries on the windows' threads (RunOnLooper()), the idle state from
-// the loopers' ports (LooperPort::States() and Activity()).
+// queries on the windows' threads (run_on_looper()), the idle state from
+// the loopers' ports (LooperPort::states() and activity()).
 
 #include <libngui/test/driver.hpp>
 
@@ -90,25 +90,25 @@ std::string four_characters(std::uint32_t what) {
 // #pragma mark - TestEnvironment
 
 TestEnvironment::TestEnvironment() {
-  Clock::SetDefault(&clock_);
+  Clock::set_default(&clock_);
   locale::LocaleRoster::get_default()->set_preferred_languages({"en"});
   locale::LocaleRoster::get_default()->set_catalog(nullptr);
   // Haiku's light colors, whatever the system or the environment chose
-  BApplication::SetColorScheme(BColorScheme::Light);
+  Application::set_color_scheme(ColorScheme::light);
 }
 
 TestEnvironment::~TestEnvironment() {
-  Clock::SetDefault(nullptr);
+  Clock::set_default(nullptr);
   locale::LocaleRoster::get_default()->set_preferred_languages({});
-  BApplication::SetColorScheme(BColorScheme::System);
-  BApplication::SetAccentColor(BAccentColor::System);
+  Application::set_color_scheme(ColorScheme::system);
+  Application::set_accent_color(AccentColor::system);
 }
 
 ManualClock& TestEnvironment::clock() { return clock_; }
 
 // #pragma mark - ViewRef
 
-ViewRef::ViewRef(BMessenger window, BView* view)
+ViewRef::ViewRef(Messenger window, BView* view)
     : window_(std::move(window)), view_(view) {}
 
 bool ViewRef::is_valid() const { return view_ != nullptr; }
@@ -116,13 +116,13 @@ bool ViewRef::is_valid() const { return view_ != nullptr; }
 std::expected<void, Error> ViewRef::run(
     const std::function<void(BView&)>& work) const {
   if (view_ == nullptr) {
-    return Failure(ErrorCode::NotFound, "no view");
+    return failure(ErrorCode::not_found, "no view");
   }
   bool found = false;
   BView* view = view_;
-  auto ran = RunOnLooper(
+  auto ran = ngui::details::run_on_looper(
       window_,
-      [&](BLooper& looper) {
+      [&](Looper& looper) {
         auto* window = dynamic_cast<BWindow*>(&looper);
         if (window == nullptr || !in_window(*window, view)) {
           return;
@@ -135,7 +135,7 @@ std::expected<void, Error> ViewRef::run(
     return ran;
   }
   if (!found) {
-    return Failure(ErrorCode::NotFound, "the view is gone");
+    return failure(ErrorCode::not_found, "the view is gone");
   }
   return {};
 }
@@ -146,7 +146,7 @@ bool ViewRef::exists() const {
 
 std::string ViewRef::name() const {
   std::string name;
-  (void)run([&](BView& view) { name = view.Name(); });
+  (void)run([&](BView& view) { name = view.name(); });
   return name;
 }
 
@@ -216,7 +216,7 @@ std::string ViewRef::label() const {
 
 // #pragma mark - WindowRef
 
-WindowRef::WindowRef(Driver* driver, BMessenger target)
+WindowRef::WindowRef(Driver* driver, Messenger target)
     : driver_(driver), target_(std::move(target)) {}
 
 platform::HeadlessWindow* WindowRef::platform_window() const {
@@ -261,15 +261,15 @@ std::vector<ViewRef> WindowRef::find_all_if(
     const std::function<bool(BView&)>& matches) const {
   std::vector<ViewRef> refs;
   std::vector<BView*> found;
-  BMessenger window_messenger;
-  (void)RunOnLooper(
+  Messenger window_messenger;
+  (void)ngui::details::run_on_looper(
       target_,
-      [&](BLooper& looper) {
+      [&](Looper& looper) {
         auto* window = dynamic_cast<BWindow*>(&looper);
         if (window == nullptr) {
           return;
         }
-        window_messenger = BMessenger(window);
+        window_messenger = Messenger(window);
         for (std::int32_t i = 0; i < window->CountChildren(); i++) {
           collect(window->ChildAt(i), matches, true, &found);
         }
@@ -284,15 +284,15 @@ std::vector<ViewRef> WindowRef::find_all_if(
 
 ViewRef WindowRef::find_if(const std::function<bool(BView&)>& matches) const {
   std::vector<BView*> found;
-  BMessenger window_messenger;
-  (void)RunOnLooper(
+  Messenger window_messenger;
+  (void)ngui::details::run_on_looper(
       target_,
-      [&](BLooper& looper) {
+      [&](Looper& looper) {
         auto* window = dynamic_cast<BWindow*>(&looper);
         if (window == nullptr) {
           return;
         }
-        window_messenger = BMessenger(window);
+        window_messenger = Messenger(window);
         for (std::int32_t i = 0; i < window->CountChildren() && found.empty();
              i++) {
           collect(window->ChildAt(i), matches, false, &found);
@@ -304,9 +304,9 @@ ViewRef WindowRef::find_if(const std::function<bool(BView&)>& matches) const {
 
 ngui::accessibility::AccessibleTree WindowRef::accessible_tree() const {
   ngui::accessibility::AccessibleTree tree;
-  (void)RunOnLooper(
+  (void)ngui::details::run_on_looper(
       target_,
-      [&](BLooper& looper) {
+      [&](Looper& looper) {
         if (const auto* window = dynamic_cast<const BWindow*>(&looper)) {
           tree = window->GetAccessibleTree();
         }
@@ -339,15 +339,15 @@ ViewRef WindowRef::find_by_path(std::string_view path) const {
     return {};
   }
   BView* found = nullptr;
-  BMessenger window_messenger;
-  (void)RunOnLooper(
+  Messenger window_messenger;
+  (void)ngui::details::run_on_looper(
       target_,
-      [&](BLooper& looper) {
+      [&](Looper& looper) {
         auto* window = dynamic_cast<BWindow*>(&looper);
         if (window == nullptr) {
           return;
         }
-        window_messenger = BMessenger(window);
+        window_messenger = Messenger(window);
         // each name among the children of the view before
         std::vector<BView*> level;
         level.reserve(static_cast<std::size_t>(window->CountChildren()));
@@ -357,7 +357,7 @@ ViewRef WindowRef::find_by_path(std::string_view path) const {
         for (std::size_t n = 0; n < names.size(); n++) {
           BView* match = nullptr;
           for (BView* view : level) {
-            if (view->Name() == names[n]) {
+            if (view->name() == names[n]) {
               match = view;
               break;
             }
@@ -381,20 +381,20 @@ ViewRef WindowRef::find_by_path(std::string_view path) const {
 
 // #pragma mark - Driver
 
-Driver::Driver(BApplication& app) : app_(app) {
-  if (app.Platform() == nullptr) {
-    if (auto used = app.UsePlatform("headless"); !used.has_value()) {
+Driver::Driver(Application& app) : app_(app) {
+  if (app.platform() == nullptr) {
+    if (auto used = app.use_platform("headless"); !used.has_value()) {
       error_ = used.error();
       return;
     }
   }
-  platform_ = dynamic_cast<platform::HeadlessPlatform*>(app.Platform());
+  platform_ = dynamic_cast<platform::HeadlessPlatform*>(app.platform());
   if (platform_ == nullptr) {
-    error_ = Error{ErrorCode::InvalidArgument,
+    error_ = Error{ErrorCode::invalid_argument,
                    "the application has another platform"};
     return;
   }
-  runner_ = std::thread([this] { (void)app_.Run(); });
+  runner_ = std::thread([this] { (void)app_.run(); });
   const auto deadline = std::chrono::steady_clock::now() + default_timeout;
   while (platform::extension::current() != platform_ &&
          std::chrono::steady_clock::now() < deadline) {
@@ -404,7 +404,7 @@ Driver::Driver(BApplication& app) : app_(app) {
 
 Driver::~Driver() {
   if (runner_.joinable()) {
-    (void)AppMessenger().SendMessage(kQuitRequested);
+    (void)app_messenger().send_message(msg_quit_requested);
     runner_.join();
   }
 }
@@ -422,27 +422,28 @@ std::expected<void, Error> Driver::wait_for_idle(
     std::chrono::milliseconds timeout) {
   if (platform_ == nullptr) {
     return std::unexpected(
-        error_.value_or(Error{ErrorCode::InvalidArgument, "no platform"}));
+        error_.value_or(Error{ErrorCode::invalid_argument, "no platform"}));
   }
   const auto deadline = std::chrono::steady_clock::now() + timeout;
   while (true) {
     // Idle only if nothing happened while every part was looked at: a
     // message on its way from one looper to another would otherwise go
     // unseen.
-    const std::uint64_t loopers = LooperPort::Activity();
+    const std::uint64_t loopers = ngui::details::LooperPort::activity();
     const std::uint64_t platform = platform_->activity();
     bool idle = platform_->is_idle();
-    for (const LooperPort::State& state : LooperPort::States()) {
+    for (const ngui::details::LooperPort::State& state :
+         ngui::details::LooperPort::states()) {
       idle = idle && state.queued == 0 && !state.dispatching;
     }
-    const std::optional<Clock::Time> next = Clock::Default().NextTimer();
-    idle = idle && (!next.has_value() || *next > Clock::Default().Now());
-    if (idle && loopers == LooperPort::Activity() &&
+    const std::optional<Clock::Time> next = Clock::get_default().next_timer();
+    idle = idle && (!next.has_value() || *next > Clock::get_default().now());
+    if (idle && loopers == ngui::details::LooperPort::activity() &&
         platform == platform_->activity()) {
       return {};
     }
     if (std::chrono::steady_clock::now() > deadline) {
-      return Failure(ErrorCode::TimedOut,
+      return failure(ErrorCode::timed_out,
                      "not idle after the timeout:\n" + report());
     }
     std::this_thread::sleep_for(100us);
@@ -450,43 +451,43 @@ std::expected<void, Error> Driver::wait_for_idle(
 }
 
 std::expected<void, Error> Driver::advance(Clock::Time duration) {
-  auto* clock = dynamic_cast<ManualClock*>(&Clock::Default());
+  auto* clock = dynamic_cast<ManualClock*>(&Clock::get_default());
   if (clock == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "the clock is no ManualClock");
+    return failure(ErrorCode::invalid_argument, "the clock is no ManualClock");
   }
   if (auto idle = wait_for_idle(); !idle.has_value()) {
     return idle;
   }
-  clock->Advance(duration);
+  clock->advance(duration);
   return wait_for_idle();
 }
 
 std::expected<void, Error> Driver::perform_accessible_action(
     const WindowRef& window, std::uint64_t node,
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   if (auto idle = wait_for_idle(); !idle.has_value()) {
     return idle;
   }
-  BMessage message(data);
+  Message message(data);
   message.what = accessibility::accessible_action;
-  (void)message.RemoveName("node");
-  (void)message.RemoveName("action");
-  (void)message.AddInt64("node", static_cast<std::int64_t>(node));
-  (void)message.AddInt32("action", static_cast<std::int32_t>(action));
-  BMessage reply;
-  if (auto sent = window.target_.SendMessage(message, &reply);
+  (void)message.remove_name("node");
+  (void)message.remove_name("action");
+  (void)message.add_int64("node", static_cast<std::int64_t>(node));
+  (void)message.add_int32("action", static_cast<std::int32_t>(action));
+  Message reply;
+  if (auto sent = window.target_.send_message(message, &reply);
       !sent.has_value()) {
     return sent;
   }
   if (auto idle = wait_for_idle(); !idle.has_value()) {
     return idle;
   }
-  return ScriptingResult(reply);
+  return scripting_result(reply);
 }
 
 std::expected<void, Error> Driver::replay(const remote::Recording& recording) {
-  if (dynamic_cast<ManualClock*>(&Clock::Default()) == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "the clock is no ManualClock");
+  if (dynamic_cast<ManualClock*>(&Clock::get_default()) == nullptr) {
+    return failure(ErrorCode::invalid_argument, "the clock is no ManualClock");
   }
   if (auto idle = wait_for_idle(); !idle.has_value()) {
     return idle;
@@ -503,7 +504,7 @@ std::expected<void, Error> Driver::replay(const remote::Recording& recording) {
   }
   const std::vector<detail::WindowEntry> windows = detail::WindowEntries();
   if (windows.size() != recording.start.windows.size()) {
-    return Failure(ErrorCode::NotFound,
+    return failure(ErrorCode::not_found,
                    "the recording began with " +
                        std::to_string(recording.start.windows.size()) +
                        " windows, there are " + std::to_string(windows.size()));
@@ -527,7 +528,7 @@ std::expected<void, Error> Driver::replay(const remote::Recording& recording) {
     }
     if (auto sent = replay_event(event, start_serials, first_new_serial);
         !sent.has_value()) {
-      return Failure(sent.error().code, "event " + std::to_string(i) + ": " +
+      return failure(sent.error().code, "event " + std::to_string(i) + ": " +
                                             sent.error().message);
     }
     if (auto idle = wait_for_idle(); !idle.has_value()) {
@@ -567,24 +568,24 @@ std::expected<void, Error> Driver::click(const ViewRef& view,
   }
   const std::optional<gfx::Rect> frame = view.frame();
   if (!frame.has_value()) {
-    return Failure(ErrorCode::NotFound, "the view is gone");
+    return failure(ErrorCode::not_found, "the view is gone");
   }
   platform::HeadlessWindow* window = platform_window(view.window_);
   if (window == nullptr) {
-    return Failure(ErrorCode::NotFound, "the view's window is gone");
+    return failure(ErrorCode::not_found, "the view's window is gone");
   }
   const gfx::Point middle{(frame->x0 + frame->x1) / 2,
                           (frame->y0 + frame->y1) / 2};
   window->activate();
-  if (auto moved = mouse(window, kMouseMoved, middle, 0, 0);
+  if (auto moved = mouse(window, msg_mouse_moved, middle, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, kMouseDown, middle, buttons, clicks);
+  if (auto down = mouse(window, msg_mouse_down, middle, buttons, clicks);
       !down.has_value()) {
     return down;
   }
-  return mouse(window, kMouseUp, middle, 0, 0);
+  return mouse(window, msg_mouse_up, middle, 0, 0);
 }
 
 std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
@@ -593,20 +594,20 @@ std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
                                             std::int32_t clicks) {
   platform::HeadlessWindow* window = window_ref.platform_window();
   if (window == nullptr) {
-    return Failure(ErrorCode::NotFound, "the window is gone");
+    return failure(ErrorCode::not_found, "the window is gone");
   }
   if (!window->is_popup()) {
     window->activate();
   }
-  if (auto moved = mouse(window, kMouseMoved, where, 0, 0);
+  if (auto moved = mouse(window, msg_mouse_moved, where, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, kMouseDown, where, buttons, clicks);
+  if (auto down = mouse(window, msg_mouse_down, where, buttons, clicks);
       !down.has_value()) {
     return down;
   }
-  return mouse(window, kMouseUp, where, 0, 0);
+  return mouse(window, msg_mouse_up, where, 0, 0);
 }
 
 std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
@@ -614,15 +615,17 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
                                         std::int32_t steps) {
   platform::HeadlessWindow* window = window_ref.platform_window();
   if (window == nullptr) {
-    return Failure(ErrorCode::NotFound, "the window is gone");
+    return failure(ErrorCode::not_found, "the window is gone");
   }
   if (!window->is_popup()) {
     window->activate();
   }
-  if (auto moved = mouse(window, kMouseMoved, from, 0, 0); !moved.has_value()) {
+  if (auto moved = mouse(window, msg_mouse_moved, from, 0, 0);
+      !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, kMouseDown, from, 1, 1); !down.has_value()) {
+  if (auto down = mouse(window, msg_mouse_down, from, 1, 1);
+      !down.has_value()) {
     return down;
   }
   steps = std::max(steps, 1);
@@ -630,11 +633,12 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
     const float t = static_cast<float>(i) / static_cast<float>(steps);
     const gfx::Point at{from.x + (to.x - from.x) * t,
                         from.y + (to.y - from.y) * t};
-    if (auto moved = mouse(window, kMouseMoved, at, 1, 0); !moved.has_value()) {
+    if (auto moved = mouse(window, msg_mouse_moved, at, 1, 0);
+        !moved.has_value()) {
       return moved;
     }
   }
-  return mouse(window, kMouseUp, to, 0, 0);
+  return mouse(window, msg_mouse_up, to, 0, 0);
 }
 
 std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
@@ -645,18 +649,18 @@ std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
   const std::optional<gfx::Rect> frame = view.frame();
   platform::HeadlessWindow* window = platform_window(view.window_);
   if (!frame.has_value() || window == nullptr) {
-    return Failure(ErrorCode::NotFound, "the view is gone");
+    return failure(ErrorCode::not_found, "the view is gone");
   }
   const gfx::Point middle{(frame->x0 + frame->x1) / 2,
                           (frame->y0 + frame->y1) / 2};
-  if (auto moved = mouse(window, kMouseMoved, middle, 0, 0);
+  if (auto moved = mouse(window, msg_mouse_moved, middle, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  BMessage wheel(kMouseWheelChanged);
-  (void)wheel.AddInt64("when", Clock::Default().Now().count());
-  (void)wheel.AddFloat("be:wheel_delta_x", dx);
-  (void)wheel.AddFloat("be:wheel_delta_y", dy);
+  Message wheel(msg_mouse_wheel_changed);
+  (void)wheel.add_int64("when", Clock::get_default().now().count());
+  (void)wheel.add_float("be:wheel_delta_x", dx);
+  (void)wheel.add_float("be:wheel_delta_y", dy);
   return window->send(wheel);
 }
 
@@ -671,7 +675,7 @@ std::expected<void, Error> Driver::type(const ViewRef& view,
 std::expected<void, Error> Driver::type(std::string_view text) {
   platform::HeadlessWindow* window = key_window();
   if (window == nullptr) {
-    return Failure(ErrorCode::NotFound, "no window to type into");
+    return failure(ErrorCode::not_found, "no window to type into");
   }
   // a key per character: a lead byte and its continuation bytes
   std::size_t i = 0;
@@ -693,13 +697,13 @@ std::expected<void, Error> Driver::type(std::string_view text) {
 std::expected<void, Error> Driver::key(char key, BModifierFlags modifiers) {
   platform::HeadlessWindow* window = key_window();
   if (window == nullptr) {
-    return Failure(ErrorCode::NotFound, "no window for the key");
+    return failure(ErrorCode::not_found, "no window for the key");
   }
   return send_key(window, std::string_view(&key, 1), modifiers);
 }
 
 platform::HeadlessWindow* Driver::platform_window(
-    const BMessenger& target) const {
+    const Messenger& target) const {
   if (platform_ == nullptr) {
     return nullptr;
   }
@@ -718,25 +722,25 @@ std::expected<void, Error> Driver::replay_event(
     const std::vector<std::uint64_t>& start_serials,
     std::uint64_t first_new_serial) {
   if (event.window < 0) {
-    BMessage message(event.message);
-    PlatformEventMark::Set(message);
-    return AppMessenger().SendMessage(message);
+    Message message(event.message);
+    ngui::details::PlatformEventMark::set(message);
+    return app_messenger().send_message(message);
   }
   const auto number = static_cast<std::uint64_t>(event.window);
   const std::uint64_t serial =
       number < start_serials.size()
           ? start_serials[static_cast<std::size_t>(number)]
           : first_new_serial + (number - start_serials.size());
-  BMessenger target;
+  Messenger target;
   for (const detail::WindowEntry& window : detail::WindowEntries()) {
     if (window.serial == serial) {
       target = window.messenger;
     }
   }
-  if (!target.IsValid()) {
-    return Failure(ErrorCode::NotFound, "window " +
-                                            std::to_string(event.window) +
-                                            " of the recording is not there");
+  if (!target.is_valid()) {
+    return failure(ErrorCode::not_found, "window " +
+                                             std::to_string(event.window) +
+                                             " of the recording is not there");
   }
   platform::HeadlessWindow* headless = platform_window(target);
   if (event.popup >= 0) {
@@ -750,26 +754,26 @@ std::expected<void, Error> Driver::replay_event(
       }
     }
     if (static_cast<std::size_t>(event.popup) >= popups.size()) {
-      return Failure(ErrorCode::NotFound,
+      return failure(ErrorCode::not_found,
                      "popup " + std::to_string(event.popup) + " of window " +
                          std::to_string(event.window) + " is not open");
     }
     return popups[static_cast<std::size_t>(event.popup)]->send(event.message);
   }
   if (headless == nullptr) {
-    BMessage message(event.message);
-    PlatformEventMark::Set(message);
-    return target.SendMessage(message);
+    Message message(event.message);
+    ngui::details::PlatformEventMark::set(message);
+    return target.send_message(message);
   }
   // the window system's own idea of the window, as before such an event
-  if (event.message.what == kWindowMoved) {
+  if (event.message.what == msg_window_moved) {
     headless->move_to(
-        event.message.GetPoint("where", headless->frame().left_top()));
+        event.message.get_point("where", headless->frame().left_top()));
   }
-  if (event.message.what == kWindowResized) {
+  if (event.message.what == msg_window_resized) {
     const gfx::Rect frame = headless->frame();
-    headless->resize_to({event.message.GetFloat("width", frame.width()),
-                         event.message.GetFloat("height", frame.height())});
+    headless->resize_to({event.message.get_float("width", frame.width()),
+                         event.message.get_float("height", frame.height())});
   }
   return headless->send(event.message);
 }
@@ -795,14 +799,15 @@ platform::HeadlessWindow* Driver::key_window() const {
 std::expected<void, Error> Driver::send_key(platform::HeadlessWindow* window,
                                             std::string_view bytes,
                                             BModifierFlags modifiers) {
-  for (const std::uint32_t what : {kKeyDown, kKeyUp}) {
-    BMessage key(what);
-    (void)key.AddInt64("when", Clock::Default().Now().count());
-    (void)key.AddInt32("key", 0);
-    (void)key.AddInt32("modifiers", static_cast<std::int32_t>(modifiers.Raw()));
-    (void)key.AddString("bytes", bytes);
-    if (what == kKeyDown) {
-      (void)key.AddInt32("be:key_repeat", 0);
+  for (const std::uint32_t what : {msg_key_down, msg_key_up}) {
+    Message key(what);
+    (void)key.add_int64("when", Clock::get_default().now().count());
+    (void)key.add_int32("key", 0);
+    (void)key.add_int32("modifiers",
+                        static_cast<std::int32_t>(modifiers.raw()));
+    (void)key.add_string("bytes", bytes);
+    if (what == msg_key_down) {
+      (void)key.add_int32("be:key_repeat", 0);
     }
     if (auto sent = window->send(key); !sent.has_value()) {
       return sent;
@@ -816,15 +821,15 @@ std::expected<void, Error> Driver::mouse(platform::HeadlessWindow* window,
                                          std::uint32_t what, gfx::Point where,
                                          std::int32_t buttons,
                                          std::int32_t clicks) {
-  BMessage message(what);
-  (void)message.AddInt64("when", Clock::Default().Now().count());
+  Message message(what);
+  (void)message.add_int64("when", Clock::get_default().now().count());
   // in the window: with a frame NewGUI draws, the content lies inside it
   const gfx::Point offset = window->frame_layout().content_offset;
-  (void)message.AddPoint("where", {where.x + offset.x, where.y + offset.y});
-  (void)message.AddInt32("buttons", buttons);
-  (void)message.AddInt32("modifiers", 0);
-  if (what == kMouseDown) {
-    (void)message.AddInt32("clicks", clicks);
+  (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
+  (void)message.add_int32("buttons", buttons);
+  (void)message.add_int32("modifiers", 0);
+  if (what == msg_mouse_down) {
+    (void)message.add_int32("clicks", clicks);
   }
   return window->send(message);
 }
@@ -832,7 +837,8 @@ std::expected<void, Error> Driver::mouse(platform::HeadlessWindow* window,
 // What keeps the application busy, for a wait_for_idle() that times out.
 std::string Driver::report() const {
   std::ostringstream report;
-  for (const LooperPort::State& state : LooperPort::States()) {
+  for (const ngui::details::LooperPort::State& state :
+       ngui::details::LooperPort::states()) {
     if (state.queued == 0 && !state.dispatching) {
       continue;
     }
@@ -852,8 +858,8 @@ std::string Driver::report() const {
   if (platform_ != nullptr && !platform_->is_idle()) {
     report << "  the platform has work\n";
   }
-  const std::optional<Clock::Time> next = Clock::Default().NextTimer();
-  if (next.has_value() && *next <= Clock::Default().Now()) {
+  const std::optional<Clock::Time> next = Clock::get_default().next_timer();
+  if (next.has_value() && *next <= Clock::get_default().now()) {
     report << "  a timer is due at " << next->count() << " us\n";
   }
   return report.str();

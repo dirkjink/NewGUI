@@ -58,7 +58,7 @@ class MenuWindow : public BWindow {
         fHidden(hidden) {
     auto bar = std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
-    auto open = std::make_unique<widgets::MenuItem>("Open", std::make_unique<BMessage>(kOpen));
+    auto open = std::make_unique<widgets::MenuItem>("Open", std::make_unique<Message>(kOpen));
     open->set_shortcut('O', {});
     file->add_item(std::move(open));
     file->add_item(std::make_unique<widgets::SeparatorItem>());
@@ -74,7 +74,7 @@ class MenuWindow : public BWindow {
     AddChild(std::move(bar));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kOpen) {
       fOpened++;
       return;
@@ -84,7 +84,7 @@ class MenuWindow : public BWindow {
       fHidden = bar != nullptr && bar->IsHidden() ? 1 : 0;
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
  private:
@@ -117,9 +117,9 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
     GTEST_SKIP() << "no Cocoa video: " << platform.error().message;
   }
   SdlPlatform* raw = platform->get();
-  BApplication app("application/x-vnd.ngui-cocoa-menu-test");
-  app.SetPulseRate(Clock::Time::zero());
-  (void)app.UsePlatform(std::move(*platform));
+  Application app("application/x-vnd.ngui-cocoa-menu-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  (void)app.use_platform(std::move(*platform));
   std::atomic<int> opened = 0;
   std::atomic<int> hidden = -1;
   bool found = false;
@@ -134,7 +134,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
   // When
   std::thread steps([&] {
     const auto deadline = std::chrono::steady_clock::now() + 10s;
-    // until Run() has made the platform the current one: the
+    // until run() has made the platform the current one: the
     // application's messenger is valid before, but a window made then
     // gets no Cocoa window
     while (ngui::platform::extension::current() != raw &&
@@ -143,7 +143,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
     }
     auto owned = std::make_unique<MenuWindow>(opened, hidden);
     owned->Show();
-    const BMessenger window = *BLooper::Run(std::move(owned));
+    const Messenger window = *Looper::run(std::move(owned));
     const auto onMain = [raw](std::function<void()> work) {
       std::promise<void> done;
       raw->run_on_main_thread([&work, &done] {
@@ -179,13 +179,13 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
     while (found && opened == 0 && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
-    (void)window.SendMessage(kCheckBar);
+    (void)window.send_message(kCheckBar);
     while (hidden < 0 && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
-    (void)AppMessenger().SendMessage(kQuitRequested);
+    (void)app_messenger().send_message(msg_quit_requested);
   });
-  (void)app.Run();
+  (void)app.run();
   steps.join();
 
   // Then

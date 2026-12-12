@@ -28,11 +28,11 @@ namespace ngui::widgets::details {
 
 // The hide delay passed (Haiku's kMsgCloseToolTip): a hidden tooltip
 // closes. Sent to the window.
-inline constexpr std::uint32_t tool_tip_close = FourCharCode("_TTC");
+inline constexpr std::uint32_t tool_tip_close = four_char_code("_TTC");
 
 // The show delay passed since the mouse last moved: the window checks
-// whether it rested (then kMouseIdle to the view under it).
-inline constexpr std::uint32_t mouse_idle_check = FourCharCode("_MIC");
+// whether it rested (then msg_mouse_idle to the view under it).
+inline constexpr std::uint32_t mouse_idle_check = four_char_code("_MIC");
 
 // The tooltip of a window (Haiku's ToolTipWindow with its ToolTipView):
 // shown in a popup of the window, at most one at a time. Used on the
@@ -83,7 +83,7 @@ class ToolTipPopup {
   // the popup's root, while shown
   gfx::Point where_ = {0, 0};
   bool hidden_ = false;
-  std::unique_ptr<BMessageRunner> closer_;
+  std::unique_ptr<MessageRunner> closer_;
 };
 
 }  // namespace ngui::widgets::details

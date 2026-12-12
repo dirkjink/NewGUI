@@ -70,32 +70,32 @@ class HearingView : public BView {
         fPressKeys(pressKeys) {}
 
   void MouseDown(gfx::Point where) override {
-    fHeard.Add(std::string(Name()) + " down " + At(where));
+    fHeard.Add(std::string(name()) + " down " + At(where));
     if (fPressKeys) {
       SetMouseEventMask(BEventMask::Keyboard);
     }
   }
 
   void MouseUp(gfx::Point where) override {
-    fHeard.Add(std::string(Name()) + " up " + At(where));
+    fHeard.Add(std::string(name()) + " up " + At(where));
   }
 
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage*) override {
-    fHeard.Add(std::string(Name()) +
+                  const Message*) override {
+    fHeard.Add(std::string(name()) +
                (transit == BMouseTransit::Outside ? " outside " : " moved ") +
                At(where));
   }
 
   void KeyDown(std::string_view bytes) override {
-    fHeard.Add(std::string(Name()) + " key " + std::string(bytes));
+    fHeard.Add(std::string(name()) + " key " + std::string(bytes));
   }
 
   void KeyUp(std::string_view) override {}
 
   void Draw(look::DrawContext&) override { draws++; }
 
-  void MessageReceived(BMessage*) override {
+  void message_received(Message*) override {
     // deliberately nothing: DelayedInvalidate() must work all the same
   }
 
@@ -111,7 +111,7 @@ class HearingView : public BView {
 // "presser" between them (asking for the keys while pressed).
 class EventApp {
  public:
-  EventApp() : fApp("application/x-vnd.ngui-event-mask-test"), fDriver(fApp) {
+  EventApp() : app_("application/x-vnd.ngui-event-mask-test"), fDriver(app_) {
     auto window = std::make_unique<BWindow>(gfx::Rect{100, 100, 400, 200},
                                             "Events", BWindowLook::Titled);
     (void)window->UseBackend(std::make_unique<PixelBackend>());
@@ -122,7 +122,7 @@ class EventApp {
     window->AddChild(std::make_unique<HearingView>(gfx::Rect{200, 0, 300, 100},
                                                    "right", fHeard));
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
     (void)fDriver.wait_for_idle();
     fDriver.window("Events").platform_window()->activate();
     (void)fDriver.wait_for_idle();
@@ -130,8 +130,8 @@ class EventApp {
   }
 
   ~EventApp() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(msg_quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
   }
 
   Driver& Drive() { return fDriver; }
@@ -148,11 +148,11 @@ class EventApp {
 
   // A mouse event at \a where in the window, as the platform sends it.
   void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", buttons);
-    if (what == kMouseDown) {
-      (void)message.AddInt32("clicks", 1);
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", buttons);
+    if (what == msg_mouse_down) {
+      (void)message.add_int32("clicks", 1);
     }
     (void)fDriver.window("Events").platform_window()->send(message);
     (void)fDriver.wait_for_idle();
@@ -172,9 +172,9 @@ class EventApp {
 
  private:
   TestEnvironment fEnvironment;
-  BApplication fApp;
+  Application app_;
   Driver fDriver;
-  BMessenger fWindow;
+  Messenger fWindow;
   Heard fHeard;
 };
 
@@ -197,13 +197,13 @@ TEST(EventMaskTest, ListenersHearTheMouseEverywhere) {
   });
 
   // When
-  app.Mouse(kMouseDown, {250, 50}, 1);
-  app.Mouse(kMouseMoved, {260, 40}, 1);
-  app.Mouse(kMouseUp, {260, 40}, 0);
+  app.Mouse(msg_mouse_down, {250, 50}, 1);
+  app.Mouse(msg_mouse_moved, {260, 40}, 1);
+  app.Mouse(msg_mouse_up, {260, 40}, 0);
   const std::vector<std::string> listened = app.Events().Take();
   app.OnView("left", [](BView& view) { view.SetEventMask({}); });
-  app.Mouse(kMouseDown, {250, 50}, 1);
-  app.Mouse(kMouseUp, {250, 50}, 0);
+  app.Mouse(msg_mouse_down, {250, 50}, 1);
+  app.Mouse(msg_mouse_up, {250, 50}, 0);
   const std::vector<std::string> alone = app.Events().Take();
 
   // Then
@@ -235,10 +235,10 @@ TEST(EventMaskTest, ListenersHearTheKeysBesidesTheFocus) {
   (void)app.Drive().key('a');
   (void)app.Drive().wait_for_idle();
   const std::vector<std::string> first = app.Events().Take();
-  app.Mouse(kMouseDown, {150, 50}, 1);
+  app.Mouse(msg_mouse_down, {150, 50}, 1);
   (void)app.Drive().key('b');
   (void)app.Drive().wait_for_idle();
-  app.Mouse(kMouseUp, {150, 50}, 0);
+  app.Mouse(msg_mouse_up, {150, 50}, 0);
   (void)app.Drive().key('c');
   (void)app.Drive().wait_for_idle();
   const std::vector<std::string> pressed = app.Events().Take();
@@ -253,7 +253,7 @@ TEST(EventMaskTest, ListenersHearTheKeysBesidesTheFocus) {
 
 TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   // What is tested: GetMouse() of "left" after a press at (250, 50);
-  // DelayedInvalidate(100 ms) of "left", whose MessageReceived() ignores
+  // DelayedInvalidate(100 ms) of "left", whose message_received() ignores
   // everything, with the clock moved by 50 ms, then by 60 ms.
   // Success criteria: GetMouse() is (250, 50) in its coordinates with the
   // first button; the view draws again only after 100 ms in all.
@@ -278,9 +278,9 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   };
 
   // When
-  app.Mouse(kMouseDown, {250, 50}, 1);
+  app.Mouse(msg_mouse_down, {250, 50}, 1);
   app.OnView("left", [&](BView& view) { view.GetMouse(&location, &buttons); });
-  app.Mouse(kMouseUp, {250, 50}, 0);
+  app.Mouse(msg_mouse_up, {250, 50}, 0);
   drawsBefore = draws();
   app.OnView("left", [](BView& view) { view.DelayedInvalidate(100ms); });
   (void)app.Drive().advance(50ms);
@@ -313,15 +313,15 @@ TEST(EventMaskTest, ARectangleFollowsTheMouse) {
   };
 
   // When
-  app.Mouse(kMouseMoved, {20, 20}, 0);
+  app.Mouse(msg_mouse_moved, {20, 20}, 0);
   app.OnView("left",
              [](BView& view) { view.BeginRectTracking({10, 10, 30, 30}); });
-  app.Mouse(kMouseMoved, {25, 27}, 0);
+  app.Mouse(msg_mouse_moved, {25, 27}, 0);
   const bool moved = hasEdge("[15 17 35 18]");
   app.OnView("left", [](BView& view) {
     view.BeginRectTracking({10, 10, 10, 10}, BRectTracking::Corner);
   });
-  app.Mouse(kMouseMoved, {40, 50}, 0);
+  app.Mouse(msg_mouse_moved, {40, 50}, 0);
   const bool band = hasEdge("[10 10 40 11]");
   app.OnView("left", [](BView& view) { view.EndRectTracking(); });
   const bool after = hasEdge("[10 10 40 11]");

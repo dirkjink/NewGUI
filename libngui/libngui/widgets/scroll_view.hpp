@@ -58,8 +58,8 @@ class NGUI_EXPORT ScrollView : public BView {
   void AllAttached() override;
   /*!< NewGUI: lays the bars over the target if the
        window's look has them so (18.15). */
-  void MessageReceived(BMessage* message) override;
-  /*!< NewGUI: kLookChanged lays the bars over the target
+  void message_received(Message* message) override;
+  /*!< NewGUI: msg_look_changed lays the bars over the target
        or beside it again (18.15). */
 
   void GetPreferredSize(float* width, float* height) override;
@@ -88,7 +88,7 @@ class NGUI_EXPORT ScrollView : public BView {
   /*!< Which sides have a border. */
 
   virtual std::expected<void, Error> set_border_highlighted(bool highlight);
-  /*!< Draws the border as focused; NotSupported unless it
+  /*!< Draws the border as focused; not_supported unless it
        is fancy. */
   bool is_border_highlighted() const;
   /*!< Whether the border is highlighted. */

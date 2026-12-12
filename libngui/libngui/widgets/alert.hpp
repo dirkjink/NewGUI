@@ -105,21 +105,20 @@ class NGUI_EXPORT Alert : public BWindow {
   char shortcut(std::int32_t button_index) const;
   /*!< The key of a button, 0 if none. */
 
-  static std::expected<BMessenger, Error> go(
-      std::unique_ptr<Alert> alert,
-      std::unique_ptr<BInvoker> invoker = nullptr);
+  static std::expected<Messenger, Error> go(
+      std::unique_ptr<Alert> alert, std::unique_ptr<Invoker> invoker = nullptr);
   /*!< Shows \a alert (in front of the window whose thread
        calls) and returns at once; when a button is
        pressed, \a invoker's message goes out with its
-       index in "which". InvalidArgument without buttons. */
-  static std::expected<BMessenger, Error> go(
+       index in "which". invalid_argument without buttons. */
+  static std::expected<Messenger, Error> go(
       std::unique_ptr<Alert> alert,
       std::function<void(std::int32_t which)> done);
   /*!< The same with a callback; \a done runs on the
        alert's thread, so send a message to reach a
        window. */
 
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< A button pressed: reports it and quits. */
 
   void add_button(std::string_view label, char key = 0);
@@ -148,7 +147,7 @@ class NGUI_EXPORT Alert : public BWindow {
   void create_type_icon();
   void prepare(const gfx::Rect* parent_frame);
   gfx::Point position_in(const gfx::Rect& frame) const;
-  static std::expected<BMessenger, Error> show_alert(
+  static std::expected<Messenger, Error> show_alert(
       std::unique_ptr<Alert> alert);
 
   BView* icon_view_ = nullptr;
@@ -159,7 +158,7 @@ class NGUI_EXPORT Alert : public BWindow {
   AlertType type_ = AlertType::info;
   ButtonSpacing button_spacing_ = ButtonSpacing::even;
   BButtonWidth button_width_ = BButtonWidth::AsUsual;
-  std::unique_ptr<BInvoker> invoker_;
+  std::unique_ptr<Invoker> invoker_;
   std::function<void(std::int32_t)> done_;
   bool reported_ = false;
 };

@@ -14,7 +14,7 @@ namespace ngui {
     with NGUI_FLAG_ENUM(). The opt-in is found by argument-dependent lookup,
     so it works for enumerations in any namespace. */
 template <typename E>
-concept FlagEnum =
+concept flag_enum =
     std::is_enum_v<E> && std::is_unsigned_v<std::underlying_type_t<E>> &&
     requires(E flag) {
       { NguiIsFlagEnum(flag) } -> std::same_as<bool>;
@@ -27,7 +27,7 @@ concept FlagEnum =
 
      Trivially copyable; the value is the bitwise or of the contained flags.
 */
-template <FlagEnum E>
+template <flag_enum E>
 class Flags {
  public:
   /*! The underlying integer type of \a E. */
@@ -39,22 +39,22 @@ class Flags {
   /*!< The set with the single \a flag; implicit, so that an `E`
        converts. */
 
-  static constexpr Flags FromRaw(Underlying bits);
+  static constexpr Flags from_raw(Underlying bits);
   /*!< The set whose value is \a bits. */
-  constexpr Underlying Raw() const;
+  constexpr Underlying raw() const;
   /*!< The bitwise or of all contained flags. */
 
-  constexpr bool Has(E flag) const;
+  constexpr bool has(E flag) const;
   /*!< All bits of \a flag are set. */
-  constexpr bool HasAny(Flags other) const;
+  constexpr bool has_any(Flags other) const;
   /*!< At least one bit of \a other is set. */
-  constexpr bool IsEmpty() const;
+  constexpr bool is_empty() const;
   /*!< No bit is set. */
 
-  constexpr Flags& Set(E flag, bool on = true);
+  constexpr Flags& set(E flag, bool on = true);
   /*!< Sets the bits of \a flag, or clears them if \a on is
        false. */
-  constexpr Flags& Clear(E flag);
+  constexpr Flags& clear(E flag);
   /*!< Clears the bits of \a flag. */
 
   constexpr bool operator==(const Flags& other) const = default;
@@ -75,90 +75,90 @@ class Flags {
   /*!< Toggles the flags of \a other. */
 
  private:
-  Underlying fBits = 0;
+  Underlying bits_ = 0;
 };
 
-template <FlagEnum E>
-constexpr Flags<E>::Flags(E flag) : fBits(static_cast<Underlying>(flag)) {}
+template <flag_enum E>
+constexpr Flags<E>::Flags(E flag) : bits_(static_cast<Underlying>(flag)) {}
 
-template <FlagEnum E>
-constexpr Flags<E> Flags<E>::FromRaw(Underlying bits) {
+template <flag_enum E>
+constexpr Flags<E> Flags<E>::from_raw(Underlying bits) {
   Flags flags;
-  flags.fBits = bits;
+  flags.bits_ = bits;
   return flags;
 }
 
-template <FlagEnum E>
-constexpr typename Flags<E>::Underlying Flags<E>::Raw() const {
-  return fBits;
+template <flag_enum E>
+constexpr typename Flags<E>::Underlying Flags<E>::raw() const {
+  return bits_;
 }
 
-template <FlagEnum E>
-constexpr bool Flags<E>::Has(E flag) const {
+template <flag_enum E>
+constexpr bool Flags<E>::has(E flag) const {
   const Underlying bits = static_cast<Underlying>(flag);
-  return (fBits & bits) == bits;
+  return (bits_ & bits) == bits;
 }
 
-template <FlagEnum E>
-constexpr bool Flags<E>::HasAny(Flags other) const {
-  return (fBits & other.fBits) != 0;
+template <flag_enum E>
+constexpr bool Flags<E>::has_any(Flags other) const {
+  return (bits_ & other.bits_) != 0;
 }
 
-template <FlagEnum E>
-constexpr bool Flags<E>::IsEmpty() const {
-  return fBits == 0;
+template <flag_enum E>
+constexpr bool Flags<E>::is_empty() const {
+  return bits_ == 0;
 }
 
-template <FlagEnum E>
-constexpr Flags<E>& Flags<E>::Set(E flag, bool on) {
+template <flag_enum E>
+constexpr Flags<E>& Flags<E>::set(E flag, bool on) {
   if (on) {
-    fBits |= static_cast<Underlying>(flag);
+    bits_ |= static_cast<Underlying>(flag);
   } else {
-    fBits &= static_cast<Underlying>(~static_cast<Underlying>(flag));
+    bits_ &= static_cast<Underlying>(~static_cast<Underlying>(flag));
   }
   return *this;
 }
 
-template <FlagEnum E>
-constexpr Flags<E>& Flags<E>::Clear(E flag) {
-  return Set(flag, false);
+template <flag_enum E>
+constexpr Flags<E>& Flags<E>::clear(E flag) {
+  return set(flag, false);
 }
 
-template <FlagEnum E>
+template <flag_enum E>
 constexpr Flags<E> Flags<E>::operator|(Flags other) const {
-  return FromRaw(static_cast<Underlying>(fBits | other.fBits));
+  return from_raw(static_cast<Underlying>(bits_ | other.bits_));
 }
 
-template <FlagEnum E>
+template <flag_enum E>
 constexpr Flags<E> Flags<E>::operator&(Flags other) const {
-  return FromRaw(static_cast<Underlying>(fBits & other.fBits));
+  return from_raw(static_cast<Underlying>(bits_ & other.bits_));
 }
 
-template <FlagEnum E>
+template <flag_enum E>
 constexpr Flags<E> Flags<E>::operator^(Flags other) const {
-  return FromRaw(static_cast<Underlying>(fBits ^ other.fBits));
+  return from_raw(static_cast<Underlying>(bits_ ^ other.bits_));
 }
 
-template <FlagEnum E>
+template <flag_enum E>
 constexpr Flags<E> Flags<E>::operator~() const {
-  return FromRaw(static_cast<Underlying>(~fBits));
+  return from_raw(static_cast<Underlying>(~bits_));
 }
 
-template <FlagEnum E>
+template <flag_enum E>
 constexpr Flags<E>& Flags<E>::operator|=(Flags other) {
-  fBits |= other.fBits;
+  bits_ |= other.bits_;
   return *this;
 }
 
-template <FlagEnum E>
+template <flag_enum E>
 constexpr Flags<E>& Flags<E>::operator&=(Flags other) {
-  fBits &= other.fBits;
+  bits_ &= other.bits_;
   return *this;
 }
 
-template <FlagEnum E>
+template <flag_enum E>
 constexpr Flags<E>& Flags<E>::operator^=(Flags other) {
-  fBits ^= other.fBits;
+  bits_ ^= other.bits_;
   return *this;
 }
 

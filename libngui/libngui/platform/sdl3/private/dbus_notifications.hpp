@@ -24,7 +24,7 @@ namespace ngui::platform::details {
 class DbusNotifications {
  public:
   static std::expected<std::unique_ptr<DbusNotifications>, Error> create();
-  /*!< Connects; NotSupported without libdbus or a
+  /*!< Connects; not_supported without libdbus or a
        session bus (DBUS_SESSION_BUS_ADDRESS or
        $XDG_RUNTIME_DIR/bus). */
   ~DbusNotifications();
@@ -35,7 +35,7 @@ class DbusNotifications {
   /*!< Sends \a spec on the thread, at once, with the
        application's ID \a desktop_entry as the hint
        desktop-entry (none if empty); from any thread.
-       IoError once the connection is lost (the session bus
+       io_error once the connection is lost (the session bus
        went away). */
   bool is_connected() const;
   /*!< False once the connection is lost; a new

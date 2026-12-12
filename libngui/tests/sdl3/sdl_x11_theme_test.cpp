@@ -44,7 +44,7 @@ bool WaitForColors(const look::Palette& palette) {
 TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
   // What is tested: The desktop's portal says dark (color-scheme 1); an
   // application on SDL's X11 driver with the colors of the system's
-  // choice (BColorScheme::System); then the user switches the desktop to
+  // choice (ColorScheme::system); then the user switches the desktop to
   // light (SettingChanged with 2).
   // Success criteria: The platform reports Dark and the application shows
   // Haiku's dark colors (the portal has no accent color); after the switch
@@ -65,7 +65,7 @@ TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
     GTEST_SKIP() << "a portal of the desktop runs";
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
 
   // When
   RunningApp app;
@@ -109,7 +109,7 @@ TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {
     GTEST_SKIP() << "a portal of the desktop runs";
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
   const gfx::Color blue = gfx::Color::from_rgba8(53, 132, 228, 255);
   const gfx::Color green = gfx::Color::from_rgba8(46, 194, 126, 255);
 

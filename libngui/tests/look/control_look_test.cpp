@@ -119,19 +119,19 @@ TEST(ControlLookTest, VocabularyMatchesHaiku) {
   // these (specification 17, L5); equal values keep that mapping trivial.
   //
   // When / Then
-  static_assert(look::ControlStateFlags(look::ControlState::focused).Raw() ==
+  static_assert(look::ControlStateFlags(look::ControlState::focused).raw() ==
                 1u);
-  static_assert(look::ControlStateFlags(look::ControlState::is_control).Raw() ==
+  static_assert(look::ControlStateFlags(look::ControlState::is_control).raw() ==
                 1u << 10);
   static_assert(
-      look::ControlStateFlags(look::ControlState::blend_frame).Raw() ==
+      look::ControlStateFlags(look::ControlState::blend_frame).raw() ==
       1u << 16);
-  static_assert(look::BorderFlags(look::Border::bottom).Raw() == 8u);
-  static_assert(look::all_borders.Raw() == 0b1111u);
-  static_assert(look::all_borders.Has(look::Border::left) &&
-                look::all_borders.Has(look::Border::top));
+  static_assert(look::BorderFlags(look::Border::bottom).raw() == 8u);
+  static_assert(look::all_borders.raw() == 0b1111u);
+  static_assert(look::all_borders.has(look::Border::left) &&
+                look::all_borders.has(look::Border::top));
   static_assert(
-      look::ControlStateFlags(look::ControlState::selected_below).Raw() ==
+      look::ControlStateFlags(look::ControlState::selected_below).raw() ==
       1u << 12);
   EXPECT_EQ(look::ControlLook::interface_version, 23u);
 }

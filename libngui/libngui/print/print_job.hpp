@@ -60,7 +60,7 @@ struct PrintMargins {
   float bottom = 36; /*!< Half an inch. */
 };
 
-/*! The settings of a print job (Haiku keeps them in a BMessage). */
+/*! The settings of a print job (Haiku keeps them in a Message). */
 struct PrintSettings {
   std::string printer{};     /*!< The printer by name; empty for the print
                                   service's default one. */
@@ -128,8 +128,8 @@ class NGUI_EXPORT PrintService {
                                            const PrintSettings& settings) = 0;
   /*!< Prints \a pages on the printer of \a settings (its
        default printer if empty), \a settings.copies times.
-       NotFound for an unknown printer, NotSupported where
-       it cannot print, IoError if the printer or file
+       not_found for an unknown printer, not_supported where
+       it cannot print, io_error if the printer or file
        fails. */
   virtual std::int32_t resolution(std::string_view printer) const;
   /*!< Dots per inch of \a printer, for
@@ -155,7 +155,7 @@ class NGUI_EXPORT PrintService {
     Differences to Haiku:
     - begin_job(), commit_job() and draw_view() return what went wrong instead
       of leaving it to can_continue().
-    - The settings are a PrintSettings, not a BMessage.
+    - The settings are a PrintSettings, not a Message.
     - first_page() and last_page() tell the program what to draw; the job
       does not drop pages outside them.
     - config_page() and config_job() are asynchronous, as Alert::go(): they
@@ -173,7 +173,7 @@ class NGUI_EXPORT PrintJob {
   PrintJob(const PrintJob&) = delete;
   PrintJob& operator=(const PrintJob&) = delete;
 
-  std::expected<BMessenger, Error> config_page(
+  std::expected<Messenger, Error> config_page(
       std::function<void(bool accepted)> done = nullptr);
   /*!< Shows the page setup panel (paper, orientation,
        scale) in front of the window whose thread calls,
@@ -182,23 +182,23 @@ class NGUI_EXPORT PrintJob {
        gets true; Cancel or closing it leaves them, \a done
        gets false. \a done runs on the panel's thread, the
        job must live until then. */
-  std::expected<BMessenger, Error> config_job(
+  std::expected<Messenger, Error> config_job(
       std::function<void(bool accepted)> done = nullptr);
   /*!< As config_page() with the print panel: the printers
        of the print service, the file for one that writes
-       files, copies, all pages or a range. NotSupported
+       files, copies, all pages or a range. not_supported
        without a print service. */
 
   std::expected<void, Error> begin_job();
-  /*!< Starts the job without pages. NotSupported without
-       a print service, NotFound if it has no printer of
+  /*!< Starts the job without pages. not_supported without
+       a print service, not_found if it has no printer of
        the settings' name. */
   std::expected<void, Error> draw_view(BView* view, gfx::Rect rect,
                                        gfx::Point where);
   /*!< Draws \a rect of \a view (its coordinates) and its
        children on the current page, the top left corner
        at \a where (points from printable_rect()'s top left).
-       On the view's window thread. InvalidArgument without
+       On the view's window thread. invalid_argument without
        a begun job, a view in a window or a rectangle. */
   std::expected<void, Error> draw_list(gfx::DisplayListRef list, gfx::Rect area,
                                        gfx::Point where);
@@ -209,7 +209,7 @@ class NGUI_EXPORT PrintJob {
        new one. */
   std::expected<void, Error> commit_job();
   /*!< Ends the current page and prints the job; it is
-       over then. InvalidArgument without a begun job or
+       over then. invalid_argument without a begun job or
        without pages, else what the service reports. */
   void cancel_job();
   /*!< Drops the job and its pages. */
@@ -241,7 +241,7 @@ class NGUI_EXPORT PrintJob {
  private:
   struct Data;
 
-  static std::expected<BMessenger, Error> show_panel(
+  static std::expected<Messenger, Error> show_panel(
       std::unique_ptr<BWindow> panel);
 
   std::unique_ptr<Data> data_;

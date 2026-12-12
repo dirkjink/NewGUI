@@ -49,7 +49,7 @@ std::shared_ptr<const locale::Catalog> catalog(
 
 TEST(CatalogTest, TranslationsComeFromTheMoFile) {
   // What is tested: A German .mo file with "Open", "Open" in the context
-  // "Menu" and the header, read in little and in big endian: GetString()
+  // "Menu" and the header, read in little and in big endian: get_string()
   // with and without contexts, of a text it lacks; language() and
   // CountItems().
   // Success criteria: "Open" is "Öffnen"; in "Menu" "Öffnen…"; in a
@@ -118,7 +118,7 @@ TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
   // for Arabic 0, 1, 2, 3, 11, 100 take forms 0 to 5; German without a rule
   // takes n != 1; an untranslated message the source by n; a missing
   // form the source. A rule with an unfinished formula, too many forms
-  // or a nesting of 100 levels is BadData; division by zero is 0.
+  // or a nesting of 100 levels is bad_data; division by zero is 0.
   // Why it matters: Counts read right only in each language's own forms
   // (gettext's ngettext).
   //
@@ -186,7 +186,7 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
   // What is tested: from_data() of bytes too short, of a wrong magic
   // number, of revision 2, with a table beyond the end, with a string
   // beyond the end; Load() of a file that is not there.
-  // Success criteria: BadData for each broken file, IoError for the
+  // Success criteria: bad_data for each broken file, io_error for the
   // missing one; nothing is read outside the bytes (AddressSanitizer).
   // Why it matters: Catalogs are files on disk that may be damaged
   // (and the reader has a fuzz target).
@@ -208,17 +208,17 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
        {std::vector<std::byte>(10), magic, revision, table, string}) {
     const auto catalog = locale::Catalog::from_data(broken);
     ASSERT_FALSE(catalog.has_value());
-    EXPECT_EQ(catalog.error().code, ErrorCode::BadData);
+    EXPECT_EQ(catalog.error().code, ErrorCode::bad_data);
   }
   const auto missing = locale::Catalog::load("/nonexistent/catalog.mo");
   ASSERT_FALSE(missing.has_value());
-  EXPECT_EQ(missing.error().code, ErrorCode::IoError);
+  EXPECT_EQ(missing.error().code, ErrorCode::io_error);
 }
 
 TEST(CatalogTest, APathThatIsNoUtf8IsAnIoError) {
   // What is tested: Catalog::load() of "/nonexistent/\xFF.mo" (a byte
   // that is no UTF-8).
-  // Success criteria: IoError; nothing is thrown.
+  // Success criteria: io_error; nothing is thrown.
   // Why it matters: Open question Q1 of the defect analysis: the path
   // reached std::filesystem::path, which MSVC lets throw for text that is
   // no UTF-8.
@@ -228,7 +228,7 @@ TEST(CatalogTest, APathThatIsNoUtf8IsAnIoError) {
 
   // Then
   ASSERT_FALSE(catalog.has_value());
-  EXPECT_EQ(catalog.error().code, ErrorCode::IoError);
+  EXPECT_EQ(catalog.error().code, ErrorCode::io_error);
 }
 
 // The little-endian word at \a at of \a file.
@@ -253,13 +253,13 @@ TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory) {
   // What is tested: from_data() of a file of 64 texts whose translations
   // all point to the same 4096 bytes, and of a file of two texts that
   // share one short translation.
-  // Success criteria: The first is BadData (its copies would take about
+  // Success criteria: The first is bad_data (its copies would take about
   // fifty times its size); the second loads, both texts translated to
   // the shared string.
   // Why it matters: Each translation is copied: a small crafted catalog
   // could otherwise ask for memory quadratic in its size (64 GiB for a
   // file of 2 MiB) and end the process, where a broken file must be
-  // BadData.
+  // bad_data.
   //
   // Given
   std::vector<std::pair<std::string, std::string>> entries;
@@ -282,7 +282,7 @@ TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory) {
 
   // Then
   ASSERT_FALSE(multiplied.has_value());
-  EXPECT_EQ(multiplied.error().code, ErrorCode::BadData);
+  EXPECT_EQ(multiplied.error().code, ErrorCode::bad_data);
   ASSERT_TRUE(fine.has_value()) << fine.error().message;
   EXPECT_STREQ((*fine)->get_string("Open"), "Öffnen");
   EXPECT_STREQ((*fine)->get_string("Close"), "Öffnen");
@@ -292,13 +292,13 @@ TEST(CatalogTest, SharedHeadersCannotMultiplyTheWork) {
   // What is tested: from_data() of a file of 65 headers (entries with an
   // empty msgid) whose texts all point to the same 4096 bytes of short
   // lines.
-  // Success criteria: It is BadData (reading the headers would take about
+  // Success criteria: It is bad_data (reading the headers would take about
   // fifty times its size).
   // Why it matters: Each header is read through for its language and
   // plural rule; many headers on the same bytes would make loading a small
   // crafted catalog take time quadratic in its size (finding 20 of the
   // defect analysis of 2026-12-06), so that the application hangs at its
-  // start, where a broken file must be BadData.
+  // start, where a broken file must be bad_data.
   //
   // Given
   std::vector<std::pair<std::string, std::string>> entries;
@@ -316,7 +316,7 @@ TEST(CatalogTest, SharedHeadersCannotMultiplyTheWork) {
 
   // Then
   ASSERT_FALSE(multiplied.has_value());
-  EXPECT_EQ(multiplied.error().code, ErrorCode::BadData);
+  EXPECT_EQ(multiplied.error().code, ErrorCode::bad_data);
 }
 
 TEST(CatalogTest, PseudoLocalizationLengthensAndKeepsPlaceholders) {
@@ -358,7 +358,7 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   // finds the "de" catalog; B_TRANSLATE() translates in this file's
   // context or without one, B_TRANSLATE_PLURAL() by German forms.
   // "x-pseudo" gives the pseudo catalog, "en_US" none without an error
-  // (the texts are English), "ja" none and NotFound.
+  // (the texts are English), "ja" none and not_found.
   // Why it matters: The user's language decides the catalog, as gettext
   // and Haiku's BLocaleRoster do (module G7).
   //
@@ -433,7 +433,7 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   EXPECT_TRUE(english.has_value());
   EXPECT_TRUE(english_has_none);
   ASSERT_FALSE(japanese.has_value());
-  EXPECT_EQ(japanese.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(japanese.error().code, ErrorCode::not_found);
   EXPECT_EQ(untranslated, "Quit");
 }
 

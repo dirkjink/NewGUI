@@ -70,8 +70,8 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kInvalidateAll = FourCharCode("BAll");
-constexpr std::uint32_t kToggle = FourCharCode("BTgl");
+constexpr std::uint32_t kInvalidateAll = four_char_code("BAll");
+constexpr std::uint32_t kToggle = four_char_code("BTgl");
 
 // The device sizes measured.
 struct DeviceSize {
@@ -111,7 +111,7 @@ class TypicalWindow : public BWindow {
     auto popUp = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
       popUp->add_item(std::make_unique<widgets::MenuItem>(
-          label, std::make_unique<BMessage>(2)));
+          label, std::make_unique<Message>(2)));
     }
     popUp->item_at(1)->set_marked(true);
     formBuilder.add(std::make_unique<widgets::MenuField>(
@@ -154,7 +154,7 @@ class TypicalWindow : public BWindow {
         .end();
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kInvalidateAll) {
       // every view records anew, from the window's top view down (its
       // children's parent), so the whole window is drawn
@@ -168,7 +168,7 @@ class TypicalWindow : public BWindow {
                             : widgets::control_on);
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
  private:
@@ -189,25 +189,25 @@ class TypicalWindow : public BWindow {
 // of \a size device pixels, shown and drawn.
 class Scene {
  public:
-  Scene(DeviceSize size, float scale) : fApp("application/x-vnd.ngui-bench") {
+  Scene(DeviceSize size, float scale) : app_("application/x-vnd.ngui-bench") {
     platform::HeadlessPlatform::Options options;
     options.scale = scale;
     options.screen = {static_cast<float>(size.width) / scale,
                       static_cast<float>(size.height) / scale};
-    (void)fApp.UsePlatform(
+    (void)app_.use_platform(
         std::make_unique<platform::HeadlessPlatform>(options));
-    fDriver = std::make_unique<test::Driver>(fApp);
+    fDriver = std::make_unique<test::Driver>(app_);
     auto window = std::make_unique<TypicalWindow>(
         gfx::Size{static_cast<float>(size.width) / scale,
                   static_cast<float>(size.height) / scale});
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
 
   ~Scene() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(msg_quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
   }
 
@@ -229,19 +229,19 @@ class Scene {
     const platform::HeadlessWindow* window = PlatformWindow();
     const std::size_t before = window->count_frames();
     const auto start = std::chrono::steady_clock::now();
-    (void)fWindow.SendMessage(what);
+    (void)fWindow.send_message(what);
     while (window->count_frames() == before) {
       std::this_thread::yield();
     }
     return std::chrono::steady_clock::now() - start;
   }
 
-  const BMessenger& Window() const { return fWindow; }
+  const Messenger& Window() const { return fWindow; }
 
  private:
-  BApplication fApp;
+  Application app_;
   std::unique_ptr<test::Driver> fDriver;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 std::string Name(const char* kind, DeviceSize size, float scale) {

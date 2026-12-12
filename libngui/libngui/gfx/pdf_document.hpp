@@ -88,7 +88,7 @@ class NGUI_SKIA_EXPORT PdfDocument {
 
   std::expected<void, Error> begin_page(Size size);
   /*!< Starts a page of \a size points, ending the open
-       one. InvalidArgument for a size that is not positive
+       one. invalid_argument for a size that is not positive
        or larger than pdf_max_page_size, or for a closed
        document. */
   std::expected<void, Error> draw(
@@ -97,7 +97,7 @@ class NGUI_SKIA_EXPORT PdfDocument {
   /*!< Draws \a area of \a list (logical pixels, cut to
        it) on the open page with its top left corner at
        \a at (points), \a points_per_pixel points per
-       logical pixel; nothing behind it. InvalidArgument
+       logical pixel; nothing behind it. invalid_argument
        without an open page, for an empty or not finite
        area, a position that is not finite or a factor
        that is not positive or, times the resolution in
@@ -108,7 +108,7 @@ class NGUI_SKIA_EXPORT PdfDocument {
   /*!< Ends the open page and writes the document to the
        stream; a document without pages has one empty page
        of 1 × 1 point, as PDF has no empty documents.
-       IoError if the stream fails; a second close() does
+       io_error if the stream fails; a second close() does
        nothing. */
 
   int page_count() const;
@@ -143,9 +143,9 @@ class NGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
                                    std::ostream& out,
                                    const ExportOptions& options) override;
   /*!< Writes \a list, cut to \a bounds, as a PDF page.
-       InvalidArgument for empty or not finite bounds, a
+       invalid_argument for empty or not finite bounds, a
        scale that is not positive or a page larger than
-       pdf_max_page_size, IoError if \a out fails. */
+       pdf_max_page_size, io_error if \a out fails. */
 
  private:
   const text::TextSystem* text_;

@@ -62,14 +62,14 @@ class RecordView : public BView {
 };
 
 // The messages a looper gets, for the file panel.
-class InboxLooper : public BLooper {
+class InboxLooper : public Looper {
  public:
   explicit InboxLooper(std::shared_ptr<LooperRecord> record)
-      : BLooper("inbox"), fRecord(std::move(record)) {}
+      : Looper("inbox"), fRecord(std::move(record)) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     fRecord->Add(std::to_string(message->what) + " " +
-                 std::string(message->GetString("paths", "")));
+                 std::string(message->get_string("paths", "")));
   }
 
  private:
@@ -81,20 +81,20 @@ constexpr std::uint32_t kEnd = 0x656e6421;   // 'end!'
 
 // The activations of a window and the test's marks, in the order they
 // reach a looper.
-class ActivationLooper : public BLooper {
+class ActivationLooper : public Looper {
  public:
   explicit ActivationLooper(std::shared_ptr<LooperRecord> record)
-      : BLooper("activations"), fRecord(std::move(record)) {}
+      : Looper("activations"), fRecord(std::move(record)) {}
 
-  void MessageReceived(BMessage* message) override {
-    if (message->what == kWindowActivated) {
-      fRecord->Add(message->GetBool("active", false) ? "active" : "inactive");
+  void message_received(Message* message) override {
+    if (message->what == msg_window_activated) {
+      fRecord->Add(message->get_bool("active", false) ? "active" : "inactive");
     } else if (message->what == kGone) {
       fRecord->Add("gone");
     } else if (message->what == kEnd) {
       fRecord->Add("end");
     } else {
-      BLooper::MessageReceived(message);
+      Looper::message_received(message);
     }
   }
 
@@ -106,12 +106,12 @@ class ActivationLooper : public BLooper {
 class HeadlessApp {
  public:
   explicit HeadlessApp(const HeadlessPlatform::Options& options = {})
-      : fApp("application/x-vnd.ngui-headless-test") {
-    fApp.SetPulseRate(Clock::Time::zero());
+      : app_("application/x-vnd.ngui-headless-test") {
+    app_.set_pulse_rate(Clock::Time::zero());
     auto platform = std::make_unique<HeadlessPlatform>(options);
     fPlatform = platform.get();
-    EXPECT_TRUE(fApp.UsePlatform(std::move(platform)).has_value());
-    fRunner = std::thread([this] { (void)fApp.Run(); });
+    EXPECT_TRUE(app_.use_platform(std::move(platform)).has_value());
+    fRunner = std::thread([this] { (void)app_.run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (extension::current() != fPlatform &&
            std::chrono::steady_clock::now() < deadline) {
@@ -120,14 +120,14 @@ class HeadlessApp {
   }
 
   ~HeadlessApp() {
-    (void)AppMessenger().SendMessage(kQuitRequested);
+    (void)app_messenger().send_message(msg_quit_requested);
     fRunner.join();
   }
 
   HeadlessPlatform& Platform() { return *fPlatform; }
 
  private:
-  BApplication fApp;
+  Application app_;
   HeadlessPlatform* fPlatform = nullptr;
   std::thread fRunner;
 };
@@ -151,7 +151,7 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   // only (-1): create_preferred() without a name, with a name, and with
   // NGUI_PLATFORM set; registering a name twice or an empty one.
   // Success criteria: The default registry has "headless", which
-  // creates a platform of that name; an unknown name is NotFound.
+  // creates a platform of that name; an unknown name is not_found.
   // create_preferred() skips the one that cannot start and never takes the
   // one by name only on its own; a name or NGUI_PLATFORM chooses it.
   // Taken and empty names are refused.
@@ -165,7 +165,7 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
     return [works]()
                -> std::expected<std::unique_ptr<extension::Platform>, Error> {
       if (!works) {
-        return Failure(ErrorCode::NotSupported, "no display");
+        return failure(ErrorCode::not_supported, "no display");
       }
       return std::make_unique<HeadlessPlatform>();
     };
@@ -191,7 +191,7 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   ASSERT_TRUE(headless.has_value());
   EXPECT_EQ((*headless)->name(), "headless");
   ASSERT_FALSE(unknown.has_value());
-  EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
   EXPECT_TRUE(preferred.has_value());
   EXPECT_TRUE(named.has_value());
   EXPECT_EQ(names, (std::vector<std::string>{"broken", "works", "hidden"}));
@@ -206,7 +206,7 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
 
 TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   // What is tested: A window of 120 × 80 with a view, on a headless
-  // screen at scale 2, chosen by BApplication::UsePlatform("headless"):
+  // screen at scale 2, chosen by Application::use_platform("headless"):
   // its platform window, its first frame, a click sent through it, two
   // activations, and a close request.
   // Success criteria: The platform has one shown window with the title,
@@ -222,9 +222,9 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   bool chosen = false;
   {
     // an application chooses it by its name
-    BApplication byName("application/x-vnd.ngui-headless-name");
-    chosen = byName.UsePlatform("headless").has_value() &&
-             byName.Platform()->name() == "headless";
+    Application byName("application/x-vnd.ngui-headless-name");
+    chosen = byName.use_platform("headless").has_value() &&
+             byName.platform()->name() == "headless";
   }
   HeadlessApp app({{800, 600}, 2});
   auto record = std::make_shared<LooperRecord>();
@@ -234,7 +234,7 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   owned->AddChild(
       std::make_unique<RecordView>(gfx::Rect{0, 0, 120, 80}, record));
   owned->Show();
-  const BMessenger messenger = *BLooper::Run(std::move(owned));
+  const Messenger messenger = *Looper::run(std::move(owned));
 
   // When
   ASSERT_TRUE(WaitUntil([&] {
@@ -247,16 +247,16 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   const gfx::Rect frame = platformWindow->frame();
   const float scale = platformWindow->scale();
   const auto shownFrame = platformWindow->last_frame();
-  BMessage click(kMouseDown);
-  (void)click.AddPoint("where", {10, 20});
-  (void)click.AddInt32("buttons", 1);
-  (void)click.AddInt32("clicks", 1);
+  Message click(msg_mouse_down);
+  (void)click.add_point("where", {10, 20});
+  (void)click.add_int32("buttons", 1);
+  (void)click.add_int32("clicks", 1);
   ASSERT_TRUE(platformWindow->send(click).has_value());
   platformWindow->activate();
   const bool clicked = record->WaitForEntry("down 10,20", 1);
   const bool activated = record->WaitForEntry("active", 1);
   ASSERT_TRUE(platformWindow->request_close().has_value());
-  ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
   const bool gone = WaitUntil([&] { return app.Platform().windows().empty(); });
 
   // Then
@@ -274,34 +274,34 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
 }
 
 TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
-  // What is tested: The system clipboard written by BClipboard and by the
+  // What is tested: The system clipboard written by Clipboard and by the
   // platform; a FilePanel shown without an answer and with one; the
   // application's cursor; the screen of the options.
-  // Success criteria: What BClipboard commits is the platform's
-  // clipboard, and what the platform holds BClipboard reads. The panel
-  // without an answer only sends kCancel; with an answer of
-  // "/tmp/a.txt" kRefsReceived with that path, then kCancel; the platform
-  // kept both dialogs. The I-beam cursor is the platform's. The screen is
-  // 800 × 600 at scale 2, primary.
-  // Why it matters: Tests must not touch the user's clipboard or wait for
-  // a dialog nobody answers (specification 20.2 and 20.10).
+  // Success criteria: What Clipboard commits is the platform's
+  // clipboard, and what the platform holds Clipboard reads. The panel
+  // without an answer only sends msg_cancel; with an answer of
+  // "/tmp/a.txt" msg_refs_received with that path, then msg_cancel; the
+  // platform kept both dialogs. The I-beam cursor is the platform's. The screen
+  // is 800 × 600 at scale 2, primary. Why it matters: Tests must not touch the
+  // user's clipboard or wait for a dialog nobody answers (specification 20.2
+  // and 20.10).
   //
   // Given
   HeadlessApp app({{800, 600}, 2});
   auto record = std::make_shared<LooperRecord>();
-  const BMessenger inbox = *BLooper::Run(std::make_unique<InboxLooper>(record));
-  BClipboard& clipboard = BClipboard::System();
+  const Messenger inbox = *Looper::run(std::make_unique<InboxLooper>(record));
+  Clipboard& clipboard = Clipboard::system();
 
   // When
-  ASSERT_TRUE(clipboard.Lock());
-  ASSERT_TRUE(clipboard.Clear().has_value());
+  ASSERT_TRUE(clipboard.lock());
+  ASSERT_TRUE(clipboard.clear().has_value());
   const std::string text = "copied";
-  ASSERT_TRUE(clipboard.Data()
-                  ->AddData("text/plain", BTypeCode::Mime,
-                            std::as_bytes(std::span(text.data(), text.size())))
+  ASSERT_TRUE(clipboard.data()
+                  ->add_data("text/plain", TypeCode::mime,
+                             std::as_bytes(std::span(text.data(), text.size())))
                   .has_value());
-  ASSERT_TRUE(clipboard.Commit().has_value());
-  clipboard.Unlock();
+  ASSERT_TRUE(clipboard.commit().has_value());
+  clipboard.unlock();
   const auto platformClipboard = app.Platform().clipboard();
   const std::string pasted = "pasted";
   const auto bytes = std::as_bytes(std::span(pasted.data(), pasted.size()));
@@ -311,11 +311,11 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
                            std::vector<std::byte>(bytes.begin(), bytes.end())}})
           .has_value());
   std::string read;
-  if (clipboard.Lock()) {
-    if (auto data = clipboard.Data()->FindData("text/plain", BTypeCode::Mime)) {
+  if (clipboard.lock()) {
+    if (auto data = clipboard.data()->find_data("text/plain", TypeCode::mime)) {
       read.assign(reinterpret_cast<const char*>(data->data()), data->size());
     }
-    clipboard.Unlock();
+    clipboard.unlock();
   }
   widgets::FilePanel panel(widgets::FilePanelMode::open, inbox);
   ASSERT_TRUE(panel.show().has_value());
@@ -325,15 +325,15 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   });
   ASSERT_TRUE(panel.show().has_value());
   const bool answered = record->WaitFor(3);
-  BApplication::SetCursor(BCursor(BCursorID::IBeam));
+  Application::set_cursor(Cursor(StandardCursor::i_beam));
   const bool cursor = WaitUntil([&] {
     return app.Platform().cursor().system ==
-           static_cast<std::uint8_t>(BCursorID::IBeam);
+           static_cast<std::uint8_t>(StandardCursor::i_beam);
   });
   const std::vector<extension::DisplayInfo> displays =
       app.Platform().displays();
-  (void)inbox.SendMessage(kQuitRequested);
-  (void)inbox.WaitForLooperQuit(5s);
+  (void)inbox.send_message(msg_quit_requested);
+  (void)inbox.wait_for_looper_quit(5s);
 
   // Then
   ASSERT_TRUE(platformClipboard.has_value());
@@ -343,11 +343,11 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   EXPECT_EQ(read, "pasted");
   EXPECT_TRUE(canceled);
   EXPECT_TRUE(answered);
-  EXPECT_EQ(
-      record->Received(),
-      (std::vector<std::string>{std::to_string(kCancel) + " ",
-                                std::to_string(kRefsReceived) + " /tmp/a.txt",
-                                std::to_string(kCancel) + " "}));
+  EXPECT_EQ(record->Received(),
+            (std::vector<std::string>{
+                std::to_string(msg_cancel) + " ",
+                std::to_string(msg_refs_received) + " /tmp/a.txt",
+                std::to_string(msg_cancel) + " "}));
   EXPECT_EQ(app.Platform().file_dialogs().size(), 2u);
   EXPECT_TRUE(cursor);
   ASSERT_EQ(displays.size(), 1u);
@@ -374,13 +374,13 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
   // Given
   HeadlessPlatform platform;
   auto record = std::make_shared<LooperRecord>();
-  const auto started = BLooper::Run(std::make_unique<ActivationLooper>(record));
+  const auto started = Looper::run(std::make_unique<ActivationLooper>(record));
   ASSERT_TRUE(started.has_value());
-  const BMessenger& looper = *started;
+  const Messenger& looper = *started;
   const auto startedElsewhere =
-      BLooper::Run(std::make_unique<BLooper>("elsewhere"));
+      Looper::run(std::make_unique<Looper>("elsewhere"));
   ASSERT_TRUE(startedElsewhere.has_value());
-  const BMessenger& elsewhere = *startedElsewhere;
+  const Messenger& elsewhere = *startedElsewhere;
   extension::WindowSpec spec;
   spec.title = "A";
   spec.frame = {0, 0, 100, 80};
@@ -404,7 +404,7 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
       while (!go) {
       }
       b->reset();
-      (void)looper.SendMessage(kGone);
+      (void)looper.send_message(kGone);
     });
     while (!ready) {
     }
@@ -416,13 +416,13 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
     }
     closing.join();
   }
-  (void)looper.SendMessage(kEnd);
+  (void)looper.send_message(kEnd);
   const bool ended = record->WaitForEntry("end", 1);
   const std::vector<std::string> received = record->Received();
-  (void)looper.SendMessage(kQuitRequested);
-  (void)elsewhere.SendMessage(kQuitRequested);
-  (void)looper.WaitForLooperQuit(5s);
-  (void)elsewhere.WaitForLooperQuit(5s);
+  (void)looper.send_message(msg_quit_requested);
+  (void)elsewhere.send_message(msg_quit_requested);
+  (void)looper.wait_for_looper_quit(5s);
+  (void)elsewhere.wait_for_looper_quit(5s);
 
   // Then
   ASSERT_TRUE(ended);

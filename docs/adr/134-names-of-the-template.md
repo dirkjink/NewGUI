@@ -37,7 +37,8 @@ template asks of every project.
 | Class, struct, enumeration, alias | `PascalCase`, no `B` prefix, acronyms as words (ADR-130) | `BWindow`, `BCursorID` | `Window`, `StandardCursor` |
 | Function, method | `lower_case` | `AddChild()`, `MessageReceived()` | `add_child()`, `message_received()` |
 | Enumerator | `lower_case` | `BWindowType::Titled` | `WindowType::titled` |
-| Constant, global, static | `lower_case`; the prefixes `k`, `g` and `s` go | `kQuitRequested` | `quit_requested` |
+| Constant, global, static | `lower_case`; the prefixes `k`, `g` and `s` go | `kInfiniteTimeout` | `infinite_timeout` |
+| Message code (a `what` of `app_defs.hpp`) | `msg_` and `lower_case` (amended 2026-12-12, see below) | `kQuitRequested`, `kReply` | `msg_quit_requested`, `msg_reply` |
 | Public data member | `lower_case` | `glyphCount` | `glyph_count` |
 | Private and protected data member | `lower_case_`; the prefix `f` goes | `fFrame` | `frame_` |
 | Private method | `lower_case`; Haiku's `_` goes (it makes a reserved name) | `_InitData()` | `init_data()` |
@@ -45,6 +46,10 @@ template asks of every project.
 | Macro | `UPPER_CASE` with the package prefix `LIBNGUI_` | `NGUI_EXPORT`, `B_TRANSLATE` | `LIBNGUI_EXPORT`, `LIBNGUI_TRANSLATE` |
 | Integer types | the standard's; `SupportDefs.hpp` goes | `int32` | `std::int32_t` |
 
+- **Message codes keep a prefix** (amended 2026-12-12): without one, the codes `reply`, `copy`, `cut`, `minimize`
+  … have the names of locals, parameters and methods everywhere (`Message reply(kReply)`). The plain rename turned
+  these into self-initializations and into a `Message(bool)` that compiled, and MSVC stops at each local that hides
+  one (C4459). `msg_` is the prefix NewGUI's own private codes use as well (`msg_repeat`).
 - **Names of the standard's protocols stay** what the standard requires: `begin`, `end`, `size`, `lock`,
   `unlock`, `try_lock`, `value_type`, `iterator_category`.
 - **A name that becomes a keyword or a platform macro gets another**, chosen by the effect (ADR-018): the static

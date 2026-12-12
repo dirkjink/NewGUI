@@ -79,7 +79,7 @@ class NGUI_EXPORT Bitmap {
   /*!< Gives its image back to the registry. */
 
   std::expected<void, Error> init_check() const;
-  /*!< Whether the bitmap was made; InvalidArgument
+  /*!< Whether the bitmap was made; invalid_argument
        otherwise. */
   bool is_valid() const;
   /*!< init_check() succeeded. */
@@ -151,7 +151,7 @@ class NGUI_EXPORT Bitmap {
 
 /*! \a bitmap as a PNG file (specification 19.1, S4), by the encoder of the
     backend \a backend (empty: the preferred one; with Skia, SkPngEncoder);
-    NotSupported if it has none, InvalidArgument for an invalid bitmap. */
+    not_supported if it has none, invalid_argument for an invalid bitmap. */
 NGUI_EXPORT
 std::expected<std::vector<std::byte>, Error> encode_png(
     const Bitmap& bitmap, std::string_view backend = {});

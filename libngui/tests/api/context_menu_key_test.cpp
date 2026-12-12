@@ -29,8 +29,8 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kDecline = FourCharCode("DECL");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t kDecline = four_char_code("DECL");
 
 // A view that records the context menu requests and keys it gets; it
 // answers requests with \a answer.
@@ -44,14 +44,14 @@ class AskedView : public BView {
         fLog(log) {}
 
   bool ContextMenuRequested(gfx::Point where) override {
-    fLog.push_back(std::string(Name()) + " asked at " +
+    fLog.push_back(std::string(name()) + " asked at " +
                    std::to_string(std::lround(where.x)) + "," +
                    std::to_string(std::lround(where.y)));
     return fAnswer;
   }
 
   void KeyDown(std::string_view bytes) override {
-    fLog.push_back(std::string(Name()) + " key " +
+    fLog.push_back(std::string(name()) + " key " +
                    std::to_string(bytes.size()));
   }
 
@@ -78,20 +78,20 @@ class AskWindow : public BWindow {
     child->MakeFocus(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kDecline) {
       fParent->SetAnswer(false);
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (const std::string& entry : fLog) {
-      (void)reply.AddString("log", entry);
+      (void)reply.add_string("log", entry);
     }
-    (void)message->SendReply(reply);
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -100,14 +100,14 @@ class AskWindow : public BWindow {
 };
 
 // A key with its code, bytes and modifiers sent to \a window.
-void SendKey(const BMessenger& window, std::int32_t code,
-             std::string_view bytes, BModifierFlags modifiers = {}) {
-  BMessage message(kKeyDown);
-  (void)message.AddInt32("key", code);
-  (void)message.AddString("bytes", bytes);
-  (void)message.AddInt32("modifiers",
-                         static_cast<std::int32_t>(modifiers.Raw()));
-  EXPECT_TRUE(window.SendMessage(message).has_value());
+void SendKey(const Messenger& window, std::int32_t code, std::string_view bytes,
+             BModifierFlags modifiers = {}) {
+  Message message(msg_key_down);
+  (void)message.add_int32("key", code);
+  (void)message.add_string("bytes", bytes);
+  (void)message.add_int32("modifiers",
+                          static_cast<std::int32_t>(modifiers.raw()));
+  EXPECT_TRUE(window.send_message(message).has_value());
 }
 
 TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked) {
@@ -126,7 +126,7 @@ TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked) {
   // so.
   //
   // Given
-  const BMessenger window = *BLooper::Run(std::make_unique<AskWindow>());
+  const Messenger window = *Looper::run(std::make_unique<AskWindow>());
   const std::string function(1, keys::kFunctionKey);
 
   // When
@@ -135,16 +135,16 @@ TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked) {
   SendKey(window, keys::kF10KeyCode, function);
   SendKey(window, keys::kF10KeyCode, function,
           BModifier::Shift | BModifier::Control);
-  EXPECT_TRUE(window.SendMessage(BMessage(kDecline)).has_value());
+  EXPECT_TRUE(window.send_message(Message(kDecline)).has_value());
   SendKey(window, keys::kMenuKeyCode, "");
-  BMessage reply;
-  EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  Message reply;
+  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   std::vector<std::string> log;
-  for (std::int32_t i = 0; auto entry = reply.FindString("log", i); i++) {
+  for (std::int32_t i = 0; auto entry = reply.find_string("log", i); i++) {
     log.emplace_back(*entry);
   }
   EXPECT_EQ(log, (std::vector<std::string>{
@@ -170,21 +170,21 @@ class TextWindow : public BWindow {
     fText->MakeFocus(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
-    (void)reply.AddInt32("popups", CountPopups());
+    Message reply(kAsk);
+    (void)reply.add_int32("popups", CountPopups());
     if (CountPopups() > 0) {
-      (void)reply.AddRect("popup", PopupAt(0)->Frame());
+      (void)reply.add_rect("popup", PopupAt(0)->Frame());
     }
     float height = 0;
     const gfx::Point caret = fText->point_at(5, &height);
-    (void)reply.AddPoint("below",
-                         fText->ConvertToScreen({caret.x, caret.y + height}));
-    (void)message->SendReply(reply);
+    (void)reply.add_point("below",
+                          fText->ConvertToScreen({caret.x, caret.y + height}));
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -202,21 +202,21 @@ TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  const BMessenger window = *BLooper::Run(std::make_unique<TextWindow>());
+  const Messenger window = *Looper::run(std::make_unique<TextWindow>());
 
   // When
   SendKey(window, keys::kMenuKeyCode, "");
-  BMessage reply;
-  EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-  EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  Message reply;
+  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(reply.GetInt32("popups", -1), 1);
-  const gfx::Rect popup = reply.GetRect("popup", {});
-  const gfx::Point below = reply.GetPoint("below", {});
+  ASSERT_EQ(reply.get_int32("popups", -1), 1);
+  const gfx::Rect popup = reply.get_rect("popup", {});
+  const gfx::Point below = reply.get_point("below", {});
   EXPECT_NEAR(popup.x0, below.x, 2);
   EXPECT_NEAR(popup.y0, below.y, 2);
 }

@@ -95,9 +95,9 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   EXPECT_EQ(name(sized.font), "Default/Bold");
   EXPECT_EQ(sized.font.size(), 20);
   EXPECT_EQ(sized.color, optional_red);
-  EXPECT_FALSE(mode.Has(text::FontMode::family_and_style));
-  EXPECT_FALSE(mode.Has(text::FontMode::size));
-  EXPECT_TRUE(mode.Has(text::FontMode::face));
+  EXPECT_FALSE(mode.has(text::FontMode::family_and_style));
+  EXPECT_FALSE(mode.has(text::FontMode::size));
+  EXPECT_TRUE(mode.has(text::FontMode::face));
   EXPECT_FALSE(same_color);
   EXPECT_EQ(buffer.num_runs(), 1);
   EXPECT_EQ(buffer.run_at(0).style.font, text::Font::plain());
@@ -154,8 +154,8 @@ TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
                                             "3 Default/Bold 12*"}));
   EXPECT_EQ(name(at7), "Default/Bold");
   EXPECT_EQ(color7, red);
-  EXPECT_FALSE(mode.Has(text::FontMode::family_and_style));
-  EXPECT_TRUE(mode.Has(text::FontMode::size));
+  EXPECT_FALSE(mode.has(text::FontMode::family_and_style));
+  EXPECT_TRUE(mode.has(text::FontMode::size));
   EXPECT_FALSE(same_color);
   EXPECT_EQ(sized, (std::vector<std::string>{"0 Default/Regular 24",
                                              "5 Default/Regular 12",
@@ -267,7 +267,7 @@ TEST(TextStyleTest, TheClipboardAndUndoKeepTheRuns) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BClipboard clipboard("styles");
+  Clipboard clipboard("styles");
   const text::Font bold = text::Font::bold();
   widgets::TextView source({0, 0, 300, 100}, "source", {0, 0, 300, 100});
   source.set_stylable(true);
@@ -287,14 +287,14 @@ TEST(TextStyleTest, TheClipboardAndUndoKeepTheRuns) {
   source.select(4, 8);
   source.copy(&clipboard);
   widgets::TextRunArray on_clipboard;
-  if (clipboard.Lock()) {
-    if (auto data = clipboard.Data()->FindData(
-            "application/x-vnd.Be-text_run_array", BTypeCode::Mime)) {
+  if (clipboard.lock()) {
+    if (auto data = clipboard.data()->find_data(
+            "application/x-vnd.Be-text_run_array", TypeCode::mime)) {
       if (auto runs = widgets::TextView::unflatten_run_array(*data)) {
         on_clipboard = *runs;
       }
     }
-    clipboard.Unlock();
+    clipboard.unlock();
   }
   styled.select(1, 1);
   styled.paste(&clipboard);
@@ -336,7 +336,7 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   // Success criteria: The flattened data is Haiku's: 'Ali!', version 0
   // and the count, big endian, then 148 bytes per run (the offset, family
   // and style in 64 bytes each, size, shear 90, face, RGBA, reserved);
-  // unflattened, the runs are as before. Other data is BadData.
+  // unflattened, the runs are as before. Other data is bad_data.
   // Why it matters: Styled text on the clipboard has Haiku's format, so
   // that it can be exchanged with what reads that format.
   //
@@ -383,9 +383,9 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   EXPECT_EQ((*unflattened)[1].color, runs[1].color);
   EXPECT_EQ((*unflattened)[0].color, red);
   EXPECT_EQ(widgets::TextView::unflatten_run_array(other_magic).error().code,
-            ErrorCode::BadData);
+            ErrorCode::bad_data);
   EXPECT_EQ(widgets::TextView::unflatten_run_array(cut_short).error().code,
-            ErrorCode::BadData);
+            ErrorCode::bad_data);
   text::TextSystem::set_default(nullptr);
 }
 

@@ -39,9 +39,9 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kSelected = FourCharCode("sel ");
-constexpr std::uint32_t kInvoked = FourCharCode("inv ");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t kSelected = four_char_code("sel ");
+constexpr std::uint32_t kInvoked = four_char_code("inv ");
 
 // With the fixed text system: rows of 13 + 4 pixels, titles of 13 + 6.
 constexpr float kRow = 17;
@@ -411,9 +411,10 @@ class RecordingList : public widgets::ColumnListView {
   }
 
   // Records "m <row> <paths>", then lets the message go on.
-  void message_dropped(BMessage* message, gfx::Point where) override {
+  void message_dropped(Message* message, gfx::Point where) override {
     std::string record = "m " + NameOf(row_at(where));
-    for (std::int32_t i = 0; auto path = message->FindString("paths", i); i++) {
+    for (std::int32_t i = 0; auto path = message->find_string("paths", i);
+         i++) {
       record += " " + std::string(*path);
     }
     drags.push_back(record);
@@ -446,45 +447,45 @@ class ListWindow : public BWindow {
     widgets::Row* row1 = list->row_at(1);
     list->add_row(MakeRow({"Row 1a"}), row1);
     list->add_row(MakeRow({"Row 1b"}), row1);
-    list->set_selection_message(std::make_unique<BMessage>(kSelected));
-    list->set_invocation_message(std::make_unique<BMessage>(kInvoked));
-    fRecording = list.get();
+    list->set_selection_message(std::make_unique<Message>(kSelected));
+    list->set_invocation_message(std::make_unique<Message>(kInvoked));
+    recording_ = list.get();
     fList = static_cast<widgets::ColumnListView*>(AddChild(std::move(list)));
     fList->MakeFocus(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kSelected || message->what == kInvoked) {
       fMessages++;
       return;
     }
-    if (message->what == kSimpleData) {
+    if (message->what == msg_simple_data) {
       // a drop the list passed on
-      fRecording->drags.push_back("w " +
-                                  std::string(message->GetString("paths", "")));
+      recording_->drags.push_back(
+          "w " + std::string(message->get_string("paths", "")));
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (const std::string& record : fRecords) {
-      (void)reply.AddString("received", record);
+      (void)reply.add_string("received", record);
     }
-    (void)reply.AddInt32("messages", fMessages);
+    (void)reply.add_int32("messages", fMessages);
     for (const std::string& name : names(*fList)) {
-      (void)reply.AddString("name", name);
+      (void)reply.add_string("name", name);
     }
-    (void)reply.AddFloat("scroll", fList->scroll_view()->Bounds().y0);
-    for (const std::string& drag : fRecording->drags) {
-      (void)reply.AddString("drag", drag);
+    (void)reply.add_float("scroll", fList->scroll_view()->Bounds().y0);
+    for (const std::string& drag : recording_->drags) {
+      (void)reply.add_string("drag", drag);
     }
-    (void)message->SendReply(reply);
+    (void)message->send_reply(reply);
   }
 
  private:
-  RecordingList* fRecording = nullptr;
+  RecordingList* recording_ = nullptr;
   widgets::ColumnListView* fList = nullptr;
   std::vector<std::string> fRecords;
   std::int32_t fMessages = 0;
@@ -495,37 +496,37 @@ class ListWindow : public BWindow {
 class RunningList {
  public:
   explicit RunningList(float height = 200) {
-    Clock::SetDefault(&fClock);
+    Clock::set_default(&fClock);
     text::TextSystem::set_default(&fText);
-    fWindow = *BLooper::Run(std::make_unique<ListWindow>(height));
-    BMessage activated(kWindowActivated);
-    (void)activated.AddBool("active", true);
-    EXPECT_TRUE(fWindow.SendMessage(activated).has_value());
+    fWindow = *Looper::run(std::make_unique<ListWindow>(height));
+    Message activated(msg_window_activated);
+    (void)activated.add_bool("active", true);
+    EXPECT_TRUE(fWindow.send_message(activated).has_value());
   }
 
   ~RunningList() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(msg_quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
-    Clock::SetDefault(nullptr);
+    Clock::set_default(nullptr);
   }
 
   void Key(char byte, BModifierFlags modifiers = {}) {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", std::string(1, byte));
-    (void)message.AddInt32("modifiers",
-                           static_cast<std::int32_t>(modifiers.Raw()));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(msg_key_down);
+    (void)message.add_string("bytes", std::string(1, byte));
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
              BModifierFlags modifiers = {}) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", buttons);
-    (void)message.AddInt32("modifiers",
-                           static_cast<std::int32_t>(modifiers.Raw()));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", buttons);
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   // A click at \a x into visible row \a row (-1: the titles).
@@ -533,12 +534,12 @@ class RunningList {
     const gfx::Point where = {
         x, row < 0 ? kTitles / 2
                    : kTitles + static_cast<float>(row) * kRow + kRow / 2};
-    Mouse(kMouseDown, where, 1, modifiers);
-    Mouse(kMouseUp, where, 0, modifiers);
+    Mouse(msg_mouse_down, where, 1, modifiers);
+    Mouse(msg_mouse_up, where, 0, modifiers);
     // the window must have seen the click before the time moves on
-    BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
-    fClock.Advance(1s);
+    Message reply;
+    (void)fWindow.send_message(Message(kAsk), &reply);
+    fClock.advance(1s);
   }
 
   // A press on visible row \a row, moved down by \a moves one after the
@@ -546,43 +547,43 @@ class RunningList {
   void Drag(std::int32_t row, std::initializer_list<float> moves) {
     const gfx::Point where = {
         50, kTitles + static_cast<float>(row) * kRow + kRow / 2};
-    Mouse(kMouseDown, where, 1);
+    Mouse(msg_mouse_down, where, 1);
     gfx::Point to = where;
     for (float move : moves) {
       to.y = where.y + move;
-      Mouse(kMouseMoved, to, 1);
+      Mouse(msg_mouse_moved, to, 1);
     }
-    Mouse(kMouseUp, to, 0);
-    BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
-    fClock.Advance(1s);
+    Mouse(msg_mouse_up, to, 0);
+    Message reply;
+    (void)fWindow.send_message(Message(kAsk), &reply);
+    fClock.advance(1s);
   }
 
   // Files dropped from another application at \a where.
   void DropFiles(gfx::Point where,
                  std::initializer_list<std::string_view> paths) {
     auto event = [this, where](std::uint32_t what, std::string_view path = {}) {
-      BMessage message(what);
-      (void)message.AddPoint("where", where);
+      Message message(what);
+      (void)message.add_point("where", where);
       if (!path.empty()) {
-        (void)message.AddString("path", path);
+        (void)message.add_string("path", path);
       }
-      EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+      EXPECT_TRUE(fWindow.send_message(message).has_value());
     };
-    event(kDropBegin);
-    event(kDropPosition);
+    event(msg_drop_begin);
+    event(msg_drop_position);
     for (std::string_view path : paths) {
-      event(kDropFile, path);
+      event(msg_drop_file, path);
     }
-    event(kDropComplete);
+    event(msg_drop_complete);
   }
 
   // The drag records of the list.
   std::vector<std::string> Drags() {
-    BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)fWindow.send_message(Message(kAsk), &reply);
     std::vector<std::string> drags;
-    for (std::int32_t i = 0; auto drag = reply.FindString("drag", i); i++) {
+    for (std::int32_t i = 0; auto drag = reply.find_string("drag", i); i++) {
       drags.emplace_back(*drag);
     }
     return drags;
@@ -594,24 +595,24 @@ class RunningList {
                                     float* scroll = nullptr) {
     // the list posts its messages to the window: the first answer may
     // come before them
-    BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)fWindow.send_message(Message(kAsk), &reply);
     std::vector<std::string> received;
-    for (std::int32_t i = 0; auto record = reply.FindString("received", i);
+    for (std::int32_t i = 0; auto record = reply.find_string("received", i);
          i++) {
       received.emplace_back(*record);
     }
     if (names != nullptr) {
       names->clear();
-      for (std::int32_t i = 0; auto name = reply.FindString("name", i); i++) {
+      for (std::int32_t i = 0; auto name = reply.find_string("name", i); i++) {
         names->emplace_back(*name);
       }
     }
     if (scroll != nullptr) {
-      *scroll = reply.GetFloat("scroll", -1);
+      *scroll = reply.get_float("scroll", -1);
     }
-    EXPECT_EQ(reply.GetInt32("messages", -1),
+    EXPECT_EQ(reply.get_int32("messages", -1),
               static_cast<std::int32_t>(received.size()));
     return received;
   }
@@ -619,7 +620,7 @@ class RunningList {
  private:
   ManualClock fClock;
   test::FixedTextSystem fText;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 TEST(ColumnListViewTest, RowsAreChosenWithTheMouse) {
@@ -648,10 +649,10 @@ TEST(ColumnListViewTest, RowsAreChosenWithTheMouse) {
   list.Click(2);
   list.Click(1, {}, 7);
   const gfx::Point row3 = {50, kTitles + 3 * kRow + kRow / 2};
-  list.Mouse(kMouseDown, row3, 1);
-  list.Mouse(kMouseUp, row3, 0);
-  list.Mouse(kMouseDown, row3, 1);
-  list.Mouse(kMouseUp, row3, 0);
+  list.Mouse(msg_mouse_down, row3, 1);
+  list.Mouse(msg_mouse_up, row3, 0);
+  list.Mouse(msg_mouse_down, row3, 1);
+  list.Mouse(msg_mouse_up, row3, 0);
   list.Click(7);
   std::vector<std::string> ascending;
   (void)list.Received(&ascending);
@@ -878,24 +879,24 @@ class EventWindow : public BWindow {
     fList = static_cast<widgets::ColumnListView*>(AddChild(std::move(list)));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kTrack) {
       fList->set_mouse_tracking_enabled(true);
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (const std::string& event : fEvents) {
-      (void)reply.AddString("event", event);
+      (void)reply.add_string("event", event);
     }
-    (void)reply.AddString("selected", NameOf(fList->current_selection()));
-    (void)message->SendReply(reply);
+    (void)reply.add_string("selected", NameOf(fList->current_selection()));
+    (void)message->send_reply(reply);
   }
 
-  static constexpr std::uint32_t kTrack = FourCharCode("trak");
+  static constexpr std::uint32_t kTrack = four_char_code("trak");
 
  private:
   widgets::ColumnListView* fList = nullptr;
@@ -918,38 +919,38 @@ TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BMessenger window = *BLooper::Run(std::make_unique<EventWindow>());
+  Messenger window = *Looper::run(std::make_unique<EventWindow>());
   // a point of the rows in window coordinates
   auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    BMessage message(what);
-    (void)message.AddPoint("where", {where.x, kTitles + where.y});
-    (void)message.AddInt32("buttons", buttons);
-    EXPECT_TRUE(window.SendMessage(message).has_value());
+    Message message(what);
+    (void)message.add_point("where", {where.x, kTitles + where.y});
+    (void)message.add_int32("buttons", buttons);
+    EXPECT_TRUE(window.send_message(message).has_value());
   };
 
   // When
-  send(kMouseDown, {150, kRow + 5}, 1);
-  send(kMouseMoved, {160, kRow + 5}, 1);
-  send(kMouseUp, {160, kRow + 5}, 0);
-  send(kMouseMoved, {170, 5}, 0);
-  EXPECT_TRUE(window.SendMessage(BMessage(EventWindow::kTrack)).has_value());
-  send(kMouseMoved, {171, 5}, 0);
-  send(kMouseDown, {50, 5}, 1);
-  send(kMouseUp, {50, 5}, 0);
-  BMessage reply;
-  (void)window.SendMessage(BMessage(kAsk), &reply);
+  send(msg_mouse_down, {150, kRow + 5}, 1);
+  send(msg_mouse_moved, {160, kRow + 5}, 1);
+  send(msg_mouse_up, {160, kRow + 5}, 0);
+  send(msg_mouse_moved, {170, 5}, 0);
+  EXPECT_TRUE(window.send_message(Message(EventWindow::kTrack)).has_value());
+  send(msg_mouse_moved, {171, 5}, 0);
+  send(msg_mouse_down, {50, 5}, 1);
+  send(msg_mouse_up, {50, 5}, 0);
+  Message reply;
+  (void)window.send_message(Message(kAsk), &reply);
   std::vector<std::string> events;
-  for (std::int32_t i = 0; auto event = reply.FindString("event", i); i++) {
+  for (std::int32_t i = 0; auto event = reply.find_string("event", i); i++) {
     events.emplace_back(*event);
   }
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   EXPECT_EQ(events,
             (std::vector<std::string>{"down b 115.000000 1", "moved b 160 1",
                                       "up b", "moved a 171 0"}));
-  EXPECT_EQ(reply.GetString("selected", ""), "a");
+  EXPECT_EQ(reply.get_string("selected", ""), "a");
   text::TextSystem::set_default(nullptr);
 }
 
@@ -986,18 +987,18 @@ class RemovingWindow : public BWindow {
     fList = static_cast<CountingList*>(AddChild(std::move(list)));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
-    (void)reply.AddInt32("changes", fList->Changes());
-    (void)reply.AddString("selected", NameOf(fList->current_selection()));
+    Message reply(kAsk);
+    (void)reply.add_int32("changes", fList->Changes());
+    (void)reply.add_string("selected", NameOf(fList->current_selection()));
     for (const std::string& name : names(*fList)) {
-      (void)reply.AddString("row", name);
+      (void)reply.add_string("row", name);
     }
-    (void)message->SendReply(reply);
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -1018,39 +1019,39 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BMessenger window = *BLooper::Run(std::make_unique<RemovingWindow>());
+  Messenger window = *Looper::run(std::make_unique<RemovingWindow>());
   auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    BMessage message(what);
-    (void)message.AddPoint("where", {where.x, kTitles + where.y});
-    (void)message.AddInt32("buttons", buttons);
-    (void)message.AddInt32(
+    Message message(what);
+    (void)message.add_point("where", {where.x, kTitles + where.y});
+    (void)message.add_int32("buttons", buttons);
+    (void)message.add_int32(
         "modifiers",
-        static_cast<std::int32_t>(BModifierFlags(BModifier::Command).Raw()));
-    EXPECT_TRUE(window.SendMessage(message).has_value());
+        static_cast<std::int32_t>(BModifierFlags(BModifier::Command).raw()));
+    EXPECT_TRUE(window.send_message(message).has_value());
   };
 
   // When
-  send(kMouseDown, {150, kRow + 5}, 1);
-  send(kMouseUp, {150, kRow + 5}, 0);
-  BMessage afterClick;
-  (void)window.SendMessage(BMessage(kAsk), &afterClick);
-  BMessage down(kKeyDown);
-  (void)down.AddString("bytes", std::string(1, keys::kDownArrow));
-  EXPECT_TRUE(window.SendMessage(down).has_value());
-  BMessage afterKey;
-  (void)window.SendMessage(BMessage(kAsk), &afterKey);
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  send(msg_mouse_down, {150, kRow + 5}, 1);
+  send(msg_mouse_up, {150, kRow + 5}, 0);
+  Message afterClick;
+  (void)window.send_message(Message(kAsk), &afterClick);
+  Message down(msg_key_down);
+  (void)down.add_string("bytes", std::string(1, keys::kDownArrow));
+  EXPECT_TRUE(window.send_message(down).has_value());
+  Message afterKey;
+  (void)window.send_message(Message(kAsk), &afterKey);
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   std::vector<std::string> rows;
-  for (std::int32_t i = 0; auto row = afterClick.FindString("row", i); i++) {
+  for (std::int32_t i = 0; auto row = afterClick.find_string("row", i); i++) {
     rows.emplace_back(*row);
   }
   EXPECT_EQ(rows, std::vector<std::string>{"a"});
-  EXPECT_EQ(afterClick.GetInt32("changes", -1), 0);
-  EXPECT_EQ(afterClick.GetString("selected", ""), "-");
-  EXPECT_EQ(afterKey.GetString("selected", ""), "a");
+  EXPECT_EQ(afterClick.get_int32("changes", -1), 0);
+  EXPECT_EQ(afterClick.get_string("selected", ""), "-");
+  EXPECT_EQ(afterKey.get_string("selected", ""), "a");
   text::TextSystem::set_default(nullptr);
 }
 
@@ -1080,33 +1081,33 @@ class TitleWindow : public BWindow {
     fList = static_cast<widgets::ColumnListView*>(AddChild(std::move(list)));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kFlags) {
-      fList->set_column_flags(widgets::ColumnFlags::FromRaw(
-          static_cast<std::uint32_t>(message->GetInt32("flags", 0))));
+      fList->set_column_flags(widgets::ColumnFlags::from_raw(
+          static_cast<std::uint32_t>(message->get_int32("flags", 0))));
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (std::int32_t i = 0; i < fList->count_columns(); i++) {
       const widgets::Column* column = fList->column_at(i);
       std::string name;
       column->get_column_name(&name);
-      (void)reply.AddString(
+      (void)reply.add_string(
           "column", name + " " +
                         (column->is_visible()
                              ? std::to_string(static_cast<int>(column->width()))
                              : std::string("hidden")));
     }
-    (void)reply.AddInt32("sorted", fList->count_sort_columns());
-    (void)reply.AddInt32("popups", CountPopups());
-    (void)message->SendReply(reply);
+    (void)reply.add_int32("sorted", fList->count_sort_columns());
+    (void)reply.add_int32("popups", CountPopups());
+    (void)message->send_reply(reply);
   }
 
-  static constexpr std::uint32_t kFlags = FourCharCode("flgs");
+  static constexpr std::uint32_t kFlags = four_char_code("flgs");
 
  private:
   widgets::ColumnListView* fList = nullptr;
@@ -1116,61 +1117,62 @@ class TitleWindow : public BWindow {
 class RunningTitles {
  public:
   RunningTitles() {
-    Clock::SetDefault(&fClock);
+    Clock::set_default(&fClock);
     text::TextSystem::set_default(&fText);
-    fWindow = *BLooper::Run(std::make_unique<TitleWindow>());
+    fWindow = *Looper::run(std::make_unique<TitleWindow>());
   }
 
   ~RunningTitles() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(msg_quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
-    Clock::SetDefault(nullptr);
+    Clock::set_default(nullptr);
   }
 
   void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", buttons);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", buttons);
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   // Pressed at x on the titles, moved to \a to and released there.
   void Drag(float x, gfx::Point to) {
-    Mouse(kMouseDown, {x, kTitles / 2}, 1);
-    Mouse(kMouseMoved, to, 1);
-    Mouse(kMouseUp, to, 0);
+    Mouse(msg_mouse_down, {x, kTitles / 2}, 1);
+    Mouse(msg_mouse_moved, to, 1);
+    Mouse(msg_mouse_up, to, 0);
     // the window must have seen the drag before the time moves on
     (void)Columns();
-    fClock.Advance(1s);
+    fClock.advance(1s);
   }
 
   void Key(char byte) {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", std::string(1, byte));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(msg_key_down);
+    (void)message.add_string("bytes", std::string(1, byte));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void SetFlags(widgets::ColumnFlags flags) {
-    BMessage message(TitleWindow::kFlags);
-    (void)message.AddInt32("flags", static_cast<std::int32_t>(flags.Raw()));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(TitleWindow::kFlags);
+    (void)message.add_int32("flags", static_cast<std::int32_t>(flags.raw()));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   std::vector<std::string> Columns(std::int32_t* sorted = nullptr,
                                    std::int32_t* popups = nullptr) {
-    BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)fWindow.send_message(Message(kAsk), &reply);
     std::vector<std::string> columns;
-    for (std::int32_t i = 0; auto column = reply.FindString("column", i); i++) {
+    for (std::int32_t i = 0; auto column = reply.find_string("column", i);
+         i++) {
       columns.emplace_back(*column);
     }
     if (sorted != nullptr) {
-      *sorted = reply.GetInt32("sorted", -1);
+      *sorted = reply.get_int32("sorted", -1);
     }
     if (popups != nullptr) {
-      *popups = reply.GetInt32("popups", -1);
+      *popups = reply.get_int32("popups", -1);
     }
     return columns;
   }
@@ -1178,7 +1180,7 @@ class RunningTitles {
  private:
   ManualClock fClock;
   test::FixedTextSystem fText;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
@@ -1207,10 +1209,10 @@ TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
   const std::vector<std::string> narrowest = titles.Columns();
   titles.Drag(35, {125, kTitles / 2});
   const float sizeEdge = 15 + 110 + 60;
-  titles.Mouse(kMouseDown, {sizeEdge, kTitles / 2}, 1);
-  titles.Mouse(kMouseUp, {sizeEdge, kTitles / 2}, 0);
-  titles.Mouse(kMouseDown, {sizeEdge, kTitles / 2}, 1);
-  titles.Mouse(kMouseUp, {sizeEdge, kTitles / 2}, 0);
+  titles.Mouse(msg_mouse_down, {sizeEdge, kTitles / 2}, 1);
+  titles.Mouse(msg_mouse_up, {sizeEdge, kTitles / 2}, 0);
+  titles.Mouse(msg_mouse_down, {sizeEdge, kTitles / 2}, 1);
+  titles.Mouse(msg_mouse_up, {sizeEdge, kTitles / 2}, 0);
   const std::vector<std::string> fitted = titles.Columns();
   // Name 15–125, Size 125–169 (middle 147), Kind 169–249
   titles.Drag(200, {150, kTitles / 2});
@@ -1257,8 +1259,8 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
 
   // When
   auto choose = [&titles](std::int32_t* popups) {
-    titles.Mouse(kMouseDown, {50, kTitles / 2}, 2);
-    titles.Mouse(kMouseUp, {50, kTitles / 2}, 0);
+    titles.Mouse(msg_mouse_down, {50, kTitles / 2}, 2);
+    titles.Mouse(msg_mouse_up, {50, kTitles / 2}, 0);
     (void)titles.Columns(nullptr, popups);
     titles.Key(keys::kDownArrow);
     titles.Key(keys::kEnter);
@@ -1270,8 +1272,8 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
   (void)titles.Columns(nullptr, &closed);
   const std::vector<std::string> shown = choose(nullptr);
   titles.SetFlags(widgets::ColumnFlag::move | widgets::ColumnFlag::resize);
-  titles.Mouse(kMouseDown, {50, kTitles / 2}, 2);
-  titles.Mouse(kMouseUp, {50, kTitles / 2}, 0);
+  titles.Mouse(msg_mouse_down, {50, kTitles / 2}, 2);
+  titles.Mouse(msg_mouse_up, {50, kTitles / 2}, 0);
   std::int32_t withoutFlag = -1;
   (void)titles.Columns(nullptr, &withoutFlag);
 
@@ -1312,7 +1314,7 @@ TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
   firstKind->set_width(50);
   first.List().set_column_visible(first.Size(), false);
   first.List().set_sort_column(first.Name(), false, false);
-  BMessage state;
+  Message state;
 
   ListFixture second;
   widgets::ColumnListView& list = second.List();
@@ -1376,10 +1378,10 @@ class StripedList : public widgets::ColumnListView {
                            look::ControlStateFlags state) override {
     calls.push_back(std::format("{} {} {} {} {} {}", NameOf(row), shown_index,
                                 frame.y0, frame.y1,
-                                state.Has(look::ControlState::activated),
-                                state.Has(look::ControlState::focused)));
+                                state.has(look::ControlState::activated),
+                                state.has(look::ControlState::focused)));
     frames.push_back(frame);
-    if (shown_index % 2 == 1 && !state.Has(look::ControlState::activated)) {
+    if (shown_index % 2 == 1 && !state.has(look::ControlState::activated)) {
       context.canvas.fill_rect(frame, gfx::Paint{.color = kStripe});
       return;
     }
@@ -1450,9 +1452,9 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   list->add_to_selection(bRow);
   const gfx::Color red{1, 0, 0, 1};
   list->set_color(widgets::ColumnListViewColor::selection, red);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   list->MakeFocus(true);
 
   // When
@@ -1512,9 +1514,9 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
 
   // When
   const std::string unfocused = RecordedRows(*list);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   list->MakeFocus(true);
   const std::string focused = RecordedRows(*list);
 

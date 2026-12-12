@@ -140,8 +140,8 @@ class MenuTracker : public MenuTracking {
   std::uint32_t buttons_ = 0;
   std::optional<gfx::Rect> extra_rect_;
   std::map<const widgets::Menu*, Level> levels_;
-  std::unique_ptr<BMessageRunner> ticker_;
-  std::unique_ptr<BMessageRunner> hook_ticker_;
+  std::unique_ptr<MessageRunner> ticker_;
+  std::unique_ptr<MessageRunner> hook_ticker_;
   // polls a tracking hook while one is asked
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
   // expires with the tracker: stop() may destroy

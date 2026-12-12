@@ -30,14 +30,14 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // A window of 120 × 80 with a view, on the pixel backend.
-BMessenger OpenWindow() {
+Messenger OpenWindow() {
   auto window = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Shot",
                                           BWindowLook::Titled);
   (void)window->UseBackend(std::make_unique<PixelBackend>());
   window->AddChild(std::make_unique<BView>(
       gfx::Rect{10, 20, 60, 50}, "inner", kFollowLeftTop, BViewFlag::WillDraw));
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
 gfx::Size SizeOf(const std::expected<gfx::Bitmap, Error>& bitmap) {
@@ -55,9 +55,9 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   // unknown backend, a view without a window, a window that is gone.
   // Success criteria: 120 × 80, 240 × 160 and 30 × 20 pixels in
   // B_RGBA32; the frame shown 120 × 80; the view's snapshot 50 × 30, its
-  // bounds. An empty area is InvalidArgument, an unknown backend
-  // NotFound, a view without a window InvalidArgument; once the window is
-  // gone, a snapshot and a capture are NotFound.
+  // bounds. An empty area is invalid_argument, an unknown backend
+  // not_found, a view without a window invalid_argument; once the window is
+  // gone, a snapshot and a capture are not_found.
   // Why it matters: Screenshots for tests, reports and documentation come
   // from any thread and must not hang on a window that went away
   // (specification 19.1).
@@ -66,9 +66,9 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-snapshot-test");
+  Application app("application/x-vnd.ngui-snapshot-test");
   Driver driver(app);
-  const BMessenger window = OpenWindow();
+  const Messenger window = OpenWindow();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Shot");
 
@@ -92,8 +92,8 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   const auto unknownBackend = ref.snapshot(unknown);
   BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
   const auto withoutWindow = loose.Snapshot();
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   const auto gone = BWindow::Snapshot(window).get();
   const auto goneFrame = BWindow::CaptureFrame(window).get();
   text::TextSystem::set_default(nullptr);
@@ -107,18 +107,18 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   EXPECT_EQ(SizeOf(shown), (gfx::Size{120, 80}));
   EXPECT_EQ(viewSize, (gfx::Size{50, 30}));
   ASSERT_FALSE(emptyArea.has_value());
-  EXPECT_EQ(emptyArea.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(emptyArea.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(unknownBackend.has_value());
-  EXPECT_EQ(unknownBackend.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unknownBackend.error().code, ErrorCode::not_found);
   ASSERT_FALSE(withoutWindow.has_value());
-  EXPECT_EQ(withoutWindow.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(withoutWindow.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(gone.has_value());
-  EXPECT_EQ(gone.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(gone.error().code, ErrorCode::not_found);
   ASSERT_FALSE(goneFrame.has_value());
-  EXPECT_EQ(goneFrame.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(goneFrame.error().code, ErrorCode::not_found);
 }
 
-constexpr std::uint32_t kShootSelf = FourCharCode("SELF");
+constexpr std::uint32_t kShootSelf = four_char_code("SELF");
 
 // A window of 120 × 80 on the pixel backend that takes its own snapshot,
 // capture and recording through its messenger on kShootSelf and answers
@@ -131,23 +131,23 @@ class SelfShotWindow : public BWindow {
     (void)UseBackend(std::make_unique<PixelBackend>());
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kShootSelf) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    const BMessenger self(this);
+    const Messenger self(this);
     const auto shot = BWindow::Snapshot(self).get();
     const auto frame = BWindow::CaptureFrame(self).get();
     const auto recording = BWindow::Record(self).get();
-    BMessage reply(kReply);
-    (void)reply.AddSize(
+    Message reply(msg_reply);
+    (void)reply.add_size(
         "snapshot", shot.has_value() ? shot->bounds().size() : gfx::Size{0, 0});
-    (void)reply.AddBool(
+    (void)reply.add_bool(
         "captured",
-        frame.has_value() || frame.error().code == ErrorCode::NotFound);
-    (void)reply.AddBool("recorded", recording.has_value());
-    (void)message->SendReply(reply);
+        frame.has_value() || frame.error().code == ErrorCode::not_found);
+    (void)reply.add_bool("recorded", recording.has_value());
+    (void)message->send_reply(reply);
   }
 };
 
@@ -156,7 +156,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
   // CaptureFrame() and Record() with its own messenger while it handles
   // a message, and waits for their results.
   // Success criteria: The window answers within 5 s: a snapshot of
-  // 120 × 80, a recording, and a capture or NotFound (no frame shown).
+  // 120 × 80, a recording, and a capture or not_found (no frame shown).
   // Why it matters: The static forms waited for the window's thread from
   // that very thread and hung the window for ever; a helper that takes a
   // messenger cannot know whose thread it runs on.
@@ -164,20 +164,20 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  const BMessenger window = *BLooper::Run(std::make_unique<SelfShotWindow>());
+  const Messenger window = *Looper::run(std::make_unique<SelfShotWindow>());
 
   // When
-  BMessage reply;
-  const auto answered = window.SendMessage(BMessage(kShootSelf), &reply, 5s);
+  Message reply;
+  const auto answered = window.send_message(Message(kShootSelf), &reply, 5s);
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(reply.GetSize("snapshot", {0, 0}), (gfx::Size{120, 80}));
-  EXPECT_TRUE(reply.GetBool("captured", false));
-  EXPECT_TRUE(reply.GetBool("recorded", false));
+  EXPECT_EQ(reply.get_size("snapshot", {0, 0}), (gfx::Size{120, 80}));
+  EXPECT_TRUE(reply.get_bool("captured", false));
+  EXPECT_TRUE(reply.get_bool("recorded", false));
 }
 
 TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
@@ -186,10 +186,10 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   // the window's messenger for kShootSelf, waits for their results,
   // answers and skips the message.
   // Success criteria: The window answers within 5 s: a snapshot of
-  // 120 × 80, a recording, and a capture or NotFound (no frame shown).
+  // 120 × 80, a recording, and a capture or not_found (no frame shown).
   // Why it matters: Finding 9 of the defect analysis of 2026-12-06: the
   // static forms knew the window's own thread only inside its
-  // DispatchMessage(); a filter (a screenshot hotkey) runs before that,
+  // dispatch_message(); a filter (a screenshot hotkey) runs before that,
   // on the same thread, and waited for itself for ever.
   //
   // Given
@@ -198,36 +198,37 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   auto owned = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Filter",
                                          BWindowLook::Titled);
   (void)owned->UseBackend(std::make_unique<PixelBackend>());
-  const BMessenger self(owned.get());
-  (void)owned->AddCommonFilter(std::make_unique<BMessageFilter>(
-      kShootSelf, [self](BMessage* message, BHandler**, BMessageFilter*) {
+  const Messenger self(owned.get());
+  (void)owned->add_common_filter(std::make_unique<MessageFilter>(
+      kShootSelf, [self](Message* message, Handler**, MessageFilter*) {
         const auto shot = BWindow::Snapshot(self).get();
         const auto frame = BWindow::CaptureFrame(self).get();
         const auto recording = BWindow::Record(self).get();
-        BMessage reply(kReply);
-        (void)reply.AddSize("snapshot", shot.has_value() ? shot->bounds().size()
-                                                         : gfx::Size{0, 0});
-        (void)reply.AddBool(
+        Message reply(msg_reply);
+        (void)reply.add_size("snapshot", shot.has_value()
+                                             ? shot->bounds().size()
+                                             : gfx::Size{0, 0});
+        (void)reply.add_bool(
             "captured",
-            frame.has_value() || frame.error().code == ErrorCode::NotFound);
-        (void)reply.AddBool("recorded", recording.has_value());
-        (void)message->SendReply(reply);
-        return BFilterResult::Skip;
+            frame.has_value() || frame.error().code == ErrorCode::not_found);
+        (void)reply.add_bool("recorded", recording.has_value());
+        (void)message->send_reply(reply);
+        return FilterResult::skip;
       }));
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
 
   // When
-  BMessage reply;
-  const auto answered = window.SendMessage(BMessage(kShootSelf), &reply, 5s);
+  Message reply;
+  const auto answered = window.send_message(Message(kShootSelf), &reply, 5s);
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(reply.GetSize("snapshot", {0, 0}), (gfx::Size{120, 80}));
-  EXPECT_TRUE(reply.GetBool("captured", false));
-  EXPECT_TRUE(reply.GetBool("recorded", false));
+  EXPECT_EQ(reply.get_size("snapshot", {0, 0}), (gfx::Size{120, 80}));
+  EXPECT_TRUE(reply.get_bool("captured", false));
+  EXPECT_TRUE(reply.get_bool("recorded", false));
 }
 
 TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
@@ -240,8 +241,8 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   // Success criteria: The lists' bounds are the window's bounds, the area
   // and the view's bounds; the window's list renders to its snapshot,
   // pixel for pixel, the area's to the area's snapshot. An empty area is
-  // InvalidArgument, an unknown backend NotFound, a view without a window
-  // InvalidArgument, a window that is gone NotFound.
+  // invalid_argument, an unknown backend not_found, a view without a window
+  // invalid_argument, a window that is gone not_found.
   // Why it matters: An export (SVG, PDF) and a printout show the window as
   // its snapshot does: the same views on the same background
   // (specification 19).
@@ -250,9 +251,9 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-record-test");
+  Application app("application/x-vnd.ngui-record-test");
   Driver driver(app);
-  const BMessenger window = OpenWindow();
+  const Messenger window = OpenWindow();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   PixelBackend pixels;
 
@@ -278,8 +279,8 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   const auto unknownBackend = BWindow::Record(window, unknown).get();
   BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
   const auto withoutWindow = loose.Record();
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   const auto gone = BWindow::Record(window).get();
   text::TextSystem::set_default(nullptr);
 
@@ -301,13 +302,13 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
                              Tolerance::exact())
                   .passed);
   ASSERT_FALSE(emptyArea.has_value());
-  EXPECT_EQ(emptyArea.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(emptyArea.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(unknownBackend.has_value());
-  EXPECT_EQ(unknownBackend.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unknownBackend.error().code, ErrorCode::not_found);
   ASSERT_FALSE(withoutWindow.has_value());
-  EXPECT_EQ(withoutWindow.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(withoutWindow.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(gone.has_value());
-  EXPECT_EQ(gone.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(gone.error().code, ErrorCode::not_found);
 }
 
 }  // namespace

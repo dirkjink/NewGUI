@@ -146,7 +146,7 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates) {
   EXPECT_TRUE(
       has("tree: Some(TreeInfo { root: #7, toolkit_name: Some(\"NewGUI\"), "
           "toolkit_version: Some(\"" +
-          std::string(kVersionString) + "\") })"));
+          std::string(version_string) + "\") })"));
   EXPECT_TRUE(has(
       "role: Label, label: \"Not clicked yet\", value: \"Not clicked yet\""))
       << text;
@@ -239,15 +239,15 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   EXPECT_TRUE(has("character_index: 1")) << text;
   EXPECT_TRUE(has("character_index: 3")) << text;
   ASSERT_TRUE(selected.has_value());
-  EXPECT_EQ(selected->GetInt32("action", 0),
+  EXPECT_EQ(selected->get_int32("action", 0),
             static_cast<std::int32_t>(
                 accessibility::AccessibleAction::set_text_selection));
-  EXPECT_EQ(selected->GetInt32("anchorItem", -2), 0);
-  EXPECT_EQ(selected->GetInt32("anchorCharacter", -2), 0);
-  EXPECT_EQ(selected->GetInt32("focusItem", -2), 0);
-  EXPECT_EQ(selected->GetInt32("focusCharacter", -2), 2);
+  EXPECT_EQ(selected->get_int32("anchorItem", -2), 0);
+  EXPECT_EQ(selected->get_int32("anchorCharacter", -2), 0);
+  EXPECT_EQ(selected->get_int32("focusItem", -2), 0);
+  EXPECT_EQ(selected->get_int32("focusCharacter", -2), 2);
   ASSERT_TRUE(other.has_value());
-  EXPECT_EQ(other->GetInt32("anchorItem", -2), -1);
+  EXPECT_EQ(other->get_int32("anchorItem", -2), -1);
 }
 
 TEST(AccessKitBridgeTest, TablesKeepTheirRowsAndColumns) {
@@ -372,22 +372,22 @@ TEST(AccessKitBridgeTest, ActionRequestsBecomeMessages) {
   // Then
   ASSERT_TRUE(clicked.has_value());
   EXPECT_EQ(clicked->what, accessibility::accessible_action);
-  EXPECT_EQ(clicked->GetInt64("node", 0), 8);
-  EXPECT_EQ(clicked->GetInt32("action", 0),
+  EXPECT_EQ(clicked->get_int64("node", 0), 8);
+  EXPECT_EQ(clicked->get_int32("action", 0),
             static_cast<std::int32_t>(accessibility::AccessibleAction::click));
   ASSERT_TRUE(numbered.has_value());
   EXPECT_EQ(
-      numbered->GetInt32("action", 0),
+      numbered->get_int32("action", 0),
       static_cast<std::int32_t>(accessibility::AccessibleAction::set_value));
-  EXPECT_EQ(numbered->GetDouble("number", 0), 80.0);
+  EXPECT_EQ(numbered->get_double("number", 0), 80.0);
   ASSERT_TRUE(texted.has_value());
-  EXPECT_EQ(texted->GetString("value", ""), "Grace");
+  EXPECT_EQ(texted->get_string("value", ""), "Grace");
   ASSERT_TRUE(incremented.has_value());
   EXPECT_EQ(
-      incremented->GetInt32("action", 0),
+      incremented->get_int32("action", 0),
       static_cast<std::int32_t>(accessibility::AccessibleAction::increment));
   ASSERT_TRUE(expanded.has_value());
-  EXPECT_EQ(expanded->GetInt32("action", 0),
+  EXPECT_EQ(expanded->get_int32("action", 0),
             static_cast<std::int32_t>(accessibility::AccessibleAction::expand));
   EXPECT_FALSE(scrolled.has_value());
 }

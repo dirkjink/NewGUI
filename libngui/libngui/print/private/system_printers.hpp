@@ -38,7 +38,7 @@ using PageRasterizer = std::function<std::expected<RasterPage, Error>(
 std::vector<print::PrinterInfo> cups_printers(const std::string& library);
 
 /*! Sends \a pdf to the CUPS destination \a printer as the job \a title, in
-    \a copies copies. NotSupported without the library, IoError if CUPS
+    \a copies copies. not_supported without the library, io_error if CUPS
     refuses it. */
 std::expected<void, Error> cups_print(const std::string& library,
                                       std::string_view printer,
@@ -51,7 +51,7 @@ std::vector<print::PrinterInfo> gdi_printers();
 
 /*! Prints \a pages on the Windows printer \a printer through GDI, each
     rastered by \a raster at the printer's resolution (at most 300 dpi);
-    NotSupported elsewhere. */
+    not_supported elsewhere. */
 std::expected<void, Error> gdi_print(std::string_view printer,
                                      std::string_view title,
                                      std::span<const print::PrintPage> pages,

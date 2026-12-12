@@ -151,7 +151,7 @@ TEST(IconUtilsTest, ContentFarOutsideIsRefused) {
   // 0.5): lines to x 23 333 330, 100 000, 200 000 and 1000; a short line
   // stroked 300 000 wide; a rectangle moved by a transform to x 200 000.
   // Success criteria: Content reaching more than 65 536 pixels out of the
-  // bitmap is BadData, measured with its stroke and transform: the lines
+  // bitmap is bad_data, measured with its stroke and transform: the lines
   // to 11.7 million and 100 000 pixels, the stroke reaching 75 000, the
   // rectangle at 100 000. The lines to 50 000 and 500 pixels are drawn.
   // Why it matters: plutovg's rasterizer computes with long, 32 bits on
@@ -173,17 +173,17 @@ TEST(IconUtilsTest, ContentFarOutsideIsRefused) {
 
   // When / Then
   EXPECT_EQ(draw(R"(<path d="M0 0L23333330 10" stroke="#000"/>)"),
-            ErrorCode::BadData);
+            ErrorCode::bad_data);
   EXPECT_EQ(draw(R"(<path d="M0 0L100000 10" stroke="#000"/>)"), std::nullopt);
   EXPECT_EQ(draw(R"(<path d="M0 0L200000 10" stroke="#000"/>)"),
-            ErrorCode::BadData);
+            ErrorCode::bad_data);
   EXPECT_EQ(
       draw(R"(<path d="M0 5L10 5" stroke="#000" stroke-width="300000"/>)"),
-      ErrorCode::BadData);
+      ErrorCode::bad_data);
   EXPECT_EQ(
       draw(
           R"svg(<g transform="translate(200000 0)"><rect width="1" height="1"/></g>)svg"),
-      ErrorCode::BadData);
+      ErrorCode::bad_data);
   EXPECT_EQ(draw(R"(<path d="M0 0L1000 10" stroke="#000"/>)"), std::nullopt);
 }
 
@@ -302,11 +302,11 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   // invalid bitmap, data that is no SVG, an empty one, an SVG of width 0,
   // and the renderer given a bitmap other than B_RGBA32.
   // Success criteria: Each system icon draws something opaque and leaves
-  // a corner transparent. An unknown name is NotFound and has no data.
-  // Without a renderer get_vector_icon() is NotSupported; a
-  // missing or invalid bitmap is InvalidArgument; unreadable or empty
-  // SVG is BadData; the renderer itself takes B_RGBA32 only
-  // (InvalidArgument).
+  // a corner transparent. An unknown name is not_found and has no data.
+  // Without a renderer get_vector_icon() is not_supported; a
+  // missing or invalid bitmap is invalid_argument; unreadable or empty
+  // SVG is bad_data; the renderer itself takes B_RGBA32 only
+  // (invalid_argument).
   // Why it matters: Alert shows these icons; applications must learn why
   // an icon could not be drawn.
   //
@@ -321,7 +321,7 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   const auto without_renderer =
       gfx::IconUtils::get_vector_icon(bytes(red_square), &icon);
   ASSERT_FALSE(without_renderer.has_value());
-  EXPECT_EQ(without_renderer.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(without_renderer.error().code, ErrorCode::not_supported);
 
   InstalledRenderer renderer;
   for (std::string_view name :
@@ -335,7 +335,7 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   }
   const auto unknown = gfx::IconUtils::get_system_icon("Alert_Question", &icon);
   ASSERT_FALSE(unknown.has_value());
-  EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
   EXPECT_TRUE(gfx::IconUtils::system_icon_data("Alert_Question").empty());
 
   const auto code_of = [](const std::expected<void, Error>& result) {
@@ -344,23 +344,23 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   };
   EXPECT_EQ(
       code_of(gfx::IconUtils::get_vector_icon(bytes(red_square), nullptr)),
-      ErrorCode::InvalidArgument);
+      ErrorCode::invalid_argument);
   EXPECT_EQ(code_of(gfx::IconUtils::get_vector_icon(bytes(red_square),
                                                     &invalid_copy)),
-            ErrorCode::InvalidArgument);
+            ErrorCode::invalid_argument);
   EXPECT_EQ(
       code_of(gfx::IconUtils::get_vector_icon(bytes("not an svg"), &icon)),
-      ErrorCode::BadData);
+      ErrorCode::bad_data);
   EXPECT_EQ(code_of(gfx::IconUtils::get_vector_icon({}, &icon)),
-            ErrorCode::BadData);
+            ErrorCode::bad_data);
   EXPECT_EQ(
       code_of(gfx::IconUtils::get_vector_icon(
           bytes(
               R"(<svg xmlns="http://www.w3.org/2000/svg" width="0" height="4"/>)"),
           &icon)),
-      ErrorCode::BadData);
+      ErrorCode::bad_data);
   EXPECT_EQ(code_of(direct.render(bytes(red_square), gray)),
-            ErrorCode::InvalidArgument);
+            ErrorCode::invalid_argument);
 }
 
 // The icon directory set for the duration of a test.
@@ -431,9 +431,9 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
   // name.
   // Success criteria: With the directory set or the variable given the
   // icons draw something; the same name gives the same data twice (read
-  // once). Without a directory they are NotFound, while the built-in
+  // once). Without a directory they are not_found, while the built-in
   // alert icons still draw. Names leading out and unknown ones are
-  // NotFound.
+  // not_found.
   // Why it matters: Applications show any of Haiku's 708 icons by name
   // without the library carrying them all; a name must not read files
   // outside the icon directory.
@@ -472,7 +472,7 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
   EXPECT_TRUE(gfx::IconUtils::system_icon_directory().empty());
   const auto missing = gfx::IconUtils::get_system_icon("App_Magnify", &icon);
   ASSERT_FALSE(missing.has_value());
-  EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   EXPECT_TRUE(draws("Alert_Warning"));
 }
 
@@ -574,10 +574,10 @@ bool shows_icon(const gfx::Bitmap& drawn, std::string_view name) {
 
 TEST(IconUtilsTest, EveryTypesIconIsOneOfHaikus) {
   // What is tested: Each type of the database (Haiku's src/data/mime_db)
-  // with an icon, drawn by BMimeType::GetIcon() at 32 pixels with the
+  // with an icon, drawn by MimeType::get_icon() at 32 pixels with the
   // icon directory set; a type without one (image/png).
   // Success criteria: All 74 draw the system icon the table names; image/png
-  // has none of its own (NotFound).
+  // has none of its own (not_found).
   // Why it matters: The table was made by hand from Haiku's data
   // (tools/mime/generate-mime-table.py); each name must be an icon that
   // exists, or a file list would show nothing.
@@ -588,21 +588,21 @@ TEST(IconUtilsTest, EveryTypesIconIsOneOfHaikus) {
   int with_icon = 0;
 
   // When / Then
-  for (const detail::MimeTableEntry& entry : detail::kMimeTable) {
+  for (const ngui::details::MimeTableEntry& entry : details::mime_table) {
     if (entry.icon.empty()) {
       continue;
     }
     SCOPED_TRACE(std::string(entry.type));
     with_icon++;
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-    ASSERT_TRUE(BMimeType(entry.type).GetIcon(&icon).has_value());
+    ASSERT_TRUE(MimeType(entry.type).get_icon(&icon).has_value());
     EXPECT_TRUE(shows_icon(icon, entry.icon));
   }
   EXPECT_EQ(with_icon, 74);
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-  const auto none = BMimeType("image/png").GetIcon(&icon);
+  const auto none = MimeType("image/png").get_icon(&icon);
   ASSERT_FALSE(none.has_value());
-  EXPECT_EQ(none.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(none.error().code, ErrorCode::not_found);
 }
 
 TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
@@ -613,7 +613,7 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   // Success criteria: PDF shows File_PDF; PNG the image supertype's
   // File_Image_1; octet-stream the generic file icon File_Generic (of the
   // supertype application); text/x-unknown text's File_Text; the unknown
-  // supertype and its type have none (NotFound).
+  // supertype and its type have none (not_found).
   // Why it matters: This is how Haiku's Tracker finds a type's icon
   // (BNodeInfo::GetTrackerIcon()); most types have none of their own.
   //
@@ -622,7 +622,7 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
   const auto icon_of = [](std::string_view type) -> std::optional<gfx::Bitmap> {
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-    if (!gfx::IconUtils::get_type_icon(BMimeType(type), &icon).has_value()) {
+    if (!gfx::IconUtils::get_type_icon(MimeType(type), &icon).has_value()) {
       return std::nullopt;
     }
     return icon;
@@ -631,7 +631,7 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   // When
   const auto pdf = icon_of("application/pdf");
   const auto png = icon_of("image/png");
-  const auto file = icon_of(kFileMimeType);
+  const auto file = icon_of(file_mime_type);
   const auto text = icon_of("text/x-unknown");
 
   // Then
@@ -654,7 +654,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   // and a path that does not exist.
   // Success criteria: Folder_generic, File_Archive_ZIP, File_Generic,
   // App_Generic_2, the zip icon for the link, File_Broken_Link for the
-  // dangling one, Device_Volume for the root; NotFound for the missing
+  // dangling one, Device_Volume for the root; not_found for the missing
   // path.
   // Why it matters: A file list in an application shows each file with
   // the icon Haiku's Tracker would show; NewGUI has neither types in
@@ -712,7 +712,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   const auto missing =
       gfx::IconUtils::get_file_icon("/no/such/file.zip", &icon);
   ASSERT_FALSE(missing.has_value());
-  EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   std::filesystem::remove_all(folder);
 }
 
@@ -720,7 +720,7 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   // What is tested: get_file_icon() of "/no/such/a\xFF" and get_system_icon()
   // of "Folder_\xFF", with Haiku's icons installed; the bytes are no
   // UTF-8.
-  // Success criteria: Both are NotFound; nothing is thrown.
+  // Success criteria: Both are not_found; nothing is thrown.
   // Why it matters: Open question Q1 of the defect analysis: the names
   // reached std::filesystem::path, which MSVC lets throw for text that is
   // no UTF-8; an exception escaped the icon functions under Windows.
@@ -736,9 +736,9 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
 
   // Then
   ASSERT_FALSE(file.has_value());
-  EXPECT_EQ(file.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(file.error().code, ErrorCode::not_found);
   ASSERT_FALSE(system.has_value());
-  EXPECT_EQ(system.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(system.error().code, ErrorCode::not_found);
 }
 
 }  // namespace

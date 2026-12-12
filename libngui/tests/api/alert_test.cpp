@@ -32,8 +32,8 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kAnswered = FourCharCode("ANSW");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t kAnswered = four_char_code("ANSW");
 
 // An alert that answers kAsk with its size, its buttons' frames (in the
 // window), which one is the default and its text view's state.
@@ -41,26 +41,26 @@ class AskableAlert : public widgets::Alert {
  public:
   using widgets::Alert::Alert;
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kAsk) {
-      widgets::Alert::MessageReceived(message);
+      widgets::Alert::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
-    (void)reply.AddRect("frame", Frame());
+    Message reply(kAsk);
+    (void)reply.add_rect("frame", Frame());
     for (std::int32_t i = 0; i < count_buttons(); i++) {
       widgets::Button* button = button_at(i);
       const gfx::Point origin = button->ConvertToWindow(gfx::Point{0, 0});
-      (void)reply.AddRect(
+      (void)reply.add_rect(
           "button", {origin.x, origin.y, origin.x + button->Bounds().width(),
                      origin.y + button->Bounds().height()});
       if (DefaultButton() == button) {
-        (void)reply.AddInt32("default", i);
+        (void)reply.add_int32("default", i);
       }
     }
-    (void)reply.AddBool("editable", text_view()->is_editable());
-    (void)reply.AddString("text", text_view()->text());
-    (void)message->SendReply(reply);
+    (void)reply.add_bool("editable", text_view()->is_editable());
+    (void)reply.add_string("text", text_view()->text());
+    (void)message->send_reply(reply);
   }
 };
 
@@ -73,24 +73,24 @@ struct AlertState {
   std::string text;
 };
 
-AlertState Ask(const BMessenger& alert) {
-  BMessage reply;
-  (void)alert.SendMessage(BMessage(kAsk), &reply);
+AlertState Ask(const Messenger& alert) {
+  Message reply;
+  (void)alert.send_message(Message(kAsk), &reply);
   AlertState state;
-  state.frame = reply.GetRect("frame", {});
-  for (std::int32_t i = 0; auto button = reply.FindRect("button", i); i++) {
+  state.frame = reply.get_rect("frame", {});
+  for (std::int32_t i = 0; auto button = reply.find_rect("button", i); i++) {
     state.buttons.push_back(*button);
   }
-  state.defaultButton = reply.GetInt32("default", -1);
-  state.editable = reply.GetBool("editable", true);
-  state.text = reply.GetString("text", "");
+  state.defaultButton = reply.get_int32("default", -1);
+  state.editable = reply.get_bool("editable", true);
+  state.text = reply.get_string("text", "");
   return state;
 }
 
-void Key(const BMessenger& window, std::string_view bytes) {
-  BMessage message(kKeyDown);
-  (void)message.AddString("bytes", bytes);
-  (void)window.SendMessage(message);
+void Key(const Messenger& window, std::string_view bytes) {
+  Message message(msg_key_down);
+  (void)message.add_string("bytes", bytes);
+  (void)window.send_message(message);
 }
 
 TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
@@ -120,13 +120,13 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   };
 
   // When
-  const BMessenger usual =
+  const Messenger usual =
       go(BButtonWidth::AsUsual, widgets::ButtonSpacing::even);
   const AlertState usualState = Ask(usual);
-  const BMessenger widest =
+  const Messenger widest =
       go(BButtonWidth::FromWidest, widgets::ButtonSpacing::even);
   const AlertState widestState = Ask(widest);
-  const BMessenger offset =
+  const Messenger offset =
       go(BButtonWidth::FromLabel, widgets::ButtonSpacing::offset);
   const AlertState offsetState = Ask(offset);
   const auto empty = widgets::Alert::go(std::make_unique<widgets::Alert>(),
@@ -151,36 +151,36 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   EXPECT_GE(offsetState.buttons[1].x0 - offsetState.buttons[0].x1, 62 * factor);
   EXPECT_GE(offsetState.frame.width(), 335 * factor);
   ASSERT_FALSE(empty.has_value());
-  EXPECT_EQ(empty.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(empty.error().code, ErrorCode::invalid_argument);
 
   // the alert shown last has the input: closed in the other order
-  for (const BMessenger& alert : {offset, widest, usual}) {
+  for (const Messenger& alert : {offset, widest, usual}) {
     Key(alert, "\n");
-    (void)alert.WaitForLooperQuit(5s);
+    (void)alert.wait_for_looper_quit(5s);
   }
   text::TextSystem::set_default(nullptr);
 }
 
 // A looper that keeps the "which" of the kAnswered messages it gets.
-class AnswerLooper : public BLooper {
+class AnswerLooper : public Looper {
  public:
   explicit AnswerLooper(std::shared_ptr<std::vector<std::int32_t>> answers)
-      : BLooper("answers"), fAnswers(std::move(answers)) {}
+      : Looper("answers"), fAnswers(std::move(answers)) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kAnswered) {
-      fAnswers->push_back(message->GetInt32("which", -1));
+      fAnswers->push_back(message->get_int32("which", -1));
       return;
     }
     if (message->what == kAsk) {
-      BMessage reply(kAsk);
+      Message reply(kAsk);
       for (std::int32_t answer : *fAnswers) {
-        (void)reply.AddInt32("which", answer);
+        (void)reply.add_int32("which", answer);
       }
-      (void)message->SendReply(reply);
+      (void)message->send_reply(reply);
       return;
     }
-    BLooper::MessageReceived(message);
+    Looper::message_received(message);
   }
 
  private:
@@ -203,8 +203,8 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   auto answers = std::make_shared<std::vector<std::int32_t>>();
-  const BMessenger looper =
-      *BLooper::Run(std::make_unique<AnswerLooper>(answers));
+  const Messenger looper =
+      *Looper::run(std::make_unique<AnswerLooper>(answers));
   const auto alert = [] {
     auto made =
         std::make_unique<widgets::Alert>("Title", "Sure?", "Cancel", "OK");
@@ -215,33 +215,32 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   std::vector<std::int32_t> called;
 
   // When
-  const BMessenger first = *widgets::Alert::go(
-      alert(), std::make_unique<BInvoker>(std::make_unique<BMessage>(kAnswered),
-                                          looper));
+  const Messenger first = *widgets::Alert::go(
+      alert(),
+      std::make_unique<Invoker>(std::make_unique<Message>(kAnswered), looper));
   Key(first, std::string(1, keys::kEscape));
-  const bool firstQuit = first.WaitForLooperQuit(5s).has_value();
-  const BMessenger second = *widgets::Alert::go(
-      alert(), std::make_unique<BInvoker>(std::make_unique<BMessage>(kAnswered),
-                                          looper));
+  const bool firstQuit = first.wait_for_looper_quit(5s).has_value();
+  const Messenger second = *widgets::Alert::go(
+      alert(),
+      std::make_unique<Invoker>(std::make_unique<Message>(kAnswered), looper));
   Key(second, "\n");
-  const bool secondQuit = second.WaitForLooperQuit(5s).has_value();
-  const BMessenger third =
-      *widgets::Alert::go(alert(), [&](std::int32_t which) {
-        std::scoped_lock guard(lock);
-        called.push_back(which);
-      });
+  const bool secondQuit = second.wait_for_looper_quit(5s).has_value();
+  const Messenger third = *widgets::Alert::go(alert(), [&](std::int32_t which) {
+    std::scoped_lock guard(lock);
+    called.push_back(which);
+  });
   Key(third, "\n");
   Key(third, "\n");
-  const bool thirdQuit = third.WaitForLooperQuit(5s).has_value();
-  BMessage reply;
-  (void)looper.SendMessage(BMessage(kAsk), &reply);
+  const bool thirdQuit = third.wait_for_looper_quit(5s).has_value();
+  Message reply;
+  (void)looper.send_message(Message(kAsk), &reply);
 
   // Then
   EXPECT_TRUE(firstQuit);
   EXPECT_TRUE(secondQuit);
   EXPECT_TRUE(thirdQuit);
-  EXPECT_EQ(reply.GetInt32("which", -1), 0);
-  auto secondWhich = reply.FindInt32("which", 1);
+  EXPECT_EQ(reply.get_int32("which", -1), 0);
+  auto secondWhich = reply.find_int32("which", 1);
   ASSERT_TRUE(secondWhich.has_value());
   EXPECT_EQ(*secondWhich, 1);
   {
@@ -249,8 +248,8 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
     EXPECT_EQ(called, (std::vector<std::int32_t>{1}));
   }
 
-  (void)looper.SendMessage(kQuitRequested);
-  (void)looper.WaitForLooperQuit(5s);
+  (void)looper.send_message(msg_quit_requested);
+  (void)looper.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -269,8 +268,8 @@ class ClickView : public BView {
 
 // A modal window that shows and hides itself on kShowModal and
 // kHideModal, on its own thread.
-constexpr std::uint32_t kShowModal = FourCharCode("SHOW");
-constexpr std::uint32_t kHideModal = FourCharCode("HIDE");
+constexpr std::uint32_t kShowModal = four_char_code("SHOW");
+constexpr std::uint32_t kHideModal = four_char_code("HIDE");
 
 class ModalWindow : public BWindow {
  public:
@@ -278,16 +277,16 @@ class ModalWindow : public BWindow {
       : BWindow({0, 0, 50, 50}, "modal", BWindowLook::Bordered,
                 BWindowFeel::ModalApp) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kShowModal) {
       Show();
     } else if (message->what == kHideModal) {
       Hide();
     } else {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    (void)message->SendReply(BMessage(kReply));
+    (void)message->send_reply(Message(msg_reply));
   }
 };
 
@@ -304,22 +303,22 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   auto clicks = std::make_shared<std::atomic<int>>(0);
   auto owned = std::make_unique<BWindow>(gfx::Rect{0, 0, 200, 100}, "normal");
   owned->AddChild(std::make_unique<ClickView>(clicks));
-  const BMessenger normal = *BLooper::Run(std::move(owned));
-  const BMessenger modal = *BLooper::Run(std::make_unique<ModalWindow>());
+  const Messenger normal = *Looper::run(std::move(owned));
+  const Messenger modal = *Looper::run(std::make_unique<ModalWindow>());
   const auto click = [&] {
-    for (std::uint32_t what : {kMouseDown, kMouseUp}) {
-      BMessage message(what);
-      (void)message.AddPoint("where", {10, 10});
-      (void)message.AddInt32("buttons", what == kMouseDown ? 1 : 0);
-      (void)normal.SendMessage(message);
+    for (std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
+      Message message(what);
+      (void)message.add_point("where", {10, 10});
+      (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
+      (void)normal.send_message(message);
     }
     // a round trip, so that the clicks are dispatched
-    BMessage reply;
-    (void)normal.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)normal.send_message(Message(kAsk), &reply);
   };
   const auto tell = [&](std::uint32_t what) {
-    BMessage reply;
-    (void)modal.SendMessage(BMessage(what), &reply);
+    Message reply;
+    (void)modal.send_message(Message(what), &reply);
   };
 
   // When
@@ -337,10 +336,10 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   EXPECT_EQ(whileModal, 1);
   EXPECT_EQ(after, 2);
 
-  (void)modal.SendMessage(kQuitRequested);
-  (void)modal.WaitForLooperQuit(5s);
-  (void)normal.SendMessage(kQuitRequested);
-  (void)normal.WaitForLooperQuit(5s);
+  (void)modal.send_message(msg_quit_requested);
+  (void)modal.wait_for_looper_quit(5s);
+  (void)normal.send_message(msg_quit_requested);
+  (void)normal.wait_for_looper_quit(5s);
 }
 
 }  // namespace

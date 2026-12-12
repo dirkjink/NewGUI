@@ -8,12 +8,12 @@
 #include <cstdint>
 #include <filesystem>
 
-namespace ngui::detail {
+namespace ngui::details {
 
 /*! The running executable, empty if unknown. */
-std::filesystem::path ExecutablePath();
+std::filesystem::path executable_path();
 
 /*! The id of this process. */
-std::int64_t ProcessId();
+std::int64_t process_id();
 
-}  // namespace ngui::detail
+}  // namespace ngui::details

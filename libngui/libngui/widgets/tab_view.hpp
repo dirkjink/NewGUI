@@ -138,8 +138,8 @@ class NGUI_EXPORT TabView : public BView {
   void AttachedToWindow() override;
   /*!< Selects the first tab if none is; places the pages
        below the tabs at the height of the window's look. */
-  void MessageReceived(BMessage* message) override;
-  /*!< kLookChanged: places the pages below the tabs at
+  void message_received(Message* message) override;
+  /*!< msg_look_changed: places the pages below the tabs at
        the new look's height. */
   void KeyDown(std::string_view bytes) override;
   /*!< Arrows move the focus tab; Enter and Space select
@@ -237,7 +237,7 @@ class NGUI_EXPORT TabView : public BView {
        selected one, Disabled; Click. */
   std::expected<void, Error> PerformAccessibleItemAction(
       std::int32_t index, accessibility::AccessibleAction action,
-      const BMessage& data) override;
+      const Message& data) override;
   /*!< Click selects the tab. */
 
  private:

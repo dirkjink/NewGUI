@@ -19,7 +19,7 @@ namespace ngui::widgets {
 /*! A gauge of how much of something is done (Haiku's BStatusBar): a bar
     filled from 0 up to max_value(), with a label and a text on the left and
     a trailing text and label on the right above it. It also takes
-    kUpdateStatusBar and kResetStatusBar messages.
+    msg_update_status_bar and msg_reset_status_bar messages.
 
     Differences to Haiku: strings instead of `const char*` (update() keeps a
     text for std::nullopt, as Haiku for NULL); the bar color follows the
@@ -45,8 +45,8 @@ class NGUI_EXPORT StatusBar : public BView {
   /*!< Draws it anew. */
   void Draw(look::DrawContext& context) override;
   /*!< The texts, shortened to fit, and the bar. */
-  void MessageReceived(BMessage* message) override;
-  /*!< kUpdateStatusBar and kResetStatusBar. */
+  void message_received(Message* message) override;
+  /*!< msg_update_status_bar and msg_reset_status_bar. */
 
   virtual void set_bar_color(gfx::Color color);
   /*!< A bar color of its own instead of the palette's. */

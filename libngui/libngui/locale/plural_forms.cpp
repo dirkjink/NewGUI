@@ -275,7 +275,7 @@ std::expected<details::PluralForms, Error> details::PluralForms::parse(
       "plural=", count_at == std::string_view::npos ? 0 : count_at + 9);
   if (count_at == std::string_view::npos ||
       formula_at == std::string_view::npos) {
-    return Failure(ErrorCode::BadData, "no plural rule");
+    return failure(ErrorCode::bad_data, "no plural rule");
   }
 
   std::size_t count = 0;
@@ -291,7 +291,7 @@ std::expected<details::PluralForms, Error> details::PluralForms::parse(
     i++;
   }
   if (i == digits || count == 0 || count > max_forms) {
-    return Failure(ErrorCode::BadData, "a plural rule needs 1 to 16 forms");
+    return failure(ErrorCode::bad_data, "a plural rule needs 1 to 16 forms");
   }
 
   std::string_view formula = header.substr(formula_at + 7);
@@ -303,7 +303,7 @@ std::expected<details::PluralForms, Error> details::PluralForms::parse(
   Parser parser(formula, &forms.nodes_);
   // a node comes after its operands, so the root is the last
   if (!parser.parse(&root) || root + 1 != forms.nodes_.size()) {
-    return Failure(ErrorCode::BadData, "the plural formula cannot be read");
+    return failure(ErrorCode::bad_data, "the plural formula cannot be read");
   }
   return forms;
 }

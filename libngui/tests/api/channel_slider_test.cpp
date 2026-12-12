@@ -32,9 +32,9 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kChanged = FourCharCode("CHNG");
-constexpr std::uint32_t kModified = FourCharCode("MODF");
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+constexpr std::uint32_t kChanged = four_char_code("CHNG");
+constexpr std::uint32_t kModified = four_char_code("MODF");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
 
 TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   // What is tested: Sliders of three channels outside a window: the
@@ -45,9 +45,9 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   // Success criteria: Each channel starts at 0 between 0 and 100. 150 is
   // beyond the limits and left out (Haiku's StuffValues()); limiting
   // channel 2 moves its value to 10, a minimum above its maximum is
-  // InvalidArgument. All to 70 leaves channel 2 at 20. The control's value
-  // is the current channel's (70 for channel 1); channel 3 is OutOfRange.
-  // Five channels add two at 0; 40 is beyond 32 (OutOfRange). Labels
+  // invalid_argument. All to 70 leaves channel 2 at 20. The control's value
+  // is the current channel's (70 for channel 1); channel 3 is out_of_range.
+  // Five channels add two at 0; 40 is beyond 32 (out_of_range). Labels
   // belong to their channel only. get_limits() gives channel 0's.
   // Why it matters: Haiku's BChannelControl keeps independent values with
   // limits for each channel (a mixer's volumes).
@@ -92,16 +92,16 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   EXPECT_EQ(kept, 50);
   EXPECT_TRUE(limited.has_value());
   EXPECT_EQ(clipped, 15);
-  EXPECT_EQ(inverted.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(inverted.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(read, 3);
   EXPECT_EQ(all, (std::array<std::int32_t, 3>{70, 70, 20}));
   EXPECT_TRUE(current.has_value());
   EXPECT_EQ(value, 70);
-  EXPECT_EQ(noChannel.error().code, ErrorCode::OutOfRange);
+  EXPECT_EQ(noChannel.error().code, ErrorCode::out_of_range);
   EXPECT_TRUE(five.has_value());
   EXPECT_EQ(slider.count_channels(), 5);
   EXPECT_EQ(added, 0);
-  EXPECT_EQ(tooMany.error().code, ErrorCode::OutOfRange);
+  EXPECT_EQ(tooMany.error().code, ErrorCode::out_of_range);
   EXPECT_EQ(slider.min_limit_label_for(4), "low");
   EXPECT_EQ(slider.max_limit_label_for(4), "high");
   EXPECT_EQ(slider.min_limit_label_for(3), "");
@@ -165,32 +165,32 @@ class MixWindow : public BWindow {
   MixWindow() : BWindow({0, 0, 300, 150}, "mix") {
     auto slider = std::make_unique<widgets::ChannelSlider>(
         gfx::Rect{10, 10, 210, 80}, "mix", "Mix",
-        std::make_unique<BMessage>(kChanged), 3);
+        std::make_unique<Message>(kChanged), 3);
     fSlider = static_cast<widgets::ChannelSlider*>(AddChild(std::move(slider)));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kChanged || message->what == kModified) {
       std::scoped_lock guard(fLock);
       fMessages.push_back(*message);
       return;
     }
-    if (message->what == FourCharCode("MODS")) {
-      fSlider->set_modification_message(std::make_unique<BMessage>(kModified));
+    if (message->what == four_char_code("MODS")) {
+      fSlider->set_modification_message(std::make_unique<Message>(kModified));
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (std::int32_t i = 0; i < fSlider->count_channels(); i++) {
-      (void)reply.AddInt32("value", fSlider->value_for(i));
+      (void)reply.add_int32("value", fSlider->value_for(i));
     }
-    (void)message->SendReply(reply);
+    (void)message->send_reply(reply);
   }
 
-  std::vector<BMessage> Messages() {
+  std::vector<Message> Messages() {
     std::scoped_lock guard(fLock);
     return fMessages;
   }
@@ -198,7 +198,7 @@ class MixWindow : public BWindow {
  private:
   widgets::ChannelSlider* fSlider = nullptr;
   std::mutex fLock;
-  std::vector<BMessage> fMessages;
+  std::vector<Message> fMessages;
 };
 
 TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
@@ -220,20 +220,20 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   text::TextSystem::set_default(&text);
   auto owned = std::make_unique<MixWindow>();
   MixWindow* mix = owned.get();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   const auto mouse = [&window](std::uint32_t what, gfx::Point where,
                                std::int32_t buttons) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", buttons);
-    EXPECT_TRUE(window.SendMessage(message).has_value());
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", buttons);
+    EXPECT_TRUE(window.send_message(message).has_value());
   };
   const auto values = [&window] {
-    BMessage reply;
-    EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-    EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+    Message reply;
+    EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+    EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
     std::vector<std::int32_t> result;
-    for (std::int32_t i = 0; auto value = reply.FindInt32("value", i); i++) {
+    for (std::int32_t i = 0; auto value = reply.find_int32("value", i); i++) {
       result.push_back(*value);
     }
     return result;
@@ -244,22 +244,22 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   const float laneTwo = 10 + 20 + 22 + 6;
 
   // When
-  mouse(kMouseDown, {10 + 10.5f + 89.5f, laneOne}, 1);
-  mouse(kMouseUp, {10 + 10.5f + 89.5f, laneOne}, 0);
+  mouse(msg_mouse_down, {10 + 10.5f + 89.5f, laneOne}, 1);
+  mouse(msg_mouse_up, {10 + 10.5f + 89.5f, laneOne}, 0);
   const std::vector<std::int32_t> together = values();
-  mouse(kMouseDown, {10 + 10.5f + 44.75f, laneTwo}, 2);
+  mouse(msg_mouse_down, {10 + 10.5f + 44.75f, laneTwo}, 2);
   const std::vector<std::int32_t> quarter = values();
-  mouse(kMouseMoved, {0, laneTwo}, 2);
-  mouse(kMouseUp, {0, laneTwo}, 0);
+  mouse(msg_mouse_moved, {0, laneTwo}, 2);
+  mouse(msg_mouse_up, {0, laneTwo}, 0);
   const std::vector<std::int32_t> alone = values();
-  EXPECT_TRUE(window.SendMessage(BMessage(FourCharCode("MODS"))).has_value());
-  mouse(kMouseDown, {10 + 10.5f + 179, laneOne}, 1);
-  mouse(kMouseMoved, {10 + 10.5f, laneOne}, 1);
-  mouse(kMouseUp, {10 + 10.5f, laneOne}, 0);
+  EXPECT_TRUE(window.send_message(Message(four_char_code("MODS"))).has_value());
+  mouse(msg_mouse_down, {10 + 10.5f + 179, laneOne}, 1);
+  mouse(msg_mouse_moved, {10 + 10.5f, laneOne}, 1);
+  mouse(msg_mouse_up, {10 + 10.5f, laneOne}, 0);
   (void)values();
-  const std::vector<BMessage> messages = mix->Messages();
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  const std::vector<Message> messages = mix->Messages();
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -268,19 +268,19 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   EXPECT_EQ(alone, (std::vector<std::int32_t>{50, 50, 0}));
   ASSERT_GE(messages.size(), 2u);
   EXPECT_EQ(messages[0].what, kChanged);
-  EXPECT_EQ(messages[0].GetInt32("be:current_channel", -1), 1);
+  EXPECT_EQ(messages[0].get_int32("be:current_channel", -1), 1);
   for (std::int32_t i = 0; i < 3; i++) {
-    EXPECT_EQ(messages[0].FindInt32("be:channel_value", i).value_or(-1), 50);
-    EXPECT_TRUE(messages[0].FindBool("be:channel_changed", i).value_or(false));
+    EXPECT_EQ(messages[0].find_int32("be:channel_value", i).value_or(-1), 50);
+    EXPECT_TRUE(messages[0].find_bool("be:channel_changed", i).value_or(false));
   }
-  EXPECT_EQ(messages[1].GetInt32("be:current_channel", -1), 2);
-  EXPECT_FALSE(messages[1].FindBool("be:channel_changed", 0).value_or(true));
-  EXPECT_TRUE(messages[1].FindBool("be:channel_changed", 2).value_or(false));
+  EXPECT_EQ(messages[1].get_int32("be:current_channel", -1), 2);
+  EXPECT_FALSE(messages[1].find_bool("be:channel_changed", 0).value_or(true));
+  EXPECT_TRUE(messages[1].find_bool("be:channel_changed", 2).value_or(false));
   ASSERT_EQ(messages.size(), 5u);
   EXPECT_EQ(messages[2].what, kModified);
   EXPECT_EQ(messages[3].what, kModified);
   EXPECT_EQ(messages[4].what, kChanged);
-  EXPECT_EQ(messages[4].FindInt32("be:channel_value", 0).value_or(-1), 0);
+  EXPECT_EQ(messages[4].find_int32("be:channel_value", 0).value_or(-1), 0);
 }
 
 TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
@@ -348,7 +348,7 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   slider.MouseUp({10.5f + 89.5f, laneZero});
   (void)slider.set_value_for(1, kMax);
   const auto stepped = slider.PerformAccessibleItemAction(
-      1, accessibility::AccessibleAction::increment, BMessage());
+      1, accessibility::AccessibleAction::increment, Message());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -369,7 +369,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   // Success criteria: Orientation 0, then 1; three channels; channel 2;
   // the label "quiet". Three Slider items "Channel 1" to "Channel 3" from
   // 0 to 100 at 0; Increment makes channel 1 1, SetValue channel 0 40;
-  // item 5 is NotFound; disabled, NotSupported and no actions.
+  // item 5 is not_found; disabled, not_supported and no actions.
   // Why it matters: Haiku lists these properties (NewGUI answers them);
   // screen readers set each channel as a slider of its own.
   //
@@ -377,67 +377,67 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-channel-test");
+  Application app("application/x-vnd.ngui-channel-test");
   Driver driver(app);
   auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 400, 250}, "Mixer",
                                          BWindowLook::Titled);
   (void)owned->AddChild(std::make_unique<widgets::ChannelSlider>(
       gfx::Rect{10, 10, 210, 80}, "mix", "Mix", nullptr, 3));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const BMessenger application(&app);
+  const Messenger application(&app);
   const auto script = [&application](std::uint32_t command,
                                      std::string_view property, auto add) {
-    BMessage message(command);
+    Message message(command);
     add(message);
-    (void)message.AddSpecifier(property);
-    (void)message.AddSpecifier("View", "mix");
-    (void)message.AddSpecifier("Window", "Mixer");
-    BMessage reply;
-    EXPECT_TRUE(application.SendMessage(message, &reply, 5s).has_value());
+    (void)message.add_specifier(property);
+    (void)message.add_specifier("View", "mix");
+    (void)message.add_specifier("Window", "Mixer");
+    Message reply;
+    EXPECT_TRUE(application.send_message(message, &reply, 5s).has_value());
     return reply;
   };
-  const auto none = [](BMessage&) {};
+  const auto none = [](Message&) {};
   widgets::ChannelSlider loose({0, 0, 200, 70}, "loose", "Mix", nullptr, 3);
 
   // When
-  const BMessage horizontal = script(kGetProperty, "Orientation", none);
-  (void)script(kSetProperty, "Orientation",
-               [](BMessage& m) { (void)m.AddInt32("data", 1); });
-  const BMessage vertical = script(kGetProperty, "Orientation", none);
-  const BMessage count = script(kGetProperty, "ChannelCount", none);
-  (void)script(kSetProperty, "CurrentChannel",
-               [](BMessage& m) { (void)m.AddInt32("data", 2); });
-  const BMessage channel = script(kGetProperty, "CurrentChannel", none);
-  (void)script(kSetProperty, "MinLimitLabel",
-               [](BMessage& m) { (void)m.AddString("data", "quiet"); });
-  const BMessage label = script(kGetProperty, "MinLimitLabel", none);
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  const Message horizontal = script(msg_get_property, "Orientation", none);
+  (void)script(msg_set_property, "Orientation",
+               [](Message& m) { (void)m.add_int32("data", 1); });
+  const Message vertical = script(msg_get_property, "Orientation", none);
+  const Message count = script(msg_get_property, "ChannelCount", none);
+  (void)script(msg_set_property, "CurrentChannel",
+               [](Message& m) { (void)m.add_int32("data", 2); });
+  const Message channel = script(msg_get_property, "CurrentChannel", none);
+  (void)script(msg_set_property, "MinLimitLabel",
+               [](Message& m) { (void)m.add_string("data", "quiet"); });
+  const Message label = script(msg_get_property, "MinLimitLabel", none);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   std::vector<accessibility::AccessibleItem> items;
   loose.GetAccessibleItems(&items);
   const auto up = loose.PerformAccessibleItemAction(
-      1, accessibility::AccessibleAction::increment, BMessage());
-  BMessage forty;
-  (void)forty.AddDouble("number", 40);
+      1, accessibility::AccessibleAction::increment, Message());
+  Message forty;
+  (void)forty.add_double("number", 40);
   const auto set = loose.PerformAccessibleItemAction(
       0, accessibility::AccessibleAction::set_value, forty);
   const auto missing = loose.PerformAccessibleItemAction(
-      5, accessibility::AccessibleAction::increment, BMessage());
+      5, accessibility::AccessibleAction::increment, Message());
   loose.set_enabled(false);
   std::vector<accessibility::AccessibleItem> disabledItems;
   loose.GetAccessibleItems(&disabledItems);
   const auto refused = loose.PerformAccessibleItemAction(
-      0, accessibility::AccessibleAction::increment, BMessage());
+      0, accessibility::AccessibleAction::increment, Message());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(horizontal.GetInt32("result", -1), 0);
-  EXPECT_EQ(vertical.GetInt32("result", -1), 1);
-  EXPECT_EQ(count.GetInt32("result", -1), 3);
-  EXPECT_EQ(channel.GetInt32("result", -1), 2);
-  EXPECT_EQ(label.GetString("result", ""), "quiet");
+  EXPECT_EQ(horizontal.get_int32("result", -1), 0);
+  EXPECT_EQ(vertical.get_int32("result", -1), 1);
+  EXPECT_EQ(count.get_int32("result", -1), 3);
+  EXPECT_EQ(channel.get_int32("result", -1), 2);
+  EXPECT_EQ(label.get_string("result", ""), "quiet");
   ASSERT_EQ(items.size(), 3u);
   EXPECT_EQ(items[0].info.role, accessibility::AccessibleRole::slider);
   EXPECT_EQ(items[2].info.name, "Channel 3");
@@ -445,14 +445,14 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   EXPECT_EQ(items[1].info.maximum, 100);
   EXPECT_EQ(items[1].info.numeric_value, 0);
   EXPECT_TRUE(
-      items[1].info.actions.Has(accessibility::AccessibleAction::increment));
+      items[1].info.actions.has(accessibility::AccessibleAction::increment));
   EXPECT_TRUE(up.has_value());
   EXPECT_EQ(loose.value_for(1), 1);
   EXPECT_TRUE(set.has_value());
   EXPECT_EQ(loose.value_for(0), 40);
-  EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
-  EXPECT_EQ(refused.error().code, ErrorCode::NotSupported);
-  EXPECT_FALSE(disabledItems.at(0).info.actions.Has(
+  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
+  EXPECT_EQ(refused.error().code, ErrorCode::not_supported);
+  EXPECT_FALSE(disabledItems.at(0).info.actions.has(
       accessibility::AccessibleAction::increment));
 }
 

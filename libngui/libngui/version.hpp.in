@@ -16,20 +16,20 @@ namespace ngui {
 
 
 /*! Major version of the headers. */
-inline constexpr int kVersionMajor = @PROJECT_VERSION_MAJOR@;
+inline constexpr int version_major = @PROJECT_VERSION_MAJOR@;
 /*! Minor version of the headers. */
-inline constexpr int kVersionMinor = @PROJECT_VERSION_MINOR@;
+inline constexpr int version_minor = @PROJECT_VERSION_MINOR@;
 /*! Patch version of the headers. */
-inline constexpr int kVersionPatch = @PROJECT_VERSION_PATCH@;
+inline constexpr int version_patch = @PROJECT_VERSION_PATCH@;
 /*! Version of the headers as "major.minor.patch". */
-inline constexpr const char* kVersionString = "@PROJECT_VERSION@";
+inline constexpr const char* version_string = "@PROJECT_VERSION@";
 
 
 /*!	Returns the version of the library the program is linked against.
-	It differs from kVersionString if headers and library do not match.
+	It differs from version_string if headers and library do not match.
 */
 NGUI_EXPORT
-const char* LibraryVersionString();
+const char* library_version_string();
 
 
 } // namespace ngui

@@ -42,7 +42,7 @@ float Half(float delta) { return std::trunc(delta / 2); }
 
 BView::BView(gfx::Rect frame, std::string_view name, BResizingMode resizingMode,
              BViewFlags flags)
-    : BHandler(name),
+    : Handler(name),
       fFrame(frame),
       fResizingMode(resizingMode),
       fFlags(flags),
@@ -181,7 +181,7 @@ BView* BView::PreviousSibling() const {
 }
 
 BView* BView::FindView(std::string_view name) const {
-  if (Name() == name) {
+  if (this->name() == name) {
     return const_cast<BView*>(this);
   }
   for (const std::unique_ptr<BView>& child : fChildren) {
@@ -212,7 +212,7 @@ void BView::MoveBy(float dx, float dy) {
   if (_IsSurfaceRoot()) {
     fWindow->_RootFrameChanged(this);
   }
-  if (fFlags.Has(BViewFlag::FrameEvents)) {
+  if (fFlags.has(BViewFlag::FrameEvents)) {
     FrameMoved({fFrame.x0, fFrame.y0});
   }
 }
@@ -239,7 +239,7 @@ void BView::ResizeBy(float dw, float dh) {
   Invalidate();
   // layout the children (Haiku's _ResizeBy(): a view that supports layout
   // is laid out, in a window only; the others follow their modes)
-  if (fFlags.Has(BViewFlag::SupportsLayout)) {
+  if (fFlags.has(BViewFlag::SupportsLayout)) {
     if (fWindow != nullptr) {
       Relayout();
     }
@@ -266,7 +266,7 @@ void BView::ResizeBy(float dw, float dh) {
       }
     }
   }
-  if (fFlags.Has(BViewFlag::FrameEvents)) {
+  if (fFlags.has(BViewFlag::FrameEvents)) {
     FrameResized(fFrame.width(), fFrame.height());
   }
 }
@@ -353,35 +353,35 @@ namespace {
 
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69),
 // sViewPropInfo without "Shelf" and with "Name" (specification 20.7); the
-// indices are those of BView::MessageReceived().
-const std::vector<BPropertyInfoEntry> kViewProperties = {
+// indices are those of BView::message_received().
+const std::vector<PropertyInfoEntry> kViewProperties = {
     {"Frame",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {msg_get_property, msg_set_property},
+     {direct_specifier},
      "Its frame in its parent.",
      0,
-     {BTypeCode::Rect}},
+     {TypeCode::rect}},
     {"Hidden",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {msg_get_property, msg_set_property},
+     {direct_specifier},
      "Whether it is hidden.",
      0,
-     {BTypeCode::Bool}},
+     {TypeCode::boolean}},
     {"Name",
-     {kGetProperty},
-     {kDirectSpecifier},
+     {msg_get_property},
+     {direct_specifier},
      "Its name.",
      0,
-     {BTypeCode::String}},
+     {TypeCode::string}},
     {"View",
-     {kCountProperties},
-     {kDirectSpecifier},
+     {msg_count_properties},
+     {direct_specifier},
      "How many children it has.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"View",
      {},
-     {kIndexSpecifier, kReverseIndexSpecifier, kNameSpecifier},
+     {index_specifier, reverse_index_specifier, name_specifier},
      "A child by index or a descendant by name; leads on to its properties.",
      0,
      {}},
@@ -389,24 +389,24 @@ const std::vector<BPropertyInfoEntry> kViewProperties = {
 
 }  // namespace
 
-void BView::MessageReceived(BMessage* message) {
+void BView::message_received(Message* message) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
-  if (message->HasSpecifiers()) {
-    const auto specifier = message->GetCurrentSpecifier();
+  if (message->has_specifiers()) {
+    const auto specifier = message->get_current_specifier();
     const std::int32_t match =
         specifier.has_value()
-            ? BPropertyInfo(kViewProperties)
-                  .FindMatch(*message, specifier->index, specifier->form,
-                             specifier->property)
+            ? PropertyInfo(kViewProperties)
+                  .find_match(*message, specifier->index, specifier->form,
+                              specifier->property)
             : -1;
     if (match >= 0 && match <= 3) {
-      const bool get = message->what == kGetProperty;
-      BMessage reply(kReply);
+      const bool get = message->what == msg_get_property;
+      Message reply(msg_reply);
       std::expected<void, Error> result;
       if (match == 0 && get) {
-        result = reply.AddRect("result", Frame());
+        result = reply.add_rect("result", Frame());
       } else if (match == 0) {
-        const auto frame = message->FindRect("data");
+        const auto frame = message->find_rect("data");
         if (frame.has_value()) {
           MoveTo({frame->x0, frame->y0});
           ResizeTo(frame->width(), frame->height());
@@ -414,9 +414,9 @@ void BView::MessageReceived(BMessage* message) {
         result = frame.has_value() ? std::expected<void, Error>()
                                    : std::unexpected(frame.error());
       } else if (match == 1 && get) {
-        result = reply.AddBool("result", IsHidden());
+        result = reply.add_bool("result", IsHidden());
       } else if (match == 1) {
-        const auto hide = message->FindBool("data");
+        const auto hide = message->find_bool("data");
         if (hide.has_value()) {
           if (*hide) {
             Hide();
@@ -427,38 +427,38 @@ void BView::MessageReceived(BMessage* message) {
         result = hide.has_value() ? std::expected<void, Error>()
                                   : std::unexpected(hide.error());
       } else if (match == 2) {
-        result = reply.AddString("result", Name());
+        result = reply.add_string("result", name());
       } else {
-        result = reply.AddInt32("result", CountChildren());
+        result = reply.add_int32("result", CountChildren());
       }
-      detail::SendScriptingReply(*message, std::move(reply), result);
+      details::send_scripting_reply(*message, std::move(reply), result);
       return;
     }
   }
 
   // the application's colors changed: drawn anew in them (Haiku's view
   // takes its UI colors anew here)
-  if (message->what == kColorsUpdated) {
+  if (message->what == msg_colors_updated) {
     Invalidate();
     return;
   }
   // the look changed: the window lays out and draws anew already
-  if (message->what == kLookChanged) {
+  if (message->what == msg_look_changed) {
     return;
   }
 
-  if (message->what == kMouseIdle) {
+  if (message->what == msg_mouse_idle) {
     std::shared_ptr<widgets::ToolTip> tip;
-    if (GetToolTipAt(message->GetPoint("where", {0, 0}), &tip)) {
+    if (GetToolTipAt(message->get_point("where", {0, 0}), &tip)) {
       ShowToolTip(tip);
     } else {
-      BHandler::MessageReceived(message);
+      Handler::message_received(message);
     }
     return;
   }
 
-  if (message->what != kMouseWheelChanged) {
-    BHandler::MessageReceived(message);
+  if (message->what != msg_mouse_wheel_changed) {
+    Handler::message_received(message);
     return;
   }
 
@@ -466,7 +466,7 @@ void BView::MessageReceived(BMessage* message) {
   widgets::ScrollBar* vertical = ScrollBar(BOrientation::Vertical);
   if (horizontal == nullptr && vertical == nullptr) {
     // Pass the message to the next handler
-    BHandler::MessageReceived(message);
+    Handler::message_received(message);
     return;
   }
 
@@ -474,20 +474,20 @@ void BView::MessageReceived(BMessage* message) {
   float deltaY = 0.0f;
 
   if (horizontal != nullptr) {
-    deltaX = message->GetFloat("be:wheel_delta_x", 0.0f);
+    deltaX = message->get_float("be:wheel_delta_x", 0.0f);
   }
 
   if (vertical != nullptr) {
-    deltaY = message->GetFloat("be:wheel_delta_y", 0.0f);
+    deltaY = message->get_float("be:wheel_delta_y", 0.0f);
   }
 
   if (deltaX == 0.0f && deltaY == 0.0f) {
     return;
   }
 
-  const auto modifiers = BModifierFlags::FromRaw(
-      static_cast<std::uint32_t>(message->GetInt32("modifiers", 0)));
-  if (modifiers.Has(BModifier::Control)) {
+  const auto modifiers = BModifierFlags::from_raw(
+      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  if (modifiers.has(BModifier::Control)) {
     std::swap(horizontal, vertical);
   }
 
@@ -514,11 +514,11 @@ bool BView::ScrollWithMouseWheelDelta(widgets::ScrollBar* scrollBar,
   // pressing the shift key scrolls faster (following the pseudo-standard set
   // by other desktop environments).
   // NewGUI: the modifiers of the current message instead of modifiers()
-  const BMessage* current =
-      Window() != nullptr ? Window()->CurrentMessage() : nullptr;
-  const auto modifiers = BModifierFlags::FromRaw(static_cast<std::uint32_t>(
-      current != nullptr ? current->GetInt32("modifiers", 0) : 0));
-  if (modifiers.Has(BModifier::Shift)) {
+  const Message* current =
+      Window() != nullptr ? Window()->current_message() : nullptr;
+  const auto modifiers = BModifierFlags::from_raw(static_cast<std::uint32_t>(
+      current != nullptr ? current->get_int32("modifiers", 0) : 0));
+  if (modifiers.has(BModifier::Shift)) {
     delta *= largeStep;
   } else {
     delta *= smallStep * 3;
@@ -600,13 +600,13 @@ void BView::SetResizingMode(BResizingMode mode) { fResizingMode = mode; }
 BViewFlags BView::Flags() const { return fFlags; }
 
 void BView::SetFlags(BViewFlags flags) {
-  if (flags.Has(BViewFlag::WillDraw) != fFlags.Has(BViewFlag::WillDraw) ||
-      flags.Has(BViewFlag::DrawOnChildren) !=
-          fFlags.Has(BViewFlag::DrawOnChildren)) {
+  if (flags.has(BViewFlag::WillDraw) != fFlags.has(BViewFlag::WillDraw) ||
+      flags.has(BViewFlag::DrawOnChildren) !=
+          fFlags.has(BViewFlag::DrawOnChildren)) {
     Invalidate();
   }
   const bool pulse =
-      flags.Has(BViewFlag::PulseNeeded) && !fFlags.Has(BViewFlag::PulseNeeded);
+      flags.has(BViewFlag::PulseNeeded) && !fFlags.has(BViewFlag::PulseNeeded);
   fFlags = flags;
   // as Haiku's: the window's pulse starts for it
   if (pulse && fWindow != nullptr) {
@@ -743,22 +743,22 @@ void BView::SetFont(const text::Font& font, text::FontModeFlags mode) {
   // Haiku's SetFont(): the parts \a mode names; NewGUI's fonts have the
   // family and style, the face, the size, the spacing and false bold
   text::Font changed = fFont.value_or(RoleFont(fFontRole));
-  if (mode.Has(text::FontMode::family_and_style)) {
+  if (mode.has(text::FontMode::family_and_style)) {
     std::string family;
     std::string style;
     font.get_family_and_style(&family, &style);
     (void)changed.set_family_and_style(family, style);
   }
-  if (mode.Has(text::FontMode::face)) {
+  if (mode.has(text::FontMode::face)) {
     changed.set_face(font.face());
   }
-  if (mode.Has(text::FontMode::size)) {
+  if (mode.has(text::FontMode::size)) {
     changed.set_size(font.size());
   }
-  if (mode.Has(text::FontMode::spacing)) {
+  if (mode.has(text::FontMode::spacing)) {
     changed.set_spacing(font.spacing());
   }
-  if (mode.Has(text::FontMode::false_bold_width)) {
+  if (mode.has(text::FontMode::false_bold_width)) {
     changed.set_false_bold_width(font.false_bold_width());
   }
   if (fFont.has_value() && *fFont == changed) {
@@ -957,7 +957,7 @@ gfx::DisplayListRef BView::_RecordOwn(const DrawEnvironment& environment) {
   }
   // Haiku's view bitmap: over the background, under Draw()
   _DrawViewBitmap(canvas);
-  if (fFlags.Has(BViewFlag::WillDraw)) {
+  if (fFlags.has(BViewFlag::WillDraw)) {
     look::DrawContext context{canvas,
                               environment.caps,
                               environment.palette,
@@ -1005,7 +1005,7 @@ gfx::DisplayListRef BView::_RecordChildrenOver(
 std::expected<gfx::Bitmap, Error> BView::Snapshot(
     const BSnapshotOptions& options) {
   if (Window() == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "the view has no window");
+    return failure(ErrorCode::invalid_argument, "the view has no window");
   }
   return Window()->_Snapshot(options, this);
 }
@@ -1013,13 +1013,13 @@ std::expected<gfx::Bitmap, Error> BView::Snapshot(
 std::expected<gfx::DisplayListRef, Error> BView::Record(
     const BSnapshotOptions& options) {
   if (Window() == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "the view has no window");
+    return failure(ErrorCode::invalid_argument, "the view has no window");
   }
   return Window()->_RecordForExport(options, this);
 }
 
-void BView::DragMessage(const BMessage& message, gfx::Rect dragRect,
-                        BHandler* replyTo) {
+void BView::DragMessage(const Message& message, gfx::Rect dragRect,
+                        Handler* replyTo) {
   BWindow* window = Window();
   if (window == nullptr) {
     return;
@@ -1038,23 +1038,23 @@ void BView::DragMessage(const BMessage& message, gfx::Rect dragRect,
               {mouse.x - corner.x, mouse.y - corner.y}, replyTo);
 }
 
-void BView::DragMessage(const BMessage& message,
+void BView::DragMessage(const Message& message,
                         std::unique_ptr<gfx::Bitmap> image, gfx::Point offset,
-                        BHandler* replyTo) {
+                        Handler* replyTo) {
   BWindow* window = Window();
   if (window == nullptr) {
     return;
   }
-  BHandler* replies = replyTo != nullptr ? replyTo : this;
+  Handler* replies = replyTo != nullptr ? replyTo : this;
   window->_StartDrag(message, std::move(image), offset,
-                     BMessenger(replies, window));
+                     Messenger(replies, window));
 }
 
 gfx::DisplayListRef BView::RecordTree(const DrawEnvironment& environment) {
   if (fList == nullptr) {
     fList = _RecordOwn(environment);
   }
-  if (fChildren.empty() && !fFlags.Has(BViewFlag::DrawOnChildren)) {
+  if (fChildren.empty() && !fFlags.has(BViewFlag::DrawOnChildren)) {
     return fList;
   }
 
@@ -1085,7 +1085,7 @@ gfx::DisplayListRef BView::RecordTree(const DrawEnvironment& environment) {
                      {frame.x0 - childBounds.x0, frame.y0 - childBounds.y0});
     canvas.restore();
   }
-  if (fFlags.Has(BViewFlag::DrawOnChildren)) {
+  if (fFlags.has(BViewFlag::DrawOnChildren)) {
     if (fListAfterChildren == nullptr) {
       fListAfterChildren = _RecordChildrenOver(environment);
     }
@@ -1137,10 +1137,10 @@ void BView::SetMouseEventMask(BEventMaskFlags mask) {
   if (fWindow == nullptr) {
     return;
   }
-  if (mask.Has(BEventMask::Pointer)) {
+  if (mask.has(BEventMask::Pointer)) {
     fWindow->_SetMouseCapture(this);
   }
-  if (mask.Has(BEventMask::Keyboard)) {
+  if (mask.has(BEventMask::Keyboard)) {
     fWindow->_SetKeyCapture(this);
   }
 }
@@ -1175,10 +1175,10 @@ void BView::DelayedInvalidate(Clock::Time delay) {
   if (fWindow == nullptr) {
     return;
   }
-  // the window takes it before the view's MessageReceived(), as Haiku's
+  // the window takes it before the view's message_received(), as Haiku's
   // app_server does it
-  (void)BMessageRunner::StartSending(
-      BMessenger(this), BMessage(detail::kDelayedInvalidate), delay, 1);
+  (void)MessageRunner::start_sending(
+      Messenger(this), Message(detail::kDelayedInvalidate), delay, 1);
 }
 
 void BView::BeginRectTracking(gfx::Rect startRect, BRectTracking style) {
@@ -1205,7 +1205,7 @@ void BView::MouseDown(gfx::Point) {}
 
 void BView::MouseUp(gfx::Point) {}
 
-void BView::MouseMoved(gfx::Point, BMouseTransit, const BMessage*) {}
+void BView::MouseMoved(gfx::Point, BMouseTransit, const Message*) {}
 
 void BView::KeyDown(std::string_view) {
   // As Haiku's: a view that does not use the key lets Tab move the focus.
@@ -1230,16 +1230,16 @@ void BView::_Attach(BWindow* window) {
   // As Haiku: AttachedToWindow() before the children, AllAttached()
   // after them.
   fWindow = window;
-  window->AddHandler(this);
+  window->add_handler(this);
   // As in Haiku, the next handler of a view is its parent.
   if (fParent != nullptr) {
-    SetNextHandler(fParent);
+    set_next_handler(fParent);
   }
   AttachedToWindow();
-  if (fFlags.Has(BViewFlag::PulseNeeded)) {
+  if (fFlags.has(BViewFlag::PulseNeeded)) {
     window->_NeedPulse();
   }
-  if (!fEventMask.IsEmpty()) {
+  if (!fEventMask.is_empty()) {
     window->_SetEventMask(this, fEventMask);
   }
   // Children added in AttachedToWindow() are attached already (Haiku's
@@ -1275,20 +1275,20 @@ void BView::_Detach() {
   }
   AllDetached();
   fWindow->_ViewDetached(this);
-  fWindow->RemoveHandler(this);
+  fWindow->remove_handler(this);
   fWindow = nullptr;
 }
 
 // #pragma mark - Cursor
 
-void BView::SetViewCursor(const BCursor& cursor) {
-  if (!cursor.InitCheck().has_value()) {
+void BView::SetViewCursor(const Cursor& cursor) {
+  if (!cursor.init_check().has_value()) {
     return;
   }
   if (fCursor != nullptr && *fCursor == cursor) {
     return;
   }
-  fCursor = std::make_unique<BCursor>(cursor);
+  fCursor = std::make_unique<Cursor>(cursor);
   // shown at once if the mouse is over this view (Haiku's
   // AS_SET_VIEW_CURSOR)
   if (fWindow != nullptr) {
@@ -1306,7 +1306,7 @@ void BView::ClearViewCursor() {
   }
 }
 
-const BCursor* BView::ViewCursor() const { return fCursor.get(); }
+const Cursor* BView::ViewCursor() const { return fCursor.get(); }
 
 // #pragma mark - Tooltips
 //
@@ -1350,20 +1350,21 @@ void BView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
       info->description = tip->text();
     }
   }
-  if (Flags().Has(BViewFlag::Navigable)) {
+  if (Flags().has(BViewFlag::Navigable)) {
     info->states |= accessibility::AccessibleState::focusable;
     info->actions |= accessibility::AccessibleAction::focus;
   }
 }
 
 std::expected<void, Error> BView::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& /* data*/) {
+    accessibility::AccessibleAction action, const Message& /* data*/) {
   if (action == accessibility::AccessibleAction::focus &&
-      Flags().Has(BViewFlag::Navigable)) {
+      Flags().has(BViewFlag::Navigable)) {
     MakeFocus(true);
     return {};
   }
-  return Failure(ErrorCode::NotSupported, "the view does not take this action");
+  return failure(ErrorCode::not_supported,
+                 "the view does not take this action");
 }
 
 void BView::GetAccessibleItems(
@@ -1371,8 +1372,8 @@ void BView::GetAccessibleItems(
 
 std::expected<void, Error> BView::PerformAccessibleItemAction(
     std::int32_t /* index*/, accessibility::AccessibleAction /* action*/,
-    const BMessage& /* data*/) {
-  return Failure(ErrorCode::NotSupported, "the view has no items");
+    const Message& /* data*/) {
+  return failure(ErrorCode::not_supported, "the view has no items");
 }
 
 void BView::SetLiveRegion(accessibility::AccessibleLive live) {
@@ -1662,7 +1663,7 @@ void BView::_Layout(bool force, layout::LayoutContext* context) {
     fLayoutContext = oldContext;
 
     // invalidate the drawn content, if requested
-    if (fFlags.Has(BViewFlag::InvalidateAfterLayout)) {
+    if (fFlags.has(BViewFlag::InvalidateAfterLayout)) {
       Invalidate();
     }
   }
@@ -1732,52 +1733,52 @@ void BView::_DropLayout() {
   }
 }
 
-BHandler* BView::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                  const BMessage& specifier, std::uint32_t form,
+Handler* BView::resolve_specifier(Message* message, std::int32_t index,
+                                  const Message& specifier, std::uint32_t form,
                                   std::string_view property) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
   const std::int32_t match =
-      BPropertyInfo(kViewProperties).FindMatch(*message, index, form, property);
+      PropertyInfo(kViewProperties).find_match(*message, index, form, property);
   if (match >= 0 && match <= 3) {
     return this;
   }
   if (match != 4) {
-    return BHandler::ResolveSpecifier(message, index, specifier, form,
+    return Handler::resolve_specifier(message, index, specifier, form,
                                       property);
   }
   BView* child = nullptr;
-  if (form == kNameSpecifier) {
-    child = FindView(specifier.GetString("name", ""));
+  if (form == name_specifier) {
+    child = FindView(specifier.get_string("name", ""));
   } else {
-    child = ChildAt(detail::SpecifiedIndex(specifier, form, CountChildren()));
+    child = ChildAt(details::specified_index(specifier, form, CountChildren()));
   }
   if (child == nullptr) {
-    ReplyScriptingError(
+    reply_scripting_error(
         *message,
-        form == kNameSpecifier
-            ? Error{ErrorCode::NotFound,
+        form == name_specifier
+            ? Error{ErrorCode::not_found,
                     "no view \"" +
-                        std::string(specifier.GetString("name", "")) + "\""}
-            : Error{ErrorCode::OutOfRange, "view index out of range"});
+                        std::string(specifier.get_string("name", "")) + "\""}
+            : Error{ErrorCode::out_of_range, "view index out of range"});
     return nullptr;
   }
-  (void)message->PopSpecifier();
+  (void)message->pop_specifier();
   return child;
 }
 
-std::expected<void, Error> BView::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> BView::get_supported_suites(Message* data) {
   if (data == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
-  if (auto added = data->AddString("suites", "suite/vnd.Be-view"); !added) {
+  if (auto added = data->add_string("suites", "suite/vnd.Be-view"); !added) {
     return added;
   }
-  if (auto added = data->AddMessage("messages",
-                                    BPropertyInfo(kViewProperties).ToMessage());
+  if (auto added = data->add_message(
+          "messages", PropertyInfo(kViewProperties).to_message());
       !added) {
     return added;
   }
-  return BHandler::GetSupportedSuites(data);
+  return Handler::get_supported_suites(data);
 }
 
 }  // namespace ngui

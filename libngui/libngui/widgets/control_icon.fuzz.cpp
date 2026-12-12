@@ -46,7 +46,7 @@ NGUI_FUZZ_TARGET(ControlIcon) {
   const auto width = static_cast<float>(data[0] % 41);
   const auto height = static_cast<float>(data[1] % 41);
   const auto space = static_cast<ngui::gfx::ColorSpace>(data[2] % 15);
-  const auto flags = ngui::BIconFlags::FromRaw(
+  const auto flags = ngui::BIconFlags::from_raw(
       static_cast<std::uint32_t>(data[3] & 0x1f) << 8);
   ngui::gfx::Bitmap bitmap({0, 0, width, height}, space);
   if (bitmap.is_valid() && !bitmap.bits().empty()) {

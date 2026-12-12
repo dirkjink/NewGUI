@@ -11,7 +11,7 @@
  * - Draw() does not resize the bar (Haiku corrected its width there in
  *   frame mode); MenuField::FrameResized() keeps a fixed bar's width.
  * - FrameResized() invalidates the whole menu field instead of its edges.
- * - No 'TICK' message (no BMessageRunner sends it).
+ * - No 'TICK' message (no MessageRunner sends it).
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
@@ -62,7 +62,7 @@ void MenuFieldBar::AttachedToWindow() {
   widgets::MenuBar::AttachedToWindow();
   Window()->SetKeyMenuBar(menu_bar);
 
-  if (fixed_size_ && !Flags().Has(BViewFlag::SupportsLayout)) {
+  if (fixed_size_ && !Flags().has(BViewFlag::SupportsLayout)) {
     SetResizingMode({BHorizontalFollow::LeftRight, BVerticalFollow::Top});
   }
 }
@@ -97,7 +97,7 @@ void MenuFieldBar::MouseDown(gfx::Point where) {
 }
 
 void MenuFieldBar::MouseMoved(gfx::Point where, BMouseTransit transit,
-                              const BMessage* /* dragMessage*/) {
+                              const Message* /* dragMessage*/) {
   bool inside = transit != BMouseTransit::Exited && Bounds().contains(where);
   if (inside != is_inside_) {
     is_inside_ = inside;

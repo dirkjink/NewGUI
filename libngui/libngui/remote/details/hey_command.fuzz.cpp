@@ -19,7 +19,7 @@ NGUI_FUZZ_TARGET(HeyCommand) {
   // at spaces), and describe_reply() and result_text() of what it makes.
   // Success criteria: Nothing crashes (checked by the sanitizers); a
   // parsed command is a scripting message that flattens; a failure is
-  // BadScriptSyntax with a message.
+  // bad_script_syntax with a message.
   // Why it matters: ngui-hey takes whatever a user or a script types
   // (specification 20.7); no command line may crash it.
   //
@@ -45,11 +45,11 @@ NGUI_FUZZ_TARGET(HeyCommand) {
 
   // Then
   if (!message.has_value()) {
-    NGUI_FUZZ_CHECK(message.error().code == ngui::ErrorCode::BadScriptSyntax);
+    NGUI_FUZZ_CHECK(message.error().code == ngui::ErrorCode::bad_script_syntax);
     NGUI_FUZZ_CHECK(!message.error().message.empty());
     return;
   }
-  NGUI_FUZZ_CHECK(message->Flatten().has_value());
+  NGUI_FUZZ_CHECK(message->flatten().has_value());
   NGUI_FUZZ_CHECK(!ngui::remote::details::describe_reply(*message).empty());
   (void)ngui::remote::details::result_text(*message);
 }

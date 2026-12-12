@@ -223,7 +223,7 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
   // What is tested: deserialize() with every truncation of a valid list, a
   // trailing byte, and with single fields made invalid: magic, version, a
   // NaN coordinate, a clip index, an image list.
-  // Success criteria: Every case fails with ErrorCode::BadData.
+  // Success criteria: Every case fails with ErrorCode::bad_data.
   // Why it matters: A serialized list may come from outside (remote
   // rendering); damaged input must be rejected before a backend sees it.
   //
@@ -232,7 +232,7 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
   const auto rejected = [](std::vector<std::byte> data) {
     const auto result = DisplayList::deserialize(data);
     return !result.has_value() &&
-           result.error().code == ngui::ErrorCode::BadData;
+           result.error().code == ngui::ErrorCode::bad_data;
   };
   const auto patched = [&bytes](std::size_t offset, auto value) {
     std::vector<std::byte> copy = bytes;
@@ -416,10 +416,10 @@ TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn) {
   ASSERT_TRUE(limit.has_value()) << limit.error().message;
   EXPECT_EQ((*limit)->op_count(), 1024u);
   ASSERT_FALSE(beyond.has_value());
-  EXPECT_EQ(beyond.error().code, ngui::ErrorCode::BadData);
+  EXPECT_EQ(beyond.error().code, ngui::ErrorCode::bad_data);
   EXPECT_LT(doubling_bytes.size(), 10000u);
   ASSERT_FALSE(doubled.has_value());
-  EXPECT_EQ(doubled.error().code, ngui::ErrorCode::BadData);
+  EXPECT_EQ(doubled.error().code, ngui::ErrorCode::bad_data);
 }
 
 TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
@@ -430,7 +430,7 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
   // child of 80 lines.
   // Success criteria: A child of 1024 lines or of 1024 clip rectangles
   // counts 1024 operations: 1023 draws are 1023 + 1023 · 1024 = 2^20 − 1
-  // and accepted, 1024 draws are rejected with BadData. The 18 nested
+  // and accepted, 1024 draws are rejected with bad_data. The 18 nested
   // lists, which visit 2^18 · 80 lines, are rejected.
   // Why it matters: The backends, the SVG export and the dumps walk
   // through every line, point, glyph and clip rectangle of an operation
@@ -490,13 +490,13 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
   EXPECT_EQ(bands.count_rects(), 1024);
   EXPECT_TRUE(lines_limit.has_value()) << lines_limit.error().message;
   ASSERT_FALSE(lines_beyond.has_value());
-  EXPECT_EQ(lines_beyond.error().code, ngui::ErrorCode::BadData);
+  EXPECT_EQ(lines_beyond.error().code, ngui::ErrorCode::bad_data);
   EXPECT_TRUE(clipped_limit.has_value()) << clipped_limit.error().message;
   ASSERT_FALSE(clipped_beyond.has_value());
-  EXPECT_EQ(clipped_beyond.error().code, ngui::ErrorCode::BadData);
+  EXPECT_EQ(clipped_beyond.error().code, ngui::ErrorCode::bad_data);
   EXPECT_LT(doubling_bytes.size(), 10000u);
   ASSERT_FALSE(doubled.has_value());
-  EXPECT_EQ(doubled.error().code, ngui::ErrorCode::BadData);
+  EXPECT_EQ(doubled.error().code, ngui::ErrorCode::bad_data);
 }
 
 TEST(DisplayListTest, ManyImagesDeserializeInLinearTime) {

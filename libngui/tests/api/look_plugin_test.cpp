@@ -62,8 +62,8 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   // through the plugin's code (the frame shrinks by 1). Each refused
   // plugin gives a warning, in the order of the file names: the taken
   // id, no look plugin, declined version (L12), other build; the text
-  // file is not tried. A missing file is NotFound, the valid plugin a
-  // second time InvalidArgument (its id is taken).
+  // file is not tried. A missing file is not_found, the valid plugin a
+  // second time invalid_argument (its id is taken).
   // Why it matters: A plugin is foreign code in the program; the loader
   // must take exactly the ones built for it and say why it refuses the
   // others (specification 18.6).
@@ -98,9 +98,9 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   EXPECT_EQ((*look)->info().display_name, "Plugin look");
   EXPECT_EQ(FrameLeft(**look), (gfx::Rect{1, 1, 99, 39}));
   ASSERT_FALSE(missing.has_value());
-  EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   ASSERT_FALSE(again.has_value());
-  EXPECT_EQ(again.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(again.error().code, ErrorCode::invalid_argument);
 }
 
 TEST(LookPluginTest, ThePluginStaysLoadedWhileItsLookLives) {
@@ -168,7 +168,7 @@ TEST(LookPluginTest, APluginsLookSuppliesItsOwnWindowFrame) {
 }
 
 TEST(LookPluginTest, TheEnvironmentNamesPluginDirectoriesAtStart) {
-  // What is tested: A BApplication made with NGUI_LOOK_PATH naming a
+  // What is tested: A Application made with NGUI_LOOK_PATH naming a
   // directory that does not exist and the test plugins' directory, and
   // NGUI_CONTROL_LOOK naming the plugin's look.
   // Success criteria: The plugin's look is registered in the registry of
@@ -192,7 +192,7 @@ TEST(LookPluginTest, TheEnvironmentNamesPluginDirectoriesAtStart) {
   {
     const test::ScopedEnvironment plugins("NGUI_LOOK_PATH", path.c_str());
     const test::ScopedEnvironment look("NGUI_CONTROL_LOOK", "plugin-look");
-    const BApplication app("application/x-vnd.ngui-look-plugin-test");
+    const Application app("application/x-vnd.ngui-look-plugin-test");
     current = std::string(registry.current()->info().id);
   }
   ASSERT_TRUE(registry.set_current("be").has_value());

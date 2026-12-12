@@ -27,8 +27,8 @@ class ColumnTitleView : public BView {
   void MouseDown(gfx::Point where) override;
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
-  void MessageReceived(BMessage* message) override;
+                  const Message* drag_message) override;
+  void message_received(Message* message) override;
 
   // A column is being removed: forget it.
   void forget_column(const widgets::Column* column);
@@ -62,9 +62,9 @@ class ColumnRowView : public BView {
   void MouseDown(gfx::Point where) override;
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   void FrameResized(float new_width, float new_height) override;
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
 
   // A row is being removed: forget it (nullptr: all rows).
   void forget_row(const widgets::Row* row);

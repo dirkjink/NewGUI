@@ -162,10 +162,10 @@ TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
   EXPECT_EQ(gSeen.box.y0, tabs->tab_height());
   EXPECT_EQ(gSeen.borders,
             look::all_borders & ~look::BorderFlags(look::Border::top));
-  EXPECT_TRUE(LabelFlags("Two").Has(look::ControlState::activated));
-  EXPECT_FALSE(LabelFlags("One").Has(look::ControlState::activated));
-  EXPECT_FALSE(LabelFlags("Three").Has(look::ControlState::activated));
-  EXPECT_FALSE(LabelFlags("Two").Has(look::ControlState::is_control));
+  EXPECT_TRUE(LabelFlags("Two").has(look::ControlState::activated));
+  EXPECT_FALSE(LabelFlags("One").has(look::ControlState::activated));
+  EXPECT_FALSE(LabelFlags("Three").has(look::ControlState::activated));
+  EXPECT_FALSE(LabelFlags("Two").has(look::ControlState::is_control));
 }
 
 TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
@@ -194,8 +194,8 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
             (std::vector<std::string>{"box", "tab", "tab", "tab"}));
   EXPECT_EQ(gSeen.box.y0, std::floor(tabs->tab_height() / 2));
   EXPECT_EQ(gSeen.borders, look::all_borders);
-  EXPECT_TRUE(LabelFlags("Two").Has(look::ControlState::activated));
-  EXPECT_FALSE(LabelFlags("One").Has(look::ControlState::activated));
+  EXPECT_TRUE(LabelFlags("Two").has(look::ControlState::activated));
+  EXPECT_FALSE(LabelFlags("One").has(look::ControlState::activated));
 }
 
 }  // namespace

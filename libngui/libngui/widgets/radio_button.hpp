@@ -27,17 +27,17 @@ namespace ngui::widgets {
 class NGUI_EXPORT RadioButton : public Control {
  public:
   RadioButton(gfx::Rect frame, std::string_view name, std::string_view label,
-              std::unique_ptr<BMessage> message,
+              std::unique_ptr<Message> message,
               BResizingMode resizing_mode = kFollowLeftTop,
               BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A radio button at \a frame, at least as high as
        it needs. */
   RadioButton(std::string_view name, std::string_view label,
-              std::unique_ptr<BMessage> message,
+              std::unique_ptr<Message> message,
               BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A radio button for a layout. */
   RadioButton(std::string_view label,
-              std::unique_ptr<BMessage> message = nullptr);
+              std::unique_ptr<Message> message = nullptr);
   /*!< A radio button for a layout, without a name. */
   ~RadioButton() override;
   /*!< Destroys the radio button. */
@@ -50,7 +50,7 @@ class NGUI_EXPORT RadioButton : public Control {
   void MouseUp(gfx::Point where) override;
   /*!< Turns it on if released inside. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Outlined while the mouse is inside. */
   void KeyDown(std::string_view bytes) override;
   /*!< Enter and space turn it on. */

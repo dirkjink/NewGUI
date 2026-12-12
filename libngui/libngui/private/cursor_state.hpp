@@ -10,7 +10,7 @@
 
 #include <libngui/platform/extension/platform.hpp>
 
-namespace ngui::detail {
+namespace ngui::details {
 
 // The mouse cursor of the process (Haiku's ServerApp: its application
 // cursor, the cursor of the view under the mouse, the hide level and the
@@ -18,38 +18,38 @@ namespace ngui::detail {
 // when it changes. Thread-safe.
 class CursorState {
  public:
-  static CursorState& Default();
+  static CursorState& get_default();
 
-  void SetAppCursor(const platform::extension::CursorSpec& cursor);
+  void set_app_cursor(const platform::extension::CursorSpec& cursor);
   // The cursor of the view under the mouse; std::nullopt for none
   // (the application cursor is shown).
-  void SetViewCursor(
+  void set_view_cursor(
       const std::optional<platform::extension::CursorSpec>& cursor);
-  void Hide();
-  void Show();
-  void Obscure();
+  void hide();
+  void show();
+  void obscure();
   // The mouse moved: an obscured cursor shows again.
-  void MouseMoved();
-  bool IsHidden() const;
+  void mouse_moved();
+  bool is_hidden() const;
   // platform::extension::current() changed: the cursor is shown on the new one
   // (a new platform may have the old one's address).
-  void PlatformChanged();
+  void platform_changed();
 
-  platform::extension::CursorSpec Shown() const;
-  bool IsVisible() const;
+  platform::extension::CursorSpec shown() const;
+  bool is_visible() const;
 
  private:
-  void _Apply();
+  void apply();
 
-  mutable std::mutex fLock;
-  platform::extension::CursorSpec fApp;
-  std::optional<platform::extension::CursorSpec> fView;
-  int fHideLevel = 0;
-  bool fObscured = false;
+  mutable std::mutex lock_;
+  platform::extension::CursorSpec app_;
+  std::optional<platform::extension::CursorSpec> view_;
+  int hide_level_ = 0;
+  bool obscured_ = false;
   // what the platform shows
-  platform::extension::Platform* fShownOn = nullptr;
-  std::optional<platform::extension::CursorSpec> fShown;
-  std::optional<bool> fVisible;
+  platform::extension::Platform* shown_on_ = nullptr;
+  std::optional<platform::extension::CursorSpec> shown_;
+  std::optional<bool> visible_;
 };
 
-}  // namespace ngui::detail
+}  // namespace ngui::details

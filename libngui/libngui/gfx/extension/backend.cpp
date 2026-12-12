@@ -36,7 +36,7 @@ void Backend::begin_partial_frame(Surface& surface, const Color& clear,
 
 std::expected<std::vector<std::byte>, Error> Backend::encode_png(
     const PixelData&) {
-  return Failure(ErrorCode::NotSupported, "this backend encodes no PNG");
+  return failure(ErrorCode::not_supported, "this backend encodes no PNG");
 }
 
 Size Surface::logical_size() const {

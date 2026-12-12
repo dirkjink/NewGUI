@@ -65,7 +65,7 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   gfx::extension::NativeWindow native() const override;
   /*!< Its size and scale, no handle: windows render
        into CPU surfaces. */
-  void set_target(BMessenger target) override;
+  void set_target(Messenger target) override;
   /*!< Where send() sends. */
   std::expected<void, Error> send_behind(
       extension::PlatformWindow* other) override;
@@ -78,12 +78,12 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /*!< Records it (is_decorated()). */
   void minimize(bool minimize) override;
   /*!< Records it and answers, as a window system,
-       with kMinimize to the target. */
+       with msg_minimize to the target. */
   void activate() override;
   /*!< Puts it in front and makes it the active window:
-       kWindowActivated to it, and with "active" false to
+       msg_window_activated to it, and with "active" false to
        the one before; if no window was active,
-       kAppActivated to the application. */
+       msg_app_activated to the application. */
   std::expected<void, Error> present(
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override;
@@ -133,19 +133,19 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /*!< The window of a popup, nullptr otherwise. */
   std::pair<gfx::Size, gfx::Size> size_limits() const;
   /*!< The limits set last. */
-  BMessenger target() const;
+  Messenger target() const;
   /*!< Where its events go. */
   std::shared_ptr<const PresentedFrame> last_frame() const;
   /*!< The last frame shown, nullptr before the first. */
   std::size_t count_frames() const;
   /*!< How many frames were shown. */
 
-  std::expected<void, Error> send(const BMessage& message) const;
+  std::expected<void, Error> send(const Message& message) const;
   /*!< Sends \a message to its BWindow as an event of the
-       window system: input, kWindowResized ... */
+       window system: input, msg_window_resized ... */
   std::expected<void, Error> request_close() const;
   /*!< Asks it to close, as its close button does
-       (kQuitRequested). */
+       (msg_quit_requested). */
   void set_accessibility_active(bool active);
   /*!< Acts as assistive technology that begins to
        listen (accessibility_requested to its BWindow)
@@ -191,7 +191,7 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   float scale_;
   gfx::Size min_size_ = {0, 0};
   gfx::Size max_size_ = {0, 0};
-  BMessenger target_;
+  Messenger target_;
   extension::PlatformWindow* parent_;
   bool popup_;
   bool shown_ = false;
@@ -215,7 +215,7 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
     tools: windows render into CPU surfaces on a virtual screen of a given
     size and scale; a virtual clipboard; the system's file dialogs replaced
     by a placeholder that answers as the program says (by default as if
-    canceled). BApplication::UsePlatform("headless") or the environment
+    canceled). Application::use_platform("headless") or the environment
     variable NGUI_PLATFORM=headless choose it.
 
     post() runs work on the main thread, as the events of a window system
@@ -322,8 +322,8 @@ class NGUI_EXPORT HeadlessPlatform final : public extension::Platform {
        the windows live. */
   void deactivate_all();
   /*!< Acts as a user switching to another application:
-       kWindowActivated with "active" false to the active
-       window, and kAppActivated with "active" false to the
+       msg_window_activated with "active" false to the active
+       window, and msg_app_activated with "active" false to the
        application. Nothing if no window is active; so it
        is when the active window goes away. */
   extension::CursorSpec cursor() const;
@@ -339,7 +339,7 @@ class NGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   void set_screen(gfx::Size size, float scale);
   /*!< Acts as a user changing the screen's resolution
        or scale: displays() tells the new one, and every
-       window that is no popup gets kScreenChanged. */
+       window that is no popup gets msg_screen_changed. */
   void set_file_dialog_answer(FileDialogAnswer answer);
   /*!< How file dialogs are answered from now on;
        nullptr: as canceled. */
@@ -350,12 +350,12 @@ class NGUI_EXPORT HeadlessPlatform final : public extension::Platform {
        replaced another in its place). */
   extension::AppMetadata app_metadata() const;
   /*!< What the application set last
-       (BApplication::SetAppMetadata()); empty values
+       (Application::set_app_metadata()); empty values
        before. */
   std::expected<void, Error> click_notification(std::size_t index) const;
   /*!< Acts as a user clicking the notification \a index
        of notifications(): its on_click goes to its target.
-       InvalidArgument for none or one without a click. */
+       invalid_argument for none or one without a click. */
   bool is_idle() const;
   /*!< No posted work waits or runs (for the test
        driver's wait_for_idle()). */

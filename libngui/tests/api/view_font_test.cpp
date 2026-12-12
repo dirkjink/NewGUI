@@ -148,7 +148,7 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
 
   // Then
   for (int i = 0; i < 4; i++) {
-    SCOPED_TRACE(views[i]->Name());
+    SCOPED_TRACE(views[i]->name());
     EXPECT_GT(after[i].w, before[i].w);
     EXPECT_GT(after[i].h, before[i].h);
     EXPECT_EQ(sizesBefore[i], "12 ");
@@ -215,7 +215,7 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   EXPECT_EQ(separatorFont, text::Font::bold());
   EXPECT_EQ(statusFont, text::Font::plain());
   for (int i = 0; i < 6; i++) {
-    SCOPED_TRACE(views[i]->Name());
+    SCOPED_TRACE(views[i]->name());
     EXPECT_TRUE(after[i].w > before[i].w || after[i].h > before[i].h);
   }
   EXPECT_EQ(boxBefore, "12 ");

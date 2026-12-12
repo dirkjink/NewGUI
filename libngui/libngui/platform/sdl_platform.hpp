@@ -28,7 +28,7 @@ namespace ngui::platform {
       includes no SDL header.
 
       SDL wants its video functions on one thread, the main thread: create()
-      must be called there, and so must the application's Run(). Calls from
+      must be called there, and so must the application's run(). Calls from
       other threads (create_platform_window(), the methods of the windows) are
      handed to the main thread; create_platform_window() waits for its result,
    so the main thread must be running the application's loop then, or be waiting
@@ -42,7 +42,7 @@ class SdlPlatform final : public extension::Platform {
  public:
   static std::expected<std::unique_ptr<SdlPlatform>, Error> create();
   /*!< Initializes SDL's video on the calling thread, the
-       main thread; NotSupported if SDL cannot. */
+       main thread; not_supported if SDL cannot. */
   static bool add_to_registry(PlatformRegistry& registry, int priority = 100);
   /*!< Adds "sdl3" to \a registry (normally
        PlatformRegistry::get_default()); false if it is there
@@ -81,9 +81,9 @@ class SdlPlatform final : public extension::Platform {
        offered. */
 
   void set_cursor(const extension::CursorSpec& cursor) override;
-  /*!< SDL's system cursor nearest to the BCursorID, or a
+  /*!< SDL's system cursor nearest to the StandardCursor, or a
        color cursor of the image; the transparent pixel for
-       NoCursor. */
+       no_cursor. */
   void set_cursor_visible(bool visible) override;
   /*!< SDL_ShowCursor() or SDL_HideCursor(). */
   std::expected<void, Error> show_file_dialog(
@@ -117,13 +117,13 @@ class SdlPlatform final : public extension::Platform {
       const extension::NotificationSpec& spec) override;
   /*!< The system's notifications: under Linux
        org.freedesktop.Notifications on the session bus
-       (NotSupported without one; after it went away a
-       new connection, IoError for a notification on
+       (not_supported without one; after it went away a
+       new connection, io_error for a notification on
        the lost one), under Windows a
        balloon of an icon in the notification area
        (Shell_NotifyIcon(), shown as a toast), under
        macOS UNUserNotificationCenter, in an
-       application bundle only (NotSupported
+       application bundle only (not_supported
        otherwise). */
   void set_app_metadata(const extension::AppMetadata& metadata) override;
   /*!< SDL_SetAppMetadata(): the ID names the windows

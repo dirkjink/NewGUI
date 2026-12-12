@@ -60,7 +60,7 @@ PlatformRegistry::create(std::string_view name) const {
     std::scoped_lock lock(lock_);
     const auto found = std::ranges::find(entries_, name, &Entry::name);
     if (found == entries_.end()) {
-      return Failure(ErrorCode::NotFound,
+      return failure(ErrorCode::not_found,
                      "no such platform: " + std::string(name));
     }
     factory = found->factory;
@@ -75,7 +75,7 @@ PlatformRegistry::create_preferred(std::string_view preferred) const {
     return create(preferred);
   }
   if (const std::optional<std::string> named =
-          detail::EnvironmentVariable("NGUI_PLATFORM");
+          ngui::details::environment_variable("NGUI_PLATFORM");
       named.has_value() && !named->empty()) {
     return create(*named);
   }
@@ -96,8 +96,8 @@ PlatformRegistry::create_preferred(std::string_view preferred) const {
     }
     last = platform.error();
   }
-  return Failure(
-      ErrorCode::NotFound,
+  return failure(
+      ErrorCode::not_found,
       last.has_value() ? last->message : std::string("no platform registered"));
 }
 

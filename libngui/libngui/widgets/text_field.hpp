@@ -41,16 +41,16 @@ class TextView;
 class NGUI_EXPORT TextField : public Control {
  public:
   TextField(gfx::Rect frame, std::string_view name, std::string_view label,
-            std::string_view text, std::unique_ptr<BMessage> message,
+            std::string_view text, std::unique_ptr<Message> message,
             BResizingMode resizing_mode = kFollowLeftTop,
             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A text control at \a frame, as high as it needs. */
   TextField(std::string_view name, std::string_view label,
-            std::string_view text, std::unique_ptr<BMessage> message,
+            std::string_view text, std::unique_ptr<Message> message,
             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A text control for a layout. */
   TextField(std::string_view label, std::string_view text,
-            std::unique_ptr<BMessage> message);
+            std::unique_ptr<Message> message);
   /*!< An unnamed text control for a layout. */
   ~TextField() override;
   /*!< Destroys the control and its text view. */
@@ -67,9 +67,9 @@ class NGUI_EXPORT TextField : public Control {
   TextView* text_view() const;
   /*!< The text view of the field. */
 
-  virtual void set_modification_message(std::unique_ptr<BMessage> message);
+  virtual void set_modification_message(std::unique_ptr<Message> message);
   /*!< Sent on every change of the text. */
-  BMessage* modification_message() const;
+  Message* modification_message() const;
   /*!< The modification message, or nullptr. */
 
   virtual void set_alignment(BHorizontalAlignment label,
@@ -93,14 +93,14 @@ class NGUI_EXPORT TextField : public Control {
   void set_enabled(bool enable) override;
   /*!< Enables or disables the field too. */
   void WindowActivated(bool active) override;
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< Scripting: gets and sets the text as "Value"
        (Haiku) or "Text"; otherwise as Control's. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Its scripting properties; otherwise as Control's. */
-  std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
+  std::expected<void, Error> get_supported_suites(Message* data) override;
   /*!< "suite/vnd.Be-text-control" and Control's. */
 
   void GetPreferredSize(float* width, float* height) override;
@@ -131,7 +131,7 @@ class NGUI_EXPORT TextField : public Control {
       std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its text view's text runs. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< focus and click make its text view the focus; set_value
        ("value") sets the text as its text view's set_value
        (under its max_bytes() and disallow_char()) and invokes
@@ -167,7 +167,7 @@ class NGUI_EXPORT TextField : public Control {
   look::Insets margin() const;
 
   details::TextInput* text_ = nullptr;
-  std::unique_ptr<BMessage> modification_message_;
+  std::unique_ptr<Message> modification_message_;
   BHorizontalAlignment label_align_ = BHorizontalAlignment::Left;
   float divider_ = 0;
   LayoutData layout_data_;

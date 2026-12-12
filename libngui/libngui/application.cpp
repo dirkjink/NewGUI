@@ -50,7 +50,7 @@ namespace {
 // Desktop Entry Specification asks of the names of desktop files (those of
 // D-Bus: at least two parts joined by ".", each of letters, digits, "_" and
 // "-" and not starting with a digit; at most 255 characters).
-bool IsAppId(std::string_view id) {
+bool is_app_id(std::string_view id) {
   if (id.empty() || id.size() > 255) {
     return false;
   }
@@ -76,99 +76,99 @@ bool IsAppId(std::string_view id) {
 
 // The one application of the process, as its messenger; the object itself
 // is not reachable from other threads.
-std::mutex sLock;
-bool sExists = false;
-BMessenger sMessenger;
-std::string sSignature;
-platform::extension::Platform* sPlatform = nullptr;
-// the calls of other threads that hold sPlatform (detail::PlatformUse);
+std::mutex application_lock;
+bool exists = false;
+Messenger application_messenger;
+std::string application_signature;
+platform::extension::Platform* running_platform = nullptr;
+// the calls of other threads that hold running_platform (detail::PlatformUse);
 // signaled as the last one ends
-int sPlatformUses = 0;
-std::condition_variable sPlatformReleased;
-// whether the application is active (kAppActivated); floating windows
+int platform_uses = 0;
+std::condition_variable platform_released;
+// whether the application is active (msg_app_activated); floating windows
 // follow it
-std::atomic<bool> sAppActive = true;
+std::atomic<bool> app_active = true;
 // who draws the frames of new windows (from any thread)
-std::atomic<BWindowFrames> sWindowFrames = BWindowFrames::System;
+std::atomic<WindowFrames> window_frames_setting = WindowFrames::system;
 // the look whose frames the windows get (empty: their own look's); a lock of
 // its own, as windows read it from their threads
-std::mutex sWindowFramesLookLock;
-std::string sWindowFramesLook;
+std::mutex window_frames_look_lock;
+std::string window_frames_look_setting;
 // which colors the application shows (from any thread)
-std::atomic<BColorScheme> sColorScheme = BColorScheme::System;
-std::atomic<BAccentColor> sAccentColor = BAccentColor::System;
-// The application's own accent color (BAccentColor::Custom); a lock of its
-// own, as ApplyColorScheme() reads it from any thread
-std::mutex sCustomAccentLock;
-gfx::Color sCustomAccent{};
-std::atomic<gfx::extension::Blending> sBlending =
+std::atomic<ColorScheme> color_scheme_setting = ColorScheme::system;
+std::atomic<AccentColor> accent_color_setting = AccentColor::system;
+// The application's own accent color (AccentColor::custom); a lock of its
+// own, as apply_color_scheme() reads it from any thread
+std::mutex custom_accent_lock;
+gfx::Color custom_accent{};
+std::atomic<gfx::extension::Blending> blending_setting =
     gfx::extension::Blending::encoded;
 // which key of a PC keyboard is Command (from any thread: the platform's
 // events, the menus' symbols)
-std::atomic<BCommandKey> sCommandKey = BCommandKey::Alt;
+std::atomic<CommandKey> command_key_setting = CommandKey::alt;
 
-// How long the end of Run() waits for the loopers and for the platform's
+// How long the end of run() waits for the loopers and for the platform's
 // callers before it says so.
-constexpr std::chrono::seconds kEndingPatience{10};
+constexpr std::chrono::seconds ending_patience{10};
 
-bool IsApplicationSignature(std::string_view signature) {
-  constexpr std::string_view kPrefix = "application/";
-  return signature.size() > kPrefix.size() && signature.starts_with(kPrefix);
+bool is_application_signature(std::string_view signature) {
+  constexpr std::string_view prefix = "application/";
+  return signature.size() > prefix.size() && signature.starts_with(prefix);
 }
 
 }  // namespace
 
 // The platform as event source of the application's loop.
-class BApplication::PlatformEvents : public BLooper::EventSource {
+class Application::PlatformEvents : public Looper::EventSource {
  public:
   explicit PlatformEvents(platform::extension::Platform& platform)
-      : fPlatform(platform) {}
+      : platform_(platform) {}
 
-  void ProcessEvents() override { fPlatform.process_events(); }
+  void process_events() override { platform_.process_events(); }
 
-  void WaitForEvents() override { fPlatform.wait_for_events(); }
+  void wait_for_events() override { platform_.wait_for_events(); }
 
-  void Wake() override { fPlatform.wake(); }
+  void wake() override { platform_.wake(); }
 
  private:
-  platform::extension::Platform& fPlatform;
+  platform::extension::Platform& platform_;
 };
 
-BApplication::BApplication(std::string_view signature, int argc, char** argv)
-    : BLooper("application"),
-      fSignature(signature),
-      fValidSignature(IsApplicationSignature(signature)) {
+Application::Application(std::string_view signature, int argc, char** argv)
+    : Looper("application"),
+      signature_(signature),
+      valid_signature_(is_application_signature(signature)) {
   for (int i = 1; i < argc && argv != nullptr; i++) {
     if (argv[i] != nullptr) {
-      fArguments.emplace_back(argv[i]);
+      arguments_.emplace_back(argv[i]);
     }
   }
   {
-    std::scoped_lock lock(sLock);
-    if (!sExists) {
-      sExists = true;
-      sMessenger = BMessenger(this);
+    std::scoped_lock lock(application_lock);
+    if (!exists) {
+      exists = true;
+      application_messenger = Messenger(this);
       // active until told otherwise (floating windows show)
-      sAppActive = true;
-      sSignature = fSignature;
-      fRegistered = true;
+      app_active = true;
+      application_signature = signature_;
+      registered_ = true;
     }
   }
   // Look plugins from the directories in NGUI_LOOK_PATH (specification
   // 18.6), before the look is chosen, so that the setting may name one;
   // separated as PATH is (";" under Windows, ":" elsewhere).
   if (const std::optional<std::string> path =
-          detail::EnvironmentVariable("NGUI_LOOK_PATH");
+          details::environment_variable("NGUI_LOOK_PATH");
       path.has_value() && !path->empty()) {
 #if defined(_WIN32)
-    constexpr char kSeparator = ';';
+    constexpr char separator = ';';
 #else
-    constexpr char kSeparator = ':';
+    constexpr char separator = ':';
 #endif
     std::size_t start = 0;
     while (start <= path->size()) {
       const std::size_t end =
-          std::min(path->find(kSeparator, start), path->size());
+          std::min(path->find(separator, start), path->size());
       if (end > start) {
         const look::LookPluginReport report =
             look::LookRegistry::get_default().load_plugins(
@@ -184,7 +184,7 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
   // until there are settings the environment variable NGUI_CONTROL_LOOK;
   // a look that does not fit the backend falls back to "be" (L9).
   if (const std::optional<std::string> look =
-          detail::EnvironmentVariable("NGUI_CONTROL_LOOK");
+          details::environment_variable("NGUI_CONTROL_LOOK");
       look.has_value() && !look->empty()) {
     const auto selection =
         look::LookRegistry::get_default().select_at_start(*look);
@@ -192,65 +192,66 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
       std::fprintf(stderr, "ngui: %s\n", selection->warning.c_str());
     }
   }
-  // the frames of the windows (BWindowFrames)
+  // the frames of the windows (WindowFrames)
   if (const std::optional<std::string> frames =
-          detail::EnvironmentVariable("NGUI_WINDOW_FRAMES")) {
+          details::environment_variable("NGUI_WINDOW_FRAMES")) {
     if (*frames == "look") {
-      sWindowFrames = BWindowFrames::Look;
+      window_frames_setting = WindowFrames::look;
     } else if (frames->starts_with("look:") && frames->size() > 5) {
-      sWindowFrames = BWindowFrames::Look;
-      std::scoped_lock lock(sWindowFramesLookLock);
-      sWindowFramesLook = frames->substr(5);
+      window_frames_setting = WindowFrames::look;
+      std::scoped_lock lock(window_frames_look_lock);
+      window_frames_look_setting = frames->substr(5);
     } else if (*frames == "system") {
-      sWindowFrames = BWindowFrames::System;
+      window_frames_setting = WindowFrames::system;
     }
   }
-  // the colors (BColorScheme)
+  // the colors (ColorScheme)
   if (const std::optional<std::string> scheme =
-          detail::EnvironmentVariable("NGUI_COLOR_SCHEME")) {
+          details::environment_variable("NGUI_COLOR_SCHEME")) {
     if (*scheme == "light") {
-      sColorScheme = BColorScheme::Light;
+      color_scheme_setting = ColorScheme::light;
     } else if (*scheme == "dark") {
-      sColorScheme = BColorScheme::Dark;
+      color_scheme_setting = ColorScheme::dark;
     } else if (*scheme == "system") {
-      sColorScheme = BColorScheme::System;
+      color_scheme_setting = ColorScheme::system;
     }
   }
-  // whose accent color (BAccentColor)
+  // whose accent color (AccentColor)
   if (const std::optional<std::string> accent =
-          detail::EnvironmentVariable("NGUI_ACCENT_COLOR")) {
+          details::environment_variable("NGUI_ACCENT_COLOR")) {
     if (*accent == "system") {
-      sAccentColor = BAccentColor::System;
+      accent_color_setting = AccentColor::system;
     } else if (*accent == "look") {
-      sAccentColor = BAccentColor::Look;
+      accent_color_setting = AccentColor::look;
     } else if (const std::optional<gfx::Color> color =
-                   detail::ParseHexColor(*accent)) {
-      std::scoped_lock lock(sCustomAccentLock);
-      sCustomAccent = *color;
-      sAccentColor = BAccentColor::Custom;
+                   details::parse_hex_color(*accent)) {
+      std::scoped_lock lock(custom_accent_lock);
+      custom_accent = *color;
+      accent_color_setting = AccentColor::custom;
     }
   }
   // how the windows blend (specification 24.1)
   if (const std::optional<std::string> blending =
-          detail::EnvironmentVariable("NGUI_BLENDING")) {
+          details::environment_variable("NGUI_BLENDING")) {
     if (*blending == "linear") {
-      sBlending = gfx::extension::Blending::linear;
+      blending_setting = gfx::extension::Blending::linear;
     } else if (*blending == "encoded") {
-      sBlending = gfx::extension::Blending::encoded;
+      blending_setting = gfx::extension::Blending::encoded;
     }
   }
-  // which key is Command (BCommandKey)
+  // which key is Command (CommandKey)
   if (const std::optional<std::string> key =
-          detail::EnvironmentVariable("NGUI_COMMAND_KEY")) {
+          details::environment_variable("NGUI_COMMAND_KEY")) {
     if (*key == "ctrl") {
-      sCommandKey = BCommandKey::Control;
+      command_key_setting = CommandKey::control;
     } else if (*key == "alt") {
-      sCommandKey = BCommandKey::Alt;
+      command_key_setting = CommandKey::alt;
     }
   }
   // Remote control only when asked (rule T4): here by the environment.
-  if (detail::EnvironmentVariable("NGUI_REMOTE_CONTROL").value_or("") == "1") {
-    if (const auto path = EnableRemoteControl(); !path.has_value()) {
+  if (details::environment_variable("NGUI_REMOTE_CONTROL").value_or("") ==
+      "1") {
+    if (const auto path = enable_remote_control(); !path.has_value()) {
       std::fprintf(stderr, "ngui: remote control: %s\n",
                    path.error().message.c_str());
     }
@@ -258,143 +259,144 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
   // Recording only when asked (rule T5): here by the environment, which
   // whoever sets it agrees to.
   if (const std::optional<std::string> file =
-          detail::EnvironmentVariable("NGUI_RECORD");
+          details::environment_variable("NGUI_RECORD");
       file.has_value() && !file->empty()) {
-    if (const auto started = StartRecording(*file); !started.has_value()) {
+    if (const auto started = start_recording(*file); !started.has_value()) {
       std::fprintf(stderr, "ngui: recording: %s\n",
                    started.error().message.c_str());
     }
   }
 }
 
-BApplication::~BApplication() {
+Application::~Application() {
   // no requests any more, before the looper goes
-  fRemote.reset();
-  if (const auto stopped = StopRecording(); !stopped.has_value()) {
+  remote_.reset();
+  if (const auto stopped = stop_recording(); !stopped.has_value()) {
     std::fprintf(stderr, "ngui: recording: %s\n",
                  stopped.error().message.c_str());
   }
-  fPulseRunner.reset();
-  std::scoped_lock lock(sLock);
-  if (fRegistered) {
-    sExists = false;
-    sMessenger = BMessenger();
-    sSignature.clear();
+  pulse_runner_.reset();
+  std::scoped_lock lock(application_lock);
+  if (registered_) {
+    exists = false;
+    application_messenger = Messenger();
+    application_signature.clear();
   }
 }
 
-std::expected<void, Error> BApplication::UsePlatform(
+std::expected<void, Error> Application::use_platform(
     std::unique_ptr<platform::extension::Platform> platform) {
   if (platform == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no platform");
+    return failure(ErrorCode::invalid_argument, "no platform");
   }
-  if (Thread() != std::thread::id()) {
-    return Failure(ErrorCode::InvalidArgument, "the application runs already");
+  if (thread() != std::thread::id()) {
+    return failure(ErrorCode::invalid_argument, "the application runs already");
   }
-  fPlatform = std::move(platform);
-  fPlatform->set_app_metadata(fAppMetadata);
+  platform_ = std::move(platform);
+  platform_->set_app_metadata(app_metadata_);
   return {};
 }
 
-std::expected<void, Error> BApplication::UsePlatform(std::string_view name) {
+std::expected<void, Error> Application::use_platform(std::string_view name) {
   auto platform =
       platform::PlatformRegistry::get_default().create_preferred(name);
   if (!platform.has_value()) {
     return std::unexpected(platform.error());
   }
-  return UsePlatform(std::move(*platform));
+  return use_platform(std::move(*platform));
 }
 
-std::expected<void, Error> BApplication::SetAppMetadata(
+std::expected<void, Error> Application::set_app_metadata(
     std::string_view name, std::string_view version, std::string_view id) {
-  if (Thread() != std::thread::id()) {
-    return Failure(ErrorCode::InvalidArgument, "the application runs already");
+  if (thread() != std::thread::id()) {
+    return failure(ErrorCode::invalid_argument, "the application runs already");
   }
-  if (!id.empty() && !IsAppId(id)) {
-    return Failure(
-        ErrorCode::InvalidArgument,
+  if (!id.empty() && !is_app_id(id)) {
+    return failure(
+        ErrorCode::invalid_argument,
         "not an application ID in reverse DNS: \"" + std::string(id) + "\"");
   }
-  fAppMetadata = {std::string(name), std::string(version), std::string(id)};
-  if (fPlatform != nullptr) {
-    fPlatform->set_app_metadata(fAppMetadata);
+  app_metadata_ = {std::string(name), std::string(version), std::string(id)};
+  if (platform_ != nullptr) {
+    platform_->set_app_metadata(app_metadata_);
   }
   return {};
 }
 
-const platform::extension::AppMetadata& BApplication::AppMetadata() const {
-  return fAppMetadata;
+const platform::extension::AppMetadata& Application::app_metadata() const {
+  return app_metadata_;
 }
 
-platform::extension::Platform* BApplication::Platform() const {
-  return fPlatform.get();
+platform::extension::Platform* Application::platform() const {
+  return platform_.get();
 }
 
-std::expected<void, Error> BApplication::InitCheck() const {
-  if (!fValidSignature) {
-    return Failure(ErrorCode::InvalidArgument,
-                   "not an application signature: \"" + fSignature + "\"");
+std::expected<void, Error> Application::init_check() const {
+  if (!valid_signature_) {
+    return failure(ErrorCode::invalid_argument,
+                   "not an application signature: \"" + signature_ + "\"");
   }
-  if (!fRegistered) {
-    return Failure(ErrorCode::InvalidArgument, "there is another application");
+  if (!registered_) {
+    return failure(ErrorCode::invalid_argument, "there is another application");
   }
   return {};
 }
 
-int BApplication::Run() {
-  if (!InitCheck().has_value()) {
+int Application::run() {
+  if (!init_check().has_value()) {
     return 1;
   }
-  if (!fArguments.empty()) {
-    BMessage arguments(kArgvReceived);
-    (void)arguments.AddInt32("argc",
-                             static_cast<std::int32_t>(fArguments.size() + 1));
-    for (const std::string& argument : fArguments) {
-      (void)arguments.AddString("argv", argument);
+  if (!arguments_.empty()) {
+    Message arguments(msg_argv_received);
+    (void)arguments.add_int32("argc",
+                              static_cast<std::int32_t>(arguments_.size() + 1));
+    for (const std::string& argument : arguments_) {
+      (void)arguments.add_string("argv", argument);
     }
-    (void)PostMessage(arguments, this);
+    (void)post_message(arguments, this);
   }
-  (void)PostMessage(BMessage(kReadyToRun), this);
-  // NewGUI: while this thread waits for a window (its QuitRequested(), the
+  (void)post_message(Message(msg_ready_to_run), this);
+  // NewGUI: while this thread waits for a window (its quit_requested(), the
   // end below, a synchronous send), the platform's work for the main
   // thread goes on: the window may be waiting for it, e.g. for the
-  // platform window of an alert it makes in its QuitRequested().
-  std::optional<WaitingWork> waitingWork;
-  if (fPlatform == nullptr) {
-    _RunOnThisThread();
+  // platform window of an alert it makes in its quit_requested().
+  std::optional<details::WaitingWork> waiting_work;
+  if (platform_ == nullptr) {
+    run_on_this_thread();
   } else {
-    waitingWork.emplace(
-        [platform = fPlatform.get()] { platform->run_queued_work(); });
+    waiting_work.emplace(
+        [platform = platform_.get()] { platform->run_queued_work(); });
     {
-      std::scoped_lock lock(sLock);
-      sPlatform = fPlatform.get();
+      std::scoped_lock lock(application_lock);
+      running_platform = platform_.get();
     }
     // the process's cursor on the new platform
-    detail::CursorState::Default().PlatformChanged();
+    details::CursorState::get_default().platform_changed();
     // the colors of the system's choice
-    detail::ApplyColorScheme();
-    PlatformEvents events(*fPlatform);
-    _RunOnThisThread(&events);
+    details::apply_color_scheme();
+    PlatformEvents events(*platform_);
+    run_on_this_thread(&events);
   }
   // The windows go before the application, and before its platform:
   // quit without asking, as Haiku's _QuitAllWindows(true). NewGUI: not
   // one that never ran, which has no thread to end it (its owner
   // destroys it).
-  for (const BMessenger& window : Windows()) {
-    const std::shared_ptr<LooperPort> port = window.fPort.lock();
-    if (port == nullptr || !port->HasStarted()) {
+  for (const Messenger& window : windows()) {
+    const std::shared_ptr<details::LooperPort> port = window.port_.lock();
+    if (port == nullptr || !port->has_started()) {
       continue;
     }
-    if (window.SendMessage(kQuitNow).has_value()) {
-      (void)window.WaitForLooperQuit();
+    if (window.send_message(details::quit_now).has_value()) {
+      (void)window.wait_for_looper_quit();
     }
   }
   // NewGUI: so do the other loopers, which in Haiku end with the team.
-  // Run() returns once their threads have ended, thread_local objects
+  // run() returns once their threads have ended, thread_local objects
   // destroyed, so that nothing of theirs runs on while main() returns
   // (static destruction, look plugins unloaded); the platform stays
   // meanwhile, for a looper that needs it as it quits.
-  const std::vector<std::string> left = LooperThreads::QuitAll(kEndingPatience);
+  const std::vector<std::string> left =
+      details::LooperThreads::quit_all(ending_patience);
   if (!left.empty()) {
     std::string names;
     for (const std::string& name : left) {
@@ -409,230 +411,231 @@ int BApplication::Run() {
   {
     // NewGUI: no new calls of other threads get the platform; those
     // that have it end first, served with the work they queue for
-    // the main thread (waitingWork), since the platform goes with the
+    // the main thread (waiting_work), since the platform goes with the
     // application.
-    std::unique_lock lock(sLock);
-    sPlatform = nullptr;
-    const auto released = [] { return sPlatformUses == 0; };
-    if (!WaitServingWork(sPlatformReleased, lock, kEndingPatience, released)) {
+    std::unique_lock lock(application_lock);
+    running_platform = nullptr;
+    const auto released = [] { return platform_uses == 0; };
+    if (!details::wait_serving_work(platform_released, lock, ending_patience,
+                                    released)) {
       std::fprintf(stderr,
                    "ngui: the application waits for %d platform calls of other "
                    "threads\n",
-                   sPlatformUses);
-      (void)WaitServingWork(sPlatformReleased, lock,
-                            BMessenger::kInfiniteTimeout, released);
+                   platform_uses);
+      (void)details::wait_serving_work(platform_released, lock,
+                                       Messenger::infinite_timeout, released);
     }
   }
-  detail::CursorState::Default().PlatformChanged();
-  fPulseRunner.reset();
+  details::CursorState::get_default().platform_changed();
+  pulse_runner_.reset();
   return 0;
 }
 
-void BApplication::DispatchMessage(BMessage* message, BHandler* handler) {
+void Application::dispatch_message(Message* message, Handler* handler) {
   if (handler != this) {
-    BLooper::DispatchMessage(message, handler);
+    Looper::dispatch_message(message, handler);
     return;
   }
   switch (message->what) {
-    case kArgvReceived: {
+    case msg_argv_received: {
       std::vector<std::string> arguments;
-      for (std::int32_t i = 0; message->HasString("argv", i); i++) {
-        arguments.emplace_back(*message->FindString("argv", i));
+      for (std::int32_t i = 0; message->has_string("argv", i); i++) {
+        arguments.emplace_back(*message->find_string("argv", i));
       }
-      ArgvReceived(arguments);
+      argv_received(arguments);
       break;
     }
-    case kReadyToRun:
-      ReadyToRun();
-      fLaunching = false;
+    case msg_ready_to_run:
+      ready_to_run();
+      launching_ = false;
       // The pulse starts once the application has launched.
-      SetPulseRate(fPulseRate);
+      set_pulse_rate(pulse_rate_);
       break;
-    case kPulse:
-      Pulse();
+    case msg_pulse:
+      pulse();
       break;
-    case kAboutRequested:
-      AboutRequested();
+    case msg_about_requested:
+      about_requested();
       break;
-    case kRefsReceived:
-      RefsReceived(message);
+    case msg_refs_received:
+      refs_received(message);
       break;
     // a drop without a window: files the system gives the application
     // to open (macOS: the Finder, the Dock icon), as Haiku's Tracker
     // sends B_REFS_RECEIVED
-    case kDropBegin:
-      fDroppedPaths.clear();
+    case msg_drop_begin:
+      dropped_paths_.clear();
       break;
-    case kDropFile:
-      if (const auto path = message->FindString("path"); path.has_value()) {
-        fDroppedPaths.emplace_back(*path);
+    case msg_drop_file:
+      if (const auto path = message->find_string("path"); path.has_value()) {
+        dropped_paths_.emplace_back(*path);
       }
       break;
-    case kDropComplete:
-      if (!fDroppedPaths.empty()) {
-        BMessage refs(kRefsReceived);
-        (void)refs.AddStrings("paths", fDroppedPaths);
-        fDroppedPaths.clear();
-        (void)PostMessage(refs);
+    case msg_drop_complete:
+      if (!dropped_paths_.empty()) {
+        Message refs(msg_refs_received);
+        (void)refs.add_strings("paths", dropped_paths_);
+        dropped_paths_.clear();
+        (void)post_message(refs);
       }
       break;
-    case kAppActivated: {
-      const bool active = message->GetBool("active", false);
-      sAppActive = active;
-      AppActivated(active);
+    case msg_app_activated: {
+      const bool active = message->get_bool("active", false);
+      app_active = active;
+      app_activated(active);
       // the windows show or hide their floating ones (FloatingApp)
-      for (const BMessenger& window : Windows()) {
-        (void)window.SendMessage(detail::kAppActiveChanged);
+      for (const Messenger& window : windows()) {
+        (void)window.send_message(details::app_active_changed);
       }
       break;
     }
     case platform::extension::system_colors_changed:
       // the user switched the system's colors
-      detail::ApplyColorScheme();
+      details::apply_color_scheme();
       break;
     default:
-      BLooper::DispatchMessage(message, handler);
+      Looper::dispatch_message(message, handler);
   }
 }
 
-void BApplication::ArgvReceived(std::span<const std::string>) {}
+void Application::argv_received(std::span<const std::string>) {}
 
-void BApplication::ReadyToRun() {}
+void Application::ready_to_run() {}
 
-void BApplication::Pulse() {}
+void Application::pulse() {}
 
-void BApplication::AppActivated(bool) {}
+void Application::app_activated(bool) {}
 
-void BApplication::AboutRequested() {}
+void Application::about_requested() {}
 
-void BApplication::RefsReceived(BMessage*) {}
+void Application::refs_received(Message*) {}
 
-bool BApplication::QuitRequested() {
+bool Application::quit_requested() {
   // As Haiku's _WindowQuitLoop(): a window that agrees quits on its own
-  // (BLooper::DispatchMessage()), so the answer is all that is needed.
-  for (const BMessenger& window : Windows()) {
+  // (Looper::dispatch_message()), so the answer is all that is needed.
+  for (const Messenger& window : windows()) {
     // NewGUI: a window that never ran has no thread to answer; it is
     // not asked (Haiku asks it on the calling thread, but here it
     // belongs to its owner).
-    const std::shared_ptr<LooperPort> port = window.fPort.lock();
-    if (port == nullptr || !port->HasStarted()) {
+    const std::shared_ptr<details::LooperPort> port = window.port_.lock();
+    if (port == nullptr || !port->has_started()) {
       continue;
     }
-    BMessage reply;
-    if (!window.SendMessage(BMessage(kQuitRequested), &reply).has_value()) {
+    Message reply;
+    if (!window.send_message(Message(msg_quit_requested), &reply).has_value()) {
       continue;
     }
-    if (reply.what == kReply && !reply.GetBool("result", true)) {
+    if (reply.what == msg_reply && !reply.get_bool("result", true)) {
       return false;
     }
   }
   return true;
 }
 
-std::int32_t BApplication::CountWindows() const {
-  return static_cast<std::int32_t>(Windows().size());
+std::int32_t Application::count_windows() const {
+  return static_cast<std::int32_t>(windows().size());
 }
 
-std::vector<BMessenger> BApplication::Windows() const {
+std::vector<Messenger> Application::windows() const {
   return BWindow::_Windows();
 }
 
-BMessenger BApplication::WindowAt(std::int32_t index) const {
-  const std::vector<BMessenger> windows = Windows();
+Messenger Application::window_at(std::int32_t index) const {
+  const std::vector<Messenger> windows = this->windows();
   if (index < 0 || static_cast<std::size_t>(index) >= windows.size()) {
     return {};
   }
   return windows[static_cast<std::size_t>(index)];
 }
 
-BAppInfo BApplication::GetAppInfo() const {
-  return BAppInfo{fSignature, detail::ProcessId(), Thread(),
-                  detail::ExecutablePath()};
+AppInfo Application::get_app_info() const {
+  return AppInfo{signature_, details::process_id(), thread(),
+                 details::executable_path()};
 }
 
-void BApplication::SetPulseRate(Clock::Time rate) {
-  fPulseRate = rate > Clock::Time::zero() ? rate : Clock::Time::zero();
-  fPulseRunner.reset();
-  if (fPulseRate > Clock::Time::zero() && !IsLaunching()) {
-    fPulseRunner = std::make_unique<BMessageRunner>(
-        BMessenger(this), BMessage(kPulse), fPulseRate);
+void Application::set_pulse_rate(Clock::Time rate) {
+  pulse_rate_ = rate > Clock::Time::zero() ? rate : Clock::Time::zero();
+  pulse_runner_.reset();
+  if (pulse_rate_ > Clock::Time::zero() && !is_launching()) {
+    pulse_runner_ = std::make_unique<MessageRunner>(
+        Messenger(this), Message(msg_pulse), pulse_rate_);
   }
 }
 
-Clock::Time BApplication::PulseRate() const { return fPulseRate; }
+Clock::Time Application::pulse_rate() const { return pulse_rate_; }
 
-bool BApplication::IsLaunching() const { return fLaunching; }
+bool Application::is_launching() const { return launching_; }
 
-const std::string& BApplication::Signature() const { return fSignature; }
+const std::string& Application::signature() const { return signature_; }
 
-bool detail::AppIsActive() { return sAppActive; }
+bool details::app_is_active() { return app_active; }
 
-BMessenger AppMessenger() {
-  std::scoped_lock lock(sLock);
-  return sMessenger;
+Messenger app_messenger() {
+  std::scoped_lock lock(application_lock);
+  return application_messenger;
 }
 
-void BApplication::SetColorScheme(BColorScheme scheme) {
-  sColorScheme = scheme;
-  detail::ApplyColorScheme();
+void Application::set_color_scheme(ColorScheme scheme) {
+  color_scheme_setting = scheme;
+  details::apply_color_scheme();
 }
 
-BColorScheme BApplication::ColorScheme() { return sColorScheme; }
+ColorScheme Application::color_scheme() { return color_scheme_setting; }
 
-void BApplication::SetAccentColor(BAccentColor accent) {
-  sAccentColor = accent;
-  detail::ApplyColorScheme();
+void Application::set_accent_color(AccentColor accent) {
+  accent_color_setting = accent;
+  details::apply_color_scheme();
 }
 
-void BApplication::SetAccentColor(const gfx::Color& color) {
+void Application::set_accent_color(const gfx::Color& color) {
   {
-    std::scoped_lock lock(sCustomAccentLock);
-    sCustomAccent = color;
+    std::scoped_lock lock(custom_accent_lock);
+    custom_accent = color;
   }
-  sAccentColor = BAccentColor::Custom;
-  detail::ApplyColorScheme();
+  accent_color_setting = AccentColor::custom;
+  details::apply_color_scheme();
 }
 
-BAccentColor BApplication::AccentColor() { return sAccentColor; }
+AccentColor Application::accent_color() { return accent_color_setting; }
 
-gfx::Color BApplication::CustomAccentColor() {
-  std::scoped_lock lock(sCustomAccentLock);
-  return sCustomAccent;
+gfx::Color Application::custom_accent_color() {
+  std::scoped_lock lock(custom_accent_lock);
+  return custom_accent;
 }
 
-void BApplication::SetBlending(gfx::extension::Blending blending) {
-  if (sBlending.exchange(blending) == blending) {
+void Application::set_blending(gfx::extension::Blending blending) {
+  if (blending_setting.exchange(blending) == blending) {
     return;
   }
-  detail::PostToWindows(kBlendingChanged);
+  detail::PostToWindows(msg_blending_changed);
 }
 
-gfx::extension::Blending BApplication::Blending() { return sBlending; }
+gfx::extension::Blending Application::blending() { return blending_setting; }
 
-void BApplication::SetCommandKey(BCommandKey key) { sCommandKey = key; }
+void Application::set_command_key(CommandKey key) { command_key_setting = key; }
 
-BCommandKey BApplication::CommandKey() { return sCommandKey; }
+CommandKey Application::command_key() { return command_key_setting; }
 
-void detail::ApplyColorScheme() {
+void details::apply_color_scheme() {
   // Haiku's light or dark ui colors, by the application's choice or the
   // system's; following the system, with its accent color too, unless the
-  // application keeps the look's (BAccentColor::Look) or has its own
-  // (BAccentColor::Custom, in every scheme). NewGUI: the current look's
+  // application keeps the look's (AccentColor::look) or has its own
+  // (AccentColor::custom, in every scheme). NewGUI: the current look's
   // colors instead, if it has its own.
-  bool dark = sColorScheme == BColorScheme::Dark;
+  bool dark = color_scheme_setting == ColorScheme::dark;
   std::optional<gfx::Color> accent;
-  if (sColorScheme == BColorScheme::System) {
-    const PlatformUse use;
-    if (platform::extension::Platform* platform = use.Get()) {
+  if (color_scheme_setting == ColorScheme::system) {
+    const details::PlatformUse use;
+    if (platform::extension::Platform* platform = use.get()) {
       dark = platform->color_scheme() ==
              platform::extension::SystemColorScheme::dark;
-      if (sAccentColor == BAccentColor::System) {
+      if (accent_color_setting == AccentColor::system) {
         accent = platform->accent_color();
       }
     }
   }
-  if (sAccentColor == BAccentColor::Custom) {
-    accent = BApplication::CustomAccentColor();
+  if (accent_color_setting == AccentColor::custom) {
+    accent = Application::custom_accent_color();
   }
   // NewGUI: the current look's colors, if it has its own (18.10)
   if (const std::shared_ptr<const look::ControlLook> look =
@@ -648,29 +651,29 @@ void detail::ApplyColorScheme() {
                                                 : base);
 }
 
-void BApplication::SetWindowFrames(BWindowFrames frames) {
-  SetWindowFrames(frames, {});
+void Application::set_window_frames(WindowFrames frames) {
+  set_window_frames(frames, {});
 }
 
-void BApplication::SetWindowFrames(BWindowFrames frames,
-                                   std::string_view frameLook) {
+void Application::set_window_frames(WindowFrames frames,
+                                    std::string_view frame_look) {
   {
-    std::scoped_lock lock(sWindowFramesLookLock);
-    sWindowFramesLook = frameLook;
+    std::scoped_lock lock(window_frames_look_lock);
+    window_frames_look_setting = frame_look;
   }
-  sWindowFrames = frames;
+  window_frames_setting = frames;
 }
 
-std::string BApplication::WindowFramesLook() {
-  std::scoped_lock lock(sWindowFramesLookLock);
-  return sWindowFramesLook;
+std::string Application::window_frames_look() {
+  std::scoped_lock lock(window_frames_look_lock);
+  return window_frames_look_setting;
 }
 
-BWindowFrames BApplication::WindowFrames() { return sWindowFrames; }
+WindowFrames Application::window_frames() { return window_frames_setting; }
 
-std::string detail::AppSignature() {
-  std::scoped_lock lock(sLock);
-  return sSignature;
+std::string details::app_signature() {
+  std::scoped_lock lock(application_lock);
+  return application_signature;
 }
 
 void platform::extension::PlatformWindow::activate() {}
@@ -688,7 +691,7 @@ void platform::extension::PlatformWindow::minimize(bool /* minimize*/) {}
 
 std::expected<void, Error> platform::extension::PlatformWindow::send_behind(
     platform::extension::PlatformWindow* /* other*/) {
-  return Failure(ErrorCode::NotSupported,
+  return failure(ErrorCode::not_supported,
                  "the window system does not restack windows");
 }
 
@@ -707,12 +710,14 @@ std::expected<void, Error> platform::extension::PlatformWindow::present_list(
     // The virtual's signature in platform.hpp.
     // NOLINTNEXTLINE(performance-unnecessary-value-param)
     gfx::DisplayListRef /* frame*/, const gfx::Color& /* clear*/) {
-  return Failure(ErrorCode::NotSupported, "the platform does not render lists");
+  return failure(ErrorCode::not_supported,
+                 "the platform does not render lists");
 }
 
 std::expected<platform::extension::ShownFrame, Error>
 platform::extension::PlatformWindow::read_shown_frame() {
-  return Failure(ErrorCode::NotSupported, "the platform does not render lists");
+  return failure(ErrorCode::not_supported,
+                 "the platform does not render lists");
 }
 
 bool platform::extension::PlatformWindow::can_drag_to_system() const {
@@ -724,7 +729,7 @@ platform::extension::PlatformWindow::start_system_drag(
     // The virtual's signature in platform.hpp.
     // NOLINTNEXTLINE(performance-unnecessary-value-param)
     std::vector<platform::extension::DragItem> /* items*/) {
-  return Failure(ErrorCode::NotSupported,
+  return failure(ErrorCode::not_supported,
                  "the platform has no drags to other applications");
 }
 
@@ -763,20 +768,22 @@ std::optional<gfx::Color> platform::extension::Platform::accent_color() const {
 void platform::extension::PlatformWindow::update_accessibility(
     const accessibility::AccessibleTree& /* tree*/) {}
 
-void BApplication::SetCursor(const BCursor& cursor) {
-  if (cursor.InitCheck().has_value()) {
-    detail::CursorState::Default().SetAppCursor(cursor.Shape());
+void Application::set_cursor(const Cursor& cursor) {
+  if (cursor.init_check().has_value()) {
+    details::CursorState::get_default().set_app_cursor(cursor.shape());
   }
 }
 
-void BApplication::ShowCursor() { detail::CursorState::Default().Show(); }
+void Application::show_cursor() { details::CursorState::get_default().show(); }
 
-void BApplication::HideCursor() { detail::CursorState::Default().Hide(); }
+void Application::hide_cursor() { details::CursorState::get_default().hide(); }
 
-void BApplication::ObscureCursor() { detail::CursorState::Default().Obscure(); }
+void Application::obscure_cursor() {
+  details::CursorState::get_default().obscure();
+}
 
-bool BApplication::IsCursorHidden() {
-  return detail::CursorState::Default().IsHidden();
+bool Application::is_cursor_hidden() {
+  return details::CursorState::get_default().is_hidden();
 }
 
 bool platform::extension::CursorSpec::operator==(
@@ -800,12 +807,12 @@ std::expected<void, Error> platform::extension::Platform::show_file_dialog(
     // The virtual's signature in platform.hpp.
     // NOLINTNEXTLINE(performance-unnecessary-value-param)
     std::function<void(platform::extension::FileDialogResult)> /* done*/) {
-  return Failure(ErrorCode::NotSupported, "no file dialogs");
+  return failure(ErrorCode::not_supported, "no file dialogs");
 }
 
 std::expected<void, Error> platform::extension::Platform::show_notification(
     const platform::extension::NotificationSpec& /* spec*/) {
-  return Failure(ErrorCode::NotSupported, "no notifications");
+  return failure(ErrorCode::not_supported, "no notifications");
 }
 
 void platform::extension::Platform::set_app_metadata(
@@ -813,41 +820,41 @@ void platform::extension::Platform::set_app_metadata(
 
 std::expected<void, Error> platform::extension::Platform::set_clipboard(
     const platform::extension::ClipboardData& /* data*/) {
-  return Failure(ErrorCode::NotSupported, "no clipboard");
+  return failure(ErrorCode::not_supported, "no clipboard");
 }
 
 std::expected<platform::extension::ClipboardData, Error>
 platform::extension::Platform::clipboard() const {
-  return Failure(ErrorCode::NotSupported, "no clipboard");
+  return failure(ErrorCode::not_supported, "no clipboard");
 }
 
 platform::extension::Platform* platform::extension::current() {
-  std::scoped_lock lock(sLock);
-  return sPlatform;
+  std::scoped_lock lock(application_lock);
+  return running_platform;
 }
 
-detail::PlatformUse::PlatformUse() {
-  std::scoped_lock lock(sLock);
-  fPlatform = sPlatform;
-  if (fPlatform != nullptr) {
-    sPlatformUses++;
+details::PlatformUse::PlatformUse() {
+  std::scoped_lock lock(application_lock);
+  platform_ = running_platform;
+  if (platform_ != nullptr) {
+    platform_uses++;
   }
 }
 
-detail::PlatformUse::~PlatformUse() {
-  if (fPlatform == nullptr) {
+details::PlatformUse::~PlatformUse() {
+  if (platform_ == nullptr) {
     return;
   }
   // signaled under the lock: the application may go on as soon as it
   // has the lock again
-  std::scoped_lock lock(sLock);
-  if (--sPlatformUses == 0) {
-    sPlatformReleased.notify_all();
+  std::scoped_lock lock(application_lock);
+  if (--platform_uses == 0) {
+    platform_released.notify_all();
   }
 }
 
-platform::extension::Platform* detail::PlatformUse::Get() const {
-  return fPlatform;
+platform::extension::Platform* details::PlatformUse::get() const {
+  return platform_;
 }
 
 // #pragma mark - Scripting
@@ -857,88 +864,92 @@ namespace {
 // Ported from Haiku: src/kits/app/Application.cpp (commit b1d497bb69),
 // sPropertyInfo without the loopers and the messenger lists, which cannot
 // be flattened for remote control.
-enum : std::uint32_t { kWindowByIndex = 1, kWindowByName, kApplicationItself };
+enum : std::uint32_t {
+  window_by_index = 1,
+  window_by_name,
+  application_itself
+};
 
-const std::vector<BPropertyInfoEntry> kApplicationProperties = {
+const std::vector<PropertyInfoEntry> application_properties = {
     {"Window",
      {},
-     {kIndexSpecifier, kReverseIndexSpecifier},
+     {index_specifier, reverse_index_specifier},
      "A window by index; leads on to its properties.",
-     kWindowByIndex,
+     window_by_index,
      {}},
     {"Window",
      {},
-     {kNameSpecifier},
+     {name_specifier},
      "A window by title; leads on to its properties.",
-     kWindowByName,
+     window_by_name,
      {}},
     {"Name",
-     {kGetProperty},
-     {kDirectSpecifier},
+     {msg_get_property},
+     {direct_specifier},
      "The application's signature.",
-     kApplicationItself,
-     {BTypeCode::String}},
+     application_itself,
+     {TypeCode::string}},
     {"Window",
-     {kCountProperties},
-     {kDirectSpecifier},
+     {msg_count_properties},
+     {direct_specifier},
      "How many windows it has.",
-     kApplicationItself,
-     {BTypeCode::Int32}},
+     application_itself,
+     {TypeCode::int32}},
 };
 
 }  // namespace
 
-void BApplication::MessageReceived(BMessage* message) {
-  if (message->HasSpecifiers()) {
-    const auto specifier = message->GetCurrentSpecifier();
+void Application::message_received(Message* message) {
+  if (message->has_specifiers()) {
+    const auto specifier = message->get_current_specifier();
     if (specifier.has_value()) {
       const std::int32_t match =
-          BPropertyInfo(kApplicationProperties)
-              .FindMatch(*message, specifier->index, specifier->form,
-                         specifier->property);
-      BMessage reply(kReply);
+          PropertyInfo(application_properties)
+              .find_match(*message, specifier->index, specifier->form,
+                          specifier->property);
+      Message reply(msg_reply);
       // the result first: the reply is passed by value, and compilers
       // evaluate arguments in different orders
       if (match == 2) {
-        const auto added = reply.AddString("result", fSignature);
-        detail::SendScriptingReply(*message, std::move(reply), added);
+        const auto added = reply.add_string("result", signature_);
+        details::send_scripting_reply(*message, std::move(reply), added);
         return;
       }
       if (match == 3) {
-        const auto added = reply.AddInt32("result", CountWindows());
-        detail::SendScriptingReply(*message, std::move(reply), added);
+        const auto added = reply.add_int32("result", count_windows());
+        details::send_scripting_reply(*message, std::move(reply), added);
         return;
       }
     }
   }
-  BLooper::MessageReceived(message);
+  Looper::message_received(message);
 }
 
-BHandler* BApplication::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                         const BMessage& specifier,
-                                         std::uint32_t form,
-                                         std::string_view property) {
+Handler* Application::resolve_specifier(Message* message, std::int32_t index,
+                                        const Message& specifier,
+                                        std::uint32_t form,
+                                        std::string_view property) {
   std::uint32_t data = 0;
-  if (BPropertyInfo(kApplicationProperties)
-          .FindMatch(*message, 0, form, property, &data) < 0) {
-    return BLooper::ResolveSpecifier(message, index, specifier, form, property);
+  if (PropertyInfo(application_properties)
+          .find_match(*message, 0, form, property, &data) < 0) {
+    return Looper::resolve_specifier(message, index, specifier, form, property);
   }
-  if (data == kApplicationItself) {
+  if (data == application_itself) {
     return this;
   }
 
   // The window is another looper: the message goes there itself, with
   // its reply still owed to the sender.
   const std::vector<detail::WindowEntry> windows = detail::WindowEntries();
-  std::optional<BMessenger> window;
-  if (data == kWindowByIndex) {
-    const std::int32_t at = detail::SpecifiedIndex(
+  std::optional<Messenger> window;
+  if (data == window_by_index) {
+    const std::int32_t at = details::specified_index(
         specifier, form, static_cast<std::int32_t>(windows.size()));
     if (at >= 0 && static_cast<std::size_t>(at) < windows.size()) {
       window = windows[static_cast<std::size_t>(at)].messenger;
     }
   } else {
-    const std::string_view title = specifier.GetString("name", "");
+    const std::string_view title = specifier.get_string("name", "");
     for (const detail::WindowEntry& entry : windows) {
       if (entry.title == title) {
         window = entry.messenger;
@@ -947,42 +958,42 @@ BHandler* BApplication::ResolveSpecifier(BMessage* message, std::int32_t index,
     }
   }
   if (!window.has_value()) {
-    ReplyScriptingError(
+    reply_scripting_error(
         *message,
-        data == kWindowByIndex
-            ? Error{ErrorCode::OutOfRange, "window index out of range"}
-            : Error{ErrorCode::NotFound,
+        data == window_by_index
+            ? Error{ErrorCode::out_of_range, "window index out of range"}
+            : Error{ErrorCode::not_found,
                     "no window \"" +
-                        std::string(specifier.GetString("name", "")) + "\""});
+                        std::string(specifier.get_string("name", "")) + "\""});
     return nullptr;
   }
-  (void)message->PopSpecifier();
-  std::unique_ptr<BMessage> forwarded = DetachCurrentMessage();
+  (void)message->pop_specifier();
+  std::unique_ptr<Message> forwarded = detach_current_message();
   if (forwarded != nullptr) {
-    (void)window->ForwardMessage(std::move(forwarded));
+    (void)window->forward_message(std::move(forwarded));
   }
   return nullptr;
 }
 
-std::expected<void, Error> BApplication::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> Application::get_supported_suites(Message* data) {
   if (data == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
-  if (auto added = data->AddString("suites", "suite/vnd.Be-application");
+  if (auto added = data->add_string("suites", "suite/vnd.Be-application");
       !added) {
     return added;
   }
-  if (auto added = data->AddMessage(
-          "messages", BPropertyInfo(kApplicationProperties).ToMessage());
+  if (auto added = data->add_message(
+          "messages", PropertyInfo(application_properties).to_message());
       !added) {
     return added;
   }
-  return BLooper::GetSupportedSuites(data);
+  return Looper::get_supported_suites(data);
 }
 
 // #pragma mark - Remote control
 
-std::expected<std::filesystem::path, Error> BApplication::EnableRemoteControl(
+std::expected<std::filesystem::path, Error> Application::enable_remote_control(
     const std::filesystem::path& directory) {
   std::filesystem::path where = directory;
   if (where.empty()) {
@@ -992,27 +1003,27 @@ std::expected<std::filesystem::path, Error> BApplication::EnableRemoteControl(
     }
     where = std::move(*found);
   }
-  fRemote.reset();
-  const std::int64_t process = detail::ProcessId();
+  remote_.reset();
+  const std::int64_t process = details::process_id();
   auto server = remote::details::RemoteServer::start(
-      remote::endpoint_path(where, fSignature, process), BMessenger(this));
+      remote::endpoint_path(where, signature_, process), Messenger(this));
   if (!server.has_value()) {
     return std::unexpected(server.error());
   }
-  fRemote = std::move(*server);
-  return fRemote->path();
+  remote_ = std::move(*server);
+  return remote_->path();
 }
 
-void BApplication::DisableRemoteControl() { fRemote.reset(); }
+void Application::disable_remote_control() { remote_.reset(); }
 
-std::filesystem::path BApplication::RemoteControlPath() const {
-  return fRemote != nullptr ? fRemote->path() : std::filesystem::path();
+std::filesystem::path Application::remote_control_path() const {
+  return remote_ != nullptr ? remote_->path() : std::filesystem::path();
 }
 
-std::expected<void, Error> BApplication::StartRecording(
+std::expected<void, Error> Application::start_recording(
     const std::filesystem::path& file) {
   remote::RecordingStart start;
-  start.signature = fSignature;
+  start.signature = signature_;
   if (const auto look = look::LookRegistry::default_look()) {
     start.look = std::string(look->info().id);
   }
@@ -1024,18 +1035,18 @@ std::expected<void, Error> BApplication::StartRecording(
       !started.has_value()) {
     return started;
   }
-  fRecording = true;
+  recording_ = true;
   return {};
 }
 
-std::expected<void, Error> BApplication::StopRecording() {
-  if (!fRecording) {
+std::expected<void, Error> Application::stop_recording() {
+  if (!recording_) {
     return {};
   }
-  fRecording = false;
+  recording_ = false;
   return remote::details::stop_recorder();
 }
 
-bool BApplication::IsRecording() const { return fRecording; }
+bool Application::is_recording() const { return recording_; }
 
 }  // namespace ngui

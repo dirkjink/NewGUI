@@ -182,7 +182,7 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   // Success criteria: The printers are the four destinations, then the
   // PDF printer, which is not the default; CUPS gets a job on Lab titled
   // "Squares" with copies=3 in application/pdf, the same bytes the PDF
-  // printer writes; Broken is IoError with CUPS's message.
+  // printer writes; Broken is io_error with CUPS's message.
   // Why it matters: On Linux, BSD and macOS printing goes through CUPS; a
   // job must reach the printer chosen, with its copies, as the document a
   // user would preview.
@@ -228,7 +228,7 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   EXPECT_TRUE(sent.starts_with("%PDF-"));
   EXPECT_EQ(sent, ReadFile(directory / "file.pdf"));
   ASSERT_FALSE(refused.has_value());
-  EXPECT_EQ(refused.error().code, ErrorCode::IoError);
+  EXPECT_EQ(refused.error().code, ErrorCode::io_error);
   EXPECT_NE(refused.error().message.find("the printer is broken"),
             std::string::npos);
 }
@@ -239,8 +239,8 @@ TEST(SkiaPrintTest, WithoutCupsThereIsOnlyThePdfPrinter) {
   // the system's printers on Windows); a job for a printer "Office" and
   // one on the PDF printer without a file.
   // Success criteria: Only the PDF printer, as default; "Office" is
-  // NotFound at begin_job(), the PDF printer without a file
-  // InvalidArgument.
+  // not_found at begin_job(), the PDF printer without a file
+  // invalid_argument.
   // Why it matters: A machine without CUPS still prints to PDF, and a
   // program learns why its printer is not there.
   //
@@ -266,9 +266,9 @@ TEST(SkiaPrintTest, WithoutCupsThereIsOnlyThePdfPrinter) {
   ASSERT_EQ(printers.size(), 1u);
   EXPECT_TRUE(printers[0].is_default);
   ASSERT_FALSE(unknown.has_value());
-  EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
   ASSERT_FALSE(withoutFile.has_value());
-  EXPECT_EQ(withoutFile.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(withoutFile.error().code, ErrorCode::invalid_argument);
 }
 
 TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
@@ -279,7 +279,7 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   // pages without a size or resolution.
   // Success criteria: 300 × 200 pixels at 72 dpi with the square's red at
   // (201, 21) and blue at (248, 68), white around; 400 × 267 at 96 dpi,
-  // looking like the PDF (compare_rasterizers()); InvalidArgument for the
+  // looking like the PDF (compare_rasterizers()); invalid_argument for the
   // wrong pages. The PDF comparison is skipped without pdftoppm.
   // Why it matters: On Windows pages reach the printer as these rasters;
   // they must show what the PDF shows.
@@ -326,7 +326,7 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   EXPECT_EQ(at96.height(), 267);
   for (const auto* wrong : {&noSize, &noDpi}) {
     ASSERT_FALSE(wrong->has_value());
-    EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
+    EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
   }
   if (!CanRaster()) {
     GTEST_SKIP() << "no pdftoppm";

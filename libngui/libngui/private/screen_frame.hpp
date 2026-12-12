@@ -21,8 +21,8 @@ namespace ngui {
 // Used to place menus and tooltips.
 inline compat::BRect ScreenFrameAt(gfx::Point where) {
   gfx::Rect frame{0, 0, 65536, 65536};
-  const detail::PlatformUse use;
-  if (platform::extension::Platform* platform = use.Get()) {
+  const details::PlatformUse use;
+  if (platform::extension::Platform* platform = use.get()) {
     const std::vector<platform::extension::DisplayInfo> displays =
         platform->displays();
     if (!displays.empty()) {

@@ -11,16 +11,16 @@
 
 #include <libngui/private/environment.hpp>
 
-namespace ngui::detail {
+namespace ngui::details {
 
-bool FrameTraceOn() {
+bool frame_trace_on() {
   static const bool on =
-      EnvironmentVariable("NGUI_TRACE_FRAME").value_or("") == "1";
+      environment_variable("NGUI_TRACE_FRAME").value_or("") == "1";
   return on;
 }
 
-void FrameTrace(std::string_view line) {
-  if (!FrameTraceOn()) {
+void frame_trace(std::string_view line) {
+  if (!frame_trace_on()) {
     return;
   }
   // whole lines from the window threads and the main thread
@@ -31,4 +31,4 @@ void FrameTrace(std::string_view line) {
   std::fflush(stderr);
 }
 
-}  // namespace ngui::detail
+}  // namespace ngui::details

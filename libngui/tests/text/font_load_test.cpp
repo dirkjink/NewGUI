@@ -63,7 +63,7 @@ TEST(FontLoadTest, AFontFileIsLoadedAndUnloaded) {
   // unloading it is the plain font at size 20, families() no longer lists
   // the family, the file is still among fonts() (text drawn in it stays
   // valid) and the second BFont measures in the plain font. Unloading again
-  // gives NotFound.
+  // gives not_found.
   // Why it matters: Haiku's programs bring fonts of their own
   // (Font::load_font()); they must be usable like the system's and go away
   // without breaking text already drawn.
@@ -108,7 +108,7 @@ TEST(FontLoadTest, AFontFileIsLoadedAndUnloaded) {
   EXPECT_TRUE(fileListedAfter);
   EXPECT_EQ(otherAfter, plainId);
   ASSERT_FALSE(again.has_value());
-  EXPECT_EQ(again.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(again.error().code, ErrorCode::not_found);
 }
 
 TEST(FontLoadTest, AFaceOfACollectionIsLoadedFromItsBytes) {
@@ -145,7 +145,7 @@ TEST(FontLoadTest, AFaceOfACollectionIsLoadedFromItsBytes) {
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
   EXPECT_FALSE(style->fixed);
-  EXPECT_TRUE(style->face.Has(text::FontFace::regular));
+  EXPECT_TRUE(style->face.has(text::FontFace::regular));
   // NOLINTEND(bugprone-unchecked-optional-access)
 }
 
@@ -154,10 +154,10 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
   // style exist), the Hebrew font twice, a file that does not exist, bytes
   // that are no font, a face the collection does not have; unload_font() of
   // the plain font; load_font() with a text system that cannot add fonts.
-  // Success criteria: InvalidArgument for the existing family and style
-  // and for the second Hebrew load, NotFound for the missing file, BadData
-  // for the bytes and the face, NotFound for unloading the plain font,
-  // NotSupported for the other text system; the font stays the plain font
+  // Success criteria: invalid_argument for the existing family and style
+  // and for the second Hebrew load, not_found for the missing file, bad_data
+  // for the bytes and the face, not_found for unloading the plain font,
+  // not_supported for the other text system; the font stays the plain font
   // of size 15 throughout.
   // Why it matters: A program's fonts come from files that may be missing
   // or broken; a failed load must not change the font.
@@ -192,19 +192,19 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
 
   // Then
   ASSERT_FALSE(bundled.has_value());
-  EXPECT_EQ(bundled.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(bundled.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(twice.has_value());
-  EXPECT_EQ(twice.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(twice.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(missing.has_value());
-  EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   ASSERT_FALSE(bytes.has_value());
-  EXPECT_EQ(bytes.error().code, ErrorCode::BadData);
+  EXPECT_EQ(bytes.error().code, ErrorCode::bad_data);
   ASSERT_FALSE(face.has_value());
-  EXPECT_EQ(face.error().code, ErrorCode::BadData);
+  EXPECT_EQ(face.error().code, ErrorCode::bad_data);
   ASSERT_FALSE(unload.has_value());
-  EXPECT_EQ(unload.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unload.error().code, ErrorCode::not_found);
   ASSERT_FALSE(unsupported.has_value());
-  EXPECT_EQ(unsupported.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(unsupported.error().code, ErrorCode::not_supported);
   EXPECT_TRUE(unchanged);
 }
 

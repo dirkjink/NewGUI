@@ -43,7 +43,7 @@ std::vector<std::string> split(std::string_view list) {
 
 // A variable of the environment, empty if it is not set.
 std::string environment(const char* name) {
-  return detail::EnvironmentVariable(name).value_or(std::string());
+  return ngui::details::environment_variable(name).value_or(std::string());
 }
 
 #ifdef _WIN32
@@ -151,7 +151,7 @@ std::vector<std::string> details::system_languages() {
 }
 
 std::string details::executable_directory() {
-  const std::filesystem::path path = detail::ExecutablePath();
+  const std::filesystem::path path = ngui::details::executable_path();
   if (path.empty()) {
     return {};
   }

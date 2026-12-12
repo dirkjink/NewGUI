@@ -39,7 +39,7 @@ constexpr float height_modifier = 10.0;
 
 OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
                          std::string_view label,
-                         std::unique_ptr<BMessage> message,
+                         std::unique_ptr<Message> message,
                          BResizingMode resizing_mode, BViewFlags flags)
     : OptionControl(frame, name, label, std::move(message), resizing_mode,
                     flags) {
@@ -50,7 +50,7 @@ OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
 
 OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
                          std::string_view label,
-                         std::unique_ptr<BMessage> message, bool fixed,
+                         std::unique_ptr<Message> message, bool fixed,
                          BResizingMode resizing_mode, BViewFlags flags)
     : OptionControl(frame, name, label, std::move(message), resizing_mode,
                     flags) {
@@ -60,7 +60,7 @@ OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
 }
 
 OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
-                         std::unique_ptr<BMessage> message, BViewFlags flags)
+                         std::unique_ptr<Message> message, BViewFlags flags)
     : OptionControl(name, label, std::move(message), flags) {
   // TODO: Is this really needed ? Without this, the view
   // doesn't get layoutted properly
@@ -88,8 +88,8 @@ bool OptionPopUp::get_option_at(std::int32_t index, std::string_view* out_name,
       }
       // NewGUI: left as it is without a value (Haiku's FindInt32());
       // it was read as the default, maybe uninitialized
-      if (out_value != nullptr && item->Message() != nullptr) {
-        if (const auto value = item->Message()->FindInt32("be:value")) {
+      if (out_value != nullptr && item->message() != nullptr) {
+        if (const auto value = item->message()->find_int32("be:value")) {
           *out_value = *value;
         }
       }
@@ -117,25 +117,25 @@ std::expected<void, Error> OptionPopUp::add_option_at(std::string_view name,
                                                       std::int32_t index) {
   Menu* menu = menu_field_->menu();
   if (menu == nullptr) {
-    return Failure(ErrorCode::NotFound, "no menu");
+    return failure(ErrorCode::not_found, "no menu");
   }
 
   const std::int32_t num_items = menu->count_items();
   if (index < 0 || index > num_items) {
-    return Failure(ErrorCode::OutOfRange, "no such index");
+    return failure(ErrorCode::out_of_range, "no such index");
   }
 
-  std::unique_ptr<BMessage> message = make_value_message(value);
+  std::unique_ptr<Message> message = make_value_message(value);
   if (message == nullptr) {
-    return Failure(ErrorCode::OutOfMemory, "no message");
+    return failure(ErrorCode::out_of_memory, "no message");
   }
 
   auto new_item = std::make_unique<MenuItem>(name, std::move(message));
   MenuItem* item = new_item.get();
   if (!menu->add_item(std::move(new_item), index)) {
-    return Failure(ErrorCode::OutOfMemory, "the item was not added");
+    return failure(ErrorCode::out_of_memory, "the item was not added");
   }
-  item->SetTarget(this);
+  item->set_target(this);
 
   // We didn't have any items before, so select the newly added one
   if (num_items == 0) {
@@ -162,8 +162,8 @@ void OptionPopUp::AttachedToWindow() {
   }
 }
 
-void OptionPopUp::MessageReceived(BMessage* message) {
-  OptionControl::MessageReceived(message);
+void OptionPopUp::message_received(Message* message) {
+  OptionControl::message_received(message);
 }
 
 void OptionPopUp::set_label(std::string_view text) {
@@ -188,8 +188,8 @@ void OptionPopUp::set_value(std::int32_t value) {
   const std::int32_t num_items = menu->count_items();
   for (std::int32_t i = 0; i < num_items; i++) {
     MenuItem* item = menu->item_at(i);
-    if (item != nullptr && item->Message() != nullptr) {
-      const std::int32_t item_value = item->Message()->GetInt32("be:value", 0);
+    if (item != nullptr && item->message() != nullptr) {
+      const std::int32_t item_value = item->message()->get_int32("be:value", 0);
       if (item_value == value) {
         item->set_marked(true);
         break;
@@ -253,8 +253,8 @@ std::int32_t OptionPopUp::selected_option(std::string_view* out_name,
     *out_name = marked->label();
   }
   // NewGUI: left as it is without a value, as in get_option_at()
-  if (out_value != nullptr && marked->Message() != nullptr) {
-    if (const auto value = marked->Message()->FindInt32("be:value")) {
+  if (out_value != nullptr && marked->message() != nullptr) {
+    if (const auto value = marked->message()->find_int32("be:value")) {
       *out_value = *value;
     }
   }

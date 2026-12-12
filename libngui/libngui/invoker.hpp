@@ -16,59 +16,59 @@
 
 namespace ngui {
 
-class BHandler;
-class BLooper;
+class Handler;
+class Looper;
 
 /*! A message and where to send it (module G3), as Haiku's BInvoker; the
      base of controls and menu items, which send it when they are used.
 
      Differences to Haiku: the message is owned as std::unique_ptr; the
-     target is a BMessenger (no Target() returning a handler, CONVENTION.md,
+     target is a Messenger (no Target() returning a handler, CONVENTION.md,
     section N2.4); no observers (InvokeNotify() comes with the controls).
 */
-class NGUI_EXPORT BInvoker {
+class NGUI_EXPORT Invoker {
  public:
-  BInvoker();
+  Invoker();
   /*!< No message, no target. */
-  BInvoker(std::unique_ptr<BMessage> message, BMessenger target);
+  Invoker(std::unique_ptr<Message> message, Messenger target);
   /*!< Sends \a message to \a target. */
-  virtual ~BInvoker();
+  virtual ~Invoker();
   /*!< Frees the message. */
 
-  BInvoker(const BInvoker&) = delete;
+  Invoker(const Invoker&) = delete;
   /*!< Not copyable. */
-  BInvoker& operator=(const BInvoker&) = delete;
+  Invoker& operator=(const Invoker&) = delete;
   /*!< Not copyable. */
 
-  void SetMessage(std::unique_ptr<BMessage> message);
+  void set_message(std::unique_ptr<Message> message);
   /*!< Replaces the message; nullptr for none. */
-  BMessage* Message() const;
+  Message* message() const;
   /*!< The message, nullptr if none. */
-  std::uint32_t Command() const;
+  std::uint32_t command() const;
   /*!< What of the message, 0 if none. */
 
-  void SetTarget(BMessenger target);
+  void set_target(Messenger target);
   /*!< Sets the target. */
-  void SetTarget(const BHandler* handler, const BLooper* looper = nullptr);
-  /*!< Targets \a handler, as BMessenger(handler, looper). */
-  const BMessenger& Messenger() const;
+  void set_target(const Handler* handler, const Looper* looper = nullptr);
+  /*!< Targets \a handler, as Messenger(handler, looper). */
+  const Messenger& messenger() const;
   /*!< The target. */
-  bool IsTargetLocal() const;
+  bool is_target_local() const;
   /*!< Always true. */
 
-  void SetHandlerForReply(BHandler* handler);
+  void set_handler_for_reply(Handler* handler);
   /*!< Where replies go; nullptr for nowhere. */
-  const BMessenger& HandlerForReply() const;
+  const Messenger& handler_for_reply() const;
   /*!< Where replies go. */
 
-  virtual std::expected<void, Error> Invoke(const BMessage* message = nullptr);
+  virtual std::expected<void, Error> invoke(const Message* message = nullptr);
   /*!< Sends \a message, or a copy of the own one if it is
-       nullptr; InvalidArgument if there is neither. */
+       nullptr; invalid_argument if there is neither. */
 
  private:
-  std::unique_ptr<BMessage> fMessage;
-  BMessenger fTarget;
-  BMessenger fReplyTo;
+  std::unique_ptr<Message> message_;
+  Messenger target_;
+  Messenger reply_to_;
 };
 
 }  // namespace ngui

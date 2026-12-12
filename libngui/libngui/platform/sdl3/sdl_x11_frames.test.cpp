@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The frames NewGUI draws on SDL (BWindowFrames::Look): SDL's hit test from
+// The frames NewGUI draws on SDL (WindowFrames::look): SDL's hit test from
 // the frame's layout, and on X11 transparent windows only with a
 // compositing manager (the test plays one by owning _NET_WM_CM_S<screen>).
 // Needs an X server (Xvfb in the CI) for the window test; without one it is
@@ -45,9 +45,9 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 TEST(SdlX11FramesTest, TheFrameTellsSdlWhatAPressDoes) {
-  // What is tested: SDL's hit test (details::hit_of()) for a frame layout with
-  // a button at {5, 5, 18, 18}, the resize corner at {180, 120, 205, 145}
-  // and a tab at {0, 0, 110, 24} and borders that move; points on the
+  // What is tested: SDL's hit test (platform::details::hit_of()) for a frame
+  // layout with a button at {5, 5, 18, 18}, the resize corner at {180, 120,
+  // 205, 145} and a tab at {0, 0, 110, 24} and borders that move; points on the
   // button, the corner, the tab, a border and the content.
   // Success criteria: The button and the content are SDL_HITTEST_NORMAL
   // (the window gets the press), the corner SDL_HITTEST_RESIZE_BOTTOMRIGHT,
@@ -69,12 +69,13 @@ TEST(SdlX11FramesTest, TheFrameTellsSdlWhatAPressDoes) {
       {{0, 124, 210, 129}, extension::WindowFrameHit::move}};
 
   // When / Then
-  EXPECT_EQ(details::hit_of(layout, {10, 10}), SDL_HITTEST_NORMAL);
-  EXPECT_EQ(details::hit_of(layout, {200, 126}),
+  EXPECT_EQ(platform::details::hit_of(layout, {10, 10}), SDL_HITTEST_NORMAL);
+  EXPECT_EQ(platform::details::hit_of(layout, {200, 126}),
             SDL_HITTEST_RESIZE_BOTTOMRIGHT);
-  EXPECT_EQ(details::hit_of(layout, {60, 10}), SDL_HITTEST_DRAGGABLE);
-  EXPECT_EQ(details::hit_of(layout, {150, 21}), SDL_HITTEST_DRAGGABLE);
-  EXPECT_EQ(details::hit_of(layout, {100, 70}), SDL_HITTEST_NORMAL);
+  EXPECT_EQ(platform::details::hit_of(layout, {60, 10}), SDL_HITTEST_DRAGGABLE);
+  EXPECT_EQ(platform::details::hit_of(layout, {150, 21}),
+            SDL_HITTEST_DRAGGABLE);
+  EXPECT_EQ(platform::details::hit_of(layout, {100, 70}), SDL_HITTEST_NORMAL);
 }
 
 // The SDL window of the title \a title, nullptr if there is none.
@@ -112,12 +113,12 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
     GTEST_SKIP() << "no X server";
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
-  BApplication::SetWindowFrames(BWindowFrames::Look);
+  Application::set_window_frames(WindowFrames::look);
   const auto flags_of = [](RunningApp& app) -> SDL_WindowFlags {
     auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
                                            "Framed", BWindowLook::Titled);
     owned->Show();
-    const BMessenger window = *BLooper::Run(std::move(owned));
+    const Messenger window = *Looper::run(std::move(owned));
     SDL_WindowFlags flags = 0;
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (flags == 0 && std::chrono::steady_clock::now() < deadline) {
@@ -129,18 +130,18 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
         std::this_thread::sleep_for(20ms);
       }
     }
-    (void)window.SendMessage(kQuitRequested);
-    (void)window.WaitForLooperQuit(5s);
+    (void)window.send_message(msg_quit_requested);
+    (void)window.wait_for_looper_quit(5s);
     return flags;
   };
 
   // When
-  const bool before = details::x11_has_compositor();
+  const bool before = platform::details::x11_has_compositor();
   SDL_WindowFlags plain = 0;
   {
     RunningApp app;
     if (app.Platform() == nullptr) {
-      BApplication::SetWindowFrames(BWindowFrames::System);
+      Application::set_window_frames(WindowFrames::system);
       XCloseDisplay(display);
       GTEST_SKIP() << "no X11 video";
     }
@@ -153,13 +154,13 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   (void)XSetSelectionOwner(display, XInternAtom(display, name.c_str(), False),
                            owner, CurrentTime);
   (void)XSync(display, False);
-  const bool after = details::x11_has_compositor();
+  const bool after = platform::details::x11_has_compositor();
   SDL_WindowFlags framed = 0;
   {
     RunningApp app;
     framed = flags_of(app);
   }
-  BApplication::SetWindowFrames(BWindowFrames::System);
+  Application::set_window_frames(WindowFrames::system);
   XDestroyWindow(display, owner);
   XCloseDisplay(display);
 
@@ -205,14 +206,14 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
     (void)XSetSelectionOwner(display, selection, owner, CurrentTime);
     (void)XSync(display, False);
   }
-  BApplication::SetWindowFrames(BWindowFrames::Look);
+  Application::set_window_frames(WindowFrames::look);
   bool sdl_shape = true;
   std::vector<XRectangle> input;
   int width = 0;
   {
     RunningApp app;
     if (app.Platform() == nullptr) {
-      BApplication::SetWindowFrames(BWindowFrames::System);
+      Application::set_window_frames(WindowFrames::system);
       if (owner != 0) {
         XDestroyWindow(display, owner);
       }
@@ -222,7 +223,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
     auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
                                            "Shaped", BWindowLook::Titled);
     owned->Show();
-    const BMessenger window = *BLooper::Run(std::move(owned));
+    const Messenger window = *Looper::run(std::move(owned));
 
     // When
     const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -261,10 +262,10 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
         std::this_thread::sleep_for(20ms);
       }
     }
-    (void)window.SendMessage(kQuitRequested);
-    (void)window.WaitForLooperQuit(5s);
+    (void)window.send_message(msg_quit_requested);
+    (void)window.wait_for_looper_quit(5s);
   }
-  BApplication::SetWindowFrames(BWindowFrames::System);
+  Application::set_window_frames(WindowFrames::system);
   if (owner != 0) {
     XDestroyWindow(display, owner);
   }

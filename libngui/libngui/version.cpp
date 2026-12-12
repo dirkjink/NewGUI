@@ -8,6 +8,6 @@
 
 namespace ngui {
 
-const char* LibraryVersionString() { return kVersionString; }
+const char* library_version_string() { return version_string; }
 
 }  // namespace ngui

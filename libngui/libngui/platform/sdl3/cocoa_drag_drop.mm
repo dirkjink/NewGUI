@@ -22,8 +22,8 @@
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/platform_event.hpp>
 
-using ngui::BMessage;
-using ngui::BMessenger;
+using ngui::Message;
+using ngui::Messenger;
 using ngui::platform::extension::DragItem;
 
 namespace {
@@ -94,7 +94,7 @@ NSArray<id<NSPasteboardWriting>>* writers_of(const std::vector<DragItem>& items)
       // from the bytes of the path: a path of a URI list may be no
       // UTF-8 (%FF), and fileURLWithPath: raised an exception for the
       // nil string that made
-      for (const std::string& path : ngui::detail::PathsOf(list)) {
+      for (const std::string& path : ngui::details::paths_of(list)) {
         if (path.empty() || path.find('\0') != std::string::npos) {
           continue;
         }
@@ -154,9 +154,9 @@ BOOL perform_drag_operation(id self, SEL selector, id<NSDraggingInfo> sender) {
 // The source of a drag that left the application: copies, and gives the
 // window the release AppKit kept.
 @interface NGUIDragSource : NSObject <NSDraggingSource> {
-  BMessenger _target;
+  Messenger _target;
 }
-- (instancetype)initWithTarget:(BMessenger)target;
+- (instancetype)initWithTarget:(Messenger)target;
 @end
 
 namespace {
@@ -168,7 +168,7 @@ NGUIDragSource* running_source = nil;
 
 @implementation NGUIDragSource
 
-- (instancetype)initWithTarget:(BMessenger)target {
+- (instancetype)initWithTarget:(Messenger)target {
   self = [super init];
   if (self != nil) {
     _target = target;
@@ -189,10 +189,10 @@ NGUIDragSource* running_source = nil;
   (void)session;
   (void)point;
   (void)operation;
-  BMessage up(ngui::kMouseUp);
-  (void)up.AddInt32("buttons", 0);
-  ngui::PlatformEventMark::Set(up);
-  (void)_target.SendMessage(up);
+  Message up(ngui::msg_mouse_up);
+  (void)up.add_int32("buttons", 0);
+  ngui::details::PlatformEventMark::set(up);
+  (void)_target.send_message(up);
   if (running_source == self) {
     running_source = nil;
   }
@@ -226,7 +226,7 @@ void forget_cocoa_drops(SDL_Window* window) {
   drop_windows.erase(ns_window);
 }
 
-bool start_cocoa_drag(SDL_Window* window, const std::vector<DragItem>& items, BMessenger target) {
+bool start_cocoa_drag(SDL_Window* window, const std::vector<DragItem>& items, Messenger target) {
   auto* ns_window = (__bridge NSWindow*)SDL_GetPointerProperty(
       SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
   if (ns_window == nil) {
@@ -296,7 +296,7 @@ std::vector<DragItem> read_drag_items(void* pasteboard) {
   std::string uris;
   for (NSURL* file in files) {
     if (const char* path = file.path.UTF8String) {
-      uris += ngui::detail::FileUri(path) + "\r\n";
+      uris += ngui::details::file_uri(path) + "\r\n";
     }
   }
   if (!uris.empty()) {

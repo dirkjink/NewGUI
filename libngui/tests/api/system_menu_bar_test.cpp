@@ -54,7 +54,7 @@ class MenuWindow : public BWindow {
         std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
     auto open = std::make_unique<widgets::MenuItem>(
-        "Open", std::make_unique<BMessage>(kOpen));
+        "Open", std::make_unique<Message>(kOpen));
     open->set_shortcut('O', {});
     file->add_item(std::move(open));
     file->add_item(std::make_unique<widgets::SeparatorItem>());
@@ -64,7 +64,7 @@ class MenuWindow : public BWindow {
     recent->add_item(std::move(a));
     file->add_item(std::move(recent));
     auto quit = std::make_unique<widgets::MenuItem>(
-        "Quit", std::make_unique<BMessage>(kQuitItem));
+        "Quit", std::make_unique<Message>(kQuitItem));
     quit->set_enabled(false);
     fQuit = quit.get();
     file->add_item(std::move(quit));
@@ -77,12 +77,12 @@ class MenuWindow : public BWindow {
     AddChild(std::move(bar));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kOpen) {
       fOpened++;
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
   void MenusBeginning() override {
@@ -132,10 +132,10 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-system-menu-test");
+  Application app("application/x-vnd.ngui-system-menu-test");
   ASSERT_TRUE(
-      app.UsePlatform(std::make_unique<HeadlessPlatform>(
-                          HeadlessPlatform::Options{.system_menu_bar = true}))
+      app.use_platform(std::make_unique<HeadlessPlatform>(
+                           HeadlessPlatform::Options{.system_menu_bar = true}))
           .has_value());
   Driver driver(app);
   std::atomic<int> opened = 0;
@@ -143,7 +143,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   std::atomic<int> endings = 0;
   auto owned = std::make_unique<MenuWindow>(opened, beginnings, endings);
   owned->Show();
-  const BMessenger messenger = *BLooper::Run(std::move(owned));
+  const Messenger messenger = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef window = driver.window("Menus");
   HeadlessWindow* platform = window.platform_window();
@@ -169,8 +169,8 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   const bool barBack = window.find("bar").is_visible();
   const std::vector<extension::SystemMenuItem> without =
       platform->system_menu_bar();
-  ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -191,7 +191,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   EXPECT_FALSE(file[3].enabled);
   const extension::SystemMenuItem undo = Entry(menus[1].items, "Undo");
   EXPECT_EQ(undo.shortcut, static_cast<std::uint32_t>('Z'));
-  EXPECT_TRUE(undo.modifiers.Has(BModifier::Shift));
+  EXPECT_TRUE(undo.modifiers.has(BModifier::Shift));
   EXPECT_FALSE(barVisible);
   EXPECT_NE(open.id, 0u);
   EXPECT_EQ(openedOnce, 1);
@@ -214,14 +214,14 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-no-system-menu-test");
+  Application app("application/x-vnd.ngui-no-system-menu-test");
   Driver driver(app);
   std::atomic<int> opened = 0;
   std::atomic<int> beginnings = 0;
   std::atomic<int> endings = 0;
   auto owned = std::make_unique<MenuWindow>(opened, beginnings, endings);
   owned->Show();
-  const BMessenger messenger = *BLooper::Run(std::move(owned));
+  const Messenger messenger = *Looper::run(std::move(owned));
 
   // When
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -229,8 +229,8 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   const bool visible = window.find("bar").is_visible();
   const std::size_t updates =
       window.platform_window()->count_system_menu_bar_updates();
-  ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then

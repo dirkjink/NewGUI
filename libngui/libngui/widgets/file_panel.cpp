@@ -9,7 +9,7 @@
 // TFilePanel, commit b1d497bb69) over the system's file dialog
 // (Platform::show_file_dialog()). The messages are TFilePanel's: the choice,
 // then B_CANCEL with "old_what" and "source" as the panel closes
-// (TFilePanel::QuitRequested(), after a choice when it hides when done).
+// (TFilePanel::quit_requested(), after a choice when it hides when done).
 // See FilePanel.h for the differences.
 
 #include <libngui/widgets/file_panel.hpp>
@@ -66,9 +66,9 @@ struct FilePanel::Shared {
 namespace {
 
 // \a path as std::filesystem::path, read as UTF-8 on every system; empty
-// if the system cannot take it (detail::PathFromUtf8()).
+// if the system cannot take it (details::path_from_utf8()).
 std::filesystem::path path_of(std::string_view path) {
-  return detail::PathFromUtf8(path).value_or(std::filesystem::path());
+  return ngui::details::path_from_utf8(path).value_or(std::filesystem::path());
 }
 
 std::string utf8(const std::filesystem::path& path) {
@@ -78,10 +78,10 @@ std::string utf8(const std::filesystem::path& path) {
 
 }  // namespace
 
-FilePanel::FilePanel(FilePanelMode mode, BMessenger target,
+FilePanel::FilePanel(FilePanelMode mode, Messenger target,
                      std::string_view directory, NodeFlavors node_flavors,
                      bool allow_multiple_selection,
-                     std::unique_ptr<BMessage> message, bool modal,
+                     std::unique_ptr<Message> message, bool modal,
                      bool hide_when_done)
     : mode_(mode),
       target_(std::move(target)),
@@ -101,8 +101,8 @@ std::expected<void, Error> FilePanel::show() {
   }
   for (const auto& [name, patterns] : filters_) {
     if (!is_filter_pattern(patterns)) {
-      return Failure(
-          ErrorCode::InvalidArgument,
+      return failure(
+          ErrorCode::invalid_argument,
           "the filter \"" + name +
               "\" has \""
               // An error message.
@@ -111,10 +111,10 @@ std::expected<void, Error> FilePanel::show() {
     }
   }
 
-  const detail::PlatformUse use;
-  platform::extension::Platform* platform = use.Get();
+  const ngui::details::PlatformUse use;
+  platform::extension::Platform* platform = use.get();
   if (platform == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no platform");
+    return failure(ErrorCode::not_supported, "no platform");
   }
 
   platform::extension::FileDialogSpec spec;
@@ -146,45 +146,45 @@ std::expected<void, Error> FilePanel::show() {
     }
   }
 
-  BMessage message = message_ != nullptr ? *message_
-                                         : BMessage(mode_ == FilePanelMode::save
-                                                        ? kSaveRequested
-                                                        : kRefsReceived);
+  Message message = message_ != nullptr ? *message_
+                                        : Message(mode_ == FilePanelMode::save
+                                                      ? msg_save_requested
+                                                      : msg_refs_received);
   auto shared = std::make_shared<Shared>();
-  const BMessenger target = target_;
+  const Messenger target = target_;
   const FilePanelMode mode = mode_;
   const void* source = this;
   auto done = [shared, target, message, mode,
                source](platform::extension::FileDialogResult result) {
     const bool dropped = shared->dropped;
     shared->done = true;
-    if (dropped || !target.IsValid()) {
+    if (dropped || !target.is_valid()) {
       return;
     }
 
     if (result.has_value() && !result->empty()) {
-      BMessage chosen = message;
+      Message chosen = message;
       if (mode == FilePanelMode::save) {
         const std::filesystem::path path = path_of(result->front());
-        (void)chosen.AddString("directory", utf8(path.parent_path()));
-        (void)chosen.AddString("name", utf8(path.filename()));
+        (void)chosen.add_string("directory", utf8(path.parent_path()));
+        (void)chosen.add_string("name", utf8(path.filename()));
       } else {
         for (const std::string& path : *result) {
-          (void)chosen.AddString("paths", path);
+          (void)chosen.add_string("paths", path);
         }
       }
-      (void)target.SendMessage(chosen);
+      (void)target.send_message(chosen);
     }
 
-    // TFilePanel::QuitRequested(): B_CANCEL as the panel closes
-    BMessage cancel = message;
-    cancel.what = kCancel;
-    (void)cancel.AddInt32("old_what", static_cast<std::int32_t>(message.what));
-    (void)cancel.AddPointer("source", source);
+    // TFilePanel::quit_requested(): B_CANCEL as the panel closes
+    Message cancel = message;
+    cancel.what = msg_cancel;
+    (void)cancel.add_int32("old_what", static_cast<std::int32_t>(message.what));
+    (void)cancel.add_pointer("source", source);
     if (!result.has_value()) {
-      (void)cancel.AddString("error", result.error().message);
+      (void)cancel.add_string("error", result.error().message);
     }
-    (void)target.SendMessage(cancel);
+    (void)target.send_message(cancel);
   };
 
   showing_ = shared;
@@ -211,12 +211,12 @@ bool FilePanel::is_showing() const {
 
 FilePanelMode FilePanel::panel_mode() const { return mode_; }
 
-void FilePanel::set_target(BMessenger target) {
+void FilePanel::set_target(Messenger target) {
   std::scoped_lock lock(lock_);
   target_ = std::move(target);
 }
 
-void FilePanel::set_message(std::unique_ptr<BMessage> message) {
+void FilePanel::set_message(std::unique_ptr<Message> message) {
   std::scoped_lock lock(lock_);
   message_ = std::move(message);
 }

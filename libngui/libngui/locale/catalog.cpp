@@ -143,17 +143,17 @@ Catalog::~Catalog() = default;
 std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
     std::span<const std::byte> data) {
   if (data.size() < 28) {
-    return Failure(ErrorCode::BadData, "too short for a .mo file");
+    return failure(ErrorCode::bad_data, "too short for a .mo file");
   }
   bool big_endian = false;
   if (word(data, 0, false) != magic) {
     if (word(data, 0, true) != magic) {
-      return Failure(ErrorCode::BadData, "not a .mo file");
+      return failure(ErrorCode::bad_data, "not a .mo file");
     }
     big_endian = true;
   }
   if ((word(data, 4, big_endian) >> 16) > 1) {
-    return Failure(ErrorCode::BadData, "a .mo file of an unknown revision");
+    return failure(ErrorCode::bad_data, "a .mo file of an unknown revision");
   }
 
   const std::uint64_t count = word(data, 8, big_endian);
@@ -161,7 +161,7 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
   const std::uint64_t translations = word(data, 16, big_endian);
   if (originals + count * 8 > data.size() ||
       translations + count * 8 > data.size()) {
-    return Failure(ErrorCode::BadData,
+    return failure(ErrorCode::bad_data,
                    "the tables of the .mo file are cut off");
   }
 
@@ -190,7 +190,8 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
     std::string_view translation;
     if (!string(originals + i * 8, &original) ||
         !string(translations + i * 8, &translation)) {
-      return Failure(ErrorCode::BadData, "a string of the .mo file is cut off");
+      return failure(ErrorCode::bad_data,
+                     "a string of the .mo file is cut off");
     }
     if (original.empty()) {
       // the header; read through, not copied, but it counts as well:
@@ -198,7 +199,7 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
       // quadratic in the size of the file
       copied += translation.size();
       if (copied > most_copied) {
-        return Failure(ErrorCode::BadData,
+        return failure(ErrorCode::bad_data,
                        "the strings of the .mo file overlap too much");
       }
       catalog->data_->language = header_field(translation, "Language");
@@ -215,7 +216,7 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
     const std::string_view key = original.substr(0, original.find('\0'));
     copied += key.size() + translation.size();
     if (copied > most_copied) {
-      return Failure(ErrorCode::BadData,
+      return failure(ErrorCode::bad_data,
                      "the strings of the .mo file overlap too much");
     }
     catalog->data_->entries.insert_or_assign(std::string(key),
@@ -226,14 +227,15 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
 
 std::expected<std::shared_ptr<const Catalog>, Error> Catalog::load(
     std::string_view path) {
-  const std::optional<std::filesystem::path> utf8 = detail::PathFromUtf8(path);
+  const std::optional<std::filesystem::path> utf8 =
+      ngui::details::path_from_utf8(path);
   if (!utf8.has_value()) {
-    return Failure(ErrorCode::IoError,
+    return failure(ErrorCode::io_error,
                    "the catalog cannot be read (no UTF-8 path)");
   }
   std::ifstream file(*utf8, std::ios::binary);
   if (!file) {
-    return Failure(ErrorCode::IoError, "the catalog cannot be read");
+    return failure(ErrorCode::io_error, "the catalog cannot be read");
   }
   const std::vector<char> bytes((std::istreambuf_iterator<char>(file)),
                                 std::istreambuf_iterator<char>());

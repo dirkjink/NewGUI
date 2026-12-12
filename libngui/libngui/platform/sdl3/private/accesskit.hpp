@@ -19,7 +19,6 @@
 #include <windows.h>
 // names of NewGUI's own
 #undef CreateWindow
-#undef SendMessage
 #endif
 
 #if defined(_MSC_VER) && !defined(__clang__)

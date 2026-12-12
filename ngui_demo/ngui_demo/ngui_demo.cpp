@@ -125,35 +125,35 @@ namespace {
 
 using namespace ngui;
 
-constexpr std::uint32_t kClicked = FourCharCode("CLCK");
-constexpr std::uint32_t kProgress = FourCharCode("PRGS");
-constexpr std::uint32_t kReset = FourCharCode("RSET");
-constexpr std::uint32_t kResetAnswered = FourCharCode("RSTA");
-constexpr std::uint32_t kAbout = FourCharCode("ABOT");
-constexpr std::uint32_t kStylePlain = FourCharCode("SPLN");
-constexpr std::uint32_t kStyleBold = FourCharCode("SBLD");
-constexpr std::uint32_t kStyleLarge = FourCharCode("SLRG");
-constexpr std::uint32_t kStyleRed = FourCharCode("SRED");
-constexpr std::uint32_t kHashMarks = FourCharCode("HASH");
-constexpr std::uint32_t kThumb = FourCharCode("THMB");
-constexpr std::uint32_t kExact = FourCharCode("EXCT");
-constexpr std::uint32_t kColor = FourCharCode("COLR");
-constexpr std::uint32_t kPaletteMode = FourCharCode("PALM");
-constexpr std::uint32_t kMixer = FourCharCode("MIXR");
-constexpr std::uint32_t kMoveKit = FourCharCode("MKIT");
-constexpr std::uint32_t kMute = FourCharCode("MUTE");
-constexpr std::uint32_t kWell = FourCharCode("WELL");
-constexpr std::uint32_t kName = FourCharCode("NAME");
-constexpr std::uint32_t kChosen = FourCharCode("CHSN");
-constexpr std::uint32_t kOpen = FourCharCode("OPEN");
-constexpr std::uint32_t kLook = FourCharCode("LOOK");
-constexpr std::uint32_t kNotify = FourCharCode("NTFY");
-constexpr std::uint32_t kBlending = FourCharCode("BLND");
+constexpr std::uint32_t kClicked = four_char_code("CLCK");
+constexpr std::uint32_t kProgress = four_char_code("PRGS");
+constexpr std::uint32_t kReset = four_char_code("RSET");
+constexpr std::uint32_t kResetAnswered = four_char_code("RSTA");
+constexpr std::uint32_t kAbout = four_char_code("ABOT");
+constexpr std::uint32_t kStylePlain = four_char_code("SPLN");
+constexpr std::uint32_t kStyleBold = four_char_code("SBLD");
+constexpr std::uint32_t kStyleLarge = four_char_code("SLRG");
+constexpr std::uint32_t kStyleRed = four_char_code("SRED");
+constexpr std::uint32_t kHashMarks = four_char_code("HASH");
+constexpr std::uint32_t kThumb = four_char_code("THMB");
+constexpr std::uint32_t kExact = four_char_code("EXCT");
+constexpr std::uint32_t kColor = four_char_code("COLR");
+constexpr std::uint32_t kPaletteMode = four_char_code("PALM");
+constexpr std::uint32_t kMixer = four_char_code("MIXR");
+constexpr std::uint32_t kMoveKit = four_char_code("MKIT");
+constexpr std::uint32_t kMute = four_char_code("MUTE");
+constexpr std::uint32_t kWell = four_char_code("WELL");
+constexpr std::uint32_t kName = four_char_code("NAME");
+constexpr std::uint32_t kChosen = four_char_code("CHSN");
+constexpr std::uint32_t kOpen = four_char_code("OPEN");
+constexpr std::uint32_t kLook = four_char_code("LOOK");
+constexpr std::uint32_t kNotify = four_char_code("NTFY");
+constexpr std::uint32_t kBlending = four_char_code("BLND");
 
 // The message of the Notify menu's item for \a type.
-std::unique_ptr<BMessage> NotifyMessage(BNotificationType type) {
-  auto message = std::make_unique<BMessage>(kNotify);
-  (void)message->AddInt32("type", static_cast<std::int32_t>(type));
+std::unique_ptr<Message> NotifyMessage(NotificationType type) {
+  auto message = std::make_unique<Message>(kNotify);
+  (void)message->add_int32("type", static_cast<std::int32_t>(type));
   return message;
 }
 
@@ -162,7 +162,7 @@ std::unique_ptr<BMessage> NotifyMessage(BNotificationType type) {
 std::shared_ptr<const gfx::Bitmap> TypeIcon(std::string_view type, float side) {
   auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, side, side},
                                             gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_type_icon(BMimeType(type), icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_type_icon(MimeType(type), icon.get()).has_value()) {
     return nullptr;
   }
   return icon;
@@ -173,12 +173,12 @@ std::shared_ptr<const gfx::Bitmap> TypeIcon(std::string_view type, float side) {
 class IconNameField : public widgets::StringField {
  public:
   IconNameField(std::string_view name, std::shared_ptr<const gfx::Bitmap> icon)
-      : widgets::StringField(name), fIcon(std::move(icon)) {}
+      : widgets::StringField(name), icon_(std::move(icon)) {}
 
-  const gfx::Bitmap* Icon() const { return fIcon.get(); }
+  const gfx::Bitmap* icon() const { return icon_.get(); }
 
  private:
-  std::shared_ptr<const gfx::Bitmap> fIcon;
+  std::shared_ptr<const gfx::Bitmap> icon_;
 };
 
 class IconNameColumn : public widgets::StringColumn {
@@ -190,11 +190,11 @@ class IconNameColumn : public widgets::StringColumn {
                   const gfx::Color& textColor) override {
     constexpr float side = 16;
     if (const auto* named = dynamic_cast<IconNameField*>(field);
-        named != nullptr && named->Icon() != nullptr) {
-      const gfx::Rect pixels = named->Icon()->bounds();
+        named != nullptr && named->icon() != nullptr) {
+      const gfx::Rect pixels = named->icon()->bounds();
       const float x = rect.x0 + text_margin;
       const float y = std::round(rect.y0 + (rect.height() - side) / 2);
-      context.canvas.draw_image(named->Icon()->image(),
+      context.canvas.draw_image(named->icon()->image(),
                                 {0, 0, pixels.width(), pixels.height()},
                                 {x, y, x + side, y + side});
     }
@@ -214,22 +214,23 @@ class KitList : public widgets::ListView {
 
   bool initiate_drag(gfx::Point /* where*/, std::int32_t index,
                      bool /* wasSelected*/) override {
-    BMessage drag(kMoveKit);
-    (void)drag.AddInt32("index", index);
+    Message drag(kMoveKit);
+    (void)drag.add_int32("index", index);
     DragMessage(drag, item_frame(index));
     return true;
   }
 
-  void MessageReceived(BMessage* message) override {
-    if (message->WasDropped() && message->what == kMoveKit) {
-      const std::int32_t from = message->GetInt32("index", -1);
-      const std::int32_t to = index_of(ConvertFromScreen(message->DropPoint()));
+  void message_received(Message* message) override {
+    if (message->was_dropped() && message->what == kMoveKit) {
+      const std::int32_t from = message->get_int32("index", -1);
+      const std::int32_t to =
+          index_of(ConvertFromScreen(message->drop_point()));
       if (from >= 0 && to >= 0 && move_item(from, to)) {
         select(to);
       }
       return;
     }
-    widgets::ListView::MessageReceived(message);
+    widgets::ListView::message_received(message);
   }
 };
 
@@ -302,15 +303,15 @@ class CounterLabel : public widgets::Label {
   }
 
   void MouseDown(gfx::Point where) override {
-    const BMessage* current = Window()->CurrentMessage();
-    if (current == nullptr || (current->GetInt32("buttons", 0) & 2) == 0) {
+    const Message* current = Window()->current_message();
+    if (current == nullptr || (current->get_int32("buttons", 0) & 2) == 0) {
       return;
     }
     auto menu = std::make_unique<widgets::PopUpMenu>("context", false, false);
     menu->add_item(std::make_unique<widgets::MenuItem>(
-        B_TRANSLATE("Reset"), std::make_unique<BMessage>(kReset)));
+        B_TRANSLATE("Reset"), std::make_unique<Message>(kReset)));
     menu->add_item(std::make_unique<widgets::MenuItem>(
-        B_TRANSLATE("About"), std::make_unique<BMessage>(kAbout)));
+        B_TRANSLATE("About"), std::make_unique<Message>(kAbout)));
     (void)widgets::PopUpMenu::go(std::move(menu), ConvertToScreen(where),
                                  {.auto_invoke = true});
   }
@@ -327,14 +328,14 @@ class CounterWindow : public BWindow {
     auto label = std::make_unique<CounterLabel>();
     fLabel = label.get();
     auto button = std::make_unique<widgets::Button>(
-        B_TRANSLATE("Click me"), std::make_unique<BMessage>(kClicked));
+        B_TRANSLATE("Click me"), std::make_unique<Message>(kClicked));
     widgets::Button* clickMe = button.get();
     // Tooltips show when the mouse rests over a view (W6b).
     button->SetToolTip(B_TRANSLATE("Counts the clicks.\nEnter clicks it too."));
     auto slider = std::make_unique<widgets::Slider>(
-        "slider", B_TRANSLATE("Value"), std::make_unique<BMessage>(kProgress),
-        0, 100, BOrientation::Horizontal);
-    slider->set_modification_message(std::make_unique<BMessage>(kProgress));
+        "slider", B_TRANSLATE("Value"), std::make_unique<Message>(kProgress), 0,
+        100, BOrientation::Horizontal);
+    slider->set_modification_message(std::make_unique<Message>(kProgress));
     slider->set_limit_labels("0 %", "100 %");
     slider->set_hash_marks(BHashMarkLocation::BottomOrRight);
     slider->set_hash_mark_count(11);
@@ -348,8 +349,8 @@ class CounterWindow : public BWindow {
         {B_TRANSLATE("Bottom"), BHashMarkLocation::BottomOrRight},
         {B_TRANSLATE("Both"), BHashMarkLocation::Both}};
     for (const auto& [name, location] : locations) {
-      auto message = std::make_unique<BMessage>(kHashMarks);
-      (void)message->AddInt32("where", static_cast<std::int32_t>(location));
+      auto message = std::make_unique<Message>(kHashMarks);
+      (void)message->add_int32("where", static_cast<std::int32_t>(location));
       marks->add_item(
           std::make_unique<widgets::MenuItem>(name, std::move(message)));
     }
@@ -362,11 +363,11 @@ class CounterWindow : public BWindow {
     // the slider's value as a number to step or type, a Spinner
     auto exact =
         std::make_unique<widgets::Spinner>("exact", B_TRANSLATE("Exact value:"),
-                                           std::make_unique<BMessage>(kExact));
+                                           std::make_unique<Message>(kExact));
     exact->set_range(0, 100);
     fExact = exact.get();
     auto thumb = std::make_unique<widgets::OptionPopUp>(
-        "thumb", B_TRANSLATE("Thumb:"), std::make_unique<BMessage>(kThumb));
+        "thumb", B_TRANSLATE("Thumb:"), std::make_unique<Message>(kThumb));
     (void)thumb->add_option(
         B_TRANSLATE("Block"),
         static_cast<std::int32_t>(widgets::ThumbStyle::block));
@@ -374,7 +375,7 @@ class CounterWindow : public BWindow {
         B_TRANSLATE("Triangle"),
         static_cast<std::int32_t>(widgets::ThumbStyle::triangle));
     auto name = std::make_unique<widgets::TextField>(
-        "name", B_TRANSLATE("Name:"), "", std::make_unique<BMessage>(kName));
+        "name", B_TRANSLATE("Name:"), "", std::make_unique<Message>(kName));
     name->SetToolTip(B_TRANSLATE("Enter sends the name"));
     fName = name.get();
     // a password field: its text view hides typing (bullets)
@@ -455,7 +456,7 @@ class CounterWindow : public BWindow {
       kits->add_item(std::make_unique<widgets::StringItem>(kit));
     }
     kits->item_at(6)->set_enabled(false);
-    kits->set_invocation_message(std::make_unique<BMessage>(kChosen));
+    kits->set_invocation_message(std::make_unique<Message>(kChosen));
     fKits = kits.get();
     auto kitsScroll = std::make_unique<widgets::ScrollView>(
         "kits scroll", std::move(kits), BViewFlags{}, false, true);
@@ -475,7 +476,7 @@ class CounterWindow : public BWindow {
           std::make_unique<widgets::StringItem>(className, level));
     }
     classes->collapse(classes->full_list_item_at(8));
-    classes->set_invocation_message(std::make_unique<BMessage>(kChosen));
+    classes->set_invocation_message(std::make_unique<Message>(kChosen));
     fClasses = classes.get();
     auto classesScroll = std::make_unique<widgets::ScrollView>(
         "classes scroll", std::move(classes), BViewFlags{}, false, true);
@@ -515,8 +516,8 @@ class CounterWindow : public BWindow {
         look::LookRegistry::get_default().current()->info().id);
     for (const look::LookInfo& look :
          look::LookRegistry::get_default().available()) {
-      auto message = std::make_unique<BMessage>(kLook);
-      (void)message->AddString("id", std::string(look.id));
+      auto message = std::make_unique<Message>(kLook);
+      (void)message->add_string("id", std::string(look.id));
       auto item = std::make_unique<widgets::MenuItem>(look.display_name,
                                                       std::move(message));
       item->set_marked(look.id == current);
@@ -525,8 +526,8 @@ class CounterWindow : public BWindow {
     // blending in linear light, for all windows (specification 24.1)
     auto optionsMenu = std::make_unique<widgets::Menu>(B_TRANSLATE("Options"));
     auto blending = std::make_unique<widgets::MenuItem>(
-        B_TRANSLATE("Linear blending"), std::make_unique<BMessage>(kBlending));
-    blending->set_marked(BApplication::Blending() ==
+        B_TRANSLATE("Linear blending"), std::make_unique<Message>(kBlending));
+    blending->set_marked(Application::blending() ==
                          gfx::extension::Blending::linear);
     fBlending = blending.get();
     optionsMenu->add_item(std::move(blending));
@@ -536,7 +537,7 @@ class CounterWindow : public BWindow {
         .add_item(B_TRANSLATE("Open\u2026"), kOpen, 'O')
         .add_item(B_TRANSLATE("Reset"), kReset, 'R')
         .add_separator()
-        .add_item(B_TRANSLATE("Quit"), kQuitRequested, 'Q')
+        .add_item(B_TRANSLATE("Quit"), msg_quit_requested, 'Q')
         .end()
         .add_menu(B_TRANSLATE("Text"))
         .add_item(B_TRANSLATE("Plain"), kStylePlain, 'P')
@@ -550,10 +551,10 @@ class CounterWindow : public BWindow {
         .end()
         .add_menu(B_TRANSLATE("Notify"))
         .add_item(B_TRANSLATE("Information"),
-                  NotifyMessage(BNotificationType::Information))
+                  NotifyMessage(NotificationType::information))
         .add_item(B_TRANSLATE("Important"),
-                  NotifyMessage(BNotificationType::Important))
-        .add_item(B_TRANSLATE("Error"), NotifyMessage(BNotificationType::Error))
+                  NotifyMessage(NotificationType::important))
+        .add_item(B_TRANSLATE("Error"), NotifyMessage(NotificationType::error))
         .end()
         .add_menu(B_TRANSLATE("Help"))
         .add_item(B_TRANSLATE("About"), kAbout)
@@ -585,7 +586,7 @@ class CounterWindow : public BWindow {
     clickMe->make_default(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kProgress) {
       const std::int32_t value = fSlider->value();
       fStatus->set_to(static_cast<float>(value), {}, std::to_string(value));
@@ -596,7 +597,7 @@ class CounterWindow : public BWindow {
     if (message->what == kWell) {
       // a well's color into the color control
       const auto* source =
-          static_cast<const BView*>(message->GetPointer("source", nullptr));
+          static_cast<const BView*>(message->get_pointer("source", nullptr));
       if (const auto* well = dynamic_cast<const widgets::ColorWell*>(source)) {
         fColor->set_value(well->color());
       }
@@ -614,14 +615,14 @@ class CounterWindow : public BWindow {
     if (message->what == kMixer) {
       std::string values;
       for (std::int32_t i = 0;
-           auto value = message->FindInt32("be:channel_value", i); i++) {
+           auto value = message->find_int32("be:channel_value", i); i++) {
         values += (i > 0 ? ", " : "") + std::to_string(*value);
       }
       fLabel->set_text(B_TRANSLATE("Mixer: ") + values);
       return;
     }
     if (message->what == kMute) {
-      fLabel->set_text(message->GetInt32("be:value", 0) == widgets::control_on
+      fLabel->set_text(message->get_int32("be:value", 0) == widgets::control_on
                            ? B_TRANSLATE("Muted")
                            : B_TRANSLATE("Sound on"));
       return;
@@ -642,7 +643,7 @@ class CounterWindow : public BWindow {
                                     : B_TRANSLATE("Hello, ") + name);
       return;
     }
-    if (message->what == kChosen && message->GetPointer("source", nullptr) ==
+    if (message->what == kChosen && message->get_pointer("source", nullptr) ==
                                         static_cast<const BView*>(fFiles)) {
       // the table: the name of the selected row
       if (const widgets::Row* row = fFiles->current_selection()) {
@@ -656,12 +657,12 @@ class CounterWindow : public BWindow {
     if (message->what == kChosen) {
       // the list or the outline
       const widgets::ListView* source = fKits;
-      if (message->GetPointer("source", nullptr) ==
+      if (message->get_pointer("source", nullptr) ==
           static_cast<const widgets::ListView*>(fClasses)) {
         source = fClasses;
       }
       const auto* item = dynamic_cast<const widgets::StringItem*>(
-          source->item_at(message->GetInt32("index", -1)));
+          source->item_at(message->get_int32("index", -1)));
       if (item != nullptr) {
         fLabel->set_text(B_TRANSLATE("Chosen: ") + item->text());
       }
@@ -669,12 +670,12 @@ class CounterWindow : public BWindow {
     }
     if (message->what == kThumb) {
       fSlider->set_style(
-          static_cast<widgets::ThumbStyle>(message->GetInt32("be:value", 0)));
+          static_cast<widgets::ThumbStyle>(message->get_int32("be:value", 0)));
       return;
     }
     if (message->what == kHashMarks) {
       fSlider->set_hash_marks(
-          static_cast<BHashMarkLocation>(message->GetInt32("where", 0)));
+          static_cast<BHashMarkLocation>(message->get_int32("where", 0)));
       return;
     }
     if (message->what == kReset) {
@@ -687,12 +688,12 @@ class CounterWindow : public BWindow {
       alert->set_shortcut(0, keys::kEscape);
       (void)widgets::Alert::go(
           std::move(alert),
-          std::make_unique<BInvoker>(std::make_unique<BMessage>(kResetAnswered),
-                                     BMessenger(this)));
+          std::make_unique<Invoker>(std::make_unique<Message>(kResetAnswered),
+                                    Messenger(this)));
       return;
     }
     if (message->what == kResetAnswered) {
-      if (message->GetInt32("which", 0) == 1) {
+      if (message->get_int32("which", 0) == 1) {
         fClicks = 0;
         fLabel->set_text(B_TRANSLATE("Not clicked yet"));
       }
@@ -705,10 +706,10 @@ class CounterWindow : public BWindow {
     }
     if (message->what == kOpen) {
       // the system's file dialog (FilePanel); the choice comes as
-      // kRefsReceived, then kCancel as it closes
+      // msg_refs_received, then msg_cancel as it closes
       if (fOpenPanel == nullptr) {
         fOpenPanel = std::make_unique<widgets::FilePanel>(
-            widgets::FilePanelMode::open, BMessenger(this));
+            widgets::FilePanelMode::open, Messenger(this));
         fOpenPanel->set_title(B_TRANSLATE("Open files"));
         fOpenPanel->add_filter(B_TRANSLATE("Text"), "txt;md");
         fOpenPanel->add_filter(B_TRANSLATE("All files"), "*");
@@ -721,9 +722,9 @@ class CounterWindow : public BWindow {
       }
       return;
     }
-    if (message->what == kRefsReceived) {
+    if (message->what == msg_refs_received) {
       std::string text = B_TRANSLATE("Chosen:");
-      for (std::int32_t i = 0; auto path = message->FindString("paths", i);
+      for (std::int32_t i = 0; auto path = message->find_string("paths", i);
            i++) {
         text += "\n" + std::string(*path);
       }
@@ -733,14 +734,14 @@ class CounterWindow : public BWindow {
           [](std::int32_t) {});
       return;
     }
-    if (message->what == kCancel) {
+    if (message->what == msg_cancel) {
       return;
     }
-    if (message->WasDropped() && message->what == kSimpleData) {
+    if (message->was_dropped() && message->what == msg_simple_data) {
       // files dragged from the file manager onto a view that does not
       // take them (text goes into the notes)
       std::string text = B_TRANSLATE("Dropped:");
-      for (std::int32_t i = 0; auto path = message->FindString("paths", i);
+      for (std::int32_t i = 0; auto path = message->find_string("paths", i);
            i++) {
         text += "\n" + std::string(*path);
       }
@@ -752,7 +753,7 @@ class CounterWindow : public BWindow {
     }
     if (message->what == kLook) {
       // the look of every window, at run time (specification 18.5)
-      const std::string id(message->GetString("id", ""));
+      const std::string id(message->get_string("id", ""));
       if (const auto result = look::LookRegistry::get_default().set_current(id);
           !result) {
         std::fprintf(stderr, "%s\n", result.error().message.c_str());
@@ -763,20 +764,20 @@ class CounterWindow : public BWindow {
       // every window blends anew, the icons stay as Haiku draws them
       const bool linear = !fBlending->is_marked();
       fBlending->set_marked(linear);
-      BApplication::SetBlending(linear ? gfx::extension::Blending::linear
+      Application::set_blending(linear ? gfx::extension::Blending::linear
                                        : gfx::extension::Blending::encoded);
       return;
     }
     if (message->what == kNotify) {
       // a notification of the system, with Haiku's icon of its type
       const auto type =
-          static_cast<BNotificationType>(message->GetInt32("type", 0));
-      BNotification notification(type);
-      notification.SetGroup("NewGUI");
-      notification.SetTitle(B_TRANSLATE("NewGUI demo"));
-      notification.SetContent(
+          static_cast<NotificationType>(message->get_int32("type", 0));
+      Notification notification(type);
+      notification.set_group("NewGUI");
+      notification.set_title(B_TRANSLATE("NewGUI demo"));
+      notification.set_content(
           B_TRANSLATE("A notification with Haiku's icon of its type."));
-      if (const auto sent = notification.Send(); !sent.has_value()) {
+      if (const auto sent = notification.send(); !sent.has_value()) {
         std::fprintf(stderr, "%s\n", sent.error().message.c_str());
       }
       return;
@@ -803,7 +804,7 @@ class CounterWindow : public BWindow {
       return;
     }
     if (message->what != kClicked) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
     fClicks++;
@@ -843,20 +844,20 @@ class CounterWindow : public BWindow {
     fColor = static_cast<widgets::ColorControl*>(
         page->AddChild(std::make_unique<widgets::ColorControl>(
             gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
-            "color", std::make_unique<BMessage>(kColor))));
+            "color", std::make_unique<Message>(kColor))));
     fColor->set_value(gfx::Color::from_rgba8(51, 102, 152));
     const float below = fColor->Frame().y1 + 10;
     fPalette = static_cast<widgets::CheckBox*>(
         page->AddChild(std::make_unique<widgets::CheckBox>(
             gfx::Rect{10, below, 300, below + 20}, "palette",
             B_TRANSLATE("Haiku's 256-color palette"),
-            std::make_unique<BMessage>(kPaletteMode))));
+            std::make_unique<Message>(kPaletteMode))));
     // a mixer of three channels (ChannelSlider): the primary button
     // moves them together, the secondary one alone
     const float mixerTop = below + 30;
     auto mixer = std::make_unique<widgets::ChannelSlider>(
         gfx::Rect{10, mixerTop, 260, mixerTop + 80}, "mixer",
-        B_TRANSLATE("Mixer"), std::make_unique<BMessage>(kMixer), 3);
+        B_TRANSLATE("Mixer"), std::make_unique<Message>(kMixer), 3);
     mixer->set_limit_labels("0", "100");
     for (std::int32_t channel = 0; channel < 3; channel++) {
       (void)mixer->set_value_for(channel, 25 * (channel + 1));
@@ -877,7 +878,7 @@ class CounterWindow : public BWindow {
              gfx::Color::from_rgba8(110, 220, 90)),
         lamp(gfx::Color::from_rgba8(150, 30, 30),
              gfx::Color::from_rgba8(255, 120, 100)),
-        std::make_unique<BMessage>(kMute),
+        std::make_unique<Message>(kMute),
         widgets::PictureButtonBehavior::two_state);
     mute->SetAccessibleName(B_TRANSLATE("Mute"));
     (void)page->AddChild(std::move(mute));
@@ -890,7 +891,7 @@ class CounterWindow : public BWindow {
       const float top = mixerTop + static_cast<float>(index) * 32;
       auto well = std::make_unique<widgets::ColorWell>(
           gfx::Rect{330, top, 410, top + 28}, names[index],
-          std::make_unique<BMessage>(kWell), styles[index]);
+          std::make_unique<Message>(kWell), styles[index]);
       well->set_color(gfx::Color::from_rgba8(51, 102, 152));
       well->SetAccessibleName(B_TRANSLATE("Color"));
       (void)page->AddChild(std::move(well));
@@ -931,11 +932,11 @@ class CounterWindow : public BWindow {
       auto made = std::make_unique<widgets::Row>();
       // with the icon of its type as Tracker shows it; a folder has no
       // size
-      const BMimeType type = size.has_value()
-                                 ? BMimeType::GuessMimeType(rowName)
-                                 : BMimeType(kDirectoryMimeType);
+      const MimeType type = size.has_value()
+                                ? MimeType::guess_mime_type(rowName)
+                                : MimeType(directory_mime_type);
       made->set_field(
-          std::make_unique<IconNameField>(rowName, TypeIcon(type.Type(), 16)),
+          std::make_unique<IconNameField>(rowName, TypeIcon(type.type(), 16)),
           0);
       if (size.has_value()) {
         made->set_field(std::make_unique<widgets::SizeField>(*size), 1);
@@ -971,7 +972,7 @@ class CounterWindow : public BWindow {
     auto status = std::make_unique<widgets::Label>("file count", countText);
     status->ResizeTo(90, 14);
     files->add_status_view(std::move(status));
-    files->set_invocation_message(std::make_unique<BMessage>(kChosen));
+    files->set_invocation_message(std::make_unique<Message>(kChosen));
     fFiles = files.get();
     return files;
   }
@@ -1000,15 +1001,15 @@ class CounterWindow : public BWindow {
   int fClicks = 0;
 };
 
-class DemoApp : public BApplication {
+class DemoApp : public Application {
  public:
   DemoApp(int argc, char** argv)
-      : BApplication("application/x-vnd.ngui-demo", argc, argv) {}
+      : Application("application/x-vnd.ngui-demo", argc, argv) {}
 
-  void ReadyToRun() override {
+  void ready_to_run() override {
     auto window = std::make_unique<CounterWindow>();
     window->Show();
-    (void)BLooper::Run(std::move(window));
+    (void)Looper::run(std::move(window));
   }
 };
 
@@ -1048,11 +1049,11 @@ int Main(int argc, char** argv) {
   (void)platform::SdlPlatform::add_to_registry(
       platform::PlatformRegistry::get_default());
   DemoApp app(argc, argv);
-  if (auto used = app.UsePlatform(std::string_view()); !used.has_value()) {
+  if (auto used = app.use_platform(std::string_view()); !used.has_value()) {
     std::fprintf(stderr, "%s\n", used.error().message.c_str());
     return 1;
   }
-  const int result = app.Run();
+  const int result = app.run();
   gfx::VectorIconRenderer::set_default(nullptr);
   text::TextSystem::set_default(nullptr);
   return result;

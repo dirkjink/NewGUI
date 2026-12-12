@@ -65,7 +65,7 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-view-bitmap-test");
+  Application app("application/x-vnd.ngui-view-bitmap-test");
   Driver driver(app);
   auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 400, 400},
                                          "Bitmap", BWindowLook::Titled);
@@ -73,7 +73,7 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   owned->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 100, 60}, "back",
                                           kFollowLeftTop, BViewFlags()));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   (void)driver.wait_for_idle();
   const gfx::Bitmap bitmap({0, 0, 10, 10}, gfx::ColorSpace::rgba32);
   const gfx::Rect source = {0, 0, 10, 10};
@@ -120,8 +120,8 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
     view.SetViewBitmap(bitmap, source, {0, 0, 1, 1});
   });
   const auto cleared = images([](BView& view) { view.ClearViewBitmap(); });
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   EXPECT_EQ(once, std::vector<std::string>{"[20 20 30 30]"});

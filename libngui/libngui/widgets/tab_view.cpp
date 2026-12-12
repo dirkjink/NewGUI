@@ -99,7 +99,7 @@ bool is_layouted(BView* child_view) {
 Tab::Tab(std::unique_ptr<BView> contents_view)
     : view_(contents_view.get()), owned_view_(std::move(contents_view)) {
   if (view_ != nullptr) {
-    label_ = view_->Name();
+    label_ = view_->name();
   }
 }
 
@@ -194,7 +194,7 @@ void Tab::set_view(std::unique_ptr<BView> view) {
   }
 
   view_ = view.get();
-  label_ = view_->Name();
+  label_ = view_->name();
 
   if (cards != nullptr && tab_view_ != nullptr) {
     // NewGUI: into the card layout, at the tab's place
@@ -398,13 +398,13 @@ void TabView::AttachedToWindow() {
   }
 }
 
-void TabView::MessageReceived(BMessage* message) {
+void TabView::message_received(Message* message) {
   // NewGUI: the new look may set another height of the tabs (18.13)
-  if (message->what == kLookChanged && !tab_height_set_) {
+  if (message->what == msg_look_changed && !tab_height_set_) {
     layout_container_view(GetLayout() != nullptr);
     Invalidate();
   }
-  BView::MessageReceived(message);
+  BView::message_received(message);
 }
 
 void TabView::KeyDown(std::string_view bytes) {
@@ -451,10 +451,10 @@ void TabView::KeyDown(std::string_view bytes) {
 void TabView::MouseDown(gfx::Point where) {
   // Which button is pressed?
   std::int32_t buttons = 0;
-  const BMessage* current_message =
-      Window() != nullptr ? Window()->CurrentMessage() : nullptr;
+  const Message* current_message =
+      Window() != nullptr ? Window()->current_message() : nullptr;
   if (current_message != nullptr) {
-    buttons = current_message->GetInt32("buttons", 0);
+    buttons = current_message->get_int32("buttons", 0);
   }
 
   std::int32_t selection = this->selection();
@@ -901,7 +901,7 @@ void TabView::set_border(BBorderStyle border_style) {
 
   border_style_ = border_style;
 
-  layout_container_view(Flags().Has(BViewFlag::SupportsLayout));
+  layout_container_view(Flags().has(BViewFlag::SupportsLayout));
   Invalidate();
   // NewGUI: the tabs' views lie on the surface of a fancy border or not
   // (18.11)
@@ -916,7 +916,7 @@ void TabView::set_tab_side(TabSide tab_side) {
   }
 
   tab_side_ = tab_side;
-  layout_container_view(Flags().Has(BViewFlag::SupportsLayout));
+  layout_container_view(Flags().has(BViewFlag::SupportsLayout));
   Invalidate();
 }
 
@@ -1152,16 +1152,16 @@ void TabView::GetAccessibleItems(
 
 std::expected<void, Error> TabView::PerformAccessibleItemAction(
     std::int32_t index, accessibility::AccessibleAction action,
-    const BMessage& data) {
+    const Message& data) {
   const Tab* tab = tab_at(index);
   if (tab == nullptr) {
-    return Failure(ErrorCode::NotFound, "no such tab");
+    return failure(ErrorCode::not_found, "no such tab");
   }
   if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleItemAction(index, action, data);
   }
   if (!tab->is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the tab is disabled");
+    return failure(ErrorCode::not_supported, "the tab is disabled");
   }
   select(index);
   return {};

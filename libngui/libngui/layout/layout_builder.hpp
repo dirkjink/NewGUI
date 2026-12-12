@@ -1164,9 +1164,8 @@ class Menu : public Base<ParentBuilder> {
     return ItemBuilder(this->parent_, menu_, added);
   }
   /*!< Adds an item for the submenu \a menu. */
-  ItemBuilder add_item(std::string_view label,
-                       std::unique_ptr<BMessage> message, char shortcut = 0,
-                       BModifierFlags modifiers = {}) {
+  ItemBuilder add_item(std::string_view label, std::unique_ptr<Message> message,
+                       char shortcut = 0, BModifierFlags modifiers = {}) {
     return add_item(std::make_unique<widgets::MenuItem>(
         label, std::move(message),
         static_cast<std::uint32_t>(static_cast<unsigned char>(shortcut)),
@@ -1176,7 +1175,7 @@ class Menu : public Base<ParentBuilder> {
        shortcut. */
   ItemBuilder add_item(std::string_view label, std::uint32_t message_what,
                        char shortcut = 0, BModifierFlags modifiers = {}) {
-    return add_item(label, std::make_unique<BMessage>(message_what), shortcut,
+    return add_item(label, std::make_unique<Message>(message_what), shortcut,
                     modifiers);
   }
   /*!< Adds an item sending a message \a message_what. */
@@ -1241,9 +1240,9 @@ class MenuItem : public Menu<ParentBuilder> {
     return *this;
   }
   /*!< Enables or disables the item. */
-  ThisBuilder& set_target(BMessenger target) {
+  ThisBuilder& set_target(Messenger target) {
     if (menu_item_ != nullptr) {
-      menu_item_->SetTarget(std::move(target));
+      menu_item_->set_target(std::move(target));
     }
     return *this;
   }

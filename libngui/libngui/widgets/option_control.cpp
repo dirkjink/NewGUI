@@ -19,28 +19,27 @@ namespace ngui::widgets {
 
 OptionControl::OptionControl(gfx::Rect frame, std::string_view name,
                              std::string_view label,
-                             std::unique_ptr<BMessage> message,
+                             std::unique_ptr<Message> message,
                              BResizingMode resizing_mode, BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags) {}
 
 OptionControl::OptionControl(std::string_view name, std::string_view label,
-                             std::unique_ptr<BMessage> message,
-                             BViewFlags flags)
+                             std::unique_ptr<Message> message, BViewFlags flags)
     : Control(name, label, std::move(message), flags) {}
 
 OptionControl::~OptionControl() = default;
 
-void OptionControl::MessageReceived(BMessage* message) {
+void OptionControl::message_received(Message* message) {
   switch (message->what) {
     case option_control_value: {
-      if (const auto value = message->FindInt32("be:value")) {
+      if (const auto value = message->find_int32("be:value")) {
         set_value(*value);
-        (void)Invoke();
+        (void)invoke();
       }
       break;
     }
     default:
-      Control::MessageReceived(message);
+      Control::message_received(message);
       break;
   }
 }
@@ -66,7 +65,7 @@ std::expected<void, Error> OptionControl::select_option_for(
     }
   }
 
-  return Failure(ErrorCode::NotFound, "no option with this value");
+  return failure(ErrorCode::not_found, "no option with this value");
 }
 
 std::expected<void, Error> OptionControl::select_option_for(
@@ -81,13 +80,12 @@ std::expected<void, Error> OptionControl::select_option_for(
     }
   }
 
-  return Failure(ErrorCode::NotFound, "no option with this name");
+  return failure(ErrorCode::not_found, "no option with this name");
 }
 
-std::unique_ptr<BMessage> OptionControl::make_value_message(
-    std::int32_t value) {
-  auto message = std::make_unique<BMessage>(option_control_value);
-  if (!message->AddInt32("be:value", value).has_value()) {
+std::unique_ptr<Message> OptionControl::make_value_message(std::int32_t value) {
+  auto message = std::make_unique<Message>(option_control_value);
+  if (!message->add_int32("be:value", value).has_value()) {
     return nullptr;
   }
 
