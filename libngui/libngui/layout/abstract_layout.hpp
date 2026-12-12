@@ -17,7 +17,7 @@ namespace ngui::layout {
     (Haiku's BAbstractLayout), the base of the group and grid layouts. With
     an owner these are the owner view's explicit sizes, frame and
     visibility; without one the layout keeps its own. */
-class NGUI_EXPORT AbstractLayout : public Layout {
+class LIBNGUI_EXPORT AbstractLayout : public Layout {
  public:
   AbstractLayout();
   ~AbstractLayout() override;

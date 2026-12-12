@@ -22,7 +22,7 @@ namespace ngui::gfx {
     An aggregate and trivially copyable, as the DisplayList requires:
     `Paint{.color = red, .strokeWidth = 2}`.
 */
-struct NGUI_EXPORT Paint {
+struct LIBNGUI_EXPORT Paint {
   /*! The end of an open stroke. */
   enum class Cap : std::uint8_t {
     butt,  /*!< Ends exactly at the end point. */

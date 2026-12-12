@@ -43,7 +43,7 @@ class MenuItem;
     its menu with the mouse either. The layout items are handed over once
     (see create_label_layout_item()). No archiving and scripting.
 */
-class NGUI_EXPORT MenuField : public View {
+class LIBNGUI_EXPORT MenuField : public View {
  public:
   MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu,

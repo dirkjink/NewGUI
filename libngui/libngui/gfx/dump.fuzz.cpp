@@ -207,7 +207,7 @@ bool JsonChecker::literal(std::string_view word) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Dump) {
+LIBNGUI_FUZZ_TARGET(Dump) {
   // What is tested: dump_text() and dump_json() of every list deserialize()
   // accepts from arbitrary bytes.
   // Success criteria: Neither crashes (checked by the sanitizers); the JSON
@@ -228,6 +228,6 @@ NGUI_FUZZ_TARGET(Dump) {
   const std::string json = ngui::gfx::dump_json(**list);
 
   // Then
-  NGUI_FUZZ_CHECK(!text.empty() && text.back() == '\n');
-  NGUI_FUZZ_CHECK(JsonChecker(json).is_valid());
+  LIBNGUI_FUZZ_CHECK(!text.empty() && text.back() == '\n');
+  LIBNGUI_FUZZ_CHECK(JsonChecker(json).is_valid());
 }

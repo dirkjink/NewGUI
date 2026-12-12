@@ -124,7 +124,7 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   // (capture_frame()) and its snapshot; a snapshot of the OK button's area;
   // the box's own snapshot (View::snapshot()); a snapshot at scale 2; the
   // snapshot as a PNG; the window against its reference snapshot
-  // (EXPECT_IMAGE_SNAPSHOT with the window).
+  // (LIBNGUI_EXPECT_IMAGE_SNAPSHOT with the window).
   // Success criteria: The snapshot is the frame shown, pixel for pixel
   // (rule S2). The area and the box are exactly those parts of it. At
   // scale 2 it is twice as large. The PNG, decoded, is the snapshot. The
@@ -173,7 +173,7 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   const auto decoded = decode_png(*png);
   ASSERT_TRUE(decoded.has_value());
   EXPECT_EQ(*decoded, image);
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       window, "Form",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 }
@@ -209,7 +209,7 @@ TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
   WindowRef window = app.window();
 
   // Then
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       window, "Form",
       {.look = "haiku", .backend = "skia", .tolerance = Tolerance::text()});
 }
@@ -234,7 +234,7 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   WindowRef window = app.window();
 
   // Then
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       window, "DarkForm",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
   Application::set_color_scheme(ColorScheme::light);
@@ -259,7 +259,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   WindowRef window = app.window();
 
   // Then
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       window, "LinearForm",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
   Application::set_blending(gfx::extension::Blending::encoded);
@@ -330,7 +330,7 @@ TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
   WindowRef window = app.window();
 
   // Then
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       window, "Form",
       {.look = "flat", .backend = "skia", .tolerance = Tolerance::text()});
 }
@@ -358,7 +358,7 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   ASSERT_TRUE(app.drive().wait_for_idle().has_value());
 
   // Then
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       window, "Form",
       {.look = "haiku", .backend = "skia", .tolerance = Tolerance::text()});
 

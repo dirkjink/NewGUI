@@ -120,7 +120,7 @@ enum class AccessibleState : std::uint32_t {
   is_default = 1u << 9, /*!< The default button of its window. */
   modal = 1u << 10      /*!< A window that blocks the others. */
 };
-NGUI_FLAG_ENUM(AccessibleState)
+LIBNGUI_FLAG_ENUM(AccessibleState)
 
 /*! A set of AccessibleState. */
 using AccessibleStates = Flags<AccessibleState>;
@@ -143,7 +143,7 @@ enum class AccessibleAction : std::uint32_t {
   /*!< Replace the selected text by "value" (string), as
        typing does. */
 };
-NGUI_FLAG_ENUM(AccessibleAction)
+LIBNGUI_FLAG_ENUM(AccessibleAction)
 
 /*! A set of AccessibleAction. */
 using AccessibleActions = Flags<AccessibleAction>;
@@ -248,7 +248,7 @@ struct AccessibleNode {
 };
 
 /*! The accessibility tree of a window: its nodes, the window first. */
-struct NGUI_EXPORT AccessibleTree {
+struct LIBNGUI_EXPORT AccessibleTree {
   std::vector<AccessibleNode> nodes;
   /*!< All nodes, parents before their children. */
   std::uint64_t focus = 0; /*!< The node with the focus, the window's if no
@@ -269,7 +269,7 @@ struct NGUI_EXPORT AccessibleTree {
 };
 
 /*! The name of \a role in AccessibleTree::text(), e.g. "checkbox". */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::string_view accessible_role_name(AccessibleRole role);
 
 }  // namespace ngui::accessibility

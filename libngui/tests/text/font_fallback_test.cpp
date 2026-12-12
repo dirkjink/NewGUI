@@ -31,7 +31,7 @@ constexpr float tolerance = 1e-3f;
 // The test collection: face 0 (Noto Sans CJK JP) has 一 日 本 語, face 1
 // (Noto Sans CJK KR) 한 글; tests/data/fonts/README.md.
 const std::string collection =
-    std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
+    std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
 
 // A font source over the test collection that records what it is asked:
 // Han in face 0, Hangul in face 1, Thai in a file that does not exist,
@@ -61,7 +61,8 @@ class TestSource : public FontSource {
       return FontLocation{collection, 1};
     }
     if (code_point == 0x0e01) {
-      return FontLocation{std::string(NGUI_TEST_FONTS_DIR) + "/missing.ttf", 0};
+      return FontLocation{std::string(LIBNGUI_TEST_FONTS_DIR) + "/missing.ttf",
+                          0};
     }
     if (code_point == 0x0e02) {
       return FontLocation{collection, 7};

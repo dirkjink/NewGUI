@@ -52,7 +52,7 @@ namespace ngui::gfx {
     Not thread-safe: a Canvas belongs to the thread that records, normally
     the looper of its window.
 */
-class NGUI_EXPORT Canvas {
+class LIBNGUI_EXPORT Canvas {
  public:
   explicit Canvas(const Rect& bounds);
   /*!< A Canvas for a View with the given bounds; bounds
@@ -154,7 +154,7 @@ class NGUI_EXPORT Canvas {
        do not count. */
 
  private:
-  struct NGUI_EXPORT State {
+  struct LIBNGUI_EXPORT State {
     Point translation;
     Region clip;
     std::vector<RRect> clip_shapes;  // translated, normalized

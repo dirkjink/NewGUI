@@ -95,7 +95,7 @@ std::vector<std::string_view> paragraphs(std::string_view text) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Text) {
+LIBNGUI_FUZZ_TARGET(Text) {
   // What is tested: shape(), string_width() and truncate() of the bundled
   // text system with arbitrary bytes as text: the first byte chooses the
   // role and the truncation mode, the second the width.
@@ -138,36 +138,37 @@ NGUI_FUZZ_TARGET(Text) {
         runs[0].direction == ngui::text::TextDirection::left_to_right;
     std::size_t covered = 0;
     for (const ngui::text::DirectionRun& run : runs) {
-      NGUI_FUZZ_CHECK(run.start <= run.end && run.end <= paragraph.size());
+      LIBNGUI_FUZZ_CHECK(run.start <= run.end && run.end <= paragraph.size());
       covered += run.end - run.start;
     }
-    NGUI_FUZZ_CHECK(covered == paragraph.size());
+    LIBNGUI_FUZZ_CHECK(covered == paragraph.size());
   }
   std::uint32_t previous = 0;
   for (const std::uint32_t cluster : shaped.clusters) {
-    NGUI_FUZZ_CHECK(cluster < text.size());
-    NGUI_FUZZ_CHECK(!left_to_right || cluster >= previous);
+    LIBNGUI_FUZZ_CHECK(cluster < text.size());
+    LIBNGUI_FUZZ_CHECK(!left_to_right || cluster >= previous);
     previous = cluster;
   }
-  NGUI_FUZZ_CHECK(shaped.glyphs.size() == shaped.positions.size());
-  NGUI_FUZZ_CHECK(measured == shaped.advance);
+  LIBNGUI_FUZZ_CHECK(shaped.glyphs.size() == shaped.positions.size());
+  LIBNGUI_FUZZ_CHECK(measured == shaped.advance);
   std::size_t run_end = 0;
   for (const ngui::text::ShapedFontRun& run : shaped.font_runs) {
-    NGUI_FUZZ_CHECK(run.end >= run_end && run.end <= shaped.glyphs.size());
-    NGUI_FUZZ_CHECK(run.font >= 1 && run.font <= 6);
+    LIBNGUI_FUZZ_CHECK(run.end >= run_end && run.end <= shaped.glyphs.size());
+    LIBNGUI_FUZZ_CHECK(run.font >= 1 && run.font <= 6);
     run_end = run.end;
   }
-  NGUI_FUZZ_CHECK(shaped.font_runs.empty() || run_end == shaped.glyphs.size());
+  LIBNGUI_FUZZ_CHECK(shaped.font_runs.empty() ||
+                     run_end == shaped.glyphs.size());
   std::size_t viewed = 0;
   for (const ngui::gfx::GlyphRun& run : shaped.runs()) {
-    NGUI_FUZZ_CHECK(run.glyphs.size() == run.positions.size());
-    NGUI_FUZZ_CHECK(run.clusters.size() == run.glyphs.size());
+    LIBNGUI_FUZZ_CHECK(run.glyphs.size() == run.positions.size());
+    LIBNGUI_FUZZ_CHECK(run.clusters.size() == run.glyphs.size());
     viewed += run.glyphs.size();
   }
-  NGUI_FUZZ_CHECK(viewed == shaped.glyphs.size());
+  LIBNGUI_FUZZ_CHECK(viewed == shaped.glyphs.size());
   if (is_valid_utf8(text)) {
-    NGUI_FUZZ_CHECK(is_valid_utf8(truncated));
-    NGUI_FUZZ_CHECK(truncated == text || truncated.empty() ||
-                    is_truncation_of(truncated, text, mode));
+    LIBNGUI_FUZZ_CHECK(is_valid_utf8(truncated));
+    LIBNGUI_FUZZ_CHECK(truncated == text || truncated.empty() ||
+                       is_truncation_of(truncated, text, mode));
   }
 }

@@ -50,7 +50,7 @@ float FloatReader::next() {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Rect) {
+LIBNGUI_FUZZ_TARGET(Rect) {
   // What is tested: The set operations of Rect (&, |, Contains, Intersects)
   // against each other for arbitrary rectangles and points, and the bounds of
   // RRect::normalized() for arbitrary radii.
@@ -82,27 +82,27 @@ NGUI_FUZZ_TARGET(Rect) {
   const Rect bounds = a | b;
 
   // Then
-  NGUI_FUZZ_CHECK(intersection.contains(point) ==
-                  (a.contains(point) && b.contains(point)));
-  NGUI_FUZZ_CHECK(a.intersects(b) == !intersection.is_empty());
-  NGUI_FUZZ_CHECK(a.intersects(b) == b.intersects(a));
-  NGUI_FUZZ_CHECK(a.contains(intersection) && b.contains(intersection));
-  NGUI_FUZZ_CHECK(bounds.contains(a) && bounds.contains(b));
-  NGUI_FUZZ_CHECK(!a.contains(point) || bounds.contains(point));
+  LIBNGUI_FUZZ_CHECK(intersection.contains(point) ==
+                     (a.contains(point) && b.contains(point)));
+  LIBNGUI_FUZZ_CHECK(a.intersects(b) == !intersection.is_empty());
+  LIBNGUI_FUZZ_CHECK(a.intersects(b) == b.intersects(a));
+  LIBNGUI_FUZZ_CHECK(a.contains(intersection) && b.contains(intersection));
+  LIBNGUI_FUZZ_CHECK(bounds.contains(a) && bounds.contains(b));
+  LIBNGUI_FUZZ_CHECK(!a.contains(point) || bounds.contains(point));
 
   if (a.is_empty() || !std::isfinite(a.width()) || !std::isfinite(a.height())) {
     return;
   }
 
   const RRect normalized = RRect{a, radii}.normalized();
-  NGUI_FUZZ_CHECK(normalized.normalized() == normalized);
+  LIBNGUI_FUZZ_CHECK(normalized.normalized() == normalized);
   const Radii fitted = normalized.radii;
   const float limit = std::min(a.width(), a.height()) / 2.0f;
   for (float radius : {fitted.tl, fitted.tr, fitted.br, fitted.bl}) {
-    NGUI_FUZZ_CHECK(radius >= 0.0f && radius <= limit);
+    LIBNGUI_FUZZ_CHECK(radius >= 0.0f && radius <= limit);
   }
-  NGUI_FUZZ_CHECK(fitted.tl + fitted.tr <= a.width());
-  NGUI_FUZZ_CHECK(fitted.br + fitted.bl <= a.width());
-  NGUI_FUZZ_CHECK(fitted.tr + fitted.br <= a.height());
-  NGUI_FUZZ_CHECK(fitted.bl + fitted.tl <= a.height());
+  LIBNGUI_FUZZ_CHECK(fitted.tl + fitted.tr <= a.width());
+  LIBNGUI_FUZZ_CHECK(fitted.br + fitted.bl <= a.width());
+  LIBNGUI_FUZZ_CHECK(fitted.tr + fitted.br <= a.height());
+  LIBNGUI_FUZZ_CHECK(fitted.bl + fitted.tl <= a.height());
 }

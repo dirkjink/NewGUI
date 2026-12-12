@@ -24,7 +24,7 @@ class MenuField;
     Differences to Haiku: the menu field is owned as a child of the control;
     sizes are pixel counts, one more than Haiku's. No archiving.
 */
-class NGUI_EXPORT OptionPopUp : public OptionControl {
+class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
  public:
   OptionPopUp(gfx::Rect frame, std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,

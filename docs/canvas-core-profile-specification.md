@@ -497,7 +497,7 @@ Reported are the core profile plus `bezier_paths` and `concave_polygons` (Blend2
 
 ### 14.4 Integration
 
-- Blend2D comes through the vcpkg port `blend2d` (NewGUI's feature `blend2d`, CMake option `NGUI_WITH_BLEND2D`). It brings AsmJit along for the JIT pipelines and is under the zlib license.
+- Blend2D comes through the vcpkg port `blend2d` (NewGUI's feature `blend2d`, CMake option `LIBNGUI_WITH_BLEND2D`). It brings AsmJit along for the JIT pipelines and is under the zlib license.
 - The version is pinned. Before use, how stable the API is has to be checked.
 
 ## 15. Dump backend
@@ -719,7 +719,7 @@ extern "C" const char*              ngui_look_plugin_build_key();   // look_plug
 
 - The plugins are loaded from configured directories (`dlopen` or `LoadLibrary`).
 - **L12:** A plugin MUST return `nullptr` if `interfaceVersion` does not match its version. The loader then discards it with a warning.
-- Because the interface consists of C++ vtables, plugin and toolkit MUST be built with the same compiler, the same standard library and the same major version of the toolkit. A stable C ABI for looks is explicitly **not** a goal of this specification. The loader checks this through a build key (toolkit version, compiler and major version, standard library, and with MSVC the runtime library and iterator debug level) that both sides form with `look_plugin_build_key()`; the macro `NGUI_LOOK_PLUGIN()` defines the three functions.
+- Because the interface consists of C++ vtables, plugin and toolkit MUST be built with the same compiler, the same standard library and the same major version of the toolkit. A stable C ABI for looks is explicitly **not** a goal of this specification. The loader checks this through a build key (toolkit version, compiler and major version, standard library, and with MSVC the runtime library and iterator debug level) that both sides form with `look_plugin_build_key()`; the macro `LIBNGUI_LOOK_PLUGIN()` defines the three functions.
 - **Implemented (2026-11-26):** `libngui` is built static and position-independent; a plugin links it statically and thus has its own copy of the code. It therefore draws only through its `DrawContext` (L3), not through global objects of the toolkit. Loading happens only through the API or from the directories in `NGUI_LOOK_PATH`, not from a default folder.
 - The plugin is unloaded only when its last look object has been destroyed. A deleter in the `shared_ptr` that references the library takes care of this.
 - A plugin brings its look's window frame along with the look (18.9). The frame's code lives in the plugin, so a window holds on to the look as long as it has the frame (L14).
@@ -1050,7 +1050,7 @@ d.type(w.find<TextField>("name"), "Example");
 d.key(Key::Tab);
 d.wait_for_idle();
 EXPECT_EQ(w.find<CheckBox>("autosave").value(), BControlValue::On);
-EXPECT_IMAGE_SNAPSHOT(w, "settings_after_input");
+LIBNGUI_EXPECT_IMAGE_SNAPSHOT(w, "settings_after_input");
 ```
 
 - **T2: Real input path.** Synthetic input (mouse, keyboard, mouse wheel, drag & drop) is injected **below** the distribution of events, that is, the same way the platform layer injects real events. Target determination, focus, event masks and mouse tracking are thereby tested as well.
@@ -1066,10 +1066,10 @@ EXPECT_IMAGE_SNAPSHOT(w, "settings_after_input");
 
 | Kind | Content | Macro |
 |---|---|---|
-| **Layout** | tree of the views with name, type, frame, visibility, as text | `EXPECT_LAYOUT_SNAPSHOT` |
-| **DisplayList** | output of the dump backend (section 15) | `EXPECT_LIST_SNAPSHOT` |
-| **SVG** | output of the SVG export backend (19.3) | `EXPECT_SVG_SNAPSHOT` |
-| **Image** | PNG via `Window::snapshot` (19.1) with the tolerances from 21.2 | `EXPECT_IMAGE_SNAPSHOT` |
+| **Layout** | tree of the views with name, type, frame, visibility, as text | `LIBNGUI_EXPECT_LAYOUT_SNAPSHOT` |
+| **DisplayList** | output of the dump backend (section 15) | `LIBNGUI_EXPECT_LIST_SNAPSHOT` |
+| **SVG** | output of the SVG export backend (19.3) | `LIBNGUI_EXPECT_SVG_SNAPSHOT` |
+| **Image** | PNG via `Window::snapshot` (19.1) with the tolerances from 21.2 | `LIBNGUI_EXPECT_IMAGE_SNAPSHOT` |
 
 - Reference files are stored following the pattern `<testname>.<look>.<backend>.<scale>.<ext>`.
 - `--update-snapshots` (or `NGUI_UPDATE_SNAPSHOTS=1`) adopts the current results as new references.

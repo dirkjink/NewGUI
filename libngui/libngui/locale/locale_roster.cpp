@@ -22,7 +22,7 @@
 namespace ngui::locale {
 
 LocaleRoster* LocaleRoster::get_default() {
-  // never destroyed: B_TRANSLATE() may be used until the end
+  // never destroyed: LIBNGUI_TRANSLATE() may be used until the end
   static LocaleRoster* const roster = new LocaleRoster();
   return roster;
 }

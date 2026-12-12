@@ -951,10 +951,10 @@ So that accessibility is not lost unnoticed, the tree can be compared with a ref
 
 ### 18.1 Translating
 
-A program that should appear in several languages marks every visible text with **`B_TRANSLATE()`**:
+A program that should appear in several languages marks every visible text with **`LIBNGUI_TRANSLATE()`**:
 
 ```cpp
-auto button = std::make_unique<Button>(B_TRANSLATE("Save"), …);
+auto button = std::make_unique<Button>(LIBNGUI_TRANSLATE("Save"), …);
 ```
 
 At run time, NewGUI replaces the text with the translation in the user's language. The translations are stored in **gettext catalogs**, the widespread format of free software. There are many tools and translation platforms for it. The standard tool `xgettext` collects the texts from the source code, translators edit them in `.po` files, and from these the `.mo` catalogs that NewGUI reads are created. **Plural forms** are also supported ("1 file", "2 files", in some languages with more than two forms), as well as **contexts** for words with several meanings. NewGUI determines the user's language from the system settings.
@@ -1065,10 +1065,10 @@ EXPECT_EQ(window.find("status").text(), "Welcome, Anna");
 
 A **snapshot test** compares a result with a stored reference:
 
-- **Images:** `EXPECT_IMAGE_SNAPSHOT(window, "Sign in")` compares the window with a reference image. Small deviations caused by antialiasing can be tolerated. When there is a difference, a difference image and a report in the browser are produced.
-- **Structure:** `EXPECT_LAYOUT_SNAPSHOT` compares the view tree with positions as text. Such tests are insensitive to pixel differences.
-- **Accessibility:** `EXPECT_ACCESSIBILITY_SNAPSHOT` compares what a screen reader would see.
-- **Vector output:** `EXPECT_SVG_SNAPSHOT` compares an SVG export.
+- **Images:** `LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Sign in")` compares the window with a reference image. Small deviations caused by antialiasing can be tolerated. When there is a difference, a difference image and a report in the browser are produced.
+- **Structure:** `LIBNGUI_EXPECT_LAYOUT_SNAPSHOT` compares the view tree with positions as text. Such tests are insensitive to pixel differences.
+- **Accessibility:** `LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT` compares what a screen reader would see.
+- **Vector output:** `LIBNGUI_EXPECT_SVG_SNAPSHOT` compares an SVG export.
 
 If the appearance changes on purpose, you renew the references with `NGUI_UPDATE_SNAPSHOTS`.
 
@@ -1247,7 +1247,7 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | blend2d [jit] | blend2d | The second, independent backend (`ngui_blend2d`). It proves the interchangeability of the canvas layer (C1×: axis-aligned primitives pixel-identical to Skia) and can be selected with `NGUI_BACKEND=blend2d`; the JIT pipelines run through AsmJit. | 2025-03-08 (port #1) | 2025-03-08 ¹ | Zlib | <https://github.com/blend2d/blend2d> |
 | dbus | sdl3 (Linux only) | Only the headers; libdbus is loaded at run time via `dlopen`. SDL needs it for the portal (file dialogs, color scheme), NewGUI for notifications (`org.freedesktop.Notifications`) and the accent color. The direct entry turns off systemd. | 1.16.4 | 2026-11-12 | AFL-2.1 OR GPL-2.0-or-later | <https://gitlab.freedesktop.org/dbus/dbus> |
 | freetype | skia | Rasterizes in Skia the glyphs of the typefaces that are created from the font files of the text subsystem. The direct entry only turns off the default features (brotli, bzip2); NewGUI does not call FreeType itself. | 2.15.0 | 2026-10-11 | FTL OR GPL-2.0-or-later | <https://www.freetype.org/> |
-| gtest | tests | Test framework of the roughly 740 tests and basis of the test kit's macros (`EXPECT_IMAGE_SNAPSHOT`, `EXPECT_LAYOUT_SNAPSHOT`, `EXPECT_SVG_SNAPSHOT`, `EXPECT_ACCESSIBILITY_SNAPSHOT`). | 1.18.0 | 2026-08-10 | BSD-3-Clause | <https://github.com/google/googletest> |
+| gtest | tests | Test framework of the roughly 740 tests and basis of the test kit's macros (`LIBNGUI_EXPECT_IMAGE_SNAPSHOT`, `LIBNGUI_EXPECT_LAYOUT_SNAPSHOT`, `LIBNGUI_EXPECT_SVG_SNAPSHOT`, `LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT`). | 1.18.0 | 2026-08-10 | BSD-3-Clause | <https://github.com/google/googletest> |
 | harfbuzz | text | Shapes text into glyph runs, with kerning and ligatures, and provides the font metrics: height, bounding box, Unicode coverage for `Font::blocks()`, spacing, false bold. Basis of `Font`, `TextLayout`, `TextView` and all labels; without FreeType or ICU. | 15.1.0 (port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
 | libpng | tests, bench | Reads and writes PNG in the test kit (`decode_png`/`encode_png`): reference images of the snapshots, difference images, HTML report. Limits on side length and pixel count protect against manipulated headers. | 1.6.59 (port #1) | 2026-09-28 ¹ | libpng-2.0 | <https://github.com/pnggroup/libpng> |
 | libunibreak | text | Provides the Unicode boundaries: UAX #14 for lines, UAX #29 for graphemes and words. Line breaking, cursor movement per grapheme, word selection, fallback fonts per cluster and the word boundaries for screen readers are based on it. | 7.0 (port #1, overlay) | 2026-04-10 | zlib-acknowledgement | <https://github.com/adah1972/libunibreak> |
@@ -1437,7 +1437,7 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 
 **What is not dispensable despite its Haiku origin.**
 
-- **Messages, loopers, layout, controls and `B_TRANSLATE()`** are the foundation of the library.
+- **Messages, loopers, layout, controls and `LIBNGUI_TRANSLATE()`** are the foundation of the library.
 - **Scripting with `ngui-hey`** is useful for automation and tests, quite independently of Haiku (chapter 20).
 - **Haiku's icons, the MIME database, the file icons as in Tracker, the window frames of the looks and the halo** are not porting aids, but Haiku's appearance. They are optional, but intended.
 - **The internal compatibility layer** (`src/compat`, around 2,800 lines) together with the 1:1 ports of the looks (around 12,500 lines) and the window frames (around 1,000 lines) is invisible to applications. It keeps the looks, the window frames and the ported drawing code of some controls (for example `GroupBox`, `Menu`, `Slider`, `TabView`) close to Haiku's original (section 11.2). It would only be dispensable if this code were rewritten; then improvements from Haiku could no longer be taken over easily.

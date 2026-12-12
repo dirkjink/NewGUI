@@ -18,7 +18,7 @@ Where a test's rationale block lives:
   the build: CTest names the executable a test runs, compile_commands.json
   the sources compiled into it.
 - a fuzz target (a *.fuzz.cpp next to the code): at the top of the body of
-  NGUI_FUZZ_TARGET(Name) or LLVMFuzzerTestOneInput(), found the same way; its regression test replays
+  LIBNGUI_FUZZ_TARGET(Name) or LLVMFuzzerTestOneInput(), found the same way; its regression test replays
   the corpus.
 - a GoogleTest test: at the top of the TEST(Suite, Name) body, matched by
   "Suite.Name".
@@ -72,7 +72,7 @@ TEST_HEAD_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
 # libFuzzer's entry point, or NewGUI's macro that defines it through
 # fuzz/libfuzzer_main.cpp (CONVENTION.md, section N6).
-FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(|NGUI_FUZZ_TARGET\s*\()')
+FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(|LIBNGUI_FUZZ_TARGET\s*\()')
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
 # instance prefix and a parameter suffix for parameterized and typed tests

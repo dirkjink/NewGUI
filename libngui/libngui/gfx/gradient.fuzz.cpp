@@ -36,7 +36,7 @@ float next_float(std::span<const std::uint8_t>& data) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Gradient) {
+LIBNGUI_FUZZ_TARGET(Gradient) {
   // What is tested: create() and color_at() of LinearGradient for arbitrary
   // points and stops.
   // Success criteria: Whenever create() succeeds, color_at() gives a valid
@@ -67,12 +67,12 @@ NGUI_FUZZ_TARGET(Gradient) {
   }
 
   // Then
-  NGUI_FUZZ_CHECK(gradient->color_at(q).is_valid());
+  LIBNGUI_FUZZ_CHECK(gradient->color_at(q).is_valid());
   const Point before = p0 - (p1 - p0);
   const Point after = p1 + (p1 - p0);
   if (p0 != p1 && before.is_finite() && after.is_finite() && before != p0 &&
       after != p1) {
-    NGUI_FUZZ_CHECK(gradient->color_at(before) == stops[0].color);
-    NGUI_FUZZ_CHECK(gradient->color_at(after) == stops[count - 1].color);
+    LIBNGUI_FUZZ_CHECK(gradient->color_at(before) == stops[0].color);
+    LIBNGUI_FUZZ_CHECK(gradient->color_at(after) == stops[count - 1].color);
   }
 }

@@ -13,7 +13,7 @@ namespace ngui::gfx {
 /*! The corner radii of a rounded rectangle, one per corner, in logical
     pixels. A corner is a quarter circle with this radius (specification 6.1).
 */
-struct NGUI_EXPORT Radii {
+struct LIBNGUI_EXPORT Radii {
   float tl; /*!< Top left. */
   float tr; /*!< Top right. */
   float br; /*!< Bottom right. */
@@ -34,7 +34,7 @@ struct NGUI_EXPORT Radii {
     An aggregate and trivially copyable, as the DisplayList requires:
     `RRect{rect, radii}`.
 */
-struct NGUI_EXPORT RRect {
+struct LIBNGUI_EXPORT RRect {
   Rect rect;   /*!< The rectangle, half-open. */
   Radii radii; /*!< The requested corner radii. */
 

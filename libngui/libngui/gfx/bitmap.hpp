@@ -19,7 +19,6 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui::gfx {
 
@@ -62,7 +61,7 @@ inline constexpr std::int32_t any_bytes_per_row = -1;
     31)); sizes count pixels. import_bits() returns an Error instead of a
     status_t. Not thread-safe.
 */
-class NGUI_EXPORT Bitmap {
+class LIBNGUI_EXPORT Bitmap {
  public:
   Bitmap(gfx::Rect bounds, ColorSpace color_space,
          std::int32_t bytes_per_row = any_bytes_per_row);
@@ -152,7 +151,7 @@ class NGUI_EXPORT Bitmap {
 /*! \a bitmap as a PNG file (specification 19.1, S4), by the encoder of the
     backend \a backend (empty: the preferred one; with Skia, SkPngEncoder);
     not_supported if it has none, invalid_argument for an invalid bitmap. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::expected<std::vector<std::byte>, Error> encode_png(
     const Bitmap& bitmap, std::string_view backend = {});
 

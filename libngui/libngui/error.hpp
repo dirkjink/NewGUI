@@ -48,7 +48,7 @@ struct Error {
 };
 
 /*! The name of \a code as written in the source, e.g. "invalid_argument". */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 const char* error_code_name(ErrorCode code);
 
 /*! The error value for a `std::expected<T, ngui::Error>`:

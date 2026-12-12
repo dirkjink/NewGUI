@@ -29,7 +29,7 @@ class Bitmap;
     callbacks, no archiving and flattening (gfx::DisplayList::serialize()
     writes the recording without the pixels of its images).
 */
-class NGUI_EXPORT Picture {
+class LIBNGUI_EXPORT Picture {
  public:
   Picture();
   /*!< An empty picture: it draws nothing. */

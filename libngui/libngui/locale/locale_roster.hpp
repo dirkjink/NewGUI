@@ -21,7 +21,7 @@
 namespace ngui::locale {
 
 /*! The languages of the user and the catalog of the application (Haiku's
-    LocaleRoster, module G7): B_TRANSLATE() translates with Catalog().
+    LocaleRoster, module G7): LIBNGUI_TRANSLATE() translates with Catalog().
 
     preferred_languages() come from the environment: NGUI_LANGUAGE (a list
     separated by ":", e.g. "x-pseudo" for pseudo-localization), then as
@@ -35,9 +35,9 @@ namespace ngui::locale {
     add-ons; an application loads its catalog with load_catalog(), from
     gettext's layout \<directory\>/\<language\>/LC_MESSAGES/\<domain\>.mo. A
     catalog that is replaced stays alive until the roster goes, since the
-    texts of B_TRANSLATE() point into it. Thread-safe.
+    texts of LIBNGUI_TRANSLATE() point into it. Thread-safe.
 */
-class NGUI_EXPORT LocaleRoster {
+class LIBNGUI_EXPORT LocaleRoster {
  public:
   static LocaleRoster* get_default();
   /*!< The roster of the process. */
@@ -51,15 +51,15 @@ class NGUI_EXPORT LocaleRoster {
        system's again. */
 
   std::shared_ptr<const Catalog> catalog() const;
-  /*!< The catalog of B_TRANSLATE(); nullptr: none, the
+  /*!< The catalog of LIBNGUI_TRANSLATE(); nullptr: none, the
        texts stay as they are. */
   void set_catalog(std::shared_ptr<const Catalog> catalog);
-  /*!< Makes \a catalog the one of B_TRANSLATE(). */
+  /*!< Makes \a catalog the one of LIBNGUI_TRANSLATE(). */
   std::expected<void, Error> load_catalog(
       std::string_view domain, std::vector<std::string> directories = {});
   /*!< Makes the catalog of \a domain for the first
        preferred language that has one the catalog of
-       B_TRANSLATE(): \<directory\>/\<language\>/LC_MESSAGES/
+       LIBNGUI_TRANSLATE(): \<directory\>/\<language\>/LC_MESSAGES/
        \<domain\>.mo in \a directories (by default those of
        catalog_directories()). "x-pseudo" takes pseudo(); an
        English language before any catalog takes none (the

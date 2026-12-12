@@ -36,7 +36,7 @@ namespace ngui::widgets {
    do not set the current channel to 0 or 1 (Control::key_down()). Sizes are
    pixel counts, one more than Haiku's. No archiving.
 */
-class NGUI_EXPORT ChannelSlider : public ChannelControl {
+class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
                 std::unique_ptr<Message> message, std::int32_t channels = 1,

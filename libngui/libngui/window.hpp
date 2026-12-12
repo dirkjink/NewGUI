@@ -129,7 +129,7 @@ enum class WindowFlag : std::uint32_t {
                                 frame NewGUI draws (WindowFrames::look), where
                                 its look has one; minimize() still works. */
 };
-NGUI_FLAG_ENUM(WindowFlag)
+LIBNGUI_FLAG_ENUM(WindowFlag)
 
 /*! A set of WindowFlag. */
 using WindowFlags = Flags<WindowFlag>;
@@ -144,7 +144,7 @@ enum class MoveOnScreenFlag : std::uint32_t {
        partly off the screen just as far as needed (else it
        is centered). */
 };
-NGUI_FLAG_ENUM(MoveOnScreenFlag)
+LIBNGUI_FLAG_ENUM(MoveOnScreenFlag)
 
 /*! A set of MoveOnScreenFlag. */
 using MoveOnScreenFlags = Flags<MoveOnScreenFlag>;
@@ -202,7 +202,7 @@ struct WindowAlignmentInfo {
     The application knows its windows: Application::quit_requested() asks
     them, and windows left when the application ends are quit.
 */
-class NGUI_EXPORT Window : public Looper {
+class LIBNGUI_EXPORT Window : public Looper {
  public:
   Window(gfx::Rect frame, std::string_view title,
          WindowLook look = WindowLook::titled, WindowFlags flags = {});

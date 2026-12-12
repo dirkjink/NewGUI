@@ -65,7 +65,7 @@ enum class SurfaceKind : std::uint8_t {
     The backend converts it to its own format. Borrowed: whoever passes it
     keeps the bytes alive for the duration of the call.
 */
-struct NGUI_EXPORT PixelData {
+struct LIBNGUI_EXPORT PixelData {
   std::int32_t width;  /*!< Width in pixels, > 0. */
   std::int32_t height; /*!< Height in pixels, > 0. */
   std::size_t stride;  /*!< Bytes per row, at least `width * 4`. */
@@ -99,7 +99,7 @@ struct CpuPixels {
     scale is applied by the backend, a DisplayList does not know it
     (specification 4.2).
 */
-class NGUI_EXPORT Surface {
+class LIBNGUI_EXPORT Surface {
  public:
   virtual ~Surface() = default;
 
@@ -144,7 +144,7 @@ struct NativeWindow;
     Threads: create_image(), release_image() and add_font() are thread-safe;
     everything else runs on the render thread.
 */
-class NGUI_EXPORT Backend {
+class LIBNGUI_EXPORT Backend {
  public:
   virtual ~Backend() = default;
 

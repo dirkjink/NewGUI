@@ -12,8 +12,6 @@
  */
 #pragma once
 
-#include <libngui/support_defs.hpp>
-
 #include <libngui/compat/private/compat_view.hpp>
 #include <libngui/compat/private/rect.hpp>
 

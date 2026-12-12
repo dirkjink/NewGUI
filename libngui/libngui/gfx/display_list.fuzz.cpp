@@ -88,7 +88,7 @@ std::uint32_t touch(const DisplayList& list) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(DisplayList) {
+LIBNGUI_FUZZ_TARGET(DisplayList) {
   // What is tested: deserialize() of arbitrary bytes, and serialize() and
   // the iteration of every list it accepts.
   // Success criteria: No input crashes or reads out of bounds (checked by
@@ -107,8 +107,8 @@ NGUI_FUZZ_TARGET(DisplayList) {
 
   // Then
   const std::vector<std::byte> again = (*list)->serialize();
-  NGUI_FUZZ_CHECK(
+  LIBNGUI_FUZZ_CHECK(
       again.size() == data.size() &&
       std::equal(again.begin(), again.end(), std::as_bytes(data).begin()));
-  NGUI_FUZZ_CHECK(touch(**list) == (*list)->op_count());
+  LIBNGUI_FUZZ_CHECK(touch(**list) == (*list)->op_count());
 }

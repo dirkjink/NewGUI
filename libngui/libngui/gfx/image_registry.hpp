@@ -38,7 +38,7 @@ namespace ngui::gfx {
     Backend::release_image() while holding its lock; a backend must not call
     back into the registry from them.
 */
-class NGUI_EXPORT ImageRegistry {
+class LIBNGUI_EXPORT ImageRegistry {
  public:
   ImageRegistry() = default;
   /*!< An empty registry; normally get_default() is used. */
@@ -83,7 +83,7 @@ class NGUI_EXPORT ImageRegistry {
        it; for its destructor. */
 
  private:
-  struct NGUI_EXPORT Image {
+  struct LIBNGUI_EXPORT Image {
     std::int32_t width;
     std::int32_t height;
     std::vector<std::uint8_t> rgba;

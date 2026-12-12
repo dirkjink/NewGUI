@@ -55,7 +55,7 @@ struct PropertyValue {
 /*! A table of properties (Haiku's BPropertyInfo): what a handler
     understands, for resolve_specifier() to match and get_supported_suites() to
     report. */
-class NGUI_EXPORT PropertyInfo {
+class LIBNGUI_EXPORT PropertyInfo {
  public:
   explicit PropertyInfo(std::span<const PropertyInfoEntry> properties,
                         std::span<const PropertyValue> values = {});
@@ -94,19 +94,19 @@ class NGUI_EXPORT PropertyInfo {
 
 /*! The int32 "error" of a scripting reply: 0 for success, otherwise the
     error's code plus 1 (Haiku: a status_t). */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::int32_t scripting_status(const std::expected<void, Error>& result);
 
 /*! What a scripting reply says: success, or the error of its "error" and
     "message" fields; a msg_message_not_understood without them is
     bad_script_syntax. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::expected<void, Error> scripting_result(const Message& reply);
 
 /*! Answers the scripting message \a message with \a error: a
     msg_message_not_understood with "error" and "message"
     (Haiku's B_MESSAGE_NOT_UNDERSTOOD with B_BAD_SCRIPT_SYNTAX). */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 void reply_scripting_error(Message& message, const Error& error);
 
 }  // namespace ngui

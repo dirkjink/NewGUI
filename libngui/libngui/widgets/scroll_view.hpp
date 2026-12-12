@@ -33,7 +33,7 @@ class ScrollBar;
     pixel smaller, until the next layout). Sizes are pixel counts, one more
     than Haiku's.
 */
-class NGUI_EXPORT ScrollView : public View {
+class LIBNGUI_EXPORT ScrollView : public View {
  public:
   ScrollView(std::string_view name, std::unique_ptr<View> target,
              ResizingMode resizing_mode = follow_left_top, ViewFlags flags = {},

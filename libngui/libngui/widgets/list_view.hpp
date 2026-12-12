@@ -46,7 +46,7 @@ enum class ListViewType : std::uint8_t {
      Haiku's lost track: after selecting a range with a disabled end and
      after moving, swapping or replacing items.
 */
-class NGUI_EXPORT ListView : public View, public Invoker {
+class LIBNGUI_EXPORT ListView : public View, public Invoker {
  public:
   ListView(gfx::Rect frame, std::string_view name,
            ListViewType type = ListViewType::single_selection,

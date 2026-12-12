@@ -449,7 +449,7 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
 
   // When / Then
   {
-    const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
+    const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
     EXPECT_TRUE(draws("Folder_generic"));
     EXPECT_TRUE(draws("flags/DE Germany"));
     EXPECT_EQ(gfx::IconUtils::system_icon_data("Folder_generic").data(),
@@ -464,9 +464,9 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
   }
   {
     const test::ScopedEnvironment variable("NGUI_ICON_DIR",
-                                           NGUI_HAIKU_ICONS_DIR);
+                                           LIBNGUI_HAIKU_ICONS_DIR);
     EXPECT_EQ(gfx::IconUtils::system_icon_directory(),
-              std::filesystem::path(NGUI_HAIKU_ICONS_DIR));
+              std::filesystem::path(LIBNGUI_HAIKU_ICONS_DIR));
     EXPECT_TRUE(draws("App_CD-Burner"));
   }
   EXPECT_TRUE(gfx::IconUtils::system_icon_directory().empty());
@@ -489,7 +489,7 @@ TEST(IconUtilsTest, EveryHaikuIconDraws) {
   InstalledRenderer renderer;
   std::vector<std::filesystem::path> files;
   for (const auto& entry :
-       std::filesystem::recursive_directory_iterator(NGUI_HAIKU_ICONS_DIR)) {
+       std::filesystem::recursive_directory_iterator(LIBNGUI_HAIKU_ICONS_DIR)) {
     if (entry.is_regular_file() && entry.path().extension() == ".svg") {
       files.push_back(entry.path());
     }
@@ -527,7 +527,7 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
   //
   // Given
   InstalledRenderer renderer;
-  const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
+  const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   const std::array<std::string_view, 6> names = {
       "App_CD-Burner", "Folder_generic", "App_Magnify",
       "Action_Search", "Alert_Warning",  "Alert_Stop"};
@@ -556,10 +556,11 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
     }
 
     // Then
-    EXPECT_IMAGE_SNAPSHOT(row, "HaikuIcons" + std::to_string(size),
-                          {.look = "none",
-                           .backend = "lunasvg",
-                           .tolerance = test::Tolerance::anti_aliased()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+        row, "HaikuIcons" + std::to_string(size),
+        {.look = "none",
+         .backend = "lunasvg",
+         .tolerance = test::Tolerance::anti_aliased()});
   }
 }
 
@@ -584,7 +585,7 @@ TEST(IconUtilsTest, EveryTypesIconIsOneOfHaikus) {
   //
   // Given
   InstalledRenderer renderer;
-  const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
+  const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   int with_icon = 0;
 
   // When / Then
@@ -619,7 +620,7 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   //
   // Given
   InstalledRenderer renderer;
-  const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
+  const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   const auto icon_of = [](std::string_view type) -> std::optional<gfx::Bitmap> {
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
     if (!gfx::IconUtils::get_type_icon(MimeType(type), &icon).has_value()) {
@@ -662,7 +663,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   //
   // Given
   InstalledRenderer renderer;
-  const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
+  const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   const std::filesystem::path folder =
       std::filesystem::temp_directory_path() /
       ("ngui-file-icons-" +
@@ -727,7 +728,7 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   //
   // Given
   InstalledRenderer renderer;
-  const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
+  const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
 
   // When

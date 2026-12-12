@@ -99,7 +99,7 @@
 	\brief The text subsystem (modules X1, X2, X4, X5): fonts, shaping with
 	HarfBuzz, line, word and grapheme boundaries with libunibreak, metrics and
 	truncation. Library ngui_text with the bundled Noto fonts (vcpkg feature
-	text, NGUI_WITH_TEXT). The paragraph layout on top of it (X6) is
+	text, LIBNGUI_WITH_TEXT). The paragraph layout on top of it (X6) is
 	ngui::text::TextLayout, in the core library.
 */
 

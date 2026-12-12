@@ -855,7 +855,7 @@ std::expected<void, Error> Message::replace(std::string_view name,
 
 // The typed methods of one type: Add, Find, Get, Replace (twice), Has.
 // Stored is the type the items have in the message, Out what Find returns.
-#define NGUI_MESSAGE_TYPED(Name, Param, Stored, Out, ToStored, ToOut)         \
+#define LIBNGUI_MESSAGE_TYPED(Name, Param, Stored, Out, ToStored, ToOut)      \
   std::expected<void, Error> Message::add_##Name(std::string_view name,       \
                                                  Param value) {               \
     return add<Stored>(name, TypeOf<Stored>(), ToStored(value));              \
@@ -884,98 +884,98 @@ std::expected<void, Error> Message::replace(std::string_view name,
     return find<Stored>(name, TypeOf<Stored>(), index).has_value();           \
   }
 
-#define NGUI_MESSAGE_GET(Name, Param, Out)                                    \
+#define LIBNGUI_MESSAGE_GET(Name, Param, Out)                                 \
   Out Message::get_##Name(std::string_view name, Param default_value) const { \
     return find_##Name(name).value_or(default_value);                         \
   }
 
-#define NGUI_SAME(value) (value)
-#define NGUI_TO_STRING(value) std::string(value)
-#define NGUI_TO_VIEW(value) std::string_view(value)
-#define NGUI_TO_SHARED(value) std::make_shared<const Message>(value)
-#define NGUI_TO_COPY(value) Message(*(value))
+#define LIBNGUI_SAME(value) (value)
+#define LIBNGUI_TO_STRING(value) std::string(value)
+#define LIBNGUI_TO_VIEW(value) std::string_view(value)
+#define LIBNGUI_TO_SHARED(value) std::make_shared<const Message>(value)
+#define LIBNGUI_TO_COPY(value) Message(*(value))
 
-#define NGUI_MESSAGE_SIMPLE(Name, type)                            \
-  NGUI_MESSAGE_TYPED(Name, type, type, type, NGUI_SAME, NGUI_SAME) \
-  NGUI_MESSAGE_GET(Name, type, type)
+#define LIBNGUI_MESSAGE_SIMPLE(Name, type)                                  \
+  LIBNGUI_MESSAGE_TYPED(Name, type, type, type, LIBNGUI_SAME, LIBNGUI_SAME) \
+  LIBNGUI_MESSAGE_GET(Name, type, type)
 
-NGUI_MESSAGE_SIMPLE(bool, bool)
-NGUI_MESSAGE_SIMPLE(int8, std::int8_t)
-NGUI_MESSAGE_SIMPLE(uint8, std::uint8_t)
-NGUI_MESSAGE_SIMPLE(int16, std::int16_t)
-NGUI_MESSAGE_SIMPLE(uint16, std::uint16_t)
-NGUI_MESSAGE_SIMPLE(int32, std::int32_t)
-NGUI_MESSAGE_SIMPLE(uint32, std::uint32_t)
-NGUI_MESSAGE_SIMPLE(int64, std::int64_t)
-NGUI_MESSAGE_SIMPLE(uint64, std::uint64_t)
-NGUI_MESSAGE_SIMPLE(float, float)
-NGUI_MESSAGE_SIMPLE(double, double)
-NGUI_MESSAGE_SIMPLE(pointer, const void*)
+LIBNGUI_MESSAGE_SIMPLE(bool, bool)
+LIBNGUI_MESSAGE_SIMPLE(int8, std::int8_t)
+LIBNGUI_MESSAGE_SIMPLE(uint8, std::uint8_t)
+LIBNGUI_MESSAGE_SIMPLE(int16, std::int16_t)
+LIBNGUI_MESSAGE_SIMPLE(uint16, std::uint16_t)
+LIBNGUI_MESSAGE_SIMPLE(int32, std::int32_t)
+LIBNGUI_MESSAGE_SIMPLE(uint32, std::uint32_t)
+LIBNGUI_MESSAGE_SIMPLE(int64, std::int64_t)
+LIBNGUI_MESSAGE_SIMPLE(uint64, std::uint64_t)
+LIBNGUI_MESSAGE_SIMPLE(float, float)
+LIBNGUI_MESSAGE_SIMPLE(double, double)
+LIBNGUI_MESSAGE_SIMPLE(pointer, const void*)
 
-NGUI_MESSAGE_TYPED(string, std::string_view, std::string, std::string_view,
-                   NGUI_TO_STRING, NGUI_TO_VIEW)
-NGUI_MESSAGE_GET(string, std::string_view, std::string_view)
+LIBNGUI_MESSAGE_TYPED(string, std::string_view, std::string, std::string_view,
+                      LIBNGUI_TO_STRING, LIBNGUI_TO_VIEW)
+LIBNGUI_MESSAGE_GET(string, std::string_view, std::string_view)
 
-NGUI_MESSAGE_TYPED(point, const gfx::Point&, gfx::Point, gfx::Point, NGUI_SAME,
-                   NGUI_SAME)
-NGUI_MESSAGE_GET(point, const gfx::Point&, gfx::Point)
-NGUI_MESSAGE_TYPED(rect, const gfx::Rect&, gfx::Rect, gfx::Rect, NGUI_SAME,
-                   NGUI_SAME)
-NGUI_MESSAGE_GET(rect, const gfx::Rect&, gfx::Rect)
-NGUI_MESSAGE_TYPED(size, const gfx::Size&, gfx::Size, gfx::Size, NGUI_SAME,
-                   NGUI_SAME)
-NGUI_MESSAGE_GET(size, const gfx::Size&, gfx::Size)
-NGUI_MESSAGE_TYPED(color, const gfx::Color&, gfx::Color, gfx::Color, NGUI_SAME,
-                   NGUI_SAME)
-NGUI_MESSAGE_GET(color, const gfx::Color&, gfx::Color)
+LIBNGUI_MESSAGE_TYPED(point, const gfx::Point&, gfx::Point, gfx::Point,
+                      LIBNGUI_SAME, LIBNGUI_SAME)
+LIBNGUI_MESSAGE_GET(point, const gfx::Point&, gfx::Point)
+LIBNGUI_MESSAGE_TYPED(rect, const gfx::Rect&, gfx::Rect, gfx::Rect,
+                      LIBNGUI_SAME, LIBNGUI_SAME)
+LIBNGUI_MESSAGE_GET(rect, const gfx::Rect&, gfx::Rect)
+LIBNGUI_MESSAGE_TYPED(size, const gfx::Size&, gfx::Size, gfx::Size,
+                      LIBNGUI_SAME, LIBNGUI_SAME)
+LIBNGUI_MESSAGE_GET(size, const gfx::Size&, gfx::Size)
+LIBNGUI_MESSAGE_TYPED(color, const gfx::Color&, gfx::Color, gfx::Color,
+                      LIBNGUI_SAME, LIBNGUI_SAME)
+LIBNGUI_MESSAGE_GET(color, const gfx::Color&, gfx::Color)
 
-NGUI_MESSAGE_TYPED(message, const Message&, std::shared_ptr<const Message>,
-                   Message, NGUI_TO_SHARED, NGUI_TO_COPY)
+LIBNGUI_MESSAGE_TYPED(message, const Message&, std::shared_ptr<const Message>,
+                      Message, LIBNGUI_TO_SHARED, LIBNGUI_TO_COPY)
 
-NGUI_MESSAGE_TYPED(alignment, const layout::Alignment&, layout::Alignment,
-                   layout::Alignment, NGUI_SAME, NGUI_SAME)
-NGUI_MESSAGE_GET(alignment, const layout::Alignment&, layout::Alignment)
-NGUI_MESSAGE_TYPED(messenger, const Messenger&, Messenger, Messenger, NGUI_SAME,
-                   NGUI_SAME)
-NGUI_MESSAGE_GET(messenger, const Messenger&, Messenger)
+LIBNGUI_MESSAGE_TYPED(alignment, const layout::Alignment&, layout::Alignment,
+                      layout::Alignment, LIBNGUI_SAME, LIBNGUI_SAME)
+LIBNGUI_MESSAGE_GET(alignment, const layout::Alignment&, layout::Alignment)
+LIBNGUI_MESSAGE_TYPED(messenger, const Messenger&, Messenger, Messenger,
+                      LIBNGUI_SAME, LIBNGUI_SAME)
+LIBNGUI_MESSAGE_GET(messenger, const Messenger&, Messenger)
 
 // Haiku's Set...(): item 0 replaced, or added where there is no such field
-#define NGUI_MESSAGE_SET(Name, Param)                                    \
+#define LIBNGUI_MESSAGE_SET(Name, Param)                                 \
   std::expected<void, Error> Message::set_##Name(std::string_view name,  \
                                                  Param value) {          \
     if (find_field(name) != nullptr) return replace_##Name(name, value); \
     return add_##Name(name, value);                                      \
   }
 
-NGUI_MESSAGE_SET(bool, bool)
-NGUI_MESSAGE_SET(int8, std::int8_t)
-NGUI_MESSAGE_SET(uint8, std::uint8_t)
-NGUI_MESSAGE_SET(int16, std::int16_t)
-NGUI_MESSAGE_SET(uint16, std::uint16_t)
-NGUI_MESSAGE_SET(int32, std::int32_t)
-NGUI_MESSAGE_SET(uint32, std::uint32_t)
-NGUI_MESSAGE_SET(int64, std::int64_t)
-NGUI_MESSAGE_SET(uint64, std::uint64_t)
-NGUI_MESSAGE_SET(float, float)
-NGUI_MESSAGE_SET(double, double)
-NGUI_MESSAGE_SET(string, std::string_view)
-NGUI_MESSAGE_SET(point, const gfx::Point&)
-NGUI_MESSAGE_SET(rect, const gfx::Rect&)
-NGUI_MESSAGE_SET(size, const gfx::Size&)
-NGUI_MESSAGE_SET(color, const gfx::Color&)
-NGUI_MESSAGE_SET(pointer, const void*)
-NGUI_MESSAGE_SET(alignment, const layout::Alignment&)
+LIBNGUI_MESSAGE_SET(bool, bool)
+LIBNGUI_MESSAGE_SET(int8, std::int8_t)
+LIBNGUI_MESSAGE_SET(uint8, std::uint8_t)
+LIBNGUI_MESSAGE_SET(int16, std::int16_t)
+LIBNGUI_MESSAGE_SET(uint16, std::uint16_t)
+LIBNGUI_MESSAGE_SET(int32, std::int32_t)
+LIBNGUI_MESSAGE_SET(uint32, std::uint32_t)
+LIBNGUI_MESSAGE_SET(int64, std::int64_t)
+LIBNGUI_MESSAGE_SET(uint64, std::uint64_t)
+LIBNGUI_MESSAGE_SET(float, float)
+LIBNGUI_MESSAGE_SET(double, double)
+LIBNGUI_MESSAGE_SET(string, std::string_view)
+LIBNGUI_MESSAGE_SET(point, const gfx::Point&)
+LIBNGUI_MESSAGE_SET(rect, const gfx::Rect&)
+LIBNGUI_MESSAGE_SET(size, const gfx::Size&)
+LIBNGUI_MESSAGE_SET(color, const gfx::Color&)
+LIBNGUI_MESSAGE_SET(pointer, const void*)
+LIBNGUI_MESSAGE_SET(alignment, const layout::Alignment&)
 
-#undef NGUI_MESSAGE_SET
+#undef LIBNGUI_MESSAGE_SET
 
-#undef NGUI_MESSAGE_SIMPLE
-#undef NGUI_TO_COPY
-#undef NGUI_TO_SHARED
-#undef NGUI_TO_VIEW
-#undef NGUI_TO_STRING
-#undef NGUI_SAME
-#undef NGUI_MESSAGE_GET
-#undef NGUI_MESSAGE_TYPED
+#undef LIBNGUI_MESSAGE_SIMPLE
+#undef LIBNGUI_TO_COPY
+#undef LIBNGUI_TO_SHARED
+#undef LIBNGUI_TO_VIEW
+#undef LIBNGUI_TO_STRING
+#undef LIBNGUI_SAME
+#undef LIBNGUI_MESSAGE_GET
+#undef LIBNGUI_MESSAGE_TYPED
 
 std::expected<void, Error> Message::add_data(std::string_view name,
                                              TypeCode type,

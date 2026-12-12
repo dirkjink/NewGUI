@@ -13,7 +13,7 @@
 
 #include <libngui/locale/number_format.hpp>
 
-NGUI_FUZZ_TARGET(NumberParse) {
+LIBNGUI_FUZZ_TARGET(NumberParse) {
   // What is tested: NumberFormat::parse() of arbitrary bytes in the "C"
   // format; a number it reads written again with format() and read back.
   // Success criteria: Nothing crashes (checked by the sanitizers); a
@@ -33,19 +33,20 @@ NGUI_FUZZ_TARGET(NumberParse) {
 
   // Then
   if (!parsed.has_value()) {
-    NGUI_FUZZ_CHECK(parsed.error().code == ngui::ErrorCode::bad_data);
+    LIBNGUI_FUZZ_CHECK(parsed.error().code == ngui::ErrorCode::bad_data);
     return;
   }
-  NGUI_FUZZ_CHECK(!std::isnan(*parsed));
-  NGUI_FUZZ_CHECK(text.find_first_of("0123456789") != std::string_view::npos);
+  LIBNGUI_FUZZ_CHECK(!std::isnan(*parsed));
+  LIBNGUI_FUZZ_CHECK(text.find_first_of("0123456789") !=
+                     std::string_view::npos);
   if (!std::isfinite(*parsed)) {
     return;
   }
   const auto again = format.parse(format.format(*parsed));
-  NGUI_FUZZ_CHECK(again.has_value());
+  LIBNGUI_FUZZ_CHECK(again.has_value());
   if (std::fabs(*parsed) < std::numeric_limits<double>::min()) {
-    NGUI_FUZZ_CHECK(std::fabs(*again) < std::numeric_limits<double>::min());
+    LIBNGUI_FUZZ_CHECK(std::fabs(*again) < std::numeric_limits<double>::min());
     return;
   }
-  NGUI_FUZZ_CHECK(std::fabs(*again - *parsed) <= std::fabs(*parsed) * 1e-14);
+  LIBNGUI_FUZZ_CHECK(std::fabs(*again - *parsed) <= std::fabs(*parsed) * 1e-14);
 }

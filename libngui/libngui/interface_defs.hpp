@@ -85,7 +85,7 @@ inline constexpr std::int32_t menu_key_code = 0x65; /*!< The Menu (Application)
 namespace layout {
 
 /*! Horizontal and vertical alignment together, like Haiku's BAlignment. */
-struct NGUI_EXPORT Alignment {
+struct LIBNGUI_EXPORT Alignment {
   layout::HorizontalAlignment horizontal = layout::HorizontalAlignment::unset;
   /*!< Horizontal part. */
   layout::VerticalAlignment vertical = layout::VerticalAlignment::unset;
@@ -152,7 +152,7 @@ enum class Modifier : std::uint32_t {
                             add_shortcut(), MenuItem), which otherwise always
                             need Command. */
 };
-NGUI_FLAG_ENUM(Modifier)
+LIBNGUI_FLAG_ENUM(Modifier)
 
 /*! Which of a control's icon bitmaps (Haiku's B_INACTIVE_ICON_BITMAP ...;
     B_DISABLED_ICON_BITMAP is the extra argument of Control::icon_bitmap()). */
@@ -176,7 +176,7 @@ enum class IconFlag : std::uint32_t {
   create_disabled = 0x1000 /*!< B_CREATE_DISABLED_ICON_BITMAPS: paler ones while
                                disabled. */
 };
-NGUI_FLAG_ENUM(IconFlag)
+LIBNGUI_FLAG_ENUM(IconFlag)
 
 /*! A set of IconFlag values. */
 using IconFlags = Flags<IconFlag>;

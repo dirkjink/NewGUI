@@ -29,11 +29,12 @@ using namespace ngui;
 
 // The file name extension of the test plugins: CMake's for MODULE libraries
 // (.so also on macOS).
-constexpr const char* extension = NGUI_TEST_LOOK_PLUGIN_SUFFIX;
+constexpr const char* extension = LIBNGUI_TEST_LOOK_PLUGIN_SUFFIX;
 
 // A plugin of tests/plugin/test_look_plugin.cpp by its name.
 std::filesystem::path plugin(const std::string& name) {
-  return std::filesystem::path(NGUI_TEST_LOOK_PLUGIN_DIR) / (name + extension);
+  return std::filesystem::path(LIBNGUI_TEST_LOOK_PLUGIN_DIR) /
+         (name + extension);
 }
 
 // The rectangle \a look leaves of [0, 100) × [0, 40) after
@@ -73,7 +74,7 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
 
   // When
   const look::LookPluginReport report =
-      registry.load_plugins(NGUI_TEST_LOOK_PLUGIN_DIR);
+      registry.load_plugins(LIBNGUI_TEST_LOOK_PLUGIN_DIR);
   const auto look = registry.find("plugin-look", registry.backend_caps());
   const auto missing = registry.load_plugin(plugin("test_look_plugin_missing"));
   const auto again = registry.load_plugin(plugin("test_look_plugin"));
@@ -182,10 +183,10 @@ TEST(LookPluginTest, TheEnvironmentNamesPluginDirectoriesAtStart) {
   std::string current;
 #if defined(_WIN32)
   const std::string path =
-      std::string("C:\\nonexistent-ngui-looks;") + NGUI_TEST_LOOK_PLUGIN_DIR;
+      std::string("C:\\nonexistent-ngui-looks;") + LIBNGUI_TEST_LOOK_PLUGIN_DIR;
 #else
   const std::string path =
-      std::string("/nonexistent-ngui-looks:") + NGUI_TEST_LOOK_PLUGIN_DIR;
+      std::string("/nonexistent-ngui-looks:") + LIBNGUI_TEST_LOOK_PLUGIN_DIR;
 #endif
 
   // When

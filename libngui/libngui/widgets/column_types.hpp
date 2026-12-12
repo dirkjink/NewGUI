@@ -24,7 +24,7 @@ namespace ngui::widgets {
     after its API): draw_title() draws the title, get_column_name() gives it.
     draw_string() draws text in a field as the derived columns do: aligned,
     with a margin, on the baseline of the plain font centered vertically. */
-class NGUI_EXPORT TitledColumn : public Column {
+class LIBNGUI_EXPORT TitledColumn : public Column {
  public:
   TitledColumn(std::string_view title, float width, float min_width,
                float max_width,
@@ -58,7 +58,7 @@ class NGUI_EXPORT TitledColumn : public Column {
 };
 
 /*! A field with a string (Haiku's BStringField). */
-class NGUI_EXPORT StringField : public Field {
+class LIBNGUI_EXPORT StringField : public Field {
  public:
   explicit StringField(std::string_view string);
   /*!< A field with \a string. */
@@ -79,7 +79,7 @@ class NGUI_EXPORT StringField : public Field {
     Differences to Haiku: the shortened string is not kept in the field
     (Haiku's SetClippedString() and HasClippedString() do not exist).
 */
-class NGUI_EXPORT StringColumn : public TitledColumn {
+class LIBNGUI_EXPORT StringColumn : public TitledColumn {
  public:
   StringColumn(std::string_view title, float width, float min_width,
                float max_width,
@@ -107,7 +107,7 @@ class NGUI_EXPORT StringColumn : public TitledColumn {
 };
 
 /*! A field with a point in time (Haiku's BDateField). */
-class NGUI_EXPORT DateField : public Field {
+class LIBNGUI_EXPORT DateField : public Field {
  public:
   explicit DateField(std::time_t time);
   /*!< A field with \a time. */
@@ -126,7 +126,7 @@ class NGUI_EXPORT DateField : public Field {
     TimeFormat), as long as it fits: the long date with the time, the short
     date with the time, the short date, then the short date shortened. They
     sort by time. */
-class NGUI_EXPORT DateColumn : public TitledColumn {
+class LIBNGUI_EXPORT DateColumn : public TitledColumn {
  public:
   DateColumn(std::string_view title, float width, float min_width,
              float max_width,
@@ -154,7 +154,7 @@ class NGUI_EXPORT DateColumn : public TitledColumn {
 };
 
 /*! A field with a size in bytes (Haiku's BSizeField). */
-class NGUI_EXPORT SizeField : public Field {
+class LIBNGUI_EXPORT SizeField : public Field {
  public:
   explicit SizeField(std::uint64_t size);
   /*!< A field with \a size bytes. */
@@ -171,7 +171,7 @@ class NGUI_EXPORT SizeField : public Field {
 /*! A column of BSizeFields (Haiku's BSizeColumn): "512 bytes", "1.50 KiB",
     ... up to TiB, with two decimals in the user's locale (NumberFormat).
     They sort by size. */
-class NGUI_EXPORT SizeColumn : public TitledColumn {
+class LIBNGUI_EXPORT SizeColumn : public TitledColumn {
  public:
   SizeColumn(std::string_view title, float width, float min_width,
              float max_width,
@@ -196,7 +196,7 @@ class NGUI_EXPORT SizeColumn : public TitledColumn {
 };
 
 /*! A field with an integer (Haiku's BIntegerField). */
-class NGUI_EXPORT IntegerField : public Field {
+class LIBNGUI_EXPORT IntegerField : public Field {
  public:
   explicit IntegerField(std::int32_t value);
   /*!< A field with \a value. */
@@ -212,7 +212,7 @@ class NGUI_EXPORT IntegerField : public Field {
 
 /*! A column of BIntegerFields (Haiku's BIntegerColumn): each number in the
     user's locale (NumberFormat); they sort by value. */
-class NGUI_EXPORT IntegerColumn : public TitledColumn {
+class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
  public:
   IntegerColumn(std::string_view title, float width, float min_width,
                 float max_width,
@@ -239,7 +239,7 @@ class NGUI_EXPORT IntegerColumn : public TitledColumn {
 /*! A column that shows BIntegerFields of 0 to 100 as a bar (Haiku's
      GraphColumn): filled in the control highlight color as far as the value,
     with the value and "%" centered on it. */
-class NGUI_EXPORT GraphColumn : public IntegerColumn {
+class LIBNGUI_EXPORT GraphColumn : public IntegerColumn {
  public:
   GraphColumn(std::string_view title, float width, float min_width,
               float max_width,
@@ -260,7 +260,7 @@ class NGUI_EXPORT GraphColumn : public IntegerColumn {
     Differences to Haiku: the field shares the bitmap (Haiku: it points to
     one the application keeps).
 */
-class NGUI_EXPORT BitmapField : public Field {
+class LIBNGUI_EXPORT BitmapField : public Field {
  public:
   explicit BitmapField(std::shared_ptr<const gfx::Bitmap> bitmap);
   /*!< A field with \a bitmap (may be nullptr). */
@@ -277,7 +277,7 @@ class NGUI_EXPORT BitmapField : public Field {
 /*! A column of BBitmapFields (Haiku's BBitmapColumn): each bitmap aligned
     horizontally, centered vertically and scaled down if it does not fit.
     They do not sort (compare_fields() gives 0). */
-class NGUI_EXPORT BitmapColumn : public TitledColumn {
+class LIBNGUI_EXPORT BitmapColumn : public TitledColumn {
  public:
   BitmapColumn(std::string_view title, float width, float min_width,
                float max_width,

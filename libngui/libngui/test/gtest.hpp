@@ -13,8 +13,8 @@
     `--snapshot-report-dir=`.
 
     \code
-    EXPECT_LIST_SNAPSHOT(*list, "pressed", {.look = "be"});
-    EXPECT_IMAGE_SNAPSHOT(image, "pressed",
+    LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "pressed", {.look = "be"});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(image, "pressed",
         {.look = "be", .backend = "skia", .scale = 2});
     \endcode
 */
@@ -56,7 +56,7 @@ inline SnapshotKey current_snapshot_key(std::string_view name,
           options.scale};
 }
 
-/*! \a image against its reference, for EXPECT_IMAGE_SNAPSHOT. */
+/*! \a image against its reference, for LIBNGUI_EXPECT_IMAGE_SNAPSHOT. */
 inline ::testing::AssertionResult matches_image_snapshot(
     const Image& image, std::string_view name,
     const SnapshotOptions& options = {}) {
@@ -69,7 +69,8 @@ inline ::testing::AssertionResult matches_image_snapshot(
   return ::testing::AssertionFailure() << result.message;
 }
 
-/*! \a bitmap (a snapshot) against its reference, for EXPECT_IMAGE_SNAPSHOT. */
+/*! \a bitmap (a snapshot) against its reference, for
+ * LIBNGUI_EXPECT_IMAGE_SNAPSHOT. */
 inline ::testing::AssertionResult matches_image_snapshot(
     const gfx::Bitmap& bitmap, std::string_view name,
     const SnapshotOptions& options = {}) {
@@ -77,7 +78,8 @@ inline ::testing::AssertionResult matches_image_snapshot(
 }
 
 /*! A snapshot of \a window (WindowRef::snapshot() at the options' scale)
-    against its reference, for EXPECT_IMAGE_SNAPSHOT (specification 20.5). */
+    against its reference, for LIBNGUI_EXPECT_IMAGE_SNAPSHOT
+   (specification 20.5). */
 inline ::testing::AssertionResult matches_image_snapshot(
     const WindowRef& window, std::string_view name,
     const SnapshotOptions& options = {}) {
@@ -92,7 +94,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 }
 
 /*! The dump of \a list (dump_text()) against its reference, for
-    EXPECT_LIST_SNAPSHOT. The backend in the file name is "dump" unless
+    LIBNGUI_EXPECT_LIST_SNAPSHOT. The backend in the file name is "dump" unless
     \a options says otherwise. */
 inline ::testing::AssertionResult matches_list_snapshot(
     const gfx::DisplayList& list, std::string_view name,
@@ -111,7 +113,7 @@ inline ::testing::AssertionResult matches_list_snapshot(
 
 /*! The SVG of \a list over its bounds (gfx::export_svg(), pretty, so that a
     failing comparison shows readable lines) against its reference, for
-    EXPECT_SVG_SNAPSHOT; the backend in the file name is "svg", the
+    LIBNGUI_EXPECT_SVG_SNAPSHOT; the backend in the file name is "svg", the
     extension ".svg". Glyph outlines and font names come from \a text
     (TextSystem::get_default() if nullptr). */
 inline ::testing::AssertionResult matches_svg_snapshot(
@@ -136,7 +138,7 @@ inline ::testing::AssertionResult matches_svg_snapshot(
 }
 
 /*! The layout of \a window (layout_text()) against its reference, for
-    EXPECT_LAYOUT_SNAPSHOT; the backend in the file name is "layout". */
+    LIBNGUI_EXPECT_LAYOUT_SNAPSHOT; the backend in the file name is "layout". */
 inline ::testing::AssertionResult matches_layout_snapshot(
     const WindowRef& window, std::string_view name,
     SnapshotOptions options = {}) {
@@ -153,8 +155,8 @@ inline ::testing::AssertionResult matches_layout_snapshot(
 }
 
 /*! The accessibility tree of \a window (AccessibleTree::text()) against its
-    reference, for EXPECT_ACCESSIBILITY_SNAPSHOT; the backend in the file name
-    is "a11y". */
+    reference, for LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT; the backend in the
+   file name is "a11y". */
 inline ::testing::AssertionResult matches_accessibility_snapshot(
     const WindowRef& window, std::string_view name,
     SnapshotOptions options = {}) {
@@ -170,7 +172,7 @@ inline ::testing::AssertionResult matches_accessibility_snapshot(
   return ::testing::AssertionFailure() << result.message;
 }
 
-/*! Whether \a report has no errors, for EXPECT_LINT_CLEAN; lists them
+/*! Whether \a report has no errors, for LIBNGUI_EXPECT_LINT_CLEAN; lists them
     otherwise (warnings too). */
 inline ::testing::AssertionResult has_no_lint_errors(const LintReport& report) {
   if (!report.has_errors()) {
@@ -183,37 +185,37 @@ inline ::testing::AssertionResult has_no_lint_errors(const LintReport& report) {
 
 /*! Expects the layout of window \a window (a WindowRef) to match snapshot
     \a name; optional SnapshotOptions. */
-#define EXPECT_LAYOUT_SNAPSHOT(window, ...) \
+#define LIBNGUI_EXPECT_LAYOUT_SNAPSHOT(window, ...) \
   EXPECT_TRUE(::ngui::test::matches_layout_snapshot((window), __VA_ARGS__))
 
 /*! Expects the accessibility tree of window \a window (a WindowRef) to match
     snapshot \a name; optional SnapshotOptions. */
-#define EXPECT_ACCESSIBILITY_SNAPSHOT(window, ...) \
-  EXPECT_TRUE(                                     \
+#define LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT(window, ...) \
+  EXPECT_TRUE(                                             \
       ::ngui::test::matches_accessibility_snapshot((window), __VA_ARGS__))
 
 /*! Expects the LintReport \a report to have no errors. */
-#define EXPECT_LINT_CLEAN(report) \
+#define LIBNGUI_EXPECT_LINT_CLEAN(report) \
   EXPECT_TRUE(::ngui::test::has_no_lint_errors(report))
 
 /*! Expects \a image to match snapshot \a name; optional SnapshotOptions. */
-#define EXPECT_IMAGE_SNAPSHOT(image, ...) \
+#define LIBNGUI_EXPECT_IMAGE_SNAPSHOT(image, ...) \
   EXPECT_TRUE(::ngui::test::matches_image_snapshot((image), __VA_ARGS__))
 
-/*! As EXPECT_IMAGE_SNAPSHOT, but ends the test on failure. */
-#define ASSERT_IMAGE_SNAPSHOT(image, ...) \
+/*! As LIBNGUI_EXPECT_IMAGE_SNAPSHOT, but ends the test on failure. */
+#define LIBNGUI_ASSERT_IMAGE_SNAPSHOT(image, ...) \
   ASSERT_TRUE(::ngui::test::matches_image_snapshot((image), __VA_ARGS__))
 
 /*! Expects the SVG of DisplayList \a list (matches_svg_snapshot()) to match
     snapshot \a name; optional SnapshotOptions, ExportOptions and text
     system. */
-#define EXPECT_SVG_SNAPSHOT(list, ...) \
+#define LIBNGUI_EXPECT_SVG_SNAPSHOT(list, ...) \
   EXPECT_TRUE(::ngui::test::matches_svg_snapshot((list), __VA_ARGS__))
 
 /*! Expects the dump of DisplayList \a list to match snapshot \a name. */
-#define EXPECT_LIST_SNAPSHOT(list, ...) \
+#define LIBNGUI_EXPECT_LIST_SNAPSHOT(list, ...) \
   EXPECT_TRUE(::ngui::test::matches_list_snapshot((list), __VA_ARGS__))
 
-/*! As EXPECT_LIST_SNAPSHOT, but ends the test on failure. */
-#define ASSERT_LIST_SNAPSHOT(list, ...) \
+/*! As LIBNGUI_EXPECT_LIST_SNAPSHOT, but ends the test on failure. */
+#define LIBNGUI_ASSERT_LIST_SNAPSHOT(list, ...) \
   ASSERT_TRUE(::ngui::test::matches_list_snapshot((list), __VA_ARGS__))

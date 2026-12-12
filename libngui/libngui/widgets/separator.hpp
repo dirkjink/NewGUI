@@ -31,7 +31,7 @@ namespace ngui::widgets {
     parent's high color). Sizes are pixel counts, one more than Haiku's.
     No archiving.
 */
-class NGUI_EXPORT Separator : public View {
+class LIBNGUI_EXPORT Separator : public View {
  public:
   explicit Separator(layout::Orientation orientation,
                      BorderStyle border = BorderStyle::plain);

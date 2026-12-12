@@ -55,7 +55,6 @@ template's.
 | Releases | [docs/RELEASE.md](docs/RELEASE.md), the template's procedure without submodules | NewGUI has none |
 | Names (section 5) *(until converted)* | Haiku's style, section N3 | the names change with ADR-134, one area at a time |
 | Directories (section 5, rule 3) | the sources of a platform or an implementation keep a directory of their own below their area (`platform/sdl3/`, `gfx/skia/`, `gfx/blend2d/`, `look/be/`, `look/flat/`, `look/haiku/`), with their internal headers in its `private/` | these directories sort files and open no namespace, as the template's `posix/` |
-| Macros (section 5) *(until converted)* | `NGUI_*` and Haiku's `B_TRANSLATE*` | they become `LIBNGUI_*` with the names |
 | Documentation comments (section 8) *(until converted)* | Doxygen `/*! */`, and `/*!< */` after a member (for methods on the line below) | Haiku's form; they become `///` |
 | clang-tidy (section 10, Appendix B) *(until converted)* | `bugprone-*` and `performance-*` only, with the exclusions and the Haiku naming options in `.clang-tidy` | the other check groups follow with the names, as in Beezer |
 | The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks, which are in that namespace too, keep Haiku's names; the naming check leaves them out, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
@@ -237,8 +236,8 @@ checked in.
   both (`.github/scripts/check-sdl-boundary.py`).
 - **Export macros** (ADR-131): every library builds with hidden visibility.
   A class in a public header with members in a source file or with virtual
-  functions carries the macro of its library (`class NGUI_EXPORT Button`;
-  `NGUI_SKIA_EXPORT`, `NGUI_TEXT_EXPORT` … from `<libngui/Export*.hpp>`), and
+  functions carries the macro of its library (`class LIBNGUI_EXPORT Button`;
+  `LIBNGUI_SKIA_EXPORT`, `LIBNGUI_TEXT_EXPORT` … from `<libngui/Export*.hpp>`), and
   so does a free function defined in a source file. Templates, inline
   functions and classes entirely in the header have none. An internal
   function another library of the package needs carries the macro in its
@@ -273,8 +272,8 @@ checked in.
 
 - **Rationale blocks** as in section 9.
 - **Snapshots** (specification 20.5) with `ngui::testkit` and the macros of
-  `<libngui/test/gtest.hpp>`: `EXPECT_LIST_SNAPSHOT` compares the dump of a
-  DisplayList, `EXPECT_IMAGE_SNAPSHOT` a rendered image with the tolerances
+  `<libngui/test/gtest.hpp>`: `LIBNGUI_EXPECT_LIST_SNAPSHOT` compares the dump of a
+  DisplayList, `LIBNGUI_EXPECT_IMAGE_SNAPSHOT` a rendered image with the tolerances
   of 21.2 (`Tolerance::exact()`, `anti_aliased()`, `gradient()`, `text()`).
   The references are in `libngui/tests/snapshots/` as
   `<TestSuite>_<Name>.<Look>.<Backend>.<scale>x.<extension>`. A failed
@@ -288,9 +287,9 @@ checked in.
     of Haiku are no references (specification 21.3, 24.11).
 - **Fuzzing:** code that reads data from outside or computes bounds (region,
   images, fonts, serialized DisplayLists …) gets a fuzz target
-  `<Name>.fuzz.cpp` next to the code, with `NGUI_FUZZ_TARGET(Name) { … }`
+  `<Name>.fuzz.cpp` next to the code, with `LIBNGUI_FUZZ_TARGET(Name) { … }`
   from `libngui/fuzz/fuzz_target.hpp`; the body checks invariants with
-  `NGUI_FUZZ_CHECK` and has a rationale block. The target is named after the
+  `LIBNGUI_FUZZ_CHECK` and has a rationale block. The target is named after the
   file and its path (`libngui.gfx.region.fuzz`) and runs
   - in every test run as the test `libngui.<path>.<Name>.fuzz`, linked with
     `libngui/fuzz/regression_main.cpp`, which replays the empty input and

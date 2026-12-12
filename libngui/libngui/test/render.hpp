@@ -22,7 +22,7 @@ namespace ngui::test {
     to \a clear first; the left top corner of the bounds lands on pixel
     (0, 0). Fails with not_supported if the backend has no CPU pixels.
 */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 std::expected<Image, Error> render_to_image(
     gfx::extension::Backend& backend, const gfx::DisplayList& list,
     float scale = 1, const gfx::Color& clear = {1, 1, 1, 1});

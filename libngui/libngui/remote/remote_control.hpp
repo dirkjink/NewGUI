@@ -48,7 +48,7 @@ namespace ngui::remote {
     $XDG_RUNTIME_DIR/ngui, otherwise /tmp/ngui-\<uid\>; on Windows
     %LOCALAPPDATA%\\ngui\\remote. Made with mode 0700 if missing; refused
     (invalid_argument) if it exists but is not the user's own and private. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::expected<std::filesystem::path, Error> default_directory();
 
 /*! The first request on a connection: its string "token" is the
@@ -63,11 +63,11 @@ inline constexpr std::uint32_t remote_welcome = four_char_code("_RWL");
     application starts listening, and only the user may read it (mode 0600;
     on Windows an access list with only the user, not inherited). It goes
     with the socket. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::filesystem::path token_path(const std::filesystem::path& socket);
 
 /*! A running application that has remote control enabled. */
-struct NGUI_EXPORT Endpoint {
+struct LIBNGUI_EXPORT Endpoint {
   std::string signature;      /*!< Its signature, as in its socket's name. */
   std::int64_t process;       /*!< Its process id. */
   std::filesystem::path path; /*!< Its socket. */
@@ -75,19 +75,19 @@ struct NGUI_EXPORT Endpoint {
 
 /*! The socket of the application \a signature in process \a process in
     \a directory: "ngui-\<signature, / as _\>-\<process\>.sock". */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::filesystem::path endpoint_path(const std::filesystem::path& directory,
                                     std::string_view signature,
                                     std::int64_t process);
 
 /*! The applications with remote control in \a directory (default_directory()
     if empty) whose processes still run, in order of their paths. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::vector<Endpoint> list_applications(
     const std::filesystem::path& directory = {});
 
 /*! A connection to an application's remote control. */
-class NGUI_EXPORT Client {
+class LIBNGUI_EXPORT Client {
  public:
   ~Client();
   Client(Client&& other) noexcept;

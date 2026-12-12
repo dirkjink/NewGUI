@@ -36,7 +36,7 @@ class Message;
     msg_get_supported_suites, and replies msg_message_not_understood to a
    scripting message nobody handles.
 */
-class NGUI_EXPORT Handler {
+class LIBNGUI_EXPORT Handler {
  public:
   explicit Handler(std::string_view name = {});
   /*!< A handler outside any looper. */

@@ -26,7 +26,7 @@ class Looper;
      target is a Messenger (no Target() returning a handler, CONVENTION.md,
     section N2.4); no observers (InvokeNotify() comes with the controls).
 */
-class NGUI_EXPORT Invoker {
+class LIBNGUI_EXPORT Invoker {
  public:
   Invoker();
   /*!< No message, no target. */

@@ -14,7 +14,7 @@
 
 #include <libngui/message.hpp>
 
-NGUI_FUZZ_TARGET(Message) {
+LIBNGUI_FUZZ_TARGET(Message) {
   // What is tested: Message::from_flattened() of arbitrary bytes, and for
   // every message it accepts, flatten() and from_flattened() again.
   // Success criteria: No crash or sanitizer report; an accepted input is
@@ -35,9 +35,9 @@ NGUI_FUZZ_TARGET(Message) {
   // Then
   const std::expected<std::vector<std::byte>, ngui::Error> flattened =
       message->flatten();
-  NGUI_FUZZ_CHECK(flattened.has_value());
-  NGUI_FUZZ_CHECK(std::ranges::equal(bytes, *flattened));
+  LIBNGUI_FUZZ_CHECK(flattened.has_value());
+  LIBNGUI_FUZZ_CHECK(std::ranges::equal(bytes, *flattened));
   const std::expected<ngui::Message, ngui::Error> again =
       ngui::Message::from_flattened(*flattened);
-  NGUI_FUZZ_CHECK(again.has_value() && *again == *message);
+  LIBNGUI_FUZZ_CHECK(again.has_value() && *again == *message);
 }

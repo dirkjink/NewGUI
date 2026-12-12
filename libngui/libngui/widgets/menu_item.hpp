@@ -13,7 +13,6 @@
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
-#include <libngui/support_defs.hpp>
 #include <libngui/view.hpp>
 
 namespace ngui {
@@ -38,7 +37,7 @@ class Menu;
     frame() is half-open; internally the item keeps Haiku's inclusive
     rectangle, so the layout arithmetic is Haiku's.
 */
-class NGUI_EXPORT MenuItem : public Invoker {
+class LIBNGUI_EXPORT MenuItem : public Invoker {
  public:
   MenuItem(std::string_view label, std::unique_ptr<Message> message,
            std::uint32_t shortcut = 0, ModifierFlags modifiers = {});

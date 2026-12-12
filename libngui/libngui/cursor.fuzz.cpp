@@ -14,7 +14,7 @@
 #include <libngui/cursor.hpp>
 #include <libngui/gfx/bitmap.hpp>
 
-NGUI_FUZZ_TARGET(Cursor) {
+LIBNGUI_FUZZ_TARGET(Cursor) {
   // What is tested: Arbitrary bytes as R5 cursor data; then, from the
   // same bytes, a bitmap of 1 to 32 × 1 to 32 pixels in any color space
   // with those bytes as pixels, made a cursor with a hot spot of any float
@@ -31,9 +31,9 @@ NGUI_FUZZ_TARGET(Cursor) {
   const Cursor r5(data);
   const bool well_formed = data.size() == 68 && data[0] == 16 && data[1] == 1 &&
                            data[2] < 16 && data[3] < 16;
-  NGUI_FUZZ_CHECK(r5.init_check().has_value() == well_formed);
+  LIBNGUI_FUZZ_CHECK(r5.init_check().has_value() == well_formed);
   if (well_formed) {
-    NGUI_FUZZ_CHECK(
+    LIBNGUI_FUZZ_CHECK(
         r5.shape().image != nullptr && r5.shape().image->width == 16 &&
         r5.shape().image->rgba.size() == static_cast<std::size_t>(16 * 16 * 4));
   }
@@ -54,15 +54,15 @@ NGUI_FUZZ_TARGET(Cursor) {
     (void)bitmap.import_bits(pixels, bitmap.bytes_per_row(), 0, space);
   }
   const Cursor cursor(bitmap, {hotspot_x, hotspot_y});
-  NGUI_FUZZ_CHECK(cursor.init_check().has_value() == bitmap.is_valid());
+  LIBNGUI_FUZZ_CHECK(cursor.init_check().has_value() == bitmap.is_valid());
   if (bitmap.is_valid()) {
     const platform::extension::CursorImage& image = *cursor.shape().image;
-    NGUI_FUZZ_CHECK(image.width == static_cast<std::int32_t>(width) &&
-                    image.height == static_cast<std::int32_t>(height));
-    NGUI_FUZZ_CHECK(image.rgba.size() ==
-                    static_cast<std::size_t>(image.width) *
-                        static_cast<std::size_t>(image.height) * 4);
-    NGUI_FUZZ_CHECK(image.hotspot.x >= 0 && image.hotspot.x < width &&
-                    image.hotspot.y >= 0 && image.hotspot.y < height);
+    LIBNGUI_FUZZ_CHECK(image.width == static_cast<std::int32_t>(width) &&
+                       image.height == static_cast<std::int32_t>(height));
+    LIBNGUI_FUZZ_CHECK(image.rgba.size() ==
+                       static_cast<std::size_t>(image.width) *
+                           static_cast<std::size_t>(image.height) * 4);
+    LIBNGUI_FUZZ_CHECK(image.hotspot.x >= 0 && image.hotspot.x < width &&
+                       image.hotspot.y >= 0 && image.hotspot.y < height);
   }
 }

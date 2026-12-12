@@ -13,8 +13,6 @@
 #include <memory>
 #include <vector>
 
-#include <libngui/support_defs.hpp>
-
 namespace ngui::layout::details {
 
 static const double equals_epsilon = 0.000001;

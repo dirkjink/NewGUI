@@ -18,7 +18,6 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/support_defs.hpp>
 #include <libngui/text/text_system.hpp>
 
 namespace ngui::gfx {
@@ -97,7 +96,7 @@ struct TextLayoutOptions {
     selection_rects() gives a rectangle per piece of the range on the
     screen. Lines without right-to-left runs behave as Haiku's.
 */
-class NGUI_EXPORT TextLayout {
+class LIBNGUI_EXPORT TextLayout {
  public:
   /*! A line: its offsets and vertical metrics (Haiku's STELine). */
   struct Line {
@@ -214,7 +213,7 @@ class NGUI_EXPORT TextLayout {
 
   // A grapheme cluster of a line with right-to-left runs, where it is on
   // the screen.
-  struct NGUI_EXPORT Cluster {
+  struct LIBNGUI_EXPORT Cluster {
     std::size_t start = 0;
     std::size_t end = 0;
     float left = 0;

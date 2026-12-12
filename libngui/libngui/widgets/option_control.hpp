@@ -31,7 +31,7 @@ inline constexpr std::uint32_t option_control_value = four_char_code("_BMV");
     Differences to Haiku: names come as std::string_view (valid until the
     option changes), errors as std::expected (not_found, out_of_range).
 */
-class NGUI_EXPORT OptionControl : public Control {
+class LIBNGUI_EXPORT OptionControl : public Control {
  public:
   OptionControl(gfx::Rect frame, std::string_view name, std::string_view label,
                 std::unique_ptr<Message> message,

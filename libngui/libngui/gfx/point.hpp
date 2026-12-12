@@ -17,7 +17,7 @@ namespace ngui::gfx {
     An aggregate and trivially copyable, as the DisplayList requires
     (specification 5): `Point{x, y}`.
 */
-struct NGUI_EXPORT Point {
+struct LIBNGUI_EXPORT Point {
   float x; /*!< Horizontal coordinate. */
   float y; /*!< Vertical coordinate. */
 

@@ -21,7 +21,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui {
 class View;
@@ -31,7 +30,7 @@ class Window;
 namespace ngui::print {
 
 /*! A paper size, in points (1/72 inch), standing upright. */
-struct NGUI_EXPORT Paper {
+struct LIBNGUI_EXPORT Paper {
   std::string name; /*!< Its name, such as "A4". */
   gfx::Size size;   /*!< Width and height in points, portrait. */
 
@@ -99,7 +98,7 @@ struct PrinterInfo {
 
 /*! A page of a print job: DisplayLists placed on paper of a size in points
     (origin top left), as PdfDocument::draw() takes them. */
-struct NGUI_EXPORT PrintPage {
+struct LIBNGUI_EXPORT PrintPage {
   /*! A part of a list on the page. */
   struct Placement {
     gfx::DisplayListRef list; /*!< What is drawn. */
@@ -117,7 +116,7 @@ struct NGUI_EXPORT PrintPage {
     which writes PDF files and prints through CUPS or Windows' GDI. A
     program installs one with set_default(); PrintJob uses that one.
 */
-class NGUI_EXPORT PrintService {
+class LIBNGUI_EXPORT PrintService {
  public:
   virtual ~PrintService() = default;
 
@@ -163,7 +162,7 @@ class NGUI_EXPORT PrintService {
       callback (Haiku blocked and returned a status).
     - PrinterType() is gone: printers print in color.
 */
-class NGUI_EXPORT PrintJob {
+class LIBNGUI_EXPORT PrintJob {
  public:
   explicit PrintJob(std::string name);
   /*!< A job called \a name with the default settings:

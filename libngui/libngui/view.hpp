@@ -77,7 +77,7 @@ enum class ViewFlag : std::uint32_t {
   scroll_view_aware = 1u << 10 /*!< B_SCROLL_VIEW_AWARE: sets up the scroll bars
                                   of its ScrollView itself. */
 };
-NGUI_FLAG_ENUM(ViewFlag)
+LIBNGUI_FLAG_ENUM(ViewFlag)
 
 /*! A set of ViewFlag. */
 using ViewFlags = Flags<ViewFlag>;
@@ -132,7 +132,7 @@ enum class EventMask : std::uint32_t {
   pointer = 1u << 0, /*!< All mouse events until the buttons are up. */
   keyboard = 1u << 1 /*!< All key events, also without the focus. */
 };
-NGUI_FLAG_ENUM(EventMask)
+LIBNGUI_FLAG_ENUM(EventMask)
 
 /*! A set of EventMask. */
 using EventMaskFlags = Flags<EventMask>;
@@ -212,7 +212,7 @@ enum class ViewBitmapTiling : std::uint8_t {
    its size changes and, in a window, before each frame in which a layout was
    invalidated.
 */
-class NGUI_EXPORT View : public Handler {
+class LIBNGUI_EXPORT View : public Handler {
  public:
   View(gfx::Rect frame, std::string_view name,
        ResizingMode mode = follow_left_top,

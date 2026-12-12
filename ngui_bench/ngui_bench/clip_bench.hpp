@@ -3,8 +3,7 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  */
-#ifndef NGUI_BENCH_CLIP_BENCH_H
-#define NGUI_BENCH_CLIP_BENCH_H
+#pragma once
 
 namespace ngui_bench_app {
 
@@ -14,5 +13,3 @@ namespace ngui_bench_app {
 void register_clip_benchmarks();
 
 }  // namespace ngui_bench_app
-
-#endif  // NGUI_BENCH_CLIP_BENCH_H

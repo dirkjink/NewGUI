@@ -63,7 +63,7 @@ enum class ButtonSpacing : std::uint8_t {
     No sound, no archiving and scripting. The alert is modal to the
     application (WindowFeel::modal_app).
 */
-class NGUI_EXPORT Alert : public Window {
+class LIBNGUI_EXPORT Alert : public Window {
  public:
   Alert();
   /*!< An empty info alert, buttons as wide as the widest. */

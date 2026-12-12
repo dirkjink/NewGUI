@@ -19,7 +19,7 @@
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/unicode_block.hpp>
 
-NGUI_FUZZ_TARGET(FontLoad) {
+LIBNGUI_FUZZ_TARGET(FontLoad) {
   // What is tested: Font::load_font() with arbitrary bytes as a font file
   // (the first byte chooses the face, 0 to 3), with a new bundled text
   // system each time; if it loads, the font measures and shapes a text of
@@ -50,7 +50,7 @@ NGUI_FUZZ_TARGET(FontLoad) {
   if (!loaded) {
     const bool plain = font == ngui::text::Font::plain();
     ngui::text::TextSystem::set_default(nullptr);
-    NGUI_FUZZ_CHECK(plain);
+    LIBNGUI_FUZZ_CHECK(plain);
     return;
   }
   std::string family;
@@ -77,19 +77,19 @@ NGUI_FUZZ_TARGET(FontLoad) {
   ngui::text::TextSystem::set_default(nullptr);
 
   // Then
-  NGUI_FUZZ_CHECK(!family.empty() && !style.empty() && listed);
-  NGUI_FUZZ_CHECK(std::isfinite(height.ascent) &&
-                  std::isfinite(height.descent) &&
-                  std::isfinite(height.leading));
-  NGUI_FUZZ_CHECK(std::isfinite(width));
-  NGUI_FUZZ_CHECK(escapements.size() == 5 && shapes.size() == 5);
+  LIBNGUI_FUZZ_CHECK(!family.empty() && !style.empty() && listed);
+  LIBNGUI_FUZZ_CHECK(std::isfinite(height.ascent) &&
+                     std::isfinite(height.descent) &&
+                     std::isfinite(height.leading));
+  LIBNGUI_FUZZ_CHECK(std::isfinite(width));
+  LIBNGUI_FUZZ_CHECK(escapements.size() == 5 && shapes.size() == 5);
   for (const float escapement : escapements) {
-    NGUI_FUZZ_CHECK(std::isfinite(escapement));
+    LIBNGUI_FUZZ_CHECK(std::isfinite(escapement));
   }
-  NGUI_FUZZ_CHECK(std::isfinite(bounds.x0) && std::isfinite(bounds.y0) &&
-                  std::isfinite(bounds.x1) && std::isfinite(bounds.y1));
-  NGUI_FUZZ_CHECK(blocks_agree);
-  NGUI_FUZZ_CHECK(unloaded.has_value() && plain);
-  NGUI_FUZZ_CHECK(!again.has_value() &&
-                  again.error().code == ngui::ErrorCode::not_found);
+  LIBNGUI_FUZZ_CHECK(std::isfinite(bounds.x0) && std::isfinite(bounds.y0) &&
+                     std::isfinite(bounds.x1) && std::isfinite(bounds.y1));
+  LIBNGUI_FUZZ_CHECK(blocks_agree);
+  LIBNGUI_FUZZ_CHECK(unloaded.has_value() && plain);
+  LIBNGUI_FUZZ_CHECK(!again.has_value() &&
+                     again.error().code == ngui::ErrorCode::not_found);
 }

@@ -138,7 +138,7 @@ struct FieldInfo {
         field "specifiers"; the current one is not flattened: a message read
         from flatten() output starts at its last specifier, as a new one does.
 */
-class NGUI_EXPORT Message {
+class LIBNGUI_EXPORT Message {
  public:
   std::uint32_t what = 0;
   /*!< The command, e.g. four_char_code("_QRQ"). */

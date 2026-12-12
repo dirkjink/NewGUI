@@ -38,7 +38,7 @@ enum class LintSeverity : std::uint8_t {
 };
 
 /*! A finding of the layout lint. */
-struct NGUI_TESTKIT_EXPORT LintFinding {
+struct LIBNGUI_TESTKIT_EXPORT LintFinding {
   LintCheck check = LintCheck::overlap;        /*!< What failed. */
   LintSeverity severity = LintSeverity::error; /*!< How bad. */
   std::string configuration; /*!< The matrix configuration, or empty. */
@@ -61,7 +61,7 @@ struct LintOptions {
 };
 
 /*! The findings of a lint run. */
-struct NGUI_TESTKIT_EXPORT LintReport {
+struct LIBNGUI_TESTKIT_EXPORT LintReport {
   std::vector<LintFinding> findings; /*!< All of them, in order. */
 
   bool has_errors() const;
@@ -73,12 +73,12 @@ struct NGUI_TESTKIT_EXPORT LintReport {
 };
 
 /*! A configuration of the lint's matrix (specification 20.6). */
-struct NGUI_TESTKIT_EXPORT LintConfiguration {
+struct LIBNGUI_TESTKIT_EXPORT LintConfiguration {
   std::string name; /*!< Names the findings, e.g. "2x". */
   float scale = 1;  /*!< The virtual screen's scale. */
   bool pseudo_localized = false;
   /*!< Texts through Catalog::pseudo(): a third longer
-       (the application's texts must use B_TRANSLATE). */
+       (the application's texts must use LIBNGUI_TRANSLATE). */
   const text::TextSystem* text = nullptr;
   /*!< A text system to use, e.g. a larger font
        (FontTextSystem::create_bundled(18)); nullptr for
@@ -95,19 +95,19 @@ struct NGUI_TESTKIT_EXPORT LintConfiguration {
     window's thread; hidden views are left out. The truncation check draws
     each view anew; a view that cuts a text is not reported below its
     minimum as well (the same cause). */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 LintReport lint(const WindowRef& window, const LintOptions& options = {});
 
 /*! The layout snapshot of \a window (specification 20.5): a line per view,
     indented by depth, with its class, name, frame in its parent and
     whether it is hidden. Stable across compilers. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 std::string layout_text(const WindowRef& window);
 
 /*! The default matrix: scales 1, 1.5 and 2, and pseudo-localized at 1. A
     larger font needs a text system of the application's, given as a
     configuration's text. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 std::vector<LintConfiguration> default_lint_matrix();
 
 /*! Lints an application in each configuration: \a make_application makes a
@@ -115,7 +115,7 @@ std::vector<LintConfiguration> default_lint_matrix();
     \a open_windows opens its windows through the driver; then every window
     that is no popup is linted. Restores the default text system, look and
     catalog afterwards. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 LintReport lint_matrix(
     std::span<const LintConfiguration> configurations,
     const std::function<std::unique_ptr<Application>()>& make_application,

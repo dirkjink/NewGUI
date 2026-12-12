@@ -15,7 +15,7 @@
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_layout.hpp>
 
-NGUI_FUZZ_TARGET(TextLayout) {
+LIBNGUI_FUZZ_TARGET(TextLayout) {
   // What is tested: A TextLayout of arbitrary bytes in the bundled fonts:
   // the first byte chooses wrapping, alignment and the role and size of
   // a second style run, the second the width, the third where that run begins
@@ -60,24 +60,24 @@ NGUI_FUZZ_TARGET(TextLayout) {
   const ngui::text::TextLayout layout(*text_system, text, runs, options);
 
   // Then
-  NGUI_FUZZ_CHECK(layout.count_lines() >= 1);
+  LIBNGUI_FUZZ_CHECK(layout.count_lines() >= 1);
   std::size_t expected = 0;
   float top = -1;
   for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     const ngui::text::TextLayout::Line& line = layout.line_at(i);
-    NGUI_FUZZ_CHECK(line.start == expected);
-    NGUI_FUZZ_CHECK(line.end > line.start || i == layout.count_lines() - 1);
-    NGUI_FUZZ_CHECK(line.top > top);
+    LIBNGUI_FUZZ_CHECK(line.start == expected);
+    LIBNGUI_FUZZ_CHECK(line.end > line.start || i == layout.count_lines() - 1);
+    LIBNGUI_FUZZ_CHECK(line.top > top);
     expected = line.end;
     top = line.top;
   }
-  NGUI_FUZZ_CHECK(expected == text.size());
+  LIBNGUI_FUZZ_CHECK(expected == text.size());
 
   for (std::size_t offset = 0; offset <= text.size(); offset++) {
     const ngui::gfx::Point point = layout.point_at(offset);
-    NGUI_FUZZ_CHECK(layout.offset_at(point) <= text.size());
-    NGUI_FUZZ_CHECK(layout.offset_at({point.x + 3, point.y + 1}) <=
-                    text.size());
+    LIBNGUI_FUZZ_CHECK(layout.offset_at(point) <= text.size());
+    LIBNGUI_FUZZ_CHECK(layout.offset_at({point.x + 3, point.y + 1}) <=
+                       text.size());
   }
   // the start and end of the text, or before a byte that begins a code
   // point (a stray continuation byte at the start is not one)
@@ -88,14 +88,14 @@ NGUI_FUZZ_TARGET(TextLayout) {
   for (std::size_t offset = 0; offset <= text.size(); offset++) {
     const std::size_t right = layout.caret_right(offset);
     const std::size_t left = layout.caret_left(offset);
-    NGUI_FUZZ_CHECK(right <= text.size() && on_boundary(right));
-    NGUI_FUZZ_CHECK(left <= text.size() && on_boundary(left));
+    LIBNGUI_FUZZ_CHECK(right <= text.size() && on_boundary(right));
+    LIBNGUI_FUZZ_CHECK(left <= text.size() && on_boundary(left));
   }
   if (!layout.has_right_to_left()) {
     std::size_t caret = 0;
     while (caret < text.size()) {
       const std::size_t next = layout.caret_right(caret);
-      NGUI_FUZZ_CHECK(next > caret);
+      LIBNGUI_FUZZ_CHECK(next > caret);
       if (next <= caret) {
         break;
       }

@@ -44,19 +44,20 @@
 #include <libngui/private/environment.hpp>
 #include <libngui/private/frame_trace.hpp>
 #include <libngui/private/platform_event.hpp>
-#ifdef NGUI_WITH_ACCESSKIT
+#ifdef LIBNGUI_WITH_ACCESSKIT
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 #endif
-#ifdef NGUI_WITH_DBUS_NOTIFICATIONS
+#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
 #include <libngui/platform/sdl3/private/dbus_notifications.hpp>
 #endif
 #ifdef _WIN32
 #include <libngui/platform/sdl3/private/win_notifications.hpp>
 #endif
-#if defined(NGUI_WITH_WAYLAND_INPUT_SHAPE) || defined(NGUI_WITH_X11_INPUT_SHAPE)
+#if defined(LIBNGUI_WITH_WAYLAND_INPUT_SHAPE) || \
+    defined(LIBNGUI_WITH_X11_INPUT_SHAPE)
 #include <libngui/platform/sdl3/private/linux_input_shape.hpp>
 #endif
 #ifdef __APPLE__
@@ -120,7 +121,7 @@ struct WindowState {
   // the frame shown last, for read_shown_frame(); main thread only
   gfx::DisplayListRef shown_frame;
   gfx::Color shown_clear = {1, 1, 1, 1};
-#ifdef NGUI_WITH_ACCESSKIT
+#ifdef LIBNGUI_WITH_ACCESSKIT
   // assistive technology (windows, not popups); made and freed on the
   // main thread
   std::unique_ptr<details::AccessKitBridge> accessibility;
@@ -130,7 +131,7 @@ struct WindowState {
   // popups); main thread
   void* drop_target = nullptr;
 #endif
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
   // an X11 window (not a popup) that takes drops and drags out with XDND
   // (module P4)
   bool x11_drops = false;
@@ -245,7 +246,7 @@ bool screen_of(WindowState& state) {
 // Whether windows of \a kind can be restacked (window_stacking.hpp).
 bool can_restack(gfx::extension::NativeWindow::Kind kind) {
   switch (kind) {
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
     case gfx::extension::NativeWindow::Kind::x11:
       return true;
 #endif
@@ -267,7 +268,7 @@ bool can_restack(gfx::extension::NativeWindow::Kind kind) {
 bool stack_behind(const gfx::extension::NativeWindow& window,
                   std::uintptr_t sibling) {
   switch (window.kind) {
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
     case gfx::extension::NativeWindow::Kind::x11:
       return details::stack_behind_x11(window.display, window.window, sibling);
 #endif
@@ -388,7 +389,7 @@ void apply_input_shape(SDL_Window* window,
   [[maybe_unused]] const SDL_PropertiesID properties =
       SDL_GetWindowProperties(window);
   if (driver == "wayland") {
-#ifdef NGUI_WITH_WAYLAND_INPUT_SHAPE
+#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
     (void)details::set_input_shape_wayland(
         SDL_GetPointerProperty(
             properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr),
@@ -399,7 +400,7 @@ void apply_input_shape(SDL_Window* window,
     return;
   }
   if (driver == "x11") {
-#ifdef NGUI_WITH_X11_INPUT_SHAPE
+#ifdef LIBNGUI_WITH_X11_INPUT_SHAPE
     // in pixels
     const float density = SDL_GetWindowPixelDensity(window);
     std::vector<gfx::Rect> pixels;
@@ -553,7 +554,7 @@ class details::PlatformState {
   // the application's ID (set_app_metadata()), under notify_lock: the
   // notifications' desktop-entry
   std::string app_id;
-#ifdef NGUI_WITH_DBUS_NOTIFICATIONS
+#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
   std::unique_ptr<details::DbusNotifications> notifications;
 #elif defined(_WIN32)
   std::unique_ptr<details::WinNotifications> notifications;
@@ -674,7 +675,7 @@ class details::PlatformState {
   // Shows \a shape; on the main thread.
   void apply_cursor(const extension::CursorSpec& shape) {
     apply_cursor_on_main(shape);
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
     // a drag to other applications keeps its cursor
     details::show_x11_drag_cursor();
 #endif
@@ -1063,7 +1064,7 @@ class SdlWindow final : public extension::PlatformWindow {
         std::scoped_lock guard(platform->lock);
         platform->windows.erase(state->id);
       }
-#ifdef NGUI_WITH_ACCESSKIT
+#ifdef LIBNGUI_WITH_ACCESSKIT
       // before the window it subclasses
       state->accessibility.reset();
 #endif
@@ -1074,7 +1075,7 @@ class SdlWindow final : public extension::PlatformWindow {
         state->drop_target = nullptr;
       }
 #endif
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
       if (state->x11_drops) details::forget_x11_drops(state->window);
 #endif
 #ifdef __APPLE__
@@ -1106,7 +1107,7 @@ class SdlWindow final : public extension::PlatformWindow {
 #elif defined(__APPLE__)
     std::scoped_lock lock(state_->lock);
     return state_->cocoa;
-#elif defined(NGUI_WITH_X11_DND)
+#elif defined(LIBNGUI_WITH_X11_DND)
     std::scoped_lock lock(state_->lock);
     return state_->x11_drops;
 #else
@@ -1162,7 +1163,7 @@ class SdlWindow final : public extension::PlatformWindow {
       }
     });
     return {};
-#elif defined(NGUI_WITH_X11_DND)
+#elif defined(LIBNGUI_WITH_X11_DND)
     if (!can_drag_to_system()) {
       return failure(ErrorCode::not_supported,
                      "no drags to other applications");
@@ -1326,7 +1327,7 @@ class SdlWindow final : public extension::PlatformWindow {
   }
 
   bool is_accessibility_active() const override {
-#ifdef NGUI_WITH_ACCESSKIT
+#ifdef LIBNGUI_WITH_ACCESSKIT
     return state_->accessibility != nullptr &&
            state_->accessibility->is_active();
 #else
@@ -1336,7 +1337,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void update_accessibility(
       const accessibility::AccessibleTree& tree) override {
-#ifdef NGUI_WITH_ACCESSKIT
+#ifdef LIBNGUI_WITH_ACCESSKIT
     if (state_->accessibility == nullptr) {
       return;
     }
@@ -1808,7 +1809,7 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
         if (state->cocoa)
           details::accept_cocoa_drops(window, data->drop_data_event);
 #endif
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
         // drops with all their data (module P4)
         state->x11_drops =
             !spec.popup &&
@@ -1825,7 +1826,7 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
 #endif
         update_geometry(*state);
         (void)screen_of(*state);
-#ifdef NGUI_WITH_ACCESSKIT
+#ifdef LIBNGUI_WITH_ACCESSKIT
         // while the window is hidden, as the Windows adapter requires
         if (!spec.popup)
           state->accessibility =
@@ -1970,7 +1971,7 @@ void SdlPlatform::process_events() {
         if (translated.message.what == msg_window_resized ||
             translated.message.what == msg_window_moved) {
           update_geometry(*state);
-#ifdef NGUI_WITH_ACCESSKIT
+#ifdef LIBNGUI_WITH_ACCESSKIT
           if (state->accessibility != nullptr) {
             const gfx::Rect& frame = state->frame;
             const double scale = state->scale;
@@ -1980,7 +1981,7 @@ void SdlPlatform::process_events() {
           }
 #endif
         }
-#ifdef NGUI_WITH_ACCESSKIT
+#ifdef LIBNGUI_WITH_ACCESSKIT
         if (translated.message.what == msg_window_activated &&
             state->accessibility != nullptr) {
           state->accessibility->set_focused(
@@ -2232,7 +2233,7 @@ extension::SystemColorScheme SdlPlatform::color_scheme() const {
 }
 
 std::optional<gfx::Color> SdlPlatform::accent_color() const {
-#if defined(NGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || \
+#if defined(LIBNGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || \
     defined(__APPLE__)
   // Made without accent_lock, which a thread asking meanwhile must not wait
   // for: on macOS the making waits for the main thread, which may be the
@@ -2285,7 +2286,7 @@ bool SdlPlatform::has_transparent_windows() const {
   if (driver == "wayland" || driver == "windows" || driver == "cocoa") {
     return true;
   }
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
   if (driver == "x11") {
     return details::x11_has_compositor();
   }
@@ -2307,10 +2308,10 @@ void SdlPlatform::set_app_metadata(const extension::AppMetadata& metadata) {
 
 std::expected<void, Error> SdlPlatform::show_notification(
     const extension::NotificationSpec& spec) {
-#if defined(NGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || \
+#if defined(LIBNGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || \
     defined(__APPLE__)
   std::scoped_lock lock(data_->notify_lock);
-#ifdef NGUI_WITH_DBUS_NOTIFICATIONS
+#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
   // the session bus went away (D-Bus restarted): a new connection
   if (data_->notifications != nullptr &&
       !data_->notifications->is_connected()) {
@@ -2330,7 +2331,7 @@ std::expected<void, Error> SdlPlatform::show_notification(
     }
     data_->notifications = std::move(*connected);
   }
-#ifdef NGUI_WITH_DBUS_NOTIFICATIONS
+#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
   return data_->notifications->show(spec, data_->app_id);
 #else
   data_->notifications->show(spec);

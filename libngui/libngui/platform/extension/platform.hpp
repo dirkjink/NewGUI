@@ -33,7 +33,6 @@
 #include <libngui/look/material.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui::platform::extension {
 
@@ -213,7 +212,7 @@ struct WindowFrameLayout {
    methods may be called from any thread; an implementation forwards them to the
    main thread where the window system needs that.
 */
-class NGUI_EXPORT PlatformWindow {
+class LIBNGUI_EXPORT PlatformWindow {
  public:
   virtual ~PlatformWindow() = default;
   /*!< Closes the window. */
@@ -362,7 +361,7 @@ struct CursorImage {
 
 /*! The mouse cursor to show: a system cursor by Haiku's BCursorID value, or
     an image. */
-struct NGUI_EXPORT CursorSpec {
+struct LIBNGUI_EXPORT CursorSpec {
   std::uint8_t system = 1; /*!< A StandardCursor value; ignored with an
                                 image. */
   std::shared_ptr<const CursorImage> image;
@@ -381,7 +380,7 @@ enum class SystemColorScheme : std::uint8_t {
 };
 
 /*! A file dialog of the system (module P2): what to ask for. */
-struct NGUI_EXPORT FileDialogSpec {
+struct LIBNGUI_EXPORT FileDialogSpec {
   /*! What the dialog picks. */
   enum class Kind : std::uint8_t {
     open,  /*!< Existing files. */
@@ -415,7 +414,7 @@ using FileDialogResult = std::expected<std::vector<std::string>, Error>;
 
 /*! A notification of the system (module P5): what Notification::send()
     hands on. */
-struct NGUI_EXPORT NotificationSpec {
+struct LIBNGUI_EXPORT NotificationSpec {
   /*! How it matters (Haiku's notification_type). */
   enum class Kind : std::uint8_t {
     information, /*!< Something to know. */
@@ -475,7 +474,7 @@ struct AppMetadata {
     Application::quit_requested(), at the end of Application::run(), in a
     synchronous Messenger::send_message() and in Clipboard::lock().
 */
-class NGUI_EXPORT Platform {
+class LIBNGUI_EXPORT Platform {
  public:
   virtual ~Platform() = default;
   /*!< Default. */
@@ -562,7 +561,7 @@ class NGUI_EXPORT Platform {
     FilePanel::show(), the windows) therefore hold the platform for the
     length of their call: the end of run() waits for them, and once it has
     begun they do nothing, or return not_supported. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 Platform* current();
 
 }  // namespace ngui::platform::extension

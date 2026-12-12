@@ -14,7 +14,6 @@
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/support_defs.hpp>
 #include <libngui/view.hpp>
 
 namespace ngui::widgets {
@@ -43,7 +42,7 @@ enum class TabSide : std::uint8_t {
     the tab view (Haiku: always; it deleted the view with the tab); drawing
     hooks get the DrawContext.
 */
-class NGUI_EXPORT Tab {
+class LIBNGUI_EXPORT Tab {
  public:
   explicit Tab(std::unique_ptr<View> contents_view = nullptr);
   /*!< A tab showing \a contents_view. */
@@ -118,7 +117,7 @@ class NGUI_EXPORT Tab {
     only their text (Canvas::set_text_turn(); Haiku turned all the look
     drew); no scripting. Sizes are pixel counts.
 */
-class NGUI_EXPORT TabView : public View {
+class LIBNGUI_EXPORT TabView : public View {
  public:
   TabView(std::string_view name, ButtonWidth width = ButtonWidth::from_widest,
           ViewFlags flags = ViewFlag::full_update_on_resize |

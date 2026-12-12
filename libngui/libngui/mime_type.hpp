@@ -34,7 +34,7 @@ class Bitmap;
     type is guessed by its name only (guess_mime_type()), not by its content.
     Types are compared without regard to case, as in Haiku.
 */
-class NGUI_EXPORT MimeType {
+class LIBNGUI_EXPORT MimeType {
  public:
   MimeType() = default;
   /*!< No type. */

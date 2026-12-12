@@ -42,7 +42,7 @@ namespace ngui::widgets {
       tree apart).
     - each_item_under() and full_list_do_for_each() take a std::function.
 */
-class NGUI_EXPORT OutlineListView : public ListView {
+class LIBNGUI_EXPORT OutlineListView : public ListView {
  public:
   OutlineListView(gfx::Rect frame, std::string_view name,
                   ListViewType type = ListViewType::single_selection,

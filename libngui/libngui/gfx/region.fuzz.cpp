@@ -133,7 +133,7 @@ bool matches(const Region& region, const Bitmap& bitmap) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Region) {
+LIBNGUI_FUZZ_TARGET(Region) {
   // What is tested: Arbitrary sequences of Region operations (Set, Include,
   // Exclude, intersect_with, exclusive_include, copy and move) on two regions,
   // against a bitmap model of the same operations.
@@ -209,13 +209,13 @@ NGUI_FUZZ_TARGET(Region) {
     }
 
     // Then
-    NGUI_FUZZ_CHECK(ngui::test::is_canonical(a));
+    LIBNGUI_FUZZ_CHECK(ngui::test::is_canonical(a));
     // NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
-    NGUI_FUZZ_CHECK(ngui::test::is_canonical(b));
-    NGUI_FUZZ_CHECK(matches(a, model_a));
-    NGUI_FUZZ_CHECK(matches(b, model_b));
-    NGUI_FUZZ_CHECK(a.intersects(rect) ==
-                    (!rect.is_empty() && model_a.any_in(rect)));
-    NGUI_FUZZ_CHECK((a == b) == (model_a == model_b));
+    LIBNGUI_FUZZ_CHECK(ngui::test::is_canonical(b));
+    LIBNGUI_FUZZ_CHECK(matches(a, model_a));
+    LIBNGUI_FUZZ_CHECK(matches(b, model_b));
+    LIBNGUI_FUZZ_CHECK(a.intersects(rect) ==
+                       (!rect.is_empty() && model_a.any_in(rect)));
+    LIBNGUI_FUZZ_CHECK((a == b) == (model_a == model_b));
   }
 }

@@ -28,13 +28,13 @@ namespace ngui::locale {
     Differences to Haiku: the catalogs are gettext's (xgettext, msgfmt,
     Poedit), not Haiku's catkeys; a context is gettext's msgctxt, and a
     text without a translation in its context is looked up without one, so
-    that catalogs made by xgettext from B_TRANSLATE() (which cannot see
+    that catalogs made by xgettext from LIBNGUI_TRANSLATE() (which cannot see
     B_TRANSLATION_CONTEXT) work. Plural messages are gettext's (ngettext),
-    with B_TRANSLATE_PLURAL(), instead of BStringFormat's ICU patterns.
+    with LIBNGUI_TRANSLATE_PLURAL(), instead of BStringFormat's ICU patterns.
     pseudo() makes a catalog for pseudo-localization (specification 20.6).
     Immutable and thread-safe; the strings it returns live as long as it.
 */
-class NGUI_EXPORT Catalog {
+class LIBNGUI_EXPORT Catalog {
  public:
   static std::expected<std::shared_ptr<const Catalog>, Error> from_data(
       std::span<const std::byte> data);
@@ -85,12 +85,12 @@ class NGUI_EXPORT Catalog {
 
 namespace details {
 
-/*! B_TRANSLATE(): \a string translated by the default catalog. */
-NGUI_EXPORT
+/*! LIBNGUI_TRANSLATE(): \a string translated by the default catalog. */
+LIBNGUI_EXPORT
 const char* translate(const char* string, const char* context);
 
-/*! B_TRANSLATE_PLURAL(): the plural form for \a count. */
-NGUI_EXPORT
+/*! LIBNGUI_TRANSLATE_PLURAL(): the plural form for \a count. */
+LIBNGUI_EXPORT
 const char* translate_plural(const char* singular, const char* plural,
                              std::uint64_t count, const char* context);
 
@@ -101,36 +101,36 @@ const char* translate_plural(const char* singular, const char* plural,
 /*! \a string translated in the context B_TRANSLATION_CONTEXT, which the
     file defines (Haiku: #define B_TRANSLATION_CONTEXT "Name"), by the
     catalog of LocaleRoster::get_default(). */
-#define B_TRANSLATE(string) \
+#define LIBNGUI_TRANSLATE(string) \
   ::ngui::locale::details::translate((string), B_TRANSLATION_CONTEXT)
 
 /*! \a string translated in \a context. */
-#define B_TRANSLATE_CONTEXT(string, context) \
+#define LIBNGUI_TRANSLATE_CONTEXT(string, context) \
   ::ngui::locale::details::translate((string), (context))
 
 /*! \a string translated, with a \a comment for translators. */
-#define B_TRANSLATE_COMMENT(string, comment) \
+#define LIBNGUI_TRANSLATE_COMMENT(string, comment) \
   ::ngui::locale::details::translate((string), B_TRANSLATION_CONTEXT)
 
 /*! \a string translated in \a context, with a \a comment. */
-#define B_TRANSLATE_ALL(string, context, comment) \
+#define LIBNGUI_TRANSLATE_ALL(string, context, comment) \
   ::ngui::locale::details::translate((string), (context))
 
 /*! \a string itself, marked for the catalog: translated later with
-    B_TRANSLATE_NOCOLLECT(). */
-#define B_TRANSLATE_MARK(string) (string)
+    LIBNGUI_TRANSLATE_NOCOLLECT(). */
+#define LIBNGUI_TRANSLATE_MARK(string) (string)
 
-/*! B_TRANSLATE_MARK() in \a context. */
-#define B_TRANSLATE_MARK_CONTEXT(string, context) (string)
+/*! LIBNGUI_TRANSLATE_MARK() in \a context. */
+#define LIBNGUI_TRANSLATE_MARK_CONTEXT(string, context) (string)
 
 /*! \a string translated without being collected (a marked text in a
     variable). */
-#define B_TRANSLATE_NOCOLLECT(string) \
+#define LIBNGUI_TRANSLATE_NOCOLLECT(string) \
   ::ngui::locale::details::translate((string), B_TRANSLATION_CONTEXT)
 
 /*! NewGUI: the plural message \a singular / \a plural for \a count (gettext's
-    ngettext), e.g. B_TRANSLATE_PLURAL("%d file", "%d files", n). */
-#define B_TRANSLATE_PLURAL(singular, plural, count)                            \
+    ngettext), e.g. LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", n). */
+#define LIBNGUI_TRANSLATE_PLURAL(singular, plural, count)                      \
   ::ngui::locale::details::translate_plural((singular), (plural),              \
                                             static_cast<std::uint64_t>(count), \
                                             B_TRANSLATION_CONTEXT)

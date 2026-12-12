@@ -19,7 +19,7 @@ namespace ngui::layout {
     NewGUI: sizes are pixel counts; spacing constants (use_default_spacing
     ...) are resolved by LayoutUtils::compose_spacing() whenever the sizes
     are asked for. */
-class NGUI_EXPORT SpaceLayoutItem : public LayoutItem {
+class LIBNGUI_EXPORT SpaceLayoutItem : public LayoutItem {
  public:
   SpaceLayoutItem(gfx::Size min_size, gfx::Size max_size,
                   gfx::Size preferred_size, layout::Alignment alignment);

@@ -178,7 +178,7 @@ TEST(SvgExportTest, EveryOperationHasItsElement) {
   EXPECT_EQ(count_of(*svg, "<path id=\"p"), 2u);
   EXPECT_EQ(count_of(*svg, "xlink:href=\"#p"), 4u);
   EXPECT_NE(svg->find("<g transform=\"translate(60 30)\">"), std::string::npos);
-  EXPECT_SVG_SNAPSHOT(*list, "EveryOperation", {}, {}, &text);
+  LIBNGUI_EXPECT_SVG_SNAPSHOT(*list, "EveryOperation", {}, {}, &text);
 }
 
 TEST(SvgExportTest, TheOutputIsDeterministic) {

@@ -46,7 +46,7 @@ namespace ngui::look {
     (a plugin's, 18.6); the window keeps that look while it has the
     decorator.
 */
-class NGUI_EXPORT WindowDecorator {
+class LIBNGUI_EXPORT WindowDecorator {
  public:
   /*! The parts of the frame (Haiku's Decorator::Region). */
   enum class Region : std::uint8_t {

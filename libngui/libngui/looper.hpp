@@ -50,7 +50,7 @@ namespace ngui {
     looper.wait_for_looper_quit();
     \endcode
 */
-class NGUI_EXPORT Looper : public Handler {
+class LIBNGUI_EXPORT Looper : public Handler {
  public:
   explicit Looper(std::string_view name = {});
   /*!< A looper that does not run yet; it is its own first
@@ -144,7 +144,7 @@ class NGUI_EXPORT Looper : public Handler {
  protected:
   /*! Other events a loop on the calling thread waits for besides its
       messages, e.g. those of the platform on the main thread. */
-  class NGUI_EXPORT EventSource {
+  class LIBNGUI_EXPORT EventSource {
    public:
     virtual ~EventSource() = default;
     /*!< Default. */

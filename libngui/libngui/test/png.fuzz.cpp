@@ -14,7 +14,7 @@
 
 #include <libngui/test/image.hpp>
 
-NGUI_FUZZ_TARGET(Png) {
+LIBNGUI_FUZZ_TARGET(Png) {
   // What is tested: decode_png() of arbitrary bytes, and for every image it
   // accepts, encode_png() and decode_png() again.
   // Success criteria: No crash or sanitizer report; an accepted image lies
@@ -32,18 +32,18 @@ NGUI_FUZZ_TARGET(Png) {
   }
 
   // Then
-  NGUI_FUZZ_CHECK(image->width() > 0 && image->height() > 0);
-  NGUI_FUZZ_CHECK(image->width() <= ngui::test::max_image_dimension);
-  NGUI_FUZZ_CHECK(image->height() <= ngui::test::max_image_dimension);
-  NGUI_FUZZ_CHECK(std::int64_t{image->width()} * image->height() <=
-                  ngui::test::max_image_pixels);
-  NGUI_FUZZ_CHECK(image->bytes().size() ==
-                  static_cast<std::size_t>(image->width()) *
-                      static_cast<std::size_t>(image->height()) * 4);
+  LIBNGUI_FUZZ_CHECK(image->width() > 0 && image->height() > 0);
+  LIBNGUI_FUZZ_CHECK(image->width() <= ngui::test::max_image_dimension);
+  LIBNGUI_FUZZ_CHECK(image->height() <= ngui::test::max_image_dimension);
+  LIBNGUI_FUZZ_CHECK(std::int64_t{image->width()} * image->height() <=
+                     ngui::test::max_image_pixels);
+  LIBNGUI_FUZZ_CHECK(image->bytes().size() ==
+                     static_cast<std::size_t>(image->width()) *
+                         static_cast<std::size_t>(image->height()) * 4);
   const std::expected<std::vector<std::byte>, ngui::Error> encoded =
       ngui::test::encode_png(*image);
-  NGUI_FUZZ_CHECK(encoded.has_value());
+  LIBNGUI_FUZZ_CHECK(encoded.has_value());
   const std::expected<ngui::test::Image, ngui::Error> again =
       ngui::test::decode_png(*encoded);
-  NGUI_FUZZ_CHECK(again.has_value() && *again == *image);
+  LIBNGUI_FUZZ_CHECK(again.has_value() && *again == *image);
 }

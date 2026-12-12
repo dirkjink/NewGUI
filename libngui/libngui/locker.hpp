@@ -41,7 +41,7 @@ namespace ngui {
       creates a platform window); Haiku's app_server has a thread of its
       own.
 */
-class NGUI_EXPORT Locker {
+class LIBNGUI_EXPORT Locker {
  public:
   /*! Wait without a time limit (B_INFINITE_TIMEOUT). */
   static constexpr std::chrono::microseconds infinite_timeout =

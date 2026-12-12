@@ -56,7 +56,7 @@ struct SkiaPrintOptions {
     Without CUPS or printers only the PDF printer is there, and it is then
     the default one. Thread-safe.
 */
-class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
+class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
  public:
   explicit SkiaPrintService(const text::TextSystem* text = nullptr,
                             SkiaPrintOptions options = {});

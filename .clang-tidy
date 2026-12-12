@@ -35,7 +35,7 @@ HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
 # f, s, g and k. Haiku's own lower_case types (int32, rgb_color, status_t)
 # stay for ported code (CONVENTION.md, section N3), so do Haiku's private methods
 # without the underscore (BListItem::SetTop()), its namespace
-# BLayoutBuilder and its macros min_c and max_c: ported code keeps the
+# BLayoutBuilder: ported code keeps the
 # original's names (section N3). Methods with the underscore that
 # are protected or public are the toolkit's own (BView::_OwnFont()); the
 # names of the standard's protocols (begin/end for range-for, lock/unlock
@@ -86,5 +86,4 @@ CheckOptions:
   readability-identifier-naming.GlobalConstantPrefix: k
   readability-identifier-naming.EnumConstantCase: CamelCase
   readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
-  readability-identifier-naming.MacroDefinitionIgnoredRegexp: '^(min_c|max_c)$'
 ...

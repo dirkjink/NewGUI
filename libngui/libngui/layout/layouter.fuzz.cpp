@@ -40,7 +40,7 @@ class Bytes {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Layouter) {
+LIBNGUI_FUZZ_TARGET(Layouter) {
   // What is tested: A Simple, Complex or Collapsing layouter (first byte)
   // with 1 to 8 elements, a spacing of 0 to 7, and constraints and
   // weights from the remaining bytes (element, length, min, max, weight;
@@ -104,23 +104,23 @@ NGUI_FUZZ_TARGET(Layouter) {
   clone->layout(*clone_info, size);
 
   // Then
-  NGUI_FUZZ_CHECK(min_size >= 0);
-  NGUI_FUZZ_CHECK(min_size <= preferred);
-  NGUI_FUZZ_CHECK(preferred <= max_size);
+  LIBNGUI_FUZZ_CHECK(min_size >= 0);
+  LIBNGUI_FUZZ_CHECK(min_size <= preferred);
+  LIBNGUI_FUZZ_CHECK(preferred <= max_size);
   const float laid_out = size < min_size ? min_size : size;
   for (std::int32_t i = 0; i < count; i++) {
-    NGUI_FUZZ_CHECK(info->element_size(i) >= 0);
-    NGUI_FUZZ_CHECK(info->element_location(i) >= 0);
-    NGUI_FUZZ_CHECK(info->element_location(i) + info->element_size(i) <=
-                        laid_out ||
-                    laid_out > max_size);
-    NGUI_FUZZ_CHECK(clone_info->element_location(i) ==
-                    info->element_location(i));
-    NGUI_FUZZ_CHECK(clone_info->element_size(i) == info->element_size(i));
+    LIBNGUI_FUZZ_CHECK(info->element_size(i) >= 0);
+    LIBNGUI_FUZZ_CHECK(info->element_location(i) >= 0);
+    LIBNGUI_FUZZ_CHECK(info->element_location(i) + info->element_size(i) <=
+                           laid_out ||
+                       laid_out > max_size);
+    LIBNGUI_FUZZ_CHECK(clone_info->element_location(i) ==
+                       info->element_location(i));
+    LIBNGUI_FUZZ_CHECK(clone_info->element_size(i) == info->element_size(i));
   }
   if (kind != 2 && size >= min_size && size <= max_size) {
-    NGUI_FUZZ_CHECK(info->element_location(count - 1) +
-                        info->element_size(count - 1) ==
-                    size);
+    LIBNGUI_FUZZ_CHECK(info->element_location(count - 1) +
+                           info->element_size(count - 1) ==
+                       size);
   }
 }

@@ -29,9 +29,9 @@ using ngui::test::FixedTextSystem;
 // tests/data/fonts/README.md: a Hebrew font none of the bundled ones is, and
 // a collection of two faces (0: Noto Sans CJK JP, 1: Noto Sans CJK KR).
 const std::string hebrew =
-    std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansHebrew-Subset.ttf";
+    std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansHebrew-Subset.ttf";
 const std::string collection =
-    std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
+    std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
 
 std::vector<std::byte> read_file(const std::string& path) {
   std::ifstream file(path, std::ios::binary);
@@ -172,11 +172,11 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
   const std::vector<std::byte> garbage(256, std::byte{0x5a});
 
   // When
-  const auto bundled = font.load_font(std::string(NGUI_BUNDLED_FONTS_DIR) +
+  const auto bundled = font.load_font(std::string(LIBNGUI_BUNDLED_FONTS_DIR) +
                                       "/NotoSans-Regular.ttf");
   const auto twice = font.load_font(hebrew);
   const auto missing =
-      font.load_font(std::string(NGUI_TEST_FONTS_DIR) + "/missing.ttf");
+      font.load_font(std::string(LIBNGUI_TEST_FONTS_DIR) + "/missing.ttf");
   const auto bytes = font.load_font(garbage);
   const auto face = font.load_font(collection, 5);
   const auto unload = font.unload_font();

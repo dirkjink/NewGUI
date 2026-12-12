@@ -12,7 +12,6 @@
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
-#include <libngui/support_defs.hpp>
 #include <libngui/view.hpp>
 
 namespace ngui::layout::details {
@@ -32,7 +31,7 @@ namespace ngui::layout {
     (no cursors); insets and spacing may be spacing constants, resolved
     when they are used. Sizes are pixel counts.
 */
-class NGUI_EXPORT SplitView : public View {
+class LIBNGUI_EXPORT SplitView : public View {
  public:
   SplitView(layout::Orientation orientation = layout::Orientation::horizontal,
             float spacing = use_default_spacing);

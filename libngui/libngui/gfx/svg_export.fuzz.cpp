@@ -93,7 +93,7 @@ bool is_well_formed(std::string_view xml) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(SvgExport) {
+LIBNGUI_FUZZ_TARGET(SvgExport) {
   // What is tested: The SVG export of every list deserialize() accepts
   // from arbitrary bytes, compact and pretty, with glyphs as text and as
   // paths (the placeholder text system has no outlines, so they fall
@@ -128,11 +128,11 @@ NGUI_FUZZ_TARGET(SvgExport) {
   // Then
   if (!first.has_value()) {
     // only for bounds that are not finite
-    NGUI_FUZZ_CHECK(!bounds.is_finite());
+    LIBNGUI_FUZZ_CHECK(!bounds.is_finite());
     return;
   }
-  NGUI_FUZZ_CHECK(second.has_value() && *first == *second);
-  NGUI_FUZZ_CHECK(first->starts_with("<svg "));
-  NGUI_FUZZ_CHECK(first->find("</svg>") != std::string::npos);
-  NGUI_FUZZ_CHECK(is_well_formed(*first));
+  LIBNGUI_FUZZ_CHECK(second.has_value() && *first == *second);
+  LIBNGUI_FUZZ_CHECK(first->starts_with("<svg "));
+  LIBNGUI_FUZZ_CHECK(first->find("</svg>") != std::string::npos);
+  LIBNGUI_FUZZ_CHECK(is_well_formed(*first));
 }

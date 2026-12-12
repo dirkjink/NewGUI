@@ -39,7 +39,7 @@ enum class FillRule : std::uint8_t {
     started (at 0, 0 for the first), as in Skia; a move_to() after a move_to()
     replaces it. Not thread-safe.
 */
-class NGUI_EXPORT Path {
+class LIBNGUI_EXPORT Path {
  public:
   /*! A contour as straight lines, from flatten(). */
   struct Polyline {

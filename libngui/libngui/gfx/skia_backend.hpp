@@ -32,7 +32,7 @@ class PdfDocument;
     and interpolates in linear light; pixels() converts them to the CPU
     presenter's format, a GPU surface draws into such a target and copies it
     into the framebuffer at end_frame().
-    Part of the library ngui_skia, built with NGUI_WITH_SKIA; this header
+    Part of the library ngui_skia, built with LIBNGUI_WITH_SKIA; this header
     includes no Skia header (13.5).
 
     - **A1:** axis-parallel rectangles, rectangle frames and axis-parallel
@@ -50,7 +50,7 @@ class PdfDocument;
     Window surfaces are CPU raster surfaces of the window's size; the CPU
     presenter of the platform layer shows them (specification 12).
 */
-class NGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
+class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
  public:
   SkiaBackend();
   /*!< A backend without surfaces, images or fonts. */

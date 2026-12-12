@@ -14,7 +14,6 @@
 #include <vector>
 
 #include <libngui/gfx/color.hpp>
-#include <libngui/support_defs.hpp>
 #include <libngui/text/font.hpp>
 
 namespace ngui::widgets::details {

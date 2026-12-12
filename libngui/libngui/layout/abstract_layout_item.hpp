@@ -15,7 +15,7 @@ namespace ngui::layout {
 /*! A layout item that keeps explicit sizes and an explicit alignment and
     composes them with base values (Haiku's BAbstractLayoutItem):
     min_size() is the explicit minimum where set, base_min_size() elsewhere. */
-class NGUI_EXPORT AbstractLayoutItem : public LayoutItem {
+class LIBNGUI_EXPORT AbstractLayoutItem : public LayoutItem {
  public:
   AbstractLayoutItem();
   ~AbstractLayoutItem() override;

@@ -28,7 +28,7 @@ namespace ngui::widgets {
     "Precision", "Step", "Value") are answered (Haiku only listed them);
     no archiving.
 */
-class NGUI_EXPORT DecimalSpinner : public AbstractSpinner {
+class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
  public:
   DecimalSpinner(gfx::Rect frame, std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,

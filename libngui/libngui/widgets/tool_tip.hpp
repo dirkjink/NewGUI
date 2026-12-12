@@ -39,7 +39,7 @@ class TextView;
     one window at a time; its content is changed from the thread of that
     window, or while it is not shown (Haiku locked the looper).
 */
-class NGUI_EXPORT ToolTip {
+class LIBNGUI_EXPORT ToolTip {
  public:
   explicit ToolTip(std::unique_ptr<View> view);
   /*!< A tooltip showing \a view, which it owns: below
@@ -98,7 +98,7 @@ class NGUI_EXPORT ToolTip {
 
 /*! A tooltip of text (Haiku's BTextToolTip): a read-only TextView without
     word wrap, in the palette's tooltip colors. */
-class NGUI_EXPORT TextToolTip : public ToolTip {
+class LIBNGUI_EXPORT TextToolTip : public ToolTip {
  public:
   explicit TextToolTip(std::string_view text);
   /*!< A tooltip showing \a text; lines break at
@@ -121,7 +121,7 @@ class NGUI_EXPORT TextToolTip : public ToolTip {
     not a window of its own with its own thread; show_tip() and hide_tip()
     act on the window of the calling thread.
 */
-class NGUI_EXPORT ToolTipManager {
+class LIBNGUI_EXPORT ToolTipManager {
  public:
   static ToolTipManager* manager();
   /*!< The manager of the application. */

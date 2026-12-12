@@ -40,7 +40,7 @@ inline constexpr std::int64_t max_image_pixels = std::int64_t{1} << 24;
     premultiplied, rows from top to bottom without padding, as a PNG holds
     it. Rendered results, references and difference images are Images.
 */
-class NGUI_TESTKIT_EXPORT Image {
+class LIBNGUI_TESTKIT_EXPORT Image {
  public:
   Image() = default;
   /*!< An empty image, 0 × 0. */
@@ -87,20 +87,20 @@ class NGUI_TESTKIT_EXPORT Image {
 /*! Decodes a PNG of any color type and depth to RGBA8. Fails with bad_data if
     \a data is no PNG, and with out_of_range if the image exceeds
     max_image_dimension or max_image_pixels. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 std::expected<Image, Error> decode_png(std::span<const std::byte> data);
 
 /*! Reads and decodes the PNG file at \a path; io_error if it cannot be read. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 std::expected<Image, Error> read_png(const std::filesystem::path& path);
 
 /*! Encodes \a image as an 8-bit RGBA PNG. The same image gives the same
     bytes with the same libpng and zlib. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 std::expected<std::vector<std::byte>, Error> encode_png(const Image& image);
 
 /*! Encodes \a image and writes it to \a path, replacing the file. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 std::expected<void, Error> write_png(const Image& image,
                                      const std::filesystem::path& path);
 

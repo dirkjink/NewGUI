@@ -10,7 +10,7 @@
 
 #include <libngui/mime_type.hpp>
 
-NGUI_FUZZ_TARGET(MimeType) {
+LIBNGUI_FUZZ_TARGET(MimeType) {
   // What is tested: Arbitrary bytes as a MIME type (is_valid(), set_to(),
   // the supertype, the database) and as a file name (guess_mime_type()).
   // Success criteria: No crash, hang or sanitizer report. set_to() succeeds
@@ -25,20 +25,20 @@ NGUI_FUZZ_TARGET(MimeType) {
 
   ngui::MimeType type;
   const bool valid = ngui::MimeType::is_valid(text);
-  NGUI_FUZZ_CHECK(type.set_to(text).has_value() == valid);
-  NGUI_FUZZ_CHECK(type.is_valid() == valid);
+  LIBNGUI_FUZZ_CHECK(type.set_to(text).has_value() == valid);
+  LIBNGUI_FUZZ_CHECK(type.is_valid() == valid);
   if (valid) {
-    NGUI_FUZZ_CHECK(type.type() == text);
+    LIBNGUI_FUZZ_CHECK(type.type() == text);
     const auto super = type.get_supertype();
-    NGUI_FUZZ_CHECK(super.has_value() == !type.is_supertype_only());
+    LIBNGUI_FUZZ_CHECK(super.has_value() == !type.is_supertype_only());
     if (super.has_value()) {
-      NGUI_FUZZ_CHECK(super->is_valid() && super->contains(type));
+      LIBNGUI_FUZZ_CHECK(super->is_valid() && super->contains(type));
     }
     (void)type.short_description();
     (void)type.file_extensions();
   }
 
   const ngui::MimeType guessed = ngui::MimeType::guess_mime_type(text);
-  NGUI_FUZZ_CHECK(guessed.is_valid());
-  NGUI_FUZZ_CHECK(guessed.is_installed() || guessed == ngui::file_mime_type);
+  LIBNGUI_FUZZ_CHECK(guessed.is_valid());
+  LIBNGUI_FUZZ_CHECK(guessed.is_installed() || guessed == ngui::file_mime_type);
 }

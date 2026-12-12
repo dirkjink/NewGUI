@@ -35,11 +35,11 @@ struct WindowEntry {
 
 // The windows of the process with their titles, in the order they were
 // made.
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::vector<WindowEntry> window_entries();
 
 // The serial the next window will get.
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::uint64_t next_window_serial();
 
 }  // namespace ngui::details

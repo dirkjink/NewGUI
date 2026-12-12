@@ -26,7 +26,7 @@ class Shape;
     nothing (Haiku's status_t was not checked); iterate() takes a constant
     shape.
 */
-class NGUI_EXPORT ShapeIterator {
+class LIBNGUI_EXPORT ShapeIterator {
  public:
   virtual ~ShapeIterator();
   /*!< Default. */
@@ -63,7 +63,7 @@ class NGUI_EXPORT ShapeIterator {
     half-open like every NewGUI rectangle. Views draw through their
     DrawContext's Canvas (no BView::FillShape()).
 */
-class NGUI_EXPORT Shape {
+class LIBNGUI_EXPORT Shape {
  public:
   Shape() = default;
   /*!< An empty shape. */

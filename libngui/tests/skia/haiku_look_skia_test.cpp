@@ -73,11 +73,11 @@ TEST(HaikuLookSkiaTest, GalleryMatchesItsSnapshot) {
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
-                          {.look = "haiku",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::anti_aliased()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
+                                  {.look = "haiku",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::anti_aliased()});
   }
 }
 

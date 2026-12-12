@@ -15,7 +15,6 @@
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/support_defs.hpp>
 #include <libngui/view.hpp>
 
 namespace ngui::widgets::details {
@@ -54,7 +53,7 @@ enum class MenuLayout : std::uint8_t {
     two. add_dynamic_item() never gets Abort (Haiku: when the mouse left the
     item while the items were being added; NewGUI adds them in one go).
 */
-class NGUI_EXPORT Menu : public View {
+class LIBNGUI_EXPORT Menu : public View {
  public:
   Menu(std::string_view name, MenuLayout layout = MenuLayout::in_column);
   /*!< A menu named \a name (the label of its superitem). */

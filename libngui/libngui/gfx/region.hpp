@@ -11,7 +11,6 @@
 #include <libngui/export.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui::gfx {
 
@@ -41,7 +40,7 @@ typedef struct {
     towards zero, and ScaleBy() and PrintToStream() are left out. As in Haiku
     a failed allocation leaves the region empty instead of throwing.
 */
-class NGUI_EXPORT Region {
+class LIBNGUI_EXPORT Region {
  public:
   Region();
   /*!< The empty region. */

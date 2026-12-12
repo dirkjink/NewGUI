@@ -26,7 +26,7 @@ namespace ngui::platform {
    created by its name ("headless": a program without a display must not run
    unseen). Thread-safe.
 */
-class NGUI_EXPORT PlatformRegistry {
+class LIBNGUI_EXPORT PlatformRegistry {
  public:
   /*! Creates a new platform; an error if it cannot (no display ...). */
   using Factory = std::function<
@@ -61,7 +61,7 @@ class NGUI_EXPORT PlatformRegistry {
        last error) if none can. */
 
  private:
-  struct NGUI_EXPORT Entry {
+  struct LIBNGUI_EXPORT Entry {
     std::string name;
     int priority;
     Factory factory;

@@ -34,7 +34,7 @@ class Layout;
     it from the layout takes the view out of the target view as well; the
     item then holds the view, which lives as long as the item does.
 */
-class NGUI_EXPORT LayoutItem {
+class LIBNGUI_EXPORT LayoutItem {
  public:
   LayoutItem();
   LayoutItem(const LayoutItem&) = delete;

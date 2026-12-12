@@ -63,7 +63,7 @@ enum class ControlState : std::uint32_t {
                                  that the look can join them. */
   blend_frame = 1u << 16     /*!< Blend the frame with the background. */
 };
-NGUI_FLAG_ENUM(ControlState)
+LIBNGUI_FLAG_ENUM(ControlState)
 
 /*! The sides of a rectangle (Haiku's B_LEFT_BORDER …). */
 enum class Border : std::uint8_t {
@@ -72,7 +72,7 @@ enum class Border : std::uint8_t {
   top = 1u << 2,   /*!< Top side. */
   bottom = 1u << 3 /*!< Bottom side. */
 };
-NGUI_FLAG_ENUM(Border)
+LIBNGUI_FLAG_ENUM(Border)
 
 /*! A set of ControlState flags. */
 using ControlStateFlags = Flags<ControlState>;
@@ -220,7 +220,7 @@ struct TabBarLayout {
 };
 
 /*! Who a look is and what it needs (specification 18.3). */
-struct NGUI_EXPORT LookInfo {
+struct LIBNGUI_EXPORT LookInfo {
   std::string_view id;           /*!< Stable key: "be", "haiku", "flat". */
   std::string_view display_name; /*!< Name for the settings. */
   std::uint32_t version;         /*!< Version of the look. */
@@ -341,7 +341,7 @@ struct DrawContext {
     Methods added later go to the end of the class with a default
     implementation, and interface_version grows (L8, 18.6).
 */
-class NGUI_EXPORT ControlLook {
+class LIBNGUI_EXPORT ControlLook {
  public:
   /*! Version of this interface, checked by look plugins (L12). */
   static constexpr std::uint32_t interface_version = 23;

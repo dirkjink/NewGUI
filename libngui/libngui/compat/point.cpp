@@ -20,7 +20,6 @@
 #include <stdio.h>
 
 #include <libngui/compat/private/rect.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui::compat {
 

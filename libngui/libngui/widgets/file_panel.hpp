@@ -43,7 +43,7 @@ enum class NodeFlavor : std::uint32_t {
   symlink = 0x02,  /*!< B_SYMLINK_NODE */
   directory = 0x04 /*!< B_DIRECTORY_NODE */
 };
-NGUI_FLAG_ENUM(NodeFlavor)
+LIBNGUI_FLAG_ENUM(NodeFlavor)
 
 /*! A set of NodeFlavor. */
 using NodeFlavors = Flags<NodeFlavor>;
@@ -77,7 +77,7 @@ using NodeFlavors = Flags<NodeFlavor>;
     (add_filter()); a system without dialogs (Linux without portal and
     zenity) answers with msg_cancel and "error". Thread-safe.
 */
-class NGUI_EXPORT FilePanel {
+class LIBNGUI_EXPORT FilePanel {
  public:
   FilePanel(FilePanelMode mode = FilePanelMode::open, Messenger target = {},
             std::string_view directory = {}, NodeFlavors node_flavors = {},

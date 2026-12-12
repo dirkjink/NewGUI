@@ -59,7 +59,7 @@ foreach(variant IN ITEMS "0;test_look_plugin" "1;test_look_plugin_old"
     list(GET variant 1 name)
     add_library(${name} MODULE plugin/test_look_plugin.cpp)
     ngui_configure_target(${name})
-    target_compile_definitions(${name} PRIVATE NGUI_TEST_PLUGIN_VARIANT=${number})
+    target_compile_definitions(${name} PRIVATE LIBNGUI_TEST_PLUGIN_VARIANT=${number})
     target_include_directories(${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(${name} PRIVATE ngui::ngui)
     set_target_properties(${name} PROPERTIES
@@ -87,11 +87,11 @@ function(libngui_tests_add group)
     target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_compile_definitions(${target}
         PRIVATE
-            NGUI_TEST_FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/fonts"
-            NGUI_BUNDLED_FONTS_DIR="${libngui_root}/data/fonts"
-            NGUI_HAIKU_ICONS_DIR="${libngui_root}/data/icons/haiku/svg"
-            NGUI_TEST_LOOK_PLUGIN_DIR="${lookPluginDir}"
-            NGUI_TEST_LOOK_PLUGIN_SUFFIX="${CMAKE_SHARED_MODULE_SUFFIX}")
+            LIBNGUI_TEST_FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/fonts"
+            LIBNGUI_BUNDLED_FONTS_DIR="${libngui_root}/data/fonts"
+            LIBNGUI_HAIKU_ICONS_DIR="${libngui_root}/data/icons/haiku/svg"
+            LIBNGUI_TEST_LOOK_PLUGIN_DIR="${lookPluginDir}"
+            LIBNGUI_TEST_LOOK_PLUGIN_SUFFIX="${CMAKE_SHARED_MODULE_SUFFIX}")
     add_dependencies(${target} ${lookPlugins})
     ngui_configure_target(${target})
     foreach(source IN LISTS arg_SOURCES)
@@ -165,12 +165,12 @@ if(TARGET ngui::skia)
     # EGL (Mesa's llvmpipe in the CI; the test skips without a context).
     # FindOpenGL makes OpenGL::EGL only with glvnd's libOpenGL, which the
     # test does not need: EGL alone loads the functions of OpenGL.
-    find_path(NGUI_EGL_INCLUDE_DIR EGL/egl.h)
-    find_library(NGUI_EGL_LIBRARY EGL)
+    find_path(LIBNGUI_EGL_INCLUDE_DIR EGL/egl.h)
+    find_library(LIBNGUI_EGL_LIBRARY EGL)
     set(useEgl OFF)
-    if(NGUI_EGL_INCLUDE_DIR AND NGUI_EGL_LIBRARY AND TARGET ngui::text)
+    if(LIBNGUI_EGL_INCLUDE_DIR AND LIBNGUI_EGL_LIBRARY AND TARGET ngui::text)
         list(APPEND sources skia/skia_gpu_test.cpp)
-        list(APPEND libraries "${NGUI_EGL_LIBRARY}")
+        list(APPEND libraries "${LIBNGUI_EGL_LIBRARY}")
         set(useEgl ON)
     endif()
     # Text drawn with the bundled fonts (vcpkg feature text).
@@ -180,17 +180,17 @@ if(TARGET ngui::skia)
     endif()
     libngui_tests_add(skia SOURCES ${sources} LIBRARIES ${libraries})
     if(useEgl)
-        target_include_directories(libngui-tests.skia SYSTEM PRIVATE "${NGUI_EGL_INCLUDE_DIR}")
+        target_include_directories(libngui-tests.skia SYSTEM PRIVATE "${LIBNGUI_EGL_INCLUDE_DIR}")
     endif()
     # What a PDF shows and says, read by poppler where it is installed.
-    find_program(NGUI_PDFTOPPM pdftoppm)
-    find_program(NGUI_PDFTOTEXT pdftotext)
-    if(NGUI_PDFTOPPM)
-        target_compile_definitions(libngui-tests.skia PRIVATE NGUI_TEST_PDFTOPPM="${NGUI_PDFTOPPM}")
+    find_program(LIBNGUI_PDFTOPPM pdftoppm)
+    find_program(LIBNGUI_PDFTOTEXT pdftotext)
+    if(LIBNGUI_PDFTOPPM)
+        target_compile_definitions(libngui-tests.skia PRIVATE LIBNGUI_TEST_PDFTOPPM="${LIBNGUI_PDFTOPPM}")
     endif()
-    if(NGUI_PDFTOTEXT)
+    if(LIBNGUI_PDFTOTEXT)
         target_compile_definitions(libngui-tests.skia
-            PRIVATE NGUI_TEST_PDFTOTEXT="${NGUI_PDFTOTEXT}")
+            PRIVATE LIBNGUI_TEST_PDFTOTEXT="${LIBNGUI_PDFTOTEXT}")
     endif()
     # A stand-in for libcups, loaded by the print service in its place.
     if(TARGET ngui::text AND NOT WIN32)
@@ -198,11 +198,11 @@ if(TARGET ngui::skia)
         ngui_configure_target(ngui_fake_cups)
         add_dependencies(libngui-tests.skia ngui_fake_cups)
         target_compile_definitions(libngui-tests.skia
-            PRIVATE NGUI_TEST_FAKE_CUPS="$<TARGET_FILE:ngui_fake_cups>")
+            PRIVATE LIBNGUI_TEST_FAKE_CUPS="$<TARGET_FILE:ngui_fake_cups>")
     endif()
     # The alert's type icon (vcpkg feature svg).
     if(TARGET ngui::svg)
-        target_compile_definitions(libngui-tests.skia PRIVATE NGUI_TEST_WITH_SVG=1)
+        target_compile_definitions(libngui-tests.skia PRIVATE LIBNGUI_TEST_WITH_SVG=1)
     endif()
 endif()
 
@@ -248,7 +248,7 @@ if(TARGET libngui_sdl3_exposed)
     # server (Xvfb in the CI) and are skipped without one.
     if(UNIX AND NOT APPLE)
         find_package(X11)
-        if(X11_FOUND AND X11_Xtst_FOUND AND X11_Xfixes_FOUND AND NGUI_XLIB_INCLUDE_DIR)
+        if(X11_FOUND AND X11_Xtst_FOUND AND X11_Xfixes_FOUND AND LIBNGUI_XLIB_INCLUDE_DIR)
             list(APPEND sources sdl3/sdl_x11_drag_drop_test.cpp sdl3/sdl_x11_window_test.cpp)
             list(APPEND libraries X11::X11 X11::Xtst X11::Xfixes)
         endif()
@@ -276,7 +276,7 @@ if(TARGET libngui_sdl3_exposed)
     libngui_tests_add(sdl3 SOURCES ${sources} LIBRARIES ${libraries}
         ENVIRONMENT "SDL_VIDEODRIVER=offscreen" RESOURCE_LOCK display)
     if(LIBNGUI_WITH_ACCESSKIT)
-        target_compile_definitions(libngui-tests.sdl3 PRIVATE NGUI_WITH_ACCESSKIT=1)
+        target_compile_definitions(libngui-tests.sdl3 PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
     endif()
 endif()
 
@@ -292,6 +292,6 @@ if(TARGET libngui_sdl3)
         ENVIRONMENT "SDL_VIDEODRIVER=offscreen")
     target_compile_definitions(libngui-tests.sdl3_hidden
         PRIVATE
-            "NGUI_TEST_CMAKE=\"${CMAKE_COMMAND}\""
-            "NGUI_TEST_BUILD_DIR=\"${CMAKE_BINARY_DIR}\"")
+            "LIBNGUI_TEST_CMAKE=\"${CMAKE_COMMAND}\""
+            "LIBNGUI_TEST_BUILD_DIR=\"${CMAKE_BINARY_DIR}\"")
 endif()

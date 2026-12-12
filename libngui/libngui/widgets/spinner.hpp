@@ -24,7 +24,7 @@ namespace ngui::widgets {
     Differences to Haiku: the scripting properties "MinValue" and "MaxValue"
     are answered (Haiku only listed them); no archiving.
 */
-class NGUI_EXPORT Spinner : public AbstractSpinner {
+class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
  public:
   Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
           std::unique_ptr<Message> message,

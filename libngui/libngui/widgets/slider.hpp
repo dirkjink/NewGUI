@@ -37,7 +37,7 @@ enum class ThumbStyle : std::uint8_t {
     given out half-open: bar_frame() and thumb_frame() cover the same pixels
     as in Haiku. Sizes are pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT Slider : public Control {
+class LIBNGUI_EXPORT Slider : public Control {
  public:
   Slider(gfx::Rect frame, std::string_view name, std::string_view label,
          std::unique_ptr<Message> message, std::int32_t min_value,

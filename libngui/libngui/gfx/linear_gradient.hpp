@@ -48,7 +48,7 @@ constexpr float haiku_gradient_offset(std::uint8_t offset) {
     create() checks the stops. The aggregate itself accepts anything, so that
     the DisplayList can hold it as plain data; is_valid() tells.
 */
-struct NGUI_EXPORT LinearGradient {
+struct LIBNGUI_EXPORT LinearGradient {
   Point p0; /*!< Start, in Canvas coordinates before translation. */
   Point p1; /*!< End, in Canvas coordinates before translation. */
   std::array<GradientStop, 4> stops;

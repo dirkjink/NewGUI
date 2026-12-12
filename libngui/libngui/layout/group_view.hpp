@@ -17,7 +17,7 @@ namespace ngui::layout {
 
 /*! A view with a GroupLayout (Haiku's BGroupView), in the panel
     background color. Only group layouts can be set. */
-class NGUI_EXPORT GroupView : public View {
+class LIBNGUI_EXPORT GroupView : public View {
  public:
   GroupView(layout::Orientation orientation = layout::Orientation::horizontal,
             float spacing = use_default_spacing);

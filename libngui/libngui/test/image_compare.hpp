@@ -40,7 +40,7 @@ struct Tolerance {
 };
 
 /*! The result of compare_images(). */
-struct NGUI_TESTKIT_EXPORT ImageComparison {
+struct LIBNGUI_TESTKIT_EXPORT ImageComparison {
   bool passed = false;
   /*!< Within the tolerance, and the sizes match. */
   bool sizes_match = false;
@@ -61,12 +61,12 @@ struct NGUI_TESTKIT_EXPORT ImageComparison {
 };
 
 /*! Compares \a actual with \a reference under \a tolerance. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 ImageComparison compare_images(const Image& reference, const Image& actual,
                                const Tolerance& tolerance);
 
 /*! The result of compare_rasterizers(). */
-struct NGUI_TESTKIT_EXPORT RasterizerComparison {
+struct LIBNGUI_TESTKIT_EXPORT RasterizerComparison {
   bool passed = false;
   /*!< They look alike, and the sizes match. */
   double mean_difference = 0;
@@ -86,7 +86,7 @@ struct NGUI_TESTKIT_EXPORT RasterizerComparison {
     edge pixels cover differently, so many pixels differ a little and a few,
     at thin diagonals, a lot. Alike means a mean difference of at most
     3/255 and at most 0.5 % of the pixels more than 64/255 apart. */
-NGUI_TESTKIT_EXPORT
+LIBNGUI_TESTKIT_EXPORT
 RasterizerComparison compare_rasterizers(const Image& reference,
                                          const Image& actual);
 
