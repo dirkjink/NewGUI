@@ -31,7 +31,7 @@ namespace ngui::widgets::details {
 inline constexpr std::uint32_t tool_tip_close = four_char_code("_TTC");
 
 // The show delay passed since the mouse last moved: the window checks
-// whether it rested (then mouse_idle to the view under it).
+// whether it rested (then msg_mouse_idle to the view under it).
 inline constexpr std::uint32_t mouse_idle_check = four_char_code("_MIC");
 
 // The tooltip of a window (Haiku's ToolTipWindow with its ToolTipView):

@@ -59,7 +59,7 @@ class Target {
   }
 
   ~Target() {
-    (void)fMessenger.send_message(quit_requested);
+    (void)fMessenger.send_message(msg_quit_requested);
     (void)fMessenger.wait_for_looper_quit(5s);
   }
 
@@ -103,7 +103,7 @@ std::unique_ptr<Message> Pressed() {
 }
 
 Message Key(std::string_view bytes, BModifierFlags modifiers = {}) {
-  Message message(key_down);
+  Message message(msg_key_down);
   (void)message.add_string("bytes", bytes);
   (void)message.add_int32("modifiers",
                           static_cast<std::int32_t>(modifiers.raw()));
@@ -332,7 +332,7 @@ TEST(ButtonTest, EnterGoesToTheDefaultButton) {
   window.dispatch_message(&shiftEnter, &window);
   widgets::Button* defaultBefore = window.DefaultButton();
   b->make_default(true);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
 
@@ -842,13 +842,12 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
 
 TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   // What is tested: set_to() beyond both ends, update() with and without
-  // texts, reset(), the messages update_status_bar and reset_status_bar,
-  // set_bar_color().
-  // Success criteria: Values are kept within 0 .. 100. Update(30, "a")
-  // sets the text and keeps the trailing text; Update(10) keeps both.
-  // reset() replaces the labels, clears the texts and the value. The
-  // update message adds its delta and sets its text, the reset message
-  // sets the labels. The bar color is the palette's until one is set.
+  // texts, reset(), the messages msg_update_status_bar and
+  // msg_reset_status_bar, set_bar_color(). Success criteria: Values are kept
+  // within 0 .. 100. Update(30, "a") sets the text and keeps the trailing text;
+  // Update(10) keeps both. reset() replaces the labels, clears the texts and
+  // the value. The update message adds its delta and sets its text, the reset
+  // message sets the labels. The bar color is the palette's until one is set.
   // Why it matters: Programs drive the status bar with these calls and
   // messages from their worker threads.
   //
@@ -871,7 +870,7 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   EXPECT_EQ(bar.text(), "a");
   EXPECT_EQ(bar.trailing_text(), "trailing");
 
-  Message update(update_status_bar);
+  Message update(msg_update_status_bar);
   ASSERT_TRUE(update.add_float("delta", 25).has_value());
   ASSERT_TRUE(update.add_string("text", "x").has_value());
   bar.message_received(&update);
@@ -886,7 +885,7 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   EXPECT_EQ(bar.trailing_text(), "");
   EXPECT_EQ(bar.label(), "New");
 
-  Message reset(reset_status_bar);
+  Message reset(msg_reset_status_bar);
   ASSERT_TRUE(reset.add_string("label", "From").has_value());
   ASSERT_TRUE(reset.add_string("trailing_label", "Message").has_value());
   bar.message_received(&reset);

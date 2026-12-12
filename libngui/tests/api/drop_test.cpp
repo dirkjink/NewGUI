@@ -51,11 +51,11 @@ class DropTarget : public BView {
                    names[static_cast<int>(transit)] + " " +
                    std::to_string(static_cast<int>(where.x)) + "," +
                    std::to_string(static_cast<int>(where.y)) +
-                   (drag->what == simple_data ? " data" : " ?"));
+                   (drag->what == msg_simple_data ? " data" : " ?"));
   }
 
   void message_received(Message* message) override {
-    if (message->was_dropped() && message->what == simple_data) {
+    if (message->was_dropped() && message->what == msg_simple_data) {
       std::string entry = std::string(name()) + " dropped";
       for (std::int32_t i = 0; auto path = message->find_string("paths", i);
            i++) {
@@ -120,7 +120,7 @@ class DropWindow : public BWindow {
   void message_received(Message* message) override {
     if (message->was_dropped()) {
       fLog.push_back(std::string("window dropped ") +
-                     (message->what == mime_data ? "text" : "data"));
+                     (message->what == msg_mime_data ? "text" : "data"));
       return;
     }
     if (message->what == kUndoText) {
@@ -162,7 +162,7 @@ class RunningDrops {
   }
 
   ~RunningDrops() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
@@ -203,9 +203,9 @@ TEST(DropTest, FilesGoToTheViewUnderTheDropPoint) {
   // (100, 50): begin, positions over "target" (twice) and "other", back
   // to "target", two files, complete at (30, 40); then a second drag
   // dropped where no view is, and a third that leaves without a drop.
-  // Success criteria: The views get MouseMoved() with a simple_data drag
+  // Success criteria: The views get MouseMoved() with a msg_simple_data drag
   // message (entered, inside, exited, in the view's coordinates). The
-  // drop goes to the view under the drop point as simple_data with both
+  // drop goes to the view under the drop point as msg_simple_data with both
   // paths in "paths", was_dropped(), and the drop point on the screen
   // (130, 90); the view under it then sees the drag exit. A drop on no
   // view reaches the window. A drag that leaves delivers nothing.
@@ -217,20 +217,20 @@ TEST(DropTest, FilesGoToTheViewUnderTheDropPoint) {
   RunningDrops drops;
 
   // When
-  drops.Event(drop_begin, {0, 0});
-  drops.Event(drop_position, {20, 20});
-  drops.Event(drop_position, {25, 20});
-  drops.Event(drop_position, {80, 20});
-  drops.Event(drop_position, {30, 40});
-  drops.Event(drop_file, {30, 40}, "path", "/home/a.txt");
-  drops.Event(drop_file, {30, 40}, "path", "/home/b c.png");
-  drops.Event(drop_complete, {30, 40});
-  drops.Event(drop_begin, {0, 0});
-  drops.Event(drop_file, {250, 20}, "path", "/home/a.txt");
-  drops.Event(drop_complete, {250, 20});
-  drops.Event(drop_begin, {0, 0});
-  drops.Event(drop_position, {20, 20});
-  drops.Event(drop_complete, {20, 20});
+  drops.Event(msg_drop_begin, {0, 0});
+  drops.Event(msg_drop_position, {20, 20});
+  drops.Event(msg_drop_position, {25, 20});
+  drops.Event(msg_drop_position, {80, 20});
+  drops.Event(msg_drop_position, {30, 40});
+  drops.Event(msg_drop_file, {30, 40}, "path", "/home/a.txt");
+  drops.Event(msg_drop_file, {30, 40}, "path", "/home/b c.png");
+  drops.Event(msg_drop_complete, {30, 40});
+  drops.Event(msg_drop_begin, {0, 0});
+  drops.Event(msg_drop_file, {250, 20}, "path", "/home/a.txt");
+  drops.Event(msg_drop_complete, {250, 20});
+  drops.Event(msg_drop_begin, {0, 0});
+  drops.Event(msg_drop_position, {20, 20});
+  drops.Event(msg_drop_complete, {20, 20});
   const DropState state = drops.Ask();
 
   // Then
@@ -253,7 +253,7 @@ TEST(DropTest, TextIsDroppedIntoEditableTextViews) {
   // dropped (TextView::accepts_drop(): editable and "text/plain"), and
   // undo() takes it out again (Haiku's DropUndoBuffer). The read-only one
   // does not take it; the drop goes on to its parent, the window, as
-  // mime_data.
+  // msg_mime_data.
   // Why it matters: Text dragged from a browser or an editor lands in text
   // fields, as in Haiku.
   //
@@ -261,15 +261,15 @@ TEST(DropTest, TextIsDroppedIntoEditableTextViews) {
   RunningDrops drops;
 
   // When
-  drops.Event(drop_begin, {0, 0});
-  drops.Event(drop_text, {108, 85}, "text", " world");
-  drops.Event(drop_complete, {108, 85});
+  drops.Event(msg_drop_begin, {0, 0});
+  drops.Event(msg_drop_text, {108, 85}, "text", " world");
+  drops.Event(msg_drop_complete, {108, 85});
   const DropState dropped = drops.Ask();
   drops.send(kUndoText);
   const DropState undone = drops.Ask();
-  drops.Event(drop_begin, {0, 0});
-  drops.Event(drop_text, {150, 85}, "text", " world");
-  drops.Event(drop_complete, {150, 85});
+  drops.Event(msg_drop_begin, {0, 0});
+  drops.Event(msg_drop_text, {150, 85}, "text", " world");
+  drops.Event(msg_drop_complete, {150, 85});
   const DropState refused = drops.Ask();
 
   // Then
@@ -300,9 +300,9 @@ TEST(DropTest, DropsPassTheFilters) {
   // When
   for (const gfx::Point where :
        {gfx::Point{30, 40}, gfx::Point{80, 20}, gfx::Point{250, 20}}) {
-    drops.Event(drop_begin, {0, 0});
-    drops.Event(drop_file, where, "path", "/home/a.txt");
-    drops.Event(drop_complete, where);
+    drops.Event(msg_drop_begin, {0, 0});
+    drops.Event(msg_drop_file, where, "path", "/home/a.txt");
+    drops.Event(msg_drop_complete, where);
   }
   const DropState state = drops.Ask();
 

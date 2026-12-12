@@ -168,16 +168,16 @@ class RunningCursors {
   }
 
   ~RunningCursors() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
-    (void)app_messenger().send_message(quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
     fRunner.join();
     text::TextSystem::set_default(nullptr);
   }
 
   // The mouse moved to \a where in the window; handled when this returns.
   void Move(gfx::Point where, bool exited = false) {
-    Message message(mouse_moved);
+    Message message(msg_mouse_moved);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", 0);
     if (exited) {

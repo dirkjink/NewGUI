@@ -476,7 +476,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   std::scoped_lock guard(record->lock);
   ASSERT_FALSE(record->received.empty());
   EXPECT_EQ(record->received.front(), "looper:" + std::to_string(kOpened));
-  (void)looper.send_message(quit_requested);
+  (void)looper.send_message(msg_quit_requested);
 }
 
 TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile) {

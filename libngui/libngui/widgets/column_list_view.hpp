@@ -357,7 +357,7 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
   /*!< Hook: \a message was dropped on the rows at
        \a where (in the coordinates of the rows, as
        row_at()): rows dragged with DragMessage(), or files
-       (simple_data with "paths") and data from other
+       (msg_simple_data with "paths") and data from other
        applications. By default it goes on to
        message_received(). */
   Message* invocation_message() const;
@@ -605,7 +605,7 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
   /*!< Lays the rows out once the scroll bars know
        the window's look (18.15). */
   void message_received(Message* message) override;
-  /*!< look_changed lays the rows out anew: under the
+  /*!< msg_look_changed lays the rows out anew: under the
        scroll bars if the look lays them over the
        content (18.15). */
   void WindowActivated(bool active) override;

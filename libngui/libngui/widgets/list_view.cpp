@@ -1583,13 +1583,13 @@ namespace {
 // sProperties; the indices are those of ListView::message_received().
 const std::vector<PropertyInfoEntry> list_view_properties = {
     {"Item",
-     {count_properties},
+     {msg_count_properties},
      {direct_specifier},
      "Returns the number of BListItems currently in the list.",
      0,
      {TypeCode::int32}},
     {"Item",
-     {execute_property},
+     {msg_execute_property},
      {index_specifier, reverse_index_specifier, range_specifier,
       reverse_range_specifier},
      "Select and invoke the specified items, first removing any existing "
@@ -1597,25 +1597,25 @@ const std::vector<PropertyInfoEntry> list_view_properties = {
      0,
      {}},
     {"Selection",
-     {count_properties},
+     {msg_count_properties},
      {direct_specifier},
      "Returns int32 count of items in the selection.",
      0,
      {TypeCode::int32}},
     {"Selection",
-     {execute_property},
+     {msg_execute_property},
      {direct_specifier},
      "Invoke items in selection.",
      0,
      {}},
     {"Selection",
-     {get_property},
+     {msg_get_property},
      {direct_specifier},
      "Returns int32 indices of all items in the selection.",
      0,
      {TypeCode::int32}},
     {"Selection",
-     {set_property},
+     {msg_set_property},
      {index_specifier, reverse_index_specifier, range_specifier,
       reverse_range_specifier},
      "Extends current selection or deselects specified items. Boolean field "
@@ -1624,7 +1624,7 @@ const std::vector<PropertyInfoEntry> list_view_properties = {
      0,
      {TypeCode::boolean}},
     {"Selection",
-     {set_property},
+     {msg_set_property},
      {direct_specifier},
      "Select or deselect all items in the selection. Boolean field \"data\" "
      "chooses "
@@ -1674,7 +1674,7 @@ void ListView::message_received(Message* message) {
     BView::message_received(message);
     return;
   }
-  Message reply(ngui::reply);
+  Message reply(msg_reply);
   std::expected<void, Error> result;
   const auto bad_index =
       std::unexpected(Error{ErrorCode::out_of_range, "no such items"});

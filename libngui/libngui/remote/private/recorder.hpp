@@ -29,8 +29,8 @@ namespace ngui::remote::details {
 // The 'what' of the frames.
 inline constexpr std::uint32_t recording_start = four_char_code("NRCS");
 inline constexpr std::uint32_t recorded_event = four_char_code("NRCE");
-// Asks a window to record its frame and scale (as window_moved and
-// window_resized) when a recording begins.
+// Asks a window to record its frame and scale (as msg_window_moved and
+// msg_window_resized) when a recording begins.
 inline constexpr std::uint32_t window_state_request = four_char_code("_RWS");
 // The version of the frames.
 inline constexpr std::int32_t recording_format = 1;
@@ -49,8 +49,8 @@ bool is_recording();
 // \a target, on the looper's thread.
 void record_platform_event(Looper& looper, const Handler* target,
                            const Message& message);
-// Records the frame and scale of \a window as its events window_moved and
-// window_resized, on its thread.
+// Records the frame and scale of \a window as its events msg_window_moved and
+// msg_window_resized, on its thread.
 void record_window_state(BWindow& window, const gfx::Rect& frame, float scale);
 
 // \a event with what it types masked (rule T5): each character of "bytes"

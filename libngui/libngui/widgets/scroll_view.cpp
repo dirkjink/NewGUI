@@ -583,7 +583,7 @@ void ScrollView::AllAttached() {
 }
 
 void ScrollView::message_received(Message* message) {
-  if (message->what == look_changed) {
+  if (message->what == msg_look_changed) {
     update_overlay();
   }
   BView::message_received(message);

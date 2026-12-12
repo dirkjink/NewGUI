@@ -69,7 +69,7 @@ inline constexpr std::size_t color_role_count =
     type: a look gets the palette through its DrawContext, a view the colors
     of its UI colors (BView::SetViewUIColor()) from the palette of the frame
     it is drawn in. current() is what the application shows; a change sends
-    colors_updated (B_COLORS_UPDATED) to every window.
+    msg_colors_updated (B_COLORS_UPDATED) to every window.
 */
 class NGUI_EXPORT Palette {
  public:
@@ -83,7 +83,7 @@ class NGUI_EXPORT Palette {
        get_default() until set. From any thread. */
   static void set_current(const Palette& palette);
   /*!< Makes \a palette the application's colors; every
-       window hears colors_updated and draws anew. From
+       window hears msg_colors_updated and draws anew. From
        any thread. */
 
   gfx::Color get(ColorRole which) const;

@@ -6,8 +6,8 @@
 
 // The application's colors (module G6): Haiku's light and dark ui colors,
 // the colors of the system's choice (ColorScheme::system) and their change
-// while the application runs (colors_updated, Haiku's B_COLORS_UPDATED); the
-// UI colors of views, which follow them.
+// while the application runs (msg_colors_updated, Haiku's B_COLORS_UPDATED);
+// the UI colors of views, which follow them.
 
 #include <atomic>
 #include <chrono>
@@ -71,7 +71,7 @@ TEST(ColorSchemeTest, TheDarkColorsAreHaikus) {
   EXPECT_FALSE(look::Palette::get_default().is_dark());
 }
 
-// A view that counts the colors_updated it hears.
+// A view that counts the msg_colors_updated it hears.
 class ColorView : public BView {
  public:
   ColorView(gfx::Rect frame, std::atomic<int>& updates)
@@ -79,7 +79,7 @@ class ColorView : public BView {
         fUpdates(updates) {}
 
   void message_received(Message* message) override {
-    if (message->what == colors_updated) {
+    if (message->what == msg_colors_updated) {
       fUpdates++;
     }
     BView::message_received(message);
@@ -124,7 +124,7 @@ class ColorApp {
   }
 
   ~ColorApp() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
     text::TextSystem::set_default(nullptr);
@@ -161,7 +161,7 @@ TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
   // its parent's colors (AdoptParentColors()) and a text view with the
   // system's colors; the application's colors are set to Haiku's dark
   // ones (Palette::set_current()), then light again.
-  // Success criteria: The view hears colors_updated each time; its
+  // Success criteria: The view hears msg_colors_updated each time; its
   // background, the child's and the text view's follow: the panel color
   // darkened of the dark palette, then of the light one; the text view's
   // is the document background of each.
@@ -238,7 +238,7 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
   // stays light.
   // Success criteria: The application starts in Haiku's dark colors; after
   // the switch it shows the light ones and its window's view heard
-  // colors_updated; with ColorScheme::dark it is dark again although the
+  // msg_colors_updated; with ColorScheme::dark it is dark again although the
   // system is light.
   // Why it matters: By default NewGUI follows the user's light or dark
   // choice of the system, also while running; a program may still choose
@@ -375,7 +375,7 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   // system switches to light; the look "be" becomes current again.
   // Success criteria: With "colored" the application shows the look's dark
   // colors, which got the system's accent (the status bar blue), and the
-  // window heard colors_updated; after the switch the look's light ones;
+  // window heard msg_colors_updated; after the switch the look's light ones;
   // with "be" again Haiku's light colors with the accent
   // (Palette::with_accent()).
   // Why it matters: A look such as the macOS one brings its colors as it

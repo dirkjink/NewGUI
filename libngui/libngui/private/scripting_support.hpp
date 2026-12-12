@@ -19,12 +19,12 @@
 namespace ngui::details {
 
 // Answers \a message with \a reply and its "error": success as it is, a
-// failure as message_not_understood with the error's "message" (the end of
+// failure as msg_message_not_understood with the error's "message" (the end of
 // Haiku's BView::MessageReceived()).
 inline void send_scripting_reply(Message& message, Message reply,
                                  const std::expected<void, Error>& result) {
   if (!result.has_value()) {
-    reply.what = message_not_understood;
+    reply.what = msg_message_not_understood;
     (void)reply.add_string("message", result.error().message);
   }
   (void)reply.add_int32("error", scripting_status(result));

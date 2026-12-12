@@ -59,7 +59,7 @@ class NGUI_EXPORT ScrollView : public BView {
   /*!< NewGUI: lays the bars over the target if the
        window's look has them so (18.15). */
   void message_received(Message* message) override;
-  /*!< NewGUI: look_changed lays the bars over the target
+  /*!< NewGUI: msg_look_changed lays the bars over the target
        or beside it again (18.15). */
 
   void GetPreferredSize(float* width, float* height) override;

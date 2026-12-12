@@ -107,14 +107,14 @@ Messenger ShowWindow(const char* title,
 }
 
 void quit(const Messenger& window) {
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 }
 
 TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   // What is tested: Minimize(true) and Minimize(false) of a shown window;
-  // the user minimizing it (minimize from the window system), then
-  // Activate(); minimize false for a window that is not minimized;
+  // the user minimizing it (msg_minimize from the window system), then
+  // Activate(); msg_minimize false for a window that is not minimized;
   // Minimize() of a modal window and of a hidden one.
   // Success criteria: The window and its platform window are minimized
   // and back; the user's minimizing reaches the hook Minimize(true) once
@@ -154,7 +154,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     std::scoped_lock lock(record->lock);
     record->minimized.clear();
   }
-  Message user(minimize);
+  Message user(msg_minimize);
   (void)user.add_bool("minimize", true);
   ASSERT_TRUE(platformWindow->send(user).has_value());
   (void)driver.wait_for_idle();
@@ -163,7 +163,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     doc.Activate();
     afterActivate = doc.IsMinimized();
   });
-  Message notMinimized(minimize);
+  Message notMinimized(msg_minimize);
   (void)notMinimized.add_bool("minimize", false);
   ASSERT_TRUE(platformWindow->send(notMinimized).has_value());
   (void)driver.wait_for_idle();
@@ -348,7 +348,7 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
     behindLooper = window.SendBehind(notWindow);
   });
   const std::string afterRefused = order();
-  (void)notWindow.send_message(quit_requested);
+  (void)notWindow.send_message(msg_quit_requested);
   (void)notWindow.wait_for_looper_quit(5s);
   quit(one);
   quit(two);
@@ -461,11 +461,11 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
 // A click at (50, 50) into the window \a title, as the platform sends it.
 void ClickInto(Driver& driver, const char* title) {
   HeadlessWindow* window = driver.window(title).platform_window();
-  for (const std::uint32_t what : {mouse_down, mouse_up}) {
+  for (const std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
     Message message(what);
     (void)message.add_point("where", {50, 50});
-    (void)message.add_int32("buttons", what == mouse_down ? 1 : 0);
-    if (what == mouse_down) {
+    (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
+    if (what == msg_mouse_down) {
       (void)message.add_int32("clicks", 1);
     }
     (void)window->send(message);
@@ -632,11 +632,11 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   }
   ASSERT_NE(popup, nullptr);
   const auto clickPopup = [&] {
-    for (const std::uint32_t what : {mouse_down, mouse_up}) {
+    for (const std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
       Message message(what);
       (void)message.add_point("where", {10, 10});
-      (void)message.add_int32("buttons", what == mouse_down ? 1 : 0);
-      if (what == mouse_down) {
+      (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
+      if (what == msg_mouse_down) {
         (void)message.add_int32("clicks", 1);
       }
       (void)popup->send(message);

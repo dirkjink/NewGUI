@@ -89,7 +89,7 @@ struct WindowState {
   std::optional<gfx::Rect> outer;
   float scale = 1;
   gfx::extension::NativeWindow native;
-  // the screen it is on, as screen_changed told it last (main thread)
+  // the screen it is on, as msg_screen_changed told it last (main thread)
   gfx::Rect screen_frame = {0, 0, 0, 0};
   float screen_scale = 0;
 
@@ -524,7 +524,7 @@ class details::PlatformState {
   // a drop with all its data (DropPayload), pushed by the Cocoa drop target
   std::uint32_t drop_data_event = 0;
   // whether one of the windows had the input focus after the last events
-  // (app_activated); only the main thread uses it
+  // (msg_app_activated); only the main thread uses it
   bool app_active = false;
   std::atomic<bool> wake_pending = false;
   std::mutex lock;
@@ -1128,7 +1128,7 @@ class SdlWindow final : public extension::PlatformWindow {
       float x = 0;
       float y = 0;
       (void)SDL_GetGlobalMouseState(&x, &y);
-      Message up(mouse_up);
+      Message up(msg_mouse_up);
       Messenger target;
       {
         std::scoped_lock lock(state->lock);
@@ -1552,7 +1552,7 @@ class SdlWindow final : public extension::PlatformWindow {
         target = state->target;
         scale = state->scale > 0 ? state->scale : 1;
       }
-      Message resized(window_resized);
+      Message resized(msg_window_resized);
       (void)resized.add_float("width", static_cast<float>(width));
       (void)resized.add_float("height", static_cast<float>(height));
       (void)resized.add_float("be:scale", scale);
@@ -1967,8 +1967,8 @@ void SdlPlatform::process_events() {
       Messenger target;
       {
         std::scoped_lock lock(state->lock);
-        if (translated.message.what == window_resized ||
-            translated.message.what == window_moved) {
+        if (translated.message.what == msg_window_resized ||
+            translated.message.what == msg_window_moved) {
           update_geometry(*state);
 #ifdef NGUI_WITH_ACCESSKIT
           if (state->accessibility != nullptr) {
@@ -1981,7 +1981,7 @@ void SdlPlatform::process_events() {
 #endif
         }
 #ifdef NGUI_WITH_ACCESSKIT
-        if (translated.message.what == window_activated &&
+        if (translated.message.what == msg_window_activated &&
             state->accessibility != nullptr) {
           state->accessibility->set_focused(
               translated.message.get_bool("active", false));
@@ -1991,14 +1991,14 @@ void SdlPlatform::process_events() {
       }
 #ifdef __APPLE__
       // the window in front shows its menus in the menu bar
-      if (translated.message.what == window_activated &&
+      if (translated.message.what == msg_window_activated &&
           translated.message.get_bool("active", false)) {
         show_menus_of(*data_, state, true);
       }
 #endif
       (void)target.send_message(translated.message);
     }
-    // screen_changed to the windows whose screen changed
+    // msg_screen_changed to the windows whose screen changed
     if (std::ranges::any_of(events, changes_screens)) {
       std::vector<std::shared_ptr<WindowState>> states;
       {
@@ -2010,7 +2010,7 @@ void SdlPlatform::process_events() {
         }
       }
       for (const std::shared_ptr<WindowState>& state : states) {
-        Message changed(screen_changed);
+        Message changed(msg_screen_changed);
         Messenger target;
         {
           std::scoped_lock lock(state->lock);
@@ -2031,7 +2031,7 @@ void SdlPlatform::process_events() {
     const bool app_active = SDL_GetKeyboardFocus() != nullptr;
     if (app_active != data_->app_active) {
       data_->app_active = app_active;
-      Message activated(app_activated);
+      Message activated(msg_app_activated);
       (void)activated.add_bool("active", app_active);
       ngui::details::PlatformEventMark::set(activated);
       (void)app_messenger().send_message(activated);

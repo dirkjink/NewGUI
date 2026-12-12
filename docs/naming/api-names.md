@@ -54,6 +54,55 @@ Names the rules cannot give: keyword clashes, Haiku names that read badly withou
 | `ngui::gfx::SkiaBackend::Register` | `ngui::gfx::SkiaBackend::add_to_registry` | keyword register |
 | `ngui::gfx::SvgExportBackend::Export` | `ngui::gfx::SvgExportBackend::write` | keyword export; it writes the list to a stream |
 | `ngui::gfx::clipping_rect` | `ngui::gfx::ClippingRect` | Haiku's spelling of a type |
+| `ngui::kAboutRequested` | `ngui::msg_about_requested` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kAppActivated` | `ngui::msg_app_activated` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kArgvReceived` | `ngui::msg_argv_received` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kBlendingChanged` | `ngui::msg_blending_changed` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kCancel` | `ngui::msg_cancel` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kColorsUpdated` | `ngui::msg_colors_updated` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kCopy` | `ngui::msg_copy` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kCountProperties` | `ngui::msg_count_properties` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kCreateProperty` | `ngui::msg_create_property` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kCut` | `ngui::msg_cut` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kDeleteProperty` | `ngui::msg_delete_property` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kDropBegin` | `ngui::msg_drop_begin` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kDropComplete` | `ngui::msg_drop_complete` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kDropFile` | `ngui::msg_drop_file` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kDropPosition` | `ngui::msg_drop_position` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kDropText` | `ngui::msg_drop_text` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kExecuteProperty` | `ngui::msg_execute_property` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kGetProperty` | `ngui::msg_get_property` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kGetSupportedSuites` | `ngui::msg_get_supported_suites` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kInputMethodEvent` | `ngui::msg_input_method_event` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kKeyDown` | `ngui::msg_key_down` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kKeyUp` | `ngui::msg_key_up` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kLookChanged` | `ngui::msg_look_changed` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kMessageNotUnderstood` | `ngui::msg_message_not_understood` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kMimeData` | `ngui::msg_mime_data` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kMinimize` | `ngui::msg_minimize` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kMouseDown` | `ngui::msg_mouse_down` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kMouseIdle` | `ngui::msg_mouse_idle` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kMouseMoved` | `ngui::msg_mouse_moved` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kMouseUp` | `ngui::msg_mouse_up` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kMouseWheelChanged` | `ngui::msg_mouse_wheel_changed` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kNoReply` | `ngui::msg_no_reply` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kPaste` | `ngui::msg_paste` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kPulse` | `ngui::msg_pulse` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kQuitRequested` | `ngui::msg_quit_requested` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kReadyToRun` | `ngui::msg_ready_to_run` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kRefsReceived` | `ngui::msg_refs_received` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kReply` | `ngui::msg_reply` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kResetStatusBar` | `ngui::msg_reset_status_bar` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kSaveRequested` | `ngui::msg_save_requested` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kScreenChanged` | `ngui::msg_screen_changed` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kSelectAll` | `ngui::msg_select_all` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kSetProperty` | `ngui::msg_set_property` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kSimpleData` | `ngui::msg_simple_data` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kUndo` | `ngui::msg_undo` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kUpdateStatusBar` | `ngui::msg_update_status_bar` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kWindowActivated` | `ngui::msg_window_activated` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kWindowMoved` | `ngui::msg_window_moved` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
+| `ngui::kWindowResized` | `ngui::msg_window_resized` | a message code: msg_, so that no local or method of the name hides it (reply, copy; MSVC C4459) |
 | `ngui::keys::kDelete` | `ngui::keys::del` | keyword delete; DEL is the ASCII name of 0x7f |
 | `ngui::platform::CursorShape` | `ngui::platform::extension::CursorSpec` | CursorShape is an X11 macro (ADR-129); Spec as WindowSpec beside it |
 | `ngui::platform::PlatformRegistry::Default` | `ngui::platform::PlatformRegistry::get_default` | keyword default; the pair of set_default(), as std::pmr::get_default_resource() |

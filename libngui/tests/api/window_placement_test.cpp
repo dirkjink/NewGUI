@@ -76,7 +76,7 @@ class PlaceApp {
   }
 
   ~PlaceApp() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
   }
@@ -523,7 +523,7 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   (void)driver.advance(500ms);
   (void)driver.advance(500ms);
   const int withFlag = pulses - withoutFlag;
-  (void)messenger.send_message(quit_requested);
+  (void)messenger.send_message(msg_quit_requested);
   (void)messenger.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 

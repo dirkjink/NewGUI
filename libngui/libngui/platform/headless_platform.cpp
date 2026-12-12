@@ -43,7 +43,7 @@ namespace {
 
 // The application became active or inactive, as a window system tells it.
 void send_app_activated(bool active) {
-  Message message(app_activated);
+  Message message(msg_app_activated);
   (void)message.add_bool("active", active);
   (void)app_messenger().send_message(message);
 }
@@ -160,7 +160,7 @@ void HeadlessWindow::set_target(Messenger target) {
 
 void HeadlessWindow::activate() {
   // as a window system tells both windows
-  Message inactive(window_activated);
+  Message inactive(msg_window_activated);
   (void)inactive.add_bool("active", false);
   HeadlessWindow* previous = nullptr;
   {
@@ -177,7 +177,7 @@ void HeadlessWindow::activate() {
       (void)previous->send(inactive);
     }
   }
-  Message active(window_activated);
+  Message active(msg_window_activated);
   (void)active.add_bool("active", true);
   (void)send(active);
   if (previous == nullptr) {
@@ -244,7 +244,7 @@ void HeadlessWindow::minimize(bool minimize) {
     std::scoped_lock lock(lock_);
     minimized_ = minimize;
   }
-  Message message(ngui::minimize);
+  Message message(msg_minimize);
   (void)message.add_bool("minimize", minimize);
   (void)send(message);
 }
@@ -395,7 +395,7 @@ std::expected<void, Error> HeadlessWindow::send(const Message& message) const {
 }
 
 std::expected<void, Error> HeadlessWindow::request_close() const {
-  return send(Message(quit_requested));
+  return send(Message(msg_quit_requested));
 }
 
 // #pragma mark - HeadlessPlatform
@@ -434,7 +434,7 @@ std::vector<extension::DisplayInfo> HeadlessPlatform::displays() const {
 }
 
 void HeadlessPlatform::set_screen(gfx::Size size, float scale) {
-  Message changed(screen_changed);
+  Message changed(msg_screen_changed);
   (void)changed.add_rect("frame", {0, 0, size.w, size.h});
   (void)changed.add_float("scale", scale);
   // sent under the lock: a window that goes away meanwhile waits for it
@@ -590,7 +590,7 @@ std::vector<HeadlessWindow*> HeadlessPlatform::windows() const {
 }
 
 void HeadlessPlatform::deactivate_all() {
-  Message inactive(window_activated);
+  Message inactive(msg_window_activated);
   (void)inactive.add_bool("active", false);
   {
     // sent under the lock: a window that goes away meanwhile waits for it

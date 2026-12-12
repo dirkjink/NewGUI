@@ -37,9 +37,10 @@
     reply. The first request is remote_hello with the token, answered
     remote_welcome; a connection that begins otherwise, or with another
     token, is closed without an answer. Client::connect() does that. Then
-    only scripting messages are taken (get_property, set_property,
-    create_property, delete_property, count_properties, execute_property,
-    get_supported_suites); anything else is answered message_not_understood.
+    only scripting messages are taken (msg_get_property, msg_set_property,
+    msg_create_property, msg_delete_property, msg_count_properties,
+   msg_execute_property, msg_get_supported_suites); anything else is answered
+   msg_message_not_understood.
 */
 namespace ngui::remote {
 

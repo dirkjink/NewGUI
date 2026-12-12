@@ -185,7 +185,7 @@ class DropWindow : public BWindow {
             done_(done) {}
 
       void message_received(Message* message) override {
-        if (message->what == simple_data || message->what == mime_data) {
+        if (message->what == msg_simple_data || message->what == msg_mime_data) {
           std::scoped_lock guard(lock_);
           dropped_ = *message;
           done_ = true;
@@ -209,7 +209,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   // (/tmp/a b.txt), a string and a PNG handed to its NSWindow
   // (performDragOperation:) at (50, 40) of its content, as AppKit hands it.
   // Success criteria: performDragOperation: takes it (YES); the view gets
-  // simple_data with the path "/tmp/a b.txt", text/plain "hi" and the PNG
+  // msg_simple_data with the path "/tmp/a b.txt", text/plain "hi" and the PNG
   // as image/png, was_dropped(). Skipped without a window server.
   // Why it matters: SDL takes only files and text on macOS; NewGUI's
   // windows must get images and other data from other programs too, after
@@ -281,7 +281,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
     while (found && !done && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
-    (void)app_messenger().send_message(quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
   });
   (void)app.run();
   steps.join();
@@ -291,7 +291,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   EXPECT_TRUE(taken);
   ASSERT_TRUE(done);
   std::scoped_lock guard(lock);
-  EXPECT_EQ(dropped.what, simple_data);
+  EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_TRUE(dropped.was_dropped());
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a b.txt");
   const auto text = dropped.find_data("text/plain", TypeCode::mime);

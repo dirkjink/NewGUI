@@ -17,63 +17,66 @@ namespace ngui {
 
 /*! Asks a looper to quit; it does if quit_requested() agrees
     (B_QUIT_REQUESTED). */
-inline constexpr std::uint32_t quit_requested = four_char_code("_QRQ");
+inline constexpr std::uint32_t msg_quit_requested = four_char_code("_QRQ");
 
 /*! The answer a waiting sender gets when its message is destroyed without a
     reply (B_NO_REPLY). */
-inline constexpr std::uint32_t no_reply = four_char_code("_NRP");
+inline constexpr std::uint32_t msg_no_reply = four_char_code("_NRP");
 
-/*! A plain reply, e.g. to quit_requested with the bool "result" (B_REPLY). */
-inline constexpr std::uint32_t reply = four_char_code("RPLY");
+/*! A plain reply, e.g. to msg_quit_requested with the bool "result" (B_REPLY).
+ */
+inline constexpr std::uint32_t msg_reply = four_char_code("RPLY");
 
 /*! The reply to a message the target did not understand, e.g. a scripting
     message for a property it has not (B_MESSAGE_NOT_UNDERSTOOD); the
     int32 "error" and the string "message" say why. */
-inline constexpr std::uint32_t message_not_understood = four_char_code("MNOT");
+inline constexpr std::uint32_t msg_message_not_understood =
+    four_char_code("MNOT");
 
 /*! Scripting (specification 20.7): sets the property the specifiers name to
     the "data" field (B_SET_PROPERTY). */
-inline constexpr std::uint32_t set_property = four_char_code("PSET");
+inline constexpr std::uint32_t msg_set_property = four_char_code("PSET");
 
 /*! Scripting: asks for the property the specifiers name; the reply has it in
     "result" (B_GET_PROPERTY). */
-inline constexpr std::uint32_t get_property = four_char_code("PGET");
+inline constexpr std::uint32_t msg_get_property = four_char_code("PGET");
 
 /*! Scripting: creates an item of the property, e.g. a list item
     (B_CREATE_PROPERTY). */
-inline constexpr std::uint32_t create_property = four_char_code("PCRT");
+inline constexpr std::uint32_t msg_create_property = four_char_code("PCRT");
 
 /*! Scripting: deletes the item the specifiers name (B_DELETE_PROPERTY). */
-inline constexpr std::uint32_t delete_property = four_char_code("PDEL");
+inline constexpr std::uint32_t msg_delete_property = four_char_code("PDEL");
 
 /*! Scripting: asks how many items the property has; the reply has the int32
     "result" (B_COUNT_PROPERTIES). */
-inline constexpr std::uint32_t count_properties = four_char_code("PCNT");
+inline constexpr std::uint32_t msg_count_properties = four_char_code("PCNT");
 
 /*! Scripting: does what the property stands for, e.g. clicks a button
     (B_EXECUTE_PROPERTY). */
-inline constexpr std::uint32_t execute_property = four_char_code("PEXE");
+inline constexpr std::uint32_t msg_execute_property = four_char_code("PEXE");
 
 /*! Scripting: asks a handler which suites and properties it understands; the
     reply has the strings "suites" and the messages "messages"
     (B_GET_SUPPORTED_SUITES). */
-inline constexpr std::uint32_t get_supported_suites = four_char_code("SUIT");
+inline constexpr std::uint32_t msg_get_supported_suites =
+    four_char_code("SUIT");
 
 /*! The command line, as strings "argv" and the int32 "argc"; to
     Application::argv_received() (B_ARGV_RECEIVED). */
-inline constexpr std::uint32_t argv_received = four_char_code("_ARG");
+inline constexpr std::uint32_t msg_argv_received = four_char_code("_ARG");
 
 /*! The application is about to process messages; to
     Application::ready_to_run() (B_READY_TO_RUN). */
-inline constexpr std::uint32_t ready_to_run = four_char_code("_RTR");
+inline constexpr std::uint32_t msg_ready_to_run = four_char_code("_RTR");
 
 /*! The regular pulse of the application; to Application::pulse()
     (B_PULSE). */
-inline constexpr std::uint32_t pulse = four_char_code("_PUL");
+inline constexpr std::uint32_t msg_pulse = four_char_code("_PUL");
 
 /*! The user asks for the about box; to Application::about_requested()
     (B_ABOUT_REQUESTED). */
-inline constexpr std::uint32_t about_requested = four_char_code("_ABR");
+inline constexpr std::uint32_t msg_about_requested = four_char_code("_ABR");
 
 // The events of the platform (module P1), sent to the target of a
 // PlatformWindow. Every one has the int64 "when", the time of the Clock in
@@ -82,140 +85,140 @@ inline constexpr std::uint32_t about_requested = four_char_code("_ABR");
 /*! A mouse button went down (B_MOUSE_DOWN): "where" (Point), "buttons"
     (int32, the buttons now down: 1 primary, 2 secondary, 4 tertiary),
     "clicks" (int32, 2 for a double click), "modifiers" (int32). */
-inline constexpr std::uint32_t mouse_down = four_char_code("_MDN");
+inline constexpr std::uint32_t msg_mouse_down = four_char_code("_MDN");
 
 /*! A mouse button went up (B_MOUSE_UP): "where", "buttons", "modifiers". */
-inline constexpr std::uint32_t mouse_up = four_char_code("_MUP");
+inline constexpr std::uint32_t msg_mouse_up = four_char_code("_MUP");
 
 /*! The mouse moved (B_MOUSE_MOVED): "where", "buttons", "modifiers", and
     the bool "be:exited" when it left the window. */
-inline constexpr std::uint32_t mouse_moved = four_char_code("_MMV");
+inline constexpr std::uint32_t msg_mouse_moved = four_char_code("_MMV");
 
 /*! The mouse rested (B_MOUSE_IDLE): no movement for the tooltip show delay
     (ToolTipManager::show_delay()) since it last moved. BWindow sends it to
     the view under the mouse, with "where" in the view's coordinates; the
     view shows its tooltip. Once per rest, as Haiku's app_server. */
-inline constexpr std::uint32_t mouse_idle = four_char_code("_MSI");
+inline constexpr std::uint32_t msg_mouse_idle = four_char_code("_MSI");
 
 /*! The wheel turned (B_MOUSE_WHEEL_CHANGED): the floats "be:wheel_delta_x"
     and "be:wheel_delta_y", positive to the right and downwards. */
-inline constexpr std::uint32_t mouse_wheel_changed = four_char_code("_MWC");
+inline constexpr std::uint32_t msg_mouse_wheel_changed = four_char_code("_MWC");
 
 /*! A key went down (B_KEY_DOWN): "key" (int32, the key code), "bytes"
     (string, the UTF-8 text it types, may be empty), "modifiers" (int32),
     "be:key_repeat" (int32, how often it repeated). The key code is the key's
     USB HID usage ID (keys::kMenuKeyCode ...), 0 if unknown; the modifier
     bits are BModifier's. */
-inline constexpr std::uint32_t key_down = four_char_code("_KYD");
+inline constexpr std::uint32_t msg_key_down = four_char_code("_KYD");
 
 /*! A key went up (B_KEY_UP): "key", "bytes", "modifiers". */
-inline constexpr std::uint32_t key_up = four_char_code("_KYU");
+inline constexpr std::uint32_t msg_key_up = four_char_code("_KYU");
 
 /*! The content area changed its size (B_WINDOW_RESIZED): the floats
     "width" and "height", logical pixels, and the float "be:scale" (device
     pixels per logical pixel). */
-inline constexpr std::uint32_t window_resized = four_char_code("_WRS");
+inline constexpr std::uint32_t msg_window_resized = four_char_code("_WRS");
 
 /*! The window moved (B_WINDOW_MOVED): "where", the content area's left top
     corner on the desktop. */
-inline constexpr std::uint32_t window_moved = four_char_code("_WMV");
+inline constexpr std::uint32_t msg_window_moved = four_char_code("_WMV");
 
 /*! The window became active or inactive (B_WINDOW_ACTIVATED): the bool
     "active". */
-inline constexpr std::uint32_t window_activated = four_char_code("_ACT");
+inline constexpr std::uint32_t msg_window_activated = four_char_code("_ACT");
 
 /*! The window was minimized or brought back (B_MINIMIZE): the bool
     "minimize"; from the window system, to BWindow::Minimize(). */
-inline constexpr std::uint32_t minimize = four_char_code("_WMN");
+inline constexpr std::uint32_t msg_minimize = four_char_code("_WMN");
 
 /*! The screen of a window changed (B_SCREEN_CHANGED): the window moved to
     another one, or its size or scale changed. The rect "frame" (the
     screen on the desktop, logical pixels) and the float "scale"; from the
     window system, to BWindow::ScreenChanged(). */
-inline constexpr std::uint32_t screen_changed = four_char_code("_SCH");
+inline constexpr std::uint32_t msg_screen_changed = four_char_code("_SCH");
 
 /*! The application became active or inactive (B_APP_ACTIVATED, the same
-    code as window_activated): the bool "active". The window system sends
+    code as msg_window_activated): the bool "active". The window system sends
     it to the application when the input focus enters its windows or leaves
     them all, not when it moves between them. */
-inline constexpr std::uint32_t app_activated = window_activated;
+inline constexpr std::uint32_t msg_app_activated = msg_window_activated;
 
 /*! The current look changed (LOOK_CHANGED, specification 18.5): sent by
     LookRegistry::set_current() to every window; a window without a look of
     its own lays out and draws anew with the new look (L11). */
-inline constexpr std::uint32_t look_changed = four_char_code("_LKC");
+inline constexpr std::uint32_t msg_look_changed = four_char_code("_LKC");
 
 /*! The application's colors changed (B_COLORS_UPDATED): sent by
     Palette::set_current() to every window, which passes it to its views
     (BView::message_received()) and draws anew. */
-inline constexpr std::uint32_t colors_updated = four_char_code("_CLU");
+inline constexpr std::uint32_t msg_colors_updated = four_char_code("_CLU");
 
 /*! NewGUI: the way of blending changed (Application::set_blending()): sent
     to every window, which draws everything anew (specification 24.1). */
-inline constexpr std::uint32_t blending_changed = four_char_code("_BLC");
+inline constexpr std::uint32_t msg_blending_changed = four_char_code("_BLC");
 
 /*! Files chosen to open (B_REFS_RECEIVED), e.g. in a FilePanel: their
     paths as UTF-8 strings in "paths" (NewGUI; Haiku: entry_refs in
     "refs"). */
-inline constexpr std::uint32_t refs_received = four_char_code("_RRC");
+inline constexpr std::uint32_t msg_refs_received = four_char_code("_RRC");
 
 /*! A file chosen to save to (B_SAVE_REQUESTED), from a FilePanel: the
     folder in "directory" and the file name in "name" (strings). */
-inline constexpr std::uint32_t save_requested = four_char_code("SAVE");
+inline constexpr std::uint32_t msg_save_requested = four_char_code("SAVE");
 
 /*! A panel closed (B_CANCEL): from a FilePanel, with "old_what" (int32)
     and "source" (pointer to the panel). */
-inline constexpr std::uint32_t cancel = four_char_code("_CNC");
+inline constexpr std::uint32_t msg_cancel = four_char_code("_CNC");
 
 /*! Data dropped on a view (B_SIMPLE_DATA): files from another application,
     their paths as UTF-8 strings in "paths" (NewGUI; Haiku: entry_refs in
     "refs"). Message::was_dropped() and drop_point() tell where. */
-inline constexpr std::uint32_t simple_data = four_char_code("DATA");
+inline constexpr std::uint32_t msg_simple_data = four_char_code("DATA");
 
 /*! Data by MIME type (B_MIME_DATA): text dropped on a view comes as
     "text/plain" (TypeCode::mime) with the UTF-8 text. */
-inline constexpr std::uint32_t mime_data = four_char_code("MIME");
+inline constexpr std::uint32_t msg_mime_data = four_char_code("MIME");
 
 /*! A drag from another application entered the window (platform event,
     module P2). */
-inline constexpr std::uint32_t drop_begin = four_char_code("_DRB");
+inline constexpr std::uint32_t msg_drop_begin = four_char_code("_DRB");
 
 /*! The drag is at "where" in the window (platform event). */
-inline constexpr std::uint32_t drop_position = four_char_code("_DRP");
+inline constexpr std::uint32_t msg_drop_position = four_char_code("_DRP");
 
 /*! A file of the drop: "path" (UTF-8) and "where" (platform event). */
-inline constexpr std::uint32_t drop_file = four_char_code("_DRF");
+inline constexpr std::uint32_t msg_drop_file = four_char_code("_DRF");
 
 /*! Text of the drop: "text" (UTF-8) and "where" (platform event). */
-inline constexpr std::uint32_t drop_text = four_char_code("_DRT");
+inline constexpr std::uint32_t msg_drop_text = four_char_code("_DRT");
 
 /*! The drop is complete, or the drag left: "where" if it was dropped
     (platform event). */
-inline constexpr std::uint32_t drop_complete = four_char_code("_DRC");
+inline constexpr std::uint32_t msg_drop_complete = four_char_code("_DRC");
 
 /*! B_UPDATE_STATUS_BAR: StatusBar::update() with "delta" (float), "text"
     and "trailing_text" (strings). */
-inline constexpr std::uint32_t update_status_bar = four_char_code("_UPS");
+inline constexpr std::uint32_t msg_update_status_bar = four_char_code("_UPS");
 
 /*! B_RESET_STATUS_BAR: StatusBar::reset() with "label" and
     "trailing_label" (strings). */
-inline constexpr std::uint32_t reset_status_bar = four_char_code("_RES");
+inline constexpr std::uint32_t msg_reset_status_bar = four_char_code("_RES");
 
 /*! B_CUT: cut the selection to the clipboard (Command+X goes to the focus
     view). */
-inline constexpr std::uint32_t cut = four_char_code("CCUT");
+inline constexpr std::uint32_t msg_cut = four_char_code("CCUT");
 
 /*! B_COPY: copy the selection (Command+C). */
-inline constexpr std::uint32_t copy = four_char_code("COPY");
+inline constexpr std::uint32_t msg_copy = four_char_code("COPY");
 
 /*! B_PASTE: paste the clipboard (Command+V). */
-inline constexpr std::uint32_t paste = four_char_code("PSTE");
+inline constexpr std::uint32_t msg_paste = four_char_code("PSTE");
 
 /*! B_SELECT_ALL: select everything (Command+A). */
-inline constexpr std::uint32_t select_all = four_char_code("SALL");
+inline constexpr std::uint32_t msg_select_all = four_char_code("SALL");
 
 /*! B_UNDO: undo (or redo) the last change, e.g. of a text view. */
-inline constexpr std::uint32_t undo = four_char_code("UNDO");
+inline constexpr std::uint32_t msg_undo = four_char_code("UNDO");
 
 /*! B_INPUT_METHOD_EVENT: an input method composes text; to the focus view.
     "be:opcode" (int32) is one of input_method_started ...; with
@@ -223,7 +226,7 @@ inline constexpr std::uint32_t undo = four_char_code("UNDO");
     "be:confirmed" (bool, whether it is final), "be:selection" (two int32,
     byte offsets of the part the input method works on) and optionally pairs
     of "be:clause_start" and "be:clause_end". */
-inline constexpr std::uint32_t input_method_event = four_char_code("IMEV");
+inline constexpr std::uint32_t msg_input_method_event = four_char_code("IMEV");
 
 /*! B_INPUT_METHOD_STARTED: composition begins. */
 inline constexpr std::int32_t input_method_started = 0;

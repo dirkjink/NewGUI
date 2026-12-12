@@ -35,7 +35,7 @@ namespace ngui {
       returns a Messenger; the thread destroys the looper when its loop
       ends. There is no `new` and no `delete this`.
     - **Other threads use messages.** They quit a looper with
-      quit_requested through its messenger. quit(), lock(), add_handler()
+      msg_quit_requested through its messenger. quit(), lock(), add_handler()
       and post_message() belong to the looper's own thread, or to the time
       before run(); elsewhere they are programming errors (an assertion in
       debug builds).
@@ -46,7 +46,7 @@ namespace ngui {
 
     \code
     Messenger looper = *Looper::run(std::make_unique<MyLooper>());
-    looper.SendMessage(quit_requested);
+    looper.SendMessage(msg_quit_requested);
     looper.wait_for_looper_quit();
     \endcode
 */
@@ -62,7 +62,7 @@ class NGUI_EXPORT Looper : public Handler {
   static std::expected<Messenger, Error> run(std::unique_ptr<Looper> looper);
   /*!< Starts the thread of \a looper, which owns it from
        now on; the messenger targets the looper itself, as
-       Haiku's BMessenger(looper), so quit_requested through
+       Haiku's BMessenger(looper), so msg_quit_requested through
        it quits. invalid_argument for nullptr; out_of_memory if
        the system starts no thread, and \a looper is then
        destroyed as one that never ran. */
@@ -72,13 +72,13 @@ class NGUI_EXPORT Looper : public Handler {
        messages are dropped. On the looper's thread. An
        override calls this one. */
   virtual bool quit_requested();
-  /*!< Asked by quit_requested; true lets it quit. */
+  /*!< Asked by msg_quit_requested; true lets it quit. */
   virtual void dispatch_message(Message* message, Handler* handler);
-  /*!< Calls \a handler; quit_requested to the looper itself
+  /*!< Calls \a handler; msg_quit_requested to the looper itself
        asks quit_requested(), replying with the bool
        "result" to a waiting sender. */
   void message_received(Message* message) override;
-  /*!< Counts its handlers (count_properties of "Handler"),
+  /*!< Counts its handlers (msg_count_properties of "Handler"),
        otherwise as Handler's. */
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,

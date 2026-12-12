@@ -537,7 +537,7 @@ class CounterWindow : public BWindow {
         .add_item(B_TRANSLATE("Open\u2026"), kOpen, 'O')
         .add_item(B_TRANSLATE("Reset"), kReset, 'R')
         .add_separator()
-        .add_item(B_TRANSLATE("Quit"), ngui::quit_requested, 'Q')
+        .add_item(B_TRANSLATE("Quit"), msg_quit_requested, 'Q')
         .end()
         .add_menu(B_TRANSLATE("Text"))
         .add_item(B_TRANSLATE("Plain"), kStylePlain, 'P')
@@ -706,7 +706,7 @@ class CounterWindow : public BWindow {
     }
     if (message->what == kOpen) {
       // the system's file dialog (FilePanel); the choice comes as
-      // refs_received, then cancel as it closes
+      // msg_refs_received, then msg_cancel as it closes
       if (fOpenPanel == nullptr) {
         fOpenPanel = std::make_unique<widgets::FilePanel>(
             widgets::FilePanelMode::open, Messenger(this));
@@ -722,7 +722,7 @@ class CounterWindow : public BWindow {
       }
       return;
     }
-    if (message->what == refs_received) {
+    if (message->what == msg_refs_received) {
       std::string text = B_TRANSLATE("Chosen:");
       for (std::int32_t i = 0; auto path = message->find_string("paths", i);
            i++) {
@@ -734,10 +734,10 @@ class CounterWindow : public BWindow {
           [](std::int32_t) {});
       return;
     }
-    if (message->what == cancel) {
+    if (message->what == msg_cancel) {
       return;
     }
-    if (message->was_dropped() && message->what == simple_data) {
+    if (message->was_dropped() && message->what == msg_simple_data) {
       // files dragged from the file manager onto a view that does not
       // take them (text goes into the notes)
       std::string text = B_TRANSLATE("Dropped:");

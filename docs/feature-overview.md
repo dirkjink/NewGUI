@@ -207,7 +207,7 @@ NewGUI replaces Haiku's own types for strings and lists with those of the C++ st
 
 How the parts of this chapter work together is best shown by a simple click on a button. It passes through five stations and changes threads once along the way.
 
-**1. From the operating system to the window.** The operating system reports the mouse click through SDL to the program's main thread (chapter 14). The platform layer turns it into a `mouse_down` message and, on release, a `mouse_up` message, each with position, pressed buttons and time. These messages go to the window's looper. From here on, everything runs in the **window's thread**; the main thread can accept the next event immediately.
+**1. From the operating system to the window.** The operating system reports the mouse click through SDL to the program's main thread (chapter 14). The platform layer turns it into a `msg_mouse_down` message and, on release, a `msg_mouse_up` message, each with position, pressed buttons and time. These messages go to the window's looper. From here on, everything runs in the **window's thread**; the main thread can accept the next event immediately.
 
 **2. Which view gets the click.** The window looks for the view under the mouse pointer and calls its `MouseDown()`, with the position in the coordinates of that view. If a view has currently "captured" the mouse, it receives the events even if the pointer has left it. Views with an event mask (section 5.2) also listen in.
 
@@ -586,7 +586,7 @@ Beyond that:
       .add_menu("File")
           .add_item("Open…", msg_open, 'O')
           .add_separator()
-          .add_item("Quit", quit_requested, 'Q')
+          .add_item("Quit", msg_quit_requested, 'Q')
       .end();
   ```
 

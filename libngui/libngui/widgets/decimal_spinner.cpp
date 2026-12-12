@@ -34,31 +34,31 @@ namespace {
 // Ported from Haiku's sProperties.
 const std::vector<PropertyInfoEntry> decimal_properties = {
     {"MaxValue",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The maximum value of the spinner.",
      0,
      {TypeCode::float64}},
     {"MinValue",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The minimum value of the spinner.",
      0,
      {TypeCode::float64}},
     {"Precision",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The number of decimal places of precision.",
      0,
      {TypeCode::int32}},
     {"Step",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The step size of the spinner.",
      0,
      {TypeCode::float64}},
     {"Value",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The value of the spinner.",
      0,
@@ -120,14 +120,15 @@ Handler* DecimalSpinner::resolve_specifier(Message* message, std::int32_t index,
 }
 
 void DecimalSpinner::message_received(Message* message) {
-  if ((message->what == get_property || message->what == set_property) &&
+  if ((message->what == msg_get_property ||
+       message->what == msg_set_property) &&
       message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     const std::string_view property =
         specifier.has_value() ? std::string_view(specifier->property)
                               : std::string_view();
-    const bool get = message->what == get_property;
-    Message reply(ngui::reply);
+    const bool get = message->what == msg_get_property;
+    Message reply(msg_reply);
     std::optional<std::expected<void, Error>> result;
     if (property == "Precision") {
       if (get) {

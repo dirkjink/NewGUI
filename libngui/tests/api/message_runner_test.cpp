@@ -39,7 +39,7 @@ class Target {
         fMessenger(*Looper::run(std::make_unique<RecordingLooper>(fRecord))) {}
 
   ~Target() {
-    (void)fMessenger.send_message(quit_requested);
+    (void)fMessenger.send_message(msg_quit_requested);
     (void)fMessenger.wait_for_looper_quit(5s);
   }
 

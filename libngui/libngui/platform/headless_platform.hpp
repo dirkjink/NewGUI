@@ -78,12 +78,12 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /*!< Records it (is_decorated()). */
   void minimize(bool minimize) override;
   /*!< Records it and answers, as a window system,
-       with minimize to the target. */
+       with msg_minimize to the target. */
   void activate() override;
   /*!< Puts it in front and makes it the active window:
-       window_activated to it, and with "active" false to
+       msg_window_activated to it, and with "active" false to
        the one before; if no window was active,
-       app_activated to the application. */
+       msg_app_activated to the application. */
   std::expected<void, Error> present(
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override;
@@ -142,10 +142,10 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
 
   std::expected<void, Error> send(const Message& message) const;
   /*!< Sends \a message to its BWindow as an event of the
-       window system: input, window_resized ... */
+       window system: input, msg_window_resized ... */
   std::expected<void, Error> request_close() const;
   /*!< Asks it to close, as its close button does
-       (quit_requested). */
+       (msg_quit_requested). */
   void set_accessibility_active(bool active);
   /*!< Acts as assistive technology that begins to
        listen (accessibility_requested to its BWindow)
@@ -322,8 +322,8 @@ class NGUI_EXPORT HeadlessPlatform final : public extension::Platform {
        the windows live. */
   void deactivate_all();
   /*!< Acts as a user switching to another application:
-       window_activated with "active" false to the active
-       window, and app_activated with "active" false to the
+       msg_window_activated with "active" false to the active
+       window, and msg_app_activated with "active" false to the
        application. Nothing if no window is active; so it
        is when the active window goes away. */
   extension::CursorSpec cursor() const;
@@ -339,7 +339,7 @@ class NGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   void set_screen(gfx::Size size, float scale);
   /*!< Acts as a user changing the screen's resolution
        or scale: displays() tells the new one, and every
-       window that is no popup gets screen_changed. */
+       window that is no popup gets msg_screen_changed. */
   void set_file_dialog_answer(FileDialogAnswer answer);
   /*!< How file dialogs are answered from now on;
        nullptr: as canceled. */

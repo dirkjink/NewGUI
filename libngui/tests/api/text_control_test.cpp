@@ -171,11 +171,11 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Messenger window = *Looper::run(std::make_unique<FormWindow>());
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   (void)window.send_message(activated);
   const auto key = [&](std::string_view bytes, BModifierFlags modifiers = {}) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
@@ -220,7 +220,7 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   EXPECT_EQ(received(left), received(tabbed));
   EXPECT_EQ(left.get_string("focus", "?"), "second");
 
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 }

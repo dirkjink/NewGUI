@@ -91,7 +91,7 @@ Messenger open_login() {
 }
 
 void close(const Messenger& window) {
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 }
 
@@ -277,9 +277,9 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   EXPECT_EQ(loaded->start.look, "be");
   EXPECT_EQ(loaded->start.signature, "application/x-vnd.ngui-recording-test");
   ASSERT_GE(loaded->events.size(), 2u);
-  EXPECT_EQ(loaded->events[0].message.what, window_moved);
+  EXPECT_EQ(loaded->events[0].message.what, msg_window_moved);
   EXPECT_EQ(loaded->events[0].window, 0);
-  EXPECT_EQ(loaded->events[1].message.what, window_resized);
+  EXPECT_EQ(loaded->events[1].message.what, msg_window_resized);
   EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 300.0f);
   EXPECT_FALSE(contains(bytes, "s3cr"));
   EXPECT_FALSE(contains(bytes, "\xC3\xAB"));
@@ -372,7 +372,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   EXPECT_FALSE(std::ranges::any_of(loaded->events,
                                    [](const remote::RecordedEvent& event) {
-                                     return event.message.what == key_down;
+                                     return event.message.what == msg_key_down;
                                    }));
   ASSERT_FALSE(save.has_value());
   EXPECT_EQ(save.error().code, ErrorCode::io_error);
@@ -412,10 +412,10 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   two.start.windows = {{"Login"}, {"Other"}};
   remote::Recording later;
   later.start.windows = {{"Login"}};
-  later.events.push_back({1s, 1, -1, false, Message(mouse_moved)});
+  later.events.push_back({1s, 1, -1, false, Message(msg_mouse_moved)});
   remote::Recording popup;
   popup.start.windows = {{"Login"}};
-  popup.events.push_back({0s, 0, 0, false, Message(mouse_moved)});
+  popup.events.push_back({0s, 0, 0, false, Message(msg_mouse_moved)});
 
   // When
   const auto start_missing = driver.replay(two);
@@ -449,11 +449,11 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   remote::Recording recording;
   recording.start = {
       "application/x-vnd.test", "haiku", {"de", "en"}, {{"Main"}}};
-  Message key(key_down);
+  Message key(msg_key_down);
   (void)key.add_string("bytes", "•");
   recording.events.push_back({250ms, 0, -1, true, key});
-  recording.events.push_back({1s, 0, 0, false, Message(mouse_down)});
-  recording.events.push_back({2s, -1, -1, false, Message(quit_requested)});
+  recording.events.push_back({1s, 0, 0, false, Message(msg_mouse_down)});
+  recording.events.push_back({2s, -1, -1, false, Message(msg_quit_requested)});
   const std::filesystem::path file = temporary_file("ngui-frames");
 
   // When
@@ -489,7 +489,7 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   EXPECT_TRUE(read->events[0].masked);
   EXPECT_EQ(read->events[0].message.get_string("bytes", ""), "•");
   EXPECT_EQ(read->events[1].popup, 0);
-  EXPECT_EQ(read->events[1].message.what, mouse_down);
+  EXPECT_EQ(read->events[1].message.what, msg_mouse_down);
   EXPECT_EQ(read->events[2].window, -1);
   EXPECT_TRUE(saved.has_value());
   ASSERT_TRUE(loaded.has_value());
@@ -516,14 +516,14 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   // Given
   const auto key_of = [](std::string_view bytes,
                          BModifierFlags modifiers = {}) {
-    Message key(key_down);
+    Message key(msg_key_down);
     (void)key.add_int32("key", 38);
     (void)key.add_int32("modifiers",
                         static_cast<std::int32_t>(modifiers.raw()));
     (void)key.add_string("bytes", bytes);
     return key;
   };
-  Message compose(input_method_event);
+  Message compose(msg_input_method_event);
   (void)compose.add_int32("be:opcode", input_method_changed);
   (void)compose.add_string("be:string", "a\xC3\xA9");
   (void)compose.add_int32("be:selection", 1);
@@ -548,8 +548,8 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   EXPECT_EQ(composed.get_string("be:string", ""), "••");
   EXPECT_EQ(composed.find_int32("be:selection", 0).value_or(-1), 3);
   EXPECT_EQ(composed.find_int32("be:selection", 1).value_or(-1), 6);
-  EXPECT_TRUE(remote::details::is_typing(key_up));
-  EXPECT_FALSE(remote::details::is_typing(mouse_down));
+  EXPECT_TRUE(remote::details::is_typing(msg_key_up));
+  EXPECT_FALSE(remote::details::is_typing(msg_mouse_down));
 }
 
 TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
@@ -616,7 +616,7 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
 
   // When
   remote::details::record_platform_event(app, nullptr, large);
-  remote::details::record_platform_event(app, nullptr, Message(mouse_down));
+  remote::details::record_platform_event(app, nullptr, Message(msg_mouse_down));
   const auto stopped = app.stop_recording();
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
@@ -700,7 +700,7 @@ TEST(RecordingTest, ASavedRecordingIsPrivate) {
   // Given
   remote::Recording recording;
   recording.start = {"application/x-vnd.test", "haiku", {"en"}, {{"Main"}}};
-  Message key(key_down);
+  Message key(msg_key_down);
   (void)key.add_string("bytes", "s");
   recording.events.push_back({250ms, 0, -1, false, key});
   const std::filesystem::path old = temporary_file("ngui-private-old");
@@ -787,10 +787,10 @@ TEST(RecordingTest, TheToolShowsWhatWasRecorded) {
   // Given
   remote::Recording recording;
   recording.start = {"application/x-vnd.test", "be", {"de"}, {{"Main"}}};
-  Message key(key_down);
+  Message key(msg_key_down);
   (void)key.add_string("bytes", "\u2022");
   recording.events.push_back({1500ms, 0, -1, true, key});
-  recording.events.push_back({2s, 0, 0, false, Message(mouse_down)});
+  recording.events.push_back({2s, 0, 0, false, Message(msg_mouse_down)});
   const std::filesystem::path file = temporary_file("ngui-dump");
   ASSERT_TRUE(recording.save(file).has_value());
 

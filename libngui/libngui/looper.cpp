@@ -41,7 +41,7 @@ const std::vector<PropertyInfoEntry> looper_properties = {
      handler_by_index,
      {}},
     {"Handler",
-     {count_properties},
+     {msg_count_properties},
      {direct_specifier},
      "How many handlers it has.",
      process_internally,
@@ -213,7 +213,7 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
     handler = resolve_specifier(handler, current_.get());
   }
   // A message for a handler that left the looper is dropped; its waiting
-  // sender gets no_reply.
+  // sender gets msg_no_reply.
   if (handler != nullptr) {
     dispatch_message(current_.get(), handler);
   }
@@ -346,10 +346,10 @@ void Looper::dispatch_message(Message* message, Handler* handler) {
     quit();
     return;
   }
-  if (message->what == ngui::quit_requested && handler == this) {
+  if (message->what == msg_quit_requested && handler == this) {
     const bool quit = quit_requested();
     if (message->is_source_waiting()) {
-      Message reply(ngui::reply);
+      Message reply(msg_reply);
       (void)reply.add_bool("result", quit);
       (void)message->send_reply(reply);
     }
@@ -363,13 +363,13 @@ void Looper::dispatch_message(Message* message, Handler* handler) {
 
 void Looper::message_received(Message* message) {
   // Ported from Haiku: src/kits/app/Looper.cpp (commit b1d497bb69).
-  if (message->what == count_properties && message->has_specifiers()) {
+  if (message->what == msg_count_properties && message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     const PropertyInfo properties(looper_properties);
     if (specifier.has_value() &&
         properties.find_match(*message, specifier->index, specifier->form,
                               specifier->property) == count_handlers_entry) {
-      Message reply(ngui::reply);
+      Message reply(msg_reply);
       (void)reply.add_int32("result", count_handlers());
       (void)reply.add_int32("error", 0);
       (void)message->send_reply(reply);
@@ -426,7 +426,7 @@ Handler* Looper::resolve_specifier(Handler* target, Message* message) {
   do {
     const auto specifier = message->get_current_specifier();
     if (!specifier.has_value()) {
-      Message reply(ngui::reply);
+      Message reply(msg_reply);
       (void)reply.add_int32(
           "error", scripting_status(std::unexpected(specifier.error())));
       (void)reply.add_string("message", specifier.error().message);

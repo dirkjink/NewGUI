@@ -46,7 +46,7 @@ inline constexpr std::uint32_t msg_run_on_looper = four_char_code("_RUN");
 
 // The queue of a looper. push() from any thread, pop() only on the looper
 // thread. Closed when the loop ends: further messages are refused, queued
-// ones are destroyed, which answers waiting senders with no_reply.
+// ones are destroyed, which answers waiting senders with msg_no_reply.
 class LooperPort {
  public:
   // What a looper is doing, for the test kit's wait_for_idle().
@@ -161,7 +161,7 @@ class ReplyWaiter {
 
 // The obligation to reply, shared by nobody but the delivered message (a
 // copy of a message does not carry it). If it ends unanswered, a waiting
-// sender gets no_reply.
+// sender gets msg_no_reply.
 class ReplyToken {
  public:
   ReplyToken(std::weak_ptr<ReplyWaiter> waiter, Messenger reply_to);

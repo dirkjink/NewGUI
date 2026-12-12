@@ -286,7 +286,7 @@ void UseRowsLook(BWindow& window) {
 
 // \a window activated, as the platform tells it.
 void Activate(BWindow& window) {
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
 }

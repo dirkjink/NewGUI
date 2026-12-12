@@ -114,7 +114,7 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   const std::vector<bool> afterLeaving = app.TakeCalls();
   driver.window("One").platform_window()->activate();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(one.send_message(quit_requested).has_value());
+  ASSERT_TRUE(one.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(one.wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<bool> afterClosing = app.TakeCalls();
@@ -124,7 +124,7 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   EXPECT_EQ(afterLeaving, std::vector<bool>{false});
   EXPECT_EQ(afterClosing, (std::vector<bool>{true, false}));
   EXPECT_EQ(app.CalledOn(), app.thread());
-  (void)two.send_message(quit_requested);
+  (void)two.send_message(msg_quit_requested);
   (void)two.wait_for_looper_quit(5s);
 }
 
@@ -166,9 +166,9 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
   EXPECT_NE(info.executable.filename().string().find("libngui-tests.api"),
             std::string::npos)
       << info.executable;
-  (void)one.send_message(quit_requested);
+  (void)one.send_message(msg_quit_requested);
   (void)one.wait_for_looper_quit(5s);
-  (void)two.send_message(quit_requested);
+  (void)two.send_message(msg_quit_requested);
   (void)two.wait_for_looper_quit(5s);
 }
 
@@ -196,8 +196,8 @@ class RefsApp : public Application {
 TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   // What is tested: A drop without a window, as SDL reports files the
   // system gives the application (macOS: the Finder, the Dock icon):
-  // drop_begin, two drop_file, drop_complete to the application; a
-  // drop_complete without files (a drag that left); refs_received as a
+  // msg_drop_begin, two msg_drop_file, msg_drop_complete to the application; a
+  // msg_drop_complete without files (a drag that left); msg_refs_received as a
   // file panel sends it.
   // Success criteria: refs_received() is called twice: with both paths in
   // their order, then with the panel's path; the drop without files calls
@@ -211,23 +211,23 @@ TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
   const auto file = [](std::string_view path) {
-    Message message(drop_file);
+    Message message(msg_drop_file);
     (void)message.add_string("path", path);
     return message;
   };
-  Message panel(refs_received);
+  Message panel(msg_refs_received);
   (void)panel.add_string("paths", "/home/user/c.txt");
 
   // When
-  ASSERT_TRUE(app_messenger().send_message(drop_begin).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_drop_begin).has_value());
   ASSERT_TRUE(
       app_messenger().send_message(file("/home/user/a.txt")).has_value());
   ASSERT_TRUE(
       app_messenger().send_message(file("/home/user/b b.txt")).has_value());
-  ASSERT_TRUE(app_messenger().send_message(drop_complete).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_drop_complete).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(app_messenger().send_message(drop_begin).has_value());
-  ASSERT_TRUE(app_messenger().send_message(drop_complete).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_drop_begin).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_drop_complete).has_value());
   ASSERT_TRUE(app_messenger().send_message(panel).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto calls = app.Calls();

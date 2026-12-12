@@ -168,11 +168,11 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
   // mapping that moves screen points by (-100, -50): a data object with
   // text and a PNG entering at (110, 60), moving to (130, 70) and dropped
   // there; then one that enters and leaves.
-  // Success criteria: The window gets drop_begin, drop_position at
-  // (10, 10), drop_position at (30, 20), and at the drop drop_position,
-  // drop_data with text/plain and image/png, drop_complete, all at
+  // Success criteria: The window gets msg_drop_begin, msg_drop_position at
+  // (10, 10), msg_drop_position at (30, 20), and at the drop msg_drop_position,
+  // drop_data with text/plain and image/png, msg_drop_complete, all at
   // (30, 20); the effect is a copy. The drag that leaves ends with
-  // drop_complete and no data.
+  // msg_drop_complete and no data.
   // Why it matters: Windows hands drops to the window's IDropTarget; the
   // window's views must get the drag's position and all its data by MIME
   // type, as from SDL on the other systems (module P4).
@@ -206,17 +206,17 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
         lock, 5s, [&] { return received->messages.size() >= 9; });
     messages = received->messages;
   }
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
   ASSERT_EQ(messages.size(), 9u);
-  EXPECT_EQ(messages[0].what, drop_begin);
-  EXPECT_EQ(messages[1].what, drop_position);
+  EXPECT_EQ(messages[0].what, msg_drop_begin);
+  EXPECT_EQ(messages[1].what, msg_drop_position);
   EXPECT_EQ(messages[1].get_point("where", {}), (gfx::Point{10, 10}));
-  EXPECT_EQ(messages[2].what, drop_position);
+  EXPECT_EQ(messages[2].what, msg_drop_position);
   EXPECT_EQ(messages[2].get_point("where", {}), (gfx::Point{30, 20}));
-  EXPECT_EQ(messages[3].what, drop_position);
+  EXPECT_EQ(messages[3].what, msg_drop_position);
   EXPECT_EQ(messages[4].what, extension::drop_data);
   EXPECT_EQ(messages[4].get_point("where", {}), (gfx::Point{30, 20}));
   const auto text = messages[4].find_data("text/plain", TypeCode::mime);
@@ -225,11 +225,11 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
                              text->size()),
             "hi");
   EXPECT_TRUE(messages[4].has_data("image/png", TypeCode::mime));
-  EXPECT_EQ(messages[5].what, drop_complete);
+  EXPECT_EQ(messages[5].what, msg_drop_complete);
   EXPECT_EQ(drop_effect, static_cast<DWORD>(DROPEFFECT_COPY));
-  EXPECT_EQ(messages[6].what, drop_begin);
-  EXPECT_EQ(messages[7].what, drop_position);
-  EXPECT_EQ(messages[8].what, drop_complete);
+  EXPECT_EQ(messages[6].what, msg_drop_begin);
+  EXPECT_EQ(messages[7].what, msg_drop_position);
+  EXPECT_EQ(messages[8].what, msg_drop_complete);
   EXPECT_FALSE(messages[8].has_data("text/plain"));
 }
 

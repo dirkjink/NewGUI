@@ -59,7 +59,7 @@ std::optional<gfx::Rect> IconOf(widgets::AlertType type,
       *widgets::Alert::go(std::move(alert), [](std::int32_t) {});
   Message reply;
   (void)shown.send_message(Message(kAsk), &reply);
-  Message key(key_down);
+  Message key(msg_key_down);
   (void)key.add_string("bytes", "\n");
   (void)shown.send_message(key);
   (void)shown.wait_for_looper_quit(5s);

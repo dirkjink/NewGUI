@@ -661,7 +661,7 @@ void ColorControl::KeyDown(std::string_view bytes) {
     bool go_faster = false;
     if (Window() != nullptr) {
       const Message* message = Window()->current_message();
-      if (message != nullptr && message->what == key_down &&
+      if (message != nullptr && message->what == msg_key_down &&
           message->get_int32("be:key_repeat", 0) > 4) {
         go_faster = true;
       }

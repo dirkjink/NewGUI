@@ -38,7 +38,7 @@ Messenger RunLooper(const std::shared_ptr<LooperRecord>& record,
 }
 
 void QuitAndWait(const Messenger& messenger) {
-  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
 }
 
@@ -47,7 +47,7 @@ TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
   // looper with send_reply(), and not answered at all.
   // Success criteria: The answer arrives with its field and is_reply();
   // inside the handler the message was delivered and its source waiting;
-  // an unanswered message gives no_reply when it is destroyed.
+  // an unanswered message gives msg_no_reply when it is destroyed.
   // Why it matters: Haiku's synchronous messaging; B_NO_REPLY keeps a
   // sender from waiting for ever on a handler that ignores the message.
   //
@@ -80,7 +80,7 @@ TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
   EXPECT_TRUE(reply.is_reply());
   EXPECT_TRUE(delivered);
   EXPECT_TRUE(waiting);
-  EXPECT_EQ(ignored.what, no_reply);
+  EXPECT_EQ(ignored.what, msg_no_reply);
 }
 
 TEST(MessengerTest, RepliesCanGoToAnotherLooper) {
@@ -134,7 +134,7 @@ TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
   // message still queued when its looper quits, a synchronous send from a
   // looper to itself, and wait_for_looper_quit() with a timeout.
   // Success criteria: timed_out after the timeout; the sender of the
-  // message sent around the quit gets no_reply if it was queued, or
+  // message sent around the quit gets msg_no_reply if it was queued, or
   // not_found if the looper had closed already, and never waits for ever;
   // invalid_argument instead of a deadlock; timed_out while the looper
   // still runs.
@@ -156,7 +156,7 @@ TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
       self = looper.send_message(Message(3), &reply).error().code;
     }
     if (message.what == 4) {
-      (void)looper.send_message(quit_requested);
+      (void)looper.send_message(msg_quit_requested);
     }
   });
 
@@ -186,7 +186,7 @@ TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
   EXPECT_EQ(stillRunning, ErrorCode::timed_out);
   EXPECT_EQ(self, ErrorCode::invalid_argument);
   if (droppedResult == ErrorCode{}) {
-    EXPECT_EQ(dropped.what, no_reply);
+    EXPECT_EQ(dropped.what, msg_no_reply);
   } else {
     EXPECT_EQ(droppedResult, ErrorCode::not_found);
   }

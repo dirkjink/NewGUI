@@ -143,7 +143,7 @@ class TestWindow : public BWindow {
     // A frame that is due is drawn first, so that the answer shows
     // the state after everything sent before.
     UpdateIfNeeded();
-    Message reply(ngui::reply);
+    Message reply(msg_reply);
     (void)reply.add_int64("frames", static_cast<std::int64_t>(FrameCount()));
     (void)reply.add_string(
         "focus", CurrentFocus() != nullptr ? CurrentFocus()->name() : "");
@@ -207,20 +207,23 @@ TEST(WindowTest, EventsReachTheRightViews) {
 
   // When
   for (const Message& event :
-       {Mouse(mouse_moved, {20, 20}, 0), Mouse(mouse_moved, {60, 20}, 0),
-        Mouse(mouse_moved, {120, 20}, 0), Mouse(mouse_moved, {130, 30}, 0),
-        Mouse(mouse_down, {130, 30}, 1), Mouse(mouse_moved, {10, 10}, 1),
-        Mouse(mouse_up, {10, 10}, 0), Mouse(mouse_moved, {12, 10}, 0)}) {
+       {Mouse(msg_mouse_moved, {20, 20}, 0),
+        Mouse(msg_mouse_moved, {60, 20}, 0),
+        Mouse(msg_mouse_moved, {120, 20}, 0),
+        Mouse(msg_mouse_moved, {130, 30}, 0),
+        Mouse(msg_mouse_down, {130, 30}, 1),
+        Mouse(msg_mouse_moved, {10, 10}, 1), Mouse(msg_mouse_up, {10, 10}, 0),
+        Mouse(msg_mouse_moved, {12, 10}, 0)}) {
     ASSERT_TRUE(window.send_message(event).has_value());
   }
-  Message key(key_down);
+  Message key(msg_key_down);
   (void)key.add_string("bytes", "x");
   ASSERT_TRUE(window.send_message(key).has_value());
-  Message active(window_activated);
+  Message active(msg_window_activated);
   (void)active.add_bool("active", true);
   ASSERT_TRUE(window.send_message(active).has_value());
   (void)Ask(window);
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
@@ -259,14 +262,14 @@ TEST(WindowTest, FramesFollowInvalidationAndSize) {
   const Message first = Ask(window);
   ASSERT_TRUE(toStill.send_message(kInvalidate).has_value());
   const Message second = Ask(window);
-  Message resized(window_resized);
+  Message resized(msg_window_resized);
   (void)resized.add_float("width", 300);
   (void)resized.add_float("height", 150);
   ASSERT_TRUE(window.send_message(resized).has_value());
   const Message third = Ask(window);
   const int stillDraws = still->draws;
   const int growingDraws = growing->draws;
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
@@ -330,7 +333,7 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   ASSERT_TRUE(platformWindow->WaitForPresents(1));
   ASSERT_TRUE(toView.send_message(kInvalidate).has_value());
   ASSERT_TRUE(platformWindow->WaitForPresents(2));
-  Message close(quit_requested);
+  Message close(msg_quit_requested);
   (void)close.add_int64("when", 1);
   lockedPlatformWindow->send(close);
   (void)Ask(lockedWindow);
@@ -351,9 +354,9 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   EXPECT_TRUE(lockedStays);
   EXPECT_TRUE(closed);
 
-  (void)lockedWindow.send_message(quit_requested);
+  (void)lockedWindow.send_message(msg_quit_requested);
   (void)lockedWindow.wait_for_looper_quit(5s);
-  (void)app_messenger().send_message(quit_requested);
+  (void)app_messenger().send_message(msg_quit_requested);
   runner.join();
 }
 
@@ -390,7 +393,7 @@ class PopupWindow : public TestWindow {
         return;
       case kAsk: {
         UpdateIfNeeded();
-        Message reply(ngui::reply);
+        Message reply(msg_reply);
         (void)reply.add_int32("popups", CountPopups());
         if (CountPopups() > 0) {
           (void)reply.add_point("origin", PopupAt(0)->ConvertToScreen({0, 0}));
@@ -454,10 +457,10 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   FakeWindow* popup = fake->windows()[1];
   ASSERT_TRUE(popup->WaitForPresents(1));
   const std::size_t mainPresents = main->Presented().size();
-  popup->send(Mouse(mouse_moved, {10, 10}, 0));
-  popup->send(Mouse(mouse_down, {10, 10}, 1));
-  main->send(Mouse(mouse_moved, {20, 20}, 1));
-  main->send(Mouse(mouse_up, {20, 20}, 0));
+  popup->send(Mouse(msg_mouse_moved, {10, 10}, 0));
+  popup->send(Mouse(msg_mouse_down, {10, 10}, 1));
+  main->send(Mouse(msg_mouse_moved, {20, 20}, 1));
+  main->send(Mouse(msg_mouse_up, {20, 20}, 0));
   ASSERT_TRUE(window.send_message(kMovePopup).has_value());
   const Message moved = Ask(window);
   const gfx::Rect movedFrame = popup->frame();
@@ -472,9 +475,9 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   ASSERT_TRUE(window.send_message(kClosePopup).has_value());
   const Message closed = Ask(window);
   const std::size_t mainPresentsAfter = main->Presented().size();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  (void)app_messenger().send_message(quit_requested);
+  (void)app_messenger().send_message(msg_quit_requested);
   runner.join();
 
   // Then
@@ -569,7 +572,7 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   text::TextSystem::set_default(&second);
   ASSERT_TRUE(toView.send_message(kInvalidate).has_value());
   const Message thirdFrame = Ask(window);
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -608,7 +611,7 @@ TEST(WindowTest, TheWindowLaysOutItsViews) {
 
   // When
   const Message first = Ask(window);
-  Message resized(window_resized);
+  Message resized(msg_window_resized);
   (void)resized.add_float("width", 300);
   (void)resized.add_float("height", 150);
   ASSERT_TRUE(window.send_message(resized).has_value());
@@ -620,7 +623,7 @@ TEST(WindowTest, TheWindowLaysOutItsViews) {
   const Message corrected = Ask(window);
   ASSERT_TRUE(window.send_message(kResizeToPreferred).has_value());
   const Message preferred = Ask(window);
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
@@ -675,9 +678,9 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
   // When
   ASSERT_TRUE(platformWindow->WaitForPresents(1));
   const auto limits = platformWindow->size_limits();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   (void)window.wait_for_looper_quit(5s);
-  (void)app_messenger().send_message(quit_requested);
+  (void)app_messenger().send_message(msg_quit_requested);
   runner.join();
 
   // Then
@@ -704,7 +707,7 @@ class FocusView : public BView {
 };
 
 Message Tab(BModifierFlags modifiers = {}) {
-  Message key(key_down);
+  Message key(msg_key_down);
   (void)key.add_string("bytes", "\t");
   (void)key.add_int32("modifiers", static_cast<std::int32_t>(modifiers.raw()));
   return key;
@@ -748,7 +751,7 @@ TEST(WindowTest, TabMovesTheFocus) {
   press(BModifier::Shift);
   press(BModifier::Shift);
   press(BModifier::Shift);
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
@@ -787,14 +790,14 @@ TEST(WindowTest, ShiftTabWithoutANavigableViewEnds) {
   const auto answered = window.send_message(Message(kAsk), &reply, 5s);
   ASSERT_TRUE(second.send_message(Tab(BModifier::Shift)).has_value());
   const std::string last(Ask(second).get_string("focus", "?"));
-  ASSERT_TRUE(second.send_message(quit_requested).has_value());
+  ASSERT_TRUE(second.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(second.wait_for_looper_quit(5s).has_value());
 
   // Then
   ASSERT_TRUE(answered.has_value()) << "the window hangs after Shift+Tab";
   EXPECT_EQ(reply.get_string("focus", "?"), "");
   EXPECT_EQ(last, "B");
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 }
 
@@ -878,7 +881,7 @@ TEST(WindowTest, TabStaysInThePopupOfTheFocus) {
   ASSERT_EQ(focus, (std::vector<std::string>{"P2", "P1", "P1", "P2", "P1"}))
       << "\"hangs\": the window did not answer within 5 s";
   for (const Messenger& window : {plain, navigable}) {
-    ASSERT_TRUE(window.send_message(quit_requested).has_value());
+    ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
     ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   }
 }
@@ -989,11 +992,12 @@ TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse) {
   for (const gfx::Point where :
        {gfx::Point{25, 25}, gfx::Point{75, 25}, gfx::Point{80, 25},
         gfx::Point{75, 75}, gfx::Point{76, 76}}) {
-    ASSERT_TRUE(window.send_message(Mouse(mouse_moved, where, 0)).has_value());
+    ASSERT_TRUE(
+        window.send_message(Mouse(msg_mouse_moved, where, 0)).has_value());
   }
   Message reply;
   ASSERT_TRUE(window.send_message(Message(kAsk), &reply, 5s).has_value());
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
@@ -1044,7 +1048,7 @@ class MenuWindow : public BWindow {
                 std::move(menu), {20, 20}, {},
                 [record = fRecord](widgets::MenuItem*) { record->Add("done"); })
                 .has_value();
-        Message reply(ngui::reply);
+        Message reply(msg_reply);
         (void)reply.add_bool("opened", opened);
         (void)reply.add_int32("popups", CountPopups());
         (void)message->send_reply(reply);
@@ -1061,7 +1065,7 @@ class MenuWindow : public BWindow {
             fGivenBack.push_back(std::move(closed));
           }
         }
-        Message reply(ngui::reply);
+        Message reply(msg_reply);
         (void)reply.add_int32("given", given);
         (void)reply.add_int32("popups", CountPopups());
         (void)message->send_reply(reply);
@@ -1105,7 +1109,7 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
   Message closed;
   ASSERT_TRUE(
       window.send_message(Message(kCloseAllPopups), &closed, 5s).has_value());
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -1125,7 +1129,7 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
   // Success criteria: The menu's done callback runs within quit(),
   // before the code after it and before the window's subclass is
   // destroyed.
-  // Why it matters: Only a quit by quit_requested or quit_now closed the
+  // Why it matters: Only a quit by msg_quit_requested or quit_now closed the
   // menus while the window was whole; a window that called quit() itself
   // closed them in ~BWindow, where done callbacks and MenusEnded() ran on
   // a half-destroyed window. In Haiku BWindow::Quit() is the place.
@@ -1217,7 +1221,7 @@ TEST(WindowTest, AHugeRubberBandIsDrawnInTheWindow) {
   const auto answered = window.send_message(Message(kAsk), &reply, 5s);
   ASSERT_TRUE(answered.has_value())
       << "the window hangs drawing the rubber band";
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then

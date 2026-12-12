@@ -106,8 +106,8 @@ struct DragItem {
 };
 
 /*! Data dropped from another application, all of it at once: to the
-    window, between drop_begin/drop_position and drop_complete, with "where"
-    and each item as a field of its MIME type (TypeCode::mime). */
+    window, between msg_drop_begin/msg_drop_position and msg_drop_complete, with
+   "where" and each item as a field of its MIME type (TypeCode::mime). */
 inline constexpr std::uint32_t drop_data = four_char_code("_DRD");
 
 /*! What a new window looks like (module P1). Look and feel of BWindow
@@ -209,9 +209,9 @@ struct WindowFrameLayout {
 };
 
 /*! A window of the window system (module P1). Its events go to its target
-    as messages (app_defs.hpp: mouse_down, window_resized ...). All methods may
-    be called from any thread; an implementation forwards them to the main
-    thread where the window system needs that.
+    as messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). All
+   methods may be called from any thread; an implementation forwards them to the
+   main thread where the window system needs that.
 */
 class NGUI_EXPORT PlatformWindow {
  public:
@@ -257,7 +257,7 @@ class NGUI_EXPORT PlatformWindow {
        by default. */
   virtual void minimize(bool minimize);
   /*!< Minimizes it, or with false brings it back. The
-       window system answers with minimize. Nothing by
+       window system answers with msg_minimize. Nothing by
        default. */
   virtual std::expected<void, Error> send_behind(PlatformWindow* other);
   /*!< Puts it right behind \a other, a window of the same
@@ -320,7 +320,7 @@ class NGUI_EXPORT PlatformWindow {
        to the system: \a items go to the program it is
        dropped on, from the main thread, while the mouse
        button is down (module P4). The window then gets a
-       mouse_up when it ends. not_supported by default. */
+       msg_mouse_up when it ends. not_supported by default. */
 
   virtual bool has_system_menu_bar() const;
   /*!< Whether the window's menus belong in a menu bar of

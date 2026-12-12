@@ -117,7 +117,7 @@ std::expected<void, Error> scripting_result(const Message& reply) {
     return failure(static_cast<ErrorCode>(status - 1),
                    std::string(reply.get_string("message", "")));
   }
-  if (reply.what == message_not_understood) {
+  if (reply.what == msg_message_not_understood) {
     return failure(ErrorCode::bad_script_syntax,
                    std::string(reply.get_string("message", "")));
   }
@@ -125,7 +125,7 @@ std::expected<void, Error> scripting_result(const Message& reply) {
 }
 
 void reply_scripting_error(Message& message, const Error& error) {
-  Message reply(message_not_understood);
+  Message reply(msg_message_not_understood);
   (void)reply.add_int32("error", scripting_status(std::unexpected(error)));
   (void)reply.add_string("message", error.message);
   (void)message.send_reply(reply);

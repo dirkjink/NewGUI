@@ -206,7 +206,7 @@ class Scene {
   }
 
   ~Scene() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
   }

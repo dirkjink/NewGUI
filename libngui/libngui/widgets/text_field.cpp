@@ -834,13 +834,13 @@ namespace {
 // (20.7).
 const std::vector<PropertyInfoEntry> text_control_properties = {
     {"Value",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Its text.",
      0,
      {TypeCode::string}},
     {"Text",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Its text.",
      0,
@@ -850,13 +850,14 @@ const std::vector<PropertyInfoEntry> text_control_properties = {
 }  // namespace
 
 void TextField::message_received(Message* message) {
-  if ((message->what == get_property || message->what == set_property) &&
+  if ((message->what == msg_get_property ||
+       message->what == msg_set_property) &&
       message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     if (specifier.has_value() &&
         (specifier->property == "Value" || specifier->property == "Text")) {
-      Message reply(ngui::reply);
-      if (message->what == get_property) {
+      Message reply(msg_reply);
+      if (message->what == msg_get_property) {
         // Do not allow stealing passwords via scripting (Haiku's
         // BTextView)
         if (text_view()->is_typing_hidden()) {
@@ -876,14 +877,14 @@ void TextField::message_received(Message* message) {
     }
   }
   // the text view's colors of the application's new colors
-  if (message->what == colors_updated) {
+  if (message->what == msg_colors_updated) {
     update_text_view_colors(is_enabled());
   }
   // NewGUI: the look's font may be another (LookInfo::fonts): without a
   // layout the control takes the height its constructor gives it now
   // (18.7), measured after its text view took the new fonts (the views
   // hear it parents first)
-  if (message->what == look_changed) {
+  if (message->what == msg_look_changed) {
     text_->message_received(message);
     if (!Flags().has(BViewFlag::SupportsLayout)) {
       validate_layout();

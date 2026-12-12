@@ -161,7 +161,7 @@ void Palette::set_current(const Palette& palette) {
     current_palette = palette;
   }
   // every window draws anew in the new colors (B_COLORS_UPDATED)
-  detail::PostToWindows(colors_updated);
+  detail::PostToWindows(msg_colors_updated);
 }
 
 bool Palette::is_dark() const {

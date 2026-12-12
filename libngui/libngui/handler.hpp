@@ -32,9 +32,9 @@ class Message;
     resolved by the looper before it is handled; each handler on the way
     turns the current specifier into the handler that holds the property
     (resolve_specifier()), the last one handles the message. Every handler
-    answers get_property for "Suites" and "InternalName" and
-    get_supported_suites, and replies message_not_understood to a scripting
-    message nobody handles.
+    answers msg_get_property for "Suites" and "InternalName" and
+    msg_get_supported_suites, and replies msg_message_not_understood to a
+   scripting message nobody handles.
 */
 class NGUI_EXPORT Handler {
  public:

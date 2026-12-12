@@ -372,7 +372,7 @@ class NGUI_EXPORT BWindow : public Looper {
   virtual void Minimize(bool minimize);
   /*!< Minimizes it, or with false brings it back, as
        Haiku's: not a modal or hidden window. Also the hook
-       of minimize: called so when the user minimizes it
+       of msg_minimize: called so when the user minimizes it
        or brings it back. */
   bool IsMinimized() const;
   /*!< It is minimized. */
@@ -591,7 +591,7 @@ class NGUI_EXPORT BWindow : public Looper {
   /*!< It became active or inactive; then the views'
        hooks are called. */
   virtual void ScreenChanged(gfx::Rect screenFrame, float scale);
-  /*!< Its screen changed (screen_changed): it moved to
+  /*!< Its screen changed (msg_screen_changed): it moved to
        another one, or the screen's size or scale changed;
        \a screenFrame on the desktop, \a scale device pixels
        per logical pixel (Haiku: a color space). Nothing by

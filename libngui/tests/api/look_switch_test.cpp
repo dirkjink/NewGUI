@@ -74,7 +74,7 @@ std::expected<void, Error> SetOwnLook(const WindowRef& window,
 }
 
 void Close(const Messenger& window) {
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 }
 

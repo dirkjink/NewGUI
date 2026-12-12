@@ -158,10 +158,10 @@
 			.add_item("Open", msg_open, 'O')
 			.add_item("Save", msg_save, 'S').set_enabled(false)
 			.add_separator()
-			.add_item("Quit", quit_requested, 'Q')
+			.add_item("Quit", msg_quit_requested, 'Q')
 		.end()
 		.add_menu("Edit")
-			.add_item("Copy", copy, 'C')
+			.add_item("Copy", msg_copy, 'C')
 		.end();
 	\endcode
 

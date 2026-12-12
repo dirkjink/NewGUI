@@ -76,15 +76,15 @@ TEST(MessageFilterTest, FiltersSkipAndRedirect) {
     ASSERT_TRUE(target.send_message(command).has_value());
   }
   ASSERT_TRUE(record->WaitFor(3));
-  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(record->Received(),
             (std::vector<std::string>{"b:2", "a:3",
                                       "looper:" + std::to_string(kMarker)}));
-  EXPECT_EQ(seenByCommon,
-            (std::vector<std::uint32_t>{1, 2, 3, 3, kMarker, quit_requested}));
+  EXPECT_EQ(seenByCommon, (std::vector<std::uint32_t>{1, 2, 3, 3, kMarker,
+                                                      msg_quit_requested}));
 }
 
 TEST(MessageFilterTest, FiltersMayChangeTheirListWhileTheyRun) {
@@ -139,7 +139,7 @@ TEST(MessageFilterTest, FiltersMayChangeTheirListWhileTheyRun) {
   ASSERT_TRUE(messenger.send_message(kTick).has_value());
   ASSERT_TRUE(messenger.send_message(kMarker).has_value());
   ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(kMarker), 1));
-  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
 
   // Then

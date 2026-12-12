@@ -247,7 +247,7 @@ class RunningPictures {
   }
 
   ~RunningPictures() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
   }
 
@@ -259,7 +259,7 @@ class RunningPictures {
   }
 
   void Key(std::string_view bytes) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
@@ -305,17 +305,17 @@ TEST(PictureButtonTest, AOneStateButtonIsOnWhilePressed) {
   RunningPictures pictures(widgets::PictureButtonBehavior::one_state);
 
   // When
-  pictures.Mouse(mouse_down, kInside, 1);
+  pictures.Mouse(msg_mouse_down, kInside, 1);
   const std::int32_t pressed = pictures.Value();
-  pictures.Mouse(mouse_up, kInside, 0);
+  pictures.Mouse(msg_mouse_up, kInside, 0);
   const std::int32_t released = pictures.Value();
-  pictures.Mouse(mouse_down, kInside, 1);
-  pictures.Mouse(mouse_moved, kOutside, 1);
+  pictures.Mouse(msg_mouse_down, kInside, 1);
+  pictures.Mouse(msg_mouse_moved, kOutside, 1);
   const std::int32_t out = pictures.Value();
-  pictures.Mouse(mouse_moved, kInside, 1);
+  pictures.Mouse(msg_mouse_moved, kInside, 1);
   const std::int32_t back = pictures.Value();
-  pictures.Mouse(mouse_moved, kOutside, 1);
-  pictures.Mouse(mouse_up, kOutside, 0);
+  pictures.Mouse(msg_mouse_moved, kOutside, 1);
+  pictures.Mouse(msg_mouse_up, kOutside, 0);
   const std::int32_t outside = pictures.Value();
   const std::vector<std::int32_t> byMouse = pictures.Sent();
   pictures.send(kFocus);
@@ -324,9 +324,9 @@ TEST(PictureButtonTest, AOneStateButtonIsOnWhilePressed) {
   const std::int32_t afterKeys = pictures.Value();
   const std::vector<std::int32_t> byKeys = pictures.Sent();
   pictures.send(kDisable);
-  pictures.Mouse(mouse_down, kInside, 1);
+  pictures.Mouse(msg_mouse_down, kInside, 1);
   const std::int32_t disabledPress = pictures.Value();
-  pictures.Mouse(mouse_up, kInside, 0);
+  pictures.Mouse(msg_mouse_up, kInside, 0);
   pictures.Key(" ");
   const std::vector<std::int32_t> disabled = pictures.Sent();
 
@@ -360,22 +360,22 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   RunningPictures pictures(widgets::PictureButtonBehavior::two_state);
 
   // When
-  pictures.Mouse(mouse_down, kInside, 1);
-  pictures.Mouse(mouse_up, kInside, 0);
+  pictures.Mouse(msg_mouse_down, kInside, 1);
+  pictures.Mouse(msg_mouse_up, kInside, 0);
   const std::int32_t first = pictures.Value();
-  pictures.Mouse(mouse_down, kInside, 1);
-  pictures.Mouse(mouse_up, kInside, 0);
+  pictures.Mouse(msg_mouse_down, kInside, 1);
+  pictures.Mouse(msg_mouse_up, kInside, 0);
   const std::int32_t second = pictures.Value();
-  pictures.Mouse(mouse_down, kInside, 1);
-  pictures.Mouse(mouse_up, kInside, 0);
-  pictures.Mouse(mouse_down, kInside, 1);
+  pictures.Mouse(msg_mouse_down, kInside, 1);
+  pictures.Mouse(msg_mouse_up, kInside, 0);
+  pictures.Mouse(msg_mouse_down, kInside, 1);
   const std::int32_t pressed = pictures.Value();
-  pictures.Mouse(mouse_moved, kOutside, 1);
+  pictures.Mouse(msg_mouse_moved, kOutside, 1);
   const std::int32_t out = pictures.Value();
-  pictures.Mouse(mouse_moved, kInside, 1);
+  pictures.Mouse(msg_mouse_moved, kInside, 1);
   const std::int32_t back = pictures.Value();
-  pictures.Mouse(mouse_moved, kOutside, 1);
-  pictures.Mouse(mouse_up, kOutside, 0);
+  pictures.Mouse(msg_mouse_moved, kOutside, 1);
+  pictures.Mouse(msg_mouse_up, kOutside, 0);
   const std::int32_t outside = pictures.Value();
   pictures.send(kFocus);
   pictures.Key(" ");

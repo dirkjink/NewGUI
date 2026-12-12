@@ -144,7 +144,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   const std::optional<std::int32_t> autosave = window.find("autosave").value();
   const ViewRef focusAfterTab =
       window.find_if([](BView& view) { return view.IsFocus(); });
-  (void)form.send_message(quit_requested);
+  (void)form.send_message(msg_quit_requested);
   (void)form.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
@@ -187,7 +187,7 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   // When
   ASSERT_TRUE(busy.send_message(four_char_code("SPIN")).has_value());
   const auto busyIdle = driver.wait_for_idle(50ms);
-  (void)busy.send_message(quit_requested);
+  (void)busy.send_message(msg_quit_requested);
   (void)busy.wait_for_looper_quit(5s);
   (void)environment.clock().schedule(environment.clock().now() + 100ms,
                                      [form] { (void)form.send_message(kOk); });
@@ -195,7 +195,7 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   const std::string before = driver.window("Form").find("count").text();
   const auto advanced = driver.advance(100ms);
   const std::string after = driver.window("Form").find("count").text();
-  (void)form.send_message(quit_requested);
+  (void)form.send_message(msg_quit_requested);
   (void)form.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
@@ -248,7 +248,7 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool exists = name.exists();
   const auto click = driver.click(name);
-  ASSERT_TRUE(form.send_message(quit_requested).has_value());
+  ASSERT_TRUE(form.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(form.wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   text::TextSystem::set_default(nullptr);

@@ -250,7 +250,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
     redrawn = *log;
   }
   (void)job.commit_job();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -296,7 +296,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
     shot = view.Snapshot(part);
   });
   const auto committed = job.commit_job();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -455,7 +455,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   const auto closing = job.config_page(count);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(closing.has_value());
-  (void)closing->send_message(quit_requested);
+  (void)closing->send_message(msg_quit_requested);
   ASSERT_TRUE(closing->wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool gone = !driver.window("Page setup").is_valid();

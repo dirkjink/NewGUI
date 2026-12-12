@@ -116,14 +116,14 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   // Success criteria: The window has the frame of its spec at scale 1;
   // after the first present the surface is red, after the second the
   // dirty area is blue and the rest stays red; the close button reaches
-  // the window's target as quit_requested.
+  // the window's target as msg_quit_requested.
   // Why it matters: This is the path of every frame (specification 12:
   // CPU surface, presenter, window) and of the window's events.
   //
   // Given
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  // The events go to a handler, not to the looper itself: quit_requested
+  // The events go to a handler, not to the looper itself: msg_quit_requested
   // to a looper would quit it.
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
@@ -196,7 +196,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
     return 0;
   });
   const bool closed =
-      record->WaitForEntry("window:" + std::to_string(quit_requested), 1);
+      record->WaitForEntry("window:" + std::to_string(msg_quit_requested), 1);
 
   // Then
   EXPECT_EQ(window->frame(), (gfx::Rect{10, 20, 40, 30}));
@@ -206,7 +206,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   EXPECT_EQ(outside, (std::array<std::uint8_t, 3>{255, 0, 0}));
   EXPECT_TRUE(closed);
   window.reset();
-  (void)looper.send_message(quit_requested);
+  (void)looper.send_message(msg_quit_requested);
   (void)looper.wait_for_looper_quit(5s);
 }
 
@@ -739,7 +739,7 @@ TEST(SdlPlatformTest, TheMainThreadWaitsForASharedLockWithoutStoppingIt) {
         "it");
   }
   waiter.join();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then

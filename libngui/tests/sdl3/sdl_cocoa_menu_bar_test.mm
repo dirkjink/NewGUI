@@ -183,7 +183,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
     while (hidden < 0 && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
-    (void)app_messenger().send_message(quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
   });
   (void)app.run();
   steps.join();

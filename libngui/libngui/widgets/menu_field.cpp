@@ -297,7 +297,7 @@ void MenuField::message_received(Message* message) {
   // NewGUI: the look's font may be another (LookInfo::fonts): without a
   // layout the menu bar and the field take the heights they would have
   // had from the start (18.7)
-  if (message->what == look_changed &&
+  if (message->what == msg_look_changed &&
       !Flags().has(BViewFlag::SupportsLayout)) {
     init_object2();
     fit_without_layout();

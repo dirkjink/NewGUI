@@ -183,15 +183,15 @@ class RunningLongMenu {
         window->UseBackend(std::make_unique<PixelBackend>()).has_value());
     window->Show();
     window_ = *Looper::run(std::move(window));
-    Message activated(window_activated);
+    Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
     (void)window_.send_message(activated);
   }
 
   ~RunningLongMenu() {
-    (void)window_.send_message(quit_requested);
+    (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
-    (void)app_messenger().send_message(quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
     runner_.join();
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
@@ -205,7 +205,7 @@ class RunningLongMenu {
   }
 
   void wheel(float delta_y, BModifierFlags modifiers = {}) {
-    Message message(mouse_wheel_changed);
+    Message message(msg_mouse_wheel_changed);
     (void)message.add_float("be:wheel_delta_x", 0);
     (void)message.add_float("be:wheel_delta_y", delta_y);
     (void)message.add_int32("modifiers",
@@ -214,7 +214,7 @@ class RunningLongMenu {
   }
 
   void key(char byte) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     (void)window_.send_message(message);
   }
@@ -277,14 +277,14 @@ TEST(MenuScrollingTest, AMenuHigherThanTheScreenScrolls) {
   RunningLongMenu menu;
 
   // When
-  menu.mouse(mouse_down, {100, 100}, 1);
-  menu.mouse(mouse_up, {100, 100}, 0);
+  menu.mouse(msg_mouse_down, {100, 100}, 1);
+  menu.mouse(msg_mouse_up, {100, 100}, 0);
   const ScrollState opened = menu.ask();
-  menu.mouse(mouse_moved, {150, 595}, 0);
+  menu.mouse(msg_mouse_moved, {150, 595}, 0);
   const ScrollState once = menu.ask();
   menu.time().advance(5ms);
   const ScrollState twice = menu.ask();
-  menu.mouse(mouse_moved, {150, 300}, 0);
+  menu.mouse(msg_mouse_moved, {150, 300}, 0);
   menu.time().advance(5ms);
   const ScrollState stopped = menu.ask();
   menu.wheel(1);
@@ -297,13 +297,13 @@ TEST(MenuScrollingTest, AMenuHigherThanTheScreenScrolls) {
     menu.key(keys::kPageDown);
   }
   const ScrollState end = menu.ask();
-  menu.mouse(mouse_moved, {150, 300}, 0);
+  menu.mouse(msg_mouse_moved, {150, 300}, 0);
   const ScrollState over = menu.ask();
   // past the click time, the click chooses (within it, it would be the
   // click that opened the menu)
   menu.time().advance(1s);
-  menu.mouse(mouse_down, {150, 300}, 1);
-  menu.mouse(mouse_up, {150, 300}, 0);
+  menu.mouse(msg_mouse_down, {150, 300}, 1);
+  menu.mouse(msg_mouse_up, {150, 300}, 0);
   const ScrollState chosen = menu.ask();
 
   // Then
@@ -356,8 +356,8 @@ TEST(MenuScrollingTest, KeysAndTheMarkedItemComeIntoView) {
   RunningLongMenu menu(20);
 
   // When
-  menu.mouse(mouse_down, {100, 100}, 1);
-  menu.mouse(mouse_up, {100, 100}, 0);
+  menu.mouse(msg_mouse_down, {100, 100}, 1);
+  menu.mouse(msg_mouse_up, {100, 100}, 0);
   const ScrollState opened = menu.ask();
   menu.key(keys::kUpArrow);
   const ScrollState up = menu.ask();

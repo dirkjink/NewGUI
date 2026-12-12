@@ -77,19 +77,19 @@ bool is_valid_frame(const gfx::Rect& frame) {
 // Ported from Haiku's sProperties ("Message" left out, see the header).
 const std::vector<PropertyInfoEntry> spinner_properties = {
     {"Align",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The alignment of the spinner label.",
      0,
      {TypeCode::int32}},
     {"ButtonStyle",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The style of the spinner buttons.",
      0,
      {TypeCode::int32}},
     {"Divider",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The divider position of the spinner.",
      0,
@@ -701,16 +701,17 @@ void AbstractSpinner::value_changed() {
 }
 
 void AbstractSpinner::message_received(Message* message) {
-  if (message->what == colors_updated) {
+  if (message->what == msg_colors_updated) {
     update_text_view_colors(is_enabled());
   }
 
-  if ((message->what == get_property || message->what == set_property) &&
+  if ((message->what == msg_get_property ||
+       message->what == msg_set_property) &&
       message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     if (specifier.has_value()) {
-      const bool get = message->what == get_property;
-      Message reply(ngui::reply);
+      const bool get = message->what == msg_get_property;
+      Message reply(msg_reply);
       std::optional<std::expected<void, Error>> result;
       if (specifier->property == "Align") {
         if (get) {

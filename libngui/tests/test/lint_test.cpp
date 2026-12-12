@@ -138,7 +138,7 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
 
   // When
   const LintReport report = lint(driver.window("Broken"), options);
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
@@ -194,7 +194,7 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
             "    Button \"ok\" (10, 10, 90, 35)\n"
             "    Label \"label\" (10, 45, 50, 65)\n");
   EXPECT_LAYOUT_SNAPSHOT(clean, "Clean");
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 }

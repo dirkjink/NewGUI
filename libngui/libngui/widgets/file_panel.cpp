@@ -146,10 +146,10 @@ std::expected<void, Error> FilePanel::show() {
     }
   }
 
-  Message message = message_ != nullptr
-                        ? *message_
-                        : Message(mode_ == FilePanelMode::save ? save_requested
-                                                               : refs_received);
+  Message message = message_ != nullptr ? *message_
+                                        : Message(mode_ == FilePanelMode::save
+                                                      ? msg_save_requested
+                                                      : msg_refs_received);
   auto shared = std::make_shared<Shared>();
   const Messenger target = target_;
   const FilePanelMode mode = mode_;
@@ -178,7 +178,7 @@ std::expected<void, Error> FilePanel::show() {
 
     // TFilePanel::quit_requested(): B_CANCEL as the panel closes
     Message cancel = message;
-    cancel.what = ngui::cancel;
+    cancel.what = msg_cancel;
     (void)cancel.add_int32("old_what", static_cast<std::int32_t>(message.what));
     (void)cancel.add_pointer("source", source);
     if (!result.has_value()) {

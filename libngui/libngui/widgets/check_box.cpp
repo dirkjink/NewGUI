@@ -96,7 +96,7 @@ void CheckBox::message_received(Message* message) {
   // NewGUI: the look's font may be another (LookInfo::fonts); a check box
   // made with a frame takes the height its constructor would give it now
   // (18.7)
-  if (message->what == look_changed && frame_height_.has_value()) {
+  if (message->what == msg_look_changed && frame_height_.has_value()) {
     const float height = std::max(*frame_height_, minimum_height());
     if (Bounds().height() != height) {
       ResizeTo(Bounds().width(), height);

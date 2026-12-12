@@ -93,7 +93,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   // the close button pressed (the mouse stays on it)
   platform::HeadlessWindow* platformWindow = window.platform_window();
   const gfx::Point offset = platformWindow->frame_layout().content_offset;
-  Message down(mouse_down);
+  Message down(msg_mouse_down);
   (void)down.add_point("where", {offset.x + 5, offset.y - 12});
   (void)down.add_int32("buttons", 1);
   (void)down.add_int32("clicks", 1);
@@ -102,11 +102,11 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   EXPECT_IMAGE_SNAPSHOT(
       Shown(window), "Pressed",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
-  Message up(mouse_moved);
+  Message up(msg_mouse_moved);
   (void)up.add_point("where", {offset.x + 100, offset.y + 60});
   (void)up.add_int32("buttons", 1);
   (void)platformWindow->send(up);
-  Message released(mouse_up);
+  Message released(msg_mouse_up);
   (void)released.add_point("where", {offset.x + 100, offset.y + 60});
   (void)released.add_int32("buttons", 0);
   (void)platformWindow->send(released);
@@ -123,8 +123,8 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
       Shown(window), "Inactive",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 
-  (void)otherWindow.send_message(quit_requested);
-  (void)framed.send_message(quit_requested);
+  (void)otherWindow.send_message(msg_quit_requested);
+  (void)framed.send_message(msg_quit_requested);
   (void)otherWindow.wait_for_looper_quit(5s);
   (void)framed.wait_for_looper_quit(5s);
   driver.reset();
@@ -179,8 +179,8 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
         Shown(window), "Inactive",
         {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
-    (void)otherWindow.send_message(quit_requested);
-    (void)framed.send_message(quit_requested);
+    (void)otherWindow.send_message(msg_quit_requested);
+    (void)framed.send_message(msg_quit_requested);
     (void)otherWindow.wait_for_looper_quit(5s);
     (void)framed.wait_for_looper_quit(5s);
     driver.reset();
@@ -232,7 +232,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
           Shown(window), name,
           {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
-      (void)framed.send_message(quit_requested);
+      (void)framed.send_message(msg_quit_requested);
       (void)framed.wait_for_looper_quit(5s);
       driver.reset();
     }

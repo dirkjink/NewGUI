@@ -1090,10 +1090,10 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
   };
 
   // When
-  mouse(mouse_down, {10, 8});
+  mouse(msg_mouse_down, {10, 8});
   const gfx::Point recentOnScreen = bar->submenu_at(0)->ConvertToScreen(
       {20, bar->submenu_at(0)->item_at(2)->frame().y0 + 5});
-  mouse(mouse_moved, recentOnScreen);
+  mouse(msg_mouse_moved, recentOnScreen);
   ASSERT_EQ(window.CountPopups(), 2);
   const DisplayListRef barList = RecordTree(*bar, *text);
   const DisplayListRef popupList = RecordTree(*window.PopupAt(0), *text);
@@ -1115,7 +1115,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  mouse(mouse_up, {290, 190});
+  mouse(msg_mouse_up, {290, 190});
   text::TextSystem::set_default(nullptr);
 }
 
@@ -1155,7 +1155,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   }
   fields[1]->set_enabled(false);
   window.Layout(false);
-  Message down(mouse_down);
+  Message down(msg_mouse_down);
   (void)down.add_point("where", gfx::Point{120, 100});
   (void)down.add_int32("buttons", 1);
   window.dispatch_message(&down, &window);
@@ -1186,7 +1186,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  Message up(mouse_up);
+  Message up(msg_mouse_up);
   (void)up.add_point("where", gfx::Point{290, 190});
   (void)up.add_int32("buttons", 0);
   window.dispatch_message(&up, &window);
@@ -1870,7 +1870,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
           gfx::Rect{0, 0, 160, 60}, "view", gfx::Rect{0, 0, 160, 60})));
   view->set_text("The quick brown fox jumps over the lazy dog");
   view->MakeFocus(true);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
 
@@ -1896,7 +1896,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   snapshot("TextViewSelection");
   view->select(9, 9);
   snapshot("TextViewCaret");
-  Message compose(input_method_event);
+  Message compose(msg_input_method_event);
   (void)compose.add_int32("be:opcode", input_method_changed);
   (void)compose.add_string("be:string", " compose");
   (void)compose.add_bool("be:confirmed", false);
@@ -1904,7 +1904,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   (void)compose.add_int32("be:selection", 8);
   view->message_received(&compose);
   snapshot("TextViewInline");
-  Message stop(input_method_event);
+  Message stop(msg_input_method_event);
   (void)stop.add_int32("be:opcode", input_method_stopped);
   view->message_received(&stop);
   view->MakeFocus(false);
@@ -1928,7 +1928,7 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "text");
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   const auto field = [&](const char* name) {
@@ -2004,7 +2004,7 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   view->set_font_and_color(21, 24, nullptr, text::FontModeFlags{}, &red);
   view->set_font_and_color(25, 29, &mono);
   view->MakeFocus(true);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   view->select(17, 24);
@@ -2070,7 +2070,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
       }
       Layout(false);
       recorded = RecordTree(*RootView(), fText);
-      (void)message->send_reply(Message(reply));
+      (void)message->send_reply(Message(msg_reply));
     }
 
     DisplayListRef recorded;
@@ -2102,7 +2102,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  Message key(key_down);
+  Message key(msg_key_down);
   (void)key.add_string("bytes", "\n");
   (void)messenger.send_message(key);
   (void)messenger.wait_for_looper_quit(5s);
@@ -2185,7 +2185,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
   controls[3]->mark_as_invalid(true);
   controls[1]->MakeFocus(true);
   controls[1]->text_view()->select(5, 5);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
 
@@ -2248,7 +2248,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   }
   list.item_at(2)->set_enabled(false);
   list.select(1);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   scrollView.MoveTo({0, 0});
@@ -2306,7 +2306,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   }
   list.collapse(list.full_list_item_at(4));
   list.select(3);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   scrollView.MoveTo({0, 0});
@@ -2385,7 +2385,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   widgets::Row* notes = list.row_at(1, documents);
   list.set_focus_row(notes, true);
   list.MakeFocus(true);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   const DisplayListRef recorded = RecordTree(list, *text);
@@ -2470,7 +2470,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
     list.add_row(std::move(row));
   }
   list.add_to_selection(list.row_at(1));
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   const DisplayListRef recorded = RecordTree(list, *text);
@@ -2556,16 +2556,16 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
     };
 
     // When
-    mouse(mouse_down, {40, 20}, 1);
-    mouse(mouse_up, {40, 20}, 0);
-    mouse(mouse_moved, {60, 155}, 0);
+    mouse(msg_mouse_down, {40, 20}, 1);
+    mouse(msg_mouse_up, {40, 20}, 0);
+    mouse(msg_mouse_moved, {60, 155}, 0);
     ASSERT_EQ(window.CountPopups(), 1);
     recorded = RecordTree(*window.PopupAt(0), *text);
-    Message escape(key_down);
+    Message escape(msg_key_down);
     (void)escape.add_string("bytes", std::string(1, keys::kEscape));
     window.dispatch_message(&escape, &window);
   }
-  (void)app_messenger().send_message(quit_requested);
+  (void)app_messenger().send_message(msg_quit_requested);
   runner.join();
 
   // Then

@@ -86,7 +86,7 @@ Message Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
   (void)message.add_point("where", where);
   (void)message.add_int32("buttons", buttons);
   (void)message.add_int32("modifiers", 0);
-  if (what == mouse_down) {
+  if (what == msg_mouse_down) {
     (void)message.add_int32("clicks", 1);
   }
   if (exited) {
@@ -167,35 +167,36 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   // When
   const gfx::Point edit = middleOf({"Edit"});
   const gfx::Point inMain{edit.x - main->frame().x0, edit.y - main->frame().y0};
-  ASSERT_TRUE(main->send(Mouse(mouse_moved, inMain, 0)).has_value());
-  ASSERT_TRUE(main->send(Mouse(mouse_down, inMain, 1)).has_value());
-  ASSERT_TRUE(main->send(Mouse(mouse_up, inMain, 0)).has_value());
+  ASSERT_TRUE(main->send(Mouse(msg_mouse_moved, inMain, 0)).has_value());
+  ASSERT_TRUE(main->send(Mouse(msg_mouse_down, inMain, 1)).has_value());
+  ASSERT_TRUE(main->send(Mouse(msg_mouse_up, inMain, 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> opened = PopupsOf(driver, main);
   ASSERT_EQ(opened.size(), 1u);
   HeadlessWindow* editMenu = opened[0];
   const gfx::Point pasteAs = middleOf({"Edit", "Paste as"});
-  ASSERT_TRUE(
-      editMenu->send(Mouse(mouse_moved, In(editMenu, pasteAs), 0)).has_value());
+  ASSERT_TRUE(editMenu->send(Mouse(msg_mouse_moved, In(editMenu, pasteAs), 0))
+                  .has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> withSubmenu = PopupsOf(driver, main);
   ASSERT_EQ(withSubmenu.size(), 2u);
   HeadlessWindow* submenu = withSubmenu[1];
 
   ASSERT_TRUE(
-      editMenu->send(Mouse(mouse_moved, {-1, -1}, 0, true)).has_value());
+      editMenu->send(Mouse(msg_mouse_moved, {-1, -1}, 0, true)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::size_t afterLeave = PopupsOf(driver, main).size();
   const gfx::Point html = middleOf({"Edit", "Paste as", "HTML"});
   const gfx::Point inSubmenu = In(submenu, html);
   if (afterLeave == 2) {
-    ASSERT_TRUE(submenu->send(Mouse(mouse_moved, inSubmenu, 0)).has_value());
-    ASSERT_TRUE(submenu->send(Mouse(mouse_down, inSubmenu, 1)).has_value());
-    ASSERT_TRUE(submenu->send(Mouse(mouse_up, inSubmenu, 0)).has_value());
+    ASSERT_TRUE(
+        submenu->send(Mouse(msg_mouse_moved, inSubmenu, 0)).has_value());
+    ASSERT_TRUE(submenu->send(Mouse(msg_mouse_down, inSubmenu, 1)).has_value());
+    ASSERT_TRUE(submenu->send(Mouse(msg_mouse_up, inSubmenu, 0)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
   }
   const std::size_t afterClick = PopupsOf(driver, main).size();
-  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 

@@ -223,19 +223,19 @@ namespace {
 // Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
 const std::vector<PropertyInfoEntry> control_properties = {
     {"Enabled",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Whether it takes input.",
      0,
      {TypeCode::boolean}},
     {"Label",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Its label.",
      0,
      {TypeCode::string}},
     {"Value",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Its value.",
      0,
@@ -245,12 +245,13 @@ const std::vector<PropertyInfoEntry> control_properties = {
 }  // namespace
 
 void Control::message_received(Message* message) {
-  if ((message->what == get_property || message->what == set_property) &&
+  if ((message->what == msg_get_property ||
+       message->what == msg_set_property) &&
       message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     if (specifier.has_value()) {
-      const bool get = message->what == get_property;
-      Message reply(ngui::reply);
+      const bool get = message->what == msg_get_property;
+      Message reply(msg_reply);
       std::optional<std::expected<void, Error>> result;
       if (specifier->property == "Label") {
         if (get) {

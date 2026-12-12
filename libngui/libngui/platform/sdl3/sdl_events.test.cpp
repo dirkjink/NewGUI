@@ -90,9 +90,9 @@ TEST(SdlEventsTest, MouseEventsBecomeHaikusMessages) {
   // What is tested: A left button press with a double click, its release,
   // a motion with the right button held, and a wheel turned towards the
   // user, normal and flipped.
-  // Success criteria: mouse_down with "where", "buttons" 1 (the buttons
-  // down after it), "clicks" 2, "modifiers" and "when"; mouse_up with
-  // buttons 0; mouse_moved with buttons 2; a wheel turned down gives a
+  // Success criteria: msg_mouse_down with "where", "buttons" 1 (the buttons
+  // down after it), "clicks" 2, "modifiers" and "when"; msg_mouse_up with
+  // buttons 0; msg_mouse_moved with buttons 2; a wheel turned down gives a
   // positive "be:wheel_delta_y", the flipped one a negative.
   // Why it matters: Views see only these messages (module P2); their
   // fields must mean what they mean in Haiku.
@@ -123,17 +123,17 @@ TEST(SdlEventsTest, MouseEventsBecomeHaikusMessages) {
   ASSERT_EQ(messages.size(), 5u);
   const Message& down = messages[0].message;
   EXPECT_EQ(messages[0].window, window_id);
-  EXPECT_EQ(down.what, mouse_down);
+  EXPECT_EQ(down.what, msg_mouse_down);
   EXPECT_EQ(down.get_point("where", {}), (gfx::Point{10.5f, 20}));
   EXPECT_EQ(down.get_int32("buttons", -1), 1);
   EXPECT_EQ(down.get_int32("clicks", -1), 2);
   EXPECT_EQ(down.get_int32("modifiers", -1), 1);
   EXPECT_EQ(down.get_int64("when", -1), 1234);
-  EXPECT_EQ(messages[1].message.what, mouse_up);
+  EXPECT_EQ(messages[1].message.what, msg_mouse_up);
   EXPECT_EQ(messages[1].message.get_int32("buttons", -1), 0);
-  EXPECT_EQ(messages[2].message.what, mouse_moved);
+  EXPECT_EQ(messages[2].message.what, msg_mouse_moved);
   EXPECT_EQ(messages[2].message.get_int32("buttons", -1), 2);
-  EXPECT_EQ(messages[3].message.what, mouse_wheel_changed);
+  EXPECT_EQ(messages[3].message.what, msg_mouse_wheel_changed);
   EXPECT_EQ(messages[3].message.get_float("be:wheel_delta_y", 0), 1);
   EXPECT_EQ(messages[4].message.get_float("be:wheel_delta_y", 0), -1);
 }
@@ -142,9 +142,9 @@ TEST(SdlEventsTest, KeysCarryTheTextTheyType) {
   // What is tested: Shift+A followed by its text "A", a repeated key, a
   // key up, text on its own (an input method), and text of another window
   // after a key.
-  // Success criteria: Shift+A is one key_down with "key" 4 (the USB HID
+  // Success criteria: Shift+A is one msg_key_down with "key" 4 (the USB HID
   // usage of A), "bytes" "A" and Shift in "modifiers"; the repeat has
-  // "be:key_repeat" 1; key_up has no text; lone text is a key_down with
+  // "be:key_repeat" 1; msg_key_up has no text; lone text is a msg_key_down with
   // key 0; text of another window is not attached to the key.
   // Why it matters: Haiku's B_KEY_DOWN carries the typed text, which text
   // views rely on; SDL delivers key and text separately.
@@ -165,16 +165,16 @@ TEST(SdlEventsTest, KeysCarryTheTextTheyType) {
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
-  EXPECT_EQ(messages[0].message.what, key_down);
+  EXPECT_EQ(messages[0].message.what, msg_key_down);
   EXPECT_EQ(messages[0].message.get_int32("key", -1), 4);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "A");
   EXPECT_EQ(messages[0].message.get_int32("modifiers", -1), 1);
   EXPECT_EQ(messages[0].message.get_int32("be:key_repeat", -1), 0);
   EXPECT_EQ(messages[1].message.get_int32("be:key_repeat", -1), 1);
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "");
-  EXPECT_EQ(messages[2].message.what, key_up);
+  EXPECT_EQ(messages[2].message.what, msg_key_up);
   EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "");
-  EXPECT_EQ(messages[3].message.what, key_down);
+  EXPECT_EQ(messages[3].message.what, msg_key_down);
   EXPECT_EQ(messages[3].message.get_int32("key", -1), 0);
   EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "ä");
   EXPECT_EQ(messages[4].message.get_string("bytes", "?"), "");
@@ -213,7 +213,7 @@ TEST(SdlEventsTest, KeysWithoutTextCarryHaikusBytes) {
   EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "\x1b");
   EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "\x1c");
   EXPECT_EQ(messages[4].message.get_string("bytes", "?"), "\x10");
-  EXPECT_EQ(messages[5].message.what, key_up);
+  EXPECT_EQ(messages[5].message.what, msg_key_up);
   EXPECT_EQ(messages[5].message.get_string("bytes", "?"), "\n");
   EXPECT_EQ(messages[6].message.get_string("bytes", "?"), "");
 }
@@ -287,7 +287,7 @@ TEST(SdlEventsTest, CompositionBecomesInputMethodEvents) {
   // Then
   ASSERT_EQ(messages.size(), 3u);
   const Message& changed = messages[0].message;
-  EXPECT_EQ(changed.what, input_method_event);
+  EXPECT_EQ(changed.what, msg_input_method_event);
   EXPECT_EQ(changed.get_int32("be:opcode", -1), input_method_changed);
   EXPECT_EQ(changed.get_string("be:string", "?"), japanese);
   EXPECT_FALSE(changed.get_bool("be:confirmed", true));
@@ -302,9 +302,9 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   // What is tested: A resize to 640 × 480, a move, focus gained and lost,
   // the mouse leaving, the close button; and the mapping of SDL's
   // modifier keys.
-  // Success criteria: window_resized with the logical size and the scale;
-  // window_moved with "where"; window_activated with "active"; a
-  // mouse_moved with "be:exited"; the close button asks to quit; Alt is
+  // Success criteria: msg_window_resized with the logical size and the scale;
+  // msg_window_moved with "where"; msg_window_activated with "active"; a
+  // msg_mouse_moved with "be:exited"; the close button asks to quit; Alt is
   // Command, Ctrl Control and the GUI key Option, on macOS the GUI key
   // (Cmd) Command and Alt (Option) Option.
   // Why it matters: The window (G9) relayouts, tracks activation and
@@ -326,7 +326,7 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
-  EXPECT_EQ(messages[0].message.what, window_resized);
+  EXPECT_EQ(messages[0].message.what, msg_window_resized);
   EXPECT_EQ(messages[0].message.get_float("width", 0), 640);
   EXPECT_EQ(messages[0].message.get_float("height", 0), 480);
   EXPECT_EQ(messages[0].message.get_float("be:scale", 0), 2);
@@ -334,7 +334,7 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   EXPECT_TRUE(messages[2].message.get_bool("active", false));
   EXPECT_FALSE(messages[3].message.get_bool("active", true));
   EXPECT_TRUE(messages[4].message.get_bool("be:exited", false));
-  EXPECT_EQ(messages[5].message.what, quit_requested);
+  EXPECT_EQ(messages[5].message.what, msg_quit_requested);
 
   EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), BModifierFlags(alt_modifier).raw());
   EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL),
@@ -349,7 +349,7 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
 TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
   // What is tested: A window minimized, restored, minimized again and
   // brought back maximized.
-  // Success criteria: Each becomes minimize for the window, with
+  // Success criteria: Each becomes msg_minimize for the window, with
   // "minimize" true for minimized and false for restored and maximized.
   // Why it matters: BWindow::Minimize() is the hook of the user
   // minimizing a window (Haiku's B_MINIMIZE); a window brought back
@@ -369,7 +369,7 @@ TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
   // Then
   ASSERT_EQ(messages.size(), 4u);
   for (const TranslatedEvent& translated : messages) {
-    EXPECT_EQ(translated.message.what, minimize);
+    EXPECT_EQ(translated.message.what, msg_minimize);
   }
   EXPECT_TRUE(messages[0].message.get_bool("minimize", false));
   EXPECT_FALSE(messages[1].message.get_bool("minimize", true));
@@ -381,7 +381,7 @@ TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
 TEST(SdlEventsTest, QuitAsksTheApplication) {
   // What is tested: SDL_EVENT_QUIT, which SDL sends for SIGINT and
   // SIGTERM and when the session ends.
-  // Success criteria: It becomes quit_requested with "when" for the
+  // Success criteria: It becomes msg_quit_requested with "when" for the
   // application (application_event), not for a window.
   // Why it matters: A program ends cleanly when the system or the
   // terminal asks it to (Haiku: B_QUIT_REQUESTED to be_app); before, the
@@ -399,7 +399,7 @@ TEST(SdlEventsTest, QuitAsksTheApplication) {
   // Then
   ASSERT_EQ(messages.size(), 1u);
   EXPECT_EQ(messages[0].window, application_event);
-  EXPECT_EQ(messages[0].message.what, quit_requested);
+  EXPECT_EQ(messages[0].message.what, msg_quit_requested);
   EXPECT_TRUE(messages[0].message.has_int64("when"));
 }
 
@@ -430,9 +430,9 @@ TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {
 TEST(SdlEventsTest, DropsBecomePlatformEvents) {
   // What is tested: SDL's drop events for window 3: begin, a position,
   // two files, text and complete.
-  // Success criteria: In order drop_begin, drop_position with "where",
-  // drop_file with "path" and "where" for each file, drop_text with
-  // "text", drop_complete with "where", all for window 3 and with "when".
+  // Success criteria: In order msg_drop_begin, msg_drop_position with "where",
+  // msg_drop_file with "path" and "where" for each file, msg_drop_text with
+  // "text", msg_drop_complete with "where", all for window 3 and with "when".
   // Why it matters: The window collects the files of a drop and hands
   // them to the view under the drop point (module P2).
   //
@@ -460,9 +460,9 @@ TEST(SdlEventsTest, DropsBecomePlatformEvents) {
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
-  const std::vector<std::uint32_t> expected = {drop_begin, drop_position,
-                                               drop_file,  drop_file,
-                                               drop_text,  drop_complete};
+  const std::vector<std::uint32_t> expected = {
+      msg_drop_begin, msg_drop_position, msg_drop_file,
+      msg_drop_file,  msg_drop_text,     msg_drop_complete};
   for (std::size_t i = 0; i < messages.size(); i++) {
     EXPECT_EQ(messages[i].window, 3u);
     EXPECT_EQ(messages[i].message.what, expected[i]);

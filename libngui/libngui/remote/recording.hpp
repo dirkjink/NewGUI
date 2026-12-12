@@ -27,7 +27,8 @@ struct RecordedWindow {
 
 /*! The state of the application when a recording began (specification
     20.8): what a replay needs to begin alike. The windows' frames and scales
-    are the first events of each window (window_moved, window_resized). */
+    are the first events of each window (msg_window_moved, msg_window_resized).
+ */
 struct RecordingStart {
   std::string signature; /*!< The application's signature. */
   std::string look;      /*!< The current look's id (LookRegistry). */
@@ -52,8 +53,8 @@ struct RecordedEvent {
   bool masked = false;
   /*!< Whether what it typed was masked (rule T5): its
        characters are bullets, its key code 0. */
-  Message message; /*!< The event (mouse_down, key_down,
-                         window_resized, quit_requested, ...). */
+  Message message; /*!< The event (msg_mouse_down, msg_key_down,
+                         msg_window_resized, msg_quit_requested, ...). */
 };
 
 /*! A recording of an application's input (specification 20.8): the state

@@ -53,7 +53,7 @@ struct LookPluginReport {
     current() is read atomically and may be called from any thread; a
     window takes a snapshot at the start of each layout and drawing cycle
     (L10). set_current() replaces it; the registry of the process then tells
-    every window (look_changed, 18.5, module M17b), and a window without a
+    every window (msg_look_changed, 18.5, module M17b), and a window without a
     look of its own (BWindow::SetControlLook()) lays out and draws anew.
 */
 class NGUI_EXPORT LookRegistry {
@@ -117,7 +117,7 @@ class NGUI_EXPORT LookRegistry {
        backend_caps() (L9) or its factory fails or makes a
        look with another id. The current look is unchanged
        on failure. In get_default(), a change is sent to every
-       window as look_changed (18.5). */
+       window as msg_look_changed (18.5). */
   std::expected<LookSelection, Error> select_at_start(std::string_view setting);
   /*!< The selection at start (18.4): the look named by
        the setting, fallback_id if it is empty. If that
@@ -159,7 +159,7 @@ class NGUI_EXPORT LookRegistry {
   mutable std::mutex current_lock_;
   std::shared_ptr<const ControlLook> current_;
   bool tells_windows_ = false;
-  // get_default(): set_current() sends look_changed.
+  // get_default(): set_current() sends msg_look_changed.
 };
 
 }  // namespace ngui::look

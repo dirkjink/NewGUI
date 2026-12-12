@@ -38,7 +38,7 @@
  *   half-open ones with the same edges.
  * - Typing undo erases and restores graphemes (Haiku: code points), as
  *   Backspace and Delete remove them.
- * - Input methods: input_method_event as Haiku's B_INPUT_METHOD_EVENT, but
+ * - Input methods: msg_input_method_event as Haiku's B_INPUT_METHOD_EVENT, but
  *   without an input method messenger (the platform composes; no location
  *   replies, the text input area goes to the platform window instead);
  *   input_method_stopped takes an active composition's text out (its final
@@ -856,28 +856,28 @@ void TextView::message_received(Message* message) {
   }
 
   switch (message->what) {
-    case ngui::cut:
+    case msg_cut:
       // NewGUI: no beep()
       if (!is_typing_hidden()) {
         cut(&Clipboard::system());
       }
       break;
 
-    case ngui::copy:
+    case msg_copy:
       if (!is_typing_hidden()) {
         copy(&Clipboard::system());
       }
       break;
 
-    case ngui::paste:
+    case msg_paste:
       paste(&Clipboard::system());
       break;
 
-    case ngui::undo:
+    case msg_undo:
       undo(&Clipboard::system());
       break;
 
-    case look_changed: {
+    case msg_look_changed: {
       // NewGUI: the role fonts follow the application's look
       // (LookInfo::fonts); text in the old ones takes the new ones,
       // fonts the application chose stay
@@ -892,11 +892,11 @@ void TextView::message_received(Message* message) {
       break;
     }
 
-    case ngui::select_all:
+    case msg_select_all:
       select_all();
       break;
 
-    case input_method_event: {
+    case msg_input_method_event: {
       if (!editable_) {
         break;
       }
@@ -3540,7 +3540,7 @@ void TextView::drag_caret(std::int32_t offset) {
 
 //!	Initiates a drag operation.
 void TextView::initiate_drag() {
-  Message drag_message(mime_data);
+  Message drag_message(msg_mime_data);
   std::unique_ptr<gfx::Bitmap> drag_bitmap;
   gfx::Point bitmap_point{0, 0};
   Handler* drag_handler = nullptr;
@@ -3669,19 +3669,19 @@ void TextView::show_context_menu(gfx::Point where) {
   auto menu = std::make_unique<PopUpMenu>("", false, false);
 
   layout::builder::Menu<>(menu.get())
-      .add_item("Undo", ngui::undo /* , 'Z'*/)
+      .add_item("Undo", msg_undo /* , 'Z'*/)
       .set_enabled(can_edit && is_undo)
-      .add_item("Redo", ngui::undo /* , 'Z', B_SHIFT_KEY*/)
+      .add_item("Redo", msg_undo /* , 'Z', B_SHIFT_KEY*/)
       .set_enabled(can_edit && is_redo)
       .add_separator()
-      .add_item("Cut", ngui::cut, 'X')
+      .add_item("Cut", msg_cut, 'X')
       .set_enabled(can_edit && start != finish)
-      .add_item("Copy", ngui::copy, 'C')
+      .add_item("Copy", msg_copy, 'C')
       .set_enabled(start != finish)
-      .add_item("Paste", ngui::paste, 'V')
+      .add_item("Paste", msg_paste, 'V')
       .set_enabled(can_edit && Clipboard::system().system_count() > 0)
       .add_separator()
-      .add_item("Select all", ngui::select_all, 'A')
+      .add_item("Select all", msg_select_all, 'A')
       .set_enabled(!(start == 0 && finish == length));
 
   menu->set_target_for_items(this);

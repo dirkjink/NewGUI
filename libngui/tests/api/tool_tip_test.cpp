@@ -181,9 +181,9 @@ class RunningTips {
   }
 
   ~RunningTips() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
-    (void)app_messenger().send_message(quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
     fRunner.join();
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
@@ -191,7 +191,7 @@ class RunningTips {
 
   // The mouse moved to \a where in the window's content area.
   void Move(gfx::Point where, bool exited = false) {
-    Message message(mouse_moved);
+    Message message(msg_mouse_moved);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", 0);
     if (exited) {
@@ -201,7 +201,7 @@ class RunningTips {
   }
 
   void Key(char byte) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
@@ -502,7 +502,7 @@ TEST(ToolTipTest, TipsComeFromTheViewUnderTheMouse) {
   // "Right"; over the view with "Hello", which is then removed from the
   // window.
   // Success criteria: Without any tooltip nothing shows; a child without
-  // one shows its parent's (mouse_idle goes on to the parent). The halves
+  // one shows its parent's (msg_mouse_idle goes on to the parent). The halves
   // show their own tips: moving to the right half hides "Left", and
   // resting there shows "Right". A tip closes at once when its view
   // leaves the window.

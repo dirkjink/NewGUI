@@ -133,7 +133,7 @@ TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage) {
   ASSERT_TRUE(clicked);
   EXPECT_EQ(record->Received(),
             (std::vector<std::string>{"looper:" + std::to_string(opened_message)}));
-  (void)looper.send_message(quit_requested);
+  (void)looper.send_message(msg_quit_requested);
 }
 
 TEST(SdlCocoaNotificationsTest, ClicksAreForgottenOnceDeliveredOrOld) {
@@ -184,7 +184,7 @@ TEST(SdlCocoaNotificationsTest, ClicksAreForgottenOnceDeliveredOrOld) {
   EXPECT_EQ(record->Received(),
             (std::vector<std::string>{"looper:" + std::to_string(other_message),
                                       "looper:" + std::to_string(last_message)}));
-  (void)looper.send_message(quit_requested);
+  (void)looper.send_message(msg_quit_requested);
 }
 
 }  // namespace

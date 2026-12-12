@@ -169,7 +169,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   const bool barBack = window.find("bar").is_visible();
   const std::vector<extension::SystemMenuItem> without =
       platform->system_menu_bar();
-  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -229,7 +229,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   const bool visible = window.find("bar").is_visible();
   const std::size_t updates =
       window.platform_window()->count_system_menu_bar_updates();
-  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 

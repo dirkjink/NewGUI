@@ -720,7 +720,7 @@ TEST(MessageTest, StringListsComparingAndAppending) {
 }
 
 TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
-  // What is tested: is_system() of quit_requested ('_QRQ'), of 'TEST', of
+  // What is tested: is_system() of msg_quit_requested ('_QRQ'), of 'TEST', of
   // '_qrq' and of '_QR1'; flattened_size() of a message with every
   // flattenable type and of one with a pointer.
   // Success criteria: Only '_' with three capital letters is a system
@@ -740,7 +740,7 @@ TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
   const auto pointerSize = withPointer.flattened_size();
 
   // Then
-  EXPECT_TRUE(Message(quit_requested).is_system());
+  EXPECT_TRUE(Message(msg_quit_requested).is_system());
   EXPECT_FALSE(Message(kWhat).is_system());
   EXPECT_FALSE(Message(four_char_code("_qrq")).is_system());
   EXPECT_FALSE(Message(four_char_code("_QR1")).is_system());

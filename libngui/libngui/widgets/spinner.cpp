@@ -34,19 +34,19 @@ namespace {
 // Ported from Haiku's sProperties.
 const std::vector<PropertyInfoEntry> spinner_properties = {
     {"MaxValue",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The maximum value of the spinner.",
      0,
      {TypeCode::int32}},
     {"MinValue",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The minimum value of the spinner.",
      0,
      {TypeCode::int32}},
     {"Value",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The value of the spinner.",
      0,
@@ -116,15 +116,16 @@ Handler* Spinner::resolve_specifier(Message* message, std::int32_t index,
 }
 
 void Spinner::message_received(Message* message) {
-  if ((message->what == get_property || message->what == set_property) &&
+  if ((message->what == msg_get_property ||
+       message->what == msg_set_property) &&
       message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     if (specifier.has_value() && (specifier->property == "MinValue" ||
                                   specifier->property == "MaxValue")) {
       const bool minimum = specifier->property == "MinValue";
-      Message reply(ngui::reply);
+      Message reply(msg_reply);
       std::expected<void, Error> result;
-      if (message->what == get_property) {
+      if (message->what == msg_get_property) {
         result = reply.add_int32("result", minimum ? min_value_ : max_value_);
       } else if (const auto value = message->find_int32("data")) {
         minimum ? set_min_value(*value) : set_max_value(*value);

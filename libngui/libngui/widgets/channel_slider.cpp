@@ -42,7 +42,7 @@ namespace {
 // Ported from Haiku's sPropertyInfo.
 const std::vector<PropertyInfoEntry> slider_properties = {
     {"Orientation",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Horizontal (0) or vertical (1).",
      0,
@@ -100,13 +100,14 @@ void ChannelSlider::AttachedToWindow() {
 }
 
 void ChannelSlider::message_received(Message* message) {
-  if ((message->what == get_property || message->what == set_property) &&
+  if ((message->what == msg_get_property ||
+       message->what == msg_set_property) &&
       message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     if (specifier.has_value() && specifier->property == "Orientation") {
-      Message reply(ngui::reply);
+      Message reply(msg_reply);
       std::expected<void, Error> result;
-      if (message->what == get_property) {
+      if (message->what == msg_get_property) {
         result =
             reply.add_int32("result", static_cast<std::int32_t>(orientation()));
       } else if (const auto orientation = message->find_int32("data");

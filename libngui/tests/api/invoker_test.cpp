@@ -59,7 +59,7 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   const Message other(12);
   ASSERT_TRUE(invoker.invoke(&other).has_value());
   ASSERT_TRUE(record->WaitFor(5));
-  ASSERT_TRUE(looper.send_message(quit_requested).has_value());
+  ASSERT_TRUE(looper.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 
   // Then

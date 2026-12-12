@@ -211,7 +211,7 @@ void StatusBar::Draw(look::DrawContext& context) {
 
 void StatusBar::message_received(Message* message) {
   switch (message->what) {
-    case update_status_bar: {
+    case msg_update_status_bar: {
       const float delta = message->get_float("delta", 0.0f);
       std::optional<std::string_view> text;
       std::optional<std::string_view> trailing_text;
@@ -225,7 +225,7 @@ void StatusBar::message_received(Message* message) {
       break;
     }
 
-    case reset_status_bar: {
+    case msg_reset_status_bar: {
       const std::string label(message->get_string("label", ""));
       const std::string trailing_label(
           message->get_string("trailing_label", ""));

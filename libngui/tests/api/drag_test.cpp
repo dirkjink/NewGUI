@@ -193,7 +193,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   std::int32_t popupsAfter = -1;
   (void)driver.window("Drag").find("source").run(
       [&](BView& view) { popupsAfter = view.Window()->CountPopups(); });
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -252,7 +252,7 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
   ASSERT_TRUE(
       driver.drag(driver.window("Drag"), {25, 28}, {170, 30}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -297,14 +297,14 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32("modifiers", 0);
-    if (what == mouse_down) {
+    if (what == msg_mouse_down) {
       (void)message.add_int32("clicks", 1);
     }
     return message;
   };
-  ASSERT_TRUE(main->send(mouse(mouse_down, {25, 28}, 1)).has_value());
+  ASSERT_TRUE(main->send(mouse(msg_mouse_down, {25, 28}, 1)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(main->send(mouse(mouse_moved, {170, 30}, 1)).has_value());
+  ASSERT_TRUE(main->send(mouse(msg_mouse_moved, {170, 30}, 1)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   HeadlessWindow* image = nullptr;
   for (HeadlessWindow* candidate : driver.platform().windows()) {
@@ -316,12 +316,12 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
 
   // When: released over the image, at the mouse's place in it (the
   // offset of the press in the dragged rectangle)
-  ASSERT_TRUE(image->send(mouse(mouse_up, {15, 18}, 0)).has_value());
+  ASSERT_TRUE(image->send(mouse(msg_mouse_up, {15, 18}, 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::int32_t popupsAfter = -1;
   (void)driver.window("Drag").find("source").run(
       [&](BView& view) { popupsAfter = view.Window()->CountPopups(); });
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -388,7 +388,7 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32("modifiers", 0);
-    if (what == mouse_down) {
+    if (what == msg_mouse_down) {
       (void)message.add_int32("clicks", 1);
     }
     return message;
@@ -411,17 +411,17 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
 
     // When: the last event quits the window; nothing is sent after it
     ASSERT_TRUE(
-        platformWindow->send(mouse(mouse_down, {25, 28}, 1)).has_value());
+        platformWindow->send(mouse(msg_mouse_down, {25, 28}, 1)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
     ASSERT_TRUE(
-        platformWindow->send(mouse(mouse_moved, {170, 30}, 1)).has_value());
+        platformWindow->send(mouse(msg_mouse_moved, {170, 30}, 1)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
     if (onExit) {
-      ASSERT_TRUE(
-          platformWindow->send(mouse(mouse_moved, {350, 30}, 1)).has_value());
+      ASSERT_TRUE(platformWindow->send(mouse(msg_mouse_moved, {350, 30}, 1))
+                      .has_value());
     } else {
       ASSERT_TRUE(
-          platformWindow->send(mouse(mouse_up, {170, 30}, 0)).has_value());
+          platformWindow->send(mouse(msg_mouse_up, {170, 30}, 0)).has_value());
     }
     ended.push_back(window.wait_for_looper_quit(5s).has_value());
     quits.push_back(quitCount);
@@ -485,7 +485,7 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
       driver.drag(driver.window("From"), {20, 20}, {320, 400}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   for (const Messenger& window : {from, to}) {
-    ASSERT_TRUE(window.send_message(quit_requested).has_value());
+    ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
     ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   }
   text::TextSystem::set_default(nullptr);
@@ -572,7 +572,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   ASSERT_TRUE(driver.drag(ref, {20, 20}, {500, 500}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::size_t drags = ref.platform_window()->system_drags().size();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -587,7 +587,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   EXPECT_EQ(drags, 1u);
 }
 
-// A view that keeps the last simple_data or mime_data dropped on it.
+// A view that keeps the last msg_simple_data or msg_mime_data dropped on it.
 class DropView : public BView {
  public:
   DropView(gfx::Rect frame, Message& dropped)
@@ -595,7 +595,7 @@ class DropView : public BView {
         fDropped(dropped) {}
 
   void message_received(Message* message) override {
-    if (message->what == simple_data || message->what == mime_data) {
+    if (message->what == msg_simple_data || message->what == msg_mime_data) {
       fDropped = *message;
       return;
     }
@@ -611,9 +611,9 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // at once (drop_data): a PNG and two files as a text/uri-list (a Windows
   // path with a space, a Unix path), then a PNG alone; over a view, as
   // the platform reports them.
-  // Success criteria: The first drop reaches the view as simple_data with
+  // Success criteria: The first drop reaches the view as msg_simple_data with
   // the decoded paths "C:/x y.txt" and "/home/u/z" and the image/png
-  // field; the second as mime_data with the image/png bytes; both
+  // field; the second as msg_mime_data with the image/png bytes; both
   // was_dropped().
   // Why it matters: Other programs drag images, links and files; a view
   // must get them by their MIME types (module P4), files as paths as
@@ -639,7 +639,7 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
                                         std::byte{'N'}, std::byte{'G'}};
   const std::string_view uris = "file:///C:/x%20y.txt\r\nfile:///home/u/z\r\n";
   const auto drop = [&](bool files) {
-    Message position(drop_position);
+    Message position(msg_drop_position);
     (void)position.add_point("where", {50, 50});
     Message data(extension::drop_data);
     (void)data.add_point("where", {50, 50});
@@ -648,16 +648,16 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
       (void)data.add_data("text/uri-list", TypeCode::mime,
                           std::as_bytes(std::span(uris)));
     }
-    Message complete(drop_complete);
+    Message complete(msg_drop_complete);
     (void)complete.add_point("where", {50, 50});
     for (const Message* event : {&position, &data, &complete}) {
       ASSERT_TRUE(platform->send(*event).has_value());
     }
-    ASSERT_TRUE(platform->send(Message(drop_begin)).has_value());
+    ASSERT_TRUE(platform->send(Message(msg_drop_begin)).has_value());
   };
 
   // When
-  ASSERT_TRUE(platform->send(Message(drop_begin)).has_value());
+  ASSERT_TRUE(platform->send(Message(msg_drop_begin)).has_value());
   drop(true);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)driver.window("In").find("drop").run(
@@ -666,17 +666,17 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)driver.window("In").find("drop").run(
       [&](BView&) { imageOnly = dropped; });
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(withFiles.what, simple_data);
+  EXPECT_EQ(withFiles.what, msg_simple_data);
   EXPECT_TRUE(withFiles.was_dropped());
   EXPECT_EQ(withFiles.get_string("paths", ""), "C:/x y.txt");
   EXPECT_EQ(withFiles.find_string("paths", 1).value_or(""), "/home/u/z");
   EXPECT_TRUE(withFiles.has_data("image/png", TypeCode::mime));
-  EXPECT_EQ(imageOnly.what, mime_data);
+  EXPECT_EQ(imageOnly.what, msg_mime_data);
   EXPECT_TRUE(imageOnly.was_dropped());
   const auto image = imageOnly.find_data("image/png", TypeCode::mime);
   ASSERT_TRUE(image.has_value());
@@ -771,7 +771,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   ASSERT_TRUE(driver.click_at(ref, InText(5, 10)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto clicked = state("a");
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -829,7 +829,7 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
     static_cast<widgets::TextView&>(view).undo(&Clipboard::system());
   });
   const std::string undone = content();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -876,7 +876,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   (void)ref.find("a").run([&](BView& view) {
     content = static_cast<widgets::TextView&>(view).text();
   });
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -1014,7 +1014,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
                   .has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const ListState near = StateOf(ref, "drags");
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 

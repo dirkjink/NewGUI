@@ -120,7 +120,7 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
     view.SetViewBitmap(bitmap, source, {0, 0, 1, 1});
   });
   const auto cleared = images([](BView& view) { view.ClearViewBitmap(); });
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then

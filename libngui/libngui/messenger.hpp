@@ -74,7 +74,7 @@ class NGUI_EXPORT Messenger {
       const Message& message, Message* reply,
       std::chrono::microseconds reply_timeout = infinite_timeout) const;
   /*!< Sends a copy of \a message and waits for the reply,
-       no_reply if the message is destroyed unanswered.
+       msg_no_reply if the message is destroyed unanswered.
        timed_out after \a replyTimeout; invalid_argument on
        the target's own thread, where it would deadlock. */
   std::expected<void, Error> forward_message(
@@ -85,7 +85,7 @@ class NGUI_EXPORT Messenger {
        application passes a scripting message on to a window
        (Looper::detach_current_message()). not_found if the
        looper is gone: the message is destroyed, a waiting
-       sender gets no_reply. */
+       sender gets msg_no_reply. */
 
   std::expected<void, Error> wait_for_looper_quit(
       std::chrono::microseconds timeout = infinite_timeout) const;

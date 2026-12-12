@@ -49,7 +49,7 @@ std::expected<void, Error> add_hey_value(Message& message,
                                          const std::string& value);
 
 // \a reply as hey prints it: "Reply Message(B_REPLY):" and a line per item;
-// property tables of get_supported_suites as a table.
+// property tables of msg_get_supported_suites as a table.
 NGUI_EXPORT
 std::string describe_reply(const Message& reply);
 

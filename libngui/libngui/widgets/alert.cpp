@@ -217,10 +217,11 @@ class AlertIconView : public BView {
 // Presses the button whose key was typed (Haiku's _BAlertFilter_).
 class Alert::KeyFilter : public MessageFilter {
  public:
-  explicit KeyFilter(Alert* alert) : MessageFilter(key_down), alert_(alert) {}
+  explicit KeyFilter(Alert* alert)
+      : MessageFilter(msg_key_down), alert_(alert) {}
 
   FilterResult filter(Message* message, Handler** /* target*/) override {
-    if (message->what != key_down) {
+    if (message->what != msg_key_down) {
       return FilterResult::dispatch;
     }
 
@@ -365,7 +366,7 @@ void Alert::message_received(Message* message) {
     done_(which);
   }
 
-  (void)post_message(ngui::quit_requested);
+  (void)post_message(msg_quit_requested);
 }
 
 void Alert::add_button(std::string_view label, char key) {

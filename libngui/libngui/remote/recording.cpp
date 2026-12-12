@@ -303,10 +303,10 @@ void record_window_state(BWindow& window, const gfx::Rect& frame, float scale) {
   if (event.window < 0) {
     return;
   }
-  event.message = Message(window_moved);
+  event.message = Message(msg_window_moved);
   (void)event.message.add_point("where", {frame.x0, frame.y0});
   write(*recorder, event);
-  event.message = Message(window_resized);
+  event.message = Message(msg_window_resized);
   (void)event.message.add_float("width", frame.width());
   (void)event.message.add_float("height", frame.height());
   (void)event.message.add_float("be:scale", scale);
@@ -314,12 +314,13 @@ void record_window_state(BWindow& window, const gfx::Rect& frame, float scale) {
 }
 
 bool is_typing(std::uint32_t what) {
-  return what == key_down || what == key_up || what == input_method_event;
+  return what == msg_key_down || what == msg_key_up ||
+         what == msg_input_method_event;
 }
 
 Message mask_typing(const Message& event) {
   Message masked(event);
-  if (event.what == key_down || event.what == key_up) {
+  if (event.what == msg_key_down || event.what == msg_key_up) {
     const auto modifiers = BModifierFlags::from_raw(
         static_cast<std::uint32_t>(event.get_int32("modifiers", 0)));
     const bool shortcut = modifiers.has(BModifier::Command) ||
@@ -333,7 +334,7 @@ Message mask_typing(const Message& event) {
     if (event.has_int32("key")) {
       (void)masked.replace_int32("key", 0);
     }
-  } else if (event.what == input_method_event) {
+  } else if (event.what == msg_input_method_event) {
     if (const auto text = event.find_string("be:string")) {
       const std::string original(*text);
       (void)masked.replace_string("be:string", bullets(original));

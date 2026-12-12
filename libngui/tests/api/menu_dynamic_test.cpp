@@ -171,7 +171,7 @@ DynamicState Ask(const Messenger& window) {
 }
 
 void Key(const Messenger& window, char byte, BModifierFlags modifiers = {}) {
-  Message message(key_down);
+  Message message(msg_key_down);
   (void)message.add_string("bytes", std::string(1, byte));
   (void)message.add_int32("modifiers",
                           static_cast<std::int32_t>(modifiers.raw()));
@@ -202,7 +202,7 @@ TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
   Key(window, keys::kEscape);
   Key(window, keys::kEscape, BModifier::Command);
   const DynamicState again = Ask(window);
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
@@ -252,7 +252,7 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
        closed = Ask(window)) {
     std::this_thread::sleep_for(10ms);
   }
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then

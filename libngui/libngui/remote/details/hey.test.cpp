@@ -68,13 +68,13 @@ TEST(HeyTest, CommandsBecomeScriptingMessages) {
   // a bare reverse index with BRect; a range in brackets; a string, a
   // bool, an integer and a float as values; create with "with … and …";
   // count and getsuites; an rgb_color.
-  // Success criteria: The verbs become get_property … get_supported_suites;
-  // the specifiers are added in the order they are read, so that the last
-  // word ("Window 0") is resolved first; each specifier has its form and
-  // fields as hey makes them ("[1 to 3]" is index 1, range 2); the values
-  // land in "data" or the named fields with their types.
-  // Why it matters: ngui-hey speaks the language of Haiku's hey
-  // (specification 20.7); scripts written for hey must mean the same.
+  // Success criteria: The verbs become msg_get_property …
+  // msg_get_supported_suites; the specifiers are added in the order they are
+  // read, so that the last word ("Window 0") is resolved first; each specifier
+  // has its form and fields as hey makes them ("[1 to 3]" is index 1, range 2);
+  // the values land in "data" or the named fields with their types. Why it
+  // matters: ngui-hey speaks the language of Haiku's hey (specification 20.7);
+  // scripts written for hey must mean the same.
   //
   // When
   const auto title = parse("get Title of Window 0");
@@ -94,7 +94,7 @@ TEST(HeyTest, CommandsBecomeScriptingMessages) {
 
   // Then
   ASSERT_TRUE(title.has_value()) << title.error().message;
-  EXPECT_EQ(title->what, get_property);
+  EXPECT_EQ(title->what, msg_get_property);
   EXPECT_EQ(title->current_specifier_index(), 1);
   EXPECT_EQ(specifier_at(*title, 0).what, direct_specifier);
   EXPECT_EQ(specifier_at(*title, 0).get_string("property", ""), "Title");
@@ -107,13 +107,13 @@ TEST(HeyTest, CommandsBecomeScriptingMessages) {
   EXPECT_EQ(specifier_at(*quoted, 2).get_string("name", ""), "Settings");
 
   ASSERT_TRUE(frame.has_value()) << frame.error().message;
-  EXPECT_EQ(frame->what, set_property);
+  EXPECT_EQ(frame->what, msg_set_property);
   EXPECT_EQ(specifier_at(*frame, 1).what, reverse_index_specifier);
   EXPECT_EQ(specifier_at(*frame, 1).get_int32("index", 0), 1);
   EXPECT_EQ(frame->get_rect("data", {}), (gfx::Rect{10, 20, 110, 220}));
 
   ASSERT_TRUE(range.has_value()) << range.error().message;
-  EXPECT_EQ(range->what, execute_property);
+  EXPECT_EQ(range->what, msg_execute_property);
   EXPECT_EQ(specifier_at(*range, 0).what, range_specifier);
   EXPECT_EQ(specifier_at(*range, 0).get_int32("index", 0), 1);
   EXPECT_EQ(specifier_at(*range, 0).get_int32("range", 0), 2);
@@ -124,14 +124,14 @@ TEST(HeyTest, CommandsBecomeScriptingMessages) {
   EXPECT_EQ(real->get_float("data", 0), 1.5f);
 
   ASSERT_TRUE(created.has_value()) << created.error().message;
-  EXPECT_EQ(created->what, create_property);
+  EXPECT_EQ(created->what, msg_create_property);
   EXPECT_EQ(specifier_at(*created, 0).get_string("property", ""), "Item");
   EXPECT_EQ(created->get_string("name", ""), "Five");
   EXPECT_EQ(created->get_int32("index", 0), 4);
 
-  EXPECT_EQ(count->what, count_properties);
+  EXPECT_EQ(count->what, msg_count_properties);
   EXPECT_EQ(specifier_at(*count, 0).get_string("property", ""), "Window");
-  EXPECT_EQ(suites->what, get_supported_suites);
+  EXPECT_EQ(suites->what, msg_get_supported_suites);
   EXPECT_FALSE(suites->has_specifiers());
   EXPECT_EQ(color->get_color("data", {}), (gfx::Color{1, 0, 0, 1}));
 }
@@ -209,18 +209,19 @@ TEST(HeyTest, RepliesArePrintedAsHeyDoes) {
   // shell can use.
   //
   // Given
-  Message reply(ngui::reply);
+  Message reply(msg_reply);
   (void)reply.add_string("result", "Settings");
   (void)reply.add_int32("error", 0);
   (void)reply.add_rect("frame", {0, 0, 10, 20});
-  const std::vector<PropertyInfoEntry> table = {{"Title",
-                                                 {get_property, set_property},
-                                                 {direct_specifier},
-                                                 "Its title.",
-                                                 0,
-                                                 {TypeCode::string}}};
+  const std::vector<PropertyInfoEntry> table = {
+      {"Title",
+       {msg_get_property, msg_set_property},
+       {direct_specifier},
+       "Its title.",
+       0,
+       {TypeCode::string}}};
   (void)reply.add_message("messages", PropertyInfo(table).to_message());
-  Message selection(ngui::reply);
+  Message selection(msg_reply);
   (void)selection.add_int32("result", 1);
   (void)selection.add_int32("result", 3);
 
@@ -331,7 +332,7 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   const HeyRun missing = run_hey("-s no-such-app get Title of Window 0");
   const HeyRun bad = run_hey("-s nh-test jump Title");
   app.disable_remote_control();
-  (void)window_messenger.send_message(quit_requested);
+  (void)window_messenger.send_message(msg_quit_requested);
   (void)window_messenger.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
   std::filesystem::remove_all(runtime, ignored);

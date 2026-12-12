@@ -401,7 +401,7 @@ bool MenuTracker::track_key(std::uint32_t what, std::string_view bytes) {
     return false;
   }
 
-  if (what == ngui::key_down && !bytes.empty()) {
+  if (what == msg_key_down && !bytes.empty()) {
     widgets::Menu* menu = deepest_shown_menu();
     if (menu == nullptr) {
       menu = bar_;

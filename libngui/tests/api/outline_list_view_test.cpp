@@ -566,21 +566,21 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Messenger window = *Looper::run(std::make_unique<OutlineWindow>());
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   (void)window.send_message(activated);
   widgets::OutlineListView probe("probe");
   const float indent = probe.Look().default_item_spacing(fixed);
   const auto click = [&](float x, std::int32_t item) {
-    for (std::uint32_t what : {mouse_down, mouse_up}) {
+    for (std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
       Message message(what);
       (void)message.add_point("where", {x, static_cast<float>(item) * 17 + 8});
-      (void)message.add_int32("buttons", what == mouse_down ? 1 : 0);
+      (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
       (void)window.send_message(message);
     }
   };
   const auto key = [&](char byte) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     (void)window.send_message(message);
   };
@@ -624,7 +624,7 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   EXPECT_EQ(leaf.second, "Support");
   EXPECT_EQ(leaf.first, collapsed.first);
 
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 }

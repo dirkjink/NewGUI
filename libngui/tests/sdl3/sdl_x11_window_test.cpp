@@ -106,7 +106,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
     }
     std::this_thread::sleep_for(20ms);
   }
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   XCloseDisplay(display);
 
@@ -218,9 +218,9 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   const bool twoBelow = waitUntilBelow(twoHandle, oneHandle);
   const bool oneSent = AskSendBehind(one, Messenger());
   const bool oneBelow = waitUntilBelow(oneHandle, twoHandle);
-  (void)one.send_message(quit_requested);
+  (void)one.send_message(msg_quit_requested);
   (void)one.wait_for_looper_quit(5s);
-  (void)two.send_message(quit_requested);
+  (void)two.send_message(msg_quit_requested);
   (void)two.wait_for_looper_quit(5s);
   XCloseDisplay(display);
 
@@ -286,7 +286,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
     }
     XFree(data);
   }
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   XCloseDisplay(display);
 
@@ -348,7 +348,7 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
       std::this_thread::sleep_for(20ms);
     }
   }
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   XCloseDisplay(display);
 

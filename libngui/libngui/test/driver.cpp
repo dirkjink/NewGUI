@@ -404,7 +404,7 @@ Driver::Driver(Application& app) : app_(app) {
 
 Driver::~Driver() {
   if (runner_.joinable()) {
-    (void)app_messenger().send_message(quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
     runner_.join();
   }
 }
@@ -577,15 +577,15 @@ std::expected<void, Error> Driver::click(const ViewRef& view,
   const gfx::Point middle{(frame->x0 + frame->x1) / 2,
                           (frame->y0 + frame->y1) / 2};
   window->activate();
-  if (auto moved = mouse(window, mouse_moved, middle, 0, 0);
+  if (auto moved = mouse(window, msg_mouse_moved, middle, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, mouse_down, middle, buttons, clicks);
+  if (auto down = mouse(window, msg_mouse_down, middle, buttons, clicks);
       !down.has_value()) {
     return down;
   }
-  return mouse(window, mouse_up, middle, 0, 0);
+  return mouse(window, msg_mouse_up, middle, 0, 0);
 }
 
 std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
@@ -599,15 +599,15 @@ std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
   if (!window->is_popup()) {
     window->activate();
   }
-  if (auto moved = mouse(window, mouse_moved, where, 0, 0);
+  if (auto moved = mouse(window, msg_mouse_moved, where, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, mouse_down, where, buttons, clicks);
+  if (auto down = mouse(window, msg_mouse_down, where, buttons, clicks);
       !down.has_value()) {
     return down;
   }
-  return mouse(window, mouse_up, where, 0, 0);
+  return mouse(window, msg_mouse_up, where, 0, 0);
 }
 
 std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
@@ -620,10 +620,12 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
   if (!window->is_popup()) {
     window->activate();
   }
-  if (auto moved = mouse(window, mouse_moved, from, 0, 0); !moved.has_value()) {
+  if (auto moved = mouse(window, msg_mouse_moved, from, 0, 0);
+      !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, mouse_down, from, 1, 1); !down.has_value()) {
+  if (auto down = mouse(window, msg_mouse_down, from, 1, 1);
+      !down.has_value()) {
     return down;
   }
   steps = std::max(steps, 1);
@@ -631,11 +633,12 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
     const float t = static_cast<float>(i) / static_cast<float>(steps);
     const gfx::Point at{from.x + (to.x - from.x) * t,
                         from.y + (to.y - from.y) * t};
-    if (auto moved = mouse(window, mouse_moved, at, 1, 0); !moved.has_value()) {
+    if (auto moved = mouse(window, msg_mouse_moved, at, 1, 0);
+        !moved.has_value()) {
       return moved;
     }
   }
-  return mouse(window, mouse_up, to, 0, 0);
+  return mouse(window, msg_mouse_up, to, 0, 0);
 }
 
 std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
@@ -650,11 +653,11 @@ std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
   }
   const gfx::Point middle{(frame->x0 + frame->x1) / 2,
                           (frame->y0 + frame->y1) / 2};
-  if (auto moved = mouse(window, mouse_moved, middle, 0, 0);
+  if (auto moved = mouse(window, msg_mouse_moved, middle, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  Message wheel(mouse_wheel_changed);
+  Message wheel(msg_mouse_wheel_changed);
   (void)wheel.add_int64("when", Clock::get_default().now().count());
   (void)wheel.add_float("be:wheel_delta_x", dx);
   (void)wheel.add_float("be:wheel_delta_y", dy);
@@ -763,11 +766,11 @@ std::expected<void, Error> Driver::replay_event(
     return target.send_message(message);
   }
   // the window system's own idea of the window, as before such an event
-  if (event.message.what == window_moved) {
+  if (event.message.what == msg_window_moved) {
     headless->move_to(
         event.message.get_point("where", headless->frame().left_top()));
   }
-  if (event.message.what == window_resized) {
+  if (event.message.what == msg_window_resized) {
     const gfx::Rect frame = headless->frame();
     headless->resize_to({event.message.get_float("width", frame.width()),
                          event.message.get_float("height", frame.height())});
@@ -796,14 +799,14 @@ platform::HeadlessWindow* Driver::key_window() const {
 std::expected<void, Error> Driver::send_key(platform::HeadlessWindow* window,
                                             std::string_view bytes,
                                             BModifierFlags modifiers) {
-  for (const std::uint32_t what : {key_down, key_up}) {
+  for (const std::uint32_t what : {msg_key_down, msg_key_up}) {
     Message key(what);
     (void)key.add_int64("when", Clock::get_default().now().count());
     (void)key.add_int32("key", 0);
     (void)key.add_int32("modifiers",
                         static_cast<std::int32_t>(modifiers.raw()));
     (void)key.add_string("bytes", bytes);
-    if (what == key_down) {
+    if (what == msg_key_down) {
       (void)key.add_int32("be:key_repeat", 0);
     }
     if (auto sent = window->send(key); !sent.has_value()) {
@@ -825,7 +828,7 @@ std::expected<void, Error> Driver::mouse(platform::HeadlessWindow* window,
   (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
   (void)message.add_int32("buttons", buttons);
   (void)message.add_int32("modifiers", 0);
-  if (what == mouse_down) {
+  if (what == msg_mouse_down) {
     (void)message.add_int32("clicks", clicks);
   }
   return window->send(message);

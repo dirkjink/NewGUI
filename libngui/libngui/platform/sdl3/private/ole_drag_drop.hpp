@@ -25,8 +25,9 @@ namespace ngui::platform::details {
 using ScreenToContent = std::function<gfx::Point(long x, long y)>;
 
 // Replaces the drop target of the window \a hwnd (an HWND) by one that sends
-// drop_begin, drop_position, drop_data and drop_complete to \a target, at
-// points of its content in logical pixels (device pixels divided by what
+// msg_drop_begin, msg_drop_position, drop_data and msg_drop_complete to \a
+// target, at points of its content in logical pixels (device pixels divided by
+// what
 // \a density gives). Returns what revoke_drop_target() takes, or nullptr if
 // OLE refuses.
 void* register_drop_target(void* hwnd, Messenger target,

@@ -132,7 +132,8 @@ class DropWindow : public BWindow {
             done_(done) {}
 
       void message_received(Message* message) override {
-        if (message->what == simple_data || message->what == mime_data) {
+        if (message->what == msg_simple_data ||
+            message->what == msg_mime_data) {
           std::scoped_lock guard(fLock);
           fDropped = *message;
           done_ = true;
@@ -338,7 +339,7 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
   // KiB (INCR).
   // Success criteria: The window answers the position with XdndStatus
   // (accepted) and the drop with XdndFinished (accepted, copy); the view
-  // gets simple_data, was_dropped(), with the path "/tmp/a b.txt",
+  // gets msg_simple_data, was_dropped(), with the path "/tmp/a b.txt",
   // text/plain "hi" (UTF-8 before the other text) and all of the PNG's
   // bytes as image/png. Skipped without an X server.
   // Why it matters: SDL takes only files and text on X11; NewGUI's
@@ -433,7 +434,7 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
             source.Intern("XdndActionCopy"));
   ASSERT_TRUE(done);
   std::scoped_lock guard(lock);
-  EXPECT_EQ(dropped.what, simple_data);
+  EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_TRUE(dropped.was_dropped());
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a b.txt");
   const auto text = dropped.find_data("text/plain", TypeCode::mime);
@@ -456,7 +457,7 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
   // right after the drop XdndLeave, before it serves the request for the
   // data.
   // Success criteria: The window answers the drop with XdndFinished
-  // (accepted); the view gets simple_data with the path "/tmp/a.zip".
+  // (accepted); the view gets msg_simple_data with the path "/tmp/a.zip".
   // Skipped without an X server.
   // Why it matters: Under GNOME, programs of SDL's X11 driver get drags
   // from Wayland programs (Nautilus) through Mutter, which ends its grab
@@ -514,7 +515,7 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
   EXPECT_EQ(finished.data.l[1] & 1, 1);
   ASSERT_TRUE(done);
   std::scoped_lock guard(lock);
-  EXPECT_EQ(dropped.what, simple_data);
+  EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a.zip");
 }
 
@@ -532,7 +533,7 @@ class DragWindow : public BWindow {
             fDragged(dragged) {}
 
       void MouseDown(gfx::Point /* where*/) override {
-        Message message(simple_data);
+        Message message(msg_simple_data);
         const std::string_view hello = "hello";
         const std::string png = BigPng();
         (void)message.add_data("text/plain", TypeCode::mime,
@@ -1320,7 +1321,7 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   // text/uri-list with file:///tmp/b.txt onto the window and drops it.
   // Success criteria: The first drop is not finished; the window answers
   // the second drop with XdndFinished (accepted), and the view gets
-  // simple_data with the path "/tmp/b.txt". Skipped without an X server.
+  // msg_simple_data with the path "/tmp/b.txt". Skipped without an X server.
   // Why it matters: The window kept the stopped transfer's state: it took
   // the next source's data for a piece of the old transfer, so every later
   // drop arrived empty, and it ignored every later leave, until the window
@@ -1393,7 +1394,7 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   EXPECT_EQ(finished.data.l[1] & 1, 1);
   ASSERT_TRUE(done);
   std::scoped_lock guard(lock);
-  EXPECT_EQ(dropped.what, simple_data);
+  EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/b.txt");
 }
 

@@ -231,20 +231,20 @@ class RunningList {
     Clock::set_default(&fClock);
     text::TextSystem::set_default(&fText);
     fWindow = *Looper::run(std::make_unique<ListWindow>(type, disableItem2));
-    Message activated(window_activated);
+    Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
     EXPECT_TRUE(fWindow.send_message(activated).has_value());
   }
 
   ~RunningList() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
 
   void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
@@ -262,8 +262,8 @@ class RunningList {
   }
 
   void Click(std::int32_t item, BModifierFlags modifiers = {}) {
-    Mouse(mouse_down, item, 1, modifiers);
-    Mouse(mouse_up, item, 0, modifiers);
+    Mouse(msg_mouse_down, item, 1, modifiers);
+    Mouse(msg_mouse_up, item, 0, modifiers);
     fClock.advance(1s);
   }
 
@@ -311,14 +311,14 @@ TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
   RunningList list(widgets::ListViewType::single_selection);
 
   // When
-  list.Mouse(mouse_down, 1, 1);
-  list.Mouse(mouse_up, 1, 0);
+  list.Mouse(msg_mouse_down, 1, 1);
+  list.Mouse(msg_mouse_up, 1, 0);
   list.Click(1);
   const std::vector<std::string> clicked = list.Received();
-  list.Mouse(mouse_down, 0, 1);
-  list.Mouse(mouse_moved, 2, 1);
+  list.Mouse(msg_mouse_down, 0, 1);
+  list.Mouse(msg_mouse_moved, 2, 1);
   const std::vector<std::string> pressed = list.Received();
-  list.Mouse(mouse_up, 2, 0);
+  list.Mouse(msg_mouse_up, 2, 0);
   const std::vector<std::string> released = list.Received();
   list.Key(std::string(1, keys::kDownArrow));
   float down = -1;
@@ -768,11 +768,11 @@ TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   //
   // Given
   const Messenger window = *Looper::run(std::make_unique<ShrinkingWindow>());
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   EXPECT_TRUE(window.send_message(activated).has_value());
   const auto key = [&window](char byte) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     (void)message.add_int32(
         "modifiers",
@@ -791,7 +791,7 @@ TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   key(keys::kUpArrow);
   key(keys::kDownArrow);
   const Message afterMore = ask();
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then

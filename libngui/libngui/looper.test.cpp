@@ -33,13 +33,13 @@ constexpr std::uint32_t marker = four_char_code("MARK");
 
 // Quits the looper behind \a messenger and waits until it is destroyed.
 void quit_and_wait(const Messenger& messenger) {
-  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
 }
 
 TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
   // What is tested: 100 messages sent from the test thread to a running
-  // looper, then quit_requested.
+  // looper, then msg_quit_requested.
   // Success criteria: They arrive in order, all on one thread that is not
   // the sender's; after the quit the looper object is destroyed on that
   // same thread, the messenger is invalid and sending fails with not_found.
@@ -131,9 +131,9 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
 }
 
 TEST(LooperTest, QuitRequestedMayRefuse) {
-  // What is tested: quit_requested sent synchronously to a looper whose
+  // What is tested: msg_quit_requested sent synchronously to a looper whose
   // quit_requested() says no the first time and yes the second.
-  // Success criteria: The first reply is reply with "result" false and
+  // Success criteria: The first reply is msg_reply with "result" false and
   // the looper keeps running; the second reply says true and the looper
   // ends.
   // Why it matters: A window asks the user before it closes; the sender
@@ -149,14 +149,15 @@ TEST(LooperTest, QuitRequestedMayRefuse) {
   Message second;
 
   // When
-  ASSERT_TRUE(looper.send_message(Message(quit_requested), &first).has_value());
+  ASSERT_TRUE(
+      looper.send_message(Message(msg_quit_requested), &first).has_value());
   const bool still_running = looper.is_valid();
   ASSERT_TRUE(
-      looper.send_message(Message(quit_requested), &second).has_value());
+      looper.send_message(Message(msg_quit_requested), &second).has_value());
   ASSERT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 
   // Then
-  EXPECT_EQ(first.what, reply);
+  EXPECT_EQ(first.what, msg_reply);
   EXPECT_FALSE(first.get_bool("result", true));
   EXPECT_TRUE(first.is_reply());
   EXPECT_TRUE(still_running);
@@ -195,7 +196,7 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   std::vector<std::uint32_t> last(4, 0);
   std::vector<std::uint32_t> count(4, 0);
   for (const std::string& entry : record->Received()) {
-    if (entry == "looper:" + std::to_string(quit_requested)) {
+    if (entry == "looper:" + std::to_string(msg_quit_requested)) {
       continue;
     }
     const auto what = static_cast<std::uint32_t>(std::stoul(entry.substr(7)));

@@ -130,7 +130,7 @@ class EventApp {
   }
 
   ~EventApp() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
   }
 
@@ -151,7 +151,7 @@ class EventApp {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
-    if (what == mouse_down) {
+    if (what == msg_mouse_down) {
       (void)message.add_int32("clicks", 1);
     }
     (void)fDriver.window("Events").platform_window()->send(message);
@@ -197,13 +197,13 @@ TEST(EventMaskTest, ListenersHearTheMouseEverywhere) {
   });
 
   // When
-  app.Mouse(mouse_down, {250, 50}, 1);
-  app.Mouse(mouse_moved, {260, 40}, 1);
-  app.Mouse(mouse_up, {260, 40}, 0);
+  app.Mouse(msg_mouse_down, {250, 50}, 1);
+  app.Mouse(msg_mouse_moved, {260, 40}, 1);
+  app.Mouse(msg_mouse_up, {260, 40}, 0);
   const std::vector<std::string> listened = app.Events().Take();
   app.OnView("left", [](BView& view) { view.SetEventMask({}); });
-  app.Mouse(mouse_down, {250, 50}, 1);
-  app.Mouse(mouse_up, {250, 50}, 0);
+  app.Mouse(msg_mouse_down, {250, 50}, 1);
+  app.Mouse(msg_mouse_up, {250, 50}, 0);
   const std::vector<std::string> alone = app.Events().Take();
 
   // Then
@@ -235,10 +235,10 @@ TEST(EventMaskTest, ListenersHearTheKeysBesidesTheFocus) {
   (void)app.Drive().key('a');
   (void)app.Drive().wait_for_idle();
   const std::vector<std::string> first = app.Events().Take();
-  app.Mouse(mouse_down, {150, 50}, 1);
+  app.Mouse(msg_mouse_down, {150, 50}, 1);
   (void)app.Drive().key('b');
   (void)app.Drive().wait_for_idle();
-  app.Mouse(mouse_up, {150, 50}, 0);
+  app.Mouse(msg_mouse_up, {150, 50}, 0);
   (void)app.Drive().key('c');
   (void)app.Drive().wait_for_idle();
   const std::vector<std::string> pressed = app.Events().Take();
@@ -278,9 +278,9 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   };
 
   // When
-  app.Mouse(mouse_down, {250, 50}, 1);
+  app.Mouse(msg_mouse_down, {250, 50}, 1);
   app.OnView("left", [&](BView& view) { view.GetMouse(&location, &buttons); });
-  app.Mouse(mouse_up, {250, 50}, 0);
+  app.Mouse(msg_mouse_up, {250, 50}, 0);
   drawsBefore = draws();
   app.OnView("left", [](BView& view) { view.DelayedInvalidate(100ms); });
   (void)app.Drive().advance(50ms);
@@ -313,15 +313,15 @@ TEST(EventMaskTest, ARectangleFollowsTheMouse) {
   };
 
   // When
-  app.Mouse(mouse_moved, {20, 20}, 0);
+  app.Mouse(msg_mouse_moved, {20, 20}, 0);
   app.OnView("left",
              [](BView& view) { view.BeginRectTracking({10, 10, 30, 30}); });
-  app.Mouse(mouse_moved, {25, 27}, 0);
+  app.Mouse(msg_mouse_moved, {25, 27}, 0);
   const bool moved = hasEdge("[15 17 35 18]");
   app.OnView("left", [](BView& view) {
     view.BeginRectTracking({10, 10, 10, 10}, BRectTracking::Corner);
   });
-  app.Mouse(mouse_moved, {40, 50}, 0);
+  app.Mouse(msg_mouse_moved, {40, 50}, 0);
   const bool band = hasEdge("[10 10 40 11]");
   app.OnView("left", [](BView& view) { view.EndRectTracking(); });
   const bool after = hasEdge("[10 10 40 11]");

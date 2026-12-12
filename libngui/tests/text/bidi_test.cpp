@@ -447,7 +447,7 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
           gfx::Rect{0, 0, 300, 1400}, "text", gfx::Rect{0, 0, 300, 1400})));
   view->set_text(content);
   view->MakeFocus(true);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   const gfx::extension::Caps caps;
@@ -638,12 +638,12 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
   text::TextSystem::set_default(text.get());
   const std::string content = std::string(kShalom) + " abc";
   const Messenger window = *Looper::run(std::make_unique<TextWindow>(content));
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   EXPECT_TRUE(window.send_message(activated).has_value());
   using State = std::tuple<std::string, std::int32_t, std::int32_t>;
   const auto press = [&window](char key) -> std::optional<State> {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, key));
     (void)message.add_int32(
         "modifiers",
@@ -670,7 +670,7 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
     states.push_back(*state);
   }
   if (answered) {
-    (void)window.send_message(quit_requested);
+    (void)window.send_message(msg_quit_requested);
     (void)window.wait_for_looper_quit(5s);
   } else {
     // the window's thread still uses it

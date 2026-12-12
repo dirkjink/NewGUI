@@ -20,7 +20,7 @@ namespace ngui::details {
     from any thread. */
 std::string app_signature();
 
-/*! Whether the application is active (app_activated), true until it is
+/*! Whether the application is active (msg_app_activated), true until it is
     told otherwise; from any thread. Floating windows (BWindowFeel::
     FloatingApp) show only while it is. */
 bool app_is_active();

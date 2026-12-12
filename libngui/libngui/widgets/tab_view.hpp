@@ -139,7 +139,7 @@ class NGUI_EXPORT TabView : public BView {
   /*!< Selects the first tab if none is; places the pages
        below the tabs at the height of the window's look. */
   void message_received(Message* message) override;
-  /*!< look_changed: places the pages below the tabs at
+  /*!< msg_look_changed: places the pages below the tabs at
        the new look's height. */
   void KeyDown(std::string_view bytes) override;
   /*!< Arrows move the focus tab; Enter and Space select

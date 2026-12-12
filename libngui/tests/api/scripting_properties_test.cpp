@@ -106,7 +106,7 @@ class Session {
   }
 
   ~Session() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
@@ -119,12 +119,12 @@ class Session {
   }
 
   Message Get(std::vector<Target> path) {
-    return Ask(Script(get_property, std::move(path)));
+    return Ask(Script(msg_get_property, std::move(path)));
   }
 
   template <typename Add>
   Message Set(std::vector<Target> path, Add add) {
-    Message message = Script(set_property, std::move(path));
+    Message message = Script(msg_set_property, std::move(path));
     add(message);
     return Ask(message);
   }
@@ -161,7 +161,7 @@ TEST(ScriptingPropertiesTest, TheApplicationAndItsWindowsAnswer) {
 
   // When
   const Message name = session.Get({{"Name"}});
-  const Message count = session.Ask(Script(count_properties, {{"Window"}}));
+  const Message count = session.Ask(Script(msg_count_properties, {{"Window"}}));
   const Message byIndex = session.Get({{"Title"}, {"Window", {}, 0}});
   const Message frame = session.Get({{"Frame"}, kSettings});
   const Message retitled =
@@ -170,7 +170,7 @@ TEST(ScriptingPropertiesTest, TheApplicationAndItsWindowsAnswer) {
       });
   const Message byNewName = session.Get({{"Title"}, {"Window", "Preferences"}});
   const Message views = session.Ask(
-      Script(count_properties, {{"View"}, {"Window", "Preferences"}}));
+      Script(msg_count_properties, {{"View"}, {"Window", "Preferences"}}));
   const Message topView =
       session.Get({{"Name"}, {"View", {}, 0}, {"Window", "Preferences"}});
   const Message hidden = session.Get({{"Hidden"}, {"Window", "Preferences"}});
@@ -316,27 +316,27 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript) {
 
   // When
   const Message items =
-      session.Ask(Script(count_properties, {{"Item"}, list, kSettings}));
+      session.Ask(Script(msg_count_properties, {{"Item"}, list, kSettings}));
   (void)session.Set({{"Selection", {}, 1}, list, kSettings}, select(true));
   (void)session.Set({{"Selection", {}, 3}, list, kSettings}, select(true));
   const std::vector<std::int32_t> both = selection();
-  const Message count =
-      session.Ask(Script(count_properties, {{"Selection"}, list, kSettings}));
+  const Message count = session.Ask(
+      Script(msg_count_properties, {{"Selection"}, list, kSettings}));
   (void)session.Set({{"Selection", {}, 1}, list, kSettings}, select(false));
   const std::vector<std::int32_t> third = selection();
-  const Message executed =
-      session.Ask(Script(execute_property, {{"Item", {}, 2}, list, kSettings}));
+  const Message executed = session.Ask(
+      Script(msg_execute_property, {{"Item", {}, 2}, list, kSettings}));
   const std::vector<std::int32_t> second = selection();
-  Message range(set_property);
+  Message range(msg_set_property);
   (void)range.add_specifier("Selection", 0, 2);
   (void)range.add_specifier("View", "list");
   (void)range.add_specifier("Window", "Settings");
   (void)range.add_bool("data", true);
   const Message ranged = session.Ask(range);
   const std::vector<std::int32_t> first = selection();
-  const Message beyond =
-      session.Ask(Script(execute_property, {{"Item", {}, 7}, list, kSettings}));
-  Message tooLong(execute_property);
+  const Message beyond = session.Ask(
+      Script(msg_execute_property, {{"Item", {}, 7}, list, kSettings}));
+  Message tooLong(msg_execute_property);
   (void)tooLong.add_specifier("Item", 1,
                               std::numeric_limits<std::int32_t>::max());
   (void)tooLong.add_specifier("View", "list");

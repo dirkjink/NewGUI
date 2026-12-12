@@ -356,25 +356,25 @@ namespace {
 // indices are those of BView::message_received().
 const std::vector<PropertyInfoEntry> kViewProperties = {
     {"Frame",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Its frame in its parent.",
      0,
      {TypeCode::rect}},
     {"Hidden",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Whether it is hidden.",
      0,
      {TypeCode::boolean}},
     {"Name",
-     {get_property},
+     {msg_get_property},
      {direct_specifier},
      "Its name.",
      0,
      {TypeCode::string}},
     {"View",
-     {count_properties},
+     {msg_count_properties},
      {direct_specifier},
      "How many children it has.",
      0,
@@ -400,8 +400,8 @@ void BView::message_received(Message* message) {
                               specifier->property)
             : -1;
     if (match >= 0 && match <= 3) {
-      const bool get = message->what == get_property;
-      Message reply(ngui::reply);
+      const bool get = message->what == msg_get_property;
+      Message reply(msg_reply);
       std::expected<void, Error> result;
       if (match == 0 && get) {
         result = reply.add_rect("result", Frame());
@@ -438,16 +438,16 @@ void BView::message_received(Message* message) {
 
   // the application's colors changed: drawn anew in them (Haiku's view
   // takes its UI colors anew here)
-  if (message->what == colors_updated) {
+  if (message->what == msg_colors_updated) {
     Invalidate();
     return;
   }
   // the look changed: the window lays out and draws anew already
-  if (message->what == look_changed) {
+  if (message->what == msg_look_changed) {
     return;
   }
 
-  if (message->what == mouse_idle) {
+  if (message->what == msg_mouse_idle) {
     std::shared_ptr<widgets::ToolTip> tip;
     if (GetToolTipAt(message->get_point("where", {0, 0}), &tip)) {
       ShowToolTip(tip);
@@ -457,7 +457,7 @@ void BView::message_received(Message* message) {
     return;
   }
 
-  if (message->what != mouse_wheel_changed) {
+  if (message->what != msg_mouse_wheel_changed) {
     Handler::message_received(message);
     return;
   }

@@ -98,13 +98,13 @@ class RunningColor {
   RunningColor() {
     text::TextSystem::set_default(&fText);
     fWindow = *Looper::run(std::make_unique<ColorWindow>());
-    Message activated(window_activated);
+    Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
     EXPECT_TRUE(fWindow.send_message(activated).has_value());
   }
 
   ~RunningColor() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
@@ -114,7 +114,7 @@ class RunningColor {
   }
 
   void Key(std::string_view bytes, std::int32_t repeats = 0) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("be:key_repeat", repeats);
     send(message);
@@ -242,16 +242,16 @@ TEST(ColorControlTest, TheMouseSetsAComponent) {
   RunningColor control;
 
   // When
-  control.Mouse(mouse_down, {kLeft + 128, 36}, 1);
+  control.Mouse(msg_mouse_down, {kLeft + 128, 36}, 1);
   const ColorState pressed = control.Ask();
-  control.Mouse(mouse_moved, {kLeft, 36}, 1);
-  control.Mouse(mouse_moved, {kLeft - 20, 36}, 1);
+  control.Mouse(msg_mouse_moved, {kLeft, 36}, 1);
+  control.Mouse(msg_mouse_moved, {kLeft - 20, 36}, 1);
   const ColorState dragged = control.Ask();
-  control.Mouse(mouse_up, {kLeft - 20, 36}, 0);
-  control.Mouse(mouse_down, {kLeft + 256, 20}, 1);
-  control.Mouse(mouse_up, {kLeft + 256, 20}, 0);
+  control.Mouse(msg_mouse_up, {kLeft - 20, 36}, 0);
+  control.Mouse(msg_mouse_down, {kLeft + 256, 20}, 1);
+  control.Mouse(msg_mouse_up, {kLeft + 256, 20}, 0);
   const ColorState gray = control.Ask();
-  control.Mouse(mouse_moved, {kLeft + 10, 36}, 0);
+  control.Mouse(msg_mouse_moved, {kLeft + 10, 36}, 0);
   const ColorState hovered = control.Ask();
 
   // Then
@@ -362,8 +362,8 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
       widgets::SystemPalette::index_for_color(
           gfx::Color::from_rgba8(100, 150, 200)));
   control.send(on);
-  control.Mouse(mouse_down, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 1);
-  control.Mouse(mouse_up, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 0);
+  control.Mouse(msg_mouse_down, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 1);
+  control.Mouse(msg_mouse_up, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 0);
   const ColorState clicked = control.Ask();
   control.Key(std::string(1, keys::kRightArrow));
   const ColorState keys = control.Ask();
@@ -399,8 +399,8 @@ TEST(ColorControlTest, ThePalettesRightBorderIsTheLastColumn) {
   (void)on.add_bool("on", true);
   control.send(on);
   const auto click = [&control](gfx::Point where) {
-    control.Mouse(mouse_down, where, 1);
-    control.Mouse(mouse_up, where, 0);
+    control.Mouse(msg_mouse_down, where, 1);
+    control.Mouse(msg_mouse_up, where, 0);
     return control.Ask();
   };
 
@@ -520,7 +520,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::int32_t disabled = ValueOf(ref);
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 

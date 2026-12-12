@@ -377,7 +377,7 @@ class NGUI_EXPORT BView : public Handler {
   /*!< Haiku's SetViewUIColor(): the background is the
        palette's color \a which, tinted (tint_color()), and
        follows the application's colors when they change
-       (colors_updated). */
+       (msg_colors_updated). */
   std::optional<look::ColorRole> ViewUIColor(float* tint = nullptr) const;
   /*!< The UI color of the background and its tint,
        std::nullopt if it is none (SetViewColor()). */
@@ -702,7 +702,7 @@ class NGUI_EXPORT BView : public Handler {
   /*!< The mouse moved; while something is dragged over
        the view, \a dragMessage is the dragged message
        (DragMessage()), or for files and text from another
-       application a simple_data message without its
+       application a msg_simple_data message without its
        content, which comes with the drop; otherwise
        nullptr. */
   virtual void KeyDown(std::string_view bytes);
@@ -727,10 +727,10 @@ class NGUI_EXPORT BView : public Handler {
        (BWindow::SetPulseRate()) while the view has
        BViewFlag::PulseNeeded; nothing by default. */
   void message_received(Message* message) override;
-  /*!< The mouse wheel (mouse_wheel_changed) scrolls it with
+  /*!< The mouse wheel (msg_mouse_wheel_changed) scrolls it with
        its scroll bars; without any, the message goes on
        to the next handler, its parent. A resting mouse
-       (mouse_idle) shows the tooltip of GetToolTipAt();
+       (msg_mouse_idle) shows the tooltip of GetToolTipAt();
        without one, the message goes to the parent.
        Scripting: gets and sets "Frame" and "Hidden", gets
        "Name", counts "View". */

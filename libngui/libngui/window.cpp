@@ -143,9 +143,10 @@ std::vector<ModalWindow> sModalWindows;
 
 // Mouse and keyboard input, which a modal window takes from the others.
 bool IsInput(std::uint32_t what) {
-  return what == mouse_down || what == mouse_up || what == mouse_moved ||
-         what == mouse_wheel_changed || what == key_down || what == key_up ||
-         what == input_method_event;
+  return what == msg_mouse_down || what == msg_mouse_up ||
+         what == msg_mouse_moved || what == msg_mouse_wheel_changed ||
+         what == msg_key_down || what == msg_key_up ||
+         what == msg_input_method_event;
 }
 
 // The deepest visible view at \a point, given in \a view's coordinates.
@@ -477,15 +478,16 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
   // management (minimize, zoom, hide, front, back).
   if (!fFlags.has(BWindowFlag::NotClosable)) {
     AddShortcut('W', BModifier::Command,
-                std::make_unique<Message>(ngui::quit_requested));
+                std::make_unique<Message>(msg_quit_requested));
   }
-  AddShortcut('X', BModifier::Command, std::make_unique<Message>(cut), nullptr);
-  AddShortcut('C', BModifier::Command, std::make_unique<Message>(copy),
+  AddShortcut('X', BModifier::Command, std::make_unique<Message>(msg_cut),
               nullptr);
-  AddShortcut('V', BModifier::Command, std::make_unique<Message>(paste),
+  AddShortcut('C', BModifier::Command, std::make_unique<Message>(msg_copy),
               nullptr);
-  AddShortcut('A', BModifier::Command, std::make_unique<Message>(select_all),
+  AddShortcut('V', BModifier::Command, std::make_unique<Message>(msg_paste),
               nullptr);
+  AddShortcut('A', BModifier::Command,
+              std::make_unique<Message>(msg_select_all), nullptr);
 }
 
 BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
@@ -520,7 +522,7 @@ BWindow::~BWindow() {
   fSurface.reset();
   fPlatformWindow.reset();
   if (fFlags.has(BWindowFlag::QuitOnWindowClose)) {
-    (void)app_messenger().send_message(ngui::quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
   }
 }
 
@@ -1604,8 +1606,8 @@ void BWindow::SetPulseRate(Clock::Time rate) {
     return;
   }
   if (_Pulse(nullptr)) {
-    fPulseRunner =
-        std::make_unique<MessageRunner>(Messenger(this), Message(pulse), rate);
+    fPulseRunner = std::make_unique<MessageRunner>(Messenger(this),
+                                                   Message(msg_pulse), rate);
   }
 }
 
@@ -1614,8 +1616,8 @@ Clock::Time BWindow::PulseRate() const { return fPulseRate; }
 void BWindow::_NeedPulse() {
   // a view with BViewFlag::PulseNeeded came (Haiku's BView::_Attach())
   if (fPulseRunner == nullptr && fPulseRate > Clock::Time::zero()) {
-    fPulseRunner = std::make_unique<MessageRunner>(Messenger(this),
-                                                   Message(pulse), fPulseRate);
+    fPulseRunner = std::make_unique<MessageRunner>(
+        Messenger(this), Message(msg_pulse), fPulseRate);
   }
 }
 
@@ -1687,7 +1689,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
            }))) {
     Messenger modal;
     if (_BlockedByModal(&modal)) {
-      if (message->what == mouse_down) {
+      if (message->what == msg_mouse_down) {
         (void)modal.send_message(kActivateRequest);
       }
       return;
@@ -1708,7 +1710,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
     case details::app_active_changed:
       _ApplyFeel();
       return;
-    case minimize: {
+    case msg_minimize: {
       // from the window system; the hook only for a change
       const bool minimize = message->get_bool("minimize", !fMinimized);
       if (minimize != fMinimized) {
@@ -1716,11 +1718,11 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
       }
       return;
     }
-    case screen_changed:
+    case msg_screen_changed:
       ScreenChanged(message->get_rect("frame", {}),
                     message->get_float("scale", fScale));
       return;
-    case pulse: {
+    case msg_pulse: {
       // Haiku's B_PULSE: the views that need it; the pulse ends once
       // none does
       bool needed = _Pulse(fRoot.get());
@@ -1735,9 +1737,9 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
     case kActivateRequest:
       Activate();
       return;
-    case mouse_down:
-    case mouse_up:
-    case mouse_moved:
+    case msg_mouse_down:
+    case msg_mouse_up:
+    case msg_mouse_moved:
       // with NewGUI's frame: the content's coordinates, and the frame
       // takes what is meant for it
       _ToContent(message);
@@ -1746,11 +1748,11 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
       }
       _MouseEvent(message, fRoot.get());
       return;
-    case key_down:
-    case key_up:
+    case msg_key_down:
+    case msg_key_up:
       _KeyEvent(message);
       return;
-    case input_method_event:
+    case msg_input_method_event:
       // To the focus view, as Haiku's _DetermineTarget(); not while
       // menus are open.
       if (fFocus != nullptr && fMenuTracking == nullptr) {
@@ -1770,11 +1772,11 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
     case widgets::details::mouse_idle_check:
       _MouseIdleCheck();
       return;
-    case drop_begin:
-    case drop_position:
-    case drop_file:
-    case drop_text:
-    case drop_complete:
+    case msg_drop_begin:
+    case msg_drop_position:
+    case msg_drop_file:
+    case msg_drop_text:
+    case msg_drop_complete:
     case platform::extension::drop_data:
       _ToContent(message);
       _DropEvent(message);
@@ -1787,7 +1789,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
         fToolTip->close_if_hidden();
       }
       return;
-    case mouse_wheel_changed:
+    case msg_mouse_wheel_changed:
       // While menus are open, to their tracking (Haiku: to the menu
       // window's view under the mouse).
       if (fMenuTracking != nullptr) {
@@ -1800,7 +1802,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
         fMouseView->message_received(message);
       }
       return;
-    case window_resized: {
+    case msg_window_resized: {
       // the whole window with NewGUI's frame; a window system may report
       // less than the frame (GNOME for a transparent window), the
       // content is then empty, never negative
@@ -1818,7 +1820,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
       _FrameChanged();
       return;
     }
-    case window_moved: {
+    case msg_window_moved: {
       const gfx::Point offset = _ContentOffset();
       const gfx::Point outer = message->get_point(
           "where", {fFrame.x0 - offset.x, fFrame.y0 - offset.y});
@@ -1829,7 +1831,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
       FrameMoved(where);
       return;
     }
-    case colors_updated: {
+    case msg_colors_updated: {
       // the application's colors changed (B_COLORS_UPDATED): the views
       // hear it and draw anew, the frame NewGUI draws too
       _TakeLook();
@@ -1846,7 +1848,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
       }
       return;
     }
-    case blending_changed:
+    case msg_blending_changed:
       // the application blends otherwise (specification 24.1): every
       // surface anew, all of it drawn
       fSurface.reset();
@@ -1856,7 +1858,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
       fMainUpdateWanted = true;
       _ScheduleUpdate();
       return;
-    case look_changed:
+    case msg_look_changed:
       // a window with a look of its own keeps it (18.5)
       if (fOwnLook == nullptr) {
         _LookChanged();
@@ -1913,7 +1915,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
       // a recording begins: its frame and scale as it has them
       remote::details::record_window_state(*this, fFrame, fScale);
       return;
-    case window_activated: {
+    case msg_window_activated: {
       fActive = message->get_bool("active", false);
       if (fActive) {
         _PublishPlace(true);
@@ -1939,7 +1941,7 @@ void BWindow::dispatch_message(Message* message, Handler* handler) {
                   [this](BView* view) { view->WindowActivated(fActive); });
       return;
     }
-    case ngui::quit_requested: {
+    case msg_quit_requested: {
       // The close button of a window that may not be closed; a
       // request of the program (without "when") still counts.
       if (fFlags.has(BWindowFlag::NotClosable) && message->has_int64("when")) {
@@ -2194,7 +2196,7 @@ void BWindow::_PopupEvent(PopupSurface* popup, Message* message) {
   // The tooltip takes no input; should the mouse reach it anyway, it
   // follows or closes (Haiku's ToolTipView::MouseMoved()).
   if (fToolTip != nullptr && popup->root.get() == fToolTip->popup()) {
-    if (message->what == mouse_moved && message->has_point("where")) {
+    if (message->what == msg_mouse_moved && message->has_point("where")) {
       const gfx::Point where = message->get_point("where", {0, 0});
       const gfx::Point origin = _SurfaceOrigin(popup->root.get());
       fToolTip->mouse_moved_over({where.x + origin.x, where.y + origin.y});
@@ -2203,9 +2205,9 @@ void BWindow::_PopupEvent(PopupSurface* popup, Message* message) {
   }
 
   switch (message->what) {
-    case mouse_down:
-    case mouse_up:
-    case mouse_moved:
+    case msg_mouse_down:
+    case msg_mouse_up:
+    case msg_mouse_moved:
       // in the root's coordinates, beside a menu's shadow
       if (popup->HasShadow() && message->has_point("where")) {
         const gfx::Point where = message->get_point("where", {0, 0});
@@ -2214,7 +2216,7 @@ void BWindow::_PopupEvent(PopupSurface* popup, Message* message) {
       }
       _MouseEvent(message, popup->root.get());
       return;
-    case mouse_wheel_changed:
+    case msg_mouse_wheel_changed:
       if (fMenuTracking != nullptr) {
         _WheelToMenus(message);
         return;
@@ -2223,13 +2225,13 @@ void BWindow::_PopupEvent(PopupSurface* popup, Message* message) {
         fMouseView->message_received(message);
       }
       return;
-    case key_down:
-    case key_up:
+    case msg_key_down:
+    case msg_key_up:
       // Popups get no keyboard focus; should a key arrive, it goes
       // where the window's keys go.
       _KeyEvent(message);
       return;
-    case window_resized: {
+    case msg_window_resized: {
       const float scale = message->get_float("be:scale", popup->scale);
       if (scale != popup->scale) {
         popup->scale = scale > 0 ? scale : 1;
@@ -2238,7 +2240,7 @@ void BWindow::_PopupEvent(PopupSurface* popup, Message* message) {
       }
       return;
     }
-    case ngui::quit_requested:
+    case msg_quit_requested:
       // The window system closed the popup (Wayland does on a click
       // elsewhere): the menus end.
       if (fMenuTracking != nullptr) {
@@ -2501,7 +2503,7 @@ void BWindow::_MouseIdleCheck() {
       !fLastMouse.has_value()) {
     return;
   }
-  Message idle(mouse_idle);
+  Message idle(msg_mouse_idle);
   (void)idle.add_point("where", target->ConvertFromScreen(*fLastMouse));
   target->message_received(&idle);
 }
@@ -2525,10 +2527,10 @@ void BWindow::_DropEvent(Message* message) {
   // NewGUI: files and text dragged from other applications (module P2).
   // The platform reports them one by one; the drop goes, as Haiku's
   // app_server delivers it, to the view under the drop point as
-  // simple_data with the paths, or mime_data with "text/plain".
+  // msg_simple_data with the paths, or msg_mime_data with "text/plain".
   const gfx::Point where = message->get_point("where", {0, 0});
   switch (message->what) {
-    case drop_begin:
+    case msg_drop_begin:
       fDropPaths.clear();
       fDropText.clear();
       fDropTextSeen = false;
@@ -2551,15 +2553,15 @@ void BWindow::_DropEvent(Message* message) {
         (void)fDropData.add_data(field.name, TypeCode::mime, *data);
       }
       return;
-    case drop_position:
-      _DragMoved(where, Message(simple_data));
+    case msg_drop_position:
+      _DragMoved(where, Message(msg_simple_data));
       return;
-    case drop_file:
+    case msg_drop_file:
       if (auto path = message->find_string("path")) {
         fDropPaths.emplace_back(*path);
       }
       return;
-    case drop_text:
+    case msg_drop_text:
       if (auto text = message->find_string("text")) {
         fDropText += *text;
         fDropTextSeen = true;
@@ -2569,8 +2571,8 @@ void BWindow::_DropEvent(Message* message) {
       break;
   }
 
-  // drop_complete: the drag ends over the window
-  Message drag(simple_data);
+  // msg_drop_complete: the drag ends over the window
+  Message drag(msg_simple_data);
   if (fDragView != nullptr) {
     fDragView->MouseMoved(fDragView->ConvertFromWindow(where),
                           BMouseTransit::Exited, &drag);
@@ -2580,9 +2582,9 @@ void BWindow::_DropEvent(Message* message) {
     return;
   }
 
-  // files as simple_data with "paths", other data as mime_data; the MIME
-  // fields of the drop are kept in both
-  Message dropped(fDropPaths.empty() ? mime_data : simple_data);
+  // files as msg_simple_data with "paths", other data as msg_mime_data; the
+  // MIME fields of the drop are kept in both
+  Message dropped(fDropPaths.empty() ? msg_mime_data : msg_simple_data);
   for (const std::string& path : fDropPaths) {
     (void)dropped.add_string("paths", path);
   }
@@ -2876,14 +2878,14 @@ void BWindow::_MouseEvent(Message* message, BView* root) {
   const gfx::Point origin = _SurfaceOrigin(root);
   const gfx::Point screen = {where.x + origin.x, where.y + origin.y};
   const bool exited = message->get_bool("be:exited", false);
-  if (message->what == mouse_moved && message->has_point("where") &&
+  if (message->what == msg_mouse_moved && message->has_point("where") &&
       root == fRoot.get()) {
     _TrackRect(screen);
   }
   if (message->has_point("where")) {
     fLastMouse = screen;
   }
-  if (message->what == mouse_moved) {
+  if (message->what == msg_mouse_moved) {
     details::CursorState::get_default().mouse_moved();
   }
 
@@ -2900,12 +2902,13 @@ void BWindow::_MouseEvent(Message* message, BView* root) {
       return;
     }
     // the application's cursor over menus (their views have none)
-    if (message->what == mouse_moved) {
+    if (message->what == msg_mouse_moved) {
       _UpdateCursor(nullptr);
     }
     const auto buttons = static_cast<std::uint32_t>(message->get_int32(
-        "buttons",
-        message->what == mouse_up ? 0 : static_cast<std::int32_t>(fButtons)));
+        "buttons", message->what == msg_mouse_up
+                       ? 0
+                       : static_cast<std::int32_t>(fButtons)));
     fButtons = buttons;
     fMenuTracking->track_mouse(message->what, screen, buttons);
     return;
@@ -2924,11 +2927,11 @@ void BWindow::_MouseEvent(Message* message, BView* root) {
   // While something is dragged (DragMessage()), the drag gets the moves;
   // the release drops it, then goes on to the views as usual.
   if (fDrag != nullptr && message->has_point("where")) {
-    if (message->what == mouse_moved) {
+    if (message->what == msg_mouse_moved) {
       _DragTo(screen, false);
       return;
     }
-    if (message->what == mouse_up) {
+    if (message->what == msg_mouse_up) {
       _DragTo(screen, true);
       // NewGUI: the release may have come to the drag image, whose
       // popup closed with the drag (open question Q18 of the defect
@@ -2949,7 +2952,7 @@ void BWindow::_MouseEvent(Message* message, BView* root) {
     under = exited || !rootThere() ? nullptr
                                    : ViewAt(root, root->ConvertFromWindow(at));
   };
-  if (message->what == mouse_moved) {
+  if (message->what == msg_mouse_moved) {
     _MouseMovedForToolTip(screen);
     // the cursor of the view under the mouse, also while another one
     // gets the events (Haiku's Window::MouseMoved())
@@ -2957,7 +2960,7 @@ void BWindow::_MouseEvent(Message* message, BView* root) {
   }
 
   switch (message->what) {
-    case mouse_down: {
+    case msg_mouse_down: {
       fButtons = static_cast<std::uint32_t>(message->get_int32("buttons", 1));
       BView* target = fCapture != nullptr ? fCapture : under;
       if (target != nullptr) {
@@ -2969,7 +2972,7 @@ void BWindow::_MouseEvent(Message* message, BView* root) {
       });
       break;
     }
-    case mouse_up: {
+    case msg_mouse_up: {
       fButtons = static_cast<std::uint32_t>(message->get_int32("buttons", 0));
       BView* target = fCapture != nullptr ? fCapture : under;
       if (fButtons == 0) {
@@ -2984,7 +2987,7 @@ void BWindow::_MouseEvent(Message* message, BView* root) {
       });
       break;
     }
-    case mouse_moved: {
+    case msg_mouse_moved: {
       _CheckToolTipOwner(under);
       // SetEventMask(Pointer): the listeners hear it, inside or
       // outside them (not the view under the mouse, which hears it
@@ -3037,7 +3040,7 @@ void BWindow::_MouseEvent(Message* message, BView* root) {
 void BWindow::_KeyEvent(Message* message) {
   const std::string_view bytes = message->get_string("bytes", "");
   // A key hides a tooltip that is not sticky (Haiku's ToolTipView::KeyDown()).
-  if (message->what == key_down && fToolTip != nullptr) {
+  if (message->what == msg_key_down && fToolTip != nullptr) {
     fToolTip->key_down();
   }
   // While menus are open, their tracking gets the keys first.
@@ -3046,7 +3049,7 @@ void BWindow::_KeyEvent(Message* message) {
     return;
   }
   // Then the window's own keys (Haiku's _HandleKeyDown()).
-  if (message->what == key_down && _HandleKeyDown(message)) {
+  if (message->what == msg_key_down && _HandleKeyDown(message)) {
     return;
   }
   const auto modifiers = BModifierFlags::from_raw(
@@ -3054,7 +3057,7 @@ void BWindow::_KeyEvent(Message* message) {
   // NewGUI: the Menu key, or Shift+F10, opens the context menu of the
   // focus view or of a parent (Windows and the Linux desktops do so)
   const std::int32_t keyCode = message->get_int32("key", 0);
-  if (message->what == key_down && fFocus != nullptr &&
+  if (message->what == msg_key_down && fFocus != nullptr &&
       (keyCode == keys::kMenuKeyCode ||
        (keyCode == keys::kF10KeyCode && modifiers.has(BModifier::Shift) &&
         !modifiers.has_any(BModifier::Command | BModifier::Control |
@@ -3067,7 +3070,7 @@ void BWindow::_KeyEvent(Message* message) {
       }
     }
   }
-  if (message->what == key_down && bytes == "\t" &&
+  if (message->what == msg_key_down && bytes == "\t" &&
       modifiers.has(BModifier::Option)) {
     // Option+Tab navigates even out of views that use Tab themselves.
     _KeyboardNavigation();
@@ -3080,7 +3083,7 @@ void BWindow::_KeyEvent(Message* message) {
       bytes[0] == keys::kEnter &&
       !modifiers.has_any(BModifier::Shift | BModifier::Command |
                          BModifier::Control | BModifier::Option)) {
-    if (message->what == key_down) {
+    if (message->what == msg_key_down) {
       fDefaultButton->KeyDown(bytes);
     } else {
       fDefaultButton->KeyUp(bytes);
@@ -3090,7 +3093,7 @@ void BWindow::_KeyEvent(Message* message) {
   // SetMouseEventMask(Keyboard) while the buttons are down, and
   // SetEventMask(Keyboard): they hear the key besides the focus
   const auto toListener = [&](BView& view) {
-    if (message->what == key_down) {
+    if (message->what == msg_key_down) {
       view.KeyDown(bytes);
     } else {
       view.KeyUp(bytes);
@@ -3098,10 +3101,10 @@ void BWindow::_KeyEvent(Message* message) {
   };
   if (fFocus == nullptr) {
     // Without a focus the window navigates, as Haiku's MessageReceived().
-    if (message->what == key_down) {
+    if (message->what == msg_key_down) {
       _KeyboardNavigation();
     }
-  } else if (message->what == key_down) {
+  } else if (message->what == msg_key_down) {
     fFocus->KeyDown(bytes);
   } else {
     fFocus->KeyUp(bytes);
@@ -3419,7 +3422,7 @@ void BWindow::_AccessibleAction(Message* message) {
   // when nothing is drawn anew (a selection without the focus)
   _ScheduleUpdate();
   if (message->is_source_waiting()) {
-    details::send_scripting_reply(*message, Message(reply), result);
+    details::send_scripting_reply(*message, Message(msg_reply), result);
   }
 }
 
@@ -3657,7 +3660,7 @@ bool BWindow::_FrameMouse(Message* message) {
     FrameTracking& tracking = *fFrameTracking;
     const float dx = screen.x - tracking.start.x;
     const float dy = screen.y - tracking.start.y;
-    if (message->what == mouse_moved) {
+    if (message->what == msg_mouse_moved) {
       switch (tracking.action) {
         case Action::Drag:
           MoveTo({tracking.frame.x0 + dx, tracking.frame.y0 + dy});
@@ -3721,7 +3724,7 @@ bool BWindow::_FrameMouse(Message* message) {
       }
       return true;
     }
-    if (message->what == mouse_up) {
+    if (message->what == msg_mouse_up) {
       if (message->get_int32("buttons", 0) != 0) {
         return true;
       }
@@ -3734,7 +3737,7 @@ bool BWindow::_FrameMouse(Message* message) {
         fDecorator->set_pressed(ended->region, false);
         _FrameChanged();
         if (ended->region == Region::close_button) {
-          Message quit(ngui::quit_requested);
+          Message quit(msg_quit_requested);
           (void)quit.add_int64("when", Clock::get_default().now().count());
           (void)post_message(quit, this);
         } else if (ended->region == Region::zoom_button) {
@@ -3748,7 +3751,7 @@ bool BWindow::_FrameMouse(Message* message) {
     return true;
   }
 
-  if (message->what == mouse_moved) {
+  if (message->what == msg_mouse_moved) {
     // NewGUI: the part of the frame under the mouse, for frames that
     // show their buttons then (macOS); the views hear the move as well
     const bool exited = message->get_bool("be:exited", false);
@@ -3779,7 +3782,7 @@ bool BWindow::_FrameMouse(Message* message) {
     fFrameCursor = cursor;
     return false;
   }
-  if (message->what != mouse_down) {
+  if (message->what != msg_mouse_down) {
     return false;
   }
   const Region region = fDecorator->region_at(where);
@@ -4654,7 +4657,7 @@ bool BWindow::_HandleKeyDown(Message* event) {
     // Command+q has been pressed, so, we will quit
     // the shortcut mechanism doesn't allow handlers outside the window
     if (!fNoQuitShortcut && key == 'Q') {
-      Message message(ngui::quit_requested);
+      Message message(msg_quit_requested);
       (void)message.add_bool("shortcut", true);
       (void)app_messenger().send_message(message);
       return true;
@@ -4731,31 +4734,31 @@ namespace {
 // are those of message_received().
 const std::vector<PropertyInfoEntry> kWindowProperties = {
     {"Active",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Whether it is the active window.",
      0,
      {TypeCode::boolean}},
     {"Frame",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Its content area on the screen.",
      0,
      {TypeCode::rect}},
     {"Hidden",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Whether it is hidden.",
      0,
      {TypeCode::boolean}},
     {"Title",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "Its title.",
      0,
      {TypeCode::string}},
     {"View",
-     {count_properties},
+     {msg_count_properties},
      {direct_specifier},
      "How many top views it has.",
      0,
@@ -4779,9 +4782,9 @@ void BWindow::message_received(Message* message) {
     Looper::message_received(message);
     return;
   }
-  const bool get = message->what == get_property;
-  const bool set = message->what == set_property;
-  Message reply(ngui::reply);
+  const bool get = message->what == msg_get_property;
+  const bool set = message->what == msg_set_property;
+  Message reply(msg_reply);
   std::expected<void, Error> result;
   switch (PropertyInfo(kWindowProperties)
               .find_match(*message, specifier->index, specifier->form,

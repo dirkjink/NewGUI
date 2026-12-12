@@ -304,7 +304,7 @@ TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
   const bool disabled_sent = menu->item_at(0)->invoke().has_value();
   const bool empty_sent = menu->item_at(2)->invoke().has_value();
   ASSERT_TRUE(record->WaitFor(1));
-  ASSERT_TRUE(target.send_message(quit_requested).has_value());
+  ASSERT_TRUE(target.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(target.wait_for_looper_quit(5s).has_value());
 
   // Then
@@ -485,7 +485,7 @@ class RunningMenus {
       : window_(*Looper::run(std::make_unique<MenuWindow>(shortcuts))) {}
 
   ~RunningMenus() {
-    (void)window_.send_message(quit_requested);
+    (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
   }
 
@@ -497,12 +497,12 @@ class RunningMenus {
   }
 
   void click(gfx::Point where) {
-    mouse(mouse_down, where, 1);
-    mouse(mouse_up, where, 0);
+    mouse(msg_mouse_down, where, 1);
+    mouse(msg_mouse_up, where, 0);
   }
 
   void key(char byte, BModifierFlags modifiers = {}) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
@@ -514,7 +514,7 @@ class RunningMenus {
   }
 
   void deactivate() {
-    Message message(window_activated);
+    Message message(msg_window_activated);
     (void)message.add_bool("active", false);
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
@@ -562,10 +562,10 @@ TEST(MenuBarTest, PressDragAndReleaseChooses) {
   RunningMenus menus;
 
   // When
-  menus.mouse(mouse_down, {10, 8}, 1);
+  menus.mouse(msg_mouse_down, {10, 8}, 1);
   const MenuState pressed = menus.ask();
-  menus.mouse(mouse_moved, {20, 40}, 1);
-  menus.mouse(mouse_up, {20, 40}, 0);
+  menus.mouse(msg_mouse_moved, {20, 40}, 1);
+  menus.mouse(msg_mouse_up, {20, 40}, 0);
   const MenuState released = menus.ask();
 
   // Then
@@ -595,9 +595,9 @@ TEST(MenuBarTest, MenusEndedMayDestroyTheBar) {
   menus.send(drop_bar_when_ended);
 
   // When
-  menus.mouse(mouse_down, {10, 8}, 1);
-  menus.mouse(mouse_moved, {20, 40}, 1);
-  menus.mouse(mouse_up, {20, 40}, 0);
+  menus.mouse(msg_mouse_down, {10, 8}, 1);
+  menus.mouse(msg_mouse_moved, {20, 40}, 1);
+  menus.mouse(msg_mouse_up, {20, 40}, 0);
   const MenuState released = menus.ask();
 
   // Then
@@ -701,11 +701,11 @@ TEST(MenuBarTest, StickyModeOpensSubmenusAndClosesOutside) {
   menus.click({10, 8});
   EXPECT_TRUE(menus.ask().tracking);
   EXPECT_EQ(menus.ask().popups, 1);
-  menus.mouse(mouse_moved, {20, 64}, 0);
+  menus.mouse(msg_mouse_moved, {20, 64}, 0);
   const MenuState submenu = menus.ask();
   EXPECT_EQ(submenu.popups, 2);
   EXPECT_EQ(submenu.last, (gfx::Rect{86, 58, 159, 90}));
-  menus.mouse(mouse_moved, {100, 80}, 0);
+  menus.mouse(msg_mouse_moved, {100, 80}, 0);
   menus.click({100, 80});
   MenuState chosen = menus.ask();
   EXPECT_FALSE(chosen.tracking);
@@ -757,15 +757,15 @@ TEST(MenuBarTest, ADisabledSubmenuIsNeitherSelectedNorOpened) {
 
   // When
   menus.click({10, 8});
-  menus.mouse(mouse_moved, {20, 64}, 0);
+  menus.mouse(msg_mouse_moved, {20, 64}, 0);
   const MenuState over_recent = menus.ask();
   menus.key(keys::kRightArrow);
   const MenuState right = menus.ask();
-  menus.mouse(mouse_moved, {60, 8}, 0);
+  menus.mouse(msg_mouse_moved, {60, 8}, 0);
   const MenuState over_edit = menus.ask();
-  menus.mouse(mouse_moved, {10, 8}, 0);
+  menus.mouse(msg_mouse_moved, {10, 8}, 0);
   const MenuState back_over_file = menus.ask();
-  menus.mouse(mouse_moved, {20, 64}, 0);
+  menus.mouse(msg_mouse_moved, {20, 64}, 0);
   menus.click({20, 64});
   const MenuState clicked_recent = menus.ask();
 
@@ -802,10 +802,10 @@ TEST(MenuBarTest, TheNavigationAreaDelaysSwitching) {
   {
     RunningMenus menus;
     menus.click({10, 8});
-    menus.mouse(mouse_moved, {20, 64}, 0);
+    menus.mouse(msg_mouse_moved, {20, 64}, 0);
 
     // When
-    menus.mouse(mouse_moved, {60, 74}, 0);
+    menus.mouse(msg_mouse_moved, {60, 74}, 0);
     const MenuState moved = menus.ask();
     clock.advance(500ms);
     const MenuState halfway = menus.ask();
@@ -1232,7 +1232,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   const Messenger window = *Looper::run(std::make_unique<OverflowWindow>());
   const auto ask = [&window] { return ask_overflow(window); };
   const auto key = [&window](char byte, BModifierFlags modifiers = {}) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
@@ -1258,8 +1258,8 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   const gfx::Point overflow_middle = {
       (narrow.overflow->x0 + narrow.overflow->x1) / 2, 8};
   // NOLINTEND(bugprone-unchecked-optional-access)
-  mouse(mouse_down, overflow_middle, 1);
-  mouse(mouse_up, overflow_middle, 0);
+  mouse(msg_mouse_down, overflow_middle, 1);
+  mouse(msg_mouse_up, overflow_middle, 0);
   const OverflowState clicked = ask();
   key(keys::kEscape);
   key(keys::kEscape, BModifier::Command);
@@ -1280,7 +1280,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   const OverflowState again = ask();
   EXPECT_TRUE(window.send_message(Message(remove_view)).has_value());
   const OverflowState removed = ask();
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
@@ -1324,7 +1324,7 @@ TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves) {
                                   std::uint32_t when_ended) {
     EXPECT_TRUE(window.send_message(Message(when_ended)).has_value());
     for (const auto& [what, buttons] :
-         {std::pair{mouse_down, 1}, std::pair{mouse_up, 0}}) {
+         {std::pair{msg_mouse_down, 1}, std::pair{msg_mouse_up, 0}}) {
       Message message(what);
       (void)message.add_point("where", {10, 8});
       (void)message.add_int32("buttons", buttons);
@@ -1341,7 +1341,7 @@ TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves) {
   const OverflowState rebuilt =
       open_and_remove(rebuilding, rebuild_bar_when_ended);
   for (const Messenger& window : {dropping, rebuilding}) {
-    (void)window.send_message(quit_requested);
+    (void)window.send_message(msg_quit_requested);
     (void)window.wait_for_looper_quit(5s);
   }
 
@@ -1373,7 +1373,7 @@ TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   const Messenger window = *Looper::run(std::make_unique<OverflowWindow>(true));
   EXPECT_TRUE(window.send_message(Message(rebuild_bar_when_ended)).has_value());
   for (const auto& [what, buttons] :
-       {std::pair{mouse_down, 1}, std::pair{mouse_up, 0}}) {
+       {std::pair{msg_mouse_down, 1}, std::pair{msg_mouse_up, 0}}) {
     Message message(what);
     (void)message.add_point("where", {10, 8});
     (void)message.add_int32("buttons", buttons);
@@ -1384,7 +1384,7 @@ TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   // When
   EXPECT_TRUE(window.send_message(Message(remove_view)).has_value());
   const OverflowState rebuilt = ask_overflow(window);
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
@@ -1536,7 +1536,7 @@ class RunningPopUps {
   RunningPopUps() : window_(*Looper::run(std::make_unique<PopUpWindow>())) {}
 
   ~RunningPopUps() {
-    (void)window_.send_message(quit_requested);
+    (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
   }
 
@@ -1548,12 +1548,12 @@ class RunningPopUps {
   }
 
   void click(gfx::Point where) {
-    mouse(mouse_down, where, 1);
-    mouse(mouse_up, where, 0);
+    mouse(msg_mouse_down, where, 1);
+    mouse(msg_mouse_up, where, 0);
   }
 
   void key(char byte) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
@@ -1608,11 +1608,11 @@ TEST(PopUpMenuTest, GoOpensWhereTheMouseIsAndChooses) {
     RunningPopUps pop_ups;
 
     // When
-    pop_ups.mouse(mouse_down, {100, 100}, 1);
+    pop_ups.mouse(msg_mouse_down, {100, 100}, 1);
     const PopUpState opened = pop_ups.ask();
     clock.advance(1s);
-    pop_ups.mouse(mouse_moved, {120, 123}, 1);
-    pop_ups.mouse(mouse_up, {120, 123}, 0);
+    pop_ups.mouse(msg_mouse_moved, {120, 123}, 1);
+    pop_ups.mouse(msg_mouse_up, {120, 123}, 0);
     const PopUpState dragged = pop_ups.ask();
     pop_ups.click({100, 100});
     const PopUpState clicked = pop_ups.ask();
@@ -1673,7 +1673,7 @@ TEST(PopUpMenuTest, AHandedOverMenuDestroysItself) {
     pop_ups.click({120, 168});
     chosen = pop_ups.ask();
     pop_ups.click({100, 100});
-    pop_ups.mouse(mouse_moved, {120, 147}, 0);
+    pop_ups.mouse(msg_mouse_moved, {120, 147}, 0);
     submenu = pop_ups.ask();
   }
   const int destroyed = menus_destroyed - destroyed_before;
@@ -1979,7 +1979,7 @@ class RunningField {
   RunningField() : window_(*Looper::run(std::make_unique<FieldWindow>())) {}
 
   ~RunningField() {
-    (void)window_.send_message(quit_requested);
+    (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
   }
 
@@ -1991,12 +1991,12 @@ class RunningField {
   }
 
   void click(gfx::Point where) {
-    mouse(mouse_down, where, 1);
-    mouse(mouse_up, where, 0);
+    mouse(msg_mouse_down, where, 1);
+    mouse(msg_mouse_up, where, 0);
   }
 
   void key(char byte) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
@@ -2349,17 +2349,17 @@ TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu) {
     field.go_menu({250, 150});
     const FieldState opened = field.ask();
     clock.advance(1s);
-    field.mouse(mouse_moved, center(before.item), 0);
+    field.mouse(msg_mouse_moved, center(before.item), 0);
     const FieldState over_bar = field.ask();
-    field.mouse(mouse_down, center(before.item), 1);
-    field.mouse(mouse_up, center(before.item), 0);
+    field.mouse(msg_mouse_down, center(before.item), 1);
+    field.mouse(msg_mouse_up, center(before.item), 0);
     const FieldState released_over_bar = field.ask();
     field.go_menu({250, 150});
     const FieldState reopened = field.ask();
     ASSERT_EQ(reopened.items.size(), 3u);
     clock.advance(1s);
-    field.mouse(mouse_moved, center(before.item), 0);
-    field.mouse(mouse_moved, center(reopened.items[2]), 0);
+    field.mouse(msg_mouse_moved, center(before.item), 0);
+    field.mouse(msg_mouse_moved, center(reopened.items[2]), 0);
     field.click(center(reopened.items[2]));
     const FieldState chosen = field.ask();
 

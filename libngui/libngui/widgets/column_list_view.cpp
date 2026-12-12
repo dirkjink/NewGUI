@@ -1171,7 +1171,7 @@ void ColumnListView::AllAttached() {
 void ColumnListView::message_received(Message* message) {
   // NewGUI: the new look may lay the bars over the rows (18.15) and make
   // the rows higher
-  if (message->what == look_changed) {
+  if (message->what == msg_look_changed) {
     visible_rows_valid_ = false;
     layout_children();
   }

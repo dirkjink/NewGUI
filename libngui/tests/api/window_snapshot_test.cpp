@@ -92,7 +92,7 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   const auto unknownBackend = ref.snapshot(unknown);
   BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
   const auto withoutWindow = loose.Snapshot();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   const auto gone = BWindow::Snapshot(window).get();
   const auto goneFrame = BWindow::CaptureFrame(window).get();
@@ -140,7 +140,7 @@ class SelfShotWindow : public BWindow {
     const auto shot = BWindow::Snapshot(self).get();
     const auto frame = BWindow::CaptureFrame(self).get();
     const auto recording = BWindow::Record(self).get();
-    Message reply(ngui::reply);
+    Message reply(msg_reply);
     (void)reply.add_size(
         "snapshot", shot.has_value() ? shot->bounds().size() : gfx::Size{0, 0});
     (void)reply.add_bool(
@@ -170,7 +170,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
   Message reply;
   const auto answered = window.send_message(Message(kShootSelf), &reply, 5s);
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -204,7 +204,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
         const auto shot = BWindow::Snapshot(self).get();
         const auto frame = BWindow::CaptureFrame(self).get();
         const auto recording = BWindow::Record(self).get();
-        Message reply(ngui::reply);
+        Message reply(msg_reply);
         (void)reply.add_size("snapshot", shot.has_value()
                                              ? shot->bounds().size()
                                              : gfx::Size{0, 0});
@@ -221,7 +221,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   Message reply;
   const auto answered = window.send_message(Message(kShootSelf), &reply, 5s);
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -279,7 +279,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   const auto unknownBackend = BWindow::Record(window, unknown).get();
   BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
   const auto withoutWindow = loose.Record();
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   const auto gone = BWindow::Record(window).get();
   text::TextSystem::set_default(nullptr);

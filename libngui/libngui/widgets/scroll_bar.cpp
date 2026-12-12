@@ -401,14 +401,14 @@ void ScrollBar::message_received(Message* message) {
       repeat();
       break;
 
-    case look_changed:
+    case msg_look_changed:
       // NewGUI: the new look may have arrows or lie over the content
       update_thumb_frame();
       Invalidate();
       BView::message_received(message);
       break;
 
-    case mouse_wheel_changed: {
+    case msg_mouse_wheel_changed: {
       // Must handle this here since BView checks for the existence of
       // scrollbars, which a scrollbar itself does not have
       float delta_x = message->get_float("be:wheel_delta_x", 0.0f);

@@ -99,19 +99,19 @@ class RunningSpinner {
   RunningSpinner() {
     text::TextSystem::set_default(&fText);
     fWindow = *Looper::run(std::make_unique<SpinnerWindow>());
-    Message activated(window_activated);
+    Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
     EXPECT_TRUE(fWindow.send_message(activated).has_value());
   }
 
   ~RunningSpinner() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
   void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
@@ -317,24 +317,24 @@ TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed) {
     RunningSpinner spinner;
 
     // When
-    spinner.Mouse(mouse_down, kIncrement, 1);
+    spinner.Mouse(msg_mouse_down, kIncrement, 1);
     const SpinState pressed = spinner.Ask();
     clock.advance(200ms);
     const SpinState once = spinner.Ask();
     clock.advance(200ms);
     const SpinState twice = spinner.Ask();
-    spinner.Mouse(mouse_up, kIncrement, 0);
+    spinner.Mouse(msg_mouse_up, kIncrement, 0);
     (void)spinner.Ask();
     clock.advance(400ms);
     const SpinState released = spinner.Ask();
     spinner.Key(std::string(1, keys::kDownArrow));
     spinner.Key(std::string(1, keys::kDownArrow));
-    spinner.Mouse(mouse_down, kDecrement, 1);
+    spinner.Mouse(msg_mouse_down, kDecrement, 1);
     clock.advance(200ms);
     (void)spinner.Ask();
     clock.advance(200ms);
     const SpinState down = spinner.Ask();
-    spinner.Mouse(mouse_up, kDecrement, 0);
+    spinner.Mouse(msg_mouse_up, kDecrement, 0);
 
     // Then
     EXPECT_EQ(pressed.value, 1);
@@ -570,31 +570,31 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   };
   const auto set = [&ask](std::string_view property, std::string_view view,
                           auto add) {
-    Message message = Script(set_property, property, view);
+    Message message = Script(msg_set_property, property, view);
     add(message);
     return ask(message);
   };
 
   // When
-  const Message value = ask(Script(get_property, "Value", "count"));
-  const Message max = ask(Script(get_property, "MaxValue", "count"));
+  const Message value = ask(Script(msg_get_property, "Value", "count"));
+  const Message max = ask(Script(msg_get_property, "MaxValue", "count"));
   (void)set("MaxValue", "count",
             [](Message& m) { (void)m.add_int32("data", 2); });
-  const Message clipped = ask(Script(get_property, "Value", "count"));
+  const Message clipped = ask(Script(msg_get_property, "Value", "count"));
   (void)set("ButtonStyle", "count",
             [](Message& m) { (void)m.add_int32("data", 1); });
-  const Message style = ask(Script(get_property, "ButtonStyle", "count"));
-  const Message divider = ask(Script(get_property, "Divider", "count"));
+  const Message style = ask(Script(msg_get_property, "ButtonStyle", "count"));
+  const Message divider = ask(Script(msg_get_property, "Divider", "count"));
   const Message badStyle = set(
       "ButtonStyle", "count", [](Message& m) { (void)m.add_int32("data", 7); });
   (void)set("Precision", "zoom",
             [](Message& m) { (void)m.add_int32("data", 1); });
   (void)set("Value", "zoom",
             [](Message& m) { (void)m.add_double("data", 2.25); });
-  const Message precision = ask(Script(get_property, "Precision", "zoom"));
-  const Message decimal = ask(Script(get_property, "Value", "zoom"));
-  const Message suites = ask(Script(get_property, "Suites", "zoom"));
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  const Message precision = ask(Script(msg_get_property, "Precision", "zoom"));
+  const Message decimal = ask(Script(msg_get_property, "Value", "zoom"));
+  const Message suites = ask(Script(msg_get_property, "Suites", "zoom"));
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 

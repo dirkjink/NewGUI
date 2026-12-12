@@ -44,13 +44,13 @@ namespace {
 // (specification 20.7) gets nothing from it).
 const std::vector<PropertyInfoEntry> handler_properties = {
     {"Suites",
-     {get_property},
+     {msg_get_property},
      {direct_specifier},
      "The suites and properties it understands.",
      0,
      {}},
     {"InternalName",
-     {get_property},
+     {msg_get_property},
      {direct_specifier},
      "Its name.",
      0,
@@ -60,9 +60,9 @@ const std::vector<PropertyInfoEntry> handler_properties = {
 // A command of scripting: without specifiers Haiku answers it with the
 // handler's messenger, which NewGUI leaves out, so it is not understood.
 bool is_scripting_command(std::uint32_t what) {
-  return what == get_property || what == set_property ||
-         what == create_property || what == delete_property ||
-         what == count_properties || what == execute_property;
+  return what == msg_get_property || what == msg_set_property ||
+         what == msg_create_property || what == msg_delete_property ||
+         what == msg_count_properties || what == msg_execute_property;
 }
 
 }  // namespace
@@ -70,12 +70,12 @@ bool is_scripting_command(std::uint32_t what) {
 void Handler::message_received(Message* message) {
   // Ported from Haiku: src/kits/app/Handler.cpp (commit b1d497bb69).
   switch (message->what) {
-    case get_property: {
+    case msg_get_property: {
       const auto specifier = message->get_current_specifier();
       if (!specifier.has_value()) {
         break;
       }
-      Message reply(ngui::reply);
+      Message reply(msg_reply);
       std::expected<void, Error> result;
       if (specifier->property == "Suites") {
         result = get_supported_suites(&reply);
@@ -88,8 +88,8 @@ void Handler::message_received(Message* message) {
       (void)message->send_reply(reply);
       return;
     }
-    case ngui::get_supported_suites: {
-      Message reply(ngui::reply);
+    case msg_get_supported_suites: {
+      Message reply(msg_reply);
       (void)reply.add_int32("error",
                             scripting_status(get_supported_suites(&reply)));
       (void)message->send_reply(reply);

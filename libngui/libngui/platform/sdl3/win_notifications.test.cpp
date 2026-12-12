@@ -172,7 +172,7 @@ TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   EXPECT_EQ(
       received,
       (std::vector<std::string>{"looper:" + std::to_string(opened_message)}));
-  (void)looper.send_message(quit_requested);
+  (void)looper.send_message(msg_quit_requested);
 }
 
 }  // namespace

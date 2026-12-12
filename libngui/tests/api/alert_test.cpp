@@ -88,7 +88,7 @@ AlertState Ask(const Messenger& alert) {
 }
 
 void Key(const Messenger& window, std::string_view bytes) {
-  Message message(key_down);
+  Message message(msg_key_down);
   (void)message.add_string("bytes", bytes);
   (void)window.send_message(message);
 }
@@ -248,7 +248,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
     EXPECT_EQ(called, (std::vector<std::int32_t>{1}));
   }
 
-  (void)looper.send_message(quit_requested);
+  (void)looper.send_message(msg_quit_requested);
   (void)looper.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 }
@@ -286,7 +286,7 @@ class ModalWindow : public BWindow {
       BWindow::message_received(message);
       return;
     }
-    (void)message->send_reply(Message(reply));
+    (void)message->send_reply(Message(msg_reply));
   }
 };
 
@@ -306,10 +306,10 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   const Messenger normal = *Looper::run(std::move(owned));
   const Messenger modal = *Looper::run(std::make_unique<ModalWindow>());
   const auto click = [&] {
-    for (std::uint32_t what : {mouse_down, mouse_up}) {
+    for (std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
       Message message(what);
       (void)message.add_point("where", {10, 10});
-      (void)message.add_int32("buttons", what == mouse_down ? 1 : 0);
+      (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
       (void)normal.send_message(message);
     }
     // a round trip, so that the clicks are dispatched
@@ -336,9 +336,9 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   EXPECT_EQ(whileModal, 1);
   EXPECT_EQ(after, 2);
 
-  (void)modal.send_message(quit_requested);
+  (void)modal.send_message(msg_quit_requested);
   (void)modal.wait_for_looper_quit(5s);
-  (void)normal.send_message(quit_requested);
+  (void)normal.send_message(msg_quit_requested);
   (void)normal.wait_for_looper_quit(5s);
 }
 

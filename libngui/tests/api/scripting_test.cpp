@@ -52,8 +52,8 @@ class Counter : public Handler {
   void message_received(Message* message) override {
     const auto specifier = message->get_current_specifier();
     if (specifier.has_value() && specifier->property == "Value") {
-      Message reply(ngui::reply);
-      if (message->what == set_property) {
+      Message reply(msg_reply);
+      if (message->what == msg_set_property) {
         fValue = message->get_int32("data", fValue);
       } else {
         (void)reply.add_int32("result", fValue);
@@ -68,7 +68,7 @@ class Counter : public Handler {
  private:
   static inline const std::vector<PropertyInfoEntry> kProperties = {
       {"Value",
-       {get_property, set_property},
+       {msg_get_property, msg_set_property},
        {direct_specifier},
        "The count.",
        0,
@@ -111,7 +111,7 @@ TEST(ScriptingTest, SpecifiersAreAddedAndPopped) {
   // from the last added to the first (specification 20.7).
   //
   // Given
-  Message message(get_property);
+  Message message(msg_get_property);
   Message custom(specifiers_end + 1);
   (void)custom.add_string("property", "Mine");
 
@@ -150,7 +150,7 @@ TEST(ScriptingTest, SpecifiersAreAddedAndPopped) {
   ASSERT_TRUE(readBack.has_value());
   EXPECT_EQ(readBack->current_specifier_index(), 4);
   EXPECT_EQ(*readBack, message);
-  EXPECT_FALSE(Message(get_property).has_specifiers());
+  EXPECT_FALSE(Message(msg_get_property).has_specifiers());
 }
 
 TEST(ScriptingTest, PropertyTablesMatchLikeHaikus) {
@@ -171,15 +171,15 @@ TEST(ScriptingTest, PropertyTablesMatchLikeHaikus) {
   const std::vector<PropertyInfoEntry> table = {
       {"View", {}, {index_specifier, name_specifier}, "A child view.", 10, {}},
       {"Value",
-       {get_property, set_property},
+       {msg_get_property, msg_set_property},
        {direct_specifier},
        "The value.",
        20,
        {TypeCode::int32}},
   };
   const PropertyInfo properties(table);
-  const Message get(get_property);
-  const Message execute(execute_property);
+  const Message get(msg_get_property);
+  const Message execute(msg_execute_property);
   std::uint32_t data = 0;
 
   // When / Then
@@ -196,7 +196,7 @@ TEST(ScriptingTest, PropertyTablesMatchLikeHaikus) {
   const auto second = described.find_message("property", 1);
   ASSERT_TRUE(second.has_value());
   EXPECT_EQ(second->get_string("name", ""), "Value");
-  EXPECT_EQ(second->get_uint32("commands", 0), get_property);
+  EXPECT_EQ(second->get_uint32("commands", 0), msg_get_property);
   EXPECT_EQ(second->get_string("usage", ""), "The value.");
   EXPECT_EQ(properties.count_properties(), 2);
 }
@@ -205,14 +205,14 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting) {
   // What is tested: Scripting messages to a running looper with a
   // handler "counter" of its own property "Value": get and set "Value of
   // Handler 1"; get "InternalName" of the same handler; count "Handler";
-  // "Suites" and get_supported_suites; a property nobody has; a handler
-  // index out of range; get_property without specifiers.
+  // "Suites" and msg_get_supported_suites; a property nobody has; a handler
+  // index out of range; msg_get_property without specifiers.
   // Success criteria: The looper resolves "Handler 1" to the counter,
   // which sets and returns its value (error 0); its name is "counter";
   // the looper has 2 handlers and reports the suites of looper and
   // handler, the counter its own too. A missing property is
-  // message_not_understood with bad_script_syntax, a bad index out_of_range
-  // (scripting_result()); get_property without specifiers is not
+  // msg_message_not_understood with bad_script_syntax, a bad index out_of_range
+  // (scripting_result()); msg_get_property without specifiers is not
   // understood either (Haiku answers it with the handler's messenger,
   // which NewGUI leaves out).
   // Why it matters: This is Haiku's scripting protocol (specification
@@ -221,25 +221,25 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting) {
   //
   // Given
   const Messenger looper = *Looper::run(std::make_unique<CounterLooper>());
-  Message set(set_property);
+  Message set(msg_set_property);
   (void)set.add_int32("data", 42);
   (void)set.add_specifier("Value");
   (void)set.add_specifier("Handler", 1);
-  Message get(get_property);
+  Message get(msg_get_property);
   (void)get.add_specifier("Value");
   (void)get.add_specifier("Handler", 1);
-  Message name(get_property);
+  Message name(msg_get_property);
   (void)name.add_specifier("InternalName");
   (void)name.add_specifier("Handler", 1);
-  Message count(count_properties);
+  Message count(msg_count_properties);
   (void)count.add_specifier("Handler");
-  Message suites(get_property);
+  Message suites(msg_get_property);
   (void)suites.add_specifier("Suites");
-  Message counterSuites(get_supported_suites);
+  Message counterSuites(msg_get_supported_suites);
   (void)counterSuites.add_specifier("Handler", 1);
-  Message missing(get_property);
+  Message missing(msg_get_property);
   (void)missing.add_specifier("Colour");  // codespell:ignore colour
-  Message outOfRange(get_property);
+  Message outOfRange(msg_get_property);
   (void)outOfRange.add_specifier("Value");
   (void)outOfRange.add_specifier("Handler", 7);
 
@@ -252,8 +252,8 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting) {
   const Message counterReply = Ask(looper, counterSuites);
   const Message missingReply = Ask(looper, missing);
   const Message rangeReply = Ask(looper, outOfRange);
-  const Message plainReply = Ask(looper, Message(get_property));
-  (void)looper.send_message(quit_requested);
+  const Message plainReply = Ask(looper, Message(msg_get_property));
+  (void)looper.send_message(msg_quit_requested);
   (void)looper.wait_for_looper_quit(5s);
 
   // Then
@@ -265,7 +265,7 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting) {
   EXPECT_EQ(suitesReply.find_string("suites", 1).value_or(""),
             "suite/vnd.Be-handler");
   EXPECT_EQ(counterReply.get_string("suites", ""), "suite/x-vnd.test-counter");
-  EXPECT_EQ(missingReply.what, message_not_understood);
+  EXPECT_EQ(missingReply.what, msg_message_not_understood);
   EXPECT_EQ(scripting_result(missingReply).error().code,
             ErrorCode::bad_script_syntax);
   EXPECT_EQ(scripting_result(rangeReply).error().code, ErrorCode::out_of_range);
@@ -289,7 +289,7 @@ TEST(ScriptingTest, AReverseIndexCountsHandlersFromTheEnd) {
     Message specifier(reverse_index_specifier);
     (void)specifier.add_string("property", "Handler");
     (void)specifier.add_int32("index", index);
-    Message name(get_property);
+    Message name(msg_get_property);
     (void)name.add_specifier("InternalName");
     (void)name.add_specifier(specifier);
     return name;
@@ -300,7 +300,7 @@ TEST(ScriptingTest, AReverseIndexCountsHandlersFromTheEnd) {
   const Message minusOneReply = Ask(looper, reverse(-1));
   const Message lowestReply =
       Ask(looper, reverse(std::numeric_limits<std::int32_t>::min()));
-  (void)looper.send_message(quit_requested);
+  (void)looper.send_message(msg_quit_requested);
   (void)looper.wait_for_looper_quit(5s);
 
   // Then
@@ -323,7 +323,7 @@ TEST(ScriptingTest, PropertyTablesNameTheirValues) {
   // Given
   const std::vector<PropertyInfoEntry> table = {
       {"Value",
-       {get_property},
+       {msg_get_property},
        {direct_specifier},
        "The value.",
        0,

@@ -189,7 +189,7 @@ NGUIDragSource* running_source = nil;
   (void)session;
   (void)point;
   (void)operation;
-  Message up(ngui::mouse_up);
+  Message up(ngui::msg_mouse_up);
   (void)up.add_int32("buttons", 0);
   ngui::details::PlatformEventMark::set(up);
   (void)_target.send_message(up);

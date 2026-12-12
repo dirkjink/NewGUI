@@ -43,7 +43,7 @@ class StackWindow : public BWindow {
 // invalid); whether it did.
 inline bool AskSendBehind(const Messenger& window, const Messenger& behind) {
   Message request(kSendBehind);
-  if (behind.IsValid()) {
+  if (behind.is_valid()) {
     (void)request.add_messenger("behind", behind);
   }
   Message reply;

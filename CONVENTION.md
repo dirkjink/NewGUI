@@ -90,7 +90,7 @@ later. They apply to all code, ported code included.
    **Loopers belong to their thread** (G3, for `BWindow` and `Application`
    alike): `Looper::run(std::unique_ptr<Looper>)` hands the looper to its
    thread and returns a `Messenger`. The thread destroys the looper when its
-   loop ends. Other threads end it with `quit_requested` through the
+   loop ends. Other threads end it with `msg_quit_requested` through the
    messenger; `quit()`, `lock()`, `add_handler()` and `post_message()` belong
    to the looper's own thread or to the time before `run()`. Haiku's
    `new BLooper`, `delete this` in `Quit()` and `LockLooper()` from other

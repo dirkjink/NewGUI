@@ -459,7 +459,7 @@ class ListWindow : public BWindow {
       fMessages++;
       return;
     }
-    if (message->what == simple_data) {
+    if (message->what == msg_simple_data) {
       // a drop the list passed on
       recording_->drags.push_back(
           "w " + std::string(message->get_string("paths", "")));
@@ -499,20 +499,20 @@ class RunningList {
     Clock::set_default(&fClock);
     text::TextSystem::set_default(&fText);
     fWindow = *Looper::run(std::make_unique<ListWindow>(height));
-    Message activated(window_activated);
+    Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
     EXPECT_TRUE(fWindow.send_message(activated).has_value());
   }
 
   ~RunningList() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
 
   void Key(char byte, BModifierFlags modifiers = {}) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
@@ -534,8 +534,8 @@ class RunningList {
     const gfx::Point where = {
         x, row < 0 ? kTitles / 2
                    : kTitles + static_cast<float>(row) * kRow + kRow / 2};
-    Mouse(mouse_down, where, 1, modifiers);
-    Mouse(mouse_up, where, 0, modifiers);
+    Mouse(msg_mouse_down, where, 1, modifiers);
+    Mouse(msg_mouse_up, where, 0, modifiers);
     // the window must have seen the click before the time moves on
     Message reply;
     (void)fWindow.send_message(Message(kAsk), &reply);
@@ -547,13 +547,13 @@ class RunningList {
   void Drag(std::int32_t row, std::initializer_list<float> moves) {
     const gfx::Point where = {
         50, kTitles + static_cast<float>(row) * kRow + kRow / 2};
-    Mouse(mouse_down, where, 1);
+    Mouse(msg_mouse_down, where, 1);
     gfx::Point to = where;
     for (float move : moves) {
       to.y = where.y + move;
-      Mouse(mouse_moved, to, 1);
+      Mouse(msg_mouse_moved, to, 1);
     }
-    Mouse(mouse_up, to, 0);
+    Mouse(msg_mouse_up, to, 0);
     Message reply;
     (void)fWindow.send_message(Message(kAsk), &reply);
     fClock.advance(1s);
@@ -570,12 +570,12 @@ class RunningList {
       }
       EXPECT_TRUE(fWindow.send_message(message).has_value());
     };
-    event(drop_begin);
-    event(drop_position);
+    event(msg_drop_begin);
+    event(msg_drop_position);
     for (std::string_view path : paths) {
-      event(drop_file, path);
+      event(msg_drop_file, path);
     }
-    event(drop_complete);
+    event(msg_drop_complete);
   }
 
   // The drag records of the list.
@@ -649,10 +649,10 @@ TEST(ColumnListViewTest, RowsAreChosenWithTheMouse) {
   list.Click(2);
   list.Click(1, {}, 7);
   const gfx::Point row3 = {50, kTitles + 3 * kRow + kRow / 2};
-  list.Mouse(mouse_down, row3, 1);
-  list.Mouse(mouse_up, row3, 0);
-  list.Mouse(mouse_down, row3, 1);
-  list.Mouse(mouse_up, row3, 0);
+  list.Mouse(msg_mouse_down, row3, 1);
+  list.Mouse(msg_mouse_up, row3, 0);
+  list.Mouse(msg_mouse_down, row3, 1);
+  list.Mouse(msg_mouse_up, row3, 0);
   list.Click(7);
   std::vector<std::string> ascending;
   (void)list.Received(&ascending);
@@ -929,21 +929,21 @@ TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
   };
 
   // When
-  send(mouse_down, {150, kRow + 5}, 1);
-  send(mouse_moved, {160, kRow + 5}, 1);
-  send(mouse_up, {160, kRow + 5}, 0);
-  send(mouse_moved, {170, 5}, 0);
+  send(msg_mouse_down, {150, kRow + 5}, 1);
+  send(msg_mouse_moved, {160, kRow + 5}, 1);
+  send(msg_mouse_up, {160, kRow + 5}, 0);
+  send(msg_mouse_moved, {170, 5}, 0);
   EXPECT_TRUE(window.send_message(Message(EventWindow::kTrack)).has_value());
-  send(mouse_moved, {171, 5}, 0);
-  send(mouse_down, {50, 5}, 1);
-  send(mouse_up, {50, 5}, 0);
+  send(msg_mouse_moved, {171, 5}, 0);
+  send(msg_mouse_down, {50, 5}, 1);
+  send(msg_mouse_up, {50, 5}, 0);
   Message reply;
   (void)window.send_message(Message(kAsk), &reply);
   std::vector<std::string> events;
   for (std::int32_t i = 0; auto event = reply.find_string("event", i); i++) {
     events.emplace_back(*event);
   }
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
@@ -1031,16 +1031,16 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   };
 
   // When
-  send(mouse_down, {150, kRow + 5}, 1);
-  send(mouse_up, {150, kRow + 5}, 0);
+  send(msg_mouse_down, {150, kRow + 5}, 1);
+  send(msg_mouse_up, {150, kRow + 5}, 0);
   Message afterClick;
   (void)window.send_message(Message(kAsk), &afterClick);
-  Message down(key_down);
+  Message down(msg_key_down);
   (void)down.add_string("bytes", std::string(1, keys::kDownArrow));
   EXPECT_TRUE(window.send_message(down).has_value());
   Message afterKey;
   (void)window.send_message(Message(kAsk), &afterKey);
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
@@ -1123,7 +1123,7 @@ class RunningTitles {
   }
 
   ~RunningTitles() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
@@ -1138,16 +1138,16 @@ class RunningTitles {
 
   // Pressed at x on the titles, moved to \a to and released there.
   void Drag(float x, gfx::Point to) {
-    Mouse(mouse_down, {x, kTitles / 2}, 1);
-    Mouse(mouse_moved, to, 1);
-    Mouse(mouse_up, to, 0);
+    Mouse(msg_mouse_down, {x, kTitles / 2}, 1);
+    Mouse(msg_mouse_moved, to, 1);
+    Mouse(msg_mouse_up, to, 0);
     // the window must have seen the drag before the time moves on
     (void)Columns();
     fClock.advance(1s);
   }
 
   void Key(char byte) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
@@ -1209,10 +1209,10 @@ TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
   const std::vector<std::string> narrowest = titles.Columns();
   titles.Drag(35, {125, kTitles / 2});
   const float sizeEdge = 15 + 110 + 60;
-  titles.Mouse(mouse_down, {sizeEdge, kTitles / 2}, 1);
-  titles.Mouse(mouse_up, {sizeEdge, kTitles / 2}, 0);
-  titles.Mouse(mouse_down, {sizeEdge, kTitles / 2}, 1);
-  titles.Mouse(mouse_up, {sizeEdge, kTitles / 2}, 0);
+  titles.Mouse(msg_mouse_down, {sizeEdge, kTitles / 2}, 1);
+  titles.Mouse(msg_mouse_up, {sizeEdge, kTitles / 2}, 0);
+  titles.Mouse(msg_mouse_down, {sizeEdge, kTitles / 2}, 1);
+  titles.Mouse(msg_mouse_up, {sizeEdge, kTitles / 2}, 0);
   const std::vector<std::string> fitted = titles.Columns();
   // Name 15–125, Size 125–169 (middle 147), Kind 169–249
   titles.Drag(200, {150, kTitles / 2});
@@ -1259,8 +1259,8 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
 
   // When
   auto choose = [&titles](std::int32_t* popups) {
-    titles.Mouse(mouse_down, {50, kTitles / 2}, 2);
-    titles.Mouse(mouse_up, {50, kTitles / 2}, 0);
+    titles.Mouse(msg_mouse_down, {50, kTitles / 2}, 2);
+    titles.Mouse(msg_mouse_up, {50, kTitles / 2}, 0);
     (void)titles.Columns(nullptr, popups);
     titles.Key(keys::kDownArrow);
     titles.Key(keys::kEnter);
@@ -1272,8 +1272,8 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
   (void)titles.Columns(nullptr, &closed);
   const std::vector<std::string> shown = choose(nullptr);
   titles.SetFlags(widgets::ColumnFlag::move | widgets::ColumnFlag::resize);
-  titles.Mouse(mouse_down, {50, kTitles / 2}, 2);
-  titles.Mouse(mouse_up, {50, kTitles / 2}, 0);
+  titles.Mouse(msg_mouse_down, {50, kTitles / 2}, 2);
+  titles.Mouse(msg_mouse_up, {50, kTitles / 2}, 0);
   std::int32_t withoutFlag = -1;
   (void)titles.Columns(nullptr, &withoutFlag);
 
@@ -1452,7 +1452,7 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   list->add_to_selection(bRow);
   const gfx::Color red{1, 0, 0, 1};
   list->set_color(widgets::ColumnListViewColor::selection, red);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   list->MakeFocus(true);
@@ -1514,7 +1514,7 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
 
   // When
   const std::string unfocused = RecordedRows(*list);
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   list->MakeFocus(true);

@@ -70,7 +70,7 @@ class TextWindow : public BWindow {
       view_->erase(message->get_int32("from", 0), message->get_int32("to", 0));
       return;
     }
-    if (message->what == undo) {
+    if (message->what == msg_undo) {
       // as a menu item targeting the focus would
       view_->message_received(message);
       return;
@@ -114,19 +114,19 @@ class RunningText {
   RunningText() {
     text::TextSystem::set_default(&fText);
     fWindow = *Looper::run(std::make_unique<TextWindow>());
-    Message activated(window_activated);
+    Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
     EXPECT_TRUE(fWindow.send_message(activated).has_value());
   }
 
   ~RunningText() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
   void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
-    Message message(key_down);
+    Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
@@ -150,8 +150,8 @@ class RunningText {
   }
 
   void Click(gfx::Point where, BModifierFlags modifiers = {}) {
-    Mouse(mouse_down, where, 1, modifiers);
-    Mouse(mouse_up, where, 0, modifiers);
+    Mouse(msg_mouse_down, where, 1, modifiers);
+    Mouse(msg_mouse_up, where, 0, modifiers);
   }
 
   void send(std::uint32_t what) {
@@ -159,7 +159,7 @@ class RunningText {
   }
 
   void Compose(std::string_view text, bool confirmed = false) {
-    Message message(input_method_event);
+    Message message(msg_input_method_event);
     if (text.empty() && !confirmed) {
       (void)message.add_int32("be:opcode", input_method_stopped);
     } else {
@@ -327,9 +327,9 @@ TEST(TextViewTest, TheMouseSelects) {
     text.Click(At(1));
     const TextState collapsed = text.Ask();
     clock.advance(1s);
-    text.Mouse(mouse_down, At(1), 1);
-    text.Mouse(mouse_moved, At(10), 1);
-    text.Mouse(mouse_up, At(10), 0);
+    text.Mouse(msg_mouse_down, At(1), 1);
+    text.Mouse(msg_mouse_moved, At(10), 1);
+    text.Mouse(msg_mouse_up, At(10), 0);
     const TextState dragged = text.Ask();
     EXPECT_EQ(collapsed.start, 1);
     EXPECT_EQ(collapsed.end, 1);
@@ -453,7 +453,7 @@ std::string ClipboardText() {
 TEST(TextViewTest, TheClipboardAndUndo) {
   // What is tested: In a focused text view: "Hello world" typed, "world"
   // selected with Shift+Left and copied (Command+C), the caret moved to
-  // the end, pasted (Command+V), undone and redone (undo); then all
+  // the end, pasted (Command+V), undone and redone (msg_undo); then all
   // selected and cut (Command+X), undone; then "abc" typed, undone and
   // redone.
   // Success criteria: Command+C puts "world" on the system clipboard as
@@ -478,23 +478,23 @@ TEST(TextViewTest, TheClipboardAndUndo) {
   text.Key("\x1d");
   text.Key("v", BModifier::Command);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
-  text.send(undo);
+  text.send(msg_undo);
   const TextState undone = text.Ask();
   EXPECT_EQ(undone.text, "Hello world");
   EXPECT_EQ(undone.start, 11);
-  text.send(undo);
+  text.send(msg_undo);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
   text.Key("a", BModifier::Command);
   text.Key("x", BModifier::Command);
   EXPECT_EQ(text.Ask().text, "");
   EXPECT_EQ(ClipboardText(), "Hello worldworld");
-  text.send(undo);
+  text.send(msg_undo);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
   text.SetText("");
   text.Type("abc");
-  text.send(undo);
+  text.send(msg_undo);
   EXPECT_EQ(text.Ask().text, "");
-  text.send(undo);
+  text.send(msg_undo);
   EXPECT_EQ(text.Ask().text, "abc");
 }
 
@@ -525,24 +525,24 @@ TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
     const gfx::Point below{20, 110 + 30};
 
     // When
-    text.Mouse(mouse_down, At(1), 1);
-    text.Mouse(mouse_moved, below, 1);
+    text.Mouse(msg_mouse_down, At(1), 1);
+    text.Mouse(msg_mouse_moved, below, 1);
     const TextState moved = text.Ask();
     clock.advance(25ms);
     const TextState once = text.Ask();
     clock.advance(25ms);
     const TextState twice = text.Ask();
-    text.Mouse(mouse_up, below, 0);
+    text.Mouse(msg_mouse_up, below, 0);
     (void)text.Ask();
     clock.advance(100ms);
     const TextState released = text.Ask();
     RunningText shortText;
     shortText.SetText("short");
-    shortText.Mouse(mouse_down, At(1), 1);
-    shortText.Mouse(mouse_moved, below, 1);
+    shortText.Mouse(msg_mouse_down, At(1), 1);
+    shortText.Mouse(msg_mouse_moved, below, 1);
     clock.advance(100ms);
     const TextState fits = shortText.Ask();
-    shortText.Mouse(mouse_up, below, 0);
+    shortText.Mouse(msg_mouse_up, below, 0);
 
     // Then
     EXPECT_EQ(moved.top, 0);
@@ -581,21 +581,21 @@ TEST(TextViewTest, TheContextMenuEdits) {
     text.Click(At(5));
 
     // When
-    text.Mouse(mouse_down, At(5), 2);
-    text.Mouse(mouse_up, At(5), 0);
+    text.Mouse(msg_mouse_down, At(5), 2);
+    text.Mouse(msg_mouse_up, At(5), 0);
     const TextState opened = text.Ask();
     text.Key(std::string(1, keys::kDownArrow));
     text.Key(std::string(1, keys::kEnter));
     const TextState cut = text.Ask();
     const std::string clipped = ClipboardText();
     clock.advance(1s);
-    text.Mouse(mouse_down, At(2), 2);
-    text.Mouse(mouse_up, At(2), 0);
+    text.Mouse(msg_mouse_down, At(2), 2);
+    text.Mouse(msg_mouse_up, At(2), 0);
     text.Key(std::string(1, keys::kEnter));
     const TextState undone = text.Ask();
     clock.advance(1s);
-    text.Mouse(mouse_down, At(2), 2);
-    text.Mouse(mouse_up, At(2), 0);
+    text.Mouse(msg_mouse_down, At(2), 2);
+    text.Mouse(msg_mouse_up, At(2), 0);
     const TextState again = text.Ask();
     text.Key(std::string(1, keys::kEscape));
     const TextState escaped = text.Ask();
@@ -673,7 +673,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   const gfx::Rect right = set("abcdefghij", BHorizontalAlignment::Right);
   (void)ref.find("box").run([&](BView&) { textView->make_resizable(false); });
   const gfx::Rect fixed = set("abcdefghijkl");
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
@@ -691,7 +691,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
 
 TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
   // What is tested: With a ManualClock: "old" typed, then hide_typing(true)
-  // and undo; "ab cd\n" typed; a click into the third bullet and a second
+  // and msg_undo; "ab cd\n" typed; a click into the third bullet and a second
   // click there; Command+C and Command+X with all of it selected; the down
   // arrow; then hide_typing(false).
   // Success criteria: Hiding deletes the text, and undo does not bring it
@@ -716,7 +716,7 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     const TextState hidden = text.Ask();
     EXPECT_TRUE(hidden.hidden);
     EXPECT_EQ(hidden.text, "");
-    text.send(undo);
+    text.send(msg_undo);
     EXPECT_EQ(text.Ask().text, "");
     text.Type("ab cd\n");
     const TextState typed = text.Ask();
@@ -1229,13 +1229,13 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
     clock.advance(1s);
 
     // When
-    text.Mouse(mouse_down, At(5), 1);
+    text.Mouse(msg_mouse_down, At(5), 1);
     text.SetText("x");
     // the press handled (its ping runner made) before the clock goes on
     (void)text.Ask();
     clock.advance(25ms);
     const TextState pinged = text.Ask();
-    text.Mouse(mouse_up, At(5), 0);
+    text.Mouse(msg_mouse_up, At(5), 0);
     const TextState released = text.Ask();
 
     // Then
@@ -1295,7 +1295,7 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
     view->SetViewColor(gfx::Color{1, 1, 1, 1});
     view->set_text("Hello");
     view->MakeFocus(true);
-    Message activated(window_activated);
+    Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
     window.dispatch_message(&activated, &window);
     view->select(0, 5);

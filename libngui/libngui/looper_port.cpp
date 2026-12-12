@@ -190,7 +190,7 @@ std::expected<void, Error> LooperPort::push(std::unique_ptr<Message> message) {
   }
   if (!queued) {
     // Refused: the message dies here, outside the lock, which may wake
-    // its sender with no_reply.
+    // its sender with msg_no_reply.
     return failure(ErrorCode::not_found, "the looper has quit");
   }
   if (waker) {
@@ -453,7 +453,7 @@ ReplyToken::~ReplyToken() {
     return;
   }
   if (const std::shared_ptr<ReplyWaiter> sender = waiter.lock()) {
-    sender->deliver(Message(no_reply));
+    sender->deliver(Message(msg_no_reply));
   }
 }
 

@@ -335,8 +335,9 @@ std::string name_of(CLIPFORMAT format) {
                     : std::string();
 }
 
-// The IDropTarget of a window: drop_begin, drop_position, then at the drop
-// drop_data with every item, and drop_complete (also when the drag leaves).
+// The IDropTarget of a window: msg_drop_begin, msg_drop_position, then at the
+// drop drop_data with every item, and msg_drop_complete (also when the drag
+// leaves).
 class DropTarget final : public IDropTarget {
  public:
   DropTarget(Messenger target, ScreenToContent to_content)
@@ -367,33 +368,33 @@ class DropTarget final : public IDropTarget {
 
   HRESULT STDMETHODCALLTYPE DragEnter(IDataObject*, DWORD, POINTL point,
                                       DWORD* effect) override {
-    send(Message(drop_begin), point);
-    send(Message(drop_position), point);
+    send(Message(msg_drop_begin), point);
+    send(Message(msg_drop_position), point);
     choose_effect(effect);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE DragOver(DWORD, POINTL point,
                                      DWORD* effect) override {
-    send(Message(drop_position), point);
+    send(Message(msg_drop_position), point);
     choose_effect(effect);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE DragLeave() override {
-    send(Message(drop_complete), last_);
+    send(Message(msg_drop_complete), last_);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD, POINTL point,
                                  DWORD* effect) override {
-    send(Message(drop_position), point);
+    send(Message(msg_drop_position), point);
     Message dropped(extension::drop_data);
     for (const extension::DragItem& item : items_of(data)) {
       (void)dropped.add_data(item.type, TypeCode::mime, item.data);
     }
     send(std::move(dropped), point);
-    send(Message(drop_complete), point);
+    send(Message(msg_drop_complete), point);
     choose_effect(effect);
     return S_OK;
   }

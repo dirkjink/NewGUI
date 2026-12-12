@@ -87,7 +87,7 @@ class ActivationLooper : public Looper {
       : Looper("activations"), fRecord(std::move(record)) {}
 
   void message_received(Message* message) override {
-    if (message->what == window_activated) {
+    if (message->what == msg_window_activated) {
       fRecord->Add(message->get_bool("active", false) ? "active" : "inactive");
     } else if (message->what == kGone) {
       fRecord->Add("gone");
@@ -120,7 +120,7 @@ class HeadlessApp {
   }
 
   ~HeadlessApp() {
-    (void)app_messenger().send_message(quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
     fRunner.join();
   }
 
@@ -247,7 +247,7 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   const gfx::Rect frame = platformWindow->frame();
   const float scale = platformWindow->scale();
   const auto shownFrame = platformWindow->last_frame();
-  Message click(mouse_down);
+  Message click(msg_mouse_down);
   (void)click.add_point("where", {10, 20});
   (void)click.add_int32("buttons", 1);
   (void)click.add_int32("clicks", 1);
@@ -279,12 +279,12 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   // application's cursor; the screen of the options.
   // Success criteria: What Clipboard commits is the platform's
   // clipboard, and what the platform holds Clipboard reads. The panel
-  // without an answer only sends cancel; with an answer of
-  // "/tmp/a.txt" refs_received with that path, then cancel; the platform
-  // kept both dialogs. The I-beam cursor is the platform's. The screen is
-  // 800 × 600 at scale 2, primary.
-  // Why it matters: Tests must not touch the user's clipboard or wait for
-  // a dialog nobody answers (specification 20.2 and 20.10).
+  // without an answer only sends msg_cancel; with an answer of
+  // "/tmp/a.txt" msg_refs_received with that path, then msg_cancel; the
+  // platform kept both dialogs. The I-beam cursor is the platform's. The screen
+  // is 800 × 600 at scale 2, primary. Why it matters: Tests must not touch the
+  // user's clipboard or wait for a dialog nobody answers (specification 20.2
+  // and 20.10).
   //
   // Given
   HeadlessApp app({{800, 600}, 2});
@@ -332,7 +332,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   });
   const std::vector<extension::DisplayInfo> displays =
       app.Platform().displays();
-  (void)inbox.send_message(quit_requested);
+  (void)inbox.send_message(msg_quit_requested);
   (void)inbox.wait_for_looper_quit(5s);
 
   // Then
@@ -343,11 +343,11 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   EXPECT_EQ(read, "pasted");
   EXPECT_TRUE(canceled);
   EXPECT_TRUE(answered);
-  EXPECT_EQ(
-      record->Received(),
-      (std::vector<std::string>{std::to_string(cancel) + " ",
-                                std::to_string(refs_received) + " /tmp/a.txt",
-                                std::to_string(cancel) + " "}));
+  EXPECT_EQ(record->Received(),
+            (std::vector<std::string>{
+                std::to_string(msg_cancel) + " ",
+                std::to_string(msg_refs_received) + " /tmp/a.txt",
+                std::to_string(msg_cancel) + " "}));
   EXPECT_EQ(app.Platform().file_dialogs().size(), 2u);
   EXPECT_TRUE(cursor);
   ASSERT_EQ(displays.size(), 1u);
@@ -419,8 +419,8 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
   (void)looper.send_message(kEnd);
   const bool ended = record->WaitForEntry("end", 1);
   const std::vector<std::string> received = record->Received();
-  (void)looper.send_message(quit_requested);
-  (void)elsewhere.send_message(quit_requested);
+  (void)looper.send_message(msg_quit_requested);
+  (void)elsewhere.send_message(msg_quit_requested);
   (void)looper.wait_for_looper_quit(5s);
   (void)elsewhere.wait_for_looper_quit(5s);
 

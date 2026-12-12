@@ -154,7 +154,7 @@ class NGUI_EXPORT Message {
   /*!< Takes everything, the delivery included. */
   ~Message();
   /*!< A waiting sender of an unanswered message gets
-       no_reply. */
+       msg_no_reply. */
   Message& operator=(const Message& other);
   /*!< Copies what and the fields; the delivery is
        dropped. */
@@ -196,7 +196,7 @@ class NGUI_EXPORT Message {
   bool is_system() const;
   /*!< Its `what` is one of the toolkit's codes, as
        Haiku tells them: '_' and three capital letters
-       (quit_requested '_QRQ'). */
+       (msg_quit_requested '_QRQ'). */
   Messenger return_address() const;
   /*!< Where asynchronous replies go; invalid if nowhere. */
   std::expected<void, Error> send_reply(const Message& reply);

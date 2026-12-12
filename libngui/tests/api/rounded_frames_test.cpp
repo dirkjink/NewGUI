@@ -216,7 +216,7 @@ class RoundApp {
   }
 
   ~RoundApp() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
     Application::set_window_frames(WindowFrames::system);
@@ -249,14 +249,14 @@ class RoundApp {
 };
 
 // A mouse event \a what at \a where in \a window, the button down for
-// mouse_down, as the platform sends it.
+// msg_mouse_down, as the platform sends it.
 std::expected<void, Error> Mouse(HeadlessWindow& window, std::uint32_t what,
                                  gfx::Point where) {
   Message message(what);
   (void)message.add_point("where", where);
-  (void)message.add_int32("buttons", what == mouse_down ? 1 : 0);
+  (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
   (void)message.add_int32("modifiers", 0);
-  if (what == mouse_down) {
+  if (what == msg_mouse_down) {
     (void)message.add_int32("clicks", 1);
   }
   return window.send(message);
@@ -312,7 +312,8 @@ HeadlessWindow* OpenFileMenu(RoundApp& app) {
   }
   const gfx::Point offset = main->frame_layout().content_offset;
   const gfx::Point title{offset.x + 15, offset.y + 10};
-  for (const std::uint32_t what : {mouse_moved, mouse_down, mouse_up}) {
+  for (const std::uint32_t what :
+       {msg_mouse_moved, msg_mouse_down, msg_mouse_up}) {
     if (!Mouse(*main, what, title).has_value()) {
       return nullptr;
     }
@@ -402,10 +403,10 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow) {
   // When
   // (the menu takes the item under the mouse once it has seen it move)
   const gfx::Point item{4 + 20, 30 + 12};
-  ASSERT_TRUE(Mouse(*popup, mouse_moved, item).has_value());
+  ASSERT_TRUE(Mouse(*popup, msg_mouse_moved, item).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  ASSERT_TRUE(Mouse(*popup, mouse_down, item).has_value());
-  ASSERT_TRUE(Mouse(*popup, mouse_up, item).has_value());
+  ASSERT_TRUE(Mouse(*popup, msg_mouse_down, item).has_value());
+  ASSERT_TRUE(Mouse(*popup, msg_mouse_up, item).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
 
   // Then

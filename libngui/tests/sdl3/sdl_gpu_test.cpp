@@ -208,7 +208,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
     shown = BWindow::CaptureFrame(window).get();
   }
   const auto drawn = BWindow::Snapshot(window, {}).get();
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
@@ -276,7 +276,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
     FailDeadlocked("the main thread waits for the frame of a GPU window");
   }
   const auto frame = captured.get();
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then

@@ -304,10 +304,10 @@ std::expected<Message, Error> Client::send(const Message& message,
 namespace details {
 
 bool is_remote_command(std::uint32_t what) {
-  return what == get_property || what == set_property ||
-         what == create_property || what == delete_property ||
-         what == count_properties || what == execute_property ||
-         what == get_supported_suites;
+  return what == msg_get_property || what == msg_set_property ||
+         what == msg_create_property || what == msg_delete_property ||
+         what == msg_count_properties || what == msg_execute_property ||
+         what == msg_get_supported_suites;
 }
 
 std::expected<std::string, Error> new_token() {
@@ -548,7 +548,7 @@ void RemoteServer::serve(Socket& connection) {
     if (!request.has_value()) {
       // an answer for a frame that is no message; then close
       if (request.error().code == ErrorCode::bad_data) {
-        Message reply(message_not_understood);
+        Message reply(msg_message_not_understood);
         (void)reply.add_int32(
             "error", scripting_status(std::unexpected(request.error())));
         (void)reply.add_string("message", request.error().message);
@@ -556,7 +556,7 @@ void RemoteServer::serve(Socket& connection) {
       }
       return;
     }
-    Message reply(message_not_understood);
+    Message reply(msg_message_not_understood);
     if (!is_remote_command(request->what)) {
       (void)reply.add_int32("error", scripting_status(std::unexpected(
                                          Error{ErrorCode::not_supported, ""})));

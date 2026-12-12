@@ -173,7 +173,7 @@ std::expected<void, Error> LookRegistry::set_current(std::string_view id) {
   // application's colors follow the look's (18.10)
   if (tells_windows_ && changed) {
     ngui::details::apply_color_scheme();
-    detail::PostToWindows(look_changed);
+    detail::PostToWindows(msg_look_changed);
   }
   return {};
 }

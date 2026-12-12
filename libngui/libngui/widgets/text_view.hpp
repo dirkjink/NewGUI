@@ -96,7 +96,7 @@ enum class UndoState : std::uint8_t {
     (Haiku's have B_PULSE_NEEDED) and its window does not wake up for
     nothing; a subclass that wants Pulse() sets the flag. count_lines()
     counts the empty line after a final line break. Input methods
-    (input_method_event) compose their text inline, on Haiku's colors; the
+    (msg_input_method_event) compose their text inline, on Haiku's colors; the
     window's platform shows their candidates at the caret. The secondary
     button opens Haiku's context menu (undo, redo, cut, copy, paste,
     select all); while selecting, the view scrolls
@@ -153,8 +153,8 @@ class NGUI_EXPORT TextView : public BView {
   void FrameResized(float new_width, float new_height) override;
   void MakeFocus(bool focus = true) override;
   void message_received(Message* message) override;
-  /*!< cut, copy, paste (the system clipboard),
-       undo, select_all, input_method_event, and the
+  /*!< msg_cut, msg_copy, msg_paste (the system clipboard),
+       msg_undo, msg_select_all, msg_input_method_event, and the
        navigation shortcuts it installs while active;
        dropped messages it accepts. */
   virtual bool accepts_drop(const Message* message);
@@ -231,7 +231,7 @@ class NGUI_EXPORT TextView : public BView {
        character, for passwords (Haiku's password mode).
        Turning it on deletes the text (as Haiku) and what
        could undo it. While it is on, the text cannot be
-       cut or copied by the shortcuts (cut, copy), a
+       cut or copied by the shortcuts (msg_cut, msg_copy), a
        double click selects all of it, and scripting
        (TextField's "Value" and "Text") cannot read
        it; text() still has it. */

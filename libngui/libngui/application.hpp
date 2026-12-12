@@ -163,7 +163,7 @@ class NGUI_EXPORT Application : public Looper {
   virtual void argv_received(std::span<const std::string> arguments);
   /*!< The arguments after the program name. */
   virtual void refs_received(Message* message);
-  /*!< Files to open (refs_received, their paths in
+  /*!< Files to open (msg_refs_received, their paths in
        "paths"): from a FilePanel whose target is the
        application, or from the system, such as documents
        opened with it in the Finder or dropped on its Dock
@@ -396,7 +396,7 @@ class NGUI_EXPORT Application : public Looper {
   bool recording_ = false;
   std::vector<std::string> dropped_paths_;
   // the files of a drop without a window, until it
-  // completes (refs_received)
+  // completes (msg_refs_received)
 };
 
 /*! The messenger of the application, from any thread: Haiku's

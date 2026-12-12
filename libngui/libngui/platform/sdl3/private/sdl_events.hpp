@@ -47,8 +47,8 @@ std::uint32_t modifiers_of(SDL_Keymod modifiers);
 std::int32_t buttons_of(SDL_MouseButtonFlags buttons);
 
 // The messages of \a events, in order. A key down followed by the text it
-// typed becomes one key_down with "bytes"; text on its own becomes a
-// key_down with key 0. Events NewGUI does not use are left out.
+// typed becomes one msg_key_down with "bytes"; text on its own becomes a
+// msg_key_down with key 0. Events NewGUI does not use are left out.
 std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
                                        const TranslationContext& context);
 

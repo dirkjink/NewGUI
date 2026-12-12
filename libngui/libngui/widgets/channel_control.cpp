@@ -30,25 +30,25 @@ namespace {
 // Ported from Haiku's sPropertyInfo.
 const std::vector<PropertyInfoEntry> channel_properties = {
     {"ChannelCount",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "How many channels it has.",
      0,
      {TypeCode::int32}},
     {"CurrentChannel",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The channel its value is.",
      0,
      {TypeCode::int32}},
     {"MaxLimitLabel",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The label at the maximum.",
      0,
      {TypeCode::string}},
     {"MinLimitLabel",
-     {get_property, set_property},
+     {msg_get_property, msg_set_property},
      {direct_specifier},
      "The label at the minimum.",
      0,
@@ -80,13 +80,14 @@ ChannelControl::ChannelControl(std::string_view name, std::string_view label,
 ChannelControl::~ChannelControl() = default;
 
 void ChannelControl::message_received(Message* message) {
-  if ((message->what == get_property || message->what == set_property) &&
+  if ((message->what == msg_get_property ||
+       message->what == msg_set_property) &&
       message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     if (specifier.has_value()) {
       const std::string_view property = specifier->property;
-      const bool get = message->what == get_property;
-      Message reply(ngui::reply);
+      const bool get = message->what == msg_get_property;
+      Message reply(msg_reply);
       std::optional<std::expected<void, Error>> result;
       if (property == "ChannelCount" || property == "CurrentChannel") {
         const bool count = property == "ChannelCount";

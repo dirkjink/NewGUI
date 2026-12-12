@@ -121,9 +121,9 @@ TEST(WinStackingTest, WindowsGoBehindOthers) {
   const bool twoBehind = waitUntilBehind(twoHandle, oneHandle);
   const bool oneSent = AskSendBehind(one, Messenger());
   const bool oneBehind = waitUntilBehind(oneHandle, twoHandle);
-  (void)one.send_message(quit_requested);
+  (void)one.send_message(msg_quit_requested);
   (void)one.wait_for_looper_quit(5s);
-  (void)two.send_message(quit_requested);
+  (void)two.send_message(msg_quit_requested);
   (void)two.wait_for_looper_quit(5s);
 
   // Then

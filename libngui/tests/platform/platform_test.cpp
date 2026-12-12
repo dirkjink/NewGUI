@@ -93,7 +93,8 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
   const bool idle = platform->IsBlocked();
   ASSERT_TRUE(app_messenger().send_message(2).has_value());
   ASSERT_TRUE(record->WaitForEntry("message:2", 1));
-  platform->Inject([] { (void)app_messenger().send_message(quit_requested); });
+  platform->Inject(
+      [] { (void)app_messenger().send_message(msg_quit_requested); });
   runner.join();
 
   // Then
@@ -133,7 +134,7 @@ TEST(PlatformTest, UsePlatformIsForBeforeRun) {
   EXPECT_EQ(app.platform()->name(), "fake");
   std::thread runner([&] { (void)app.run(); });
   ASSERT_TRUE(record->WaitForEntry("ready", 1));
-  ASSERT_TRUE(app_messenger().send_message(quit_requested).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_quit_requested).has_value());
   runner.join();
   EXPECT_EQ(app.use_platform(std::make_unique<FakePlatform>()).error().code,
             ErrorCode::invalid_argument);
@@ -297,7 +298,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   }
 
   // When
-  ASSERT_TRUE(app_messenger().send_message(quit_requested).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_quit_requested).has_value());
   runner.join();
   int callsAtEnd = 0;
   {

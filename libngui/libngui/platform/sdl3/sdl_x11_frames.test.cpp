@@ -130,7 +130,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
         std::this_thread::sleep_for(20ms);
       }
     }
-    (void)window.send_message(quit_requested);
+    (void)window.send_message(msg_quit_requested);
     (void)window.wait_for_looper_quit(5s);
     return flags;
   };
@@ -262,7 +262,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
         std::this_thread::sleep_for(20ms);
       }
     }
-    (void)window.send_message(quit_requested);
+    (void)window.send_message(msg_quit_requested);
     (void)window.wait_for_looper_quit(5s);
   }
   Application::set_window_frames(WindowFrames::system);

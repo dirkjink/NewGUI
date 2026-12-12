@@ -54,7 +54,7 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
   // closed from another thread; the application asked to quit.
   // Success criteria: The platform starts with the driver "offscreen" and
   // reports a screen; the window is created; run() returns after
-  // quit_requested.
+  // msg_quit_requested.
   // Why it matters: Hiding SDL merges the platform and SDL into one object;
   // the platform must work in it as it does beside a visible SDL.
   //
@@ -100,7 +100,7 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
     (*window)->show();
     window->reset();
   }
-  (void)app_messenger().send_message(quit_requested);
+  (void)app_messenger().send_message(msg_quit_requested);
   main.join();
 
   // Then

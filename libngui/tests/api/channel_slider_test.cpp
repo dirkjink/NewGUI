@@ -244,21 +244,21 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   const float laneTwo = 10 + 20 + 22 + 6;
 
   // When
-  mouse(mouse_down, {10 + 10.5f + 89.5f, laneOne}, 1);
-  mouse(mouse_up, {10 + 10.5f + 89.5f, laneOne}, 0);
+  mouse(msg_mouse_down, {10 + 10.5f + 89.5f, laneOne}, 1);
+  mouse(msg_mouse_up, {10 + 10.5f + 89.5f, laneOne}, 0);
   const std::vector<std::int32_t> together = values();
-  mouse(mouse_down, {10 + 10.5f + 44.75f, laneTwo}, 2);
+  mouse(msg_mouse_down, {10 + 10.5f + 44.75f, laneTwo}, 2);
   const std::vector<std::int32_t> quarter = values();
-  mouse(mouse_moved, {0, laneTwo}, 2);
-  mouse(mouse_up, {0, laneTwo}, 0);
+  mouse(msg_mouse_moved, {0, laneTwo}, 2);
+  mouse(msg_mouse_up, {0, laneTwo}, 0);
   const std::vector<std::int32_t> alone = values();
   EXPECT_TRUE(window.send_message(Message(four_char_code("MODS"))).has_value());
-  mouse(mouse_down, {10 + 10.5f + 179, laneOne}, 1);
-  mouse(mouse_moved, {10 + 10.5f, laneOne}, 1);
-  mouse(mouse_up, {10 + 10.5f, laneOne}, 0);
+  mouse(msg_mouse_down, {10 + 10.5f + 179, laneOne}, 1);
+  mouse(msg_mouse_moved, {10 + 10.5f, laneOne}, 1);
+  mouse(msg_mouse_up, {10 + 10.5f, laneOne}, 0);
   (void)values();
   const std::vector<Message> messages = mix->Messages();
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
@@ -402,18 +402,18 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   widgets::ChannelSlider loose({0, 0, 200, 70}, "loose", "Mix", nullptr, 3);
 
   // When
-  const Message horizontal = script(get_property, "Orientation", none);
-  (void)script(set_property, "Orientation",
+  const Message horizontal = script(msg_get_property, "Orientation", none);
+  (void)script(msg_set_property, "Orientation",
                [](Message& m) { (void)m.add_int32("data", 1); });
-  const Message vertical = script(get_property, "Orientation", none);
-  const Message count = script(get_property, "ChannelCount", none);
-  (void)script(set_property, "CurrentChannel",
+  const Message vertical = script(msg_get_property, "Orientation", none);
+  const Message count = script(msg_get_property, "ChannelCount", none);
+  (void)script(msg_set_property, "CurrentChannel",
                [](Message& m) { (void)m.add_int32("data", 2); });
-  const Message channel = script(get_property, "CurrentChannel", none);
-  (void)script(set_property, "MinLimitLabel",
+  const Message channel = script(msg_get_property, "CurrentChannel", none);
+  (void)script(msg_set_property, "MinLimitLabel",
                [](Message& m) { (void)m.add_string("data", "quiet"); });
-  const Message label = script(get_property, "MinLimitLabel", none);
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  const Message label = script(msg_get_property, "MinLimitLabel", none);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   std::vector<accessibility::AccessibleItem> items;
   loose.GetAccessibleItems(&items);

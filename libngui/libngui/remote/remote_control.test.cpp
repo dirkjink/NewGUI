@@ -198,10 +198,10 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   // What is tested: A client connected to the socket of a running
   // application with a window: get the title of Window 0, set and get the
   // value of the check box, count the windows, all on one connection; a
-  // message that is no scripting message (quit_requested); a frame that
+  // message that is no scripting message (msg_quit_requested); a frame that
   // is no message, on a connection of its own after the token.
   // Success criteria: "Settings"; the check box is 1 after setting it;
-  // 1 window. quit_requested is refused (not_supported) and the
+  // 1 window. msg_quit_requested is refused (not_supported) and the
   // application keeps running (the next request is answered); the bad
   // frame is answered bad_data.
   // Why it matters: Remote control is scripting from another process
@@ -221,26 +221,26 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  Message title(get_property);
+  Message title(msg_get_property);
   (void)title.add_specifier("Title");
   (void)title.add_specifier("Window", 0);
-  Message set(set_property);
+  Message set(msg_set_property);
   (void)set.add_specifier("Value");
   (void)set.add_specifier("View", "check");
   (void)set.add_specifier("Window", "Settings");
   (void)set.add_int32("data", 1);
-  Message value(get_property);
+  Message value(msg_get_property);
   (void)value.add_specifier("Value");
   (void)value.add_specifier("View", "check");
   (void)value.add_specifier("Window", "Settings");
-  Message count(count_properties);
+  Message count(msg_count_properties);
   (void)count.add_specifier("Window");
 
   // When
   const auto title_reply = client->send(title);
   const auto set_reply = client->send(set);
   const auto value_reply = client->send(value);
-  const auto quit_reply = client->send(Message(quit_requested));
+  const auto quit_reply = client->send(Message(msg_quit_requested));
   const auto count_reply = client->send(count);
   // one connection at a time: the client's first
   client = std::unexpected(Error{ErrorCode::not_found, ""});
@@ -253,7 +253,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   const auto wrote = raw->write_all(garbage, 5s);
   const auto bad_reply = remote::details::read_frame(*raw, 5s);
   app.disable_remote_control();
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
@@ -361,7 +361,7 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   const std::filesystem::path token_file = remote::token_path(*path);
-  Message count(count_properties);
+  Message count(msg_count_properties);
   (void)count.add_specifier("Window");
   const auto refused = [&](const Message& first) {
     auto socket = remote::details::Socket::connect(*path, 5s);
@@ -484,7 +484,7 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
   for (int shift = 0; shift < 32; shift += 8) {
     header.push_back(static_cast<std::byte>((announced >> shift) & 0xff));
   }
-  Message count(count_properties);
+  Message count(msg_count_properties);
   (void)count.add_specifier("Window");
   (void)count.add_string(
       "padding", std::string(static_cast<std::size_t>(100 * 1024), 'p'));
@@ -525,7 +525,7 @@ TEST(RemoteControlTest, FramesAreChecked) {
   // not make the application read or allocate what the sender likes.
   //
   // Given
-  Message message(get_property);
+  Message message(msg_get_property);
   (void)message.add_specifier("Title");
   (void)message.add_specifier("Window", 0);
   const auto frame = remote::details::encode_frame(message);
@@ -554,13 +554,13 @@ TEST(RemoteControlTest, FramesAreChecked) {
 }
 
 // An application that notes whether the window counts it is asked for
-// (count_properties) come from another process.
+// (msg_count_properties) come from another process.
 class SourceApp : public Application {
  public:
   SourceApp() : Application(::signature) {}
 
   void message_received(Message* message) override {
-    if (message->what == count_properties) {
+    if (message->what == msg_count_properties) {
       std::scoped_lock lock(lock_);
       remote_.push_back(message->is_source_remote());
     }
@@ -598,7 +598,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  Message count(count_properties);
+  Message count(msg_count_properties);
   (void)count.add_specifier("Window");
 
   // When
@@ -616,7 +616,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
 }
 
 TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
-  // What is tested: A client that sends requests (quit_requested, which
+  // What is tested: A client that sends requests (msg_quit_requested, which
   // remote control answers itself) without reading the answers, until the
   // connection takes no more; then disable_remote_control(), on a thread.
   // Success criteria: Disabling returns within 5 s although the
@@ -635,7 +635,7 @@ TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
   auto client = remote::details::Socket::connect(*path, 5s);
   ASSERT_TRUE(client.has_value()) << client.error().message;
   ASSERT_TRUE(hello(*client, remote::token_path(*path)));
-  const Message request(quit_requested);
+  const Message request(msg_quit_requested);
   int sent = 0;
   while (sent < 100000 &&
          remote::details::write_frame(*client, request, 1s).has_value()) {
@@ -709,7 +709,7 @@ TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   ASSERT_TRUE(client.has_value()) << client.error().message;
   std::future<void> entered = app.entered.get_future();
   std::future<std::chrono::steady_clock::duration> took = app.took.get_future();
-  Message count(count_properties);
+  Message count(msg_count_properties);
   (void)count.add_specifier("Window");
   ASSERT_TRUE(
       app_messenger().send_message(Message(disable_in_handler)).has_value());
@@ -735,7 +735,8 @@ class SlowApp : public Application {
   SlowApp() : Application(::signature) {}
 
   void message_received(Message* message) override {
-    if (message->what == count_properties && message->get_bool("slow", false)) {
+    if (message->what == msg_count_properties &&
+        message->get_bool("slow", false)) {
       std::this_thread::sleep_for(600ms);
     }
     Application::message_received(message);
@@ -764,10 +765,10 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  Message slow(count_properties);
+  Message slow(msg_count_properties);
   (void)slow.add_specifier("Window");
   (void)slow.add_bool("slow", true);
-  Message suites(get_supported_suites);
+  Message suites(msg_get_supported_suites);
 
   // When
   const auto late = client->send(slow, 100ms);
@@ -863,7 +864,7 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
   Application app(signature);
   Driver driver(app);
   (void)driver.wait_for_idle();
-  Message count(count_properties);
+  Message count(msg_count_properties);
   (void)count.add_specifier("Window");
 
   // When
@@ -1055,7 +1056,7 @@ TEST(RemoteControlTest, ListeningLeavesTheUmaskAlone) {
 
 TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   // What is tested: Two common filters of the application for
-  // count_properties, one for remote and one for local sources; the count
+  // msg_count_properties, one for remote and one for local sources; the count
   // of the windows asked for by a client over remote control, then the
   // same message sent in the process.
   // Success criteria: The remote filter sees the client's message only,
@@ -1080,10 +1081,10 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
     };
   };
   app.add_common_filter(std::make_unique<MessageFilter>(
-      MessageDelivery::any, MessageSource::remote, count_properties,
+      MessageDelivery::any, MessageSource::remote, msg_count_properties,
       counter(remote_seen)));
   app.add_common_filter(std::make_unique<MessageFilter>(
-      MessageDelivery::programmed, MessageSource::local, count_properties,
+      MessageDelivery::programmed, MessageSource::local, msg_count_properties,
       counter(local_seen)));
   Driver driver(app);
   (void)driver.wait_for_idle();
@@ -1091,7 +1092,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  Message count(count_properties);
+  Message count(msg_count_properties);
   (void)count.add_specifier("Window");
 
   // When

@@ -85,7 +85,7 @@ platform::extension::Platform* running_platform = nullptr;
 // signaled as the last one ends
 int platform_uses = 0;
 std::condition_variable platform_released;
-// whether the application is active (app_activated); floating windows
+// whether the application is active (msg_app_activated); floating windows
 // follow it
 std::atomic<bool> app_active = true;
 // who draws the frames of new windows (from any thread)
@@ -347,7 +347,7 @@ int Application::run() {
     return 1;
   }
   if (!arguments_.empty()) {
-    Message arguments(ngui::argv_received);
+    Message arguments(msg_argv_received);
     (void)arguments.add_int32("argc",
                               static_cast<std::int32_t>(arguments_.size() + 1));
     for (const std::string& argument : arguments_) {
@@ -355,7 +355,7 @@ int Application::run() {
     }
     (void)post_message(arguments, this);
   }
-  (void)post_message(Message(ngui::ready_to_run), this);
+  (void)post_message(Message(msg_ready_to_run), this);
   // NewGUI: while this thread waits for a window (its quit_requested(), the
   // end below, a synchronous send), the platform's work for the main
   // thread goes on: the window may be waiting for it, e.g. for the
@@ -437,7 +437,7 @@ void Application::dispatch_message(Message* message, Handler* handler) {
     return;
   }
   switch (message->what) {
-    case ngui::argv_received: {
+    case msg_argv_received: {
       std::vector<std::string> arguments;
       for (std::int32_t i = 0; message->has_string("argv", i); i++) {
         arguments.emplace_back(*message->find_string("argv", i));
@@ -445,41 +445,41 @@ void Application::dispatch_message(Message* message, Handler* handler) {
       argv_received(arguments);
       break;
     }
-    case ngui::ready_to_run:
+    case msg_ready_to_run:
       ready_to_run();
       launching_ = false;
       // The pulse starts once the application has launched.
       set_pulse_rate(pulse_rate_);
       break;
-    case ngui::pulse:
+    case msg_pulse:
       pulse();
       break;
-    case ngui::about_requested:
+    case msg_about_requested:
       about_requested();
       break;
-    case ngui::refs_received:
+    case msg_refs_received:
       refs_received(message);
       break;
     // a drop without a window: files the system gives the application
     // to open (macOS: the Finder, the Dock icon), as Haiku's Tracker
     // sends B_REFS_RECEIVED
-    case drop_begin:
+    case msg_drop_begin:
       dropped_paths_.clear();
       break;
-    case drop_file:
+    case msg_drop_file:
       if (const auto path = message->find_string("path"); path.has_value()) {
         dropped_paths_.emplace_back(*path);
       }
       break;
-    case drop_complete:
+    case msg_drop_complete:
       if (!dropped_paths_.empty()) {
-        Message refs(ngui::refs_received);
+        Message refs(msg_refs_received);
         (void)refs.add_strings("paths", dropped_paths_);
         dropped_paths_.clear();
         (void)post_message(refs);
       }
       break;
-    case ngui::app_activated: {
+    case msg_app_activated: {
       const bool active = message->get_bool("active", false);
       app_active = active;
       app_activated(active);
@@ -522,11 +522,10 @@ bool Application::quit_requested() {
       continue;
     }
     Message reply;
-    if (!window.send_message(Message(ngui::quit_requested), &reply)
-             .has_value()) {
+    if (!window.send_message(Message(msg_quit_requested), &reply).has_value()) {
       continue;
     }
-    if (reply.what == ngui::reply && !reply.get_bool("result", true)) {
+    if (reply.what == msg_reply && !reply.get_bool("result", true)) {
       return false;
     }
   }
@@ -559,7 +558,7 @@ void Application::set_pulse_rate(Clock::Time rate) {
   pulse_runner_.reset();
   if (pulse_rate_ > Clock::Time::zero() && !is_launching()) {
     pulse_runner_ = std::make_unique<MessageRunner>(
-        Messenger(this), Message(ngui::pulse), pulse_rate_);
+        Messenger(this), Message(msg_pulse), pulse_rate_);
   }
 }
 
@@ -608,7 +607,7 @@ void Application::set_blending(gfx::extension::Blending blending) {
   if (blending_setting.exchange(blending) == blending) {
     return;
   }
-  detail::PostToWindows(blending_changed);
+  detail::PostToWindows(msg_blending_changed);
 }
 
 gfx::extension::Blending Application::blending() { return blending_setting; }
@@ -885,13 +884,13 @@ const std::vector<PropertyInfoEntry> application_properties = {
      window_by_name,
      {}},
     {"Name",
-     {get_property},
+     {msg_get_property},
      {direct_specifier},
      "The application's signature.",
      application_itself,
      {TypeCode::string}},
     {"Window",
-     {count_properties},
+     {msg_count_properties},
      {direct_specifier},
      "How many windows it has.",
      application_itself,
@@ -908,7 +907,7 @@ void Application::message_received(Message* message) {
           PropertyInfo(application_properties)
               .find_match(*message, specifier->index, specifier->form,
                           specifier->property);
-      Message reply(ngui::reply);
+      Message reply(msg_reply);
       // the result first: the reply is passed by value, and compilers
       // evaluate arguments in different orders
       if (match == 2) {

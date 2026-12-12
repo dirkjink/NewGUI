@@ -22,7 +22,7 @@ namespace ngui {
 struct PropertyInfoEntry {
   std::string_view name; /*!< The property, e.g. "Value". */
   std::vector<std::uint32_t> commands;
-  /*!< get_property, set_property …; empty: any command,
+  /*!< msg_get_property, msg_set_property …; empty: any command,
        but only for a specifier that is not the last one,
        which leads on to another handler (e.g. "View"). */
   std::vector<std::uint32_t> specifiers;
@@ -35,7 +35,7 @@ struct PropertyInfoEntry {
 
 /*! What a PropertyValue names (Haiku's value_kind). */
 enum class PropertyValueKind : std::uint8_t {
-  command,  /*!< B_COMMAND_KIND: a command, e.g. get_property. */
+  command,  /*!< B_COMMAND_KIND: a command, e.g. msg_get_property. */
   type_code /*!< B_TYPE_CODE_KIND: a type code. */
 };
 
@@ -84,7 +84,7 @@ class NGUI_EXPORT PropertyInfo {
        and "types", and one message "value" per named value
        with "name", "value", "kind" (0 command, 1 type
        code), "usage" and "extra"; what
-       get_supported_suites replies in "messages" (Haiku
+       msg_get_supported_suites replies in "messages" (Haiku
        flattens the PropertyInfo). */
 
  private:
@@ -98,13 +98,13 @@ NGUI_EXPORT
 std::int32_t scripting_status(const std::expected<void, Error>& result);
 
 /*! What a scripting reply says: success, or the error of its "error" and
-    "message" fields; a message_not_understood without them is
+    "message" fields; a msg_message_not_understood without them is
     bad_script_syntax. */
 NGUI_EXPORT
 std::expected<void, Error> scripting_result(const Message& reply);
 
 /*! Answers the scripting message \a message with \a error: a
-    message_not_understood with "error" and "message"
+    msg_message_not_understood with "error" and "message"
     (Haiku's B_MESSAGE_NOT_UNDERSTOOD with B_BAD_SCRIPT_SYNTAX). */
 NGUI_EXPORT
 void reply_scripting_error(Message& message, const Error& error);

@@ -136,7 +136,7 @@ class FramedApp {
   }
 
   ~FramedApp() {
-    (void)window_.send_message(quit_requested);
+    (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
     driver_.reset();
     text::TextSystem::set_default(nullptr);
@@ -165,7 +165,7 @@ class FramedApp {
     (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32("modifiers", static_cast<std::int32_t>(modifiers));
-    if (what == mouse_down) {
+    if (what == msg_mouse_down) {
       (void)message.add_int32("clicks", 1);
     }
     (void)window->send(message);
@@ -330,11 +330,11 @@ TEST(WindowFramesTest, TheTabMovesTheWindow) {
   ASSERT_TRUE(app.drive().drag(window, {50, -15}, {90, 15}, 1).has_value());
   const gfx::Rect moved = app.frame();
   const float tab_before = app.platform()->frame_layout().shape.back().x0;
-  app.mouse(mouse_down, {50, -15}, 1,
+  app.mouse(msg_mouse_down, {50, -15}, 1,
             static_cast<std::uint32_t>(BModifier::Shift));
-  app.mouse(mouse_moved, {110, -15}, 1,
+  app.mouse(msg_mouse_moved, {110, -15}, 1,
             static_cast<std::uint32_t>(BModifier::Shift));
-  app.mouse(mouse_up, {110, -15}, 0,
+  app.mouse(msg_mouse_up, {110, -15}, 0,
             static_cast<std::uint32_t>(BModifier::Shift));
   const gfx::Rect slid = app.frame();
   const float tab_after = app.platform()->frame_layout().shape.back().x0;
@@ -363,9 +363,9 @@ TEST(WindowFramesTest, TheBordersResizeTheWindow) {
   // When
   ASSERT_TRUE(app.drive().drag(window, {203, 103}, {253, 123}).has_value());
   const gfx::Rect cornered = app.frame();
-  app.mouse(mouse_down, {-3, 50}, 2);
-  app.mouse(mouse_moved, {-33, 50}, 2);
-  app.mouse(mouse_up, {-33, 50}, 0);
+  app.mouse(msg_mouse_down, {-3, 50}, 2);
+  app.mouse(msg_mouse_moved, {-33, 50}, 2);
+  app.mouse(msg_mouse_up, {-33, 50}, 0);
   const gfx::Rect bordered = app.frame();
   const gfx::Rect outer = app.platform()->frame();
 
@@ -397,9 +397,9 @@ TEST(WindowFramesTest, TheButtonsCloseAndZoom) {
   const gfx::Rect zoomed = app.frame();
   ASSERT_TRUE(app.drive().click_at(window, {95, -12}).has_value());
   const gfx::Rect back = app.frame();
-  app.mouse(mouse_down, {5, -12}, 1);
-  app.mouse(mouse_moved, {50, 50}, 1);
-  app.mouse(mouse_up, {50, 50}, 0);
+  app.mouse(msg_mouse_down, {5, -12}, 1);
+  app.mouse(msg_mouse_moved, {50, 50}, 1);
+  app.mouse(msg_mouse_up, {50, 50}, 0);
   const bool kept = app.messenger().is_valid();
   ASSERT_TRUE(app.drive().click_at(window, {5, -12}).has_value());
   const bool closed = app.messenger().wait_for_looper_quit(5s).has_value();
@@ -431,9 +431,9 @@ TEST(WindowFramesTest, TheFlagsShapeTheFrame) {
   ASSERT_TRUE(app.drive().click_at(window, {60, -12}).has_value());
   ASSERT_TRUE(app.drive().drag(window, {203, 103}, {253, 123}, 1).has_value());
   const gfx::Rect after_corner = app.frame();
-  app.mouse(mouse_down, {-3, 50}, 2);
-  app.mouse(mouse_moved, {-33, 50}, 2);
-  app.mouse(mouse_up, {-33, 50}, 0);
+  app.mouse(msg_mouse_down, {-3, 50}, 2);
+  app.mouse(msg_mouse_moved, {-33, 50}, 2);
+  app.mouse(msg_mouse_up, {-33, 50}, 0);
   const gfx::Rect after_border = app.frame();
   const bool open = app.messenger().is_valid();
 
@@ -930,7 +930,7 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
     HeadlessWindow* window = app.platform();
     ASSERT_NE(window, nullptr);
     window->resize_to(outer);
-    Message resized(window_resized);
+    Message resized(msg_window_resized);
     (void)resized.add_float("width", outer.w);
     (void)resized.add_float("height", outer.h);
     ASSERT_TRUE(window->send(resized).has_value());
@@ -1273,13 +1273,13 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
   std::vector<StandardCursor> shown;
   {
     FramedApp app;
-    app.mouse(mouse_moved, {202, 50}, 0);
+    app.mouse(msg_mouse_moved, {202, 50}, 0);
     shown.push_back(cursor(app));
-    app.mouse(mouse_moved, {100, 50}, 0);
+    app.mouse(msg_mouse_moved, {100, 50}, 0);
     shown.push_back(cursor(app));
-    app.mouse(mouse_moved, {-2, 50}, 0);
+    app.mouse(msg_mouse_moved, {-2, 50}, 0);
     shown.push_back(cursor(app));
-    Message left(mouse_moved);
+    Message left(msg_mouse_moved);
     (void)left.add_point("where", {1, 50});
     (void)left.add_bool("be:exited", true);
     (void)app.platform()->send(left);
@@ -1287,7 +1287,7 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
     shown.push_back(cursor(app));
   }
   FramedApp fixed(BWindowFlag::NotResizable);
-  fixed.mouse(mouse_moved, {202, 50}, 0);
+  fixed.mouse(msg_mouse_moved, {202, 50}, 0);
   const StandardCursor not_resizable = cursor(fixed);
 
   // Then
@@ -1326,7 +1326,7 @@ TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
   StandardCursor without_border = StandardCursor::system_default;
   {
     FramedApp app;
-    app.mouse(mouse_moved, {202, 50}, 0);
+    app.mouse(msg_mouse_moved, {202, 50}, 0);
     on_strip = cursor(app);
     (void)app.change_look(BWindowLook::NoBorder);
     without_border = cursor(app);
@@ -1334,12 +1334,12 @@ TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
   gfx::Rect after;
   {
     FramedApp app;
-    app.mouse(mouse_moved, {202, 50}, 0);
-    app.mouse(mouse_down, {202, 50}, 1);
+    app.mouse(msg_mouse_moved, {202, 50}, 0);
+    app.mouse(msg_mouse_down, {202, 50}, 1);
     (void)app.change_look(BWindowLook::NoBorder);
     (void)app.change_look(BWindowLook::Titled);
-    app.mouse(mouse_moved, {232, 50}, 1);
-    app.mouse(mouse_up, {232, 50}, 0);
+    app.mouse(msg_mouse_moved, {232, 50}, 1);
+    app.mouse(msg_mouse_up, {232, 50}, 0);
     after = app.frame();
   }
 
@@ -1370,9 +1370,9 @@ TEST(WindowFramesTest, TheMinimizeButtonMinimizes) {
   bool minimized = false;
   {
     FramedApp app;
-    app.mouse(mouse_down, {32, -12}, 1);
-    app.mouse(mouse_moved, {100, 50}, 1);
-    app.mouse(mouse_up, {100, 50}, 0);
+    app.mouse(msg_mouse_down, {32, -12}, 1);
+    app.mouse(msg_mouse_moved, {100, 50}, 1);
+    app.mouse(msg_mouse_up, {100, 50}, 0);
     kept_shown = !app.platform()->is_minimized();
     ASSERT_TRUE(app.drive().click_at(app.window(), {32, -12}).has_value());
     (void)app.drive().wait_for_idle();
@@ -1408,14 +1408,14 @@ TEST(WindowFramesTest, TheFrameShowsWhatTheMouseIsOver) {
   const auto drawn = []() { return StubDecorator::LastDrawnHover().load(); };
 
   // When
-  app.mouse(mouse_moved, {12, -12}, 0);
+  app.mouse(msg_mouse_moved, {12, -12}, 0);
   const Region on_close = drawn();
-  app.mouse(mouse_moved, {32, -12}, 0);
+  app.mouse(msg_mouse_moved, {32, -12}, 0);
   const Region on_minimize = drawn();
-  app.mouse(mouse_moved, {100, 50}, 0);
+  app.mouse(msg_mouse_moved, {100, 50}, 0);
   const Region in_content = drawn();
-  app.mouse(mouse_moved, {12, -12}, 0);
-  Message left(mouse_moved);
+  app.mouse(msg_mouse_moved, {12, -12}, 0);
+  Message left(msg_mouse_moved);
   (void)left.add_point("where", {12, 12});
   (void)left.add_int32("buttons", 0);
   (void)left.add_bool("be:exited", true);

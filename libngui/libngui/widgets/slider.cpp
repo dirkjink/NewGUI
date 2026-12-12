@@ -844,7 +844,7 @@ void Slider::set_bar_color(gfx::Color bar_color) {
 
 void Slider::message_received(Message* message) {
   // NewGUI: the default bar in the application's new colors
-  if (message->what == colors_updated && default_bar_color_) {
+  if (message->what == msg_colors_updated && default_bar_color_) {
     const look::Palette palette = look::Palette::current();
     bar_color_ = Look().slider_bar_color(
         palette, palette.get(look::ColorRole::panel_background));

@@ -304,7 +304,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
     fieldLabel = popUp.menu_field()->label();
     divider = popUp.menu_field()->divider();
   });
-  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 

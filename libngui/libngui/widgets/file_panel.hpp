@@ -52,13 +52,13 @@ using NodeFlavors = Flags<NodeFlavor>;
     shown as the system's own file dialog (module P2). show() returns at
     once; the choice arrives at the target as a message, as with Haiku:
 
-    - Open: the panel's message (refs_received by default) with the chosen
+    - Open: the panel's message (msg_refs_received by default) with the chosen
       paths in "paths" (UTF-8; Haiku: entry_refs in "refs").
-    - Save: the panel's message (save_requested by default) with the folder
+    - Save: the panel's message (msg_save_requested by default) with the folder
       in "directory" and the file name in "name" (strings; Haiku: an
       entry_ref and a string).
-    - Then, as the dialog closes, cancel: a copy of the panel's message
-      with what cancel, "old_what" (its what) and "source" (a pointer to
+    - Then, as the dialog closes, msg_cancel: a copy of the panel's message
+      with what msg_cancel, "old_what" (its what) and "source" (a pointer to
       the panel), also after a choice, as Haiku's panel sends it whenever
       it is hidden.
 
@@ -75,7 +75,7 @@ using NodeFlavors = Flags<NodeFlavor>;
     show() returns not_supported without a platform that has file
     dialogs, invalid_argument for a filter that is no list of extensions
     (add_filter()); a system without dialogs (Linux without portal and
-    zenity) answers with cancel and "error". Thread-safe.
+    zenity) answers with msg_cancel and "error". Thread-safe.
 */
 class NGUI_EXPORT FilePanel {
  public:
@@ -111,7 +111,7 @@ class NGUI_EXPORT FilePanel {
   /*!< Where the choice goes. */
   void set_message(std::unique_ptr<Message> message);
   /*!< The message the choice comes in; nullptr for the
-       default (refs_received, save_requested). */
+       default (msg_refs_received, msg_save_requested). */
   void set_save_text(std::string_view text);
   /*!< The file name a save panel suggests. */
   void set_button_label(FilePanelButton button, std::string_view label);

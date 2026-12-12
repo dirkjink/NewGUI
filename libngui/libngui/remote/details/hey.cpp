@@ -121,7 +121,7 @@ std::expected<bool, Error> add_specifier(Message& message, Words& words) {
   // create is always direct (a "with" after it is no name); otherwise the
   // word after the property
   const std::string* specifier =
-      message.what == create_property ? nullptr : words.current();
+      message.what == msg_create_property ? nullptr : words.current();
   if (specifier == nullptr) {
     (void)message.add_specifier(*property);
     return false;
@@ -355,13 +355,13 @@ std::expected<Message, Error> parse_hey_command(
     std::string_view word;
     std::uint32_t what;
   };
-  static constexpr Verb verbs[] = {{"do", execute_property},
-                                   {"get", get_property},
-                                   {"set", set_property},
-                                   {"create", create_property},
-                                   {"delete", delete_property},
-                                   {"count", count_properties},
-                                   {"getsuites", get_supported_suites}};
+  static constexpr Verb verbs[] = {{"do", msg_execute_property},
+                                   {"get", msg_get_property},
+                                   {"set", msg_set_property},
+                                   {"create", msg_create_property},
+                                   {"delete", msg_delete_property},
+                                   {"count", msg_count_properties},
+                                   {"getsuites", msg_get_supported_suites}};
   const auto verb = std::ranges::find_if(verbs, [&](const Verb& candidate) {
     return equals(candidate.word, words[0]);
   });
@@ -381,7 +381,7 @@ std::expected<Message, Error> parse_hey_command(
     }
   }
   // set takes "to <value>" (the "to" was taken with the specifiers)
-  if (message.what == set_property) {
+  if (message.what == msg_set_property) {
     const std::string* value = rest.current();
     if (value == nullptr) {
       return std::unexpected(syntax("set needs \"to <value>\""));
@@ -417,28 +417,28 @@ std::string code_name(std::uint32_t code) {
     const char* name;
   };
   static constexpr Name names[] = {
-      {reply, "B_REPLY"},
-      {message_not_understood, "B_MESSAGE_NOT_UNDERSTOOD"},
-      {no_reply, "B_NO_REPLY"},
-      {get_property, "B_GET_PROPERTY"},
-      {set_property, "B_SET_PROPERTY"},
-      {create_property, "B_CREATE_PROPERTY"},
-      {delete_property, "B_DELETE_PROPERTY"},
-      {count_properties, "B_COUNT_PROPERTIES"},
-      {execute_property, "B_EXECUTE_PROPERTY"},
-      {get_supported_suites, "B_GET_SUPPORTED_SUITES"},
+      {msg_reply, "B_REPLY"},
+      {msg_message_not_understood, "B_MESSAGE_NOT_UNDERSTOOD"},
+      {msg_no_reply, "B_NO_REPLY"},
+      {msg_get_property, "B_GET_PROPERTY"},
+      {msg_set_property, "B_SET_PROPERTY"},
+      {msg_create_property, "B_CREATE_PROPERTY"},
+      {msg_delete_property, "B_DELETE_PROPERTY"},
+      {msg_count_properties, "B_COUNT_PROPERTIES"},
+      {msg_execute_property, "B_EXECUTE_PROPERTY"},
+      {msg_get_supported_suites, "B_GET_SUPPORTED_SUITES"},
       // the events of the platform (ngui-replay)
-      {mouse_down, "B_MOUSE_DOWN"},
-      {mouse_up, "B_MOUSE_UP"},
-      {mouse_moved, "B_MOUSE_MOVED"},
-      {mouse_wheel_changed, "B_MOUSE_WHEEL_CHANGED"},
-      {key_down, "B_KEY_DOWN"},
-      {key_up, "B_KEY_UP"},
-      {input_method_event, "B_INPUT_METHOD_EVENT"},
-      {window_resized, "B_WINDOW_RESIZED"},
-      {window_moved, "B_WINDOW_MOVED"},
-      {window_activated, "B_WINDOW_ACTIVATED"},
-      {quit_requested, "B_QUIT_REQUESTED"}};
+      {msg_mouse_down, "B_MOUSE_DOWN"},
+      {msg_mouse_up, "B_MOUSE_UP"},
+      {msg_mouse_moved, "B_MOUSE_MOVED"},
+      {msg_mouse_wheel_changed, "B_MOUSE_WHEEL_CHANGED"},
+      {msg_key_down, "B_KEY_DOWN"},
+      {msg_key_up, "B_KEY_UP"},
+      {msg_input_method_event, "B_INPUT_METHOD_EVENT"},
+      {msg_window_resized, "B_WINDOW_RESIZED"},
+      {msg_window_moved, "B_WINDOW_MOVED"},
+      {msg_window_activated, "B_WINDOW_ACTIVATED"},
+      {msg_quit_requested, "B_QUIT_REQUESTED"}};
   for (const Name& name : names) {
     if (name.code == code) {
       return name.name;

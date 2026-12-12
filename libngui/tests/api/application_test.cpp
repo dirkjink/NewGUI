@@ -116,13 +116,13 @@ TEST(ApplicationTest, RunsOnTheCallingThreadUntilItQuits) {
   ASSERT_TRUE(record->WaitFor(2));
   Message reply;
   ASSERT_TRUE(app_messenger()
-                  .send_message(Message(quit_requested), &reply)
+                  .send_message(Message(msg_quit_requested), &reply)
                   .has_value());
   const bool refused = !reply.get_bool("result", true);
-  ASSERT_TRUE(app_messenger().send_message(about_requested).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_about_requested).has_value());
   ASSERT_TRUE(record->WaitForEntry("about", 1));
   app->allowQuit = true;
-  ASSERT_TRUE(app_messenger().send_message(quit_requested).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_quit_requested).has_value());
   runner.join();
   const Messenger during = app_messenger();
   app.reset();
@@ -211,7 +211,7 @@ TEST(ApplicationTest, PulseFollowsTheClock) {
   EXPECT_EQ(marked(3), 2);
   clock.advance(1000ms);
   EXPECT_EQ(marked(4), 2);
-  ASSERT_TRUE(app_messenger().send_message(quit_requested).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_quit_requested).has_value());
   runner.join();
   Clock::set_default(nullptr);
 }
@@ -265,12 +265,12 @@ TEST(ApplicationTest, QuittingAsksTheWindows) {
   // When
   Message firstReply;
   ASSERT_TRUE(app_messenger()
-                  .send_message(Message(quit_requested), &firstReply)
+                  .send_message(Message(msg_quit_requested), &firstReply)
                   .has_value());
   const bool firstGone = first.wait_for_looper_quit(5s).has_value();
   Message secondReply;
   ASSERT_TRUE(app_messenger()
-                  .send_message(Message(quit_requested), &secondReply)
+                  .send_message(Message(msg_quit_requested), &secondReply)
                   .has_value());
   const bool secondGone = second.wait_for_looper_quit(5s).has_value();
   const bool thirdStayed = third.is_valid();
@@ -323,9 +323,10 @@ TEST(ApplicationTest, AWindowThatNeverRanDoesNotHoldUpTheQuit) {
 
   // When
   Message reply;
-  const bool answered = app_messenger()
-                            .send_message(Message(quit_requested), &reply, 5s)
-                            .has_value();
+  const bool answered =
+      app_messenger()
+          .send_message(Message(msg_quit_requested), &reply, 5s)
+          .has_value();
   const bool runEnded =
       ended.get_future().wait_for(5s) == std::future_status::ready;
   // without the fix: the panel's end lets the application go on, so that
@@ -421,7 +422,7 @@ TEST(ApplicationTest, ItsEndWaitsForTheThreadsOfLoopers) {
   ASSERT_TRUE(record->WaitForEntry("ready:launching", 1));
 
   // When
-  ASSERT_TRUE(quit.send_message(quit_requested).has_value());
+  ASSERT_TRUE(quit.send_message(msg_quit_requested).has_value());
   const bool quitGone = quit.wait_for_looper_quit(5s).has_value();
   ASSERT_TRUE(app_messenger().send_message(kStopApp).has_value());
   runner.join();

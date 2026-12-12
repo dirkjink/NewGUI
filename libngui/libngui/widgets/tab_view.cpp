@@ -400,7 +400,7 @@ void TabView::AttachedToWindow() {
 
 void TabView::message_received(Message* message) {
   // NewGUI: the new look may set another height of the tabs (18.13)
-  if (message->what == look_changed && !tab_height_set_) {
+  if (message->what == msg_look_changed && !tab_height_set_) {
     layout_container_view(GetLayout() != nullptr);
     Invalidate();
   }

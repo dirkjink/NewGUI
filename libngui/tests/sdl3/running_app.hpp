@@ -64,7 +64,7 @@ class RunningApp {
   ~RunningApp() {
     if (fPlatform != nullptr && !fEnded) {
       const Messenger app = WaitForApp();
-      (void)app.send_message(quit_requested);
+      (void)app.send_message(msg_quit_requested);
     }
     fThread.join();
   }

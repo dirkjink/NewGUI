@@ -102,7 +102,7 @@ class WellApp {
   }
 
   ~WellApp() {
-    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.send_message(msg_quit_requested);
     (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
     text::TextSystem::set_default(nullptr);
@@ -223,7 +223,7 @@ TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker) {
   // Given
   WellApp app;
   app.with([](widgets::ColorWell& well) { well.MakeFocus(true); });
-  Message activated(window_activated);
+  Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   ASSERT_TRUE(app.messenger().send_message(activated).has_value());
   (void)app.Drive().wait_for_idle();
@@ -270,7 +270,7 @@ TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled) {
   std::vector<bool> open;
   app.with([](widgets::ColorWell& well) { well.open_picker(); });
   open.push_back(app.Open());
-  Message inactive(window_activated);
+  Message inactive(msg_window_activated);
   (void)inactive.add_bool("active", false);
   ASSERT_TRUE(app.messenger().send_message(inactive).has_value());
   (void)app.Drive().wait_for_idle();

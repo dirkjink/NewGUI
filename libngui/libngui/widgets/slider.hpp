@@ -75,7 +75,7 @@ class NGUI_EXPORT Slider : public Control {
   void KeyUp(std::string_view bytes) override;
   /*!< Sends the message after a key moved the value. */
   void message_received(Message* message) override;
-  /*!< NewGUI: colors_updated gives the default bar the
+  /*!< NewGUI: msg_colors_updated gives the default bar the
        application's new colors; then as Control's. */
   void MouseDown(gfx::Point where) override;
   /*!< Moves the thumb there and follows the mouse. */

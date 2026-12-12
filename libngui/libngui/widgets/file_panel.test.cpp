@@ -109,9 +109,9 @@ class RunningPanels {
   }
 
   ~RunningPanels() {
-    (void)target_.send_message(quit_requested);
+    (void)target_.send_message(msg_quit_requested);
     (void)target_.wait_for_looper_quit(5s);
-    (void)app_messenger().send_message(quit_requested);
+    (void)app_messenger().send_message(msg_quit_requested);
     runner_.join();
   }
 
@@ -136,8 +136,8 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
   // Success criteria: One system dialog: Open, many, at /home, with the
   // title, labels and filter. While it shows, is_showing() is true and a
   // second show() opens no second dialog. The target gets
-  // refs_received with both paths in "paths" (UTF-8 kept), then cancel
-  // with "old_what" refs_received and "source" the panel, as Haiku's panel
+  // msg_refs_received with both paths in "paths" (UTF-8 kept), then msg_cancel
+  // with "old_what" msg_refs_received and "source" the panel, as Haiku's panel
   // does when it closes; then is_showing() is false.
   // Why it matters: Applications open documents through FilePanel, as in
   // Haiku, now with the system's dialog.
@@ -174,12 +174,12 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
   EXPECT_EQ(dialogs[0].filters[0].second, "png;jpg");
   EXPECT_EQ(dialogs[0].parent, nullptr);
   ASSERT_EQ(received.size(), 2u);
-  EXPECT_EQ(received[0].what, refs_received);
+  EXPECT_EQ(received[0].what, msg_refs_received);
   EXPECT_EQ(received[0].get_string("paths", ""), "/home/a.png");
   EXPECT_EQ(received[0].find_string("paths", 1).value_or(""), "/home/b ä.jpg");
-  EXPECT_EQ(received[1].what, cancel);
+  EXPECT_EQ(received[1].what, msg_cancel);
   EXPECT_EQ(received[1].get_int32("old_what", 0),
-            static_cast<std::int32_t>(refs_received));
+            static_cast<std::int32_t>(msg_refs_received));
   EXPECT_EQ(received[1].get_pointer("source", nullptr), &panel);
 }
 
@@ -190,8 +190,8 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
   // Success criteria: The dialog is Save, not many, at /tmp/x and
   // out.txt, joined with the system's separator. The choice comes in the
   // panel's message with "directory" /tmp/x/sub and "name" out.txt, then
-  // cancel with "old_what" 'SVME'. A canceled dialog sends only cancel;
-  // a failing one cancel with "error".
+  // msg_cancel with "old_what" 'SVME'. A canceled dialog sends only msg_cancel;
+  // a failing one msg_cancel with "error".
   // Why it matters: Saving goes through B_SAVE_REQUESTED's fields, as in
   // Haiku; a program learns that the panel closed either way.
   //
@@ -228,11 +228,11 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
   EXPECT_EQ(received[0].what, save_me);
   EXPECT_EQ(received[0].get_string("directory", ""), "/tmp/x/sub");
   EXPECT_EQ(received[0].get_string("name", ""), "out.txt");
-  EXPECT_EQ(received[1].what, cancel);
+  EXPECT_EQ(received[1].what, msg_cancel);
   EXPECT_EQ(received[1].get_int32("old_what", 0),
             static_cast<std::int32_t>(save_me));
-  EXPECT_EQ(received[2].what, cancel);
-  EXPECT_EQ(received[3].what, cancel);
+  EXPECT_EQ(received[2].what, msg_cancel);
+  EXPECT_EQ(received[3].what, msg_cancel);
   EXPECT_EQ(received[3].get_string("error", ""), "no portal");
 }
 
@@ -244,7 +244,7 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
   // message names the pattern, shows no dialog and leaves the panel not
   // showing. The others show one dialog with all three filters.
   // Why it matters: SDL shows no dialog for such a pattern and tells only
-  // the dialog's callback, so the panel answered with a silent cancel:
+  // the dialog's callback, so the panel answered with a silent msg_cancel:
   // Beezer's "New" passed "*.zip" and did nothing. The headless platform
   // takes any pattern, so Beezer's tests did not see it.
   //
@@ -392,7 +392,7 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   const std::vector<platform::extension::FileDialogSpec> dialogs =
       app->platform().Dialogs();
   const std::vector<test::FakeWindow*> windows = app->platform().windows();
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   app.reset();
   widgets::FilePanel orphan;
@@ -403,7 +403,7 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::folder);
   ASSERT_EQ(received.size(), 2u);
   EXPECT_EQ(received[0].get_string("paths", ""), "/kept");
-  EXPECT_EQ(received[1].what, cancel);
+  EXPECT_EQ(received[1].what, msg_cancel);
   ASSERT_FALSE(windows.empty());
   EXPECT_EQ(dialogs[3].parent, windows.back());
   ASSERT_FALSE(without_platform.has_value());

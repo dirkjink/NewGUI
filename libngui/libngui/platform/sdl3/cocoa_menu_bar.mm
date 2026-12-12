@@ -52,7 +52,7 @@ using ngui::platform::extension::SystemMenuItem;
 
 - (void)about:(id)sender {
   (void)sender;
-  (void)ngui::app_messenger().send_message(ngui::about_requested);
+  (void)ngui::app_messenger().send_message(ngui::msg_about_requested);
 }
 
 - (void)menuWillOpen:(NSMenu*)menu {
@@ -202,7 +202,7 @@ NSMenuItem* application_menu() {
   others.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
   [menu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
   [menu addItem:[NSMenuItem separatorItem]];
-  // terminate: asks SDL, which asks the application (quit_requested)
+  // terminate: asks SDL, which asks the application (msg_quit_requested)
   [menu addItemWithTitle:[@"Quit " stringByAppendingString:name]
                   action:@selector(terminate:)
            keyEquivalent:@"q"];

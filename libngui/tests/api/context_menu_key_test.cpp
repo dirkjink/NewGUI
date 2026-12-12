@@ -102,7 +102,7 @@ class AskWindow : public BWindow {
 // A key with its code, bytes and modifiers sent to \a window.
 void SendKey(const Messenger& window, std::int32_t code, std::string_view bytes,
              BModifierFlags modifiers = {}) {
-  Message message(key_down);
+  Message message(msg_key_down);
   (void)message.add_int32("key", code);
   (void)message.add_string("bytes", bytes);
   (void)message.add_int32("modifiers",
@@ -139,7 +139,7 @@ TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked) {
   SendKey(window, keys::kMenuKeyCode, "");
   Message reply;
   EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
@@ -209,7 +209,7 @@ TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
   Message reply;
   EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
   EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
-  (void)window.send_message(quit_requested);
+  (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
