@@ -147,8 +147,8 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
   const gfx::Picture disabledOn = Filled(24, 26, {0.6f, 0.8f, 0.6f, 1});
   widgets::PictureButton button({0, 0, 30, 26}, "picture", off, on, nullptr);
   const auto shows = [&](const gfx::Picture& picture) {
-    button.Invalidate();
-    return Draws(button.RecordTree(environment), picture);
+    button.invalidate();
+    return Draws(button.record_tree(environment), picture);
   };
 
   // When
@@ -157,8 +157,8 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
   const bool showsOn = shows(on) && !shows(off);
   button.set_enabled(false);
   // outside a window set_enabled() does not invalidate (as in Haiku)
-  button.Invalidate();
-  const gfx::DisplayListRef bare = button.RecordTree(environment);
+  button.invalidate();
+  const gfx::DisplayListRef bare = button.record_tree(environment);
   const bool bareDrawsNone = !Draws(bare, on) && !Draws(bare, off);
   const gfx::Picture* unsetDisabled = button.disabled_on();
   button.set_disabled_on(disabledOn);
@@ -168,7 +168,7 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
   const bool showsDisabledOff = shows(disabledOff);
   float width = 0;
   float height = 0;
-  button.GetPreferredSize(&width, &height);
+  button.get_preferred_size(&width, &height);
 
   // Then
   EXPECT_TRUE(showsOff);
@@ -189,12 +189,12 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
 // A window with a picture button "pictures" of 40 × 30 at (10, 10) sending
 // kPressed to the window; the window keeps the values of the messages and
 // answers kAsk with the button's value.
-class PictureWindow : public BWindow {
+class PictureWindow : public Window {
  public:
   explicit PictureWindow(widgets::PictureButtonBehavior behavior)
-      : BWindow({0, 0, 200, 100}, "pictures") {
+      : Window({0, 0, 200, 100}, "pictures") {
     fButton = static_cast<widgets::PictureButton*>(
-        AddChild(std::make_unique<widgets::PictureButton>(
+        add_child(std::make_unique<widgets::PictureButton>(
             gfx::Rect{10, 10, 50, 40}, "pictures",
             Filled(40, 30, {0.5f, 0.5f, 0.5f, 1}),
             Filled(40, 30, {0, 0.6f, 0, 1}),
@@ -209,7 +209,7 @@ class PictureWindow : public BWindow {
         return;
       }
       case kFocus:
-        fButton->MakeFocus(true);
+        fButton->make_focus(true);
         return;
       case kDisable:
         fButton->set_enabled(false);
@@ -223,7 +223,7 @@ class PictureWindow : public BWindow {
       default:
         break;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
   std::vector<std::int32_t> Sent() {
@@ -385,18 +385,18 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
                                 gfx::Picture(), nullptr,
                                 widgets::PictureButtonBehavior::two_state);
   accessibility::AccessibleInfo offInfo;
-  button.GetAccessibleInfo(&offInfo);
+  button.get_accessible_info(&offInfo);
   button.set_value(widgets::control_on);
   accessibility::AccessibleInfo onInfo;
-  button.GetAccessibleInfo(&onInfo);
+  button.get_accessible_info(&onInfo);
   button.set_behavior(widgets::PictureButtonBehavior::one_state);
   accessibility::AccessibleInfo pushInfo;
-  button.GetAccessibleInfo(&pushInfo);
+  button.get_accessible_info(&pushInfo);
   widgets::Button toggle({0, 0, 60, 24}, "toggle", "Mute", nullptr);
   toggle.set_behavior(widgets::Button::Behavior::toggle);
   toggle.set_value(widgets::control_on);
   accessibility::AccessibleInfo toggleInfo;
-  toggle.GetAccessibleInfo(&toggleInfo);
+  toggle.get_accessible_info(&toggleInfo);
 
   // Then
   EXPECT_EQ(first, widgets::control_on);

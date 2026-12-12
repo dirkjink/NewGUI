@@ -56,17 +56,17 @@ const std::vector<PropertyInfoEntry> spinner_properties = {
 }  // namespace
 
 Spinner::Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<Message> message, BResizingMode resizing_mode,
-                 BViewFlags flags)
+                 std::unique_ptr<Message> message, ResizingMode resizing_mode,
+                 ViewFlags flags)
     : AbstractSpinner(frame, name, label, std::move(message), resizing_mode,
                       flags) {
-  _InitObject();
+  init_object();
 }
 
 Spinner::Spinner(std::string_view name, std::string_view label,
-                 std::unique_ptr<Message> message, BViewFlags flags)
+                 std::unique_ptr<Message> message, ViewFlags flags)
     : AbstractSpinner(name, label, std::move(message), flags) {
-  _InitObject();
+  init_object();
 }
 
 Spinner::~Spinner() = default;
@@ -139,10 +139,10 @@ void Spinner::message_received(Message* message) {
   AbstractSpinner::message_received(message);
 }
 
-void Spinner::AttachedToWindow() {
+void Spinner::attached_to_window() {
   set_value(value());
 
-  AbstractSpinner::AttachedToWindow();
+  AbstractSpinner::attached_to_window();
 }
 
 void Spinner::set_enabled(bool enable) {
@@ -208,7 +208,7 @@ void Spinner::set_value(std::int32_t value) {
   value_changed();
 
   (void)invoke();
-  Invalidate();
+  invalidate();
 }
 
 void Spinner::set_value_from_text() {
@@ -235,8 +235,8 @@ void Spinner::set_value_from_text() {
 
 // #pragma mark - accessibility
 
-void Spinner::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  AbstractSpinner::GetAccessibleInfo(info);
+void Spinner::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  AbstractSpinner::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -248,11 +248,11 @@ void Spinner::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 
 // #pragma mark - private
 
-void Spinner::_InitObject() {
+void Spinner::init_object() {
   min_value_ = std::numeric_limits<std::int32_t>::min();
   max_value_ = std::numeric_limits<std::int32_t>::max();
 
-  text_view()->set_alignment(BHorizontalAlignment::Right);
+  text_view()->set_alignment(layout::HorizontalAlignment::right);
 
   for (std::uint32_t c = 0; c <= 42; c++) {
     text_view()->disallow_char(c);

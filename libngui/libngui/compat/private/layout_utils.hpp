@@ -31,7 +31,7 @@ namespace ngui::compat {
 
 // BAlignment::RelativeHorizontal() and RelativeVertical(); the unset and
 // full values are Haiku's -1 and -2.
-inline float RelativeHorizontal(const BAlignment& alignment) {
+inline float RelativeHorizontal(const layout::Alignment& alignment) {
   switch (alignment.horizontal) {
     case B_ALIGN_LEFT:
       return 0;
@@ -47,7 +47,7 @@ inline float RelativeHorizontal(const BAlignment& alignment) {
   return 0;
 }
 
-inline float RelativeVertical(const BAlignment& alignment) {
+inline float RelativeVertical(const layout::Alignment& alignment) {
   switch (alignment.vertical) {
     case B_ALIGN_TOP:
       return 0;
@@ -65,12 +65,13 @@ inline float RelativeVertical(const BAlignment& alignment) {
 
 class BLayoutUtils {
  public:
-  static BRect AlignInFrame(BRect frame, BSize maxSize, BAlignment alignment);
-  static BRect AlignOnRect(BRect rect, BSize size, BAlignment alignment);
+  static BRect AlignInFrame(BRect frame, BSize maxSize,
+                            layout::Alignment alignment);
+  static BRect AlignOnRect(BRect rect, BSize size, layout::Alignment alignment);
 };
 
 inline BRect BLayoutUtils::AlignInFrame(BRect frame, BSize maxSize,
-                                        BAlignment alignment) {
+                                        layout::Alignment alignment) {
   // align according to the given alignment
   if (maxSize.width < frame.Width() &&
       alignment.horizontal != B_ALIGN_USE_FULL_WIDTH) {
@@ -89,7 +90,7 @@ inline BRect BLayoutUtils::AlignInFrame(BRect frame, BSize maxSize,
 }
 
 inline BRect BLayoutUtils::AlignOnRect(BRect rect, BSize size,
-                                       BAlignment alignment) {
+                                       layout::Alignment alignment) {
   rect.left +=
       truncf((rect.Width() - size.width) * RelativeHorizontal(alignment));
   rect.top +=

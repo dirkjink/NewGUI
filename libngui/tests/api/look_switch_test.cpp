@@ -43,16 +43,16 @@ class BackToBe {
 // A window of 120 × 60 with a button "ok", on the pixel backend; its
 // backend in \a backend, if given, to count the frames it renders.
 Messenger OpenWindow(std::string_view title, PixelBackend** backend = nullptr) {
-  auto window = std::make_unique<BWindow>(gfx::Rect{0, 0, 120, 60}, title,
-                                          BWindowLook::Titled);
+  auto window = std::make_unique<Window>(gfx::Rect{0, 0, 120, 60}, title,
+                                         WindowLook::titled);
   auto pixels = std::make_unique<PixelBackend>();
   if (backend != nullptr) {
     *backend = pixels.get();
   }
-  (void)window->UseBackend(std::move(pixels));
-  window->AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
-                                                     "ok", "OK", nullptr));
-  window->Show();
+  (void)window->use_backend(std::move(pixels));
+  window->add_child(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
+                                                      "ok", "OK", nullptr));
+  window->show();
   return *Looper::run(std::move(window));
 }
 
@@ -60,16 +60,16 @@ Messenger OpenWindow(std::string_view title, PixelBackend** backend = nullptr) {
 std::string LookOf(const WindowRef& window) {
   std::string id;
   (void)window.find("ok").run(
-      [&](BView& view) { id = std::string(view.Window()->Look().info().id); });
+      [&](View& view) { id = std::string(view.window()->look().info().id); });
   return id;
 }
 
-// SetControlLook(\a id) on \a window's thread.
+// set_control_look(\a id) on \a window's thread.
 std::expected<void, Error> SetOwnLook(const WindowRef& window,
                                       std::string_view id) {
   std::expected<void, Error> result;
   (void)window.find("ok").run(
-      [&](BView& view) { result = view.Window()->SetControlLook(id); });
+      [&](View& view) { result = view.window()->set_control_look(id); });
   return result;
 }
 
@@ -81,11 +81,11 @@ void Close(const Messenger& window) {
 TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   // What is tested: Two running windows A and B while the current look
   // changes from "be" to "haiku" and back, and while A has a look of its
-  // own (SetControlLook("be"), then "" again, then an unknown id).
+  // own (set_control_look("be"), then "" again, then an unknown id).
   // Success criteria: After SetCurrent("haiku") both windows draw with
   // "haiku" and B has drawn a new frame. A's own look "be"
   // stays through SetCurrent("be") and SetCurrent("haiku") while B
-  // follows; SetControlLook("") makes A follow again. An unknown id is
+  // follows; set_control_look("") makes A follow again. An unknown id is
   // not_found and changes nothing.
   // Why it matters: Haiku cannot change its look at run time; the toolkit
   // does it by message (LOOK_CHANGED, 18.5), and a window of its own look

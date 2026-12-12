@@ -23,14 +23,14 @@ namespace ngui::widgets {
     Sizes are pixel counts, one more than Haiku's; the text is measured and
     drawn with the plain font of the text system.
 */
-class NGUI_EXPORT Label : public BView {
+class NGUI_EXPORT Label : public View {
  public:
   Label(gfx::Rect frame, std::string_view name, std::string_view text,
-        BResizingMode resizing_mode = kFollowLeftTop,
-        BViewFlags flags = BViewFlag::WillDraw);
+        ResizingMode resizing_mode = follow_left_top,
+        ViewFlags flags = ViewFlag::will_draw);
   /*!< A text at \a frame. */
   Label(std::string_view name, std::string_view text,
-        BViewFlags flags = BViewFlag::WillDraw);
+        ViewFlags flags = ViewFlag::will_draw);
   /*!< A text for a layout. */
   ~Label() override;
   /*!< Destroys the view. */
@@ -39,46 +39,46 @@ class NGUI_EXPORT Label : public BView {
   /*!< Sets the text. */
   const std::string& text() const;
   /*!< The text. */
-  void set_alignment(BHorizontalAlignment alignment);
+  void set_alignment(layout::HorizontalAlignment alignment);
   /*!< Left, right or centered. */
-  BHorizontalAlignment alignment() const;
+  layout::HorizontalAlignment alignment() const;
   /*!< The alignment (left by default). */
   void set_truncation(std::optional<text::TruncationMode> truncation);
   /*!< How too wide lines are shortened; none by default
        (B_NO_TRUNCATION). */
   std::optional<text::TruncationMode> truncation() const;
   /*!< How too wide lines are shortened. */
-  void SetFont(const text::Font& font,
-               text::FontModeFlags mode = text::font_all) override;
+  void set_font(const text::Font& font,
+                text::FontModeFlags mode = text::font_all) override;
   /*!< As BView's; the preferred width follows the text in
        the new font. */
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Takes the parent's background color. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The widest line and the height of all lines. */
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< The preferred size unless set explicitly. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< The preferred size unless set explicitly. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< The widest line and the height of all lines. */
-  void ResizeToPreferred() override;
+  void resize_to_preferred() override;
   /*!< Keeps a larger width unless aligned left. */
-  BAlignment LayoutAlignment() override;
+  layout::Alignment layout_alignment() override;
   /*!< Its alignment, vertically centered. */
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< Draws the lines in the panel text color. */
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role label, its text as name. */
 
  protected:
-  void LayoutInvalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants = false) override;
   /*!< Drops the cached height. */
 
  private:
@@ -87,7 +87,7 @@ class NGUI_EXPORT Label : public BView {
 
   std::string text_;
   std::optional<text::TruncationMode> truncation_;
-  BHorizontalAlignment align_ = BHorizontalAlignment::Left;
+  layout::HorizontalAlignment align_ = layout::HorizontalAlignment::left;
   gfx::Size preferred_size_;
 };
 

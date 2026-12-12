@@ -160,18 +160,18 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
   EXPECT_FLOAT_EQ(third.placements[0].points_per_pixel, 1.5f);
 }
 
-// A view that notes IsPrinting() whenever it draws, into \a log ("P" or
+// A view that notes is_printing() whenever it draws, into \a log ("P" or
 // "S" and its name).
-class PrintSpy : public BView {
+class PrintSpy : public View {
  public:
   PrintSpy(gfx::Rect frame, std::string_view name,
            std::shared_ptr<std::vector<std::string>> log)
-      : BView(frame, name, kFollowLeftTop, BViewFlag::WillDraw),
+      : View(frame, name, follow_left_top, ViewFlag::will_draw),
         fLog(std::move(log)) {}
 
-  void Draw(look::DrawContext&) override {
+  void draw(look::DrawContext&) override {
     const std::scoped_lock lock(sLogLock);
-    fLog->push_back((IsPrinting() ? "P" : "S") + std::string(name()));
+    fLog->push_back((is_printing() ? "P" : "S") + std::string(name()));
   }
 
   static std::mutex sLogLock;
@@ -184,24 +184,25 @@ std::mutex PrintSpy::sLogLock;
 
 // A window of 120 × 80 with a view, on the pixel backend.
 Messenger OpenWindow() {
-  auto window = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Print",
-                                          BWindowLook::Titled);
-  (void)window->UseBackend(std::make_unique<PixelBackend>());
-  window->AddChild(std::make_unique<BView>(
-      gfx::Rect{10, 20, 60, 50}, "inner", kFollowLeftTop, BViewFlag::WillDraw));
-  window->Show();
+  auto window = std::make_unique<Window>(gfx::Rect{50, 50, 170, 130}, "Print",
+                                         WindowLook::titled);
+  (void)window->use_backend(std::make_unique<PixelBackend>());
+  window->add_child(std::make_unique<View>(gfx::Rect{10, 20, 60, 50}, "inner",
+                                           follow_left_top,
+                                           ViewFlag::will_draw));
+  window->show();
   return *Looper::run(std::move(window));
 }
 
 TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   // What is tested: draw_view() of a view with a child, both noting
-  // IsPrinting() when they draw; IsPrinting() asked before and after; the
+  // is_printing() when they draw; is_printing() asked before and after; the
   // window is left to draw again afterwards.
-  // Success criteria: Both draw for the job with IsPrinting() true; it is
+  // Success criteria: Both draw for the job with is_printing() true; it is
   // false before and after; afterwards both draw again for the screen with
   // it false.
   // Why it matters: Haiku's views leave out what belongs on screen only
-  // (focus marks, carets) when BView::IsPrinting() says they are printed.
+  // (focus marks, carets) when View::is_printing() says they are printed.
   //
   // Given
   TestEnvironment environment;
@@ -210,14 +211,14 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   Application app("application/x-vnd.ngui-print-test");
   Driver driver(app);
   const auto log = std::make_shared<std::vector<std::string>>();
-  auto made = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Spy",
-                                        BWindowLook::Titled);
-  (void)made->UseBackend(std::make_unique<PixelBackend>());
-  BView* outer = made->AddChild(
+  auto made = std::make_unique<Window>(gfx::Rect{50, 50, 170, 130}, "Spy",
+                                       WindowLook::titled);
+  (void)made->use_backend(std::make_unique<PixelBackend>());
+  View* outer = made->add_child(
       std::make_unique<PrintSpy>(gfx::Rect{10, 10, 90, 60}, "outer", log));
-  outer->AddChild(
+  outer->add_child(
       std::make_unique<PrintSpy>(gfx::Rect{5, 5, 25, 25}, "inner", log));
-  made->Show();
+  made->show();
   const Messenger window = *Looper::run(std::move(made));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   RecordingService service;
@@ -229,19 +230,19 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   bool before = true;
   bool after = true;
   std::vector<std::string> printed;
-  (void)driver.window("Spy").find("outer").run([&](BView& view) {
-    before = view.IsPrinting();
+  (void)driver.window("Spy").find("outer").run([&](View& view) {
+    before = view.is_printing();
     {
       const std::scoped_lock lock(PrintSpy::sLogLock);
       log->clear();
     }
-    (void)job.draw_view(&view, view.Bounds(), {0, 0});
+    (void)job.draw_view(&view, view.bounds(), {0, 0});
     {
       const std::scoped_lock lock(PrintSpy::sLogLock);
       printed = *log;
       log->clear();
     }
-    after = view.IsPrinting();
+    after = view.is_printing();
   });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::vector<std::string> redrawn;
@@ -288,12 +289,12 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   ASSERT_TRUE(job.begin_job().has_value());
   std::expected<void, Error> drawn = failure(ErrorCode::not_found);
   std::expected<gfx::Bitmap, Error> shot = failure(ErrorCode::not_found);
-  (void)driver.window("Print").find("inner").run([&](BView& view) {
+  (void)driver.window("Print").find("inner").run([&](View& view) {
     drawn = job.draw_view(&view, {5, 5, 45, 25}, {0, 0});
-    BSnapshotOptions part;
+    ngui::SnapshotOptions part;
     part.area = gfx::Rect{5, 5, 45, 25};
     part.scale = 1;
-    shot = view.Snapshot(part);
+    shot = view.snapshot(part);
   });
   const auto committed = job.commit_job();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
@@ -334,7 +335,7 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
   // Given
   print::PrintJob job("Errors");
   const gfx::DisplayListRef square = Square();
-  BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
+  View loose({0, 0, 10, 10}, "loose", follow_left_top, ViewFlag::will_draw);
 
   // When / Then
   const auto withoutService = job.begin_job();
@@ -389,7 +390,7 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
 // The marked item of the menu field \a field marked anew at \a index, and
 // invoked as a click on it would.
 void choose(const ViewRef& field, std::int32_t index) {
-  (void)field.run([index](BView& view) {
+  (void)field.run([index](View& view) {
     widgets::MenuItem* item =
         static_cast<widgets::MenuField&>(view).menu()->item_at(index);
     item->set_marked(true);
@@ -398,7 +399,7 @@ void choose(const ViewRef& field, std::int32_t index) {
 }
 
 void SetText(const ViewRef& control, const char* text) {
-  (void)control.run([text](BView& view) {
+  (void)control.run([text](View& view) {
     static_cast<widgets::TextField&>(view).set_text(text);
   });
 }
@@ -508,7 +509,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef panel = driver.window("Print");
   std::string firstPrinter;
-  (void)panel.find("printer").run([&](BView& view) {
+  (void)panel.find("printer").run([&](View& view) {
     if (const widgets::MenuItem* marked =
             static_cast<widgets::MenuField&>(view).menu()->find_marked()) {
       firstPrinter = marked->label();

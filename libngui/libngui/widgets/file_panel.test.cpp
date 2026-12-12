@@ -71,10 +71,10 @@ class InboxLooper : public Looper {
 
 // A window that shows the panel it is given when it gets show_panel, on
 // its own thread.
-class PanelWindow : public BWindow {
+class PanelWindow : public Window {
  public:
   explicit PanelWindow(widgets::FilePanel* panel)
-      : BWindow({0, 0, 100, 100}, "panel"), panel_(panel) {}
+      : Window({0, 0, 100, 100}, "panel"), panel_(panel) {}
 
   void message_received(Message* message) override {
     if (message->what == show_panel) {
@@ -82,7 +82,7 @@ class PanelWindow : public BWindow {
       (void)message->send_reply(Message(show_panel));
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
  private:

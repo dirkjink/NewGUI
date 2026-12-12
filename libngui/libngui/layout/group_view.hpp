@@ -17,19 +17,19 @@ namespace ngui::layout {
 
 /*! A view with a GroupLayout (Haiku's BGroupView), in the panel
     background color. Only group layouts can be set. */
-class NGUI_EXPORT GroupView : public BView {
+class NGUI_EXPORT GroupView : public View {
  public:
-  GroupView(BOrientation orientation = BOrientation::Horizontal,
+  GroupView(layout::Orientation orientation = layout::Orientation::horizontal,
             float spacing = use_default_spacing);
   /*!< A group without a name. */
   GroupView(std::string_view name,
-            BOrientation orientation = BOrientation::Horizontal,
+            layout::Orientation orientation = layout::Orientation::horizontal,
             float spacing = use_default_spacing);
   /*!< A group called \a name. */
   ~GroupView() override;
   /*!< Destroys the view. */
 
-  layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout) override;
+  layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /*!< Takes only a GroupLayout; nullptr for others. */
   GroupLayout* group_layout() const;
   /*!< Its layout. */

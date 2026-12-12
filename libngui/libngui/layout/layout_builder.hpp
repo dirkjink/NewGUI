@@ -32,9 +32,9 @@
 namespace ngui::layout::details {
 
 // Haiku's AdoptSystemColors() for a view with the default (white) color.
-inline void adopt_panel_color(BView* view) {
-  if (view->ViewColor() == gfx::Color{1, 1, 1, 1}) {
-    view->SetViewUIColor(look::ColorRole::panel_background);
+inline void adopt_panel_color(View* view) {
+  if (view->view_color() == gfx::Color{1, 1, 1, 1}) {
+    view->set_view_color(look::ColorRole::panel_background);
   }
 }
 
@@ -97,17 +97,19 @@ class Group : public Base<ParentBuilder> {
   typedef Cards<ThisBuilder> CardBuilder;   /*!< For nested cards. */
 
  public:
-  Group(BWindow* window, BOrientation orientation = BOrientation::Horizontal,
+  Group(Window* window,
+        layout::Orientation orientation = layout::Orientation::horizontal,
         float spacing = use_default_spacing)
-      : layout_(static_cast<GroupLayout*>(window->SetLayout(
+      : layout_(static_cast<GroupLayout*>(window->set_layout(
             std::make_unique<GroupLayout>(orientation, spacing)))) {}
   /*!< A group as the layout of \a window. */
-  Group(BView* view, BOrientation orientation = BOrientation::Horizontal,
+  Group(View* view,
+        layout::Orientation orientation = layout::Orientation::horizontal,
         float spacing = use_default_spacing)
       : layout_(nullptr) {
     details::adopt_panel_color(view);
     layout_ = static_cast<GroupLayout*>(
-        view->SetLayout(std::make_unique<GroupLayout>(orientation, spacing)));
+        view->set_layout(std::make_unique<GroupLayout>(orientation, spacing)));
   }
   /*!< A group as the layout of \a view. */
   Group(GroupLayout* layout) : layout_(layout) {}
@@ -121,29 +123,27 @@ class Group : public Base<ParentBuilder> {
 
   GroupLayout* layout() const { return layout_; }
   /*!< The layout built; nullptr after a failed add. */
-  BView* view() const {
-    return layout_ != nullptr ? layout_->owner() : nullptr;
-  }
+  View* view() const { return layout_ != nullptr ? layout_->owner() : nullptr; }
   /*!< Its owner view; nullptr for a nested layout. */
   ThisBuilder& get_layout(GroupLayout** layout) {
     *layout = layout_;
     return *this;
   }
   /*!< Stores layout() in \a layout. */
-  ThisBuilder& get_view(BView** view) {
+  ThisBuilder& get_view(View** view) {
     *view = this->view();
     return *this;
   }
   /*!< Stores view() in \a view. */
 
-  ThisBuilder& add(std::unique_ptr<BView> view) {
+  ThisBuilder& add(std::unique_ptr<View> view) {
     if (layout_ != nullptr) {
       layout_->add_view(std::move(view));
     }
     return *this;
   }
   /*!< Adds \a view. */
-  ThisBuilder& add(std::unique_ptr<BView> view, float weight) {
+  ThisBuilder& add(std::unique_ptr<View> view, float weight) {
     if (layout_ != nullptr) {
       layout_->add_view(std::move(view), weight);
     }
@@ -165,7 +165,7 @@ class Group : public Base<ParentBuilder> {
   }
   /*!< Adds \a item with \a weight. */
 
-  GroupBuilder add_group(BOrientation orientation,
+  GroupBuilder add_group(layout::Orientation orientation,
                          float spacing = use_default_spacing,
                          float weight = 1.0f) {
     return add_group(std::make_unique<GroupLayout>(orientation, spacing),
@@ -222,7 +222,7 @@ class Group : public Base<ParentBuilder> {
   }
   /*!< Adds \a grid_view and builds its layout. */
 
-  SplitBuilder add_split(BOrientation orientation,
+  SplitBuilder add_split(layout::Orientation orientation,
                          float spacing = use_default_spacing,
                          float weight = 1.0f) {
     return add_split(std::make_unique<SplitView>(orientation, spacing), weight);
@@ -279,7 +279,7 @@ class Group : public Base<ParentBuilder> {
     if (layout_ == nullptr) {
       return *this;
     }
-    if (layout_->orientation() == BOrientation::Horizontal) {
+    if (layout_->orientation() == layout::Orientation::horizontal) {
       layout_->add_item(SpaceLayoutItem::create_horizontal_strut(size));
     } else {
       layout_->add_item(SpaceLayoutItem::create_vertical_strut(size));
@@ -331,7 +331,7 @@ class Group : public Base<ParentBuilder> {
     return *this;
   }
   /*!< Sets the explicit preferred size. */
-  ThisBuilder& set_explicit_alignment(BAlignment alignment) {
+  ThisBuilder& set_explicit_alignment(layout::Alignment alignment) {
     if (layout_ != nullptr) {
       layout_->set_explicit_alignment(alignment);
     }
@@ -357,17 +357,17 @@ class Grid : public Base<ParentBuilder> {
   typedef Cards<ThisBuilder> CardBuilder;  /*!< For nested cards. */
 
  public:
-  Grid(BWindow* window, float horizontal = use_default_spacing,
+  Grid(Window* window, float horizontal = use_default_spacing,
        float vertical = use_default_spacing)
-      : layout_(static_cast<GridLayout*>(window->SetLayout(
+      : layout_(static_cast<GridLayout*>(window->set_layout(
             std::make_unique<GridLayout>(horizontal, vertical)))) {}
   /*!< A grid as the layout of \a window. */
-  Grid(BView* view, float horizontal = use_default_spacing,
+  Grid(View* view, float horizontal = use_default_spacing,
        float vertical = use_default_spacing)
       : layout_(nullptr) {
     details::adopt_panel_color(view);
     layout_ = static_cast<GridLayout*>(
-        view->SetLayout(std::make_unique<GridLayout>(horizontal, vertical)));
+        view->set_layout(std::make_unique<GridLayout>(horizontal, vertical)));
   }
   /*!< A grid as the layout of \a view. */
   Grid(GridLayout* layout) : layout_(layout) {}
@@ -381,22 +381,20 @@ class Grid : public Base<ParentBuilder> {
 
   GridLayout* layout() const { return layout_; }
   /*!< The layout built; nullptr after a failed add. */
-  BView* view() const {
-    return layout_ != nullptr ? layout_->owner() : nullptr;
-  }
+  View* view() const { return layout_ != nullptr ? layout_->owner() : nullptr; }
   /*!< Its owner view; nullptr for a nested layout. */
   ThisBuilder& get_layout(GridLayout** layout) {
     *layout = layout_;
     return *this;
   }
   /*!< Stores layout() in \a layout. */
-  ThisBuilder& get_view(BView** view) {
+  ThisBuilder& get_view(View** view) {
     *view = this->view();
     return *this;
   }
   /*!< Stores view() in \a view. */
 
-  ThisBuilder& add(std::unique_ptr<BView> view, std::int32_t column,
+  ThisBuilder& add(std::unique_ptr<View> view, std::int32_t column,
                    std::int32_t row, std::int32_t column_count = 1,
                    std::int32_t row_count = 1) {
     if (layout_ != nullptr) {
@@ -414,12 +412,13 @@ class Grid : public Base<ParentBuilder> {
     return *this;
   }
   /*!< Adds \a item covering these cells. */
-  ThisBuilder& add_menu_field(
-      std::unique_ptr<widgets::MenuField> menu_field, std::int32_t column,
-      std::int32_t row,
-      BHorizontalAlignment label_alignment = BHorizontalAlignment::Unset,
-      std::int32_t label_column_count = 1, std::int32_t field_column_count = 1,
-      std::int32_t row_count = 1) {
+  ThisBuilder& add_menu_field(std::unique_ptr<widgets::MenuField> menu_field,
+                              std::int32_t column, std::int32_t row,
+                              layout::HorizontalAlignment label_alignment =
+                                  layout::HorizontalAlignment::unset,
+                              std::int32_t label_column_count = 1,
+                              std::int32_t field_column_count = 1,
+                              std::int32_t row_count = 1) {
     if (layout_ == nullptr) {
       return *this;
     }
@@ -428,7 +427,8 @@ class Grid : public Base<ParentBuilder> {
     if (item == nullptr) {
       return *this;
     }
-    item->set_explicit_alignment({label_alignment, BVerticalAlignment::Unset});
+    item->set_explicit_alignment(
+        {label_alignment, layout::VerticalAlignment::unset});
     (void)item->take_view(std::move(menu_field));
     // NewGUI: a failed add destroys the item and the
     // field it took along
@@ -451,7 +451,8 @@ class Grid : public Base<ParentBuilder> {
   ThisBuilder& add_text_control(
       std::unique_ptr<widgets::TextField> text_control, std::int32_t column,
       std::int32_t row,
-      BHorizontalAlignment label_alignment = BHorizontalAlignment::Unset,
+      layout::HorizontalAlignment label_alignment =
+          layout::HorizontalAlignment::unset,
       std::int32_t label_column_count = 1, std::int32_t text_column_count = 1,
       std::int32_t row_count = 1) {
     if (layout_ == nullptr) {
@@ -462,7 +463,8 @@ class Grid : public Base<ParentBuilder> {
     if (item == nullptr) {
       return *this;
     }
-    item->set_explicit_alignment({label_alignment, BVerticalAlignment::Unset});
+    item->set_explicit_alignment(
+        {label_alignment, layout::VerticalAlignment::unset});
     (void)item->take_view(std::move(text_control));
     // NewGUI: a failed add destroys the item and the
     // control it took along
@@ -482,7 +484,7 @@ class Grid : public Base<ParentBuilder> {
        columns and its field in the next ones. Adds nothing
        if the cells of either part are taken. */
 
-  GroupBuilder add_group(BOrientation orientation, float spacing,
+  GroupBuilder add_group(layout::Orientation orientation, float spacing,
                          std::int32_t column, std::int32_t row,
                          std::int32_t column_count = 1,
                          std::int32_t row_count = 1) {
@@ -554,7 +556,7 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Adds \a grid_view in these cells. */
 
-  SplitBuilder add_split(BOrientation orientation, float spacing,
+  SplitBuilder add_split(layout::Orientation orientation, float spacing,
                          std::int32_t column, std::int32_t row,
                          std::int32_t column_count = 1,
                          std::int32_t row_count = 1) {
@@ -704,7 +706,7 @@ class Grid : public Base<ParentBuilder> {
     return *this;
   }
   /*!< Sets the explicit preferred size. */
-  ThisBuilder& set_explicit_alignment(BAlignment alignment) {
+  ThisBuilder& set_explicit_alignment(layout::Alignment alignment) {
     if (layout_ != nullptr) {
       layout_->set_explicit_alignment(alignment);
     }
@@ -739,7 +741,7 @@ class Split : public Base<ParentBuilder> {
   SplitView* view() const { return view_; }
   /*!< The split view built; nullptr after a failed
        add. */
-  ThisBuilder& get_view(BView** view) {
+  ThisBuilder& get_view(View** view) {
     *view = view_;
     return *this;
   }
@@ -750,11 +752,11 @@ class Split : public Base<ParentBuilder> {
   }
   /*!< Stores view() in \a view. */
 
-  ThisBuilder& add(std::unique_ptr<BView> view) {
+  ThisBuilder& add(std::unique_ptr<View> view) {
     return add(std::move(view), 1.0f);
   }
   /*!< Adds \a view. */
-  ThisBuilder& add(std::unique_ptr<BView> view, float weight) {
+  ThisBuilder& add(std::unique_ptr<View> view, float weight) {
     if (view_ != nullptr) {
       view_->AddChild(std::move(view), weight);
     }
@@ -773,7 +775,7 @@ class Split : public Base<ParentBuilder> {
   }
   /*!< Adds \a item with \a weight. */
 
-  GroupBuilder add_group(BOrientation orientation,
+  GroupBuilder add_group(layout::Orientation orientation,
                          float spacing = use_default_spacing,
                          float weight = 1.0f) {
     return add_group(std::make_unique<GroupLayout>(orientation, spacing),
@@ -830,7 +832,7 @@ class Split : public Base<ParentBuilder> {
   }
   /*!< Adds \a grid_layout nested and builds it. */
 
-  SplitBuilder add_split(BOrientation orientation,
+  SplitBuilder add_split(layout::Orientation orientation,
                          float spacing = use_default_spacing,
                          float weight = 1.0f) {
     return add_split(std::make_unique<SplitView>(orientation, spacing), weight);
@@ -938,14 +940,14 @@ class Cards : public Base<ParentBuilder> {
   typedef Cards<ThisBuilder> CardBuilder;   /*!< For nested cards. */
 
  public:
-  Cards(BWindow* window)
+  Cards(Window* window)
       : layout_(static_cast<CardLayout*>(
-            window->SetLayout(std::make_unique<CardLayout>()))) {}
+            window->set_layout(std::make_unique<CardLayout>()))) {}
   /*!< Cards as the layout of \a window. */
-  Cards(BView* view) : layout_(nullptr) {
+  Cards(View* view) : layout_(nullptr) {
     details::adopt_panel_color(view);
     layout_ = static_cast<CardLayout*>(
-        view->SetLayout(std::make_unique<CardLayout>()));
+        view->set_layout(std::make_unique<CardLayout>()));
   }
   /*!< Cards as the layout of \a view. */
   Cards(CardLayout* layout) : layout_(layout) {}
@@ -959,22 +961,20 @@ class Cards : public Base<ParentBuilder> {
 
   CardLayout* layout() const { return layout_; }
   /*!< The layout built; nullptr after a failed add. */
-  BView* view() const {
-    return layout_ != nullptr ? layout_->owner() : nullptr;
-  }
+  View* view() const { return layout_ != nullptr ? layout_->owner() : nullptr; }
   /*!< Its owner view; nullptr for a nested layout. */
   ThisBuilder& get_layout(CardLayout** layout) {
     *layout = layout_;
     return *this;
   }
   /*!< Stores layout() in \a layout. */
-  ThisBuilder& get_view(BView** view) {
+  ThisBuilder& get_view(View** view) {
     *view = this->view();
     return *this;
   }
   /*!< Stores view() in \a view. */
 
-  ThisBuilder& add(std::unique_ptr<BView> view) {
+  ThisBuilder& add(std::unique_ptr<View> view) {
     if (layout_ != nullptr) {
       layout_->add_view(std::move(view));
     }
@@ -989,7 +989,7 @@ class Cards : public Base<ParentBuilder> {
   }
   /*!< Adds \a item as a page. */
 
-  GroupBuilder add_group(BOrientation orientation,
+  GroupBuilder add_group(layout::Orientation orientation,
                          float spacing = use_default_spacing) {
     return add_group(std::make_unique<GroupLayout>(orientation, spacing));
   }
@@ -1039,7 +1039,7 @@ class Cards : public Base<ParentBuilder> {
   }
   /*!< Adds \a grid_view as a page. */
 
-  SplitBuilder add_split(BOrientation orientation,
+  SplitBuilder add_split(layout::Orientation orientation,
                          float spacing = use_default_spacing) {
     return add_split(std::make_unique<SplitView>(orientation, spacing));
   }
@@ -1099,7 +1099,7 @@ class Cards : public Base<ParentBuilder> {
     return *this;
   }
   /*!< Sets the explicit preferred size. */
-  ThisBuilder& set_explicit_alignment(BAlignment alignment) {
+  ThisBuilder& set_explicit_alignment(layout::Alignment alignment) {
     if (layout_ != nullptr) {
       layout_->set_explicit_alignment(alignment);
     }
@@ -1165,7 +1165,7 @@ class Menu : public Base<ParentBuilder> {
   }
   /*!< Adds an item for the submenu \a menu. */
   ItemBuilder add_item(std::string_view label, std::unique_ptr<Message> message,
-                       char shortcut = 0, BModifierFlags modifiers = {}) {
+                       char shortcut = 0, ModifierFlags modifiers = {}) {
     return add_item(std::make_unique<widgets::MenuItem>(
         label, std::move(message),
         static_cast<std::uint32_t>(static_cast<unsigned char>(shortcut)),
@@ -1174,7 +1174,7 @@ class Menu : public Base<ParentBuilder> {
   /*!< Adds an item sending \a message, with an optional
        shortcut. */
   ItemBuilder add_item(std::string_view label, std::uint32_t message_what,
-                       char shortcut = 0, BModifierFlags modifiers = {}) {
+                       char shortcut = 0, ModifierFlags modifiers = {}) {
     return add_item(label, std::make_unique<Message>(message_what), shortcut,
                     modifiers);
   }

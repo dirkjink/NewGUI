@@ -66,10 +66,10 @@ class ActivationApp : public Application {
 
 // A shown window titled \a title, running.
 Messenger ShowWindow(const char* title, float left) {
-  auto window = std::make_unique<BWindow>(gfx::Rect{left, 100, left + 100, 200},
-                                          title, BWindowLook::Titled);
-  (void)window->UseBackend(std::make_unique<PixelBackend>());
-  window->Show();
+  auto window = std::make_unique<Window>(gfx::Rect{left, 100, left + 100, 200},
+                                         title, WindowLook::titled);
+  (void)window->use_backend(std::make_unique<PixelBackend>());
+  window->show();
   return *Looper::run(std::move(window));
 }
 

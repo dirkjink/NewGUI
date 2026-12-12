@@ -28,12 +28,12 @@ class NGUI_EXPORT Spinner : public AbstractSpinner {
  public:
   Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
           std::unique_ptr<Message> message,
-          BResizingMode resizing_mode = kFollowLeftTop,
-          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+          ResizingMode resizing_mode = follow_left_top,
+          ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A spinner at \a frame that sends \a message. */
   Spinner(std::string_view name, std::string_view label,
           std::unique_ptr<Message> message,
-          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+          ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A spinner for a layout. */
   ~Spinner() override;
 
@@ -51,7 +51,7 @@ class NGUI_EXPORT Spinner : public AbstractSpinner {
   /*!< Itself for "MinValue" and "MaxValue". */
   void message_received(Message* message) override;
   /*!< Scripting of "MinValue" and "MaxValue". */
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Shows the value. */
   void set_enabled(bool enable) override;
   /*!< Also the buttons, as far as the range allows. */
@@ -77,12 +77,12 @@ class NGUI_EXPORT Spinner : public AbstractSpinner {
        a number is 0). */
 
   // Accessibility
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Also the value, the limits and the step 1 as
        numbers. */
 
  private:
-  void _InitObject();
+  void init_object();
 
   std::int32_t min_value_ = 0;
   std::int32_t max_value_ = 0;

@@ -17,7 +17,7 @@
 // - The popup has no window border of the window system: ToolTipView
 //   draws the one pixel border of B_BORDERED_WINDOW_LOOK itself, outside
 //   the area Haiku's ResetWindowFrame() computes.
-// - Shown again for the same owner with another tip (GetToolTipAt() of a
+// - Shown again for the same owner with another tip (get_tool_tip_at() of a
 //   view with several), the new tip replaces the old one; Haiku moved the
 //   old one.
 // - ResetWindowFrame() cut a tip that reaches out of the screen by the
@@ -56,23 +56,24 @@ std::atomic<std::int64_t> hide_delay_micros{50000};
 
 // The view of the popup (Haiku's ToolTipView): the tip's view in a group
 // layout with half the item spacing around it, and the border.
-class ToolTipView : public BView {
+class ToolTipView : public View {
  public:
   ToolTipView()
-      : BView({0, 0, 10, 10}, "tool tip", kFollowLeftTop, BViewFlag::WillDraw) {
-    SetViewUIColor(look::ColorRole::tool_tip_background);
-    auto layout = std::make_unique<layout::GroupLayout>(BOrientation::Vertical);
+      : View({0, 0, 10, 10}, "tool tip", follow_left_top, ViewFlag::will_draw) {
+    set_view_color(look::ColorRole::tool_tip_background);
+    auto layout =
+        std::make_unique<layout::GroupLayout>(layout::Orientation::vertical);
     // NewGUI: one pixel more for the border
     const float inset =
         layout::LayoutUtils::compose_spacing(layout::use_half_item_spacing) + 1;
     layout->set_insets(inset);
-    (void)SetLayout(std::move(layout));
+    (void)set_layout(std::move(layout));
   }
 
-  void Draw(look::DrawContext& context) override {
+  void draw(look::DrawContext& context) override {
     // NewGUI: the one pixel border of B_BORDERED_WINDOW_LOOK, as
     // MenuFrame draws it.
-    const gfx::Rect bounds = Bounds();
+    const gfx::Rect bounds = this->bounds();
     compat::CompatView view(context);
     view.SetHighColor(compat::tint_color(
         compat::ToRgbColor(context.palette.get(look::ColorRole::window_border)),
@@ -85,7 +86,7 @@ class ToolTipView : public BView {
 
 // #pragma mark - ToolTip
 
-ToolTip::ToolTip(std::unique_ptr<BView> view)
+ToolTip::ToolTip(std::unique_ptr<View> view)
     : owned_view_(std::move(view)), view_(owned_view_.get()) {
   const float spacing =
       layout::LayoutUtils::compose_spacing(layout::use_big_spacing);
@@ -94,7 +95,7 @@ ToolTip::ToolTip(std::unique_ptr<BView> view)
 
 ToolTip::~ToolTip() = default;
 
-BView* ToolTip::view() const { return view_; }
+View* ToolTip::view() const { return view_; }
 
 void ToolTip::set_sticky(bool enable) { is_sticky_ = enable; }
 
@@ -108,9 +109,11 @@ gfx::Point ToolTip::mouse_relative_location() const {
   return relative_location_;
 }
 
-void ToolTip::set_alignment(BAlignment alignment) { alignment_ = alignment; }
+void ToolTip::set_alignment(layout::Alignment alignment) {
+  alignment_ = alignment;
+}
 
-BAlignment ToolTip::alignment() const { return alignment_; }
+layout::Alignment ToolTip::alignment() const { return alignment_; }
 
 void ToolTip::attached_to_window() {}
 
@@ -130,12 +133,12 @@ std::unique_ptr<TextView> make_text_view(std::string_view text) {
   auto view = std::make_unique<TextView>("tool tip text");
   view->set_text(text);
   view->make_editable(false);
-  view->SetViewUIColor(look::ColorRole::tool_tip_background);
+  view->set_view_color(look::ColorRole::tool_tip_background);
   view->set_text_color(look::ColorRole::tool_tip_text);
   view->set_word_wrap(false);
   // NewGUI: set_word_wrap() scrolled to the caret while the view had no
   // size yet (as Haiku's does); a tooltip shows its text from the start.
-  view->ScrollTo({0, 0});
+  view->scroll_to({0, 0});
   return view;
 }
 
@@ -152,7 +155,7 @@ std::string TextToolTip::text() const {
 
 void TextToolTip::set_text(std::string_view text) {
   text_view_->set_text(text);
-  text_view_->InvalidateLayout();
+  text_view_->invalidate_layout();
   content_changed();
 }
 
@@ -166,21 +169,21 @@ ToolTipManager* ToolTipManager::manager() {
 void
 // NOLINTNEXTLINE(performance-unnecessary-value-param): the API in tool_tip.hpp
 ToolTipManager::show_tip(std::shared_ptr<widgets::ToolTip> tip,
-                         gfx::Point where, const BView* owner) {
-  if (owner == nullptr || owner->Window() == nullptr) {
+                         gfx::Point where, const View* owner) {
+  if (owner == nullptr || owner->window() == nullptr) {
     return;
   }
-  BWindow* window = owner->Window();
-  if (window->fToolTip == nullptr) {
-    window->fToolTip = std::make_unique<details::ToolTipPopup>(window);
+  Window* window = owner->window();
+  if (window->tool_tip_ == nullptr) {
+    window->tool_tip_ = std::make_unique<details::ToolTipPopup>(window);
   }
-  window->fToolTip->show(tip, where, owner);
+  window->tool_tip_->show(tip, where, owner);
 }
 
 void ToolTipManager::hide_tip() {
-  BWindow* window = BWindow::_DispatchingWindow();
-  if (window != nullptr && window->fToolTip != nullptr) {
-    window->fToolTip->hide();
+  Window* window = Window::dispatching_window();
+  if (window != nullptr && window->tool_tip_ != nullptr) {
+    window->tool_tip_->hide();
   }
 }
 
@@ -204,12 +207,12 @@ Clock::Time ToolTipManager::hide_delay() const {
 
 // #pragma mark - ToolTipPopup
 
-details::ToolTipPopup::ToolTipPopup(BWindow* window) : window_(window) {}
+details::ToolTipPopup::ToolTipPopup(Window* window) : window_(window) {}
 
 details::ToolTipPopup::~ToolTipPopup() { close(); }
 
 void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
-                                 gfx::Point where, const BView* owner) {
+                                 gfx::Point where, const View* owner) {
   if (tip == nullptr) {
     return;
   }
@@ -229,7 +232,7 @@ void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
   }
 
   auto root = std::make_unique<ToolTipView>();
-  (void)root->AddChild(std::move(tip->owned_view_));
+  (void)root->add_child(std::move(tip->owned_view_));
   tip_ = tip;
   owner_ = owner;
   hidden_ = false;
@@ -238,7 +241,7 @@ void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
   // figure out size and location
   reset_frame(where);
   tip_->attached_to_window();
-  (void)window_->_OpenPopup(std::move(root), true);
+  (void)window_->open_popup_surface(std::move(root), true);
 }
 
 void details::ToolTipPopup::hide() {
@@ -262,12 +265,12 @@ void details::ToolTipPopup::close() {
     return;
   }
 
-  std::unique_ptr<BView> root = window_->_ClosePopup(view_);
+  std::unique_ptr<View> root = window_->close_popup_surface(view_);
   view_ = nullptr;
   if (root != nullptr) {
     // don't delete this one: the tip keeps its view
-    tip_->owned_view_ = root->RemoveChild(tip_->view_);
-    window_->_DisposeLater(std::move(root));
+    tip_->owned_view_ = root->remove_child(tip_->view_);
+    window_->dispose_later(std::move(root));
   }
   tip_->shown_in_ = nullptr;
   tip_->detached_from_window();
@@ -313,7 +316,7 @@ void details::ToolTipPopup::key_down() {
   }
 }
 
-void details::ToolTipPopup::view_detached(const BView* view) {
+void details::ToolTipPopup::view_detached(const View* view) {
   if (view_ != nullptr && view == owner_) {
     close();
   }
@@ -323,13 +326,13 @@ void details::ToolTipPopup::content_changed() {
   if (view_ == nullptr) {
     return;
   }
-  view_->InvalidateLayout(true);
+  view_->invalidate_layout(true);
   reset_frame(where_);
 }
 
-BView* details::ToolTipPopup::popup() const { return view_; }
+View* details::ToolTipPopup::popup() const { return view_; }
 
-const BView* details::ToolTipPopup::owner() const { return owner_; }
+const View* details::ToolTipPopup::owner() const { return owner_; }
 
 bool details::ToolTipPopup::is_hidden() const { return hidden_; }
 
@@ -345,12 +348,13 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   }
 
   // NewGUI: Haiku's sizes are one less than the pixel counts of
-  // PreferredSize(); the border is outside them.
-  const gfx::Size preferred = view_->PreferredSize();
+  // preferred_size(); the border is outside them.
+  const gfx::Size preferred = view_->preferred_size();
   float width = preferred.w - 2 - 1;
   float height = preferred.h - 2 - 1;
   BPoint where(screen_where.x, screen_where.y);
-  BRect screen_frame = ScreenFrameAt(screen_where).InsetBySelf(2, 2);
+  BRect screen_frame =
+      ngui::details::screen_frame_at(screen_where).InsetBySelf(2, 2);
   const gfx::Point relative = tip_->mouse_relative_location();
   const BPoint offset(relative.x, relative.y);
 
@@ -373,18 +377,18 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   }
 
   // Find best alignment, starting with the requested one
-  BAlignment alignment = tip_->alignment();
+  layout::Alignment alignment = tip_->alignment();
   BPoint location = where;
   bool does_not_fit = false;
   switch (alignment.horizontal) {
-    case BHorizontalAlignment::Left:
+    case layout::HorizontalAlignment::left:
       location.x -= width + offset.x;
       if (location.x < screen_frame.left) {
         location.x = screen_frame.left;
         does_not_fit = true;
       }
       break;
-    case BHorizontalAlignment::Center:
+    case layout::HorizontalAlignment::center:
       location.x -= width / 2 - offset.x;
       if (location.x < screen_frame.left) {
         location.x = screen_frame.left;
@@ -404,10 +408,11 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
       break;
   }
 
-  if ((does_not_fit && alignment.vertical == BVerticalAlignment::Middle) ||
-      (alignment.vertical == BVerticalAlignment::Middle &&
-       alignment.horizontal == BHorizontalAlignment::Center)) {
-    alignment.vertical = BVerticalAlignment::Bottom;
+  if ((does_not_fit &&
+       alignment.vertical == layout::VerticalAlignment::middle) ||
+      (alignment.vertical == layout::VerticalAlignment::middle &&
+       alignment.horizontal == layout::HorizontalAlignment::center)) {
+    alignment.vertical = layout::VerticalAlignment::bottom;
   }
 
   // Adjust the tooltip position in cases where it would be partly out of the
@@ -417,17 +422,17 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   bool first_try = true;
   while (true) {
     switch (alignment.vertical) {
-      case BVerticalAlignment::Top:
+      case layout::VerticalAlignment::top:
         location.y = where.y - height - offset.y;
         if (location.y < screen_frame.top) {
-          alignment.vertical = first_try ? BVerticalAlignment::Bottom
-                                         : BVerticalAlignment::Middle;
+          alignment.vertical = first_try ? layout::VerticalAlignment::bottom
+                                         : layout::VerticalAlignment::middle;
           first_try = false;
           continue;
         }
         break;
 
-      case BVerticalAlignment::Middle:
+      case layout::VerticalAlignment::middle:
         location.y -= height / 2 - offset.y;
         if (location.y < screen_frame.top) {
           location.y = screen_frame.top;
@@ -439,8 +444,8 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
       default:
         location.y = where.y + offset.y;
         if (location.y + height > screen_frame.bottom) {
-          alignment.vertical =
-              first_try ? BVerticalAlignment::Top : BVerticalAlignment::Middle;
+          alignment.vertical = first_try ? layout::VerticalAlignment::top
+                                         : layout::VerticalAlignment::middle;
           first_try = false;
           continue;
         }
@@ -470,8 +475,8 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   }
 
   // Change window frame: NewGUI: the popup with its border around it
-  view_->MoveTo({where.x - 1, where.y - 1});
-  view_->ResizeTo(width + 1 + 2, height + 1 + 2);
+  view_->move_to({where.x - 1, where.y - 1});
+  view_->resize_to(width + 1 + 2, height + 1 + 2);
 }
 
 }  // namespace ngui::widgets

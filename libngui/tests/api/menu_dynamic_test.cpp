@@ -86,9 +86,9 @@ class DynamicBar : public widgets::MenuBar {
 // a menu "Edit" whose tracking hook counts its calls and ends the
 // tracking once kQuitMenus came. kAsk is answered with the log, the
 // labels of the bar and of "Recent", the open popups and the hook's calls.
-class DynamicWindow : public BWindow {
+class DynamicWindow : public Window {
  public:
-  DynamicWindow() : BWindow({0, 0, 300, 200}, "dynamic") {
+  DynamicWindow() : Window({0, 0, 300, 200}, "dynamic") {
     auto bar = std::make_unique<DynamicBar>(fLog);
     auto recent = std::make_unique<DynamicMenu>(fLog);
     fRecent = recent.get();
@@ -101,7 +101,7 @@ class DynamicWindow : public BWindow {
       return fQuit;
     });
     bar->add_item(std::move(edit));
-    fBar = static_cast<widgets::MenuBar*>(AddChild(std::move(bar)));
+    fBar = static_cast<widgets::MenuBar*>(add_child(std::move(bar)));
   }
 
   void message_received(Message* message) override {
@@ -110,7 +110,7 @@ class DynamicWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
@@ -123,7 +123,7 @@ class DynamicWindow : public BWindow {
     for (std::int32_t i = 0; i < fRecent->count_items(); i++) {
       (void)reply.add_string("recent", fRecent->item_at(i)->label());
     }
-    (void)reply.add_int32("popups", CountPopups());
+    (void)reply.add_int32("popups", count_popups());
     (void)reply.add_bool("tracking", fBar->is_tracking());
     (void)reply.add_int32("hookCalls", fHookCalls);
     (void)reply.add_string("hookMenu", fHookMenu);
@@ -170,7 +170,7 @@ DynamicState Ask(const Messenger& window) {
   return state;
 }
 
-void Key(const Messenger& window, char byte, BModifierFlags modifiers = {}) {
+void Key(const Messenger& window, char byte, ModifierFlags modifiers = {}) {
   Message message(msg_key_down);
   (void)message.add_string("bytes", std::string(1, byte));
   (void)message.add_int32("modifiers",
@@ -197,10 +197,10 @@ TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
 
   // When
   const DynamicState before = Ask(window);
-  Key(window, keys::kEscape, BModifier::Command);
+  Key(window, keys::escape, Modifier::command);
   const DynamicState opened = Ask(window);
-  Key(window, keys::kEscape);
-  Key(window, keys::kEscape, BModifier::Command);
+  Key(window, keys::escape);
+  Key(window, keys::escape, Modifier::command);
   const DynamicState again = Ask(window);
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
@@ -234,8 +234,8 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
   const Messenger window = *Looper::run(std::make_unique<DynamicWindow>());
 
   // When
-  Key(window, keys::kEscape, BModifier::Command);
-  Key(window, keys::kRightArrow);
+  Key(window, keys::escape, Modifier::command);
+  Key(window, keys::right_arrow);
   // until the hook was asked by a poll too, not only by the keys (a slow
   // machine may take longer than a few polls)
   DynamicState open = Ask(window);

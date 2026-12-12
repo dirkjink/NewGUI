@@ -83,34 +83,34 @@ class StubFrame {
 // A window "Frames" of 200 × 100 at (100, 100) with \a flags, drawing into
 // pixel buffers, with an empty view "probe"; it counts its quit requests
 // that were granted.
-class FramedWindow : public BWindow {
+class FramedWindow : public Window {
  public:
-  explicit FramedWindow(BWindowFlags flags = {},
-                        BWindowLook look = BWindowLook::Titled)
-      : BWindow({100, 100, 300, 200}, "Frames", look, flags) {
-    (void)UseBackend(std::make_unique<PixelBackend>());
+  explicit FramedWindow(WindowFlags flags = {},
+                        WindowLook look = WindowLook::titled)
+      : Window({100, 100, 300, 200}, "Frames", look, flags) {
+    (void)use_backend(std::make_unique<PixelBackend>());
     // an empty view to run code on the window's thread with
-    AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 0, 0}, "probe",
-                                     kFollowLeftTop, BViewFlags()));
+    add_child(std::make_unique<View>(gfx::Rect{0, 0, 0, 0}, "probe",
+                                     follow_left_top, ViewFlags()));
   }
 
-  // change_look: SetLook() with the int32 "look", or SetType() with the
-  // int32 "type"; the reply tells WindowLook(), Feel() and Type().
+  // change_look: set_look() with the int32 "look", or set_type() with the
+  // int32 "type"; the reply tells window_look(), feel() and type().
   void message_received(Message* message) override {
     if (message->what != change_look) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     if (message->has_int32("look")) {
-      SetLook(static_cast<BWindowLook>(message->get_int32("look", 0)));
+      set_look(static_cast<WindowLook>(message->get_int32("look", 0)));
     }
     if (message->has_int32("type")) {
-      SetType(static_cast<BWindowType>(message->get_int32("type", 0)));
+      set_type(static_cast<WindowType>(message->get_int32("type", 0)));
     }
     Message reply(change_look);
-    (void)reply.add_int32("look", static_cast<std::int32_t>(WindowLook()));
-    (void)reply.add_int32("feel", static_cast<std::int32_t>(Feel()));
-    (void)reply.add_int32("type", static_cast<std::int32_t>(Type()));
+    (void)reply.add_int32("look", static_cast<std::int32_t>(window_look()));
+    (void)reply.add_int32("feel", static_cast<std::int32_t>(feel()));
+    (void)reply.add_int32("type", static_cast<std::int32_t>(type()));
     (void)message->send_reply(reply);
   }
 
@@ -120,8 +120,8 @@ class FramedWindow : public BWindow {
 // The application on the headless platform with a framed window.
 class FramedApp {
  public:
-  explicit FramedApp(BWindowFlags flags = {},
-                     BWindowLook look = BWindowLook::Titled,
+  explicit FramedApp(WindowFlags flags = {},
+                     WindowLook look = WindowLook::titled,
                      const HeadlessPlatform::Options& options = {})
       : app_("application/x-vnd.ngui-window-frames-test") {
     text::TextSystem::set_default(&text_);
@@ -130,7 +130,7 @@ class FramedApp {
     (void)app_.use_platform(std::move(owned));
     driver_ = std::make_unique<Driver>(app_);
     auto window = std::make_unique<FramedWindow>(flags, look);
-    window->Show();
+    window->show();
     window_ = *Looper::run(std::move(window));
     (void)driver_->wait_for_idle();
   }
@@ -174,15 +174,15 @@ class FramedApp {
 
   Messenger messenger() const { return window_; }
 
-  // SetLook(\a look) on the window's thread; the reply of change_look.
-  Message change_look(BWindowLook look) {
+  // set_look(\a look) on the window's thread; the reply of change_look.
+  Message change_look(WindowLook look) {
     Message request(FramedWindow::change_look);
     (void)request.add_int32("look", static_cast<std::int32_t>(look));
     return change(request);
   }
 
-  // SetType(\a type) on the window's thread; the reply of change_look.
-  Message change_type(BWindowType type) {
+  // set_type(\a type) on the window's thread; the reply of change_look.
+  Message change_type(WindowType type) {
     Message request(FramedWindow::change_look);
     (void)request.add_int32("type", static_cast<std::int32_t>(type));
     return change(request);
@@ -240,12 +240,12 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry) {
       decorator->region_at({202, 50}),  decorator->region_at({100, -2}),
       decorator->region_at({100, 102}), decorator->region_at({203, 103}),
       decorator->region_at({150, -15}), decorator->region_at({100, 50})};
-  decorator->set_flags(BWindowFlag::NotClosable | BWindowFlag::NotZoomable);
+  decorator->set_flags(WindowFlag::not_closable | WindowFlag::not_zoomable);
   const gfx::Rect plain_tab = decorator->tab_rect();
   const Region former_close = decorator->region_at({5, -12});
   std::unique_ptr<look::details::Decorator> bordered =
       look::details::make_decorator("be", text);
-  bordered->set_window_look(BWindowLook::Bordered);
+  bordered->set_window_look(WindowLook::bordered);
   bordered->set_content_size({200, 100});
 
   // Then
@@ -274,11 +274,11 @@ TEST(WindowFramesTest, AWindowGetsTheFrameOfItsLook) {
   // without that wish.
   // Success criteria: The platform's window is the content with the
   // frame: {95, 76, 305, 205}; the content lies at (5, 24) in it; the
-  // frame's shape has the four borders and the tab. Frame() stays the
+  // frame's shape has the four borders and the tab. frame() stays the
   // content, {100, 100, 300, 200}; a click into the content reaches the
   // content's coordinates as before (the driver places it by the layout).
   // Without the wish the platform's window is the content itself.
-  // Why it matters: Programs keep Haiku's meaning of Frame() and of view
+  // Why it matters: Programs keep Haiku's meaning of frame() and of view
   // coordinates, while the window system gets the whole window and knows
   // where the content is.
   //
@@ -331,11 +331,11 @@ TEST(WindowFramesTest, TheTabMovesTheWindow) {
   const gfx::Rect moved = app.frame();
   const float tab_before = app.platform()->frame_layout().shape.back().x0;
   app.mouse(msg_mouse_down, {50, -15}, 1,
-            static_cast<std::uint32_t>(BModifier::Shift));
+            static_cast<std::uint32_t>(Modifier::shift));
   app.mouse(msg_mouse_moved, {110, -15}, 1,
-            static_cast<std::uint32_t>(BModifier::Shift));
+            static_cast<std::uint32_t>(Modifier::shift));
   app.mouse(msg_mouse_up, {110, -15}, 0,
-            static_cast<std::uint32_t>(BModifier::Shift));
+            static_cast<std::uint32_t>(Modifier::shift));
   const gfx::Rect slid = app.frame();
   const float tab_after = app.platform()->frame_layout().shape.back().x0;
 
@@ -422,8 +422,8 @@ TEST(WindowFramesTest, TheFlagsShapeTheFrame) {
   //
   // Given
   const LookFrames frames;
-  FramedApp app(BWindowFlag::NotClosable | BWindowFlag::NotZoomable |
-                BWindowFlag::NotResizable);
+  FramedApp app(WindowFlag::not_closable | WindowFlag::not_zoomable |
+                WindowFlag::not_resizable);
   WindowRef window = app.window();
 
   // When
@@ -599,7 +599,7 @@ TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree) {
   // 1080}, as GNOME's top bar); the zoom button is clicked.
   // Success criteria: The content becomes {5, 56, 1915, 1075}: the window
   // with its frame fills the usable part, the tab right below the panel.
-  // Why it matters: Haiku's Zoom() leaves Deskbar free; the window systems
+  // Why it matters: Haiku's zoom() leaves Deskbar free; the window systems
   // of other platforms refuse a window larger than their usable area
   // (GNOME's Mutter kept the old size, the content no longer fitted).
   //
@@ -607,7 +607,7 @@ TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree) {
   const LookFrames frames;
   HeadlessPlatform::Options options;
   options.usable = {0, 32, 1920, 1080};
-  FramedApp app({}, BWindowLook::Titled, options);
+  FramedApp app({}, WindowLook::titled, options);
   WindowRef window = app.window();
 
   // When
@@ -621,13 +621,13 @@ TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree) {
 TEST(WindowFramesTest, TheLookChangesWhileTheWindowIsThere) {
   // What is tested: A titled window with the look's frame (look "be"),
   // made bordered, then without a border, then titled again
-  // (SetLook()).
+  // (set_look()).
   // Success criteria: The platform's window grows and shrinks around the
   // content: with the tab {95, 76, 305, 205}, bordered a border of one
   // pixel (Haiku's B_BORDERED_WINDOW_LOOK) without the tab
   // {99, 99, 301, 201}, without a border the content itself and no frame
-  // layout, then the tab again. Frame() stays {100, 100, 300, 200} and
-  // WindowLook() tells each look.
+  // layout, then the tab again. frame() stays {100, 100, 300, 200} and
+  // window_look() tells each look.
   // Why it matters: Haiku's code changes the look of a window it shows
   // (a palette that loses its tab, a full-screen view without border);
   // the content must not jump.
@@ -648,26 +648,26 @@ TEST(WindowFramesTest, TheLookChangesWhileTheWindowIsThere) {
   };
 
   // When
-  const Step bordered = step(app.change_look(BWindowLook::Bordered));
-  const Step none = step(app.change_look(BWindowLook::NoBorder));
+  const Step bordered = step(app.change_look(WindowLook::bordered));
+  const Step none = step(app.change_look(WindowLook::no_border));
   const extension::WindowFrameLayout none_layout =
       app.platform()->frame_layout();
-  const Step titled = step(app.change_look(BWindowLook::Titled));
+  const Step titled = step(app.change_look(WindowLook::titled));
 
   // Then
   EXPECT_EQ(bordered.outer, (gfx::Rect{99, 99, 301, 201}));
   EXPECT_EQ(bordered.shapes, 4u);
   EXPECT_EQ(bordered.content, (gfx::Rect{100, 100, 300, 200}));
-  EXPECT_EQ(bordered.look, static_cast<std::int32_t>(BWindowLook::Bordered));
+  EXPECT_EQ(bordered.look, static_cast<std::int32_t>(WindowLook::bordered));
   EXPECT_EQ(none.outer, (gfx::Rect{100, 100, 300, 200}));
   EXPECT_EQ(none.shapes, 0u);
   EXPECT_EQ(none_layout.content_size, (gfx::Size{0, 0}));
   EXPECT_EQ(none.content, (gfx::Rect{100, 100, 300, 200}));
-  EXPECT_EQ(none.look, static_cast<std::int32_t>(BWindowLook::NoBorder));
+  EXPECT_EQ(none.look, static_cast<std::int32_t>(WindowLook::no_border));
   EXPECT_EQ(titled.outer, (gfx::Rect{95, 76, 305, 205}));
   EXPECT_EQ(titled.shapes, 5u);
   EXPECT_EQ(titled.content, (gfx::Rect{100, 100, 300, 200}));
-  EXPECT_EQ(titled.look, static_cast<std::int32_t>(BWindowLook::Titled));
+  EXPECT_EQ(titled.look, static_cast<std::int32_t>(WindowLook::titled));
 }
 
 TEST(WindowFramesTest, TheSystemsFrameFollowsTheLook) {
@@ -678,7 +678,7 @@ TEST(WindowFramesTest, TheSystemsFrameFollowsTheLook) {
   // back (set_decorated()); its size stays the content's. The window made
   // without a border has no frame of NewGUI's (it is not transparent),
   // so titled it gets the system's frame and still no frame layout.
-  // Why it matters: SetLook() must work whoever draws the frame; a window
+  // Why it matters: set_look() must work whoever draws the frame; a window
   // cannot become transparent after it was made.
   //
   // Given
@@ -691,16 +691,16 @@ TEST(WindowFramesTest, TheSystemsFrameFollowsTheLook) {
     decorated_at_start = app.platform()->is_decorated();
 
     // When
-    (void)app.change_look(BWindowLook::NoBorder);
+    (void)app.change_look(WindowLook::no_border);
     without_border = app.platform()->is_decorated();
     outer_without = app.platform()->frame();
-    (void)app.change_look(BWindowLook::Bordered);
+    (void)app.change_look(WindowLook::bordered);
     bordered_again = app.platform()->is_decorated();
   }
   const LookFrames frames;
-  FramedApp borderless({}, BWindowLook::NoBorder);
+  FramedApp borderless({}, WindowLook::no_border);
   const bool borderless_at_start = borderless.platform()->is_decorated();
-  (void)borderless.change_look(BWindowLook::Titled);
+  (void)borderless.change_look(WindowLook::titled);
   const bool titled = borderless.platform()->is_decorated();
   const extension::WindowFrameLayout titled_layout =
       borderless.platform()->frame_layout();
@@ -716,7 +716,7 @@ TEST(WindowFramesTest, TheSystemsFrameFollowsTheLook) {
 }
 
 TEST(WindowFramesTest, TypesAreLooksAndFeels) {
-  // What is tested: SetType() of a titled window to Modal, Document,
+  // What is tested: set_type() of a titled window to Modal, Document,
   // Bordered and Untyped; the type of a window without a border.
   // Success criteria: Modal has the modal look and feel, Document the
   // document look and the normal feel, Bordered is bordered and normal;
@@ -727,35 +727,35 @@ TEST(WindowFramesTest, TypesAreLooksAndFeels) {
   // Given
   FramedApp app;
   const auto look = [](const Message& reply) {
-    return static_cast<BWindowLook>(reply.get_int32("look", -1));
+    return static_cast<WindowLook>(reply.get_int32("look", -1));
   };
   const auto feel = [](const Message& reply) {
-    return static_cast<BWindowFeel>(reply.get_int32("feel", -1));
+    return static_cast<WindowFeel>(reply.get_int32("feel", -1));
   };
   const auto type = [](const Message& reply) {
-    return static_cast<BWindowType>(reply.get_int32("type", -1));
+    return static_cast<WindowType>(reply.get_int32("type", -1));
   };
 
   // When
-  const Message modal = app.change_type(BWindowType::Modal);
-  const Message document = app.change_type(BWindowType::Document);
-  const Message bordered = app.change_type(BWindowType::Bordered);
-  const Message untyped = app.change_type(BWindowType::Untyped);
-  const Message borderless = app.change_look(BWindowLook::NoBorder);
+  const Message modal = app.change_type(WindowType::modal);
+  const Message document = app.change_type(WindowType::document);
+  const Message bordered = app.change_type(WindowType::bordered);
+  const Message untyped = app.change_type(WindowType::untyped);
+  const Message borderless = app.change_look(WindowLook::no_border);
 
   // Then
-  EXPECT_EQ(look(modal), BWindowLook::Modal);
-  EXPECT_EQ(feel(modal), BWindowFeel::ModalApp);
-  EXPECT_EQ(type(modal), BWindowType::Modal);
-  EXPECT_EQ(look(document), BWindowLook::Document);
-  EXPECT_EQ(feel(document), BWindowFeel::Normal);
-  EXPECT_EQ(type(document), BWindowType::Document);
-  EXPECT_EQ(look(bordered), BWindowLook::Bordered);
-  EXPECT_EQ(feel(bordered), BWindowFeel::Normal);
-  EXPECT_EQ(type(bordered), BWindowType::Bordered);
-  EXPECT_EQ(look(untyped), BWindowLook::Bordered);
-  EXPECT_EQ(type(untyped), BWindowType::Bordered);
-  EXPECT_EQ(type(borderless), BWindowType::Untyped);
+  EXPECT_EQ(look(modal), WindowLook::modal);
+  EXPECT_EQ(feel(modal), WindowFeel::modal_app);
+  EXPECT_EQ(type(modal), WindowType::modal);
+  EXPECT_EQ(look(document), WindowLook::document);
+  EXPECT_EQ(feel(document), WindowFeel::normal);
+  EXPECT_EQ(type(document), WindowType::document);
+  EXPECT_EQ(look(bordered), WindowLook::bordered);
+  EXPECT_EQ(feel(bordered), WindowFeel::normal);
+  EXPECT_EQ(type(bordered), WindowType::bordered);
+  EXPECT_EQ(look(untyped), WindowLook::bordered);
+  EXPECT_EQ(type(untyped), WindowType::bordered);
+  EXPECT_EQ(type(borderless), WindowType::untyped);
 }
 
 TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
@@ -783,16 +783,16 @@ TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
 
   // When
   {
-    FramedApp app({}, BWindowLook::Floating);
+    FramedApp app({}, WindowLook::floating);
     floating = app.platform()->frame();
   }
   {
-    FramedApp app({}, BWindowLook::Modal);
+    FramedApp app({}, WindowLook::modal);
     modal = app.platform()->frame();
     modal_shapes = app.platform()->frame_layout().shape.size();
   }
   {
-    FramedApp app({}, BWindowLook::Document);
+    FramedApp app({}, WindowLook::document);
     const extension::WindowFrameLayout layout = app.platform()->frame_layout();
     document_shapes = layout.shape.size();
     knob = layout.shape.back();
@@ -818,8 +818,8 @@ TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
 
 TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
   // What is tested: A titled window "Frames" of 200 × 100 at (100, 100) in
-  // the frame of the look "be": DecoratorFrame(), GetDecoratorSettings(),
-  // then SetDecoratorSettings() with a "tab location" of 30 and the
+  // the frame of the look "be": decorator_frame(), get_decorator_settings(),
+  // then set_decorator_settings() with a "tab location" of 30 and the
   // settings again.
   // Success criteria: The frame is the platform's window, {95, 76, 305,
   // 205}; the settings have the tab on the desktop ({95, 76, 208, 96}),
@@ -838,14 +838,14 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
   std::expected<void, Error> set = failure(ErrorCode::not_found);
 
   // When
-  (void)app.window().find("probe").run([&](BView& view) {
-    BWindow& window = *view.Window();
-    frame = window.DecoratorFrame();
-    (void)window.GetDecoratorSettings(&before);
+  (void)app.window().find("probe").run([&](View& view) {
+    Window& window = *view.window();
+    frame = window.decorator_frame();
+    (void)window.get_decorator_settings(&before);
     Message settings;
     (void)settings.add_float("tab location", 30);
-    set = window.SetDecoratorSettings(settings);
-    (void)window.GetDecoratorSettings(&after);
+    set = window.set_decorator_settings(settings);
+    (void)window.get_decorator_settings(&after);
   });
   const gfx::Rect outer = app.platform()->frame();
 
@@ -862,7 +862,7 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
 
 TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
   // What is tested: The titled window "Frames" in the frame of the look
-  // "be": SetDecoratorSettings() with a "tab location" of 30, then with
+  // "be": set_decorator_settings() with a "tab location" of 30, then with
   // NaN, then with infinity, the settings read after each.
   // Success criteria: NaN leaves the tab where 30 put it ({125, 76, 238,
   // 96}, tab location 30); infinity moves it to the frame's right end,
@@ -879,15 +879,15 @@ TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
   std::vector<Message> after(3);
 
   // When
-  (void)app.window().find("probe").run([&](BView& view) {
-    BWindow& window = *view.Window();
+  (void)app.window().find("probe").run([&](View& view) {
+    Window& window = *view.window();
     const float locations[] = {30.0f, std::numeric_limits<float>::quiet_NaN(),
                                std::numeric_limits<float>::infinity()};
     for (std::size_t i = 0; i < after.size(); i++) {
       Message settings;
       (void)settings.add_float("tab location", locations[i]);
-      (void)window.SetDecoratorSettings(settings);
-      (void)window.GetDecoratorSettings(&after[i]);
+      (void)window.set_decorator_settings(settings);
+      (void)window.get_decorator_settings(&after[i]);
     }
   });
 
@@ -905,7 +905,7 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
   // reports an outer size of 2 × 2, then of 0 × 0, both smaller than the
   // frame (GNOME may report such a size for a transparent window).
   // Success criteria: After each, the content is empty, not negative:
-  // Bounds() and the root view's bounds are {0, 0, 0, 0}, the layout puts
+  // bounds() and the root view's bounds are {0, 0, 0, 0}, the layout puts
   // "probe" at {0, 0, 0, 0}, the window system is told a content size of
   // 0 × 0, and the window still shows its frame: 53 × 29, as wide as the
   // tab with room for its two buttons.
@@ -917,13 +917,13 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
   const LookFrames frames;
   FramedApp app;
   const ViewRef probe = app.window().find("probe");
-  ASSERT_TRUE(
-      probe
-          .run([](BView& view) {
-            (void)view.Window()->SetLayout(
-                std::make_unique<layout::GroupLayout>(BOrientation::Vertical));
-          })
-          .has_value());
+  ASSERT_TRUE(probe
+                  .run([](View& view) {
+                    (void)view.window()->set_layout(
+                        std::make_unique<layout::GroupLayout>(
+                            layout::Orientation::vertical));
+                  })
+                  .has_value());
 
   for (const gfx::Size outer : {gfx::Size{2, 2}, gfx::Size{0, 0}}) {
     // When
@@ -938,10 +938,10 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
     gfx::Rect bounds = {-1, -1, -1, -1};
     gfx::Rect root = {-1, -1, -1, -1};
     ASSERT_TRUE(probe
-                    .run([&](BView& view) {
-                      bounds = view.Window()->Bounds();
-                      if (const BView* parent = view.Parent()) {
-                        root = parent->Bounds();
+                    .run([&](View& view) {
+                      bounds = view.window()->bounds();
+                      if (const View* parent = view.parent()) {
+                        root = parent->bounds();
                       }
                     })
                     .has_value());
@@ -964,28 +964,26 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
 
 TEST(WindowFramesTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent) {
   // What is tested: A framed window on a headless screen whose usable part
-  // is 4 × 4, smaller than the frame (10 × 29 around the content); Zoom()
+  // is 4 × 4, smaller than the frame (10 × 29 around the content); zoom()
   // is called twice.
-  // Success criteria: The first Zoom() makes the content empty (0 × 0),
+  // Success criteria: The first zoom() makes the content empty (0 × 0),
   // not negative; the second finds the size it gave and puts the window
   // back to {100, 100, 300, 200}.
   // Why it matters: The zoom size is the screen less the frame; a negative
-  // one went to the Zoom() hook and never matched the window's size, so
+  // one went to the zoom() hook and never matched the window's size, so
   // the window could not be zoomed back.
   //
   // Given
   const LookFrames frames;
   HeadlessPlatform::Options options;
   options.usable = {0, 0, 4, 4};
-  FramedApp app({}, BWindowLook::Titled, options);
+  FramedApp app({}, WindowLook::titled, options);
   const ViewRef probe = app.window().find("probe");
 
   // When
-  ASSERT_TRUE(
-      probe.run([](BView& view) { view.Window()->Zoom(); }).has_value());
+  ASSERT_TRUE(probe.run([](View& view) { view.window()->zoom(); }).has_value());
   const gfx::Rect zoomed = app.frame();
-  ASSERT_TRUE(
-      probe.run([](BView& view) { view.Window()->Zoom(); }).has_value());
+  ASSERT_TRUE(probe.run([](View& view) { view.window()->zoom(); }).has_value());
   const gfx::Rect back = app.frame();
 
   // Then
@@ -996,7 +994,7 @@ TEST(WindowFramesTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent) {
 
 TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
   // What is tested: A framed window resized to 4 × 4, narrower than its
-  // tab; SetDecoratorSettings() with a "tab location" of 30.
+  // tab; set_decorator_settings() with a "tab location" of 30.
   // Success criteria: The tab stays where it begins, at the frame's left
   // edge: "tab frame" starts at x = 95 before and after, and the "tab
   // location" stays 0.
@@ -1013,21 +1011,21 @@ TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
   Message after;
   std::expected<void, Error> set = failure(ErrorCode::not_found);
   ASSERT_TRUE(probe
-                  .run([&](BView& view) {
-                    BWindow& window = *view.Window();
-                    window.ResizeTo(4, 4);
-                    (void)window.GetDecoratorSettings(&before);
+                  .run([&](View& view) {
+                    Window& window = *view.window();
+                    window.resize_to(4, 4);
+                    (void)window.get_decorator_settings(&before);
                   })
                   .has_value());
 
   // When
   ASSERT_TRUE(probe
-                  .run([&](BView& view) {
-                    BWindow& window = *view.Window();
+                  .run([&](View& view) {
+                    Window& window = *view.window();
                     Message settings;
                     (void)settings.add_float("tab location", 30);
-                    set = window.SetDecoratorSettings(settings);
-                    (void)window.GetDecoratorSettings(&after);
+                    set = window.set_decorator_settings(settings);
+                    (void)window.get_decorator_settings(&after);
                   })
                   .has_value());
 
@@ -1040,8 +1038,8 @@ TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
 
 TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
   // What is tested: A framed window gets size limits of -50 to -10 (both
-  // dimensions); then ResizeTo(-20, -20).
-  // Success criteria: GetSizeLimits() gives 0 to 0 (Haiku's app_server
+  // dimensions); then resize_to(-20, -20).
+  // Success criteria: get_size_limits() gives 0 to 0 (Haiku's app_server
   // keeps the minimum at 0 or more and the maximum at the minimum or
   // more); the content is 0 × 0 after either call, and the window system
   // is told a content size of 0 × 0.
@@ -1061,14 +1059,14 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
 
   // When
   ASSERT_TRUE(probe
-                  .run([&](BView& view) {
-                    BWindow& window = *view.Window();
-                    window.SetSizeLimits(-50, -10, -50, -10);
-                    window.GetSizeLimits(&min_width, &max_width, &min_height,
-                                         &max_height);
-                    limited = window.Bounds();
-                    window.ResizeTo(-20, -20);
-                    resized = window.Bounds();
+                  .run([&](View& view) {
+                    Window& window = *view.window();
+                    window.set_size_limits(-50, -10, -50, -10);
+                    window.get_size_limits(&min_width, &max_width, &min_height,
+                                           &max_height);
+                    limited = window.bounds();
+                    window.resize_to(-20, -20);
+                    resized = window.bounds();
                   })
                   .has_value());
   (void)app.drive().wait_for_idle();
@@ -1088,7 +1086,7 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
 TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame) {
   // What is tested: A framed window in the look "stub-frame", whose frame
   //   (StubDecorator) is a title bar of 24 with the close, minimize and zoom
-  //   buttons at its left; the same window with BWindowFlag::NotMinimizable.
+  //   buttons at its left; the same window with WindowFlag::not_minimizable.
   // Success criteria: The content keeps its place {100, 100, 300, 200} and
   //   lies 24 below the window's top; the window system is told the three
   //   buttons as areas the window gets the mouse in, in window coordinates
@@ -1123,7 +1121,7 @@ TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame) {
     offset = app.platform()->frame_layout().content_offset;
     all = buttons(app.platform()->frame_layout());
   }
-  FramedApp not_minimizable(BWindowFlag::NotMinimizable);
+  FramedApp not_minimizable(WindowFlag::not_minimizable);
   const std::vector<gfx::Rect> two =
       buttons(not_minimizable.platform()->frame_layout());
 
@@ -1236,7 +1234,7 @@ TEST(WindowFramesTest, AFrameMayResizeAtItsEdges) {
     (void)app.drive().drag(app.window(), {-2, 50}, {-22, 50}, 1);
     leftward = app.frame();
   }
-  FramedApp fixed(BWindowFlag::NotResizable);
+  FramedApp fixed(WindowFlag::not_resizable);
   const auto none = resizing(fixed.platform()->frame_layout());
 
   // Then
@@ -1286,7 +1284,7 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
     (void)app.drive().wait_for_idle();
     shown.push_back(cursor(app));
   }
-  FramedApp fixed(BWindowFlag::NotResizable);
+  FramedApp fixed(WindowFlag::not_resizable);
   fixed.mouse(msg_mouse_moved, {202, 50}, 0);
   const StandardCursor not_resizable = cursor(fixed);
 
@@ -1302,15 +1300,15 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
 TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
   // What is tested: A framed window of 200 x 100 at (100, 100) whose frame
   //   resizes at strips of 4 left and right of the content (EdgeDecorator):
-  //   the mouse moved onto the right strip, then the window made NoBorder;
-  //   in a second window the right strip pressed, the window made NoBorder
+  //   the mouse moved onto the right strip, then the window made no_border;
+  //   in a second window the right strip pressed, the window made no_border
   //   and Titled again, the mouse moved 30 to the right and released.
   // Success criteria: On the strip the cursor is the resize cursor;
   //   without the frame it is the arrow at once. The window made Titled
   //   again keeps its size: the press on the frame that went away resizes
   //   nothing.
   // Why it matters: Finding 30 of the defect analysis of 2026-12-06:
-  //   SetLook(NoBorder) dropped the frame but kept its cursor and its
+  //   set_look(no_border) dropped the frame but kept its cursor and its
   //   drag, so the resize cursor stayed for good (a borderless toggle)
   //   and a later frame went on with the old drag.
   //
@@ -1328,7 +1326,7 @@ TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
     FramedApp app;
     app.mouse(msg_mouse_moved, {202, 50}, 0);
     on_strip = cursor(app);
-    (void)app.change_look(BWindowLook::NoBorder);
+    (void)app.change_look(WindowLook::no_border);
     without_border = cursor(app);
   }
   gfx::Rect after;
@@ -1336,8 +1334,8 @@ TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
     FramedApp app;
     app.mouse(msg_mouse_moved, {202, 50}, 0);
     app.mouse(msg_mouse_down, {202, 50}, 1);
-    (void)app.change_look(BWindowLook::NoBorder);
-    (void)app.change_look(BWindowLook::Titled);
+    (void)app.change_look(WindowLook::no_border);
+    (void)app.change_look(WindowLook::titled);
     app.mouse(msg_mouse_moved, {232, 50}, 1);
     app.mouse(msg_mouse_up, {232, 50}, 0);
     after = app.frame();
@@ -1352,7 +1350,7 @@ TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
 TEST(WindowFramesTest, TheMinimizeButtonMinimizes) {
   // What is tested: A framed window in the look "stub-frame"; its minimize
   //   button is pressed, the mouse leaves it and is released; then it is
-  //   clicked. A window with BWindowFlag::NotMinimizable is clicked at the
+  //   clicked. A window with WindowFlag::not_minimizable is clicked at the
   //   same place.
   // Success criteria: Leaving the button before the release keeps the
   //   window shown; the click minimizes it. The window that is not
@@ -1378,7 +1376,7 @@ TEST(WindowFramesTest, TheMinimizeButtonMinimizes) {
     (void)app.drive().wait_for_idle();
     minimized = app.platform()->is_minimized();
   }
-  FramedApp not_minimizable(BWindowFlag::NotMinimizable);
+  FramedApp not_minimizable(WindowFlag::not_minimizable);
   ASSERT_TRUE(not_minimizable.drive()
                   .click_at(not_minimizable.window(), {32, -12})
                   .has_value());

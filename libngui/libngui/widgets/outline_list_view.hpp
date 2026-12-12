@@ -46,23 +46,23 @@ class NGUI_EXPORT OutlineListView : public ListView {
  public:
   OutlineListView(gfx::Rect frame, std::string_view name,
                   ListViewType type = ListViewType::single_selection,
-                  BResizingMode resizing_mode = kFollowLeftTop,
-                  BViewFlags flags = BViewFlag::WillDraw |
-                                     BViewFlag::FrameEvents |
-                                     BViewFlag::Navigable);
+                  ResizingMode resizing_mode = follow_left_top,
+                  ViewFlags flags = ViewFlag::will_draw |
+                                    ViewFlag::frame_events |
+                                    ViewFlag::navigable);
   /*!< An outline list view at \a frame. */
   explicit OutlineListView(std::string_view name,
                            ListViewType type = ListViewType::single_selection,
-                           BViewFlags flags = BViewFlag::WillDraw |
-                                              BViewFlag::FrameEvents |
-                                              BViewFlag::Navigable);
+                           ViewFlags flags = ViewFlag::will_draw |
+                                             ViewFlag::frame_events |
+                                             ViewFlag::navigable);
   /*!< An outline list view for a layout. */
   ~OutlineListView() override;
   /*!< Destroys the view and all its items. */
 
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< A click on a latch expands or collapses. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Right expands the selected item or selects its
        first subitem; Left collapses it or selects its
        superitem. */
@@ -128,7 +128,7 @@ class NGUI_EXPORT OutlineListView : public ListView {
   bool is_expanded(std::int32_t full_list_index);
   /*!< Whether item \a full_list_index is expanded. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The widest item with its indentation and latch,
        as high as the visible items. */
 
@@ -158,14 +158,14 @@ class NGUI_EXPORT OutlineListView : public ListView {
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role tree. */
-  void GetAccessibleItems(
+  void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its shown items: tree_item with their level (from 1);
        Expanded or Collapsed, Expand or Collapse, if they have
        subitems. */
-  std::expected<void, Error> PerformAccessibleItemAction(
+  std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
   /*!< Expand and Collapse as expand() and collapse(); the

@@ -23,50 +23,50 @@ class NGUI_EXPORT Switch : public Control {
  public:
   Switch(gfx::Rect frame, std::string_view name, std::string_view label,
          std::unique_ptr<Message> message,
-         BResizingMode resizing_mode = kFollowLeftTop,
-         BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+         ResizingMode resizing_mode = follow_left_top,
+         ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A switch at \a frame. */
   Switch(std::string_view name, std::string_view label,
          std::unique_ptr<Message> message,
-         BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+         ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A switch for a layout. */
   ~Switch() override;
   /*!< Destroys the switch. */
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The switch and the label by the look. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Enter and space switch it. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Marks it pressed and follows the mouse. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Switches it if released inside. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Pressed while the mouse is inside. */
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Measures it anew with the window's look. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The switch, the label spacing and the label. */
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< The preferred size unless set explicitly. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< The preferred size unless set explicitly. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< The switch, the label spacing and the label. */
-  BAlignment LayoutAlignment() override;
+  layout::Alignment layout_alignment() override;
   /*!< Left, vertically centered. */
   void set_value(std::int32_t value) override;
   /*!< control_off, or on for any other value. */
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role toggle_switch, checked when on. */
 
  protected:
-  void LayoutInvalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants = false) override;
   /*!< Drops the cached preferred size. */
 
  private:

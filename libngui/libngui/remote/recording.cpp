@@ -220,12 +220,12 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
     return failure(ErrorCode::io_error, "cannot write " + recorder->path);
   }
 
-  const std::vector<ngui::detail::WindowEntry> windows =
-      ngui::detail::WindowEntries();
-  for (const ngui::detail::WindowEntry& window : windows) {
+  const std::vector<ngui::details::WindowEntry> windows =
+      ngui::details::window_entries();
+  for (const ngui::details::WindowEntry& window : windows) {
     recorder->start_serials.push_back(window.serial);
   }
-  recorder->first_new_serial = ngui::detail::NextWindowSerial();
+  recorder->first_new_serial = ngui::details::next_window_serial();
   recorder->begin = Clock::get_default().now();
   {
     const std::scoped_lock lock(recorder_lock);
@@ -236,7 +236,7 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
     recorder_runs.store(true, std::memory_order_release);
   }
   // the windows' frames and scales as their first events
-  for (const ngui::detail::WindowEntry& window : windows) {
+  for (const ngui::details::WindowEntry& window : windows) {
     (void)window.messenger.send_message(window_state_request);
   }
   return {};
@@ -278,28 +278,29 @@ void record_platform_event(Looper& looper, const Handler* target,
   }
   RecordedEvent event;
   event.time = Clock::get_default().now() - recorder->begin;
-  if (const auto* window = dynamic_cast<const BWindow*>(&looper)) {
+  if (const auto* window = dynamic_cast<const Window*>(&looper)) {
     event.window =
-        window_number(*recorder, ngui::WindowAccess::Serial(*window));
+        window_number(*recorder, ngui::details::WindowAccess::serial(*window));
     if (event.window < 0) {
       return;
     }
-    event.popup = ngui::WindowAccess::PopupIndex(*window, target);
-    event.masked =
-        is_typing(message.what) && ngui::WindowAccess::MasksInput(*window);
+    event.popup = ngui::details::WindowAccess::popup_index(*window, target);
+    event.masked = is_typing(message.what) &&
+                   ngui::details::WindowAccess::masks_input(*window);
   }
   event.message = event.masked ? mask_typing(message) : message;
   write(*recorder, event);
 }
 
-void record_window_state(BWindow& window, const gfx::Rect& frame, float scale) {
+void record_window_state(Window& window, const gfx::Rect& frame, float scale) {
   const std::shared_ptr<Recorder> recorder = current_recorder();
   if (recorder == nullptr) {
     return;
   }
   RecordedEvent event;
   event.time = Clock::get_default().now() - recorder->begin;
-  event.window = window_number(*recorder, ngui::WindowAccess::Serial(window));
+  event.window =
+      window_number(*recorder, ngui::details::WindowAccess::serial(window));
   if (event.window < 0) {
     return;
   }
@@ -321,11 +322,11 @@ bool is_typing(std::uint32_t what) {
 Message mask_typing(const Message& event) {
   Message masked(event);
   if (event.what == msg_key_down || event.what == msg_key_up) {
-    const auto modifiers = BModifierFlags::from_raw(
+    const auto modifiers = ModifierFlags::from_raw(
         static_cast<std::uint32_t>(event.get_int32("modifiers", 0)));
-    const bool shortcut = modifiers.has(BModifier::Command) ||
-                          modifiers.has(BModifier::Control) ||
-                          modifiers.has(BModifier::Option);
+    const bool shortcut = modifiers.has(Modifier::command) ||
+                          modifiers.has(Modifier::control) ||
+                          modifiers.has(Modifier::option);
     const std::int32_t items = count(event, "bytes");
     for (std::int32_t i = 0; i < items && !shortcut; i++) {
       const std::string bytes(event.find_string("bytes", i).value_or(""));

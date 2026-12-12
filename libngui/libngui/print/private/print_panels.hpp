@@ -26,14 +26,14 @@ using PrintPanelDone =
 /*! The page setup panel "Page setup": paper ("paper"), orientation
     ("portrait", "landscape") and scale in percent ("scale"); "ok" and
     "cancel". */
-std::unique_ptr<BWindow> make_page_setup_panel(
+std::unique_ptr<Window> make_page_setup_panel(
     const print::PrintSettings& settings, PrintPanelDone done);
 
 /*! The print panel "Print": the printer ("printer", from \a printers), the
     file for a printer that writes files ("file"), copies ("copies"), all
     pages ("all") or a range ("range", "from", "to"); "print" and
     "cancel". */
-std::unique_ptr<BWindow> make_print_panel(
+std::unique_ptr<Window> make_print_panel(
     const print::PrintSettings& settings,
     std::vector<print::PrinterInfo> printers, PrintPanelDone done);
 

@@ -212,7 +212,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
 
 TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {
   // What is tested: A window of the platform right after
-  // create_platform_window(), before Show(): its SDL window and SDL's window
+  // create_platform_window(), before show(): its SDL window and SDL's window
   // surface. Success criteria: The SDL window is still hidden and already has
   // its surface (SDL_WindowHasSurface()).
   // Why it matters: SDL may back the
@@ -383,9 +383,9 @@ TEST(SdlPlatformTest, TheSystemClipboardIsSdls) {
 }
 
 // A window that refuses to quit the first time it is asked.
-class ReluctantWindow : public BWindow {
+class ReluctantWindow : public Window {
  public:
-  ReluctantWindow() : BWindow({20, 20, 120, 80}, "reluctant") {}
+  ReluctantWindow() : Window({20, 20, 120, 80}, "reluctant") {}
 
   bool quit_requested() override { return fAsked++ > 0; }
 
@@ -468,10 +468,10 @@ struct QuitObservations {
 
 // A window that asks "Save changes?" when it is asked to quit, as editors
 // do, and reads the clipboard; then it agrees.
-class SavingWindow : public BWindow {
+class SavingWindow : public Window {
  public:
   explicit SavingWindow(std::shared_ptr<QuitObservations> seen)
-      : BWindow({20, 20, 120, 80}, "saving"), fSeen(std::move(seen)) {}
+      : Window({20, 20, 120, 80}, "saving"), fSeen(std::move(seen)) {}
 
   bool quit_requested() override {
     auto alert = std::make_unique<widgets::Alert>("Quit", "Save changes?",
@@ -525,14 +525,14 @@ constexpr std::uint32_t kMakeAlertLater = four_char_code("tMAL");
 
 // A window that, given kMakeAlertLater, makes an alert after a while: by
 // then the application has ended its loop and waits for the window to end.
-class LateAlertWindow : public BWindow {
+class LateAlertWindow : public Window {
  public:
   explicit LateAlertWindow(std::shared_ptr<std::atomic<bool>> made)
-      : BWindow({20, 20, 120, 80}, "late alert"), fMade(std::move(made)) {}
+      : Window({20, 20, 120, 80}, "late alert"), fMade(std::move(made)) {}
 
   void message_received(Message* message) override {
     if (message->what != kMakeAlertLater) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     std::this_thread::sleep_for(300ms);
@@ -546,10 +546,10 @@ class LateAlertWindow : public BWindow {
 
 // A window that, asked to quit, agrees and leaves a LateAlertWindow behind
 // that the application has not asked.
-class LeavingWindow : public BWindow {
+class LeavingWindow : public Window {
  public:
   explicit LeavingWindow(std::shared_ptr<std::atomic<bool>> made)
-      : BWindow({20, 20, 120, 80}, "leaving"), fMade(std::move(made)) {}
+      : Window({20, 20, 120, 80}, "leaving"), fMade(std::move(made)) {}
 
   bool quit_requested() override {
     auto late = std::make_unique<LateAlertWindow>(fMade);
@@ -596,15 +596,15 @@ constexpr std::uint32_t kHoldClipboard = four_char_code("tHCB");
 // A window that, given kHoldClipboard, locks the system clipboard, says
 // so, and fetches its content again a while later, still holding the
 // lock.
-class ClipboardHolder : public BWindow {
+class ClipboardHolder : public Window {
  public:
   explicit ClipboardHolder(std::shared_ptr<std::promise<void>> locked)
-      : BWindow({20, 20, 120, 80}, "clipboard holder"),
+      : Window({20, 20, 120, 80}, "clipboard holder"),
         locked_(std::move(locked)) {}
 
   void message_received(Message* message) override {
     if (message->what != kHoldClipboard) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Clipboard& clipboard = Clipboard::system();
@@ -666,18 +666,18 @@ constexpr std::uint32_t kCreateWhileLocked = four_char_code("tCWL");
 // A window that, on kCreateWhileLocked, locks \a shared, says so and,
 // 300 ms later, still holding it, creates a platform window, which the SDL
 // platform does on the main thread.
-class LockedCreator : public BWindow {
+class LockedCreator : public Window {
  public:
   LockedCreator(extension::Platform* platform, Locker& shared,
                 std::shared_ptr<std::promise<void>> locked)
-      : BWindow({20, 20, 120, 80}, "locked creator"),
+      : Window({20, 20, 120, 80}, "locked creator"),
         fPlatform(platform),
         fShared(shared),
         locked_(std::move(locked)) {}
 
   void message_received(Message* message) override {
     if (message->what != kCreateWhileLocked) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Autolock lock(fShared);

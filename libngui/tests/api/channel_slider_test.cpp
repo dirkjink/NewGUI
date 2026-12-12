@@ -135,18 +135,18 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   // When
   float wideWidth = 0;
   float wideHeight = 0;
-  wide.GetPreferredSize(&wideWidth, &wideHeight);
+  wide.get_preferred_size(&wideWidth, &wideHeight);
   float tallWidth = 0;
   float tallHeight = 0;
-  tall.GetPreferredSize(&tallWidth, &tallHeight);
+  tall.get_preferred_size(&tallWidth, &tallHeight);
   const gfx::Rect first = wide.thumb_frame_for(0);
   const gfx::Rect second = wide.thumb_frame_for(1);
   const float range = wide.thumb_range_for(0);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(wide.orientation(), BOrientation::Horizontal);
-  EXPECT_EQ(tall.orientation(), BOrientation::Vertical);
+  EXPECT_EQ(wide.orientation(), layout::Orientation::horizontal);
+  EXPECT_EQ(tall.orientation(), layout::Orientation::vertical);
   EXPECT_EQ(wideWidth, 64 + 6 + 1);
   EXPECT_EQ(wideHeight, 33 + 26 + 6 + 1);
   EXPECT_EQ(tallWidth, 33 + 6 + 1);
@@ -160,13 +160,14 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
 // A window with horizontal sliders "mix" of three channels at (10, 10),
 // 200 × 70, sending kChanged to the window and kModified while dragging;
 // the window keeps the messages and answers kAsk with the values.
-class MixWindow : public BWindow {
+class MixWindow : public Window {
  public:
-  MixWindow() : BWindow({0, 0, 300, 150}, "mix") {
+  MixWindow() : Window({0, 0, 300, 150}, "mix") {
     auto slider = std::make_unique<widgets::ChannelSlider>(
         gfx::Rect{10, 10, 210, 80}, "mix", "Mix",
         std::make_unique<Message>(kChanged), 3);
-    fSlider = static_cast<widgets::ChannelSlider*>(AddChild(std::move(slider)));
+    fSlider =
+        static_cast<widgets::ChannelSlider*>(add_child(std::move(slider)));
   }
 
   void message_received(Message* message) override {
@@ -180,7 +181,7 @@ class MixWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
@@ -301,12 +302,12 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   const float laneTwo = 20 + 22 + 6;
 
   // When
-  slider.MouseDown({10.5f + 89.5f, laneTwo});
+  slider.mouse_down({10.5f + 89.5f, laneTwo});
   const std::int32_t pressed = slider.value_for(0);
   const auto reduced = slider.set_channel_count(1);
-  slider.MouseMoved({10.5f, laneTwo}, BMouseTransit::Inside, nullptr);
+  slider.mouse_moved({10.5f, laneTwo}, MouseTransit::inside, nullptr);
   const std::int32_t moved = slider.value_for(0);
-  slider.MouseUp({10.5f, laneTwo});
+  slider.mouse_up({10.5f, laneTwo});
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -341,13 +342,13 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   // When
   const auto limited = slider.set_limits(kMin, kMax);
   const float delta = slider.thumb_delta_for(0);
-  slider.MouseDown({10.5f + 179, laneZero});
+  slider.mouse_down({10.5f + 179, laneZero});
   const std::int32_t atRight = slider.value_for(0);
-  slider.MouseMoved({10.5f + 89.5f, laneZero}, BMouseTransit::Inside, nullptr);
+  slider.mouse_moved({10.5f + 89.5f, laneZero}, MouseTransit::inside, nullptr);
   const std::int32_t halfway = slider.value_for(0);
-  slider.MouseUp({10.5f + 89.5f, laneZero});
+  slider.mouse_up({10.5f + 89.5f, laneZero});
   (void)slider.set_value_for(1, kMax);
-  const auto stepped = slider.PerformAccessibleItemAction(
+  const auto stepped = slider.perform_accessible_item_action(
       1, accessibility::AccessibleAction::increment, Message());
   text::TextSystem::set_default(nullptr);
 
@@ -379,11 +380,11 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-channel-test");
   Driver driver(app);
-  auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 400, 250}, "Mixer",
-                                         BWindowLook::Titled);
-  (void)owned->AddChild(std::make_unique<widgets::ChannelSlider>(
+  auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 400, 250}, "Mixer",
+                                        WindowLook::titled);
+  (void)owned->add_child(std::make_unique<widgets::ChannelSlider>(
       gfx::Rect{10, 10, 210, 80}, "mix", "Mix", nullptr, 3));
-  owned->Show();
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const Messenger application(&app);
@@ -416,19 +417,19 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   std::vector<accessibility::AccessibleItem> items;
-  loose.GetAccessibleItems(&items);
-  const auto up = loose.PerformAccessibleItemAction(
+  loose.get_accessible_items(&items);
+  const auto up = loose.perform_accessible_item_action(
       1, accessibility::AccessibleAction::increment, Message());
   Message forty;
   (void)forty.add_double("number", 40);
-  const auto set = loose.PerformAccessibleItemAction(
+  const auto set = loose.perform_accessible_item_action(
       0, accessibility::AccessibleAction::set_value, forty);
-  const auto missing = loose.PerformAccessibleItemAction(
+  const auto missing = loose.perform_accessible_item_action(
       5, accessibility::AccessibleAction::increment, Message());
   loose.set_enabled(false);
   std::vector<accessibility::AccessibleItem> disabledItems;
-  loose.GetAccessibleItems(&disabledItems);
-  const auto refused = loose.PerformAccessibleItemAction(
+  loose.get_accessible_items(&disabledItems);
+  const auto refused = loose.perform_accessible_item_action(
       0, accessibility::AccessibleAction::increment, Message());
   text::TextSystem::set_default(nullptr);
 

@@ -60,7 +60,7 @@ struct NGUI_EXPORT SystemPalette {
 
     Differences to Haiku: no offscreen bitmap (useOffscreen is gone; the
     DisplayList is the cache); the text fields are owned children; Space
-    and Enter do not toggle the value as Control::KeyDown() would (Haiku
+    and Enter do not toggle the value as Control::key_down() would (Haiku
     passed them on); sizes are pixel counts, one more than Haiku's. No
     archiving.
 */
@@ -74,7 +74,7 @@ class NGUI_EXPORT ColorControl : public Control {
        points (at least 6), sized to its preferred size. */
   ~ColorControl() override;
 
-  using Control::SetLayout;
+  using Control::set_layout;
   void set_value(std::int32_t value) override;
   /*!< The packed color; shown in the ramps (or the
        nearest palette cell) and the text fields. */
@@ -85,22 +85,22 @@ class NGUI_EXPORT ColorControl : public Control {
 
   void set_enabled(bool enabled) override;
   /*!< Also the text fields; disabled, the ramps are dimmed. */
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Targets the text fields at the control. */
   void message_received(Message* message) override;
   /*!< A dropped color; a text field's Enter (the three
        numbers, each at most 255, invoke). */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The frame, the ramps or the cells, the selectors. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Sets the component under it (or the cell) and
        invokes; tracks the mouse. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< While tracking: the same for the clicked ramp. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Ends the tracking. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Chooses and steps a ramp (not in palette mode). */
 
   virtual void set_cell_size(float size);
@@ -108,11 +108,11 @@ class NGUI_EXPORT ColorControl : public Control {
        preferred size. */
   float cell_size() const;
   /*!< The size of a cell. */
-  virtual void SetLayout(ColorControlLayout layout);
+  virtual void set_layout(ColorControlLayout layout);
   /*!< Columns and rows of cells; resizes. */
-  ColorControlLayout Layout() const;
+  ColorControlLayout layout() const;
   /*!< Columns and rows of cells. */
-  using Control::Layout;
+  using Control::layout;
 
   void set_palette_mode(bool palette);
   /*!< NewGUI: the system palette's cells (true) or the
@@ -120,25 +120,25 @@ class NGUI_EXPORT ColorControl : public Control {
   bool is_palette_mode() const;
   /*!< Whether it shows the palette. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The frame of the cells and the text fields beside
        it. */
-  void ResizeToPreferred() override;
+  void resize_to_preferred() override;
   /*!< Places the text fields and resizes. */
-  void MakeFocus(bool focused = true) override;
+  void make_focus(bool focused = true) override;
   /*!< Focuses the red ramp (not in palette mode). */
 
   // Accessibility
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role color_well, the value "#rrggbb"; focus and
        set_value. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /*!< SetValue: "value" as "#rrggbb", which invokes;
        Focus. */
 
  private:
-  void _InitData(ColorControlLayout layout, float size);
+  void init_data(ColorControlLayout layout, float size);
   void layout_view();
   void draw_color_area(look::DrawContext& context);
   void draw_selectors(look::DrawContext& context);

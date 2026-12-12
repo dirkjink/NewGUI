@@ -35,7 +35,7 @@ constexpr float text_margin = 8.0f;
 // What the titles add to a line of the plain font.
 constexpr float title_extra = 6.0f;
 
-// The rows PreferredSize() makes room for.
+// The rows preferred_size() makes room for.
 constexpr float preferred_rows = 8.0f;
 
 // How much darker than the background the line below a row is.
@@ -49,13 +49,13 @@ float plain_row_height() {
          std::ceil(height.leading) + 4;
 }
 
-float border_size_of(BBorderStyle border) {
+float border_size_of(BorderStyle border) {
   switch (border) {
-    case BBorderStyle::Fancy:
+    case BorderStyle::fancy:
       return 2.0f;
-    case BBorderStyle::Plain:
+    case BorderStyle::plain:
       return 1.0f;
-    case BBorderStyle::None:
+    case BorderStyle::none:
       break;
   }
   return 0.0f;
@@ -144,7 +144,7 @@ void Row::invalidate() {
 // #pragma mark - Column
 
 Column::Column(float width, float min_width, float max_width,
-               BHorizontalAlignment alignment)
+               layout::HorizontalAlignment alignment)
     : min_width_(std::max(min_width, 0.0f)),
       max_width_(std::max(max_width, std::max(min_width, 0.0f))),
       alignment_(alignment) {
@@ -171,11 +171,11 @@ float Column::min_width() const { return min_width_; }
 
 float Column::max_width() const { return max_width_; }
 
-void Column::draw_title(BView* /* owner*/, look::DrawContext& /* context*/,
+void Column::draw_title(View* /* owner*/, look::DrawContext& /* context*/,
                         gfx::Rect /* rect*/, const gfx::Color& /* textColor*/) {
 }
 
-void Column::draw_field(Field* /* field*/, BView* /* owner*/,
+void Column::draw_field(Field* /* field*/, View* /* owner*/,
                         look::DrawContext& /* context*/, gfx::Rect /* rect*/,
                         const gfx::Color& /* textColor*/) {}
 
@@ -184,7 +184,7 @@ int Column::compare_fields(Field* /* field1*/, Field* /* field2*/) { return 0; }
 void Column::mouse_moved(ColumnListView* /* parent*/, Row* /* row*/,
                          Field* /* field*/, gfx::Rect /* field_rect*/,
                          gfx::Point /* point*/, std::int32_t /* buttons*/,
-                         BMouseTransit /* transit*/) {}
+                         MouseTransit /* transit*/) {}
 
 void Column::mouse_down(ColumnListView* /* parent*/, Row* /* row*/,
                         Field* /* field*/, gfx::Rect /* field_rect*/,
@@ -205,7 +205,7 @@ void Column::get_field_text(Field* /* field*/, std::string* into) const {
   }
 }
 
-float Column::get_preferred_width(Field* /* field*/, BView* /* parent*/) const {
+float Column::get_preferred_width(Field* /* field*/, View* /* parent*/) const {
   return width_;
 }
 
@@ -232,9 +232,9 @@ void Column::set_show_heading(bool show) {
   }
 }
 
-BHorizontalAlignment Column::alignment() const { return alignment_; }
+layout::HorizontalAlignment Column::alignment() const { return alignment_; }
 
-void Column::set_alignment(BHorizontalAlignment alignment) {
+void Column::set_alignment(layout::HorizontalAlignment alignment) {
   alignment_ = alignment;
   if (list_ != nullptr) {
     list_->rows_changed();
@@ -248,18 +248,18 @@ bool Column::accepts_field(const Field* /* field*/) const { return true; }
 // #pragma mark - ColumnListView
 
 ColumnListView::ColumnListView(gfx::Rect frame, std::string_view name,
-                               BResizingMode resizing_mode, BViewFlags flags,
-                               BBorderStyle border,
+                               ResizingMode resizing_mode, ViewFlags flags,
+                               BorderStyle border,
                                bool show_horizontal_scroll_bar)
-    : BView(frame, name, resizing_mode,
-            flags | BViewFlag::WillDraw | BViewFlag::FrameEvents) {
+    : View(frame, name, resizing_mode,
+           flags | ViewFlag::will_draw | ViewFlag::frame_events) {
   init(border, show_horizontal_scroll_bar);
 }
 
-ColumnListView::ColumnListView(std::string_view name, BViewFlags flags,
-                               BBorderStyle border,
+ColumnListView::ColumnListView(std::string_view name, ViewFlags flags,
+                               BorderStyle border,
                                bool show_horizontal_scroll_bar)
-    : BView(name, flags | BViewFlag::WillDraw | BViewFlag::FrameEvents) {
+    : View(name, flags | ViewFlag::will_draw | ViewFlag::frame_events) {
   init(border, show_horizontal_scroll_bar);
 }
 
@@ -350,7 +350,7 @@ void ColumnListView::set_focus_row(Row* row, bool select) {
 
   focus_row_ = row;
   anchor_row_ = row;
-  row_view_->Invalidate();
+  row_view_->invalidate();
   if (select && row != nullptr && select_only(row)) {
     notify_selection();
   }
@@ -495,23 +495,23 @@ bool ColumnListView::is_sort_ascending(const Column* column) const {
 
 // #pragma mark - status view
 
-void ColumnListView::add_status_view(std::unique_ptr<BView> view) {
+void ColumnListView::add_status_view(std::unique_ptr<View> view) {
   if (view == nullptr) {
     return;
   }
 
   (void)remove_status_view();
-  view->SetResizingMode(kFollowLeftTop);
-  status_view_ = AddChild(std::move(view));
+  view->set_resizing_mode(follow_left_top);
+  status_view_ = add_child(std::move(view));
   layout_children();
 }
 
-std::unique_ptr<BView> ColumnListView::remove_status_view() {
+std::unique_ptr<View> ColumnListView::remove_status_view() {
   if (status_view_ == nullptr) {
     return nullptr;
   }
 
-  std::unique_ptr<BView> view = RemoveChild(status_view_);
+  std::unique_ptr<View> view = remove_child(status_view_);
   status_view_ = nullptr;
   layout_children();
   return view;
@@ -703,7 +703,7 @@ bool ColumnListView::get_row_rect(const Row* row, gfx::Rect* rect) const {
 
   if (rect != nullptr) {
     const VisibleRow& shown = visible_rows()[static_cast<std::size_t>(index)];
-    *rect = {0, shown.top, std::max(content_width(), row_view_->Bounds().x1),
+    *rect = {0, shown.top, std::max(content_width(), row_view_->bounds().x1),
              shown.top + shown.height};
   }
   return true;
@@ -758,7 +758,7 @@ bool ColumnListView::add_row(std::unique_ptr<Row> row, std::int32_t index,
   }
 
   Row* added = row.get();
-  _Attach(added, parent);
+  attach(added, parent);
   if (sorting()) {
     sort_rows(added->children_);
   }
@@ -887,64 +887,66 @@ void ColumnListView::clear() {
 
 void ColumnListView::invalidate_row(Row* /* row*/) {
   // the row view is recorded as a whole
-  row_view_->Invalidate();
+  row_view_->invalidate();
 }
 
-void ColumnListView::ScrollTo(const Row* row) {
+void ColumnListView::scroll_to(const Row* row) {
   gfx::Rect rect;
   if (!get_row_rect(row, &rect)) {
     return;
   }
 
-  const gfx::Rect bounds = row_view_->Bounds();
+  const gfx::Rect bounds = row_view_->bounds();
   if (rect.y0 < bounds.y0) {
-    row_view_->ScrollTo({bounds.x0, rect.y0});
+    row_view_->scroll_to({bounds.x0, rect.y0});
   } else if (rect.y1 > bounds.y1) {
-    row_view_->ScrollTo(
+    row_view_->scroll_to(
         {bounds.x0, std::min(rect.y0, rect.y1 - bounds.height())});
   }
 }
 
 // #pragma mark - appearance
 
-void ColumnListView::SetFont(const text::Font& font, text::FontModeFlags mode) {
-  BView::SetFont(font, mode);
-  SetFont(ColumnListViewFont::row, font, mode);
-  SetFont(ColumnListViewFont::header, font, mode);
+void ColumnListView::set_font(const text::Font& font,
+                              text::FontModeFlags mode) {
+  View::set_font(font, mode);
+  set_font(ColumnListViewFont::row, font, mode);
+  set_font(ColumnListViewFont::header, font, mode);
 }
 
-void ColumnListView::SetFont(ColumnListViewFont which, const text::Font& font,
-                             text::FontModeFlags mode) {
+void ColumnListView::set_font(ColumnListViewFont which, const text::Font& font,
+                              text::FontModeFlags mode) {
   if (which == ColumnListViewFont::row) {
-    row_view_->SetFont(font, mode);
+    row_view_->set_font(font, mode);
   } else {
-    title_view_->SetFont(font, mode);
-    InvalidateLayout();
+    title_view_->set_font(font, mode);
+    invalidate_layout();
     layout_children();
   }
-  Invalidate();
+  invalidate();
 }
 
-void ColumnListView::GetFont(ColumnListViewFont which, text::Font* font) const {
+void ColumnListView::get_font(ColumnListViewFont which,
+                              text::Font* font) const {
   if (which == ColumnListViewFont::row) {
-    row_view_->GetFont(font);
+    row_view_->get_font(font);
   } else {
-    title_view_->GetFont(font);
+    title_view_->get_font(font);
   }
 }
 
 void ColumnListView::set_color(ColumnListViewColor which, gfx::Color color) {
   colors_[static_cast<std::size_t>(which)] = color;
-  Invalidate();
-  title_view_->Invalidate();
-  row_view_->Invalidate();
+  invalidate();
+  title_view_->invalidate();
+  row_view_->invalidate();
 }
 
 void ColumnListView::reset_colors() {
   colors_.fill(std::nullopt);
-  Invalidate();
-  title_view_->Invalidate();
-  row_view_->Invalidate();
+  invalidate();
+  title_view_->invalidate();
+  row_view_->invalidate();
 }
 
 gfx::Color ColumnListView::color(ColumnListViewColor which) const {
@@ -962,7 +964,7 @@ gfx::Point ColumnListView::suggest_text_position(const Row* row,
     return {0, 0};
   }
   text::FontHeight height;
-  row_view_->GetFontHeight(&height);
+  row_view_->get_font_height(&height);
   return {rect.x0 + text_margin, details::column_text_baseline(rect, height)};
 }
 
@@ -983,7 +985,7 @@ void ColumnListView::set_latch_width(float width) {
 
 float ColumnListView::latch_width() const { return latch_width_; }
 
-void ColumnListView::draw_latch(BView* view, look::DrawContext& context,
+void ColumnListView::draw_latch(View* view, look::DrawContext& context,
                                 gfx::Rect frame, LatchType type,
                                 Row* /* row*/) {
   if (type == LatchType::none) {
@@ -1002,7 +1004,7 @@ void ColumnListView::draw_latch(BView* view, look::DrawContext& context,
   // NewGUI (18.17): the look's latch, by default Haiku's arrow
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
-  view->Look().draw_list_latch(
+  view->look().draw_list_latch(
       context, latch, base, type != LatchType::closed,
       type == LatchType::pressed
           ? look::ControlStateFlags(look::ControlState::clicked)
@@ -1010,12 +1012,11 @@ void ColumnListView::draw_latch(BView* view, look::DrawContext& context,
       look::ListKind::columns);
 }
 
-void ColumnListView::draw_row_background(BView* view,
-                                         look::DrawContext& context,
+void ColumnListView::draw_row_background(View* view, look::DrawContext& context,
                                          gfx::Rect frame, Row* /* row*/,
                                          std::int32_t /* shown_index*/,
                                          look::ControlStateFlags state) {
-  const look::ControlLook& look = view->Look();
+  const look::ControlLook& look = view->look();
   if (look.list_rows_by_look()) {
     look.draw_list_row(
         context, frame,
@@ -1108,7 +1109,7 @@ void ColumnListView::load_state(const Message& state) {
   sort_all();
 }
 
-BView* ColumnListView::scroll_view() const { return row_view_; }
+View* ColumnListView::scroll_view() const { return row_view_; }
 
 void ColumnListView::refresh() {
   if (sorting()) {
@@ -1120,49 +1121,49 @@ void ColumnListView::refresh() {
 
 // #pragma mark - BView
 
-void ColumnListView::MakeFocus(bool focus) {
-  if (IsFocus() == focus) {
+void ColumnListView::make_focus(bool focus) {
+  if (is_focus() == focus) {
     return;
   }
 
-  BView::MakeFocus(focus);
-  Invalidate();
-  row_view_->Invalidate();
+  View::make_focus(focus);
+  invalidate();
+  row_view_->invalidate();
 }
 
-void ColumnListView::Draw(look::DrawContext& context) {
-  if (border_style_ == BBorderStyle::None) {
+void ColumnListView::draw(look::DrawContext& context) {
+  if (border_style_ == BorderStyle::none) {
     return;
   }
 
   look::ControlStateFlags flags;
-  if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
+  if (is_focus() && window() != nullptr && window()->is_active()) {
     flags |= look::ControlState::focused;
   }
 
-  gfx::Rect rect = Bounds();
-  const gfx::Rect vertical = vertical_scroll_bar_->Frame();
+  gfx::Rect rect = bounds();
+  const gfx::Rect vertical = vertical_scroll_bar_->frame();
   const gfx::Rect horizontal = horizontal_scroll_bar_ != nullptr
-                                   ? horizontal_scroll_bar_->Frame()
+                                   ? horizontal_scroll_bar_->frame()
                                    : gfx::Rect{0, 0, 0, 0};
-  Look().draw_scroll_view_frame(
+  look().draw_scroll_view_frame(
       context, rect, vertical, horizontal,
       context.palette.get(look::ColorRole::panel_background), border_style_,
       flags);
 }
 
-void ColumnListView::AttachedToWindow() {
-  BView::AttachedToWindow();
+void ColumnListView::attached_to_window() {
+  View::attached_to_window();
   if (!messenger().is_valid()) {
-    set_target(Messenger(Window()));
+    set_target(Messenger(window()));
   }
   // the window's look may make the rows higher
   visible_rows_valid_ = false;
   layout_children();
 }
 
-void ColumnListView::AllAttached() {
-  BView::AllAttached();
+void ColumnListView::all_attached() {
+  View::all_attached();
   // NewGUI: the bars ask the window's look whether they lie over the rows
   // (18.15), so after they are attached
   layout_children();
@@ -1175,48 +1176,48 @@ void ColumnListView::message_received(Message* message) {
     visible_rows_valid_ = false;
     layout_children();
   }
-  BView::message_received(message);
+  View::message_received(message);
 }
 
-void ColumnListView::WindowActivated(bool active) {
-  BView::WindowActivated(active);
-  Invalidate();
-  row_view_->Invalidate();
+void ColumnListView::window_activated(bool active) {
+  View::window_activated(active);
+  invalidate();
+  row_view_->invalidate();
 }
 
-void ColumnListView::FrameResized(float new_width, float new_height) {
-  BView::FrameResized(new_width, new_height);
+void ColumnListView::frame_resized(float new_width, float new_height) {
+  View::frame_resized(new_width, new_height);
   layout_children();
 }
 
-void ColumnListView::KeyDown(std::string_view bytes) {
+void ColumnListView::key_down(std::string_view bytes) {
   if (bytes.empty()) {
-    return BView::KeyDown(bytes);
+    return View::key_down(bytes);
   }
 
-  const BModifierFlags modifiers = this->modifiers();
+  const ModifierFlags modifiers = this->modifiers();
   const std::vector<VisibleRow>& rows = visible_rows();
   const auto last = static_cast<std::int32_t>(rows.size()) - 1;
   const std::int32_t focus = visible_index_of(focus_row_);
 
   switch (bytes[0]) {
-    case keys::kUpArrow:
+    case keys::up_arrow:
       move_focus(focus < 0 ? 0 : focus - 1, modifiers);
       break;
 
-    case keys::kDownArrow:
+    case keys::down_arrow:
       move_focus(focus < 0 ? 0 : focus + 1, modifiers);
       break;
 
-    case keys::kPageUp:
-    case keys::kPageDown: {
+    case keys::page_up:
+    case keys::page_down: {
       if (rows.empty()) {
         break;
       }
-      const float page = row_view_->Bounds().height();
+      const float page = row_view_->bounds().height();
       const float from =
           focus < 0 ? 0 : rows[static_cast<std::size_t>(focus)].top;
-      const float y = bytes[0] == keys::kPageUp ? from - page : from + page;
+      const float y = bytes[0] == keys::page_up ? from - page : from + page;
       const VisibleRow* target = visible_row_at(y);
       std::int32_t index = y < 0 ? 0 : last;
       if (target != nullptr) {
@@ -1226,15 +1227,15 @@ void ColumnListView::KeyDown(std::string_view bytes) {
       break;
     }
 
-    case keys::kHome:
+    case keys::home:
       move_focus(0, modifiers);
       break;
 
-    case keys::kEnd:
+    case keys::end:
       move_focus(last, modifiers);
       break;
 
-    case keys::kLeftArrow:
+    case keys::left_arrow:
       if (focus_row_ == nullptr) {
         break;
       }
@@ -1245,7 +1246,7 @@ void ColumnListView::KeyDown(std::string_view bytes) {
       }
       break;
 
-    case keys::kRightArrow:
+    case keys::right_arrow:
       if (focus_row_ == nullptr || !focus_row_->has_latch()) {
         break;
       }
@@ -1256,7 +1257,7 @@ void ColumnListView::KeyDown(std::string_view bytes) {
       }
       break;
 
-    case keys::kSpace: {
+    case keys::space: {
       if (focus_row_ == nullptr) {
         break;
       }
@@ -1270,59 +1271,61 @@ void ColumnListView::KeyDown(std::string_view bytes) {
       break;
     }
 
-    case keys::kEnter:
+    case keys::enter:
       if (current_selection() != nullptr) {
         item_invoked();
       }
       break;
 
     default:
-      BView::KeyDown(bytes);
+      View::key_down(bytes);
       break;
   }
 }
 
-gfx::Size ColumnListView::MinSize() {
+gfx::Size ColumnListView::min_size() {
   const float border = border_size_of(border_style_);
   const text::TextSystem& text = text::TextSystem::get_default();
   const float scroll_bar =
-      bars_overlay() ? 0.0f
-                     : Look().scroll_bar_width(text, BOrientation::Vertical);
+      bars_overlay()
+          ? 0.0f
+          : look().scroll_bar_width(text, layout::Orientation::vertical);
   const float horizontal = bottom_row_height();
   const float status =
-      status_view_ != nullptr ? status_view_->Frame().width() : 0.0f;
+      status_view_ != nullptr ? status_view_->frame().width() : 0.0f;
   return layout::LayoutUtils::compose_size(
-      ExplicitMinSize(),
+      explicit_min_size(),
       {2 * border + latch_width_ + scroll_bar + status + 2 * text_margin,
        2 * border + title_height() + default_row_height() + horizontal});
 }
 
-gfx::Size ColumnListView::PreferredSize() {
+gfx::Size ColumnListView::preferred_size() {
   const float border = border_size_of(border_style_);
   const text::TextSystem& text = text::TextSystem::get_default();
   const float scroll_bar =
-      bars_overlay() ? 0.0f
-                     : Look().scroll_bar_width(text, BOrientation::Vertical);
+      bars_overlay()
+          ? 0.0f
+          : look().scroll_bar_width(text, layout::Orientation::vertical);
   const float horizontal = bottom_row_height();
   return layout::LayoutUtils::compose_size(
-      ExplicitPreferredSize(),
+      explicit_preferred_size(),
       {2 * border + content_width() + scroll_bar,
        2 * border + title_height() + preferred_rows * default_row_height() +
            horizontal});
 }
 
-gfx::Size ColumnListView::MaxSize() {
+gfx::Size ColumnListView::max_size() {
   return layout::LayoutUtils::compose_size(
-      ExplicitMaxSize(), {layout::size_unlimited, layout::size_unlimited});
+      explicit_max_size(), {layout::size_unlimited, layout::size_unlimited});
 }
 
-void ColumnListView::DoLayout() { layout_children(); }
+void ColumnListView::do_layout() { layout_children(); }
 
 // #pragma mark - accessibility
 
-void ColumnListView::GetAccessibleInfo(
+void ColumnListView::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
-  BView::GetAccessibleInfo(info);
+  View::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -1336,7 +1339,7 @@ void ColumnListView::GetAccessibleInfo(
   info->column_count = count_visible_columns();
 }
 
-void ColumnListView::GetAccessibleItems(
+void ColumnListView::get_accessible_items(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
@@ -1349,16 +1352,16 @@ void ColumnListView::GetAccessibleItems(
     }
   }
   accessibility::AccessibleInfo list_info;
-  GetAccessibleInfo(&list_info);
+  get_accessible_info(&list_info);
   const bool tree = list_info.role == accessibility::AccessibleRole::tree_table;
 
   // the titles: a row of column headers
   accessibility::AccessibleItem titles;
   titles.info.role = accessibility::AccessibleRole::row;
   titles.info.row_index = 0;
-  titles.frame = title_view_->Frame();
+  titles.frame = title_view_->frame();
   items->push_back(std::move(titles));
-  const gfx::Rect title_bounds = title_view_->Bounds();
+  const gfx::Rect title_bounds = title_view_->bounds();
   for (std::size_t j = 0; j < columns.size(); j++) {
     accessibility::AccessibleItem header;
     header.info.role = accessibility::AccessibleRole::column_header;
@@ -1369,7 +1372,7 @@ void ColumnListView::GetAccessibleItems(
       header.info.actions |= accessibility::AccessibleAction::click;
     }
     const float left = column_left(columns[j]);
-    header.frame = title_view_->ConvertToParent(gfx::Rect{
+    header.frame = title_view_->convert_to_parent(gfx::Rect{
         left, title_bounds.y0, left + columns[j]->width_, title_bounds.y1});
     header.parent = 0;
     items->push_back(std::move(header));
@@ -1377,7 +1380,7 @@ void ColumnListView::GetAccessibleItems(
 
   // the rows, with a cell for each column
   const std::vector<VisibleRow>& rows = visible_rows();
-  const float width = std::max(content_width(), row_view_->Bounds().x1);
+  const float width = std::max(content_width(), row_view_->bounds().x1);
   for (std::size_t k = 0; k < rows.size(); k++) {
     const VisibleRow& shown = rows[k];
     Row* row = shown.row;
@@ -1403,7 +1406,7 @@ void ColumnListView::GetAccessibleItems(
                                 ? accessibility::AccessibleAction::collapse
                                 : accessibility::AccessibleAction::expand;
     }
-    entry.frame = row_view_->ConvertToParent(
+    entry.frame = row_view_->convert_to_parent(
         gfx::Rect{0, shown.top, width, shown.top + shown.height});
     const auto row_item = static_cast<std::int32_t>(items->size());
     items->push_back(std::move(entry));
@@ -1417,14 +1420,14 @@ void ColumnListView::GetAccessibleItems(
       }
       cell.info.row_index = static_cast<std::int32_t>(k) + 1;
       cell.info.column_index = static_cast<std::int32_t>(j);
-      cell.frame = row_view_->ConvertToParent(field_rect(shown, columns[j]));
+      cell.frame = row_view_->convert_to_parent(field_rect(shown, columns[j]));
       cell.parent = row_item;
       items->push_back(std::move(cell));
     }
   }
 }
 
-std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
+std::expected<void, Error> ColumnListView::perform_accessible_item_action(
     std::int32_t index, accessibility::AccessibleAction action,
     const Message& /* data*/) {
   std::vector<Column*> columns;
@@ -1461,7 +1464,7 @@ std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
       click_row(row, {});
       return {};
     case accessibility::AccessibleAction::focus:
-      MakeFocus(true);
+      make_focus(true);
       set_focus_row(row);
       return {};
     case accessibility::AccessibleAction::expand:
@@ -1480,39 +1483,38 @@ std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
 
 // #pragma mark - private
 
-void ColumnListView::init(BBorderStyle border,
-                          bool show_horizontal_scroll_bar) {
+void ColumnListView::init(BorderStyle border, bool show_horizontal_scroll_bar) {
   border_style_ = border;
-  SetViewUIColor(look::ColorRole::panel_background);
+  set_view_color(look::ColorRole::panel_background);
 
   row_view_ = static_cast<details::ColumnRowView*>(
-      AddChild(std::make_unique<details::ColumnRowView>(this)));
+      add_child(std::make_unique<details::ColumnRowView>(this)));
   title_view_ = static_cast<details::ColumnTitleView*>(
-      AddChild(std::make_unique<details::ColumnTitleView>(this)));
+      add_child(std::make_unique<details::ColumnTitleView>(this)));
 
   vertical_scroll_bar_ = static_cast<widgets::ScrollBar*>(
-      AddChild(std::make_unique<widgets::ScrollBar>(
+      add_child(std::make_unique<widgets::ScrollBar>(
           gfx::Rect{0, 0, 14, 14}, "vertical", row_view_, 0.0f, 0.0f,
-          BOrientation::Vertical)));
-  vertical_scroll_bar_->SetResizingMode(kFollowLeftTop);
+          layout::Orientation::vertical)));
+  vertical_scroll_bar_->set_resizing_mode(follow_left_top);
   if (show_horizontal_scroll_bar) {
-    horizontal_scroll_bar_ = static_cast<widgets::ScrollBar*>(AddChild(
+    horizontal_scroll_bar_ = static_cast<widgets::ScrollBar*>(add_child(
         std::make_unique<details::ColumnScrollBar>(row_view_, title_view_)));
-    horizontal_scroll_bar_->SetResizingMode(kFollowLeftTop);
+    horizontal_scroll_bar_->set_resizing_mode(follow_left_top);
   }
 
   layout_children();
 }
 
 void ColumnListView::layout_children() {
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const float border = border_size_of(border_style_);
   const text::TextSystem& text = text::TextSystem::get_default();
   const float scroll_bar =
-      Look().scroll_bar_width(text, BOrientation::Vertical);
+      look().scroll_bar_width(text, layout::Orientation::vertical);
   const float horizontal =
       horizontal_scroll_bar_ != nullptr
-          ? Look().scroll_bar_width(text, BOrientation::Horizontal)
+          ? look().scroll_bar_width(text, layout::Orientation::horizontal)
           : 0.0f;
   const float title_height = this->title_height();
   const float left = border;
@@ -1529,27 +1531,27 @@ void ColumnListView::layout_children() {
       std::max(bottom - bottom_row_height() - top - title_height, 0.0f);
   const float rows_right = overlay ? right : right - scroll_bar;
 
-  title_view_->MoveTo({left, top});
-  title_view_->ResizeTo(std::max(right - left, 0.0f), title_height);
-  row_view_->MoveTo({left, top + title_height});
-  row_view_->ResizeTo(std::max(rows_right - left, 0.0f), rows_height);
-  vertical_scroll_bar_->MoveTo({right - scroll_bar, top + title_height});
-  vertical_scroll_bar_->ResizeTo(scroll_bar, bar_height);
+  title_view_->move_to({left, top});
+  title_view_->resize_to(std::max(right - left, 0.0f), title_height);
+  row_view_->move_to({left, top + title_height});
+  row_view_->resize_to(std::max(rows_right - left, 0.0f), rows_height);
+  vertical_scroll_bar_->move_to({right - scroll_bar, top + title_height});
+  vertical_scroll_bar_->resize_to(scroll_bar, bar_height);
 
   const float status =
-      status_view_ != nullptr ? status_view_->Frame().width() : 0.0f;
+      status_view_ != nullptr ? status_view_->frame().width() : 0.0f;
   if (status_view_ != nullptr) {
-    status_view_->MoveTo({left, bottom - horizontal});
-    status_view_->ResizeTo(status, horizontal);
+    status_view_->move_to({left, bottom - horizontal});
+    status_view_->resize_to(status, horizontal);
   }
   if (horizontal_scroll_bar_ != nullptr) {
-    horizontal_scroll_bar_->MoveTo({left + status, bottom - horizontal});
-    horizontal_scroll_bar_->ResizeTo(
+    horizontal_scroll_bar_->move_to({left + status, bottom - horizontal});
+    horizontal_scroll_bar_->resize_to(
         std::max(right - scroll_bar - left - status, 0.0f), horizontal);
   }
 
   fix_scroll_bars();
-  Invalidate();
+  invalidate();
 }
 
 // NewGUI: whether the look lays the scroll bars over the rows (18.15).
@@ -1564,19 +1566,19 @@ float ColumnListView::bottom_row_height() const {
       (bars_overlay() && status_view_ == nullptr)) {
     return 0;
   }
-  return Look().scroll_bar_width(text::TextSystem::get_default(),
-                                 BOrientation::Horizontal);
+  return look().scroll_bar_width(text::TextSystem::get_default(),
+                                 layout::Orientation::horizontal);
 }
 
 void ColumnListView::rows_changed() {
   visible_rows_valid_ = false;
   fix_scroll_bars();
-  title_view_->Invalidate();
-  row_view_->Invalidate();
+  title_view_->invalidate();
+  row_view_->invalidate();
 }
 
 void ColumnListView::fix_scroll_bars() {
-  const gfx::Rect bounds = row_view_->Bounds();
+  const gfx::Rect bounds = row_view_->bounds();
 
   const float height = content_height();
   if (height <= bounds.height()) {
@@ -1626,7 +1628,7 @@ const std::vector<ColumnListView::VisibleRow>& ColumnListView::visible_rows()
 
     Row* row = (*level.rows)[level.next++].get();
     // NewGUI (18.17): as high as the look makes the row
-    const float height = Look().list_row_height(row->height_);
+    const float height = look().list_row_height(row->height_);
     visible_rows_.push_back(
         {row, top, static_cast<std::int32_t>(stack.size()) - 1, height});
     top += height;
@@ -1735,18 +1737,18 @@ float ColumnListView::title_height() const {
   // a line of the titles' font
   text::FontHeight height;
   if (title_view_ != nullptr) {
-    title_view_->GetFontHeight(&height);
+    title_view_->get_font_height(&height);
   } else {
     height = text::TextSystem::get_default().height(text::FontRole::plain);
   }
   // NewGUI (18.17): as high as the look makes it
-  return Look().column_title_height(std::ceil(height.ascent) +
+  return look().column_title_height(std::ceil(height.ascent) +
                                     std::ceil(height.descent) +
                                     std::ceil(height.leading) + title_extra);
 }
 
 float ColumnListView::default_row_height() const {
-  return Look().list_row_height(plain_row_height());
+  return look().list_row_height(plain_row_height());
 }
 
 gfx::Color ColumnListView::color_in(ColumnListViewColor which,
@@ -1881,7 +1883,7 @@ std::int32_t ColumnListView::insert_index(
   return index < 0 || index > count ? count : index;
 }
 
-void ColumnListView::_Attach(Row* row, Row* parent) {
+void ColumnListView::attach(Row* row, Row* parent) {
   row->parent_ = parent;
   std::vector<Row*> pending = {row};
   while (!pending.empty()) {
@@ -2052,17 +2054,17 @@ bool ColumnListView::select_range(Row* from, Row* to, bool extend) {
 }
 
 void ColumnListView::notify_selection() {
-  row_view_->Invalidate();
+  row_view_->invalidate();
   selection_changed();
 }
 
-void ColumnListView::click_row(Row* row, BModifierFlags modifiers) {
+void ColumnListView::click_row(Row* row, ModifierFlags modifiers) {
   const bool multiple = selection_mode_ == ListViewType::multiple_selection;
   bool changed = false;
-  if (multiple && modifiers.has(BModifier::Shift) &&
+  if (multiple && modifiers.has(Modifier::shift) &&
       visible_index_of(anchor_row_) >= 0) {
-    changed = select_range(anchor_row_, row, modifiers.has(BModifier::Command));
-  } else if (multiple && modifiers.has(BModifier::Command)) {
+    changed = select_range(anchor_row_, row, modifiers.has(Modifier::command));
+  } else if (multiple && modifiers.has(Modifier::command)) {
     row->is_selected_ = !row->is_selected_;
     changed = true;
     anchor_row_ = row;
@@ -2072,14 +2074,14 @@ void ColumnListView::click_row(Row* row, BModifierFlags modifiers) {
   }
 
   focus_row_ = row;
-  row_view_->Invalidate();
+  row_view_->invalidate();
   if (changed) {
     notify_selection();
   }
 }
 
 void ColumnListView::move_focus(std::int32_t visible_index,
-                                BModifierFlags modifiers) {
+                                ModifierFlags modifiers) {
   const std::vector<VisibleRow>& rows = visible_rows();
   if (rows.empty()) {
     return;
@@ -2090,10 +2092,10 @@ void ColumnListView::move_focus(std::int32_t visible_index,
   Row* row = rows[index].row;
 
   bool changed = false;
-  if (modifiers.has(BModifier::Control)) {
+  if (modifiers.has(Modifier::control)) {
     // only the focus moves (the window keeps keys with Command)
   } else if (selection_mode_ == ListViewType::multiple_selection &&
-             modifiers.has(BModifier::Shift)) {
+             modifiers.has(Modifier::shift)) {
     if (visible_index_of(anchor_row_) < 0) {
       anchor_row_ = focus_row_ != nullptr ? focus_row_ : row;
     }
@@ -2104,21 +2106,21 @@ void ColumnListView::move_focus(std::int32_t visible_index,
   }
 
   focus_row_ = row;
-  ScrollTo(row);
-  row_view_->Invalidate();
+  scroll_to(row);
+  row_view_->invalidate();
   if (changed) {
     notify_selection();
   }
 }
 
-void ColumnListView::title_clicked(Column* column, BModifierFlags modifiers) {
+void ColumnListView::title_clicked(Column* column, ModifierFlags modifiers) {
   if (!sorting_enabled_ || column == nullptr) {
     return;
   }
 
   const bool sorted = std::find(sort_columns_.begin(), sort_columns_.end(),
                                 column) != sort_columns_.end();
-  if (modifiers.has(BModifier::Shift)) {
+  if (modifiers.has(Modifier::shift)) {
     set_sort_column(column, true, sorted ? !column->sort_ascending_ : true);
   } else if (sort_columns_.size() == 1 && sorted) {
     set_sort_column(column, true, !column->sort_ascending_);
@@ -2142,11 +2144,11 @@ std::int32_t ColumnListView::count_visible_columns() const {
       [](const std::unique_ptr<Column>& column) { return column->visible_; }));
 }
 
-BModifierFlags ColumnListView::modifiers() const {
+ModifierFlags ColumnListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
   const Message* current =
-      Window() != nullptr ? Window()->current_message() : nullptr;
-  return BModifierFlags::from_raw(static_cast<std::uint32_t>(
+      window() != nullptr ? window()->current_message() : nullptr;
+  return ModifierFlags::from_raw(static_cast<std::uint32_t>(
       current != nullptr ? current->get_int32("modifiers", 0) : 0));
 }
 

@@ -5,7 +5,7 @@
  *
  * ColorWell has no Haiku original; it follows Switch in its handling of
  * the mouse and the keyboard and opens Haiku's BColorControl in a popup
- * (BWindow::OpenPopup()).
+ * (Window::open_popup()).
  */
 
 #include <libngui/widgets/color_well.hpp>
@@ -66,39 +66,39 @@ gfx::Color from_value(std::int32_t value) {
 // The picker: a popup with a border around Haiku's color control, which
 // sends each color to the well. It tells the well when it goes, however the
 // popup closes.
-class ColorWell::PickerView : public BView {
+class ColorWell::PickerView : public View {
  public:
   explicit PickerView(ColorWell* well)
-      : BView(gfx::Rect{0, 0, 10, 10}, "color well picker", kFollowLeftTop,
-              BViewFlag::WillDraw),
+      : View(gfx::Rect{0, 0, 10, 10}, "color well picker", follow_left_top,
+             ViewFlag::will_draw),
         well_(well) {
     auto control = std::make_unique<ColorControl>(
         gfx::Point{picker_border + picker_inset, picker_border + picker_inset},
         ColorControlLayout::cells32x8, 8.0f, "color",
         std::make_unique<Message>(picker_color));
     control->set_value(to_value(well->color()));
-    control_ = static_cast<ColorControl*>(AddChild(std::move(control)));
-    control_->ResizeToPreferred();
-    const gfx::Rect frame = control_->Frame();
-    ResizeTo(frame.x1 + picker_inset + picker_border,
-             frame.y1 + picker_inset + picker_border);
+    control_ = static_cast<ColorControl*>(add_child(std::move(control)));
+    control_->resize_to_preferred();
+    const gfx::Rect frame = control_->frame();
+    resize_to(frame.x1 + picker_inset + picker_border,
+              frame.y1 + picker_inset + picker_border);
   }
 
-  void AttachedToWindow() override {
-    BView::AttachedToWindow();
+  void attached_to_window() override {
+    View::attached_to_window();
     (void)control_->set_target(well_);
   }
 
-  void DetachedFromWindow() override {
+  void detached_from_window() override {
     if (well_ != nullptr) {
       well_->picker_gone();
     }
     well_ = nullptr;
-    BView::DetachedFromWindow();
+    View::detached_from_window();
   }
 
-  void Draw(look::DrawContext& context) override {
-    const gfx::Rect bounds = Bounds();
+  void draw(look::DrawContext& context) override {
+    const gfx::Rect bounds = this->bounds();
     context.canvas.fill_rect(
         bounds,
         {.color = context.palette.get(look::ColorRole::panel_background)});
@@ -121,15 +121,15 @@ class ColorWell::PickerView : public BView {
 
 ColorWell::ColorWell(gfx::Rect frame, std::string_view name,
                      std::unique_ptr<Message> message,
-                     look::ColorWellStyle style, BResizingMode resizing_mode,
-                     BViewFlags flags)
+                     look::ColorWellStyle style, ResizingMode resizing_mode,
+                     ViewFlags flags)
     : Control(frame, name, "", std::move(message), resizing_mode, flags),
       style_(style) {}
 
 ColorWell::ColorWell(std::string_view name, std::unique_ptr<Message> message,
-                     look::ColorWellStyle style, BViewFlags flags)
+                     look::ColorWellStyle style, ViewFlags flags)
     : Control(name, "", std::move(message),
-              flags | BViewFlag::WillDraw | BViewFlag::Navigable),
+              flags | ViewFlag::will_draw | ViewFlag::navigable),
       style_(style) {}
 
 ColorWell::~ColorWell() {
@@ -154,7 +154,7 @@ void ColorWell::set_value(std::int32_t value) {
   if (picker_ != nullptr && picker_->control()->value() != value) {
     picker_->control()->set_value(value);
   }
-  Invalidate();
+  invalidate();
 }
 
 void ColorWell::set_style(look::ColorWellStyle style) {
@@ -162,46 +162,46 @@ void ColorWell::set_style(look::ColorWellStyle style) {
     return;
   }
   style_ = style;
-  InvalidateLayout();
-  Invalidate();
+  invalidate_layout();
+  invalidate();
 }
 
 look::ColorWellStyle ColorWell::style() const { return style_; }
 
 void ColorWell::open_picker() {
-  BWindow* window = Window();
+  Window* window = this->window();
   if (picker_ != nullptr || window == nullptr || !is_enabled()) {
     return;
   }
   auto picker = std::make_unique<PickerView>(this);
   // below the well, at its left edge, on the screen
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const gfx::Point at =
-      ConvertToScreen(gfx::Point{bounds.x0, bounds.y1 + picker_gap});
-  picker->MoveTo(at);
+      convert_to_screen(gfx::Point{bounds.x0, bounds.y1 + picker_gap});
+  picker->move_to(at);
   picker_ = picker.get();
-  if (window->OpenPopup(std::move(picker)) == nullptr) {
+  if (window->open_popup(std::move(picker)) == nullptr) {
     picker_ = nullptr;
     return;
   }
   // every press of the window and its popups, to close it outside
-  SetEventMask(BEventMask::Pointer);
-  if (!IsFocus()) {
-    MakeFocus(true);
+  set_event_mask(EventMask::pointer);
+  if (!is_focus()) {
+    make_focus(true);
   }
-  Invalidate();
+  invalidate();
 }
 
 void ColorWell::close_picker() {
   if (picker_ == nullptr) {
     return;
   }
-  BWindow* window = Window();
+  Window* window = this->window();
   PickerView* picker = picker_;
   if (window != nullptr) {
-    (void)window->ClosePopup(picker);
+    (void)window->close_popup(picker);
   } else {
-    // Open without a window only if a subclass's DetachedFromWindow()
+    // Open without a window only if a subclass's detached_from_window()
     // did not call this class's, which closes it: the popup stays
     // with the window and must not tell this well, which may go now
     // (open question Q6 of the defect analysis of 2026-12-06).
@@ -218,10 +218,10 @@ ColorControl* ColorWell::picker() const {
   return picker_ != nullptr ? picker_->control() : nullptr;
 }
 
-void ColorWell::Draw(look::DrawContext& context) {
-  const gfx::Color base = ViewColor().value_or(
+void ColorWell::draw(look::DrawContext& context) {
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
   if (pressed_) {
     flags |= look::ControlState::clicked;
@@ -232,33 +232,33 @@ void ColorWell::Draw(look::DrawContext& context) {
   look.draw_color_well(context, well_frame(), base, color(), style_, flags);
 }
 
-void ColorWell::KeyDown(std::string_view bytes) {
+void ColorWell::key_down(std::string_view bytes) {
   if (bytes.size() == 1 &&
-      (bytes[0] == keys::kEnter || bytes[0] == keys::kSpace)) {
+      (bytes[0] == keys::enter || bytes[0] == keys::space)) {
     if (picker_ != nullptr) {
       close_picker();
     } else {
       open_picker();
     }
-    Invalidate();
+    invalidate();
     return;
   }
-  if (bytes.size() == 1 && bytes[0] == keys::kEscape && picker_ != nullptr) {
+  if (bytes.size() == 1 && bytes[0] == keys::escape && picker_ != nullptr) {
     close_picker();
-    Invalidate();
+    invalidate();
     return;
   }
   // skip the Control implementation, as CheckBox does
   // NOLINTNEXTLINE(bugprone-parent-virtual-call): past Control, see above
-  BView::KeyDown(bytes);
+  View::key_down(bytes);
 }
 
-void ColorWell::MouseDown(gfx::Point where) {
-  const bool on_well = Bounds().contains(where);
+void ColorWell::mouse_down(gfx::Point where) {
+  const bool on_well = bounds().contains(where);
   if (picker_ != nullptr) {
     // a press in the picker is the picker's
-    const gfx::Point screen = ConvertToScreen(where);
-    const gfx::Rect picker = picker_->Frame();
+    const gfx::Point screen = convert_to_screen(where);
+    const gfx::Rect picker = picker_->frame();
     if (picker.contains(screen)) {
       return;
     }
@@ -268,7 +268,7 @@ void ColorWell::MouseDown(gfx::Point where) {
       pressed_ = true;
       set_tracking(true);
     }
-    Invalidate();
+    invalidate();
     return;
   }
   if (!on_well || !is_enabled()) {
@@ -276,18 +276,18 @@ void ColorWell::MouseDown(gfx::Point where) {
   }
   pressed_ = true;
   set_tracking(true);
-  SetMouseEventMask(BEventMask::Pointer);
+  set_mouse_event_mask(EventMask::pointer);
   open_picker();
-  Invalidate();
+  invalidate();
 }
 
-void ColorWell::MouseUp(gfx::Point /* where*/) {
+void ColorWell::mouse_up(gfx::Point /* where*/) {
   if (!is_tracking()) {
     return;
   }
   pressed_ = false;
   set_tracking(false);
-  Invalidate();
+  invalidate();
 }
 
 void ColorWell::message_received(Message* message) {
@@ -311,25 +311,25 @@ void ColorWell::set_enabled(bool enabled) {
   Control::set_enabled(enabled);
 }
 
-void ColorWell::WindowActivated(bool active) {
+void ColorWell::window_activated(bool active) {
   if (!active) {
     close_picker();
   }
-  Control::WindowActivated(active);
+  Control::window_activated(active);
 }
 
-void ColorWell::AttachedToWindow() {
-  Control::AttachedToWindow();
+void ColorWell::attached_to_window() {
+  Control::attached_to_window();
   // the window's look may size it otherwise (L18)
-  InvalidateLayout();
+  invalidate_layout();
 }
 
-void ColorWell::DetachedFromWindow() {
+void ColorWell::detached_from_window() {
   close_picker();
-  Control::DetachedFromWindow();
+  Control::detached_from_window();
 }
 
-void ColorWell::GetPreferredSize(float* width, float* height) {
+void ColorWell::get_preferred_size(float* width, float* height) {
   const gfx::Size size = validate_preferred_size();
   if (width != nullptr) {
     *width = size.w;
@@ -339,29 +339,30 @@ void ColorWell::GetPreferredSize(float* width, float* height) {
   }
 }
 
-gfx::Size ColorWell::MinSize() {
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+gfx::Size ColorWell::min_size() {
+  return layout::LayoutUtils::compose_size(explicit_min_size(),
                                            validate_preferred_size());
 }
 
-gfx::Size ColorWell::MaxSize() {
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+gfx::Size ColorWell::max_size() {
+  return layout::LayoutUtils::compose_size(explicit_max_size(),
                                            validate_preferred_size());
 }
 
-gfx::Size ColorWell::PreferredSize() {
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+gfx::Size ColorWell::preferred_size() {
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            validate_preferred_size());
 }
 
-BAlignment ColorWell::LayoutAlignment() {
+layout::Alignment ColorWell::layout_alignment() {
   return layout::LayoutUtils::compose_alignment(
-      ExplicitAlignment(),
-      BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
+      explicit_alignment(),
+      layout::Alignment{layout::HorizontalAlignment::left,
+                        layout::VerticalAlignment::middle});
 }
 
-void ColorWell::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  Control::GetAccessibleInfo(info);
+void ColorWell::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  Control::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -379,7 +380,7 @@ void ColorWell::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-std::expected<void, Error> ColorWell::PerformAccessibleAction(
+std::expected<void, Error> ColorWell::perform_accessible_action(
     accessibility::AccessibleAction action, const Message& data) {
   if (action == accessibility::AccessibleAction::click) {
     if (!is_enabled()) {
@@ -390,11 +391,11 @@ std::expected<void, Error> ColorWell::PerformAccessibleAction(
     } else {
       open_picker();
     }
-    Invalidate();
+    invalidate();
     return {};
   }
   if (action != accessibility::AccessibleAction::set_value) {
-    return Control::PerformAccessibleAction(action, data);
+    return Control::perform_accessible_action(action, data);
   }
   if (!is_enabled()) {
     return failure(ErrorCode::not_supported, "the color well is disabled");
@@ -425,7 +426,7 @@ std::expected<void, Error> ColorWell::PerformAccessibleAction(
   return {};
 }
 
-void ColorWell::LayoutInvalidated(bool /* descendants*/) {
+void ColorWell::layout_invalidated(bool /* descendants*/) {
   preferred_size_ = layout::unset_size;
 }
 
@@ -433,8 +434,8 @@ void ColorWell::LayoutInvalidated(bool /* descendants*/) {
 // middle.
 gfx::Rect ColorWell::well_frame() const {
   const gfx::Size size =
-      Look().color_well_size(text::TextSystem::get_default(), style_);
-  const gfx::Rect bounds = Bounds();
+      look().color_well_size(text::TextSystem::get_default(), style_);
+  const gfx::Rect bounds = this->bounds();
   const float top = std::floor((bounds.y0 + bounds.y1 - size.h) / 2);
   return {bounds.x0, top, bounds.x0 + size.w, top + size.h};
 }
@@ -442,8 +443,8 @@ gfx::Rect ColorWell::well_frame() const {
 gfx::Size ColorWell::validate_preferred_size() {
   if (!layout::LayoutUtils::is_set(preferred_size_.w)) {
     preferred_size_ =
-        Look().color_well_size(text::TextSystem::get_default(), style_);
-    ResetLayoutInvalidation();
+        look().color_well_size(text::TextSystem::get_default(), style_);
+    reset_layout_invalidation();
   }
   return preferred_size_;
 }
@@ -451,8 +452,8 @@ gfx::Size ColorWell::validate_preferred_size() {
 // The picker's popup closed, by the well or by the window: the well shows it.
 void ColorWell::picker_gone() {
   picker_ = nullptr;
-  SetEventMask({});
-  Invalidate();
+  set_event_mask({});
+  invalidate();
 }
 
 }  // namespace ngui::widgets

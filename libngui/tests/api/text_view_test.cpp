@@ -48,13 +48,13 @@ constexpr std::uint32_t kDeleteRange = four_char_code("DELR");
 // the text, the selection and the number of lines, sets the text for
 // kSetText and deletes "from" to "to" for kDeleteRange (as application code
 // would).
-class TextWindow : public BWindow {
+class TextWindow : public Window {
  public:
-  TextWindow() : BWindow({0, 0, 300, 200}, "text") {
+  TextWindow() : Window({0, 0, 300, 200}, "text") {
     auto view = std::make_unique<widgets::TextView>(
         gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100});
-    view_ = static_cast<widgets::TextView*>(AddChild(std::move(view)));
-    view_->MakeFocus(true);
+    view_ = static_cast<widgets::TextView*>(add_child(std::move(view)));
+    view_->make_focus(true);
   }
 
   void message_received(Message* message) override {
@@ -76,7 +76,7 @@ class TextWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
@@ -88,8 +88,8 @@ class TextWindow : public BWindow {
     (void)reply.add_int32("end", end);
     (void)reply.add_int32("lines", view_->count_lines());
     (void)reply.add_bool("hidden", view_->is_typing_hidden());
-    (void)reply.add_float("top", view_->Bounds().y0);
-    (void)reply.add_int32("popups", CountPopups());
+    (void)reply.add_float("top", view_->bounds().y0);
+    (void)reply.add_int32("popups", count_popups());
     (void)message->send_reply(reply);
   }
 
@@ -125,7 +125,7 @@ class RunningText {
     text::TextSystem::set_default(nullptr);
   }
 
-  void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
+  void Key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
@@ -133,14 +133,14 @@ class RunningText {
     EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
-  void Type(std::string_view text) {
+  void type(std::string_view text) {
     for (char c : text) {
       Key(std::string(1, c));
     }
   }
 
   void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
-             BModifierFlags modifiers = {}) {
+             ModifierFlags modifiers = {}) {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
@@ -149,7 +149,7 @@ class RunningText {
     EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
-  void Click(gfx::Point where, BModifierFlags modifiers = {}) {
+  void Click(gfx::Point where, ModifierFlags modifiers = {}) {
     Mouse(msg_mouse_down, where, 1, modifiers);
     Mouse(msg_mouse_up, where, 0, modifiers);
   }
@@ -235,21 +235,21 @@ TEST(TextViewTest, TheKeyboardEditsTheText) {
   RunningText text;
 
   // When / Then
-  text.Type("Hello world");
+  text.type("Hello world");
   EXPECT_EQ(text.Ask().text, "Hello world");
   for (int i = 0; i < 5; i++) {
     text.Key("\x1c");
   }
   EXPECT_EQ(text.Ask().start, 6);
   for (int i = 0; i < 5; i++) {
-    text.Key("\x1d", BModifier::Shift);
+    text.Key("\x1d", Modifier::shift);
   }
   const TextState selected = text.Ask();
   EXPECT_EQ(selected.start, 6);
   EXPECT_EQ(selected.end, 11);
-  text.Type("there");
+  text.type("there");
   EXPECT_EQ(text.Ask().text, "Hello there");
-  text.Key("\x1c", BModifier::Command);
+  text.Key("\x1c", Modifier::command);
   EXPECT_EQ(text.Ask().start, 6);
   text.Key("\x08");
   const TextState backspaced = text.Ask();
@@ -259,20 +259,20 @@ TEST(TextViewTest, TheKeyboardEditsTheText) {
   EXPECT_EQ(text.Ask().start, 10);
   text.Key("\x01");
   EXPECT_EQ(text.Ask().start, 0);
-  text.Key("\x04", BModifier::Shift);
+  text.Key("\x04", Modifier::shift);
   const TextState toEnd = text.Ask();
   EXPECT_EQ(toEnd.start, 0);
   EXPECT_EQ(toEnd.end, 10);
   text.Key("\x1d");
-  text.Key("a", BModifier::Command);
+  text.Key("a", Modifier::command);
   const TextState all = text.Ask();
   EXPECT_EQ(all.start, 0);
   EXPECT_EQ(all.end, 10);
   text.Key("\x7f");
   EXPECT_EQ(text.Ask().text, "");
-  text.Type("ab");
+  text.type("ab");
   text.Key("\n");
-  text.Type("cd");
+  text.type("cd");
   const TextState twoLines = text.Ask();
   EXPECT_EQ(twoLines.text, "ab\ncd");
   EXPECT_EQ(twoLines.lines, 2);
@@ -317,7 +317,7 @@ TEST(TextViewTest, TheMouseSelects) {
     text.Click(At(1));
     EXPECT_EQ(text.Ask().end, 1);
     clock.advance(1s);
-    text.Click(At(2, 1), BModifier::Shift);
+    text.Click(At(2, 1), Modifier::shift);
     const TextState extended = text.Ask();
     EXPECT_EQ(extended.start, 1);
     EXPECT_EQ(extended.end, 16);
@@ -373,7 +373,7 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
   view.insert("z");
   const std::string full(view.text());
   view.set_word_wrap(true);
-  view.set_alignment(BHorizontalAlignment::Right);
+  view.set_alignment(layout::HorizontalAlignment::right);
   const gfx::Point end = view.point_at(5);
 
   // Then
@@ -466,17 +466,17 @@ TEST(TextViewTest, TheClipboardAndUndo) {
   //
   // Given
   RunningText text;
-  text.Type("Hello world");
+  text.type("Hello world");
 
   // When / Then
   for (int i = 0; i < 5; i++) {
-    text.Key("\x1c", BModifier::Shift);
+    text.Key("\x1c", Modifier::shift);
   }
-  text.Key("c", BModifier::Command);
+  text.Key("c", Modifier::command);
   EXPECT_EQ(text.Ask().end, 11);
   EXPECT_EQ(ClipboardText(), "world");
   text.Key("\x1d");
-  text.Key("v", BModifier::Command);
+  text.Key("v", Modifier::command);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
   text.send(msg_undo);
   const TextState undone = text.Ask();
@@ -484,14 +484,14 @@ TEST(TextViewTest, TheClipboardAndUndo) {
   EXPECT_EQ(undone.start, 11);
   text.send(msg_undo);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
-  text.Key("a", BModifier::Command);
-  text.Key("x", BModifier::Command);
+  text.Key("a", Modifier::command);
+  text.Key("x", Modifier::command);
   EXPECT_EQ(text.Ask().text, "");
   EXPECT_EQ(ClipboardText(), "Hello worldworld");
   text.send(msg_undo);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
   text.SetText("");
-  text.Type("abc");
+  text.type("abc");
   text.send(msg_undo);
   EXPECT_EQ(text.Ask().text, "");
   text.send(msg_undo);
@@ -584,20 +584,20 @@ TEST(TextViewTest, TheContextMenuEdits) {
     text.Mouse(msg_mouse_down, At(5), 2);
     text.Mouse(msg_mouse_up, At(5), 0);
     const TextState opened = text.Ask();
-    text.Key(std::string(1, keys::kDownArrow));
-    text.Key(std::string(1, keys::kEnter));
+    text.Key(std::string(1, keys::down_arrow));
+    text.Key(std::string(1, keys::enter));
     const TextState cut = text.Ask();
     const std::string clipped = ClipboardText();
     clock.advance(1s);
     text.Mouse(msg_mouse_down, At(2), 2);
     text.Mouse(msg_mouse_up, At(2), 0);
-    text.Key(std::string(1, keys::kEnter));
+    text.Key(std::string(1, keys::enter));
     const TextState undone = text.Ask();
     clock.advance(1s);
     text.Mouse(msg_mouse_down, At(2), 2);
     text.Mouse(msg_mouse_up, At(2), 0);
     const TextState again = text.Ask();
-    text.Key(std::string(1, keys::kEscape));
+    text.Key(std::string(1, keys::escape));
     const TextState escaped = text.Ask();
 
     // Then
@@ -634,44 +634,45 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-text-resizable-test");
   test::Driver driver(app);
-  auto owned = std::make_unique<BWindow>(gfx::Rect{0, 0, 300, 100}, "fit",
-                                         BWindowLook::Titled);
-  auto box = std::make_unique<BView>(gfx::Rect{50, 10, 150, 40}, "box",
-                                     kFollowLeftTop, BViewFlags{});
+  auto owned = std::make_unique<Window>(gfx::Rect{0, 0, 300, 100}, "fit",
+                                        WindowLook::titled);
+  auto box = std::make_unique<View>(gfx::Rect{50, 10, 150, 40}, "box",
+                                    follow_left_top, ViewFlags{});
   auto view = std::make_unique<widgets::TextView>(
-      gfx::Rect{0, 0, 100, 30}, "text", gfx::Rect{0, 0, 100, 30}, kFollowAll);
-  BView* boxView = owned->AddChild(std::move(box));
+      gfx::Rect{0, 0, 100, 30}, "text", gfx::Rect{0, 0, 100, 30}, follow_all);
+  View* boxView = owned->add_child(std::move(box));
   auto* textView =
-      static_cast<widgets::TextView*>(boxView->AddChild(std::move(view)));
-  owned->Show();
+      static_cast<widgets::TextView*>(boxView->add_child(std::move(view)));
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   test::WindowRef ref = driver.window("fit");
   const auto set = [&](std::string_view content,
-                       std::optional<BHorizontalAlignment> alignment =
+                       std::optional<layout::HorizontalAlignment> alignment =
                            std::nullopt) {
     gfx::Rect frame;
-    (void)ref.find("box").run([&](BView& container) {
+    (void)ref.find("box").run([&](View& container) {
       if (alignment.has_value()) {
         textView->set_alignment(*alignment);
       }
       textView->set_text(content);
-      frame = container.Frame();
+      frame = container.frame();
     });
     return frame;
   };
 
   // When
   bool wraps = true;
-  (void)ref.find("box").run([&](BView& container) {
+  (void)ref.find("box").run([&](View& container) {
     textView->make_resizable(true, &container);
     wraps = textView->does_word_wrap();
   });
   const gfx::Rect three = set("abc");
   const gfx::Rect six = set("abcdef");
-  const gfx::Rect centered = set("abcdefgh", BHorizontalAlignment::Center);
-  const gfx::Rect right = set("abcdefghij", BHorizontalAlignment::Right);
-  (void)ref.find("box").run([&](BView&) { textView->make_resizable(false); });
+  const gfx::Rect centered =
+      set("abcdefgh", layout::HorizontalAlignment::center);
+  const gfx::Rect right = set("abcdefghij", layout::HorizontalAlignment::right);
+  (void)ref.find("box").run([&](View&) { textView->make_resizable(false); });
   const gfx::Rect fixed = set("abcdefghijkl");
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
@@ -709,7 +710,7 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
   Clock::set_default(&clock);
   {
     RunningText text;
-    text.Type("old");
+    text.type("old");
 
     // When / Then
     text.Hide(true);
@@ -718,7 +719,7 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     EXPECT_EQ(hidden.text, "");
     text.send(msg_undo);
     EXPECT_EQ(text.Ask().text, "");
-    text.Type("ab cd\n");
+    text.type("ab cd\n");
     const TextState typed = text.Ask();
     EXPECT_EQ(typed.text, "ab cd\n");
     EXPECT_EQ(typed.lines, 1);
@@ -730,8 +731,8 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     EXPECT_EQ(word.start, 0);
     EXPECT_EQ(word.end, 6);
     const std::string before = ClipboardText();
-    text.Key("c", BModifier::Command);
-    text.Key("x", BModifier::Command);
+    text.Key("c", Modifier::command);
+    text.Key("x", Modifier::command);
     EXPECT_EQ(ClipboardText(), before);
     EXPECT_EQ(text.Ask().text, "ab cd\n");
     text.Key("\x1f");
@@ -759,7 +760,7 @@ TEST(TextViewTest, InputMethodsComposeInline) {
   //
   // Given
   RunningText text;
-  text.Type("a");
+  text.type("a");
 
   // When / Then
   text.Compose("ni");
@@ -802,7 +803,7 @@ TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
   //
   // Given
   RunningText text;
-  text.Type("hello world");
+  text.type("hello world");
   for (int i = 0; i < 6; i++) {
     text.Key(std::string_view("\x1c", 1));
   }
@@ -847,36 +848,36 @@ TEST(TextViewTest, NavigationKeysMoveAndSelect) {
   using Range = std::pair<std::int32_t, std::int32_t>;
 
   // When / Then
-  text.Key("\x04", BModifier::Command);  // End
+  text.Key("\x04", Modifier::command);  // End
   EXPECT_EQ(caret(), (Range{28, 28}));
-  text.Key("\x01", BModifier::Command);  // Home
+  text.Key("\x01", Modifier::command);  // Home
   EXPECT_EQ(caret(), (Range{0, 0}));
   text.Key("\x04");
   EXPECT_EQ(caret(), (Range{13, 13}));
-  text.Key("\x01", BModifier::Shift);
+  text.Key("\x01", Modifier::shift);
   EXPECT_EQ(caret(), (Range{0, 13}));
   text.Key("\x1d");
   text.Key("\x1f");  // Down from column 13 of line 0
   EXPECT_EQ(caret(), (Range{23, 23}));
-  text.Key("\x1f", BModifier::Shift);
+  text.Key("\x1f", Modifier::shift);
   EXPECT_EQ(caret(), (Range{23, 27}));
-  text.Key("\x01", BModifier::Command);
+  text.Key("\x01", Modifier::command);
   EXPECT_EQ(caret(), (Range{0, 0}));
-  text.Key("\x1d", BModifier::Option);
+  text.Key("\x1d", Modifier::option);
   EXPECT_EQ(caret(), (Range{3, 3}));
-  text.Key("\x1d", BModifier::Option);
+  text.Key("\x1d", Modifier::option);
   EXPECT_EQ(caret(), (Range{7, 7}));
-  text.Key("\x1d", BModifier::Option | BModifier::Shift);
+  text.Key("\x1d", Modifier::option | Modifier::shift);
   EXPECT_EQ(caret(), (Range{7, 13}));
-  text.Key("\x1c", BModifier::Option);
+  text.Key("\x1c", Modifier::option);
   EXPECT_EQ(caret(), (Range{7, 7}));
-  text.Key("\x1c", BModifier::Option);
+  text.Key("\x1c", Modifier::option);
   EXPECT_EQ(caret(), (Range{4, 4}));
-  text.Key("\x1d", BModifier::Command);
+  text.Key("\x1d", Modifier::command);
   EXPECT_EQ(caret(), (Range{7, 7}));
-  text.Key("\x1c", BModifier::Command);
+  text.Key("\x1c", Modifier::command);
   EXPECT_EQ(caret(), (Range{4, 4}));
-  text.Key("\x08", BModifier::Option);  // Backspace
+  text.Key("\x08", Modifier::option);  // Backspace
   EXPECT_EQ(text.Ask().text, "two three\nfour five\nsix\n");
 }
 
@@ -905,14 +906,14 @@ TEST(TextViewTest, PageKeysGoByTheViewsHeight) {
   // When
   text.Key("\x0c");  // Page Down
   const TextState down = text.Ask();
-  text.Key("\x0c", BModifier::Shift);
+  text.Key("\x0c", Modifier::shift);
   const TextState selected = text.Ask();
   text.Key("\x0b");  // Page Up
   const TextState up = text.Ask();
   text.Key("\x0c");
   const TextState again = text.Ask();
-  text.Key("\x0b", BModifier::Shift);
-  text.Key("\x0b", BModifier::Shift);
+  text.Key("\x0b", Modifier::shift);
+  text.Key("\x0b", Modifier::shift);
   const TextState turned = text.Ask();
 
   // Then
@@ -931,7 +932,7 @@ TEST(TextViewTest, SizesForTheLayout) {
   // What is tested: With the fixed text system: a text view of 200 × 100
   // (not in a window) with "aaaa bbbb cccc dddd": set_insets() and
   // get_insets(); set_tab_width() with "a\tb"; not editable, the height for
-  // a width of 50 and of 300; MinSize() and PreferredSize() wrapping and
+  // a width of 50 and of 300; min_size() and preferred_size() wrapping and
   // not wrapping.
   // Success criteria: The insets come back and move the text rect; the
   // tab stops at the tab width; not editable it has a height for width:
@@ -961,15 +962,15 @@ TEST(TextViewTest, SizesForTheLayout) {
   const float tabbed = view.point_at(2).x - view.point_at(0).x;
   view.set_text("aaaa bbbb cccc dddd");
   view.make_editable(false);
-  const bool heightForWidth = view.HasHeightForWidth();
+  const bool heightForWidth = view.has_height_for_width();
   float narrow = 0;
   float wide = 0;
-  view.GetHeightForWidth(50, nullptr, nullptr, &narrow);
-  view.GetHeightForWidth(300, nullptr, nullptr, &wide);
-  const gfx::Size min = view.MinSize();
+  view.get_height_for_width(50, nullptr, nullptr, &narrow);
+  view.get_height_for_width(300, nullptr, nullptr, &wide);
+  const gfx::Size min = view.min_size();
   view.set_word_wrap(false);
-  const gfx::Size unwrapped = view.MinSize();
-  const gfx::Size preferred = view.PreferredSize();
+  const gfx::Size unwrapped = view.min_size();
+  const gfx::Size preferred = view.preferred_size();
 
   // Then
   EXPECT_EQ(left, 5);
@@ -1045,13 +1046,13 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   pasted.select(0, 2);
 
   // When
-  over.KeyDown("\xf0\x9f\x98\x80");
+  over.key_down("\xf0\x9f\x98\x80");
   std::vector<accessibility::AccessibleItem> runs;
   over.get_accessible_text(&runs, nullptr);
   std::int32_t overStart = -1;
   std::int32_t overEnd = -1;
   over.get_selection(&overStart, &overEnd);
-  typed.KeyDown("x");
+  typed.key_down("x");
   const widgets::UndoState typedUndo = typed.undo_state(nullptr);
   typed.undo(&clipboard);
   pasted.paste(&clipboard);
@@ -1078,7 +1079,7 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
 
 TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   // What is tested: Text that assistive technology sets
-  // (PerformAccessibleAction()): set_value "abcdefgh" in a view with "12"
+  // (perform_accessible_action()): set_value "abcdefgh" in a view with "12"
   // and set_max_bytes(5), then undone; SetValue "abcd\xC3\xA9" ("\xC3\xA9"
   // two bytes, the fifth and sixth) at most 5; replace_selected_text "axb"
   // with disallow_char('x') in an empty view; replace_selected_text "12345"
@@ -1112,18 +1113,18 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   replaced.select(1, 3);
 
   // When
-  const auto setResult = set.PerformAccessibleAction(
+  const auto setResult = set.perform_accessible_action(
       accessibility::AccessibleAction::set_value, valueOf("abcdefgh"));
   const std::string setText(set.text());
   std::int32_t setStart = -1;
   std::int32_t setEnd = -1;
   set.get_selection(&setStart, &setEnd);
   set.undo(nullptr);
-  const auto wideResult = wide.PerformAccessibleAction(
+  const auto wideResult = wide.perform_accessible_action(
       accessibility::AccessibleAction::set_value, valueOf("abcd\xC3\xA9"));
-  const auto filteredResult = filtered.PerformAccessibleAction(
+  const auto filteredResult = filtered.perform_accessible_action(
       accessibility::AccessibleAction::replace_selected_text, valueOf("axb"));
-  const auto replacedResult = replaced.PerformAccessibleAction(
+  const auto replacedResult = replaced.perform_accessible_action(
       accessibility::AccessibleAction::replace_selected_text, valueOf("12345"));
   const std::string replacedText(replaced.text());
   std::int32_t replacedStart = -1;
@@ -1194,8 +1195,8 @@ TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect) {
   view.make_selectable(false);
 
   // When
-  view.KeyDown("x");
-  view.KeyDown("y");
+  view.key_down("x");
+  view.key_down("y");
   const std::string typed(view.text());
   view.undo(nullptr);
   text::TextSystem::set_default(nullptr);
@@ -1285,23 +1286,23 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
       [] { return std::make_shared<const SelectionLook>(); });
   (void)registered;
   const auto recorded = [&text](bool red) {
-    BWindow window({0, 0, 300, 200}, "text");
+    Window window({0, 0, 300, 200}, "text");
     if (red) {
-      EXPECT_TRUE(window.SetControlLook("selection-color").has_value());
+      EXPECT_TRUE(window.set_control_look("selection-color").has_value());
     }
     auto* view = static_cast<widgets::TextView*>(
-        window.AddChild(std::make_unique<widgets::TextView>(
+        window.add_child(std::make_unique<widgets::TextView>(
             gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100})));
-    view->SetViewColor(gfx::Color{1, 1, 1, 1});
+    view->set_view_color(gfx::Color{1, 1, 1, 1});
     view->set_text("Hello");
-    view->MakeFocus(true);
+    view->make_focus(true);
     Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
     window.dispatch_message(&activated, &window);
     view->select(0, 5);
     const gfx::extension::Caps caps;
     return gfx::dump_text(
-        *view->RecordTree({caps, look::Palette::get_default(), text, 1}));
+        *view->record_tree({caps, look::Palette::get_default(), text, 1}));
   };
 
   // When

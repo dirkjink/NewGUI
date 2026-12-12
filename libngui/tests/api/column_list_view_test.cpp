@@ -94,23 +94,23 @@ class ListFixture {
   ListFixture() : fWindow({0, 0, 400, 300}, "columns") {
     text::TextSystem::set_default(&fText);
     auto list = std::make_unique<widgets::ColumnListView>(
-        gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
-        BViewFlag::Navigable);
-    fList = static_cast<widgets::ColumnListView*>(
-        fWindow.AddChild(std::move(list)));
+        gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
+        ViewFlag::navigable);
+    list_ = static_cast<widgets::ColumnListView*>(
+        fWindow.add_child(std::move(list)));
     auto name =
         std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f);
     fName = name.get();
-    fList->add_column(std::move(name), 0);
+    list_->add_column(std::move(name), 0);
     auto size =
         std::make_unique<widgets::StringColumn>("Size", 60.0f, 20.0f, 400.0f);
     fSize = size.get();
-    fList->add_column(std::move(size), 1);
+    list_->add_column(std::move(size), 1);
   }
 
   ~ListFixture() { text::TextSystem::set_default(nullptr); }
 
-  widgets::ColumnListView& List() { return *fList; }
+  widgets::ColumnListView& List() { return *list_; }
 
   widgets::Column* Name() const { return fName; }
 
@@ -118,8 +118,8 @@ class ListFixture {
 
  private:
   test::FixedTextSystem fText;
-  BWindow fWindow;
-  widgets::ColumnListView* fList = nullptr;
+  Window fWindow;
+  widgets::ColumnListView* list_ = nullptr;
   widgets::Column* fName = nullptr;
   widgets::Column* fSize = nullptr;
 };
@@ -294,7 +294,7 @@ class CountingList : public widgets::ColumnListView {
  public:
   CountingList()
       : widgets::ColumnListView(gfx::Rect{0, 0, 300, 200}, "list",
-                                kFollowLeftTop, BViewFlags{}) {}
+                                follow_left_top, ViewFlags{}) {}
 
   void selection_changed() override {
     fChanges++;
@@ -325,9 +325,9 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 400, 300}, "columns");
+  Window window({0, 0, 400, 300}, "columns");
   auto& list = static_cast<CountingList&>(
-      *window.AddChild(std::make_unique<CountingList>()));
+      *window.add_child(std::make_unique<CountingList>()));
   list.add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
       0);
@@ -386,9 +386,8 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
 class RecordingList : public widgets::ColumnListView {
  public:
   RecordingList(gfx::Rect frame, std::vector<std::string>* records)
-      : widgets::ColumnListView(frame, "list", kFollowLeftTop,
-                                BViewFlag::Navigable, BBorderStyle::None,
-                                false),
+      : widgets::ColumnListView(frame, "list", follow_left_top,
+                                ViewFlag::navigable, BorderStyle::none, false),
         fRecords(records) {}
 
   void selection_changed() override {
@@ -433,9 +432,9 @@ class RecordingList : public widgets::ColumnListView {
 // counts the selection (kSelected) and invocation (kInvoked) messages and
 // answers kAsk with the records, the count, the names of the top level
 // rows and the scroll offset.
-class ListWindow : public BWindow {
+class ListWindow : public Window {
  public:
-  explicit ListWindow(float height) : BWindow({0, 0, 400, 300}, "columns") {
+  explicit ListWindow(float height) : Window({0, 0, 400, 300}, "columns") {
     auto list = std::make_unique<RecordingList>(gfx::Rect{0, 0, 300, height},
                                                 &fRecords);
     list->add_column(
@@ -450,8 +449,8 @@ class ListWindow : public BWindow {
     list->set_selection_message(std::make_unique<Message>(kSelected));
     list->set_invocation_message(std::make_unique<Message>(kInvoked));
     recording_ = list.get();
-    fList = static_cast<widgets::ColumnListView*>(AddChild(std::move(list)));
-    fList->MakeFocus(true);
+    list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
+    list_->make_focus(true);
   }
 
   void message_received(Message* message) override {
@@ -466,7 +465,7 @@ class ListWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
@@ -474,10 +473,10 @@ class ListWindow : public BWindow {
       (void)reply.add_string("received", record);
     }
     (void)reply.add_int32("messages", fMessages);
-    for (const std::string& name : names(*fList)) {
+    for (const std::string& name : names(*list_)) {
       (void)reply.add_string("name", name);
     }
-    (void)reply.add_float("scroll", fList->scroll_view()->Bounds().y0);
+    (void)reply.add_float("scroll", list_->scroll_view()->bounds().y0);
     for (const std::string& drag : recording_->drags) {
       (void)reply.add_string("drag", drag);
     }
@@ -486,7 +485,7 @@ class ListWindow : public BWindow {
 
  private:
   RecordingList* recording_ = nullptr;
-  widgets::ColumnListView* fList = nullptr;
+  widgets::ColumnListView* list_ = nullptr;
   std::vector<std::string> fRecords;
   std::int32_t fMessages = 0;
 };
@@ -511,7 +510,7 @@ class RunningList {
     Clock::set_default(nullptr);
   }
 
-  void Key(char byte, BModifierFlags modifiers = {}) {
+  void Key(char byte, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     (void)message.add_int32("modifiers",
@@ -520,7 +519,7 @@ class RunningList {
   }
 
   void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
-             BModifierFlags modifiers = {}) {
+             ModifierFlags modifiers = {}) {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
@@ -530,7 +529,7 @@ class RunningList {
   }
 
   // A click at \a x into visible row \a row (-1: the titles).
-  void Click(std::int32_t row, BModifierFlags modifiers = {}, float x = 50) {
+  void Click(std::int32_t row, ModifierFlags modifiers = {}, float x = 50) {
     const gfx::Point where = {
         x, row < 0 ? kTitles / 2
                    : kTitles + static_cast<float>(row) * kRow + kRow / 2};
@@ -643,8 +642,8 @@ TEST(ColumnListViewTest, RowsAreChosenWithTheMouse) {
 
   // When
   list.Click(0);
-  list.Click(2, BModifier::Shift);
-  list.Click(1, BModifier::Command);
+  list.Click(2, Modifier::shift);
+  list.Click(1, Modifier::command);
   list.Click(1, {}, 7);
   list.Click(2);
   list.Click(1, {}, 7);
@@ -693,14 +692,14 @@ TEST(ColumnListViewTest, RowsAreDraggedAndDroppedOn) {
   // Given
   RunningList list;
   list.Click(0);
-  list.Click(2, BModifier::Command);
+  list.Click(2, Modifier::command);
 
   // When
   list.Drag(2, {3, 12, 30});
   list.Click(2);
   list.Drag(4, {12});
   list.Click(3);
-  list.Click(5, BModifier::Command);
+  list.Click(5, Modifier::command);
   list.Drag(5, {-12});
   list.DropFiles({50, kTitles + kRow + kRow / 2}, {"/home/a.zip"});
   list.DropFiles({50, kTitles + 7 * kRow}, {"/home/b.zip"});
@@ -741,23 +740,23 @@ TEST(ColumnListViewTest, RowsAreChosenWithTheKeys) {
   RunningList list(kTitles + 4 * kRow);
 
   // When
-  list.Key(keys::kDownArrow);
-  list.Key(keys::kDownArrow, BModifier::Shift);
-  list.Key(keys::kEnd);
+  list.Key(keys::down_arrow);
+  list.Key(keys::down_arrow, Modifier::shift);
+  list.Key(keys::end);
   float atEnd = 0;
   (void)list.Received(nullptr, &atEnd);
-  list.Key(keys::kHome);
+  list.Key(keys::home);
   float atHome = -1;
   (void)list.Received(nullptr, &atHome);
-  list.Key(keys::kDownArrow);
-  list.Key(keys::kRightArrow);
-  list.Key(keys::kRightArrow);
-  list.Key(keys::kLeftArrow);
-  list.Key(keys::kLeftArrow);
-  list.Key(keys::kDownArrow, BModifier::Control);
-  list.Key(keys::kSpace);
-  list.Key(keys::kEnter);
-  list.Key(keys::kPageDown);
+  list.Key(keys::down_arrow);
+  list.Key(keys::right_arrow);
+  list.Key(keys::right_arrow);
+  list.Key(keys::left_arrow);
+  list.Key(keys::left_arrow);
+  list.Key(keys::down_arrow, Modifier::control);
+  list.Key(keys::space);
+  list.Key(keys::enter);
+  list.Key(keys::page_down);
   const std::vector<std::string> received = list.Received();
 
   // Then
@@ -783,10 +782,10 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 400, 300}, "columns");
+  Window window({0, 0, 400, 300}, "columns");
   auto& list = static_cast<widgets::ColumnListView&>(
-      *window.AddChild(std::make_unique<widgets::ColumnListView>(
-          gfx::Rect{0, 0, 300, 100}, "list", kFollowLeftTop, BViewFlags{})));
+      *window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 300, 100}, "list", follow_left_top, ViewFlags{})));
   list.add_column(
       std::make_unique<widgets::StringColumn>("Name", 200.0f, 20.0f, 400.0f),
       0);
@@ -796,19 +795,21 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   for (int i = 0; i < 10; i++) {
     ASSERT_TRUE(list.add_row(MakeRow({"r" + std::to_string(i), "1"})));
   }
-  BView* rows = list.scroll_view();
-  BView* titles = list.FindView("titles");
+  View* rows = list.scroll_view();
+  View* titles = list.find_view("titles");
   ASSERT_NE(titles, nullptr);
 
   // When
   float verticalMax = 0;
   float horizontalMax = 0;
-  rows->ScrollBar(BOrientation::Vertical)->get_range(nullptr, &verticalMax);
-  rows->ScrollBar(BOrientation::Horizontal)->get_range(nullptr, &horizontalMax);
-  const float rowsHeight = rows->Bounds().height();
-  const float rowsWidth = rows->Bounds().width();
-  rows->ScrollTo({30, 20});
-  const float titlesLeft = titles->Bounds().x0;
+  rows->scroll_bar(layout::Orientation::vertical)
+      ->get_range(nullptr, &verticalMax);
+  rows->scroll_bar(layout::Orientation::horizontal)
+      ->get_range(nullptr, &horizontalMax);
+  const float rowsHeight = rows->bounds().height();
+  const float rowsWidth = rows->bounds().width();
+  rows->scroll_to({30, 20});
+  const float titlesLeft = titles->bounds().x0;
   std::vector<widgets::Row*> all;
   for (std::int32_t i = 1; i < list.count_rows(); i++) {
     all.push_back(list.row_at(i));
@@ -816,7 +817,8 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   const std::vector<std::unique_ptr<widgets::Row>> removed =
       list.remove_rows(all);
   float verticalAfter = -1;
-  rows->ScrollBar(BOrientation::Vertical)->get_range(nullptr, &verticalAfter);
+  rows->scroll_bar(layout::Orientation::vertical)
+      ->get_range(nullptr, &verticalAfter);
 
   // Then
   EXPECT_EQ(verticalMax, 10 * kRow - rowsHeight);
@@ -824,7 +826,7 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   EXPECT_EQ(titlesLeft, 30);
   EXPECT_EQ(removed.size(), 9u);
   EXPECT_EQ(verticalAfter, 0);
-  EXPECT_EQ(rows->Bounds().y0, 0);
+  EXPECT_EQ(rows->bounds().y0, 0);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -846,7 +848,7 @@ class EventColumn : public widgets::StringColumn {
 
   void mouse_moved(widgets::ColumnListView*, widgets::Row* row, widgets::Field*,
                    gfx::Rect, gfx::Point point, std::int32_t buttons,
-                   BMouseTransit) override {
+                   MouseTransit) override {
     fEvents->push_back("moved " + NameOf(row) + " " +
                        std::to_string(int(point.x)) + " " +
                        std::to_string(buttons));
@@ -865,41 +867,41 @@ class EventColumn : public widgets::StringColumn {
 // columns Name and Events (which wants events, field 0) and the rows a and
 // b. kAsk is answered with the events and the selected row; kTrack enables
 // mouse tracking.
-class EventWindow : public BWindow {
+class EventWindow : public Window {
  public:
-  EventWindow() : BWindow({0, 0, 400, 300}, "columns") {
+  EventWindow() : Window({0, 0, 400, 300}, "columns") {
     auto list = std::make_unique<widgets::ColumnListView>(
-        gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop, BViewFlags{});
+        gfx::Rect{0, 0, 300, 200}, "list", follow_left_top, ViewFlags{});
     list->add_column(
         std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
         0);
     list->add_column(std::make_unique<EventColumn>(&fEvents), 0);
     list->add_row(MakeRow({"a"}));
     list->add_row(MakeRow({"b"}));
-    fList = static_cast<widgets::ColumnListView*>(AddChild(std::move(list)));
+    list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
     if (message->what == kTrack) {
-      fList->set_mouse_tracking_enabled(true);
+      list_->set_mouse_tracking_enabled(true);
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
     for (const std::string& event : fEvents) {
       (void)reply.add_string("event", event);
     }
-    (void)reply.add_string("selected", NameOf(fList->current_selection()));
+    (void)reply.add_string("selected", NameOf(list_->current_selection()));
     (void)message->send_reply(reply);
   }
 
   static constexpr std::uint32_t kTrack = four_char_code("trak");
 
  private:
-  widgets::ColumnListView* fList = nullptr;
+  widgets::ColumnListView* list_ = nullptr;
   std::vector<std::string> fEvents;
 };
 
@@ -908,9 +910,9 @@ TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
   // Events (which wants events) and the rows a and b: the mouse pressed
   // on b in Events, moved and released; moved over a without a button,
   // first without mouse tracking, then with it; pressed on a in Name.
-  // Success criteria: The column gets MouseDown() with the row, its
-  // field's left edge and the buttons, MouseMoved() while pressed and
-  // MouseUp() with the row; without a button only with mouse tracking
+  // Success criteria: The column gets mouse_down() with the row, its
+  // field's left edge and the buttons, mouse_moved() while pressed and
+  // mouse_up() with the row; without a button only with mouse tracking
   // enabled; a press in another column reaches it not. The press still
   // selects the row.
   // Why it matters: Columns with controls in their fields (check boxes,
@@ -954,7 +956,7 @@ TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
   text::TextSystem::set_default(nullptr);
 }
 
-// A column whose MouseDown() removes the row pressed on (a "delete"
+// A column whose mouse_down() removes the row pressed on (a "delete"
 // button column).
 class RemovingColumn : public widgets::StringColumn {
  public:
@@ -973,9 +975,9 @@ class RemovingColumn : public widgets::StringColumn {
 // 300 × 200 with the columns Name and Delete (a RemovingColumn) and the
 // rows a and b. kAsk is answered with the selection changes, the selected
 // row and the rows.
-class RemovingWindow : public BWindow {
+class RemovingWindow : public Window {
  public:
-  RemovingWindow() : BWindow({0, 0, 400, 300}, "columns") {
+  RemovingWindow() : Window({0, 0, 400, 300}, "columns") {
     auto list = std::make_unique<CountingList>();
     list->set_selection_mode(widgets::ListViewType::multiple_selection);
     list->add_column(
@@ -984,30 +986,30 @@ class RemovingWindow : public BWindow {
     list->add_column(std::make_unique<RemovingColumn>(), 0);
     list->add_row(MakeRow({"a"}));
     list->add_row(MakeRow({"b"}));
-    fList = static_cast<CountingList*>(AddChild(std::move(list)));
+    list_ = static_cast<CountingList*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
-    (void)reply.add_int32("changes", fList->Changes());
-    (void)reply.add_string("selected", NameOf(fList->current_selection()));
-    for (const std::string& name : names(*fList)) {
+    (void)reply.add_int32("changes", list_->Changes());
+    (void)reply.add_string("selected", NameOf(list_->current_selection()));
+    for (const std::string& name : names(*list_)) {
       (void)reply.add_string("row", name);
     }
     (void)message->send_reply(reply);
   }
 
  private:
-  CountingList* fList = nullptr;
+  CountingList* list_ = nullptr;
 };
 
 TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   // What is tested: A running window with a multiple selection list of
-  // the columns Name and Delete, whose MouseDown() removes the row, and
+  // the columns Name and Delete, whose mouse_down() removes the row, and
   // the rows a and b: the mouse pressed and released on b in Delete with
   // Command (which toggles a row); then Down pressed.
   // Success criteria: b is gone and the press toggles nothing, so the
@@ -1026,7 +1028,7 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32(
         "modifiers",
-        static_cast<std::int32_t>(BModifierFlags(BModifier::Command).raw()));
+        static_cast<std::int32_t>(ModifierFlags(Modifier::command).raw()));
     EXPECT_TRUE(window.send_message(message).has_value());
   };
 
@@ -1036,7 +1038,7 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   Message afterClick;
   (void)window.send_message(Message(kAsk), &afterClick);
   Message down(msg_key_down);
-  (void)down.add_string("bytes", std::string(1, keys::kDownArrow));
+  (void)down.add_string("bytes", std::string(1, keys::down_arrow));
   EXPECT_TRUE(window.send_message(down).has_value());
   Message afterKey;
   (void)window.send_message(Message(kAsk), &afterKey);
@@ -1061,12 +1063,12 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
 // answered with each column as "name width" (or "name hidden") in order,
 // the number of sort columns and the number of popups; kFlags sets the
 // column flags.
-class TitleWindow : public BWindow {
+class TitleWindow : public Window {
  public:
-  TitleWindow() : BWindow({0, 0, 400, 300}, "columns") {
+  TitleWindow() : Window({0, 0, 400, 300}, "columns") {
     auto list = std::make_unique<widgets::ColumnListView>(
-        gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop, BViewFlag::Navigable,
-        BBorderStyle::None, false);
+        gfx::Rect{0, 0, 300, 200}, "list", follow_left_top, ViewFlag::navigable,
+        BorderStyle::none, false);
     list->add_column(
         std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
         0);
@@ -1078,22 +1080,22 @@ class TitleWindow : public BWindow {
         2);
     list->add_row(MakeRow({"b", "10", "x"}));
     list->add_row(MakeRow({"a", "1", "y"}));
-    fList = static_cast<widgets::ColumnListView*>(AddChild(std::move(list)));
+    list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
     if (message->what == kFlags) {
-      fList->set_column_flags(widgets::ColumnFlags::from_raw(
+      list_->set_column_flags(widgets::ColumnFlags::from_raw(
           static_cast<std::uint32_t>(message->get_int32("flags", 0))));
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
-    for (std::int32_t i = 0; i < fList->count_columns(); i++) {
-      const widgets::Column* column = fList->column_at(i);
+    for (std::int32_t i = 0; i < list_->count_columns(); i++) {
+      const widgets::Column* column = list_->column_at(i);
       std::string name;
       column->get_column_name(&name);
       (void)reply.add_string(
@@ -1102,15 +1104,15 @@ class TitleWindow : public BWindow {
                              ? std::to_string(static_cast<int>(column->width()))
                              : std::string("hidden")));
     }
-    (void)reply.add_int32("sorted", fList->count_sort_columns());
-    (void)reply.add_int32("popups", CountPopups());
+    (void)reply.add_int32("sorted", list_->count_sort_columns());
+    (void)reply.add_int32("popups", count_popups());
     (void)message->send_reply(reply);
   }
 
   static constexpr std::uint32_t kFlags = four_char_code("flgs");
 
  private:
-  widgets::ColumnListView* fList = nullptr;
+  widgets::ColumnListView* list_ = nullptr;
 };
 
 // A running TitleWindow with a ManualClock and the fixed text system.
@@ -1262,8 +1264,8 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
     titles.Mouse(msg_mouse_down, {50, kTitles / 2}, 2);
     titles.Mouse(msg_mouse_up, {50, kTitles / 2}, 0);
     (void)titles.Columns(nullptr, popups);
-    titles.Key(keys::kDownArrow);
-    titles.Key(keys::kEnter);
+    titles.Key(keys::down_arrow);
+    titles.Key(keys::enter);
     return titles.Columns();
   };
   std::int32_t opened = 0;
@@ -1370,9 +1372,9 @@ class StripedList : public widgets::ColumnListView {
 
   StripedList()
       : widgets::ColumnListView(gfx::Rect{0, 0, 300, 200}, "list",
-                                kFollowLeftTop, BViewFlag::Navigable) {}
+                                follow_left_top, ViewFlag::navigable) {}
 
-  void draw_row_background(BView* view, look::DrawContext& context,
+  void draw_row_background(View* view, look::DrawContext& context,
                            gfx::Rect frame, widgets::Row* row,
                            std::int32_t shown_index,
                            look::ControlStateFlags state) override {
@@ -1398,9 +1400,9 @@ std::string RecordedRows(widgets::ColumnListView& list) {
   const test::FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  list.scroll_view()->Invalidate();
+  list.scroll_view()->invalidate();
   return gfx::dump_text(
-      *list.scroll_view()->RecordTree({caps, palette, text, 1}));
+      *list.scroll_view()->record_tree({caps, palette, text, 1}));
 }
 
 // How often the dump \a dump fills \a rect with \a color.
@@ -1434,9 +1436,9 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   // Given
   test::FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 400, 300}, "striped");
+  Window window({0, 0, 400, 300}, "striped");
   auto* list = static_cast<StripedList*>(
-      window.AddChild(std::make_unique<StripedList>()));
+      window.add_child(std::make_unique<StripedList>()));
   list->add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
       0);
@@ -1455,13 +1457,13 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
-  list->MakeFocus(true);
+  list->make_focus(true);
 
   // When
   const std::string dump = RecordedRows(*list);
 
   // Then
-  const gfx::Rect bounds = list->scroll_view()->Bounds();
+  const gfx::Rect bounds = list->scroll_view()->bounds();
   EXPECT_EQ(list->calls, (std::vector<std::string>{
                              "a 0 0 17 false true", "a1 1 17 34 false true",
                              "b 2 34 51 true true", "c 3 51 68 false true"}));
@@ -1490,11 +1492,11 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   // Given
   test::FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 400, 300}, "plain");
+  Window window({0, 0, 400, 300}, "plain");
   auto* list = static_cast<widgets::ColumnListView*>(
-      window.AddChild(std::make_unique<widgets::ColumnListView>(
-          gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
-          BViewFlag::Navigable)));
+      window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
+          ViewFlag::navigable)));
   list->add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
       0);
@@ -1508,7 +1510,7 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   const gfx::Color blue{0, 0, 1, 1};
   list->set_color(widgets::ColumnListViewColor::selection, red);
   list->set_color(widgets::ColumnListViewColor::non_focus_selection, blue);
-  const gfx::Rect bounds = list->scroll_view()->Bounds();
+  const gfx::Rect bounds = list->scroll_view()->bounds();
   const gfx::Rect aRect{bounds.x0, 0, bounds.x1, kRow};
   const gfx::Rect bRect{bounds.x0, kRow, bounds.x1, 2 * kRow};
 
@@ -1517,7 +1519,7 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
-  list->MakeFocus(true);
+  list->make_focus(true);
   const std::string focused = RecordedRows(*list);
 
   // Then

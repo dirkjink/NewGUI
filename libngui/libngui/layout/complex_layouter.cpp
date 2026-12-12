@@ -235,19 +235,19 @@ void ComplexLayouter::set_weight(std::int32_t element, float weight) {
   weights_[element] = layouter_weight(weight);
 }
 
-// MinSize
+// min_size
 float ComplexLayouter::min_size() {
   validate_layout();
   return min_;
 }
 
-// MaxSize
+// max_size
 float ComplexLayouter::max_size() {
   validate_layout();
   return max_;
 }
 
-// PreferredSize
+// preferred_size
 float ComplexLayouter::preferred_size() {
   validate_layout();
   return min_;
@@ -329,7 +329,7 @@ std::unique_ptr<Layouter> ComplexLayouter::clone_layouter() {
   return layouter;
 }
 
-// _Layout
+// layout_tree
 bool ComplexLayouter::layout_elements(std::int32_t size,
                                       const Distances& distances,
                                       std::int32_t* sizes) {

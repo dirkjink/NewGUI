@@ -29,8 +29,9 @@ class StubLook : public look::ControlLook {
     return {"stub", "Stub", 1, look::ConformanceLevel::c1, {}};
   }
 
-  BAlignment default_label_alignment() const override {
-    return {BHorizontalAlignment::Left, BVerticalAlignment::Middle};
+  layout::Alignment default_label_alignment() const override {
+    return {layout::HorizontalAlignment::left,
+            layout::VerticalAlignment::middle};
   }
 
   float default_label_spacing(const text::TextSystem&) const override {
@@ -66,20 +67,21 @@ class StubLook : public look::ControlLook {
 
   void draw_button_background(look::DrawContext&, gfx::Rect&, const gfx::Color&,
                               look::ControlStateFlags, look::BorderFlags,
-                              BOrientation) const override {
+                              layout::Orientation) const override {
     Record("DrawButtonBackground");
   }
 
   void draw_button_background(look::DrawContext&, gfx::Rect&, float,
                               const gfx::Color&, look::ControlStateFlags,
-                              look::BorderFlags, BOrientation) const override {
+                              look::BorderFlags,
+                              layout::Orientation) const override {
     Record("DrawButtonBackground");
   }
 
   void draw_button_background(look::DrawContext&, gfx::Rect&, float, float,
                               float, float, const gfx::Color&,
                               look::ControlStateFlags, look::BorderFlags,
-                              BOrientation) const override {
+                              layout::Orientation) const override {
     Record("DrawButtonBackground");
   }
 
@@ -166,18 +168,18 @@ class StubLook : public look::ControlLook {
 
   void draw_scroll_bar_background(look::DrawContext&, gfx::Rect&, gfx::Rect&,
                                   const gfx::Color&, look::ControlStateFlags,
-                                  BOrientation) const override {
+                                  layout::Orientation) const override {
     Record("DrawScrollBarBackground");
   }
 
   void draw_scroll_bar_background(look::DrawContext&, gfx::Rect&,
                                   const gfx::Color&, look::ControlStateFlags,
-                                  BOrientation) const override {
+                                  layout::Orientation) const override {
     Record("DrawScrollBarBackground");
   }
 
   void draw_scroll_view_frame(look::DrawContext&, gfx::Rect& rect, gfx::Rect,
-                              gfx::Rect, const gfx::Color&, BBorderStyle,
+                              gfx::Rect, const gfx::Color&, BorderStyle,
                               look::ControlStateFlags,
                               look::BorderFlags) const override {
     Record("DrawScrollViewFrame");
@@ -197,37 +199,38 @@ class StubLook : public look::ControlLook {
 
   void draw_slider_bar(look::DrawContext&, gfx::Rect, const gfx::Color&,
                        gfx::Color, gfx::Color, float, look::ControlStateFlags,
-                       BOrientation) const override {
+                       layout::Orientation) const override {
     Record("DrawSliderBar");
   }
 
   void draw_slider_bar(look::DrawContext&, gfx::Rect, const gfx::Color&,
                        gfx::Color, look::ControlStateFlags,
-                       BOrientation) const override {
+                       layout::Orientation) const override {
     Record("DrawSliderBar");
   }
 
   void draw_slider_thumb(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                         look::ControlStateFlags, BOrientation) const override {
+                         look::ControlStateFlags,
+                         layout::Orientation) const override {
     Record("DrawSliderThumb");
   }
 
   void draw_slider_triangle(look::DrawContext&, gfx::Rect&, const gfx::Color&,
                             look::ControlStateFlags,
-                            BOrientation) const override {
+                            layout::Orientation) const override {
     Record("DrawSliderTriangle");
   }
 
   void draw_slider_triangle(look::DrawContext&, gfx::Rect&, const gfx::Color&,
                             const gfx::Color&, look::ControlStateFlags,
-                            BOrientation) const override {
+                            layout::Orientation) const override {
     Record("DrawSliderTriangle");
   }
 
   void draw_slider_hash_marks(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                              std::int32_t, BHashMarkLocation,
+                              std::int32_t, HashMarkLocation,
                               look::ControlStateFlags,
-                              BOrientation) const override {
+                              layout::Orientation) const override {
     Record("DrawSliderHashMarks");
   }
 
@@ -246,13 +249,13 @@ class StubLook : public look::ControlLook {
   }
 
   void draw_splitter(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                     BOrientation, look::ControlStateFlags,
+                     layout::Orientation, look::ControlStateFlags,
                      look::BorderFlags) const override {
     Record("DrawSplitter");
   }
 
   void draw_border(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                   BBorderStyle, look::ControlStateFlags,
+                   BorderStyle, look::ControlStateFlags,
                    look::BorderFlags) const override {
     Record("DrawBorder");
   }
@@ -282,8 +285,8 @@ class StubLook : public look::ControlLook {
   }
 
   void draw_label(look::DrawContext&, std::string_view, gfx::Rect,
-                  const gfx::Color&, look::ControlStateFlags, const BAlignment&,
-                  const gfx::Color*) const override {
+                  const gfx::Color&, look::ControlStateFlags,
+                  const layout::Alignment&, const gfx::Color*) const override {
     Record("DrawLabel");
   }
 
@@ -295,7 +298,7 @@ class StubLook : public look::ControlLook {
 
   void draw_label(look::DrawContext&, std::string_view, gfx::ImageHandle,
                   gfx::Rect, const gfx::Color&, look::ControlStateFlags,
-                  const BAlignment&, const gfx::Color*) const override {
+                  const layout::Alignment&, const gfx::Color*) const override {
     Record("DrawLabel");
   }
 
@@ -313,7 +316,7 @@ class StubLook : public look::ControlLook {
                                           const gfx::Color&,
                                           look::ControlStateFlags,
                                           look::BorderFlags,
-                                          BOrientation) const override {
+                                          layout::Orientation) const override {
     Record("DrawButtonWithPopUpBackground");
   }
 
@@ -321,7 +324,7 @@ class StubLook : public look::ControlLook {
                                           const gfx::Color&,
                                           look::ControlStateFlags,
                                           look::BorderFlags,
-                                          BOrientation) const override {
+                                          layout::Orientation) const override {
     Record("DrawButtonWithPopUpBackground");
   }
 
@@ -330,12 +333,12 @@ class StubLook : public look::ControlLook {
                                           const gfx::Color&,
                                           look::ControlStateFlags,
                                           look::BorderFlags,
-                                          BOrientation) const override {
+                                          layout::Orientation) const override {
     Record("DrawButtonWithPopUpBackground");
   }
 
   void draw_tab_frame(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                      look::ControlStateFlags, look::BorderFlags, BBorderStyle,
+                      look::ControlStateFlags, look::BorderFlags, BorderStyle,
                       look::Border) const override {
     Record("DrawTabFrame");
     rect.inset_by(1, 1);
@@ -343,24 +346,25 @@ class StubLook : public look::ControlLook {
 
   void draw_scroll_bar_button(look::DrawContext&, gfx::Rect, const gfx::Color&,
                               const gfx::Color&, look::ControlStateFlags,
-                              look::ArrowDirection, BOrientation,
+                              look::ArrowDirection, layout::Orientation,
                               bool) const override {
     Record("DrawScrollBarButton");
   }
 
   void draw_scroll_bar_thumb(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                             look::ControlStateFlags, BOrientation,
+                             look::ControlStateFlags, layout::Orientation,
                              look::KnobStyle) const override {
     Record("DrawScrollBarThumb");
   }
 
   void draw_scroll_bar_border(look::DrawContext&, gfx::Rect, const gfx::Color&,
                               look::ControlStateFlags,
-                              BOrientation) const override {
+                              layout::Orientation) const override {
     Record("DrawScrollBarBorder");
   }
 
-  float scroll_bar_width(const text::TextSystem&, BOrientation) const override {
+  float scroll_bar_width(const text::TextSystem&,
+                         layout::Orientation) const override {
     return 5;
   }
 

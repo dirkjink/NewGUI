@@ -39,7 +39,7 @@ enum class PictureButtonBehavior : std::uint8_t {
     button shows the value from before the press and coming back the new
     one, for both behaviors (Haiku set a two-state button on when the mouse
     came back, whatever the press had made of it, and kept a press that
-    ended outside it); a disabled button ignores keys. GetPreferredSize()
+    ended outside it); a disabled button ignores keys. get_preferred_size()
     gives the size of the larger enabled picture (Haiku: the control's
     size); a constructor for layouts. No archiving.
 */
@@ -49,33 +49,33 @@ class NGUI_EXPORT PictureButton : public Control {
       gfx::Rect frame, std::string_view name, const gfx::Picture& off,
       const gfx::Picture& on, std::unique_ptr<Message> message,
       PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
-      BResizingMode resizing_mode = kFollowLeftTop,
-      BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+      ResizingMode resizing_mode = follow_left_top,
+      ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A button at \a frame showing \a off and \a on while
        enabled. */
   PictureButton(
       std::string_view name, const gfx::Picture& off, const gfx::Picture& on,
       std::unique_ptr<Message> message,
       PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
-      BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+      ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< NewGUI: a button for a layout. */
   ~PictureButton() override;
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The picture of its state, and the focus frame. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Enter and space press it (a one-state button goes
        on and off) and invoke. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Presses it: on, or toggled for a two-state button. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Over it: a one-state button off again, then it
        invokes. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< While pressed: the value from before the press
        outside it, the new one over it. */
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< NewGUI: the size of the larger enabled picture. */
 
   virtual void set_enabled_on(const gfx::Picture& picture);
@@ -105,7 +105,7 @@ class NGUI_EXPORT PictureButton : public Control {
   /*!< One-state or two-state. */
 
   // Accessibility
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role button; a two-state button toggle_button,
        checked while on. */
 

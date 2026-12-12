@@ -60,7 +60,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
                   look::ControlStateFlags f) {
          look.draw_button_background(c, r, panel, f);
          look.draw_button_background(c, r, 3, panel, f, look::all_borders,
-                                     BOrientation::Vertical);
+                                     layout::Orientation::vertical);
          look.draw_button_background(c, r, 1, 2, 3, 4, panel, f);
        }},
       {"DrawMenuBarBackground",
@@ -112,16 +112,16 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
                   look::ControlStateFlags f) {
          gfx::Rect second{r.x0, r.y0 + 10, r.x1, r.y1};
          look.draw_scroll_bar_background(c, r, second, panel, f,
-                                         BOrientation::Vertical);
+                                         layout::Orientation::vertical);
          look.draw_scroll_bar_background(c, r, panel, f,
-                                         BOrientation::Horizontal);
+                                         layout::Orientation::horizontal);
        }},
       {"DrawScrollViewFrame",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
                   look::ControlStateFlags f) {
          look.draw_scroll_view_frame(c, r, {86, 0, 100, 26}, {0, 26, 86, 40},
-                                     panel, BBorderStyle::Fancy, f);
-         look.draw_scroll_view_frame(c, r, {}, {}, panel, BBorderStyle::Plain,
+                                     panel, BorderStyle::fancy, f);
+         look.draw_scroll_view_frame(c, r, {}, {}, panel, BorderStyle::plain,
                                      f);
        }},
       {"DrawArrowShape",
@@ -141,27 +141,30 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
        [=, &look](look::DrawContext& c, gfx::Rect& r,
                   look::ControlStateFlags f) {
          look.draw_slider_bar(c, r, panel, text, panel, 0.5f, f,
-                              BOrientation::Horizontal);
-         look.draw_slider_bar(c, r, panel, text, f, BOrientation::Vertical);
+                              layout::Orientation::horizontal);
+         look.draw_slider_bar(c, r, panel, text, f,
+                              layout::Orientation::vertical);
        }},
       {"DrawSliderThumb",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
                   look::ControlStateFlags f) {
-         look.draw_slider_thumb(c, r, panel, f, BOrientation::Horizontal);
+         look.draw_slider_thumb(c, r, panel, f,
+                                layout::Orientation::horizontal);
        }},
       {"DrawSliderTriangle",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
                   look::ControlStateFlags f) {
          gfx::Rect other = r;
-         look.draw_slider_triangle(c, r, panel, f, BOrientation::Horizontal);
+         look.draw_slider_triangle(c, r, panel, f,
+                                   layout::Orientation::horizontal);
          look.draw_slider_triangle(c, other, panel, text, f,
-                                   BOrientation::Vertical);
+                                   layout::Orientation::vertical);
        }},
       {"DrawSliderHashMarks",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
                   look::ControlStateFlags f) {
-         look.draw_slider_hash_marks(c, r, panel, 5, BHashMarkLocation::Both, f,
-                                     BOrientation::Horizontal);
+         look.draw_slider_hash_marks(c, r, panel, 5, HashMarkLocation::both, f,
+                                     layout::Orientation::horizontal);
        }},
       {"DrawTabs",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
@@ -172,7 +175,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
            gfx::Rect active = r;
            gfx::Rect inactive = r;
            look.draw_tab_frame(c, frame, panel, f, look::all_borders,
-                               BBorderStyle::Fancy, side);
+                               BorderStyle::fancy, side);
            look.draw_active_tab(c, active, panel, f, look::all_borders, side, 1,
                                 1, 0, 2);
            look.draw_inactive_tab(c, inactive, panel, f, look::all_borders,
@@ -182,13 +185,13 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
       {"DrawSplitter",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
                   look::ControlStateFlags f) {
-         look.draw_splitter(c, r, panel, BOrientation::Vertical, f);
+         look.draw_splitter(c, r, panel, layout::Orientation::vertical, f);
        }},
       {"DrawBorder",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
                   look::ControlStateFlags f) {
-         look.draw_border(c, r, panel, BBorderStyle::Fancy, f);
-         look.draw_border(c, r, panel, BBorderStyle::Plain, f);
+         look.draw_border(c, r, panel, BorderStyle::fancy, f);
+         look.draw_border(c, r, panel, BorderStyle::plain, f);
        }},
       {"DrawRaisedBorder",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
@@ -223,7 +226,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
                   look::ControlStateFlags f) {
          look.draw_scroll_bar_button(c, r, panel, text, f,
                                      look::ArrowDirection::up,
-                                     BOrientation::Vertical, true);
+                                     layout::Orientation::vertical, true);
        }},
       {"DrawScrollBarThumb",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
@@ -233,16 +236,17 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
                look::KnobStyle::lines}) {
            gfx::Rect thumb = r;
            look.draw_scroll_bar_thumb(c, thumb, panel, f,
-                                      BOrientation::Vertical, knob);
+                                      layout::Orientation::vertical, knob);
            thumb = r;
            look.draw_scroll_bar_thumb(c, thumb, panel, f,
-                                      BOrientation::Horizontal, knob);
+                                      layout::Orientation::horizontal, knob);
          }
        }},
       {"DrawScrollBarBorder",
        [=, &look](look::DrawContext& c, gfx::Rect& r,
                   look::ControlStateFlags f) {
-         look.draw_scroll_bar_border(c, r, panel, f, BOrientation::Horizontal);
+         look.draw_scroll_bar_border(c, r, panel, f,
+                                     layout::Orientation::horizontal);
        }},
   };
 }
@@ -286,7 +290,7 @@ inline std::vector<LookCall> every_added_look_call(
          const gfx::Rect bar{r.x0, r.y1 - 16, r.x1, r.y1};
          const gfx::Rect thumb{r.x0 + 20, bar.y0, r.x0 + 60, bar.y1};
          look.draw_overlay_scroll_bar(c, bar, thumb, panel, f,
-                                      BOrientation::Horizontal, 1);
+                                      layout::Orientation::horizontal, 1);
        }},
       {"DrawMenuShadow",
        [&look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
@@ -305,9 +309,10 @@ inline std::vector<LookCall> every_added_look_call(
       {"DrawColumnTitleSeparator",
        [=, &look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
          look.draw_column_title_separator(c, r, panel, panel,
-                                          BOrientation::Horizontal);
+                                          layout::Orientation::horizontal);
          look.draw_column_title_separator(c, {r.x0 + 40, r.y0, r.x0 + 41, r.y1},
-                                          panel, panel, BOrientation::Vertical);
+                                          panel, panel,
+                                          layout::Orientation::vertical);
        }},
       {"DrawSortIndicator",
        [=, &look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {

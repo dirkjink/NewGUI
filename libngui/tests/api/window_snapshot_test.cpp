@@ -31,12 +31,13 @@ using namespace std::chrono_literals;
 
 // A window of 120 × 80 with a view, on the pixel backend.
 Messenger OpenWindow() {
-  auto window = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Shot",
-                                          BWindowLook::Titled);
-  (void)window->UseBackend(std::make_unique<PixelBackend>());
-  window->AddChild(std::make_unique<BView>(
-      gfx::Rect{10, 20, 60, 50}, "inner", kFollowLeftTop, BViewFlag::WillDraw));
-  window->Show();
+  auto window = std::make_unique<Window>(gfx::Rect{50, 50, 170, 130}, "Shot",
+                                         WindowLook::titled);
+  (void)window->use_backend(std::make_unique<PixelBackend>());
+  window->add_child(std::make_unique<View>(gfx::Rect{10, 20, 60, 50}, "inner",
+                                           follow_left_top,
+                                           ViewFlag::will_draw));
+  window->show();
   return *Looper::run(std::move(window));
 }
 
@@ -73,29 +74,29 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   WindowRef ref = driver.window("Shot");
 
   // When
-  const auto whole = BWindow::Snapshot(window).get();
-  BSnapshotOptions twice;
+  const auto whole = Window::snapshot(window).get();
+  ngui::SnapshotOptions twice;
   twice.scale = 2;
-  const auto doubled = BWindow::Snapshot(window, twice).get();
-  BSnapshotOptions part;
+  const auto doubled = Window::snapshot(window, twice).get();
+  ngui::SnapshotOptions part;
   part.area = gfx::Rect{10, 10, 40, 30};
   const auto area = ref.snapshot(part);
   const auto shown = ref.capture_frame();
   gfx::Size viewSize{0, 0};
   (void)ref.find("inner").run(
-      [&](BView& view) { viewSize = SizeOf(view.Snapshot()); });
-  BSnapshotOptions empty;
+      [&](View& view) { viewSize = SizeOf(view.snapshot()); });
+  ngui::SnapshotOptions empty;
   empty.area = gfx::Rect{10, 10, 10, 30};
   const auto emptyArea = ref.snapshot(empty);
-  BSnapshotOptions unknown;
+  ngui::SnapshotOptions unknown;
   unknown.backend = "nonexistent";
   const auto unknownBackend = ref.snapshot(unknown);
-  BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
-  const auto withoutWindow = loose.Snapshot();
+  View loose({0, 0, 10, 10}, "loose", follow_left_top, ViewFlag::will_draw);
+  const auto withoutWindow = loose.snapshot();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  const auto gone = BWindow::Snapshot(window).get();
-  const auto goneFrame = BWindow::CaptureFrame(window).get();
+  const auto gone = Window::snapshot(window).get();
+  const auto goneFrame = Window::capture_frame(window).get();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -124,22 +125,22 @@ constexpr std::uint32_t kShootSelf = four_char_code("SELF");
 // capture and recording through its messenger on kShootSelf and answers
 // with the snapshot's size and whether the others returned a value or an
 // error.
-class SelfShotWindow : public BWindow {
+class SelfShotWindow : public Window {
  public:
   SelfShotWindow()
-      : BWindow(gfx::Rect{50, 50, 170, 130}, "Self", BWindowLook::Titled) {
-    (void)UseBackend(std::make_unique<PixelBackend>());
+      : Window(gfx::Rect{50, 50, 170, 130}, "Self", WindowLook::titled) {
+    (void)use_backend(std::make_unique<PixelBackend>());
   }
 
   void message_received(Message* message) override {
     if (message->what != kShootSelf) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     const Messenger self(this);
-    const auto shot = BWindow::Snapshot(self).get();
-    const auto frame = BWindow::CaptureFrame(self).get();
-    const auto recording = BWindow::Record(self).get();
+    const auto shot = Window::snapshot(self).get();
+    const auto frame = Window::capture_frame(self).get();
+    const auto recording = Window::record(self).get();
     Message reply(msg_reply);
     (void)reply.add_size(
         "snapshot", shot.has_value() ? shot->bounds().size() : gfx::Size{0, 0});
@@ -152,8 +153,8 @@ class SelfShotWindow : public BWindow {
 };
 
 TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
-  // What is tested: A window of 120 × 80 calls the static Snapshot(),
-  // CaptureFrame() and Record() with its own messenger while it handles
+  // What is tested: A window of 120 × 80 calls the static snapshot(),
+  // capture_frame() and record() with its own messenger while it handles
   // a message, and waits for their results.
   // Success criteria: The window answers within 5 s: a snapshot of
   // 120 × 80, a recording, and a capture or not_found (no frame shown).
@@ -182,7 +183,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
 
 TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   // What is tested: A window of 120 × 80 with a common message filter
-  // that calls the static Snapshot(), CaptureFrame() and Record() with
+  // that calls the static snapshot(), capture_frame() and record() with
   // the window's messenger for kShootSelf, waits for their results,
   // answers and skips the message.
   // Success criteria: The window answers within 5 s: a snapshot of
@@ -195,15 +196,15 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  auto owned = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Filter",
-                                         BWindowLook::Titled);
-  (void)owned->UseBackend(std::make_unique<PixelBackend>());
+  auto owned = std::make_unique<Window>(gfx::Rect{50, 50, 170, 130}, "Filter",
+                                        WindowLook::titled);
+  (void)owned->use_backend(std::make_unique<PixelBackend>());
   const Messenger self(owned.get());
   (void)owned->add_common_filter(std::make_unique<MessageFilter>(
       kShootSelf, [self](Message* message, Handler**, MessageFilter*) {
-        const auto shot = BWindow::Snapshot(self).get();
-        const auto frame = BWindow::CaptureFrame(self).get();
-        const auto recording = BWindow::Record(self).get();
+        const auto shot = Window::snapshot(self).get();
+        const auto frame = Window::capture_frame(self).get();
+        const auto recording = Window::record(self).get();
         Message reply(msg_reply);
         (void)reply.add_size("snapshot", shot.has_value()
                                              ? shot->bounds().size()
@@ -233,7 +234,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
 
 TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   // What is tested: Recordings of the window of 120 × 80 for an export
-  // (Record()): the whole window from the test thread, an area of 30 × 20,
+  // (record()): the whole window from the test thread, an area of 30 × 20,
   // the view of 50 × 30 on the window's thread; each rendered by the pixel
   // backend at scale 1 and set against the window's snapshot; the errors
   // of an empty area, an unknown backend, a view without a window and a
@@ -258,30 +259,30 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   PixelBackend pixels;
 
   // When
-  const auto whole = BWindow::Record(window).get();
-  const auto wholeShot = BWindow::Snapshot(window).get();
-  BSnapshotOptions part;
+  const auto whole = Window::record(window).get();
+  const auto wholeShot = Window::snapshot(window).get();
+  ngui::SnapshotOptions part;
   part.area = gfx::Rect{10, 10, 40, 30};
-  const auto area = BWindow::Record(window, part).get();
-  const auto areaShot = BWindow::Snapshot(window, part).get();
+  const auto area = Window::record(window, part).get();
+  const auto areaShot = Window::snapshot(window, part).get();
   gfx::Rect viewBounds;
-  (void)driver.window("Shot").find("inner").run([&](BView& view) {
-    const auto recorded = view.Record();
+  (void)driver.window("Shot").find("inner").run([&](View& view) {
+    const auto recorded = view.record();
     if (recorded.has_value()) {
       viewBounds = (*recorded)->bounds();
     }
   });
-  BSnapshotOptions empty;
+  ngui::SnapshotOptions empty;
   empty.area = gfx::Rect{10, 10, 10, 30};
-  const auto emptyArea = BWindow::Record(window, empty).get();
-  BSnapshotOptions unknown;
+  const auto emptyArea = Window::record(window, empty).get();
+  ngui::SnapshotOptions unknown;
   unknown.backend = "nonexistent";
-  const auto unknownBackend = BWindow::Record(window, unknown).get();
-  BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
-  const auto withoutWindow = loose.Record();
+  const auto unknownBackend = Window::record(window, unknown).get();
+  View loose({0, 0, 10, 10}, "loose", follow_left_top, ViewFlag::will_draw);
+  const auto withoutWindow = loose.record();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  const auto gone = BWindow::Record(window).get();
+  const auto gone = Window::record(window).get();
   text::TextSystem::set_default(nullptr);
 
   // Then

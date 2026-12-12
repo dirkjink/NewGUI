@@ -42,8 +42,8 @@ ControlStateFlags ControlLook::flags(const widgets::Control& control) const {
     flags |= ControlState::disabled;
   }
 
-  if (control.IsFocus() && control.Window() != nullptr &&
-      control.Window()->IsActive()) {
+  if (control.is_focus() && control.window() != nullptr &&
+      control.window()->is_active()) {
     flags |= ControlState::focused;
   }
 
@@ -58,8 +58,8 @@ ControlStateFlags ControlLook::flags(const widgets::Control& control) const {
       break;
   }
 
-  if (control.Parent() != nullptr &&
-      control.Parent()->Flags().has(BViewFlag::DrawOnChildren)) {
+  if (control.parent() != nullptr &&
+      control.parent()->flags().has(ViewFlag::draw_on_children)) {
     // In this constellation, assume we want to render the control
     // against the already existing view contents of the parent view.
     flags |= ControlState::blend_frame;
@@ -105,7 +105,8 @@ void ControlLook::draw_tab_content_frame(DrawContext& context, gfx::Rect& rect,
 }
 
 std::optional<gfx::Size> ControlLook::slider_thumb_size(
-    const text::TextSystem& /* text*/, BOrientation /* orientation*/) const {
+    const text::TextSystem& /* text*/,
+    layout::Orientation /* orientation*/) const {
   return std::nullopt;
 }
 
@@ -133,10 +134,11 @@ void ControlLook::draw_switch(DrawContext& context, gfx::Rect& rect,
   const gfx::Color fill =
       on ? context.palette.get(ColorRole::control_mark) : track;
   draw_slider_bar(context, bar, base, fill, track, on ? 1.0f : 0.0f, flags,
-                  BOrientation::Horizontal);
+                  layout::Orientation::horizontal);
   gfx::Rect thumb = on ? gfx::Rect{rect.x1 - height, rect.y0, rect.x1, rect.y1}
                        : gfx::Rect{rect.x0, rect.y0, rect.x0 + height, rect.y1};
-  draw_slider_thumb(context, thumb, base, flags, BOrientation::Horizontal);
+  draw_slider_thumb(context, thumb, base, flags,
+                    layout::Orientation::horizontal);
 }
 
 bool ControlLook::scroll_bars_overlay() const { return false; }
@@ -145,7 +147,7 @@ void ControlLook::draw_overlay_scroll_bar(DrawContext& context,
                                           gfx::Rect /* bar*/, gfx::Rect thumb,
                                           const gfx::Color& base,
                                           ControlStateFlags flags,
-                                          BOrientation orientation,
+                                          layout::Orientation orientation,
                                           float opacity) const {
   // without a style of its own the thumb as it is, while shown at all
   if (opacity > 0) {
@@ -236,13 +238,11 @@ void ControlLook::draw_column_title_background(DrawContext& context,
   draw_button_background(context, rect, base, flags);
 }
 
-void ControlLook::draw_column_title_separator(DrawContext& context,
-                                              gfx::Rect rect,
-                                              const gfx::Color& line,
-                                              const gfx::Color& light,
-                                              BOrientation orientation) const {
+void ControlLook::draw_column_title_separator(
+    DrawContext& context, gfx::Rect rect, const gfx::Color& line,
+    const gfx::Color& light, layout::Orientation orientation) const {
   gfx::Canvas& canvas = context.canvas;
-  if (orientation == BOrientation::Horizontal) {
+  if (orientation == layout::Orientation::horizontal) {
     canvas.fill_rect({rect.x0, rect.y1 - 1, rect.x1, rect.y1}, {.color = line});
     return;
   }

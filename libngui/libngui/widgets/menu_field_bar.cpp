@@ -7,10 +7,10 @@
  * Ported from Haiku: src/kits/interface/BMCPrivate.cpp (commit
  * b1d497bb69), _BMCMenuBar_, without archiving. NewGUI:
  * - _BMCFilter_ (a mouse down on the bar goes to the menu field) is
- *   MouseDown().
- * - Draw() does not resize the bar (Haiku corrected its width there in
- *   frame mode); MenuField::FrameResized() keeps a fixed bar's width.
- * - FrameResized() invalidates the whole menu field instead of its edges.
+ *   mouse_down().
+ * - draw() does not resize the bar (Haiku corrected its width there in
+ *   frame mode); MenuField::frame_resized() keeps a fixed bar's width.
+ * - frame_resized() invalidates the whole menu field instead of its edges.
  * - No 'TICK' message (no MessageRunner sends it).
  *
  * Authors (Haiku):
@@ -40,7 +40,7 @@ constexpr float pop_up_indicator_width = 13.0f;
 
 MenuFieldBar::MenuFieldBar(gfx::Rect frame, bool fixed_size,
                            widgets::MenuField* menu_field)
-    : widgets::MenuBar(frame, "_mc_mb_", kFollowLeftTop,
+    : widgets::MenuBar(frame, "_mc_mb_", follow_left_top,
                        widgets::MenuLayout::in_row, !fixed_size),
       menu_field_(menu_field),
       fixed_size_(fixed_size) {
@@ -54,72 +54,72 @@ MenuFieldBar::MenuFieldBar(widgets::MenuField* menu_field)
   init();
 }
 
-void MenuFieldBar::AttachedToWindow() {
-  menu_field_ = static_cast<widgets::MenuField*>(Parent());
+void MenuFieldBar::attached_to_window() {
+  menu_field_ = static_cast<widgets::MenuField*>(parent());
 
-  // Don't cause the KeyMenuBar to change by being attached
-  widgets::MenuBar* menu_bar = Window()->KeyMenuBar();
-  widgets::MenuBar::AttachedToWindow();
-  Window()->SetKeyMenuBar(menu_bar);
+  // Don't cause the key_menu_bar to change by being attached
+  widgets::MenuBar* menu_bar = window()->key_menu_bar();
+  widgets::MenuBar::attached_to_window();
+  window()->set_key_menu_bar(menu_bar);
 
-  if (fixed_size_ && !Flags().has(BViewFlag::SupportsLayout)) {
-    SetResizingMode({BHorizontalFollow::LeftRight, BVerticalFollow::Top});
+  if (fixed_size_ && !flags().has(ViewFlag::supports_layout)) {
+    set_resizing_mode({HorizontalFollow::left_right, VerticalFollow::top});
   }
 }
 
-void MenuFieldBar::Draw(look::DrawContext& context) {
+void MenuFieldBar::draw(look::DrawContext& context) {
   (void)relayout_if_needed();
 
-  gfx::Rect rect(Bounds());
+  gfx::Rect rect(bounds());
   look::ControlStateFlags flags;
   if (!is_enabled()) {
     flags |= look::ControlState::disabled;
   }
-  if (IsFocus()) {
+  if (is_focus()) {
     flags |= look::ControlState::focused;
   }
   if (is_inside_) {
     flags |= look::ControlState::hover;
   }
 
-  Look().draw_menu_field_background(
+  look().draw_menu_field_background(
       context, rect, context.palette.get(look::ColorRole::control_background),
       show_pop_up_marker_, flags);
 
   draw_items(context);
 }
 
-void MenuFieldBar::MouseDown(gfx::Point where) {
+void MenuFieldBar::mouse_down(gfx::Point where) {
   // Haiku's _BMCFilter_: the menu field handles it.
   if (menu_field_ != nullptr) {
-    menu_field_->MouseDown(ConvertToParent(where));
+    menu_field_->mouse_down(convert_to_parent(where));
   }
 }
 
-void MenuFieldBar::MouseMoved(gfx::Point where, BMouseTransit transit,
-                              const Message* /* dragMessage*/) {
-  bool inside = transit != BMouseTransit::Exited && Bounds().contains(where);
+void MenuFieldBar::mouse_moved(gfx::Point where, MouseTransit transit,
+                               const Message* /* dragged*/) {
+  bool inside = transit != MouseTransit::exited && bounds().contains(where);
   if (inside != is_inside_) {
     is_inside_ = inside;
-    Invalidate();
+    invalidate();
   }
 }
 
-void MenuFieldBar::FrameResized(float width, float height) {
+void MenuFieldBar::frame_resized(float width, float height) {
   // we need to take care of cleaning up the parent menu field
-  if (Window() != nullptr && menu_field_ != nullptr) {
-    menu_field_->Invalidate();
+  if (window() != nullptr && menu_field_ != nullptr) {
+    menu_field_->invalidate();
   }
 
-  widgets::MenuBar::FrameResized(width, height);
+  widgets::MenuBar::frame_resized(width, height);
 }
 
-void MenuFieldBar::MakeFocus(bool focused) {
-  if (IsFocus() == focused) {
+void MenuFieldBar::make_focus(bool focused) {
+  if (is_focus() == focused) {
     return;
   }
 
-  widgets::MenuBar::MakeFocus(focused);
+  widgets::MenuBar::make_focus(focused);
 }
 
 void MenuFieldBar::set_max_content_width(float width) {
@@ -138,39 +138,39 @@ void MenuFieldBar::set_enabled(bool enabled) {
   widgets::MenuBar::set_enabled(enabled);
 }
 
-void MenuFieldBar::GetPreferredSize(float* width, float* height) {
-  widgets::MenuBar::GetPreferredSize(width, height);
+void MenuFieldBar::get_preferred_size(float* width, float* height) {
+  widgets::MenuBar::get_preferred_size(width, height);
   // NewGUI: the look may set the menu field's height (18.13)
   if (height != nullptr) {
-    if (const std::optional<float> look_height = Look().control_height(
+    if (const std::optional<float> look_height = look().control_height(
             look::ControlKind::menu_field, text::TextSystem::get_default())) {
       *height = std::max(0.0f, *look_height - 2 * menu_field_margin);
     }
   }
 }
 
-gfx::Size MenuFieldBar::MinSize() {
+gfx::Size MenuFieldBar::min_size() {
   gfx::Size size;
-  GetPreferredSize(&size.w, &size.h);
+  get_preferred_size(&size.w, &size.h);
   if (show_pop_up_marker_) {
     // account for popup indicator + a few pixels margin
     size.w += pop_up_indicator_width;
   }
 
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
 
-gfx::Size MenuFieldBar::MaxSize() {
+gfx::Size MenuFieldBar::max_size() {
   // The maximum width of a normal MenuBar is unlimited, but we want it
   // limited.
   gfx::Size size;
-  GetPreferredSize(&size.w, &size.h);
+  get_preferred_size(&size.w, &size.h);
 
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_max_size(), size);
 }
 
 void MenuFieldBar::init() {
-  SetFlags(Flags() | BViewFlag::FrameEvents | BViewFlag::FullUpdateOnResize);
+  set_flags(flags() | ViewFlag::frame_events | ViewFlag::full_update_on_resize);
   set_border(widgets::MenuBarBorder::contents);
 
   float left, top, right, bottom;
@@ -182,13 +182,13 @@ void MenuFieldBar::init() {
   top++;
   bottom--;
 
-  left = right = Look().default_label_spacing(text::TextSystem::get_default());
+  left = right = look().default_label_spacing(text::TextSystem::get_default());
   set_item_margins(left, top,
                    right + (show_pop_up_marker_ ? pop_up_indicator_width : 0),
                    bottom);
 }
 
-void MenuFieldBar::GetAccessibleInfo(
+void MenuFieldBar::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
   if (info != nullptr) {
     info->role = accessibility::AccessibleRole::none;

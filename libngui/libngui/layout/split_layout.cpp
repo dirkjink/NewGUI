@@ -64,7 +64,7 @@ class SplitLayout::SplitterItem : public LayoutItem {
 
   gfx::Size min_size() override {
     // NewGUI: pixel counts
-    if (layout_->orientation() == BOrientation::Horizontal) {
+    if (layout_->orientation() == layout::Orientation::horizontal) {
       return {layout_->splitter_size(), 0};
     } else {
       return {0, layout_->splitter_size()};
@@ -72,7 +72,7 @@ class SplitLayout::SplitterItem : public LayoutItem {
   }
 
   gfx::Size max_size() override {
-    if (layout_->orientation() == BOrientation::Horizontal) {
+    if (layout_->orientation() == layout::Orientation::horizontal) {
       return {layout_->splitter_size(), size_unlimited};
     } else {
       return {size_unlimited, layout_->splitter_size()};
@@ -81,8 +81,9 @@ class SplitLayout::SplitterItem : public LayoutItem {
 
   gfx::Size preferred_size() override { return min_size(); }
 
-  BAlignment alignment() override {
-    return {BHorizontalAlignment::Center, BVerticalAlignment::Middle};
+  layout::Alignment alignment() override {
+    return {layout::HorizontalAlignment::center,
+            layout::VerticalAlignment::middle};
   }
 
   void set_explicit_min_size(gfx::Size /* size*/) override {
@@ -97,7 +98,7 @@ class SplitLayout::SplitterItem : public LayoutItem {
     // not allowed
   }
 
-  void set_explicit_alignment(BAlignment /* alignment*/) override {
+  void set_explicit_alignment(layout::Alignment /* alignment*/) override {
     // not allowed
   }
 
@@ -118,7 +119,7 @@ class SplitLayout::SplitterItem : public LayoutItem {
 
 // #pragma mark -
 
-SplitLayout::SplitLayout(BOrientation orientation, float spacing)
+SplitLayout::SplitLayout(layout::Orientation orientation, float spacing)
     : orientation_(orientation), spacing_(spacing) {}
 
 SplitLayout::~SplitLayout() {}
@@ -160,9 +161,9 @@ void SplitLayout::set_spacing(float spacing) {
   }
 }
 
-BOrientation SplitLayout::orientation() const { return orientation_; }
+layout::Orientation SplitLayout::orientation() const { return orientation_; }
 
-void SplitLayout::set_orientation(BOrientation orientation) {
+void SplitLayout::set_orientation(layout::Orientation orientation) {
   if (orientation != orientation_) {
     orientation_ = orientation;
 
@@ -180,12 +181,12 @@ void SplitLayout::set_splitter_size(float size) {
   }
 }
 
-LayoutItem* SplitLayout::add_view(std::unique_ptr<BView> child, float weight) {
+LayoutItem* SplitLayout::add_view(std::unique_ptr<View> child, float weight) {
   return add_view(-1, std::move(child), weight);
 }
 
 LayoutItem* SplitLayout::add_view(std::int32_t index,
-                                  std::unique_ptr<BView> child, float weight) {
+                                  std::unique_ptr<View> child, float weight) {
   LayoutItem* item = add_view(index, std::move(child));
   if (item) {
     set_item_weight(item, weight);
@@ -240,7 +241,7 @@ void SplitLayout::set_item_weight(std::int32_t index, float weight,
     if (found != visible_items_.end()) {
       const auto visible_index =
           static_cast<std::int32_t>(found - visible_items_.begin());
-      if (orientation_ == BOrientation::Horizontal) {
+      if (orientation_ == layout::Orientation::horizontal) {
         horizontal_layouter_->set_weight(visible_index, weight);
       } else {
         vertical_layouter_->set_weight(visible_index, weight);
@@ -313,7 +314,7 @@ gfx::Size SplitLayout::base_preferred_size() {
   return add_insets(preferred_);
 }
 
-BAlignment SplitLayout::base_alignment() {
+layout::Alignment SplitLayout::base_alignment() {
   return AbstractLayout::base_alignment();
 }
 
@@ -346,7 +347,7 @@ void SplitLayout::layout_invalidated(bool /* children*/) {
 }
 
 void SplitLayout::do_layout() {
-  // NewGUI: a frame hook (FrameMoved(), FrameResized()) of an item may add
+  // NewGUI: a frame hook (frame_moved(), frame_resized()) of an item may add
   // or remove items, and a layout in progress takes no invalidation. When
   // the count changed, the layout is computed anew and the items are
   // placed again, in max_layout_passes passes at most.
@@ -392,7 +393,7 @@ bool SplitLayout::place_items() {
   float x_spacing = 0;
   float y_spacing = 0;
   const float gap = spacing();
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     splitter_width = splitter_size_;
     splitter_height = size.h;
     x_spacing = gap;
@@ -419,7 +420,7 @@ bool SplitLayout::place_items() {
                    y_offset + splitter_height},
                   true);
 
-      if (orientation_ == BOrientation::Horizontal) {
+      if (orientation_ == layout::Orientation::horizontal) {
         x_offset += splitter_width + x_spacing;
       } else {
         y_offset += splitter_height + y_spacing;
@@ -445,7 +446,7 @@ bool SplitLayout::place_items() {
     layout_item(item, {x_offset, y_offset, x_offset + width, y_offset + height},
                 true);
 
-    if (orientation_ == BOrientation::Horizontal) {
+    if (orientation_ == layout::Orientation::horizontal) {
       x_offset += width + x_spacing;
     } else {
       y_offset += height + y_spacing;
@@ -477,14 +478,14 @@ bool SplitLayout::start_dragging_splitter(gfx::Point point) {
   // Things shouldn't be draggable, if we have a >= max layout.
   const gfx::Rect area = layout_area();
   gfx::Size size = subtract_insets({area.width(), area.height()});
-  if ((orientation_ == BOrientation::Horizontal && size.w >= max_.w) ||
-      (orientation_ == BOrientation::Vertical && size.h >= max_.h)) {
+  if ((orientation_ == layout::Orientation::horizontal && size.w >= max_.w) ||
+      (orientation_ == layout::Orientation::vertical && size.h >= max_.h)) {
     return false;
   }
 
   std::int32_t index = -1;
   if (splitter_item_at(point, &index) != nullptr) {
-    dragging_start_point_ = owner()->ConvertToScreen(point);
+    dragging_start_point_ = owner()->convert_to_screen(point);
     dragging_start_value_ = splitter_value(index);
     dragging_current_value_ = dragging_start_value_;
     dragging_splitter_index_ = index;
@@ -500,10 +501,10 @@ bool SplitLayout::drag_splitter(gfx::Point point) {
     return false;
   }
 
-  point = owner()->ConvertToScreen(point);
+  point = owner()->convert_to_screen(point);
 
   std::int32_t value_diff;
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     value_diff = std::int32_t(point.x - dragging_start_point_.x);
   } else {
     value_diff = std::int32_t(point.y - dragging_start_point_.y);
@@ -604,7 +605,7 @@ void SplitLayout::get_splitter_value_range(std::int32_t index,
   // NewGUI: pixel counts (Haiku: distances + 1), within [0,
   // size_unlimited] as the layouters count them (Haiku cast to int32)
   const std::int32_t unlimited = (std::int32_t)size_unlimited;
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     range.previous_min = layouter_size(previous_info->min.w);
     range.previous_max = layouter_size(previous_info->max.w, unlimited);
     range.previous_size = layouter_size(previous_info->layout_frame.width());
@@ -632,7 +633,7 @@ void SplitLayout::get_splitter_value_range(std::int32_t index,
 std::int32_t SplitLayout::splitter_value(std::int32_t index) const {
   ItemLayoutInfo* info = item_layout_info(item_at(index));
   if (info && info->is_visible) {
-    if (orientation_ == BOrientation::Horizontal) {
+    if (orientation_ == layout::Orientation::horizontal) {
       return (std::int32_t)info->layout_frame.width() + (std::int32_t)spacing();
     } else {
       return (std::int32_t)info->layout_frame.height() +
@@ -688,8 +689,8 @@ void SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
   item->align_in_frame(info->layout_frame);
 
   // if the item became visible, we need to update its internal layout
-  if (visibility_changed &&
-      (orientation_ != BOrientation::Horizontal || !has_height_for_width())) {
+  if (visibility_changed && (orientation_ != layout::Orientation::horizontal ||
+                             !has_height_for_width())) {
     item->relayout(true);
   }
 }
@@ -849,7 +850,7 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
 
   // NewGUI: half-open frames
   gfx::Rect splitter_frame(splitter_info->layout_frame);
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     // horizontal layout
     // previous item
     float left = splitter_frame.x0 + (float)base_offset;
@@ -885,8 +886,8 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
   previous_info->is_visible = !previous_collapsed;
   next_info->is_visible = !next_collapsed;
 
-  bool height_for_width =
-      (orientation_ == BOrientation::Horizontal && has_height_for_width());
+  bool height_for_width = (orientation_ == layout::Orientation::horizontal &&
+                           has_height_for_width());
 
   // If the item visibility is to be changed, we need to update the splitter
   // values now, since the visibility change will cause an invalidation.
@@ -927,7 +928,7 @@ void SplitLayout::update_splitter_weights() {
   std::int32_t count = count_items();
   for (std::int32_t i = 0; i < count; i++) {
     float weight;
-    if (orientation_ == BOrientation::Horizontal) {
+    if (orientation_ == layout::Orientation::horizontal) {
       weight = item_layout_info(item_at(i))->layout_frame.width();
     } else {
       weight = item_layout_info(item_at(i))->layout_frame.height();
@@ -940,7 +941,7 @@ void SplitLayout::update_splitter_weights() {
   // layout_items() will use the correct values. But, if our orientation is
   // vertical, the cached height for width info needs to be flushed, or the
   // obsolete cached values will be used.
-  if (orientation_ == BOrientation::Vertical) {
+  if (orientation_ == layout::Orientation::vertical) {
     invalidate_cached_height_for_width();
   }
 }
@@ -977,7 +978,7 @@ void SplitLayout::validate_min_max() {
   std::unique_ptr<Layouter> item_layouter =
       std::make_unique<SimpleLayouter>(item_count, 0.0f);
 
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     horizontal_layouter_ = std::move(item_layouter);
     vertical_layouter_ = std::make_unique<OneElementLayouter>();
   } else {
@@ -1122,7 +1123,7 @@ gfx::Size SplitLayout::add_insets(gfx::Size size) {
   size.h = LayoutUtils::add_distances(size.h, top_inset() + bottom_inset());
 
   float spacing = splitter_space();
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     size.w = LayoutUtils::add_distances(size.w, spacing);
   } else {
     size.h = LayoutUtils::add_distances(size.h, spacing);
@@ -1134,7 +1135,7 @@ gfx::Size SplitLayout::add_insets(gfx::Size size) {
 void SplitLayout::add_insets(float* min_height, float* max_height,
                              float* preferred_height) {
   float insets = top_inset() + bottom_inset();
-  if (orientation_ == BOrientation::Vertical) {
+  if (orientation_ == layout::Orientation::vertical) {
     insets += splitter_space();
   }
   if (min_height) {
@@ -1155,7 +1156,7 @@ gfx::Size SplitLayout::subtract_insets(gfx::Size size) {
       LayoutUtils::subtract_distances(size.h, top_inset() + bottom_inset());
 
   float spacing = splitter_space();
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     size.w = LayoutUtils::subtract_distances(size.w, spacing);
   } else {
     size.h = LayoutUtils::subtract_distances(size.h, spacing);

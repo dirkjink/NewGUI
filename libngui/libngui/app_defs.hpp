@@ -95,7 +95,7 @@ inline constexpr std::uint32_t msg_mouse_up = four_char_code("_MUP");
 inline constexpr std::uint32_t msg_mouse_moved = four_char_code("_MMV");
 
 /*! The mouse rested (B_MOUSE_IDLE): no movement for the tooltip show delay
-    (ToolTipManager::show_delay()) since it last moved. BWindow sends it to
+    (ToolTipManager::show_delay()) since it last moved. Window sends it to
     the view under the mouse, with "where" in the view's coordinates; the
     view shows its tooltip. Once per rest, as Haiku's app_server. */
 inline constexpr std::uint32_t msg_mouse_idle = four_char_code("_MSI");
@@ -107,8 +107,8 @@ inline constexpr std::uint32_t msg_mouse_wheel_changed = four_char_code("_MWC");
 /*! A key went down (B_KEY_DOWN): "key" (int32, the key code), "bytes"
     (string, the UTF-8 text it types, may be empty), "modifiers" (int32),
     "be:key_repeat" (int32, how often it repeated). The key code is the key's
-    USB HID usage ID (keys::kMenuKeyCode ...), 0 if unknown; the modifier
-    bits are BModifier's. */
+    USB HID usage ID (keys::menu_key_code ...), 0 if unknown; the modifier
+    bits are Modifier's. */
 inline constexpr std::uint32_t msg_key_down = four_char_code("_KYD");
 
 /*! A key went up (B_KEY_UP): "key", "bytes", "modifiers". */
@@ -128,13 +128,13 @@ inline constexpr std::uint32_t msg_window_moved = four_char_code("_WMV");
 inline constexpr std::uint32_t msg_window_activated = four_char_code("_ACT");
 
 /*! The window was minimized or brought back (B_MINIMIZE): the bool
-    "minimize"; from the window system, to BWindow::Minimize(). */
+    "minimize"; from the window system, to Window::minimize(). */
 inline constexpr std::uint32_t msg_minimize = four_char_code("_WMN");
 
 /*! The screen of a window changed (B_SCREEN_CHANGED): the window moved to
     another one, or its size or scale changed. The rect "frame" (the
     screen on the desktop, logical pixels) and the float "scale"; from the
-    window system, to BWindow::ScreenChanged(). */
+    window system, to Window::screen_changed(). */
 inline constexpr std::uint32_t msg_screen_changed = four_char_code("_SCH");
 
 /*! The application became active or inactive (B_APP_ACTIVATED, the same

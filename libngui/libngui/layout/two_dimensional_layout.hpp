@@ -41,7 +41,8 @@ class NGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   /*!< The insets, spacing constants resolved; each
        pointer may be nullptr. */
 
-  void align_layout_with(TwoDimensionalLayout* other, BOrientation orientation);
+  void align_layout_with(TwoDimensionalLayout* other,
+                         layout::Orientation orientation);
   /*!< Lays out its columns (Horizontal) or rows
        (Vertical) together with \a other's, so that they
        line up, also across views. */
@@ -53,7 +54,7 @@ class NGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   gfx::Size base_preferred_size() override;
   /*!< The items' preferred sizes, with spacing and
        insets. */
-  BAlignment base_alignment() override;
+  layout::Alignment base_alignment() override;
   /*!< Full width and height. */
   bool has_height_for_width() override;
   /*!< Whether an item has height for width. */
@@ -92,7 +93,7 @@ class NGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   gfx::Size subtract_insets(gfx::Size size);
   /*!< \a size without the insets. */
 
-  virtual void prepare_items(BOrientation orientation);
+  virtual void prepare_items(layout::Orientation orientation);
   /*!< Before the constraints of \a orientation are
        asked for. */
   virtual bool has_multi_column_items();
@@ -105,7 +106,7 @@ class NGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   virtual std::int32_t internal_count_rows() = 0;
   /*!< The number of rows. */
   virtual void get_column_row_constraints(
-      BOrientation orientation, std::int32_t index,
+      layout::Orientation orientation, std::int32_t index,
       ColumnRowConstraints* constraints) = 0;
   /*!< The constraints of column or row \a index. */
   virtual void get_item_dimensions(LayoutItem* item,

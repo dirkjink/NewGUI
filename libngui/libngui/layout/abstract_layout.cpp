@@ -28,8 +28,8 @@ struct AbstractLayout::Proxy {
   virtual gfx::Size preferred_size() const = 0;
   virtual void set_preferred_size(const gfx::Size&) = 0;
 
-  virtual BAlignment alignment() const = 0;
-  virtual void set_alignment(const BAlignment&) = 0;
+  virtual layout::Alignment alignment() const = 0;
+  virtual void set_alignment(const layout::Alignment&) = 0;
 
   virtual gfx::Rect frame() const = 0;
   virtual void set_frame(const gfx::Rect& frame) = 0;
@@ -53,9 +53,9 @@ struct AbstractLayout::DataProxy : Proxy {
     explicit_preferred = preferred;
   }
 
-  BAlignment alignment() const override { return explicit_alignment; }
+  layout::Alignment alignment() const override { return explicit_alignment; }
 
-  void set_alignment(const BAlignment& align) override {
+  void set_alignment(const layout::Alignment& align) override {
     explicit_alignment = align;
   }
 
@@ -70,49 +70,51 @@ struct AbstractLayout::DataProxy : Proxy {
   gfx::Size explicit_min = unset_size;
   gfx::Size explicit_max = unset_size;
   gfx::Size explicit_preferred = unset_size;
-  BAlignment explicit_alignment;
+  layout::Alignment explicit_alignment;
   gfx::Rect area = {-1, -1, 0, 0};
   bool visible = true;
 };
 
 struct AbstractLayout::ViewProxy : Proxy {
-  explicit ViewProxy(BView* target) : view(target) {}
+  explicit ViewProxy(View* target) : view(target) {}
 
-  gfx::Size min_size() const override { return view->ExplicitMinSize(); }
+  gfx::Size min_size() const override { return view->explicit_min_size(); }
 
   void set_min_size(const gfx::Size& min) override {
-    view->SetExplicitMinSize(min);
+    view->set_explicit_min_size(min);
   }
 
-  gfx::Size max_size() const override { return view->ExplicitMaxSize(); }
+  gfx::Size max_size() const override { return view->explicit_max_size(); }
 
   void set_max_size(const gfx::Size& max) override {
-    view->SetExplicitMaxSize(max);
+    view->set_explicit_max_size(max);
   }
 
   gfx::Size preferred_size() const override {
-    return view->ExplicitPreferredSize();
+    return view->explicit_preferred_size();
   }
 
   void set_preferred_size(const gfx::Size& preferred) override {
-    view->SetExplicitPreferredSize(preferred);
+    view->set_explicit_preferred_size(preferred);
   }
 
-  BAlignment alignment() const override { return view->ExplicitAlignment(); }
-
-  void set_alignment(const BAlignment& alignment) override {
-    view->SetExplicitAlignment(alignment);
+  layout::Alignment alignment() const override {
+    return view->explicit_alignment();
   }
 
-  gfx::Rect frame() const override { return view->Frame(); }
+  void set_alignment(const layout::Alignment& alignment) override {
+    view->set_explicit_alignment(alignment);
+  }
+
+  gfx::Rect frame() const override { return view->frame(); }
 
   void set_frame(const gfx::Rect& frame) override {
-    view->MoveTo(frame.left_top());
-    view->ResizeTo(frame.width(), frame.height());
+    view->move_to(frame.left_top());
+    view->resize_to(frame.width(), frame.height());
   }
 
   bool is_visible(bool ancestors_visible) const override {
-    int show_level = view->_HideLevel();
+    int show_level = view->hide_level();
     return (show_level - (ancestors_visible ? 0 : 1)) <= 0;
   }
 
@@ -120,13 +122,13 @@ struct AbstractLayout::ViewProxy : Proxy {
     // No need to check that we are not re-hiding, that is done
     // for us.
     if (visible) {
-      view->Show();
+      view->show();
     } else {
-      view->Hide();
+      view->hide();
     }
   }
 
-  BView* view;
+  View* view;
 };
 
 AbstractLayout::AbstractLayout()
@@ -147,7 +149,7 @@ gfx::Size AbstractLayout::preferred_size() {
                                    base_preferred_size());
 }
 
-BAlignment AbstractLayout::alignment() {
+layout::Alignment AbstractLayout::alignment() {
   return LayoutUtils::compose_alignment(explicit_data_->alignment(),
                                         base_alignment());
 }
@@ -164,7 +166,7 @@ void AbstractLayout::set_explicit_preferred_size(gfx::Size size) {
   explicit_data_->set_preferred_size(size);
 }
 
-void AbstractLayout::set_explicit_alignment(BAlignment alignment) {
+void AbstractLayout::set_explicit_alignment(layout::Alignment alignment) {
   explicit_data_->set_alignment(alignment);
 }
 
@@ -176,9 +178,9 @@ gfx::Size AbstractLayout::base_max_size() {
 
 gfx::Size AbstractLayout::base_preferred_size() { return {0, 0}; }
 
-BAlignment AbstractLayout::base_alignment() {
-  return {BHorizontalAlignment::UseFullWidth,
-          BVerticalAlignment::UseFullHeight};
+layout::Alignment AbstractLayout::base_alignment() {
+  return {layout::HorizontalAlignment::use_full_width,
+          layout::VerticalAlignment::use_full_height};
 }
 
 gfx::Rect AbstractLayout::frame() { return explicit_data_->frame(); }
@@ -206,7 +208,7 @@ void AbstractLayout::set_visible(bool visible) {
   }
 }
 
-void AbstractLayout::owner_changed(BView* /* was*/) {
+void AbstractLayout::owner_changed(View* /* was*/) {
   if (owner() != nullptr) {
     explicit_data_ = std::make_unique<ViewProxy>(owner());
   } else {
@@ -219,11 +221,11 @@ void AbstractLayout::ancestor_visibility_changed(bool shown) {
     return;
   }
 
-  if (BView* target = owner()) {
+  if (View* target = owner()) {
     if (shown) {
-      target->Show();
+      target->show();
     } else {
-      target->Hide();
+      target->hide();
     }
   }
   Layout::ancestor_visibility_changed(shown);

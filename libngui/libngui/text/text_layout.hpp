@@ -47,7 +47,7 @@ struct TextLayoutOptions {
        SetWordWrap()); otherwise only after line breaks. */
   float tab_width = 28;
   /*!< The distance of tab stops (Haiku's SetTabWidth()). */
-  BHorizontalAlignment alignment = BHorizontalAlignment::Left;
+  layout::HorizontalAlignment alignment = layout::HorizontalAlignment::left;
   /*!< Left, Center or Right (Haiku's SetAlignment()). */
   bool hide_text = false;
   /*!< Whether each character (code point) is measured

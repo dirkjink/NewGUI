@@ -70,37 +70,37 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info);
     passed on to its parents as well. Sizes are pixel counts, one more than
     Haiku's.
 */
-class NGUI_EXPORT ScrollBar : public BView {
+class NGUI_EXPORT ScrollBar : public View {
  public:
-  ScrollBar(gfx::Rect frame, std::string_view name, BView* target, float min,
-            float max, BOrientation direction);
+  ScrollBar(gfx::Rect frame, std::string_view name, View* target, float min,
+            float max, layout::Orientation direction);
   /*!< A scroll bar at \a frame for \a target (may be
        nullptr), following its parent's right or bottom
        side. */
-  ScrollBar(std::string_view name, BView* target, float min, float max,
-            BOrientation direction);
+  ScrollBar(std::string_view name, View* target, float min, float max,
+            layout::Orientation direction);
   /*!< A scroll bar for a layout. */
   ~ScrollBar() override;
   /*!< Stops scrolling its target. */
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< NewGUI: places the thumb for the window's look,
        which may have no arrows or lie over the content. */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< Border, arrows, background and thumb. */
-  void FrameResized(float width, float height) override;
+  void frame_resized(float width, float height) override;
   /*!< Moves the thumb to the new size. */
   void message_received(Message* message) override;
   /*!< The mouse wheel and the repeat of a held button. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Starts dragging the thumb or scrolling by a step. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Drags the thumb, or pauses a repeat outside its
        button. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Ends dragging or repeating. */
-  void WindowActivated(bool active) override;
+  void window_activated(bool active) override;
   /*!< Works only in an active window, as in Haiku. */
 
   void set_value(float value);
@@ -128,17 +128,17 @@ class NGUI_EXPORT ScrollBar : public BView {
   void get_steps(float* small_step, float* large_step) const;
   /*!< The steps; each pointer may be nullptr. */
 
-  void set_target(BView* target);
+  void set_target(View* target);
   /*!< The view it scrolls, or nullptr. */
   void set_target(std::string_view target_name);
   /*!< The view of its window named \a target_name; nothing
        happens without a window or such a view. */
-  BView* target() const;
+  View* target() const;
   /*!< The view it scrolls. */
 
-  void set_orientation(BOrientation direction);
+  void set_orientation(layout::Orientation direction);
   /*!< Horizontal or vertical. */
-  BOrientation orientation() const;
+  layout::Orientation orientation() const;
   /*!< Horizontal or vertical. */
 
   void set_border_highlighted(bool highlight);
@@ -149,22 +149,22 @@ class NGUI_EXPORT ScrollBar : public BView {
        (18.15): the style of its ScrollBarInfo, or the
        look's. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The look's scroll bar width across, the minimum
        along. */
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< Room for two arrows and two minimal thumbs. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< Unlimited along the bar. */
-  gfx::Size PreferredSize() override;
-  /*!< GetPreferredSize(). */
+  gfx::Size preferred_size() override;
+  /*!< get_preferred_size(). */
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role scroll_bar: the value in its range, the small step;
        increment and decrement. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /*!< Increment and Decrement by the small step. */
 
@@ -191,8 +191,8 @@ class NGUI_EXPORT ScrollBar : public BView {
   float large_step_ = 10.0f;
   float value_ = 0.0f;
   float proportion_ = 0.0f;
-  BView* target_ = nullptr;
-  BOrientation orientation_;
+  View* target_ = nullptr;
+  layout::Orientation orientation_;
 
   std::unique_ptr<Private> private_data_;
 };

@@ -68,7 +68,7 @@ enum class TypeCode : std::uint32_t {
   pointer = four_char_code("PNTR"),   /*!< B_POINTER_TYPE, not flattenable */
   messenger = four_char_code("MSNG"), /*!< B_MESSENGER_TYPE, as Messenger; not
                                          flattenable */
-  alignment = four_char_code("ALGN"), /*!< B_ALIGNMENT_TYPE, as BAlignment */
+  alignment = four_char_code("ALGN"), /*!< B_ALIGNMENT_TYPE, as Alignment */
   message = four_char_code("MSGG"),   /*!< B_MESSAGE_TYPE */
   mime = four_char_code("MIME"), /*!< B_MIME_TYPE: data named by its MIME type
                                     (clipboard, drag and drop) */
@@ -170,7 +170,7 @@ class NGUI_EXPORT Message {
 
   bool was_dropped() const;
   /*!< It was dropped on a view: dragged in the
-       application (BView::DragMessage()) or a file or text
+       application (View::drag_message()) or a file or text
        from another application (module P2). */
   gfx::Point drop_point(gfx::Point* offset = nullptr) const;
   /*!< Where it was dropped, on the screen; (0, 0) if it
@@ -687,26 +687,26 @@ class NGUI_EXPORT Message {
   // Alignment
 
   std::expected<void, Error> add_alignment(std::string_view name,
-                                           const BAlignment& value);
+                                           const layout::Alignment& value);
   /*!< Appends an alignment to field \a name. */
-  std::expected<BAlignment, Error> find_alignment(std::string_view name,
-                                                  std::int32_t index = 0) const;
+  std::expected<layout::Alignment, Error> find_alignment(
+      std::string_view name, std::int32_t index = 0) const;
   /*!< Item \a index of field \a name. */
-  BAlignment get_alignment(std::string_view name,
-                           const BAlignment& default_value) const;
+  layout::Alignment get_alignment(std::string_view name,
+                                  const layout::Alignment& default_value) const;
   /*!< Item 0 of field \a name, or \a default_value. */
   std::expected<void, Error> replace_alignment(std::string_view name,
-                                               const BAlignment& value);
+                                               const layout::Alignment& value);
   /*!< Replaces item 0 of field \a name. */
   std::expected<void, Error> replace_alignment(std::string_view name,
                                                std::int32_t index,
-                                               const BAlignment& value);
+                                               const layout::Alignment& value);
   /*!< Replaces item \a index of field \a name. */
   bool has_alignment(std::string_view name, std::int32_t index = 0) const;
   /*!< Whether field \a name holds an alignment at
        \a index. */
   std::expected<void, Error> set_alignment(std::string_view name,
-                                           const BAlignment& value);
+                                           const layout::Alignment& value);
   /*!< Replaces item 0 of field \a name, or adds it if
        there is no such field. */
 
@@ -820,7 +820,7 @@ class NGUI_EXPORT Message {
                    std::int32_t, std::uint32_t, std::int64_t, std::uint64_t,
                    float, double, std::string, gfx::Point, gfx::Rect, gfx::Size,
                    gfx::Color, const void*, std::shared_ptr<const Message>,
-                   std::vector<std::byte>, BAlignment, Messenger>;
+                   std::vector<std::byte>, layout::Alignment, Messenger>;
 
   struct Field {
     std::string name;
@@ -853,7 +853,7 @@ class NGUI_EXPORT Message {
   // until its looper takes it
 
   friend class Looper;
-  friend class BWindow;
+  friend class Window;
   friend class Messenger;
   friend class MessageFlattener;
   friend struct details::PlatformEventMark;

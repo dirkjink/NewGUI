@@ -16,8 +16,8 @@
 #include <libngui/message_runner.hpp>
 
 namespace ngui {
-class BView;
-class BWindow;
+class View;
+class Window;
 }  // namespace ngui
 
 namespace ngui::widgets {
@@ -39,7 +39,7 @@ inline constexpr std::uint32_t mouse_idle_check = four_char_code("_MIC");
 // window's thread only.
 class ToolTipPopup {
  public:
-  explicit ToolTipPopup(BWindow* window);
+  explicit ToolTipPopup(Window* window);
   ~ToolTipPopup();
 
   ToolTipPopup(const ToolTipPopup&) = delete;
@@ -48,7 +48,7 @@ class ToolTipPopup {
   // Shows \a tip for \a owner at \a where (screen); the tip already
   // shown only moves there and stays.
   void show(const std::shared_ptr<widgets::ToolTip>& tip, gfx::Point where,
-            const BView* owner);
+            const View* owner);
   // Closes after the hide delay, unless shown again.
   void hide();
   // Closes at once and gives the tip its view back.
@@ -65,21 +65,21 @@ class ToolTipPopup {
   // A key went down: a tip that is not sticky hides.
   void key_down();
   // \a view leaves the window: its tip closes.
-  void view_detached(const BView* view);
+  void view_detached(const View* view);
   // The tip's content changed its size.
   void content_changed();
 
-  BView* popup() const;
-  const BView* owner() const;
+  View* popup() const;
+  const View* owner() const;
   bool is_hidden() const;
 
  private:
   void reset_frame(gfx::Point where);
 
-  BWindow* window_;
+  Window* window_;
   std::shared_ptr<widgets::ToolTip> tip_;
-  const BView* owner_ = nullptr;
-  BView* view_ = nullptr;
+  const View* owner_ = nullptr;
+  View* view_ = nullptr;
   // the popup's root, while shown
   gfx::Point where_ = {0, 0};
   bool hidden_ = false;

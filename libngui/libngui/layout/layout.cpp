@@ -59,17 +59,17 @@ Layout::~Layout() {
   }
 }
 
-BView* Layout::owner() const { return owner_; }
+View* Layout::owner() const { return owner_; }
 
-BView* Layout::target_view() const { return target_; }
+View* Layout::target_view() const { return target_; }
 
-BView* Layout::view() { return owner_; }
+View* Layout::view() { return owner_; }
 
-LayoutItem* Layout::add_view(std::unique_ptr<BView> child) {
+LayoutItem* Layout::add_view(std::unique_ptr<View> child) {
   return add_view(-1, std::move(child));
 }
 
-LayoutItem* Layout::add_view(std::int32_t index, std::unique_ptr<BView> child) {
+LayoutItem* Layout::add_view(std::int32_t index, std::unique_ptr<View> child) {
   if (!target_ || !child) {
     return nullptr;
   }
@@ -79,17 +79,17 @@ LayoutItem* Layout::add_view(std::int32_t index, std::unique_ptr<BView> child) {
   return add_item(index, item_for_view(std::move(child)));
 }
 
-LayoutItem* Layout::add_view(BView* child) { return add_view(-1, child); }
+LayoutItem* Layout::add_view(View* child) { return add_view(-1, child); }
 
-LayoutItem* Layout::add_view(std::int32_t index, BView* child) {
+LayoutItem* Layout::add_view(std::int32_t index, View* child) {
   if (child == nullptr) {
     return nullptr;
   }
   return add_item(index, item_for_view(child));
 }
 
-std::unique_ptr<LayoutItem> Layout::item_for_view(std::unique_ptr<BView> view) {
-  BView* raw = view.get();
+std::unique_ptr<LayoutItem> Layout::item_for_view(std::unique_ptr<View> view) {
+  View* raw = view.get();
   std::unique_ptr<LayoutItem> item = item_for_view(raw);
   if (item != nullptr) {
     item->removed_view_ = std::move(view);
@@ -97,7 +97,7 @@ std::unique_ptr<LayoutItem> Layout::item_for_view(std::unique_ptr<BView> view) {
   return item;
 }
 
-std::unique_ptr<LayoutItem> Layout::item_for_view(BView* view) {
+std::unique_ptr<LayoutItem> Layout::item_for_view(View* view) {
   if (view == nullptr) {
     return nullptr;
   }
@@ -121,13 +121,13 @@ LayoutItem* Layout::add_item(std::int32_t index,
   // if the item refers to a BView, we make sure it is a child of the
   // target view (NewGUI: a view the item took along on an earlier removal
   // is given back to the target; any other must be a child already)
-  BView* view = item->view();
+  View* view = item->view();
   bool view_added = false;
-  if (view && view->fParent != target_) {
+  if (view && view->parent_ != target_) {
     if (item->removed_view_.get() != view) {
       return nullptr;
     }
-    target_->_AddChild(std::move(item->removed_view_), nullptr);
+    target_->attach_child(std::move(item->removed_view_), nullptr);
     view_added = true;
   }
 
@@ -143,7 +143,7 @@ LayoutItem* Layout::add_item(std::int32_t index,
     item = std::move(items_[static_cast<std::size_t>(index)]);
     items_.erase(items_.begin() + index);
     if (view_added) {
-      item->removed_view_ = view->RemoveSelf();
+      item->removed_view_ = view->remove_self();
     }
     return nullptr;
   }
@@ -157,14 +157,14 @@ LayoutItem* Layout::add_item(std::int32_t index,
   return added;
 }
 
-std::unique_ptr<BView> Layout::remove_view(BView* child) {
-  std::unique_ptr<BView> removed_view;
+std::unique_ptr<View> Layout::remove_view(View* child) {
+  std::unique_ptr<View> removed_view;
   if (child == nullptr) {
     return removed_view;
   }
 
   // a view can have any number of layout items - we need to remove them all
-  std::int32_t remaining = (std::int32_t)child->fLayoutItems.size();
+  std::int32_t remaining = (std::int32_t)child->layout_items_.size();
   for (std::int32_t i = count_items() - 1; i >= 0 && remaining > 0; i--) {
     if (item_at(i)->view() != child) {
       continue;
@@ -200,10 +200,10 @@ std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
   // that BView now needs to be removed. UNLESS target_ is NULL,
   // in which case we leave the view as is. (See set_target() for more info)
   // NewGUI: the item takes the view along.
-  BView* view = item->view();
-  if (target_ && view && view->fLayoutItems.empty() &&
-      view->fParent == target_) {
-    item->removed_view_ = view->RemoveSelf();
+  View* view = item->view();
+  if (target_ && view && view->layout_items_.empty() &&
+      view->parent_ == target_) {
+    item->removed_view_ = view->remove_self();
   }
 
   invalidate_layout();
@@ -229,14 +229,14 @@ std::int32_t Layout::index_of_item(const LayoutItem* item) const {
   return -1;
 }
 
-std::int32_t Layout::index_of_view(BView* child) const {
+std::int32_t Layout::index_of_view(View* child) const {
   if (child == nullptr) {
     return -1;
   }
 
   // A BView can have many items, so we just do our best and return the
   // index of the first one in this layout.
-  for (LayoutItem* item : child->fLayoutItems) {
+  for (LayoutItem* item : child->layout_items_) {
     if (item->layout() == this) {
       return index_of_item(item);
     }
@@ -247,7 +247,7 @@ std::int32_t Layout::index_of_view(BView* child) const {
 bool Layout::ancestors_visible() const { return ancestors_visible_; }
 
 void Layout::invalidate_layout(bool children) {
-  if (target_ && target_->IsLayoutInvalidationDisabled()) {
+  if (target_ && target_->is_layout_invalidation_disabled()) {
     return;
   }
   if (invalidation_disabled_ > 0 ||
@@ -265,7 +265,7 @@ void Layout::invalidate_layout(bool children) {
   }
 
   if (owner_) {
-    owner_->InvalidateLayout(children);
+    owner_->invalidate_layout(children);
   }
 
   if (Layout* nested_in = layout()) {
@@ -273,7 +273,7 @@ void Layout::invalidate_layout(bool children) {
   } else if (owner_) {
     // If we weren't added as a LayoutItem, we still have to invalidate
     // whatever layout our owner is in.
-    owner_->_InvalidateParentLayout();
+    owner_->invalidate_parent_layout();
   }
 }
 
@@ -298,7 +298,7 @@ void Layout::layout_items(bool force) {
     return;  // wait for parent layout to lay us out.
   }
 
-  if (target_ && target_->LayoutContext()) {
+  if (target_ && target_->layout_context()) {
     return;
   }
 
@@ -321,10 +321,10 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
   LayoutContext* old_context = context_;
   context_ = context;
 
-  if (owner_ && owner_->_WillLayout()) {
+  if (owner_ && owner_->will_layout()) {
     // in this case, let our owner decide whether or not to have us
     // do our layout, if they do, we won't end up here again.
-    owner_->_Layout(force, context);
+    owner_->layout_tree(force, context);
   } else {
     state_ |= layout_in_progress;
     do_layout();
@@ -361,7 +361,7 @@ void Layout::item_removed(LayoutItem* /* item*/, std::int32_t /* fromIndex*/) {}
 
 void Layout::layout_invalidated(bool /* children*/) {}
 
-void Layout::owner_changed(BView* /* was*/) {}
+void Layout::owner_changed(View* /* was*/) {}
 
 void Layout::attached_to_layout() {
   if (!owner_) {
@@ -400,7 +400,7 @@ void Layout::reset_layout_invalidation() { state_ &= ~layout_cache_invalid; }
 
 LayoutContext* Layout::layout_context() const { return context_; }
 
-void Layout::set_owner(BView* owner) {
+void Layout::set_owner(View* owner) {
   if (owner_ == owner) {
     return;
   }
@@ -412,7 +412,7 @@ void Layout::set_owner(BView* owner) {
   // call hook
 }
 
-void Layout::set_target(BView* target) {
+void Layout::set_target(View* target) {
   if (target_ != target) {
     /* With target_ NULL, remove_item() will not remove the views from their
      * parent. This ensures that the views are not lost to the void.

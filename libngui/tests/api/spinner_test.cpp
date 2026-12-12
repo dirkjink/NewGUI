@@ -46,15 +46,15 @@ constexpr std::uint32_t kAsk = four_char_code("ASK ");
 // 24, focused, sending kStepped to the window, which keeps the values it
 // sends; kAsk is answered with the value, the text, how many it sent and
 // whether the buttons work.
-class SpinnerWindow : public BWindow {
+class SpinnerWindow : public Window {
  public:
-  SpinnerWindow() : BWindow({0, 0, 300, 100}, "spin") {
+  SpinnerWindow() : Window({0, 0, 300, 100}, "spin") {
     auto spinner = std::make_unique<widgets::Spinner>(
         gfx::Rect{10, 10, 210, 34}, "count",
         "Count:", std::make_unique<Message>(kStepped));
     spinner->set_range(0, 5);
-    fSpinner = static_cast<widgets::Spinner*>(AddChild(std::move(spinner)));
-    fSpinner->MakeFocus(true);
+    fSpinner = static_cast<widgets::Spinner*>(add_child(std::move(spinner)));
+    fSpinner->make_focus(true);
   }
 
   void message_received(Message* message) override {
@@ -68,7 +68,7 @@ class SpinnerWindow : public BWindow {
             message->get_int32("style", 0)));
         return;
       }
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
@@ -110,7 +110,7 @@ class RunningSpinner {
     text::TextSystem::set_default(nullptr);
   }
 
-  void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
+  void Key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
@@ -263,29 +263,29 @@ TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {
   RunningSpinner spinner;
 
   // When
-  spinner.Key(std::string(1, keys::kUpArrow));
+  spinner.Key(std::string(1, keys::up_arrow));
   const SpinState once = spinner.Ask();
-  spinner.Key(std::string(1, keys::kUpArrow));
-  spinner.Key(std::string(1, keys::kDownArrow));
+  spinner.Key(std::string(1, keys::up_arrow));
+  spinner.Key(std::string(1, keys::down_arrow));
   const SpinState back = spinner.Ask();
   // the "1" replaced: Backspace after it
-  spinner.Key(std::string(1, keys::kEnd));
-  spinner.Key(std::string(1, keys::kBackspace));
+  spinner.Key(std::string(1, keys::end));
+  spinner.Key(std::string(1, keys::backspace));
   spinner.Key("4");
-  spinner.Key(std::string(1, keys::kEnter));
+  spinner.Key(std::string(1, keys::enter));
   const SpinState typed = spinner.Ask();
   spinner.Style(widgets::SpinnerButtonStyle::horizontal_arrows);
-  spinner.Key(std::string(1, keys::kUpArrow));
+  spinner.Key(std::string(1, keys::up_arrow));
   const SpinState caretOnly = spinner.Ask();
-  spinner.Key(std::string(1, keys::kLeftArrow), BModifier::Control);
+  spinner.Key(std::string(1, keys::left_arrow), Modifier::control);
   const SpinState left = spinner.Ask();
-  spinner.Key(std::string(1, keys::kRightArrow), BModifier::Control);
+  spinner.Key(std::string(1, keys::right_arrow), Modifier::control);
   const SpinState right = spinner.Ask();
   spinner.Style(widgets::SpinnerButtonStyle::plus_minus);
-  spinner.Key(std::string(1, keys::kEnd));
-  spinner.Key(std::string(1, keys::kBackspace));
+  spinner.Key(std::string(1, keys::end));
+  spinner.Key(std::string(1, keys::backspace));
   spinner.Key("9");
-  spinner.Key(std::string(1, keys::kEnter));
+  spinner.Key(std::string(1, keys::enter));
   const SpinState clipped = spinner.Ask();
 
   // Then
@@ -327,8 +327,8 @@ TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed) {
     (void)spinner.Ask();
     clock.advance(400ms);
     const SpinState released = spinner.Ask();
-    spinner.Key(std::string(1, keys::kDownArrow));
-    spinner.Key(std::string(1, keys::kDownArrow));
+    spinner.Key(std::string(1, keys::down_arrow));
+    spinner.Key(std::string(1, keys::down_arrow));
     spinner.Mouse(msg_mouse_down, kDecrement, 1);
     clock.advance(200ms);
     (void)spinner.Ask();
@@ -370,11 +370,11 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
       look::LookRegistry::get_default().current()->default_label_spacing(text);
 
   // When
-  const gfx::Rect field = labeled.text_view()->Frame();
-  const gfx::Rect decrement = labeled.FindView("decrement")->Frame();
-  const gfx::Rect increment = labeled.FindView("increment")->Frame();
-  const gfx::Size min = labeled.MinSize();
-  const gfx::Size bareMin = bare.MinSize();
+  const gfx::Rect field = labeled.text_view()->frame();
+  const gfx::Rect decrement = labeled.find_view("decrement")->frame();
+  const gfx::Rect increment = labeled.find_view("increment")->frame();
+  const gfx::Size min = labeled.min_size();
+  const gfx::Size bareMin = bare.min_size();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -464,25 +464,25 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
 
   // When
   accessibility::AccessibleInfo info;
-  spinner.GetAccessibleInfo(&info);
-  const auto up = spinner.PerformAccessibleAction(
+  spinner.get_accessible_info(&info);
+  const auto up = spinner.perform_accessible_action(
       accessibility::AccessibleAction::increment, Message());
-  const auto past = spinner.PerformAccessibleAction(
+  const auto past = spinner.perform_accessible_action(
       accessibility::AccessibleAction::increment, Message());
-  const auto down = spinner.PerformAccessibleAction(
+  const auto down = spinner.perform_accessible_action(
       accessibility::AccessibleAction::decrement, Message());
   const std::int32_t afterDown = spinner.value();
   Message two;
   (void)two.add_string("value", "2");
-  const auto set = spinner.PerformAccessibleAction(
+  const auto set = spinner.perform_accessible_action(
       accessibility::AccessibleAction::set_value, two);
   const std::int32_t afterSet = spinner.value();
-  const auto noValue = spinner.PerformAccessibleAction(
+  const auto noValue = spinner.perform_accessible_action(
       accessibility::AccessibleAction::set_value, Message());
   spinner.set_enabled(false);
   accessibility::AccessibleInfo disabled;
-  spinner.GetAccessibleInfo(&disabled);
-  const auto refused = spinner.PerformAccessibleAction(
+  spinner.get_accessible_info(&disabled);
+  const auto refused = spinner.perform_accessible_action(
       accessibility::AccessibleAction::increment, Message());
   text::TextSystem::set_default(nullptr);
 
@@ -515,16 +515,16 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
 
 // A window "Spinners" with the spinner "count" (0 to 10 at 3) and the
 // decimal spinner "zoom".
-class ScriptedWindow : public BWindow {
+class ScriptedWindow : public Window {
  public:
   ScriptedWindow()
-      : BWindow({100, 100, 400, 200}, "Spinners", BWindowLook::Titled) {
+      : Window({100, 100, 400, 200}, "Spinners", WindowLook::titled) {
     auto count = std::make_unique<widgets::Spinner>(gfx::Rect{10, 10, 210, 34},
                                                     "count", "Count:", nullptr);
     count->set_range(0, 10);
     count->set_value(3);
-    (void)AddChild(std::move(count));
-    (void)AddChild(std::make_unique<widgets::DecimalSpinner>(
+    (void)add_child(std::move(count));
+    (void)add_child(std::make_unique<widgets::DecimalSpinner>(
         gfx::Rect{10, 40, 210, 64}, "zoom", "Zoom:", nullptr));
   }
 };
@@ -559,7 +559,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   Application app("application/x-vnd.ngui-spinner-script-test");
   Driver driver(app);
   auto owned = std::make_unique<ScriptedWindow>();
-  owned->Show();
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const Messenger application(&app);

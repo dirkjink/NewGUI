@@ -69,10 +69,10 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 400, 300}, "columns");
+  Window window({0, 0, 400, 300}, "columns");
   auto& list = static_cast<widgets::ColumnListView&>(
-      *window.AddChild(std::make_unique<widgets::ColumnListView>(
-          gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop, BViewFlags{})));
+      *window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 300, 200}, "list", follow_left_top, ViewFlags{})));
   auto date =
       std::make_unique<widgets::DateColumn>("Date", 100.0f, 20.0f, 400.0f);
   auto size =

@@ -49,10 +49,10 @@ std::unique_ptr<widgets::MenuItem> Item(std::string_view label,
 // the submenu "Paste as" with Text and HTML); "Edit" is the second title, so
 // the point just above and left of its menu lies on "File". It counts the
 // items chosen.
-class PopupMenuWindow : public BWindow {
+class PopupMenuWindow : public Window {
  public:
   explicit PopupMenuWindow(std::atomic<std::uint32_t>& chosen)
-      : BWindow({100, 100, 500, 400}, "Popups"), fChosen(chosen) {
+      : Window({100, 100, 500, 400}, "Popups"), fChosen(chosen) {
     auto bar =
         std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
@@ -65,7 +65,7 @@ class PopupMenuWindow : public BWindow {
     edit->add_item(std::move(pasteAs));
     bar->add_item(std::move(file));
     bar->add_item(std::move(edit));
-    AddChild(std::move(bar));
+    add_child(std::move(bar));
   }
 
   void message_received(Message* message) override {
@@ -73,7 +73,7 @@ class PopupMenuWindow : public BWindow {
       fChosen = message->what;
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
  private:
@@ -135,7 +135,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   Driver driver(app);
   std::atomic<std::uint32_t> chosen = 0;
   auto owned = std::make_unique<PopupMenuWindow>(chosen);
-  owned->Show();
+  owned->show();
   const Messenger messenger = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef window = driver.window("Popups");
@@ -145,7 +145,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   // screen, once their menus are open
   const auto middleOf = [&window](std::vector<std::string_view> path) {
     gfx::Point middle{-1, -1};
-    (void)window.find("bar").run([&](BView& view) {
+    (void)window.find("bar").run([&](View& view) {
       widgets::Menu* menu = static_cast<widgets::Menu*>(&view);
       for (std::size_t i = 0; i < path.size(); i++) {
         widgets::MenuItem* item = menu->find_item(path[i]);
@@ -154,7 +154,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
         }
         if (i + 1 == path.size()) {
           const gfx::Rect frame = item->frame();
-          middle = menu->ConvertToScreen(
+          middle = menu->convert_to_screen(
               {(frame.x0 + frame.x1) / 2, (frame.y0 + frame.y1) / 2});
           return;
         }

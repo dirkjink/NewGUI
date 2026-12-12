@@ -5,7 +5,7 @@
  */
 
 // A view's background (Haiku's SetViewBitmap(), AdoptViewColors(),
-// HasDefaultColors(), HasSystemColors()) and LeftTop().
+// HasDefaultColors(), HasSystemColors()) and left_top().
 
 #include <cstddef>
 #include <memory>
@@ -34,12 +34,12 @@ using namespace std::chrono_literals;
 
 // The destinations of the images in the window's last frame, as the dump
 // writes them ("[x0 y0 x1 y1]").
-std::vector<std::string> ImageDestinations(const BWindow& window) {
+std::vector<std::string> ImageDestinations(const Window& window) {
   std::vector<std::string> destinations;
-  if (window.DisplayList() == nullptr) {
+  if (window.display_list() == nullptr) {
     return destinations;
   }
-  const std::string text = gfx::dump_text(*window.DisplayList());
+  const std::string text = gfx::dump_text(*window.display_list());
   for (std::size_t at = text.find(" dst="); at != std::string::npos;
        at = text.find(" dst=", at + 1)) {
     const std::size_t end = text.find(']', at);
@@ -52,8 +52,8 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   // What is tested: A view of 100 × 60 with a bitmap of 10 × 10 at
   // {20, 20, 30, 30}: once, tiled across, in a row, in a column; once
   // with the rule right-bottom while the view grows by 50 × 40; the
-  // bitmap at its own place (the short SetViewBitmap()); a tile of one
-  // pixel over 300 × 300; ClearViewBitmap().
+  // bitmap at its own place (the short set_view_bitmap()); a tile of one
+  // pixel over 300 × 300; clear_view_bitmap().
   // Success criteria: One image at the destination; tiled 60 from the
   // view's left top corner; a row of 10 at y 20; a column of 6 at x 20;
   // the destination follows the size to {70, 60, 80, 70}; the short form
@@ -67,12 +67,12 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   TestEnvironment environment;
   Application app("application/x-vnd.ngui-view-bitmap-test");
   Driver driver(app);
-  auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 400, 400},
-                                         "Bitmap", BWindowLook::Titled);
-  (void)owned->UseBackend(std::make_unique<PixelBackend>());
-  owned->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 100, 60}, "back",
-                                          kFollowLeftTop, BViewFlags()));
-  owned->Show();
+  auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 400, 400}, "Bitmap",
+                                        WindowLook::titled);
+  (void)owned->use_backend(std::make_unique<PixelBackend>());
+  owned->add_child(std::make_unique<View>(gfx::Rect{0, 0, 100, 60}, "back",
+                                          follow_left_top, ViewFlags()));
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   (void)driver.wait_for_idle();
   const gfx::Bitmap bitmap({0, 0, 10, 10}, gfx::ColorSpace::rgba32);
@@ -80,46 +80,46 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   const gfx::Rect destination = {20, 20, 30, 30};
   const auto images = [&driver](const auto& change) {
     (void)driver.window("Bitmap").find("back").run(
-        [&change](BView& view) { change(view); });
+        [&change](View& view) { change(view); });
     (void)driver.wait_for_idle();
     std::vector<std::string> found;
-    (void)driver.window("Bitmap").find("back").run([&found](BView& view) {
-      view.Window()->UpdateIfNeeded();
-      found = ImageDestinations(*view.Window());
+    (void)driver.window("Bitmap").find("back").run([&found](View& view) {
+      view.window()->update_if_needed();
+      found = ImageDestinations(*view.window());
     });
     return found;
   };
 
   // When
-  const auto once = images([&](BView& view) {
-    view.SetViewBitmap(bitmap, source, destination, kFollowLeftTop,
-                       BViewBitmapTiling::None);
+  const auto once = images([&](View& view) {
+    view.set_view_bitmap(bitmap, source, destination, follow_left_top,
+                         ViewBitmapTiling::none);
   });
   const auto both = images(
-      [&](BView& view) { view.SetViewBitmap(bitmap, source, destination); });
-  const auto row = images([&](BView& view) {
-    view.SetViewBitmap(bitmap, source, destination, kFollowLeftTop,
-                       BViewBitmapTiling::Horizontal);
+      [&](View& view) { view.set_view_bitmap(bitmap, source, destination); });
+  const auto row = images([&](View& view) {
+    view.set_view_bitmap(bitmap, source, destination, follow_left_top,
+                         ViewBitmapTiling::horizontal);
   });
-  const auto column = images([&](BView& view) {
-    view.SetViewBitmap(bitmap, source, destination, kFollowLeftTop,
-                       BViewBitmapTiling::Vertical);
+  const auto column = images([&](View& view) {
+    view.set_view_bitmap(bitmap, source, destination, follow_left_top,
+                         ViewBitmapTiling::vertical);
   });
-  const auto followed = images([&](BView& view) {
-    view.SetViewBitmap(bitmap, source, destination,
-                       {BHorizontalFollow::Right, BVerticalFollow::Bottom},
-                       BViewBitmapTiling::None);
-    view.ResizeBy(50, 40);
+  const auto followed = images([&](View& view) {
+    view.set_view_bitmap(bitmap, source, destination,
+                         {HorizontalFollow::right, VerticalFollow::bottom},
+                         ViewBitmapTiling::none);
+    view.resize_by(50, 40);
   });
-  const auto own = images([&](BView& view) {
-    view.ResizeTo(100, 60);
-    view.SetViewBitmap(bitmap, kFollowLeftTop, BViewBitmapTiling::None);
+  const auto own = images([&](View& view) {
+    view.resize_to(100, 60);
+    view.set_view_bitmap(bitmap, follow_left_top, ViewBitmapTiling::none);
   });
-  const auto tiny = images([&](BView& view) {
-    view.ResizeTo(300, 300);
-    view.SetViewBitmap(bitmap, source, {0, 0, 1, 1});
+  const auto tiny = images([&](View& view) {
+    view.resize_to(300, 300);
+    view.set_view_bitmap(bitmap, source, {0, 0, 1, 1});
   });
-  const auto cleared = images([](BView& view) { view.ClearViewBitmap(); });
+  const auto cleared = images([](View& view) { view.clear_view_bitmap(); });
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
@@ -141,45 +141,45 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
 TEST(ViewBitmapTest, ViewsTellAndAdoptTheirColors) {
   // What is tested: A new view; one with the panel's UI color, then with
   // a tint; a view adopting the colors of the tinted one, of one with a
-  // plain color, and of nullptr; LeftTop() after ScrollTo().
+  // plain color, and of nullptr; left_top() after scroll_to().
   // Success criteria: Only the new view has default colors; the panel
   // color without a tint is the system's, with a tint not; the adopting
   // view gets the UI color with its tint, then the plain color, and keeps
-  // it for nullptr; LeftTop() is the scroll position.
+  // it for nullptr; left_top() is the scroll position.
   // Why it matters: Haiku's code copies colors between views
-  // (AdoptViewColors()) and asks whether a view still looks as the
-  // system's (HasSystemColors()).
+  // (adopt_view_colors()) and asks whether a view still looks as the
+  // system's (has_system_colors()).
   //
   // Given
-  BView fresh({0, 0, 10, 10}, "fresh", kFollowLeftTop, BViewFlags());
-  BView panel({0, 0, 10, 10}, "panel", kFollowLeftTop, BViewFlags());
-  BView plain({0, 0, 10, 10}, "plain", kFollowLeftTop, BViewFlags());
-  BView adopting({0, 0, 10, 10}, "adopting", kFollowLeftTop, BViewFlags());
+  View fresh({0, 0, 10, 10}, "fresh", follow_left_top, ViewFlags());
+  View panel({0, 0, 10, 10}, "panel", follow_left_top, ViewFlags());
+  View plain({0, 0, 10, 10}, "plain", follow_left_top, ViewFlags());
+  View adopting({0, 0, 10, 10}, "adopting", follow_left_top, ViewFlags());
   const gfx::Color red = {1, 0, 0, 1};
 
   // When
-  panel.SetViewUIColor(look::ColorRole::panel_background);
-  const bool systemWithoutTint = panel.HasSystemColors();
-  panel.SetViewUIColor(look::ColorRole::panel_background, look::darken1_tint);
-  const bool systemWithTint = panel.HasSystemColors();
-  plain.SetViewColor(red);
-  adopting.AdoptViewColors(&panel);
+  panel.set_view_color(look::ColorRole::panel_background);
+  const bool systemWithoutTint = panel.has_system_colors();
+  panel.set_view_color(look::ColorRole::panel_background, look::darken1_tint);
+  const bool systemWithTint = panel.has_system_colors();
+  plain.set_view_color(red);
+  adopting.adopt_view_colors(&panel);
   float tint = 0;
-  const auto adoptedWhich = adopting.ViewUIColor(&tint);
-  adopting.AdoptViewColors(&plain);
-  adopting.AdoptViewColors(nullptr);
-  fresh.ScrollTo({5, 7});
+  const auto adoptedWhich = adopting.view_color_role(&tint);
+  adopting.adopt_view_colors(&plain);
+  adopting.adopt_view_colors(nullptr);
+  fresh.scroll_to({5, 7});
 
   // Then
-  EXPECT_TRUE(fresh.HasDefaultColors());
-  EXPECT_FALSE(panel.HasDefaultColors());
+  EXPECT_TRUE(fresh.has_default_colors());
+  EXPECT_FALSE(panel.has_default_colors());
   EXPECT_TRUE(systemWithoutTint);
   EXPECT_FALSE(systemWithTint);
   EXPECT_EQ(adoptedWhich, look::ColorRole::panel_background);
   EXPECT_EQ(tint, look::darken1_tint);
-  EXPECT_EQ(adopting.ViewColor(), red);
-  EXPECT_FALSE(adopting.HasSystemColors());
-  EXPECT_EQ(fresh.LeftTop(), (gfx::Point{5, 7}));
+  EXPECT_EQ(adopting.view_color(), red);
+  EXPECT_FALSE(adopting.has_system_colors());
+  EXPECT_EQ(fresh.left_top(), (gfx::Point{5, 7}));
 }
 
 }  // namespace

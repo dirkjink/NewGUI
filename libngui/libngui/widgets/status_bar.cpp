@@ -51,56 +51,56 @@ BRect to_brect(const gfx::Rect& rect) {
 
 StatusBar::StatusBar(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::string_view trailing_label)
-    : BView(frame, name, kFollowLeftTop,
-            BViewFlag::WillDraw | BViewFlag::FrameEvents),
+    : View(frame, name, follow_left_top,
+           ViewFlag::will_draw | ViewFlag::frame_events),
       label_(label),
       trailing_label_(trailing_label) {
   // Haiku's _InitObject(): B_TRANSPARENT_COLOR; the parent shows
   // through, not BView's white
-  SetViewColor(std::nullopt);
+  set_view_color(std::nullopt);
 }
 
 StatusBar::StatusBar(std::string_view name, std::string_view label,
                      std::string_view trailing_label)
-    : BView(name, BViewFlag::WillDraw | BViewFlag::FrameEvents),
+    : View(name, ViewFlag::will_draw | ViewFlag::frame_events),
       label_(label),
       trailing_label_(trailing_label) {
   // Haiku's _InitObject(): B_TRANSPARENT_COLOR; the parent shows
   // through, not BView's white
-  SetViewColor(std::nullopt);
+  set_view_color(std::nullopt);
 }
 
 StatusBar::~StatusBar() {}
 
-void StatusBar::AttachedToWindow() {
-  BView::AttachedToWindow();
+void StatusBar::attached_to_window() {
+  View::attached_to_window();
 
   // resize so that the height fits
   float width, height;
-  GetPreferredSize(&width, &height);
-  ResizeTo(Bounds().width(), height);
+  get_preferred_size(&width, &height);
+  resize_to(bounds().width(), height);
 }
 
-void StatusBar::FrameResized(float new_width, float new_height) {
-  BView::FrameResized(new_width, new_height);
-  Invalidate();
+void StatusBar::frame_resized(float new_width, float new_height) {
+  View::frame_resized(new_width, new_height);
+  invalidate();
 }
 
-void StatusBar::GetPreferredSize(float* width, float* height) {
+void StatusBar::get_preferred_size(float* width, float* height) {
   if (width) {
-    // AttachedToWindow() might not have been called yet
-    *width = std::ceil(StringWidth(label_)) +
-             std::ceil(StringWidth(trailing_label_)) +
-             std::ceil(StringWidth(text_)) +
-             std::ceil(StringWidth(trailing_text_)) + 5 +
+    // attached_to_window() might not have been called yet
+    *width = std::ceil(string_width(label_)) +
+             std::ceil(string_width(trailing_label_)) +
+             std::ceil(string_width(text_)) +
+             std::ceil(string_width(trailing_text_)) + 5 +
              1;  // NewGUI: pixel counts
   }
 
   if (height) {
     float label_height = 0;
     if (has_text()) {
-      const text::FontHeight font_height =
-          detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
+      const text::FontHeight font_height = ngui::details::ViewText::height(
+          own_font(), text::TextSystem::get_default());
       label_height = std::ceil(font_height.ascent + font_height.descent) + 6;
     }
 
@@ -108,36 +108,36 @@ void StatusBar::GetPreferredSize(float* width, float* height) {
   }
 }
 
-gfx::Size StatusBar::MinSize() {
+gfx::Size StatusBar::min_size() {
   float width, height;
-  GetPreferredSize(&width, &height);
+  get_preferred_size(&width, &height);
 
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+  return layout::LayoutUtils::compose_size(explicit_min_size(),
                                            gfx::Size{width, height});
 }
 
-gfx::Size StatusBar::MaxSize() {
+gfx::Size StatusBar::max_size() {
   float width, height;
-  GetPreferredSize(&width, &height);
+  get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(
-      ExplicitMaxSize(), gfx::Size{layout::size_unlimited, height});
+      explicit_max_size(), gfx::Size{layout::size_unlimited, height});
 }
 
-gfx::Size StatusBar::PreferredSize() {
+gfx::Size StatusBar::preferred_size() {
   float width, height;
-  GetPreferredSize(&width, &height);
+  get_preferred_size(&width, &height);
 
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            gfx::Size{width, height});
 }
 
-void StatusBar::Draw(look::DrawContext& context) {
+void StatusBar::draw(look::DrawContext& context) {
   const gfx::Color background_color = background(context);
 
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
-      detail::ViewText::Height(_OwnFont(), text_system);
+      ngui::details::ViewText::height(own_font(), text_system);
   BRect bar_frame = to_brect(compute_bar_frame());
   BRect outer_frame = bar_frame.InsetByCopy(-2, -2);
 
@@ -159,19 +159,19 @@ void StatusBar::Draw(look::DrawContext& context) {
 
     if (!right_text.empty()) {
       const std::string original = right_text;
-      right_text = detail::ViewText::Truncate(_OwnFont(), text_system,
-                                              right_text, rect.Width(),
-                                              text::TruncationMode::beginning);
+      right_text = ngui::details::ViewText::truncate(
+          own_font(), text_system, right_text, rect.Width(),
+          text::TruncationMode::beginning);
       text::TextSystem::report_truncation(original, right_text);
       text_divider -=
-          detail::ViewText::Width(_OwnFont(), text_system, right_text);
+          ngui::details::ViewText::width(own_font(), text_system, right_text);
     }
 
     if (!left_text.empty()) {
       float width = std::max(0.0f, text_divider - rect.left);
       const std::string original = left_text;
-      left_text = detail::ViewText::Truncate(_OwnFont(), text_system, left_text,
-                                             width, text::TruncationMode::end);
+      left_text = ngui::details::ViewText::truncate(
+          own_font(), text_system, left_text, width, text::TruncationMode::end);
       text::TextSystem::report_truncation(original, left_text);
     }
 
@@ -189,13 +189,13 @@ void StatusBar::Draw(look::DrawContext& context) {
     const gfx::Paint paint{.color = text_color};
     if (!left_text.empty()) {
       const text::ShapedText shaped =
-          detail::ViewText::Shape(_OwnFont(), text_system, left_text);
+          ngui::details::ViewText::shape(own_font(), text_system, left_text);
       shaped.draw(context.canvas, {rect.left, base_line}, paint);
     }
 
     if (!right_text.empty()) {
       const text::ShapedText shaped =
-          detail::ViewText::Shape(_OwnFont(), text_system, right_text);
+          ngui::details::ViewText::shape(own_font(), text_system, right_text);
       shaped.draw(context.canvas, {text_divider, base_line}, paint);
     }
   }
@@ -205,7 +205,7 @@ void StatusBar::Draw(look::DrawContext& context) {
   gfx::Rect frame = FromBRect(outer_frame);
   const gfx::Color bar_color =
       bar_color_.value_or(context.palette.get(look::ColorRole::status_bar));
-  Look().draw_status_bar(context, frame, background_color, bar_color,
+  look().draw_status_bar(context, frame, background_color, bar_color,
                          bar_position(compute_bar_frame()));
 }
 
@@ -234,14 +234,14 @@ void StatusBar::message_received(Message* message) {
     }
 
     default:
-      BView::message_received(message);
+      View::message_received(message);
       break;
   }
 }
 
 void StatusBar::set_bar_color(gfx::Color color) {
   bar_color_ = color;
-  Invalidate();
+  invalidate();
 }
 
 void StatusBar::set_bar_height(float bar_height) {
@@ -255,12 +255,12 @@ void StatusBar::set_bar_height(float bar_height) {
   }
 
   // resize so that the height fits
-  if (Flags().has(BViewFlag::SupportsLayout)) {
-    InvalidateLayout();
+  if (flags().has(ViewFlag::supports_layout)) {
+    invalidate_layout();
   } else {
     float width, height;
-    GetPreferredSize(&width, &height);
-    ResizeTo(Bounds().width(), height);
+    get_preferred_size(&width, &height);
+    resize_to(bounds().width(), height);
   }
 }
 
@@ -303,7 +303,7 @@ void StatusBar::reset(std::string_view label, std::string_view trailing_label) {
   current_ = 0;
   max_ = 100;
 
-  Invalidate();
+  invalidate();
 }
 
 void StatusBar::set_to(float value, std::string_view text,
@@ -331,7 +331,7 @@ void StatusBar::set_to(float value, std::string_view text,
   }
 
   // NewGUI: the whole view is recorded anew (11.4), no update area.
-  Invalidate();
+  invalidate();
 }
 
 float StatusBar::current_value() const { return current_; }
@@ -346,8 +346,8 @@ gfx::Color StatusBar::bar_color() const {
 float StatusBar::bar_height() const {
   if (!custom_bar_height_ && bar_height_ == -1) {
     // the default bar height is as height as the label
-    const text::FontHeight font_height =
-        detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
+    const text::FontHeight font_height = ngui::details::ViewText::height(
+        own_font(), text::TextSystem::get_default());
     bar_height_ = font_height.ascent + font_height.descent + 5;
   }
 
@@ -374,10 +374,10 @@ void StatusBar::set_text_data(std::string& text, std::string_view source) {
   text = source;
 
   if (old_has_text != has_text()) {
-    InvalidateLayout();
+    invalidate_layout();
   }
 
-  Invalidate();
+  invalidate();
 }
 
 /*!
@@ -386,12 +386,12 @@ void StatusBar::set_text_data(std::string& text, std::string_view source) {
 gfx::Rect StatusBar::compute_bar_frame() const {
   float top = 2;
   if (has_text()) {
-    const text::FontHeight height =
-        detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
+    const text::FontHeight height = ngui::details::ViewText::height(
+        own_font(), text::TextSystem::get_default());
     top = std::ceil(height.ascent + height.descent) + 6;
   }
 
-  const BRect bounds = to_brect(Bounds());
+  const BRect bounds = to_brect(this->bounds());
   return FromBRect(BRect(2, top, bounds.right - 2, top + bar_height() - 4));
 }
 
@@ -408,7 +408,7 @@ float StatusBar::bar_position(const gfx::Rect& frame) const {
 bool StatusBar::has_text() const {
   // Force BeOS behavior where the size of the StatusBar always included
   // room for labels, even when there weren't any.
-  if (!Flags().has(BViewFlag::SupportsLayout)) {
+  if (!flags().has(ViewFlag::supports_layout)) {
     return true;
   }
 
@@ -417,10 +417,10 @@ bool StatusBar::has_text() const {
 }
 
 gfx::Color StatusBar::background(const look::DrawContext& context) const {
-  // NewGUI: AdoptParentColors() and the low color
-  if (Parent() != nullptr && Parent()->ViewColor().has_value()) {
+  // NewGUI: adopt_parent_colors() and the low color
+  if (parent() != nullptr && parent()->view_color().has_value()) {
     // NOLINTNEXTLINE(bugprone-unchecked-optional-access): checked above
-    return *Parent()->ViewColor();
+    return *parent()->view_color();
   }
 
   return context.palette.get(look::ColorRole::panel_background);
@@ -428,8 +428,8 @@ gfx::Color StatusBar::background(const look::DrawContext& context) const {
 
 // #pragma mark - accessibility
 
-void StatusBar::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BView::GetAccessibleInfo(info);
+void StatusBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  View::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }

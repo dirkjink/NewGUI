@@ -294,17 +294,17 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   // When
   std::vector<std::int32_t> carets;
   const auto press = [&](char key) {
-    view.KeyDown(std::string(1, key));
+    view.key_down(std::string(1, key));
     std::int32_t start = 0;
     std::int32_t end = 0;
     view.get_selection(&start, &end);
     carets.push_back(start == end ? start : -1);
   };
   for (int i = 0; i < 3; i++) {
-    press(keys::kRightArrow);
+    press(keys::right_arrow);
   }
   for (int i = 0; i < 2; i++) {
-    press(keys::kLeftArrow);
+    press(keys::left_arrow);
   }
   gfx::Region region;
   view.get_text_region(2, 6, &region);
@@ -441,19 +441,19 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
     content += std::string("abc ") + kShalom +
                std::string(static_cast<std::size_t>(i % 10), 'x') + "\n";
   }
-  BWindow window({0, 0, 400, 1500}, "text");
+  Window window({0, 0, 400, 1500}, "text");
   auto* view = static_cast<widgets::TextView*>(
-      window.AddChild(std::make_unique<widgets::TextView>(
+      window.add_child(std::make_unique<widgets::TextView>(
           gfx::Rect{0, 0, 300, 1400}, "text", gfx::Rect{0, 0, 300, 1400})));
   view->set_text(content);
-  view->MakeFocus(true);
+  view->make_focus(true);
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   const gfx::extension::Caps caps;
   const auto glyphRuns = [&] {
     const std::string dump = gfx::dump_text(
-        *view->RecordTree({caps, look::Palette::get_default(), *text, 1}));
+        *view->record_tree({caps, look::Palette::get_default(), *text, 1}));
     std::size_t count = 0;
     for (std::size_t at = dump.find("DrawGlyphRun"); at != std::string::npos;
          at = dump.find("DrawGlyphRun", at + 1)) {
@@ -497,7 +497,7 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
     widgets::TextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
     view.set_text(content);
     view.select(caret, caret);
-    view.KeyDown(std::string(1, key));
+    view.key_down(std::string(1, key));
     if (undo) {
       view.undo(nullptr);
     }
@@ -513,11 +513,11 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
   };
 
   // When
-  const auto at12 = press(12, keys::kBackspace);
-  const auto at10 = press(10, keys::kBackspace);
-  const auto at8 = press(8, keys::kBackspace);
-  const auto deleted = press(4, keys::kDelete);
-  const auto undone = press(12, keys::kBackspace, true);
+  const auto at12 = press(12, keys::backspace);
+  const auto at10 = press(10, keys::backspace);
+  const auto at8 = press(8, keys::backspace);
+  const auto deleted = press(4, keys::del);
+  const auto undone = press(12, keys::backspace, true);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -589,20 +589,20 @@ constexpr std::uint32_t kAskText = four_char_code("ASKT");
 
 // A window with a focused text view of 300 × 50 holding \a content; it
 // answers kAskText with the text and the selection.
-class TextWindow : public BWindow {
+class TextWindow : public Window {
  public:
   explicit TextWindow(std::string_view content)
-      : BWindow({0, 0, 320, 70}, "bidi") {
+      : Window({0, 0, 320, 70}, "bidi") {
     auto view = std::make_unique<widgets::TextView>(
         gfx::Rect{0, 0, 300, 50}, "text", gfx::Rect{0, 0, 300, 50});
     view->set_text(content);
-    view_ = static_cast<widgets::TextView*>(AddChild(std::move(view)));
-    view_->MakeFocus(true);
+    view_ = static_cast<widgets::TextView*>(add_child(std::move(view)));
+    view_->make_focus(true);
   }
 
   void message_received(Message* message) override {
     if (message->what != kAskText) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     std::int32_t start = 0;
@@ -647,7 +647,7 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
     (void)message.add_string("bytes", std::string(1, key));
     (void)message.add_int32(
         "modifiers",
-        static_cast<std::int32_t>(BModifierFlags(BModifier::Option).raw()));
+        static_cast<std::int32_t>(ModifierFlags(Modifier::option).raw()));
     Message reply;
     if (!window.send_message(message).has_value() ||
         !window.send_message(Message(kAskText), &reply, 5s).has_value()) {
@@ -660,8 +660,8 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
   // When
   std::vector<State> states;
   bool answered = true;
-  for (const char key : {keys::kRightArrow, keys::kLeftArrow, keys::kDownArrow,
-                         keys::kUpArrow, keys::kDelete}) {
+  for (const char key : {keys::right_arrow, keys::left_arrow, keys::down_arrow,
+                         keys::up_arrow, keys::del}) {
     const std::optional<State> state = press(key);
     if (!state.has_value()) {
       answered = false;

@@ -41,7 +41,7 @@ NGUI_FUZZ_TARGET(TextLayout) {
   ngui::text::TextLayoutOptions options;
   options.wrap = (data[0] & 1) != 0;
   options.alignment =
-      static_cast<ngui::BHorizontalAlignment>((data[0] >> 1) % 3);
+      static_cast<ngui::layout::HorizontalAlignment>((data[0] >> 1) % 3);
   options.width = static_cast<float>(data[1]);
   options.hide_text = (data[2] & 0x80) != 0;
   const std::string text(reinterpret_cast<const char*>(data.data() + 3),

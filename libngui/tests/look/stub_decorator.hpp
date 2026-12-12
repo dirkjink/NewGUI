@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// A window frame for the tests of WindowDecorator and of BWindow's frames: a
+// A window frame for the tests of WindowDecorator and of Window's frames: a
 // title bar of 24 over the whole width, without borders, with the close,
 // minimize and zoom buttons at its left (16 × 16 at x = 4, 24 and 44, as a
 // macOS window has them). It records every state_changed() and draws the
@@ -117,9 +117,9 @@ class StubDecorator : public look::WindowDecorator {
 
  private:
   bool _HasTitleBar() const {
-    return window_look() != BWindowLook::NoBorder &&
-           window_look() != BWindowLook::Bordered &&
-           window_look() != BWindowLook::Modal;
+    return window_look() != WindowLook::no_border &&
+           window_look() != WindowLook::bordered &&
+           window_look() != WindowLook::modal;
   }
 
   std::vector<Change> fChanges;

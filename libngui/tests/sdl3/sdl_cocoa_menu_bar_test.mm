@@ -50,10 +50,10 @@ constexpr std::uint32_t kCheckBar = 0x63686b62;  // 'chkb'
 // A window "Menus" with the menu bar "bar": File (Open with Command+O, a
 // separator, Recent with "a.txt" marked, Quit disabled). Counts Open and
 // tells whether the bar is hidden in it.
-class MenuWindow : public BWindow {
+class MenuWindow : public Window {
  public:
   MenuWindow(std::atomic<int>& opened, std::atomic<int>& hidden)
-      : BWindow({200, 200, 500, 360}, "Menus", BWindowLook::Titled),
+      : Window({200, 200, 500, 360}, "Menus", WindowLook::titled),
         fOpened(opened),
         fHidden(hidden) {
     auto bar = std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
@@ -71,7 +71,7 @@ class MenuWindow : public BWindow {
     quit->set_enabled(false);
     file->add_item(std::move(quit));
     bar->add_item(std::move(file));
-    AddChild(std::move(bar));
+    add_child(std::move(bar));
   }
 
   void message_received(Message* message) override {
@@ -80,11 +80,11 @@ class MenuWindow : public BWindow {
       return;
     }
     if (message->what == kCheckBar) {
-      BView* bar = FindView("bar");
-      fHidden = bar != nullptr && bar->IsHidden() ? 1 : 0;
+      View* bar = find_view("bar");
+      fHidden = bar != nullptr && bar->is_hidden() ? 1 : 0;
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
  private:
@@ -142,7 +142,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
       std::this_thread::sleep_for(10ms);
     }
     auto owned = std::make_unique<MenuWindow>(opened, hidden);
-    owned->Show();
+    owned->show();
     const Messenger window = *Looper::run(std::move(owned));
     const auto onMain = [raw](std::function<void()> work) {
       std::promise<void> done;

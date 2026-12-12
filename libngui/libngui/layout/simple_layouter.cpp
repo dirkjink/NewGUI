@@ -150,19 +150,19 @@ void SimpleLayouter::set_weight(std::int32_t element, float weight) {
   elements_[element].weight = layouter_weight(weight);
 }
 
-// MinSize
+// min_size
 float SimpleLayouter::min_size() {
   validate_min_max();
   return (float)min_;
 }
 
-// MaxSize
+// max_size
 float SimpleLayouter::max_size() {
   validate_min_max();
   return (float)max_;
 }
 
-// PreferredSize
+// preferred_size
 float SimpleLayouter::preferred_size() {
   validate_min_max();
   return (float)preferred_;

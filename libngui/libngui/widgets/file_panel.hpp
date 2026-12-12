@@ -64,7 +64,7 @@ using NodeFlavors = Flags<NodeFlavor>;
 
     Differences to Haiku: the dialog is the system's (with SDL: Windows'
     and macOS' own, under Linux the xdg-desktop-portal's, without a
-    portal zenity's), so there is no BRefFilter, Window() or
+    portal zenity's), so there is no BRefFilter, window() or
     SelectionChanged(), no Rewind() or GetNextSelectedRef(); filters by
     file name pattern (add_filter()) take the place of BRefFilter. A
     dialog cannot be closed by the program: after hide() its result is
@@ -132,7 +132,7 @@ class NGUI_EXPORT FilePanel {
 
   void set_title(std::string_view title);
   /*!< NewGUI: the dialog's title (Haiku:
-       Window()->SetTitle()). */
+       window()->set_title()). */
   void add_filter(std::string_view name, std::string_view patterns);
   /*!< NewGUI: a choice of files by their extension:
        \a patterns like "png;jpg" or "tar.gz" (letters,

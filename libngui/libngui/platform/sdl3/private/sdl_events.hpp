@@ -36,7 +36,7 @@ inline constexpr SDL_WindowID application_event = 0;
 // What the translation needs to know beyond the events.
 struct TranslationContext {
   Clock::Time when{};
-  std::uint32_t modifiers = 0;  // for mouse events, as BModifier bits
+  std::uint32_t modifiers = 0;  // for mouse events, as Modifier bits
   std::int32_t buttons = 0;     // the mouse buttons down, as "buttons"
   std::function<float(SDL_WindowID)> scale;  // device pixels per logical pixel
   std::uint32_t drop_data = 0;               // the event type of a DropPayload,

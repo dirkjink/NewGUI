@@ -86,12 +86,12 @@ class NGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   using Layout::add_item;
   using Layout::add_view;
 
-  LayoutItem* add_view(std::unique_ptr<BView> child, std::int32_t column,
+  LayoutItem* add_view(std::unique_ptr<View> child, std::int32_t column,
                        std::int32_t row, std::int32_t column_count = 1,
                        std::int32_t row_count = 1);
   /*!< Adds \a child covering these cells; nullptr if a
        cell is taken or out of range. */
-  LayoutItem* add_view(BView* child, std::int32_t column, std::int32_t row,
+  LayoutItem* add_view(View* child, std::int32_t column, std::int32_t row,
                        std::int32_t column_count = 1,
                        std::int32_t row_count = 1);
   /*!< The same for a child of the target view. */
@@ -121,7 +121,8 @@ class NGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   /*!< count_columns(). */
   std::int32_t internal_count_rows() override;
   /*!< count_rows(). */
-  void get_column_row_constraints(BOrientation orientation, std::int32_t index,
+  void get_column_row_constraints(layout::Orientation orientation,
+                                  std::int32_t index,
                                   ColumnRowConstraints* constraints) override;
   /*!< Weight and limits of the column or row. */
   void get_item_dimensions(LayoutItem* item, Dimensions* dimensions) override;

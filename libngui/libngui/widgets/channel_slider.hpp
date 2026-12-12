@@ -33,49 +33,49 @@ namespace ngui::widgets {
      ThumbFor() (Haiku drew through the look too and used them only for
      their size: 12 × 15 pixels, 15 × 12 lying; draw_thumb() and
      thumb_frame_for() are the hooks here); no backing bitmap; Space and Enter
-   do not set the current channel to 0 or 1 (Control::KeyDown()). Sizes are
+   do not set the current channel to 0 or 1 (Control::key_down()). Sizes are
    pixel counts, one more than Haiku's. No archiving.
 */
 class NGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
                 std::unique_ptr<Message> message, std::int32_t channels = 1,
-                BResizingMode resizing_mode = kFollowLeftTop,
-                BViewFlags flags = BViewFlag::WillDraw);
+                ResizingMode resizing_mode = follow_left_top,
+                ViewFlags flags = ViewFlag::will_draw);
   /*!< Sliders at \a area, vertical if it is higher than
        wide. */
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                std::unique_ptr<Message> message, BOrientation orientation,
-                std::int32_t channels = 1,
-                BResizingMode resizing_mode = kFollowLeftTop,
-                BViewFlags flags = BViewFlag::WillDraw);
+                std::unique_ptr<Message> message,
+                layout::Orientation orientation, std::int32_t channels = 1,
+                ResizingMode resizing_mode = follow_left_top,
+                ViewFlags flags = ViewFlag::will_draw);
   /*!< Sliders at \a area in \a orientation. */
   ChannelSlider(std::string_view name, std::string_view label,
-                std::unique_ptr<Message> message, BOrientation orientation,
-                std::int32_t channels = 1,
-                BViewFlags flags = BViewFlag::WillDraw);
+                std::unique_ptr<Message> message,
+                layout::Orientation orientation, std::int32_t channels = 1,
+                ViewFlags flags = ViewFlag::will_draw);
   /*!< Sliders for a layout. */
   ~ChannelSlider() override;
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Takes its parent's colors. */
   void message_received(Message* message) override;
   /*!< Scripting of "Orientation"; otherwise as
        ChannelControl's. */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< Labels and channels. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Starts dragging the channel under it. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Ends the drag and invokes. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Follows the drag. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< As BView's (see the class). */
-  void FrameResized(float width, float height) override;
-  void MakeFocus(bool focus_state = true) override;
-  void GetPreferredSize(float* width, float* height) override;
+  void frame_resized(float width, float height) override;
+  void make_focus(bool focus_state = true) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< Room for the labels and 11 pixels a channel; a
        vertical one 147 high plus three lines of text. */
   Handler* resolve_specifier(Message* message, std::int32_t index,
@@ -86,9 +86,9 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
   /*!< "suite/vnd.Be-channel-slider" and the channel
        control's. */
 
-  virtual BOrientation orientation() const;
+  virtual layout::Orientation orientation() const;
   /*!< Horizontal or vertical. */
-  void set_orientation(BOrientation orientation);
+  void set_orientation(layout::Orientation orientation);
   /*!< Lays the sliders out anew. */
   std::int32_t max_channel_count() const override;
   /*!< 32. */
@@ -117,21 +117,21 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
   /*!< Sets the tooltip to \a current_value. */
 
   // Accessibility
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role group, its label as name. */
-  void GetAccessibleItems(
+  void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< A Slider per channel ("Channel 1" …), its value,
        limits and step 1; Increment, Decrement and
        SetValue ("number") while enabled. */
-  std::expected<void, Error> PerformAccessibleItemAction(
+  std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
   /*!< Steps or sets that channel and invokes as a drag
        of it would. */
 
  private:
-  void _InitData();
+  void init_data();
   void finish_change(bool update = false);
   void update_font_dimens();
   gfx::Rect channel_area() const;

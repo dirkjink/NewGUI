@@ -149,10 +149,10 @@ TEST(TextLayoutTest, AlignmentTabsAndRoles) {
   // When
   const text::TextLayout centered(
       text, "ab", text::FontRole::plain,
-      {.width = 100, .alignment = BHorizontalAlignment::Center});
+      {.width = 100, .alignment = layout::HorizontalAlignment::center});
   const text::TextLayout right(
       text, "ab", text::FontRole::plain,
-      {.width = 100, .alignment = BHorizontalAlignment::Right});
+      {.width = 100, .alignment = layout::HorizontalAlignment::right});
   const text::TextLayout tabs(text, "a\tb", text::FontRole::plain,
                               {.wrap = false});
   const text::TextLayout styled(text, "ab cd", runs, {.wrap = false});

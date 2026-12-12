@@ -40,36 +40,36 @@ constexpr float height_modifier = 10.0;
 OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
                          std::string_view label,
                          std::unique_ptr<Message> message,
-                         BResizingMode resizing_mode, BViewFlags flags)
+                         ResizingMode resizing_mode, ViewFlags flags)
     : OptionControl(frame, name, label, std::move(message), resizing_mode,
                     flags) {
   auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
-  menu_field_ = static_cast<MenuField*>(AddChild(std::make_unique<MenuField>(
-      Bounds(), "_menu", label, std::move(pop_up))));
+  menu_field_ = static_cast<MenuField*>(add_child(std::make_unique<MenuField>(
+      bounds(), "_menu", label, std::move(pop_up))));
 }
 
 OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
                          std::string_view label,
                          std::unique_ptr<Message> message, bool fixed,
-                         BResizingMode resizing_mode, BViewFlags flags)
+                         ResizingMode resizing_mode, ViewFlags flags)
     : OptionControl(frame, name, label, std::move(message), resizing_mode,
                     flags) {
   auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
-  menu_field_ = static_cast<MenuField*>(AddChild(std::make_unique<MenuField>(
-      Bounds(), "_menu", label, std::move(pop_up), fixed)));
+  menu_field_ = static_cast<MenuField*>(add_child(std::make_unique<MenuField>(
+      bounds(), "_menu", label, std::move(pop_up), fixed)));
 }
 
 OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
-                         std::unique_ptr<Message> message, BViewFlags flags)
+                         std::unique_ptr<Message> message, ViewFlags flags)
     : OptionControl(name, label, std::move(message), flags) {
   // TODO: Is this really needed ? Without this, the view
   // doesn't get layoutted properly
-  (void)SetLayout(
-      std::make_unique<layout::GroupLayout>(BOrientation::Horizontal));
+  (void)set_layout(
+      std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal));
 
   auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
-  menu_field_ = static_cast<MenuField*>(
-      AddChild(std::make_unique<MenuField>("_menu", label, std::move(pop_up))));
+  menu_field_ = static_cast<MenuField*>(add_child(
+      std::make_unique<MenuField>("_menu", label, std::move(pop_up))));
 }
 
 OptionPopUp::~OptionPopUp() = default;
@@ -146,14 +146,14 @@ std::expected<void, Error> OptionPopUp::add_option_at(std::string_view name,
 }
 
 // BeOS R5 compatibility, do not remove
-void OptionPopUp::AllAttached() { OptionControl::AllAttached(); }
+void OptionPopUp::all_attached() { OptionControl::all_attached(); }
 
-void OptionPopUp::AttachedToWindow() {
-  OptionControl::AttachedToWindow();
+void OptionPopUp::attached_to_window() {
+  OptionControl::attached_to_window();
 
   Menu* menu = menu_field_->menu();
   if (menu != nullptr) {
-    float label_width = StringWidth(menu_field_->label());
+    float label_width = string_width(menu_field_->label());
     if (label_width > 0.f) {
       label_width += label_space;
     }
@@ -171,7 +171,7 @@ void OptionPopUp::set_label(std::string_view text) {
   menu_field_->set_label(text);
   // We are not sure the menu can keep the whole
   // string as label, so we check against the current label
-  float new_width = StringWidth(menu_field_->label());
+  float new_width = string_width(menu_field_->label());
   if (new_width > 0.f) {
     new_width += label_space;
   }
@@ -205,14 +205,14 @@ void OptionPopUp::set_enabled(bool state) {
   }
 }
 
-void OptionPopUp::GetPreferredSize(float* width, float* height) {
+void OptionPopUp::get_preferred_size(float* width, float* height) {
   float preferred_width = 0;
   float preferred_height = 0;
-  menu_field_->GetPreferredSize(&preferred_width, &preferred_height);
+  menu_field_->get_preferred_size(&preferred_width, &preferred_height);
 
   if (height != nullptr) {
-    const text::FontHeight font_height =
-        detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
+    const text::FontHeight font_height = ngui::details::ViewText::height(
+        own_font(), text::TextSystem::get_default());
 
     // NewGUI: a pixel count
     *height = std::max(preferred_height,
@@ -222,18 +222,18 @@ void OptionPopUp::GetPreferredSize(float* width, float* height) {
 
   if (width != nullptr) {
     preferred_width +=
-        StringWidth(Control::label()) + label_space + width_modifier;
+        string_width(Control::label()) + label_space + width_modifier;
     *width = preferred_width;
   }
 }
 
-void OptionPopUp::ResizeToPreferred() {
+void OptionPopUp::resize_to_preferred() {
   float width = 0;
   float height = 0;
-  GetPreferredSize(&width, &height);
-  ResizeTo(width, height);
+  get_preferred_size(&width, &height);
+  resize_to(width, height);
 
-  const float new_width = StringWidth(Control::label());
+  const float new_width = string_width(Control::label());
   menu_field_->set_divider(new_width + label_space);
 }
 
@@ -264,8 +264,9 @@ std::int32_t OptionPopUp::selected_option(std::string_view* out_name,
 
 // #pragma mark - accessibility
 
-void OptionPopUp::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  OptionControl::GetAccessibleInfo(info);
+void OptionPopUp::get_accessible_info(
+    accessibility::AccessibleInfo* info) const {
+  OptionControl::get_accessible_info(info);
   if (info != nullptr) {
     info->role = accessibility::AccessibleRole::none;
   }

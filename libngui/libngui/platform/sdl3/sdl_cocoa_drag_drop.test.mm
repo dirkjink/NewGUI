@@ -172,14 +172,14 @@ TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten) {
 }
 
 // A window "Drops" whose view keeps what is dropped on it.
-class DropWindow : public BWindow {
+class DropWindow : public Window {
  public:
   DropWindow(std::mutex& lock, Message& dropped, std::atomic<bool>& done)
-      : BWindow({200, 200, 400, 320}, "Drops", BWindowLook::Titled) {
-    class DropView : public BView {
+      : Window({200, 200, 400, 320}, "Drops", WindowLook::titled) {
+    class DropView : public View {
      public:
       DropView(std::mutex& lock, Message& dropped, std::atomic<bool>& done)
-          : BView(gfx::Rect{0, 0, 200, 120}, "drop", kFollowAll, BViewFlag::WillDraw),
+          : View(gfx::Rect{0, 0, 200, 120}, "drop", follow_all, ViewFlag::will_draw),
             lock_(lock),
             dropped_(dropped),
             done_(done) {}
@@ -191,7 +191,7 @@ class DropWindow : public BWindow {
           done_ = true;
           return;
         }
-        BView::message_received(message);
+        View::message_received(message);
       }
 
      private:
@@ -199,7 +199,7 @@ class DropWindow : public BWindow {
       Message& dropped_;
       std::atomic<bool>& done_;
     };
-    AddChild(std::make_unique<DropView>(lock, dropped, done));
+    add_child(std::make_unique<DropView>(lock, dropped, done));
   }
 };
 
@@ -242,7 +242,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
       std::this_thread::sleep_for(10ms);
     }
     auto owned = std::make_unique<DropWindow>(lock, dropped, done);
-    owned->Show();
+    owned->show();
     (void)Looper::run(std::move(owned));
     const auto on_main = [raw](std::function<void()> work) {
       std::promise<void> finished;

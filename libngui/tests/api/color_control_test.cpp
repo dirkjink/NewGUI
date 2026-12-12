@@ -47,14 +47,14 @@ constexpr std::int32_t Packed(std::uint32_t red, std::uint32_t green,
 // (10, 10), focused, sending kPicked to the window, which counts them;
 // kAsk is answered with the value, the three texts and the count; kPalette
 // switches the palette mode.
-class ColorWindow : public BWindow {
+class ColorWindow : public Window {
  public:
-  ColorWindow() : BWindow({0, 0, 500, 200}, "color") {
+  ColorWindow() : Window({0, 0, 500, 200}, "color") {
     fControl = static_cast<widgets::ColorControl*>(
-        AddChild(std::make_unique<widgets::ColorControl>(
+        add_child(std::make_unique<widgets::ColorControl>(
             gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
             "color", std::make_unique<Message>(kPicked))));
-    fControl->MakeFocus(true);
+    fControl->make_focus(true);
   }
 
   void message_received(Message* message) override {
@@ -67,7 +67,7 @@ class ColorWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
@@ -75,7 +75,7 @@ class ColorWindow : public BWindow {
     for (const char* name : {"_red", "_green", "_blue"}) {
       (void)reply.add_string(
           "texts",
-          static_cast<widgets::TextField*>(fControl->FindView(name))->text());
+          static_cast<widgets::TextField*>(fControl->find_view(name))->text());
     }
     (void)reply.add_int32("picked", fPicked);
     (void)message->send_reply(reply);
@@ -172,7 +172,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   std::vector<std::string> texts;
   for (const char* name : {"_red", "_green", "_blue"}) {
     texts.emplace_back(
-        static_cast<widgets::TextField*>(control.FindView(name))->text());
+        static_cast<widgets::TextField*>(control.find_view(name))->text());
   }
   text::TextSystem::set_default(nullptr);
 
@@ -199,20 +199,20 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0f, "color");
-  const BView* red = control.FindView("_red");
+  const View* red = control.find_view("_red");
 
   // When
-  const gfx::Rect bounds = control.Bounds();
-  const gfx::Rect redFrame = red->Frame();
-  const float fieldWidth = red->Bounds().width();
-  control.SetLayout(widgets::ColorControlLayout::cells16x16);
-  const gfx::Rect square = control.Bounds();
+  const gfx::Rect bounds = control.bounds();
+  const gfx::Rect redFrame = red->frame();
+  const float fieldWidth = red->bounds().width();
+  control.set_layout(widgets::ColorControlLayout::cells16x16);
+  const gfx::Rect square = control.bounds();
   control.set_cell_size(2);
   const float minimum = control.cell_size();
   control.set_cell_size(8);
-  control.SetLayout(widgets::ColorControlLayout::cells32x8);
+  control.set_layout(widgets::ColorControlLayout::cells32x8);
   control.set_palette_mode(true);
-  const gfx::Rect palette = control.Bounds();
+  const gfx::Rect palette = control.bounds();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -222,7 +222,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   EXPECT_EQ(square.width(), 133 - 1 + 6 + fieldWidth);
   EXPECT_EQ(square.height(), 132);
   EXPECT_EQ(minimum, 6);
-  EXPECT_EQ(control.Layout(), widgets::ColorControlLayout::cells32x8);
+  EXPECT_EQ(control.layout(), widgets::ColorControlLayout::cells32x8);
   EXPECT_EQ(palette.height(), std::max(69.0f, bounds.height()));
 }
 
@@ -277,17 +277,17 @@ TEST(ColorControlTest, KeysStepTheFocusedRamp) {
   RunningColor control;
 
   // When
-  control.Key(std::string(1, keys::kRightArrow));
+  control.Key(std::string(1, keys::right_arrow));
   const ColorState red = control.Ask();
-  control.Key(std::string(1, keys::kDownArrow));
-  control.Key(std::string(1, keys::kRightArrow));
-  control.Key(std::string(1, keys::kRightArrow));
+  control.Key(std::string(1, keys::down_arrow));
+  control.Key(std::string(1, keys::right_arrow));
+  control.Key(std::string(1, keys::right_arrow));
   const ColorState green = control.Ask();
-  control.Key(std::string(1, keys::kUpArrow));
-  control.Key(std::string(1, keys::kUpArrow));
-  control.Key(std::string(1, keys::kLeftArrow));
+  control.Key(std::string(1, keys::up_arrow));
+  control.Key(std::string(1, keys::up_arrow));
+  control.Key(std::string(1, keys::left_arrow));
   const ColorState stays = control.Ask();
-  control.Key(std::string(1, keys::kRightArrow), 5);
+  control.Key(std::string(1, keys::right_arrow), 5);
   const ColorState faster = control.Ask();
   control.Key(" ");
   const ColorState space = control.Ask();
@@ -314,8 +314,8 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0f, "color");
-  auto* green = static_cast<widgets::TextField*>(control.FindView("_green"));
-  auto* blue = static_cast<widgets::TextField*>(control.FindView("_blue"));
+  auto* green = static_cast<widgets::TextField*>(control.find_view("_green"));
+  auto* blue = static_cast<widgets::TextField*>(control.find_view("_blue"));
 
   // When
   green->set_text("200");
@@ -365,7 +365,7 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
   control.Mouse(msg_mouse_down, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 1);
   control.Mouse(msg_mouse_up, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 0);
   const ColorState clicked = control.Ask();
-  control.Key(std::string(1, keys::kRightArrow));
+  control.Key(std::string(1, keys::right_arrow));
   const ColorState keys = control.Ask();
   control.send(off);
   const ColorState ramps = control.Ask();
@@ -433,18 +433,18 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
 
   // When
   accessibility::AccessibleInfo info;
-  control.GetAccessibleInfo(&info);
+  control.get_accessible_info(&info);
   Message hex;
   (void)hex.add_string("value", "#102030");
-  const auto set = control.PerformAccessibleAction(
+  const auto set = control.perform_accessible_action(
       accessibility::AccessibleAction::set_value, hex);
   const std::int32_t afterSet = control.value();
   Message word;
   (void)word.add_string("value", "red");
-  const auto bad = control.PerformAccessibleAction(
+  const auto bad = control.perform_accessible_action(
       accessibility::AccessibleAction::set_value, word);
   control.set_enabled(false);
-  const auto disabled = control.PerformAccessibleAction(
+  const auto disabled = control.perform_accessible_action(
       accessibility::AccessibleAction::set_value, hex);
   text::TextSystem::set_default(nullptr);
 
@@ -461,23 +461,23 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
 }
 
 // A view "swatch" that drags a message with the color (40, 80, 120).
-class Swatch : public BView {
+class Swatch : public View {
  public:
   Swatch()
-      : BView(gfx::Rect{300, 150, 340, 190}, "swatch", kFollowLeftTop,
-              BViewFlag::WillDraw) {}
+      : View(gfx::Rect{300, 150, 340, 190}, "swatch", follow_left_top,
+             ViewFlag::will_draw) {}
 
-  void MouseDown(gfx::Point /* where*/) override {
+  void mouse_down(gfx::Point /* where*/) override {
     Message message(four_char_code("SWAT"));
     (void)message.add_color("color", gfx::Color::from_rgba8(40, 80, 120));
-    DragMessage(message, Bounds());
+    drag_message(message, bounds());
   }
 };
 
 // The color control's value, read on its window's thread.
 std::int32_t ValueOf(WindowRef& window) {
   std::int32_t value = -1;
-  (void)window.find("color").run([&value](BView& view) {
+  (void)window.find("color").run([&value](View& view) {
     value = static_cast<widgets::ColorControl&>(view).value();
   });
   return value;
@@ -497,13 +497,13 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-color-drop-test");
   Driver driver(app);
-  auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 600, 300},
-                                         "Colors", BWindowLook::Titled);
-  (void)owned->AddChild(std::make_unique<widgets::ColorControl>(
+  auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 600, 300}, "Colors",
+                                        WindowLook::titled);
+  (void)owned->add_child(std::make_unique<widgets::ColorControl>(
       gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
       "color"));
-  (void)owned->AddChild(std::make_unique<Swatch>());
-  owned->Show();
+  (void)owned->add_child(std::make_unique<Swatch>());
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Colors");
@@ -512,7 +512,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::int32_t dropped = ValueOf(ref);
-  (void)ref.find("color").run([](BView& view) {
+  (void)ref.find("color").run([](View& view) {
     static_cast<widgets::ColorControl&>(view).set_value(Packed(1, 2, 3));
     static_cast<widgets::ColorControl&>(view).set_enabled(false);
   });

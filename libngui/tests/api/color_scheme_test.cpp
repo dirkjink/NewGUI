@@ -72,17 +72,17 @@ TEST(ColorSchemeTest, TheDarkColorsAreHaikus) {
 }
 
 // A view that counts the msg_colors_updated it hears.
-class ColorView : public BView {
+class ColorView : public View {
  public:
   ColorView(gfx::Rect frame, std::atomic<int>& updates)
-      : BView(frame, "color view", kFollowAll, BViewFlag::WillDraw),
+      : View(frame, "color view", follow_all, ViewFlag::will_draw),
         fUpdates(updates) {}
 
   void message_received(Message* message) override {
     if (message->what == msg_colors_updated) {
       fUpdates++;
     }
-    BView::message_received(message);
+    View::message_received(message);
   }
 
  private:
@@ -103,22 +103,22 @@ class ColorApp {
     fPlatform = owned.get();
     (void)app_.use_platform(std::move(owned));
     fDriver = std::make_unique<Driver>(app_);
-    auto window = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
-                                            "Colors", BWindowLook::Titled);
-    (void)window->UseBackend(std::make_unique<PixelBackend>());
+    auto window = std::make_unique<Window>(gfx::Rect{100, 100, 300, 200},
+                                           "Colors", WindowLook::titled);
+    (void)window->use_backend(std::make_unique<PixelBackend>());
     auto view = std::make_unique<ColorView>(gfx::Rect{0, 0, 200, 50}, fUpdates);
-    view->SetViewUIColor(look::ColorRole::panel_background, look::darken1_tint);
-    auto child = std::make_unique<BView>(gfx::Rect{0, 0, 20, 20}, "child",
-                                         kFollowLeftTop, BViewFlags());
-    BView* childView = child.get();
-    view->AddChild(std::move(child));
-    view->AddChild(std::make_unique<widgets::Label>("label", "Label"));
-    window->AddChild(std::move(view));
-    childView->AdoptParentColors();
+    view->set_view_color(look::ColorRole::panel_background, look::darken1_tint);
+    auto child = std::make_unique<View>(gfx::Rect{0, 0, 20, 20}, "child",
+                                        follow_left_top, ViewFlags());
+    View* childView = child.get();
+    view->add_child(std::move(child));
+    view->add_child(std::make_unique<widgets::Label>("label", "Label"));
+    window->add_child(std::move(view));
+    childView->adopt_parent_colors();
     auto text = std::make_unique<widgets::TextView>(
         gfx::Rect{0, 50, 200, 100}, "text", gfx::Rect{0, 0, 200, 50});
-    window->AddChild(std::move(text));
-    window->Show();
+    window->add_child(std::move(text));
+    window->show();
     fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
@@ -141,7 +141,7 @@ class ColorApp {
     (void)fDriver->wait_for_idle();
     std::optional<gfx::Color> color;
     (void)fDriver->window("Colors").find(name).run(
-        [&color](BView& view) { color = view.ViewColor(); });
+        [&color](View& view) { color = view.view_color(); });
     return color;
   }
 
@@ -158,7 +158,7 @@ class ColorApp {
 TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
   // What is tested: A window with a view whose background is the UI color
   // panel background darkened once (darken1_tint), a child that adopted
-  // its parent's colors (AdoptParentColors()) and a text view with the
+  // its parent's colors (adopt_parent_colors()) and a text view with the
   // system's colors; the application's colors are set to Haiku's dark
   // ones (Palette::set_current()), then light again.
   // Success criteria: The view hears msg_colors_updated each time; its

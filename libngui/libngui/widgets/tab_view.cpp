@@ -86,17 +86,18 @@ look::Border side_border(TabSide side) {
 constexpr std::int32_t back_mouse_button = 1 << 3;
 constexpr std::int32_t forward_mouse_button = 1 << 4;
 
-bool is_layouted(BView* child_view) {
-  BView* container = child_view->Parent();
+bool is_layouted(View* child_view) {
+  View* container = child_view->parent();
   if (container != nullptr) {
-    return dynamic_cast<layout::CardLayout*>(container->GetLayout()) != nullptr;
+    return dynamic_cast<layout::CardLayout*>(container->get_layout()) !=
+           nullptr;
   }
   return false;
 }
 
 }  // namespace
 
-Tab::Tab(std::unique_ptr<BView> contents_view)
+Tab::Tab(std::unique_ptr<View> contents_view)
     : view_(contents_view.get()), owned_view_(std::move(contents_view)) {
   if (view_ != nullptr) {
     label_ = view_->name();
@@ -110,7 +111,7 @@ Tab::~Tab() {
 
   // NewGUI: a view it does not own is in the container view.
   if (owned_view_ == nullptr) {
-    (void)view_->RemoveSelf();
+    (void)view_->remove_self();
   }
 }
 
@@ -124,13 +125,13 @@ void Tab::set_label(std::string_view label) {
   label_ = label;
 
   if (tab_view_ != nullptr) {
-    tab_view_->Invalidate();
+    tab_view_->invalidate();
   }
 }
 
 bool Tab::is_selected() const { return selected_; }
 
-void Tab::select(BView* owner) {
+void Tab::select(View* owner) {
   selected_ = true;
 
   if (owner == nullptr || view_ == nullptr) {
@@ -139,8 +140,8 @@ void Tab::select(BView* owner) {
 
   // NOTE: Views are not added/removed, if there is layout,
   // they are made visible/invisible in that case.
-  if (owner->GetLayout() == nullptr && view_->Parent() == nullptr) {
-    owner->AddChild(std::move(owned_view_));
+  if (owner->get_layout() == nullptr && view_->parent() == nullptr) {
+    owner->add_child(std::move(owned_view_));
   }
 }
 
@@ -148,8 +149,8 @@ void Tab::deselect() {
   if (view_ != nullptr) {
     // NOTE: Views are not added/removed, if there is layout,
     // they are made visible/invisible in that case.
-    if (!is_layouted(view_) && view_->Parent() != nullptr) {
-      owned_view_ = view_->RemoveSelf();
+    if (!is_layouted(view_) && view_->parent() != nullptr) {
+      owned_view_ = view_->remove_self();
     }
   }
 
@@ -167,7 +168,7 @@ void Tab::set_enabled(bool enable) {
     return;
   }
 
-  tab_view_->Invalidate();
+  tab_view_->invalidate();
 }
 
 bool Tab::is_enabled() const { return enabled_; }
@@ -176,7 +177,7 @@ void Tab::make_focus(bool focus) { focus_ = focus; }
 
 bool Tab::is_focus() const { return focus_; }
 
-void Tab::set_view(std::unique_ptr<BView> view) {
+void Tab::set_view(std::unique_ptr<View> view) {
   if (view == nullptr || view_ == view.get()) {
     return;
   }
@@ -184,13 +185,13 @@ void Tab::set_view(std::unique_ptr<BView> view) {
   // NewGUI: the card layout the old view is in, if any
   layout::CardLayout* cards = nullptr;
   if (view_ != nullptr && is_layouted(view_)) {
-    cards = dynamic_cast<layout::CardLayout*>(view_->Parent()->GetLayout());
+    cards = dynamic_cast<layout::CardLayout*>(view_->parent()->get_layout());
   }
 
   if (owned_view_ != nullptr) {
     owned_view_.reset();
   } else if (view_ != nullptr) {
-    (void)view_->RemoveSelf();
+    (void)view_->remove_self();
   }
 
   view_ = view.get();
@@ -203,7 +204,7 @@ void Tab::set_view(std::unique_ptr<BView> view) {
     if (selected_) {
       cards->set_visible_item(index);
     }
-    tab_view_->Invalidate();
+    tab_view_->invalidate();
     return;
   }
 
@@ -211,11 +212,11 @@ void Tab::set_view(std::unique_ptr<BView> view) {
 
   if (tab_view_ != nullptr && selected_) {
     select(tab_view_->container_view());
-    tab_view_->Invalidate();
+    tab_view_->invalidate();
   }
 }
 
-BView* Tab::view() const { return view_; }
+View* Tab::view() const { return view_; }
 
 void Tab::draw_focus_mark(look::DrawContext& context, gfx::Rect half_open) {
   if (tab_view_ == nullptr) {
@@ -223,7 +224,8 @@ void Tab::draw_focus_mark(look::DrawContext& context, gfx::Rect half_open) {
   }
 
   const BRect frame = to_brect(half_open);
-  float width = detail::ViewText::Width(context.font, context.text, label());
+  float width =
+      ngui::details::ViewText::width(context.font, context.text, label());
 
   compat::CompatView owner(context);
   owner.SetHighColor(owner.UiColor(compat::B_KEYBOARD_NAVIGATION_COLOR));
@@ -294,10 +296,11 @@ void Tab::draw_label(look::DrawContext& context, gfx::Rect frame) {
   if (is_selected()) {
     flags |= look::ControlState::activated;
   }
-  tab_view_->Look().draw_label(
+  tab_view_->look().draw_label(
       context, label(), frame,
       context.palette.get(look::ColorRole::panel_background), flags,
-      BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle},
+      layout::Alignment{layout::HorizontalAlignment::center,
+                        layout::VerticalAlignment::middle},
       &high_color);
   canvas.restore();
 }
@@ -318,7 +321,7 @@ void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame, TabPosition,
   std::int32_t first = 0;
   std::int32_t last = tab_view_->count_tabs() - 1;
 
-  const look::ControlLook& look = tab_view_->Look();
+  const look::ControlLook& look = tab_view_->look();
   gfx::Rect rect = frame;
   if (index == selected) {
     look.draw_active_tab(context, rect, base, flags, borders,
@@ -335,14 +338,14 @@ void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame, TabPosition,
 
 //	#pragma mark - Tab private methods
 
-look::BorderFlags Tab::borders(BView* owner, gfx::Rect frame) const {
+look::BorderFlags Tab::borders(View* owner, gfx::Rect frame) const {
   look::BorderFlags borders;
   if (owner == nullptr || tab_view_ == nullptr) {
     return borders;
   }
 
   // NewGUI: half-open frames; equal edges are the same pixels as Haiku's.
-  const gfx::Rect bounds = owner->Bounds();
+  const gfx::Rect bounds = owner->bounds();
   if (tab_view_->tab_side() == TabSide::top ||
       tab_view_->tab_side() == TabSide::bottom) {
     borders = look::Border::top | look::Border::bottom;
@@ -365,18 +368,18 @@ look::BorderFlags Tab::borders(BView* owner, gfx::Rect frame) const {
   return borders;
 }
 
-std::unique_ptr<BView> Tab::take_view() { return std::move(owned_view_); }
+std::unique_ptr<View> Tab::take_view() { return std::move(owned_view_); }
 
 //	#pragma mark - BTabView
 
-TabView::TabView(std::string_view name, BButtonWidth width, BViewFlags flags)
-    : BView(name, flags) {
+TabView::TabView(std::string_view name, ButtonWidth width, ViewFlags flags)
+    : View(name, flags) {
   init_object(true, width);
 }
 
-TabView::TabView(gfx::Rect frame, std::string_view name, BButtonWidth width,
-                 BResizingMode resizing_mode, BViewFlags flags)
-    : BView(frame, name, resizing_mode, flags) {
+TabView::TabView(gfx::Rect frame, std::string_view name, ButtonWidth width,
+                 ResizingMode resizing_mode, ViewFlags flags)
+    : View(frame, name, resizing_mode, flags) {
   init_object(false, width);
 }
 
@@ -385,8 +388,8 @@ TabView::~TabView() {
   tab_list_.clear();
 }
 
-void TabView::AttachedToWindow() {
-  BView::AttachedToWindow();
+void TabView::attached_to_window() {
+  View::attached_to_window();
 
   if (selection_ < 0 && count_tabs() > 0) {
     select(0);
@@ -394,32 +397,32 @@ void TabView::AttachedToWindow() {
 
   // NewGUI: the window's look may set the height of the tabs (18.13)
   if (!tab_height_set_) {
-    layout_container_view(GetLayout() != nullptr);
+    layout_container_view(get_layout() != nullptr);
   }
 }
 
 void TabView::message_received(Message* message) {
   // NewGUI: the new look may set another height of the tabs (18.13)
   if (message->what == msg_look_changed && !tab_height_set_) {
-    layout_container_view(GetLayout() != nullptr);
-    Invalidate();
+    layout_container_view(get_layout() != nullptr);
+    invalidate();
   }
-  BView::message_received(message);
+  View::message_received(message);
 }
 
-void TabView::KeyDown(std::string_view bytes) {
-  if (IsHidden()) {
+void TabView::key_down(std::string_view bytes) {
+  if (is_hidden()) {
     return;
   }
 
   if (bytes.empty()) {
-    BView::KeyDown(bytes);
+    View::key_down(bytes);
     return;
   }
 
   switch (bytes[0]) {
-    case keys::kDownArrow:
-    case keys::kLeftArrow: {
+    case keys::down_arrow:
+    case keys::left_arrow: {
       std::int32_t focus = focus_ - 1;
       if (focus < 0) {
         focus = count_tabs() - 1;
@@ -428,8 +431,8 @@ void TabView::KeyDown(std::string_view bytes) {
       break;
     }
 
-    case keys::kUpArrow:
-    case keys::kRightArrow: {
+    case keys::up_arrow:
+    case keys::right_arrow: {
       std::int32_t focus = focus_ + 1;
       if (focus >= count_tabs()) {
         focus = 0;
@@ -438,21 +441,21 @@ void TabView::KeyDown(std::string_view bytes) {
       break;
     }
 
-    case keys::kEnter:
-    case keys::kSpace:
+    case keys::enter:
+    case keys::space:
       select(focus_tab());
       break;
 
     default:
-      BView::KeyDown(bytes);
+      View::key_down(bytes);
   }
 }
 
-void TabView::MouseDown(gfx::Point where) {
+void TabView::mouse_down(gfx::Point where) {
   // Which button is pressed?
   std::int32_t buttons = 0;
   const Message* current_message =
-      Window() != nullptr ? Window()->current_message() : nullptr;
+      window() != nullptr ? window()->current_message() : nullptr;
   if (current_message != nullptr) {
     buttons = current_message->get_int32("buttons", 0);
   }
@@ -479,7 +482,7 @@ void TabView::MouseDown(gfx::Point where) {
     }
   }
 
-  BView::MouseDown(where);
+  View::mouse_down(where);
 }
 
 void TabView::select(std::int32_t index) {
@@ -504,29 +507,29 @@ void TabView::select(std::int32_t index) {
 
     // make the view visible through the layout if there is one
     layout::CardLayout* layout =
-        dynamic_cast<layout::CardLayout*>(container_view_->GetLayout());
+        dynamic_cast<layout::CardLayout*>(container_view_->get_layout());
     if (layout != nullptr) {
       layout->set_visible_item(index);
     }
   }
 
-  Invalidate();
+  invalidate();
 
   set_focus_tab(index, true);
 }
 
 std::int32_t TabView::selection() const { return selection_; }
 
-void TabView::WindowActivated(bool active) {
-  BView::WindowActivated(active);
+void TabView::window_activated(bool active) {
+  View::window_activated(active);
 
-  if (IsFocus()) {
-    Invalidate();
+  if (is_focus()) {
+    invalidate();
   }
 }
 
-void TabView::MakeFocus(bool focus) {
-  BView::MakeFocus(focus);
+void TabView::make_focus(bool focus) {
+  View::make_focus(focus);
 
   set_focus_tab(selection(), focus);
 }
@@ -549,27 +552,27 @@ void TabView::set_focus_tab(std::int32_t tab, bool focus) {
       if (tab_at(focus_) != nullptr) {
         tab_at(focus_)->make_focus(false);
       }
-      Invalidate();
+      invalidate();
     }
     if (tab_at(tab) != nullptr) {
       tab_at(tab)->make_focus(true);
-      Invalidate();
+      invalidate();
       focus_ = tab;
     }
   } else if (focus_ != -1) {
     if (tab_at(focus_) != nullptr) {
       tab_at(focus_)->make_focus(false);
     }
-    Invalidate();
+    invalidate();
     focus_ = -1;
   }
 }
 
 std::int32_t TabView::focus_tab() const { return focus_; }
 
-void TabView::Draw(look::DrawContext& context) {
+void TabView::draw(look::DrawContext& context) {
   // NewGUI: a box the look runs through the tabs lies under them (18.12)
-  if (Look().tab_bar().over_content) {
+  if (look().tab_bar().over_content) {
     draw_box(context, tab_frame(selection_));
     draw_tabs(context);
   } else {
@@ -577,13 +580,13 @@ void TabView::Draw(look::DrawContext& context) {
     draw_box(context, tab_frame(selection_));
   }
 
-  if (IsFocus() && focus_ != -1) {
+  if (is_focus() && focus_ != -1) {
     tab_at(focus_)->draw_focus_mark(context, tab_frame(focus_));
   }
 }
 
 gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
-  BRect bounds(to_brect(Bounds()));
+  BRect bounds(to_brect(this->bounds()));
   BRect tab_frame(bounds);
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
@@ -605,7 +608,7 @@ gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
 
   // draw frame behind tabs
   gfx::Rect frame = FromBRect(tab_frame);
-  Look().draw_tab_frame(context, frame, base, {}, look::BorderFlags{},
+  look().draw_tab_frame(context, frame, base, {}, look::BorderFlags{},
                         border_style_, side_border(tab_side_));
 
   // draw the tabs on top of the tab frame
@@ -624,11 +627,11 @@ gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
 
 void TabView::draw_box(look::DrawContext& context,
                        gfx::Rect /* selected_tab_rect*/) {
-  BRect rect(to_brect(Bounds()));
+  BRect rect(to_brect(bounds()));
   look::BorderFlags borders_to_draw = look::all_borders;
   // NewGUI: a look may run the box through the middle of the tabs, then it
   // is closed on every side (18.12)
-  const bool over_content = Look().tab_bar().over_content;
+  const bool over_content = look().tab_bar().over_content;
   const float tabs = over_content ? std::floor(tab_height() / 2) : tab_height();
   switch (tab_side_) {
     case TabSide::top:
@@ -665,10 +668,10 @@ void TabView::draw_box(look::DrawContext& context,
       context.palette.get(look::ColorRole::panel_background);
   gfx::Rect frame = FromBRect(rect);
   // NewGUI: the look may draw it unlike a box (18.13)
-  if (border_style_ == BBorderStyle::Fancy) {
-    Look().draw_tab_content_frame(context, frame, base, borders_to_draw);
-  } else if (border_style_ == BBorderStyle::Plain) {
-    Look().draw_border(context, frame, base, BBorderStyle::Plain, {},
+  if (border_style_ == BorderStyle::fancy) {
+    look().draw_tab_content_frame(context, frame, base, borders_to_draw);
+  } else if (border_style_ == BorderStyle::plain) {
+    look().draw_border(context, frame, base, BorderStyle::plain, {},
                        borders_to_draw);
   }
   // B_NO_BORDER draws no box
@@ -680,17 +683,17 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
   }
 
   const text::TextSystem& text = text::TextSystem::get_default();
-  const float padding = std::ceil(Look().default_label_spacing(text) * 3.3f);
+  const float padding = std::ceil(look().default_label_spacing(text) * 3.3f);
   const float height = tab_height();
-  const BRect bounds(to_brect(Bounds()));
+  const BRect bounds(to_brect(this->bounds()));
 
   float width = padding * 5.0f;
   switch (tab_width_setting_) {
-    case BButtonWidth::FromLabel: {
+    case ButtonWidth::from_label: {
       float x = 0.0f;
       float length = 0.0f;
       for (std::int32_t i = 0; i < count_tabs(); i++) {
-        const float tab_width = StringWidth(tab_at(i)->label()) + padding;
+        const float tab_width = string_width(tab_at(i)->label()) + padding;
         if (i < index) {
           x += tab_width;
         }
@@ -698,7 +701,7 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
       }
       const float offset = tabs_offset(length);
 
-      const float label_width = StringWidth(tab_at(index)->label());
+      const float label_width = string_width(tab_at(index)->label());
       switch (tab_side_) {
         case TabSide::top:
           return FromBRect(BRect(offset + x, 0.0f,
@@ -718,17 +721,17 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
       return {};
     }
 
-    case BButtonWidth::FromWidest:
+    case ButtonWidth::from_widest:
       width = 0.0;
       for (std::int32_t i = 0; i < count_tabs(); i++) {
-        float tab_width = StringWidth(tab_at(i)->label()) + padding;
+        float tab_width = string_width(tab_at(i)->label()) + padding;
         if (tab_width > width) {
           width = tab_width;
         }
       }
       [[fallthrough]];
 
-    case BButtonWidth::AsUsual:
+    case ButtonWidth::as_usual:
     default:
       const float x =
           tabs_offset((float)count_tabs() * width) + (float)index * width;
@@ -764,50 +767,50 @@ gfx::Size TabView::size(gfx::Size container_size) const {
           std::min(size.h + 1, layout::size_unlimited)};
 }
 
-gfx::Size TabView::MinSize() {
+gfx::Size TabView::min_size() {
   gfx::Size size;
-  if (GetLayout()) {
-    size = GetLayout()->min_size();
+  if (get_layout()) {
+    size = get_layout()->min_size();
   } else {
-    size = this->size(container_view_->MinSize());
+    size = this->size(container_view_->min_size());
   }
 
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
 
-gfx::Size TabView::MaxSize() {
+gfx::Size TabView::max_size() {
   gfx::Size size;
-  if (GetLayout()) {
-    size = GetLayout()->max_size();
+  if (get_layout()) {
+    size = get_layout()->max_size();
   } else {
-    size = this->size(container_view_->MaxSize());
+    size = this->size(container_view_->max_size());
   }
 
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_max_size(), size);
 }
 
-gfx::Size TabView::PreferredSize() {
+gfx::Size TabView::preferred_size() {
   gfx::Size size;
-  if (GetLayout() != nullptr) {
-    size = GetLayout()->preferred_size();
+  if (get_layout() != nullptr) {
+    size = get_layout()->preferred_size();
   } else {
-    size = this->size(container_view_->PreferredSize());
+    size = this->size(container_view_->preferred_size());
   }
 
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
 
 // #pragma mark -
 
-void TabView::add_tab(std::unique_ptr<BView> target, std::unique_ptr<Tab> tab) {
+void TabView::add_tab(std::unique_ptr<View> target, std::unique_ptr<Tab> tab) {
   if (tab == nullptr) {
     tab = std::make_unique<Tab>(std::move(target));
   } else {
     tab->set_view(std::move(target));
   }
 
-  if (container_view_->GetLayout()) {
-    container_view_->GetLayout()->add_view(count_tabs(), tab->take_view());
+  if (container_view_->get_layout()) {
+    container_view_->get_layout()->add_view(count_tabs(), tab->take_view());
   }
 
   Tab* added = tab.get();
@@ -816,7 +819,7 @@ void TabView::add_tab(std::unique_ptr<BView> target, std::unique_ptr<Tab> tab) {
 
   // When we haven't had a any tabs before, but are already attached to the
   // window, select this one.
-  if (count_tabs() == 1 && Window() != nullptr) {
+  if (count_tabs() == 1 && window() != nullptr) {
     select(0);
   }
 }
@@ -833,9 +836,9 @@ std::unique_ptr<Tab> TabView::remove_tab(std::int32_t index) {
   tab->deselect();
   tab->tab_view_ = nullptr;
 
-  if (container_view_->GetLayout() && tab->view_ != nullptr &&
+  if (container_view_->get_layout() && tab->view_ != nullptr &&
       tab->owned_view_ == nullptr) {
-    tab->owned_view_ = container_view_->GetLayout()->remove_view(tab->view_);
+    tab->owned_view_ = container_view_->get_layout()->remove_view(tab->view_);
   }
 
   if (count_tabs() == 0) {
@@ -864,12 +867,12 @@ Tab* TabView::tab_at(std::int32_t index) const {
   return tab_list_[static_cast<std::size_t>(index)].get();
 }
 
-void TabView::set_tab_width(BButtonWidth width) {
+void TabView::set_tab_width(ButtonWidth width) {
   tab_width_setting_ = width;
-  Invalidate();
+  invalidate();
 }
 
-BButtonWidth TabView::tab_width() const { return tab_width_setting_; }
+ButtonWidth TabView::tab_width() const { return tab_width_setting_; }
 
 void TabView::set_tab_height(float height) {
   if (tab_height_set_ && tab_height_ == height) {
@@ -878,15 +881,15 @@ void TabView::set_tab_height(float height) {
 
   tab_height_ = height;
   tab_height_set_ = true;
-  layout_container_view(GetLayout() != nullptr);
+  layout_container_view(get_layout() != nullptr);
 
-  Invalidate();
+  invalidate();
 }
 
 float TabView::tab_height() const {
   // NewGUI: the look's height, a pixel count (18.13)
   if (!tab_height_set_) {
-    if (const std::optional<float> height = Look().control_height(
+    if (const std::optional<float> height = look().control_height(
             look::ControlKind::tab_bar, text::TextSystem::get_default())) {
       return *height - 1;
     }
@@ -894,21 +897,21 @@ float TabView::tab_height() const {
   return tab_height_;
 }
 
-void TabView::set_border(BBorderStyle border_style) {
+void TabView::set_border(BorderStyle border_style) {
   if (border_style_ == border_style) {
     return;
   }
 
   border_style_ = border_style;
 
-  layout_container_view(Flags().has(BViewFlag::SupportsLayout));
-  Invalidate();
+  layout_container_view(flags().has(ViewFlag::supports_layout));
+  invalidate();
   // NewGUI: the tabs' views lie on the surface of a fancy border or not
   // (18.11)
-  detail::InvalidateDescendants(*this);
+  ngui::details::invalidate_descendants(*this);
 }
 
-BBorderStyle TabView::border() const { return border_style_; }
+BorderStyle TabView::border() const { return border_style_; }
 
 void TabView::set_tab_side(TabSide tab_side) {
   if (tab_side_ == tab_side) {
@@ -916,19 +919,19 @@ void TabView::set_tab_side(TabSide tab_side) {
   }
 
   tab_side_ = tab_side;
-  layout_container_view(Flags().has(BViewFlag::SupportsLayout));
-  Invalidate();
+  layout_container_view(flags().has(ViewFlag::supports_layout));
+  invalidate();
 }
 
 TabSide TabView::tab_side() const { return tab_side_; }
 
-BView* TabView::container_view() const { return container_view_; }
+View* TabView::container_view() const { return container_view_; }
 
 std::int32_t TabView::count_tabs() const {
   return static_cast<std::int32_t>(tab_list_.size());
 }
 
-BView* TabView::view_for_tab(std::int32_t tab_index) const {
+View* TabView::view_for_tab(std::int32_t tab_index) const {
   Tab* tab = tab_at(tab_index);
   if (tab != nullptr) {
     return tab->view();
@@ -952,19 +955,19 @@ std::int32_t TabView::index_of(const Tab* tab) const {
 
 // #pragma mark - private
 
-void TabView::init_object(bool layouted, BButtonWidth width) {
+void TabView::init_object(bool layouted, ButtonWidth width) {
   tab_width_setting_ = width;
   selection_ = -1;
   focus_ = -1;
-  border_style_ = BBorderStyle::Fancy;
+  border_style_ = BorderStyle::fancy;
   tab_side_ = TabSide::top;
 
-  SetViewUIColor(look::ColorRole::panel_background);
+  set_view_color(look::ColorRole::panel_background);
 
   const text::TextSystem& text = text::TextSystem::get_default();
-  const text::FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
+  const text::FontHeight fh = ngui::details::ViewText::height(own_font(), text);
   tab_height_ = std::ceil(fh.ascent + fh.descent + fh.leading +
-                          (Look().default_label_spacing(text) * 1.3f));
+                          (look().default_label_spacing(text) * 1.3f));
 
   container_view_ = nullptr;
   init_container_view(layouted);
@@ -973,23 +976,22 @@ void TabView::init_object(bool layouted, BButtonWidth width) {
 void TabView::init_container_view(bool layouted) {
   bool needs_layout = false;
   bool created_container = false;
-  std::unique_ptr<BView> container;
+  std::unique_ptr<View> container;
   if (layouted) {
-    if (GetLayout() == nullptr) {
-      SetLayout(
-          std::make_unique<layout::GroupLayout>(BOrientation::Horizontal));
+    if (get_layout() == nullptr) {
+      set_layout(std::make_unique<layout::GroupLayout>(
+          layout::Orientation::horizontal));
       needs_layout = true;
     }
 
     if (container_view_ == nullptr) {
-      container =
-          std::make_unique<BView>("view container", BViewFlag::WillDraw);
-      container->SetLayout(std::make_unique<layout::CardLayout>());
+      container = std::make_unique<View>("view container", ViewFlag::will_draw);
+      container->set_layout(std::make_unique<layout::CardLayout>());
       created_container = true;
     }
   } else if (container_view_ == nullptr) {
-    container = std::make_unique<BView>(Bounds(), "view container", kFollowAll,
-                                        BViewFlag::WillDraw);
+    container = std::make_unique<View>(bounds(), "view container", follow_all,
+                                       ViewFlag::will_draw);
     created_container = true;
   }
 
@@ -1002,8 +1004,8 @@ void TabView::init_container_view(bool layouted) {
   }
 
   if (created_container) {
-    container_view_->SetViewUIColor(look::ColorRole::panel_background);
-    AddChild(std::move(container));
+    container_view_->set_view_color(look::ColorRole::panel_background);
+    add_child(std::move(container));
   }
 }
 
@@ -1024,24 +1026,24 @@ gfx::Size TabView::tabs_min_size() const {
   return size;
 }
 
-std::optional<gfx::Color> TabView::_ChildSurface(
-    const BView& child, const look::Palette& palette) const {
+std::optional<gfx::Color> TabView::child_surface(
+    const View& child, const look::Palette& palette) const {
   // NewGUI: the views of the tabs lie on the surface of the box the look
   // fills (18.11)
-  if (border_style_ != BBorderStyle::Fancy || &child != container_view_) {
+  if (border_style_ != BorderStyle::fancy || &child != container_view_) {
     return std::nullopt;
   }
-  return Look().group_background(palette);
+  return look().group_background(palette);
 }
 
 // Where the first tab begins along the tab side: after the window spacing,
 // as in Haiku, or, if the look centers the tabs (18.12), so that tabs
 // \a length long lie in the middle of the side.
 float TabView::tabs_offset(float length) const {
-  if (!Look().tab_bar().centered) {
+  if (!look().tab_bar().centered) {
     return layout::LayoutUtils::compose_spacing(layout::use_window_spacing);
   }
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const bool across = tab_side_ == TabSide::top || tab_side_ == TabSide::bottom;
   const float side = across ? bounds.width() : bounds.height();
   return std::max(0.0f, std::floor((side - length) / 2));
@@ -1050,11 +1052,11 @@ float TabView::tabs_offset(float length) const {
 float TabView::border_width() const {
   switch (border_style_) {
     default:
-    case BBorderStyle::Fancy:
+    case BorderStyle::fancy:
       return 3.0f;
-    case BBorderStyle::Plain:
+    case BorderStyle::plain:
       return 1.0f;
-    case BBorderStyle::None:
+    case BorderStyle::none:
       return 0.0f;
   }
 }
@@ -1065,18 +1067,18 @@ void TabView::layout_container_view(bool layouted) {
     float top_border_offset;
     switch (border_style_) {
       default:
-      case BBorderStyle::Fancy:
+      case BorderStyle::fancy:
         top_border_offset = 1.0f;
         break;
-      case BBorderStyle::Plain:
+      case BorderStyle::plain:
         top_border_offset = 0.0f;
         break;
-      case BBorderStyle::None:
+      case BorderStyle::none:
         top_border_offset = -1.0f;
         break;
     }
     layout::GroupLayout* layout =
-        dynamic_cast<layout::GroupLayout*>(GetLayout());
+        dynamic_cast<layout::GroupLayout*>(get_layout());
     if (layout != nullptr) {
       float inset = border_width + tab_height() - top_border_offset;
       switch (tab_side_) {
@@ -1095,7 +1097,7 @@ void TabView::layout_container_view(bool layouted) {
       }
     }
   } else {
-    BRect bounds = to_brect(Bounds());
+    BRect bounds = to_brect(this->bounds());
     switch (tab_side_) {
       case TabSide::top:
         bounds.top += tab_height();
@@ -1112,22 +1114,22 @@ void TabView::layout_container_view(bool layouted) {
     }
     bounds.InsetBy(border_width, border_width);
 
-    container_view_->MoveTo({bounds.left, bounds.top});
+    container_view_->move_to({bounds.left, bounds.top});
     // NewGUI: pixel counts
-    container_view_->ResizeTo(bounds.Width() + 1, bounds.Height() + 1);
+    container_view_->resize_to(bounds.Width() + 1, bounds.Height() + 1);
   }
 }
 
 // #pragma mark - accessibility
 
-void TabView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BView::GetAccessibleInfo(info);
+void TabView::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  View::get_accessible_info(info);
   if (info != nullptr) {
     info->role = accessibility::AccessibleRole::tab_list;
   }
 }
 
-void TabView::GetAccessibleItems(
+void TabView::get_accessible_items(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
@@ -1150,7 +1152,7 @@ void TabView::GetAccessibleItems(
   }
 }
 
-std::expected<void, Error> TabView::PerformAccessibleItemAction(
+std::expected<void, Error> TabView::perform_accessible_item_action(
     std::int32_t index, accessibility::AccessibleAction action,
     const Message& data) {
   const Tab* tab = tab_at(index);
@@ -1158,7 +1160,7 @@ std::expected<void, Error> TabView::PerformAccessibleItemAction(
     return failure(ErrorCode::not_found, "no such tab");
   }
   if (action != accessibility::AccessibleAction::click) {
-    return BView::PerformAccessibleItemAction(index, action, data);
+    return View::perform_accessible_item_action(index, action, data);
   }
   if (!tab->is_enabled()) {
     return failure(ErrorCode::not_supported, "the tab is disabled");

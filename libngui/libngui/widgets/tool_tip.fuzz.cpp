@@ -43,14 +43,13 @@ class Bytes {
 class SizedToolTip : public widgets::ToolTip {
  public:
   SizedToolTip()
-      : widgets::ToolTip(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10},
-                                                 "content", BResizingMode{},
-                                                 BViewFlags{})) {}
+      : widgets::ToolTip(std::make_unique<View>(
+            gfx::Rect{0, 0, 10, 10}, "content", ResizingMode{}, ViewFlags{})) {}
 
   void resize(float width, float height) {
-    view()->SetExplicitMinSize({width, height});
-    view()->SetExplicitPreferredSize({width, height});
-    view()->SetExplicitMaxSize({width, height});
+    view()->set_explicit_min_size({width, height});
+    view()->set_explicit_preferred_size({width, height});
+    view()->set_explicit_max_size({width, height});
     content_changed();
   }
 };
@@ -81,9 +80,9 @@ NGUI_FUZZ_TARGET(ToolTip) {
   // cuts them, and a tooltip off the screen cannot be read.
   //
   Bytes bytes(data);
-  BWindow window({0, 0, 400, 300}, "fuzz");
-  BView* view = window.AddChild(std::make_unique<BView>(
-      gfx::Rect{0, 0, 400, 300}, "view", BResizingMode{}, BViewFlags{}));
+  Window window({0, 0, 400, 300}, "fuzz");
+  View* view = window.add_child(std::make_unique<View>(
+      gfx::Rect{0, 0, 400, 300}, "view", ResizingMode{}, ViewFlags{}));
   // The size in two steps: the order of a call's arguments is unspecified.
   const auto resize = [&](SizedToolTip& sized) {
     const float width = size_from(bytes.next16());
@@ -95,17 +94,18 @@ NGUI_FUZZ_TARGET(ToolTip) {
   tip->set_mouse_relative_location({static_cast<float>(bytes.next() % 64),
                                     static_cast<float>(bytes.next() % 64)});
   const std::uint8_t alignment = bytes.next();
-  tip->set_alignment({static_cast<BHorizontalAlignment>(alignment % 5),
-                      static_cast<BVerticalAlignment>((alignment / 5) % 5)});
+  tip->set_alignment(
+      {static_cast<layout::HorizontalAlignment>(alignment % 5),
+       static_cast<layout::VerticalAlignment>((alignment / 5) % 5)});
   tip->set_sticky((bytes.next() & 1) != 0);
-  view->SetToolTip(tip);
+  view->set_tool_tip(tip);
 
   const auto check = [&] {
-    NGUI_FUZZ_CHECK(window.CountPopups() <= 1);
-    if (window.CountPopups() == 0) {
+    NGUI_FUZZ_CHECK(window.count_popups() <= 1);
+    if (window.count_popups() == 0) {
       return;
     }
-    const gfx::Rect frame = window.PopupAt(0)->Frame();
+    const gfx::Rect frame = window.popup_at(0)->frame();
     NGUI_FUZZ_CHECK(std::isfinite(frame.x0) && std::isfinite(frame.y0) &&
                     std::isfinite(frame.x1) && std::isfinite(frame.y1));
     // the content, inside the border
@@ -123,15 +123,15 @@ NGUI_FUZZ_TARGET(ToolTip) {
         // the mouse at a place on the screen: the window moves there
         const float x = static_cast<float>(bytes.next16());
         const float y = static_cast<float>(bytes.next16());
-        window.MoveTo({x, y});
-        view->ShowToolTip(tip);
+        window.move_to({x, y});
+        view->show_tool_tip(tip);
         break;
       }
       case 2:
         resize(*tip);
         break;
       case 3:
-        view->HideToolTip();
+        view->hide_tool_tip();
         break;
       default:
         break;

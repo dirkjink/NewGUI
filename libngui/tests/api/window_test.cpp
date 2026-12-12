@@ -40,15 +40,15 @@ constexpr std::uint32_t kInvalidate = four_char_code("INVL");
 constexpr std::uint32_t kResizeToPreferred = four_char_code("RTPF");
 constexpr std::uint32_t kResizeTo = four_char_code("RSZT");
 
-std::string Name(BMouseTransit transit) {
+std::string Name(MouseTransit transit) {
   switch (transit) {
-    case BMouseTransit::Entered:
+    case MouseTransit::entered:
       return "entered";
-    case BMouseTransit::Inside:
+    case MouseTransit::inside:
       return "inside";
-    case BMouseTransit::Exited:
+    case MouseTransit::exited:
       return "exited";
-    case BMouseTransit::Outside:
+    case MouseTransit::outside:
       return "outside";
   }
   return "?";
@@ -59,45 +59,45 @@ std::string at(gfx::Point point) {
          std::to_string(static_cast<int>(point.y));
 }
 
-// A view that records its events and draws a counter of its Draw() calls.
-class EventView : public BView {
+// A view that records its events and draws a counter of its draw() calls.
+class EventView : public View {
  public:
   EventView(gfx::Rect frame, std::string_view name,
             std::shared_ptr<LooperRecord> record,
-            BResizingMode mode = kFollowLeftTop)
-      : BView(frame, name, mode, BViewFlag::WillDraw | BViewFlag::FrameEvents),
+            ResizingMode mode = follow_left_top)
+      : View(frame, name, mode, ViewFlag::will_draw | ViewFlag::frame_events),
         fRecord(std::move(record)) {}
 
-  void Draw(look::DrawContext&) override { draws++; }
+  void draw(look::DrawContext&) override { draws++; }
 
-  void AttachedToWindow() override { fRecord->Add(name() + " attached"); }
+  void attached_to_window() override { fRecord->Add(name() + " attached"); }
 
-  void MouseDown(gfx::Point where) override {
+  void mouse_down(gfx::Point where) override {
     fRecord->Add(name() + " down " + at(where));
     if (trackMouse) {
-      SetMouseEventMask(BEventMask::Pointer);
-      MakeFocus();
+      set_mouse_event_mask(EventMask::pointer);
+      make_focus();
     }
   }
 
-  void MouseUp(gfx::Point where) override {
+  void mouse_up(gfx::Point where) override {
     fRecord->Add(name() + " up " + at(where));
   }
 
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message*) override {
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message*) override {
     fRecord->Add(name() + " " + ::Name(transit) + " " + at(where));
   }
 
-  void KeyDown(std::string_view bytes) override {
+  void key_down(std::string_view bytes) override {
     fRecord->Add(name() + " key " + std::string(bytes));
   }
 
-  void WindowActivated(bool active) override {
+  void window_activated(bool active) override {
     fRecord->Add(name() + (active ? " active" : " inactive"));
   }
 
-  void FrameResized(float width, float height) override {
+  void frame_resized(float width, float height) override {
     fRecord->Add(name() + " resized " +
                  std::to_string(static_cast<int>(width)) + "x" +
                  std::to_string(static_cast<int>(height)));
@@ -106,12 +106,12 @@ class EventView : public BView {
   void message_received(Message* message) override {
     if (message->what == kInvalidate) {
       // Three invalidations in one message make one frame.
-      Invalidate();
-      Invalidate();
-      Invalidate();
+      invalidate();
+      invalidate();
+      invalidate();
       return;
     }
-    BView::message_received(message);
+    View::message_received(message);
   }
 
   bool trackMouse = false;
@@ -122,46 +122,47 @@ class EventView : public BView {
 };
 
 // A window that answers kAsk with what it drew, for the test thread.
-class TestWindow : public BWindow {
+class TestWindow : public Window {
  public:
-  TestWindow(gfx::Rect frame, BWindowFlags flags = {})
-      : BWindow(frame, "test", BWindowLook::Titled, flags) {}
+  TestWindow(gfx::Rect frame, WindowFlags flags = {})
+      : Window(frame, "test", WindowLook::titled, flags) {}
 
   void message_received(Message* message) override {
     if (message->what == kResizeToPreferred) {
-      ResizeToPreferred();
+      resize_to_preferred();
       return;
     }
     if (message->what == kResizeTo) {
-      ResizeTo(message->get_float("width", 0), message->get_float("height", 0));
+      resize_to(message->get_float("width", 0),
+                message->get_float("height", 0));
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     // A frame that is due is drawn first, so that the answer shows
     // the state after everything sent before.
-    UpdateIfNeeded();
+    update_if_needed();
     Message reply(msg_reply);
-    (void)reply.add_int64("frames", static_cast<std::int64_t>(FrameCount()));
+    (void)reply.add_int64("frames", static_cast<std::int64_t>(frame_count()));
     (void)reply.add_string(
-        "focus", CurrentFocus() != nullptr ? CurrentFocus()->name() : "");
-    (void)reply.add_rect("bounds", Bounds());
-    for (std::int32_t i = 0; i < CountChildren(); i++) {
-      (void)reply.add_rect("frame", ChildAt(i)->Frame());
+        "focus", current_focus() != nullptr ? current_focus()->name() : "");
+    (void)reply.add_rect("bounds", bounds());
+    for (std::int32_t i = 0; i < count_children(); i++) {
+      (void)reply.add_rect("frame", child_at(i)->frame());
     }
     float minWidth;
     float maxWidth;
     float minHeight;
     float maxHeight;
-    GetSizeLimits(&minWidth, &maxWidth, &minHeight, &maxHeight);
+    get_size_limits(&minWidth, &maxWidth, &minHeight, &maxHeight);
     (void)reply.add_float("minWidth", minWidth);
     (void)reply.add_float("maxWidth", maxWidth);
     (void)reply.add_float("minHeight", minHeight);
     (void)reply.add_float("maxHeight", maxHeight);
-    if (DisplayList() != nullptr) {
-      (void)reply.add_string("dump", gfx::dump_text(*DisplayList()));
+    if (display_list() != nullptr) {
+      (void)reply.add_string("dump", gfx::dump_text(*display_list()));
     }
     (void)message->send_reply(reply);
   }
@@ -191,16 +192,16 @@ TEST(WindowTest, EventsReachTheRightViews) {
   // the mouse gets the moves again and C its exit; the key goes to the
   // focus view C; every view learns of the activation.
   // Why it matters: Haiku's event distribution (_DetermineTarget,
-  // SetMouseEventMask()) is what controls are written against (W2).
+  // set_mouse_event_mask()) is what controls are written against (W2).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
-  owned->AddChild(
+  owned->add_child(
       std::make_unique<EventView>(gfx::Rect{0, 0, 100, 100}, "A", record));
-  BView* b = owned->AddChild(
+  View* b = owned->add_child(
       std::make_unique<EventView>(gfx::Rect{100, 0, 200, 100}, "B", record));
-  auto* c = static_cast<EventView*>(b->AddChild(
+  auto* c = static_cast<EventView*>(b->add_child(
       std::make_unique<EventView>(gfx::Rect{10, 10, 50, 50}, "C", record)));
   c->trackMouse = true;
   const Messenger window = *Looper::run(std::move(owned));
@@ -243,18 +244,18 @@ TEST(WindowTest, FramesFollowInvalidationAndSize) {
   // Success criteria: The first frame records every view once; the three
   // invalidations give one more frame in which only that view draws
   // again; the resize resizes the root view and the following view,
-  // calls its FrameResized() and draws a frame of the new size.
+  // calls its frame_resized() and draws a frame of the new size.
   // Why it matters: Specification 11.4: invalidation drops one list and
   // asks for one frame; the window's list covers the content area.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
-  auto* still = static_cast<EventView*>(owned->AddChild(
+  auto* still = static_cast<EventView*>(owned->add_child(
       std::make_unique<EventView>(gfx::Rect{0, 0, 50, 50}, "still", record)));
   auto* growing =
-      static_cast<EventView*>(owned->AddChild(std::make_unique<EventView>(
-          gfx::Rect{50, 0, 200, 100}, "growing", record, kFollowAll)));
+      static_cast<EventView*>(owned->add_child(std::make_unique<EventView>(
+          gfx::Rect{50, 0, 200, 100}, "growing", record, follow_all)));
   const Messenger toStill(still);
   const Messenger window = *Looper::run(std::move(owned));
 
@@ -290,11 +291,11 @@ TEST(WindowTest, FramesFollowInvalidationAndSize) {
 TEST(WindowTest, ChangedAreasReachThePresenter) {
   // What is tested: A window on a platform whose windows have a scale of
   // 2: shown, then one view of 20 × 10 at (10, 10) invalidated; and the
-  // close button of a window without NotClosable and of one with it.
+  // close button of a window without not_closable and of one with it.
   // Success criteria: The platform window is shown; the first frame
   // presents the whole window in device pixels (400 × 200), the second
   // only the view's area, (20, 20)-(60, 40); the close button quits the
-  // window, unless it is NotClosable.
+  // window, unless it is not_closable.
   // Why it matters: The CPU presenter copies only the union of the
   // invalidated areas (specification 12); the close button goes through
   // quit_requested().
@@ -316,14 +317,14 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
 
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{50, 60, 250, 160});
-  ASSERT_TRUE(owned->UseBackend(std::make_unique<PixelBackend>()).has_value());
-  BView* view = owned->AddChild(
+  ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
+  View* view = owned->add_child(
       std::make_unique<EventView>(gfx::Rect{10, 10, 30, 20}, "v", record));
   const Messenger toView(view);
-  owned->Show();
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   auto locked = std::make_unique<TestWindow>(gfx::Rect{0, 0, 10, 10},
-                                             BWindowFlag::NotClosable);
+                                             WindowFlag::not_closable);
   const Messenger lockedWindow = *Looper::run(std::move(locked));
   ASSERT_EQ(fake->windows().size(), 2u);
   FakeWindow* platformWindow = fake->windows()[0];
@@ -379,24 +380,25 @@ class PopupWindow : public TestWindow {
         auto view = std::make_unique<EventView>(gfx::Rect{120, 130, 180, 170},
                                                 "P", fRecord);
         view->trackMouse = true;
-        (void)OpenPopup(std::move(view));
+        (void)open_popup(std::move(view));
         return;
       }
       case kMovePopup:
-        PopupAt(0)->MoveTo({140, 130});
+        popup_at(0)->move_to({140, 130});
         return;
       case kInvalidatePopup:
-        PopupAt(0)->Invalidate();
+        popup_at(0)->invalidate();
         return;
       case kClosePopup:
-        closed_ = ClosePopup(PopupAt(0));
+        closed_ = close_popup(popup_at(0));
         return;
       case kAsk: {
-        UpdateIfNeeded();
+        update_if_needed();
         Message reply(msg_reply);
-        (void)reply.add_int32("popups", CountPopups());
-        if (CountPopups() > 0) {
-          (void)reply.add_point("origin", PopupAt(0)->ConvertToScreen({0, 0}));
+        (void)reply.add_int32("popups", count_popups());
+        if (count_popups() > 0) {
+          (void)reply.add_point("origin",
+                                popup_at(0)->convert_to_screen({0, 0}));
         }
         (void)reply.add_bool("closed", closed_ != nullptr);
         (void)message->send_reply(reply);
@@ -409,7 +411,7 @@ class PopupWindow : public TestWindow {
 
  private:
   std::shared_ptr<LooperRecord> fRecord;
-  std::unique_ptr<BView> closed_;
+  std::unique_ptr<View> closed_;
 };
 
 TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
@@ -444,8 +446,8 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   auto record = std::make_shared<LooperRecord>();
   auto owned =
       std::make_unique<PopupWindow>(gfx::Rect{50, 60, 250, 160}, record);
-  ASSERT_TRUE(owned->UseBackend(std::make_unique<PixelBackend>()).has_value());
-  owned->Show();
+  ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   FakeWindow* main = fake->windows()[0];
   ASSERT_TRUE(main->WaitForPresents(1));
@@ -468,7 +470,7 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   ASSERT_TRUE(popup->WaitForPresents(3));
   (void)Ask(window);
   const bool popupIsPopup = popup->is_popup();
-  const bool parentIsMain = popup->Parent() == main;
+  const bool parentIsMain = popup->parent() == main;
   const bool popupShown = popup->is_shown();
   const auto popupPresented = popup->Presented();
   // The popup's platform window dies with the popup: read it before.
@@ -558,11 +560,11 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   backend->markRenders = true;
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 50});
-  ASSERT_TRUE(owned->UseBackend(std::move(backend)).has_value());
-  const Messenger toView(owned->AddChild(
+  ASSERT_TRUE(owned->use_backend(std::move(backend)).has_value());
+  const Messenger toView(owned->add_child(
       std::make_unique<EventView>(gfx::Rect{0, 0, 10, 10}, "v", record)));
-  owned->AddChild(std::make_unique<widgets::Label>(gfx::Rect{0, 20, 60, 40},
-                                                   "label", "Label"));
+  owned->add_child(std::make_unique<widgets::Label>(gfx::Rect{0, 20, 60, 40},
+                                                    "label", "Label"));
   const Messenger window = *Looper::run(std::move(owned));
 
   // When
@@ -583,15 +585,15 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
 }
 
 TEST(WindowTest, TheWindowLaysOutItsViews) {
-  // What is tested: A window of 200 × 100 with AutoUpdateSizeLimits and a
+  // What is tested: A window of 200 × 100 with auto_update_size_limits and a
   // stack layout holding a view of 60 × 40 to 80 × 50, preferred 70 × 45:
-  // its first frame; resized by the platform to 300 × 150; ResizeTo()
-  // 30 × 20, below the minimum; then ResizeToPreferred().
+  // its first frame; resized by the platform to 300 × 150; resize_to()
+  // 30 × 20, below the minimum; then resize_to_preferred().
   // Success criteria: Before the first frame the view is laid out,
   // centered at (60, 25) with its maximum 80 × 50, and the size limits
   // are the root view's: 60 × 40 up to unlimited. The resize lays out
-  // again: the view moves to (110, 50). ResizeTo() stays within the
-  // limits, as Haiku's app_server: 60 × 40. ResizeToPreferred() gives the
+  // again: the view moves to (110, 50). resize_to() stays within the
+  // limits, as Haiku's app_server: 60 × 40. resize_to_preferred() gives the
   // window the preferred size 70 × 45.
   // Why it matters: Windows lay out their views (module G10) and keep the
   // user from making them smaller than their content, as Haiku's
@@ -599,14 +601,14 @@ TEST(WindowTest, TheWindowLaysOutItsViews) {
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
-  auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100},
-                                            BWindowFlag::AutoUpdateSizeLimits);
-  (void)owned->SetLayout(std::make_unique<StackLayout>());
-  BView* view = owned->AddChild(
+  auto owned = std::make_unique<TestWindow>(
+      gfx::Rect{0, 0, 200, 100}, WindowFlag::auto_update_size_limits);
+  (void)owned->set_layout(std::make_unique<StackLayout>());
+  View* view = owned->add_child(
       std::make_unique<EventView>(gfx::Rect{0, 0, 10, 10}, "v", record));
-  view->SetExplicitMinSize({60, 40});
-  view->SetExplicitMaxSize({80, 50});
-  view->SetExplicitPreferredSize({70, 45});
+  view->set_explicit_min_size({60, 40});
+  view->set_explicit_max_size({80, 50});
+  view->set_explicit_preferred_size({70, 45});
   const Messenger window = *Looper::run(std::move(owned));
 
   // When
@@ -641,7 +643,7 @@ TEST(WindowTest, TheWindowLaysOutItsViews) {
 }
 
 TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
-  // What is tested: A window with AutoUpdateSizeLimits on a platform,
+  // What is tested: A window with auto_update_size_limits on a platform,
   // with a stack layout holding a view of at least 120 × 80 and at most
   // 400 × 300.
   // Success criteria: After the first frame the platform window has the
@@ -663,15 +665,15 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
   }
   ASSERT_NE(platform::extension::current(), nullptr);
   auto record = std::make_shared<LooperRecord>();
-  auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100},
-                                            BWindowFlag::AutoUpdateSizeLimits);
-  ASSERT_TRUE(owned->UseBackend(std::make_unique<PixelBackend>()).has_value());
-  (void)owned->SetLayout(std::make_unique<StackLayout>());
-  BView* view = owned->AddChild(
+  auto owned = std::make_unique<TestWindow>(
+      gfx::Rect{0, 0, 200, 100}, WindowFlag::auto_update_size_limits);
+  ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
+  (void)owned->set_layout(std::make_unique<StackLayout>());
+  View* view = owned->add_child(
       std::make_unique<EventView>(gfx::Rect{0, 0, 10, 10}, "v", record));
-  view->SetExplicitMinSize({120, 80});
-  view->SetExplicitMaxSize({400, 300});
-  owned->Show();
+  view->set_explicit_min_size({120, 80});
+  view->set_explicit_max_size({400, 300});
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   FakeWindow* platformWindow = fake->windows()[0];
 
@@ -690,15 +692,15 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
 }
 
 // A view that may get the focus, with or without its own use of keys.
-class FocusView : public BView {
+class FocusView : public View {
  public:
-  FocusView(std::string_view name, BViewFlags flags, bool usesKeys = false)
-      : BView(gfx::Rect{0, 0, 10, 10}, name, kFollowLeftTop, flags),
+  FocusView(std::string_view name, ViewFlags flags, bool usesKeys = false)
+      : View(gfx::Rect{0, 0, 10, 10}, name, follow_left_top, flags),
         fUsesKeys(usesKeys) {}
 
-  void KeyDown(std::string_view bytes) override {
+  void key_down(std::string_view bytes) override {
     if (!fUsesKeys) {
-      BView::KeyDown(bytes);
+      View::key_down(bytes);
     }
   }
 
@@ -706,7 +708,7 @@ class FocusView : public BView {
   bool fUsesKeys;
 };
 
-Message Tab(BModifierFlags modifiers = {}) {
+Message Tab(ModifierFlags modifiers = {}) {
   Message key(msg_key_down);
   (void)key.add_string("bytes", "\t");
   (void)key.add_int32("modifiers", static_cast<std::int32_t>(modifiers.raw()));
@@ -727,16 +729,16 @@ TEST(WindowTest, TabMovesTheFocus) {
   //
   // Given
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
-  owned->AddChild(std::make_unique<FocusView>("A", BViewFlag::Navigable));
-  BView* b = owned->AddChild(std::make_unique<FocusView>("B", BViewFlags()));
-  b->AddChild(std::make_unique<FocusView>("C", BViewFlag::Navigable));
-  owned->AddChild(std::make_unique<FocusView>("D", BViewFlag::Navigable))
-      ->Hide();
-  owned->AddChild(std::make_unique<FocusView>("E", BViewFlag::NavigableJump));
-  owned->AddChild(std::make_unique<FocusView>("F", BViewFlag::Navigable, true));
+  owned->add_child(std::make_unique<FocusView>("A", ViewFlag::navigable));
+  View* b = owned->add_child(std::make_unique<FocusView>("B", ViewFlags()));
+  b->add_child(std::make_unique<FocusView>("C", ViewFlag::navigable));
+  owned->add_child(std::make_unique<FocusView>("D", ViewFlag::navigable))
+      ->hide();
+  owned->add_child(std::make_unique<FocusView>("E", ViewFlag::navigable_jump));
+  owned->add_child(std::make_unique<FocusView>("F", ViewFlag::navigable, true));
   const Messenger window = *Looper::run(std::move(owned));
   std::vector<std::string> focus;
-  const auto press = [&](BModifierFlags modifiers) {
+  const auto press = [&](ModifierFlags modifiers) {
     ASSERT_TRUE(window.send_message(Tab(modifiers)).has_value());
     focus.emplace_back(Ask(window).get_string("focus", "?"));
   };
@@ -746,11 +748,11 @@ TEST(WindowTest, TabMovesTheFocus) {
   press({});
   press({});
   press({});
-  press(BModifier::Option);
-  press(BModifier::Option);
-  press(BModifier::Shift);
-  press(BModifier::Shift);
-  press(BModifier::Shift);
+  press(Modifier::option);
+  press(Modifier::option);
+  press(Modifier::shift);
+  press(Modifier::shift);
+  press(Modifier::shift);
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
@@ -773,22 +775,22 @@ TEST(WindowTest, ShiftTabWithoutANavigableViewEnds) {
   //
   // Given
   auto plain = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
-  plain->AddChild(std::make_unique<FocusView>("label", BViewFlags()));
-  plain->AddChild(std::make_unique<FocusView>("box", BViewFlags()))
-      ->AddChild(std::make_unique<FocusView>("inner", BViewFlags()));
+  plain->add_child(std::make_unique<FocusView>("label", ViewFlags()));
+  plain->add_child(std::make_unique<FocusView>("box", ViewFlags()))
+      ->add_child(std::make_unique<FocusView>("inner", ViewFlags()));
   const Messenger window = *Looper::run(std::move(plain));
   auto navigable = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
-  navigable->AddChild(std::make_unique<FocusView>("A", BViewFlag::Navigable));
-  navigable->AddChild(std::make_unique<FocusView>("B", BViewFlag::Navigable));
+  navigable->add_child(std::make_unique<FocusView>("A", ViewFlag::navigable));
+  navigable->add_child(std::make_unique<FocusView>("B", ViewFlag::navigable));
   const Messenger second = *Looper::run(std::move(navigable));
 
   // When
-  ASSERT_TRUE(window.send_message(Tab(BModifier::Shift)).has_value());
-  ASSERT_TRUE(window.send_message(Tab(BModifier::Shift | BModifier::Option))
-                  .has_value());
+  ASSERT_TRUE(window.send_message(Tab(Modifier::shift)).has_value());
+  ASSERT_TRUE(
+      window.send_message(Tab(Modifier::shift | Modifier::option)).has_value());
   Message reply;
   const auto answered = window.send_message(Message(kAsk), &reply, 5s);
-  ASSERT_TRUE(second.send_message(Tab(BModifier::Shift)).has_value());
+  ASSERT_TRUE(second.send_message(Tab(Modifier::shift)).has_value());
   const std::string last(Ask(second).get_string("focus", "?"));
   ASSERT_TRUE(second.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(second.wait_for_looper_quit(5s).has_value());
@@ -814,15 +816,15 @@ class PopupFocusWindow : public TestWindow {
       TestWindow::message_received(message);
       return;
     }
-    auto root = std::make_unique<FocusView>("popup", BViewFlags());
-    root->AddChild(std::make_unique<FocusView>("P1", BViewFlag::Navigable));
-    root->AddChild(std::make_unique<FocusView>("P2", BViewFlag::Navigable));
-    BView* popup = OpenPopup(std::move(root));
+    auto root = std::make_unique<FocusView>("popup", ViewFlags());
+    root->add_child(std::make_unique<FocusView>("P1", ViewFlag::navigable));
+    root->add_child(std::make_unique<FocusView>("P2", ViewFlag::navigable));
+    View* popup = open_popup(std::move(root));
     if (popup == nullptr) {
       return;
     }
-    if (BView* focus = popup->FindView(message->get_string("focus", ""))) {
-      focus->MakeFocus(true);
+    if (View* focus = popup->find_view(message->get_string("focus", ""))) {
+      focus->make_focus(true);
     }
   }
 };
@@ -846,11 +848,11 @@ TEST(WindowTest, TabStaysInThePopupOfTheFocus) {
   // Given
   const Messenger plain = *Looper::run(std::make_unique<PopupFocusWindow>());
   auto withViews = std::make_unique<PopupFocusWindow>();
-  withViews->AddChild(std::make_unique<FocusView>("A", BViewFlag::Navigable));
-  withViews->AddChild(std::make_unique<FocusView>("B", BViewFlag::Navigable));
+  withViews->add_child(std::make_unique<FocusView>("A", ViewFlag::navigable));
+  withViews->add_child(std::make_unique<FocusView>("B", ViewFlag::navigable));
   const Messenger navigable = *Looper::run(std::move(withViews));
   const auto focusAndPress = [](const Messenger& window, const char* focus,
-                                BModifierFlags modifiers) -> std::string {
+                                ModifierFlags modifiers) -> std::string {
     Message open(kFocusInPopup);
     (void)open.add_string("focus", focus);
     EXPECT_TRUE(window.send_message(open).has_value());
@@ -864,15 +866,15 @@ TEST(WindowTest, TabStaysInThePopupOfTheFocus) {
 
   // When
   std::vector<std::string> focus;
-  focus.push_back(focusAndPress(plain, "P1", BModifier::Shift));
+  focus.push_back(focusAndPress(plain, "P1", Modifier::shift));
   if (focus.back() != "hangs") {
     focus.push_back(
-        focusAndPress(plain, "P1", BModifier::Shift | BModifier::Option));
+        focusAndPress(plain, "P1", Modifier::shift | Modifier::option));
   }
   if (focus.back() != "hangs") {
     focus.push_back(focusAndPress(plain, "P2", {}));
   }
-  focus.push_back(focusAndPress(navigable, "P1", BModifier::Shift));
+  focus.push_back(focusAndPress(navigable, "P1", Modifier::shift));
   if (focus.back() != "hangs") {
     focus.push_back(focusAndPress(navigable, "P2", {}));
   }
@@ -890,7 +892,7 @@ TEST(WindowTest, TabStaysInThePopupOfTheFocus) {
 struct OutOfWindow {
   std::mutex lock;
   std::vector<std::string> heard;
-  std::vector<std::unique_ptr<BView>> removed;
+  std::vector<std::unique_ptr<View>> removed;
   // kept alive, so that a call to a removed view is seen, not a crash
 
   void Add(std::string entry) {
@@ -900,15 +902,15 @@ struct OutOfWindow {
 };
 
 // A view that notes the mouse transits it hears while out of the window.
-class OutsideView : public BView {
+class OutsideView : public View {
  public:
   OutsideView(gfx::Rect frame, std::string_view name,
               std::shared_ptr<OutOfWindow> record)
-      : BView(frame, name, kFollowLeftTop, BViewFlags()),
+      : View(frame, name, follow_left_top, ViewFlags()),
         fRecord(std::move(record)) {}
 
-  void MouseMoved(gfx::Point, BMouseTransit transit, const Message*) override {
-    if (Window() == nullptr) {
+  void mouse_moved(gfx::Point, MouseTransit transit, const Message*) override {
+    if (window() == nullptr) {
       fRecord->Add(name() + " " + ::Name(transit));
     }
   }
@@ -919,11 +921,11 @@ class OutsideView : public BView {
 
 // An OutsideView that removes the view \a victim from the window when it
 // hears \a trigger, a transit, with the mouse at \a fromY or below in the
-// window; a listener (SetEventMask(Pointer)) if \a listens.
+// window; a listener (set_event_mask(Pointer)) if \a listens.
 class RemovingView : public OutsideView {
  public:
   RemovingView(gfx::Rect frame, std::string_view name,
-               std::shared_ptr<OutOfWindow> record, BMouseTransit trigger,
+               std::shared_ptr<OutOfWindow> record, MouseTransit trigger,
                float fromY, std::string_view victim, bool listens)
       : OutsideView(frame, name, std::move(record)),
         trigger_(trigger),
@@ -931,28 +933,28 @@ class RemovingView : public OutsideView {
         fVictim(victim),
         fListens(listens) {}
 
-  void AttachedToWindow() override {
+  void attached_to_window() override {
     if (fListens) {
-      SetEventMask(BEventMask::Pointer);
+      set_event_mask(EventMask::pointer);
     }
   }
 
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag) override {
-    OutsideView::MouseMoved(where, transit, drag);
-    if (transit != trigger_ || Window() == nullptr ||
-        ConvertToWindow(where).y < fFromY) {
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag) override {
+    OutsideView::mouse_moved(where, transit, drag);
+    if (transit != trigger_ || window() == nullptr ||
+        convert_to_window(where).y < fFromY) {
       return;
     }
-    if (BView* victim = Window()->FindView(fVictim)) {
-      std::unique_ptr<BView> removed = victim->RemoveSelf();
+    if (View* victim = window()->find_view(fVictim)) {
+      std::unique_ptr<View> removed = victim->remove_self();
       std::scoped_lock guard(fRecord->lock);
       fRecord->removed.push_back(std::move(removed));
     }
   }
 
  private:
-  BMouseTransit trigger_;
+  MouseTransit trigger_;
   float fFromY;
   std::string fVictim;
   bool fListens;
@@ -976,15 +978,15 @@ TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse) {
   // Given
   auto record = std::make_shared<OutOfWindow>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
-  owned->AddChild(std::make_unique<RemovingView>(gfx::Rect{0, 0, 50, 50}, "A",
-                                                 record, BMouseTransit::Exited,
-                                                 0.0f, "X", false));
-  owned->AddChild(
+  owned->add_child(std::make_unique<RemovingView>(gfx::Rect{0, 0, 50, 50}, "A",
+                                                  record, MouseTransit::exited,
+                                                  0.0f, "X", false));
+  owned->add_child(
       std::make_unique<OutsideView>(gfx::Rect{50, 0, 100, 50}, "X", record));
-  owned->AddChild(std::make_unique<RemovingView>(gfx::Rect{0, 90, 10, 100}, "L",
-                                                 record, BMouseTransit::Outside,
-                                                 60.0f, "Y", true));
-  owned->AddChild(
+  owned->add_child(
+      std::make_unique<RemovingView>(gfx::Rect{0, 90, 10, 100}, "L", record,
+                                     MouseTransit::outside, 60.0f, "Y", true));
+  owned->add_child(
       std::make_unique<OutsideView>(gfx::Rect{50, 60, 100, 90}, "Y", record));
   const Messenger window = *Looper::run(std::move(owned));
 
@@ -1025,14 +1027,14 @@ struct MenuWindowRecord {
 };
 
 // A window that opens a pop-up menu at (20, 20) on kOpenMenu, whose done
-// callback notes "done"; kCloseAllPopups asks ClosePopup() for each popup
+// callback notes "done"; kCloseAllPopups asks close_popup() for each popup
 // and answers how many it gave back and how many are still open;
 // kQuitDirectly calls quit() and notes "quit called" after it. Its
 // destructor notes "subclass gone".
-class MenuWindow : public BWindow {
+class MenuWindow : public Window {
  public:
   explicit MenuWindow(std::shared_ptr<MenuWindowRecord> record)
-      : BWindow({0, 0, 200, 200}, "menus", BWindowLook::Titled),
+      : Window({0, 0, 200, 200}, "menus", WindowLook::titled),
         fRecord(std::move(record)) {}
 
   ~MenuWindow() override { fRecord->Add("subclass gone"); }
@@ -1050,14 +1052,14 @@ class MenuWindow : public BWindow {
                 .has_value();
         Message reply(msg_reply);
         (void)reply.add_bool("opened", opened);
-        (void)reply.add_int32("popups", CountPopups());
+        (void)reply.add_int32("popups", count_popups());
         (void)message->send_reply(reply);
         return;
       }
       case kCloseAllPopups: {
         std::int32_t given = 0;
-        for (std::int32_t i = CountPopups() - 1; i >= 0; i--) {
-          std::unique_ptr<BView> closed = ClosePopup(PopupAt(i));
+        for (std::int32_t i = count_popups() - 1; i >= 0; i--) {
+          std::unique_ptr<View> closed = close_popup(popup_at(i));
           if (closed != nullptr) {
             given++;
             // kept, so that a wrong answer shows as one, not as
@@ -1067,7 +1069,7 @@ class MenuWindow : public BWindow {
         }
         Message reply(msg_reply);
         (void)reply.add_int32("given", given);
-        (void)reply.add_int32("popups", CountPopups());
+        (void)reply.add_int32("popups", count_popups());
         (void)message->send_reply(reply);
         return;
       }
@@ -1076,26 +1078,26 @@ class MenuWindow : public BWindow {
         fRecord->Add("quit called");
         return;
       default:
-        BWindow::message_received(message);
+        Window::message_received(message);
     }
   }
 
  private:
   std::shared_ptr<MenuWindowRecord> fRecord;
-  std::vector<std::unique_ptr<BView>> fGivenBack;
+  std::vector<std::unique_ptr<View>> fGivenBack;
 };
 
 TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
   // What is tested: A window opens a pop-up menu (go()) and then asks
-  // ClosePopup() for every popup; afterwards it quits with the menu open.
-  // Success criteria: The menu opens in one popup. ClosePopup() gives no
+  // close_popup() for every popup; afterwards it quits with the menu open.
+  // Success criteria: The menu opens in one popup. close_popup() gives no
   // popup back and the menu's popup stays open. When the window quits,
   // the menu's done callback runs before the window's subclass is
   // destroyed.
   // Why it matters: The menu keeps a pointer to its popup: one closed by
   // the application left it with freed memory. Done callbacks may use the
   // window's subclass; they ran on a half-destroyed window when the menus
-  // closed only in ~BWindow.
+  // closed only in ~Window.
   //
   // Given
   FixedTextSystem text;
@@ -1131,8 +1133,8 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
   // destroyed.
   // Why it matters: Only a quit by msg_quit_requested or quit_now closed the
   // menus while the window was whole; a window that called quit() itself
-  // closed them in ~BWindow, where done callbacks and MenusEnded() ran on
-  // a half-destroyed window. In Haiku BWindow::Quit() is the place.
+  // closed them in ~Window, where done callbacks and menus_ended() ran on
+  // a half-destroyed window. In Haiku Window::Quit() is the place.
   //
   // Given
   FixedTextSystem text;
@@ -1162,23 +1164,23 @@ TEST(WindowTest, AShortcutGoesWithItsTargetView) {
   // it after the view was destroyed posted to freed memory.
   //
   // Given
-  BWindow window({0, 0, 100, 100}, "shortcuts", BWindowLook::Titled);
-  BView* saved = window.AddChild(std::make_unique<BView>(
-      gfx::Rect{0, 0, 10, 10}, "saved", kFollowLeftTop, BViewFlags()));
-  BView* kept = window.AddChild(std::make_unique<BView>(
-      gfx::Rect{0, 10, 10, 20}, "kept", kFollowLeftTop, BViewFlags()));
-  window.AddShortcut('S', BModifier::Command,
-                     std::make_unique<Message>(four_char_code("SAVE")), saved);
-  window.AddShortcut('D', BModifier::Command,
-                     std::make_unique<Message>(four_char_code("DUPL")), kept);
+  Window window({0, 0, 100, 100}, "shortcuts", WindowLook::titled);
+  View* saved = window.add_child(std::make_unique<View>(
+      gfx::Rect{0, 0, 10, 10}, "saved", follow_left_top, ViewFlags()));
+  View* kept = window.add_child(std::make_unique<View>(
+      gfx::Rect{0, 10, 10, 20}, "kept", follow_left_top, ViewFlags()));
+  window.add_shortcut('S', Modifier::command,
+                      std::make_unique<Message>(four_char_code("SAVE")), saved);
+  window.add_shortcut('D', Modifier::command,
+                      std::make_unique<Message>(four_char_code("DUPL")), kept);
 
   // When
-  std::unique_ptr<BView> removed = window.RemoveChild(saved);
+  std::unique_ptr<View> removed = window.remove_child(saved);
 
   // Then
   ASSERT_NE(removed, nullptr);
-  EXPECT_FALSE(window.HasShortcut('S', BModifier::Command));
-  EXPECT_TRUE(window.HasShortcut('D', BModifier::Command));
+  EXPECT_FALSE(window.has_shortcut('S', Modifier::command));
+  EXPECT_TRUE(window.has_shortcut('D', Modifier::command));
 }
 
 constexpr std::uint32_t kHugeBand = four_char_code("HUGB");
@@ -1191,7 +1193,8 @@ class BandWindow : public TestWindow {
 
   void message_received(Message* message) override {
     if (message->what == kHugeBand) {
-      ChildAt(0)->BeginRectTracking({0, 0, 1e8f, 10}, BRectTracking::Corner);
+      child_at(0)->begin_rect_tracking({0, 0, 1e8f, 10},
+                                       ngui::RectTracking::corner);
       return;
     }
     TestWindow::message_received(message);
@@ -1210,9 +1213,9 @@ TEST(WindowTest, AHugeRubberBandIsDrawnInTheWindow) {
   //
   // Given
   auto owned = std::make_unique<BandWindow>(gfx::Rect{0, 0, 100, 100});
-  (void)owned->UseBackend(std::make_unique<PixelBackend>());
-  owned->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "view",
-                                          kFollowAll, BViewFlags()));
+  (void)owned->use_backend(std::make_unique<PixelBackend>());
+  owned->add_child(std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "view",
+                                          follow_all, ViewFlags()));
   const Messenger window = *Looper::run(std::move(owned));
 
   // When

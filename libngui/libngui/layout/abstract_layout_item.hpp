@@ -28,7 +28,7 @@ class NGUI_EXPORT AbstractLayoutItem : public LayoutItem {
   gfx::Size preferred_size() override;
   /*!< Explicit preferred size over
        base_preferred_size(). */
-  BAlignment alignment() override;
+  layout::Alignment alignment() override;
   /*!< Explicit alignment over base_alignment(). */
 
   void set_explicit_min_size(gfx::Size size) override;
@@ -37,7 +37,7 @@ class NGUI_EXPORT AbstractLayoutItem : public LayoutItem {
   /*!< Sets the explicit maximum. */
   void set_explicit_preferred_size(gfx::Size size) override;
   /*!< Sets the explicit preferred size. */
-  void set_explicit_alignment(BAlignment alignment) override;
+  void set_explicit_alignment(layout::Alignment alignment) override;
   /*!< Sets the explicit alignment. */
 
   virtual gfx::Size base_min_size();
@@ -46,14 +46,14 @@ class NGUI_EXPORT AbstractLayoutItem : public LayoutItem {
   /*!< Unlimited by default. */
   virtual gfx::Size base_preferred_size();
   /*!< 0 × 0 by default. */
-  virtual BAlignment base_alignment();
+  virtual layout::Alignment base_alignment();
   /*!< Centered by default. */
 
  private:
   gfx::Size min_size_ = unset_size;
   gfx::Size max_size_ = unset_size;
   gfx::Size preferred_size_ = unset_size;
-  BAlignment alignment_;
+  layout::Alignment alignment_;
 };
 
 }  // namespace ngui::layout

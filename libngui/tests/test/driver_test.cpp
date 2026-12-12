@@ -36,41 +36,41 @@ constexpr std::uint32_t kRemoveName = four_char_code("RMNM");
 
 // A form: a box with an OK button that counts in a label, a check box, a
 // text field, and a disabled button.
-class FormWindow : public BWindow {
+class FormWindow : public Window {
  public:
-  FormWindow() : BWindow({100, 100, 400, 300}, "Form", BWindowLook::Titled) {
+  FormWindow() : Window({100, 100, 400, 300}, "Form", WindowLook::titled) {
     auto box =
         std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 290, 190}, "box");
-    box->AddChild(std::make_unique<widgets::Button>(
+    box->add_child(std::make_unique<widgets::Button>(
         gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<Message>(kOk)));
-    box->AddChild(std::make_unique<widgets::CheckBox>(
+    box->add_child(std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 45, 150, 65}, "autosave", "Save automatically", nullptr));
-    box->AddChild(std::make_unique<widgets::TextField>(
+    box->add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 75, 270, 100}, "name", "Name:", "", nullptr));
     auto off = std::make_unique<widgets::Button>(
         gfx::Rect{100, 10, 180, 35}, "off", "Off",
         std::make_unique<Message>(kOk));
     off->set_enabled(false);
-    box->AddChild(std::move(off));
-    AddChild(std::move(box));
-    AddChild(std::make_unique<widgets::Label>(gfx::Rect{10, 195, 290, 199},
-                                              "count", "0"));
+    box->add_child(std::move(off));
+    add_child(std::move(box));
+    add_child(std::make_unique<widgets::Label>(gfx::Rect{10, 195, 290, 199},
+                                               "count", "0"));
   }
 
   void message_received(Message* message) override {
     if (message->what == kOk) {
       fCount++;
-      static_cast<widgets::Label*>(FindView("count"))
+      static_cast<widgets::Label*>(find_view("count"))
           ->set_text(std::to_string(fCount));
       return;
     }
     if (message->what == kRemoveName) {
-      if (BView* name = FindView("name")) {
-        (void)name->RemoveSelf();
+      if (View* name = find_view("name")) {
+        (void)name->remove_self();
       }
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
  private:
@@ -94,7 +94,7 @@ class BusyLooper : public Looper {
 // Opens the form on the application's platform.
 Messenger OpenForm() {
   auto window = std::make_unique<FormWindow>();
-  window->Show();
+  window->show();
   return *Looper::run(std::move(window));
 }
 
@@ -137,13 +137,13 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string typed = name.text();
   const bool nameFocus =
-      window.find_if([](BView& view) { return view.IsFocus(); }).is_valid();
-  ASSERT_TRUE(driver.key(keys::kTab).has_value());
+      window.find_if([](View& view) { return view.is_focus(); }).is_valid();
+  ASSERT_TRUE(driver.key(keys::tab).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string count = window.find("count").text();
   const std::optional<std::int32_t> autosave = window.find("autosave").value();
   const ViewRef focusAfterTab =
-      window.find_if([](BView& view) { return view.IsFocus(); });
+      window.find_if([](View& view) { return view.is_focus(); });
   (void)form.send_message(msg_quit_requested);
   (void)form.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);

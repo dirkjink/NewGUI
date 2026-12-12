@@ -23,7 +23,7 @@ class NGUI_EXPORT StringItem : public ListItem {
   ~StringItem() override;
   /*!< Destroys the item. */
 
-  void draw_item(BView* owner, look::DrawContext& context, gfx::Rect frame,
+  void draw_item(View* owner, look::DrawContext& context, gfx::Rect frame,
                  const gfx::Color& text_color, bool complete = false) override;
   /*!< The text, on the selection color if selected,
        unless the look draws the list's rows
@@ -33,7 +33,7 @@ class NGUI_EXPORT StringItem : public ListItem {
   /*!< The text it shows. */
   const std::string& text() const;
   /*!< The text. */
-  void update(BView* owner, const text::TextSystem& text,
+  void update(View* owner, const text::TextSystem& text,
               const text::Font* font) override;
   /*!< As wide as the text plus the look's
        list_row_text_inset(), a line and 4 pixels high, or
@@ -45,7 +45,7 @@ class NGUI_EXPORT StringItem : public ListItem {
   /*!< From its top to the text's baseline. */
 
  private:
-  static float text_inset(const BView* owner, const text::TextSystem& text);
+  static float text_inset(const View* owner, const text::TextSystem& text);
 
   std::string text_;
   float baseline_offset_ = 0;

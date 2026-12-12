@@ -41,12 +41,12 @@ constexpr std::uint32_t kQuitItem = 0x71756974;  // 'quit'
 
 // A window "Menus" with the menu bar "bar": File (Open with Command+O, a
 // separator, the submenu Recent with "a.txt" marked, Quit disabled) and
-// Edit (Undo with Command+Shift+Z). MenusBeginning() enables Quit.
-class MenuWindow : public BWindow {
+// Edit (Undo with Command+Shift+Z). menus_beginning() enables Quit.
+class MenuWindow : public Window {
  public:
   MenuWindow(std::atomic<int>& opened, std::atomic<int>& beginnings,
              std::atomic<int>& endings)
-      : BWindow({100, 100, 400, 300}, "Menus", BWindowLook::Titled),
+      : Window({100, 100, 400, 300}, "Menus", WindowLook::titled),
         fOpened(opened),
         fBeginnings(beginnings),
         fEndings(endings) {
@@ -71,10 +71,10 @@ class MenuWindow : public BWindow {
     bar->add_item(std::move(file));
     auto edit = std::make_unique<widgets::Menu>("Edit");
     auto undo = std::make_unique<widgets::MenuItem>("Undo", nullptr);
-    undo->set_shortcut('Z', BModifier::Shift);
+    undo->set_shortcut('Z', Modifier::shift);
     edit->add_item(std::move(undo));
     bar->add_item(std::move(edit));
-    AddChild(std::move(bar));
+    add_child(std::move(bar));
   }
 
   void message_received(Message* message) override {
@@ -82,15 +82,15 @@ class MenuWindow : public BWindow {
       fOpened++;
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
-  void MenusBeginning() override {
+  void menus_beginning() override {
     fBeginnings++;
     fQuit->set_enabled(true);
   }
 
-  void MenusEnded() override { fEndings++; }
+  void menus_ended() override { fEndings++; }
 
  private:
   std::atomic<int>& fOpened;
@@ -119,9 +119,9 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   // Success criteria: The menus are File and Edit; File has Open with the
   // shortcut O, a separator, Recent with "a.txt" marked, Quit disabled;
   // Edit has Undo with Z and Shift. The bar is hidden in the window.
-  // Choosing Open sends its message once, MenusBeginning() and
-  // MenusEnded() run once, and the menus passed on again have Quit
-  // enabled (as MenusBeginning() made it). An unknown id does nothing.
+  // Choosing Open sends its message once, menus_beginning() and
+  // menus_ended() run once, and the menus passed on again have Quit
+  // enabled (as menus_beginning() made it). An unknown id does nothing.
   // Without the system's menu bar the bar shows in the window again and
   // no menus are passed on.
   // Why it matters: Mac programs have their menus in the menu bar at the
@@ -142,7 +142,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   std::atomic<int> beginnings = 0;
   std::atomic<int> endings = 0;
   auto owned = std::make_unique<MenuWindow>(opened, beginnings, endings);
-  owned->Show();
+  owned->show();
   const Messenger messenger = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef window = driver.window("Menus");
@@ -162,7 +162,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   ASSERT_TRUE(platform->choose_system_menu_item(4711).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int openedOnce = opened;
-  (void)window.find("bar").run([](BView& view) {
+  (void)window.find("bar").run([](View& view) {
     static_cast<widgets::MenuBar&>(view).set_uses_system_menu_bar(false);
   });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -191,7 +191,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   EXPECT_FALSE(file[3].enabled);
   const extension::SystemMenuItem undo = Entry(menus[1].items, "Undo");
   EXPECT_EQ(undo.shortcut, static_cast<std::uint32_t>('Z'));
-  EXPECT_TRUE(undo.modifiers.has(BModifier::Shift));
+  EXPECT_TRUE(undo.modifiers.has(Modifier::shift));
   EXPECT_FALSE(barVisible);
   EXPECT_NE(open.id, 0u);
   EXPECT_EQ(openedOnce, 1);
@@ -220,7 +220,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   std::atomic<int> beginnings = 0;
   std::atomic<int> endings = 0;
   auto owned = std::make_unique<MenuWindow>(opened, beginnings, endings);
-  owned->Show();
+  owned->show();
   const Messenger messenger = *Looper::run(std::move(owned));
 
   // When

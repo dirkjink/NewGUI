@@ -62,7 +62,7 @@ enum class StandardCursor : std::uint8_t {
 };
 
 /*! A mouse cursor (Haiku's BCursor): one of the system's, or an image of
-    its own with a hot spot. BView::SetViewCursor() shows it over a view,
+    its own with a hot spot. View::set_view_cursor() shows it over a view,
     Application::set_cursor() everywhere else.
 
     Differences to Haiku: no archiving; a cursor is a value without a server

@@ -22,20 +22,20 @@ namespace ngui::widgets::details {
 
 class TextInput : public widgets::TextView {
  public:
-  TextInput(gfx::Rect frame, gfx::Rect text_rect, BResizingMode resizing_mode,
-            BViewFlags flags);
+  TextInput(gfx::Rect frame, gfx::Rect text_rect, ResizingMode resizing_mode,
+            ViewFlags flags);
 
-  void MouseDown(gfx::Point where) override;
-  void KeyDown(std::string_view bytes) override;
-  void MakeFocus(bool focus = true) override;
-  gfx::Size MinSize() override;
+  void mouse_down(gfx::Point where) override;
+  void key_down(std::string_view bytes) override;
+  void make_focus(bool focus = true) override;
+  gfx::Size min_size() override;
 
   void set_initial_text();
 
   void paste(Clipboard* clipboard) override;
 
   // part of its text control, which is the accessible node
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  protected:
   void insert_text(std::string_view text, std::int32_t offset,

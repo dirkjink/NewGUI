@@ -88,10 +88,10 @@ NGUI_FUZZ_TARGET(MenuBar) {
   // lost.
   //
   // Given
-  ngui::BWindow window({0, 0, 300, 100}, "fuzz");
-  auto& bar =
-      static_cast<MenuBar&>(*window.AddChild(std::make_unique<MenuBar>("bar")));
-  bar.ResizeTo(150, 20);
+  ngui::Window window({0, 0, 300, 100}, "fuzz");
+  auto& bar = static_cast<MenuBar&>(
+      *window.add_child(std::make_unique<MenuBar>("bar")));
+  bar.resize_to(150, 20);
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {
     const std::uint8_t op = data[i];
     const std::uint8_t arg = data[i + 1];
@@ -124,7 +124,7 @@ NGUI_FUZZ_TARGET(MenuBar) {
         (void)bar.swap_items(index, other);
         break;
       case 5:
-        bar.ResizeTo(static_cast<float>(arg) + 1, 20);
+        bar.resize_to(static_cast<float>(arg) + 1, 20);
         break;
       case 6:
         if (count > 0) {
@@ -164,7 +164,7 @@ NGUI_FUZZ_TARGET(MenuBar) {
         break;
     }
     // as the window does before it draws
-    bar.Layout(false);
+    bar.layout(false);
 
     // Then
     check_owners(bar);

@@ -27,9 +27,9 @@ namespace {
 using namespace ngui;
 
 // A view of exactly \a size, its pointer in \a stored.
-std::unique_ptr<BView> Fixed(gfx::Size size, BView** stored) {
-  auto view = std::make_unique<BView>("fixed");
-  view->SetExplicitSize(size);
+std::unique_ptr<View> Fixed(gfx::Size size, View** stored) {
+  auto view = std::make_unique<View>("fixed");
+  view->set_explicit_size(size);
   *stored = view.get();
   return view;
 }
@@ -49,32 +49,33 @@ TEST(LayoutBuilderTest, ADialogIsBuiltInOneExpression) {
   // builder must produce the same tree as the layout calls by hand.
   //
   // Given
-  BWindow window({0, 0, 300, 200}, "dialog");
-  BView* label = nullptr;
-  BView* cancel = nullptr;
-  BView* ok = nullptr;
-  layout::builder::Group<> builder(&window, BOrientation::Vertical, 5);
+  Window window({0, 0, 300, 200}, "dialog");
+  View* label = nullptr;
+  View* cancel = nullptr;
+  View* ok = nullptr;
+  layout::builder::Group<> builder(&window, layout::Orientation::vertical, 5);
 
   // When
-  layout::builder::Group<>& ended = builder.set_insets(10)
-                                        .add(Fixed({100, 20}, &label))
-                                        .add_glue()
-                                        .add_group(BOrientation::Horizontal, 5)
-                                        .add_glue()
-                                        .add(Fixed({60, 24}, &cancel))
-                                        .add(Fixed({60, 24}, &ok))
-                                        .end();
-  const gfx::Size min = window.RootView()->MinSize();
-  window.Layout(false);
+  layout::builder::Group<>& ended =
+      builder.set_insets(10)
+          .add(Fixed({100, 20}, &label))
+          .add_glue()
+          .add_group(layout::Orientation::horizontal, 5)
+          .add_glue()
+          .add(Fixed({60, 24}, &cancel))
+          .add(Fixed({60, 24}, &ok))
+          .end();
+  const gfx::Size min = window.root_view()->min_size();
+  window.layout(false);
 
   // Then
   EXPECT_EQ(&ended, &builder);
-  EXPECT_EQ(builder.view(), window.RootView());
+  EXPECT_EQ(builder.view(), window.root_view());
   EXPECT_EQ(min, (gfx::Size{150, 74}));
-  EXPECT_EQ(label->Frame(), (gfx::Rect{100, 10, 200, 30}));
-  EXPECT_EQ(cancel->Frame(), (gfx::Rect{165, 166, 225, 190}));
-  EXPECT_EQ(ok->Frame(), (gfx::Rect{230, 166, 290, 190}));
-  EXPECT_EQ(ok->Parent(), window.RootView());
+  EXPECT_EQ(label->frame(), (gfx::Rect{100, 10, 200, 30}));
+  EXPECT_EQ(cancel->frame(), (gfx::Rect{165, 166, 225, 190}));
+  EXPECT_EQ(ok->frame(), (gfx::Rect{230, 166, 290, 190}));
+  EXPECT_EQ(ok->parent(), window.root_view());
 }
 
 TEST(LayoutBuilderTest, GridsHoldNestedGroupsAndGlue) {
@@ -89,17 +90,17 @@ TEST(LayoutBuilderTest, GridsHoldNestedGroupsAndGlue) {
   // view of the outermost one.
   //
   // Given
-  BView view({0, 0, 200, 100}, "form");
-  BView* inGroup = nullptr;
-  BView* unused = nullptr;
+  View view({0, 0, 200, 100}, "form");
+  View* inGroup = nullptr;
+  View* unused = nullptr;
   layout::builder::Grid<> builder(&view, 5, 5);
 
   // When
-  BView* groupView = builder.add(Fixed({10, 10}, &unused), 0, 0)
-                         .add(Fixed({10, 10}, &unused), 1, 0)
-                         .add_group(BOrientation::Horizontal, 0, 0, 1, 2)
-                         .add(Fixed({30, 10}, &inGroup))
-                         .view();
+  View* groupView = builder.add(Fixed({10, 10}, &unused), 0, 0)
+                        .add(Fixed({10, 10}, &unused), 1, 0)
+                        .add_group(layout::Orientation::horizontal, 0, 0, 1, 2)
+                        .add(Fixed({30, 10}, &inGroup))
+                        .view();
   builder.add_glue(0, 2).set_column_weight(1, 2);
   layout::GridLayout* grid = builder;
 
@@ -109,10 +110,10 @@ TEST(LayoutBuilderTest, GridsHoldNestedGroupsAndGlue) {
   EXPECT_NE(grid->item_at(0, 1), nullptr);
   EXPECT_EQ(grid->item_at(0, 1), grid->item_at(1, 1));
   EXPECT_EQ(groupView, nullptr);
-  EXPECT_EQ(inGroup->Parent(), &view);
+  EXPECT_EQ(inGroup->parent(), &view);
   EXPECT_EQ(grid->column_weight(1), 2);
-  EXPECT_EQ(view.ViewColor(), look::Palette::get_default().get(
-                                  look::ColorRole::panel_background));
+  EXPECT_EQ(view.view_color(), look::Palette::get_default().get(
+                                   look::ColorRole::panel_background));
 }
 
 TEST(LayoutBuilderTest, CardsShowOnePage) {
@@ -127,31 +128,31 @@ TEST(LayoutBuilderTest, CardsShowOnePage) {
   // in Haiku's BTabView).
   //
   // Given
-  BView view({0, 0, 200, 100}, "pages");
-  BView* first = nullptr;
-  BView* second = nullptr;
-  BView owner({0, 0, 100, 100}, "owner");
+  View view({0, 0, 200, 100}, "pages");
+  View* first = nullptr;
+  View* second = nullptr;
+  View owner({0, 0, 100, 100}, "owner");
 
   // When
   layout::builder::Cards<>(&view)
       .add(Fixed({50, 40}, &first))
       .add([&] {
-        auto page = std::make_unique<BView>("second");
-        page->SetExplicitMinSize({80, 20});
+        auto page = std::make_unique<View>("second");
+        page->set_explicit_min_size({80, 20});
         second = page.get();
         return page;
       }())
       .set_visible_item(1);
-  view.Layout(false);
-  BView* cardView = layout::builder::Group<>(&owner).add_cards().view();
+  view.layout(false);
+  View* cardView = layout::builder::Group<>(&owner).add_cards().view();
 
   // Then
-  EXPECT_TRUE(first->IsHidden());
-  EXPECT_FALSE(second->IsHidden());
-  EXPECT_EQ(view.MinSize(), (gfx::Size{80, 40}));
-  EXPECT_EQ(second->Frame(), (gfx::Rect{0, 0, 200, 100}));
+  EXPECT_TRUE(first->is_hidden());
+  EXPECT_FALSE(second->is_hidden());
+  EXPECT_EQ(view.min_size(), (gfx::Size{80, 40}));
+  EXPECT_EQ(second->frame(), (gfx::Rect{0, 0, 200, 100}));
   ASSERT_NE(cardView, nullptr);
-  EXPECT_EQ(cardView->Parent(), &owner);
+  EXPECT_EQ(cardView->parent(), &owner);
   EXPECT_NE(dynamic_cast<layout::CardView*>(cardView), nullptr);
 }
 
@@ -202,9 +203,9 @@ TEST(CardLayoutTest, SizesCoverAllPages) {
   // the window resizes when the user switches pages.
   //
   // Given
-  BView view({0, 0, 100, 100}, "pages");
+  View view({0, 0, 100, 100}, "pages");
   auto* cards = static_cast<layout::CardLayout*>(
-      view.SetLayout(std::make_unique<layout::CardLayout>()));
+      view.set_layout(std::make_unique<layout::CardLayout>()));
   layout::LayoutItem* firstPage =
       cards->add_item(std::make_unique<WrapItem>(2.0f));
   (void)cards->add_item(std::make_unique<WrapItem>(3.0f));
@@ -251,7 +252,7 @@ TEST(LayoutBuilderTest, MenuFieldsLineUpInAGrid) {
   // Haiku's preferences; the field must follow its two items.
   //
   // Given
-  BWindow window({0, 0, 300, 200}, "form");
+  Window window({0, 0, 300, 200}, "form");
   auto size = std::make_unique<widgets::MenuField>(
       "size", "Size:", Choices({"Small", "Large"}));
   auto orientation = std::make_unique<widgets::MenuField>(
@@ -263,31 +264,31 @@ TEST(LayoutBuilderTest, MenuFieldsLineUpInAGrid) {
   layout::builder::Grid<>(&window, 5, 5)
       .add_menu_field(std::move(size), 0, 0)
       .add_menu_field(std::move(orientation), 0, 1);
-  window.Layout(false);
+  window.layout(false);
   const auto barLeft = [](widgets::MenuField* field) {
-    return field->Frame().x0 + field->menu_bar()->Frame().x0;
+    return field->frame().x0 + field->menu_bar()->frame().x0;
   };
   const std::unique_ptr<layout::LayoutItem> again =
       first->create_label_layout_item();
   layout::GridLayout* grid =
-      static_cast<layout::GridLayout*>(window.RootView()->GetLayout());
+      static_cast<layout::GridLayout*>(window.root_view()->get_layout());
   layout::LayoutItem* column1 = grid->item_at(1, 1);
   const float column1Left = column1->frame().x0;
-  std::unique_ptr<BView> removed = grid->remove_view(first);
+  std::unique_ptr<View> removed = grid->remove_view(first);
   const bool newItems = first->create_label_layout_item() != nullptr &&
                         first->create_menu_bar_layout_item() != nullptr;
 
   // Then
-  EXPECT_EQ(second->Parent(), window.RootView());
+  EXPECT_EQ(second->parent(), window.root_view());
   EXPECT_EQ(grid->count_columns(), 2);
   EXPECT_EQ(grid->count_rows(), 2);
-  EXPECT_EQ(second->Frame().x0, 0);
-  EXPECT_EQ(second->Frame().x1, 300);
+  EXPECT_EQ(second->frame().x0, 0);
+  EXPECT_EQ(second->frame().x1, 300);
   EXPECT_EQ(second->divider(), column1Left);
   EXPECT_EQ(barLeft(second), column1Left + 2);
   EXPECT_EQ(again, nullptr);
   EXPECT_EQ(removed.get(), first);
-  EXPECT_EQ(first->Parent(), nullptr);
+  EXPECT_EQ(first->parent(), nullptr);
   EXPECT_TRUE(newItems);
 }
 
@@ -324,7 +325,7 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression) {
       .get_item(cut)
       .end();
   widgets::Menu* file = bar.submenu_at(0);
-  BModifierFlags modifiers;
+  ModifierFlags modifiers;
 
   // Then
   ASSERT_EQ(bar.count_items(), 2);
@@ -419,16 +420,16 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
   // use-after-free) and handed out builders on them.
   //
   // Given
-  BWindow window({0, 0, 300, 200}, "form");
+  Window window({0, 0, 300, 200}, "form");
   layout::builder::Grid<> grid(&window, 5, 5);
-  grid.add(std::make_unique<BView>("first"), 0, 0)
-      .add(std::make_unique<BView>("second"), 2, 1);
+  grid.add(std::make_unique<View>("first"), 0, 0)
+      .add(std::make_unique<View>("second"), 2, 1);
   const auto field = [] {
     return std::make_unique<widgets::TextField>("text", "Label:", "text",
                                                 nullptr);
   };
   layout::GroupLayout* groupLayout = nullptr;
-  BView* groupView = nullptr;
+  View* groupView = nullptr;
   layout::GridLayout* gridLayout = nullptr;
   layout::SplitView* splitView = nullptr;
   layout::CardLayout* cardLayout = nullptr;
@@ -439,59 +440,59 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
       .add_menu_field(std::make_unique<widgets::MenuField>(
                           "menu", "Menu:", Choices({"a", "b"})),
                       0, 0)
-      .add(std::make_unique<BView>("far"), 2000, 0);
+      .add(std::make_unique<View>("far"), 2000, 0);
   layout::builder::Grid<>& afterGroup =
-      grid.add_group(BOrientation::Vertical, 5.0f, 0, 0)
+      grid.add_group(layout::Orientation::vertical, 5.0f, 0, 0)
           .get_layout(&groupLayout)
-          .add(std::make_unique<BView>("inner"))
+          .add(std::make_unique<View>("inner"))
           .add_glue()
           .set_insets(3)
-          .add_group(BOrientation::Horizontal)
-          .add(std::make_unique<BView>("deeper"))
+          .add_group(layout::Orientation::horizontal)
+          .add(std::make_unique<View>("deeper"))
           .end()
           .end();
   layout::builder::Grid<>& afterGroupView =
       grid.add_group(std::make_unique<layout::GroupView>(), 0, 0)
           .get_view(&groupView)
-          .add(std::make_unique<BView>("inner"))
+          .add(std::make_unique<View>("inner"))
           .end();
   layout::builder::Grid<>& afterGrid = grid.add_grid(5.0f, 5.0f, 0, 0)
                                            .get_layout(&gridLayout)
                                            .add_text_control(field(), 0, 0)
                                            .add_cards(0, 1)
-                                           .add(std::make_unique<BView>("page"))
+                                           .add(std::make_unique<View>("page"))
                                            .set_visible_item(0)
                                            .end()
                                            .end();
   layout::builder::Grid<>& afterGridView =
       grid.add_grid(std::make_unique<layout::GridView>(), 0, 0)
-          .add(std::make_unique<BView>("inner"), 0, 0)
+          .add(std::make_unique<View>("inner"), 0, 0)
           .end();
   layout::builder::Grid<>& afterSplit =
       grid.add_split(std::make_unique<layout::SplitView>(), 0, 0)
           .get_split_view(&splitView)
-          .add(std::make_unique<BView>("pane"))
-          .add_group(BOrientation::Vertical)
-          .add(std::make_unique<BView>("inner"))
+          .add(std::make_unique<View>("pane"))
+          .add_group(layout::Orientation::vertical)
+          .add(std::make_unique<View>("inner"))
           .end()
           .set_collapsible(true)
           .end();
   layout::builder::Grid<>& afterCards =
       grid.add_cards(0, 0)
           .get_layout(&cardLayout)
-          .add(std::make_unique<BView>("page"))
-          .add_split(BOrientation::Horizontal)
-          .add(std::make_unique<BView>("pane"))
+          .add(std::make_unique<View>("page"))
+          .add_split(layout::Orientation::horizontal)
+          .add(std::make_unique<View>("pane"))
           .end()
           .set_visible_item(0)
           .end();
-  window.Layout(false);
+  window.layout(false);
 
   // Then
   EXPECT_EQ(grid.layout()->count_items(), 2);
-  EXPECT_EQ(window.RootView()->CountChildren(), 2);
-  EXPECT_EQ(window.RootView()->FindView("text"), nullptr);
-  EXPECT_EQ(window.RootView()->FindView("menu"), nullptr);
+  EXPECT_EQ(window.root_view()->count_children(), 2);
+  EXPECT_EQ(window.root_view()->find_view("text"), nullptr);
+  EXPECT_EQ(window.root_view()->find_view("menu"), nullptr);
   EXPECT_EQ(groupLayout, nullptr);
   EXPECT_EQ(groupView, nullptr);
   EXPECT_EQ(gridLayout, nullptr);

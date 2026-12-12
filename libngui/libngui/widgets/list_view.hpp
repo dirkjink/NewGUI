@@ -46,58 +46,58 @@ enum class ListViewType : std::uint8_t {
      Haiku's lost track: after selecting a range with a disabled end and
      after moving, swapping or replacing items.
 */
-class NGUI_EXPORT ListView : public BView, public Invoker {
+class NGUI_EXPORT ListView : public View, public Invoker {
  public:
   ListView(gfx::Rect frame, std::string_view name,
            ListViewType type = ListViewType::single_selection,
-           BResizingMode resizing_mode = kFollowLeftTop,
-           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::FrameEvents |
-                              BViewFlag::Navigable);
+           ResizingMode resizing_mode = follow_left_top,
+           ViewFlags flags = ViewFlag::will_draw | ViewFlag::frame_events |
+                             ViewFlag::navigable);
   /*!< A list view at \a frame. */
   explicit ListView(std::string_view name,
                     ListViewType type = ListViewType::single_selection,
-                    BViewFlags flags = BViewFlag::WillDraw |
-                                       BViewFlag::FrameEvents |
-                                       BViewFlag::Navigable);
+                    ViewFlags flags = ViewFlag::will_draw |
+                                      ViewFlag::frame_events |
+                                      ViewFlag::navigable);
   /*!< A list view for a layout. */
   ~ListView() override;
   /*!< Destroys the view and its items. */
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< Its items, one below the other; first the look's
        row backgrounds where it draws them
        (ControlLook::list_rows_by_look(), 18.17). */
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Measures the items; the window is the target if
        none is set. */
-  void FrameResized(float new_width, float new_height) override;
-  void SetFont(const text::Font& font,
-               text::FontModeFlags mode = text::font_all) override;
+  void frame_resized(float new_width, float new_height) override;
+  void set_font(const text::Font& font,
+                text::FontModeFlags mode = text::font_all) override;
   /*!< As BView's; the items are measured anew in it
        (Haiku: while in a window; NewGUI: always). */
-  void TargetedByScrollView(ScrollView* view) override;
-  void KeyDown(std::string_view bytes) override;
+  void targeted_by_scroll_view(ScrollView* view) override;
+  void key_down(std::string_view bytes) override;
   /*!< Up, Down, Home, End select; Page Up and Down
        scroll; Enter and Space invoke. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Selects; a double click invokes. */
-  void MouseUp(gfx::Point where) override;
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_up(gfx::Point where) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< In a single selection list, the selection follows
        the pressed mouse. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< As wide as the widest item, as high as all. */
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< 10 × 10. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< 100 × 50. */
-  void MakeFocus(bool focused = true) override;
+  void make_focus(bool focused = true) override;
   /*!< Highlights the border of its scroll view; draws
        anew where the look shows the focus in the
        selected rows (18.17). */
-  void WindowActivated(bool active) override;
+  void window_activated(bool active) override;
   /*!< Draws anew where the look shows the focus in
        the selected rows (18.17). */
 
@@ -176,8 +176,8 @@ class NGUI_EXPORT ListView : public BView, public Invoker {
   /*!< NewGUI (18.17): the kind of list the look draws
        it as: ListKind::list or Outline, as a sidebar
        sidebar_list or sidebar_outline. */
-  using BView::ScrollTo;
-  void ScrollTo(std::int32_t index);
+  using View::scroll_to;
+  void scroll_to(std::int32_t index);
   /*!< Scrolls so that item \a index is visible. */
   void scroll_to_selection();
   /*!< Scrolls to the first selected item. */
@@ -224,7 +224,7 @@ class NGUI_EXPORT ListView : public BView, public Invoker {
   /*!< Hook: the mouse was pressed on item \a index at
        \a where (\a was_selected: it was selected before)
        and moved 5 pixels away. A list that drags its items
-       starts the drag here (DragMessage()) and returns
+       starts the drag here (drag_message()) and returns
        true; the selection then stays as it is. Nothing by
        default (false), as in Haiku. */
 
@@ -244,13 +244,13 @@ class NGUI_EXPORT ListView : public BView, public Invoker {
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role list; focus. */
-  void GetAccessibleItems(
+  void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its items: list_item, the text of a StringItem as name,
        Selected, Disabled; Click. */
-  std::expected<void, Error> PerformAccessibleItemAction(
+  std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
   /*!< Click selects the item (alone), as a click does. */
@@ -284,7 +284,7 @@ class NGUI_EXPORT ListView : public BView, public Invoker {
  private:
   friend class OutlineListView;
 
-  // What MouseDown() starts (Haiku's track_data).
+  // What mouse_down() starts (Haiku's track_data).
   struct TrackData {
     gfx::Point drag_start;
     std::int32_t item_index;
@@ -315,7 +315,7 @@ class NGUI_EXPORT ListView : public BView, public Invoker {
                                             std::unique_ptr<ListItem> item);
   void recalc_item_tops(std::int32_t start, std::int32_t end = -1);
   void do_selection(std::int32_t index);
-  BModifierFlags modifiers() const;
+  ModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<ListItem>> list_;
   ListViewType list_type_ = ListViewType::single_selection;

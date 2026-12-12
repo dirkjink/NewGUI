@@ -18,9 +18,9 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 
-using ngui::BModifier;
 using ngui::Message;
 using ngui::Messenger;
+using ngui::Modifier;
 using ngui::platform::extension::SystemMenuItem;
 
 // What the items and menus report to: the window whose menus they are,
@@ -88,16 +88,16 @@ void set_shortcut(NSMenuItem* item, const SystemMenuItem& entry) {
   const unichar character = static_cast<unichar>(std::tolower(static_cast<int>(entry.shortcut)));
   item.keyEquivalent = [NSString stringWithCharacters:&character length:1];
   NSEventModifierFlags mask = 0;
-  if (!entry.modifiers.has(BModifier::NoCommand)) {
+  if (!entry.modifiers.has(Modifier::no_command)) {
     mask |= NSEventModifierFlagCommand;
   }
-  if (entry.modifiers.has(BModifier::Shift)) {
+  if (entry.modifiers.has(Modifier::shift)) {
     mask |= NSEventModifierFlagShift;
   }
-  if (entry.modifiers.has(BModifier::Control)) {
+  if (entry.modifiers.has(Modifier::control)) {
     mask |= NSEventModifierFlagControl;
   }
-  if (entry.modifiers.has(BModifier::Option)) {
+  if (entry.modifiers.has(Modifier::option)) {
     mask |= NSEventModifierFlagOption;
   }
   item.keyEquivalentModifierMask = mask;
@@ -139,7 +139,7 @@ bool same_shape(NSMenu* menu, NSInteger first, const std::vector<SystemMenuItem>
 
 // \a menu's items from \a first on as \a entries say, in place: a menu that
 // is open stays open (the window passes its menus on again when one opens,
-// after MenusBeginning()).
+// after menus_beginning()).
 void update(NSMenu* menu, NSInteger first, const std::vector<SystemMenuItem>& entries) {
   for (std::size_t index = 0; index < entries.size(); index++) {
     NSMenuItem* item = [menu itemAtIndex:first + static_cast<NSInteger>(index)];

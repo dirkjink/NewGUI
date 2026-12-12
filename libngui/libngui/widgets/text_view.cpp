@@ -19,13 +19,13 @@
  *   (TextLayout::caret_left() and caret_right()), a selection
  *   grows from its anchor, and get_text_region() gives the pieces of the
  *   range on the screen (TextLayout::selection_rects()).
- * - highlight(), the caret and the selection invalidate; Draw() fills the
+ * - highlight(), the caret and the selection invalidate; draw() fills the
  *   selection with the inverted colors and draws its text inverted
  *   (Haiku: B_OP_INVERT), while the view is active.
- * - The caret blinks on a MessageRunner (Haiku: Pulse() at 500 ms).
+ * - The caret blinks on a MessageRunner (Haiku: pulse() at 500 ms).
  * - Dragging the selection (Haiku's _InitiateDrag()) has no runner of its
  *   own (Haiku's _DISPOSE_DRAG_): the drag reaches the view through
- *   MouseMoved() as any other, and Draw() draws the drag caret. The drag
+ *   mouse_moved() as any other, and draw() draws the drag caret. The drag
  *   has no "be_actions" (Tracker's trash). A dropped text keeps its runs
  *   only if no character was filtered out.
  * - The context menu's labels are English (the kit has no catalog); its
@@ -98,7 +98,7 @@ constexpr float vertical_scroll_bar_step = 12.0f;
 constexpr std::uint32_t msg_navigate_arrow = four_char_code("_NvA");
 constexpr std::uint32_t msg_navigate_page = four_char_code("_NvP");
 constexpr std::uint32_t msg_remove_word = four_char_code("_RmW");
-// NewGUI: the caret's timer (Haiku: Pulse())
+// NewGUI: the caret's timer (Haiku: pulse())
 constexpr std::uint32_t msg_caret_blink = four_char_code("_TVB");
 // While selecting: scroll towards a mouse outside (Haiku's _PING_ of
 // TextTrackState)
@@ -125,36 +125,35 @@ enum {
 // the window has neither (Haiku's fInstalled... flags).
 struct NavigationShortcut {
   std::uint8_t key;
-  BModifierFlags modifiers;
+  ModifierFlags modifiers;
   std::uint32_t what;
 };
 
 const NavigationShortcut navigation_shortcuts[][2] = {
-    {{keys::kLeftArrow, BModifier::Command, msg_navigate_arrow},
-     {keys::kRightArrow, BModifier::Command, msg_navigate_arrow}},
-    {{keys::kLeftArrow, BModifier::Command | BModifier::Shift,
+    {{keys::left_arrow, Modifier::command, msg_navigate_arrow},
+     {keys::right_arrow, Modifier::command, msg_navigate_arrow}},
+    {{keys::left_arrow, Modifier::command | Modifier::shift,
       msg_navigate_arrow},
-     {keys::kRightArrow, BModifier::Command | BModifier::Shift,
+     {keys::right_arrow, Modifier::command | Modifier::shift,
       msg_navigate_arrow}},
-    {{keys::kDelete, BModifier::Command, msg_remove_word},
-     {keys::kBackspace, BModifier::Command, msg_remove_word}},
-    {{keys::kLeftArrow, BModifier::Option, msg_navigate_arrow},
-     {keys::kRightArrow, BModifier::Option, msg_navigate_arrow}},
-    {{keys::kLeftArrow, BModifier::Option | BModifier::Shift,
-      msg_navigate_arrow},
-     {keys::kRightArrow, BModifier::Option | BModifier::Shift,
+    {{keys::del, Modifier::command, msg_remove_word},
+     {keys::backspace, Modifier::command, msg_remove_word}},
+    {{keys::left_arrow, Modifier::option, msg_navigate_arrow},
+     {keys::right_arrow, Modifier::option, msg_navigate_arrow}},
+    {{keys::left_arrow, Modifier::option | Modifier::shift, msg_navigate_arrow},
+     {keys::right_arrow, Modifier::option | Modifier::shift,
       msg_navigate_arrow}},
-    {{keys::kDelete, BModifier::Option, msg_remove_word},
-     {keys::kBackspace, BModifier::Option, msg_remove_word}},
-    {{keys::kUpArrow, BModifier::Option, msg_navigate_arrow},
-     {keys::kDownArrow, BModifier::Option, msg_navigate_arrow}},
-    {{keys::kUpArrow, BModifier::Option | BModifier::Shift, msg_navigate_arrow},
-     {keys::kDownArrow, BModifier::Option | BModifier::Shift,
+    {{keys::del, Modifier::option, msg_remove_word},
+     {keys::backspace, Modifier::option, msg_remove_word}},
+    {{keys::up_arrow, Modifier::option, msg_navigate_arrow},
+     {keys::down_arrow, Modifier::option, msg_navigate_arrow}},
+    {{keys::up_arrow, Modifier::option | Modifier::shift, msg_navigate_arrow},
+     {keys::down_arrow, Modifier::option | Modifier::shift,
       msg_navigate_arrow}},
-    {{keys::kHome, BModifier::Command, msg_navigate_page},
-     {keys::kEnd, BModifier::Command, msg_navigate_page}},
-    {{keys::kHome, BModifier::Command | BModifier::Shift, msg_navigate_page},
-     {keys::kEnd, BModifier::Command | BModifier::Shift, msg_navigate_page}},
+    {{keys::home, Modifier::command, msg_navigate_page},
+     {keys::end, Modifier::command, msg_navigate_page}},
+    {{keys::home, Modifier::command | Modifier::shift, msg_navigate_page},
+     {keys::end, Modifier::command | Modifier::shift, msg_navigate_page}},
 };
 
 gfx::Color inverted(const gfx::Color& color) {
@@ -451,34 +450,33 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
 // #pragma mark - TextView
 
 TextView::TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
-                   BResizingMode resizing_mode, BViewFlags flags)
-    : BView(frame, name, resizing_mode, flags) {
+                   ResizingMode resizing_mode, ViewFlags flags)
+    : View(frame, name, resizing_mode, flags) {
   init_object(text_rect);
 }
 
 TextView::TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
                    const text::Font* initial_font,
-                   const gfx::Color* initial_color, BResizingMode resizing_mode,
-                   BViewFlags flags)
-    : BView(frame, name, resizing_mode, flags) {
+                   const gfx::Color* initial_color, ResizingMode resizing_mode,
+                   ViewFlags flags)
+    : View(frame, name, resizing_mode, flags) {
   init_object(text_rect, initial_font, initial_color);
 }
 
-TextView::TextView(std::string_view name, BViewFlags flags)
-    : BView(name, flags) {
-  init_object(Bounds());
+TextView::TextView(std::string_view name, ViewFlags flags) : View(name, flags) {
+  init_object(bounds());
 }
 
 TextView::TextView(std::string_view name, const text::Font* initial_font,
-                   const gfx::Color* initial_color, BViewFlags flags)
-    : BView(name, flags) {
-  init_object(Bounds(), initial_font, initial_color);
+                   const gfx::Color* initial_color, ViewFlags flags)
+    : View(name, flags) {
+  init_object(bounds(), initial_font, initial_color);
 }
 
 TextView::~TextView() {}
 
-void TextView::AttachedToWindow() {
-  BView::AttachedToWindow();
+void TextView::attached_to_window() {
+  View::attached_to_window();
 
   caret_visible_ = false;
   click_count_ = 0;
@@ -488,19 +486,19 @@ void TextView::AttachedToWindow() {
   refresh();
 }
 
-void TextView::DetachedFromWindow() {
+void TextView::detached_from_window() {
   // NewGUI: the shortcuts and the timer belong to the window
   if (active_) {
     deactivate();
   }
   stop_mouse_tracking();
-  BView::DetachedFromWindow();
+  View::detached_from_window();
 }
 
-void TextView::Draw(look::DrawContext& context) {
+void TextView::draw(look::DrawContext& context) {
   const gfx::Color text =
       text_color_.value_or(context.palette.get(look::ColorRole::document_text));
-  const gfx::Color background = ViewColor().value_or(
+  const gfx::Color background = view_color().value_or(
       context.palette.get(look::ColorRole::document_background));
   const gfx::Point origin{text_rect_.x0, text_rect_.y0};
 
@@ -552,7 +550,7 @@ void TextView::Draw(look::DrawContext& context) {
 
     // Haiku's Highlight(): B_OP_INVERT over the selection; NewGUI: or
     // the look's color under the text as it is (18.18)
-    const std::optional<gfx::Color> fill = Look().text_selection_background(
+    const std::optional<gfx::Color> fill = look().text_selection_background(
         context.palette, look::ControlState::focused);
     gfx::Region region;
     get_text_region(sel_start_, sel_end_, &region);
@@ -583,15 +581,15 @@ void TextView::Draw(look::DrawContext& context) {
   }
 }
 
-void TextView::MouseDown(gfx::Point where) {
+void TextView::mouse_down(gfx::Point where) {
   if (!editable_ && !selectable_) {
     return;
   }
 
   cancel_input_method();
 
-  if (!IsFocus()) {
-    MakeFocus();
+  if (!is_focus()) {
+    make_focus();
   }
 
   hide_caret();
@@ -600,9 +598,9 @@ void TextView::MouseDown(gfx::Point where) {
 
   std::int32_t modifiers = 0;
   std::int32_t buttons = 0;
-  if (Window() != nullptr && Window()->current_message() != nullptr) {
-    modifiers = Window()->current_message()->get_int32("modifiers", 0);
-    buttons = Window()->current_message()->get_int32("buttons", 0);
+  if (window() != nullptr && window()->current_message() != nullptr) {
+    modifiers = window()->current_message()->get_int32("modifiers", 0);
+    buttons = window()->current_message()->get_int32("buttons", 0);
   }
 
   if (buttons == 2) {
@@ -610,15 +608,16 @@ void TextView::MouseDown(gfx::Point where) {
     return;
   }
 
-  tracking_mouse_ = TrackState{offset_at(where),       false,   0,     0,    0,
-                               ConvertToScreen(where), nullptr, false, where};
-  if (Window() != nullptr) {
+  tracking_mouse_ =
+      TrackState{offset_at(where),         false,   0,     0,    0,
+                 convert_to_screen(where), nullptr, false, where};
+  if (window() != nullptr) {
     tracking_mouse_->runner = std::make_unique<MessageRunner>(
         Messenger(this), Message(msg_track_ping), auto_scroll_rate);
   }
   tracking_mouse_->shift_down =
-      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
-          .has(BModifier::Shift);
+      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
+          .has(Modifier::shift);
 
   const Clock::Time click_time = Clock::get_default().now();
   const bool multiple_click =
@@ -628,7 +627,7 @@ void TextView::MouseDown(gfx::Point where) {
   const auto click_microseconds =
       std::chrono::duration_cast<std::chrono::microseconds>(click_time).count();
 
-  SetMouseEventMask(BEventMask::Pointer);
+  set_mouse_event_mask(EventMask::pointer);
 
   // tracking_mouse_ is set above; only stop_mouse_tracking() resets it.
   // NOLINTBEGIN(bugprone-unchecked-optional-access)
@@ -676,31 +675,31 @@ void TextView::MouseDown(gfx::Point where) {
   tracking_mouse_->anchor = offset;
   // NOLINTEND(bugprone-unchecked-optional-access)
 
-  MouseMoved(where, BMouseTransit::Inside, nullptr);
+  mouse_moved(where, MouseTransit::inside, nullptr);
 }
 
-void TextView::MouseUp(gfx::Point where) {
-  BView::MouseUp(where);
+void TextView::mouse_up(gfx::Point where) {
+  View::mouse_up(where);
   perform_mouse_up(where);
 }
 
-void TextView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                          const Message* drag_message) {
+void TextView::mouse_moved(gfx::Point where, MouseTransit transit,
+                           const Message* drag_message) {
   // check if it's a "click'n'move"
   if (perform_mouse_moved(where)) {
     return;
   }
 
   switch (transit) {
-    case BMouseTransit::Entered:
-    case BMouseTransit::Inside:
+    case MouseTransit::entered:
+    case MouseTransit::inside:
       track_mouse(where, drag_message);
       break;
 
-    case BMouseTransit::Exited:
+    case MouseTransit::exited:
       drag_caret(-1);
       if (drag_message == nullptr) {
-        SetViewCursor(Cursor(StandardCursor::system_default));
+        set_view_cursor(Cursor(StandardCursor::system_default));
       }
       break;
 
@@ -708,13 +707,13 @@ void TextView::MouseMoved(gfx::Point where, BMouseTransit transit,
       break;
   }
 
-  BView::MouseMoved(where, transit, drag_message);
+  View::mouse_moved(where, transit, drag_message);
 }
 
-void TextView::WindowActivated(bool active) {
-  BView::WindowActivated(active);
+void TextView::window_activated(bool active) {
+  View::window_activated(active);
 
-  if (active && IsFocus()) {
+  if (active && is_focus()) {
     if (!active_) {
       activate();
     }
@@ -725,7 +724,7 @@ void TextView::WindowActivated(bool active) {
   }
 }
 
-void TextView::KeyDown(std::string_view bytes) {
+void TextView::key_down(std::string_view bytes) {
   if (bytes.empty()) {
     return;
   }
@@ -736,22 +735,22 @@ void TextView::KeyDown(std::string_view bytes) {
     // only arrow and page keys are allowed
     // (no need to hide the cursor)
     switch (key_pressed) {
-      case keys::kLeftArrow:
-      case keys::kRightArrow:
-      case keys::kUpArrow:
-      case keys::kDownArrow:
+      case keys::left_arrow:
+      case keys::right_arrow:
+      case keys::up_arrow:
+      case keys::down_arrow:
         handle_arrow_key(key_pressed);
         break;
 
-      case keys::kHome:
-      case keys::kEnd:
-      case keys::kPageUp:
-      case keys::kPageDown:
+      case keys::home:
+      case keys::end:
+      case keys::page_up:
+      case keys::page_down:
         handle_page_key(key_pressed);
         break;
 
       default:
-        BView::KeyDown(bytes);
+        View::key_down(bytes);
         break;
     }
 
@@ -772,33 +771,33 @@ void TextView::KeyDown(std::string_view bytes) {
   hide_caret();
 
   switch (key_pressed) {
-    case keys::kBackspace:
+    case keys::backspace:
       handle_backspace();
       break;
 
-    case keys::kLeftArrow:
-    case keys::kRightArrow:
-    case keys::kUpArrow:
-    case keys::kDownArrow:
+    case keys::left_arrow:
+    case keys::right_arrow:
+    case keys::up_arrow:
+    case keys::down_arrow:
       handle_arrow_key(key_pressed);
       break;
 
-    case keys::kDelete:
+    case keys::del:
       handle_delete();
       break;
 
-    case keys::kHome:
-    case keys::kEnd:
-    case keys::kPageUp:
-    case keys::kPageDown:
+    case keys::home:
+    case keys::end:
+    case keys::page_up:
+    case keys::page_down:
       handle_page_key(key_pressed);
       break;
 
-    case keys::kEscape:
-    case keys::kInsert:
-    case keys::kFunctionKey:
+    case keys::escape:
+    case keys::insert:
+    case keys::function_key:
       // ignore, pass it up to superclass
-      BView::KeyDown(bytes);
+      View::key_down(bytes);
       break;
 
     default:
@@ -820,8 +819,8 @@ void TextView::KeyDown(std::string_view bytes) {
   }
 }
 
-void TextView::FrameResized(float new_width, float new_height) {
-  BView::FrameResized(new_width, new_height);
+void TextView::frame_resized(float new_width, float new_height) {
+  View::frame_resized(new_width, new_height);
 
   // frame resized in auto_resize() instead
   if (resizable_) {
@@ -832,10 +831,10 @@ void TextView::FrameResized(float new_width, float new_height) {
   reset_text_rect();
 }
 
-void TextView::MakeFocus(bool focus) {
-  BView::MakeFocus(focus);
+void TextView::make_focus(bool focus) {
+  View::make_focus(focus);
 
-  if (focus && Window() != nullptr && Window()->IsActive()) {
+  if (focus && window() != nullptr && window()->is_active()) {
     if (!active_) {
       activate();
     }
@@ -849,8 +848,8 @@ void TextView::MakeFocus(bool focus) {
 void TextView::message_received(Message* message) {
   // was this message dropped?
   if (message->was_dropped()) {
-    if (!message_dropped(message, ConvertFromScreen(message->drop_point()))) {
-      BView::message_received(message);
+    if (!message_dropped(message, convert_from_screen(message->drop_point()))) {
+      View::message_received(message);
     }
     return;
   }
@@ -887,7 +886,7 @@ void TextView::message_received(Message* message) {
         styles_->replace_font(role_fonts_[i], roles[i]);
       }
       role_fonts_ = roles;
-      InvalidateLayout();
+      invalidate_layout();
       refresh();
       break;
     }
@@ -944,9 +943,9 @@ void TextView::message_received(Message* message) {
     case msg_remove_word: {
       const std::int32_t key = message->get_int32("key", 0);
       const std::int32_t modifiers = message->get_int32("modifiers", 0);
-      if (key == keys::kDelete) {
+      if (key == keys::del) {
         handle_delete(modifiers);
-      } else if (key == keys::kBackspace) {
+      } else if (key == keys::backspace) {
         handle_backspace(modifiers);
       }
       break;
@@ -957,7 +956,7 @@ void TextView::message_received(Message* message) {
       // outside, so act as if it moved where it was last (on the
       // screen: the view scrolls under it), then scroll
       if (tracking_mouse_.has_value()) {
-        perform_mouse_moved(ConvertFromScreen(tracking_mouse_->where));
+        perform_mouse_moved(convert_from_screen(tracking_mouse_->where));
         // NewGUI: unless that ended the tracking (a drag began)
         if (tracking_mouse_.has_value()) {
           perform_auto_scrolling();
@@ -966,7 +965,7 @@ void TextView::message_received(Message* message) {
       break;
 
     case msg_caret_blink:
-      // Haiku's Pulse()
+      // Haiku's pulse()
       if (active_ && (editable_ || selectable_) && sel_start_ == sel_end_) {
         caret_visible_ = !caret_visible_;
         invalidate_caret();
@@ -974,7 +973,7 @@ void TextView::message_received(Message* message) {
       break;
 
     default:
-      BView::message_received(message);
+      View::message_received(message);
       break;
   }
 }
@@ -1212,7 +1211,7 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   }
 
   insert(drop_offset, text, run_array.has_value() ? &*run_array : nullptr);
-  if (IsFocus()) {
+  if (is_focus()) {
     select(drop_offset, drop_offset + static_cast<std::int32_t>(text.size()));
   }
   return true;
@@ -1424,9 +1423,9 @@ void TextView::adopt_system_colors() {
   // Haiku's AdoptSystemColors(): the UI colors, which follow the
   // application's colors
   if (is_editable()) {
-    SetViewUIColor(look::ColorRole::document_background);
+    set_view_color(look::ColorRole::document_background);
   } else {
-    SetViewUIColor(look::ColorRole::document_background, uneditable_tint());
+    set_view_color(look::ColorRole::document_background, uneditable_tint());
   }
   set_text_color(look::ColorRole::document_text);
 }
@@ -1437,7 +1436,7 @@ void TextView::set_text_color(std::optional<gfx::Color> color) {
   }
 
   text_color_ = color;
-  Invalidate();
+  invalidate();
 }
 
 void TextView::set_text_color(look::ColorRole which) {
@@ -1447,7 +1446,7 @@ void TextView::set_text_color(look::ColorRole which) {
 
   text_color_.reset();
   text_ui_color_ = which;
-  Invalidate();
+  invalidate();
 }
 
 std::optional<gfx::Color> TextView::text_color() const { return text_color_; }
@@ -1487,7 +1486,7 @@ void TextView::set_font_and_color(std::int32_t start_offset,
 
   // NewGUI: laid out and drawn anew in any case (Haiku: only redrawn if
   // neither family, style nor size changed)
-  InvalidateLayout();
+  invalidate_layout();
   refresh();
 
   show_caret();
@@ -1831,7 +1830,7 @@ void TextView::get_text_region(std::int32_t start_offset,
     return;
   }
 
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const float left =
       std::min(text_rect_.x0, bounds.x0 + layout_data_.left_inset);
   const float right =
@@ -1860,7 +1859,7 @@ void TextView::get_text_region(std::int32_t start_offset,
 }
 
 void TextView::scroll_to_offset(std::int32_t offset) {
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   float line_height = 0.0;
   const gfx::Point point = point_at(offset, &line_height);
   gfx::Point scroll_by{0, 0};
@@ -1899,7 +1898,7 @@ void TextView::scroll_to_offset(std::int32_t offset) {
   }
 
   if (scroll_by.x != 0 || scroll_by.y != 0) {
-    ScrollBy(scroll_by.x, scroll_by.y);
+    this->scroll_by(scroll_by.x, scroll_by.y);
   }
 }
 
@@ -1915,7 +1914,7 @@ void TextView::highlight(std::int32_t start_offset, std::int32_t end_offset) {
   }
 
   // NewGUI: views are redrawn whole
-  Invalidate();
+  invalidate();
 }
 
 void TextView::set_text_rect(gfx::Rect rect) {
@@ -1924,8 +1923,8 @@ void TextView::set_text_rect(gfx::Rect rect) {
   }
 
   if (!wrap_) {
-    rect.x1 = Bounds().x1;
-    rect.y1 = Bounds().y1;
+    rect.x1 = bounds().x1;
+    rect.y1 = bounds().y1;
   }
 
   update_insets(rect);
@@ -1951,7 +1950,7 @@ void TextView::set_insets(float left, float top, float right, float bottom) {
 
   layout_data_.overridden = true;
 
-  InvalidateLayout();
+  invalidate_layout();
   // NewGUI: the text moves at once (Haiku waited for the layout)
   reset_text_rect();
 }
@@ -1993,7 +1992,7 @@ void TextView::make_selectable(bool selectable) {
 
   selectable_ = selectable;
 
-  if (active_ && Window() != nullptr) {
+  if (active_ && window() != nullptr) {
     if (sel_start_ != sel_end_) {
       highlight(sel_start_, sel_end_);
     } else if (selectable_) {
@@ -2014,7 +2013,7 @@ void TextView::make_editable(bool editable) {
   // Haiku's HasSystemColors()
   float tint = look::no_tint;
   const bool system_colors =
-      ViewUIColor(&tint) == look::ColorRole::document_background &&
+      view_color_role(&tint) == look::ColorRole::document_background &&
       (tint == look::no_tint || tint == uneditable_tint()) &&
       !text_color_.has_value() &&
       text_ui_color_ == look::ColorRole::document_text;
@@ -2032,12 +2031,12 @@ void TextView::make_editable(bool editable) {
     styles_->invalidate_null_style();
   }
 
-  if (Window() != nullptr && active_) {
+  if (window() != nullptr && active_) {
     if (!editable_ && !selectable_) {
       hide_caret();
     }
   }
-  Invalidate();
+  invalidate();
 }
 
 bool TextView::is_editable() const { return editable_; }
@@ -2053,14 +2052,14 @@ void TextView::set_word_wrap(bool wrap) {
   // NewGUI: without wrapping the text view is as wide as its text, so its
   // size for the layout changes (Haiku kept the old one until the layout
   // was invalidated otherwise)
-  InvalidateLayout();
+  invalidate_layout();
 
   if (editable_ || selectable_) {
     scroll_to_offset(caret_offset_);
   }
 }
 
-void TextView::make_resizable(bool resize, BView* resize_view) {
+void TextView::make_resizable(bool resize, View* resize_view) {
   if (resize) {
     resizable_ = true;
     container_view_ = resize_view;
@@ -2117,11 +2116,12 @@ void TextView::allow_char(std::uint32_t character) {
   std::erase(disallowed_chars_, character);
 }
 
-void TextView::set_alignment(BHorizontalAlignment alignment) {
+void TextView::set_alignment(layout::HorizontalAlignment alignment) {
   // Do a reality check
-  if (alignment_ != alignment && (alignment == BHorizontalAlignment::Left ||
-                                  alignment == BHorizontalAlignment::Right ||
-                                  alignment == BHorizontalAlignment::Center)) {
+  if (alignment_ != alignment &&
+      (alignment == layout::HorizontalAlignment::left ||
+       alignment == layout::HorizontalAlignment::right ||
+       alignment == layout::HorizontalAlignment::center)) {
     alignment_ = alignment;
 
     // After setting new alignment, update the view/window
@@ -2129,7 +2129,7 @@ void TextView::set_alignment(BHorizontalAlignment alignment) {
   }
 }
 
-BHorizontalAlignment TextView::alignment() const { return alignment_; }
+layout::HorizontalAlignment TextView::alignment() const { return alignment_; }
 
 void TextView::set_autoindent(bool state) { autoindent_ = state; }
 
@@ -2143,59 +2143,60 @@ gfx::ColorSpace TextView::color_space() const { return color_space_; }
 
 // #pragma mark - layout
 
-void TextView::ResizeToPreferred() { BView::ResizeToPreferred(); }
+void TextView::resize_to_preferred() { View::resize_to_preferred(); }
 
-void TextView::GetPreferredSize(float* width, float* height) {
+void TextView::get_preferred_size(float* width, float* height) {
   validate_layout_data();
 
   if (width != nullptr) {
-    float preferred_width = Bounds().width();
+    float preferred_width = bounds().width();
     if (preferred_width < layout_data_.min.w ||
-        Flags().has(BViewFlag::SupportsLayout)) {
+        flags().has(ViewFlag::supports_layout)) {
       preferred_width = layout_data_.min.w;
     }
     *width = preferred_width;
   }
 
   if (height != nullptr) {
-    float preferred_height = Bounds().height();
+    float preferred_height = bounds().height();
     if (preferred_height < layout_data_.min.h ||
-        Flags().has(BViewFlag::SupportsLayout)) {
+        flags().has(ViewFlag::supports_layout)) {
       preferred_height = layout_data_.min.h;
     }
     *height = preferred_height;
   }
 }
 
-gfx::Size TextView::MinSize() {
+gfx::Size TextView::min_size() {
   validate_layout_data();
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), layout_data_.min);
+  return layout::LayoutUtils::compose_size(explicit_min_size(),
+                                           layout_data_.min);
 }
 
-gfx::Size TextView::MaxSize() {
+gfx::Size TextView::max_size() {
   return layout::LayoutUtils::compose_size(
-      ExplicitMaxSize(), {layout::size_unlimited, layout::size_unlimited});
+      explicit_max_size(), {layout::size_unlimited, layout::size_unlimited});
 }
 
-gfx::Size TextView::PreferredSize() {
+gfx::Size TextView::preferred_size() {
   validate_layout_data();
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            layout_data_.preferred);
 }
 
-bool TextView::HasHeightForWidth() {
+bool TextView::has_height_for_width() {
   if (is_editable()) {
-    return BView::HasHeightForWidth();
+    return View::has_height_for_width();
   }
 
   // When not editable, we assume that all text is supposed to be visible.
   return true;
 }
 
-void TextView::GetHeightForWidth(float width, float* min, float* max,
-                                 float* preferred) {
+void TextView::get_height_for_width(float width, float* min, float* max,
+                                    float* preferred) {
   if (is_editable()) {
-    BView::GetHeightForWidth(width, min, max, preferred);
+    View::get_height_for_width(width, min, max, preferred);
     return;
   }
 
@@ -2229,20 +2230,20 @@ void TextView::GetHeightForWidth(float width, float* min, float* max,
   }
 }
 
-void TextView::LayoutInvalidated(bool /* descendants*/) {
+void TextView::layout_invalidated(bool /* descendants*/) {
   layout_data_.valid = false;
 }
 
-void TextView::DoLayout() {
+void TextView::do_layout() {
   // Bail out, if we shan't do layout.
-  if (!Flags().has(BViewFlag::SupportsLayout)) {
+  if (!flags().has(ViewFlag::supports_layout)) {
     return;
   }
 
   // If the user set a layout, we let the base class version call its
   // hook.
-  if (GetLayout() != nullptr) {
-    BView::DoLayout();
+  if (get_layout() != nullptr) {
+    View::do_layout();
     return;
   }
 
@@ -2334,7 +2335,7 @@ void TextView::init_object(gfx::Rect text_rect, const text::Font* initial_font,
   if (initial_font != nullptr) {
     font = *initial_font;
   } else {
-    GetFont(&font);
+    get_font(&font);
   }
   const std::optional<gfx::Color> color =
       initial_color != nullptr ? std::optional<gfx::Color>(*initial_color)
@@ -2377,11 +2378,11 @@ void TextView::validate_layout_data() {
   }
 
   layout_data_.valid = true;
-  ResetLayoutInvalidation();
+  reset_layout_invalidation();
 }
 
 void TextView::reset_text_rect() {
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   text_rect_ = {layout_data_.left_inset, layout_data_.top_inset,
                 bounds.width() - layout_data_.right_inset,
                 bounds.height() - layout_data_.bottom_inset};
@@ -2414,7 +2415,7 @@ bool TextView::can_end_line(std::int32_t offset) {
 
 // NewGUI: the first and last line under \a rect (view coordinates), with
 // the line above and the one below, whose glyphs may reach into it: what
-// Draw() draws again over each rectangle of the selection (it drew all
+// draw() draws again over each rectangle of the selection (it drew all
 // lines over each, finding 25 of the defect analysis of 2026-12-06).
 std::pair<std::int32_t, std::int32_t> TextView::lines_under(
     const gfx::Rect& rect) const {
@@ -2430,7 +2431,7 @@ void TextView::refresh_layout() {
   // by the alignment.
   const text::TextSystem& system = text::TextSystem::get_default();
   const std::vector<text::TextStyleRun> runs = layout_runs();
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const float left = layout_data_.left_inset;
   const float right = bounds.width() - layout_data_.right_inset;
 
@@ -2456,19 +2457,19 @@ void TextView::refresh_layout() {
         std::max(std::round(measured.max_width()), 1.0f);
     switch (alignment_) {
       default:
-      case BHorizontalAlignment::Left:
+      case layout::HorizontalAlignment::left:
         // move right edge
         text_rect_.x0 = left;
         text_rect_.x1 = left + min_text_rect_width;
         break;
 
-      case BHorizontalAlignment::Right:
+      case layout::HorizontalAlignment::right:
         // move left edge
         text_rect_.x1 = right;
         text_rect_.x0 = right - min_text_rect_width;
         break;
 
-      case BHorizontalAlignment::Center: {
+      case layout::HorizontalAlignment::center: {
         // move both edges
         const float inset = (right - left - min_text_rect_width) / 2;
         text_rect_.x0 = left + inset;
@@ -2495,13 +2496,13 @@ void TextView::refresh(std::optional<std::int32_t> scroll_to) {
   // recalculated and drew only the lines from from_offset to to_offset)
   refresh_layout();
 
-  if (Window() == nullptr) {
+  if (window() == nullptr) {
     return;
   }
 
   auto_resize(false);
 
-  Invalidate();
+  invalidate();
   update_scrollbars();
 
   if (scroll_to.has_value()) {
@@ -2511,7 +2512,7 @@ void TextView::refresh(std::optional<std::int32_t> scroll_to) {
 
 std::int32_t TextView::current_modifiers() const {
   const Message* current_message =
-      Window() != nullptr ? Window()->current_message() : nullptr;
+      window() != nullptr ? window()->current_message() : nullptr;
   return current_message != nullptr ? current_message->get_int32("modifiers", 0)
                                     : 0;
 }
@@ -2526,10 +2527,10 @@ void TextView::handle_backspace(std::int32_t modifiers) {
   }
 
   const auto flags =
-      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
-  const bool control_key_down = flags.has(BModifier::Control);
-  const bool option_key_down = flags.has(BModifier::Option);
-  const bool command_key_down = flags.has(BModifier::Command);
+      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
 
   if ((command_key_down || option_key_down) && !control_key_down) {
     sel_start_ = previous_word_start(caret_offset_ - 1);
@@ -2580,16 +2581,16 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
   }
 
   const auto flags =
-      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
-  const bool shift_key_down = flags.has(BModifier::Shift);
-  const bool control_key_down = flags.has(BModifier::Control);
-  const bool option_key_down = flags.has(BModifier::Option);
-  const bool command_key_down = flags.has(BModifier::Command);
+      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const bool shift_key_down = flags.has(Modifier::shift);
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
 
   const std::int32_t last_click_offset = caret_offset_;
 
   switch (arrow_key) {
-    case keys::kLeftArrow:
+    case keys::left_arrow:
       if (!editable_ && !selectable_) {
         scroll_text_by(-horizontal_scroll_bar_step, 0);
       } else if (sel_start_ != sel_end_ && !shift_key_down) {
@@ -2625,7 +2626,7 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
       }
       break;
 
-    case keys::kRightArrow:
+    case keys::right_arrow:
       if (!editable_ && !selectable_) {
         scroll_text_by(horizontal_scroll_bar_step, 0);
       } else if (sel_start_ != sel_end_ && !shift_key_down) {
@@ -2661,7 +2662,7 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
       }
       break;
 
-    case keys::kUpArrow: {
+    case keys::up_arrow: {
       if (!editable_ && !selectable_) {
         scroll_text_by(0, -vertical_scroll_bar_step);
       } else if (sel_start_ != sel_end_ && !shift_key_down) {
@@ -2704,7 +2705,7 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
       break;
     }
 
-    case keys::kDownArrow: {
+    case keys::down_arrow: {
       if (!editable_ && !selectable_) {
         scroll_text_by(0, vertical_scroll_bar_step);
       } else if (sel_start_ != sel_end_ && !shift_key_down) {
@@ -2767,10 +2768,10 @@ void TextView::handle_delete(std::int32_t modifiers) {
   }
 
   const auto flags =
-      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
-  const bool control_key_down = flags.has(BModifier::Control);
-  const bool option_key_down = flags.has(BModifier::Option);
-  const bool command_key_down = flags.has(BModifier::Command);
+      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
 
   if ((command_key_down || option_key_down) && !control_key_down) {
     sel_start_ = caret_offset_;
@@ -2802,18 +2803,18 @@ void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
   }
 
   const auto flags =
-      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
-  const bool shift_key_down = flags.has(BModifier::Shift);
-  const bool control_key_down = flags.has(BModifier::Control);
-  const bool option_key_down = flags.has(BModifier::Option);
-  const bool command_key_down = flags.has(BModifier::Command);
+      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const bool shift_key_down = flags.has(Modifier::shift);
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
 
   std::int32_t sel_start = sel_start_;
   std::int32_t sel_end = sel_end_;
 
   const std::int32_t last_click_offset = caret_offset_;
   switch (page_key) {
-    case keys::kHome:
+    case keys::home:
       if (!editable_ && !selectable_) {
         caret_offset_ = 0;
         scroll_text_to(0, 0);
@@ -2845,7 +2846,7 @@ void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
       }
       break;
 
-    case keys::kEnd:
+    case keys::end:
       if (!editable_ && !selectable_) {
         caret_offset_ = text_length();
         scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
@@ -2894,11 +2895,11 @@ void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
       }
       break;
 
-    case keys::kPageUp: {
+    case keys::page_up: {
       float line_height;
       const gfx::Point current_pos = point_at(caret_offset_, &line_height);
       gfx::Point next_pos{current_pos.x,
-                          current_pos.y + line_height - Bounds().height()};
+                          current_pos.y + line_height - bounds().height()};
       caret_offset_ = offset_at(next_pos);
       next_pos = point_at(caret_offset_);
       scroll_text_by(0, next_pos.y - current_pos.y);
@@ -2926,9 +2927,9 @@ void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
       break;
     }
 
-    case keys::kPageDown: {
+    case keys::page_down: {
       const gfx::Point current_pos = point_at(caret_offset_);
-      gfx::Point next_pos{current_pos.x, current_pos.y + Bounds().height()};
+      gfx::Point next_pos{current_pos.x, current_pos.y + bounds().height()};
       caret_offset_ = offset_at(next_pos);
       next_pos = point_at(caret_offset_);
       scroll_text_by(0, next_pos.y - current_pos.y);
@@ -2995,13 +2996,13 @@ void TextView::handle_alpha_key(std::string_view bytes) {
   // we're only going to handle the first character
   // NewGUI: not in hidden text, which is one line
   if (autoindent_ && !hide_typing_ && bytes.size() == 1 &&
-      bytes[0] == keys::kEnter) {
+      bytes[0] == keys::enter) {
     std::int32_t start;
     std::int32_t offset;
     start = offset = offset_at(line_at(sel_start_));
 
     while (byte_at(offset) != '\0' &&
-           (byte_at(offset) == keys::kTab || byte_at(offset) == keys::kSpace) &&
+           (byte_at(offset) == keys::tab || byte_at(offset) == keys::space) &&
            offset < sel_start_) {
       offset++;
     }
@@ -3304,7 +3305,7 @@ void TextView::handle_input_method_changed(Message* message) {
     show_caret();
 
     // now we need to feed ourselves the individual characters as if the
-    // user would have pressed them now - this lets KeyDown() pick out all
+    // user would have pressed them now - this lets key_down() pick out all
     // the special characters like B_BACKSPACE, cursor keys and the like:
     std::size_t i = 0;
     while (i < string.size()) {
@@ -3313,7 +3314,7 @@ void TextView::handle_input_method_changed(Message* message) {
              (static_cast<unsigned char>(string[next]) & 0xc0) == 0x80) {
         next++;
       }
-      KeyDown(std::string_view(string).substr(i, next - i));
+      key_down(std::string_view(string).substr(i, next - i));
       i = next;
     }
 
@@ -3358,18 +3359,18 @@ void TextView::cancel_input_method() {
   const bool active = inline_->active;
   inline_.reset();
 
-  if (active && Window() != nullptr) {
+  if (active && window() != nullptr) {
     // the composed text stays; the input method ends (Haiku: sent it
     // B_INPUT_METHOD_STOPPED)
     refresh();
-    Window()->_ClearComposition();
+    window()->clear_composition();
   }
 }
 
 void TextView::update_text_input_area() {
   // NewGUI: where the platform's input method shows its candidates
   // (Haiku answered B_INPUT_METHOD_LOCATION_REQUEST)
-  if (Window() == nullptr || !active_) {
+  if (window() == nullptr || !active_) {
     return;
   }
 
@@ -3377,8 +3378,8 @@ void TextView::update_text_input_area() {
       inline_ != nullptr && inline_->active ? inline_->offset : sel_start_;
   float height;
   const gfx::Point point = point_at(offset, &height);
-  const gfx::Point window = ConvertToWindow(point);
-  Window()->_SetTextInputArea(
+  const gfx::Point window = convert_to_window(point);
+  this->window()->set_text_input_area(
       {window.x, window.y, window.x + 1, window.y + height}, 0);
 }
 
@@ -3391,13 +3392,13 @@ void TextView::hide_caret() {
 
 void TextView::invalidate_caret() {
   // NewGUI: views are redrawn whole
-  Invalidate();
+  invalidate();
 }
 
 void TextView::start_blinking() {
-  // NewGUI: the caret changes every 500 ms from now on (Haiku: Pulse(),
+  // NewGUI: the caret changes every 500 ms from now on (Haiku: pulse(),
   // 500 ms after fCaretTime)
-  if (Window() == nullptr) {
+  if (window() == nullptr) {
     return;
   }
   caret_runner_ = std::make_unique<MessageRunner>(
@@ -3428,7 +3429,7 @@ bool TextView::perform_mouse_moved(gfx::Point where) {
   const std::int32_t current_offset = offset_at(where);
 
   TrackState& tracking = *tracking_mouse_;
-  tracking.where = ConvertToScreen(where);
+  tracking.where = convert_to_screen(where);
   if (tracking.dragging) {
     // we are tracking the mouse for drag action, if the mouse has moved
     // to another index or more than three pixels from where it was clicked,
@@ -3504,15 +3505,15 @@ void TextView::track_mouse(gfx::Point where, const Message* message) {
     track_drag(where);
   } else if ((selectable_ || editable_) &&
              (tracking_mouse_.has_value() || !text_region.contains(where))) {
-    SetViewCursor(Cursor(StandardCursor::i_beam));
+    set_view_cursor(Cursor(StandardCursor::i_beam));
   } else {
-    SetViewCursor(Cursor(StandardCursor::system_default));
+    set_view_cursor(Cursor(StandardCursor::system_default));
   }
 }
 
 //!	Tracks the mouse position when the user is dragging some data.
 void TextView::track_drag(gfx::Point where) {
-  if (Bounds().contains(where)) {
+  if (bounds().contains(where)) {
     drag_caret(offset_at(where));
   }
 }
@@ -3524,7 +3525,7 @@ void TextView::drag_caret(std::int32_t offset) {
   }
 
   // do we have a new location?
-  // NewGUI: Draw() draws it, so only the offset changes here
+  // NewGUI: draw() draws it, so only the offset changes here
   if (offset != -1 && active_) {
     // ignore if offset is within active selection
     if (offset >= sel_start_ && offset <= sel_end_) {
@@ -3547,22 +3548,22 @@ void TextView::initiate_drag() {
 
   get_drag_parameters(&drag_message, &drag_bitmap, &bitmap_point,
                       &drag_handler);
-  SetViewCursor(Cursor(StandardCursor::system_default));
+  set_view_cursor(Cursor(StandardCursor::system_default));
 
   if (drag_bitmap != nullptr) {
-    DragMessage(drag_message, std::move(drag_bitmap), bitmap_point,
-                drag_handler);
+    this->drag_message(drag_message, std::move(drag_bitmap), bitmap_point,
+                       drag_handler);
   } else {
     gfx::Region region;
     get_text_region(sel_start_, sel_end_, &region);
-    const gfx::Rect bounds = Bounds();
+    const gfx::Rect bounds = this->bounds();
     gfx::Rect drag_rect = region.frame().to_rect();
     drag_rect = bounds & drag_rect;
 
-    DragMessage(drag_message, drag_rect, drag_handler);
+    this->drag_message(drag_message, drag_rect, drag_handler);
   }
   // NewGUI: no _DISPOSE_DRAG_ runner; the drag reaches this view through
-  // MouseMoved() as any other
+  // mouse_moved() as any other
 }
 
 void TextView::auto_resize(bool redraw) {
@@ -3572,21 +3573,21 @@ void TextView::auto_resize(bool redraw) {
 
   // NOTE: This container view thing is only used by Tracker.
   // move container view if not left aligned
-  const float old_width = Bounds().width();
+  const float old_width = bounds().width();
   const float new_width = text_width();
   float grow = new_width - old_width;
 
-  if (alignment_ == BHorizontalAlignment::Center) {
+  if (alignment_ == layout::HorizontalAlignment::center) {
     // NOLINTNEXTLINE(bugprone-integer-division): whole pixels, as in Haiku
     grow = static_cast<float>(static_cast<int>(grow) / 2);
-    container_view_->MoveBy(-grow, 0);
+    container_view_->move_by(-grow, 0);
     grow *= 2;
-  } else if (alignment_ == BHorizontalAlignment::Right) {
-    container_view_->MoveBy(-grow, 0);
+  } else if (alignment_ == layout::HorizontalAlignment::right) {
+    container_view_->move_by(-grow, 0);
   }
 
   // resize container view
-  container_view_->ResizeBy(grow, 0);
+  container_view_->resize_by(grow, 0);
 
   // reposition text view
   text_rect_.offset_to({layout_data_.left_inset, layout_data_.top_inset});
@@ -3596,16 +3597,16 @@ void TextView::auto_resize(bool redraw) {
 
   // NewGUI: views are redrawn whole
   if (redraw) {
-    Invalidate();
+    invalidate();
   }
 }
 
 void TextView::perform_auto_scrolling() {
   // Scroll the view a bit if mouse is outside the view bounds
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   // Called only while tracking.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-  const gfx::Point where = ConvertFromScreen(tracking_mouse_->where);
+  const gfx::Point where = convert_from_screen(tracking_mouse_->where);
   gfx::Point scroll_by{0, 0};
 
   // R5 does a pretty soft auto-scroll, we try to do the same by
@@ -3641,7 +3642,7 @@ void TextView::perform_auto_scrolling() {
   }
 }
 
-bool TextView::ContextMenuRequested(gfx::Point where) {
+bool TextView::context_menu_requested(gfx::Point where) {
   // below the caret, the selection's end, while it is in sight
   std::int32_t start = 0;
   std::int32_t finish = 0;
@@ -3649,7 +3650,7 @@ bool TextView::ContextMenuRequested(gfx::Point where) {
   float height = 0;
   const gfx::Point caret = point_at(finish, &height);
   const gfx::Point below = {caret.x, caret.y + height};
-  show_context_menu(Bounds().contains(below) ? below : where);
+  show_context_menu(bounds().contains(below) ? below : where);
   return true;
 }
 
@@ -3686,15 +3687,16 @@ void TextView::show_context_menu(gfx::Point where) {
 
   menu->set_target_for_items(this);
   // NewGUI: go() returns at once; the chosen item sends its message
-  (void)PopUpMenu::go(std::move(menu), ConvertToScreen(where),
+  (void)PopUpMenu::go(std::move(menu), convert_to_screen(where),
                       {.auto_invoke = true});
 }
 
 void TextView::update_scrollbars() {
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   widgets::ScrollBar* horizontal_scroll_bar =
-      ScrollBar(BOrientation::Horizontal);
-  widgets::ScrollBar* vertical_scroll_bar = ScrollBar(BOrientation::Vertical);
+      scroll_bar(layout::Orientation::horizontal);
+  widgets::ScrollBar* vertical_scroll_bar =
+      scroll_bar(layout::Orientation::vertical);
 
   // do we have a horizontal scroll bar?
   if (horizontal_scroll_bar != nullptr) {
@@ -3723,12 +3725,12 @@ void TextView::update_scrollbars() {
 }
 
 void TextView::scroll_text_by(float horizontal, float vertical) {
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   scroll_text_to(bounds.x0 + horizontal, bounds.y0 + vertical);
 }
 
 void TextView::scroll_text_to(float x, float y) {
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const float view_width = bounds.width();
   const float view_height = bounds.height();
 
@@ -3751,7 +3753,7 @@ void TextView::scroll_text_to(float x, float y) {
     y = min_height;
   }
 
-  ScrollTo({x, y});
+  scroll_to({x, y});
 }
 
 void TextView::activate() {
@@ -3765,7 +3767,7 @@ void TextView::activate() {
     show_caret();
   }
 
-  BWindow* window = Window();
+  Window* window = this->window();
   if (window == nullptr) {
     return;
   }
@@ -3773,8 +3775,8 @@ void TextView::activate() {
   // The window keeps Command keys for its shortcuts: those the text view
   // handles come to it as shortcuts, if the window has none of its own.
   for (const auto& pair : navigation_shortcuts) {
-    if (window->HasShortcut(pair[0].key, pair[0].modifiers) ||
-        window->HasShortcut(pair[1].key, pair[1].modifiers)) {
+    if (window->has_shortcut(pair[0].key, pair[0].modifiers) ||
+        window->has_shortcut(pair[1].key, pair[1].modifiers)) {
       continue;
     }
     for (const NavigationShortcut& shortcut : pair) {
@@ -3782,8 +3784,8 @@ void TextView::activate() {
       (void)message->add_int32("key", shortcut.key);
       (void)message->add_int32(
           "modifiers", static_cast<std::int32_t>(shortcut.modifiers.raw()));
-      window->AddShortcut(shortcut.key, shortcut.modifiers, std::move(message),
-                          this);
+      window->add_shortcut(shortcut.key, shortcut.modifiers, std::move(message),
+                           this);
       installed_shortcuts_.emplace_back(shortcut.key, shortcut.modifiers);
     }
   }
@@ -3802,9 +3804,9 @@ void TextView::deactivate() {
     hide_caret();
   }
 
-  if (BWindow* window = Window()) {
+  if (Window* window = this->window()) {
     for (const auto& [key, modifiers] : installed_shortcuts_) {
-      window->RemoveShortcut(key, modifiers);
+      window->remove_shortcut(key, modifiers);
     }
   }
   installed_shortcuts_.clear();
@@ -3821,9 +3823,9 @@ std::uint32_t TextView::char_classification(std::int32_t offset) const {
     case '\0':
       return char_class_end_of_text;
 
-    case keys::kSpace:
-    case keys::kTab:
-    case keys::kEnter:
+    case keys::space:
+    case keys::tab:
+    case keys::enter:
       return char_class_whitespace;
 
     case '=':
@@ -4016,7 +4018,7 @@ void TextView::update_insets(const gfx::Rect& rect) {
     return;
   }
 
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
 
   // we disallow negative insets, as they would cause parts of the
   // text to be hidden
@@ -4028,7 +4030,7 @@ void TextView::update_insets(const gfx::Rect& rect) {
   // only add default insets if text rect is set to bounds
   if (rect == bounds && (editable_ || selectable_)) {
     const float h_padding =
-        Look().default_label_spacing(text::TextSystem::get_default());
+        look().default_label_spacing(text::TextSystem::get_default());
     const float h_inset = std::floor(h_padding / 2.0f);
     const float v_inset = 1;
     layout_data_.left_inset += h_inset;
@@ -4107,8 +4109,8 @@ static std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
   return pieces;
 }
 
-void TextView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BView::GetAccessibleInfo(info);
+void TextView::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  View::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -4140,7 +4142,7 @@ void TextView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-void TextView::GetAccessibleItems(
+void TextView::get_accessible_items(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr || (!editable_ && !selectable_ && !is_typing_hidden())) {
     return;
@@ -4249,7 +4251,7 @@ std::int32_t TextView::accessible_text_offset(
                                        : piece.end);
 }
 
-std::expected<void, Error> TextView::PerformAccessibleAction(
+std::expected<void, Error> TextView::perform_accessible_action(
     accessibility::AccessibleAction action, const Message& data) {
   switch (action) {
     case accessibility::AccessibleAction::set_value:
@@ -4325,7 +4327,7 @@ std::expected<void, Error> TextView::PerformAccessibleAction(
       return {};
     }
     default:
-      return BView::PerformAccessibleAction(action, data);
+      return View::perform_accessible_action(action, data);
   }
 }
 }  // namespace ngui::widgets

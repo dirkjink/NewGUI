@@ -81,7 +81,7 @@ enum class UndoState : std::uint8_t {
     the runs on the clipboard too ("application/x-vnd.Be-text_run_array",
     Haiku's flattened format), pasting into a stylable view takes them;
     undoing restores them. The text starts in the font given to the
-    constructor or the view's (BView::SetFont() afterwards does not change
+    constructor or the view's (View::set_font() afterwards does not change
     it, as Haiku's); the plain, bold and fixed fonts follow the look.
 
     Differences to Haiku: the text is laid out by TextLayout, again after
@@ -90,11 +90,11 @@ enum class UndoState : std::uint8_t {
     drawn in the text color (set_text_color(), by default the palette's), so
     that it follows the palette; get_font_and_color() and run_array() report
     that color, and runs in that color (set_run_array(), pasting) follow it
-    too. The selection and the caret are drawn by Draw() (Haiku
+    too. The selection and the caret are drawn by draw() (Haiku
     inverted them on the screen); the caret blinks on a timer of its own
-    (Haiku: Pulse()), so the default flags have no BViewFlag::PulseNeeded
+    (Haiku: pulse()), so the default flags have no ViewFlag::pulse_needed
     (Haiku's have B_PULSE_NEEDED) and its window does not wake up for
-    nothing; a subclass that wants Pulse() sets the flag. count_lines()
+    nothing; a subclass that wants pulse() sets the flag. count_lines()
     counts the empty line after a final line break. Input methods
     (msg_input_method_event) compose their text inline, on Haiku's colors; the
     window's platform shows their candidates at the caret. The secondary
@@ -107,51 +107,51 @@ enum class UndoState : std::uint8_t {
     MIME fields, module P4); a drag that may be dropped shows a caret
     where it would go. make_resizable() fits a container to the text.
 */
-class NGUI_EXPORT TextView : public BView {
+class NGUI_EXPORT TextView : public View {
  public:
   TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
-           BResizingMode resizing_mode = kFollowLeftTop,
-           BViewFlags flags = BViewFlag::WillDraw);
+           ResizingMode resizing_mode = follow_left_top,
+           ViewFlags flags = ViewFlag::will_draw);
   /*!< A text view at \a frame whose text goes into
        \a text_rect (its own coordinates). */
   TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
            const text::Font* initial_font, const gfx::Color* initial_color,
-           BResizingMode resizing_mode = kFollowLeftTop,
-           BViewFlags flags = BViewFlag::WillDraw);
+           ResizingMode resizing_mode = follow_left_top,
+           ViewFlags flags = ViewFlag::will_draw);
   /*!< As above; its text has \a initial_font (nullptr:
        the view's font) and \a initial_color (nullptr:
        the text color). */
   explicit TextView(std::string_view name,
-                    BViewFlags flags = BViewFlag::WillDraw);
+                    ViewFlags flags = ViewFlag::will_draw);
   /*!< A text view for a layout. */
   TextView(std::string_view name, const text::Font* initial_font,
            const gfx::Color* initial_color,
-           BViewFlags flags = BViewFlag::WillDraw);
+           ViewFlags flags = ViewFlag::will_draw);
   /*!< As above, with \a initial_font and \a initial_color
        as for the other constructor. */
   ~TextView() override;
   /*!< Destroys the view and its text. */
 
-  void AttachedToWindow() override;
-  void DetachedFromWindow() override;
-  void Draw(look::DrawContext& context) override;
+  void attached_to_window() override;
+  void detached_from_window() override;
+  void draw(look::DrawContext& context) override;
   /*!< The text, the selection (inverted, while active)
        and the caret. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Places the caret, selects words (double click) or
        lines (triple click), extends with Shift. */
-  void MouseUp(gfx::Point where) override;
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_up(gfx::Point where) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Extends the selection while the button is down. */
-  void WindowActivated(bool active) override;
-  void KeyDown(std::string_view bytes) override;
-  bool ContextMenuRequested(gfx::Point where) override;
+  void window_activated(bool active) override;
+  void key_down(std::string_view bytes) override;
+  bool context_menu_requested(gfx::Point where) override;
   /*!< NewGUI: the context menu below the caret (at
        \a where if the caret is out of sight). */
   /*!< Edits the text and moves the caret. */
-  void FrameResized(float new_width, float new_height) override;
-  void MakeFocus(bool focus = true) override;
+  void frame_resized(float new_width, float new_height) override;
+  void make_focus(bool focus = true) override;
   void message_received(Message* message) override;
   /*!< msg_cut, msg_copy, msg_paste (the system clipboard),
        msg_undo, msg_select_all, msg_input_method_event, and the
@@ -372,7 +372,7 @@ class NGUI_EXPORT TextView : public BView {
        breaks, while the lines are laid out. Haiku asks
        whether a line may end after the character at
        \a offset, by its own character classes. */
-  void make_resizable(bool resize, BView* resize_view = nullptr);
+  void make_resizable(bool resize, View* resize_view = nullptr);
   /*!< With \a resize, \a resize_view (usually a parent
        of this view, laid out so that the view follows it)
        grows and shrinks to the width of the text, moved
@@ -398,9 +398,9 @@ class NGUI_EXPORT TextView : public BView {
        technology sets, not from set_text() or insert(). */
   void allow_char(std::uint32_t character);
   /*!< \a character can be typed again. */
-  void set_alignment(BHorizontalAlignment alignment);
+  void set_alignment(layout::HorizontalAlignment alignment);
   /*!< Left, Center or Right. */
-  BHorizontalAlignment alignment() const;
+  layout::HorizontalAlignment alignment() const;
   /*!< The lines' alignment. */
   void set_autoindent(bool state);
   /*!< A new line starts with the white space of the
@@ -415,33 +415,33 @@ class NGUI_EXPORT TextView : public BView {
   /*!< As set; ColorSpace::rgb32 at first (Haiku: B_CMAP8,
        which NewGUI does not have). */
 
-  void ResizeToPreferred() override;
-  void GetPreferredSize(float* width, float* height) override;
-  gfx::Size MinSize() override;
+  void resize_to_preferred() override;
+  void get_preferred_size(float* width, float* height) override;
+  gfx::Size min_size() override;
   /*!< Three lines' height wide, one line high, with the
        insets; without wrapping as wide as the text. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< Unlimited. */
-  gfx::Size PreferredSize() override;
-  bool HasHeightForWidth() override;
+  gfx::Size preferred_size() override;
+  bool has_height_for_width() override;
   /*!< True if not editable. */
-  void GetHeightForWidth(float width, float* min, float* max,
-                         float* preferred) override;
+  void get_height_for_width(float width, float* min, float* max,
+                            float* preferred) override;
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role multiline_text_input, password_input if it hides
        typing, label if it can be neither edited nor
        selected; its text as value (never a password),
        its selection in its text runs, read_only;
        set_text_selection if selectable; set_value and
        replace_selected_text if editable. */
-  void GetAccessibleItems(
+  void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its text runs (get_accessible_text()), not for a
        label. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /*!< SetValue ("value") sets the text;
        set_text_selection selects between the positions;
@@ -478,8 +478,8 @@ class NGUI_EXPORT TextView : public BView {
   /*!< Hook: takes the bytes out of the text; the
        selection follows. */
 
-  void LayoutInvalidated(bool descendants) override;
-  void DoLayout() override;
+  void layout_invalidated(bool descendants) override;
+  void do_layout() override;
 
  private:
   struct LayoutData {
@@ -511,7 +511,7 @@ class NGUI_EXPORT TextView : public BView {
   class ClearUndoBuffer;
   class TypingUndoBuffer;
 
-  // What MouseDown() starts and MouseMoved() follows (Haiku's
+  // What mouse_down() starts and mouse_moved() follows (Haiku's
   // TextTrackState). No default member initializers: Clang does not
   // count a nested class with them as constructible inside TextView.
   // No default member initializers: a nested class with them is not
@@ -629,14 +629,14 @@ class NGUI_EXPORT TextView : public BView {
   bool editable_ = true;
   bool wrap_ = true;
   bool resizable_ = false;
-  BView* container_view_ = nullptr;  // resized with the text
+  View* container_view_ = nullptr;  // resized with the text
   bool hide_typing_ = false;
   std::optional<bool> proposed_line_break_;
   // UAX #14's answer, while the layout asks
   // can_end_line()
   std::int32_t max_bytes_ = INT32_MAX;
   std::vector<std::uint32_t> disallowed_chars_;
-  BHorizontalAlignment alignment_ = BHorizontalAlignment::Left;
+  layout::HorizontalAlignment alignment_ = layout::HorizontalAlignment::left;
   bool autoindent_ = false;
   gfx::ColorSpace color_space_ = gfx::ColorSpace::rgb32;
   std::optional<TrackState> tracking_mouse_;
@@ -652,7 +652,7 @@ class NGUI_EXPORT TextView : public BView {
   std::array<text::Font, 3> role_fonts_;
   bool stylable_ = false;
   std::unique_ptr<InlineInput> inline_;
-  std::vector<std::pair<std::uint32_t, BModifierFlags>> installed_shortcuts_;
+  std::vector<std::pair<std::uint32_t, ModifierFlags>> installed_shortcuts_;
 };
 
 }  // namespace ngui::widgets

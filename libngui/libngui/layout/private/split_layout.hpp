@@ -26,7 +26,7 @@ namespace ngui::layout::details {
 // can drag, collapsing items that become too small.
 class SplitLayout : public AbstractLayout {
  public:
-  SplitLayout(BOrientation orientation, float spacing = 0.0f);
+  SplitLayout(layout::Orientation orientation, float spacing = 0.0f);
   ~SplitLayout() override;
 
   void set_insets(float left, float top, float right, float bottom);
@@ -35,16 +35,16 @@ class SplitLayout : public AbstractLayout {
   float spacing() const;
   void set_spacing(float spacing);
 
-  BOrientation orientation() const;
-  void set_orientation(BOrientation orientation);
+  layout::Orientation orientation() const;
+  void set_orientation(layout::Orientation orientation);
 
   float splitter_size() const;
   void set_splitter_size(float size);
 
   using Layout::add_item;
   using Layout::add_view;
-  LayoutItem* add_view(std::unique_ptr<BView> child, float weight);
-  LayoutItem* add_view(std::int32_t index, std::unique_ptr<BView> child,
+  LayoutItem* add_view(std::unique_ptr<View> child, float weight);
+  LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child,
                        float weight);
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item, float weight);
   LayoutItem* add_item(std::int32_t index, std::unique_ptr<LayoutItem> item,
@@ -66,7 +66,7 @@ class SplitLayout : public AbstractLayout {
   gfx::Size base_min_size() override;
   gfx::Size base_max_size() override;
   gfx::Size base_preferred_size() override;
-  BAlignment base_alignment() override;
+  layout::Alignment base_alignment() override;
 
   bool has_height_for_width() override;
   void get_height_for_width(float width, float* min, float* max,
@@ -131,7 +131,7 @@ class SplitLayout : public AbstractLayout {
   gfx::Size subtract_insets(gfx::Size size);
 
  private:
-  BOrientation orientation_;
+  layout::Orientation orientation_;
   float left_inset_ = 0;
   float right_inset_ = 0;
   float top_inset_ = 0;

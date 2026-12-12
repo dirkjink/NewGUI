@@ -83,13 +83,14 @@ class SizedLook : public StubLook {
 
   void draw_scroll_bar_thumb(look::DrawContext&, gfx::Rect& rect,
                              const gfx::Color&, look::ControlStateFlags,
-                             BOrientation, look::KnobStyle) const override {
+                             layout::Orientation,
+                             look::KnobStyle) const override {
     gThumbs.push_back(rect);
   }
 
   void draw_scroll_bar_button(look::DrawContext&, gfx::Rect, const gfx::Color&,
                               const gfx::Color&, look::ControlStateFlags,
-                              look::ArrowDirection, BOrientation,
+                              look::ArrowDirection, layout::Orientation,
                               bool) const override {
     gCalls.emplace_back("DrawScrollBarButton");
   }
@@ -106,11 +107,11 @@ class SizedLook : public StubLook {
 };
 
 // The look with the id "sized" for \a window.
-void UseSizedLook(BWindow& window) {
+void UseSizedLook(Window& window) {
   static const bool registered = look::LookRegistry::get_default().add(
       "sized", [] { return std::make_shared<const SizedLook>(); });
   (void)registered;
-  ASSERT_TRUE(window.SetControlLook("sized").has_value());
+  ASSERT_TRUE(window.set_control_look("sized").has_value());
 }
 
 // A menu with the item "First".
@@ -135,30 +136,30 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls) {
   //   view, which fills its rectangle.
   //
   // Given
-  BWindow window({0, 0, 400, 300}, "sized");
+  Window window({0, 0, 400, 300}, "sized");
   UseSizedLook(window);
-  auto* button = static_cast<widgets::Button*>(window.AddChild(
+  auto* button = static_cast<widgets::Button*>(window.add_child(
       std::make_unique<widgets::Button>("button", "OK", nullptr)));
-  auto* field = static_cast<widgets::MenuField*>(window.AddChild(
+  auto* field = static_cast<widgets::MenuField*>(window.add_child(
       std::make_unique<widgets::MenuField>("field", "", Menu())));
-  auto* textControl = static_cast<widgets::TextField*>(window.AddChild(
+  auto* textControl = static_cast<widgets::TextField*>(window.add_child(
       std::make_unique<widgets::TextField>("text", "", "Text", nullptr)));
-  auto* tabs = static_cast<widgets::TabView*>(window.AddChild(
+  auto* tabs = static_cast<widgets::TabView*>(window.add_child(
       std::make_unique<widgets::TabView>(gfx::Rect{0, 100, 300, 250}, "tabs")));
-  tabs->add_tab(std::make_unique<BView>("page", BViewFlag::WillDraw));
+  tabs->add_tab(std::make_unique<View>("page", ViewFlag::will_draw));
 
   // When
-  textControl->ResizeTo(200, textControl->PreferredSize().h);
-  textControl->Layout(true);
+  textControl->resize_to(200, textControl->preferred_size().h);
+  textControl->layout(true);
   const float lookTabHeight = tabs->tab_height();
   const gfx::Rect lookTab = tabs->tab_frame(0);
   tabs->set_tab_height(15);
 
   // Then
-  EXPECT_EQ(button->PreferredSize().h, 30);
-  EXPECT_EQ(field->PreferredSize().h, 26);
-  EXPECT_EQ(textControl->PreferredSize().h, 24);
-  EXPECT_EQ(textControl->text_view()->Frame(), (gfx::Rect{5, 4, 195, 20}));
+  EXPECT_EQ(button->preferred_size().h, 30);
+  EXPECT_EQ(field->preferred_size().h, 26);
+  EXPECT_EQ(textControl->preferred_size().h, 24);
+  EXPECT_EQ(textControl->text_view()->frame(), (gfx::Rect{5, 4, 195, 20}));
   EXPECT_EQ(lookTabHeight, 27);
   EXPECT_EQ(lookTab.height(), 28);
   EXPECT_EQ(tabs->tab_height(), 15);
@@ -218,24 +219,24 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
   static const bool registered = look::LookRegistry::get_default().add(
       "focus-room", [] { return std::make_shared<const FocusRoomLook>(); });
   (void)registered;
-  BWindow window({0, 0, 300, 200}, "room");
-  ASSERT_TRUE(window.SetControlLook("focus-room").has_value());
-  auto* check = static_cast<widgets::CheckBox*>(window.AddChild(
+  Window window({0, 0, 300, 200}, "room");
+  ASSERT_TRUE(window.set_control_look("focus-room").has_value());
+  auto* check = static_cast<widgets::CheckBox*>(window.add_child(
       std::make_unique<widgets::CheckBox>("check", "", nullptr)));
-  auto* radio = static_cast<widgets::RadioButton*>(window.AddChild(
+  auto* radio = static_cast<widgets::RadioButton*>(window.add_child(
       std::make_unique<widgets::RadioButton>("radio", "", nullptr)));
 
   // When
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  (void)check->RecordTree({caps, look::Palette::current(), text, 1});
-  (void)radio->RecordTree({caps, look::Palette::current(), text, 1});
+  (void)check->record_tree({caps, look::Palette::current(), text, 1});
+  (void)radio->record_tree({caps, look::Palette::current(), text, 1});
 
   // Then
   EXPECT_EQ(gCheckBoxRect, (gfx::Rect{3, 3, 19, 19}));
   EXPECT_EQ(gRadioRect, (gfx::Rect{3, 3, 19, 19}));
-  EXPECT_EQ(check->PreferredSize(), (gfx::Size{22, 22}));
-  EXPECT_EQ(radio->PreferredSize(), (gfx::Size{22, 22}));
+  EXPECT_EQ(check->preferred_size(), (gfx::Size{22, 22}));
+  EXPECT_EQ(radio->preferred_size(), (gfx::Size{22, 22}));
 }
 
 // The sized look with a slider bar of its own color, 1, 2, 3.
@@ -265,20 +266,20 @@ TEST(LookMetricsTest, ASliderTakesTheBarColorOfItsWindowsLook) {
   static const bool registered = look::LookRegistry::get_default().add(
       "bar", [] { return std::make_shared<const BarLook>(); });
   (void)registered;
-  BWindow window({0, 0, 300, 100}, "sliders");
-  ASSERT_TRUE(window.SetControlLook("bar").has_value());
-  auto slider = std::make_unique<widgets::Slider>("slider", "", nullptr, 0, 10,
-                                                  BOrientation::Horizontal);
+  Window window({0, 0, 300, 100}, "sliders");
+  ASSERT_TRUE(window.set_control_look("bar").has_value());
+  auto slider = std::make_unique<widgets::Slider>(
+      "slider", "", nullptr, 0, 10, layout::Orientation::horizontal);
   auto colored = std::make_unique<widgets::Slider>(
-      "colored", "", nullptr, 0, 10, BOrientation::Horizontal);
+      "colored", "", nullptr, 0, 10, layout::Orientation::horizontal);
   const gfx::Color red{1, 0, 0, 1};
   colored->set_bar_color(red);
 
   // When
   auto* added =
-      static_cast<widgets::Slider*>(window.AddChild(std::move(slider)));
+      static_cast<widgets::Slider*>(window.add_child(std::move(slider)));
   auto* addedColored =
-      static_cast<widgets::Slider*>(window.AddChild(std::move(colored)));
+      static_cast<widgets::Slider*>(window.add_child(std::move(colored)));
 
   // Then
   EXPECT_EQ(added->bar_color(), gfx::Color::from_rgba8(1, 2, 3, 255));
@@ -297,12 +298,12 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   //   step as if an arrow were there.
   //
   // Given
-  BWindow window({0, 0, 300, 100}, "bar");
+  Window window({0, 0, 300, 100}, "bar");
   UseSizedLook(window);
   auto* bar = static_cast<widgets::ScrollBar*>(
-      window.AddChild(std::make_unique<widgets::ScrollBar>(
+      window.add_child(std::make_unique<widgets::ScrollBar>(
           gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f,
-          BOrientation::Horizontal)));
+          layout::Orientation::horizontal)));
   bar->set_proportion(0.25f);
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
@@ -313,9 +314,9 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
 
   // When
   bar->set_value(0);
-  (void)bar->RecordTree(environment);
+  (void)bar->record_tree(environment);
   bar->set_value(100);
-  (void)bar->RecordTree(environment);
+  (void)bar->record_tree(environment);
 
   // Then
   EXPECT_EQ(std::count(gCalls.begin(), gCalls.end(), "DrawScrollBarButton"), 0);
@@ -336,18 +337,18 @@ TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
   //   the default (ControlLook::draw_tab_content_frame()).
   //
   // Given
-  BWindow window({0, 0, 300, 200}, "tabs");
+  Window window({0, 0, 300, 200}, "tabs");
   UseSizedLook(window);
-  auto* tabs = static_cast<widgets::TabView*>(window.AddChild(
+  auto* tabs = static_cast<widgets::TabView*>(window.add_child(
       std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
-  tabs->add_tab(std::make_unique<BView>("page", BViewFlag::WillDraw));
+  tabs->add_tab(std::make_unique<View>("page", ViewFlag::will_draw));
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   gCalls.clear();
 
   // When
-  (void)tabs->RecordTree({caps, palette, text, 1});
+  (void)tabs->record_tree({caps, palette, text, 1});
 
   // Then
   EXPECT_EQ(std::count(gCalls.begin(), gCalls.end(), "DrawTabContentFrame"), 1);

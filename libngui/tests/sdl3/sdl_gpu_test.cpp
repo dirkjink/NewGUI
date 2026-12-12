@@ -153,28 +153,28 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
 }
 
 // A window of 200 × 100 with a box around a red and a blue area, for
-// CaptureFrame().
-class GpuWindow : public BWindow {
+// capture_frame().
+class GpuWindow : public Window {
  public:
-  GpuWindow() : BWindow({30, 40, 230, 140}, "gpu", BWindowLook::Titled) {
-    AddChild(
+  GpuWindow() : Window({30, 40, 230, 140}, "gpu", WindowLook::titled) {
+    add_child(
         std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 190, 90}, "box"));
-    auto red = std::make_unique<BView>(gfx::Rect{20, 20, 100, 80}, "red",
-                                       kFollowLeftTop, BViewFlag::WillDraw);
-    red->SetViewColor(gfx::Color{1, 0, 0, 1});
-    AddChild(std::move(red));
-    auto blue = std::make_unique<BView>(gfx::Rect{110, 20, 180, 80}, "blue",
-                                        kFollowLeftTop, BViewFlag::WillDraw);
-    blue->SetViewColor(gfx::Color{0, 0, 1, 1});
-    AddChild(std::move(blue));
+    auto red = std::make_unique<View>(gfx::Rect{20, 20, 100, 80}, "red",
+                                      follow_left_top, ViewFlag::will_draw);
+    red->set_view_color(gfx::Color{1, 0, 0, 1});
+    add_child(std::move(red));
+    auto blue = std::make_unique<View>(gfx::Rect{110, 20, 180, 80}, "blue",
+                                       follow_left_top, ViewFlag::will_draw);
+    blue->set_view_color(gfx::Color{0, 0, 1, 1});
+    add_child(std::move(blue));
   }
 };
 
 TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
-  // What is tested: A BWindow with a red and a blue area in a box, in an
+  // What is tested: A Window with a red and a blue area in a box, in an
   // application on the SDL platform with GPU rendering on: what it shows
-  // (CaptureFrame(): read from the framebuffer) against what it draws
-  // (Snapshot(): rendered anew on the CPU).
+  // (capture_frame(): read from the framebuffer) against what it draws
+  // (snapshot(): rendered anew on the CPU).
   // Success criteria: Both have the window's size in device pixels and
   // look alike as two rasterizers' images (compare_rasterizers()).
   // Skipped where there is no OpenGL.
@@ -197,17 +197,17 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
     }
   }
   auto owned = std::make_unique<GpuWindow>();
-  owned->Show();
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
 
   // When
   // a frame shown first: the window draws when it is shown
-  auto shown = BWindow::CaptureFrame(window).get();
+  auto shown = Window::capture_frame(window).get();
   for (int i = 0; i < 100 && !shown.has_value(); i++) {
     std::this_thread::sleep_for(10ms);
-    shown = BWindow::CaptureFrame(window).get();
+    shown = Window::capture_frame(window).get();
   }
-  const auto drawn = BWindow::Snapshot(window, {}).get();
+  const auto drawn = Window::snapshot(window, {}).get();
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
@@ -235,7 +235,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
 TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   // What is tested: The window of AWindowShowsOnTheGpuWhatItDraws, with
   // GPU rendering on; once it has shown a frame, the main thread calls
-  // the static CaptureFrame() and waits for the result.
+  // the static capture_frame() and waits for the result.
   // Success criteria: The main thread gets the frame within 5 s, at the
   // size the test thread captures. Skipped where there is no OpenGL.
   // Why it matters: Finding 8 of the defect analysis of 2026-12-06: the
@@ -257,12 +257,12 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
     }
   }
   auto owned = std::make_unique<GpuWindow>();
-  owned->Show();
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
-  auto shown = BWindow::CaptureFrame(window).get();
+  auto shown = Window::capture_frame(window).get();
   for (int i = 0; i < 100 && !shown.has_value(); i++) {
     std::this_thread::sleep_for(10ms);
-    shown = BWindow::CaptureFrame(window).get();
+    shown = Window::capture_frame(window).get();
   }
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
 
@@ -270,7 +270,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   std::promise<std::expected<gfx::Bitmap, Error>> onMain;
   auto captured = onMain.get_future();
   app.Platform()->run_on_main_thread([&onMain, window] {
-    onMain.set_value(BWindow::CaptureFrame(window).get());
+    onMain.set_value(Window::capture_frame(window).get());
   });
   if (captured.wait_for(5s) != std::future_status::ready) {
     FailDeadlocked("the main thread waits for the frame of a GPU window");

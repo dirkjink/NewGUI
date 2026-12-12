@@ -69,9 +69,9 @@ struct SystemMenuItem {
   bool marked = false;        /*!< It has a check mark. */
   std::uint32_t shortcut = 0; /*!< The character of its shortcut, 0
                                    if none. */
-  BModifierFlags modifiers{}; /*!< Its modifiers as MenuItem::shortcut()
-                                   gives them: with Command unless
-                                   BModifier::NoCommand is among them. */
+  ModifierFlags modifiers{};  /*!< Its modifiers as MenuItem::shortcut()
+                                    gives them: with Command unless
+                                    Modifier::no_command is among them. */
   std::vector<SystemMenuItem> items{}; /*!< The items of its submenu. */
 
   bool operator==(const SystemMenuItem& other) const = default;
@@ -87,11 +87,11 @@ inline constexpr std::uint32_t system_colors_changed = four_char_code("_SCC");
 inline constexpr std::uint32_t system_menu_invoked = four_char_code("_SMI");
 
 /*! A menu of the system menu bar is about to open: to the window, which
-    calls MenusBeginning() and passes its menus on again. */
+    calls menus_beginning() and passes its menus on again. */
 inline constexpr std::uint32_t system_menus_beginning = four_char_code("_SMB");
 
 /*! The menus of the system menu bar have closed: to the window, which calls
-    MenusEnded(). */
+    menus_ended(). */
 inline constexpr std::uint32_t system_menus_ended = four_char_code("_SME");
 
 /*! Data that goes to or comes from another application by drag & drop
@@ -110,7 +110,7 @@ struct DragItem {
    "where" and each item as a field of its MIME type (TypeCode::mime). */
 inline constexpr std::uint32_t drop_data = four_char_code("_DRD");
 
-/*! What a new window looks like (module P1). Look and feel of BWindow
+/*! What a new window looks like (module P1). Look and feel of Window
     map onto it (G9). */
 struct WindowSpec {
   std::string title;                /*!< The title. */
@@ -230,7 +230,7 @@ class NGUI_EXPORT PlatformWindow {
   /*!< Changes the size of the content area. */
   virtual void set_size_limits(gfx::Size min, gfx::Size max) = 0;
   /*!< The smallest and largest size the user may give the
-       content area (BWindow::SetSizeLimits()); sizes of
+       content area (Window::set_size_limits()); sizes of
        layout::size_unlimited or more mean no limit. */
   virtual gfx::Rect frame() const = 0;
   /*!< The content area, logical pixels on the desktop. */
@@ -308,7 +308,7 @@ class NGUI_EXPORT PlatformWindow {
        list is kept. not_supported by default. */
   virtual std::expected<ShownFrame, Error> read_shown_frame();
   /*!< What the window shows of the last present_list()
-       (BWindow::CaptureFrame()). not_supported by
+       (Window::capture_frame()). not_supported by
        default. */
 
   virtual bool can_drag_to_system() const;
@@ -331,7 +331,7 @@ class NGUI_EXPORT PlatformWindow {
        for none; shown while the window is the one in
        front. Ignored by default. */
   virtual void set_frame_layout(const WindowFrameLayout& layout);
-  /*!< The frame its BWindow draws around the content
+  /*!< The frame its Window draws around the content
        (WindowFrames::look): mouse positions come in
        window coordinates, the content at
        layout.contentOffset. Ignored by default. */

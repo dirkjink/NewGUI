@@ -57,7 +57,7 @@ NewGUI is such a toolkit. It is written in C++23, is available under the free MI
 
 In the 1990s, the company Be Inc. developed the operating system **BeOS**. It was known for its fluid interface that never stuttered. The reason lay in its design: each window ran in its own thread, and the parts of a program talked to each other through messages instead of changing each other directly. Since 2001, a community has been developing the free operating system **Haiku** as the successor of BeOS. The part of Haiku that provides windows and controls is called the **Interface Kit**.
 
-NewGUI takes over this Interface Kit and brings it to the widespread operating systems. Those who know Haiku will find the familiar classes again: `Application`, `BWindow`, `BView`, `Button`, `Message`. The "B" at the beginning comes from BeOS. Those who do not know Haiku get a well-thought-out model for interfaces, proven over decades.
+NewGUI takes over this Interface Kit and brings it to the widespread operating systems. Those who know Haiku will find the familiar classes again: `Application`, `Window`, `View`, `Button`, `Message`, without the "B" that BeOS put in front of their names. Those who do not know Haiku get a well-thought-out model for interfaces, proven over decades.
 
 Large parts of the code are carried over directly from Haiku, line by line where that was possible. This applies, for example, to the layout engine, the controls and the appearance of the interface. That way, bug fixes from Haiku can be taken over, and the behavior is known and proven. Like NewGUI, Haiku's code is under the MIT license.
 
@@ -81,11 +81,11 @@ A complete program with a window, a label and a button looks roughly like this i
 // A message that the button sends when clicked
 constexpr std::uint32_t msg_clicked = four_char_code("clck");
 
-class CounterWindow : public BWindow {
+class CounterWindow : public Window {
 public:
     CounterWindow()
-        : BWindow(gfx::Rect{100, 100, 400, 250}, "Counter", BWindowLook::Titled,
-                  BWindowFlag::QuitOnWindowClose | BWindowFlag::AutoUpdateSizeLimits)
+        : Window(gfx::Rect{100, 100, 400, 250}, "Counter", WindowLook::titled,
+                  WindowFlag::quit_on_window_close | WindowFlag::auto_update_size_limits)
     {
         auto label = std::make_unique<Label>("label", "Not clicked yet");
         fLabel = label.get();
@@ -93,7 +93,7 @@ public:
                                                 std::make_unique<Message>(msg_clicked));
 
         // Arrangement: one below the other, with the window margin that the look specifies
-        layout::builder::Group<>(this, BOrientation::Vertical)
+        layout::builder::Group<>(this, Orientation::vertical)
             .set_insets(layout::use_window_insets)
             .add(std::move(label))
             .add(std::move(button))
@@ -106,7 +106,7 @@ public:
             fLabel->SetText("Clicked: " + std::to_string(++fCount));
             return;
         }
-        BWindow::message_received(message);
+        Window::message_received(message);
     }
 
 private:
@@ -122,7 +122,7 @@ public:
     void ready_to_run() override
     {
         auto window = std::make_unique<CounterWindow>();
-        window->Show();
+        window->show();
         (void)Looper::run(std::move(window));   // from now on the window runs in its thread
     }
 };
@@ -152,8 +152,8 @@ Even this small example shows the most important ideas, which the next chapter e
 A NewGUI application consists of three levels:
 
 - The **application** (`Application`) exists exactly once per program. It runs in the program's main thread, knows all windows and decides when the program ends.
-- **Windows** (`BWindow`) are the rectangles on the screen that the user can move, resize and close.
-- **Views** (`BView`) are the building blocks in a window: a button, a text field, a list, but also invisible containers that group other views. Views form a tree: a window has a root view, which has children, which in turn can have children. A settings dialog, for example, is a window with a frame "Options", in it two check boxes, below them two buttons.
+- **Windows** (`Window`) are the rectangles on the screen that the user can move, resize and close.
+- **Views** (`View`) are the building blocks in a window: a button, a text field, a list, but also invisible containers that group other views. Views form a tree: a window has a root view, which has children, which in turn can have children. A settings dialog, for example, is a window with a frame "Options", in it two check boxes, below them two buttons.
 
 The tree persists as long as the window lives. A button is a persistent object that remembers its state and redraws itself when something changes. This is called **retained mode**, in contrast to toolkits in which the program describes the whole interface anew in every frame.
 
@@ -199,7 +199,7 @@ Much in an interface depends on time: the text cursor blinks, a tooltip appears 
 Two rules run through the whole API and make it safer than its model:
 
 - **Errors are return values.** A function that can fail returns `std::expected<Result, Error>`: either the result or a description of the error. The compiler reminds you to evaluate it. NewGUI's functions do not throw exceptions.
-- **Ownership is visible.** If a function hands an object over to someone else's ownership, it takes a `std::unique_ptr`. `AddChild(std::make_unique<Button>(…))` therefore means: the parent view owns the button from now on and cleans it up. `RemoveChild()` gives it back. Who has to release which object is thus always clear.
+- **Ownership is visible.** If a function hands an object over to someone else's ownership, it takes a `std::unique_ptr`. `add_child(std::make_unique<Button>(…))` therefore means: the parent view owns the button from now on and cleans it up. `remove_child()` gives it back. Who has to release which object is thus always clear.
 
 NewGUI replaces Haiku's own types for strings and lists with those of the C++ standard library (`std::string`, `std::vector`, `std::function`). Geometry and colors come from its own namespace `ngui::gfx`. There is an important difference from Haiku here: rectangles are **half-open**. `Rect{0, 0, 10, 10}` is exactly 10 × 10 pixels in size. With Haiku's `BRect`, the right and bottom edges are included; there, `BRect(0, 0, 9, 9)` is 10 × 10 pixels. The half-open form avoids the typical "off by one" errors.
 
@@ -209,13 +209,13 @@ How the parts of this chapter work together is best shown by a simple click on a
 
 **1. From the operating system to the window.** The operating system reports the mouse click through SDL to the program's main thread (chapter 14). The platform layer turns it into a `msg_mouse_down` message and, on release, a `msg_mouse_up` message, each with position, pressed buttons and time. These messages go to the window's looper. From here on, everything runs in the **window's thread**; the main thread can accept the next event immediately.
 
-**2. Which view gets the click.** The window looks for the view under the mouse pointer and calls its `MouseDown()`, with the position in the coordinates of that view. If a view has currently "captured" the mouse, it receives the events even if the pointer has left it. Views with an event mask (section 5.2) also listen in.
+**2. Which view gets the click.** The window looks for the view under the mouse pointer and calls its `mouse_down()`, with the position in the coordinates of that view. If a view has currently "captured" the mouse, it receives the events even if the pointer has left it. Views with an event mask (section 5.2) also listen in.
 
 **3. Press, track, release.** The button responds in three steps:
 
-- `MouseDown()`: It sets its value to "on" so that it is drawn pressed, and captures the mouse for the duration of the press.
-- `MouseMoved()`: If the pointer leaves the button, it visually springs back; if the pointer returns, it is pressed again.
-- `MouseUp()`: Only if the mouse button is released **over the button** does it fire. Releasing next to the button cancels the click, as one is used to from interfaces.
+- `mouse_down()`: It sets its value to "on" so that it is drawn pressed, and captures the mouse for the duration of the press.
+- `mouse_moved()`: If the pointer leaves the button, it visually springs back; if the pointer returns, it is pressed again.
+- `mouse_up()`: Only if the mouse button is released **over the button** does it fire. Releasing next to the button cancels the click, as one is used to from interfaces.
 
 **4. The message is sent.** Firing means `invoke()`. The button takes the message it received when it was created, makes a copy and adds three fields:
 
@@ -236,7 +236,7 @@ void MyWindow::message_received(Message* message)
         // message->get_int32("be:value", 0), message->get_int64("when", 0) …
         return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
 }
 ```
 
@@ -339,10 +339,10 @@ With simple clips, Blend2D is therefore faster, from about ten rectangles on slo
 
 ### 3.6 Only redraw what has changed
 
-A window does not redraw its whole content on every change. If something changes, for instance the label of a button or the value of a slider, the view calls `Invalidate()`. With that, it declares itself **invalid**: its content is no longer correct and must be redrawn. This does not happen immediately but in the window's next frame cycle (section 4.1). Savings happen at three levels:
+A window does not redraw its whole content on every change. If something changes, for instance the label of a button or the value of a slider, the view calls `invalidate()`. With that, it declares itself **invalid**: its content is no longer correct and must be redrawn. This does not happen immediately but in the window's next frame cycle (section 4.1). Savings happen at three levels:
 
-1. **Collecting:** The window remembers the rectangle of each invalid view as a **dirty rectangle**. If a program calls `Invalidate()` several times in a row, still only a single frame results. A rectangle that lies within one already noted is not added; a larger one replaces the smaller ones it covers.
-2. **Recording:** Only the invalid views call their `Draw()` again and record a new DisplayList. All other views keep their DisplayList from the previous frame. When the window's list is assembled, only references to them are copied, not the drawing commands themselves.
+1. **Collecting:** The window remembers the rectangle of each invalid view as a **dirty rectangle**. If a program calls `invalidate()` several times in a row, still only a single frame results. A rectangle that lies within one already noted is not added; a larger one replaces the smaller ones it covers.
+2. **Recording:** Only the invalid views call their `draw()` again and record a new DisplayList. All other views keep their DisplayList from the previous frame. When the window's list is assembled, only references to them are copied, not the drawing commands themselves.
 3. **Rasterizing and displaying:** On the CPU, the backend rasterizes only the dirty rectangles anew (`begin_partial_frame()`). The surface keeps all other pixels from the previous frame. Only these regions go to the window on the screen, too.
 
 If, for example, the text cursor blinks in a large window, only the narrow rectangle around it is recomputed and transferred, not the whole window. How much this matters is shown by the measurements in chapter 22.
@@ -370,7 +370,7 @@ Where something is drawn semi-transparently, for instance a shadow, two colors m
 
 ### 4.1 What a window does
 
-A window (`BWindow`) is a looper with its own thread and a tree of views. It receives the user's input from the operating system and passes it on to the right view: mouse clicks to the view under the pointer, key presses to the view with the **focus**, that is, to the currently active input field.
+A window (`Window`) is a looper with its own thread and a tree of views. It receives the user's input from the operating system and passes it on to the right view: mouse clicks to the view under the pointer, key presses to the view with the **focus**, that is, to the currently active input field.
 
 If something changes, the window goes through a **frame cycle**: it collects the regions that must be redrawn, recomputes the layout if needed, has the affected views draw, assembles the DisplayList and brings the result to the screen.
 
@@ -378,35 +378,35 @@ If something changes, the window goes through a **frame cycle**: it collects the
 
 Not every window is an ordinary document window. As in Haiku, two properties describe what kind of window it is.
 
-The **window look** (`BWindowLook`) determines the outward appearance:
+The **window look** (`WindowLook`) determines the outward appearance:
 
 | Look | Appearance |
 |---|---|
-| `Titled` | normal window with title bar |
-| `Document` | like `Titled`, with the resize knob in the corner where the scroll bars meet |
-| `Modal` | frame without title bar, for dialogs |
-| `Floating` | narrower frame and smaller title bar, for tool palettes |
-| `Bordered` | only a frame |
-| `NoBorder` | no frame at all |
+| `titled` | normal window with title bar |
+| `document` | like `titled`, with the resize knob in the corner where the scroll bars meet |
+| `modal` | frame without title bar, for dialogs |
+| `floating` | narrower frame and smaller title bar, for tool palettes |
+| `bordered` | only a frame |
+| `no_border` | no frame at all |
 
-The **window feel** (`BWindowFeel`) determines the behavior toward other windows:
+The **window feel** (`WindowFeel`) determines the behavior toward other windows:
 
 - **Normal:** an ordinary window.
-- **Modal:** As long as a modal window is open, other windows accept no input, not even their popups (menus, color pickers). A click on them brings the dialog to the front. A modal window blocks, as chosen, the other windows of the application (`ModalApp`), only a selected group (`ModalSubset`) or all of them (`ModalAll`).
-- **Floating:** The window always lies above the others, like a tool palette in a painting program. `FloatingApp` disappears while another program is active, `FloatingAll` stays above all windows of all programs, `FloatingSubset` only above a group.
+- **Modal:** As long as a modal window is open, other windows accept no input, not even their popups (menus, color pickers). A click on them brings the dialog to the front. A modal window blocks, as chosen, the other windows of the application (`modal_app`), only a selected group (`modal_subset`) or all of them (`modal_all`).
+- **Floating:** The window always lies above the others, like a tool palette in a painting program. `floating_app` disappears while another program is active, `floating_all` stays above all windows of all programs, `floating_subset` only above a group.
 
-The groups (**subsets**) are put together with `AddToSubset()`. That way, a dialog can block only the document it belongs to, and the other documents remain usable. Look and feel can also be changed while the window is open.
+The groups (**subsets**) are put together with `add_to_subset()`. That way, a dialog can block only the document it belongs to, and the other documents remain usable. Look and feel can also be changed while the window is open.
 
 ### 4.3 Position, size and state
 
-A window can be moved and resized, absolutely or by an amount, within minimum and maximum sizes. It can also take the limits automatically from the layout of its content (`AutoUpdateSizeLimits`). Further functions:
+A window can be moved and resized, absolutely or by an amount, within minimum and maximum sizes. It can also take the limits automatically from the layout of its content (`auto_update_size_limits`). Further functions:
 
-- `CenterOnScreen()` centers it on the screen without ending up under taskbars.
-- `MoveOnScreen()` brings back a window that lies entirely or partly outside the screen. This helps when a second screen has been unplugged.
-- `Zoom()` enlarges to the sensible size for the content.
-- `Minimize()`, `Activate()`, `SendBehind()` and `IsFront()` control the state and the z-order of the windows.
-- `DisableUpdates()` and `BeginViewTransaction()` hold back redrawing while the program makes many changes at once. Afterward, all changes appear together, without flicker.
-- **Shortcuts:** Every window knows the standard shortcuts (Close, Cut, Copy, Paste, Select All, Quit), and programs add their own with `AddShortcut()`. Haiku uses the Command key for this. On PC keyboards, that is the Alt key by default, as in Haiku; with `Application::set_command_key(CommandKey::control)` or `NGUI_COMMAND_KEY=ctrl` it becomes the Ctrl key on Windows and Linux, as is customary there (Ctrl+C copies, Alt then takes over the role of Control). Menus show the symbol of the chosen key next to their shortcuts.
+- `center_on_screen()` centers it on the screen without ending up under taskbars.
+- `move_on_screen()` brings back a window that lies entirely or partly outside the screen. This helps when a second screen has been unplugged.
+- `zoom()` enlarges to the sensible size for the content.
+- `minimize()`, `activate()`, `send_behind()` and `is_front()` control the state and the z-order of the windows.
+- `disable_updates()` and `begin_view_transaction()` hold back redrawing while the program makes many changes at once. Afterward, all changes appear together, without flicker.
+- **Shortcuts:** Every window knows the standard shortcuts (Close, Cut, Copy, Paste, Select All, Quit), and programs add their own with `add_shortcut()`. Haiku uses the Command key for this. On PC keyboards, that is the Alt key by default, as in Haiku; with `Application::set_command_key(CommandKey::control)` or `NGUI_COMMAND_KEY=ctrl` it becomes the Ctrl key on Windows and Linux, as is customary there (Ctrl+C copies, Alt then takes over the role of Control). Menus show the symbol of the chosen key next to their shortcuts.
 
 ### 4.4 Popups belong to the window
 
@@ -426,26 +426,26 @@ An important difference from Haiku: **`Go()` does not wait.** In Haiku, `Go()` h
 
 ### 5.1 Writing your own view
 
-Every visible element is a view. Those who want to display something of their own, for instance a graphic or a game board, derive from `BView` and override a few methods:
+Every visible element is a view. Those who want to display something of their own, for instance a graphic or a game board, derive from `View` and override a few methods:
 
-- `Draw(canvas, area)` draws the content;
-- `MouseDown()`, `MouseMoved()`, `MouseUp()` respond to the mouse;
-- `KeyDown()`, `KeyUp()` respond to the keyboard;
-- `FrameResized()` reports a new size;
+- `draw(canvas, area)` draws the content;
+- `mouse_down()`, `mouse_moved()`, `mouse_up()` respond to the mouse;
+- `key_down()`, `key_up()` respond to the keyboard;
+- `frame_resized()` reports a new size;
 - `message_received()` receives messages.
 
-If the state changes, the view calls `Invalidate()`. The window then redraws it in the next cycle.
+If the state changes, the view calls `invalidate()`. The window then redraws it in the next cycle.
 
 ### 5.2 Input
 
 Besides the basic mouse and keyboard events, a view offers:
 
-- **Event masks** (`SetEventMask()`): A view receives all mouse movements, even when the pointer leaves it. This is useful when dragging something with a button held down.
-- **`GetMouse()`** queries the current position and the pressed buttons.
-- **Rubber band** (`BeginRectTracking()`): the dashed selection rectangle that one drags open with the mouse.
-- **Mouse cursor per view** (`SetViewCursor()`): for instance the I-beam pointer over an input field.
+- **Event masks** (`set_event_mask()`): A view receives all mouse movements, even when the pointer leaves it. This is useful when dragging something with a button held down.
+- **`get_mouse()`** queries the current position and the pressed buttons.
+- **Rubber band** (`begin_rect_tracking()`): the dashed selection rectangle that one drags open with the mouse.
+- **Mouse cursor per view** (`set_view_cursor()`): for instance the I-beam pointer over an input field.
 - **Context menu from the keyboard:** The Menu key of the PC keyboard and Shift+F10 open the context menu of the active view, as is customary on Windows and the Linux desktops.
-- **Pulse** (`Pulse()`): a regular call for views that change by themselves, for instance a clock. It runs only as long as a view needs it, so that an idle window does not consume power.
+- **Pulse** (`pulse()`): a regular call for views that change by themselves, for instance a clock. It runs only as long as a view needs it, so that an idle window does not consume power.
 
 ### 5.3 Focus and keyboard operation
 
@@ -453,13 +453,13 @@ The view with the **focus** receives the keyboard input. With **Tab** the focus 
 
 ### 5.4 Tooltips
 
-If the mouse rests briefly over a view, a **tooltip** can appear: a small window with a hint, light yellow in the light appearance. `SetToolTip("Saves the document")` is enough for a text. A tooltip can, however, also contain arbitrary views. How long it takes to appear and when the tooltip disappears again follow Haiku's defaults.
+If the mouse rests briefly over a view, a **tooltip** can appear: a small window with a hint, light yellow in the light appearance. `set_tool_tip("Saves the document")` is enough for a text. A tooltip can, however, also contain arbitrary views. How long it takes to appear and when the tooltip disappears again follow Haiku's defaults.
 
 ### 5.5 A view's font and colors
 
-Every view has a **font**. Unless specified otherwise, it takes the font that the current appearance provides (chapter 11). With `SetFont()` it gets its own. All controls, list and menu items, tables and text fields measure and draw in the font of their view.
+Every view has a **font**. Unless specified otherwise, it takes the font that the current appearance provides (chapter 11). With `set_font()` it gets its own. All controls, list and menu items, tables and text fields measure and draw in the font of their view.
 
-Colors are best set not as a fixed value but as a **role**: `SetViewUIColor(ColorRole::panel_background)` means "the background color for panels". If the user switches to the dark appearance, the view automatically takes the dark variant (chapter 12). Background images, tiled as well, are set by `SetViewBitmap()`.
+Colors are best set not as a fixed value but as a **role**: `set_view_color(ColorRole::panel_background)` means "the background color for panels". If the user switches to the dark appearance, the view automatically takes the dark variant (chapter 12). Background images, tiled as well, are set by `set_view_bitmap()`.
 
 <sub>Created in PRs #35, #37, #48, #76, #81, #179, #199, #204, #206, #210–#213, #216.</sub>
 
@@ -491,10 +491,10 @@ In addition there are **glue**, a stretchable empty space that takes up surplus 
 To build layouts conveniently, there is, as in Haiku, the **layout builder**. The structure in the code mirrors the structure in the window:
 
 ```cpp
-layout::builder::Group<>(window, BOrientation::Vertical)
+layout::builder::Group<>(window, Orientation::vertical)
     .set_insets(layout::use_window_insets)      // margin of the window
     .add(std::move(message))                    // the text at the top
-    .add_group(BOrientation::Horizontal)        // below it a row …
+    .add_group(Orientation::horizontal)        // below it a row …
         .add_glue()                             // … with glue on the left,
         .add(std::move(cancel))                 // then "Cancel"
         .add(std::move(ok))                     // and "OK" at the far right
@@ -715,7 +715,7 @@ All three are **ported line by line from Haiku**. To make this possible, NewGUI 
 
 - **At startup:** `NGUI_CONTROL_LOOK=haiku` starts an application in the Haiku look.
 - **At run time:** `LookRegistry::get_default().set_current("flat")` switches the look of all windows immediately. Haiku cannot do this, because other threads there might still be using the old look object. In NewGUI, every window takes the look anew at the start of every drawing pass, so the switch is safe.
-- **Per window:** `BWindow::SetControlLook()` gives a single window its own look, for example for a preview in a settings dialog.
+- **Per window:** `Window::set_control_look()` gives a single window its own look, for example for a preview in a settings dialog.
 
 ### 11.4 Custom looks as plugins
 
@@ -823,10 +823,10 @@ SDL does not have a counterpart for every Haiku cursor. In that case NewGUI show
 ```cpp
 const std::expected<Cursor, Error> crossHair = Cursor::from_svg(crossSvg, 2);
 if (crossHair.has_value())
-    canvasView->SetViewCursor(*crossHair);
+    canvasView->set_view_cursor(*crossHair);
 ```
 
-**Which cursor applies where.** `BView::SetViewCursor()` sets the cursor that appears while the mouse is over a view. As on Haiku, it does not apply over the view's children: a child view without its own cursor shows the application's cursor. `Application::set_cursor()` sets the application's cursor. `hide_cursor()` and `show_cursor()` hide and show it again (counted, as on Haiku), and `obscure_cursor()` hides it until the mouse moves again, for example while the user is typing.
+**Which cursor applies where.** `View::set_view_cursor()` sets the cursor that appears while the mouse is over a view. As on Haiku, it does not apply over the view's children: a child view without its own cursor shows the application's cursor. `Application::set_cursor()` sets the application's cursor. `hide_cursor()` and `show_cursor()` hide and show it again (counted, as on Haiku), and `obscure_cursor()` hides it until the mouse moves again, for example while the user is typing.
 
 **Cursors during drag & drop.** When the user drags something to another program on X11, the cursor shows whether the target accepts the data ("copy") or not ("drop not possible"). These two cursors come from the desktop's cursor theme, via libXcursor, which is loaded only at run time. Without a theme, NewGUI takes the cursors of the X cursor font.
 
@@ -874,7 +874,7 @@ Through the **clipboard** (`Clipboard`), programs exchange data by copy and past
 
 ### 15.2 Drag & drop within the application
 
-With **drag & drop**, the user drags something with the mouse from one place to another. In NewGUI, as on Haiku, this is a message carried with the mouse. A view starts the operation with `DragMessage()`, usually when the user presses on something and moves the mouse. An image hangs below the mouse cursor, either a custom one or a section of the view. Views the cursor passes over are informed and can show whether they would accept the data. On release, the view under the cursor receives the message together with the drop position. This works between all windows of an application.
+With **drag & drop**, the user drags something with the mouse from one place to another. In NewGUI, as on Haiku, this is a message carried with the mouse. A view starts the operation with `drag_message()`, usually when the user presses on something and moves the mouse. An image hangs below the mouse cursor, either a custom one or a section of the view. Views the cursor passes over are informed and can show whether they would accept the data. On release, the view under the cursor receives the message together with the drop position. This works between all windows of an application.
 
 ### 15.3 Drag & drop with other programs
 
@@ -935,7 +935,7 @@ It also contains:
 
 **Passwords** never appear in plain text.
 
-Programs can also make **announcements** (`BWindow::Announce("Saved")`), politely when the user pauses, or immediately. A view with `SetLiveRegion()`, for example a status bar, is announced automatically on every change. Controls without a visible label, for example a button with only an icon, get their name with `SetAccessibleName()`.
+Programs can also make **announcements** (`Window::announce("Saved")`), politely when the user pauses, or immediately. A view with `set_live_region()`, for example a status bar, is announced automatically on every change. Controls without a visible label, for example a button with only an icon, get their name with `set_accessible_name()`.
 
 ### 17.3 Connection to the system's screen readers
 
@@ -975,14 +975,14 @@ Because everything NewGUI draws first exists as a DisplayList (chapter 3), the s
 
 ### 19.1 Screenshots
 
-`BWindow::Snapshot()` and `BView::Snapshot()` redraw a window or a single view into an image, optionally only a section, at a different pixel density or with open menus. The result is bit-exact what can be seen on the screen. `encode_png()` turns it into a PNG file. This is useful for documentation, bug reports and tests.
+`Window::snapshot()` and `View::snapshot()` redraw a window or a single view into an image, optionally only a section, at a different pixel density or with open menus. The result is bit-exact what can be seen on the screen. `encode_png()` turns it into a PNG file. This is useful for documentation, bug reports and tests.
 
 ### 19.2 SVG and PDF
 
 - **SVG** is the vector format of the web. `gfx::export_svg()` writes a drawing so that it can be scaled losslessly in any browser. Text is stored either as outlines or as selectable text.
 - **PDF** is the format for documents and printing. `gfx::export_pdf()` writes one page, `gfx::PdfDocument` multi-page documents. Text stays searchable, and the fonts are embedded. A PDF file with the same content is always byte-identical, because no creation date is written into it.
 
-`BWindow::Record()` and `BView::Record()` provide the drawing of a window or a view for such an export.
+`Window::record()` and `View::record()` provide the drawing of a window or a view for such an export.
 
 ### 19.3 Printing
 
@@ -992,7 +992,7 @@ Printing works as on Haiku, with **`PrintJob`**:
 2. `config_job()` shows the print dialog with printer selection, copies and page range.
 3. The program draws its pages with `draw_view()`, finishes each with `spool_page()` and sends the job with `commit_job()`.
 
-Output is a **PDF file**, on Linux and macOS via **CUPS**, the usual printing system there, and on Windows via its printing interface. While printing, `IsPrinting()` tells a view to leave out things that belong only on the screen, for example the focus frame.
+Output is a **PDF file**, on Linux and macOS via **CUPS**, the usual printing system there, and on Windows via its printing interface. While printing, `is_printing()` tells a view to leave out things that belong only on the screen, for example the focus frame.
 
 <sub>Created in PRs #94, #100, #121, #122, #124, #216.</sub>
 
@@ -1252,7 +1252,7 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | libpng | tests, bench | Reads and writes PNG in the test kit (`decode_png`/`encode_png`): reference images of the snapshots, difference images, HTML report. Limits on side length and pixel count protect against manipulated headers. | 1.6.59 (port #1) | 2026-09-28 ¹ | libpng-2.0 | <https://github.com/pnggroup/libpng> |
 | libunibreak | text | Provides the Unicode boundaries: UAX #14 for lines, UAX #29 for graphemes and words. Line breaking, cursor movement per grapheme, word selection, fallback fonts per cluster and the word boundaries for screen readers are based on it. | 7.0 (port #1, overlay) | 2026-04-10 | zlib-acknowledgement | <https://github.com/adah1972/libunibreak> |
 | lunasvg | svg | Renders SVG icons into a `gfx::Bitmap` (`ngui_svg`): Haiku's 708 icons, the type symbols of `Alert`, the icons of notifications, `IconUtils`. The level of detail comes as CSS media queries; rendering is independent of the backend. | 3.5.0 (port #1, overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
-| sdl3 [x11, wayland, dbus] | sdl3 | The platform layer for real windows on Linux (X11, Wayland), Windows and macOS (`ngui_sdl3`). SDL provides events, IME, high DPI, displays, cursors, clipboard, the OpenGL context for the GPU, transparent windows with hit test, light/dark, file dialogs and drops. NewGUI additionally hooks into SDL's native windows: OLE, NSPasteboard and XDND for drag & drop, the macOS menu bar, `SendBehind()`. | 3.4.20 | 2026-11-03 | Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib | <https://www.libsdl.org> |
+| sdl3 [x11, wayland, dbus] | sdl3 | The platform layer for real windows on Linux (X11, Wayland), Windows and macOS (`ngui_sdl3`). SDL provides events, IME, high DPI, displays, cursors, clipboard, the OpenGL context for the GPU, transparent windows with hit test, light/dark, file dialogs and drops. NewGUI additionally hooks into SDL's native windows: OLE, NSPasteboard and XDND for drag & drop, the macOS menu bar, `send_behind()`. | 3.4.20 | 2026-11-03 | Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib | <https://www.libsdl.org> |
 | sheenbidi | text | Bidirectional text (UAX #9): mixed Arabic, Hebrew and Latin in visual order, with automatic paragraph direction; cursor, clicks and selection follow the screen. | 3.0.0 | 2026-01-24 | Apache-2.0 | <https://github.com/Tehreer/SheenBidi> |
 | skia [png, freetype, gl, pdf] | skia | The target backend (`ngui_skia`). Rasterizes on the CPU and via OpenGL (`gl`), also linearly and only in changed areas. `pdf` provides `export_pdf()`, `PdfDocument` and `SkiaPrintService` (PDF, CUPS, GDI), `png` provides `encode_png()` for screenshots. Fonts come as files from the text subsystem, not from the system. | 148 (port #1, milestone m148) | 2026-04-14 ¹ | BSD-3-Clause | <https://skia.org> |
 
@@ -1406,14 +1406,14 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 | API | Behavior in NewGUI |
 |---|---|
 | `menu_bar::set_border()` / `Border()`, `MenuBarBorder` | stored, changes nothing (not on Haiku either) |
-| `BViewFlag::FullUpdateOnResize` | without effect, a view is always recorded in full (section 3.6) |
+| `ViewFlag::full_update_on_resize` | without effect, a view is always recorded in full (section 3.6) |
 | `Slider::set_snooze_amount()` | stored; NewGUI follows the mouse through events instead of a wait loop |
 | `FontMetricMode` (screen or print) | both return the same, as on Haiku |
 | `FontMode` flags other than family, style, size, spacing and false bold | accepted and ignored |
-| `BWindow::Flush()`, `Sync()` | do nothing, because there is no app_server |
-| `BWindow::IsOffscreenWindow()` | always `false` |
-| `BWindow::Activate(false)` | does nothing |
-| `BWindow::SetWindowAlignment()` / `GetWindowAlignment()` | check and store the values, but do not move the window (Haiku's app_server does not either) |
+| `Window::flush()`, `sync()` | do nothing, because there is no app_server |
+| `Window::is_offscreen_window()` | always `false` |
+| `Window::activate(false)` | does nothing |
+| `Window::set_window_alignment()` / `get_window_alignment()` | check and store the values, but do not move the window (Haiku's app_server does not either) |
 | `FilePanel::set_hide_when_done()` | without effect, the system's dialogs always close |
 | `Menu::is_redraw_after_sticky()` | always `false`, as on Haiku |
 | `TextView::set_color_space()` | only stored, because there is no offscreen bitmap |
@@ -1433,7 +1433,7 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 **Haiku's API breadth alongside more modern ways.** Some functions are fully functional, but not the best choice for new code:
 
 - The **per-character measuring functions of `Font`** (`get_escapements()` with `EscapementDelta`, `get_edges()`, `get_bounding_boxes_as_…()`, `get_glyph_shapes()`, `get_truncated_strings()`) measure every character individually, like Haiku's app_server, without kerning. New code is better off measuring with `string_width()` or `TextLayout`, which shape the text correctly (section 10.1).
-- **`BWindowType` with `SetType()`** combines pairs of window look and feel. New code sets both directly with `SetLook()` and `SetFeel()` (section 4.2).
+- **`WindowType` with `set_type()`** combines pairs of window look and feel. New code sets both directly with `set_look()` and `set_feel()` (section 4.2).
 
 **What is not dispensable despite its Haiku origin.**
 

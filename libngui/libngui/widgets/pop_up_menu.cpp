@@ -48,12 +48,12 @@ PopUpMenu::~PopUpMenu() {
 std::expected<void, Error> PopUpMenu::go(gfx::Point where, GoOptions options,
                                          DoneFunction done) {
   // Get a pointer to the window from which go() was called
-  BWindow* window = BWindow::_DispatchingWindow();
+  Window* window = Window::dispatching_window();
   if (window == nullptr) {
     return failure(ErrorCode::invalid_argument,
                    "Go() outside a window's message");
   }
-  if (tracker_->is_tracking() || window->fMenuTracking != nullptr) {
+  if (tracker_->is_tracking() || window->menu_tracking_ != nullptr) {
     return failure(ErrorCode::invalid_argument, "menus are open");
   }
 
@@ -72,7 +72,7 @@ std::expected<void, Error> PopUpMenu::go(gfx::Point where, GoOptions options,
     }
   };
   if (!tracker_->start_pop_up(window, options.keep_open, click_to_open,
-                              window->fLastMouse, window->fButtons,
+                              window->last_mouse_, window->buttons_,
                               options.auto_invoke, std::move(finished))) {
     use_where_ = false;
     return failure(ErrorCode::invalid_argument, "the menu cannot be shown");
@@ -87,7 +87,7 @@ std::expected<void, Error> PopUpMenu::go(std::unique_ptr<PopUpMenu> menu,
     return failure(ErrorCode::invalid_argument, "no menu");
   }
 
-  BWindow* window = BWindow::_DispatchingWindow();
+  Window* window = Window::dispatching_window();
   PopUpMenu* raw = menu.get();
   // The menu owns itself while it is open; the window destroys it after
   // the message that closed it (Haiku: the tracking thread deleted it).
@@ -98,7 +98,7 @@ std::expected<void, Error> PopUpMenu::go(std::unique_ptr<PopUpMenu> menu,
       done(item);
     }
     if (window != nullptr && *owner != nullptr) {
-      window->_DisposeLater(std::move(*owner));
+      window->dispose_later(std::move(*owner));
     }
   };
   // Not opened, the menu goes with \c owner on return.
@@ -124,7 +124,7 @@ gfx::Point PopUpMenu::screen_location() {
   MenuItem* selected_item = find_item(super_item->label());
   const gfx::Rect super_frame = super_item->frame();
   gfx::Point point =
-      super_menu->ConvertToScreen({super_frame.x0, super_frame.y0});
+      super_menu->convert_to_screen({super_frame.x0, super_frame.y0});
 
   if (selected_item != nullptr) {
     while (selected_item->menu() != this &&

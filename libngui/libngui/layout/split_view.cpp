@@ -19,14 +19,14 @@
 
 namespace ngui::layout {
 
-SplitView::SplitView(BOrientation orientation, float spacing)
-    : BView(std::string_view{}, BViewFlag::WillDraw |
-                                    BViewFlag::FullUpdateOnResize |
-                                    BViewFlag::InvalidateAfterLayout) {
-  SetViewUIColor(look::ColorRole::panel_background);
+SplitView::SplitView(layout::Orientation orientation, float spacing)
+    : View(std::string_view{}, ViewFlag::will_draw |
+                                   ViewFlag::full_update_on_resize |
+                                   ViewFlag::invalidate_after_layout) {
+  set_view_color(look::ColorRole::panel_background);
   auto layout = std::make_unique<details::SplitLayout>(orientation, spacing);
   split_layout_ = layout.get();
-  BView::SetLayout(std::move(layout));
+  View::set_layout(std::move(layout));
 }
 
 SplitView::~SplitView() {}
@@ -55,11 +55,11 @@ void SplitView::set_spacing(float spacing) {
   split_layout_->set_spacing(spacing);
 }
 
-BOrientation SplitView::orientation() const {
+layout::Orientation SplitView::orientation() const {
   return split_layout_->orientation();
 }
 
-void SplitView::set_orientation(BOrientation orientation) {
+void SplitView::set_orientation(layout::Orientation orientation) {
   split_layout_->set_orientation(orientation);
 }
 
@@ -117,12 +117,12 @@ void SplitView::set_item_collapsed(std::int32_t index, bool collapsed) {
   split_layout_->set_item_collapsed(index, collapsed);
 }
 
-LayoutItem* SplitView::AddChild(std::unique_ptr<BView> child, float weight) {
+LayoutItem* SplitView::AddChild(std::unique_ptr<View> child, float weight) {
   return split_layout_->add_view(std::move(child), weight);
 }
 
-LayoutItem* SplitView::AddChild(std::int32_t index,
-                                std::unique_ptr<BView> child, float weight) {
+LayoutItem* SplitView::AddChild(std::int32_t index, std::unique_ptr<View> child,
+                                float weight) {
   return split_layout_->add_view(index, std::move(child), weight);
 }
 
@@ -137,16 +137,16 @@ LayoutItem* SplitView::AddChild(std::int32_t index,
   return split_layout_->add_item(index, std::move(child), weight);
 }
 
-void SplitView::AttachedToWindow() {
-  BView::AttachedToWindow();
+void SplitView::attached_to_window() {
+  View::attached_to_window();
 
-  // AdoptParentColors()
-  if (Parent() != nullptr && Parent()->ViewColor().has_value()) {
-    AdoptParentColors();
+  // adopt_parent_colors()
+  if (parent() != nullptr && parent()->view_color().has_value()) {
+    adopt_parent_colors();
   }
 }
 
-void SplitView::Draw(look::DrawContext& context) {
+void SplitView::draw(look::DrawContext& context) {
   // draw the splitters
   std::int32_t dragged_splitter_index = split_layout_->dragged_splitter();
   std::int32_t count = split_layout_->count_items();
@@ -156,29 +156,29 @@ void SplitView::Draw(look::DrawContext& context) {
   }
 }
 
-void SplitView::MouseDown(gfx::Point where) {
-  SetMouseEventMask(BEventMask::Pointer);
+void SplitView::mouse_down(gfx::Point where) {
+  set_mouse_event_mask(EventMask::pointer);
 
   if (split_layout_->start_dragging_splitter(where)) {
-    Invalidate();
+    invalidate();
   }
 }
 
-void SplitView::MouseUp(gfx::Point /* where*/) {
+void SplitView::mouse_up(gfx::Point /* where*/) {
   if (split_layout_->stop_dragging_splitter()) {
-    Relayout();
-    Invalidate();
+    relayout();
+    invalidate();
   }
 }
 
-void SplitView::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                           const Message* /* message*/) {
+void SplitView::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
+                            const Message* /* message*/) {
   Cursor cursor(StandardCursor::system_default);
 
   std::int32_t splitter_index = split_layout_->dragged_splitter();
 
   if (splitter_index >= 0 || split_layout_->is_above_splitter(where)) {
-    if (orientation() == BOrientation::Vertical) {
+    if (orientation() == layout::Orientation::vertical) {
       cursor = Cursor(StandardCursor::resize_north_south);
     } else {
       cursor = Cursor(StandardCursor::resize_east_west);
@@ -187,29 +187,29 @@ void SplitView::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
 
   if (splitter_index >= 0) {
     if (split_layout_->drag_splitter(where)) {
-      Invalidate();
+      invalidate();
     }
   }
 
-  SetViewCursor(cursor);
+  set_view_cursor(cursor);
 }
 
-layout::Layout* SplitView::SetLayout(
+layout::Layout* SplitView::set_layout(
     std::unique_ptr<layout::Layout> /* layout*/) {
   // not allowed
   return nullptr;
 }
 
 void SplitView::draw_splitter(look::DrawContext& context, gfx::Rect frame,
-                              BOrientation orientation, bool pressed) {
+                              layout::Orientation orientation, bool pressed) {
   // Haiku's _DrawDefaultSplitter()
   look::ControlStateFlags flags;
   if (pressed) {
     flags |= look::ControlState::activated;
   }
-  const gfx::Color base = ViewColor().value_or(
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
-  Look().draw_splitter(context, frame, base, orientation, flags,
+  look().draw_splitter(context, frame, base, orientation, flags,
                        look::BorderFlags{});
 }
 

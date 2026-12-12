@@ -54,17 +54,17 @@ std::atomic<int> gDefault{0};
 // red, sending kChanged to the window, which counts it into gChanged;
 // \a withDefaultButton, also a default button "ok" at (10, 160) sending
 // kDefault, counted into gDefault.
-class WellWindow : public BWindow {
+class WellWindow : public Window {
  public:
   explicit WellWindow(bool withDefaultButton)
-      : BWindow({100, 100, 400, 300}, "Wells") {
+      : Window({100, 100, 400, 300}, "Wells") {
     auto well = std::make_unique<widgets::ColorWell>(
         gfx::Rect{10, 10, 60, 34}, "well", std::make_unique<Message>(kChanged));
     well->set_value(kRed);
-    (void)AddChild(std::move(well));
+    (void)add_child(std::move(well));
     if (withDefaultButton) {
       auto* ok = static_cast<widgets::Button*>(
-          AddChild(std::make_unique<widgets::Button>(
+          add_child(std::make_unique<widgets::Button>(
               gfx::Rect{10, 160, 90, 190}, "ok", "OK",
               std::make_unique<Message>(kDefault))));
       ok->make_default(true);
@@ -80,7 +80,7 @@ class WellWindow : public BWindow {
       gDefault++;
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 };
 
@@ -96,7 +96,7 @@ class WellApp {
     (void)app_.use_platform(std::make_unique<HeadlessPlatform>());
     fDriver = std::make_unique<Driver>(app_);
     auto window = std::make_unique<WellWindow>(withDefaultButton);
-    window->Show();
+    window->show();
     fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
@@ -110,9 +110,9 @@ class WellApp {
 
   Driver& Drive() { return *fDriver; }
 
-  WindowRef Window() { return fDriver->window("Wells"); }
+  WindowRef window() { return fDriver->window("Wells"); }
 
-  ViewRef Well() { return Window().find<widgets::ColorWell>("well"); }
+  ViewRef Well() { return window().find<widgets::ColorWell>("well"); }
 
   // The popups open now.
   std::vector<WindowRef> Popups() {
@@ -131,7 +131,7 @@ class WellApp {
   template <typename Work>
   void with(Work work) {
     ASSERT_TRUE(Well()
-                    .run([&work](BView& view) {
+                    .run([&work](View& view) {
                       work(static_cast<widgets::ColorWell&>(view));
                     })
                     .has_value());
@@ -170,7 +170,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   //
   // Given
   WellApp app;
-  const gfx::Rect window = app.Window().frame();
+  const gfx::Rect window = app.window().frame();
 
   // When
   ASSERT_TRUE(app.Drive().click(app.Well()).has_value());
@@ -192,7 +192,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   std::int32_t chosen = -1;
   app.with([&chosen](widgets::ColorWell& well) { chosen = well.value(); });
   const int changedInPicker = gChanged;
-  ASSERT_TRUE(app.Drive().click_at(app.Window(), {200, 150}).has_value());
+  ASSERT_TRUE(app.Drive().click_at(app.window(), {200, 150}).has_value());
   const std::size_t popupsAfter = app.Popups().size();
   std::int32_t after = -1;
   app.with([&after](widgets::ColorWell& well) { after = well.value(); });
@@ -222,7 +222,7 @@ TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker) {
   //
   // Given
   WellApp app;
-  app.with([](widgets::ColorWell& well) { well.MakeFocus(true); });
+  app.with([](widgets::ColorWell& well) { well.make_focus(true); });
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   ASSERT_TRUE(app.messenger().send_message(activated).has_value());
@@ -230,19 +230,19 @@ TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker) {
 
   // When
   std::vector<bool> open;
-  ASSERT_TRUE(app.Drive().key(keys::kSpace).has_value());
+  ASSERT_TRUE(app.Drive().key(keys::space).has_value());
   (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  ASSERT_TRUE(app.Drive().key(keys::kEscape).has_value());
+  ASSERT_TRUE(app.Drive().key(keys::escape).has_value());
   (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  ASSERT_TRUE(app.Drive().key(keys::kEnter).has_value());
+  ASSERT_TRUE(app.Drive().key(keys::enter).has_value());
   (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
   ASSERT_TRUE(app.Drive().click(app.Well()).has_value());
   (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  ASSERT_TRUE(app.Drive().key(keys::kEscape).has_value());
+  ASSERT_TRUE(app.Drive().key(keys::escape).has_value());
   (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
 
@@ -283,12 +283,12 @@ TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled) {
   ASSERT_TRUE(app.Drive().click(app.Well()).has_value());
   (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  std::unique_ptr<BView> removed;
+  std::unique_ptr<View> removed;
   app.with([&removed](widgets::ColorWell& well) {
     well.set_enabled(true);
     well.open_picker();
-    removed = well.Parent() != nullptr ? well.Parent()->RemoveChild(&well)
-                                       : well.Window()->RemoveChild(&well);
+    removed = well.parent() != nullptr ? well.parent()->remove_child(&well)
+                                       : well.window()->remove_child(&well);
   });
   const std::size_t popupsLeft = app.Popups().size();
   const bool openWhenRemoved =
@@ -316,7 +316,7 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   // Given
   WellApp app;
   const auto node = [&app] {
-    const accessibility::AccessibleTree tree = app.Window().accessible_tree();
+    const accessibility::AccessibleTree tree = app.window().accessible_tree();
     for (const accessibility::AccessibleNode& candidate : tree.nodes) {
       if (candidate.info.role == accessibility::AccessibleRole::color_well) {
         return candidate;
@@ -330,15 +330,15 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   Message green;
   (void)green.add_string("value", "#00ff00");
   const auto set = app.Drive().perform_accessible_action(
-      app.Window(), red.id, accessibility::AccessibleAction::set_value, green);
+      app.window(), red.id, accessibility::AccessibleAction::set_value, green);
   const accessibility::AccessibleNode greenNode = node();
   const auto clicked = app.Drive().perform_accessible_action(
-      app.Window(), red.id, accessibility::AccessibleAction::click);
+      app.window(), red.id, accessibility::AccessibleAction::click);
   const accessibility::AccessibleNode expanded = node();
   Message shortValue;
   (void)shortValue.add_string("value", "#12345");
   const auto refused = app.Drive().perform_accessible_action(
-      app.Window(), red.id, accessibility::AccessibleAction::set_value,
+      app.window(), red.id, accessibility::AccessibleAction::set_value,
       shortValue);
   std::int32_t value = -1;
   app.with([&value](widgets::ColorWell& well) { value = well.value(); });
@@ -356,17 +356,17 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   EXPECT_FALSE(refused.has_value());
 }
 
-// A color well whose DetachedFromWindow() does not call ColorWell's.
+// A color well whose detached_from_window() does not call ColorWell's.
 class ForgetfulWell : public widgets::ColorWell {
  public:
   ForgetfulWell()
       : widgets::ColorWell(gfx::Rect{10, 50, 60, 74}, "forgetful", nullptr) {}
 
-  void DetachedFromWindow() override {}
+  void detached_from_window() override {}
 };
 
 TEST(ColorWellTest, AWellGoneWithItsPickerOpenIsNotToldWhenThePickerCloses) {
-  // What is tested: A subclass of the color well whose DetachedFromWindow()
+  // What is tested: A subclass of the color well whose detached_from_window()
   //   does not call the base class's, added to the window; its picker
   //   opened; the well removed from the window and destroyed; then the
   //   picker's popup closed by the window.
@@ -381,25 +381,25 @@ TEST(ColorWellTest, AWellGoneWithItsPickerOpenIsNotToldWhenThePickerCloses) {
   WellApp app;
   bool openBefore = false;
   app.with([&openBefore](widgets::ColorWell& well) {
-    BWindow* window = well.Window();
+    Window* window = well.window();
     auto* forgetful = static_cast<widgets::ColorWell*>(
-        window->AddChild(std::make_unique<ForgetfulWell>()));
+        window->add_child(std::make_unique<ForgetfulWell>()));
     forgetful->open_picker();
     openBefore = forgetful->is_picker_open();
   });
 
   // When
   app.with([](widgets::ColorWell& well) {
-    BWindow* window = well.Window();
-    std::unique_ptr<BView> removed =
-        window->RemoveChild(window->FindView("forgetful"));
+    Window* window = well.window();
+    std::unique_ptr<View> removed =
+        window->remove_child(window->find_view("forgetful"));
     removed.reset();
   });
   const std::size_t popupsAfterRemoval = app.Popups().size();
   app.with([](widgets::ColorWell& well) {
-    BWindow* window = well.Window();
-    if (window->CountPopups() > 0) {
-      (void)window->ClosePopup(window->PopupAt(0));
+    Window* window = well.window();
+    if (window->count_popups() > 0) {
+      (void)window->close_popup(window->popup_at(0));
     }
   });
   const std::size_t popupsLeft = app.Popups().size();
@@ -430,13 +430,13 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   // When
   gfx::Rect field;
   app.with([&field](widgets::ColorWell& well) {
-    BView* green = well.picker()->FindView("_green");
+    View* green = well.picker()->find_view("_green");
     if (green != nullptr) {
-      const gfx::Rect bounds = green->Bounds();
-      const gfx::Point screen = green->ConvertToScreen(
+      const gfx::Rect bounds = green->bounds();
+      const gfx::Point screen = green->convert_to_screen(
           gfx::Point{bounds.x1 - 4, (bounds.y0 + bounds.y1) / 2});
       const gfx::Point origin =
-          well.picker()->Parent()->ConvertToScreen(gfx::Point{0, 0});
+          well.picker()->parent()->convert_to_screen(gfx::Point{0, 0});
       field = {screen.x - origin.x, screen.y - origin.y, 0, 0};
     }
   });
@@ -447,11 +447,11 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   (void)app.Drive().wait_for_idle();
   app.with([](widgets::ColorWell& well) {
     auto* green =
-        static_cast<widgets::TextField*>(well.picker()->FindView("_green"));
+        static_cast<widgets::TextField*>(well.picker()->find_view("_green"));
     green->text_view()->select_all();
   });
   ASSERT_TRUE(app.Drive().type("128").has_value());
-  ASSERT_TRUE(app.Drive().key(keys::kEnter).has_value());
+  ASSERT_TRUE(app.Drive().key(keys::enter).has_value());
   (void)app.Drive().wait_for_idle();
   std::int32_t value = -1;
   app.with([&value](widgets::ColorWell& well) { value = well.value(); });
@@ -509,34 +509,34 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   text::TextSystem::set_default(&text);
   (void)look::LookRegistry::get_default().add(
       "wells", [] { return std::make_shared<const WellLook>(); });
-  BWindow window({0, 0, 300, 200}, "wells");
-  ASSERT_TRUE(window.SetControlLook("wells").has_value());
+  Window window({0, 0, 300, 200}, "wells");
+  ASSERT_TRUE(window.set_control_look("wells").has_value());
   auto* plain = static_cast<widgets::ColorWell*>(
-      window.AddChild(std::make_unique<widgets::ColorWell>("plain", nullptr)));
+      window.add_child(std::make_unique<widgets::ColorWell>("plain", nullptr)));
   auto* expanded = static_cast<widgets::ColorWell*>(
-      window.AddChild(std::make_unique<widgets::ColorWell>(
+      window.add_child(std::make_unique<widgets::ColorWell>(
           "expanded", nullptr, look::ColorWellStyle::expanded)));
   plain->set_color({1, 0, 0, 1});
-  plain->ResizeTo(80, 40);
+  plain->resize_to(80, 40);
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  const auto record = [&](BView& view) {
-    view.Invalidate();
+  const auto record = [&](View& view) {
+    view.invalidate();
     gWells.clear();
-    (void)view.RecordTree({caps, palette, text, 1});
+    (void)view.record_tree({caps, palette, text, 1});
     return gWells;
   };
 
   // When
-  const gfx::Size plainSize = plain->PreferredSize();
-  const gfx::Size expandedSize = expanded->PreferredSize();
+  const gfx::Size plainSize = plain->preferred_size();
+  const gfx::Size expandedSize = expanded->preferred_size();
   const std::vector<DrawnWell> drawn = record(*plain);
   plain->open_picker();
   const bool opened = plain->is_picker_open();
   const std::vector<DrawnWell> open = record(*plain);
   plain->close_picker();
   plain->set_style(look::ColorWellStyle::minimal);
-  const gfx::Size minimalSize = plain->PreferredSize();
+  const gfx::Size minimalSize = plain->preferred_size();
   const look::ColorWellStyle style = plain->style();
   const std::vector<DrawnWell> minimal = record(*plain);
 

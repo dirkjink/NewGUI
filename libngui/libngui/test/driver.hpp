@@ -90,7 +90,7 @@ class NGUI_TESTKIT_EXPORT ViewRef {
   std::string label() const;
   /*!< A Control's label. */
 
-  std::expected<void, Error> run(const std::function<void(BView&)>& work) const;
+  std::expected<void, Error> run(const std::function<void(View&)>& work) const;
   /*!< Runs \a work with the view on its window's thread;
        not_found if it is gone. */
 
@@ -104,10 +104,10 @@ class NGUI_TESTKIT_EXPORT ViewRef {
   friend class WindowRef;
   friend class Driver;
 
-  ViewRef(Messenger window, BView* view);
+  ViewRef(Messenger window, View* view);
 
   Messenger window_;
-  BView* view_ = nullptr;
+  View* view_ = nullptr;
 };
 
 /*! A window of the application under test, on the headless platform.
@@ -129,21 +129,21 @@ class NGUI_TESTKIT_EXPORT WindowRef {
   /*!< Its window of the headless platform, nullptr if
        it closed. */
   std::expected<gfx::Bitmap, Error> snapshot(
-      const BSnapshotOptions& options = {}) const;
-  /*!< BWindow::Snapshot() of the window (its popups'
-       BWindow for a popup), waited for. */
+      const ngui::SnapshotOptions& options = {}) const;
+  /*!< Window::snapshot() of the window (its popups'
+       Window for a popup), waited for. */
   std::expected<gfx::Bitmap, Error> capture_frame() const;
-  /*!< BWindow::CaptureFrame(), waited for. */
+  /*!< Window::capture_frame(), waited for. */
 
-  ViewRef find_if(const std::function<bool(BView&)>& matches) const;
+  ViewRef find_if(const std::function<bool(View&)>& matches) const;
   /*!< The first view, depth first, that \a matches. */
   std::vector<ViewRef> find_all_if(
-      const std::function<bool(BView&)>& matches) const;
+      const std::function<bool(View&)>& matches) const;
   /*!< All views that \a matches, depth first. */
-  template <typename T = BView>
+  template <typename T = View>
   ViewRef find(std::string_view name) const;
   /*!< The first \a T named \a name. */
-  template <typename T = BView>
+  template <typename T = View>
   std::vector<ViewRef> find_all() const;
   /*!< All \a Ts. */
   ViewRef find_by_label(std::string_view label) const;
@@ -153,7 +153,7 @@ class NGUI_TESTKIT_EXPORT WindowRef {
   /*!< The view at \a path of names from the window's
        top views down, separated by "/" ("box/ok"). */
   ngui::accessibility::AccessibleTree accessible_tree() const;
-  /*!< BWindow::GetAccessibleTree() of the window, from
+  /*!< Window::get_accessible_tree() of the window, from
        its thread; empty if it is gone. */
 
  private:
@@ -247,9 +247,9 @@ class NGUI_TESTKIT_EXPORT Driver {
   std::expected<void, Error> type(std::string_view text);
   /*!< Types \a text into the active window, one key per
        character (UTF-8). */
-  std::expected<void, Error> key(char key, BModifierFlags modifiers = {});
+  std::expected<void, Error> key(char key, ModifierFlags modifiers = {});
   /*!< Presses and releases a key of InterfaceDefs.h's
-       keys (keys::kTab, keys::kEnter, an arrow, ...) or a
+       keys (keys::tab, keys::enter, an arrow, ...) or a
        character, with \a modifiers, in the active
        window. */
   std::expected<void, Error> perform_accessible_action(
@@ -282,7 +282,7 @@ class NGUI_TESTKIT_EXPORT Driver {
   platform::HeadlessWindow* key_window() const;
   std::expected<void, Error> send_key(platform::HeadlessWindow* window,
                                       std::string_view bytes,
-                                      BModifierFlags modifiers);
+                                      ModifierFlags modifiers);
   std::expected<void, Error> replay_event(
       const remote::RecordedEvent& event,
       const std::vector<std::uint64_t>& start_serials,
@@ -305,7 +305,7 @@ auto ViewRef::with(Work work) const
     -> std::optional<decltype(work(std::declval<T&>()))> {
   using Result = decltype(work(std::declval<T&>()));
   std::optional<Result> result;
-  (void)run([&](BView& view) {
+  (void)run([&](View& view) {
     if (T* typed = dynamic_cast<T*>(&view)) {
       result = work(*typed);
     }
@@ -316,8 +316,8 @@ auto ViewRef::with(Work work) const
 template <typename T>
 ViewRef WindowRef::find(std::string_view name) const {
   const std::string wanted(name);
-  return find_if([&](BView& view) {
-    if constexpr (std::is_same_v<T, BView>) {
+  return find_if([&](View& view) {
+    if constexpr (std::is_same_v<T, View>) {
       return view.name() == wanted;
     } else {
       return view.name() == wanted && dynamic_cast<T*>(&view) != nullptr;
@@ -327,8 +327,8 @@ ViewRef WindowRef::find(std::string_view name) const {
 
 template <typename T>
 std::vector<ViewRef> WindowRef::find_all() const {
-  return find_all_if([](BView& view) {
-    if constexpr (std::is_same_v<T, BView>) {
+  return find_all_if([](View& view) {
+    if constexpr (std::is_same_v<T, View>) {
       return true;
     } else {
       return dynamic_cast<T*>(&view) != nullptr;

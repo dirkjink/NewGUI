@@ -68,7 +68,7 @@ constexpr TypeCode TypeOf() {
     return TypeCode::color;
   } else if constexpr (std::is_same_v<T, const void*>) {
     return TypeCode::pointer;
-  } else if constexpr (std::is_same_v<T, BAlignment>) {
+  } else if constexpr (std::is_same_v<T, layout::Alignment>) {
     return TypeCode::alignment;
   } else if constexpr (std::is_same_v<T, Messenger>) {
     return TypeCode::messenger;
@@ -178,7 +178,7 @@ std::string code_text(TypeCode type) {
 //   items: bool u8 (0 or 1); integers in their width; float, double and the
 //   floats of Point (2), Rect (4), Size (2), Color (4) as IEEE bits;
 //   String, Message (flattened) and raw data as u32 length and bytes;
-//   Alignment as two i8 (BHorizontalAlignment, BVerticalAlignment).
+//   Alignment as two i8 (HorizontalAlignment, VerticalAlignment).
 class MessageFlattener {
  public:
   static constexpr std::uint8_t version = 1;
@@ -432,7 +432,7 @@ class MessageFlattener {
           } else if constexpr (std::is_same_v<T, Messenger>) {
             return failure(ErrorCode::not_supported,
                            "messengers cannot be flattened");
-          } else if constexpr (std::is_same_v<T, BAlignment>) {
+          } else if constexpr (std::is_same_v<T, layout::Alignment>) {
             put(out, static_cast<std::int8_t>(value.horizontal));
             put(out, static_cast<std::int8_t>(value.vertical));
           } else if constexpr (std::is_same_v<T,
@@ -531,16 +531,16 @@ class MessageFlattener {
           return truncated();
         }
         if (horizontal < 0 ||
-            horizontal >
-                static_cast<std::int8_t>(BHorizontalAlignment::UseFullWidth) ||
+            horizontal > static_cast<std::int8_t>(
+                             layout::HorizontalAlignment::use_full_width) ||
             vertical < 0 ||
-            vertical >
-                static_cast<std::int8_t>(BVerticalAlignment::UseFullHeight)) {
+            vertical > static_cast<std::int8_t>(
+                           layout::VerticalAlignment::use_full_height)) {
           return failure(ErrorCode::bad_data, "an alignment out of range");
         }
-        return Message::Item(
-            BAlignment{static_cast<BHorizontalAlignment>(horizontal),
-                       static_cast<BVerticalAlignment>(vertical)});
+        return Message::Item(layout::Alignment{
+            static_cast<layout::HorizontalAlignment>(horizontal),
+            static_cast<layout::VerticalAlignment>(vertical)});
       }
       default:
         break;
@@ -895,9 +895,9 @@ std::expected<void, Error> Message::replace(std::string_view name,
 #define NGUI_TO_SHARED(value) std::make_shared<const Message>(value)
 #define NGUI_TO_COPY(value) Message(*(value))
 
-#define NGUI_MESSAGE_SIMPLE(Name, Type)                            \
-  NGUI_MESSAGE_TYPED(Name, Type, Type, Type, NGUI_SAME, NGUI_SAME) \
-  NGUI_MESSAGE_GET(Name, Type, Type)
+#define NGUI_MESSAGE_SIMPLE(Name, type)                            \
+  NGUI_MESSAGE_TYPED(Name, type, type, type, NGUI_SAME, NGUI_SAME) \
+  NGUI_MESSAGE_GET(Name, type, type)
 
 NGUI_MESSAGE_SIMPLE(bool, bool)
 NGUI_MESSAGE_SIMPLE(int8, std::int8_t)
@@ -932,9 +932,9 @@ NGUI_MESSAGE_GET(color, const gfx::Color&, gfx::Color)
 NGUI_MESSAGE_TYPED(message, const Message&, std::shared_ptr<const Message>,
                    Message, NGUI_TO_SHARED, NGUI_TO_COPY)
 
-NGUI_MESSAGE_TYPED(alignment, const BAlignment&, BAlignment, BAlignment,
-                   NGUI_SAME, NGUI_SAME)
-NGUI_MESSAGE_GET(alignment, const BAlignment&, BAlignment)
+NGUI_MESSAGE_TYPED(alignment, const layout::Alignment&, layout::Alignment,
+                   layout::Alignment, NGUI_SAME, NGUI_SAME)
+NGUI_MESSAGE_GET(alignment, const layout::Alignment&, layout::Alignment)
 NGUI_MESSAGE_TYPED(messenger, const Messenger&, Messenger, Messenger, NGUI_SAME,
                    NGUI_SAME)
 NGUI_MESSAGE_GET(messenger, const Messenger&, Messenger)
@@ -964,7 +964,7 @@ NGUI_MESSAGE_SET(rect, const gfx::Rect&)
 NGUI_MESSAGE_SET(size, const gfx::Size&)
 NGUI_MESSAGE_SET(color, const gfx::Color&)
 NGUI_MESSAGE_SET(pointer, const void*)
-NGUI_MESSAGE_SET(alignment, const BAlignment&)
+NGUI_MESSAGE_SET(alignment, const layout::Alignment&)
 
 #undef NGUI_MESSAGE_SET
 
@@ -1289,7 +1289,7 @@ std::string Message::to_string() const {
             } else if constexpr (std::is_same_v<T, const void*>) {
               std::snprintf(buffer, sizeof(buffer), " %p", value);
               text += buffer;
-            } else if constexpr (std::is_same_v<T, BAlignment>) {
+            } else if constexpr (std::is_same_v<T, layout::Alignment>) {
               std::snprintf(buffer, sizeof(buffer), " (%d %d)",
                             static_cast<int>(value.horizontal),
                             static_cast<int>(value.vertical));

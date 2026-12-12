@@ -229,7 +229,7 @@ TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes) {
   // Success criteria: Its due time is the end of the clock's range; no
   // message arrives.
   // Why it matters: The constructor accepts any positive interval (also
-  // through SetPulseRate()); the due time must not overflow, which is
+  // through set_pulse_rate()); the due time must not overflow, which is
   // undefined behavior and in practice a due time in the past, so a
   // flood of messages.
   //
@@ -259,7 +259,7 @@ TEST(MessageRunnerTest, AChangeWhileItFiresKeepsOneChain) {
   // unlocked, after removing it; a change in between could not cancel
   // it, and the late action scheduled a successor next to the new one:
   // two chains, so the runner sent at twice its rate for good (e.g. the
-  // pulse after SetPulseRate()).
+  // pulse after set_pulse_rate()).
   //
   // Given
   HeldClock intervalClock;

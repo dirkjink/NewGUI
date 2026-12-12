@@ -58,8 +58,8 @@ HaikuControlLook::HaikuControlLook(const text::TextSystem& text,
 
 HaikuControlLook::~HaikuControlLook() {}
 
-BAlignment HaikuControlLook::DefaultLabelAlignment() const {
-  return BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_CENTER);
+layout::Alignment HaikuControlLook::DefaultLabelAlignment() const {
+  return layout::Alignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_CENTER);
 }
 
 float HaikuControlLook::DefaultLabelSpacing() const {
@@ -2125,7 +2125,8 @@ void HaikuControlLook::DrawLabel(BView* view, const char* label, BRect rect,
 
 void HaikuControlLook::DrawLabel(BView* view, const char* label, BRect rect,
                                  const BRect& updateRect, const rgb_color& base,
-                                 uint32 flags, const BAlignment& alignment,
+                                 uint32 flags,
+                                 const layout::Alignment& alignment,
                                  const rgb_color* textColor) {
   DrawLabel(view, label, NULL, rect, updateRect, base, flags, alignment,
             textColor);
@@ -2229,7 +2230,8 @@ void HaikuControlLook::DrawLabel(BView* view, const char* label,
 void HaikuControlLook::DrawLabel(BView* view, const char* label,
                                  const BBitmap* icon, BRect rect,
                                  const BRect& updateRect, const rgb_color& base,
-                                 uint32 flags, const BAlignment& alignment,
+                                 uint32 flags,
+                                 const layout::Alignment& alignment,
                                  const rgb_color* textColor) {
   if (!ShouldDraw(view, rect, updateRect)) {
     return;

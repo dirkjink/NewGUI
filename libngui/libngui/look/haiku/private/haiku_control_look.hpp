@@ -35,7 +35,7 @@ class HaikuControlLook : public BControlLook {
   HaikuControlLook(const text::TextSystem& text, const look::Palette& palette);
   virtual ~HaikuControlLook();
 
-  virtual BAlignment DefaultLabelAlignment() const;
+  virtual layout::Alignment DefaultLabelAlignment() const;
   virtual float DefaultLabelSpacing() const;
 
   virtual float DefaultItemSpacing() const;
@@ -246,7 +246,7 @@ class HaikuControlLook : public BControlLook {
                          uint32 flags, const rgb_color* textColor = NULL);
   virtual void DrawLabel(BView* view, const char* label, BRect rect,
                          const BRect& updateRect, const rgb_color& base,
-                         uint32 flags, const BAlignment& alignment,
+                         uint32 flags, const layout::Alignment& alignment,
                          const rgb_color* textColor = NULL);
   // TODO: Would be nice to have a (non-virtual) version of this method
   // which takes an array of labels and locations. That would save some
@@ -258,7 +258,7 @@ class HaikuControlLook : public BControlLook {
   virtual void DrawLabel(BView* view, const char* label, const BBitmap* icon,
                          BRect rect, const BRect& updateRect,
                          const rgb_color& base, uint32 flags,
-                         const BAlignment& alignment,
+                         const layout::Alignment& alignment,
                          const rgb_color* textColor = NULL);
 
   virtual void GetFrameInsets(frame_type frameType, uint32 flags, float& _left,

@@ -13,7 +13,7 @@
  * - set_text() has no InvokeKind() guard (NewGUI has no InvokeNotify()).
  * - The text view's colors are set whether or not the control is in a
  *   window (Haiku: in AttachedToWindow() and SetEnabled() with a window).
- * - FrameResized() is Control's: views are redrawn whole.
+ * - frame_resized() is Control's: views are redrawn whole.
  * - The margin between border and text view (Haiku's kFrameMargin, 2) and
  *   the height may be the look's (ControlLook::text_control_insets(),
  *   control_height(), specification 18.13).
@@ -133,13 +133,13 @@ class TextField::LabelLayoutItem : public layout::AbstractLayoutItem {
   }
 
   gfx::Rect frame_in_parent() const {
-    const gfx::Rect parent = parent_->Frame();
+    const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
   }
 
   bool is_visible() override {
-    return parent_ != nullptr && !parent_->IsHidden();
+    return parent_ != nullptr && !parent_->is_hidden();
   }
 
   void set_visible(bool /* visible*/) override {
@@ -155,7 +155,7 @@ class TextField::LabelLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  BView* view() override { return view_; }
+  View* view() override { return view_; }
 
   gfx::Size base_min_size() override {
     if (parent_ == nullptr) {
@@ -169,7 +169,7 @@ class TextField::LabelLayoutItem : public layout::AbstractLayoutItem {
 
     // NewGUI: a pixel count
     return {parent_->layout_data_.label_width +
-                parent_->Look().default_label_spacing(
+                parent_->look().default_label_spacing(
                     text::TextSystem::get_default()) +
                 1,
             parent_->layout_data_.label_height};
@@ -179,16 +179,16 @@ class TextField::LabelLayoutItem : public layout::AbstractLayoutItem {
 
   gfx::Size base_preferred_size() override { return base_min_size(); }
 
-  BAlignment base_alignment() override {
-    return {BHorizontalAlignment::UseFullWidth,
-            BVerticalAlignment::UseFullHeight};
+  layout::Alignment base_alignment() override {
+    return {layout::HorizontalAlignment::use_full_width,
+            layout::VerticalAlignment::use_full_height};
   }
 
   void parent_gone() { parent_ = nullptr; }
 
  private:
   TextField* parent_;
-  BView* view_;
+  View* view_;
   gfx::Rect frame_ = no_frame;
 };
 
@@ -210,13 +210,13 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
   }
 
   gfx::Rect frame_in_parent() const {
-    const gfx::Rect parent = parent_->Frame();
+    const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
   }
 
   bool is_visible() override {
-    return parent_ != nullptr && !parent_->IsHidden();
+    return parent_ != nullptr && !parent_->is_hidden();
   }
 
   void set_visible(bool /* visible*/) override {
@@ -232,7 +232,7 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  BView* view() override { return view_; }
+  View* view() override { return view_; }
 
   gfx::Size base_min_size() override {
     if (parent_ == nullptr) {
@@ -260,16 +260,16 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
     return size;
   }
 
-  BAlignment base_alignment() override {
-    return {BHorizontalAlignment::UseFullWidth,
-            BVerticalAlignment::UseFullHeight};
+  layout::Alignment base_alignment() override {
+    return {layout::HorizontalAlignment::use_full_width,
+            layout::VerticalAlignment::use_full_height};
   }
 
   void parent_gone() { parent_ = nullptr; }
 
  private:
   TextField* parent_;
-  BView* view_;
+  View* view_;
   gfx::Rect frame_ = no_frame;
 };
 
@@ -278,19 +278,19 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
 TextField::TextField(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::string_view text,
                      std::unique_ptr<Message> message,
-                     BResizingMode resizing_mode, BViewFlags flags)
+                     ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode,
-              flags | BViewFlag::FrameEvents) {
-  _InitData(label);
+              flags | ViewFlag::frame_events) {
+  init_data(label);
   init_text(text);
   validate_layout();
 }
 
 TextField::TextField(std::string_view name, std::string_view label,
                      std::string_view text, std::unique_ptr<Message> message,
-                     BViewFlags flags)
-    : Control(name, label, std::move(message), flags | BViewFlag::FrameEvents) {
-  _InitData(label);
+                     ViewFlags flags)
+    : Control(name, label, std::move(message), flags | ViewFlag::frame_events) {
+  init_data(label);
   init_text(text);
   validate_layout();
 }
@@ -299,8 +299,8 @@ TextField::TextField(std::string_view label, std::string_view text,
                      std::unique_ptr<Message> message)
     : Control(
           std::string_view{}, label, std::move(message),
-          BViewFlag::WillDraw | BViewFlag::Navigable | BViewFlag::FrameEvents) {
-  _InitData(label);
+          ViewFlag::will_draw | ViewFlag::navigable | ViewFlag::frame_events) {
+  init_data(label);
   init_text(text);
   validate_layout();
 }
@@ -319,12 +319,12 @@ TextField::~TextField() {
 void TextField::set_text(std::string_view text) {
   text_->set_text(text);
 
-  if (text_->IsFocus()) {
+  if (text_->is_focus()) {
     text_->set_initial_text();
     text_->select_all();
   }
 
-  text_->Invalidate();
+  text_->invalidate();
 }
 
 std::string_view TextField::text() const { return text_->text(); }
@@ -344,7 +344,7 @@ void TextField::mark_as_invalid(bool invalid) {
 
   if (look != look_) {
     update_text_view_colors(is_enabled());
-    Invalidate();
+    invalidate();
   }
 }
 
@@ -358,18 +358,18 @@ Message* TextField::modification_message() const {
   return modification_message_.get();
 }
 
-void TextField::set_alignment(BHorizontalAlignment label_alignment,
-                              BHorizontalAlignment text_alignment) {
+void TextField::set_alignment(layout::HorizontalAlignment label_alignment,
+                              layout::HorizontalAlignment text_alignment) {
   text_->set_alignment(text_alignment);
 
   if (label_align_ != label_alignment) {
     label_align_ = label_alignment;
-    Invalidate();
+    invalidate();
   }
 }
 
-void TextField::get_alignment(BHorizontalAlignment* label,
-                              BHorizontalAlignment* text) const {
+void TextField::get_alignment(layout::HorizontalAlignment* label,
+                              layout::HorizontalAlignment* text) const {
   if (label != nullptr) {
     *label = label_align_;
   }
@@ -383,25 +383,25 @@ void TextField::set_divider(float position) {
 
   layout_text_view();
 
-  if (Window() != nullptr) {
-    text_->Invalidate();
-    Invalidate();
+  if (window() != nullptr) {
+    text_->invalidate();
+    invalidate();
   }
 }
 
 float TextField::divider() const { return divider_; }
 
-void TextField::Draw(look::DrawContext& context) {
+void TextField::draw(look::DrawContext& context) {
   const bool enabled = is_enabled();
   const bool active =
-      text_->IsFocus() && Window() != nullptr && Window()->IsActive();
+      text_->is_focus() && window() != nullptr && window()->is_active();
 
-  const gfx::Rect text_frame = text_->Frame();
+  const gfx::Rect text_frame = text_->frame();
   const look::Insets margin = this->margin();
   gfx::Rect rect = {text_frame.x0 - margin.left, text_frame.y0 - margin.top,
                     text_frame.x1 + margin.right,
                     text_frame.y1 + margin.bottom};
-  const gfx::Color base = ViewColor().value_or(
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
 
@@ -414,7 +414,7 @@ void TextField::Draw(look::DrawContext& context) {
     flags |= look::ControlState::focused;
   }
 
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look.draw_text_control_border(context, rect, base, flags);
 
   if (!label().empty()) {
@@ -423,36 +423,37 @@ void TextField::Draw(look::DrawContext& context) {
       label_rect = layout_data_.label_layout_item->frame_in_parent();
     } else {
       // Haiku's inclusive right edge, one less
-      label_rect = Bounds();
+      label_rect = bounds();
       label_rect.x1 = divider_ - label_input_spacing + 1;
     }
 
-    look.draw_label(context, label(), label_rect, base, flags,
-                    BAlignment{label_align_, BVerticalAlignment::Middle},
-                    &text);
+    look.draw_label(
+        context, label(), label_rect, base, flags,
+        layout::Alignment{label_align_, layout::VerticalAlignment::middle},
+        &text);
   }
 }
 
-void TextField::MouseDown(gfx::Point /* where*/) {
-  if (!text_->IsFocus()) {
-    text_->MakeFocus(true);
+void TextField::mouse_down(gfx::Point /* where*/) {
+  if (!text_->is_focus()) {
+    text_->make_focus(true);
   }
 }
 
-void TextField::AttachedToWindow() {
-  Control::AttachedToWindow();
+void TextField::attached_to_window() {
+  Control::attached_to_window();
 
   update_text_view_colors(is_enabled());
   text_->make_editable(is_enabled());
 
   // NewGUI: the window's look may size it otherwise than the look it was
   // made with (18.13)
-  InvalidateLayout();
+  invalidate_layout();
 }
 
-void TextField::MakeFocus(bool state) {
-  if (state != text_->IsFocus()) {
-    text_->MakeFocus(state);
+void TextField::make_focus(bool state) {
+  if (state != text_->is_focus()) {
+    text_->make_focus(state);
 
     if (state) {
       text_->select_all();
@@ -467,36 +468,36 @@ void TextField::set_enabled(bool enable) {
 
   text_->make_editable(enable);
   if (enable) {
-    text_->SetFlags(text_->Flags() | BViewFlag::Navigable);
+    text_->set_flags(text_->flags() | ViewFlag::navigable);
   } else {
-    text_->SetFlags(BViewFlags::from_raw(
-        text_->Flags().raw() & ~BViewFlags(BViewFlag::Navigable).raw()));
+    text_->set_flags(ViewFlags::from_raw(
+        text_->flags().raw() & ~ViewFlags(ViewFlag::navigable).raw()));
   }
 
   update_text_view_colors(enable);
 
-  text_->Invalidate();
+  text_->invalidate();
 
   Control::set_enabled(enable);
 }
 
-void TextField::WindowActivated(bool active) {
-  Control::WindowActivated(active);
+void TextField::window_activated(bool active) {
+  Control::window_activated(active);
 
-  if (text_->IsFocus()) {
+  if (text_->is_focus()) {
     // invalidate to remove/show focus indication
-    Invalidate();
-    text_->Invalidate();
+    invalidate();
+    text_->invalidate();
   }
 }
 
-void TextField::GetPreferredSize(float* width, float* height) {
+void TextField::get_preferred_size(float* width, float* height) {
   validate_layout_data();
 
   if (width != nullptr) {
     float min_width = layout_data_.min.w;
-    if (label().empty() && !Flags().has(BViewFlag::SupportsLayout)) {
-      min_width = std::max(min_width, Bounds().width());
+    if (label().empty() && !flags().has(ViewFlag::supports_layout)) {
+      min_width = std::max(min_width, bounds().width());
     }
     *width = min_width;
   }
@@ -506,44 +507,45 @@ void TextField::GetPreferredSize(float* width, float* height) {
   }
 }
 
-void TextField::ResizeToPreferred() {
-  BView::ResizeToPreferred();
+void TextField::resize_to_preferred() {
+  View::resize_to_preferred();
 
   divider_ = 0.0f;
   if (!label().empty()) {
-    divider_ = std::ceil(detail::ViewText::Width(
-                   _OwnFont(), text::TextSystem::get_default(), label())) +
+    divider_ = std::ceil(ngui::details::ViewText::width(
+                   own_font(), text::TextSystem::get_default(), label())) +
                2.0f;
   }
 
   layout_text_view();
 }
 
-gfx::Size TextField::MinSize() {
+gfx::Size TextField::min_size() {
   validate_layout_data();
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), layout_data_.min);
+  return layout::LayoutUtils::compose_size(explicit_min_size(),
+                                           layout_data_.min);
 }
 
-gfx::Size TextField::MaxSize() {
+gfx::Size TextField::max_size() {
   validate_layout_data();
 
   gfx::Size max = layout_data_.min;
   max.w = layout::size_unlimited;
 
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), max);
+  return layout::LayoutUtils::compose_size(explicit_max_size(), max);
 }
 
-gfx::Size TextField::PreferredSize() {
+gfx::Size TextField::preferred_size() {
   validate_layout_data();
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            layout_data_.min);
 }
 
-BAlignment TextField::LayoutAlignment() {
+layout::Alignment TextField::layout_alignment() {
   validate_layout_data();
   return layout::LayoutUtils::compose_alignment(
-      ExplicitAlignment(),
-      {BHorizontalAlignment::Left, BVerticalAlignment::Middle});
+      explicit_alignment(),
+      {layout::HorizontalAlignment::left, layout::VerticalAlignment::middle});
 }
 
 std::unique_ptr<layout::LayoutItem> TextField::create_label_layout_item() {
@@ -566,27 +568,27 @@ std::unique_ptr<layout::LayoutItem> TextField::create_text_view_layout_item() {
   return item;
 }
 
-void TextField::LayoutInvalidated(bool /* descendants*/) {
+void TextField::layout_invalidated(bool /* descendants*/) {
   layout_data_.valid = false;
 }
 
-void TextField::DoLayout() {
+void TextField::do_layout() {
   // Bail out, if we shan't do layout.
-  if (!Flags().has(BViewFlag::SupportsLayout)) {
+  if (!flags().has(ViewFlag::supports_layout)) {
     return;
   }
 
   // If the user set a layout, we let the base class version call its
   // hook.
-  if (GetLayout() != nullptr) {
-    BView::DoLayout();
+  if (get_layout() != nullptr) {
+    View::do_layout();
     return;
   }
 
   validate_layout_data();
 
   // validate current size
-  gfx::Size size = {Bounds().width(), Bounds().height()};
+  gfx::Size size = {bounds().width(), bounds().height()};
   if (size.w < layout_data_.min.w) {
     size.w = layout_data_.min.w;
   }
@@ -609,7 +611,7 @@ void TextField::DoLayout() {
   } else {
     if (layout_data_.label_width > 0) {
       divider = layout_data_.label_width +
-                Look().default_label_spacing(text::TextSystem::get_default());
+                look().default_label_spacing(text::TextSystem::get_default());
     }
     text_frame = {divider, 0, size.w, size.h};
   }
@@ -623,7 +625,7 @@ void TextField::DoLayout() {
 
   divider_ = divider;
 
-  Invalidate();
+  invalidate();
 }
 
 // #pragma mark - private
@@ -632,8 +634,8 @@ void TextField::update_text_view_colors(bool enable) {
   const look::Palette palette = look::Palette::current();
   gfx::Color text_color = palette.get(look::ColorRole::document_text);
   gfx::Color view_color = palette.get(look::ColorRole::document_background);
-  const gfx::Color panel =
-      ViewColor().value_or(palette.get(look::ColorRole::panel_background));
+  const gfx::Color panel = this->view_color().value_or(
+      palette.get(look::ColorRole::panel_background));
 
   if (!enable) {
     text_color = compat::ToColor(compat::disable_color(
@@ -646,50 +648,50 @@ void TextField::update_text_view_colors(bool enable) {
   }
 
   text_->set_text_color(text_color);
-  text_->SetViewColor(view_color);
+  text_->set_view_color(view_color);
 }
 
-void TextField::_InitData(std::string_view label) {
+void TextField::init_data(std::string_view label) {
   text_ = nullptr;
   modification_message_.reset();
-  label_align_ = BHorizontalAlignment::Left;
+  label_align_ = layout::HorizontalAlignment::left;
   divider_ = 0.0f;
   layout_data_ = LayoutData();
 
   // NewGUI: Haiku's Width() is one less than the pixel count
   if (!label.empty()) {
-    divider_ = std::floor((Bounds().width() - 1) / 2.0f);
+    divider_ = std::floor((bounds().width() - 1) / 2.0f);
   }
 
   look_ = {};
 }
 
 void TextField::init_text(std::string_view initial_text) {
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const look::Insets margin = this->margin();
   const gfx::Rect frame = {divider_ + margin.left, bounds.y0 + margin.top,
                            bounds.x1 - margin.right, bounds.y1 - margin.bottom};
   const gfx::Rect text_rect = {0, 0, std::max(frame.width(), 0.0f),
                                std::max(frame.height(), 0.0f)};
 
-  BViewFlags flags = BViewFlag::WillDraw | BViewFlag::FrameEvents;
-  if (Flags().has(BViewFlag::Navigable)) {
-    flags |= BViewFlag::Navigable;
+  ViewFlags flags = ViewFlag::will_draw | ViewFlag::frame_events;
+  if (this->flags().has(ViewFlag::navigable)) {
+    flags |= ViewFlag::navigable;
   }
   auto text = std::make_unique<details::TextInput>(
       frame, text_rect,
-      BResizingMode{BHorizontalFollow::LeftRight, BVerticalFollow::TopBottom},
+      ResizingMode{HorizontalFollow::left_right, VerticalFollow::top_bottom},
       flags);
-  text_ = static_cast<details::TextInput*>(AddChild(std::move(text)));
+  text_ = static_cast<details::TextInput*>(add_child(std::move(text)));
 
   set_text(initial_text);
-  text_->set_alignment(BHorizontalAlignment::Left);
+  text_->set_alignment(layout::HorizontalAlignment::left);
 
   // Although this is not strictly initializing the text view,
   // it cannot be done while fText is NULL, so it resides here.
-  if (Flags().has(BViewFlag::Navigable)) {
-    BView::SetFlags(BViewFlags::from_raw(
-        Flags().raw() & ~BViewFlags(BViewFlag::Navigable).raw()));
+  if (this->flags().has(ViewFlag::navigable)) {
+    View::set_flags(ViewFlags::from_raw(this->flags().raw() &
+                                        ~ViewFlags(ViewFlag::navigable).raw()));
   }
 
   update_text_view_colors(is_enabled());
@@ -698,7 +700,7 @@ void TextField::init_text(std::string_view initial_text) {
 void TextField::validate_layout() {
   validate_layout_data();
 
-  ResizeTo(Bounds().width(), layout_data_.min.h);
+  resize_to(bounds().width(), layout_data_.min.h);
 
   layout_text_view();
 }
@@ -708,7 +710,7 @@ void TextField::layout_text_view() {
   if (layout_data_.text_view_layout_item != nullptr) {
     frame = layout_data_.text_view_layout_item->frame_in_parent();
   } else {
-    frame = Bounds();
+    frame = bounds();
     frame.x0 = divider_;
   }
 
@@ -717,9 +719,9 @@ void TextField::layout_text_view() {
   frame = {frame.x0 + margin.left, frame.y0 + margin.top,
            frame.x1 - margin.right, frame.y1 - margin.bottom};
 
-  text_->MoveTo({frame.x0, frame.y0});
-  text_->ResizeTo(std::max(frame.width(), 0.0f),
-                  std::max(frame.height(), 0.0f));
+  text_->move_to({frame.x0, frame.y0});
+  text_->resize_to(std::max(frame.width(), 0.0f),
+                   std::max(frame.height(), 0.0f));
 }
 
 void TextField::update_frame() {
@@ -748,23 +750,23 @@ void TextField::update_frame() {
   }
 
   // update our frame
-  MoveTo({frame.x0, frame.y0});
-  const gfx::Rect old_bounds = Bounds();
-  ResizeTo(frame.width(), frame.height());
-  const gfx::Rect new_bounds = Bounds();
+  move_to({frame.x0, frame.y0});
+  const gfx::Rect old_bounds = bounds();
+  resize_to(frame.width(), frame.height());
+  const gfx::Rect new_bounds = bounds();
 
-  // If the size changes, ResizeTo() will trigger a relayout, otherwise
+  // If the size changes, resize_to() will trigger a relayout, otherwise
   // we need to do that explicitly.
   if (new_bounds.width() == old_bounds.width() &&
       new_bounds.height() == old_bounds.height()) {
-    Relayout();
+    relayout();
   }
 }
 
 // The margin between the border and the text view: the look's (18.13),
 // Haiku's kFrameMargin of 2 by default.
 look::Insets TextField::margin() const {
-  return Look().text_control_insets(text::TextSystem::get_default());
+  return look().text_control_insets(text::TextSystem::get_default());
 }
 
 void TextField::validate_layout_data() {
@@ -774,9 +776,10 @@ void TextField::validate_layout_data() {
 
   const text::TextSystem& system = text::TextSystem::get_default();
   if (!label().empty()) {
-    const text::FontHeight fh = detail::ViewText::Height(_OwnFont(), system);
+    const text::FontHeight fh =
+        ngui::details::ViewText::height(own_font(), system);
     layout_data_.label_width =
-        std::ceil(detail::ViewText::Width(_OwnFont(), system, label()));
+        std::ceil(ngui::details::ViewText::width(own_font(), system, label()));
     // NewGUI: a pixel count, one more than Haiku's height
     layout_data_.label_height =
         std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;
@@ -788,20 +791,20 @@ void TextField::validate_layout_data() {
   // compute the minimal divider
   float divider = 0;
   if (layout_data_.label_width > 0) {
-    divider = layout_data_.label_width + Look().default_label_spacing(system);
+    divider = layout_data_.label_width + look().default_label_spacing(system);
   }
 
   // If we shan't do real layout, we let the current divider take influence.
-  if (!Flags().has(BViewFlag::SupportsLayout)) {
+  if (!flags().has(ViewFlag::supports_layout)) {
     divider = std::max(divider, divider_);
   }
 
   // get the minimal (== preferred) text view size
-  layout_data_.text_view_min = text_->MinSize();
+  layout_data_.text_view_min = text_->min_size();
   // NewGUI: the look may set the height with the frame (18.13)
   const look::Insets margin = this->margin();
   if (const std::optional<float> height =
-          Look().control_height(look::ControlKind::text_control, system)) {
+          look().control_height(look::ControlKind::text_control, system)) {
     layout_data_.text_view_min.h =
         std::max(0.0f, *height - margin.top - margin.bottom);
   }
@@ -822,7 +825,7 @@ void TextField::validate_layout_data() {
   layout_data_.min = min;
 
   layout_data_.valid = true;
-  ResetLayoutInvalidation();
+  reset_layout_invalidation();
 }
 
 // #pragma mark - Scripting
@@ -886,7 +889,7 @@ void TextField::message_received(Message* message) {
   // hear it parents first)
   if (message->what == msg_look_changed) {
     text_->message_received(message);
-    if (!Flags().has(BViewFlag::SupportsLayout)) {
+    if (!flags().has(ViewFlag::supports_layout)) {
       validate_layout();
     }
   }
@@ -922,8 +925,8 @@ std::expected<void, Error> TextField::get_supported_suites(Message* data) {
 
 // #pragma mark - accessibility
 
-void TextField::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  Control::GetAccessibleInfo(info);
+void TextField::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  Control::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -955,7 +958,7 @@ void TextField::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-std::expected<void, Error> TextField::PerformAccessibleAction(
+std::expected<void, Error> TextField::perform_accessible_action(
     accessibility::AccessibleAction action, const Message& data) {
   if (!is_enabled()) {
     return failure(ErrorCode::not_supported, "the text control is disabled");
@@ -964,7 +967,7 @@ std::expected<void, Error> TextField::PerformAccessibleAction(
   switch (action) {
     case accessibility::AccessibleAction::click:
     case accessibility::AccessibleAction::focus:
-      text->MakeFocus(true);
+      text->make_focus(true);
       return {};
     case accessibility::AccessibleAction::set_value: {
       const auto value = data.find_string("value");
@@ -978,28 +981,28 @@ std::expected<void, Error> TextField::PerformAccessibleAction(
       // NewGUI: typed by the text view, under its max_bytes() and
       // disallow_char() (open question Q16 of the defect analysis); the
       // rest as set_text()
-      if (auto typed = text->PerformAccessibleAction(action, data);
+      if (auto typed = text->perform_accessible_action(action, data);
           !typed.has_value()) {
         return typed;
       }
-      if (text_->IsFocus()) {
+      if (text_->is_focus()) {
         text_->set_initial_text();
         text_->select_all();
       }
-      text_->Invalidate();
+      text_->invalidate();
       (void)invoke();
       return {};
     }
     case accessibility::AccessibleAction::set_text_selection:
     case accessibility::AccessibleAction::replace_selected_text:
-      return text->PerformAccessibleAction(action, data);
+      return text->perform_accessible_action(action, data);
     default:
       // NOLINTNEXTLINE(bugprone-parent-virtual-call): Control adds only Click
-      return BView::PerformAccessibleAction(action, data);
+      return View::perform_accessible_action(action, data);
   }
 }
 
-void TextField::GetAccessibleItems(
+void TextField::get_accessible_items(
     std::vector<accessibility::AccessibleItem>* items) const {
   const TextView* text = text_view();
   if (items == nullptr || text == nullptr) {
@@ -1008,7 +1011,7 @@ void TextField::GetAccessibleItems(
   // the text view's runs, moved into the control's coordinates
   const std::size_t first = items->size();
   text->get_accessible_text(items, nullptr);
-  const gfx::Point origin = text->Frame().left_top();
+  const gfx::Point origin = text->frame().left_top();
   for (std::size_t i = first; i < items->size(); i++) {
     (*items)[i].frame.offset_by(origin.x, origin.y);
   }

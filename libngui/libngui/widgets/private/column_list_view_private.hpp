@@ -19,15 +19,15 @@ namespace ngui::widgets::details {
 // click on a title sorts by its column; dragging its right edge resizes it
 // (a double click there fits it), dragging the title moves the column or,
 // off the titles, hides it; a secondary click opens the menu of columns.
-class ColumnTitleView : public BView {
+class ColumnTitleView : public View {
  public:
   ColumnTitleView(widgets::ColumnListView* master);
 
-  void Draw(look::DrawContext& context) override;
-  void MouseDown(gfx::Point where) override;
-  void MouseUp(gfx::Point where) override;
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void draw(look::DrawContext& context) override;
+  void mouse_down(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   void message_received(Message* message) override;
 
   // A column is being removed: forget it.
@@ -54,16 +54,16 @@ class ColumnTitleView : public BView {
 };
 
 // The rows of a ColumnListView, the target of its scroll bars.
-class ColumnRowView : public BView {
+class ColumnRowView : public View {
  public:
   ColumnRowView(widgets::ColumnListView* master);
 
-  void Draw(look::DrawContext& context) override;
-  void MouseDown(gfx::Point where) override;
-  void MouseUp(gfx::Point where) override;
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
-  void FrameResized(float new_width, float new_height) override;
+  void draw(look::DrawContext& context) override;
+  void mouse_down(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
+  void frame_resized(float new_width, float new_height) override;
   void message_received(Message* message) override;
 
   // A row is being removed: forget it (nullptr: all rows).
@@ -100,12 +100,12 @@ float column_text_baseline(const gfx::Rect& rect,
 // The horizontal scroll bar: scrolls the titles along with the rows.
 class ColumnScrollBar : public widgets::ScrollBar {
  public:
-  ColumnScrollBar(BView* target, BView* titles);
+  ColumnScrollBar(View* target, View* titles);
 
   void value_changed(float new_value) override;
 
  private:
-  BView* titles_;
+  View* titles_;
 };
 
 }  // namespace ngui::widgets::details

@@ -17,7 +17,7 @@
 #include <libngui/view.hpp>
 
 namespace ngui {
-class BWindow;
+class Window;
 }  // namespace ngui
 
 namespace ngui::widgets::details {
@@ -35,13 +35,13 @@ class Menu;
     Differences to Haiku: the item owns its submenu and its message
     (std::unique_ptr); the menu owns its items; the drawing hooks get the
     DrawContext. The trigger index is a byte offset into the UTF-8 label.
-    Frame() is half-open; internally the item keeps Haiku's inclusive
+    frame() is half-open; internally the item keeps Haiku's inclusive
     rectangle, so the layout arithmetic is Haiku's.
 */
 class NGUI_EXPORT MenuItem : public Invoker {
  public:
   MenuItem(std::string_view label, std::unique_ptr<Message> message,
-           std::uint32_t shortcut = 0, BModifierFlags modifiers = {});
+           std::uint32_t shortcut = 0, ModifierFlags modifiers = {});
   /*!< An item with \a label that sends \a message;
        \a shortcut is a character typed with
        \a modifiers. */
@@ -67,12 +67,12 @@ class NGUI_EXPORT MenuItem : public Invoker {
   virtual void set_trigger(char trigger);
   /*!< The character that chooses it from the keyboard;
        0 for one chosen by the menu. */
-  void set_shortcut(std::uint32_t shortcut, BModifierFlags modifiers);
+  void set_shortcut(std::uint32_t shortcut, ModifierFlags modifiers);
   /*!< The keyboard shortcut: \a shortcut with
        \a modifiers, always with Command unless
-       BModifier::NoCommand is given; installed in
+       Modifier::no_command is given; installed in
        the window of the item's menu (see
-       BWindow::AddShortcut()). */
+       Window::add_shortcut()). */
 
   const std::string& label() const;
   /*!< The label. */
@@ -82,7 +82,7 @@ class NGUI_EXPORT MenuItem : public Invoker {
   /*!< Whether it is marked. */
   char trigger() const;
   /*!< The trigger set with set_trigger(), or 0. */
-  std::uint32_t shortcut(BModifierFlags* modifiers = nullptr) const;
+  std::uint32_t shortcut(ModifierFlags* modifiers = nullptr) const;
   /*!< The shortcut character; its modifiers in
        \a modifiers. */
   Menu* submenu() const;
@@ -125,7 +125,7 @@ class NGUI_EXPORT MenuItem : public Invoker {
   friend class MenuBar;
   friend class details::MenuTracker;
 
-  void install(BWindow* window);
+  void install(Window* window);
   void uninstall();
   void set_super(Menu* super_menu);
   void select(bool select);
@@ -142,11 +142,11 @@ class NGUI_EXPORT MenuItem : public Invoker {
   Menu* submenu_ = nullptr;
   std::unique_ptr<Menu> owned_submenu_;
   // null while the submenu is shown (its popup has it)
-  BWindow* window_ = nullptr;
+  Window* window_ = nullptr;
   Menu* super_ = nullptr;
   gfx::Rect bounds_ = {0, 0, -1, -1};
   // Haiku's inclusive rectangle
-  BModifierFlags modifiers_;
+  ModifierFlags modifiers_;
   float cached_width_ = 0;
   std::int32_t trigger_index_ = -1;
   char user_trigger_ = 0;

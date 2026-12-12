@@ -34,7 +34,7 @@ class BeControlLook : public BControlLook {
   BeControlLook(const text::TextSystem& text, const look::Palette& palette);
   virtual ~BeControlLook();
 
-  virtual BAlignment DefaultLabelAlignment() const;
+  virtual layout::Alignment DefaultLabelAlignment() const;
   virtual float DefaultLabelSpacing() const;
 
   virtual float DefaultItemSpacing() const;
@@ -243,7 +243,7 @@ class BeControlLook : public BControlLook {
                          uint32 flags, const rgb_color* textColor = NULL);
   virtual void DrawLabel(BView* view, const char* label, BRect rect,
                          const BRect& updateRect, const rgb_color& base,
-                         uint32 flags, const BAlignment& alignment,
+                         uint32 flags, const layout::Alignment& alignment,
                          const rgb_color* textColor = NULL);
   virtual void DrawLabel(BView* view, const char* label, const rgb_color& base,
                          uint32 flags, const BPoint& where,
@@ -251,7 +251,7 @@ class BeControlLook : public BControlLook {
   virtual void DrawLabel(BView* view, const char* label, const BBitmap* icon,
                          BRect rect, const BRect& updateRect,
                          const rgb_color& base, uint32 flags,
-                         const BAlignment& alignment,
+                         const layout::Alignment& alignment,
                          const rgb_color* textColor = NULL);
 
   virtual void GetFrameInsets(frame_type frameType, uint32 flags, float& _left,

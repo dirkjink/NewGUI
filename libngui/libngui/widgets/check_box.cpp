@@ -8,7 +8,7 @@
  * NewGUI (see check_box.hpp): asynchronous tracking only, no icons, archiving
  * or scripting. Sizes are pixel counts (Haiku's plus 1); the box frame is
  * Haiku's inclusive one as a half-open rectangle, on the same pixels.
- * Measured with TextSystem::get_default() in the view's font (BView::SetFont();
+ * Measured with TextSystem::get_default() in the view's font (View::set_font();
  * the plain role without one).
  *
  * Authors (Haiku):
@@ -46,32 +46,32 @@ float minimum_height() {
 
 CheckBox::CheckBox(gfx::Rect frame, std::string_view name,
                    std::string_view label, std::unique_ptr<Message> message,
-                   BResizingMode resizing_mode, BViewFlags flags)
+                   ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags) {
-  frame_height_ = Bounds().height();
+  frame_height_ = bounds().height();
   // Resize to minimum height if needed
   const float min_height = minimum_height();
-  if (Bounds().height() < min_height) {
-    ResizeTo(Bounds().width(), min_height);
+  if (bounds().height() < min_height) {
+    resize_to(bounds().width(), min_height);
   }
 }
 
 CheckBox::CheckBox(std::string_view name, std::string_view label,
-                   std::unique_ptr<Message> message, BViewFlags flags)
+                   std::unique_ptr<Message> message, ViewFlags flags)
     : Control(name, label, std::move(message),
-              flags | BViewFlag::WillDraw | BViewFlag::Navigable) {}
+              flags | ViewFlag::will_draw | ViewFlag::navigable) {}
 
 CheckBox::CheckBox(std::string_view label, std::unique_ptr<Message> message)
     : Control("", label, std::move(message),
-              BViewFlag::WillDraw | BViewFlag::Navigable) {}
+              ViewFlag::will_draw | ViewFlag::navigable) {}
 
 CheckBox::~CheckBox() {}
 
-void CheckBox::Draw(look::DrawContext& context) {
-  const gfx::Color base = ViewColor().value_or(
+void CheckBox::draw(look::DrawContext& context) {
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
 
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
   if (outlined_) {
     flags |= look::ControlState::clicked;
@@ -82,12 +82,12 @@ void CheckBox::Draw(look::DrawContext& context) {
   look.draw_check_box(context, rect, base, flags);
 
   // Haiku: checkBoxRect.right + 1 + spacing, with an inclusive right
-  gfx::Rect label_rect = Bounds();
+  gfx::Rect label_rect = bounds();
   label_rect.x0 = check_box_rect.x1 + look.default_label_spacing(context.text);
 
-  const gfx::Bitmap* icon = icon_bitmap(BIconState::Inactive, !is_enabled());
-  const BAlignment alignment{BHorizontalAlignment::Left,
-                             BVerticalAlignment::Middle};
+  const gfx::Bitmap* icon = icon_bitmap(IconState::inactive, !is_enabled());
+  const layout::Alignment alignment{layout::HorizontalAlignment::left,
+                                    layout::VerticalAlignment::middle};
   look.draw_label(context, label(), icon != nullptr ? icon->image() : 0,
                   label_rect, base, flags, alignment);
 }
@@ -98,16 +98,16 @@ void CheckBox::message_received(Message* message) {
   // (18.7)
   if (message->what == msg_look_changed && frame_height_.has_value()) {
     const float height = std::max(*frame_height_, minimum_height());
-    if (Bounds().height() != height) {
-      ResizeTo(Bounds().width(), height);
+    if (bounds().height() != height) {
+      resize_to(bounds().width(), height);
     }
   }
   Control::message_received(message);
 }
 
-void CheckBox::KeyDown(std::string_view bytes) {
+void CheckBox::key_down(std::string_view bytes) {
   if (bytes.size() == 1 &&
-      (bytes[0] == keys::kEnter || bytes[0] == keys::kSpace)) {
+      (bytes[0] == keys::enter || bytes[0] == keys::space)) {
     if (!is_enabled()) {
       return;
     }
@@ -116,12 +116,12 @@ void CheckBox::KeyDown(std::string_view bytes) {
     (void)invoke();
   } else {
     // skip the Control implementation
-    BView::KeyDown(bytes);  // NOLINT(bugprone-parent-virtual-call): past
+    View::key_down(bytes);  // NOLINT(bugprone-parent-virtual-call): past
                             // Control, as in Haiku
   }
 }
 
-void CheckBox::MouseDown(gfx::Point /* where*/) {
+void CheckBox::mouse_down(gfx::Point /* where*/) {
   if (!is_enabled()) {
     return;
   }
@@ -129,21 +129,21 @@ void CheckBox::MouseDown(gfx::Point /* where*/) {
   outlined_ = true;
 
   // NewGUI: always as with B_ASYNCHRONOUS_CONTROLS
-  Invalidate();
+  invalidate();
   set_tracking(true);
-  SetMouseEventMask(BEventMask::Pointer);
+  set_mouse_event_mask(EventMask::pointer);
 }
 
-void CheckBox::MouseUp(gfx::Point where) {
+void CheckBox::mouse_up(gfx::Point where) {
   if (!is_tracking()) {
     return;
   }
 
-  bool inside = Bounds().contains(where);
+  bool inside = bounds().contains(where);
 
   if (outlined_ != inside) {
     outlined_ = inside;
-    Invalidate();
+    invalidate();
   }
 
   if (outlined_) {
@@ -151,27 +151,27 @@ void CheckBox::MouseUp(gfx::Point where) {
     set_value(next_state());
     (void)invoke();
   } else {
-    Invalidate();
+    invalidate();
   }
 
   set_tracking(false);
 }
 
-void CheckBox::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                          const Message* /* dragMessage*/) {
+void CheckBox::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
+                           const Message* /* dragged*/) {
   if (!is_tracking()) {
     return;
   }
 
-  bool inside = Bounds().contains(where);
+  bool inside = bounds().contains(where);
 
   if (outlined_ != inside) {
     outlined_ = inside;
-    Invalidate();
+    invalidate();
   }
 }
 
-void CheckBox::GetPreferredSize(float* width, float* height) {
+void CheckBox::get_preferred_size(float* width, float* height) {
   validate_preferred_size();
 
   if (width) {
@@ -183,25 +183,26 @@ void CheckBox::GetPreferredSize(float* width, float* height) {
   }
 }
 
-gfx::Size CheckBox::MinSize() {
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+gfx::Size CheckBox::min_size() {
+  return layout::LayoutUtils::compose_size(explicit_min_size(),
                                            validate_preferred_size());
 }
 
-gfx::Size CheckBox::MaxSize() {
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+gfx::Size CheckBox::max_size() {
+  return layout::LayoutUtils::compose_size(explicit_max_size(),
                                            validate_preferred_size());
 }
 
-gfx::Size CheckBox::PreferredSize() {
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+gfx::Size CheckBox::preferred_size() {
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            validate_preferred_size());
 }
 
-BAlignment CheckBox::LayoutAlignment() {
+layout::Alignment CheckBox::layout_alignment() {
   return layout::LayoutUtils::compose_alignment(
-      ExplicitAlignment(),
-      BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
+      explicit_alignment(),
+      layout::Alignment{layout::HorizontalAlignment::left,
+                        layout::VerticalAlignment::middle});
 }
 
 void CheckBox::set_value(std::int32_t value) {
@@ -218,7 +219,7 @@ void CheckBox::set_value(std::int32_t value) {
 
   if (value != this->value()) {
     Control::set_value_no_update(value);
-    Invalidate();
+    invalidate();
   }
 }
 
@@ -228,7 +229,7 @@ void CheckBox::set_partial_state_to_off(bool partial_to_off) {
   partial_to_off_ = partial_to_off;
 }
 
-void CheckBox::LayoutInvalidated(bool /* descendants*/) {
+void CheckBox::layout_invalidated(bool /* descendants*/) {
   // invalidate cached preferred size
   preferred_size_ = layout::unset_size;
 }
@@ -238,11 +239,11 @@ gfx::Rect CheckBox::check_box_frame(const text::FontHeight& font_height) const {
   // for the focus ring (18.14); Haiku's size mirrors the room (left and
   // top) to the right and bottom
   const look::Insets room =
-      Look().mark_focus_insets(text::TextSystem::get_default());
+      look().mark_focus_insets(text::TextSystem::get_default());
   const float left =
       std::isfinite(room.left) ? std::max(0.0f, room.left) : 0.0f;
   const float top = std::isfinite(room.top) ? std::max(2.0f, room.top) : 2.0f;
-  if (const std::optional<float> side = Look().control_height(
+  if (const std::optional<float> side = look().control_height(
           look::ControlKind::check_box, text::TextSystem::get_default())) {
     return {left, top, left + *side, top + *side};
   }
@@ -252,15 +253,15 @@ gfx::Rect CheckBox::check_box_frame(const text::FontHeight& font_height) const {
 }
 
 gfx::Rect CheckBox::check_box_frame() const {
-  return check_box_frame(
-      detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default()));
+  return check_box_frame(ngui::details::ViewText::height(
+      own_font(), text::TextSystem::get_default()));
 }
 
 gfx::Size CheckBox::validate_preferred_size() {
   if (!layout::LayoutUtils::is_set(preferred_size_.w)) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const text::FontHeight font_height =
-        detail::ViewText::Height(_OwnFont(), text);
+        ngui::details::ViewText::height(own_font(), text);
 
     // Haiku: rect.right + rect.left and rect.bottom + rect.top of its
     // inclusive box frame
@@ -268,16 +269,17 @@ gfx::Size CheckBox::validate_preferred_size() {
     float width = (rect.x1 - 1) + rect.x0;
     float height = (rect.y1 - 1) + rect.y0;
 
-    const gfx::Bitmap* icon = icon_bitmap(BIconState::Inactive);
+    const gfx::Bitmap* icon = icon_bitmap(IconState::inactive);
     if (icon != nullptr) {
-      width += Look().default_label_spacing(text) + icon->bounds().width();
+      width += look().default_label_spacing(text) + icon->bounds().width();
       // Haiku: the icon's inclusive height
       height = std::max(height, icon->bounds().height() - 1);
     }
 
     if (!label().empty()) {
-      width += Look().default_label_spacing(text) +
-               std::ceil(detail::ViewText::Width(_OwnFont(), text, label()));
+      width +=
+          look().default_label_spacing(text) +
+          std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
       height = std::max(
           height, std::ceil(6.0f + font_height.ascent + font_height.descent));
     }
@@ -285,7 +287,7 @@ gfx::Size CheckBox::validate_preferred_size() {
     // NewGUI: pixel counts
     preferred_size_ = {width + 1, height + 1};
 
-    ResetLayoutInvalidation();
+    reset_layout_invalidation();
   }
 
   return preferred_size_;
@@ -305,8 +307,8 @@ std::int32_t CheckBox::next_state() const {
 
 // #pragma mark - accessibility
 
-void CheckBox::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  Control::GetAccessibleInfo(info);
+void CheckBox::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  Control::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -319,8 +321,8 @@ void CheckBox::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> CheckBox::set_icon(const gfx::Bitmap* bitmap,
-                                              BIconFlags flags) {
-  return Control::set_icon(bitmap, flags | BIconFlag::CreateDisabled);
+                                              IconFlags flags) {
+  return Control::set_icon(bitmap, flags | IconFlag::create_disabled);
 }
 
 }  // namespace ngui::widgets

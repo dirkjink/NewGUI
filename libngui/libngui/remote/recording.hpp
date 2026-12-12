@@ -68,7 +68,7 @@ struct RecordedEvent {
     A recording ends where a frame is cut off (the application crashed
     while writing it); a damaged frame before that is bad_data. Typed text is
     in it, but never into password fields or views marked private
-    (BView::SetInputPrivate(); rule T5).
+    (View::set_input_private(); rule T5).
 */
 struct NGUI_EXPORT Recording {
   RecordingStart start; /*!< The state at the start. */

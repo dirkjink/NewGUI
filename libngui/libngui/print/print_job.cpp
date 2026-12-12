@@ -101,15 +101,16 @@ details::PrintPanelDone apply(std::shared_ptr<std::mutex> lock,
 
 // Shows \a panel in front of the window whose thread calls, if any.
 std::expected<Messenger, Error> PrintJob::show_panel(
-    std::unique_ptr<BWindow> panel) {
-  panel->ResizeToPreferred();
-  if (const BWindow* parent = BWindow::_DispatchingWindow()) {
-    const gfx::Rect frame = parent->Frame();
-    const gfx::Rect own = panel->Frame();
-    panel->MoveTo({std::floor(frame.x0 + (frame.width() - own.width()) / 2),
-                   std::floor(frame.y0 + (frame.height() - own.height()) / 3)});
+    std::unique_ptr<Window> panel) {
+  panel->resize_to_preferred();
+  if (const Window* parent = Window::dispatching_window()) {
+    const gfx::Rect frame = parent->frame();
+    const gfx::Rect own = panel->frame();
+    panel->move_to(
+        {std::floor(frame.x0 + (frame.width() - own.width()) / 2),
+         std::floor(frame.y0 + (frame.height() - own.height()) / 3)});
   }
-  panel->Show();
+  panel->show();
   return Looper::run(std::move(panel));
 }
 
@@ -152,7 +153,7 @@ std::expected<void, Error> PrintJob::begin_job() {
   return {};
 }
 
-std::expected<void, Error> PrintJob::draw_view(BView* view, gfx::Rect rect,
+std::expected<void, Error> PrintJob::draw_view(View* view, gfx::Rect rect,
                                                gfx::Point where) {
   if (!data_->begun) {
     return failure(ErrorCode::invalid_argument, "the job is not begun");
@@ -160,14 +161,14 @@ std::expected<void, Error> PrintJob::draw_view(BView* view, gfx::Rect rect,
   if (view == nullptr) {
     return failure(ErrorCode::invalid_argument, "no view");
   }
-  BSnapshotOptions options;
+  SnapshotOptions options;
   options.area = rect;
   options.scale = 1;
-  if (view->Window() == nullptr) {
+  if (view->window() == nullptr) {
     return failure(ErrorCode::invalid_argument, "the view has no window");
   }
-  // drawn anew with BView::IsPrinting() true
-  auto recorded = view->Window()->_RecordForPrint(options, view);
+  // drawn anew with View::is_printing() true
+  auto recorded = view->window()->record_for_print(options, view);
   if (!recorded.has_value()) {
     return std::unexpected(recorded.error());
   }

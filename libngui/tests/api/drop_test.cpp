@@ -35,14 +35,14 @@ constexpr std::uint32_t kUndoText = four_char_code("UNDT");
 
 // A view that records the drag transits it sees and the messages dropped on
 // it, as text.
-class DropTarget : public BView {
+class DropTarget : public View {
  public:
   DropTarget(gfx::Rect frame, std::string_view name,
              std::vector<std::string>& log)
-      : BView(frame, name, BResizingMode{}, BViewFlags{}), fLog(log) {}
+      : View(frame, name, ResizingMode{}, ViewFlags{}), fLog(log) {}
 
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag) override {
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag) override {
     if (drag == nullptr) {
       return;
     }
@@ -70,7 +70,7 @@ class DropTarget : public BView {
       fLog.push_back(entry);
       return;
     }
-    BView::message_received(message);
+    View::message_received(message);
   }
 
  private:
@@ -84,13 +84,13 @@ class DropTarget : public BView {
 // kUndoText undoes in the editable text view. \a filtered adds a common
 // filter for dropped messages that logs their target, and one on "other"
 // that skips them.
-class DropWindow : public BWindow {
+class DropWindow : public Window {
  public:
   explicit DropWindow(bool filtered = false)
-      : BWindow({100, 50, 400, 250}, "drops") {
-    AddChild(std::make_unique<DropTarget>(gfx::Rect{10, 10, 60, 60}, "target",
-                                          fLog));
-    BView* other = AddChild(std::make_unique<DropTarget>(
+      : Window({100, 50, 400, 250}, "drops") {
+    add_child(std::make_unique<DropTarget>(gfx::Rect{10, 10, 60, 60}, "target",
+                                           fLog));
+    View* other = add_child(std::make_unique<DropTarget>(
         gfx::Rect{70, 10, 120, 60}, "other", fLog));
     if (filtered) {
       add_common_filter(std::make_unique<MessageFilter>(
@@ -107,14 +107,14 @@ class DropWindow : public BWindow {
           }));
     }
     editable_ = static_cast<widgets::TextView*>(
-        AddChild(std::make_unique<widgets::TextView>(
+        add_child(std::make_unique<widgets::TextView>(
             gfx::Rect{10, 80, 110, 120}, "editable",
             gfx::Rect{0, 0, 100, 40})));
     editable_->set_text("Hello");
     auto label = std::make_unique<widgets::TextView>(
         gfx::Rect{130, 80, 230, 120}, "label", gfx::Rect{0, 0, 100, 40});
     label->make_editable(false);
-    fLabel = static_cast<widgets::TextView*>(AddChild(std::move(label)));
+    fLabel = static_cast<widgets::TextView*>(add_child(std::move(label)));
   }
 
   void message_received(Message* message) override {
@@ -128,7 +128,7 @@ class DropWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
@@ -203,7 +203,7 @@ TEST(DropTest, FilesGoToTheViewUnderTheDropPoint) {
   // (100, 50): begin, positions over "target" (twice) and "other", back
   // to "target", two files, complete at (30, 40); then a second drag
   // dropped where no view is, and a third that leaves without a drop.
-  // Success criteria: The views get MouseMoved() with a msg_simple_data drag
+  // Success criteria: The views get mouse_moved() with a msg_simple_data drag
   // message (entered, inside, exited, in the view's coordinates). The
   // drop goes to the view under the drop point as msg_simple_data with both
   // paths in "paths", was_dropped(), and the drop point on the screen

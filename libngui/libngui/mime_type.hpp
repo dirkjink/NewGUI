@@ -39,7 +39,7 @@ class NGUI_EXPORT MimeType {
   MimeType() = default;
   /*!< No type. */
   explicit MimeType(std::string_view type);
-  /*!< \a type, if IsValid(type); else no type, and
+  /*!< \a type, if is_valid(type); else no type, and
        init_check() fails. */
 
   std::expected<void, Error> set_to(std::string_view type);

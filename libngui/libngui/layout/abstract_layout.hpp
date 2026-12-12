@@ -30,7 +30,7 @@ class NGUI_EXPORT AbstractLayout : public Layout {
   gfx::Size preferred_size() override;
   /*!< Explicit preferred size over
        base_preferred_size(). */
-  BAlignment alignment() override;
+  layout::Alignment alignment() override;
   /*!< Explicit alignment over base_alignment(). */
 
   void set_explicit_min_size(gfx::Size size) override;
@@ -39,7 +39,7 @@ class NGUI_EXPORT AbstractLayout : public Layout {
   /*!< Sets the explicit maximum. */
   void set_explicit_preferred_size(gfx::Size size) override;
   /*!< Sets the explicit preferred size. */
-  void set_explicit_alignment(BAlignment alignment) override;
+  void set_explicit_alignment(layout::Alignment alignment) override;
   /*!< Sets the explicit alignment. */
 
   virtual gfx::Size base_min_size();
@@ -48,7 +48,7 @@ class NGUI_EXPORT AbstractLayout : public Layout {
   /*!< Unlimited by default. */
   virtual gfx::Size base_preferred_size();
   /*!< 0 × 0 by default. */
-  virtual BAlignment base_alignment();
+  virtual layout::Alignment base_alignment();
   /*!< Full width and height by default. */
 
   gfx::Rect frame() override;
@@ -63,7 +63,7 @@ class NGUI_EXPORT AbstractLayout : public Layout {
   /*!< Shows or hides the owner, or the layout. */
 
  protected:
-  void owner_changed(BView* was) override;
+  void owner_changed(View* was) override;
   /*!< Switches between the owner's and its own data. */
   void ancestor_visibility_changed(bool shown) override;
   /*!< Shows or hides the owner with its ancestors. */

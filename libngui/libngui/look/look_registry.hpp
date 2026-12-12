@@ -54,7 +54,7 @@ struct LookPluginReport {
     window takes a snapshot at the start of each layout and drawing cycle
     (L10). set_current() replaces it; the registry of the process then tells
     every window (msg_look_changed, 18.5, module M17b), and a window without a
-    look of its own (BWindow::SetControlLook()) lays out and draws anew.
+    look of its own (Window::set_control_look()) lays out and draws anew.
 */
 class NGUI_EXPORT LookRegistry {
  public:

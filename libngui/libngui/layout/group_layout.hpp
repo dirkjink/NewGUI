@@ -22,7 +22,8 @@ namespace ngui::layout {
     data); add_view() and add_item() take ownership as in Layout. */
 class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
  public:
-  GroupLayout(BOrientation orientation, float spacing = use_default_spacing);
+  GroupLayout(layout::Orientation orientation,
+              float spacing = use_default_spacing);
   /*!< A row (Horizontal) or a column (Vertical). */
   ~GroupLayout() override;
   /*!< Destroys the layout. */
@@ -33,9 +34,9 @@ class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   /*!< Sets the spacing (pixels or a spacing constant);
        NaN counts as 0. */
 
-  BOrientation orientation() const;
+  layout::Orientation orientation() const;
   /*!< Row or column. */
-  void set_orientation(BOrientation orientation);
+  void set_orientation(layout::Orientation orientation);
   /*!< Makes it a row or a column. */
 
   float item_weight(std::int32_t index) const;
@@ -48,9 +49,9 @@ class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   using Layout::add_item;
   using Layout::add_view;
 
-  LayoutItem* add_view(std::unique_ptr<BView> child, float weight);
+  LayoutItem* add_view(std::unique_ptr<View> child, float weight);
   /*!< add_view() with \a weight. */
-  LayoutItem* add_view(std::int32_t index, std::unique_ptr<BView> child,
+  LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child,
                        float weight);
   /*!< add_view() at \a index with \a weight. */
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item, float weight);
@@ -65,14 +66,15 @@ class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   void item_removed(LayoutItem* item, std::int32_t from_index) override;
   /*!< Drops the item's weight. */
 
-  void prepare_items(BOrientation orientation) override;
+  void prepare_items(layout::Orientation orientation) override;
   /*!< Collects the visible items. */
 
   std::int32_t internal_count_columns() override;
   /*!< The visible items in a row, else 1. */
   std::int32_t internal_count_rows() override;
   /*!< The visible items in a column, else 1. */
-  void get_column_row_constraints(BOrientation orientation, std::int32_t index,
+  void get_column_row_constraints(layout::Orientation orientation,
+                                  std::int32_t index,
                                   ColumnRowConstraints* constraints) override;
   /*!< The weight of the visible item \a index, no
        limits. */
@@ -82,7 +84,7 @@ class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
  private:
   float weight(LayoutItem* item) const;
 
-  BOrientation orientation_;
+  layout::Orientation orientation_;
   std::vector<std::pair<LayoutItem*, float>> weights_;
   std::vector<LayoutItem*> visible_items_;
 };

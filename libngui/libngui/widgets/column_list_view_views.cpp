@@ -43,9 +43,9 @@ constexpr float drag_threshold = 4.0f;
 constexpr float row_drag_sensitivity = 5.0f;
 constexpr float edge_slop = 3.0f;
 
-std::int32_t buttons_of(const BView& view) {
+std::int32_t buttons_of(const View& view) {
   const Message* current =
-      view.Window() != nullptr ? view.Window()->current_message() : nullptr;
+      view.window() != nullptr ? view.window()->current_message() : nullptr;
   return current != nullptr ? current->get_int32("buttons", 0) : 0;
 }
 
@@ -59,13 +59,13 @@ void fill_line(gfx::Canvas& canvas, const gfx::Rect& rect,
 // #pragma mark - ColumnTitleView
 
 details::ColumnTitleView::ColumnTitleView(ColumnListView* master)
-    : BView({0, 0, 1, 1}, "titles", kFollowLeftTop, BViewFlag::WillDraw),
+    : View({0, 0, 1, 1}, "titles", follow_left_top, ViewFlag::will_draw),
       master_(master) {
-  SetViewColor(std::nullopt);
+  set_view_color(std::nullopt);
 }
 
-void details::ColumnTitleView::Draw(look::DrawContext& context) {
-  const gfx::Rect bounds = Bounds();
+void details::ColumnTitleView::draw(look::DrawContext& context) {
+  const gfx::Rect bounds = this->bounds();
   gfx::Canvas& canvas = context.canvas;
   const gfx::Color base = master_->color_in(
       ColumnListViewColor::header_background, context.palette);
@@ -78,7 +78,7 @@ void details::ColumnTitleView::Draw(look::DrawContext& context) {
 
   // NewGUI (18.17): the look draws the titles' background, lines and sort
   // indicators
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look.draw_column_title_background(context, bounds, base, {});
 
   float left = master_->latch_width_;
@@ -131,14 +131,14 @@ void details::ColumnTitleView::Draw(look::DrawContext& context) {
     }
 
     look.draw_column_title_separator(context, rect, line, light,
-                                     BOrientation::Vertical);
+                                     layout::Orientation::vertical);
   }
 
   look.draw_column_title_separator(context, bounds, line, light,
-                                   BOrientation::Horizontal);
+                                   layout::Orientation::horizontal);
 }
 
-void details::ColumnTitleView::MouseDown(gfx::Point where) {
+void details::ColumnTitleView::mouse_down(gfx::Point where) {
   const std::int32_t buttons = buttons_of(*this);
   if ((buttons & secondary_mouse_button) != 0) {
     if (master_->column_flags_.has(ColumnFlag::pop_up)) {
@@ -161,30 +161,30 @@ void details::ColumnTitleView::MouseDown(gfx::Point where) {
     last_edge_time_ = now;
     resizing_ = edge;
     resize_offset_ = where.x - (master_->column_left(edge) + edge->width_);
-    SetMouseEventMask(BEventMask::Pointer);
+    set_mouse_event_mask(EventMask::pointer);
     return;
   }
 
   pressed_ = master_->column_at(gfx::Point{where.x, 0});
   if (pressed_ == nullptr) {
-    return BView::MouseDown(where);
+    return View::mouse_down(where);
   }
 
   pressed_inside_ = true;
   moving_ = false;
   drag_start_ = where.x;
-  SetMouseEventMask(BEventMask::Pointer);
-  Invalidate();
+  set_mouse_event_mask(EventMask::pointer);
+  invalidate();
 }
 
-void details::ColumnTitleView::MouseUp(gfx::Point where) {
+void details::ColumnTitleView::mouse_up(gfx::Point where) {
   if (resizing_ != nullptr) {
     resizing_ = nullptr;
     update_cursor(where);
     return;
   }
   if (pressed_ == nullptr) {
-    return BView::MouseUp(where);
+    return View::mouse_up(where);
   }
 
   Column* column = pressed_;
@@ -193,10 +193,10 @@ void details::ColumnTitleView::MouseUp(gfx::Point where) {
   pressed_ = nullptr;
   pressed_inside_ = false;
   moving_ = false;
-  Invalidate();
+  invalidate();
 
   // dragged off the titles: hidden, unless it is the last one shown
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const bool off = where.y < bounds.y0 - bounds.height() ||
                    where.y >= bounds.y1 + bounds.height();
   if (off && master_->column_flags_.has(ColumnFlag::remove) &&
@@ -210,9 +210,9 @@ void details::ColumnTitleView::MouseUp(gfx::Point where) {
   }
 }
 
-void details::ColumnTitleView::MouseMoved(gfx::Point where,
-                                          BMouseTransit transit,
-                                          const Message* drag_message) {
+void details::ColumnTitleView::mouse_moved(gfx::Point where,
+                                           MouseTransit transit,
+                                           const Message* drag_message) {
   if (resizing_ != nullptr) {
     resizing_->set_width(where.x - resize_offset_ -
                          master_->column_left(resizing_));
@@ -220,9 +220,9 @@ void details::ColumnTitleView::MouseMoved(gfx::Point where,
   }
 
   if (pressed_ == nullptr) {
-    update_cursor(transit == BMouseTransit::Exited ? gfx::Point{-1e9f, 0}
-                                                   : where);
-    return BView::MouseMoved(where, transit, drag_message);
+    update_cursor(transit == MouseTransit::exited ? gfx::Point{-1e9f, 0}
+                                                  : where);
+    return View::mouse_moved(where, transit, drag_message);
   }
 
   if (!moving_ && master_->column_flags_.has(ColumnFlag::move) &&
@@ -244,19 +244,19 @@ void details::ColumnTitleView::MouseMoved(gfx::Point where,
     }
   }
 
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const bool inside =
       where.y >= bounds.y0 && where.y < bounds.y1 &&
       (moving_ || master_->column_at(gfx::Point{where.x, 0}) == pressed_);
   if (inside != pressed_inside_) {
     pressed_inside_ = inside;
-    Invalidate();
+    invalidate();
   }
 }
 
 void details::ColumnTitleView::message_received(Message* message) {
   if (message->what != toggle_column) {
-    return BView::message_received(message);
+    return View::message_received(message);
   }
 
   Column* column = master_->column_at(message->get_int32("index", -1));
@@ -323,7 +323,7 @@ void details::ColumnTitleView::open_menu(gfx::Point where) {
     return;
   }
 
-  (void)PopUpMenu::go(std::move(menu), ConvertToScreen(where),
+  (void)PopUpMenu::go(std::move(menu), convert_to_screen(where),
                       {.auto_invoke = true});
 }
 
@@ -335,23 +335,23 @@ void details::ColumnTitleView::update_cursor(gfx::Point where) {
 
   resize_cursor_ = edge;
   if (edge) {
-    SetViewCursor(Cursor(StandardCursor::resize_east_west));
+    set_view_cursor(Cursor(StandardCursor::resize_east_west));
   } else {
-    ClearViewCursor();
+    clear_view_cursor();
   }
 }
 
 // #pragma mark - ColumnRowView
 
 details::ColumnRowView::ColumnRowView(ColumnListView* master)
-    : BView({0, 0, 1, 1}, "rows", kFollowLeftTop,
-            BViewFlag::WillDraw | BViewFlag::FrameEvents),
+    : View({0, 0, 1, 1}, "rows", follow_left_top,
+           ViewFlag::will_draw | ViewFlag::frame_events),
       master_(master) {
-  SetViewColor(std::nullopt);
+  set_view_color(std::nullopt);
 }
 
-void details::ColumnRowView::Draw(look::DrawContext& context) {
-  const gfx::Rect bounds = Bounds();
+void details::ColumnRowView::draw(look::DrawContext& context) {
+  const gfx::Rect bounds = this->bounds();
   gfx::Canvas& canvas = context.canvas;
   const look::Palette& palette = context.palette;
   fill_line(canvas, bounds,
@@ -369,7 +369,7 @@ void details::ColumnRowView::Draw(look::DrawContext& context) {
   const gfx::Color selected_text =
       master_->color_in(ColumnListViewColor::selection_text, palette);
   const gfx::Color focus = palette.get(look::ColorRole::keyboard_navigation);
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   const bool rows_by_look = look.list_rows_by_look();
   const bool dividers = look.column_row_dividers();
 
@@ -471,10 +471,10 @@ void details::ColumnRowView::Draw(look::DrawContext& context) {
   }
 }
 
-void details::ColumnRowView::MouseDown(gfx::Point where) {
-  const BModifierFlags modifiers = master_->modifiers();
-  if (!master_->IsFocus()) {
-    master_->MakeFocus(true);
+void details::ColumnRowView::mouse_down(gfx::Point where) {
+  const ModifierFlags modifiers = master_->modifiers();
+  if (!master_->is_focus()) {
+    master_->make_focus(true);
   }
 
   const ColumnListView::VisibleRow* shown = master_->visible_row_at(where.y);
@@ -483,17 +483,16 @@ void details::ColumnRowView::MouseDown(gfx::Point where) {
       master_->latch_rect(*shown).contains(where)) {
     latch_row_ = shown->row;
     latch_pressed_ = true;
-    SetMouseEventMask(BEventMask::Pointer);
-    Invalidate();
+    set_mouse_event_mask(EventMask::pointer);
+    invalidate();
     return;
   }
 
   if (shown == nullptr) {
-    if (!modifiers.has(BModifier::Shift) &&
-        !modifiers.has(BModifier::Command)) {
+    if (!modifiers.has(Modifier::shift) && !modifiers.has(Modifier::command)) {
       master_->deselect_all();
     }
-    return BView::MouseDown(where);
+    return View::mouse_down(where);
   }
 
   Row* row = shown->row;
@@ -509,7 +508,7 @@ void details::ColumnRowView::MouseDown(gfx::Point where) {
     if (event_row_ != row) {
       return;
     }
-    SetMouseEventMask(BEventMask::Pointer);
+    set_mouse_event_mask(EventMask::pointer);
   }
 
   const Clock::Time now = Clock::get_default().now();
@@ -538,26 +537,26 @@ void details::ColumnRowView::MouseDown(gfx::Point where) {
   select_on_release_ =
       row->is_selected_ &&
       master_->selection_mode_ == ListViewType::multiple_selection &&
-      !modifiers.has(BModifier::Shift) && !modifiers.has(BModifier::Command) &&
+      !modifiers.has(Modifier::shift) && !modifiers.has(Modifier::command) &&
       (master_->current_selection() != row ||
        master_->current_selection(row) != nullptr);
-  SetMouseEventMask(BEventMask::Pointer);
+  set_mouse_event_mask(EventMask::pointer);
   if (select_on_release_) {
     master_->focus_row_ = row;
     master_->anchor_row_ = row;
-    Invalidate();
+    invalidate();
     return;
   }
   master_->click_row(row, modifiers);
 }
 
-void details::ColumnRowView::MouseUp(gfx::Point where) {
+void details::ColumnRowView::mouse_up(gfx::Point where) {
   if (latch_row_ != nullptr) {
     Row* row = latch_row_;
     const bool inside = latch_pressed_;
     latch_row_ = nullptr;
     latch_pressed_ = false;
-    Invalidate();
+    invalidate();
     if (inside) {
       master_->expand_or_collapse(row, !row->is_expanded_);
     }
@@ -584,11 +583,11 @@ void details::ColumnRowView::MouseUp(gfx::Point where) {
     master_->click_row(pressed, {});
   }
 
-  BView::MouseUp(where);
+  View::mouse_up(where);
 }
 
-void details::ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                                        const Message* drag_message) {
+void details::ColumnRowView::mouse_moved(gfx::Point where, MouseTransit transit,
+                                         const Message* drag_message) {
   if (latch_row_ != nullptr) {
     const std::int32_t index = master_->visible_index_of(latch_row_);
     const bool inside =
@@ -599,7 +598,7 @@ void details::ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
             .contains(where);
     if (inside != latch_pressed_) {
       latch_pressed_ = inside;
-      Invalidate();
+      invalidate();
     }
     return;
   }
@@ -634,21 +633,22 @@ void details::ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
     }
   }
 
-  BView::MouseMoved(where, transit, drag_message);
+  View::mouse_moved(where, transit, drag_message);
 }
 
-void details::ColumnRowView::FrameResized(float new_width, float new_height) {
-  BView::FrameResized(new_width, new_height);
+void details::ColumnRowView::frame_resized(float new_width, float new_height) {
+  View::frame_resized(new_width, new_height);
   master_->fix_scroll_bars();
 }
 
 void details::ColumnRowView::message_received(Message* message) {
   // As Haiku's OutlineView: what is dropped on the rows goes to the list
   if (message->was_dropped()) {
-    master_->message_dropped(message, ConvertFromScreen(message->drop_point()));
+    master_->message_dropped(message,
+                             convert_from_screen(message->drop_point()));
     return;
   }
-  BView::message_received(message);
+  View::message_received(message);
 }
 
 void details::ColumnRowView::forget_row(const Row* row) {
@@ -680,19 +680,19 @@ void details::ColumnRowView::forget_column(const Column* column) {
 }
 
 bool details::ColumnRowView::highlighted() const {
-  return master_->IsFocus() && Window() != nullptr && Window()->IsActive();
+  return master_->is_focus() && window() != nullptr && window()->is_active();
 }
 
 // #pragma mark - ColumnScrollBar
 
-details::ColumnScrollBar::ColumnScrollBar(BView* target, BView* titles)
+details::ColumnScrollBar::ColumnScrollBar(View* target, View* titles)
     : ScrollBar(gfx::Rect{0, 0, 14, 14}, "horizontal", target, 0.0f, 0.0f,
-                BOrientation::Horizontal),
+                layout::Orientation::horizontal),
       titles_(titles) {}
 
 void details::ColumnScrollBar::value_changed(float new_value) {
   ScrollBar::value_changed(new_value);
-  titles_->ScrollTo({value(), 0});
+  titles_->scroll_to({value(), 0});
 }
 
 }  // namespace ngui::widgets

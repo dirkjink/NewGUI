@@ -21,7 +21,7 @@
 namespace ngui {
 class Handler;
 class Looper;
-class BWindow;
+class Window;
 }  // namespace ngui
 
 namespace ngui::remote::details {
@@ -51,7 +51,7 @@ void record_platform_event(Looper& looper, const Handler* target,
                            const Message& message);
 // Records the frame and scale of \a window as its events msg_window_moved and
 // msg_window_resized, on its thread.
-void record_window_state(BWindow& window, const gfx::Rect& frame, float scale);
+void record_window_state(Window& window, const gfx::Rect& frame, float scale);
 
 // \a event with what it types masked (rule T5): each character of "bytes"
 // or of an input method's "be:string" a bullet, the key code 0; keys with

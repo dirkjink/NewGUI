@@ -15,18 +15,18 @@ namespace ngui::layout::details {
 
 class ViewLayoutItem : public LayoutItem {
  public:
-  ViewLayoutItem(BView* view);
+  ViewLayoutItem(View* view);
   ~ViewLayoutItem() override;
 
   gfx::Size min_size() override;
   gfx::Size max_size() override;
   gfx::Size preferred_size() override;
-  BAlignment alignment() override;
+  layout::Alignment alignment() override;
 
   void set_explicit_min_size(gfx::Size size) override;
   void set_explicit_max_size(gfx::Size size) override;
   void set_explicit_preferred_size(gfx::Size size) override;
-  void set_explicit_alignment(BAlignment alignment) override;
+  void set_explicit_alignment(layout::Alignment alignment) override;
 
   bool is_visible() override;
   void set_visible(bool visible) override;
@@ -38,7 +38,7 @@ class ViewLayoutItem : public LayoutItem {
   void get_height_for_width(float width, float* min, float* max,
                             float* preferred) override;
 
-  BView* view() override;
+  View* view() override;
 
   void relayout(bool immediate = false) override;
 
@@ -47,7 +47,7 @@ class ViewLayoutItem : public LayoutItem {
   void ancestor_visibility_changed(bool shown) override;
 
  private:
-  BView* view_;
+  View* view_;
   bool ancestors_visible_;
 };
 

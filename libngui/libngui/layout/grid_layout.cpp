@@ -159,7 +159,7 @@ LayoutItem* GridLayout::item_at(std::int32_t column, std::int32_t row) const {
   return grid_[(std::size_t)column][(std::size_t)row];
 }
 
-LayoutItem* GridLayout::add_view(std::unique_ptr<BView> child,
+LayoutItem* GridLayout::add_view(std::unique_ptr<View> child,
                                  std::int32_t column, std::int32_t row,
                                  std::int32_t column_count,
                                  std::int32_t row_count) {
@@ -171,7 +171,7 @@ LayoutItem* GridLayout::add_view(std::unique_ptr<BView> child,
                   row_count);
 }
 
-LayoutItem* GridLayout::add_view(BView* child, std::int32_t column,
+LayoutItem* GridLayout::add_view(View* child, std::int32_t column,
                                  std::int32_t row, std::int32_t column_count,
                                  std::int32_t row_count) {
   if (!child) {
@@ -323,10 +323,10 @@ std::int32_t GridLayout::internal_count_columns() { return column_count_; }
 
 std::int32_t GridLayout::internal_count_rows() { return row_count_; }
 
-void GridLayout::get_column_row_constraints(BOrientation orientation,
+void GridLayout::get_column_row_constraints(layout::Orientation orientation,
                                             std::int32_t index,
                                             ColumnRowConstraints* constraints) {
-  if (orientation == BOrientation::Horizontal) {
+  if (orientation == layout::Orientation::horizontal) {
     constraints->min = min_column_width(index);
     constraints->max = max_column_width(index);
     constraints->weight = column_weight(index);

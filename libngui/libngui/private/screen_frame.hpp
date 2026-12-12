@@ -14,12 +14,12 @@
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/private/application_private.hpp>
 
-namespace ngui {
+namespace ngui::details {
 
 // The screen \a where is on, as Haiku's inclusive BScreen::Frame(): the
 // first screen if none contains it; without a platform a very large one.
 // Used to place menus and tooltips.
-inline compat::BRect ScreenFrameAt(gfx::Point where) {
+inline compat::BRect screen_frame_at(gfx::Point where) {
   gfx::Rect frame{0, 0, 65536, 65536};
   const details::PlatformUse use;
   if (platform::extension::Platform* platform = use.get()) {
@@ -38,4 +38,4 @@ inline compat::BRect ScreenFrameAt(gfx::Point where) {
   return compat::BRect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
 }
 
-}  // namespace ngui
+}  // namespace ngui::details

@@ -14,7 +14,7 @@ WindowDecorator::WindowDecorator(const text::TextSystem& text) : text_(text) {}
 
 WindowDecorator::~WindowDecorator() = default;
 
-void WindowDecorator::set_window_look(BWindowLook look) {
+void WindowDecorator::set_window_look(WindowLook look) {
   if (window_look_ == look) {
     return;
   }
@@ -22,9 +22,9 @@ void WindowDecorator::set_window_look(BWindowLook look) {
   state_changed(Change::window_look);
 }
 
-BWindowLook WindowDecorator::window_look() const { return window_look_; }
+WindowLook WindowDecorator::window_look() const { return window_look_; }
 
-void WindowDecorator::set_flags(BWindowFlags flags) {
+void WindowDecorator::set_flags(WindowFlags flags) {
   if (flags_ == flags) {
     return;
   }
@@ -32,22 +32,22 @@ void WindowDecorator::set_flags(BWindowFlags flags) {
   state_changed(Change::flags);
 }
 
-BWindowFlags WindowDecorator::window_flags() const { return flags_; }
+WindowFlags WindowDecorator::window_flags() const { return flags_; }
 
 bool WindowDecorator::is_closable() const {
-  return !flags_.has(BWindowFlag::NotClosable);
+  return !flags_.has(WindowFlag::not_closable);
 }
 
 bool WindowDecorator::is_zoomable() const {
-  return !flags_.has(BWindowFlag::NotZoomable);
+  return !flags_.has(WindowFlag::not_zoomable);
 }
 
 bool WindowDecorator::is_minimizable() const {
-  return !flags_.has(BWindowFlag::NotMinimizable);
+  return !flags_.has(WindowFlag::not_minimizable);
 }
 
 bool WindowDecorator::is_resizable() const {
-  return !flags_.has(BWindowFlag::NotResizable);
+  return !flags_.has(WindowFlag::not_resizable);
 }
 
 void WindowDecorator::set_title(std::string_view title) {

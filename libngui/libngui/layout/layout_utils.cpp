@@ -121,12 +121,12 @@ gfx::Size LayoutUtils::compose_size(gfx::Size size, gfx::Size layout_size) {
 }
 
 // compose_alignment
-BAlignment LayoutUtils::compose_alignment(BAlignment alignment,
-                                          BAlignment layout_alignment) {
-  if (alignment.horizontal == BHorizontalAlignment::Unset) {
+layout::Alignment LayoutUtils::compose_alignment(
+    layout::Alignment alignment, layout::Alignment layout_alignment) {
+  if (alignment.horizontal == layout::HorizontalAlignment::unset) {
     alignment.horizontal = layout_alignment.horizontal;
   }
-  if (alignment.vertical == BVerticalAlignment::Unset) {
+  if (alignment.vertical == layout::VerticalAlignment::unset) {
     alignment.vertical = layout_alignment.vertical;
   }
 
@@ -134,13 +134,13 @@ BAlignment LayoutUtils::compose_alignment(BAlignment alignment,
 }
 
 // RelativeHorizontal
-float LayoutUtils::relative_horizontal(BAlignment alignment) {
-  return alignment.RelativeHorizontal();
+float LayoutUtils::relative_horizontal(layout::Alignment alignment) {
+  return alignment.relative_horizontal();
 }
 
 // RelativeVertical
-float LayoutUtils::relative_vertical(BAlignment alignment) {
-  return alignment.RelativeVertical();
+float LayoutUtils::relative_vertical(layout::Alignment alignment) {
+  return alignment.relative_vertical();
 }
 
 }  // namespace ngui::layout
@@ -149,33 +149,33 @@ namespace ngui {
 
 // Ported from Haiku: src/kits/interface/Alignment.cpp (commit b1d497bb69),
 // which returned the enum's value for unset and full width.
-float BAlignment::RelativeHorizontal() const {
+float layout::Alignment::relative_horizontal() const {
   switch (horizontal) {
-    case BHorizontalAlignment::Left:
+    case layout::HorizontalAlignment::left:
       return 0;
-    case BHorizontalAlignment::Right:
+    case layout::HorizontalAlignment::right:
       return 1;
-    case BHorizontalAlignment::Center:
+    case layout::HorizontalAlignment::center:
       return 0.5f;
-    case BHorizontalAlignment::Unset:
+    case layout::HorizontalAlignment::unset:
       return -1;
-    case BHorizontalAlignment::UseFullWidth:
+    case layout::HorizontalAlignment::use_full_width:
       return -2;
   }
   return 0;
 }
 
-float BAlignment::RelativeVertical() const {
+float layout::Alignment::relative_vertical() const {
   switch (vertical) {
-    case BVerticalAlignment::Top:
+    case layout::VerticalAlignment::top:
       return 0;
-    case BVerticalAlignment::Bottom:
+    case layout::VerticalAlignment::bottom:
       return 1;
-    case BVerticalAlignment::Middle:
+    case layout::VerticalAlignment::middle:
       return 0.5f;
-    case BVerticalAlignment::Unset:
+    case layout::VerticalAlignment::unset:
       return -1;
-    case BVerticalAlignment::UseFullHeight:
+    case layout::VerticalAlignment::use_full_height:
       return -2;
   }
   return 0;
@@ -189,16 +189,16 @@ namespace ngui::layout {
 // This method restricts the dimensions of the resulting rectangle according
 // to the available size specified by max_size.
 gfx::Rect LayoutUtils::align_in_frame(gfx::Rect frame, gfx::Size max_size,
-                                      BAlignment alignment) {
+                                      layout::Alignment alignment) {
   // align according to the given alignment
   if (max_size.w < frame.width() &&
-      alignment.horizontal != BHorizontalAlignment::UseFullWidth) {
+      alignment.horizontal != layout::HorizontalAlignment::use_full_width) {
     frame.x0 += std::trunc((frame.width() - max_size.w) *
                            relative_horizontal(alignment));
     frame.x1 = frame.x0 + max_size.w;
   }
   if (max_size.h < frame.height() &&
-      alignment.vertical != BVerticalAlignment::UseFullHeight) {
+      alignment.vertical != layout::VerticalAlignment::use_full_height) {
     frame.y0 += std::trunc((frame.height() - max_size.h) *
                            relative_vertical(alignment));
     frame.y1 = frame.y0 + max_size.h;
@@ -208,38 +208,38 @@ gfx::Rect LayoutUtils::align_in_frame(gfx::Rect frame, gfx::Size max_size,
 }
 
 // AlignInFrame
-void LayoutUtils::align_in_frame(BView* view, gfx::Rect frame) {
-  gfx::Size max_size = view->MaxSize();
-  BAlignment alignment = view->LayoutAlignment();
-  if (view->HasHeightForWidth()) {
+void LayoutUtils::align_in_frame(View* view, gfx::Rect frame) {
+  gfx::Size max_size = view->max_size();
+  layout::Alignment alignment = view->layout_alignment();
+  if (view->has_height_for_width()) {
     // The view has height for width, so we do the horizontal alignment
     // ourselves and restrict the height max constraint respectively.
     if (max_size.w < frame.width() &&
-        alignment.horizontal != BHorizontalAlignment::UseFullWidth) {
+        alignment.horizontal != layout::HorizontalAlignment::use_full_width) {
       const float offset = std::floor((frame.width() - max_size.w) *
                                       relative_horizontal(alignment));
       frame.x0 += offset;
       frame.x1 = frame.x0 + max_size.w;
     }
-    alignment.horizontal = BHorizontalAlignment::UseFullWidth;
+    alignment.horizontal = layout::HorizontalAlignment::use_full_width;
     float min_height;
     float max_height;
     float preferred_height;
-    view->GetHeightForWidth(frame.width(), &min_height, &max_height,
-                            &preferred_height);
+    view->get_height_for_width(frame.width(), &min_height, &max_height,
+                               &preferred_height);
     frame.y1 = frame.y0 + std::max(frame.height(), min_height);
     max_size.h = min_height;
   }
   frame = align_in_frame(frame, max_size, alignment);
-  view->MoveTo(frame.left_top());
-  view->ResizeTo(frame.width(), frame.height());
+  view->move_to(frame.left_top());
+  view->resize_to(frame.width(), frame.height());
 }
 
 // AlignOnRect
 // This method, unlike align_in_frame(), provides the possibility to return
 // a rectangle with dimensions greater than the available size.
 gfx::Rect LayoutUtils::align_on_rect(gfx::Rect rect, gfx::Size size,
-                                     BAlignment alignment) {
+                                     layout::Alignment alignment) {
   rect.x0 +=
       std::trunc((rect.width() - size.w) * relative_horizontal(alignment));
   rect.y0 +=
@@ -345,7 +345,7 @@ std::string class_name(const T& object) {
     return result;
   }
 #endif
-  // MSVC: "class ngui::BView"
+  // MSVC: "class ngui::View"
   std::string result = name;
   for (const std::string_view prefix : {"class ", "struct "}) {
     if (result.starts_with(prefix)) {
@@ -369,7 +369,7 @@ std::string sizes(const std::string& indent, gfx::Rect frame, gfx::Size min,
 void dump_item(LayoutItem* item, int level, bool is_view_layout,
                std::string& output);
 
-void dump_view(BView* view, int level, std::string& output) {
+void dump_view(View* view, int level, std::string& output) {
   const std::string indent(static_cast<std::size_t>(level) * 4, ' ');
   if (view == nullptr) {
     output += indent + "<null view>\n";
@@ -379,17 +379,17 @@ void dump_view(BView* view, int level, std::string& output) {
   output += std::format("{}view {} ({} {}):\n", indent,
                         static_cast<const void*>(view), class_name(*view),
                         view->name());
-  output += sizes(indent, view->Frame(), view->MinSize(), view->MaxSize(),
-                  view->PreferredSize());
+  output += sizes(indent, view->frame(), view->min_size(), view->max_size(),
+                  view->preferred_size());
 
-  if (Layout* layout = view->GetLayout()) {
+  if (Layout* layout = view->get_layout()) {
     dump_item(layout, level, true, output);
     return;
   }
 
-  for (std::int32_t i = 0; i < view->CountChildren(); i++) {
+  for (std::int32_t i = 0; i < view->count_children(); i++) {
     output += indent + "    ---\n";
-    dump_view(view->ChildAt(i), level + 1, output);
+    dump_view(view->child_at(i), level + 1, output);
   }
 }
 
@@ -430,7 +430,7 @@ void dump_item(LayoutItem* item, int level, bool is_view_layout,
 
 }  // namespace
 
-/* static*/ std::string LayoutUtils::get_layout_tree_dump(BView* view) {
+/* static*/ std::string LayoutUtils::get_layout_tree_dump(View* view) {
   std::string result;
   dump_view(view, 0, result);
   return result;

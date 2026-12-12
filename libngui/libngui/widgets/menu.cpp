@@ -11,7 +11,7 @@
  * - The menu owns its items; remove_item() gives them back.
  * - Item frames are Haiku's inclusive rectangles and the cached preferred
  *   size is Haiku's (pixels - 1); the public sizes are pixel counts.
- * - Draw() lays the items out first if needed and draws them (Haiku
+ * - draw() lays the items out first if needed and draws them (Haiku
  *   invalidated and drew in the next update).
  * - A submenu is shown in a popup of its menu bar's window (W3b: popups
  *   belong to the window, MenuFrame instead of BMenuWindow); while shown,
@@ -165,21 +165,21 @@ bool choose_trigger(std::string_view title, std::int32_t& index,
 // #pragma mark - Menu
 
 Menu::Menu(std::string_view name, MenuLayout layout)
-    : BView({0, 0, 0, 0}, name, kFollowLeftTop, BViewFlag::WillDraw),
+    : View({0, 0, 0, 0}, name, follow_left_top, ViewFlag::will_draw),
       layout_(layout) {
   init_data();
 }
 
 Menu::Menu(std::string_view name, float /* width*/, float /* height*/)
-    : BView({0, 0, 0, 0}, name, kFollowLeftTop, BViewFlag::WillDraw),
+    : View({0, 0, 0, 0}, name, follow_left_top, ViewFlag::will_draw),
       layout_(MenuLayout::in_matrix) {
   // NewGUI: as in Haiku, the size comes from the items' frames.
   init_data();
 }
 
-Menu::Menu(gfx::Rect frame, std::string_view name, BResizingMode resizing_mode,
-           BViewFlags flags, MenuLayout layout, bool resize_to_fit)
-    : BView(frame, name, resizing_mode, flags),
+Menu::Menu(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
+           ViewFlags flags, MenuLayout layout, bool resize_to_fit)
+    : View(frame, name, resizing_mode, flags),
       layout_(layout),
       resize_to_fit_(resize_to_fit) {
   init_data();
@@ -194,8 +194,8 @@ Menu::~Menu() {
   }
 }
 
-void Menu::AttachedToWindow() {
-  BView::AttachedToWindow();
+void Menu::attached_to_window() {
+  View::attached_to_window();
 
   // a menu bar's dynamic items come when it is attached (a menu's before
   // it opens, in show_menu())
@@ -206,7 +206,7 @@ void Menu::AttachedToWindow() {
   // NewGUI: a stand-alone pop-up menu, shown in a popup of the window,
   // does not install its shortcuts there (Haiku: in its own menu window).
   if (superitem() == nullptr && !standalone_) {
-    install(Window());
+    install(window());
   }
 
   use_cached_menu_layout_ = false;
@@ -214,15 +214,15 @@ void Menu::AttachedToWindow() {
   relayout_if_needed();
 }
 
-void Menu::DetachedFromWindow() {
-  BView::DetachedFromWindow();
+void Menu::detached_from_window() {
+  View::detached_from_window();
 
   if (superitem() == nullptr && !standalone_) {
     uninstall();
   }
 }
 
-void Menu::Draw(look::DrawContext& context) {
+void Menu::draw(look::DrawContext& context) {
   // NewGUI: lay out and draw in the same pass.
   (void)relayout_if_needed();
 
@@ -230,45 +230,45 @@ void Menu::Draw(look::DrawContext& context) {
   draw_items(context);
 }
 
-gfx::Size Menu::MinSize() {
+gfx::Size Menu::min_size() {
   validate_preferred_size();
 
   gfx::Size size =
-      (GetLayout() != nullptr ? GetLayout()->min_size()
-                              : gfx::Size{preferred_.w + 1, preferred_.h + 1});
+      (get_layout() != nullptr ? get_layout()->min_size()
+                               : gfx::Size{preferred_.w + 1, preferred_.h + 1});
 
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
 
-gfx::Size Menu::MaxSize() {
+gfx::Size Menu::max_size() {
   validate_preferred_size();
 
   gfx::Size size =
-      (GetLayout() != nullptr ? GetLayout()->max_size()
-                              : gfx::Size{preferred_.w + 1, preferred_.h + 1});
+      (get_layout() != nullptr ? get_layout()->max_size()
+                               : gfx::Size{preferred_.w + 1, preferred_.h + 1});
 
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_max_size(), size);
 }
 
-gfx::Size Menu::PreferredSize() {
+gfx::Size Menu::preferred_size() {
   validate_preferred_size();
 
   gfx::Size size =
-      (GetLayout() != nullptr ? GetLayout()->preferred_size()
-                              : gfx::Size{preferred_.w + 1, preferred_.h + 1});
+      (get_layout() != nullptr ? get_layout()->preferred_size()
+                               : gfx::Size{preferred_.w + 1, preferred_.h + 1});
 
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
 
-void Menu::SetFont(const text::Font& font, text::FontModeFlags mode) {
-  BView::SetFont(font, mode);
+void Menu::set_font(const text::Font& font, text::FontModeFlags mode) {
+  View::set_font(font, mode);
   // the items' sizes follow the font (Haiku: InvalidateLayout())
   use_cached_menu_layout_ = false;
-  InvalidateLayout();
-  Invalidate();
+  invalidate_layout();
+  invalidate();
 }
 
-void Menu::GetPreferredSize(float* width, float* height) {
+void Menu::get_preferred_size(float* width, float* height) {
   validate_preferred_size();
 
   // NewGUI: pixel counts
@@ -281,16 +281,16 @@ void Menu::GetPreferredSize(float* width, float* height) {
   }
 }
 
-void Menu::DoLayout() {
+void Menu::do_layout() {
   // If the user set a layout, we let the base class version call its
   // hook.
-  if (GetLayout() != nullptr) {
-    BView::DoLayout();
+  if (get_layout() != nullptr) {
+    View::do_layout();
     return;
   }
 
   if (relayout_if_needed()) {
-    Invalidate();
+    invalidate();
   }
 }
 
@@ -312,10 +312,10 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, std::int32_t index) {
     return false;
   }
 
-  InvalidateLayout();
-  if (Window() != nullptr && !Window()->IsHidden()) {
+  invalidate_layout();
+  if (window() != nullptr && !window()->is_hidden()) {
     layout_items(index);
-    Invalidate();
+    invalidate();
   }
 
   return true;
@@ -338,9 +338,9 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame) {
     return false;
   }
 
-  if (Window() != nullptr && !Window()->IsHidden()) {
+  if (window() != nullptr && !window()->is_hidden()) {
     layout_items(index);
-    Invalidate();
+    invalidate();
   }
 
   return true;
@@ -402,7 +402,7 @@ std::unique_ptr<MenuItem> Menu::remove_item(std::int32_t index) {
 bool Menu::remove_items(std::int32_t index, std::int32_t count) {
   // NewGUI: a menu bar's menus close before its items leave (see
   // remove_item_at()), and the range is taken from the items left after
-  // MenusEnded(), which may destroy the bar or change its items
+  // menus_ended(), which may destroy the bar or change its items
   if (auto* bar = dynamic_cast<MenuBar*>(this);
       bar != nullptr && !bar->restore_overflow_for_change()) {
     return false;
@@ -531,7 +531,7 @@ void Menu::set_enabled(bool enable) {
     superitem_->set_enabled(enable);
   }
 
-  Invalidate();
+  invalidate();
 }
 
 void Menu::set_radio_mode(bool on) {
@@ -543,7 +543,7 @@ void Menu::set_radio_mode(bool on) {
 
 void Menu::set_triggers_enabled(bool enable) {
   trigger_enabled_ = enable;
-  Invalidate();
+  invalidate();
 }
 
 void Menu::set_max_content_width(float width) { max_content_width_ = width; }
@@ -621,7 +621,7 @@ void Menu::get_item_margins(float* left, float* top, float* right,
   }
 }
 
-MenuLayout Menu::Layout() const { return layout_; }
+MenuLayout Menu::layout() const { return layout_; }
 
 void Menu::draw_background(look::DrawContext& context) {
   const gfx::Color base = context.palette.get(look::ColorRole::menu_background);
@@ -630,30 +630,30 @@ void Menu::draw_background(look::DrawContext& context) {
     flags |= look::ControlState::disabled;
   }
 
-  if (IsFocus()) {
+  if (is_focus()) {
     flags |= look::ControlState::focused;
   }
 
-  gfx::Rect rect = Bounds();
+  gfx::Rect rect = bounds();
   look::BorderFlags borders = look::Border::left | look::Border::right;
   // The popup case kept apart from Haiku's else.
   // NOLINTNEXTLINE(bugprone-branch-clone)
-  if (dynamic_cast<details::MenuFrame*>(Parent()) != nullptr) {
+  if (dynamic_cast<details::MenuFrame*>(parent()) != nullptr) {
     // NewGUI: in its popup, which it fills (Haiku: in its menu window)
     borders |= look::Border::top | look::Border::bottom;
-  } else if (Window() != nullptr && Parent() != nullptr) {
-    if (Parent()->Frame().y0 == Window()->Bounds().y0) {
+  } else if (window() != nullptr && parent() != nullptr) {
+    if (parent()->frame().y0 == window()->bounds().y0) {
       borders |= look::Border::top;
     }
 
-    if (Parent()->Frame().y1 == Window()->Bounds().y1) {
+    if (parent()->frame().y1 == window()->bounds().y1) {
       borders |= look::Border::bottom;
     }
   } else {
     borders |= look::Border::top | look::Border::bottom;
   }
 
-  Look().draw_menu_background(context, rect, base, flags, borders);
+  look().draw_menu_background(context, rect, base, flags, borders);
 }
 
 void Menu::draw_items(look::DrawContext& context) {
@@ -676,10 +676,10 @@ void Menu::sort_items(int (*compare)(const MenuItem*, const MenuItem*)) {
                      return compare(a.get(), b.get()) < 0;
                    });
 
-  InvalidateLayout();
-  if (Window() != nullptr && !Window()->IsHidden()) {
+  invalidate_layout();
+  if (window() != nullptr && !window()->is_hidden()) {
     layout_items(0);
-    Invalidate();
+    invalidate();
   }
 }
 
@@ -691,10 +691,10 @@ bool Menu::swap_items(std::int32_t index_a, std::int32_t index_b) {
   std::swap(items_[static_cast<std::size_t>(index_a)],
             items_[static_cast<std::size_t>(index_b)]);
 
-  InvalidateLayout();
-  if (Window() != nullptr && !Window()->IsHidden()) {
+  invalidate_layout();
+  if (window() != nullptr && !window()->is_hidden()) {
     layout_items(std::min(index_a, index_b));
-    Invalidate();
+    invalidate();
   }
 
   return true;
@@ -710,16 +710,16 @@ bool Menu::move_item(std::int32_t index_from, std::int32_t index_to) {
   items_.erase(items_.begin() + index_from);
   items_.insert(items_.begin() + index_to, std::move(item));
 
-  InvalidateLayout();
-  if (Window() != nullptr && !Window()->IsHidden()) {
+  invalidate_layout();
+  if (window() != nullptr && !window()->is_hidden()) {
     layout_items(std::min(index_from, index_to));
-    Invalidate();
+    invalidate();
   }
 
   return true;
 }
 
-void Menu::LayoutInvalidated(bool /* descendants*/) {
+void Menu::layout_invalidated(bool /* descendants*/) {
   use_cached_menu_layout_ = false;
   preferred_ = {layout::size_unset, layout::size_unset};
 }
@@ -729,14 +729,14 @@ void Menu::LayoutInvalidated(bool /* descendants*/) {
 void Menu::init_data() {
   // NewGUI: the look's margins (18.16; Haiku's by default)
   const look::Insets margins =
-      Look().menu_item_margins(text::TextSystem::get_default());
+      look().menu_item_margins(text::TextSystem::get_default());
   pad_ = {margins.left, margins.top, margins.right, margins.bottom};
 
-  last_resizing_mode_ = ResizingMode();
+  last_resizing_mode_ = resizing_mode();
 
   // Haiku: the low color is the menu background, the view color
   // transparent.
-  SetViewColor(std::nullopt);
+  set_view_color(std::nullopt);
 }
 
 bool Menu::insert_item(std::unique_ptr<MenuItem> item, std::int32_t index) {
@@ -754,11 +754,11 @@ bool Menu::insert_item(std::unique_ptr<MenuItem> item, std::int32_t index) {
 
   // install the item on the supermenu's window
   // or onto our window, if we are a root menu
-  BWindow* window = nullptr;
+  Window* window = nullptr;
   if (superitem() != nullptr) {
     window = superitem()->window_;
   } else {
-    window = Window();
+    window = this->window();
   }
 
   if (window != nullptr) {
@@ -775,7 +775,7 @@ std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index) {
   }
 
   // NewGUI: a menu bar's item leaves with its submenu, which the overflow
-  // menu may have borrowed. Its menus close first; MenusEnded() may then
+  // menu may have borrowed. Its menus close first; menus_ended() may then
   // have destroyed the bar or changed its items: the item is looked up
   // again by its serial (nullptr if it is gone). Not by its pointer: a
   // new item may have its address.
@@ -808,10 +808,10 @@ std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index) {
   item->uninstall();
   item->set_super(nullptr);
 
-  InvalidateLayout();
-  if (Window() != nullptr) {
+  invalidate_layout();
+  if (window() != nullptr) {
     layout_items(0);
-    Invalidate();
+    invalidate();
   }
 
   return item;
@@ -836,13 +836,13 @@ void Menu::layout_items(std::int32_t index) {
 
   // NewGUI: pixel counts
   if (resize_to_fit_) {
-    auto* menu_frame = dynamic_cast<details::MenuFrame*>(Parent());
+    auto* menu_frame = dynamic_cast<details::MenuFrame*>(parent());
     if (menu_frame != nullptr && menu_frame->has_scrollers()) {
       // NewGUI: between the scrollers the menu keeps its height
-      ResizeTo(width + 1, Bounds().height());
+      resize_to(width + 1, bounds().height());
       menu_frame->content_resized(height + 1);
     } else {
-      ResizeTo(width + 1, height + 1);
+      resize_to(width + 1, height + 1);
     }
   }
 
@@ -856,9 +856,9 @@ void Menu::layout_items(std::int32_t index) {
 
 gfx::Size Menu::validate_preferred_size() {
   if (preferred_.w == layout::size_unset ||
-      ResizingMode() != last_resizing_mode_) {
+      resizing_mode() != last_resizing_mode_) {
     compute_layout(0, true, false, nullptr, nullptr);
-    ResetLayoutInvalidation();
+    reset_layout_invalidation();
   }
 
   return preferred_;
@@ -870,7 +870,7 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
   // Recalculate only the needed items,
   // not the whole layout every time
 
-  last_resizing_mode_ = ResizingMode();
+  last_resizing_mode_ = resizing_mode();
 
   // Haiku's inclusive rectangle
   gfx::Rect frame{0, 0, 0, 0};
@@ -880,7 +880,7 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
       gfx::Rect parent_frame;
       const gfx::Rect* override_frame = nullptr;
       if (dynamic_cast<details::MenuFieldBar*>(supermenu()) != nullptr) {
-        const gfx::Rect bounds = supermenu()->Bounds();
+        const gfx::Rect bounds = supermenu()->bounds();
         parent_frame = {0, 0, bounds.width() - 1, bounds.height() - 1};
         override_frame = &parent_frame;
       }
@@ -901,15 +901,15 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
   // change width depending on resize mode
   // NewGUI: Haiku's widths (pixels - 1)
   gfx::Size size;
-  if (ResizingMode().horizontal == BHorizontalFollow::LeftRight) {
+  if (resizing_mode().horizontal == HorizontalFollow::left_right) {
     if (dynamic_cast<details::MenuFieldBar*>(this) != nullptr) {
-      size.w = Bounds().width() - 1 - pad_.x1;
-    } else if (Parent() != nullptr) {
-      size.w = Parent()->Frame().width() - 1;
-    } else if (Window() != nullptr) {
-      size.w = Window()->Frame().width() - 1;
+      size.w = bounds().width() - 1 - pad_.x1;
+    } else if (parent() != nullptr) {
+      size.w = parent()->frame().width() - 1;
+    } else if (window() != nullptr) {
+      size.w = window()->frame().width() - 1;
     } else {
-      size.w = Bounds().width() - 1;
+      size.w = bounds().width() - 1;
     }
   } else {
     size.w = frame.x1 - frame.x0;
@@ -953,8 +953,8 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
   }
 
   const float font_size =
-      _OwnFont() != nullptr
-          ? _OwnFont()->size()
+      own_font() != nullptr
+          ? own_font()->size()
           : text::TextSystem::get_default().font_size(text::FontRole::plain);
 
   // Loop over all items to set their top, bottom and left coordinates,
@@ -968,19 +968,19 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
 
     if (item->modifiers_.raw() != 0 && item->shortcut_ != 0) {
       width += font_size;
-      if (item->modifiers_.has(BModifier::Command)) {
+      if (item->modifiers_.has(Modifier::command)) {
         command = true;
       }
 
-      if (item->modifiers_.has(BModifier::Control)) {
+      if (item->modifiers_.has(Modifier::control)) {
         control = true;
       }
 
-      if (item->modifiers_.has(BModifier::Shift)) {
+      if (item->modifiers_.has(Modifier::shift)) {
         shift = true;
       }
 
-      if (item->modifiers_.has(BModifier::Option)) {
+      if (item->modifiers_.has(Modifier::option)) {
         option = true;
       }
     }
@@ -1041,8 +1041,8 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
 
 void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
                               bool move_items, gfx::Rect& frame) {
-  const text::FontHeight fh =
-      detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
+  const text::FontHeight fh = ngui::details::ViewText::height(
+      own_font(), text::TextSystem::get_default());
   frame = {0.0f, 0.0f, 0.0f,
            std::ceil(fh.ascent + fh.descent + pad_.y0 + pad_.y1)};
 
@@ -1069,7 +1069,7 @@ void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
   if (best_fit) {
     frame.x1 = std::ceil(frame.x1);
   } else {
-    frame.x1 = Bounds().width() - 1;
+    frame.x1 = bounds().width() - 1;
   }
 }
 
@@ -1087,8 +1087,8 @@ void Menu::compute_matrix_layout(gfx::Rect& frame) {
 }
 
 void Menu::cache_font_info() {
-  const text::FontHeight fh =
-      detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
+  const text::FontHeight fh = ngui::details::ViewText::height(
+      own_font(), text::TextSystem::get_default());
   ascent_ = fh.ascent;
   descent_ = fh.descent;
   font_height_ = std::ceil(fh.ascent + fh.descent + fh.leading);
@@ -1108,7 +1108,7 @@ void Menu::item_marked(MenuItem* item) {
   }
 }
 
-void Menu::install(BWindow* target) {
+void Menu::install(Window* target) {
   for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->install(target);
   }
@@ -1152,30 +1152,30 @@ gfx::Point Menu::screen_location() {
 
   // NewGUI: a menu without supermenu opens where it is (Haiku: debugger())
   if (super_menu == nullptr || super_item == nullptr) {
-    return ConvertToScreen({0, 0});
+    return convert_to_screen({0, 0});
   }
 
   // Haiku's RightTop() + (1, 1) and LeftBottom() + (1, 1) of the inclusive
   // frame
   const gfx::Rect frame = super_item->frame();
   gfx::Point point;
-  if (super_menu->Layout() == MenuLayout::in_column) {
+  if (super_menu->layout() == MenuLayout::in_column) {
     point = {frame.x1, frame.y0 + 1};
   } else {
     point = {frame.x0 + 1, frame.y1};
   }
 
-  return super_menu->ConvertToScreen(point);
+  return super_menu->convert_to_screen(point);
 }
 
 gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   // Ported from Haiku's _CalcFrame() with inclusive rectangles. NewGUI:
   // no frameShiftedLeft yet.
   using compat::BRect;
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   BRect frame(where.x, where.y, where.x + bounds.width() - 1,
               where.y + bounds.height() - 1);
-  const BRect screen_frame = ScreenFrameAt(where);
+  const BRect screen_frame = ngui::details::screen_frame_at(where);
 
   Menu* super_menu = supermenu();
   MenuItem* super_item = superitem();
@@ -1193,7 +1193,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   if (in_menu_field) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const float wider =
-        pad_.x0 - Look().look::ControlLook::menu_item_margins(text).left;
+        pad_.x0 - look().look::ControlLook::menu_item_margins(text).left;
     frame.OffsetBy(-8.0f - wider, 0.0f);
   }
 
@@ -1210,7 +1210,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
     } else if (frame.left < screen_frame.left) {
       frame.OffsetBy(-frame.left, 0);
     }
-  } else if (super_menu->Layout() == MenuLayout::in_column) {
+  } else if (super_menu->layout() == MenuLayout::in_column) {
     const gfx::Rect item_frame = super_item->frame();
     if (frame.right > screen_frame.right) {
       frame.OffsetBy(-(item_frame.width() - 1) - frame.Width() - 2, 0);
@@ -1251,17 +1251,17 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   return compat::FromBRect(frame);
 }
 
-BWindow* Menu::root_window() const {
+Window* Menu::root_window() const {
   // The window of the menu bar (or menu) at the top of the hierarchy.
   const Menu* menu = this;
   while (menu->supermenu() != nullptr) {
     menu = menu->supermenu();
   }
-  return menu->Window();
+  return menu->window();
 }
 
-bool Menu::show_menu(bool select_first_item, BWindow* window) {
-  if (popup_ != nullptr || Window() != nullptr) {
+bool Menu::show_menu(bool select_first_item, Window* window) {
+  if (popup_ != nullptr || this->window() != nullptr) {
     return false;
   }
 
@@ -1280,8 +1280,8 @@ bool Menu::show_menu(bool select_first_item, BWindow* window) {
   }
 
   if (super_ != nullptr) {
-    const gfx::Rect bounds = super_->Bounds();
-    const gfx::Point origin = super_->ConvertToScreen({bounds.x0, bounds.y0});
+    const gfx::Rect bounds = super_->bounds();
+    const gfx::Point origin = super_->convert_to_screen({bounds.x0, bounds.y0});
     superbounds_ = {origin.x, origin.y, origin.x + bounds.width(),
                     origin.y + bounds.height()};
   }
@@ -1297,10 +1297,10 @@ bool Menu::show_menu(bool select_first_item, BWindow* window) {
   relayout_if_needed();
   if (count_items() == 0) {
     // room for "<empty>"
-    const float width = detail::ViewText::Width(
-        _OwnFont(), text::TextSystem::get_default(), "<empty>");
-    ResizeTo(std::ceil(width + pad_.x0 + pad_.x1) + 1,
-             font_height_ + pad_.y0 + pad_.y1 + 1);
+    const float width = ngui::details::ViewText::width(
+        own_font(), text::TextSystem::get_default(), "<empty>");
+    resize_to(std::ceil(width + pad_.x0 + pad_.x1) + 1,
+              font_height_ + pad_.y0 + pad_.y1 + 1);
   }
 
   bool scroll = false;
@@ -1311,12 +1311,13 @@ bool Menu::show_menu(bool select_first_item, BWindow* window) {
   if (scroll) {
     // Resize the window to fit the screen without overflowing the
     // frame, and attach scrollers.
-    frame = frame & compat::FromBRect(ScreenFrameAt(screen_location()));
+    frame = frame & compat::FromBRect(
+                        ngui::details::screen_frame_at(screen_location()));
   }
   // Haiku's border of B_BORDERED_WINDOW_LOOK around the menu, 1 pixel.
   // NewGUI (18.16): none where the look rounds menus; it draws their edge
   // itself (DrawMenuBackground()), and the border would lie around it.
-  const float border = window->Look().menu_corner_radius() > 0 ? 0.0f : 1.0f;
+  const float border = window->look().menu_corner_radius() > 0 ? 0.0f : 1.0f;
   auto popup = std::make_unique<details::MenuFrame>(
       gfx::Rect{frame.x0 - border, frame.y0 - border, frame.x1 + border,
                 frame.y1 + border},
@@ -1326,8 +1327,8 @@ bool Menu::show_menu(bool select_first_item, BWindow* window) {
                                    ? std::unique_ptr<Menu>(this)
                                    : std::move(superitem->owned_submenu_);
   standalone_ = standalone;
-  MoveTo({border, border});
-  popup->AddChild(std::move(self));
+  move_to({border, border});
+  popup->add_child(std::move(self));
   if (scroll) {
     float item_height = 0;
     item_at(0)->get_content_size(nullptr, &item_height);
@@ -1341,14 +1342,14 @@ bool Menu::show_menu(bool select_first_item, BWindow* window) {
         (void)menu_frame->try_scroll_to(selected_item->frame().y0);
       } else {
         const gfx::Point point =
-            ConvertToScreen({0, selected_item->frame().y0});
-        const gfx::Point super_point = this->supermenu()->ConvertToScreen(
+            convert_to_screen({0, selected_item->frame().y0});
+        const gfx::Point super_point = this->supermenu()->convert_to_screen(
             {0, this->superitem()->frame().y0});
         (void)menu_frame->try_scroll_to(point.y - super_point.y);
       }
     }
   }
-  popup_ = window->OpenPopup(std::move(popup));
+  popup_ = window->open_popup(std::move(popup));
 
   if (select_first_item) {
     select_item(item_at(0), false);
@@ -1366,14 +1367,14 @@ void Menu::hide_menu() {
     select_item(nullptr);
   }
 
-  BWindow* window = Window();
-  BView* popup = popup_;
+  Window* window = this->window();
+  View* popup = popup_;
   popup_ = nullptr;
 
   // back to the superitem (or the owner), then the popup closes;
   // unscrolled (Haiku's DetachScrollers())
-  ScrollTo({0, 0});
-  std::unique_ptr<BView> self = popup->RemoveChild(this);
+  scroll_to({0, 0});
+  std::unique_ptr<View> self = popup->remove_child(this);
   if (standalone_) {
     (void)self.release();
   } else if (superitem_ != nullptr) {
@@ -1381,7 +1382,7 @@ void Menu::hide_menu() {
   }
   standalone_ = false;
   if (window != nullptr) {
-    (void)window->ClosePopup(popup);
+    (void)window->close_popup(popup);
   }
 }
 
@@ -1428,7 +1429,7 @@ void Menu::select_item(MenuItem* item, bool show_submenu,
 MenuItem* Menu::hit_test_items(gfx::Point where) const {
   // if the point doesn't lie within the menu's
   // bounds, bail out immediately
-  if (!Bounds().contains(where)) {
+  if (!bounds().contains(where)) {
     return nullptr;
   }
 
@@ -1454,16 +1455,16 @@ MenuItem* Menu::hit_test_items(gfx::Point where) const {
 // #pragma mark - MenuFrame
 
 details::MenuFrame::MenuFrame(gfx::Rect frame, Menu* menu, float border)
-    : BView(frame, "menu frame", kFollowAll, BViewFlag::WillDraw),
+    : View(frame, "menu frame", follow_all, ViewFlag::will_draw),
       menu_(menu),
       border_(border) {
-  // NewGUI: the menu background is filled in Draw(), where it knows
+  // NewGUI: the menu background is filled in draw(), where it knows
   // whether a material lies behind the menu (18.20)
-  SetViewColor(std::nullopt);
+  set_view_color(std::nullopt);
 }
 
-void details::MenuFrame::Draw(look::DrawContext& context) {
-  const gfx::Rect bounds = Bounds();
+void details::MenuFrame::draw(look::DrawContext& context) {
+  const gfx::Rect bounds = this->bounds();
   // Haiku's view color, the menu background; with a material behind the
   // menu (18.20) only the look's tint, once, where the menu draws it
   if (!context.materials) {
@@ -1474,18 +1475,18 @@ void details::MenuFrame::Draw(look::DrawContext& context) {
   if (menu_ != nullptr && menu_->count_items() == 0) {
     // Haiku's BMenuFrame: an empty menu shows "<empty>", disabled
     gfx::Rect rect = bounds;
-    Look().draw_menu_background(
+    look().draw_menu_background(
         context, rect, context.palette.get(look::ColorRole::menu_background));
     float left, top;
     menu_->get_item_margins(&left, &top, nullptr, nullptr);
     const text::FontHeight height =
-        detail::ViewText::Height(menu_->_OwnFont(), context.text);
+        ngui::details::ViewText::height(menu_->own_font(), context.text);
     const compat::rgb_color disabled = compat::tint_color(
         compat::ToRgbColor(
             context.palette.get(look::ColorRole::menu_background)),
         compat::B_DISABLED_LABEL_TINT);
-    const text::ShapedText shaped =
-        detail::ViewText::Shape(menu_->_OwnFont(), context.text, "<empty>");
+    const text::ShapedText shaped = ngui::details::ViewText::shape(
+        menu_->own_font(), context.text, "<empty>");
     shaped.draw(context.canvas, {border_ + left, border_ + top + height.ascent},
                 gfx::Paint{.color = compat::ToColor(disabled)});
   }
@@ -1516,22 +1517,22 @@ void details::MenuFrame::attach_scrollers() {
     return;
   }
 
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const float width = bounds.width() - 2 * border_;
   const float height = bounds.height() - 2 * border_;
 
   value_ = 0;
   limit_ = std::max(
-      menu_->Bounds().height() - (height - 2 * details::menu_scroller_height),
+      menu_->bounds().height() - (height - 2 * details::menu_scroller_height),
       0.0f);
 
   upper_scroller_ = static_cast<details::MenuScroller*>(
-      AddChild(std::make_unique<details::MenuScroller>(
+      add_child(std::make_unique<details::MenuScroller>(
           gfx::Rect{border_, border_, border_ + width,
                     border_ + details::menu_scroller_height},
           true)));
   lower_scroller_ = static_cast<details::MenuScroller*>(
-      AddChild(std::make_unique<details::MenuScroller>(
+      add_child(std::make_unique<details::MenuScroller>(
           gfx::Rect{border_, border_ + height - details::menu_scroller_height,
                     border_ + width, border_ + height},
           false)));
@@ -1539,8 +1540,8 @@ void details::MenuFrame::attach_scrollers() {
   upper_scroller_->set_enabled(value_ > 0);
   lower_scroller_->set_enabled(value_ < limit_);
 
-  menu_->MoveTo({border_, border_ + details::menu_scroller_height});
-  menu_->ResizeTo(width, height - 2 * details::menu_scroller_height);
+  menu_->move_to({border_, border_ + details::menu_scroller_height});
+  menu_->resize_to(width, height - 2 * details::menu_scroller_height);
 }
 
 void details::MenuFrame::content_resized(float height) {
@@ -1549,7 +1550,7 @@ void details::MenuFrame::content_resized(float height) {
     return;
   }
 
-  const float new_limit = std::max(height - menu_->Bounds().height(), 0.0f);
+  const float new_limit = std::max(height - menu_->bounds().height(), 0.0f);
   if (value_ > new_limit) {
     scroll_items_by(new_limit - value_);
   }
@@ -1566,9 +1567,9 @@ bool details::MenuFrame::check_for_scrolling(gfx::Point screen) {
 
   // Haiku's _Scroll(), without its snooze(5000): the tracking asks for a
   // tick instead.
-  const gfx::Point cursor = ConvertFromScreen(screen);
-  const gfx::Rect lower_frame = lower_scroller_->Frame();
-  const gfx::Rect upper_frame = upper_scroller_->Frame();
+  const gfx::Point cursor = convert_from_screen(screen);
+  const gfx::Rect lower_frame = lower_scroller_->frame();
+  const gfx::Rect upper_frame = upper_scroller_->frame();
 
   std::int32_t delta = 0;
   if (lower_scroller_->is_enabled() && lower_frame.contains(cursor)) {
@@ -1615,7 +1616,7 @@ void details::MenuFrame::get_steps(float* small_step, float* large_step) const {
   if (large_step != nullptr) {
     // Haiku: the menu frame's inclusive height less a small step
     if (has_scrollers()) {
-      *large_step = menu_->Bounds().height() - 1 - scroll_step_;
+      *large_step = menu_->bounds().height() - 1 - scroll_step_;
     } else {
       *large_step = scroll_step_ * 2;
     }
@@ -1627,7 +1628,7 @@ void details::MenuFrame::scroll_to_show(float top, float bottom) {
     return;
   }
 
-  const float visible = menu_->Bounds().height();
+  const float visible = menu_->bounds().height();
   if (top < value_) {
     (void)try_scroll_to(top);
   } else if (bottom > value_ + visible) {
@@ -1643,11 +1644,11 @@ void details::MenuFrame::scroll_items_by(float step) {
 
     if (value_ + step >= limit_) {
       // If we reached the limit, only scroll to the end
-      menu_->ScrollBy(0, limit_ - value_);
+      menu_->scroll_by(0, limit_ - value_);
       value_ = limit_;
       lower_scroller_->set_enabled(false);
     } else {
-      menu_->ScrollBy(0, step);
+      menu_->scroll_by(0, step);
       value_ += step;
     }
   } else if (step < 0) {
@@ -1656,11 +1657,11 @@ void details::MenuFrame::scroll_items_by(float step) {
     }
 
     if (value_ + step <= 0) {
-      menu_->ScrollBy(0, -value_);
+      menu_->scroll_by(0, -value_);
       value_ = 0;
       upper_scroller_->set_enabled(false);
     } else {
-      menu_->ScrollBy(0, step);
+      menu_->scroll_by(0, step);
       value_ += step;
     }
   }
@@ -1669,10 +1670,10 @@ void details::MenuFrame::scroll_items_by(float step) {
 // #pragma mark - MenuScroller
 
 details::MenuScroller::MenuScroller(gfx::Rect frame, bool upper)
-    : BView(frame, "menu scroller", kFollowLeftTop, BViewFlag::WillDraw),
+    : View(frame, "menu scroller", follow_left_top, ViewFlag::will_draw),
       upper_(upper) {
-  // NewGUI: filled in Draw(), translucent over a material (18.20)
-  SetViewColor(std::nullopt);
+  // NewGUI: filled in draw(), translucent over a material (18.20)
+  set_view_color(std::nullopt);
 }
 
 bool details::MenuScroller::is_enabled() const { return enabled_; }
@@ -1683,18 +1684,18 @@ void details::MenuScroller::set_enabled(bool enabled) {
   }
 
   enabled_ = enabled;
-  Invalidate();
+  invalidate();
 }
 
-void details::MenuScroller::Draw(look::DrawContext& context) {
-  // Haiku's UpperScroller::Draw() and LowerScroller::Draw()
+void details::MenuScroller::draw(look::DrawContext& context) {
+  // Haiku's UpperScroller::Draw() and LowerScroller::draw()
   using compat::BPoint;
   compat::CompatView view(context);
   const compat::rgb_color background =
       compat::ToRgbColor(context.palette.get(look::ColorRole::menu_background));
   view.SetLowColor(compat::tint_color(background, compat::B_DARKEN_1_TINT));
 
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   const compat::BRect frame(0, 0, bounds.width() - 1, bounds.height() - 1);
   const float middle = frame.right / 2;
 
@@ -1709,7 +1710,7 @@ void details::MenuScroller::Draw(look::DrawContext& context) {
   if (!context.materials) {
     view.FillRect(frame, compat::B_SOLID_LOW);
   } else if (const std::optional<gfx::Color> tint =
-                 Look().material_tint(look::Material::menu, context.palette)) {
+                 look().material_tint(look::Material::menu, context.palette)) {
     context.canvas.fill_rect(bounds, gfx::Paint{.color = *tint});
   }
 
@@ -1726,8 +1727,8 @@ void details::MenuScroller::Draw(look::DrawContext& context) {
 
 // #pragma mark - accessibility
 
-void Menu::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BView::GetAccessibleInfo(info);
+void Menu::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  View::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -1741,7 +1742,7 @@ void Menu::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-void Menu::GetAccessibleItems(
+void Menu::get_accessible_items(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
@@ -1777,7 +1778,7 @@ void Menu::GetAccessibleItems(
   }
 }
 
-std::expected<void, Error> Menu::PerformAccessibleItemAction(
+std::expected<void, Error> Menu::perform_accessible_item_action(
     std::int32_t index, accessibility::AccessibleAction action,
     const Message& data) {
   MenuItem* item = item_at(index);
@@ -1785,17 +1786,17 @@ std::expected<void, Error> Menu::PerformAccessibleItemAction(
     return failure(ErrorCode::not_found, "no such item");
   }
   if (action != accessibility::AccessibleAction::click) {
-    return BView::PerformAccessibleItemAction(index, action, data);
+    return View::perform_accessible_item_action(index, action, data);
   }
   if (!item->is_enabled() || !is_enabled() ||
       dynamic_cast<SeparatorItem*>(item) != nullptr) {
     return failure(ErrorCode::not_supported, "the item is disabled");
   }
-  BWindow* window = root_window();
-  if (window == nullptr || window->fMenuTracking == nullptr) {
+  Window* window = root_window();
+  if (window == nullptr || window->menu_tracking_ == nullptr) {
     return failure(ErrorCode::not_supported, "the menu is not open");
   }
-  window->fMenuTracking->choose(item);
+  window->menu_tracking_->choose(item);
   return {};
 }
 

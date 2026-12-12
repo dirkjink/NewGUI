@@ -52,21 +52,21 @@ class OverflowProxy : public MenuItem {
 }  // namespace
 
 MenuBar::MenuBar(gfx::Rect frame, std::string_view name,
-                 BResizingMode resizing_mode, MenuLayout layout,
+                 ResizingMode resizing_mode, MenuLayout layout,
                  bool resize_to_fit)
     : Menu(frame, name, resizing_mode,
-           BViewFlag::WillDraw | BViewFlag::FrameEvents |
-               BViewFlag::FullUpdateOnResize,
+           ViewFlag::will_draw | ViewFlag::frame_events |
+               ViewFlag::full_update_on_resize,
            layout, resize_to_fit) {
-  _InitData();
+  init_data();
 }
 
-MenuBar::MenuBar(std::string_view name, MenuLayout layout, BViewFlags flags)
-    : Menu(gfx::Rect{}, name, kFollowLeftTop,
-           flags | BViewFlag::WillDraw | BViewFlag::FrameEvents |
-               BViewFlag::SupportsLayout,
+MenuBar::MenuBar(std::string_view name, MenuLayout layout, ViewFlags flags)
+    : Menu(gfx::Rect{}, name, follow_left_top,
+           flags | ViewFlag::will_draw | ViewFlag::frame_events |
+               ViewFlag::supports_layout,
            layout, false) {
-  _InitData();
+  init_data();
 }
 
 MenuBar::~MenuBar() {
@@ -75,9 +75,9 @@ MenuBar::~MenuBar() {
   restore_overflow();
 }
 
-void MenuBar::AttachedToWindow() {
-  Window()->SetKeyMenuBar(this);
-  Menu::AttachedToWindow();
+void MenuBar::attached_to_window() {
+  window()->set_key_menu_bar(this);
+  Menu::attached_to_window();
 }
 
 void MenuBar::set_uses_system_menu_bar(bool uses) {
@@ -88,78 +88,78 @@ void MenuBar::set_uses_system_menu_bar(bool uses) {
   // back into the window, or out of it at the window's next update
   if (!uses && hidden_for_system_menu_bar_) {
     hidden_for_system_menu_bar_ = false;
-    Show();
+    show();
   }
-  if (Window() != nullptr) {
-    Window()->_ScheduleUpdate();
+  if (window() != nullptr) {
+    window()->schedule_update();
   }
 }
 
 bool MenuBar::uses_system_menu_bar() const { return uses_system_menu_bar_; }
 
-void MenuBar::DetachedFromWindow() {
-  // NewGUI: MenusEnded() comes after this message (as after Haiku's
+void MenuBar::detached_from_window() {
+  // NewGUI: menus_ended() comes after this message (as after Haiku's
   // _MENUS_DONE_ message): it may remove the bar, which is being detached
   tracker_->stop(nullptr, true);
   // NewGUI: Haiku's window kept the pointer.
-  if (Window()->KeyMenuBar() == this) {
-    Window()->SetKeyMenuBar(nullptr);
+  if (window()->key_menu_bar() == this) {
+    window()->set_key_menu_bar(nullptr);
   }
-  Menu::DetachedFromWindow();
+  Menu::detached_from_window();
 }
 
-void MenuBar::Draw(look::DrawContext& context) {
+void MenuBar::draw(look::DrawContext& context) {
   (void)relayout_if_needed();
 
-  gfx::Rect rect = Bounds();
+  gfx::Rect rect = bounds();
   const gfx::Color base = context.palette.get(look::ColorRole::menu_background);
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
 
-  look.draw_border(context, rect, base, BBorderStyle::Plain, {},
+  look.draw_border(context, rect, base, BorderStyle::plain, {},
                    look::Border::bottom);
   look.draw_menu_bar_background(context, rect, base, {}, borders_);
 
   draw_items(context);
 }
 
-void MenuBar::MouseDown(gfx::Point where) {
+void MenuBar::mouse_down(gfx::Point where) {
   if (tracker_->is_tracking()) {
     return;
   }
 
   // NewGUI: the position and the buttons of the event (Haiku: GetMouse())
   const Message* current =
-      Window() != nullptr ? Window()->current_message() : nullptr;
+      window() != nullptr ? window()->current_message() : nullptr;
   const auto buttons = static_cast<std::uint32_t>(
       current != nullptr ? current->get_int32("buttons", 1) : 1);
-  tracker_->start(-1, false, false, nullptr, ConvertToScreen(where), buttons);
+  tracker_->start(-1, false, false, nullptr, convert_to_screen(where), buttons);
 }
 
-void MenuBar::FrameResized(float width, float height) {
-  Menu::FrameResized(width, height);
+void MenuBar::frame_resized(float width, float height) {
+  Menu::frame_resized(width, height);
   // which items fit is decided when the items are laid out
   use_cached_menu_layout_ = false;
-  Invalidate();
+  invalidate();
 }
 
-gfx::Size MenuBar::MinSize() {
-  gfx::Size size = Menu::MinSize();
-  if (Layout() == MenuLayout::in_row && count_items() > 1) {
+gfx::Size MenuBar::min_size() {
+  gfx::Size size = Menu::min_size();
+  if (layout() == MenuLayout::in_row && count_items() > 1) {
     // NewGUI: the first item and "»"; the others go into its menu
     validate_preferred_size();
     float width = 0;
     item_at(0)->get_content_size(&width, nullptr);
-    const float overflow = StringWidth("»");
+    const float overflow = string_width("»");
     size.w = std::min(
         size.w, std::ceil(width + overflow + 2 * (pad_.x0 + pad_.x1)) + 2);
   }
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
 
-gfx::Size MenuBar::MaxSize() {
-  gfx::Size size = Menu::MaxSize();
+gfx::Size MenuBar::max_size() {
+  gfx::Size size = Menu::max_size();
   return layout::LayoutUtils::compose_size(
-      ExplicitMaxSize(), gfx::Size{layout::size_unlimited, size.h});
+      explicit_max_size(), gfx::Size{layout::size_unlimited, size.h});
 }
 
 void MenuBar::set_border(MenuBarBorder border) { border_ = border; }
@@ -168,7 +168,7 @@ MenuBarBorder MenuBar::border() const { return border_; }
 
 void MenuBar::set_borders(look::BorderFlags borders) {
   borders_ = borders;
-  Invalidate();
+  invalidate();
 }
 
 look::BorderFlags MenuBar::borders() const { return borders_; }
@@ -200,12 +200,12 @@ void MenuBar::update_overflow() {
 
   const std::int32_t count = count_items();
   // the last pixel of the bar (the items' frames are inclusive, Haiku's)
-  const float last = Bounds().width() - 1;
+  const float last = bounds().width() - 1;
   if (count == 0 || item_at(count - 1)->bounds_.x1 <= last) {
     return;
   }
 
-  const float width = std::ceil(StringWidth("»") + pad_.x0 + pad_.x1);
+  const float width = std::ceil(string_width("»") + pad_.x0 + pad_.x1);
   std::int32_t first = 0;
   while (first < count && item_at(first)->bounds_.x1 + width + 1 <= last) {
     first++;
@@ -266,7 +266,7 @@ void MenuBar::restore_overflow() {
 
 // Before items leave the bar: the lent submenus go back to their items;
 // open menus close first, their tracking holds the overflow menu's items.
-// Closing them calls MenusEnded(), which may destroy the bar or change its
+// Closing them calls menus_ended(), which may destroy the bar or change its
 // items: false if the bar is gone.
 bool MenuBar::restore_overflow_for_change() {
   if (!has_overflow()) {
@@ -309,17 +309,17 @@ void MenuBar::sync_overflow() {
 
 void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
                              bool show_menu, gfx::Rect* special_rect) {
-  if (tracker_->is_tracking() || Window() == nullptr) {
+  if (tracker_->is_tracking() || window() == nullptr) {
     return;
   }
 
   // NewGUI: the mouse position of the current event, if it has one (Haiku:
-  // GetMouse()); the keyboard starts without.
-  const Message* current = Window()->current_message();
+  // get_mouse()); the keyboard starts without.
+  const Message* current = window()->current_message();
   std::optional<gfx::Point> screen;
   if (current != nullptr && current->has_point("where")) {
-    screen =
-        ConvertToScreen(ConvertFromWindow(current->get_point("where", {0, 0})));
+    screen = convert_to_screen(
+        convert_from_window(current->get_point("where", {0, 0})));
   }
   tracker_->start(
       menu_index, sticky, show_menu, special_rect, screen,
@@ -327,7 +327,7 @@ void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
           current != nullptr ? current->get_int32("buttons", 0) : 0));
 }
 
-void MenuBar::_InitData() {
+void MenuBar::init_data() {
   const float font_size =
       text::TextSystem::get_default().font_size(text::FontRole::plain);
   float lr = font_size * 2.0f / 3.0f, tb = font_size / 6.0f;
@@ -339,20 +339,20 @@ void MenuBar::_InitData() {
 
 // #pragma mark - accessibility
 
-void MenuBar::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  Menu::GetAccessibleInfo(info);
+void MenuBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  Menu::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
   info->role = accessibility::AccessibleRole::menu_bar;
 }
 
-std::expected<void, Error> MenuBar::PerformAccessibleItemAction(
+std::expected<void, Error> MenuBar::perform_accessible_item_action(
     std::int32_t index, accessibility::AccessibleAction action,
     const Message& data) {
   if (action != accessibility::AccessibleAction::click ||
       tracker_->is_tracking()) {
-    return Menu::PerformAccessibleItemAction(index, action, data);
+    return Menu::perform_accessible_item_action(index, action, data);
   }
   const MenuItem* item = item_at(index);
   if (item == nullptr) {

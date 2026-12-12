@@ -26,10 +26,10 @@ class OutlineFuzzItem : public ngui::widgets::ListItem {
   OutlineFuzzItem(std::uint8_t key)
       : ngui::widgets::ListItem(key % 4, (key & 0x10) != 0), key_(key) {}
 
-  void draw_item(ngui::BView*, ngui::look::DrawContext&, ngui::gfx::Rect,
+  void draw_item(ngui::View*, ngui::look::DrawContext&, ngui::gfx::Rect,
                  const ngui::gfx::Color&, bool) override {}
 
-  void update(ngui::BView*, const ngui::text::TextSystem&,
+  void update(ngui::View*, const ngui::text::TextSystem&,
               const ngui::text::Font*) override {
     set_height(static_cast<float>(key_ % 32) / 2.0f);
   }
@@ -74,9 +74,9 @@ NGUI_FUZZ_TARGET(OutlineListView) {
   // twice or freed while still listed.
   //
   // Given
-  ngui::BWindow window({0, 0, 200, 100}, "fuzz");
+  ngui::Window window({0, 0, 200, 100}, "fuzz");
   auto& list = static_cast<ngui::widgets::OutlineListView&>(
-      *window.AddChild(std::make_unique<ngui::widgets::OutlineListView>(
+      *window.add_child(std::make_unique<ngui::widgets::OutlineListView>(
           ngui::gfx::Rect{0, 0, 100, 60}, "outline",
           ngui::widgets::ListViewType::multiple_selection)));
 
@@ -147,10 +147,10 @@ NGUI_FUZZ_TARGET(OutlineListView) {
         }
         break;
       case 13: {
-        const char keys[] = {ngui::keys::kUpArrow,   ngui::keys::kDownArrow,
-                             ngui::keys::kLeftArrow, ngui::keys::kRightArrow,
-                             ngui::keys::kHome,      ngui::keys::kEnd};
-        list.KeyDown(std::string(1, keys[arg % sizeof(keys)]));
+        const char keys[] = {ngui::keys::up_arrow,   ngui::keys::down_arrow,
+                             ngui::keys::left_arrow, ngui::keys::right_arrow,
+                             ngui::keys::home,       ngui::keys::end};
+        list.key_down(std::string(1, keys[arg % sizeof(keys)]));
         break;
       }
       case 14:

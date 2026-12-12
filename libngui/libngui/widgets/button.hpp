@@ -37,32 +37,32 @@ class NGUI_EXPORT Button : public Control {
 
   Button(gfx::Rect frame, std::string_view name, std::string_view label,
          std::unique_ptr<Message> message,
-         BResizingMode resizing_mode = kFollowLeftTop,
-         BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable |
-                            BViewFlag::FullUpdateOnResize);
+         ResizingMode resizing_mode = follow_left_top,
+         ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable |
+                           ViewFlag::full_update_on_resize);
   /*!< A button at \a frame, at least as high as the font
        needs. */
   Button(std::string_view name, std::string_view label,
          std::unique_ptr<Message> message,
-         BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable |
-                            BViewFlag::FullUpdateOnResize);
+         ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable |
+                           ViewFlag::full_update_on_resize);
   /*!< A button for a layout. */
   Button(std::string_view label, std::unique_ptr<Message> message = nullptr);
   /*!< A button for a layout, without a name. */
   ~Button() override;
   /*!< Destroys the button. */
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< Frame, background and label by the look. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Presses it and follows the mouse. */
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< A default button tells its window. */
   void message_received(Message* message) override;
   /*!< NewGUI: when the look changes, a button made with a
        frame takes the height its constructor gives it
        with the new look's font (specification 18.7). */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Enter and space press and invoke it. */
 
   virtual void make_default(bool flag);
@@ -88,39 +88,39 @@ class NGUI_EXPORT Button : public Control {
   void set_pop_up_message(std::unique_ptr<Message> message);
   /*!< Sets the message of the pop-up part. */
 
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Hover, and pressed while the mouse is inside. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Invokes if released inside. */
 
   void set_value(std::int32_t value) override;
   /*!< Sets the value. */
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< Room for the label and the look's frame. */
   std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /*!< Sends the message; a push button is off again. */
 
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< The preferred size unless set explicitly. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< The preferred size unless set explicitly. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< Room for the label and the look's frame. */
 
   // Accessibility
 
   std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
-                                      BIconFlags flags = {}) override;
+                                      IconFlags flags = {}) override;
   /*!< As Control's, with an active one and disabled ones made
        too (as in Haiku). */
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role button, is_default if it is the default button;
        a toggle button toggle_button, checked while on. */
 
  protected:
-  void LayoutInvalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants = false) override;
   /*!< Drops the cached preferred size. */
 
  private:

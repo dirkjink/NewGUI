@@ -41,49 +41,50 @@ constexpr float min_border_length = 5.0f;
 
 }  // namespace
 
-Separator::Separator(BOrientation orientation, BBorderStyle border)
-    : BView(std::string_view{},
-            BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
+Separator::Separator(layout::Orientation orientation, BorderStyle border)
+    : View(std::string_view{},
+           ViewFlag::will_draw | ViewFlag::full_update_on_resize) {
   init({}, nullptr, orientation,
-       {BHorizontalAlignment::Center, BVerticalAlignment::Middle}, border);
+       {layout::HorizontalAlignment::center, layout::VerticalAlignment::middle},
+       border);
 }
 
 Separator::Separator(std::string_view name, std::string_view label,
-                     BOrientation orientation, BBorderStyle border,
-                     BAlignment alignment)
-    : BView(name, BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
+                     layout::Orientation orientation, BorderStyle border,
+                     layout::Alignment alignment)
+    : View(name, ViewFlag::will_draw | ViewFlag::full_update_on_resize) {
   init(label, nullptr, orientation, alignment, border);
 }
 
-Separator::Separator(std::string_view name, std::unique_ptr<BView> label_view,
-                     BOrientation orientation, BBorderStyle border,
-                     BAlignment alignment)
-    : BView(name, BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
+Separator::Separator(std::string_view name, std::unique_ptr<View> label_view,
+                     layout::Orientation orientation, BorderStyle border,
+                     layout::Alignment alignment)
+    : View(name, ViewFlag::will_draw | ViewFlag::full_update_on_resize) {
   init({}, std::move(label_view), orientation, alignment, border);
 }
 
-Separator::Separator(std::string_view label, BOrientation orientation,
-                     BBorderStyle border, BAlignment alignment)
-    : BView(std::string_view{},
-            BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
+Separator::Separator(std::string_view label, layout::Orientation orientation,
+                     BorderStyle border, layout::Alignment alignment)
+    : View(std::string_view{},
+           ViewFlag::will_draw | ViewFlag::full_update_on_resize) {
   init(label, nullptr, orientation, alignment, border);
 }
 
-Separator::Separator(std::unique_ptr<BView> label_view,
-                     BOrientation orientation, BBorderStyle border,
-                     BAlignment alignment)
-    : BView(std::string_view{},
-            BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
+Separator::Separator(std::unique_ptr<View> label_view,
+                     layout::Orientation orientation, BorderStyle border,
+                     layout::Alignment alignment)
+    : View(std::string_view{},
+           ViewFlag::will_draw | ViewFlag::full_update_on_resize) {
   init({}, std::move(label_view), orientation, alignment, border);
 }
 
 Separator::~Separator() = default;
 
-void Separator::Draw(look::DrawContext& context) {
+void Separator::draw(look::DrawContext& context) {
   gfx::Color bg_color = context.palette.get(look::ColorRole::panel_background);
-  if (BView* parent = Parent()) {
-    if (parent->ViewColor().has_value()) {
-      bg_color = *parent->ViewColor();
+  if (View* parent = this->parent()) {
+    if (parent->view_color().has_value()) {
+      bg_color = *parent->view_color();
     }
   }
 
@@ -91,34 +92,34 @@ void Separator::Draw(look::DrawContext& context) {
   const gfx::Rect label_bounds = this->label_bounds();
   const bool has_label = !label_bounds.is_empty();
 
-  gfx::Rect bounds = Bounds();
+  gfx::Rect bounds = this->bounds();
   const float border_size = this->border_size();
   if (border_size > 0.0f) {
     canvas.save();
     if (has_label) {
       canvas.clip_out_rect(label_bounds);
     }
-    if (orientation_ == BOrientation::Horizontal) {
+    if (orientation_ == layout::Orientation::horizontal) {
       bounds.y0 = std::floor((bounds.y0 + bounds.y1 - border_size) / 2);
       bounds.y1 = bounds.y0 + border_size;
-      Look().draw_border(context, bounds, bg_color, border_, {},
+      look().draw_border(context, bounds, bg_color, border_, {},
                          look::Border::top);
     } else {
       bounds.x0 = std::floor((bounds.x0 + bounds.x1 - border_size) / 2);
       bounds.x1 = bounds.x0 + border_size;
-      Look().draw_border(context, bounds, bg_color, border_, {},
+      look().draw_border(context, bounds, bg_color, border_, {},
                          look::Border::left);
     }
     canvas.restore();
   }
 
   if (!label_.empty()) {
-    const text::FontHeight font_height =
-        detail::ViewText::Height(context.font, context.text, _FontRole());
+    const text::FontHeight font_height = ngui::details::ViewText::height(
+        context.font, context.text, font_role());
     const gfx::Paint paint{
         .color = context.palette.get(look::ColorRole::panel_text)};
-    const text::ShapedText shaped = detail::ViewText::Shape(
-        context.font, context.text, label_, _FontRole());
+    const text::ShapedText shaped = ngui::details::ViewText::shape(
+        context.font, context.text, label_, font_role());
     shaped.draw(
         canvas,
         {label_bounds.x0, label_bounds.y0 + std::ceil(font_height.ascent)},
@@ -126,18 +127,18 @@ void Separator::Draw(look::DrawContext& context) {
   }
 }
 
-void Separator::GetPreferredSize(float* width, float* height) {
+void Separator::get_preferred_size(float* width, float* height) {
   float preferred_width = 0.0f;
   float preferred_height = 0.0f;
 
   if (label_view_ != nullptr) {
-    label_view_->GetPreferredSize(&preferred_width, &preferred_height);
+    label_view_->get_preferred_size(&preferred_width, &preferred_height);
   } else if (!label_.empty()) {
     const text::TextSystem& text = text::TextSystem::get_default();
     preferred_width =
-        detail::ViewText::Width(_OwnFont(), text, label_, _FontRole());
+        ngui::details::ViewText::width(own_font(), text, label_, font_role());
     const text::FontHeight font_height =
-        detail::ViewText::Height(_OwnFont(), text, _FontRole());
+        ngui::details::ViewText::height(own_font(), text, font_role());
     // NewGUI: a pixel count
     preferred_height =
         std::ceil(font_height.ascent) + std::ceil(font_height.descent) + 1;
@@ -147,7 +148,7 @@ void Separator::GetPreferredSize(float* width, float* height) {
   const float border_size = this->border_size();
 
   // Add some room for the border
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     preferred_width += min_border_length * 2.0f;
     preferred_height = std::max(preferred_height, border_size);
   } else {
@@ -164,31 +165,31 @@ void Separator::GetPreferredSize(float* width, float* height) {
   }
 }
 
-gfx::Size Separator::MinSize() {
+gfx::Size Separator::min_size() {
   gfx::Size size;
-  GetPreferredSize(&size.w, &size.h);
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
+  get_preferred_size(&size.w, &size.h);
+  return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
 
-gfx::Size Separator::MaxSize() {
-  gfx::Size size(MinSize());
-  if (orientation_ == BOrientation::Horizontal) {
+gfx::Size Separator::max_size() {
+  gfx::Size size(min_size());
+  if (orientation_ == layout::Orientation::horizontal) {
     size.w = layout::size_unlimited;
   } else {
     size.h = layout::size_unlimited;
   }
 
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_max_size(), size);
 }
 
-gfx::Size Separator::PreferredSize() {
+gfx::Size Separator::preferred_size() {
   gfx::Size size;
-  GetPreferredSize(&size.w, &size.h);
+  get_preferred_size(&size.w, &size.h);
 
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
 
-void Separator::set_orientation(BOrientation orientation) {
+void Separator::set_orientation(layout::Orientation orientation) {
   if (orientation == orientation_) {
     return;
   }
@@ -197,36 +198,36 @@ void Separator::set_orientation(BOrientation orientation) {
 
   // NewGUI: the label stays upright (Haiku rotates the font by 90 degrees)
 
-  Invalidate();
-  InvalidateLayout();
+  invalidate();
+  invalidate_layout();
 }
 
-BOrientation Separator::orientation() const { return orientation_; }
+layout::Orientation Separator::orientation() const { return orientation_; }
 
-void Separator::set_alignment(BAlignment alignment) {
+void Separator::set_alignment(layout::Alignment alignment) {
   if (alignment == alignment_) {
     return;
   }
 
   alignment_ = alignment;
 
-  Invalidate();
-  InvalidateLayout();
+  invalidate();
+  invalidate_layout();
 }
 
-BAlignment Separator::alignment() const { return alignment_; }
+layout::Alignment Separator::alignment() const { return alignment_; }
 
-void Separator::set_border_style(BBorderStyle border) {
+void Separator::set_border_style(BorderStyle border) {
   if (border == border_) {
     return;
   }
 
   border_ = border;
 
-  Invalidate();
+  invalidate();
 }
 
-BBorderStyle Separator::border_style() const { return border_; }
+BorderStyle Separator::border_style() const { return border_; }
 
 void Separator::set_label(std::string_view label) {
   if (label_ == label) {
@@ -235,38 +236,38 @@ void Separator::set_label(std::string_view label) {
 
   label_ = label;
 
-  Invalidate();
-  InvalidateLayout();
+  invalidate();
+  invalidate_layout();
 }
 
-std::unique_ptr<BView> Separator::set_label(std::unique_ptr<BView> label_view) {
+std::unique_ptr<View> Separator::set_label(std::unique_ptr<View> label_view) {
   if (label_view_ == label_view.get()) {
     return label_view;
   }
 
-  std::unique_ptr<BView> previous;
+  std::unique_ptr<View> previous;
   if (label_view_ != nullptr) {
-    previous = RemoveChild(label_view_);
+    previous = remove_child(label_view_);
   }
 
   label_view_ = label_view.get();
 
   if (label_view_ != nullptr) {
-    AddChild(std::move(label_view));
+    add_child(std::move(label_view));
   }
 
-  InvalidateLayout();
+  invalidate_layout();
   return previous;
 }
 
 const std::string& Separator::label() const { return label_; }
 
-BView* Separator::label_view() const { return label_view_; }
+View* Separator::label_view() const { return label_view_; }
 
 // #pragma mark - accessibility
 
-void Separator::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BView::GetAccessibleInfo(info);
+void Separator::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  View::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -282,8 +283,8 @@ void Separator::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 
 // #pragma mark - protected/private
 
-void Separator::DoLayout() {
-  BView::DoLayout();
+void Separator::do_layout() {
+  View::do_layout();
 
   if (label_view_ == nullptr) {
     return;
@@ -291,26 +292,26 @@ void Separator::DoLayout() {
 
   const gfx::Rect bounds = max_label_bounds();
   const gfx::Rect frame = layout::LayoutUtils::align_in_frame(
-      bounds, label_view_->MaxSize(), alignment_);
+      bounds, label_view_->max_size(), alignment_);
 
-  label_view_->MoveTo({frame.x0, frame.y0});
-  label_view_->ResizeTo(frame.width(), frame.height());
+  label_view_->move_to({frame.x0, frame.y0});
+  label_view_->resize_to(frame.width(), frame.height());
 }
 
-void Separator::init(std::string_view label, std::unique_ptr<BView> label_view,
-                     BOrientation orientation, BAlignment alignment,
-                     BBorderStyle border) {
+void Separator::init(std::string_view label, std::unique_ptr<View> label_view,
+                     layout::Orientation orientation,
+                     layout::Alignment alignment, BorderStyle border) {
   label_.clear();
   label_view_ = nullptr;
 
-  orientation_ = BOrientation::Horizontal;
+  orientation_ = layout::Orientation::horizontal;
   alignment_ = alignment;
   border_ = border;
 
   // Haiku's SetFont(be_bold_font): the bold role while the program sets no
   // font
-  _SetFontRole(text::FontRole::bold);
-  SetViewColor(std::nullopt);
+  set_font_role(text::FontRole::bold);
+  set_view_color(std::nullopt);
 
   set_label(label);
   (void)set_label(std::move(label_view));
@@ -320,21 +321,21 @@ void Separator::init(std::string_view label, std::unique_ptr<BView> label_view,
 float Separator::border_size() const {
   // TODO: Get these values from the BControlLook class.
   switch (border_) {
-    case BBorderStyle::Plain:
+    case BorderStyle::plain:
       return 1.0f;
 
-    case BBorderStyle::Fancy:
+    case BorderStyle::fancy:
       return 2.0f;
 
-    case BBorderStyle::None:
+    case BorderStyle::none:
     default:
       return 0.0f;
   }
 }
 
 gfx::Rect Separator::max_label_bounds() const {
-  gfx::Rect bounds = Bounds();
-  if (orientation_ == BOrientation::Horizontal) {
+  gfx::Rect bounds = this->bounds();
+  if (orientation_ == layout::Orientation::horizontal) {
     bounds.inset_by(min_border_length, 0.0f);
   } else {
     bounds.inset_by(0.0f, min_border_length);
@@ -343,11 +344,11 @@ gfx::Rect Separator::max_label_bounds() const {
   return bounds;
 }
 
-// The part of Draw() that places the label: the label view's frame, or the
+// The part of draw() that places the label: the label view's frame, or the
 // string's box by the alignment (NewGUI: a separate method).
 gfx::Rect Separator::label_bounds() const {
   if (label_view_ != nullptr) {
-    return label_view_->Frame();
+    return label_view_->frame();
   }
   if (label_.empty()) {
     return {0, 0, 0, 0};
@@ -356,19 +357,19 @@ gfx::Rect Separator::label_bounds() const {
   gfx::Rect label_bounds = max_label_bounds();
   const text::TextSystem& text = text::TextSystem::get_default();
   const float label_width =
-      detail::ViewText::Width(_OwnFont(), text, label_, _FontRole());
-  if (orientation_ == BOrientation::Horizontal) {
+      ngui::details::ViewText::width(own_font(), text, label_, font_role());
+  if (orientation_ == layout::Orientation::horizontal) {
     switch (alignment_.horizontal) {
-      case BHorizontalAlignment::Left:
+      case layout::HorizontalAlignment::left:
       default:
         label_bounds.x1 = label_bounds.x0 + label_width;
         break;
 
-      case BHorizontalAlignment::Right:
+      case layout::HorizontalAlignment::right:
         label_bounds.x0 = label_bounds.x1 - label_width;
         break;
 
-      case BHorizontalAlignment::Center:
+      case layout::HorizontalAlignment::center:
         label_bounds.x0 =
             std::floor((label_bounds.x0 + label_bounds.x1 - label_width) / 2);
         label_bounds.x1 = label_bounds.x0 + label_width;
@@ -377,20 +378,20 @@ gfx::Rect Separator::label_bounds() const {
   } else {
     // NewGUI: upright, centered on the line, one line high
     const text::FontHeight font_height =
-        detail::ViewText::Height(_OwnFont(), text, _FontRole());
+        ngui::details::ViewText::height(own_font(), text, font_role());
     const float label_height =
         std::ceil(font_height.ascent) + std::ceil(font_height.descent) + 1;
     switch (alignment_.vertical) {
-      case BVerticalAlignment::Top:
+      case layout::VerticalAlignment::top:
       default:
         label_bounds.y1 = label_bounds.y0 + label_height;
         break;
 
-      case BVerticalAlignment::Bottom:
+      case layout::VerticalAlignment::bottom:
         label_bounds.y0 = label_bounds.y1 - label_height;
         break;
 
-      case BVerticalAlignment::Middle:
+      case layout::VerticalAlignment::middle:
         label_bounds.y0 =
             std::floor((label_bounds.y0 + label_bounds.y1 - label_height) / 2);
         label_bounds.y1 = label_bounds.y0 + label_height;

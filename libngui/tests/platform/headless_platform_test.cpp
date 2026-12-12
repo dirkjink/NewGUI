@@ -42,18 +42,18 @@ using test::PixelBackend;
 using test::ScopedEnvironment;
 
 // A view that records clicks, keys and activations.
-class RecordView : public BView {
+class RecordView : public View {
  public:
   RecordView(gfx::Rect frame, std::shared_ptr<LooperRecord> record)
-      : BView(frame, "view", kFollowLeftTop, BViewFlag::WillDraw),
+      : View(frame, "view", follow_left_top, ViewFlag::will_draw),
         fRecord(std::move(record)) {}
 
-  void MouseDown(gfx::Point where) override {
+  void mouse_down(gfx::Point where) override {
     fRecord->Add("down " + std::to_string(static_cast<int>(where.x)) + "," +
                  std::to_string(static_cast<int>(where.y)));
   }
 
-  void WindowActivated(bool active) override {
+  void window_activated(bool active) override {
     fRecord->Add(active ? "active" : "inactive");
   }
 
@@ -77,7 +77,7 @@ class InboxLooper : public Looper {
 };
 
 constexpr std::uint32_t kGone = 0x676f6e65;  // 'gone'
-constexpr std::uint32_t kEnd = 0x656e6421;   // 'end!'
+constexpr std::uint32_t end = 0x656e6421;    // 'end!'
 
 // The activations of a window and the test's marks, in the order they
 // reach a looper.
@@ -91,7 +91,7 @@ class ActivationLooper : public Looper {
       fRecord->Add(message->get_bool("active", false) ? "active" : "inactive");
     } else if (message->what == kGone) {
       fRecord->Add("gone");
-    } else if (message->what == kEnd) {
+    } else if (message->what == end) {
       fRecord->Add("end");
     } else {
       Looper::message_received(message);
@@ -228,12 +228,12 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   }
   HeadlessApp app({{800, 600}, 2});
   auto record = std::make_shared<LooperRecord>();
-  auto owned = std::make_unique<BWindow>(gfx::Rect{30, 40, 150, 120},
-                                         "Headless", BWindowLook::Titled);
-  ASSERT_TRUE(owned->UseBackend(std::make_unique<PixelBackend>()).has_value());
-  owned->AddChild(
+  auto owned = std::make_unique<Window>(gfx::Rect{30, 40, 150, 120}, "Headless",
+                                        WindowLook::titled);
+  ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
+  owned->add_child(
       std::make_unique<RecordView>(gfx::Rect{0, 0, 120, 80}, record));
-  owned->Show();
+  owned->show();
   const Messenger messenger = *Looper::run(std::move(owned));
 
   // When
@@ -416,7 +416,7 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
     }
     closing.join();
   }
-  (void)looper.send_message(kEnd);
+  (void)looper.send_message(end);
   const bool ended = record->WaitForEntry("end", 1);
   const std::vector<std::string> received = record->Received();
   (void)looper.send_message(msg_quit_requested);

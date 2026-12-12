@@ -66,19 +66,19 @@ Display* OpenDisplay() {
 
 // The X11 window of the shown SDL window titled \a title; 0 if there is
 // none within 5 s.
-Window WindowOf(RunningApp& app, const char* title) {
-  Window window = 0;
+::Window WindowOf(RunningApp& app, const char* title) {
+  ::Window window = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (window == 0 && std::chrono::steady_clock::now() < deadline) {
     window = app.OnMain([title] {
-      Window found = 0;
+      ::Window found = 0;
       int count = 0;
       SDL_Window** windows = SDL_GetWindows(&count);
       for (int i = 0; windows != nullptr && i < count; i++) {
         const char* shown = SDL_GetWindowTitle(windows[i]);
         if (shown != nullptr && std::strcmp(shown, title) == 0 &&
             (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
-          found = static_cast<Window>(
+          found = static_cast<::Window>(
               SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
@@ -117,16 +117,16 @@ std::string BigPng() {
   return png;
 }
 
-class DropWindow : public BWindow {
+class DropWindow : public ngui::Window {
  public:
   DropWindow(std::mutex& lock, Message& dropped, std::atomic<bool>& done,
              gfx::Rect frame = {200, 200, 400, 320})
-      : BWindow(frame, "Drops", BWindowLook::Titled) {
-    class DropView : public BView {
+      : ngui::Window(frame, "Drops", WindowLook::titled) {
+    class DropView : public View {
      public:
       DropView(std::mutex& lock, Message& dropped, std::atomic<bool>& done)
-          : BView(gfx::Rect{0, 0, 200, 120}, "drop", kFollowAll,
-                  BViewFlag::WillDraw),
+          : View(gfx::Rect{0, 0, 200, 120}, "drop", follow_all,
+                 ViewFlag::will_draw),
             fLock(lock),
             fDropped(dropped),
             done_(done) {}
@@ -139,7 +139,7 @@ class DropWindow : public BWindow {
           done_ = true;
           return;
         }
-        BView::message_received(message);
+        View::message_received(message);
       }
 
      private:
@@ -147,7 +147,7 @@ class DropWindow : public BWindow {
       Message& fDropped;
       std::atomic<bool>& done_;
     };
-    AddChild(std::make_unique<DropView>(lock, dropped, done));
+    add_child(std::make_unique<DropView>(lock, dropped, done));
   }
 };
 
@@ -172,7 +172,7 @@ class Source {
     return XInternAtom(fDisplay, name, False);
   }
 
-  void send(Window target, const char* type, long l1, long l2, long l3,
+  void send(::Window target, const char* type, long l1, long l2, long l3,
             long l4) {
     XEvent event{};
     event.xclient.type = ClientMessage;
@@ -191,7 +191,7 @@ class Source {
 
   // Offers \a types, more than three: in XdndTypeList; with a \a format
   // of 8 their bytes, as a malformed source might.
-  void Enter(Window target, const std::vector<Atom>& types, int format = 32) {
+  void Enter(::Window target, const std::vector<Atom>& types, int format = 32) {
     (void)XSetSelectionOwner(fDisplay, fSelection, fWindow, CurrentTime);
     const std::size_t count =
         format == 8 ? types.size() * sizeof(Atom) : types.size();
@@ -313,7 +313,7 @@ class Source {
 
  private:
   struct Transfer {
-    Window requestor;
+    ::Window requestor;
     Atom property;
     Atom type;
     std::string data;
@@ -321,7 +321,7 @@ class Source {
   };
 
   Display* fDisplay;
-  Window fWindow;
+  ::Window fWindow;
   Atom fSelection;
   std::size_t fPiece;
   std::vector<std::string> fWhole;
@@ -361,20 +361,20 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
   Message dropped;
   std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
-  owned->Show();
+  owned->show();
   (void)Looper::run(std::move(owned));
-  Window target = 0;
+  ::Window target = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (target == 0 && std::chrono::steady_clock::now() < deadline) {
     target = app.OnMain([] {
-      Window found = 0;
+      ::Window found = 0;
       int count = 0;
       SDL_Window** windows = SDL_GetWindows(&count);
       for (int i = 0; windows != nullptr && i < count; i++) {
         const char* title = SDL_GetWindowTitle(windows[i]);
         if (title != nullptr && std::strcmp(title, "Drops") == 0 &&
             (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
-          found = static_cast<Window>(
+          found = static_cast<::Window>(
               SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
@@ -409,7 +409,7 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
                 source.Intern("UTF8_STRING"), source.Intern("image/png")});
   int rootX = 0;
   int rootY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
                               40, &rootX, &rootY, &child);
   source.send(target, "XdndPosition", 0,
@@ -480,9 +480,9 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
   Message dropped;
   std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
-  owned->Show();
+  owned->show();
   (void)Looper::run(std::move(owned));
-  const Window target = WindowOf(app, "Drops");
+  const ::Window target = WindowOf(app, "Drops");
   ASSERT_NE(target, 0u);
   const auto serve = [](const std::string& type) -> std::string {
     return type == "text/uri-list" ? "file:///tmp/a.zip\r\n" : "";
@@ -492,7 +492,7 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
   source.Enter(target, {source.Intern("text/uri-list")});
   int rootX = 0;
   int rootY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
                               40, &rootX, &rootY, &child);
   source.send(target, "XdndPosition", 0,
@@ -521,18 +521,18 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
 
 // A window "Drags" whose view drags "hello" and a PNG when it is pressed,
 // with the part \a dragged of the view as the drag image.
-class DragWindow : public BWindow {
+class DragWindow : public ngui::Window {
  public:
   explicit DragWindow(gfx::Rect dragged = {0, 0, 10, 10})
-      : BWindow({200, 200, 400, 320}, "Drags", BWindowLook::Titled) {
-    class DragView : public BView {
+      : ngui::Window({200, 200, 400, 320}, "Drags", WindowLook::titled) {
+    class DragView : public View {
      public:
       explicit DragView(gfx::Rect dragged)
-          : BView(gfx::Rect{0, 0, 200, 120}, "drag", kFollowAll,
-                  BViewFlag::WillDraw),
+          : View(gfx::Rect{0, 0, 200, 120}, "drag", follow_all,
+                 ViewFlag::will_draw),
             fDragged(dragged) {}
 
-      void MouseDown(gfx::Point /* where*/) override {
+      void mouse_down(gfx::Point /* where*/) override {
         Message message(msg_simple_data);
         const std::string_view hello = "hello";
         const std::string png = BigPng();
@@ -540,13 +540,13 @@ class DragWindow : public BWindow {
                                std::as_bytes(std::span(hello)));
         (void)message.add_data("image/png", TypeCode::mime,
                                std::as_bytes(std::span(png)));
-        DragMessage(message, fDragged);
+        drag_message(message, fDragged);
       }
 
      private:
       gfx::Rect fDragged;
     };
-    AddChild(std::make_unique<DragView>(dragged));
+    add_child(std::make_unique<DragView>(dragged));
   }
 };
 
@@ -613,7 +613,7 @@ class DropTarget {
 
  private:
   void _Message(const XClientMessageEvent& message) {
-    const Window source = static_cast<Window>(message.data.l[0]);
+    const ::Window source = static_cast<::Window>(message.data.l[0]);
     if (message.message_type == Intern("XdndEnter")) {
       source_ = source;
       types.clear();
@@ -733,8 +733,8 @@ class DropTarget {
   }
 
   Display* fDisplay;
-  Window fWindow = 0;
-  Window source_ = 0;
+  ::Window fWindow = 0;
+  ::Window source_ = 0;
   Time fTime = CurrentTime;
   bool fIncremental = false;
 };
@@ -782,20 +782,20 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
     GTEST_SKIP() << "no X11 video";
   }
   auto owned = std::make_unique<DragWindow>();
-  owned->Show();
+  owned->show();
   (void)Looper::run(std::move(owned));
-  Window window = 0;
+  ::Window window = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (window == 0 && std::chrono::steady_clock::now() < deadline) {
     window = app.OnMain([] {
-      Window found = 0;
+      ::Window found = 0;
       int count = 0;
       SDL_Window** windows = SDL_GetWindows(&count);
       for (int i = 0; windows != nullptr && i < count; i++) {
         const char* title = SDL_GetWindowTitle(windows[i]);
         if (title != nullptr && std::strcmp(title, "Drags") == 0 &&
             (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
-          found = static_cast<Window>(
+          found = static_cast<::Window>(
               SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
@@ -812,7 +812,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
   std::this_thread::sleep_for(200ms);
   int startX = 0;
   int startY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, window, DefaultRootWindow(display), 50,
                               40, &startX, &startY, &child);
   const auto pause = [&target](std::chrono::milliseconds time) {
@@ -910,15 +910,15 @@ TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
     GTEST_SKIP() << "no X11 video";
   }
   auto owned = std::make_unique<DragWindow>(gfx::Rect{0, 0, 200, 120});
-  owned->Show();
+  owned->show();
   (void)Looper::run(std::move(owned));
-  const Window window = WindowOf(app, "Drags");
+  const ::Window window = WindowOf(app, "Drags");
   ASSERT_NE(window, 0u);
   // the window drawn and taking the mouse
   std::this_thread::sleep_for(200ms);
   int startX = 0;
   int startY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, window, DefaultRootWindow(display), 50,
                               40, &startX, &startY, &child);
   const auto pause = [&target](std::chrono::milliseconds time) {
@@ -985,9 +985,9 @@ TEST(SdlX11DragDropTest, ATypeListOfBytesOffersNothing) {
   Message dropped;
   std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
-  owned->Show();
+  owned->show();
   (void)Looper::run(std::move(owned));
-  const Window target = WindowOf(app, "Drops");
+  const ::Window target = WindowOf(app, "Drops");
   ASSERT_NE(target, 0u);
   int requests = 0;
   const auto serve = [&requests](const std::string& type) -> std::string {
@@ -999,7 +999,7 @@ TEST(SdlX11DragDropTest, ATypeListOfBytesOffersNothing) {
   source.Enter(target, {source.Intern("UTF8_STRING")}, 8);
   int rootX = 0;
   int rootY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
                               40, &rootX, &rootY, &child);
   source.send(target, "XdndPosition", 0,
@@ -1052,15 +1052,15 @@ TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
     GTEST_SKIP() << "no X11 video";
   }
   auto owned = std::make_unique<DragWindow>();
-  owned->Show();
+  owned->show();
   (void)Looper::run(std::move(owned));
-  const Window window = WindowOf(app, "Drags");
+  const ::Window window = WindowOf(app, "Drags");
   ASSERT_NE(window, 0u);
   // the window drawn and taking the mouse
   std::this_thread::sleep_for(200ms);
   int startX = 0;
   int startY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, window, DefaultRootWindow(display), 50,
                               40, &startX, &startY, &child);
   const auto pause = [&target](std::chrono::milliseconds time) {
@@ -1140,13 +1140,13 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
   std::atomic<bool> done = false;
   auto drops = std::make_unique<DropWindow>(lock, dropped, done,
                                             gfx::Rect{600, 200, 800, 320});
-  drops->Show();
+  drops->show();
   (void)Looper::run(std::move(drops));
   auto drags = std::make_unique<DragWindow>();
-  drags->Show();
+  drags->show();
   (void)Looper::run(std::move(drags));
-  const Window dropsWindow = WindowOf(app, "Drops");
-  const Window dragsWindow = WindowOf(app, "Drags");
+  const ::Window dropsWindow = WindowOf(app, "Drops");
+  const ::Window dragsWindow = WindowOf(app, "Drags");
   ASSERT_NE(dropsWindow, 0u);
   ASSERT_NE(dragsWindow, 0u);
   // the windows drawn and taking the mouse
@@ -1158,7 +1158,7 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
   int startY = 0;
   int endX = 0;
   int endY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, dragsWindow, DefaultRootWindow(display),
                               50, 40, &startX, &startY, &child);
   (void)XTranslateCoordinates(display, dropsWindow, DefaultRootWindow(display),
@@ -1201,7 +1201,7 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
         auto* connection = static_cast<Display*>(SDL_GetPointerProperty(
             properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr));
         if (connection != nullptr &&
-            static_cast<Window>(SDL_GetNumberProperty(
+            static_cast<::Window>(SDL_GetNumberProperty(
                 properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)) ==
                 dropsWindow) {
           (void)XSelectInput(connection, dropsWindow, before);
@@ -1258,9 +1258,9 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   Message dropped;
   std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
-  owned->Show();
+  owned->show();
   (void)Looper::run(std::move(owned));
-  const Window target = WindowOf(app, "Drops");
+  const ::Window target = WindowOf(app, "Drops");
   ASSERT_NE(target, 0u);
   const auto serve = [](const std::string& type) -> std::string {
     // one byte more than a drop takes of a type
@@ -1279,7 +1279,7 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
                source.Intern("UTF8_STRING")});
   int rootX = 0;
   int rootY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
                               40, &rootX, &rootY, &child);
   source.send(target, "XdndPosition", 0,
@@ -1343,13 +1343,13 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   Message dropped;
   std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
-  owned->Show();
+  owned->show();
   (void)Looper::run(std::move(owned));
-  const Window target = WindowOf(app, "Drops");
+  const ::Window target = WindowOf(app, "Drops");
   ASSERT_NE(target, 0u);
   int rootX = 0;
   int rootY = 0;
-  Window child = 0;
+  ::Window child = 0;
   (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
                               40, &rootX, &rootY, &child);
   const long where = (static_cast<long>(rootX) << 16) | rootY;

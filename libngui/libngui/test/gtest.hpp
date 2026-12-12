@@ -81,7 +81,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 inline ::testing::AssertionResult matches_image_snapshot(
     const WindowRef& window, std::string_view name,
     const SnapshotOptions& options = {}) {
-  BSnapshotOptions snapshot;
+  ngui::SnapshotOptions snapshot;
   snapshot.scale = options.scale;
   const std::expected<gfx::Bitmap, Error> bitmap = window.snapshot(snapshot);
   if (!bitmap.has_value()) {

@@ -47,7 +47,7 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   // again.
   // Success criteria: Without a label 10 wide (5 at each end) and as high
   // as the line (1, 2, 0 pixels); with "Options" 49 + 10 wide and 13 high
-  // (9 + 3 + 1); MaxSize() unlimited along the line only. The vertical
+  // (9 + 3 + 1); max_size() unlimited along the line only. The vertical
   // one is 7 wide (upright, not turned) and 13 + 10 high, unlimited in
   // height. The label view is centered at its maximum size between 5
   // pixels from each end; set_label() with no view gives it back.
@@ -57,30 +57,30 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  widgets::Separator plain(BOrientation::Horizontal, BBorderStyle::Plain);
-  widgets::Separator fancy(BOrientation::Horizontal, BBorderStyle::Fancy);
-  widgets::Separator none(BOrientation::Horizontal, BBorderStyle::None);
+  widgets::Separator plain(layout::Orientation::horizontal, BorderStyle::plain);
+  widgets::Separator fancy(layout::Orientation::horizontal, BorderStyle::fancy);
+  widgets::Separator none(layout::Orientation::horizontal, BorderStyle::none);
   widgets::Separator labeled("Options");
-  widgets::Separator vertical("V", BOrientation::Vertical);
+  widgets::Separator vertical("V", layout::Orientation::vertical);
   auto label = std::make_unique<widgets::Label>("label", "abc");
-  label->SetExplicitMaxSize({30, 14});
-  BView* labelView = label.get();
+  label->set_explicit_max_size({30, 14});
+  View* labelView = label.get();
   widgets::Separator withView(std::move(label));
 
   // When
   float width = 0;
   float height = 0;
-  plain.GetPreferredSize(&width, &height);
-  const gfx::Size fancySize = fancy.PreferredSize();
-  const gfx::Size noneSize = none.PreferredSize();
-  const gfx::Size labeledSize = labeled.PreferredSize();
-  const gfx::Size labeledMax = labeled.MaxSize();
-  const gfx::Size verticalSize = vertical.PreferredSize();
-  const gfx::Size verticalMax = vertical.MaxSize();
-  withView.ResizeTo(200, 20);
-  withView.Layout(true);
-  const gfx::Rect labelFrame = labelView->Frame();
-  std::unique_ptr<BView> taken = withView.set_label(std::unique_ptr<BView>());
+  plain.get_preferred_size(&width, &height);
+  const gfx::Size fancySize = fancy.preferred_size();
+  const gfx::Size noneSize = none.preferred_size();
+  const gfx::Size labeledSize = labeled.preferred_size();
+  const gfx::Size labeledMax = labeled.max_size();
+  const gfx::Size verticalSize = vertical.preferred_size();
+  const gfx::Size verticalMax = vertical.max_size();
+  withView.resize_to(200, 20);
+  withView.layout(true);
+  const gfx::Rect labelFrame = labelView->frame();
+  std::unique_ptr<View> taken = withView.set_label(std::unique_ptr<View>());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -107,13 +107,13 @@ TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology) {
   //
   // Given
   const widgets::Separator labeled("Options");
-  const widgets::Separator bare(BOrientation::Horizontal);
+  const widgets::Separator bare(layout::Orientation::horizontal);
 
   // When
   accessibility::AccessibleInfo labeledInfo;
-  labeled.GetAccessibleInfo(&labeledInfo);
+  labeled.get_accessible_info(&labeledInfo);
   accessibility::AccessibleInfo bareInfo;
-  bare.GetAccessibleInfo(&bareInfo);
+  bare.get_accessible_info(&bareInfo);
 
   // Then
   EXPECT_EQ(labeledInfo.role, accessibility::AccessibleRole::label);
@@ -165,7 +165,7 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   const std::int32_t count = popUp.count_options();
   popUp.set_enabled(false);
   accessibility::AccessibleInfo info;
-  popUp.GetAccessibleInfo(&info);
+  popUp.get_accessible_info(&info);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -192,10 +192,10 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
 
 // A window "Options" with the pop-up "size" (Small 1, Medium 2, Large 3) at
 // (10, 10), 200 × 24, sending kChosen to the window; it keeps the values.
-class OptionWindow : public BWindow {
+class OptionWindow : public Window {
  public:
   explicit OptionWindow(std::shared_ptr<std::vector<std::int32_t>> values)
-      : BWindow({100, 100, 400, 200}, "Options", BWindowLook::Titled),
+      : Window({100, 100, 400, 200}, "Options", WindowLook::titled),
         values_(std::move(values)) {
     auto popUp = std::make_unique<widgets::OptionPopUp>(
         gfx::Rect{10, 10, 210, 34}, "size",
@@ -203,7 +203,7 @@ class OptionWindow : public BWindow {
     (void)popUp->add_option("Small", 1);
     (void)popUp->add_option("Medium", 2);
     (void)popUp->add_option("Large", 3);
-    (void)AddChild(std::move(popUp));
+    (void)add_child(std::move(popUp));
   }
 
   void message_received(Message* message) override {
@@ -212,7 +212,7 @@ class OptionWindow : public BWindow {
       values_->push_back(message->get_int32("be:value", -1));
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
  private:
@@ -284,20 +284,20 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   Driver driver(app);
   auto values = std::make_shared<std::vector<std::int32_t>>();
   auto owned = std::make_unique<OptionWindow>(values);
-  owned->Show();
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Options");
 
   // When
   ASSERT_TRUE(driver.click_at(ref, {80, 21}).has_value());
-  ASSERT_TRUE(driver.key(keys::kDownArrow).has_value());
-  ASSERT_TRUE(driver.key(keys::kEnter).has_value());
+  ASSERT_TRUE(driver.key(keys::down_arrow).has_value());
+  ASSERT_TRUE(driver.key(keys::enter).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::int32_t value = -1;
   std::string fieldLabel;
   float divider = -1;
-  (void)ref.find("size").run([&](BView& view) {
+  (void)ref.find("size").run([&](View& view) {
     auto& popUp = static_cast<widgets::OptionPopUp&>(view);
     value = popUp.value();
     popUp.set_label("Dimension:");

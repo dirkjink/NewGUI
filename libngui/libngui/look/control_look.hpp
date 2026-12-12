@@ -242,7 +242,7 @@ struct DrawContext {
   float scale; /*!< Only informative, e.g. for icon sizes. */
   const text::Font* font = nullptr;
   /*!< The font of the view being drawn
-       (BView::SetFont()); nullptr for the plain one. The
+       (View::set_font()); nullptr for the plain one. The
        looks draw labels in it. */
   bool materials = false;
   /*!< NewGUI (18.20): the window system draws the
@@ -268,7 +268,7 @@ struct DrawContext {
       get the TextSystem or the Palette as a parameter.
     - Icons are ImageHandles, labels UTF-8 strings drawn with the
       TextSystem.
-    - Flags(const Control&) came with the controls (module W2), as a
+    - flags(const Control&) came with the controls (module W2), as a
       method with a default implementation (L8, interface version 2).
     - The window frame: a look may supply one with
       create_window_decorator() (18.9, interface version 3); Haiku's
@@ -353,7 +353,7 @@ class NGUI_EXPORT ControlLook {
 
   // Metrics: they affect the layout.
 
-  virtual BAlignment default_label_alignment() const = 0;
+  virtual layout::Alignment default_label_alignment() const = 0;
   /*!< Where labels go by default. */
   virtual float default_label_spacing(const text::TextSystem& text) const = 0;
   /*!< Space between a label and its control. */
@@ -387,20 +387,23 @@ class NGUI_EXPORT ControlLook {
   virtual void draw_button_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {}, BorderFlags borders = all_borders,
-      BOrientation orientation = BOrientation::Horizontal) const = 0;
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) const = 0;
   /*!< The background of a button. */
   virtual void draw_button_background(
       DrawContext& context, gfx::Rect& rect, float radius,
       const gfx::Color& base, ControlStateFlags flags = {},
       BorderFlags borders = all_borders,
-      BOrientation orientation = BOrientation::Horizontal) const = 0;
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) const = 0;
   /*!< The background of a button with corner \a radius. */
   virtual void draw_button_background(
       DrawContext& context, gfx::Rect& rect, float left_top_radius,
       float right_top_radius, float left_bottom_radius,
       float right_bottom_radius, const gfx::Color& base,
       ControlStateFlags flags = {}, BorderFlags borders = all_borders,
-      BOrientation orientation = BOrientation::Horizontal) const = 0;
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) const = 0;
   /*!< The background of a button with a radius per corner. */
 
   virtual void draw_menu_bar_background(
@@ -478,24 +481,22 @@ class NGUI_EXPORT ControlLook {
                                  ControlStateFlags flags = {}) const = 0;
   /*!< The circle of a radio button. */
 
-  virtual void draw_scroll_bar_background(DrawContext& context,
-                                          gfx::Rect& rect1, gfx::Rect& rect2,
-                                          const gfx::Color& base,
-                                          ControlStateFlags flags,
-                                          BOrientation orientation) const = 0;
+  virtual void draw_scroll_bar_background(
+      DrawContext& context, gfx::Rect& rect1, gfx::Rect& rect2,
+      const gfx::Color& base, ControlStateFlags flags,
+      layout::Orientation orientation) const = 0;
   /*!< The background of a scroll bar on both sides of the
        thumb. */
-  virtual void draw_scroll_bar_background(DrawContext& context, gfx::Rect& rect,
-                                          const gfx::Color& base,
-                                          ControlStateFlags flags,
-                                          BOrientation orientation) const = 0;
+  virtual void draw_scroll_bar_background(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      ControlStateFlags flags, layout::Orientation orientation) const = 0;
   /*!< The background of a scroll bar in one piece. */
 
   virtual void draw_scroll_view_frame(
       DrawContext& context, gfx::Rect& rect,
       gfx::Rect vertical_scroll_bar_frame,
       gfx::Rect horizontal_scroll_bar_frame, const gfx::Color& base,
-      BBorderStyle border_style, ControlStateFlags flags = {},
+      BorderStyle border_style, ControlStateFlags flags = {},
       BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a scroll view around its scroll bars. */
 
@@ -517,38 +518,36 @@ class NGUI_EXPORT ControlLook {
                                gfx::Color left_fill_color,
                                gfx::Color right_fill_color, float slider_scale,
                                ControlStateFlags flags,
-                               BOrientation orientation) const = 0;
+                               layout::Orientation orientation) const = 0;
   /*!< A slider bar filled in two colors at \a slider_scale. */
   virtual void draw_slider_bar(DrawContext& context, gfx::Rect rect,
                                const gfx::Color& base, gfx::Color fill_color,
                                ControlStateFlags flags,
-                               BOrientation orientation) const = 0;
+                               layout::Orientation orientation) const = 0;
   /*!< A slider bar in one fill color. */
 
   virtual void draw_slider_thumb(DrawContext& context, gfx::Rect& rect,
                                  const gfx::Color& base,
                                  ControlStateFlags flags,
-                                 BOrientation orientation) const = 0;
+                                 layout::Orientation orientation) const = 0;
   /*!< A block thumb. */
 
   virtual void draw_slider_triangle(DrawContext& context, gfx::Rect& rect,
                                     const gfx::Color& base,
                                     ControlStateFlags flags,
-                                    BOrientation orientation) const = 0;
+                                    layout::Orientation orientation) const = 0;
   /*!< A triangle thumb. */
   virtual void draw_slider_triangle(DrawContext& context, gfx::Rect& rect,
                                     const gfx::Color& base,
                                     const gfx::Color& fill,
                                     ControlStateFlags flags,
-                                    BOrientation orientation) const = 0;
+                                    layout::Orientation orientation) const = 0;
   /*!< A triangle thumb filled with \a fill. */
 
-  virtual void draw_slider_hash_marks(DrawContext& context, gfx::Rect& rect,
-                                      const gfx::Color& base,
-                                      std::int32_t count,
-                                      BHashMarkLocation location,
-                                      ControlStateFlags flags,
-                                      BOrientation orientation) const = 0;
+  virtual void draw_slider_hash_marks(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      std::int32_t count, HashMarkLocation location, ControlStateFlags flags,
+      layout::Orientation orientation) const = 0;
   /*!< \a count hash marks at \a location. */
 
   virtual void draw_active_tab(
@@ -567,7 +566,8 @@ class NGUI_EXPORT ControlLook {
   /*!< A tab that is not selected. */
 
   virtual void draw_splitter(DrawContext& context, gfx::Rect& rect,
-                             const gfx::Color& base, BOrientation orientation,
+                             const gfx::Color& base,
+                             layout::Orientation orientation,
                              ControlStateFlags flags = {},
                              BorderFlags borders = all_borders) const = 0;
   /*!< The splitter between two panes. */
@@ -575,7 +575,7 @@ class NGUI_EXPORT ControlLook {
   // Various borders.
 
   virtual void draw_border(DrawContext& context, gfx::Rect& rect,
-                           const gfx::Color& base, BBorderStyle border_style,
+                           const gfx::Color& base, BorderStyle border_style,
                            ControlStateFlags flags = {},
                            BorderFlags borders = all_borders) const = 0;
   /*!< A border in \a border_style. */
@@ -606,7 +606,8 @@ class NGUI_EXPORT ControlLook {
   /*!< \a label in \a rect with the default alignment. */
   virtual void draw_label(DrawContext& context, std::string_view label,
                           gfx::Rect rect, const gfx::Color& base,
-                          ControlStateFlags flags, const BAlignment& alignment,
+                          ControlStateFlags flags,
+                          const layout::Alignment& alignment,
                           const gfx::Color* text_color = nullptr) const = 0;
   /*!< \a label in \a rect with \a alignment. */
   virtual void draw_label(DrawContext& context, std::string_view label,
@@ -623,7 +624,7 @@ class NGUI_EXPORT ControlLook {
   virtual void draw_label(DrawContext& context, std::string_view label,
                           gfx::ImageHandle icon, gfx::Rect rect,
                           const gfx::Color& base, ControlStateFlags flags,
-                          const BAlignment& alignment,
+                          const layout::Alignment& alignment,
                           const gfx::Color* text_color = nullptr) const = 0;
   /*!< \a label and \a icon with \a alignment. */
 
@@ -647,47 +648,49 @@ class NGUI_EXPORT ControlLook {
   virtual void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {}, BorderFlags borders = all_borders,
-      BOrientation orientation = BOrientation::Horizontal) const = 0;
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) const = 0;
   /*!< The background of a button with a pop-up marker. */
   virtual void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, float radius,
       const gfx::Color& base, ControlStateFlags flags = {},
       BorderFlags borders = all_borders,
-      BOrientation orientation = BOrientation::Horizontal) const = 0;
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) const = 0;
   /*!< As above, with corner \a radius. */
   virtual void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, float left_top_radius,
       float right_top_radius, float left_bottom_radius,
       float right_bottom_radius, const gfx::Color& base,
       ControlStateFlags flags = {}, BorderFlags borders = all_borders,
-      BOrientation orientation = BOrientation::Horizontal) const = 0;
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) const = 0;
   /*!< As above, with a radius per corner. */
 
   virtual void draw_tab_frame(DrawContext& context, gfx::Rect& rect,
                               const gfx::Color& base,
                               ControlStateFlags flags = {},
                               BorderFlags borders = all_borders,
-                              BBorderStyle border_style = BBorderStyle::Fancy,
+                              BorderStyle border_style = BorderStyle::fancy,
                               Border side = Border::top) const = 0;
   /*!< The frame around the tabs of a tab view. */
 
   virtual void draw_scroll_bar_button(
       DrawContext& context, gfx::Rect rect, const gfx::Color& base,
       const gfx::Color& text, ControlStateFlags flags, ArrowDirection direction,
-      BOrientation orientation, bool down = false) const = 0;
+      layout::Orientation orientation, bool down = false) const = 0;
   /*!< An arrow button of a scroll bar. */
   virtual void draw_scroll_bar_thumb(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-      ControlStateFlags flags, BOrientation orientation,
+      ControlStateFlags flags, layout::Orientation orientation,
       KnobStyle knob_style = KnobStyle::none) const = 0;
   /*!< The thumb of a scroll bar. */
-  virtual void draw_scroll_bar_border(DrawContext& context, gfx::Rect rect,
-                                      const gfx::Color& base,
-                                      ControlStateFlags flags,
-                                      BOrientation orientation) const = 0;
+  virtual void draw_scroll_bar_border(
+      DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+      ControlStateFlags flags, layout::Orientation orientation) const = 0;
   /*!< The border of a scroll bar. */
   virtual float scroll_bar_width(const text::TextSystem& text,
-                                 BOrientation orientation) const = 0;
+                                 layout::Orientation orientation) const = 0;
   /*!< Width of a vertical or height of a horizontal scroll
        bar; it grows with the font, as Haiku's. */
 
@@ -708,7 +711,7 @@ class NGUI_EXPORT ControlLook {
        measures with \a text (18.9); nullptr for a look
        without one, which leaves the window system's frame
        (the default). The frame must not outlive this look
-       (BWindow keeps it while it has the frame). */
+       (Window keeps it while it has the frame). */
 
   // Added in interface version 4 (L8)
 
@@ -765,7 +768,7 @@ class NGUI_EXPORT ControlLook {
   // Added in interface version 8 (L8)
 
   virtual std::optional<gfx::Size> slider_thumb_size(
-      const text::TextSystem& text, BOrientation orientation) const;
+      const text::TextSystem& text, layout::Orientation orientation) const;
   /*!< The size of a slider's block thumb, pixel counts
        (18.14). std::nullopt by default: Haiku's, 18 along
        the bar and 8 more than the bar across it. */
@@ -804,7 +807,7 @@ class NGUI_EXPORT ControlLook {
   virtual void draw_overlay_scroll_bar(DrawContext& context, gfx::Rect bar,
                                        gfx::Rect thumb, const gfx::Color& base,
                                        ControlStateFlags flags,
-                                       BOrientation orientation,
+                                       layout::Orientation orientation,
                                        float opacity) const;
   /*!< A scroll bar over its content while it is shown
        (18.15): its \a bar, its \a thumb, at \a opacity
@@ -912,13 +915,12 @@ class NGUI_EXPORT ControlLook {
        them in \a rect, then of a pressed title's in its
        own with ControlState::clicked (18.17). By default
        draw_button_background(), as in Haiku. */
-  virtual void draw_column_title_separator(DrawContext& context, gfx::Rect rect,
-                                           const gfx::Color& line,
-                                           const gfx::Color& light,
-                                           BOrientation orientation) const;
+  virtual void draw_column_title_separator(
+      DrawContext& context, gfx::Rect rect, const gfx::Color& line,
+      const gfx::Color& light, layout::Orientation orientation) const;
   /*!< A line of a column list's titles, in the list's
        colors \a line (separator_line) and \a light
-       (separator_border), 18.17: BOrientation::Vertical
+       (separator_border), 18.17: Orientation::vertical
        after the title in \a rect, Horizontal below all
        titles in \a rect, drawn last. By default Haiku's:
        after a title a \a line and a \a light pixel wide

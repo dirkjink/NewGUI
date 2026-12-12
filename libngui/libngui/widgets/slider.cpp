@@ -15,7 +15,7 @@
  *   minimum size is cached in Haiku's convention.
  * - Asynchronous tracking only; the modification message is sent with
  *   invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
- * - Draw() does not fill the background; the view does (its view color).
+ * - draw() does not fill the background; the view does (its view color).
  * - Text is measured with TextSystem::get_default() and drawn with the
  *   DrawContext's text system, plain font role.
  *
@@ -60,9 +60,9 @@ float distance(std::int32_t from, std::int32_t to) {
 }
 
 // The height of \a view's font (BView::font_height_of(*this)).
-text::FontHeight font_height_of(const BView& view) {
+text::FontHeight font_height_of(const View& view) {
   text::FontHeight height;
-  view.GetFontHeight(&height);
+  view.get_font_height(&height);
   return height;
 }
 
@@ -71,12 +71,12 @@ text::FontHeight font_height_of(const BView& view) {
 Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
                std::unique_ptr<Message> message, std::int32_t min_value,
                std::int32_t max_value, ThumbStyle thumb_type,
-               BResizingMode resizing_mode, BViewFlags flags)
+               ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags),
       min_value_(min_value),
       max_value_(max_value),
       style_(thumb_type),
-      orientation_(BOrientation::Horizontal) {
+      orientation_(layout::Orientation::horizontal) {
   init_bar_color();
   init_object();
   set_value(0);
@@ -84,9 +84,9 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
 
 Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
                std::unique_ptr<Message> message, std::int32_t min_value,
-               std::int32_t max_value, BOrientation posture,
-               ThumbStyle thumb_type, BResizingMode resizing_mode,
-               BViewFlags flags)
+               std::int32_t max_value, layout::Orientation posture,
+               ThumbStyle thumb_type, ResizingMode resizing_mode,
+               ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags),
       min_value_(min_value),
       max_value_(max_value),
@@ -99,8 +99,8 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
 
 Slider::Slider(std::string_view name, std::string_view label,
                std::unique_ptr<Message> message, std::int32_t min_value,
-               std::int32_t max_value, BOrientation posture,
-               ThumbStyle thumb_type, BViewFlags flags)
+               std::int32_t max_value, layout::Orientation posture,
+               ThumbStyle thumb_type, ViewFlags flags)
     : Control(name, label, std::move(message), flags),
       min_value_(min_value),
       max_value_(max_value),
@@ -115,7 +115,7 @@ Slider::~Slider() {}
 
 void Slider::init_bar_color() {
   const look::Palette palette = look::Palette::current();
-  set_bar_color(Look().slider_bar_color(
+  set_bar_color(look().slider_bar_color(
       palette, palette.get(look::ColorRole::panel_background)));
   // NewGUI: the bar follows the application's colors until set
   default_bar_color_ = true;
@@ -131,21 +131,21 @@ void Slider::init_object() {
   max_update_text_width_ = -1.0f;
 }
 
-void Slider::AttachedToWindow() {
-  Control::AttachedToWindow();
+void Slider::attached_to_window() {
+  Control::attached_to_window();
 
   // Haiku's AdoptSystemColors()
-  SetViewUIColor(look::ColorRole::panel_background);
+  set_view_color(look::ColorRole::panel_background);
 
   // NewGUI: the default bar in the colors of the window's look, which may
   // be another than the one it was made with (18.13, L18)
   if (default_bar_color_) {
     const look::Palette palette = look::Palette::current();
-    bar_color_ = Look().slider_bar_color(
+    bar_color_ = look().slider_bar_color(
         palette, palette.get(look::ColorRole::panel_background));
   }
 
-  ResizeToPreferred();
+  resize_to_preferred();
 
   std::int32_t value = this->value();
   set_value(value);
@@ -155,20 +155,20 @@ void Slider::AttachedToWindow() {
   update_text_changed();
 }
 
-void Slider::FrameResized(float w, float h) {
-  Control::FrameResized(w, h);
+void Slider::frame_resized(float w, float h) {
+  Control::frame_resized(w, h);
 
-  BRect bounds(to_brect(Bounds()));
+  BRect bounds(to_brect(this->bounds()));
 
   if (bounds.right <= 0.0f || bounds.bottom <= 0.0f) {
     return;
   }
 
-  Invalidate();
+  invalidate();
 }
 
-void Slider::KeyDown(std::string_view bytes) {
-  if (!is_enabled() || IsHidden() || bytes.empty()) {
+void Slider::key_down(std::string_view bytes) {
+  if (!is_enabled() || is_hidden() || bytes.empty()) {
     return;
   }
 
@@ -176,26 +176,26 @@ void Slider::KeyDown(std::string_view bytes) {
   std::int64_t new_value = value();
 
   switch (bytes[0]) {
-    case keys::kLeftArrow:
-    case keys::kDownArrow:
+    case keys::left_arrow:
+    case keys::down_arrow:
       new_value -= key_increment_value();
       break;
 
-    case keys::kRightArrow:
-    case keys::kUpArrow:
+    case keys::right_arrow:
+    case keys::up_arrow:
       new_value += key_increment_value();
       break;
 
-    case keys::kHome:
+    case keys::home:
       new_value = min_value_;
       break;
 
-    case keys::kEnd:
+    case keys::end:
       new_value = max_value_;
       break;
 
     default:
-      Control::KeyDown(bytes);
+      Control::key_down(bytes);
       return;
   }
 
@@ -216,9 +216,9 @@ void Slider::KeyDown(std::string_view bytes) {
   }
 }
 
-void Slider::KeyUp(std::string_view /* bytes*/) {
+void Slider::key_up(std::string_view /* bytes*/) {
   if (initial_location_ != location()) {
-    // The last KeyDown event triggered the modification message or no
+    // The last key_down event triggered the modification message or no
     // notification at all, we may also have sent the modification message
     // continually while the user kept pressing the key. In either case,
     // finish with the final message to make the behavior consistent with
@@ -236,7 +236,7 @@ void Slider::KeyUp(std::string_view /* bytes*/) {
 */
 bool Slider::constrain_point(gfx::Point& point,
                              gfx::Point compare_point) const {
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     if (point.x != compare_point.x) {
       if (point.x < min_position()) {
         point.x = min_position();
@@ -261,7 +261,7 @@ bool Slider::constrain_point(gfx::Point& point,
   return false;
 }
 
-void Slider::MouseDown(gfx::Point point) {
+void Slider::mouse_down(gfx::Point point) {
   if (!is_enabled()) {
     return;
   }
@@ -279,10 +279,10 @@ void Slider::MouseDown(gfx::Point point) {
 
   // NewGUI: always as with B_ASYNCHRONOUS_CONTROLS
   set_tracking(true);
-  SetMouseEventMask(BEventMask::Pointer);
+  set_mouse_event_mask(EventMask::pointer);
 }
 
-void Slider::MouseUp(gfx::Point point) {
+void Slider::mouse_up(gfx::Point point) {
   if (is_tracking()) {
     if (location() != initial_location_) {
       (void)invoke();
@@ -290,12 +290,12 @@ void Slider::MouseUp(gfx::Point point) {
 
     set_tracking(false);
   } else {
-    Control::MouseUp(point);
+    Control::mouse_up(point);
   }
 }
 
-void Slider::MouseMoved(gfx::Point point, BMouseTransit transit,
-                        const Message* message) {
+void Slider::mouse_moved(gfx::Point point, MouseTransit transit,
+                         const Message* message) {
   if (is_tracking()) {
     if (constrain_point(point, location())) {
       std::int32_t value = value_for_point(point);
@@ -307,7 +307,7 @@ void Slider::MouseMoved(gfx::Point point, BMouseTransit transit,
       }
     }
   } else {
-    Control::MouseMoved(point, transit, message);
+    Control::mouse_moved(point, transit, message);
   }
 }
 
@@ -318,16 +318,16 @@ void Slider::set_limit_labels(std::string_view min_label,
   min_limit_label_ = min_label;
   max_limit_label_ = max_label;
 
-  InvalidateLayout();
+  invalidate_layout();
 
   // TODO: This is for backwards compatibility and should
   // probably be removed when breaking binary compatibility.
   // Applications like our own Mouse rely on this behavior.
-  if (!Flags().has(BViewFlag::SupportsLayout)) {
-    ResizeToPreferred();
+  if (!flags().has(ViewFlag::supports_layout)) {
+    resize_to_preferred();
   }
 
-  Invalidate();
+  invalidate();
 }
 
 const std::string& Slider::min_limit_label() const { return min_limit_label_; }
@@ -352,7 +352,7 @@ void Slider::set_value(std::int32_t value) {
   Control::set_value_no_update(value);
 
   // NewGUI: the whole view is recorded anew (11.4), no invalid area.
-  Invalidate();
+  invalidate();
 
   update_text_changed();
 }
@@ -361,7 +361,7 @@ std::int32_t Slider::value_for_point(gfx::Point location) const {
   float min;
   float max;
   float position;
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     min = min_position();
     max = max_position();
     position = location.x;
@@ -427,7 +427,7 @@ void Slider::get_limits(std::int32_t* minimum, std::int32_t* maximum) const {
 
 // #pragma mark - drawing
 
-void Slider::Draw(look::DrawContext& context) {
+void Slider::draw(look::DrawContext& context) {
   // NewGUI: the view color is filled by the view (Haiku filled the area
   // outside the bar here).
   draw_slider(context);
@@ -443,9 +443,9 @@ void Slider::draw_slider(look::DrawContext& context) {
 
 void Slider::draw_bar(look::DrawContext& context) {
   gfx::Rect frame = bar_frame();
-  const gfx::Color base = ViewColor().value_or(
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
 
   gfx::Color right_fill_color = bar_color_;
@@ -455,14 +455,14 @@ void Slider::draw_bar(look::DrawContext& context) {
 }
 
 void Slider::draw_hash_marks(look::DrawContext& context) {
-  if (hash_marks_ == BHashMarkLocation::None) {
+  if (hash_marks_ == HashMarkLocation::none) {
     return;
   }
 
   gfx::Rect frame = hash_marks_frame();
-  const gfx::Color base = ViewColor().value_or(
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
 
   look.draw_slider_hash_marks(context, frame, base, hash_mark_count_,
@@ -478,7 +478,7 @@ void Slider::draw_thumb(look::DrawContext& context) {
 }
 
 void Slider::draw_focus_mark(look::DrawContext& context) {
-  if (!IsFocus()) {
+  if (!is_focus()) {
     return;
   }
 
@@ -495,7 +495,7 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
     frame.bottom -= 3.0f;
     view.StrokeRect(frame);
   } else {
-    if (orientation_ == BOrientation::Horizontal) {
+    if (orientation_ == layout::Orientation::horizontal) {
       view.StrokeLine(BPoint(frame.left, frame.bottom + 2.0f),
                       BPoint(frame.right, frame.bottom + 2.0f));
     } else {
@@ -508,21 +508,21 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
 }
 
 void Slider::draw_text(look::DrawContext& context) {
-  BRect bounds(to_brect(Bounds()));
-  const gfx::Color base = ViewColor().value_or(
+  BRect bounds(to_brect(this->bounds()));
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
 
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
-      detail::ViewText::Height(_OwnFont(), text_system);
+      ngui::details::ViewText::height(own_font(), text_system);
   const auto string_width = [&](std::string_view string) {
-    return detail::ViewText::Width(_OwnFont(), text_system, string);
+    return ngui::details::ViewText::width(own_font(), text_system, string);
   };
 
-  if (orientation() == BOrientation::Horizontal) {
+  if (orientation() == layout::Orientation::horizontal) {
     if (!label().empty()) {
       look.draw_label(context, label(), base, flags,
                       gfx::Point{0.0f, std::ceil(font_height.ascent)}, &text);
@@ -602,18 +602,18 @@ void Slider::update_text_changed() {
   const std::string old_update_text = update_text_;
   update_text_ = update_text();
   if (update_text_ != old_update_text) {
-    Invalidate();
+    invalidate();
   }
 
   float old_max_update_text_width = max_update_text_width_;
   max_update_text_width_ = max_update_text_width();
   if (old_max_update_text_width != max_update_text_width_) {
-    InvalidateLayout();
+    invalidate_layout();
   }
 }
 
 gfx::Rect Slider::bar_frame() const {
-  BRect frame(to_brect(Bounds()));
+  BRect frame(to_brect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -630,12 +630,12 @@ gfx::Rect Slider::bar_frame() const {
   // NewGUI: room for the look's thumb at the ends (18.14)
   if (const std::optional<gfx::Size> thumb = look_thumb_size()) {
     const float along =
-        orientation() == BOrientation::Horizontal ? thumb->w : thumb->h;
+        orientation() == layout::Orientation::horizontal ? thumb->w : thumb->h;
     thumb_inset = std::max(thumb_inset, std::floor((along - 1) / 2));
   }
 
   const bool has_label = !label().empty();
-  if (orientation() == BOrientation::Horizontal) {
+  if (orientation() == layout::Orientation::horizontal) {
     frame.left = thumb_inset;
     frame.top =
         6.0f + (has_label || !update_text_.empty() ? text_height + 4.0f : 0.0f);
@@ -675,7 +675,7 @@ gfx::Rect Slider::bar_frame() const {
 gfx::Rect Slider::hash_marks_frame() const {
   BRect frame(to_brect(bar_frame()));
 
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     frame.top -= 6.0f;
     frame.bottom += 6.0f;
   } else {
@@ -691,7 +691,7 @@ gfx::Rect Slider::thumb_frame() const {
   // I would suggest using bar_frame() here to get the top and bottom coords
   // and spread them further apart for the thumb
 
-  BRect frame(to_brect(Bounds()));
+  BRect frame(to_brect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -706,7 +706,7 @@ gfx::Rect Slider::thumb_frame() const {
     const BRect bar(to_brect(bar_frame()));
     const float position = std::floor(
         this->position() * (max_position() - min_position()) + min_position());
-    if (orientation() == BOrientation::Horizontal) {
+    if (orientation() == layout::Orientation::horizontal) {
       frame.left = position - std::floor((thumb->w - 1) / 2);
       frame.right = frame.left + thumb->w - 1;
       frame.top = std::round((bar.top + bar.bottom + 1) / 2 - thumb->h / 2);
@@ -721,7 +721,7 @@ gfx::Rect Slider::thumb_frame() const {
   }
 
   if (style_ == ThumbStyle::block) {
-    if (orientation() == BOrientation::Horizontal) {
+    if (orientation() == layout::Orientation::horizontal) {
       frame.left = std::floor(position() * (max_position() - min_position()) +
                               min_position()) -
                    8;
@@ -738,7 +738,7 @@ gfx::Rect Slider::thumb_frame() const {
       frame.bottom = frame.top + 17;
     }
   } else {
-    if (orientation() == BOrientation::Horizontal) {
+    if (orientation() == layout::Orientation::horizontal) {
       frame.left = std::floor(position() * (max_position() - min_position()) +
                               min_position()) -
                    6;
@@ -757,15 +757,15 @@ gfx::Rect Slider::thumb_frame() const {
   return FromBRect(frame);
 }
 
-void Slider::GetPreferredSize(float* width, float* height) {
-  gfx::Size preferred_size = PreferredSize();
+void Slider::get_preferred_size(float* width, float* height) {
+  gfx::Size preferred_size = this->preferred_size();
 
-  if (orientation() == BOrientation::Horizontal) {
+  if (orientation() == layout::Orientation::horizontal) {
     if (width != nullptr) {
       // NOTE: For compatibility reasons, a horizontal Slider
       // never shrinks horizontally. This only affects applications
       // which do not use the new layout system.
-      *width = std::max(Bounds().width(), preferred_size.w);
+      *width = std::max(bounds().width(), preferred_size.w);
     }
 
     if (height != nullptr) {
@@ -779,7 +779,7 @@ void Slider::GetPreferredSize(float* width, float* height) {
       // NOTE: Similarly, a vertical Slider never shrinks
       // vertically. This only affects applications which do not
       // use the new layout system.
-      *height = std::max(Bounds().height(), preferred_size.h);
+      *height = std::max(bounds().height(), preferred_size.h);
     }
   }
 }
@@ -814,24 +814,24 @@ std::int32_t Slider::key_increment_value() const {
 
 void Slider::set_hash_mark_count(std::int32_t hash_mark_count) {
   hash_mark_count_ = hash_mark_count;
-  Invalidate();
+  invalidate();
 }
 
 std::int32_t Slider::hash_mark_count() const { return hash_mark_count_; }
 
-void Slider::set_hash_marks(BHashMarkLocation where) {
+void Slider::set_hash_marks(HashMarkLocation where) {
   hash_marks_ = where;
   // TODO: enable if the hashmark look is influencing the control size!
   //	InvalidateLayout();
-  Invalidate();
+  invalidate();
 }
 
-BHashMarkLocation Slider::hash_marks() const { return hash_marks_; }
+HashMarkLocation Slider::hash_marks() const { return hash_marks_; }
 
 void Slider::set_style(ThumbStyle style) {
   style_ = style;
-  InvalidateLayout();
-  Invalidate();
+  invalidate_layout();
+  invalidate();
 }
 
 ThumbStyle Slider::style() const { return style_; }
@@ -839,14 +839,14 @@ ThumbStyle Slider::style() const { return style_; }
 void Slider::set_bar_color(gfx::Color bar_color) {
   bar_color_ = bar_color;
   default_bar_color_ = false;
-  Invalidate();
+  invalidate();
 }
 
 void Slider::message_received(Message* message) {
   // NewGUI: the default bar in the application's new colors
   if (message->what == msg_colors_updated && default_bar_color_) {
     const look::Palette palette = look::Palette::current();
-    bar_color_ = Look().slider_bar_color(
+    bar_color_ = look().slider_bar_color(
         palette, palette.get(look::ColorRole::panel_background));
   }
   Control::message_received(message);
@@ -861,7 +861,7 @@ void Slider::use_fill_color(bool use_fill, const gfx::Color* bar_color) {
     fill_color_ = *bar_color;
   }
 
-  Invalidate();
+  invalidate();
 }
 
 bool Slider::fill_color(gfx::Color* bar_color) const {
@@ -872,16 +872,16 @@ bool Slider::fill_color(gfx::Color* bar_color) const {
   return use_fill_color_;
 }
 
-BOrientation Slider::orientation() const { return orientation_; }
+layout::Orientation Slider::orientation() const { return orientation_; }
 
-void Slider::set_orientation(BOrientation posture) {
+void Slider::set_orientation(layout::Orientation posture) {
   if (orientation_ == posture) {
     return;
   }
 
   orientation_ = posture;
-  InvalidateLayout();
-  Invalidate();
+  invalidate_layout();
+  invalidate();
 }
 
 float Slider::bar_thickness() const { return bar_thickness_; }
@@ -895,8 +895,8 @@ void Slider::set_bar_thickness(float thickness) {
 
   if (thickness != bar_thickness_) {
     bar_thickness_ = thickness;
-    Invalidate();
-    InvalidateLayout();
+    invalidate();
+    invalidate_layout();
   }
 }
 
@@ -920,7 +920,7 @@ float Slider::max_update_text_width() {
   // at the maximum value
   std::int32_t value = this->value();
   set_value_no_update(max_value_);
-  float width = StringWidth(update_text());
+  float width = string_width(update_text());
   set_value_no_update(value);
   // in case the derived class uses a fixed buffer, the contents
   // should be reset for the old value
@@ -931,29 +931,29 @@ float Slider::max_update_text_width() {
 
 // #pragma mark - layout related
 
-gfx::Size Slider::MinSize() {
+gfx::Size Slider::min_size() {
   gfx::Size min_size = validate_min_size();
   // NewGUI: pixel counts
   return layout::LayoutUtils::compose_size(
-      ExplicitMinSize(), gfx::Size{min_size.w + 1, min_size.h + 1});
+      explicit_min_size(), gfx::Size{min_size.w + 1, min_size.h + 1});
 }
 
-gfx::Size Slider::MaxSize() {
+gfx::Size Slider::max_size() {
   gfx::Size max_size = validate_min_size();
   // NewGUI: pixel counts
   max_size = {max_size.w + 1, max_size.h + 1};
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     max_size.w = layout::size_unlimited;
   } else {
     max_size.h = layout::size_unlimited;
   }
 
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), max_size);
+  return layout::LayoutUtils::compose_size(explicit_max_size(), max_size);
 }
 
-gfx::Size Slider::PreferredSize() {
+gfx::Size Slider::preferred_size() {
   gfx::Size preferred_size = validate_min_size();
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     preferred_size.w = std::max(100.0f, preferred_size.w);
   } else {
     preferred_size.h = std::max(100.0f, preferred_size.h);
@@ -961,11 +961,11 @@ gfx::Size Slider::PreferredSize() {
 
   // NewGUI: pixel counts
   return layout::LayoutUtils::compose_size(
-      ExplicitPreferredSize(),
+      explicit_preferred_size(),
       gfx::Size{preferred_size.w + 1, preferred_size.h + 1});
 }
 
-void Slider::LayoutInvalidated(bool /* descendants*/) {
+void Slider::layout_invalidated(bool /* descendants*/) {
   // invalidate cached preferred size
   min_size_ = {-1, -1};
 }
@@ -976,7 +976,7 @@ void Slider::draw_block_thumb(look::DrawContext& context) {
   gfx::Rect frame = thumb_frame();
   const gfx::Color base =
       context.palette.get(look::ColorRole::control_background);
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
 
   look.draw_slider_thumb(context, frame, base, flags, orientation_);
@@ -986,7 +986,7 @@ void Slider::draw_triangle_thumb(look::DrawContext& context) {
   gfx::Rect frame = thumb_frame();
   const gfx::Color base =
       context.palette.get(look::ColorRole::control_background);
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
 
   look.draw_slider_triangle(context, frame, base, flags, orientation_);
@@ -1004,7 +1004,7 @@ void Slider::set_location_for_value(std::int32_t value) {
   float pos =
       distance(min_value_, value) / range * (max_position() - min_position());
 
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     loc.x = std::ceil(min_position() + pos);
     loc.y = 0;
   } else {
@@ -1016,13 +1016,13 @@ void Slider::set_location_for_value(std::int32_t value) {
 
 // NewGUI: the look's size of a block thumb (18.14), pixel counts.
 std::optional<gfx::Size> Slider::look_thumb_size() const {
-  return Look().slider_thumb_size(text::TextSystem::get_default(),
+  return look().slider_thumb_size(text::TextSystem::get_default(),
                                   orientation_);
 }
 
 float Slider::min_position() const {
   BRect bar(to_brect(bar_frame()));
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     return bar.left + 1.0f;
   }
 
@@ -1031,7 +1031,7 @@ float Slider::min_position() const {
 
 float Slider::max_position() const {
   BRect bar(to_brect(bar_frame()));
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     return bar.right - 1.0f;
   }
 
@@ -1054,15 +1054,15 @@ gfx::Size Slider::validate_min_size() {
   }
 
   const bool has_label = !label().empty();
-  if (orientation() == BOrientation::Horizontal) {
+  if (orientation() == layout::Orientation::horizontal) {
     height = 12.0f + bar_thickness_;
     std::int32_t rows = 0;
 
     float label_width = 0;
     std::int32_t label_rows = 0;
-    float label_spacing = StringWidth("M") * 2;
+    float label_spacing = string_width("M") * 2;
     if (has_label) {
-      label_width = StringWidth(label());
+      label_width = string_width(label());
       label_rows = 1;
     }
     if (max_update_text_width_ > 0.0f) {
@@ -1075,7 +1075,7 @@ gfx::Size Slider::validate_min_size() {
     rows += label_rows;
 
     if (!min_limit_label().empty()) {
-      width = StringWidth(min_limit_label());
+      width = string_width(min_limit_label());
     }
     if (!max_limit_label().empty()) {
       // some space between the labels
@@ -1083,7 +1083,7 @@ gfx::Size Slider::validate_min_size() {
         width += label_spacing;
       }
 
-      width += StringWidth(max_limit_label());
+      width += string_width(max_limit_label());
     }
 
     if (label_width > width) {
@@ -1111,15 +1111,15 @@ gfx::Size Slider::validate_min_size() {
     // find largest label
     float label_width = 0;
     if (has_label) {
-      label_width = StringWidth(label());
+      label_width = string_width(label());
       height += line_height_no_leading;
     }
     if (!max_limit_label().empty()) {
-      label_width = std::max(label_width, StringWidth(max_limit_label()));
+      label_width = std::max(label_width, string_width(max_limit_label()));
       height += has_label ? line_height : line_height_no_leading;
     }
     if (!min_limit_label().empty()) {
-      label_width = std::max(label_width, StringWidth(min_limit_label()));
+      label_width = std::max(label_width, string_width(min_limit_label()));
       height += line_height_no_leading;
     }
     if (max_update_text_width_ > 0.0f) {
@@ -1133,15 +1133,15 @@ gfx::Size Slider::validate_min_size() {
 
   min_size_ = {width, height};
 
-  ResetLayoutInvalidation();
+  reset_layout_invalidation();
 
   return min_size_;
 }
 
 // #pragma mark - accessibility
 
-void Slider::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  Control::GetAccessibleInfo(info);
+void Slider::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  Control::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -1162,14 +1162,14 @@ void Slider::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-std::expected<void, Error> Slider::PerformAccessibleAction(
+std::expected<void, Error> Slider::perform_accessible_action(
     accessibility::AccessibleAction action, const Message& data) {
   if (action != accessibility::AccessibleAction::increment &&
       action != accessibility::AccessibleAction::decrement &&
       action != accessibility::AccessibleAction::set_value) {
     // Past Control's Click, cleared above.
     // NOLINTNEXTLINE(bugprone-parent-virtual-call)
-    return BView::PerformAccessibleAction(action, data);
+    return View::perform_accessible_action(action, data);
   }
   if (!is_enabled()) {
     return failure(ErrorCode::not_supported, "the slider is disabled");
@@ -1186,9 +1186,9 @@ std::expected<void, Error> Slider::PerformAccessibleAction(
     return {};
   }
   // as the arrow keys do
-  KeyDown(std::string(1, action == accessibility::AccessibleAction::increment
-                             ? keys::kRightArrow
-                             : keys::kLeftArrow));
+  key_down(std::string(1, action == accessibility::AccessibleAction::increment
+                              ? keys::right_arrow
+                              : keys::left_arrow));
   return {};
 }
 

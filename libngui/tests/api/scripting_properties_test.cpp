@@ -41,15 +41,15 @@ constexpr std::uint32_t kInvoked = four_char_code("INVK");
 // The window "Settings": a box "box" with a check box "check", a text
 // control "name", a list "list" of four items, which sends kInvoked to
 // the window when invoked, and a password field "password" with "secret".
-class SettingsWindow : public BWindow {
+class SettingsWindow : public Window {
  public:
   SettingsWindow()
-      : BWindow({100, 100, 400, 300}, "Settings", BWindowLook::Titled) {
+      : Window({100, 100, 400, 300}, "Settings", WindowLook::titled) {
     auto box =
         std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 290, 190}, "box");
-    box->AddChild(std::make_unique<widgets::CheckBox>(
+    box->add_child(std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 10, 200, 30}, "check", "Save automatically", nullptr));
-    box->AddChild(std::make_unique<widgets::TextField>(
+    box->add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 40, 250, 60}, "name", "Name:", "Haiku", nullptr));
     auto list = std::make_unique<widgets::ListView>(
         gfx::Rect{10, 70, 250, 170}, "list",
@@ -58,13 +58,13 @@ class SettingsWindow : public BWindow {
       list->add_item(std::make_unique<widgets::StringItem>(item));
     }
     list->set_invocation_message(std::make_unique<Message>(kInvoked));
-    box->AddChild(std::move(list));
+    box->add_child(std::move(list));
     auto password = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 172, 250, 188}, "password", "Password:", "", nullptr);
     password->text_view()->hide_typing(true);
     password->set_text("secret");
-    box->AddChild(std::move(password));
-    AddChild(std::move(box));
+    box->add_child(std::move(password));
+    add_child(std::move(box));
   }
 };
 
@@ -100,7 +100,7 @@ class Session {
         fAppMessenger(&app_) {
     text::TextSystem::set_default(&fText);
     auto window = std::make_unique<SettingsWindow>();
-    window->Show();
+    window->show();
     fWindow = *Looper::run(std::move(window));
     (void)fDriver.wait_for_idle();
   }

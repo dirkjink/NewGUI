@@ -9,7 +9,7 @@
  * are NewGUI's own SVG icons (IconUtils::get_system_icon()), drawn anew at
  * the window's scale. NewGUI: go() is static and asynchronous; the key filter
  * reads the first byte of "bytes" (Haiku: "byte"); B_MODAL_WINDOW is a bordered
- * window with BWindowFeel::ModalApp.
+ * window with WindowFeel::modal_app.
  *
  * Authors (Haiku):
  *      Axel Dörfler, axeld@pinc-software.de
@@ -111,10 +111,10 @@ std::string_view type_icon_name(AlertType type) {
 
 // The space left of the text (Haiku's TAlertView): a darker stripe and the
 // icon.
-class AlertIconView : public BView {
+class AlertIconView : public View {
  public:
-  AlertIconView() : BView("TAlertView", BViewFlag::WillDraw) {
-    SetViewUIColor(look::ColorRole::panel_background);
+  AlertIconView() : View("TAlertView", ViewFlag::will_draw) {
+    set_view_color(look::ColorRole::panel_background);
   }
 
   // Haiku's SetBitmap(); \a type_icon: the system icon \a name, which is
@@ -127,16 +127,16 @@ class AlertIconView : public BView {
     type_icon_ = type_icon;
     scaled_icon_.reset();
     if (resized) {
-      InvalidateLayout();
+      invalidate_layout();
     }
-    Invalidate();
+    invalidate();
   }
 
   gfx::Bitmap* bitmap() const { return icon_.get(); }
 
-  void GetPreferredSize(float* width, float* height) override {
+  void get_preferred_size(float* width, float* height) override {
     const float spacing =
-        Look().default_label_spacing(text::TextSystem::get_default());
+        look().default_label_spacing(text::TextSystem::get_default());
     const gfx::Rect icon = icon_ != nullptr ? icon_->bounds()
                                             : gfx::Rect{0, 0, large_icon_size(),
                                                         large_icon_size()};
@@ -148,22 +148,24 @@ class AlertIconView : public BView {
     }
   }
 
-  gfx::Size MinSize() override {
+  gfx::Size min_size() override {
     float width;
     float height;
-    GetPreferredSize(&width, &height);
+    get_preferred_size(&width, &height);
     return {width, height};
   }
 
-  gfx::Size PreferredSize() override { return MinSize(); }
+  gfx::Size preferred_size() override { return min_size(); }
 
-  gfx::Size MaxSize() override { return {MinSize().w, layout::size_unlimited}; }
+  gfx::Size max_size() override {
+    return {min_size().w, layout::size_unlimited};
+  }
 
-  void Draw(look::DrawContext& context) override {
-    const gfx::Rect bounds = Bounds();
+  void draw(look::DrawContext& context) override {
+    const gfx::Rect bounds = this->bounds();
     const float stripe_right =
-        icon_stripe_width_factor * Look().default_label_spacing(context.text);
-    const gfx::Color base = ViewColor().value_or(
+        icon_stripe_width_factor * look().default_label_spacing(context.text);
+    const gfx::Color base = view_color().value_or(
         context.palette.get(look::ColorRole::panel_background));
     const gfx::Color stripe = compat::ToColor(
         compat::tint_color(compat::ToRgbColor(base), compat::B_DARKEN_1_TINT));
@@ -177,7 +179,7 @@ class AlertIconView : public BView {
     }
 
     // Haiku draws the bitmap at (3 spacings, 1 spacing), B_OP_ALPHA.
-    const float spacing = Look().default_label_spacing(context.text);
+    const float spacing = look().default_label_spacing(context.text);
     const gfx::Rect icon_bounds = icon_->bounds();
     const gfx::Rect target{spacing * 3, spacing,
                            spacing * 3 + icon_bounds.width(),
@@ -233,7 +235,7 @@ class Alert::KeyFilter : public MessageFilter {
     const char byte = (*bytes)[0];
     for (std::int32_t i = 0; i < alert_->count_buttons(); ++i) {
       if (byte == alert_->shortcut(i) && alert_->button_at(i) != nullptr) {
-        alert_->button_at(i)->KeyDown(" ");
+        alert_->button_at(i)->key_down(" ");
         return FilterResult::skip;
       }
     }
@@ -245,36 +247,34 @@ class Alert::KeyFilter : public MessageFilter {
 };
 
 Alert::Alert()
-    : BWindow({0, 0, 100, 100}, "", BWindowLook::Modal, BWindowFeel::ModalApp,
-              BWindowFlag::NotClosable | BWindowFlag::NotResizable) {
-  init({}, {}, {}, {}, BButtonWidth::FromWidest, ButtonSpacing::even,
+    : Window({0, 0, 100, 100}, "", WindowLook::modal, WindowFeel::modal_app,
+             WindowFlag::not_closable | WindowFlag::not_resizable) {
+  init({}, {}, {}, {}, ButtonWidth::from_widest, ButtonSpacing::even,
        AlertType::info);
 }
 
 Alert::Alert(std::string_view title, std::string_view text,
              std::string_view button1, std::string_view button2,
-             std::string_view button3, BButtonWidth width, AlertType type)
-    : BWindow({0, 0, 100, 100}, title, BWindowLook::Modal,
-              BWindowFeel::ModalApp,
-              BWindowFlag::NotClosable | BWindowFlag::NotResizable) {
+             std::string_view button3, ButtonWidth width, AlertType type)
+    : Window({0, 0, 100, 100}, title, WindowLook::modal, WindowFeel::modal_app,
+             WindowFlag::not_closable | WindowFlag::not_resizable) {
   init(text, button1, button2, button3, width, ButtonSpacing::even, type);
 }
 
 Alert::Alert(std::string_view title, std::string_view text,
              std::string_view button1, std::string_view button2,
-             std::string_view button3, BButtonWidth width,
-             ButtonSpacing spacing, AlertType type)
-    : BWindow({0, 0, 100, 100}, title, BWindowLook::Modal,
-              BWindowFeel::ModalApp,
-              BWindowFlag::NotClosable | BWindowFlag::NotResizable) {
+             std::string_view button3, ButtonWidth width, ButtonSpacing spacing,
+             AlertType type)
+    : Window({0, 0, 100, 100}, title, WindowLook::modal, WindowFeel::modal_app,
+             WindowFlag::not_closable | WindowFlag::not_resizable) {
   init(text, button1, button2, button3, width, spacing, type);
 }
 
 Alert::~Alert() {}
 
-AlertType Alert::Type() const { return type_; }
+AlertType Alert::type() const { return type_; }
 
-void Alert::SetType(AlertType type) { type_ = type; }
+void Alert::set_type(AlertType type) { type_ = type; }
 
 void Alert::set_icon(std::unique_ptr<gfx::Bitmap> bitmap) {
   static_cast<AlertIconView*>(icon_view_)->set_bitmap(std::move(bitmap));
@@ -306,7 +306,7 @@ void Alert::set_button_spacing(ButtonSpacing spacing) {
   button_spacing_ = spacing;
 }
 
-void Alert::set_button_width(BButtonWidth width) { button_width_ = width; }
+void Alert::set_button_width(ButtonWidth width) { button_width_ = width; }
 
 void Alert::set_shortcut(std::int32_t index, char key) {
   if (index >= 0 && static_cast<std::size_t>(index) < keys_.size()) {
@@ -343,7 +343,7 @@ std::expected<Messenger, Error> Alert::go(
 
 void Alert::message_received(Message* message) {
   if (message->what != alert_button_msg) {
-    return BWindow::message_received(message);
+    return Window::message_received(message);
   }
 
   const std::int32_t which = message->get_int32("which", -1);
@@ -379,7 +379,7 @@ void Alert::add_button(std::string_view label, char key) {
   buttons_.push_back(added);
   keys_.push_back(key);
   (void)button_layout_->add_view(std::move(button));
-  SetDefaultButton(added);
+  set_default_button(added);
 }
 
 std::int32_t Alert::count_buttons() const {
@@ -401,8 +401,8 @@ gfx::Point Alert::alert_position(float width, float height) {
   gfx::Point result{100, 100};
 
   std::optional<gfx::Point> where;
-  if (BWindow* window = BWindow::_DispatchingWindow()) {
-    where = gfx::Point{window->Frame().x0, window->Frame().y0};
+  if (Window* window = Window::dispatching_window()) {
+    where = gfx::Point{window->frame().x0, window->frame().y0};
   }
   const gfx::Rect screen_frame = screen_frame_at(where);
 
@@ -417,7 +417,7 @@ gfx::Point Alert::alert_position(float width, float height) {
 
 void Alert::init(std::string_view text, std::string_view button1,
                  std::string_view button2, std::string_view button3,
-                 BButtonWidth button_width, ButtonSpacing spacing,
+                 ButtonWidth button_width, ButtonSpacing spacing,
                  AlertType type) {
   auto icon_view = std::make_unique<AlertIconView>();
   icon_view_ = icon_view.get();
@@ -427,27 +427,27 @@ void Alert::init(std::string_view text, std::string_view button1,
   text_view_->make_editable(false);
   text_view_->make_selectable(false);
   // NewGUI: after make_editable(), which adopts the document colors
-  text_view_->SetViewUIColor(look::ColorRole::panel_background);
+  text_view_->set_view_color(look::ColorRole::panel_background);
   text_view_->set_text_color(look::ColorRole::panel_text);
   text_view_->set_word_wrap(true);
-  text_view_->SetExplicitMaxSize(
+  text_view_->set_explicit_max_size(
       {layout::size_unlimited, layout::size_unlimited});
 
   auto button_layout = std::make_unique<layout::GroupLayout>(
-      BOrientation::Horizontal, layout::use_half_item_spacing);
+      layout::Orientation::horizontal, layout::use_half_item_spacing);
   button_layout_ = button_layout.get();
 
-  SetType(type);
+  set_type(type);
   set_button_width(button_width);
   set_button_spacing(spacing);
   set_text(text);
 
-  layout::builder::Group<>(this, BOrientation::Horizontal, 0)
+  layout::builder::Group<>(this, layout::Orientation::horizontal, 0)
       .add(std::move(icon_view))
-      .add_group(BOrientation::Vertical, layout::use_half_item_spacing)
+      .add_group(layout::Orientation::vertical, layout::use_half_item_spacing)
       .set_insets(layout::use_half_item_insets)
       .add(std::move(text_view))
-      .add_group(BOrientation::Horizontal, 0)
+      .add_group(layout::Orientation::horizontal, 0)
       .add_glue()
       .add(std::unique_ptr<layout::LayoutItem>(std::move(button_layout)))
       .end()
@@ -478,21 +478,21 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
     create_type_icon();
   }
 
-  if (button_width_ == BButtonWidth::AsUsual) {
+  if (button_width_ == ButtonWidth::as_usual) {
     const float usual_width = button_usual_width * font_factor;
     for (std::int32_t index = 0; index < count_buttons(); index++) {
       Button* button = button_at(index);
-      if (button->MinSize().w < usual_width) {
-        button->SetExplicitSize({usual_width, layout::size_unset});
+      if (button->min_size().w < usual_width) {
+        button->set_explicit_size({usual_width, layout::size_unset});
       }
     }
-  } else if (button_width_ == BButtonWidth::FromWidest) {
+  } else if (button_width_ == ButtonWidth::from_widest) {
     // Get width of widest label
     float max_width = 0;
     for (std::int32_t index = 0; index < count_buttons(); index++) {
       Button* button = button_at(index);
       float width;
-      button->GetPreferredSize(&width, nullptr);
+      button->get_preferred_size(&width, nullptr);
 
       if (width > max_width) {
         max_width = width;
@@ -500,7 +500,7 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
     }
     for (std::int32_t index = 0; index < count_buttons(); index++) {
       Button* button = button_at(index);
-      button->SetExplicitSize({max_width, layout::size_unset});
+      button->set_explicit_size({max_width, layout::size_unset});
     }
   }
 
@@ -518,19 +518,19 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
       (button_spacing_ == ButtonSpacing::offset ? window_offset_min_width
                                                 : window_min_width) *
       font_factor;
-  GetLayout()->set_explicit_min_size({min_window_width, layout::size_unset});
+  get_layout()->set_explicit_min_size({min_window_width, layout::size_unset});
 
-  ResizeToPreferred();
+  resize_to_preferred();
 
-  MoveTo(
+  move_to(
       position_in(parent_frame != nullptr ? *parent_frame : screen_frame_at()));
 }
 
 gfx::Point Alert::position_in(const gfx::Rect& frame) const {
-  // Haiku's private BWindow::AlertPosition(frame), without a decorator
+  // Haiku's private Window::AlertPosition(frame), without a decorator
   // (the alert has no tab)
-  const float width = Bounds().width();
-  const float height = Bounds().height();
+  const float width = bounds().width();
+  const float height = bounds().height();
 
   gfx::Point point{
       frame.x0 + (frame.width() / 2.0f) - (width / 2.0f),
@@ -574,19 +574,19 @@ std::expected<Messenger, Error> Alert::show_alert(
 
   // in front of the window whose thread calls, if any
   std::optional<gfx::Rect> parent_frame;
-  if (BWindow* window = BWindow::_DispatchingWindow()) {
-    parent_frame = window->Frame();
+  if (Window* window = Window::dispatching_window()) {
+    parent_frame = window->frame();
   }
 
   alert->prepare(parent_frame.has_value() ? &*parent_frame : nullptr);
-  alert->Show();
+  alert->show();
   return Looper::run(std::move(alert));
 }
 
 // #pragma mark - accessibility
 
-void Alert::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BWindow::GetAccessibleInfo(info);
+void Alert::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  Window::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }

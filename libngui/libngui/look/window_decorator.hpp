@@ -6,7 +6,7 @@
 #pragma once
 
 // The frame NewGUI draws around a window (specification 18.9): what a look
-// supplies with ControlLook::create_window_decorator(), and what BWindow asks
+// supplies with ControlLook::create_window_decorator(), and what Window asks
 // of it.
 
 #include <cstdint>
@@ -53,8 +53,8 @@ class NGUI_EXPORT WindowDecorator {
     none,         /*!< Not the frame: the content, or beside the title bar. */
     title_bar,    /*!< The title bar, Haiku's tab: it moves the window. */
     close_button, /*!< Closes the window. */
-    zoom_button,  /*!< Zooms the window (BWindow::Zoom()). */
-    minimize_button,    /*!< Minimizes the window (BWindow::Minimize()). */
+    zoom_button,  /*!< Zooms the window (Window::zoom()). */
+    minimize_button,    /*!< Minimizes the window (Window::minimize()). */
     left_border,        /*!< The left border. */
     right_border,       /*!< The right border. */
     top_border,         /*!< The top border. */
@@ -99,25 +99,25 @@ class NGUI_EXPORT WindowDecorator {
   // The window's state, set by the window. Each setter that changes it
   // calls state_changed().
 
-  void set_window_look(BWindowLook look);
+  void set_window_look(WindowLook look);
   /*!< The window's look: titled, bordered, without
        border, document, modal or floating. */
-  BWindowLook window_look() const;
-  /*!< As set; BWindowLook::Titled at first. */
-  void set_flags(BWindowFlags flags);
+  WindowLook window_look() const;
+  /*!< As set; WindowLook::titled at first. */
+  void set_flags(WindowFlags flags);
   /*!< The window's flags: those that take buttons or
-       the resizing away (BWindowFlag::NotClosable,
-       NotZoomable, NotMinimizable, NotResizable). */
-  BWindowFlags window_flags() const;
+       the resizing away (WindowFlag::not_closable,
+       not_zoomable, not_minimizable, not_resizable). */
+  WindowFlags window_flags() const;
   /*!< As set; none at first. */
   bool is_closable() const;
-  /*!< Without BWindowFlag::NotClosable. */
+  /*!< Without WindowFlag::not_closable. */
   bool is_zoomable() const;
-  /*!< Without BWindowFlag::NotZoomable. */
+  /*!< Without WindowFlag::not_zoomable. */
   bool is_minimizable() const;
-  /*!< Without BWindowFlag::NotMinimizable. */
+  /*!< Without WindowFlag::not_minimizable. */
   bool is_resizable() const;
-  /*!< Without BWindowFlag::NotResizable. */
+  /*!< Without WindowFlag::not_resizable. */
   void set_title(std::string_view title);
   /*!< The window's title. */
   const std::string& title() const;
@@ -204,8 +204,8 @@ class NGUI_EXPORT WindowDecorator {
 
  private:
   const text::TextSystem& text_;
-  BWindowLook window_look_ = BWindowLook::Titled;
-  BWindowFlags flags_;
+  WindowLook window_look_ = WindowLook::titled;
+  WindowFlags flags_;
   std::string title_;
   bool focus_ = false;
   gfx::Size content_size_{0, 0};

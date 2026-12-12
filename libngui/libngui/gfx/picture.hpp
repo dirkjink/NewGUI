@@ -22,7 +22,7 @@ class Bitmap;
     immutable recording.
 
     Differences to Haiku: there is no BView::BeginPicture() and
-    EndPicture() (views draw only in Draw(), through a Canvas): a picture
+    EndPicture() (views draw only in draw(), through a Canvas): a picture
     is recorded on a Canvas of its own or made from a bitmap. The images it
     draws live as long as the picture (a DisplayList holds a reference to
     each), also when their bitmaps change or are gone. No Play() with

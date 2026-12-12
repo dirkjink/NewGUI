@@ -20,11 +20,11 @@ namespace ngui::widgets {
 OptionControl::OptionControl(gfx::Rect frame, std::string_view name,
                              std::string_view label,
                              std::unique_ptr<Message> message,
-                             BResizingMode resizing_mode, BViewFlags flags)
+                             ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags) {}
 
 OptionControl::OptionControl(std::string_view name, std::string_view label,
-                             std::unique_ptr<Message> message, BViewFlags flags)
+                             std::unique_ptr<Message> message, ViewFlags flags)
     : Control(name, label, std::move(message), flags) {}
 
 OptionControl::~OptionControl() = default;

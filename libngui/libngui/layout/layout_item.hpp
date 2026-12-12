@@ -14,7 +14,7 @@
 #include <libngui/interface_defs.hpp>
 
 namespace ngui {
-class BView;
+class View;
 }  // namespace ngui
 
 namespace ngui::layout {
@@ -47,7 +47,7 @@ class NGUI_EXPORT LayoutItem {
   std::unique_ptr<LayoutItem> remove_self();
   /*!< Takes the item out of its layout and gives it
        back; nullptr if it has none. */
-  std::unique_ptr<BView> take_view(std::unique_ptr<BView> view);
+  std::unique_ptr<View> take_view(std::unique_ptr<View> view);
   /*!< Holds \a view, which is view() and has no parent,
        until a layout adds the item and makes the view a
        child of its target, as Layout::add_view() does
@@ -62,7 +62,7 @@ class NGUI_EXPORT LayoutItem {
   /*!< The largest size it can use. */
   virtual gfx::Size preferred_size() = 0;
   /*!< The size it would like to have. */
-  virtual BAlignment alignment() = 0;
+  virtual layout::Alignment alignment() = 0;
   /*!< Where it goes in a larger frame than it uses. */
 
   virtual void set_explicit_min_size(gfx::Size size) = 0;
@@ -73,7 +73,7 @@ class NGUI_EXPORT LayoutItem {
   /*!< Overrides the set parts of preferred_size(). */
   void set_explicit_size(gfx::Size size);
   /*!< Sets all three explicit sizes. */
-  virtual void set_explicit_alignment(BAlignment alignment) = 0;
+  virtual void set_explicit_alignment(layout::Alignment alignment) = 0;
   /*!< Overrides the set parts of alignment(). */
 
   virtual bool is_visible() = 0;
@@ -95,7 +95,7 @@ class NGUI_EXPORT LayoutItem {
   /*!< The heights for \a width; the pointers may be
        nullptr. Nothing by default. */
 
-  virtual BView* view();
+  virtual View* view();
   /*!< The view it stands for, or nullptr. */
 
   virtual void invalidate_layout(bool children = false);
@@ -132,7 +132,7 @@ class NGUI_EXPORT LayoutItem {
 
   Layout* layout_ = nullptr;
   void* layout_data_ = nullptr;
-  std::unique_ptr<BView> removed_view_;
+  std::unique_ptr<View> removed_view_;
   // its view, taken out of the target on removal
 };
 

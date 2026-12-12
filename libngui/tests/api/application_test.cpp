@@ -178,10 +178,10 @@ TEST(ApplicationTest, ThereIsOneApplicationWithAProperSignature) {
 TEST(ApplicationTest, PulseFollowsTheClock) {
   // What is tested: An application with a pulse rate of 100 ms on a
   // ManualClock set as the default clock; the clock advanced by 250 ms,
-  // the pulse stopped with SetPulseRate(0), the clock advanced again.
+  // the pulse stopped with set_pulse_rate(0), the clock advanced again.
   // Success criteria: No pulse while launching; two pulses after 250 ms;
   // none after the pulse was stopped.
-  // Why it matters: Pulse() drives periodic work of an application; with
+  // Why it matters: pulse() drives periodic work of an application; with
   // the test clock it is exact and needs no waiting (rule T1).
   //
   // Given
@@ -217,16 +217,16 @@ TEST(ApplicationTest, PulseFollowsTheClock) {
 }
 
 // A window that refuses to quit as often as asked to.
-class StubbornWindow : public BWindow {
+class StubbornWindow : public Window {
  public:
   StubbornWindow(std::string_view title, std::shared_ptr<LooperRecord> record,
                  int refusals)
-      : BWindow(gfx::Rect{0, 0, 10, 10}, title),
+      : Window(gfx::Rect{0, 0, 10, 10}, title),
         fRecord(std::move(record)),
         fRefusals(refusals) {}
 
   bool quit_requested() override {
-    fRecord->Add(Title() + " asked");
+    fRecord->Add(title() + " asked");
     return fRefusals-- <= 0;
   }
 
