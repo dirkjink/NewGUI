@@ -23,7 +23,7 @@ class ScopedEnvironment {
 
   ~ScopedEnvironment() {
 #ifdef _WIN32
-    (void)_putenv_s(fName.c_str(), "");
+    (void)_putenv_s(name_.c_str(), "");
 #else
     (void)unsetenv(name_.c_str());
 #endif
