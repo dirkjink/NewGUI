@@ -193,7 +193,8 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.left + step, r.top + step),
-                      BPoint(r.right - step, r.top + step), colors[i]);
+                      BPoint(r.right - step, r.top + step),
+                      colors[static_cast<std::size_t>(i)]);
         }
         if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
@@ -214,7 +215,8 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.left + step, r.top + step),
-                      BPoint(r.left + step, r.bottom - step), colors[i]);
+                      BPoint(r.left + step, r.bottom - step),
+                      colors[static_cast<std::size_t>(i)]);
         }
       }
       // bottom
@@ -224,9 +226,10 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
 
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.left + step, r.bottom - step),
-                      BPoint(r.right - step, r.bottom - step),
-                      colors[(4 - i) == 4 ? 5 : (4 - i)]);
+          stroke_line(
+              view, BPoint(r.left + step, r.bottom - step),
+              BPoint(r.right - step, r.bottom - step),
+              colors[static_cast<std::size_t>((4 - i) == 4 ? 5 : (4 - i))]);
         }
       }
       // right
@@ -237,9 +240,10 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
 
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.right - step, r.top + step),
-                      BPoint(r.right - step, r.bottom - step),
-                      colors[(4 - i) == 4 ? 5 : (4 - i)]);
+          stroke_line(
+              view, BPoint(r.right - step, r.top + step),
+              BPoint(r.right - step, r.bottom - step),
+              colors[static_cast<std::size_t>((4 - i) == 4 ? 5 : (4 - i))]);
         }
       }
       break;
@@ -255,7 +259,7 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.left + step, r.top + step),
                       BPoint(r.right - step, r.top + step),
-                      colors[static_cast<std::ptrdiff_t>(i * 2)]);
+                      colors[static_cast<std::size_t>(i) * 2]);
         }
         if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
@@ -277,7 +281,7 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.left + step, r.top + step),
                       BPoint(r.left + step, r.bottom - step),
-                      colors[static_cast<std::ptrdiff_t>(i * 2)]);
+                      colors[static_cast<std::size_t>(i) * 2]);
         }
       }
       // bottom
@@ -287,9 +291,10 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
 
         for (int i = 0; i < 3; i++) {
           const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.left + step, r.bottom - step),
-                      BPoint(r.right - step, r.bottom - step),
-                      colors[(2 - i) == 2 ? 5 : (2 - i) * 2]);
+          stroke_line(
+              view, BPoint(r.left + step, r.bottom - step),
+              BPoint(r.right - step, r.bottom - step),
+              colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
         }
       }
       // right
@@ -300,9 +305,10 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
 
         for (int i = 0; i < 3; i++) {
           const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.right - step, r.top + step),
-                      BPoint(r.right - step, r.bottom - step),
-                      colors[(2 - i) == 2 ? 5 : (2 - i) * 2]);
+          stroke_line(
+              view, BPoint(r.right - step, r.top + step),
+              BPoint(r.right - step, r.bottom - step),
+              colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
         }
       }
       break;

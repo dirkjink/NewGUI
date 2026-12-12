@@ -2097,7 +2097,7 @@ void Window::root_frame_changed(View* root) {
   // A new size needs a new surface.
   popup->surface.reset();
   popup->dirty.clear();
-  popup->dirty.emplace_back(0, 0, outer.width(), outer.height());
+  popup->dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
   schedule_update();
 }
 
@@ -2172,7 +2172,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
   popup->root = std::move(view);
   View* root = popup->root.get();
   const gfx::Rect outer = popup->outer(frame);
-  popup->dirty.emplace_back(0, 0, outer.width(), outer.height());
+  popup->dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
   popups_.push_back(std::move(popup));
   root->attach(this);
   schedule_update();
@@ -4018,7 +4018,7 @@ void Window::update() {
       const gfx::Rect outer = platform_frame(frame_);
       const gfx::Point offset = content_offset();
       if (frame_dirty_) {
-        areas.emplace_back(0, 0, outer.width(), outer.height());
+        areas.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
       } else {
         for (const gfx::Rect& rect : dirty_) {
           areas.emplace_back(rect.x0 + offset.x, rect.y0 + offset.y,
@@ -4102,7 +4102,7 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
       return;
     }
     popup.dirty.clear();
-    popup.dirty.emplace_back(0, 0, outer.width(), outer.height());
+    popup.dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
   }
 
   const DrawEnvironment environment{.caps = caps,

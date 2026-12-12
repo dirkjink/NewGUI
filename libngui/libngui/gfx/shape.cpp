@@ -336,7 +336,7 @@ void Shape::arc_to(float rx, float ry, float angle, bool large_arc,
   }
 
   points_.emplace_back(rx, ry);
-  points_.emplace_back(angle, 0);
+  points_.emplace_back(angle, 0.0f);
   points_.push_back(point);
 }
 
