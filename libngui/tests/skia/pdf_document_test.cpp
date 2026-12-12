@@ -83,7 +83,9 @@ ImageHandle make_picture() {
       p[3] = std::uint8_t{255};
     }
   }
-  return ImageRegistry::get_default().add({16, 16, 64, rgba}).value_or(0);
+  return ImageRegistry::get_default()
+      .add({.width = 16, .height = 16, .stride = 64, .bytes = rgba})
+      .value_or(0);
 }
 
 TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
@@ -187,9 +189,9 @@ TEST(PdfDocumentTest, PagesHaveTheirSizesAndPlaces) {
   EXPECT_EQ(wide.height(), 200);
   EXPECT_EQ(small.width(), 100);
   EXPECT_EQ(small.height(), 50);
-  const Rgba8 red{255, 0, 0, 255};
-  const Rgba8 blue{0, 0, 255, 255};
-  const Rgba8 white{255, 255, 255, 255};
+  const Rgba8 red{.r = 255, .g = 0, .b = 0, .a = 255};
+  const Rgba8 blue{.r = 0, .g = 0, .b = 255, .a = 255};
+  const Rgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
   EXPECT_EQ(letter.at(73, 73), red);
   EXPECT_EQ(letter.at(108, 145), red);
   EXPECT_EQ(letter.at(111, 73), blue);

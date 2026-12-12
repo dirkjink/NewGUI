@@ -164,7 +164,9 @@ std::expected<bool, Error> wait(NativeSocket native, bool write,
                   static_cast<SHORT>(write ? POLLWRNORM : POLLRDNORM), 0};
   const int ready = WSAPoll(&entry, 1, milliseconds);
 #else
-  pollfd entry{native, static_cast<short>(write ? POLLOUT : POLLIN), 0};
+  pollfd entry{.fd = native,
+               .events = static_cast<short>(write ? POLLOUT : POLLIN),
+               .revents = 0};
   int ready = 0;
   do {
     ready = poll(&entry, 1, milliseconds);

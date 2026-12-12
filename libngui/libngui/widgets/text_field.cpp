@@ -132,7 +132,7 @@ class TextField::LabelLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  gfx::Rect frame_in_parent() const {
+  [[nodiscard]] gfx::Rect frame_in_parent() const {
     const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
@@ -180,8 +180,8 @@ class TextField::LabelLayoutItem : public layout::AbstractLayoutItem {
   gfx::Size base_preferred_size() override { return base_min_size(); }
 
   layout::Alignment base_alignment() override {
-    return {layout::HorizontalAlignment::use_full_width,
-            layout::VerticalAlignment::use_full_height};
+    return {.horizontal = layout::HorizontalAlignment::use_full_width,
+            .vertical = layout::VerticalAlignment::use_full_height};
   }
 
   void parent_gone() { parent_ = nullptr; }
@@ -209,7 +209,7 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  gfx::Rect frame_in_parent() const {
+  [[nodiscard]] gfx::Rect frame_in_parent() const {
     const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
@@ -261,8 +261,8 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
   }
 
   layout::Alignment base_alignment() override {
-    return {layout::HorizontalAlignment::use_full_width,
-            layout::VerticalAlignment::use_full_height};
+    return {.horizontal = layout::HorizontalAlignment::use_full_width,
+            .vertical = layout::VerticalAlignment::use_full_height};
   }
 
   void parent_gone() { parent_ = nullptr; }
@@ -429,7 +429,8 @@ void TextField::draw(look::DrawContext& context) {
 
     look.draw_label(
         context, label(), label_rect, base, flags,
-        layout::Alignment{label_align_, layout::VerticalAlignment::middle},
+        layout::Alignment{.horizontal = label_align_,
+                          .vertical = layout::VerticalAlignment::middle},
         &text);
   }
 }
@@ -544,8 +545,8 @@ gfx::Size TextField::preferred_size() {
 layout::Alignment TextField::layout_alignment() {
   validate_layout_data();
   return layout::LayoutUtils::compose_alignment(
-      explicit_alignment(),
-      {layout::HorizontalAlignment::left, layout::VerticalAlignment::middle});
+      explicit_alignment(), {.horizontal = layout::HorizontalAlignment::left,
+                             .vertical = layout::VerticalAlignment::middle});
 }
 
 std::unique_ptr<layout::LayoutItem> TextField::create_label_layout_item() {
@@ -680,7 +681,8 @@ void TextField::init_text(std::string_view initial_text) {
   }
   auto text = std::make_unique<details::TextInput>(
       frame, text_rect,
-      ResizingMode{HorizontalFollow::left_right, VerticalFollow::top_bottom},
+      ResizingMode{.horizontal = HorizontalFollow::left_right,
+                   .vertical = VerticalFollow::top_bottom},
       flags);
   text_ = static_cast<details::TextInput*>(add_child(std::move(text)));
 
@@ -836,18 +838,18 @@ namespace {
 // b1d497bb69): the text as "Value"; "Text" as the specification names it
 // (20.7).
 const std::vector<PropertyInfoEntry> text_control_properties = {
-    {"Value",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Its text.",
-     0,
-     {TypeCode::string}},
-    {"Text",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Its text.",
-     0,
-     {TypeCode::string}},
+    {.name = "Value",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Its text.",
+     .extra_data = 0,
+     .types = {TypeCode::string}},
+    {.name = "Text",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Its text.",
+     .extra_data = 0,
+     .types = {TypeCode::string}},
 };
 
 }  // namespace
@@ -864,8 +866,9 @@ void TextField::message_received(Message* message) {
         // Do not allow stealing passwords via scripting (Haiku's
         // BTextView)
         if (text_view()->is_typing_hidden()) {
-          reply_scripting_error(
-              *message, Error{ErrorCode::not_supported, "the text is hidden"});
+          reply_scripting_error(*message,
+                                Error{.code = ErrorCode::not_supported,
+                                      .message = "the text is hidden"});
           return;
         }
         const auto added = reply.add_string("result", text());

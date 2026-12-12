@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -35,9 +36,9 @@ class PluralForms {
   static std::expected<PluralForms, Error> parse(std::string_view header);
 
   /// The number of forms.
-  std::size_t count() const;
+  [[nodiscard]] std::size_t count() const;
   /// The form for \a n, below count().
-  std::size_t form_for(std::uint64_t n) const;
+  [[nodiscard]] std::size_t form_for(std::uint64_t n) const;
 
  private:
   struct Node {
@@ -62,11 +63,12 @@ class PluralForms {
     };
     Kind kind = Kind::number;
     std::uint64_t value = 0;
-    std::uint32_t operands[3] = {0, 0, 0};
+    std::array<std::uint32_t, 3> operands = {0, 0, 0};
   };
   class Parser;
 
-  std::uint64_t evaluate(std::uint32_t node, std::uint64_t n) const;
+  [[nodiscard]] std::uint64_t evaluate(std::uint32_t node,
+                                       std::uint64_t n) const;
 
   std::size_t count_ = 2;
   std::vector<Node> nodes_;

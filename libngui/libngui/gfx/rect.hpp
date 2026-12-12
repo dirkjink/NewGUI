@@ -26,13 +26,21 @@ namespace ngui::gfx {
 /// rectangles that only touch do not intersect, an empty rectangle is contained
 /// in every rectangle, and the union ignores empty operands.
 ///
-/// An aggregate and trivially copyable, as the DisplayList requires
+/// Trivial and trivially copyable, as the DisplayList requires
 /// (specification 5): `Rect{x0, y0, x1, y1}`.
 struct LIBNGUI_EXPORT Rect {
   float x0;  ///< Left edge, inclusive.
   float y0;  ///< Top edge, inclusive.
   float x1;  ///< Right edge, exclusive.
   float y1;  ///< Bottom edge, exclusive.
+
+  /// Uninitialized, as a float is; `Rect{}` is the empty rectangle at
+  /// `(0, 0)`.
+  constexpr Rect() = default;
+  /// The rectangle with the edges \a x0, \a y0 (inclusive) and \a x1,
+  /// \a y1 (exclusive).
+  constexpr Rect(float x0, float y0, float x1, float y1)
+      : x0(x0), y0(y0), x1(x1), y1(y1) {}
 
   /// The rectangle at \a origin with the extent \a size.
   static constexpr Rect from_size(Point origin, gfx::Size size);
@@ -41,24 +49,24 @@ struct LIBNGUI_EXPORT Rect {
   constexpr bool operator==(const Rect& other) const = default;
 
   /// `x1 - x0`; zero or negative if empty.
-  constexpr float width() const;
+  [[nodiscard]] constexpr float width() const;
   /// `y1 - y0`; zero or negative if empty.
-  constexpr float height() const;
+  [[nodiscard]] constexpr float height() const;
   /// Width and height.
-  constexpr gfx::Size size() const;
+  [[nodiscard]] constexpr gfx::Size size() const;
   /// The inclusive corner `(x0, y0)`.
-  constexpr Point left_top() const;
+  [[nodiscard]] constexpr Point left_top() const;
   /// Covers no point: `!(x0 < x1 && y0 < y1)`.
-  constexpr bool is_empty() const;
+  [[nodiscard]] constexpr bool is_empty() const;
   /// No edge is NaN or infinite.
-  bool is_finite() const;
+  [[nodiscard]] bool is_finite() const;
 
   /// `x0 <= x < x1` and `y0 <= y < y1`.
-  constexpr bool contains(Point point) const;
+  [[nodiscard]] constexpr bool contains(Point point) const;
   /// \a other is empty or lies completely inside.
-  constexpr bool contains(const Rect& other) const;
+  [[nodiscard]] constexpr bool contains(const Rect& other) const;
   /// Both share at least one point; touching edges do not.
-  constexpr bool intersects(const Rect& other) const;
+  [[nodiscard]] constexpr bool intersects(const Rect& other) const;
 
   /// The intersection; empty if the two do not intersect.
   constexpr Rect operator&(const Rect& other) const;

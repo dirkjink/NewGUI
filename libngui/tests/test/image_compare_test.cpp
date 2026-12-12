@@ -14,10 +14,10 @@ using namespace ngui::test;
 
 // 10 × 10 white with \a count pixels of the first row changed by \a delta.
 Image with_changes(int count, int delta) {
-  Image image(10, 10, {255, 255, 255, 255});
+  Image image(10, 10, {.r = 255, .g = 255, .b = 255, .a = 255});
   for (int x = 0; x < count; x++) {
     const auto value = static_cast<std::uint8_t>(255 - delta);
-    image.set(x, 0, {value, 255, 255, 255});
+    image.set(x, 0, {.r = value, .g = 255, .b = 255, .a = 255});
   }
   return image;
 }
@@ -84,14 +84,16 @@ TEST(ImageCompareTest, DifferenceImageMarksThePixels) {
   // the report to see where a rendering went wrong.
   //
   // Given
-  Image reference(3, 1, {255, 255, 255, 255});
-  reference.set(2, 0, {0, 0, 0, 255});
+  Image reference(3, 1, {.r = 255, .g = 255, .b = 255, .a = 255});
+  reference.set(2, 0, {.r = 0, .g = 0, .b = 0, .a = 255});
   Image actual = reference;
-  actual.set(0, 0, {250, 255, 255, 255});
-  actual.set(1, 0, {0, 255, 255, 255});
+  actual.set(0, 0, {.r = 250, .g = 255, .b = 255, .a = 255});
+  actual.set(1, 0, {.r = 0, .g = 255, .b = 255, .a = 255});
 
   // When
-  const ImageComparison comparison = compare_images(reference, actual, {1, 10});
+  const ImageComparison comparison = compare_images(
+      reference, actual,
+      {.max_differing_fraction = 1, .max_channel_difference = 10});
   const ImageComparison sizes =
       compare_images(reference, Image(2, 1), Tolerance::exact());
 

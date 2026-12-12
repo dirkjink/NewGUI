@@ -41,7 +41,11 @@ const gfx::Color surface = gfx::Color::from_rgba8(51, 102, 204, 255);
 class SurfaceLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"surface", "Surface", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "surface",
+            .display_name = "Surface",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::optional<gfx::Color> group_background(
@@ -118,7 +122,8 @@ TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  const DrawEnvironment environment{caps, palette, text, 1};
+  const DrawEnvironment environment{
+      .caps = caps, .palette = palette, .text = text, .scale = 1};
 
   // When
   const std::string recorded =
@@ -192,7 +197,8 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  const DrawEnvironment environment{caps, palette, text, 1};
+  const DrawEnvironment environment{
+      .caps = caps, .palette = palette, .text = text, .scale = 1};
   (void)tabs->record_tree(environment);
   const bool recorded = page->is_valid();
   const gfx::Color on_fancy = page->view_color().value_or(gfx::Color{});

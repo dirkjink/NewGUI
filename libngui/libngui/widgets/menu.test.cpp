@@ -1466,9 +1466,9 @@ class ContextView : public View {
                     done);
   }
 
-  widgets::PopUpMenu* menu() const { return menu_.get(); }
+  [[nodiscard]] widgets::PopUpMenu* menu() const { return menu_.get(); }
 
-  const std::vector<std::string>& done() const { return done_; }
+  [[nodiscard]] const std::vector<std::string>& done() const { return done_; }
 
   int mode = 0;
 
@@ -1916,8 +1916,11 @@ class FieldWindow : public Window {
     const std::size_t color_at = probe_dump.find("color=");
     const std::string color = probe_dump.substr(
         color_at, probe_dump.find(')', color_at) - color_at + 1);
-    const std::string tree = gfx::dump_text(*field_->record_tree(
-        {caps, palette, text::TextSystem::get_default(), 1}));
+    const std::string tree = gfx::dump_text(
+        *field_->record_tree({.caps = caps,
+                              .palette = palette,
+                              .text = text::TextSystem::get_default(),
+                              .scale = 1}));
     const std::size_t own = tree.find("DrawList offset=");
     const std::string field =
         tree.substr(own, tree.find("DrawList offset=", own + 1) - own);
@@ -2140,11 +2143,15 @@ std::vector<DrawnMark> marks;
 class MarginLook : public test::StubLook {
  public:
   look::LookInfo info() const override {
-    return {"menu-margins", "Menu margins", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "menu-margins",
+            .display_name = "Menu margins",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   look::Insets menu_item_margins(const text::TextSystem&) const override {
-    return {30, 3, 20, 1};
+    return {.left = 30, .top = 3, .right = 20, .bottom = 1};
   }
 
   void draw_menu_item_mark(look::DrawContext&, const gfx::Rect& margin,
@@ -2182,8 +2189,11 @@ TEST(MenuItemLookTest, TheMarginsAndTheMarkAreHaikusByDefault) {
   const FixedTextSystem text;
   gfx::Canvas canvas({0, 0, 14, 20});
   const gfx::extension::Caps caps;
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
 
   // When
   const look::Insets margins = look.menu_item_margins(text);
@@ -2222,7 +2232,10 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
 
   // When
   menu.resize_to_preferred();
-  (void)menu.record_tree({caps, look::Palette::get_default(), text, 1});
+  (void)menu.record_tree({.caps = caps,
+                          .palette = look::Palette::get_default(),
+                          .text = text,
+                          .scale = 1});
   float left = 0;
   float top = 0;
   float right = 0;
@@ -2276,7 +2289,11 @@ TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
 class PlainLabelLook : public test::StubLook {
  public:
   look::LookInfo info() const override {
-    return {"plain-label", "Plain label", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "plain-label",
+            .display_name = "Plain label",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   bool highlights_menu_field_label() const override { return false; }

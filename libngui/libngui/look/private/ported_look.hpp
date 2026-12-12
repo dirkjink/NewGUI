@@ -13,6 +13,7 @@
 // interface, so one template serves them all.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -39,7 +40,7 @@ inline const BRect update_all(std::numeric_limits<float>::lowest(),
                               std::numeric_limits<float>::max());
 
 inline BRect to_brect(const gfx::Rect& rect) {
-  return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
+  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
 inline rgb_color to_rgb(const gfx::Color& color) {
@@ -51,21 +52,31 @@ inline std::uint32_t to_haiku(ControlStateFlags flags) {
     ControlState state;
     std::uint32_t haiku;
   };
-  static constexpr Bit bits[] = {
-      {ControlState::focused, compat::BControlLook::B_FOCUSED},
-      {ControlState::clicked, compat::BControlLook::B_CLICKED},
-      {ControlState::activated, compat::BControlLook::B_ACTIVATED},
-      {ControlState::hover, compat::BControlLook::B_HOVER},
-      {ControlState::disabled, compat::BControlLook::B_DISABLED},
-      {ControlState::default_button, compat::BControlLook::B_DEFAULT_BUTTON},
-      {ControlState::ignore_outline, compat::BControlLook::B_IGNORE_OUTLINE},
-      {ControlState::partially_activated,
-       compat::BControlLook::B_PARTIALLY_ACTIVATED},
-      {ControlState::flat, compat::BControlLook::B_FLAT},
-      {ControlState::invalid, compat::BControlLook::B_INVALID},
-      {ControlState::is_control, compat::BControlLook::B_IS_CONTROL},
-      {ControlState::label_halo, compat::BControlLook::B_LABEL_HALO},
-      {ControlState::blend_frame, compat::BControlLook::B_BLEND_FRAME}};
+  static constexpr auto bits = std::to_array<Bit>(
+      {{.state = ControlState::focused,
+        .haiku = compat::BControlLook::B_FOCUSED},
+       {.state = ControlState::clicked,
+        .haiku = compat::BControlLook::B_CLICKED},
+       {.state = ControlState::activated,
+        .haiku = compat::BControlLook::B_ACTIVATED},
+       {.state = ControlState::hover, .haiku = compat::BControlLook::B_HOVER},
+       {.state = ControlState::disabled,
+        .haiku = compat::BControlLook::B_DISABLED},
+       {.state = ControlState::default_button,
+        .haiku = compat::BControlLook::B_DEFAULT_BUTTON},
+       {.state = ControlState::ignore_outline,
+        .haiku = compat::BControlLook::B_IGNORE_OUTLINE},
+       {.state = ControlState::partially_activated,
+        .haiku = compat::BControlLook::B_PARTIALLY_ACTIVATED},
+       {.state = ControlState::flat, .haiku = compat::BControlLook::B_FLAT},
+       {.state = ControlState::invalid,
+        .haiku = compat::BControlLook::B_INVALID},
+       {.state = ControlState::is_control,
+        .haiku = compat::BControlLook::B_IS_CONTROL},
+       {.state = ControlState::label_halo,
+        .haiku = compat::BControlLook::B_LABEL_HALO},
+       {.state = ControlState::blend_frame,
+        .haiku = compat::BControlLook::B_BLEND_FRAME}});
   std::uint32_t haiku = 0;
   for (const Bit& bit : bits) {
     if (flags.has(bit.state)) {
@@ -192,7 +203,9 @@ inline const text::TextSystem& no_text() { return compat::BFont().Text(); }
 struct Label {
   explicit Label(std::string_view label) : text(label) {}
 
-  const char* get() const { return text.empty() ? NULL : text.c_str(); }
+  [[nodiscard]] const char* get() const {
+    return text.empty() ? nullptr : text.c_str();
+  }
 
   std::string text;
 };
@@ -204,7 +217,9 @@ struct TextColor {
     }
   }
 
-  const rgb_color* get() const { return value.has_value() ? &*value : NULL; }
+  [[nodiscard]] const rgb_color* get() const {
+    return value.has_value() ? &*value : nullptr;
+  }
 
   std::optional<rgb_color> value;
 };
@@ -236,17 +251,19 @@ class PortedLook final : public ControlLook {
  public:
   explicit PortedLook(LookInfo info) : info_(info) {}
 
-  LookInfo info() const override { return info_; }
+  [[nodiscard]] LookInfo info() const override { return info_; }
 
-  layout::Alignment default_label_alignment() const override {
+  [[nodiscard]] layout::Alignment default_label_alignment() const override {
     return Look(no_text(), Palette::get_default()).DefaultLabelAlignment();
   }
 
-  float default_label_spacing(const text::TextSystem& text) const override {
+  [[nodiscard]] float default_label_spacing(
+      const text::TextSystem& text) const override {
     return Look(text, Palette::get_default()).DefaultLabelSpacing();
   }
 
-  float default_item_spacing(const text::TextSystem& text) const override {
+  [[nodiscard]] float default_item_spacing(
+      const text::TextSystem& text) const override {
     return Look(text, Palette::get_default()).DefaultItemSpacing();
   }
 
@@ -505,8 +522,8 @@ class PortedLook final : public ControlLook {
     });
   }
 
-  gfx::Color slider_bar_color(const Palette& palette,
-                              const gfx::Color& base) const override {
+  [[nodiscard]] gfx::Color slider_bar_color(
+      const Palette& palette, const gfx::Color& base) const override {
     return compat::ToColor(
         Look(no_text(), palette).SliderBarColor(to_rgb(base)));
   }
@@ -682,13 +699,14 @@ class PortedLook final : public ControlLook {
     const TextColor color(text_color);
     const compat::BBitmap bitmap(icon);
     Port<Look> port(context);
-    port.look.DrawLabel(&port.view, text.get(), icon != 0 ? &bitmap : NULL,
+    port.look.DrawLabel(&port.view, text.get(), icon != 0 ? &bitmap : nullptr,
                         to_brect(rect), update_all, to_rgb(base),
                         to_haiku(flags), alignment, color.get());
   }
 
-  Insets frame_insets(const text::TextSystem& text, FrameType frame_type,
-                      ControlStateFlags flags) const override {
+  [[nodiscard]] Insets frame_insets(const text::TextSystem& text,
+                                    FrameType frame_type,
+                                    ControlStateFlags flags) const override {
     Insets insets{};
     Look(text, Palette::get_default())
         .GetFrameInsets(to_haiku(frame_type), to_haiku(flags), insets.left,
@@ -696,9 +714,9 @@ class PortedLook final : public ControlLook {
     return insets;
   }
 
-  Insets background_insets(const text::TextSystem& text,
-                           BackgroundType background_type,
-                           ControlStateFlags flags) const override {
+  [[nodiscard]] Insets background_insets(
+      const text::TextSystem& text, BackgroundType background_type,
+      ControlStateFlags flags) const override {
     Insets insets{};
     Look(text, Palette::get_default())
         .GetBackgroundInsets(to_haiku(background_type), to_haiku(flags),
@@ -784,8 +802,8 @@ class PortedLook final : public ControlLook {
                                   to_rgb(base), to_haiku(flags), orientation);
   }
 
-  float scroll_bar_width(const text::TextSystem& text,
-                         layout::Orientation) const override {
+  [[nodiscard]] float scroll_bar_width(const text::TextSystem& text,
+                                       layout::Orientation) const override {
     // Haiku's BControlLook::GetScrollBarWidth():
     // max(ComposeSpacing(B_USE_CORNER_SPACING), 14) with
     // ComposeSpacing(B_USE_CORNER_SPACING) = ceilf(default_item_spacing()
@@ -797,7 +815,7 @@ class PortedLook final : public ControlLook {
 
   // Haiku's decorator of this look (BeDecorator, DefaultDecorator,
   // FlatDecorator), ported with it (ADR-053)
-  std::unique_ptr<WindowDecorator> create_window_decorator(
+  [[nodiscard]] std::unique_ptr<WindowDecorator> create_window_decorator(
       const text::TextSystem& text) const override {
     return make_decorator(info_.id, text);
   }

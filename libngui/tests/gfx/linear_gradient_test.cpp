@@ -27,7 +27,8 @@ constexpr Color black = {0, 0, 0, 1};
 constexpr Color white = {1, 1, 1, 1};
 
 LinearGradient black_to_white() {
-  const std::array<GradientStop, 2> stops = {{{0, black}, {1, white}}};
+  const std::array<GradientStop, 2> stops = {
+      {{.offset = 0, .color = black}, {.offset = 1, .color = white}}};
   return *LinearGradient::create({0, 0}, {10, 0}, stops);
 }
 
@@ -60,7 +61,8 @@ TEST(LinearGradientTest, ClampsBeyondTheEnds) {
   //
   // Given
   const LinearGradient gradient = black_to_white();
-  const std::array<GradientStop, 2> stops = {{{0, black}, {1, white}}};
+  const std::array<GradientStop, 2> stops = {
+      {{.offset = 0, .color = black}, {.offset = 1, .color = white}}};
   const LinearGradient point = *LinearGradient::create({3, 3}, {3, 3}, stops);
 
   // When / Then
@@ -81,8 +83,10 @@ TEST(LinearGradientTest, HardEdgesTakeTheLaterStop) {
   //
   // Given
   const Color red = {1, 0, 0, 1};
-  const std::array<GradientStop, 2> middle = {{{0.5f, black}, {0.5f, red}}};
-  const std::array<GradientStop, 2> at_end = {{{1, black}, {1, red}}};
+  const std::array<GradientStop, 2> middle = {
+      {{.offset = 0.5f, .color = black}, {.offset = 0.5f, .color = red}}};
+  const std::array<GradientStop, 2> at_end = {
+      {{.offset = 1, .color = black}, {.offset = 1, .color = red}}};
   const LinearGradient edge = *LinearGradient::create({0, 0}, {10, 0}, middle);
   const LinearGradient end = *LinearGradient::create({0, 0}, {2, 0}, at_end);
 
@@ -109,10 +113,10 @@ TEST(LinearGradientTest, GlossyStopsFromHaiku) {
   const Color edge_below = {0.6f, 0.6f, 0.6f, 1};
   const Color bottom = {0.7f, 0.7f, 0.7f, 1};
   const std::array<GradientStop, 4> stops = {
-      {{haiku_gradient_offset(0), top},
-       {haiku_gradient_offset(132), edge_above},
-       {haiku_gradient_offset(136), edge_below},
-       {haiku_gradient_offset(255), bottom}}};
+      {{.offset = haiku_gradient_offset(0), .color = top},
+       {.offset = haiku_gradient_offset(132), .color = edge_above},
+       {.offset = haiku_gradient_offset(136), .color = edge_below},
+       {.offset = haiku_gradient_offset(255), .color = bottom}}};
 
   // When
   const auto gradient = LinearGradient::create({0, 0}, {0, 255}, stops);
@@ -135,17 +139,22 @@ TEST(LinearGradientTest, CreateRejectsInvalidStops) {
   //
   // Given
   const float nan = std::numeric_limits<float>::quiet_NaN();
-  const std::array<GradientStop, 1> one = {{{0, black}}};
-  const std::array<GradientStop, 5> five = {
-      {{0, black}, {0.2f, black}, {0.4f, black}, {0.6f, black}, {1, black}}};
+  const std::array<GradientStop, 1> one = {{{.offset = 0, .color = black}}};
+  const std::array<GradientStop, 5> five = {{{.offset = 0, .color = black},
+                                             {.offset = 0.2f, .color = black},
+                                             {.offset = 0.4f, .color = black},
+                                             {.offset = 0.6f, .color = black},
+                                             {.offset = 1, .color = black}}};
   const std::array<GradientStop, 2> descending = {
-      {{0.8f, black}, {0.2f, white}}};
+      {{.offset = 0.8f, .color = black}, {.offset = 0.2f, .color = white}}};
   const std::array<GradientStop, 2> out_of_range = {
-      {{0, black}, {1.5f, white}}};
-  const std::array<GradientStop, 2> nan_offset = {{{nan, black}, {1, white}}};
+      {{.offset = 0, .color = black}, {.offset = 1.5f, .color = white}}};
+  const std::array<GradientStop, 2> nan_offset = {
+      {{.offset = nan, .color = black}, {.offset = 1, .color = white}}};
   const std::array<GradientStop, 2> bad_color = {
-      {{0, black}, {1, {2, 0, 0, 1}}}};
-  const std::array<GradientStop, 2> good = {{{0, black}, {1, white}}};
+      {{.offset = 0, .color = black}, {.offset = 1, .color = {2, 0, 0, 1}}}};
+  const std::array<GradientStop, 2> good = {
+      {{.offset = 0, .color = black}, {.offset = 1, .color = white}}};
 
   // When / Then
   for (const auto& result :

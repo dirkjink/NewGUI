@@ -389,7 +389,7 @@ std::span<const PathVerb> Op::path_verbs() const {
 }
 
 std::span<const Point> Op::path_points() const {
-  const PathRecord& record = as<PathRecord>();
+  const auto& record = as<PathRecord>();
   const std::size_t verb_bytes =
       (std::size_t(record.verb_count) + 3) & ~std::size_t(3);
   const auto* points = reinterpret_cast<const Point*>(
@@ -458,7 +458,7 @@ std::u8string_view Op::text() const {
 DisplayList::Iterator::Iterator(const std::byte* position)
     : position_(position) {}
 
-Op DisplayList::Iterator::operator*() const { return Op(position_); }
+Op DisplayList::Iterator::operator*() const { return {position_}; }
 
 DisplayList::Iterator& DisplayList::Iterator::operator++() {
   position_ += op_header_size + read_value<std::uint32_t>(position_ + 4);
@@ -498,7 +498,8 @@ DisplayList::OpRange DisplayList::ops() const {
   if (ops_.empty()) {
     return {};
   }
-  return {Iterator(ops_.data()), Iterator(ops_.data() + ops_.size())};
+  return {.first = Iterator(ops_.data()),
+          .last = Iterator(ops_.data() + ops_.size())};
 }
 
 std::uint32_t DisplayList::clip_count() const {
@@ -592,11 +593,11 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
   std::shared_ptr<DisplayList> list(new DisplayList());
   list->bounds_ = read_value<Rect>(header + 8);
   list->op_count_ = read_value<std::uint32_t>(header + 24);
-  const std::uint32_t op_bytes = read_value<std::uint32_t>(header + 28);
-  const std::uint32_t clip_count = read_value<std::uint32_t>(header + 32);
-  const std::uint32_t image_count = read_value<std::uint32_t>(header + 36);
-  const std::uint32_t font_count = read_value<std::uint32_t>(header + 40);
-  const std::uint32_t child_count = read_value<std::uint32_t>(header + 44);
+  const auto op_bytes = read_value<std::uint32_t>(header + 28);
+  const auto clip_count = read_value<std::uint32_t>(header + 32);
+  const auto image_count = read_value<std::uint32_t>(header + 36);
+  const auto font_count = read_value<std::uint32_t>(header + 40);
+  const auto child_count = read_value<std::uint32_t>(header + 44);
   if (!list->bounds_.is_finite()) {
     return invalid_list("display list bounds not finite");
   }
@@ -622,7 +623,7 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
     if (!count_bytes) {
       return invalid_list("clip table truncated");
     }
-    const std::uint32_t count = read_value<std::uint32_t>(count_bytes->data());
+    const auto count = read_value<std::uint32_t>(count_bytes->data());
     const auto rect_bytes = take(std::uint64_t(count) * sizeof(IntRect));
     if (!rect_bytes) {
       return invalid_list("clip table truncated");
@@ -645,7 +646,7 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
     if (!shape_count_bytes) {
       return invalid_list("clip table truncated");
     }
-    const std::uint32_t shape_count =
+    const auto shape_count =
         read_value<std::uint32_t>(shape_count_bytes->data());
     const auto shape_bytes = take(std::uint64_t(shape_count) * sizeof(RRect));
     if (!shape_bytes) {
@@ -694,11 +695,11 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
       return invalid_list("operation header truncated");
     }
     const std::byte* op_header = list->ops_.data() + at;
-    const std::uint32_t size = read_value<std::uint32_t>(op_header + 4);
+    const auto size = read_value<std::uint32_t>(op_header + 4);
     if (size % 4 != 0 || size > list->ops_.size() - at - op_header_size) {
       return invalid_list("operation size invalid");
     }
-    const std::uint32_t clip = read_value<std::uint32_t>(op_header + 8);
+    const auto clip = read_value<std::uint32_t>(op_header + 8);
     if (clip >= clip_count) {
       return invalid_list("clip index out of range");
     }

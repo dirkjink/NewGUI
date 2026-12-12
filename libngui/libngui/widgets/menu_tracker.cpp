@@ -88,8 +88,8 @@ constexpr Clock::Time scroll_interval = 5ms;
 BRect screen_bounds(const View* menu) {
   const gfx::Rect bounds = menu->bounds();
   const gfx::Point origin = menu->convert_to_screen({bounds.x0, bounds.y0});
-  return BRect(origin.x, origin.y, origin.x + bounds.width() - 1,
-               origin.y + bounds.height() - 1);
+  return {origin.x, origin.y, origin.x + bounds.width() - 1,
+          origin.y + bounds.height() - 1};
 }
 
 // The first character of \a bytes, as Haiku's BUnicodeChar::FromUTF8(), in

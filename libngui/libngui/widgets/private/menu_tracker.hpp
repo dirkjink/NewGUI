@@ -43,10 +43,10 @@ class MenuTracker : public MenuTracking {
   explicit MenuTracker(widgets::Menu* root);
   ~MenuTracker() override;
 
-  bool is_tracking() const;
+  [[nodiscard]] bool is_tracking() const;
   // Expires with the tracker: who calls stop() and goes on
   // afterwards checks it (see stop()).
-  std::weak_ptr<bool> alive() const;
+  [[nodiscard]] std::weak_ptr<bool> alive() const;
   // \a screen is the mouse position, if known (not when the
   // keyboard starts).
   void start(std::int32_t menu_index, bool sticky, bool show_menu,
@@ -95,7 +95,7 @@ class MenuTracker : public MenuTracking {
   widgets::MenuItem* next_item(const widgets::Menu* menu,
                                widgets::MenuItem* item, bool forward) const;
   bool open_or_choose(widgets::Menu* menu, widgets::MenuItem* item);
-  widgets::Menu* deepest_shown_menu() const;
+  [[nodiscard]] widgets::Menu* deepest_shown_menu() const;
   // the supermenu of \a menu, none for the root
   widgets::Menu* outer(const widgets::Menu* menu) const;
   bool on_screen(const widgets::Menu* menu, gfx::Point screen) const;

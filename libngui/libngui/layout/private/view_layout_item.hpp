@@ -48,7 +48,7 @@ class ViewLayoutItem : public LayoutItem {
 
  private:
   View* view_;
-  bool ancestors_visible_;
+  bool ancestors_visible_{true};
 };
 
 }  // namespace ngui::layout::details

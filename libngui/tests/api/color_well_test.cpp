@@ -478,7 +478,11 @@ std::vector<DrawnWell> wells;
 class WellLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"wells", "Wells", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "wells",
+            .display_name = "Wells",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   gfx::Size color_well_size(const text::TextSystem&,
@@ -524,7 +528,8 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   const auto record = [&](View& view) {
     view.invalidate();
     wells.clear();
-    (void)view.record_tree({caps, palette, text, 1});
+    (void)view.record_tree(
+        {.caps = caps, .palette = palette, .text = text, .scale = 1});
     return wells;
   };
 
@@ -596,7 +601,11 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
   const auto draw = [&](look::ColorWellStyle style,
                         look::ControlStateFlags flags) {
     gfx::Canvas canvas({0, 0, 100, 40});
-    look::DrawContext context{canvas, caps, palette, text, 1};
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = palette,
+                              .text = text,
+                              .scale = 1};
     const std::size_t before = look.calls().size();
     pressed_states.clear();
     look.draw_color_well(context, {0, 0, 54, 18}, {0.85f, 0.85f, 0.85f, 1},

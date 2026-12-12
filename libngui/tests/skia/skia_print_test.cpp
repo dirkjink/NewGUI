@@ -129,9 +129,9 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
   EXPECT_EQ(first.width(), 612);
   EXPECT_EQ(first.height(), 792);
   EXPECT_EQ(second.width(), 612);
-  const Rgba8 red{255, 0, 0, 255};
-  const Rgba8 blue{0, 0, 255, 255};
-  const Rgba8 white{255, 255, 255, 255};
+  const Rgba8 red{.r = 255, .g = 0, .b = 0, .a = 255};
+  const Rgba8 blue{.r = 0, .g = 0, .b = 255, .a = 255};
+  const Rgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
   EXPECT_EQ(first.at(37, 37), red);
   EXPECT_EQ(first.at(110, 110), blue);
   EXPECT_EQ(first.at(34, 37), white);
@@ -295,10 +295,15 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   (*text)
       ->shape("Printed", text::FontRole::plain)
       .draw(canvas, {8, 150}, {.color = {0, 0, 0, 1}});
-  const print::PrintPage page{
-      {300, 200},
-      {{canvas.finish(), {0, 0, 240, 160}, {0, 0}, 0.75f},
-       {make_square(), {0, 0, 100, 100}, {200, 20}, 0.5f}}};
+  const print::PrintPage page{.size = {300, 200},
+                              .placements = {{.list = canvas.finish(),
+                                              .area = {0, 0, 240, 160},
+                                              .at = {0, 0},
+                                              .points_per_pixel = 0.75f},
+                                             {.list = make_square(),
+                                              .area = {0, 0, 100, 100},
+                                              .at = {200, 20},
+                                              .points_per_pixel = 0.5f}}};
   const std::filesystem::path file =
       std::filesystem::path(testing::TempDir()) / "page.pdf";
   print::PrintSettings settings;
@@ -309,7 +314,8 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   const auto small = service.render_page(page, 72);
   const auto screen = service.render_page(page, 96);
   const auto printed = service.print("Page", std::span(&page, 1), settings);
-  const auto no_size = service.render_page({{0, 200}, {}}, 72);
+  const auto no_size =
+      service.render_page({.size = {0, 200}, .placements = {}}, 72);
   const auto no_dpi = service.render_page(page, 0);
 
   // Then

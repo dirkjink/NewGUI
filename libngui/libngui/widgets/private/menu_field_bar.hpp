@@ -39,7 +39,9 @@ class MenuFieldBar : public widgets::MenuBar {
   void set_enabled(bool enabled) override;
 
   void toggle_pop_up_marker(bool show) { show_pop_up_marker_ = show; }
-  bool is_pop_up_marker_shown() const { return show_pop_up_marker_; }
+  [[nodiscard]] bool is_pop_up_marker_shown() const {
+    return show_pop_up_marker_;
+  }
 
   gfx::Size min_size() override;
   gfx::Size max_size() override;

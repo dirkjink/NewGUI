@@ -7,6 +7,7 @@
 #include <libngui/widgets/column_types.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <compare>
 #include <iterator>
@@ -308,7 +309,8 @@ std::string SizeColumn::format_size(std::uint64_t size) {
     return std::to_string(size) + " bytes";
   }
 
-  static constexpr const char* units[] = {"KiB", "MiB", "GiB", "TiB"};
+  static constexpr auto units =
+      std::to_array<const char*>({"KiB", "MiB", "GiB", "TiB"});
   auto value = static_cast<double>(size) / 1024;
   std::size_t unit = 0;
   while (value >= 1024 && unit + 1 < std::size(units)) {

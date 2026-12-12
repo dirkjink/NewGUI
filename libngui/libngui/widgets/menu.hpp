@@ -108,19 +108,19 @@ class LIBNGUI_EXPORT Menu : public View {
   std::unique_ptr<MenuItem> remove_item(Menu* submenu);
 
   /// The number of items.
-  std::int32_t count_items() const;
+  [[nodiscard]] std::int32_t count_items() const;
   /// Item \a index, or nullptr.
-  MenuItem* item_at(std::int32_t index) const;
+  [[nodiscard]] MenuItem* item_at(std::int32_t index) const;
   /// The submenu of item \a index, or nullptr.
-  Menu* submenu_at(std::int32_t index) const;
+  [[nodiscard]] Menu* submenu_at(std::int32_t index) const;
   /// The index of \a item, or -1.
   std::int32_t index_of(const MenuItem* item) const;
   /// The index of the item of \a submenu, or -1.
   std::int32_t index_of(const Menu* submenu) const;
   /// The item labeled \a label, also in submenus.
-  MenuItem* find_item(std::string_view label) const;
+  [[nodiscard]] MenuItem* find_item(std::string_view label) const;
   /// The item whose message is \a command, also in submenus.
-  MenuItem* find_item(std::uint32_t command) const;
+  [[nodiscard]] MenuItem* find_item(std::uint32_t command) const;
 
   /// Sends the messages of all items to \a handler.
   void set_target_for_items(const Handler* handler);
@@ -139,27 +139,27 @@ class LIBNGUI_EXPORT Menu : public View {
   /// The superitem shows the marked item's label (radio mode).
   void set_label_from_marked(bool on);
   /// Whether the superitem shows the marked label.
-  bool is_label_from_marked() const;
+  [[nodiscard]] bool is_label_from_marked() const;
   /// Enabled, and so is its supermenu.
-  bool is_enabled() const;
+  [[nodiscard]] bool is_enabled() const;
   /// Whether at most one item is marked.
-  bool is_radio_mode() const;
+  [[nodiscard]] bool is_radio_mode() const;
   /// Whether the triggers are underlined.
-  bool are_triggers_enabled() const;
+  [[nodiscard]] bool are_triggers_enabled() const;
   /// Always false, as Haiku's: a menu that stays open is not redrawn for it.
-  bool is_redraw_after_sticky() const;
+  [[nodiscard]] bool is_redraw_after_sticky() const;
   /// The widest label shown, or 0.
-  float max_content_width() const;
+  [[nodiscard]] float max_content_width() const;
 
   /// The first marked item, or nullptr.
-  MenuItem* find_marked() const;
+  [[nodiscard]] MenuItem* find_marked() const;
   /// The index of the first marked item, or -1.
-  std::int32_t find_marked_index() const;
+  [[nodiscard]] std::int32_t find_marked_index() const;
 
   /// The menu of its superitem, or nullptr.
-  Menu* supermenu() const;
+  [[nodiscard]] Menu* supermenu() const;
   /// The item that opens it, or nullptr.
-  MenuItem* superitem() const;
+  [[nodiscard]] MenuItem* superitem() const;
 
   /// The space around each item's content.
   void set_item_margins(float left, float top, float right, float bottom);
@@ -169,7 +169,7 @@ class LIBNGUI_EXPORT Menu : public View {
 
   using View::layout;
   /// How the items are arranged.
-  MenuLayout layout() const;
+  [[nodiscard]] MenuLayout layout() const;
 
   /// The menu background.
   virtual void draw_background(look::DrawContext& context);
@@ -263,12 +263,12 @@ class LIBNGUI_EXPORT Menu : public View {
 
   bool show_menu(bool select_first_item = false, Window* window = nullptr);
   void hide_menu();
-  bool is_shown() const;
+  [[nodiscard]] bool is_shown() const;
   void select_item(MenuItem* item, bool show_submenu = true,
                    bool select_first_item = false);
-  MenuItem* hit_test_items(gfx::Point where) const;
+  [[nodiscard]] MenuItem* hit_test_items(gfx::Point where) const;
   gfx::Rect calc_frame(gfx::Point where, bool* scroll_on = nullptr);
-  Window* root_window() const;
+  [[nodiscard]] Window* root_window() const;
 
   std::vector<std::unique_ptr<MenuItem>> items_;
   MenuItem* selected_ = nullptr;

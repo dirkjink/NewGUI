@@ -21,9 +21,9 @@
 
 namespace ngui::layout {
 
-LayoutItem::LayoutItem() {}
+LayoutItem::LayoutItem() = default;
 
-LayoutItem::~LayoutItem() {}
+LayoutItem::~LayoutItem() = default;
 
 Layout* LayoutItem::layout() const { return layout_; }
 

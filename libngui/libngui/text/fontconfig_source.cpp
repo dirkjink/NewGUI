@@ -287,7 +287,9 @@ class FontconfigSource final : public FontSource {
     int index = 0;
     (void)fc_->pattern_get_integer(font, index_object, 0, &index);
     // the upper 16 bits name an instance of a variable font
-    return FontLocation{file, static_cast<std::uint32_t>(index) & 0xffffu};
+    return FontLocation{
+        .path = file,
+        .face_index = static_cast<std::uint32_t>(index) & 0xffffu};
   }
 
   mutable std::mutex lock_;

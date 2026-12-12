@@ -226,7 +226,7 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   const float spacing = button.look().default_label_spacing(text);
   std::array<gfx::Size, 3> before;
   std::array<gfx::Size, 3> after;
-  widgets::Control* controls[] = {&button, &check, &radio};
+  auto controls = std::to_array<widgets::Control*>({&button, &check, &radio});
 
   // When
   for (std::size_t i = 0; i < 3; i++) {

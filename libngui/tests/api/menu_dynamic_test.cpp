@@ -6,6 +6,7 @@
 
 #include <libngui/widgets/menu.hpp>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <memory>
@@ -48,14 +49,15 @@ class DynamicMenu : public widgets::Menu {
       : widgets::Menu("Recent"), log_(log) {}
 
   bool add_dynamic_item(AddState state) override {
-    static const char* const labels[] = {"First", "Second", "Third"};
-    log_.push_back(state == AddState::initial_add  ? "initial"
-                   : state == AddState::processing ? "processing"
-                                                   : "abort");
+    static const auto labels =
+        std::to_array<const char*>({"First", "Second", "Third"});
+    log_.emplace_back(state == AddState::initial_add  ? "initial"
+                      : state == AddState::processing ? "processing"
+                                                      : "abort");
     if (state == AddState::initial_add) {
       (void)remove_items(0, count_items());
     }
-    (void)add_item(item(labels[count_items()]));
+    (void)add_item(item(labels[static_cast<std::size_t>(count_items())]));
     return count_items() < 3;
   }
 

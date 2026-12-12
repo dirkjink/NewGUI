@@ -15,7 +15,8 @@ namespace {
 
 using ngui::gfx::Point;
 
-static_assert(std::is_aggregate_v<Point>);
+static_assert(std::is_trivially_default_constructible_v<Point>);
+static_assert(std::is_standard_layout_v<Point>);
 static_assert(std::is_trivially_copyable_v<Point>);
 
 TEST(PointTest, ArithmeticIsComponentWise) {

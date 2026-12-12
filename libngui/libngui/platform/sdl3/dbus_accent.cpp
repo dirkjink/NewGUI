@@ -12,6 +12,7 @@
 
 #include <libngui/platform/sdl3/private/system_accent.hpp>
 
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -50,13 +51,13 @@ std::optional<gfx::Color> color_of(const dbus::Library& dbus,
   }
   DBusMessageIter fields;
   dbus.iter_recurse(&iter, &fields);
-  double rgb[3] = {};
-  for (int i = 0; i < 3; i++) {
+  std::array<double, 3> rgb{};
+  for (double& component : rgb) {
     if (dbus.iter_arg_type(&fields) != DBUS_TYPE_DOUBLE) {
       return std::nullopt;
     }
-    dbus.iter_get_basic(&fields, &rgb[i]);
-    if (!(rgb[i] >= 0.0 && rgb[i] <= 1.0)) {
+    dbus.iter_get_basic(&fields, &component);
+    if (!(component >= 0.0 && component <= 1.0)) {
       return std::nullopt;
     }
     (void)dbus.iter_next(&fields);
@@ -141,7 +142,7 @@ class DbusAccent final : public SystemAccent {
     if (!dbus_.iter_init(message, &args)) {
       return;
     }
-    const char* strings[2] = {};
+    std::array<const char*, 2> strings{};
     for (const char*& text : strings) {
       if (dbus_.iter_arg_type(&args) != DBUS_TYPE_STRING) {
         return;

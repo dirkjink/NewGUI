@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -79,10 +80,11 @@ enum class QuarterTurn : std::uint8_t {
 
 /// A LinearGradient as stored in a DisplayList.
 struct GradientRecord {
-  Point p0;               ///< LinearGradient::p0.
-  Point p1;               ///< LinearGradient::p1.
-  GradientStop stops[4];  ///< LinearGradient::stops; unused ones zero.
-  std::uint32_t count;    ///< LinearGradient::count.
+  Point p0;  ///< LinearGradient::p0.
+  Point p1;  ///< LinearGradient::p1.
+  std::array<GradientStop, 4>
+      stops;            ///< LinearGradient::stops; unused ones zero.
+  std::uint32_t count;  ///< LinearGradient::count.
 };
 
 /// A Paint as stored in a DisplayList; Paint itself has no fixed layout
@@ -99,7 +101,7 @@ struct LIBNGUI_EXPORT PaintRecord {
   /// The record of \a paint.
   static PaintRecord from(const Paint& paint);
   /// The Paint this record stands for.
-  Paint to_paint() const;
+  [[nodiscard]] Paint to_paint() const;
 };
 
 /// Payload of fill_rect, fill_ellipse and stroke_rect.
@@ -135,7 +137,7 @@ struct PathRecord {
   std::uint32_t verb_count;   ///< Number of verbs, at least 1.
   std::uint32_t point_count;  ///< Number of points the verbs need.
   std::uint8_t fill_rule;     ///< fill_path: a FillRule; stroke_path: 0.
-  std::uint8_t reserved[3];   ///< Zero.
+  std::array<std::uint8_t, 3> reserved;  ///< Zero.
 };
 
 /// Payload of stroke_arc.
@@ -148,10 +150,10 @@ struct ArcRecord {
 
 /// Payload of draw_lines; the lines follow.
 struct LinesRecord {
-  float width;               ///< Line width.
-  std::uint8_t cap;          ///< Paint::Cap of all lines.
-  std::uint8_t reserved[3];  ///< Zero.
-  std::uint32_t count;       ///< Number of lines that follow.
+  float width;                           ///< Line width.
+  std::uint8_t cap;                      ///< Paint::Cap of all lines.
+  std::array<std::uint8_t, 3> reserved;  ///< Zero.
+  std::uint32_t count;                   ///< Number of lines that follow.
 };
 
 /// Payload of draw_image.
@@ -187,42 +189,42 @@ struct ListRecord {
 class LIBNGUI_EXPORT Op {
  public:
   /// The opcode; may be one this version does not know.
-  OpCode code() const;
+  [[nodiscard]] OpCode code() const;
   /// For the extended profile (draw_glyph_run: its QuarterTurn), kept as
   /// recorded.
-  std::uint16_t flags() const;
+  [[nodiscard]] std::uint16_t flags() const;
   /// draw_glyph_run: how far it is turned around its origin.
-  QuarterTurn turn() const;
+  [[nodiscard]] QuarterTurn turn() const;
   /// draw_glyph_run: how far its glyphs are thickened on each side, in pixels
   /// (0 for none).
-  float false_bold_width() const;
+  [[nodiscard]] float false_bold_width() const;
   /// Index of the clip region, see DisplayList::clip().
-  std::uint32_t clip_index() const;
+  [[nodiscard]] std::uint32_t clip_index() const;
   /// The payload: the record and what follows it.
-  std::span<const std::byte> payload() const;
+  [[nodiscard]] std::span<const std::byte> payload() const;
 
   /// The record at the start of the payload.
   template <typename Record>
   const Record& as() const;
 
   /// fill_convex_polygon, stroke_polyline: the points.
-  std::span<const Point> points() const;
+  [[nodiscard]] std::span<const Point> points() const;
   /// fill_path, stroke_path: the verbs.
-  std::span<const PathVerb> path_verbs() const;
+  [[nodiscard]] std::span<const PathVerb> path_verbs() const;
   /// fill_path, stroke_path: the points.
-  std::span<const Point> path_points() const;
+  [[nodiscard]] std::span<const Point> path_points() const;
   /// fill_path, stroke_path: the path, with its fill rule.
-  Path to_path() const;
+  [[nodiscard]] Path to_path() const;
   /// draw_lines: the lines.
-  std::span<const Line> lines() const;
+  [[nodiscard]] std::span<const Line> lines() const;
   /// draw_glyph_run: the glyph indices.
-  std::span<const std::uint32_t> glyphs() const;
+  [[nodiscard]] std::span<const std::uint32_t> glyphs() const;
   /// draw_glyph_run: the glyph positions.
-  std::span<const Point> positions() const;
+  [[nodiscard]] std::span<const Point> positions() const;
   /// draw_glyph_run: the cluster offsets, may be empty.
-  std::span<const std::uint32_t> clusters() const;
+  [[nodiscard]] std::span<const std::uint32_t> clusters() const;
   /// draw_glyph_run: the source text, may be empty.
-  std::u8string_view text() const;
+  [[nodiscard]] std::u8string_view text() const;
 
  private:
   friend class DisplayList;
@@ -281,8 +283,8 @@ class LIBNGUI_EXPORT DisplayList {
     Iterator first;  ///< First operation.
     Iterator last;   ///< Behind the last operation.
 
-    Iterator begin() const { return first; }  ///< #first
-    Iterator end() const { return last; }     ///< #last
+    [[nodiscard]] Iterator begin() const { return first; }  ///< #first
+    [[nodiscard]] Iterator end() const { return last; }     ///< #last
   };
 
   /// The current version of the binary format.
@@ -305,31 +307,31 @@ class LIBNGUI_EXPORT DisplayList {
   ~DisplayList();
 
   /// Bounds of the recording View.
-  Rect bounds() const;
+  [[nodiscard]] Rect bounds() const;
   /// Number of operations.
-  std::uint32_t op_count() const;
+  [[nodiscard]] std::uint32_t op_count() const;
   /// The operations in recording order.
-  OpRange ops() const;
+  [[nodiscard]] OpRange ops() const;
 
   /// Number of clip regions.
-  std::uint32_t clip_count() const;
+  [[nodiscard]] std::uint32_t clip_count() const;
   /// The canonical rectangles of clip region \a index.
-  std::span<const IntRect> clip(std::uint32_t index) const;
+  [[nodiscard]] std::span<const IntRect> clip(std::uint32_t index) const;
   /// The rounded rectangles clip region \a index is cut to as well
   /// (Canvas::clip_rrect()), normalized; empty for most.
-  std::span<const RRect> clip_shapes(std::uint32_t index) const;
+  [[nodiscard]] std::span<const RRect> clip_shapes(std::uint32_t index) const;
 
   /// All images the operations use, in order of first use. The list holds a
   /// reference to each of them in ImageRegistry::get_default(), as far as it
   /// knows them.
-  std::span<const ImageHandle> images() const;
+  [[nodiscard]] std::span<const ImageHandle> images() const;
   /// All fonts the operations use, in order of first use.
-  std::span<const FontId> fonts() const;
+  [[nodiscard]] std::span<const FontId> fonts() const;
   /// All nested lists, in order of first use.
-  std::span<const DisplayListRef> children() const;
+  [[nodiscard]] std::span<const DisplayListRef> children() const;
 
   /// The binary form (specification 11.3).
-  std::vector<std::byte> serialize() const;
+  [[nodiscard]] std::vector<std::byte> serialize() const;
   /// Reads a binary form; ErrorCode::bad_data unless \a data is exactly what
   /// serialize() would give for a list the Canvas could have recorded (finite
   /// coordinates, valid paints, indices in range, at most #max_depth levels)

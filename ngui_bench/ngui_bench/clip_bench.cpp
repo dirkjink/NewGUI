@@ -50,8 +50,8 @@ gfx::DisplayListRef clipped_controls(int count) {
     canvas.clip_out_rect({0, y - 1, side, y});
   }
   const std::array<gfx::GradientStop, 2> stops = {
-      gfx::GradientStop{0, {0.95f, 0.95f, 0.95f, 1}},
-      gfx::GradientStop{1, {0.75f, 0.75f, 0.75f, 1}}};
+      gfx::GradientStop{.offset = 0, .color = {0.95f, 0.95f, 0.95f, 1}},
+      gfx::GradientStop{.offset = 1, .color = {0.75f, 0.75f, 0.75f, 1}}};
   const text::ShapedText label =
       text::TextSystem::get_default().shape("Button", text::FontRole::plain);
   const std::vector<gfx::GlyphRun> runs = label.runs();
@@ -61,17 +61,21 @@ gfx::DisplayListRef clipped_controls(int count) {
       const auto gradient = gfx::LinearGradient::create(
           {x, y + 4}, {x, y + cell_size - 4}, stops);
       canvas.fill_rrect(
-          {cell, gfx::Radii::uniform(4)},
+          {.rect = cell, .radii = gfx::Radii::uniform(4)},
           {.gradient =
                gradient.has_value() ? std::optional(*gradient) : std::nullopt});
-      canvas.stroke_rrect({cell, gfx::Radii::uniform(4)},
+      canvas.stroke_rrect({.rect = cell, .radii = gfx::Radii::uniform(4)},
                           {.color = {0.4f, 0.4f, 0.4f, 1}});
       canvas.fill_rect({x + 8, y + 8, x + 20, y + 20},
                        {.color = {0.2f, 0.4f, 0.8f, 1}});
       constexpr gfx::Color line_color{0.6f, 0.6f, 0.6f, 1};
       const std::array<gfx::Line, 2> lines = {
-          gfx::Line{{x + 8, y + 40}, {x + cell_size - 8, y + 40}, line_color},
-          gfx::Line{{x + 8, y + 44}, {x + cell_size - 8, y + 44}, line_color}};
+          gfx::Line{.p0 = {x + 8, y + 40},
+                    .p1 = {x + cell_size - 8, y + 40},
+                    .color = line_color},
+          gfx::Line{.p0 = {x + 8, y + 44},
+                    .p1 = {x + cell_size - 8, y + 44},
+                    .color = line_color}};
       canvas.draw_lines(lines, 1, gfx::Paint::Cap::butt);
       canvas.fill_ellipse({x + 40, y + 8, x + 54, y + 22},
                           {.color = {0.8f, 0.3f, 0.2f, 1}});

@@ -20,16 +20,21 @@ using namespace ngui;
 // A text system with fixed metrics, enough for looks that only measure.
 class FixedTextSystem : public text::TextSystem {
  public:
-  float font_size(text::FontRole) const override { return 12; }
-  text::FontHeight height(text::FontRole) const override { return {9, 3, 1}; }
-  float string_width(std::string_view text, text::FontRole) const override {
+  [[nodiscard]] float font_size(text::FontRole) const override { return 12; }
+  [[nodiscard]] text::FontHeight height(text::FontRole) const override {
+    return {.ascent = 9, .descent = 3, .leading = 1};
+  }
+  [[nodiscard]] float string_width(std::string_view text,
+                                   text::FontRole) const override {
     return 7.0f * static_cast<float>(text.size());
   }
-  std::string truncate(std::string_view text, float, text::TruncationMode,
-                       text::FontRole) const override {
+  [[nodiscard]] std::string truncate(std::string_view text, float,
+                                     text::TruncationMode,
+                                     text::FontRole) const override {
     return std::string(text);
   }
-  text::ShapedText shape(std::string_view, text::FontRole) const override {
+  [[nodiscard]] text::ShapedText shape(std::string_view,
+                                       text::FontRole) const override {
     return {};
   }
 };
@@ -49,8 +54,11 @@ TEST(ControlLookTest, FramesShrinkTheRectangle) {
   gfx::Canvas canvas({0, 0, 100, 30});
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  look::DrawContext context = {canvas, caps, look::Palette::get_default(), text,
-                               1};
+  look::DrawContext context = {.canvas = canvas,
+                               .caps = caps,
+                               .palette = look::Palette::get_default(),
+                               .text = text,
+                               .scale = 1};
   gfx::Rect rect = {0, 0, 100, 30};
   const gfx::Color base =
       look::Palette::get_default().get(look::ColorRole::control_background);
@@ -82,8 +90,11 @@ TEST(ControlLookTest, NonVirtualHelpersForward) {
   gfx::Canvas canvas({0, 0, 10, 10});
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  look::DrawContext context = {canvas, caps, look::Palette::get_default(), text,
-                               1};
+  look::DrawContext context = {.canvas = canvas,
+                               .caps = caps,
+                               .palette = look::Palette::get_default(),
+                               .text = text,
+                               .scale = 1};
 
   // When
   look.draw_label(context, "OK", 0, {0, 0, 10, 10}, {0, 0, 0, 1}, {});

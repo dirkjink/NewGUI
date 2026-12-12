@@ -69,7 +69,7 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// What it sends while a value is being changed; nullptr for nothing.
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
-  Message* modification_message() const;
+  [[nodiscard]] Message* modification_message() const;
 
   /// As Control's, with "be:current_channel".
   std::expected<void, Error> invoke(const Message* message = nullptr) override;
@@ -86,20 +86,20 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// Which channel the control's value is; out_of_range if there is none.
   virtual std::expected<void, Error> set_current_channel(std::int32_t channel);
   /// The current channel.
-  std::int32_t current_channel() const;
+  [[nodiscard]] std::int32_t current_channel() const;
   /// How many channels it has.
-  virtual std::int32_t count_channels() const;
+  [[nodiscard]] virtual std::int32_t count_channels() const;
   /// How many it can have.
-  virtual std::int32_t max_channel_count() const = 0;
+  [[nodiscard]] virtual std::int32_t max_channel_count() const = 0;
   /// Fewer or more channels (new ones at 0 from 0 to 100); out_of_range below 0
   /// or from max_channel_count().
   virtual std::expected<void, Error> set_channel_count(std::int32_t count);
 
   /// The value of \a channel, -1 if there is none.
-  std::int32_t value_for(std::int32_t channel) const;
+  [[nodiscard]] std::int32_t value_for(std::int32_t channel) const;
   /// The values from \a from_channel into \a values; how many.
-  virtual std::int32_t get_value(std::span<std::int32_t> values,
-                                 std::int32_t from_channel) const;
+  [[nodiscard]] virtual std::int32_t get_value(std::span<std::int32_t> values,
+                                               std::int32_t from_channel) const;
   /// Sets \a channel's value; a value outside its limits is left out (Haiku's
   /// StuffValues()).
   std::expected<void, Error> set_value_for(std::int32_t channel,
@@ -123,7 +123,7 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
       std::int32_t from_channel, std::span<const std::int32_t> minima,
       std::span<const std::int32_t> maxima);
   /// The limits from \a from_channel.
-  virtual std::expected<void, Error> get_limits_for(
+  [[nodiscard]] virtual std::expected<void, Error> get_limits_for(
       std::int32_t from_channel, std::span<std::int32_t> minima,
       std::span<std::int32_t> maxima) const;
   /// Every channel's limits.
@@ -133,15 +133,15 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   std::expected<void, Error> get_limits(std::int32_t* minimum,
                                         std::int32_t* maximum) const;
   /// Whether channels may have limits of their own.
-  virtual bool supports_individual_limits() const = 0;
+  [[nodiscard]] virtual bool supports_individual_limits() const = 0;
 
   /// The labels at the ends of all channels.
   virtual void set_limit_labels(std::string_view min_label,
                                 std::string_view max_label);
   /// The label at the minimum.
-  const std::string& min_limit_label() const;
+  [[nodiscard]] const std::string& min_limit_label() const;
   /// The label at the maximum.
-  const std::string& max_limit_label() const;
+  [[nodiscard]] const std::string& max_limit_label() const;
   /// Labels of \a channel's own.
   virtual void set_limit_labels_for(std::int32_t channel,
                                     std::string_view min_label,
@@ -152,17 +152,19 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
                                     std::string_view min_label,
                                     std::string_view max_label);
   /// \a channel's own label at the minimum, empty if it has none.
-  std::string_view min_limit_label_for(std::int32_t channel) const;
+  [[nodiscard]] std::string_view min_limit_label_for(
+      std::int32_t channel) const;
   /// \a channel's own label at the maximum, empty if it has none.
-  std::string_view max_limit_label_for(std::int32_t channel) const;
+  [[nodiscard]] std::string_view max_limit_label_for(
+      std::int32_t channel) const;
 
  protected:
   /// Every channel's minimum.
-  std::span<const std::int32_t> min_limit_list() const;
+  [[nodiscard]] std::span<const std::int32_t> min_limit_list() const;
   /// Every channel's maximum.
-  std::span<const std::int32_t> max_limit_list() const;
+  [[nodiscard]] std::span<const std::int32_t> max_limit_list() const;
   /// Every channel's value.
-  std::span<const std::int32_t> value_list() const;
+  [[nodiscard]] std::span<const std::int32_t> value_list() const;
 
  private:
   struct LimitLabel {

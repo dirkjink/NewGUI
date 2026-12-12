@@ -28,8 +28,11 @@ DisplayListRef button_event(look::ControlStateFlags flags) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 100, 24});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   const gfx::Color panel =
       look::Palette::get_default().get(look::ColorRole::panel_background);
   gfx::Rect rect{0, 0, 100, 24};
@@ -38,7 +41,7 @@ DisplayListRef button_event(look::ControlStateFlags flags) {
   return canvas.finish();
 }
 
-Rgba gray(int value) { return {value, value, value, 255}; }
+Rgba gray(int value) { return {.r = value, .g = value, .b = value, .a = 255}; }
 
 TEST(BeLookSkiaTest, ButtonPixelsAreHaikus) {
   // What is tested: A released BeOS button rendered by the Skia backend,

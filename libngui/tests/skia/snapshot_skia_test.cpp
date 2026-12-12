@@ -289,12 +289,14 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
          app.drive().platform().windows()) {
       const auto frame = platform_window->last_frame();
       if (!platform_window->is_popup() && frame != nullptr) {
-        return Image::from_cpu_pixels({frame->width, frame->height,
-                                       frame->stride, frame->format,
-                                       frame->bytes});
+        return Image::from_cpu_pixels({.width = frame->width,
+                                       .height = frame->height,
+                                       .stride = frame->stride,
+                                       .format = frame->format,
+                                       .bytes = frame->bytes});
       }
     }
-    return Image();
+    return {};
   };
   const auto whole = [&window]() {
     const auto snapshot = window.snapshot();

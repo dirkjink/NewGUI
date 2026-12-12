@@ -11,6 +11,7 @@
 #include <libngui/widgets/color_well.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -109,7 +110,7 @@ class ColorWell::PickerView : public View {
                                {.color = edge, .stroke_width = picker_border});
   }
 
-  ColorControl* control() const { return control_; }
+  [[nodiscard]] ColorControl* control() const { return control_; }
 
   // The well goes first: the picker no longer reports to it.
   void forget() { well_ = nullptr; }
@@ -357,8 +358,8 @@ gfx::Size ColorWell::preferred_size() {
 layout::Alignment ColorWell::layout_alignment() {
   return layout::LayoutUtils::compose_alignment(
       explicit_alignment(),
-      layout::Alignment{layout::HorizontalAlignment::left,
-                        layout::VerticalAlignment::middle});
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
+                        .vertical = layout::VerticalAlignment::middle});
 }
 
 void ColorWell::get_accessible_info(accessibility::AccessibleInfo* info) const {
@@ -368,10 +369,10 @@ void ColorWell::get_accessible_info(accessibility::AccessibleInfo* info) const {
   }
   info->role = accessibility::AccessibleRole::color_well;
   const gfx::Color color = this->color();
-  char hex[8];
-  (void)std::snprintf(hex, sizeof hex, "#%02x%02x%02x", byte(color.r),
+  std::array<char, 8> hex{};
+  (void)std::snprintf(hex.data(), hex.size(), "#%02x%02x%02x", byte(color.r),
                       byte(color.g), byte(color.b));
-  info->value = hex;
+  info->value = hex.data();
   if (picker_ != nullptr) {
     info->states |= accessibility::AccessibleState::expanded;
   }

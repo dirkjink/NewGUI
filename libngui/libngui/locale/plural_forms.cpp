@@ -321,7 +321,9 @@ std::size_t details::PluralForms::form_for(std::uint64_t n) const {
 std::uint64_t details::PluralForms::evaluate(std::uint32_t index,
                                              std::uint64_t n) const {
   const Node& node = nodes_[index];
-  const auto operand = [&](int i) { return evaluate(node.operands[i], n); };
+  const auto operand = [&](std::size_t i) {
+    return evaluate(node.operands[i], n);
+  };
   switch (node.kind) {
     case Node::Kind::number:
       return node.value;

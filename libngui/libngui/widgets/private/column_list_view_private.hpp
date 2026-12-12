@@ -37,7 +37,7 @@ class ColumnTitleView : public View {
   static constexpr std::uint32_t toggle_column = 0x5f43544c;  // '_CTL'
 
  private:
-  widgets::Column* edge_at(float x) const;
+  [[nodiscard]] widgets::Column* edge_at(float x) const;
   void open_menu(gfx::Point where);
   void update_cursor(gfx::Point where);
 
@@ -72,7 +72,7 @@ class ColumnRowView : public View {
   void forget_column(const widgets::Column* column);
 
  private:
-  bool highlighted() const;
+  [[nodiscard]] bool highlighted() const;
 
   widgets::ColumnListView* master_;
   widgets::Row* latch_row_ = nullptr;

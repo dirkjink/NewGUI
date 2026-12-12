@@ -67,19 +67,19 @@ class LIBNGUI_EXPORT PropertyInfo {
                           std::uint32_t form, std::string_view property,
                           std::uint32_t* extra_data = nullptr) const;
   /// The table.
-  std::span<const PropertyInfoEntry> properties() const;
+  [[nodiscard]] std::span<const PropertyInfoEntry> properties() const;
   /// Its entries (Haiku's CountProperties()).
-  std::int32_t count_properties() const;
+  [[nodiscard]] std::int32_t count_properties() const;
   /// The named values (Haiku's Values()).
-  std::span<const PropertyValue> values() const;
+  [[nodiscard]] std::span<const PropertyValue> values() const;
   /// How many there are (Haiku's CountValues()).
-  std::int32_t count_values() const;
+  [[nodiscard]] std::int32_t count_values() const;
   /// The table as a message, one message "property" per entry with "name",
   /// "commands", "specifiers", "usage" and "types", and one message "value" per
   /// named value with "name", "value", "kind" (0 command, 1 type code), "usage"
   /// and "extra"; what msg_get_supported_suites replies in "messages" (Haiku
   /// flattens the PropertyInfo).
-  Message to_message() const;
+  [[nodiscard]] Message to_message() const;
 
  private:
   std::span<const PropertyInfoEntry> properties_;

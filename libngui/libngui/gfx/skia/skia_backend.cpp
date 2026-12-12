@@ -7,6 +7,7 @@
 #include <libngui/gfx/skia_backend.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <mutex>
@@ -141,11 +142,14 @@ std::optional<extension::CpuPixels> SkiaSurface::pixels() const {
     if (!surface->readPixels(info, readback.data(), info.minRowBytes(), 0, 0)) {
       return std::nullopt;
     }
-    return extension::CpuPixels{info.width(), info.height(), info.minRowBytes(),
-                                info.colorType() == kBGRA_8888_SkColorType
-                                    ? extension::PixelFormat::bgra8_premul
-                                    : extension::PixelFormat::rgba8_premul,
-                                readback};
+    return extension::CpuPixels{
+        .width = info.width(),
+        .height = info.height(),
+        .stride = info.minRowBytes(),
+        .format = info.colorType() == kBGRA_8888_SkColorType
+                      ? extension::PixelFormat::bgra8_premul
+                      : extension::PixelFormat::rgba8_premul,
+        .bytes = readback};
   }
 #endif
   if (surface == nullptr) {
@@ -160,11 +164,14 @@ std::optional<extension::CpuPixels> SkiaSurface::pixels() const {
     if (!surface->readPixels(info, readback.data(), info.minRowBytes(), 0, 0)) {
       return std::nullopt;
     }
-    return extension::CpuPixels{info.width(), info.height(), info.minRowBytes(),
-                                info.colorType() == kBGRA_8888_SkColorType
-                                    ? extension::PixelFormat::bgra8_premul
-                                    : extension::PixelFormat::rgba8_premul,
-                                readback};
+    return extension::CpuPixels{
+        .width = info.width(),
+        .height = info.height(),
+        .stride = info.minRowBytes(),
+        .format = info.colorType() == kBGRA_8888_SkColorType
+                      ? extension::PixelFormat::bgra8_premul
+                      : extension::PixelFormat::rgba8_premul,
+        .bytes = readback};
   }
   SkPixmap pixmap;
   if (!surface->peekPixels(&pixmap)) {
@@ -175,11 +182,12 @@ std::optional<extension::CpuPixels> SkiaSurface::pixels() const {
           ? extension::PixelFormat::bgra8_premul
           : extension::PixelFormat::rgba8_premul;
   return extension::CpuPixels{
-      pixmap.width(),
-      pixmap.height(),
-      pixmap.rowBytes(),
-      format,
-      {static_cast<const std::byte*>(pixmap.addr()), pixmap.computeByteSize()}};
+      .width = pixmap.width(),
+      .height = pixmap.height(),
+      .stride = pixmap.rowBytes(),
+      .format = format,
+      .bytes = {static_cast<const std::byte*>(pixmap.addr()),
+                pixmap.computeByteSize()}};
 }
 
 // The pixels of a surface that blends in linear light (specification
@@ -216,7 +224,7 @@ sk_sp<SkSurface> wrap_framebuffer(GrDirectContext* context, Size device,
     return nullptr;
   }
   constexpr GrGLenum rgba8 = 0x8058;  // GL_RGBA8
-  const GrGLFramebufferInfo framebuffer{0, rgba8};
+  const GrGLFramebufferInfo framebuffer{.fFBOID = 0, .fFormat = rgba8};
   const GrBackendRenderTarget target =
       GrBackendRenderTargets::MakeGL(width, height, 0, 8, framebuffer);
   const SkSurfaceProps properties;
@@ -258,9 +266,9 @@ struct Transform {
   bool vector = false;
   // device units mapped by the canvas matrix (PDF)
 
-  SkMatrix matrix() const;
-  float device(float logical, float shift) const;
-  SkIRect device_rect(const Rect& rect) const;
+  [[nodiscard]] SkMatrix matrix() const;
+  [[nodiscard]] float device(float logical, float shift) const;
+  [[nodiscard]] SkIRect device_rect(const Rect& rect) const;
 };
 
 SkMatrix Transform::matrix() const {
@@ -312,24 +320,25 @@ SkPaint to_sk_paint(const PaintRecord& record, const SkMatrix* shader_matrix) {
   if (record.has_gradient != 0) {
     const GradientRecord& gradient = record.gradient;
     const std::uint32_t count = std::min<std::uint32_t>(gradient.count, 4);
-    SkColor4f colors[4];
-    float positions[4];
+    std::array<SkColor4f, 4> colors{};
+    std::array<float, 4> positions{};
     for (std::uint32_t i = 0; i < count; i++) {
       colors[i] = to_sk_color(gradient.stops[i].color);
       positions[i] = gradient.stops[i].offset;
     }
-    const SkPoint points[2] = {{gradient.p0.x, gradient.p0.y},
-                               {gradient.p1.x, gradient.p1.y}};
+    const std::array<SkPoint, 2> points = {
+        {{.fX = gradient.p0.x, .fY = gradient.p0.y},
+         {.fX = gradient.p1.x, .fY = gradient.p1.y}}};
     // Interpolation not premultiplied, in the encoded space
     // (specification 8).
     SkGradient::Interpolation interpolation;
     interpolation.fInPremul = SkGradient::Interpolation::InPremul::kNo;
     const SkGradient description(
-        SkGradient::Colors({colors, count}, {positions, count},
+        SkGradient::Colors({colors.data(), count}, {positions.data(), count},
                            SkTileMode::kClamp),
         interpolation);
     paint.setShader(
-        SkShaders::LinearGradient(points, description, shader_matrix));
+        SkShaders::LinearGradient(points.data(), description, shader_matrix));
   }
   return paint;
 }
@@ -339,12 +348,13 @@ SkRect to_sk_rect(const Rect& rect) {
 }
 
 SkRRect to_sk_rrect(const RRect& rrect) {
-  const SkVector radii[4] = {{rrect.radii.tl, rrect.radii.tl},
-                             {rrect.radii.tr, rrect.radii.tr},
-                             {rrect.radii.br, rrect.radii.br},
-                             {rrect.radii.bl, rrect.radii.bl}};
+  const std::array<SkVector, 4> radii = {
+      {{.fX = rrect.radii.tl, .fY = rrect.radii.tl},
+       {.fX = rrect.radii.tr, .fY = rrect.radii.tr},
+       {.fX = rrect.radii.br, .fY = rrect.radii.br},
+       {.fX = rrect.radii.bl, .fY = rrect.radii.bl}}};
   SkRRect result;
-  result.setRectRadii(to_sk_rect(rrect.rect), radii);
+  result.setRectRadii(to_sk_rect(rrect.rect), radii.data());
   return result;
 }
 
@@ -442,13 +452,13 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
 
   switch (op.code()) {
     case OpCode::fill_rect: {
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       fill_device(canvas, transform.device_rect(record.rect),
                   to_sk_paint(record.paint, &matrix));
       break;
     }
     case OpCode::fill_rrect: {
-      const RRectRecord& record = op.as<RRectRecord>();
+      const auto& record = op.as<RRectRecord>();
       if (!has_radii(record.rrect)) {
         fill_device(canvas, transform.device_rect(record.rrect.rect),
                     to_sk_paint(record.paint, &matrix));
@@ -461,7 +471,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
       break;
     }
     case OpCode::fill_ring: {
-      const RingRecord& record = op.as<RingRecord>();
+      const auto& record = op.as<RingRecord>();
       under_matrix([&] {
         canvas->drawDRRect(to_sk_rrect(record.outer), to_sk_rrect(record.inner),
                            to_sk_paint(record.paint, nullptr));
@@ -469,7 +479,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
       break;
     }
     case OpCode::fill_ellipse: {
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       under_matrix([&] {
         canvas->drawOval(to_sk_rect(record.rect),
                          to_sk_paint(record.paint, nullptr));
@@ -478,7 +488,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
     }
     case OpCode::fill_convex_polygon:
     case OpCode::stroke_polyline: {
-      const PointsRecord& record = op.as<PointsRecord>();
+      const auto& record = op.as<PointsRecord>();
       const std::span<const Point> points = op.points();
       SkPathBuilder builder;
       builder.moveTo(points[0].x, points[0].y);
@@ -498,7 +508,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
     case OpCode::fill_path:
     case OpCode::stroke_path: {
       // Extended profile: Skia draws paths natively.
-      const PathRecord& record = op.as<PathRecord>();
+      const auto& record = op.as<PathRecord>();
       const std::span<const Point> points = op.path_points();
       const bool fill = op.code() == OpCode::fill_path;
       SkPathBuilder builder(fill && record.fill_rule == 1
@@ -535,7 +545,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
     case OpCode::stroke_rect: {
       // Rule A1: the frame lies inside the rectangle (specification
       // 6.1), drawn as four device rectangles.
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       const SkIRect outer = transform.device_rect(record.rect);
       const int width = device_int(
           std::floor(record.paint.stroke_width * transform.scale + 0.5f));
@@ -548,32 +558,42 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
         break;
       }
       fill_device(canvas,
-                  {outer.fLeft, outer.fTop, outer.fRight, outer.fTop + width},
-                  paint);
-      fill_device(
-          canvas,
-          {outer.fLeft, outer.fBottom - width, outer.fRight, outer.fBottom},
-          paint);
-      fill_device(canvas,
-                  {outer.fLeft, outer.fTop + width, outer.fLeft + width,
-                   outer.fBottom - width},
+                  {.fLeft = outer.fLeft,
+                   .fTop = outer.fTop,
+                   .fRight = outer.fRight,
+                   .fBottom = outer.fTop + width},
                   paint);
       fill_device(canvas,
-                  {outer.fRight - width, outer.fTop + width, outer.fRight,
-                   outer.fBottom - width},
+                  {.fLeft = outer.fLeft,
+                   .fTop = outer.fBottom - width,
+                   .fRight = outer.fRight,
+                   .fBottom = outer.fBottom},
+                  paint);
+      fill_device(canvas,
+                  {.fLeft = outer.fLeft,
+                   .fTop = outer.fTop + width,
+                   .fRight = outer.fLeft + width,
+                   .fBottom = outer.fBottom - width},
+                  paint);
+      fill_device(canvas,
+                  {.fLeft = outer.fRight - width,
+                   .fTop = outer.fTop + width,
+                   .fRight = outer.fRight,
+                   .fBottom = outer.fBottom - width},
                   paint);
       break;
     }
     case OpCode::stroke_rrect: {
       // The frame lies inside: inset by half the width, then stroked
       // centered (specification 13.1).
-      const RRectRecord& record = op.as<RRectRecord>();
+      const auto& record = op.as<RRectRecord>();
       const float half = record.paint.stroke_width / 2;
-      const RRect inset = {record.rrect.rect.inset_by_copy(half, half),
-                           {std::max(0.0f, record.rrect.radii.tl - half),
-                            std::max(0.0f, record.rrect.radii.tr - half),
-                            std::max(0.0f, record.rrect.radii.br - half),
-                            std::max(0.0f, record.rrect.radii.bl - half)}};
+      const RRect inset = {
+          .rect = record.rrect.rect.inset_by_copy(half, half),
+          .radii = {.tl = std::max(0.0f, record.rrect.radii.tl - half),
+                    .tr = std::max(0.0f, record.rrect.radii.tr - half),
+                    .br = std::max(0.0f, record.rrect.radii.br - half),
+                    .bl = std::max(0.0f, record.rrect.radii.bl - half)}};
       if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
         break;
       }
@@ -584,7 +604,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
     }
     case OpCode::stroke_arc: {
       // Same angle convention as Skia: 0° at 3 o'clock, clockwise.
-      const ArcRecord& record = op.as<ArcRecord>();
+      const auto& record = op.as<ArcRecord>();
       SkPaint paint = to_sk_paint(record.paint, nullptr);
       paint.setStyle(SkPaint::kStroke_Style);
       under_matrix([&] {
@@ -594,7 +614,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
       break;
     }
     case OpCode::draw_lines: {
-      const LinesRecord& record = op.as<LinesRecord>();
+      const auto& record = op.as<LinesRecord>();
       const auto cap = static_cast<Paint::Cap>(record.cap);
       const float half = record.width / 2;
       for (const Line& line : op.lines()) {
@@ -631,7 +651,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
       break;
     }
     case OpCode::draw_image: {
-      const ImageRecord& record = op.as<ImageRecord>();
+      const auto& record = op.as<ImageRecord>();
       const ImageHandle resource =
           ImageRegistry::get_default().backend_image(record.image, *owner);
       const sk_sp<SkImage> image = image_of(resource);
@@ -656,7 +676,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
       break;
     }
     case OpCode::draw_glyph_run: {
-      const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+      const auto& record = op.as<GlyphRunRecord>();
       const sk_sp<SkTypeface> typeface = typeface_of(record.font);
       if (!typeface) {
         break;
@@ -674,7 +694,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
           builder.allocRunPos(font, static_cast<int>(glyphs.size()));
       for (std::size_t i = 0; i < glyphs.size(); i++) {
         run.glyphs[i] = static_cast<SkGlyphID>(glyphs[i]);
-        run.points()[i] = {positions[i].x, positions[i].y};
+        run.points()[i] = {.fX = positions[i].x, .fY = positions[i].y};
       }
       const sk_sp<SkTextBlob> blob = builder.make();
       SkPaint paint;
@@ -697,7 +717,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
       break;
     }
     case OpCode::draw_list: {
-      const ListRecord& record = op.as<ListRecord>();
+      const auto& record = op.as<ListRecord>();
       if (depth >= max_list_depth) {
         break;
       }
@@ -828,7 +848,7 @@ extension::SurfaceRef SkiaBackend::create_window_surface(
     extension::NativeWindow::GlProcAddress lookup = window.gl_proc_address;
     const sk_sp<const GrGLInterface> gl = GrGLMakeAssembledInterface(
         static_cast<void*>(&lookup),
-        [](void* context, const char name[]) -> GrGLFuncPtr {
+        [](void* context, const char* name) -> GrGLFuncPtr {
           return (*static_cast<extension::NativeWindow::GlProcAddress*>(
               context))(name);
         });
@@ -980,12 +1000,15 @@ void SkiaBackend::render(const DisplayList& list, Point offset) {
     return;
   }
   SkCanvas* canvas = data_->frame->canvas();
-  data_->render_list(canvas, list, {offset, data_->frame->surface_scale}, 0);
+  data_->render_list(canvas, list,
+                     {.offset = offset, .scale = data_->frame->surface_scale},
+                     0);
 }
 
 void SkiaBackend::render_on_canvas(SkCanvas* canvas, const DisplayList& list,
                                    Point offset, float scale, bool vector) {
-  data_->render_list(canvas, list, {offset, scale, vector}, 0);
+  data_->render_list(canvas, list,
+                     {.offset = offset, .scale = scale, .vector = vector}, 0);
 }
 
 void SkiaBackend::end_frame(extension::Surface& surface) {

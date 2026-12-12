@@ -31,6 +31,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/widgets/menu.hpp>
 
 #include <algorithm>
@@ -670,11 +671,11 @@ void Menu::draw_items(look::DrawContext& context) {
 }
 
 void Menu::sort_items(int (*compare)(const MenuItem*, const MenuItem*)) {
-  std::stable_sort(items_.begin(), items_.end(),
-                   [compare](const std::unique_ptr<MenuItem>& a,
-                             const std::unique_ptr<MenuItem>& b) {
-                     return compare(a.get(), b.get()) < 0;
-                   });
+  std::ranges::stable_sort(items_,
+                           [compare](const std::unique_ptr<MenuItem>& a,
+                                     const std::unique_ptr<MenuItem>& b) {
+                             return compare(a.get(), b.get()) < 0;
+                           });
 
   invalidate_layout();
   if (window() != nullptr && !window()->is_hidden()) {

@@ -116,7 +116,7 @@ class LIBNGUI_EXPORT PrintService {
   virtual ~PrintService() = default;
 
   /// The printers there are now.
-  virtual std::vector<PrinterInfo> printers() const = 0;
+  [[nodiscard]] virtual std::vector<PrinterInfo> printers() const = 0;
   /// Prints \a pages on the printer of \a settings (its default printer if
   /// empty), \a settings.copies times. not_found for an unknown printer,
   /// not_supported where it cannot print, io_error if the printer or file
@@ -126,7 +126,7 @@ class LIBNGUI_EXPORT PrintService {
                                            const PrintSettings& settings) = 0;
   /// Dots per inch of \a printer, for PrintJob::GetResolution(); 300 by
   /// default.
-  virtual std::int32_t resolution(std::string_view printer) const;
+  [[nodiscard]] virtual std::int32_t resolution(std::string_view printer) const;
 
   /// The service of the program; nullptr if none is installed.
   static PrintService* get_default();
@@ -196,26 +196,26 @@ class LIBNGUI_EXPORT PrintJob {
   /// Drops the job and its pages.
   void cancel_job();
   /// Whether the job is begun and not canceled, committed or failed.
-  bool can_continue() const;
+  [[nodiscard]] bool can_continue() const;
 
   /// The settings (a copy: a panel may change them on its thread).
-  PrintSettings settings() const;
+  [[nodiscard]] PrintSettings settings() const;
   /// Replaces them; copies below 1 become 1, a scale that is not positive 100.
   void set_settings(const PrintSettings& settings);
 
   /// The paper as it lies, in points: (0, 0) to its width and height, swapped
   /// in landscape.
-  gfx::Rect paper_rect() const;
+  [[nodiscard]] gfx::Rect paper_rect() const;
   /// The paper inside the margins, in points.
-  gfx::Rect printable_rect() const;
+  [[nodiscard]] gfx::Rect printable_rect() const;
   /// The printer's dots per inch.
   void get_resolution(std::int32_t* x_dpi, std::int32_t* y_dpi) const;
   /// The first page the user wants, from 1.
-  std::int32_t first_page() const;
+  [[nodiscard]] std::int32_t first_page() const;
   /// The last page the user wants.
-  std::int32_t last_page() const;
+  [[nodiscard]] std::int32_t last_page() const;
   /// The pages so far, the current one included.
-  std::int32_t spooled_pages() const;
+  [[nodiscard]] std::int32_t spooled_pages() const;
 
  private:
   struct Data;

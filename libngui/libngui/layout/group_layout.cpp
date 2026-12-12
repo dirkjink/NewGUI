@@ -13,6 +13,7 @@
  * uninitialized); the minimum of a cell is 0 pixels (Haiku: -1).
  */
 
+#include <algorithm>
 #include <libngui/layout/group_layout.hpp>
 
 #include <algorithm>
@@ -29,7 +30,7 @@ GroupLayout::GroupLayout(layout::Orientation orientation, float spacing)
   v_spacing_ = spacing;
 }
 
-GroupLayout::~GroupLayout() {}
+GroupLayout::~GroupLayout() = default;
 
 float GroupLayout::spacing() const {
   return LayoutUtils::compose_spacing(h_spacing_);
@@ -146,15 +147,14 @@ void GroupLayout::get_column_row_constraints(
   constraints->min = 0;
   constraints->max = size_unlimited;
   constraints->weight = 1;
-  if (index >= 0 && index < (std::int32_t)visible_items_.size()) {
+  if (index >= 0 && std::cmp_less(index, visible_items_.size())) {
     constraints->weight = weight(visible_items_[(std::size_t)index]);
   }
 }
 
 void GroupLayout::get_item_dimensions(LayoutItem* item,
                                       Dimensions* dimensions) {
-  const auto found =
-      std::find(visible_items_.begin(), visible_items_.end(), item);
+  const auto found = std::ranges::find(visible_items_, item);
   if (found == visible_items_.end()) {
     return;
   }

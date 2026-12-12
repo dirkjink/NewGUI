@@ -36,7 +36,7 @@
 #include <windows.h>
 #else
 #include <langinfo.h>
-#include <locale.h>
+#include <clocale>
 #endif
 
 namespace ngui::locale {
@@ -218,19 +218,22 @@ struct SystemLocale {
   SystemLocale(const SystemLocale&) = delete;
   SystemLocale& operator=(const SystemLocale&) = delete;
 
-  bool valid() const { return handle != static_cast<locale_t>(nullptr); }
+  [[nodiscard]] bool valid() const {
+    return handle != static_cast<locale_t>(nullptr);
+  }
 
-  std::string info(nl_item item) const {
+  [[nodiscard]] std::string info(nl_item item) const {
     const char* value = nl_langinfo_l(item, handle);
     return value != nullptr ? value : "";
   }
 
-  std::string format(std::string_view pattern, const std::tm& time) const {
+  [[nodiscard]] std::string format(std::string_view pattern,
+                                   const std::tm& time) const {
     std::array<char, 256> buffer{};
     const std::size_t length =
         strftime_l(buffer.data(), buffer.size(), std::string(pattern).c_str(),
                    &time, handle);
-    return std::string(buffer.data(), length);
+    return {buffer.data(), length};
   }
 };
 
@@ -467,7 +470,7 @@ std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
 
   // scaled in steps of at most 10^300: a single power of ten beyond
   // 10^308 would be infinite (and the number 0 or infinite with it)
-  double value = static_cast<double>(mantissa);
+  auto value = static_cast<double>(mantissa);
   while (exponent < 0 && value != 0) {
     const int step = std::min(-exponent, 300);
     value /= std::pow(10.0, step);

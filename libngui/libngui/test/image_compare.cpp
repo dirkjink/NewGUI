@@ -7,6 +7,7 @@
 #include <libngui/test/image_compare.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -14,21 +15,21 @@
 namespace ngui::test {
 
 std::string ImageComparison::describe() const {
-  char line[200];
+  std::array<char, 200> line{};
   if (!sizes_match) {
-    std::snprintf(line, sizeof(line), "the sizes differ");
-    return line;
+    std::snprintf(line.data(), line.size(), "the sizes differ");
+    return line.data();
   }
   const double percent = pixel_count > 0
                              ? 100.0 * static_cast<double>(differing_pixels) /
                                    static_cast<double>(pixel_count)
                              : 0;
   std::snprintf(
-      line, sizeof(line),
+      line.data(), line.size(),
       "%lld of %lld pixels differ (%.3f %%), largest component difference %d",
       static_cast<long long>(differing_pixels),
       static_cast<long long>(pixel_count), percent, max_channel_difference);
-  return line;
+  return line.data();
 }
 
 ImageComparison compare_images(const Image& reference, const Image& actual,
@@ -54,7 +55,8 @@ ImageComparison compare_images(const Image& reference, const Image& actual,
         // Faded: light enough that every marked pixel stands out.
         const int luma = (a.r * 3 + a.g * 6 + a.b + 5) / 10;
         const auto faded = static_cast<std::uint8_t>(255 - (255 - luma) / 4);
-        result.difference.set(x, y, {faded, faded, faded, 255});
+        result.difference.set(x, y,
+                              {.r = faded, .g = faded, .b = faded, .a = 255});
         continue;
       }
       result.differing_pixels++;
@@ -62,8 +64,8 @@ ImageComparison compare_images(const Image& reference, const Image& actual,
           std::max(result.max_channel_difference, difference);
       result.difference.set(x, y,
                             difference <= tolerance.max_channel_difference
-                                ? Rgba8{255, 160, 0, 255}
-                                : Rgba8{255, 0, 0, 255});
+                                ? Rgba8{.r = 255, .g = 160, .b = 0, .a = 255}
+                                : Rgba8{.r = 255, .g = 0, .b = 0, .a = 255});
     }
   }
   const double fraction = result.pixel_count > 0

@@ -45,7 +45,7 @@ constexpr float fancy_border_size = 2;
 constexpr float plain_border_size = 1;
 
 BRect to_brect(const gfx::Rect& rect) {
-  return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
+  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
 // Haiku's sizes (pixels - 1) of a view.
@@ -176,7 +176,7 @@ ScrollView::ScrollView(std::string_view name, std::unique_ptr<View> target,
   init(std::move(target), horizontal, vertical);
 }
 
-ScrollView::~ScrollView() {}
+ScrollView::~ScrollView() = default;
 
 // #pragma mark - Hook methods
 
@@ -425,8 +425,9 @@ std::expected<void, Error> ScrollView::set_border_highlighted(bool highlight) {
 
   if (border_ != BorderStyle::fancy) {
     // highlighting only works for B_FANCY_BORDER
-    return std::unexpected(Error{ErrorCode::not_supported,
-                                 "only a fancy border can be highlighted"});
+    return std::unexpected(
+        Error{.code = ErrorCode::not_supported,
+              .message = "only a fancy border can be highlighted"});
   }
 
   highlighted_ = highlight;

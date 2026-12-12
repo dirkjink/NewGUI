@@ -50,7 +50,7 @@ namespace {
 
 // A half-open rectangle as Haiku's inclusive one on the same pixels.
 BRect to_brect(const gfx::Rect& rect) {
-  return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
+  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
 // NewGUI: \a to - \a from without int32 overflow (Haiku subtracted the
@@ -111,7 +111,7 @@ Slider::Slider(std::string_view name, std::string_view label,
   set_value(0);
 }
 
-Slider::~Slider() {}
+Slider::~Slider() = default;
 
 void Slider::init_bar_color() {
   const look::Palette palette = look::Palette::current();

@@ -23,6 +23,7 @@
  *   removed.
  */
 
+#include <algorithm>
 #include <libngui/layout/private/split_layout.hpp>
 
 #include <algorithm>
@@ -34,6 +35,7 @@
 
 #include <libngui/layout/private/one_element_layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
+#include <utility>
 
 namespace ngui::layout::details {
 
@@ -82,8 +84,8 @@ class SplitLayout::SplitterItem : public LayoutItem {
   gfx::Size preferred_size() override { return min_size(); }
 
   layout::Alignment alignment() override {
-    return {layout::HorizontalAlignment::center,
-            layout::VerticalAlignment::middle};
+    return {.horizontal = layout::HorizontalAlignment::center,
+            .vertical = layout::VerticalAlignment::middle};
   }
 
   void set_explicit_min_size(gfx::Size /* size*/) override {
@@ -122,7 +124,7 @@ class SplitLayout::SplitterItem : public LayoutItem {
 SplitLayout::SplitLayout(layout::Orientation orientation, float spacing)
     : orientation_(orientation), spacing_(spacing) {}
 
-SplitLayout::~SplitLayout() {}
+SplitLayout::~SplitLayout() = default;
 
 void SplitLayout::set_insets(float left, float top, float right, float bottom) {
   left_inset_ = left;
@@ -236,8 +238,7 @@ void SplitLayout::set_item_weight(std::int32_t index, float weight,
   set_item_weight(item, weight);
 
   if (horizontal_layouter_) {
-    const auto found =
-        std::find(visible_items_.begin(), visible_items_.end(), item);
+    const auto found = std::ranges::find(visible_items_, item);
     if (found != visible_items_.end()) {
       const auto visible_index =
           static_cast<std::int32_t>(found - visible_items_.begin());
@@ -429,8 +430,7 @@ bool SplitLayout::place_items() {
 
     // layout the item
     LayoutItem* item = item_at(i);
-    const auto found =
-        std::find(visible_items_.begin(), visible_items_.end(), item);
+    const auto found = std::ranges::find(visible_items_, item);
     if (found == visible_items_.end()) {
       layout_item(item, gfx::Rect{}, false);
       continue;
@@ -591,7 +591,7 @@ SplitLayout::SplitterItem* SplitLayout::splitter_item_at(
 
 SplitLayout::SplitterItem* SplitLayout::splitter_item_at(
     std::int32_t index) const {
-  if (index < 0 || index >= static_cast<std::int32_t>(splitter_items_.size())) {
+  if (index < 0 || std::cmp_greater_equal(index, splitter_items_.size())) {
     return nullptr;
   }
   return splitter_items_[static_cast<std::size_t>(index)].get();
@@ -604,7 +604,7 @@ void SplitLayout::get_splitter_value_range(std::int32_t index,
 
   // NewGUI: pixel counts (Haiku: distances + 1), within [0,
   // size_unlimited] as the layouters count them (Haiku cast to int32)
-  const std::int32_t unlimited = (std::int32_t)size_unlimited;
+  const auto unlimited = (std::int32_t)size_unlimited;
   if (orientation_ == layout::Orientation::horizontal) {
     range.previous_min = layouter_size(previous_info->min.w);
     range.previous_max = layouter_size(previous_info->max.w, unlimited);
@@ -1057,8 +1057,7 @@ void SplitLayout::internal_get_height_for_width(float width, bool real_layout,
 
     // add the children's height for width constraints
     for (LayoutItem* item : height_for_width_items_) {
-      const auto found =
-          std::find(visible_items_.begin(), visible_items_.end(), item);
+      const auto found = std::ranges::find(visible_items_, item);
       if (found != visible_items_.end()) {
         const auto index =
             static_cast<std::int32_t>(found - visible_items_.begin());

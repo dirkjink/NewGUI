@@ -42,7 +42,7 @@ class LIBNGUI_EXPORT LayoutItem {
   virtual ~LayoutItem();
 
   /// The layout it belongs to, or nullptr.
-  Layout* layout() const;
+  [[nodiscard]] Layout* layout() const;
   /// Takes the item out of its layout and gives it back; nullptr if it has
   /// none.
   std::unique_ptr<LayoutItem> remove_self();
@@ -99,7 +99,7 @@ class LIBNGUI_EXPORT LayoutItem {
   virtual void relayout(bool immediate = false);
 
   /// Data its layout keeps with it; owned by the layout.
-  void* layout_data() const;
+  [[nodiscard]] void* layout_data() const;
   /// Sets the layout's data.
   void set_layout_data(void* data);
 

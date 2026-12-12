@@ -4,16 +4,22 @@
 # clang-tidy versions than CI.
 # The template's check groups come in stages, one pull request each, as in
 # Beezer (ADR-134, CONVENTION.md, section N1): so far bugprone-*,
-# performance-* and readability-identifier-naming. Left out:
-# - bugprone-easily-swappable-parameters: off in the template as well.
+# modernize-*, performance-* and readability-identifier-naming. Left out:
+# - bugprone-easily-swappable-parameters,
+#   modernize-use-trailing-return-type: off in the template as well.
+# - modernize-use-std-print: std::print needs <print>, which the libstdc++
+#   of GCC 13, NewGUI's oldest compiler (docs/TOOLSET.md), does not have.
 # - performance-enum-size: the flag types are std::uint32_t as in Haiku and
 #   travel in Messages; a smaller type would change the API and the ABI.
 Checks: >
   -*,
   bugprone-*,
+  modernize-*,
   performance-*,
   readability-identifier-naming,
   -bugprone-easily-swappable-parameters,
+  -modernize-use-trailing-return-type,
+  -modernize-use-std-print,
   -performance-enum-size
 WarningsAsErrors: '*'
 # P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in

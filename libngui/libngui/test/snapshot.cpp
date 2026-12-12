@@ -6,6 +6,7 @@
 
 #include <libngui/test/snapshot.hpp>
 
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -22,9 +23,11 @@ namespace ngui::test {
 namespace {
 
 std::string stem(const SnapshotKey& key) {
-  char scale[32];
-  std::snprintf(scale, sizeof(scale), "%g", static_cast<double>(key.scale));
-  return key.name + "." + key.look + "." + key.backend + "." + scale + "x";
+  std::array<char, 32> scale{};
+  std::snprintf(scale.data(), scale.size(), "%g",
+                static_cast<double>(key.scale));
+  return key.name + "." + key.look + "." + key.backend + "." + scale.data() +
+         "x";
 }
 
 std::optional<std::string> read_text(const std::filesystem::path& path) {
@@ -60,12 +63,13 @@ bool make_directory(const std::filesystem::path& directory) {
 
 SnapshotResult updated(const std::filesystem::path& reference, bool written) {
   if (!written) {
-    return {SnapshotOutcome::failed,
-            "cannot write the reference " + reference.string(),
-            {}};
+    return {.outcome = SnapshotOutcome::failed,
+            .message = "cannot write the reference " + reference.string(),
+            .report = {}};
   }
-  return {
-      SnapshotOutcome::updated, "reference written: " + reference.string(), {}};
+  return {.outcome = SnapshotOutcome::updated,
+          .message = "reference written: " + reference.string(),
+          .report = {}};
 }
 
 SnapshotResult failed(const std::string& why,
@@ -79,7 +83,8 @@ SnapshotResult failed(const std::string& why,
   message +=
       "; to take the result as the reference, run with --update-snapshots or"
       " NGUI_UPDATE_SNAPSHOTS=1";
-  return {SnapshotOutcome::failed, message, report};
+  return {
+      .outcome = SnapshotOutcome::failed, .message = message, .report = report};
 }
 
 // A variable of the environment; MSVC deprecates std::getenv() (C4996)
@@ -200,7 +205,9 @@ SnapshotResult check_image_snapshot(const SnapshotSettings& settings,
     const ImageComparison comparison =
         compare_images(*expected, actual, tolerance);
     if (comparison.passed) {
-      return {SnapshotOutcome::matched, comparison.describe(), {}};
+      return {.outcome = SnapshotOutcome::matched,
+              .message = comparison.describe(),
+              .report = {}};
     }
     if (!settings.update) {
       const std::filesystem::path report = details::write_image_report(
@@ -228,7 +235,9 @@ SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
       settings.reference_directory / key.file_name(extension);
   const std::optional<std::string> expected = read_text(reference);
   if (expected.has_value() && *expected == actual) {
-    return {SnapshotOutcome::matched, "identical", {}};
+    return {.outcome = SnapshotOutcome::matched,
+            .message = "identical",
+            .report = {}};
   }
   if (!settings.update) {
     const std::filesystem::path report = details::write_text_report(

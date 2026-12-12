@@ -45,14 +45,16 @@ constexpr float tolerance = 1e-3f;
 // Hebrew and Arabic come from the test fonts (tests/data/fonts/README.md).
 class RightToLeftSource : public FontSource {
  public:
-  std::optional<FontLocation> fallback(
+  [[nodiscard]] std::optional<FontLocation> fallback(
       char32_t code_point, const text::FontFamilyStyle&) const override {
     const std::string directory(LIBNGUI_TEST_FONTS_DIR);
     if (code_point >= 0x0590 && code_point <= 0x05ff) {
-      return FontLocation{directory + "/NotoSansHebrew-Subset.ttf", 0};
+      return FontLocation{.path = directory + "/NotoSansHebrew-Subset.ttf",
+                          .face_index = 0};
     }
     if (code_point >= 0x0600 && code_point <= 0x06ff) {
-      return FontLocation{directory + "/NotoSansArabic-Subset.ttf", 0};
+      return FontLocation{.path = directory + "/NotoSansArabic-Subset.ttf",
+                          .face_index = 0};
     }
     return std::nullopt;
   }
@@ -453,7 +455,10 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   const gfx::extension::Caps caps;
   const auto glyph_runs = [&] {
     const std::string dump = gfx::dump_text(
-        *view->record_tree({caps, look::Palette::get_default(), *text, 1}));
+        *view->record_tree({.caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = *text,
+                            .scale = 1}));
     std::size_t count = 0;
     for (std::size_t at = dump.find("DrawGlyphRun"); at != std::string::npos;
          at = dump.find("DrawGlyphRun", at + 1)) {

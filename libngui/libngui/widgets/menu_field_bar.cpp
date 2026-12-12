@@ -63,7 +63,8 @@ void MenuFieldBar::attached_to_window() {
   window()->set_key_menu_bar(menu_bar);
 
   if (fixed_size_ && !flags().has(ViewFlag::supports_layout)) {
-    set_resizing_mode({HorizontalFollow::left_right, VerticalFollow::top});
+    set_resizing_mode({.horizontal = HorizontalFollow::left_right,
+                       .vertical = VerticalFollow::top});
   }
 }
 

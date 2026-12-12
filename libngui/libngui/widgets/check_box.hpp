@@ -69,7 +69,7 @@ class LIBNGUI_EXPORT CheckBox : public Control {
   void set_value(std::int32_t value) override;
 
   /// Whether partially on goes to off (not on).
-  bool is_partial_state_to_off() const;
+  [[nodiscard]] bool is_partial_state_to_off() const;
   /// Sets where partially on goes.
   void set_partial_state_to_off(bool partial_to_off);
 
@@ -87,10 +87,11 @@ class LIBNGUI_EXPORT CheckBox : public Control {
   void layout_invalidated(bool descendants = false) override;
 
  private:
-  gfx::Rect check_box_frame(const text::FontHeight& font_height) const;
-  gfx::Rect check_box_frame() const;
+  [[nodiscard]] gfx::Rect check_box_frame(
+      const text::FontHeight& font_height) const;
+  [[nodiscard]] gfx::Rect check_box_frame() const;
   gfx::Size validate_preferred_size();
-  std::int32_t next_state() const;
+  [[nodiscard]] std::int32_t next_state() const;
 
   gfx::Size preferred_size_ = layout::unset_size;
   // the height the frame constructor was given

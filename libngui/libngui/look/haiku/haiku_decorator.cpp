@@ -53,7 +53,7 @@ HaikuDecorator::HaikuDecorator(const text::TextSystem& text)
     : Decorator(text) {}
 
 void HaikuDecorator::get_component_colors(Component component,
-                                          ComponentColors colors,
+                                          ComponentColors& colors,
                                           const Tab* tab) const {
   // DefaultDecorator::GetComponentColors() without the highlight of
   // resizing
@@ -320,7 +320,8 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
     stroke_line(view, BPoint(x - offset2.x, y - offset2.y),
                 BPoint(x - 1, y - offset2.y), colors[1]);
     if (has_focus(top_tab_)) {
-      const compat::rgb_color white = {255, 255, 255, 255};
+      const compat::rgb_color white = {
+          .red = 255, .green = 255, .blue = 255, .alpha = 255};
       for (int i = 1; i <= 4; i++) {
         for (int j = 1; j <= i; j++) {
           const auto fj = static_cast<float>(j);

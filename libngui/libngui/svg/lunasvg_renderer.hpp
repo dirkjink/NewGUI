@@ -51,7 +51,7 @@ class LIBNGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
   /// The SVG's width and height (from its view box where it has none); bad_data
   /// for an SVG lunasvg cannot read, without size or with too many `<svg>`
   /// elements.
-  std::expected<gfx::Size, Error> intrinsic_size(
+  [[nodiscard]] std::expected<gfx::Size, Error> intrinsic_size(
       std::span<const std::uint8_t> icon) const override;
   /// The point cx, cy of the element \a id (a circle; numbers in user units,
   /// alone or in px), through its transforms and the view box, where render()
@@ -59,7 +59,7 @@ class LIBNGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
   /// has (below 1 pixel, at least 2^31, or NaN), bad_data for an SVG lunasvg
   /// cannot read, without size or with too many `<svg>` elements, or a center
   /// in other units.
-  std::expected<std::optional<gfx::Point>, Error> circle_center(
+  [[nodiscard]] std::expected<std::optional<gfx::Point>, Error> circle_center(
       std::span<const std::uint8_t> icon, std::string_view id,
       gfx::Size size) const override;
 };

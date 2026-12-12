@@ -24,11 +24,9 @@ CardLayout::CardLayout()
     : AbstractLayout(),
       min_{0, 0},
       max_{size_unlimited, size_unlimited},
-      preferred_{0, 0},
-      visible_item_(nullptr),
-      min_max_valid_(false) {}
+      preferred_{0, 0} {}
 
-CardLayout::~CardLayout() {}
+CardLayout::~CardLayout() = default;
 
 LayoutItem* CardLayout::visible_item() const { return visible_item_; }
 
@@ -83,8 +81,8 @@ gfx::Size CardLayout::base_preferred_size() {
 }
 
 layout::Alignment CardLayout::base_alignment() {
-  return {layout::HorizontalAlignment::use_full_width,
-          layout::VerticalAlignment::use_full_height};
+  return {.horizontal = layout::HorizontalAlignment::use_full_width,
+          .vertical = layout::VerticalAlignment::use_full_height};
 }
 
 bool CardLayout::has_height_for_width() {

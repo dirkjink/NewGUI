@@ -38,21 +38,22 @@ class LIBNGUI_EXPORT NumberFormat {
 
   /// \a value with \a fractionDigits digits after the separator (rounded), or
   /// as few as it needs (-1); "inf" and "nan" as they are.
-  std::string format(double value, int fraction_digits = -1) const;
+  [[nodiscard]] std::string format(double value,
+                                   int fraction_digits = -1) const;
   /// \a value, grouped.
-  std::string format(std::int64_t value) const;
+  [[nodiscard]] std::string format(std::int64_t value) const;
   /// The number \a text writes in this locale: an optional minus sign (the
   /// locale's or "-") or "+", digits with the grouping separator between them,
   /// an optional decimal separator and fraction; spaces around it. bad_data for
   /// anything else (Haiku's parse(): B_BAD_DATA).
-  std::expected<double, Error> parse(std::string_view text) const;
+  [[nodiscard]] std::expected<double, Error> parse(std::string_view text) const;
 
   /// E.g. "," in German.
-  const std::string& decimal_separator() const;
+  [[nodiscard]] const std::string& decimal_separator() const;
   /// E.g. "." in German; empty if the locale does not group.
-  const std::string& grouping_separator() const;
+  [[nodiscard]] const std::string& grouping_separator() const;
   /// Whether the system had the locale (otherwise it writes as "C").
-  bool is_system_locale() const;
+  [[nodiscard]] bool is_system_locale() const;
 
  private:
   struct Data;

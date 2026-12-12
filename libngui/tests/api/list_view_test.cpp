@@ -538,7 +538,7 @@ class ChangingList : public widgets::ListView {
     }
   }
 
-  std::string labels() const {
+  [[nodiscard]] std::string labels() const {
     std::string labels;
     for (std::int32_t i = 0; i < count_items(); i++) {
       labels += text_at(*this, i);

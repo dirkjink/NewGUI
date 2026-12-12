@@ -69,7 +69,7 @@ class LIBNGUI_EXPORT Switch : public Control {
   void layout_invalidated(bool descendants = false) override;
 
  private:
-  gfx::Rect switch_frame() const;
+  [[nodiscard]] gfx::Rect switch_frame() const;
   gfx::Size validate_preferred_size();
   void toggle();
 

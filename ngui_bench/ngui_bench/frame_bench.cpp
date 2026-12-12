@@ -22,6 +22,7 @@
 // The device sizes are 640 × 480, 1920 × 1080 and 3840 × 2160, each at scale
 // 1 and 2 (a window of half the logical size). Times are per frame.
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -79,8 +80,11 @@ struct DeviceSize {
   int height;
 };
 
-constexpr DeviceSize sizes[] = {{640, 480}, {1920, 1080}, {3840, 2160}};
-constexpr float scales[] = {1, 2};
+constexpr auto sizes =
+    std::to_array<DeviceSize>({{.width = 640, .height = 480},
+                               {.width = 1920, .height = 1080},
+                               {.width = 3840, .height = 2160}});
+constexpr auto scales = std::to_array<float>({1, 2});
 
 constexpr const char* paragraph =
     "The Interface Kit draws views into windows; "
@@ -299,7 +303,8 @@ void present_benchmark(benchmark::State& state, DeviceSize size, float scale) {
     state.SkipWithError("the surface has no pixels");
     return;
   }
-  const std::vector<gfx::IntRect> areas = {{0, 0, size.width, size.height}};
+  const std::vector<gfx::IntRect> areas = {
+      {.x0 = 0, .y0 = 0, .x1 = size.width, .y1 = size.height}};
   platform::HeadlessWindow* window = scene.platform_window();
   for (auto _ : state) {
     benchmark::DoNotOptimize(window->present(*pixels, areas));

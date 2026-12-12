@@ -85,18 +85,18 @@ class LIBNGUI_EXPORT Palette {
   static void set_current(const Palette& palette);
 
   /// The color for \a which.
-  gfx::Color get(ColorRole which) const;
+  [[nodiscard]] gfx::Color get(ColorRole which) const;
   /// Changes the color for \a which.
   void set(ColorRole which, const gfx::Color& color);
 
   /// The same colors.
   bool operator==(const Palette& other) const = default;
   /// Its panel background is dark, as Haiku's rgb_color::IsDark().
-  bool is_dark() const;
+  [[nodiscard]] bool is_dark() const;
   /// These colors with \a accent as the status bar color and the colors Haiku's
   /// Appearance preferences derive from it: control highlight, control mark,
   /// keyboard navigation (the focus and selection of controls).
-  Palette with_accent(const gfx::Color& accent) const;
+  [[nodiscard]] Palette with_accent(const gfx::Color& accent) const;
 
  private:
   std::array<gfx::Color, color_role_count> colors_ = {};

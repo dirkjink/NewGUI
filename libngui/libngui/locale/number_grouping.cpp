@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/locale/private/number_grouping.hpp>
 
 #include <algorithm>
@@ -60,8 +61,7 @@ std::string details::localize_number(
   std::string result = negative ? conventions.minus : std::string();
   for (std::size_t i = 0; i < integer.size(); i++) {
     const std::size_t from_right = integer.size() - i;
-    if (i > 0 &&
-        std::find(breaks.begin(), breaks.end(), from_right) != breaks.end()) {
+    if (i > 0 && std::ranges::find(breaks, from_right) != breaks.end()) {
       result += conventions.group;
     }
     result.push_back(integer[i]);

@@ -12,6 +12,7 @@
 #include <libngui/gfx/skia_backend.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -63,29 +64,20 @@ class PbufferContext {
         eglBindAPI(EGL_OPENGL_API) != EGL_TRUE) {
       return;
     }
-    const EGLint attributes[] = {EGL_SURFACE_TYPE,
-                                 EGL_PBUFFER_BIT,
-                                 EGL_RENDERABLE_TYPE,
-                                 EGL_OPENGL_BIT,
-                                 EGL_RED_SIZE,
-                                 8,
-                                 EGL_GREEN_SIZE,
-                                 8,
-                                 EGL_BLUE_SIZE,
-                                 8,
-                                 EGL_ALPHA_SIZE,
-                                 8,
-                                 EGL_STENCIL_SIZE,
-                                 8,
-                                 EGL_NONE};
+    const auto attributes = std::to_array<EGLint>(
+        {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE,
+         8, EGL_STENCIL_SIZE, 8, EGL_NONE});
     EGLConfig config = nullptr;
     EGLint count = 0;
-    if (eglChooseConfig(display_, attributes, &config, 1, &count) != EGL_TRUE ||
+    if (eglChooseConfig(display_, attributes.data(), &config, 1, &count) !=
+            EGL_TRUE ||
         count < 1) {
       return;
     }
-    const EGLint size[] = {EGL_WIDTH, width, EGL_HEIGHT, height, EGL_NONE};
-    surface_ = eglCreatePbufferSurface(display_, config, size);
+    const auto size =
+        std::to_array<EGLint>({EGL_WIDTH, width, EGL_HEIGHT, height, EGL_NONE});
+    surface_ = eglCreatePbufferSurface(display_, config, size.data());
     context_ = eglCreateContext(display_, config, EGL_NO_CONTEXT, nullptr);
     valid_ = surface_ != EGL_NO_SURFACE && context_ != EGL_NO_CONTEXT &&
              eglMakeCurrent(display_, surface_, surface_, context_) == EGL_TRUE;
@@ -108,7 +100,7 @@ class PbufferContext {
   PbufferContext(const PbufferContext&) = delete;
   PbufferContext& operator=(const PbufferContext&) = delete;
 
-  bool valid() const { return valid_; }
+  [[nodiscard]] bool valid() const { return valid_; }
 
   // The window a backend sees: no native handles, the pbuffer's size and
   // eglGetProcAddress() for the functions of OpenGL.
@@ -174,9 +166,12 @@ Image read_framebuffer(int width, int height) {
                 stride,
                 top_down.begin() + static_cast<std::ptrdiff_t>(stride) * y);
   }
-  return Image::from_cpu_pixels({width, height, stride,
-                                 gfx::extension::PixelFormat::rgba8_premul,
-                                 top_down});
+  return Image::from_cpu_pixels(
+      {.width = width,
+       .height = height,
+       .stride = stride,
+       .format = gfx::extension::PixelFormat::rgba8_premul,
+       .bytes = top_down});
 }
 
 // \a list rendered by \a backend into its GPU surface \a surface: the
@@ -278,7 +273,10 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
     ramp[i * 4 + 3] = 255;
   }
   ImageRegistry& registry = ImageRegistry::get_default();
-  const ImageHandle image = *registry.add({32, 32, std::size_t{32} * 4, ramp});
+  const ImageHandle image = *registry.add({.width = 32,
+                                           .height = 32,
+                                           .stride = std::size_t{32} * 4,
+                                           .bytes = ramp});
   Canvas canvas({0, 0, 240, 100});
   canvas.fill_rect({0, 0, 240, 100}, {.color = {1, 1, 1, 1}});
   text->shape("Haiku's Interface Kit on the GPU", text::FontRole::plain)

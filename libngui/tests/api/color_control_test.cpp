@@ -131,8 +131,9 @@ class RunningColor {
     Message reply;
     EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
     EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    ColorState state{
-        reply.get_int32("value", -1), {}, reply.get_int32("picked", -1)};
+    ColorState state{.value = reply.get_int32("value", -1),
+                     .texts = {},
+                     .picked = reply.get_int32("picked", -1)};
     for (std::int32_t i = 0; auto text = reply.find_string("texts", i); i++) {
       state.texts.emplace_back(*text);
     }

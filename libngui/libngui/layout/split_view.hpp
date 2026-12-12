@@ -48,24 +48,24 @@ class LIBNGUI_EXPORT SplitView : public View {
   void get_insets(float* left, float* top, float* right, float* bottom) const;
 
   /// The space on both sides of a splitter.
-  float spacing() const;
+  [[nodiscard]] float spacing() const;
   /// Sets the spacing (pixels or a spacing constant).
   void set_spacing(float spacing);
 
   /// Row or column.
-  layout::Orientation orientation() const;
+  [[nodiscard]] layout::Orientation orientation() const;
   /// Makes it a row or a column.
   void set_orientation(layout::Orientation orientation);
 
   /// The thickness of a splitter (6).
-  float splitter_size() const;
+  [[nodiscard]] float splitter_size() const;
   /// Sets the thickness of the splitters.
   void set_splitter_size(float size);
 
   /// The number of items (not counting splitters).
-  std::int32_t count_items() const;
+  [[nodiscard]] std::int32_t count_items() const;
   /// The weight of item \a index; 0 if there is none.
-  float item_weight(std::int32_t index) const;
+  [[nodiscard]] float item_weight(std::int32_t index) const;
   /// The weight of \a item.
   float item_weight(LayoutItem* item) const;
   /// Sets the weight of item \a index.
@@ -75,7 +75,7 @@ class LIBNGUI_EXPORT SplitView : public View {
   void set_item_weight(LayoutItem* item, float weight);
 
   /// Whether item \a index may collapse.
-  bool is_collapsible(std::int32_t index) const;
+  [[nodiscard]] bool is_collapsible(std::int32_t index) const;
   /// Whether all items may collapse (true by default).
   void set_collapsible(bool collapsible);
   /// Whether item \a index may collapse.
@@ -84,7 +84,7 @@ class LIBNGUI_EXPORT SplitView : public View {
   void set_collapsible(std::int32_t first, std::int32_t last, bool collapsible);
 
   /// Whether item \a index is collapsed.
-  bool is_item_collapsed(std::int32_t index) const;
+  [[nodiscard]] bool is_item_collapsed(std::int32_t index) const;
   /// Collapses or shows item \a index.
   void set_item_collapsed(std::int32_t index, bool collapsed);
 

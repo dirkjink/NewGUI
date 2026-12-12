@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/widgets/column_list_view.hpp>
 
 #include <algorithm>
@@ -83,9 +84,9 @@ float details::column_text_baseline(const gfx::Rect& rect,
 
 // #pragma mark - Field
 
-Field::Field() {}
+Field::Field() = default;
 
-Field::~Field() {}
+Field::~Field() = default;
 
 // #pragma mark - Row
 
@@ -93,7 +94,7 @@ Row::Row() : height_(plain_row_height()) {}
 
 Row::Row(float height) : height_(std::max(height, 0.0f)) {}
 
-Row::~Row() {}
+Row::~Row() = default;
 
 bool Row::has_latch() const { return !children_.empty(); }
 
@@ -146,12 +147,12 @@ void Row::invalidate() {
 Column::Column(float width, float min_width, float max_width,
                layout::HorizontalAlignment alignment)
     : min_width_(std::max(min_width, 0.0f)),
-      max_width_(std::max(max_width, std::max(min_width, 0.0f))),
+      max_width_(std::max({max_width, min_width, 0.0f})),
       alignment_(alignment) {
   width_ = std::clamp(width, min_width_, max_width_);
 }
 
-Column::~Column() {}
+Column::~Column() = default;
 
 float Column::width() const { return width_; }
 
@@ -465,8 +466,7 @@ void ColumnListView::set_sort_column(Column* column, bool add, bool ascending) {
     sort_columns_.clear();
   }
   column->sort_ascending_ = ascending;
-  if (std::find(sort_columns_.begin(), sort_columns_.end(), column) ==
-      sort_columns_.end()) {
+  if (std::ranges::find(sort_columns_, column) == sort_columns_.end()) {
     sort_columns_.push_back(column);
   }
 
@@ -533,11 +533,10 @@ void ColumnListView::add_column(std::unique_ptr<Column> column,
 }
 
 void ColumnListView::move_column(Column* column, std::int32_t index) {
-  const auto found =
-      std::find_if(columns_.begin(), columns_.end(),
-                   [column](const std::unique_ptr<Column>& each) {
-                     return each.get() == column;
-                   });
+  const auto found = std::ranges::find_if(
+      columns_, [column](const std::unique_ptr<Column>& each) {
+        return each.get() == column;
+      });
   if (found == columns_.end()) {
     return;
   }
@@ -554,11 +553,10 @@ void ColumnListView::move_column(Column* column, std::int32_t index) {
 }
 
 std::unique_ptr<Column> ColumnListView::remove_column(Column* column) {
-  const auto found =
-      std::find_if(columns_.begin(), columns_.end(),
-                   [column](const std::unique_ptr<Column>& each) {
-                     return each.get() == column;
-                   });
+  const auto found = std::ranges::find_if(
+      columns_, [column](const std::unique_ptr<Column>& each) {
+        return each.get() == column;
+      });
   if (found == columns_.end()) {
     return nullptr;
   }
@@ -684,7 +682,7 @@ Row* ColumnListView::row_at(std::int32_t index, Row* parent) const {
   }
 
   const std::vector<std::unique_ptr<Row>>& rows = *siblings(parent);
-  if (index < 0 || index >= static_cast<std::int32_t>(rows.size())) {
+  if (index < 0 || std::cmp_greater_equal(index, rows.size())) {
     return nullptr;
   }
   return rows[static_cast<std::size_t>(index)].get();
@@ -824,8 +822,8 @@ void ColumnListView::update_row(Row* row) {
 
   if (sorting()) {
     std::vector<std::unique_ptr<Row>>& siblings = *this->siblings(row->parent_);
-    const auto found = std::find_if(
-        siblings.begin(), siblings.end(),
+    const auto found = std::ranges::find_if(
+        siblings,
         [row](const std::unique_ptr<Row>& each) { return each.get() == row; });
     std::unique_ptr<Row> owned = std::move(*found);
     siblings.erase(found);
@@ -844,8 +842,8 @@ bool ColumnListView::swap_rows(std::int32_t index1, std::int32_t index2,
 
   std::vector<std::unique_ptr<Row>>& rows1 = *siblings(parent1);
   std::vector<std::unique_ptr<Row>>& rows2 = *siblings(parent2);
-  if (index1 < 0 || index1 >= static_cast<std::int32_t>(rows1.size()) ||
-      index2 < 0 || index2 >= static_cast<std::int32_t>(rows2.size())) {
+  if (index1 < 0 || std::cmp_greater_equal(index1, rows1.size()) ||
+      index2 < 0 || std::cmp_greater_equal(index2, rows2.size())) {
     return false;
   }
 
@@ -1093,8 +1091,7 @@ void ColumnListView::load_state(const Message& state) {
         continue;
       }
       Column* column = columns_[found].get();
-      if (std::find(sort_columns_.begin(), sort_columns_.end(), column) !=
-          sort_columns_.end()) {
+      if (std::ranges::find(sort_columns_, column) != sort_columns_.end()) {
         continue;
       }
       column->sort_ascending_ =
@@ -1330,8 +1327,8 @@ void ColumnListView::get_accessible_info(
     return;
   }
 
-  const bool tree = std::any_of(
-      rows_.begin(), rows_.end(),
+  const bool tree = std::ranges::any_of(
+      rows_,
       [](const std::unique_ptr<Row>& row) { return !row->children_.empty(); });
   info->role = tree ? accessibility::AccessibleRole::tree_table
                     : accessibility::AccessibleRole::table;
@@ -1618,7 +1615,7 @@ const std::vector<ColumnListView::VisibleRow>& ColumnListView::visible_rows()
     const std::vector<std::unique_ptr<Row>>* rows;
     std::size_t next;
   };
-  std::vector<Level> stack = {{&rows_, 0}};
+  std::vector<Level> stack = {{.rows = &rows_, .next = 0}};
   while (!stack.empty()) {
     Level& level = stack.back();
     if (level.next >= level.rows->size()) {
@@ -1658,9 +1655,7 @@ std::int32_t ColumnListView::visible_index_of(const Row* row) const {
 const ColumnListView::VisibleRow* ColumnListView::visible_row_at(
     float y) const {
   const std::vector<VisibleRow>& rows = visible_rows();
-  const auto after = std::upper_bound(
-      rows.begin(), rows.end(), y,
-      [](float value, const VisibleRow& row) { return value < row.top; });
+  const auto after = std::ranges::upper_bound(rows, y, {}, &VisibleRow::top);
   if (after == rows.begin()) {
     return nullptr;
   }
@@ -1849,11 +1844,10 @@ void ColumnListView::sort_rows(std::vector<std::unique_ptr<Row>>& rows) {
   while (!pending.empty()) {
     std::vector<std::unique_ptr<Row>>* list = pending.back();
     pending.pop_back();
-    std::stable_sort(
-        list->begin(), list->end(),
-        [this](const std::unique_ptr<Row>& a, const std::unique_ptr<Row>& b) {
-          return row_less(a.get(), b.get());
-        });
+    std::ranges::stable_sort(*list, [this](const std::unique_ptr<Row>& a,
+                                           const std::unique_ptr<Row>& b) {
+      return row_less(a.get(), b.get());
+    });
     for (std::unique_ptr<Row>& row : *list) {
       if (!row->children_.empty()) {
         pending.push_back(&row->children_);
@@ -1871,10 +1865,13 @@ std::int32_t ColumnListView::insert_index(
     const std::vector<std::unique_ptr<Row>>& rows, const Row* row,
     std::int32_t index) const {
   if (sorting()) {
-    const auto after = std::upper_bound(
-        rows.begin(), rows.end(), row,
-        [this](const Row* value, const std::unique_ptr<Row>& each) {
-          return row_less(value, each.get());
+    const auto after = std::ranges::upper_bound(
+        rows, row,
+        [this](const Row* value, const Row* each) {
+          return row_less(value, each);
+        },
+        [](const std::unique_ptr<Row>& each) -> const Row* {
+          return each.get();
         });
     return static_cast<std::int32_t>(std::distance(rows.begin(), after));
   }
@@ -1916,8 +1913,8 @@ std::unique_ptr<Row> ColumnListView::take_row(Row* row,
   }
 
   std::vector<std::unique_ptr<Row>>& siblings = *this->siblings(row->parent_);
-  const auto found = std::find_if(
-      siblings.begin(), siblings.end(),
+  const auto found = std::ranges::find_if(
+      siblings,
       [row](const std::unique_ptr<Row>& each) { return each.get() == row; });
   std::unique_ptr<Row> removed = std::move(*found);
   siblings.erase(found);
@@ -2118,8 +2115,8 @@ void ColumnListView::title_clicked(Column* column, ModifierFlags modifiers) {
     return;
   }
 
-  const bool sorted = std::find(sort_columns_.begin(), sort_columns_.end(),
-                                column) != sort_columns_.end();
+  const bool sorted =
+      std::ranges::find(sort_columns_, column) != sort_columns_.end();
   if (modifiers.has(Modifier::shift)) {
     set_sort_column(column, true, sorted ? !column->sort_ascending_ : true);
   } else if (sort_columns_.size() == 1 && sorted) {

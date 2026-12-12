@@ -54,7 +54,7 @@ struct LIBNGUI_TESTKIT_EXPORT ImageComparison {
   Image difference;
 
   /// One line for a test failure.
-  std::string describe() const;
+  [[nodiscard]] std::string describe() const;
 };
 
 /// Compares \a actual with \a reference under \a tolerance.
@@ -74,7 +74,7 @@ struct LIBNGUI_TESTKIT_EXPORT RasterizerComparison {
   int max_channel_difference = 0;
 
   /// One line for a test failure.
-  std::string describe() const;
+  [[nodiscard]] std::string describe() const;
 };
 
 /// Whether two rasterizers drew the same antialiased drawing alike
@@ -86,12 +86,20 @@ LIBNGUI_TESTKIT_EXPORT
 RasterizerComparison compare_rasterizers(const Image& reference,
                                          const Image& actual);
 
-constexpr Tolerance Tolerance::exact() { return {0, 0}; }
+constexpr Tolerance Tolerance::exact() {
+  return {.max_differing_fraction = 0, .max_channel_difference = 0};
+}
 
-constexpr Tolerance Tolerance::anti_aliased() { return {0.01, 32}; }
+constexpr Tolerance Tolerance::anti_aliased() {
+  return {.max_differing_fraction = 0.01, .max_channel_difference = 32};
+}
 
-constexpr Tolerance Tolerance::gradient() { return {1, 3}; }
+constexpr Tolerance Tolerance::gradient() {
+  return {.max_differing_fraction = 1, .max_channel_difference = 3};
+}
 
-constexpr Tolerance Tolerance::text() { return {0.03, 255}; }
+constexpr Tolerance Tolerance::text() {
+  return {.max_differing_fraction = 0.03, .max_channel_difference = 255};
+}
 
 }  // namespace ngui::test

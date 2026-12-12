@@ -19,10 +19,10 @@
 namespace ngui::layout::details {
 
 // constructor
-LayoutInfo::LayoutInfo() {}
+LayoutInfo::LayoutInfo() = default;
 
 // destructor
-LayoutInfo::~LayoutInfo() {}
+LayoutInfo::~LayoutInfo() = default;
 
 // element_range_size
 float LayoutInfo::element_range_size(std::int32_t position,
@@ -39,10 +39,10 @@ float LayoutInfo::element_range_size(std::int32_t position,
 // #pragma mark -
 
 // constructor
-Layouter::Layouter() {}
+Layouter::Layouter() = default;
 
 // destructor
-Layouter::~Layouter() {}
+Layouter::~Layouter() = default;
 
 // #pragma mark -
 

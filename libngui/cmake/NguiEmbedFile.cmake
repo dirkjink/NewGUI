@@ -24,8 +24,10 @@ get_filename_component(name "${INPUT}" NAME)
 file(WRITE "${OUTPUT}" "// Generated from ${name} by cmake/NguiEmbedFile.cmake; do not edit.\n\n"
     "#include <cstddef>\n\n"
     "namespace ${NAMESPACE} {\n\n"
+    "// NOLINTBEGIN(*-avoid-c-arrays): the users declare it without its size\n"
     "extern const unsigned char ${SYMBOL}[];\n"
     "extern const std::size_t ${SYMBOL}_size;\n\n"
     "const unsigned char ${SYMBOL}[] = {\n${lines}};\n\n"
-    "const std::size_t ${SYMBOL}_size = ${size};\n\n"
+    "const std::size_t ${SYMBOL}_size = ${size};\n"
+    "// NOLINTEND(*-avoid-c-arrays)\n\n"
     "} // namespace ${NAMESPACE}\n")

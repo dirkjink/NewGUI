@@ -171,7 +171,8 @@ class EndingPlatform : public FakePlatform {
     state_->destroyed = true;
   }
 
-  platform::extension::SystemColorScheme color_scheme() const override {
+  [[nodiscard]] platform::extension::SystemColorScheme color_scheme()
+      const override {
     // only the state from here on: the platform may be gone after a
     // wait
     const std::shared_ptr<EndingState> state = state_;
@@ -191,7 +192,7 @@ class EndingPlatform : public FakePlatform {
     state->held = true;
     state->changed.notify_all();
     (void)state->changed.wait_for(lock, 5s, [&] { return state->loop_ended; });
-    state->work.push_back([state] {
+    state->work.emplace_back([state] {
       {
         std::scoped_lock served(state->lock);
         state->served++;

@@ -32,6 +32,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/widgets/list_view.hpp>
 
 #include <algorithm>
@@ -79,7 +80,7 @@ ListView::ListView(std::string_view name, ListViewType type, ViewFlags flags)
   init_object(type);
 }
 
-ListView::~ListView() {}
+ListView::~ListView() = default;
 
 // #pragma mark -
 
@@ -973,29 +974,29 @@ void ListView::sort_items(int (*compare)(const ListItem*, const ListItem*)) {
     notify_selection();
   }
 
-  std::stable_sort(list_.begin(), list_.end(),
-                   [compare](const std::unique_ptr<ListItem>& a,
-                             const std::unique_ptr<ListItem>& b) {
-                     return compare(a.get(), b.get()) < 0;
-                   });
+  std::ranges::stable_sort(list_,
+                           [compare](const std::unique_ptr<ListItem>& a,
+                                     const std::unique_ptr<ListItem>& b) {
+                             return compare(a.get(), b.get()) < 0;
+                           });
 
   recalc_item_tops(0);
   invalidate();
 }
 
 bool ListView::swap_items(std::int32_t a, std::int32_t b) {
-  MiscData data{a, b, nullptr};
+  MiscData data{.a = a, .b = b, .item = nullptr};
   return do_miscellaneous(MiscCode::swap, &data);
 }
 
 bool ListView::move_item(std::int32_t from, std::int32_t to) {
-  MiscData data{from, to, nullptr};
+  MiscData data{.a = from, .b = to, .item = nullptr};
   return do_miscellaneous(MiscCode::move, &data);
 }
 
 std::unique_ptr<ListItem> ListView::replace_item(
     std::int32_t index, std::unique_ptr<ListItem> item) {
-  MiscData data{index, 0, std::move(item)};
+  MiscData data{.a = index, .b = 0, .item = std::move(item)};
   if (!do_miscellaneous(MiscCode::replace, &data)) {
     return nullptr;
   }
@@ -1109,7 +1110,14 @@ void ListView::init_object(ListViewType type) {
   anchor_index_ = -1;
   scroll_view_ = nullptr;
 
-  track_ = TrackData{{0, 0}, -1, 0, false, false, std::nullopt, false, false};
+  track_ = TrackData{.drag_start = {0, 0},
+                     .item_index = -1,
+                     .selected_click_count = 0,
+                     .is_active = false,
+                     .was_selected = false,
+                     .last_click_time = std::nullopt,
+                     .try_drag = false,
+                     .is_dragging = false};
 
   set_view_color(look::ColorRole::list_background);
 }
@@ -1584,55 +1592,58 @@ namespace {
 // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
 // sProperties; the indices are those of ListView::message_received().
 const std::vector<PropertyInfoEntry> list_view_properties = {
-    {"Item",
-     {msg_count_properties},
-     {direct_specifier},
-     "Returns the number of BListItems currently in the list.",
-     0,
-     {TypeCode::int32}},
-    {"Item",
-     {msg_execute_property},
-     {index_specifier, reverse_index_specifier, range_specifier,
-      reverse_range_specifier},
-     "Select and invoke the specified items, first removing any existing "
-     "selection.",
-     0,
-     {}},
-    {"Selection",
-     {msg_count_properties},
-     {direct_specifier},
-     "Returns int32 count of items in the selection.",
-     0,
-     {TypeCode::int32}},
-    {"Selection",
-     {msg_execute_property},
-     {direct_specifier},
-     "Invoke items in selection.",
-     0,
-     {}},
-    {"Selection",
-     {msg_get_property},
-     {direct_specifier},
-     "Returns int32 indices of all items in the selection.",
-     0,
-     {TypeCode::int32}},
-    {"Selection",
-     {msg_set_property},
-     {index_specifier, reverse_index_specifier, range_specifier,
-      reverse_range_specifier},
-     "Extends current selection or deselects specified items. Boolean field "
-     "\"data\" "
-     "chooses selection or deselection.",
-     0,
-     {TypeCode::boolean}},
-    {"Selection",
-     {msg_set_property},
-     {direct_specifier},
-     "Select or deselect all items in the selection. Boolean field \"data\" "
-     "chooses "
-     "selection or deselection.",
-     0,
-     {TypeCode::boolean}},
+    {.name = "Item",
+     .commands = {msg_count_properties},
+     .specifiers = {direct_specifier},
+     .usage = "Returns the number of BListItems currently in the list.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "Item",
+     .commands = {msg_execute_property},
+     .specifiers = {index_specifier, reverse_index_specifier, range_specifier,
+                    reverse_range_specifier},
+     .usage =
+         "Select and invoke the specified items, first removing any existing "
+         "selection.",
+     .extra_data = 0,
+     .types = {}},
+    {.name = "Selection",
+     .commands = {msg_count_properties},
+     .specifiers = {direct_specifier},
+     .usage = "Returns int32 count of items in the selection.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "Selection",
+     .commands = {msg_execute_property},
+     .specifiers = {direct_specifier},
+     .usage = "Invoke items in selection.",
+     .extra_data = 0,
+     .types = {}},
+    {.name = "Selection",
+     .commands = {msg_get_property},
+     .specifiers = {direct_specifier},
+     .usage = "Returns int32 indices of all items in the selection.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "Selection",
+     .commands = {msg_set_property},
+     .specifiers = {index_specifier, reverse_index_specifier, range_specifier,
+                    reverse_range_specifier},
+     .usage = "Extends current selection or deselects specified items. Boolean "
+              "field "
+              "\"data\" "
+              "chooses selection or deselection.",
+     .extra_data = 0,
+     .types = {TypeCode::boolean}},
+    {.name = "Selection",
+     .commands = {msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Select or deselect all items in the selection. Boolean field "
+              "\"data\" "
+              "chooses "
+              "selection or deselection.",
+     .extra_data = 0,
+     .types = {TypeCode::boolean}},
 };
 
 // The items an index or range specifier names: [first, last); empty if
@@ -1662,10 +1673,11 @@ std::pair<std::int32_t, std::int32_t> specified_items(const Message& specifier,
 
 void ListView::message_received(Message* message) {
   // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69).
-  const auto specifier = message->has_specifiers()
-                             ? message->get_current_specifier()
-                             : std::expected<Specifier, Error>(std::unexpected(
-                                   Error{ErrorCode::bad_script_syntax, ""}));
+  const auto specifier =
+      message->has_specifiers()
+          ? message->get_current_specifier()
+          : std::expected<Specifier, Error>(std::unexpected(
+                Error{.code = ErrorCode::bad_script_syntax, .message = ""}));
   const std::int32_t match =
       specifier.has_value()
           ? PropertyInfo(list_view_properties)
@@ -1678,8 +1690,8 @@ void ListView::message_received(Message* message) {
   }
   Message reply(msg_reply);
   std::expected<void, Error> result;
-  const auto bad_index =
-      std::unexpected(Error{ErrorCode::out_of_range, "no such items"});
+  const auto bad_index = std::unexpected(
+      Error{.code = ErrorCode::out_of_range, .message = "no such items"});
   switch (match) {
     case 0:
       result = reply.add_int32("result", count_items());
@@ -1691,9 +1703,9 @@ void ListView::message_received(Message* message) {
         result = bad_index;
       } else if (list_type_ != ListViewType::multiple_selection &&
                  end - first > 1) {
-        result =
-            std::unexpected(Error{ErrorCode::invalid_argument,
-                                  "a single selection list selects one item"});
+        result = std::unexpected(
+            Error{.code = ErrorCode::invalid_argument,
+                  .message = "a single selection list selects one item"});
       } else {
         select(first, end - 1, false);
         result = invoke();

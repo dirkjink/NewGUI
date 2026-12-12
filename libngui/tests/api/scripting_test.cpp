@@ -67,12 +67,12 @@ class Counter : public Handler {
 
  private:
   static inline const std::vector<PropertyInfoEntry> properties = {
-      {"Value",
-       {msg_get_property, msg_set_property},
-       {direct_specifier},
-       "The count.",
-       0,
-       {TypeCode::int32}},
+      {.name = "Value",
+       .commands = {msg_get_property, msg_set_property},
+       .specifiers = {direct_specifier},
+       .usage = "The count.",
+       .extra_data = 0,
+       .types = {TypeCode::int32}},
   };
 
   std::int32_t value_ = 0;
@@ -169,13 +169,18 @@ TEST(ScriptingTest, PropertyTablesMatchLikeHaikus) {
   //
   // Given
   const std::vector<PropertyInfoEntry> table = {
-      {"View", {}, {index_specifier, name_specifier}, "A child view.", 10, {}},
-      {"Value",
-       {msg_get_property, msg_set_property},
-       {direct_specifier},
-       "The value.",
-       20,
-       {TypeCode::int32}},
+      {.name = "View",
+       .commands = {},
+       .specifiers = {index_specifier, name_specifier},
+       .usage = "A child view.",
+       .extra_data = 10,
+       .types = {}},
+      {.name = "Value",
+       .commands = {msg_get_property, msg_set_property},
+       .specifiers = {direct_specifier},
+       .usage = "The value.",
+       .extra_data = 20,
+       .types = {TypeCode::int32}},
   };
   const PropertyInfo properties(table);
   const Message get(msg_get_property);
@@ -323,17 +328,24 @@ TEST(ScriptingTest, PropertyTablesNameTheirValues) {
   //
   // Given
   const std::vector<PropertyInfoEntry> table = {
-      {"Value",
-       {msg_get_property},
-       {direct_specifier},
-       "The value.",
-       0,
-       {TypeCode::int32}},
+      {.name = "Value",
+       .commands = {msg_get_property},
+       .specifiers = {direct_specifier},
+       .usage = "The value.",
+       .extra_data = 0,
+       .types = {TypeCode::int32}},
   };
   const std::vector<PropertyValue> values = {
-      {"Invoke", 0x494e564bu, PropertyValueKind::command, "Invokes it.", 7},
-      {"Int32", static_cast<std::uint32_t>(TypeCode::int32),
-       PropertyValueKind::type_code, "A number.", 0},
+      {.name = "Invoke",
+       .value = 0x494e564bu,
+       .kind = PropertyValueKind::command,
+       .usage = "Invokes it.",
+       .extra_data = 7},
+      {.name = "Int32",
+       .value = static_cast<std::uint32_t>(TypeCode::int32),
+       .kind = PropertyValueKind::type_code,
+       .usage = "A number.",
+       .extra_data = 0},
   };
 
   // When

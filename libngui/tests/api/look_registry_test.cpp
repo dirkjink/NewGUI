@@ -31,7 +31,11 @@ class TestLook : public test::StubLook {
       : id_(id), level_(level), needs_(needs) {}
 
   look::LookInfo info() const override {
-    return {id_, "Test", 1, level_, needs_};
+    return {.id = id_,
+            .display_name = "Test",
+            .version = 1,
+            .required = level_,
+            .extended_caps = needs_};
   }
 
  private:
@@ -74,10 +78,21 @@ TEST(LookRegistryTest, CompatibilityFollowsRuleL9) {
   const gfx::extension::Caps radial = with_radial_gradients();
   gfx::extension::Caps broken;
   broken.core = false;
-  const look::LookInfo c1 = {"a", "A", 1, look::ConformanceLevel::c1, {}};
-  const look::LookInfo c2 = {"b", "B", 1, look::ConformanceLevel::c2, {}};
-  const look::LookInfo extended = {"c", "C", 1,
-                                   look::ConformanceLevel::extended, radial};
+  const look::LookInfo c1 = {.id = "a",
+                             .display_name = "A",
+                             .version = 1,
+                             .required = look::ConformanceLevel::c1,
+                             .extended_caps = {}};
+  const look::LookInfo c2 = {.id = "b",
+                             .display_name = "B",
+                             .version = 1,
+                             .required = look::ConformanceLevel::c2,
+                             .extended_caps = {}};
+  const look::LookInfo extended = {.id = "c",
+                                   .display_name = "C",
+                                   .version = 1,
+                                   .required = look::ConformanceLevel::extended,
+                                   .extended_caps = radial};
 
   // When / Then
   EXPECT_TRUE(look::is_compatible(c1, core));
@@ -219,7 +234,7 @@ TEST(LookRegistryTest, DefaultRegistryStartsWithTheBeOSLook) {
 
   // Then
   const auto ids = registry.ids();
-  EXPECT_NE(std::find(ids.begin(), ids.end(), "be"), ids.end());
+  EXPECT_NE(std::ranges::find(ids, "be"), ids.end());
   ASSERT_NE(registry.current(), nullptr);
   EXPECT_EQ(registry.current()->info().id, "be");
 }

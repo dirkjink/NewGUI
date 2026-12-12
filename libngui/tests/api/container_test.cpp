@@ -7,6 +7,7 @@
 #include <libngui/widgets/group_box.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -533,10 +534,10 @@ TEST(ScrollViewTest, ANewBorderGivesTheFramesOfThatBorder) {
   // meets a bar; done wrong, the target slides under a bar.
   //
   // Given
-  const BorderStyle styles[] = {BorderStyle::plain, BorderStyle::fancy,
-                                BorderStyle::none};
-  const std::pair<bool, bool> bar_sets[] = {
-      {true, true}, {false, true}, {true, false}};
+  const auto styles = std::to_array<BorderStyle>(
+      {BorderStyle::plain, BorderStyle::fancy, BorderStyle::none});
+  const auto bar_sets = std::to_array<std::pair<bool, bool>>(
+      {{true, true}, {false, true}, {true, false}});
   const auto make = [](BorderStyle border, std::pair<bool, bool> bars) {
     auto target = std::make_unique<View>(gfx::Rect{0, 0, 200, 100}, "target",
                                          follow_left_top, ViewFlag::will_draw);

@@ -316,7 +316,9 @@ std::expected<void, Error> Application::set_app_metadata(
         ErrorCode::invalid_argument,
         "not an application ID in reverse DNS: \"" + std::string(id) + "\"");
   }
-  app_metadata_ = {std::string(name), std::string(version), std::string(id)};
+  app_metadata_ = {.name = std::string(name),
+                   .version = std::string(version),
+                   .id = std::string(id)};
   if (platform_ != nullptr) {
     platform_->set_app_metadata(app_metadata_);
   }
@@ -549,8 +551,10 @@ Messenger Application::window_at(std::int32_t index) const {
 }
 
 AppInfo Application::get_app_info() const {
-  return AppInfo{signature_, details::process_id(), thread(),
-                 details::executable_path()};
+  return AppInfo{.signature = signature_,
+                 .process = details::process_id(),
+                 .thread = thread(),
+                 .executable = details::executable_path()};
 }
 
 void Application::set_pulse_rate(Clock::Time rate) {
@@ -871,30 +875,30 @@ enum : std::uint32_t {
 };
 
 const std::vector<PropertyInfoEntry> application_properties = {
-    {"Window",
-     {},
-     {index_specifier, reverse_index_specifier},
-     "A window by index; leads on to its properties.",
-     window_by_index,
-     {}},
-    {"Window",
-     {},
-     {name_specifier},
-     "A window by title; leads on to its properties.",
-     window_by_name,
-     {}},
-    {"Name",
-     {msg_get_property},
-     {direct_specifier},
-     "The application's signature.",
-     application_itself,
-     {TypeCode::string}},
-    {"Window",
-     {msg_count_properties},
-     {direct_specifier},
-     "How many windows it has.",
-     application_itself,
-     {TypeCode::int32}},
+    {.name = "Window",
+     .commands = {},
+     .specifiers = {index_specifier, reverse_index_specifier},
+     .usage = "A window by index; leads on to its properties.",
+     .extra_data = window_by_index,
+     .types = {}},
+    {.name = "Window",
+     .commands = {},
+     .specifiers = {name_specifier},
+     .usage = "A window by title; leads on to its properties.",
+     .extra_data = window_by_name,
+     .types = {}},
+    {.name = "Name",
+     .commands = {msg_get_property},
+     .specifiers = {direct_specifier},
+     .usage = "The application's signature.",
+     .extra_data = application_itself,
+     .types = {TypeCode::string}},
+    {.name = "Window",
+     .commands = {msg_count_properties},
+     .specifiers = {direct_specifier},
+     .usage = "How many windows it has.",
+     .extra_data = application_itself,
+     .types = {TypeCode::int32}},
 };
 
 }  // namespace
@@ -961,10 +965,12 @@ Handler* Application::resolve_specifier(Message* message, std::int32_t index,
     reply_scripting_error(
         *message,
         data == window_by_index
-            ? Error{ErrorCode::out_of_range, "window index out of range"}
-            : Error{ErrorCode::not_found,
-                    "no window \"" +
-                        std::string(specifier.get_string("name", "")) + "\""});
+            ? Error{.code = ErrorCode::out_of_range,
+                    .message = "window index out of range"}
+            : Error{.code = ErrorCode::not_found,
+                    .message = "no window \"" +
+                               std::string(specifier.get_string("name", "")) +
+                               "\""});
     return nullptr;
   }
   (void)message->pop_specifier();

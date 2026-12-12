@@ -68,19 +68,19 @@ class LIBNGUI_EXPORT Button : public Control {
   void set_label(std::string_view label) override;
 
   /// Whether it is the default button.
-  bool is_default() const;
+  [[nodiscard]] bool is_default() const;
   /// Whether it is drawn flat (as in a tool bar).
-  bool is_flat() const;
+  [[nodiscard]] bool is_flat() const;
   /// Draws it flat unless pressed.
   void set_flat(bool flat);
 
   /// How it behaves.
-  Behavior behavior() const;
+  [[nodiscard]] Behavior behavior() const;
   /// Sets how it behaves.
   void set_behavior(Behavior behavior);
 
   /// The message of the pop-up part, or nullptr.
-  Message* pop_up_message() const;
+  [[nodiscard]] Message* pop_up_message() const;
   /// Sets the message of the pop-up part.
   void set_pop_up_message(std::unique_ptr<Message> message);
 
@@ -120,9 +120,9 @@ class LIBNGUI_EXPORT Button : public Control {
 
  private:
   gfx::Size validate_preferred_size();
-  gfx::Rect pop_up_rect() const;
+  [[nodiscard]] gfx::Rect pop_up_rect() const;
 
-  bool has_flag(std::uint32_t flag) const;
+  [[nodiscard]] bool has_flag(std::uint32_t flag) const;
   bool set_flag(std::uint32_t flag, bool set);
 
   gfx::Size preferred_size_ = {-1, -1};

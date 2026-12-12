@@ -30,7 +30,7 @@ class SystemAccent {
 
   /// The accent color as last heard, in 8-bit components; std::nullopt when the
   /// user chose none. From any thread.
-  virtual std::optional<gfx::Color> color() const = 0;
+  [[nodiscard]] virtual std::optional<gfx::Color> color() const = 0;
 };
 
 /// The system's accent color, \a changed called (on a thread of its own or the

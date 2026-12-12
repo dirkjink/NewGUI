@@ -43,7 +43,7 @@ class Target {
     (void)messenger_.wait_for_looper_quit(5s);
   }
 
-  const Messenger& messenger() const { return messenger_; }
+  [[nodiscard]] const Messenger& messenger() const { return messenger_; }
 
   // The ticks received; the marker sent behind them makes sure that
   // every tick sent before has arrived (the queue keeps its order).
@@ -70,7 +70,7 @@ class Target {
 // runs it later, unlocked, when a cancel() can no longer reach it.
 class HeldClock final : public Clock {
  public:
-  Time now() const override { return Time::zero(); }
+  [[nodiscard]] Time now() const override { return Time::zero(); }
 
   TimerId schedule(Time when, std::function<void()> action) override {
     timers_.emplace(++last_, std::make_pair(when, std::move(action)));
@@ -79,7 +79,7 @@ class HeldClock final : public Clock {
 
   bool cancel(TimerId timer) override { return timers_.erase(timer) > 0; }
 
-  std::optional<Time> next_timer() const override {
+  [[nodiscard]] std::optional<Time> next_timer() const override {
     std::optional<Time> next;
     for (const auto& entry : timers_) {
       if (!next.has_value() || entry.second.first < *next) {
@@ -96,7 +96,7 @@ class HeldClock final : public Clock {
     return action;
   }
 
-  std::size_t pending() const { return timers_.size(); }
+  [[nodiscard]] std::size_t pending() const { return timers_.size(); }
 
  private:
   std::map<TimerId, std::pair<Time, std::function<void()>>> timers_;

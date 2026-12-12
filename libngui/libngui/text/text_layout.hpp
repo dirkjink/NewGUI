@@ -108,70 +108,72 @@ class LIBNGUI_EXPORT TextLayout {
   TextLayout();
   /// \a text in one font role.
   TextLayout(const TextSystem& system, std::string_view text, FontRole role,
-             const TextLayoutOptions& options = {});
+             TextLayoutOptions options = {});
   /// \a text in the fonts of \a runs (sorted by start; before the first, the
   /// plain font). A run that begins inside a code point begins at its start.
   TextLayout(const TextSystem& system, std::string_view text,
              std::span<const TextStyleRun> runs,
-             const TextLayoutOptions& options = {});
+             TextLayoutOptions options = {});
 
   /// The text laid out.
-  std::string_view text() const;
+  [[nodiscard]] std::string_view text() const;
   /// How it was laid out.
-  const TextLayoutOptions& options() const;
+  [[nodiscard]] const TextLayoutOptions& options() const;
 
   /// The number of lines, at least one.
-  std::int32_t count_lines() const;
+  [[nodiscard]] std::int32_t count_lines() const;
   /// Line \a index (clamped).
-  const Line& line_at(std::int32_t index) const;
+  [[nodiscard]] const Line& line_at(std::int32_t index) const;
   /// The line of \a offset; an offset where a wrapped line ends belongs to the
   /// next one (Haiku's LineAt()).
-  std::int32_t line_at_offset(std::size_t offset) const;
+  [[nodiscard]] std::int32_t line_at_offset(std::size_t offset) const;
   /// The line at \a y (clamped).
-  std::int32_t line_at_y(float y) const;
+  [[nodiscard]] std::int32_t line_at_y(float y) const;
   /// From the top of line \a index to the next.
-  float line_height(std::int32_t index) const;
+  [[nodiscard]] float line_height(std::int32_t index) const;
   /// Where line \a index is drawn: top + ascent + 1, as Haiku's _DrawLine().
-  float baseline(std::int32_t index) const;
+  [[nodiscard]] float baseline(std::int32_t index) const;
   /// All lines, as Haiku's TextHeight().
-  float height() const;
+  [[nodiscard]] float height() const;
   /// The widest line.
-  float max_width() const;
+  [[nodiscard]] float max_width() const;
   /// How far line \a index is moved right by the alignment.
-  float alignment_offset(std::int32_t index) const;
+  [[nodiscard]] float alignment_offset(std::int32_t index) const;
 
   /// The top of the caret at \a offset, rounded, and the line's height (Haiku's
   /// PointAt()).
   gfx::Point point_at(std::size_t offset, float* height = nullptr) const;
   /// The caret offset nearest to \a point (Haiku's OffsetAt(): never after a
   /// line break, nor after the space where a line wraps).
-  std::size_t offset_at(gfx::Point point) const;
+  [[nodiscard]] std::size_t offset_at(gfx::Point point) const;
   /// The caret offset of \a line nearest to \a x.
-  std::size_t offset_at(std::int32_t line, float x) const;
+  [[nodiscard]] std::size_t offset_at(std::int32_t line, float x) const;
 
   /// The caret position right of \a offset on the screen: over the grapheme
   /// right of the caret. In a line with right-to-left runs this is not the next
   /// grapheme boundary in the text (next_boundary()), and at the start of a
   /// right-to-left first line it stays.
-  std::size_t caret_right(std::size_t offset) const;
+  [[nodiscard]] std::size_t caret_right(std::size_t offset) const;
   /// The caret position left of \a offset on the screen, the counterpart of
   /// caret_right(); for the previous grapheme in the text, previous_boundary().
-  std::size_t caret_left(std::size_t offset) const;
+  [[nodiscard]] std::size_t caret_left(std::size_t offset) const;
   /// The first boundary of \a kind after \a offset, or the end.
-  std::size_t next_boundary(std::size_t offset, TextBoundary kind) const;
+  [[nodiscard]] std::size_t next_boundary(std::size_t offset,
+                                          TextBoundary kind) const;
   /// The last boundary of \a kind before \a offset, or 0.
-  std::size_t previous_boundary(std::size_t offset, TextBoundary kind) const;
+  [[nodiscard]] std::size_t previous_boundary(std::size_t offset,
+                                              TextBoundary kind) const;
   /// Whether \a offset is a boundary of \a kind.
-  bool is_boundary(std::size_t offset, TextBoundary kind) const;
+  [[nodiscard]] bool is_boundary(std::size_t offset, TextBoundary kind) const;
 
   /// The parts of the lines between \a from and \a to, one rectangle per line
   /// (from its top to the next line's); in a line with right-to-left runs, one
   /// per piece of the range on the screen.
-  std::vector<gfx::Rect> selection_rects(std::size_t from,
-                                         std::size_t to) const;
+  [[nodiscard]] std::vector<gfx::Rect> selection_rects(std::size_t from,
+                                                       std::size_t to) const;
   /// Whether a line has right-to-left runs: then carets move, hit and select
   /// visually (module X3).
-  bool has_right_to_left() const;
+  [[nodiscard]] bool has_right_to_left() const;
 
   /// Maps the color of a run as it is drawn, e.g. inverted.
   using ColorMap = gfx::Color (*)(const gfx::Color& color);
@@ -231,30 +233,33 @@ class LIBNGUI_EXPORT TextLayout {
                 float x, std::vector<float>* carets,
                 std::vector<Segment>* segments, LineData* visual = nullptr,
                 Paragraph* paragraph = nullptr) const;
-  float measure_up_to(const TextSystem& system, std::size_t from,
-                      std::size_t to, float x, float limit) const;
-  std::size_t separator_at(std::size_t offset) const;
-  std::size_t separator_before(std::size_t offset) const;
-  std::size_t paragraph_end(std::size_t from) const;
-  std::size_t text_end(std::size_t from, std::size_t to) const;
+  [[nodiscard]] float measure_up_to(const TextSystem& system, std::size_t from,
+                                    std::size_t to, float x, float limit) const;
+  [[nodiscard]] std::size_t separator_at(std::size_t offset) const;
+  [[nodiscard]] std::size_t separator_before(std::size_t offset) const;
+  [[nodiscard]] std::size_t paragraph_end(std::size_t from) const;
+  [[nodiscard]] std::size_t text_end(std::size_t from, std::size_t to) const;
   float measure_hidden(const TextSystem& system, std::size_t from,
                        std::size_t to, float x, std::vector<float>* carets,
                        std::vector<Segment>* segments) const;
-  bool is_char(std::size_t offset, char c) const;
+  [[nodiscard]] bool is_char(std::size_t offset, char c) const;
   void place_carets(const LineData& data, std::size_t from, std::size_t to,
                     std::vector<float>* carets) const;
-  std::size_t cluster_right_of(const LineData& data, float x) const;
-  std::size_t cluster_left_of(const LineData& data, float x) const;
-  std::size_t edge_offset(std::int32_t line_num, std::size_t index,
-                          bool right_edge) const;
-  std::size_t on_boundary(std::size_t offset) const;
+  [[nodiscard]] std::size_t cluster_right_of(const LineData& data,
+                                             float x) const;
+  [[nodiscard]] std::size_t cluster_left_of(const LineData& data,
+                                            float x) const;
+  [[nodiscard]] std::size_t edge_offset(std::int32_t line_num,
+                                        std::size_t index,
+                                        bool right_edge) const;
+  [[nodiscard]] std::size_t on_boundary(std::size_t offset) const;
   void metrics(const TextSystem& system, std::size_t from, std::size_t to,
                float* ascent, float* descent) const;
-  const TextStyleRun& run_at(std::size_t offset) const;
-  std::size_t run_end(std::size_t offset) const;
-  std::size_t content_end(const Line& line) const;
-  float x(std::int32_t line, std::size_t offset) const;
-  bool is_on_empty_last_line(std::size_t offset) const;
+  [[nodiscard]] const TextStyleRun& run_at(std::size_t offset) const;
+  [[nodiscard]] std::size_t run_end(std::size_t offset) const;
+  [[nodiscard]] std::size_t content_end(const Line& line) const;
+  [[nodiscard]] float x(std::int32_t line, std::size_t offset) const;
+  [[nodiscard]] bool is_on_empty_last_line(std::size_t offset) const;
 
   std::string text_;
   std::vector<TextStyleRun> runs_;

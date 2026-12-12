@@ -390,8 +390,8 @@ Driver::Driver(Application& app) : app_(app) {
   }
   platform_ = dynamic_cast<platform::HeadlessPlatform*>(app.platform());
   if (platform_ == nullptr) {
-    error_ = Error{ErrorCode::invalid_argument,
-                   "the application has another platform"};
+    error_ = Error{.code = ErrorCode::invalid_argument,
+                   .message = "the application has another platform"};
     return;
   }
   runner_ = std::thread([this] { (void)app_.run(); });
@@ -421,8 +421,8 @@ platform::HeadlessPlatform& Driver::platform() const { return *platform_; }
 std::expected<void, Error> Driver::wait_for_idle(
     std::chrono::milliseconds timeout) {
   if (platform_ == nullptr) {
-    return std::unexpected(
-        error_.value_or(Error{ErrorCode::invalid_argument, "no platform"}));
+    return std::unexpected(error_.value_or(
+        Error{.code = ErrorCode::invalid_argument, .message = "no platform"}));
   }
   const auto deadline = std::chrono::steady_clock::now() + timeout;
   while (true) {

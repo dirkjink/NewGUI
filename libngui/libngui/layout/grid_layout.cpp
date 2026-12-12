@@ -39,7 +39,7 @@ GridLayout::GridLayout(float horizontal, float vertical) {
   v_spacing_ = vertical;
 }
 
-GridLayout::~GridLayout() {}
+GridLayout::~GridLayout() = default;
 
 std::int32_t GridLayout::count_columns() const { return column_count_; }
 
@@ -423,7 +423,7 @@ TwoDimensionalLayout::Dimensions* GridLayout::dimensions_of(LayoutItem* item) {
 
 const GridLayout::Info* GridLayout::info_at(const std::vector<Info>& infos,
                                             std::int32_t index) {
-  if (index < 0 || index >= (std::int32_t)infos.size()) {
+  if (index < 0 || std::cmp_greater_equal(index, infos.size())) {
     return nullptr;
   }
   return &infos[(std::size_t)index];
@@ -436,7 +436,7 @@ GridLayout::Info* GridLayout::info_at(std::vector<Info>& infos,
   }
 
   // resize, if necessary and desired
-  if (index >= (std::int32_t)infos.size()) {
+  if (std::cmp_greater_equal(index, infos.size())) {
     if (!resize) {
       return nullptr;
     }

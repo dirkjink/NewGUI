@@ -15,7 +15,8 @@ namespace {
 
 using ngui::gfx::Size;
 
-static_assert(std::is_aggregate_v<Size>);
+static_assert(std::is_trivially_default_constructible_v<Size>);
+static_assert(std::is_standard_layout_v<Size>);
 static_assert(std::is_trivially_copyable_v<Size>);
 
 TEST(SizeTest, EmptyUnlessBothExtentsPositive) {

@@ -7,6 +7,7 @@
 #include <libngui/text/font_text_system.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -31,6 +32,7 @@
 
 namespace ngui::text::embedded {
 
+// NOLINTBEGIN(*-avoid-c-arrays): defined by NguiEmbedFile.cmake
 extern const unsigned char noto_sans_regular[];
 extern const std::size_t noto_sans_regular_size;
 extern const unsigned char noto_sans_bold[];
@@ -43,6 +45,7 @@ extern const unsigned char liberation_sans_bold[];
 extern const std::size_t liberation_sans_bold_size;
 extern const unsigned char liberation_mono_regular[];
 extern const std::size_t liberation_mono_regular_size;
+// NOLINTEND(*-avoid-c-arrays)
 
 }  // namespace ngui::text::embedded
 
@@ -95,12 +98,36 @@ bool ignorable(char32_t c) {
 
 // The styles of the bundled fonts 1 to 3.
 std::vector<FontFamilyStyle> bundled_styles() {
-  return {{"Noto Sans", "Regular", 1, FontFace::regular, false},
-          {"Noto Sans", "Bold", 2, FontFace::bold, false},
-          {"Noto Sans Mono", "Regular", 3, FontFace::regular, true},
-          {"Liberation Sans", "Regular", 4, FontFace::regular, false},
-          {"Liberation Sans", "Bold", 5, FontFace::bold, false},
-          {"Liberation Mono", "Regular", 6, FontFace::regular, true}};
+  return {{.family = "Noto Sans",
+           .style = "Regular",
+           .font = 1,
+           .face = FontFace::regular,
+           .fixed = false},
+          {.family = "Noto Sans",
+           .style = "Bold",
+           .font = 2,
+           .face = FontFace::bold,
+           .fixed = false},
+          {.family = "Noto Sans Mono",
+           .style = "Regular",
+           .font = 3,
+           .face = FontFace::regular,
+           .fixed = true},
+          {.family = "Liberation Sans",
+           .style = "Regular",
+           .font = 4,
+           .face = FontFace::regular,
+           .fixed = false},
+          {.family = "Liberation Sans",
+           .style = "Bold",
+           .font = 5,
+           .face = FontFace::bold,
+           .fixed = false},
+          {.family = "Liberation Mono",
+           .style = "Regular",
+           .font = 6,
+           .face = FontFace::regular,
+           .fixed = true}};
 }
 
 // Whether \a text may have a character of a right-to-left script or a
@@ -165,20 +192,21 @@ class Bidi {
   Bidi& operator=(const Bidi&) = delete;
 
   // The offset after the paragraph (its separator included).
-  std::size_t paragraph_end() const {
+  [[nodiscard]] std::size_t paragraph_end() const {
     return paragraph_ != nullptr ? SBParagraphGetOffset(paragraph_) +
                                        SBParagraphGetLength(paragraph_)
                                  : 0;
   }
 
-  bool right_to_left() const {
+  [[nodiscard]] bool right_to_left() const {
     return paragraph_ != nullptr &&
            (SBParagraphGetBaseLevel(paragraph_) & 1) != 0;
   }
 
   // The runs of the line from \a start to \a end in visual order; empty
   // if the line is not in the paragraph.
-  std::vector<DirectionRun> line(std::size_t start, std::size_t end) const {
+  [[nodiscard]] std::vector<DirectionRun> line(std::size_t start,
+                                               std::size_t end) const {
     std::vector<DirectionRun> runs;
     if (paragraph_ == nullptr || end <= start) {
       return runs;
@@ -333,7 +361,7 @@ struct FontTextSystem::Font {
     return true;
   }
 
-  bool has(char32_t code_point) const {
+  [[nodiscard]] bool has(char32_t code_point) const {
     hb_codepoint_t glyph = 0;
     return ignorable(code_point) ||
            hb_font_get_nominal_glyph(font, code_point, &glyph);
@@ -374,26 +402,39 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
     const unsigned char* data;
     std::size_t size;
   };
-  const Bundled bundled[] = {
-      {1, FontRole::plain, embedded::noto_sans_regular,
-       embedded::noto_sans_regular_size},
-      {2, FontRole::bold, embedded::noto_sans_bold,
-       embedded::noto_sans_bold_size},
-      {3, FontRole::fixed, embedded::noto_sans_mono_regular,
-       embedded::noto_sans_mono_regular_size},
-      // the BeOS look's (LookInfo::fonts)
-      {4, FontRole::plain, embedded::liberation_sans_regular,
-       embedded::liberation_sans_regular_size},
-      {5, FontRole::bold, embedded::liberation_sans_bold,
-       embedded::liberation_sans_bold_size},
-      {6, FontRole::fixed, embedded::liberation_mono_regular,
-       embedded::liberation_mono_regular_size}};
+  const auto bundled = std::to_array<Bundled>(
+      {{.id = 1,
+        .role = FontRole::plain,
+        .data = embedded::noto_sans_regular,
+        .size = embedded::noto_sans_regular_size},
+       {.id = 2,
+        .role = FontRole::bold,
+        .data = embedded::noto_sans_bold,
+        .size = embedded::noto_sans_bold_size},
+       {.id = 3,
+        .role = FontRole::fixed,
+        .data = embedded::noto_sans_mono_regular,
+        .size = embedded::noto_sans_mono_regular_size},
+       // the BeOS look's (LookInfo::fonts)
+       {.id = 4,
+        .role = FontRole::plain,
+        .data = embedded::liberation_sans_regular,
+        .size = embedded::liberation_sans_regular_size},
+       {.id = 5,
+        .role = FontRole::bold,
+        .data = embedded::liberation_sans_bold,
+        .size = embedded::liberation_sans_bold_size},
+       {.id = 6,
+        .role = FontRole::fixed,
+        .data = embedded::liberation_mono_regular,
+        .size = embedded::liberation_mono_regular_size}});
   const std::vector<FontFamilyStyle> styles = bundled_styles();
   for (std::size_t i = 0; i < std::size(bundled); i++) {
     const Bundled& entry = bundled[i];
     auto font = std::make_unique<Font>();
-    font->file = {entry.id, entry.role,
-                  std::as_bytes(std::span(entry.data, entry.size))};
+    font->file = {.id = entry.id,
+                  .role = entry.role,
+                  .data = std::as_bytes(std::span(entry.data, entry.size))};
     font->look = styles[i];
     if (!font->open(hb_blob_create(reinterpret_cast<const char*>(entry.data),
                                    static_cast<unsigned int>(entry.size),
@@ -560,9 +601,15 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add(
   const gfx::FontId id = next_id_++;
   unsigned int length = 0;
   const char* data = hb_blob_get_data(font->blob, &length);
-  font->file = {id, FontRole::plain, std::as_bytes(std::span(data, length)),
-                font->file.face_index};
-  font->look = {std::move(family), std::move(style), id, face, fixed};
+  font->file = {.id = id,
+                .role = FontRole::plain,
+                .data = std::as_bytes(std::span(data, length)),
+                .face_index = font->file.face_index};
+  font->look = {.family = std::move(family),
+                .style = std::move(style),
+                .font = id,
+                .face = face,
+                .fixed = fixed};
   FontFamilyStyle look = font->look;
   fonts_.push_back(std::move(font));
   style_index_.emplace(key, styles_.size());
@@ -592,9 +639,10 @@ const FontTextSystem::Font* FontTextSystem::load_locked(Known& known) const {
   }
   unsigned int length = 0;
   const char* data = hb_blob_get_data(blob, &length);
-  font->file = {known.id, FontRole::plain,
-                std::as_bytes(std::span(data, length)),
-                known.location.face_index};
+  font->file = {.id = known.id,
+                .role = FontRole::plain,
+                .data = std::as_bytes(std::span(data, length)),
+                .face_index = known.location.face_index};
   if (known.look.has_value()) {
     font->look = *known.look;
   } else {
@@ -609,8 +657,11 @@ const FontTextSystem::Font* FontTextSystem::load_locked(Known& known) const {
     if (style.empty()) {
       style = face_name(font->face, HB_OT_NAME_ID_FONT_SUBFAMILY);
     }
-    font->look = {std::move(family), std::move(style), known.id,
-                  FontFace::regular, false};
+    font->look = {.family = std::move(family),
+                  .style = std::move(style),
+                  .font = known.id,
+                  .face = FontFace::regular,
+                  .fixed = false};
   }
   fonts_.push_back(std::move(font));
   known.font = fonts_.back().get();
@@ -630,8 +681,11 @@ void FontTextSystem::list_locked(std::vector<SourceFont> listed) const {
       continue;
     }
     Known& known = known_locked(font.location);
-    known.look = FontFamilyStyle{font.family, font.style, known.id, font.face,
-                                 font.fixed};
+    known.look = FontFamilyStyle{.family = font.family,
+                                 .style = font.style,
+                                 .font = known.id,
+                                 .face = font.face,
+                                 .fixed = font.fixed};
     style_index_.emplace(key, styles_.size());
     styles_.push_back(*known.look);
   }
@@ -697,7 +751,9 @@ struct OutlineDrawing {
   gfx::Path path;
   float scale;
 
-  gfx::Point at(float x, float y) const { return {x * scale, -y * scale}; }
+  [[nodiscard]] gfx::Point at(float x, float y) const {
+    return {x * scale, -y * scale};
+  }
 };
 
 void move_to(hb_draw_funcs_t*, void* data, hb_draw_state_t*, float x, float y,
@@ -779,7 +835,7 @@ std::optional<gfx::Path> FontTextSystem::glyph_outline(gfx::FontId id,
       !(size_px > 0)) {
     return std::nullopt;
   }
-  OutlineDrawing drawing{{}, size_px / font->units_per_em};
+  OutlineDrawing drawing{.path = {}, .scale = size_px / font->units_per_em};
   hb_font_draw_glyph(font->font, glyph, outline_funcs(), &drawing);
   return std::move(drawing.path);
 }
@@ -886,7 +942,7 @@ FontSpec FontTextSystem::role_font(FontRole role) const {
       }
     }
   }
-  return {font, size_};
+  return {.font = font, .size = size_};
 }
 
 float FontTextSystem::font_size(FontRole) const { return size_; }
@@ -900,9 +956,9 @@ FontHeight FontTextSystem::do_height(const FontSpec& spec) const {
   hb_font_extents_t extents{};
   hb_font_get_h_extents(face.font, &extents);
   const float scale = spec.size / face.units_per_em;
-  return {static_cast<float>(extents.ascender) * scale,
-          -static_cast<float>(extents.descender) * scale,
-          static_cast<float>(extents.line_gap) * scale};
+  return {.ascent = static_cast<float>(extents.ascender) * scale,
+          .descent = -static_cast<float>(extents.descender) * scale,
+          .leading = static_cast<float>(extents.line_gap) * scale};
 }
 
 ShapedText FontTextSystem::shape(std::string_view text, FontRole role) const {
@@ -962,8 +1018,9 @@ ShapedText FontTextSystem::do_shape_run(std::string_view text,
   std::vector<ShapedFontRun> fonts;
   float pen = 0;
   if (!text.empty()) {
-    shape_range(&shaped, &fonts, text, {0, text.size(), direction}, primary,
-                &pen, spec.spacing);
+    shape_range(&shaped, &fonts, text,
+                {.start = 0, .end = text.size(), .direction = direction},
+                primary, &pen, spec.spacing);
   }
   set_font_runs(&shaped, std::move(fonts));
   shaped.advance = pen;
@@ -985,14 +1042,20 @@ void FontTextSystem::shape_range(ShapedText* shaped,
   const bool by_character = spacing != FontSpacing::string;
   const bool whole_pixels =
       spacing == FontSpacing::bitmap || spacing == FontSpacing::fixed;
-  static const hb_feature_t unjoined[] = {
-      {HB_TAG('k', 'e', 'r', 'n'), 0, HB_FEATURE_GLOBAL_START,
-       HB_FEATURE_GLOBAL_END},
-      {HB_TAG('l', 'i', 'g', 'a'), 0, HB_FEATURE_GLOBAL_START,
-       HB_FEATURE_GLOBAL_END},
-      {HB_TAG('c', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START,
-       HB_FEATURE_GLOBAL_END},
-  };
+  static const auto unjoined = std::to_array<hb_feature_t>({
+      {.tag = HB_TAG('k', 'e', 'r', 'n'),
+       .value = 0,
+       .start = HB_FEATURE_GLOBAL_START,
+       .end = HB_FEATURE_GLOBAL_END},
+      {.tag = HB_TAG('l', 'i', 'g', 'a'),
+       .value = 0,
+       .start = HB_FEATURE_GLOBAL_START,
+       .end = HB_FEATURE_GLOBAL_END},
+      {.tag = HB_TAG('c', 'l', 'i', 'g'),
+       .value = 0,
+       .start = HB_FEATURE_GLOBAL_START,
+       .end = HB_FEATURE_GLOBAL_END},
+  });
   const bool right_to_left = run.direction == TextDirection::right_to_left;
   struct Piece {
     std::size_t begin;
@@ -1018,8 +1081,8 @@ void FontTextSystem::shape_range(ShapedText* shaped,
     hb_buffer_set_direction(
         buffer, right_to_left ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
     hb_buffer_guess_segment_properties(buffer);
-    hb_shape(piece.font->font, buffer, by_character ? unjoined : nullptr,
-             by_character ? static_cast<unsigned int>(std::size(unjoined)) : 0);
+    hb_shape(piece.font->font, buffer, by_character ? unjoined.data() : nullptr,
+             by_character ? static_cast<unsigned int>(unjoined.size()) : 0);
 
     unsigned int count = 0;
     const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
@@ -1030,9 +1093,9 @@ void FontTextSystem::shape_range(ShapedText* shaped,
     for (unsigned int i = 0; i < count; i++) {
       shaped->glyphs.push_back(infos[i].codepoint);
       // HarfBuzz's y grows upwards, the Canvas's downwards.
-      shaped->positions.push_back(
-          {*pen + x + static_cast<float>(positions[i].x_offset) * scale,
-           -static_cast<float>(positions[i].y_offset) * scale});
+      shaped->positions.emplace_back(
+          *pen + x + static_cast<float>(positions[i].x_offset) * scale,
+          -static_cast<float>(positions[i].y_offset) * scale);
       shaped->clusters.push_back(infos[i].cluster);
       const float advance = static_cast<float>(positions[i].x_advance) * scale;
       x += whole_pixels ? std::round(advance) : advance;
@@ -1072,7 +1135,9 @@ std::vector<DirectionRun> FontTextSystem::visual_runs(
       return runs;
     }
   }
-  return {{line_start, line_end, TextDirection::left_to_right}};
+  return {{.start = line_start,
+           .end = line_end,
+           .direction = TextDirection::left_to_right}};
 }
 
 TextDirection FontTextSystem::paragraph_direction(
@@ -1106,7 +1171,7 @@ std::string FontTextSystem::do_truncate(std::string_view text, float width,
   const Font& primary = font(spec.font);
   std::vector<float> escapements;
   for (const CodePoint& code_point : decoded_code_points(text)) {
-    const char32_t single[] = {code_point.value};
+    const auto single = std::to_array<char32_t>({code_point.value});
     const Font* font = font_for(primary, single);
     if (font == nullptr) {
       font = &primary;

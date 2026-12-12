@@ -48,7 +48,7 @@ class LIBNGUI_EXPORT TitledColumn : public Column {
   /// Sets the title.
   void set_title(std::string_view title);
   /// The title.
-  const std::string& title() const;
+  [[nodiscard]] const std::string& title() const;
 
   /// The space left and right of text.
   static constexpr float text_margin = 8.0f;
@@ -66,7 +66,7 @@ class LIBNGUI_EXPORT StringField : public Field {
   /// Sets the string.
   void set_string(std::string_view string);
   /// The string.
-  const std::string& string() const;
+  [[nodiscard]] const std::string& string() const;
 
  private:
   std::string string_;
@@ -112,7 +112,7 @@ class LIBNGUI_EXPORT DateField : public Field {
   /// Sets the time.
   void set_unix_time(std::time_t time);
   /// The time, in seconds since 1970 (UTC).
-  std::time_t unix_time() const;
+  [[nodiscard]] std::time_t unix_time() const;
 
  private:
   std::time_t time_;
@@ -143,7 +143,7 @@ class LIBNGUI_EXPORT DateColumn : public TitledColumn {
   float get_preferred_width(Field* field, View* parent) const override;
 
  private:
-  std::string format_time(std::time_t time, int form) const;
+  [[nodiscard]] std::string format_time(std::time_t time, int form) const;
 
   locale::DateFormat date_format_;
   locale::TimeFormat time_format_;
@@ -158,7 +158,7 @@ class LIBNGUI_EXPORT SizeField : public Field {
   /// Sets the size.
   void set_size(std::uint64_t size);
   /// The size in bytes.
-  std::uint64_t size() const;
+  [[nodiscard]] std::uint64_t size() const;
 
  private:
   std::uint64_t size_;
@@ -200,7 +200,7 @@ class LIBNGUI_EXPORT IntegerField : public Field {
   /// Sets the value.
   void set_value(std::int32_t value);
   /// The value.
-  std::int32_t value() const;
+  [[nodiscard]] std::int32_t value() const;
 
  private:
   std::int32_t value_;
@@ -262,7 +262,7 @@ class LIBNGUI_EXPORT BitmapField : public Field {
   /// Sets the bitmap.
   void set_bitmap(std::shared_ptr<const gfx::Bitmap> bitmap);
   /// The bitmap, or nullptr.
-  const gfx::Bitmap* bitmap() const;
+  [[nodiscard]] const gfx::Bitmap* bitmap() const;
 
  private:
   std::shared_ptr<const gfx::Bitmap> bitmap_;

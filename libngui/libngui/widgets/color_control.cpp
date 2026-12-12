@@ -21,6 +21,7 @@
  *      Stefano Ceccherini (burton666@libero.it)
  */
 
+#include <algorithm>
 #include <libngui/widgets/color_control.hpp>
 
 #include <algorithm>
@@ -170,9 +171,10 @@ std::uint32_t color_distance(const Rgb& a, const Rgb& b) {
 
 // "#rrggbb" of \a rgb.
 std::string hex(const Rgb& rgb) {
-  char text[8];
-  std::snprintf(text, sizeof(text), "#%02x%02x%02x", rgb[0], rgb[1], rgb[2]);
-  return text;
+  std::array<char, 8> text{};
+  std::snprintf(text.data(), text.size(), "#%02x%02x%02x", rgb[0], rgb[1],
+                rgb[2]);
+  return text.data();
 }
 
 }  // namespace
@@ -239,8 +241,7 @@ void ColorControl::init_data(ColorControlLayout layout, float size) {
     return ngui::details::ViewText::width(own_font(), text, string);
   };
   const float label_width =
-      std::max(width(red), std::max(width(green), width(blue))) +
-      text_fields_h_spacing;
+      std::max({width(red), width(green), width(blue)}) + text_fields_h_spacing;
   const text::FontHeight font_height =
       ngui::details::ViewText::height(own_font(), text);
   const float label_height = font_height.ascent + font_height.descent;
@@ -450,8 +451,7 @@ void ColorControl::draw_color_area(look::DrawContext& context) {
       for (int row = 0; row < rows_; row++) {
         // A valid index in int.
         // NOLINTBEGIN(bugprone-misplaced-widening-cast)
-        const std::size_t color_index =
-            static_cast<std::size_t>(row * columns_ + col);
+        const auto color_index = static_cast<std::size_t>(row * columns_ + col);
         // NOLINTEND(bugprone-misplaced-widening-cast)
         const float x =
             palette_frame_.x0 + static_cast<float>(col) * cell_size_;

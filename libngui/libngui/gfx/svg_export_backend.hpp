@@ -43,7 +43,7 @@ class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
   explicit SvgExportBackend(const text::TextSystem* text = nullptr);
 
   /// The core profile, Bézier paths and concave polygons.
-  extension::Caps capabilities() const override;
+  [[nodiscard]] extension::Caps capabilities() const override;
   /// Writes \a list as SVG.
   std::expected<void, Error> write(const DisplayList& list, const Rect& bounds,
                                    std::ostream& out,

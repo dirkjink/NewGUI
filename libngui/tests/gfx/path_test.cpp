@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/gfx/path.hpp>
 
 #include <algorithm>
@@ -227,8 +228,7 @@ TEST(PathTest, PathsAreRecordedSerializedAndDumped) {
     std::vector<std::byte> copy = bytes;
     // the payload in the serialized bytes, found by its content
     const std::span<const std::byte> payload = (*list->ops().begin()).payload();
-    const auto found =
-        std::search(copy.begin(), copy.end(), payload.begin(), payload.end());
+    const auto found = std::ranges::search(copy, payload).begin();
     EXPECT_NE(found, copy.end());
     *(found + static_cast<std::ptrdiff_t>(offset_in_payload)) = value;
     return DisplayList::deserialize(copy);

@@ -8,6 +8,7 @@
 // GetFontHeight(), StringWidth()) and the controls that measure and draw in
 // it.
 
+#include <array>
 #include <memory>
 #include <string>
 
@@ -47,8 +48,10 @@ using ngui::test::FixedTextSystem;
 // ("size=12 ").
 std::string glyph_sizes(View& view, const text::TextSystem& text) {
   const gfx::extension::Caps caps;
-  const DrawEnvironment environment{caps, look::Palette::get_default(), text,
-                                    1};
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = look::Palette::get_default(),
+                                    .text = text,
+                                    .scale = 1};
   view.invalidate();
   const std::string dump = gfx::dump_text(*view.record_tree(environment));
   std::string sizes;
@@ -115,16 +118,16 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   widgets::Button button({0, 0, 100, 20}, "button", "Label", nullptr);
   widgets::CheckBox check({0, 0, 100, 20}, "check", "Label", nullptr);
   widgets::RadioButton radio({0, 0, 100, 20}, "radio", "Label", nullptr);
-  View* views[] = {&string, &button, &check, &radio};
+  auto views = std::to_array<View*>({&string, &button, &check, &radio});
   const auto preferred = [](View& view) {
     float width = 0;
     float height = 0;
     view.get_preferred_size(&width, &height);
     return gfx::Size{width, height};
   };
-  gfx::Size before[4];
-  std::string sizes_before[4];
-  for (int i = 0; i < 4; i++) {
+  std::array<gfx::Size, 4> before{};
+  std::array<std::string, 4> sizes_before{};
+  for (std::size_t i = 0; i < 4; i++) {
     before[i] = preferred(*views[i]);
     sizes_before[i] = glyph_sizes(*views[i], text);
   }
@@ -133,9 +136,9 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   for (View* view : views) {
     view->set_font_size(24);
   }
-  gfx::Size after[4];
-  std::string sizes_after[4];
-  for (int i = 0; i < 4; i++) {
+  std::array<gfx::Size, 4> after{};
+  std::array<std::string, 4> sizes_after{};
+  for (std::size_t i = 0; i < 4; i++) {
     after[i] = preferred(*views[i]);
     sizes_after[i] = glyph_sizes(*views[i], text);
   }
@@ -147,7 +150,7 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  for (int i = 0; i < 4; i++) {
+  for (std::size_t i = 0; i < 4; i++) {
     SCOPED_TRACE(views[i]->name());
     EXPECT_GT(after[i].w, before[i].w);
     EXPECT_GT(after[i].h, before[i].h);
@@ -182,7 +185,8 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   box.set_label("Title");
   widgets::Separator separator("separator", "Title");
   separator.resize_to_preferred();
-  View* views[] = {&status, &field, &slider, &spinner, &box, &separator};
+  auto views = std::to_array<View*>(
+      {&status, &field, &slider, &spinner, &box, &separator});
   // the size the layout asks for (the spinner measures only there)
   const auto preferred = [](View& view) { return view.preferred_size(); };
   text::Font box_font;
@@ -191,8 +195,8 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   separator.get_font(&separator_font);
   text::Font status_font;
   status.get_font(&status_font);
-  gfx::Size before[6];
-  for (int i = 0; i < 6; i++) {
+  std::array<gfx::Size, 6> before{};
+  for (std::size_t i = 0; i < 6; i++) {
     before[i] = preferred(*views[i]);
   }
   const std::string box_before = glyph_sizes(box, text);
@@ -202,8 +206,8 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   for (View* view : views) {
     view->set_font_size(24);
   }
-  gfx::Size after[6];
-  for (int i = 0; i < 6; i++) {
+  std::array<gfx::Size, 6> after{};
+  for (std::size_t i = 0; i < 6; i++) {
     after[i] = preferred(*views[i]);
   }
   const std::string box_after = glyph_sizes(box, text);
@@ -214,7 +218,7 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   EXPECT_EQ(box_font, text::Font::bold());
   EXPECT_EQ(separator_font, text::Font::bold());
   EXPECT_EQ(status_font, text::Font::plain());
-  for (int i = 0; i < 6; i++) {
+  for (std::size_t i = 0; i < 6; i++) {
     SCOPED_TRACE(views[i]->name());
     EXPECT_TRUE(after[i].w > before[i].w || after[i].h > before[i].h);
   }

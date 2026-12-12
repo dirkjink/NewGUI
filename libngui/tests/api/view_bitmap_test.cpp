@@ -107,7 +107,8 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   });
   const auto followed = images([&](View& view) {
     view.set_view_bitmap(bitmap, source, destination,
-                         {HorizontalFollow::right, VerticalFollow::bottom},
+                         {.horizontal = HorizontalFollow::right,
+                          .vertical = VerticalFollow::bottom},
                          ViewBitmapTiling::none);
     view.resize_by(50, 40);
   });

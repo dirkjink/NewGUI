@@ -60,7 +60,7 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
       const extension::PixelData& pixels) override;
 
   /// The core profile, Bézier paths and concave polygons.
-  extension::Caps capabilities() const override;
+  [[nodiscard]] extension::Caps capabilities() const override;
   /// A premultiplied copy of \a pixels; 0 if invalid.
   ImageHandle create_image(const extension::PixelData& pixels) override;
   /// Frees the image.

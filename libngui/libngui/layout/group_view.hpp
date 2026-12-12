@@ -32,7 +32,7 @@ class LIBNGUI_EXPORT GroupView : public View {
   /// Takes only a GroupLayout; nullptr for others.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
-  GroupLayout* group_layout() const;
+  [[nodiscard]] GroupLayout* group_layout() const;
 };
 
 }  // namespace ngui::layout

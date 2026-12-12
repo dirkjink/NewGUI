@@ -134,12 +134,19 @@ TEST(FormatsTest, DigitsAreGroupedAsCSays) {
   // it) decides where the separators go.
   //
   // Given
-  const locale::details::NumberConventions german{",", ".", "\3", "-"};
-  const locale::details::NumberConventions indian{".", ",", "\3\2", "-"};
+  const locale::details::NumberConventions german{
+      .decimal = ",", .group = ".", .grouping = "\3", .minus = "-"};
+  const locale::details::NumberConventions indian{
+      .decimal = ".", .group = ",", .grouping = "\3\2", .minus = "-"};
   const locale::details::NumberConventions once{
-      ".", ",", std::string("\3") + char(CHAR_MAX), "-"};
-  const locale::details::NumberConventions none{".", ",", "", "-"};
-  const locale::details::NumberConventions minus{".", ",", "\3", "−"};
+      .decimal = ".",
+      .group = ",",
+      .grouping = std::string("\3") + char(CHAR_MAX),
+      .minus = "-"};
+  const locale::details::NumberConventions none{
+      .decimal = ".", .group = ",", .grouping = "", .minus = "-"};
+  const locale::details::NumberConventions minus{
+      .decimal = ".", .group = ",", .grouping = "\3", .minus = "−"};
 
   // When / Then
   EXPECT_EQ(locale::details::localize_number("1234567.5", german),

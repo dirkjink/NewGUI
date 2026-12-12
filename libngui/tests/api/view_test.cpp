@@ -65,8 +65,10 @@ class Probe : public View {
 struct Environment {
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  const DrawEnvironment environment{caps, look::Palette::get_default(), text,
-                                    1};
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = look::Palette::get_default(),
+                                    .text = text,
+                                    .scale = 1};
 };
 
 TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
@@ -400,14 +402,16 @@ TEST(ViewTest, ChildrenFollowTheirResizingModes) {
   const gfx::Rect frame{10, 10, 30, 30};
   View* left_top =
       parent.add_child(std::make_unique<View>(frame, "lt", follow_left_top));
-  View* right_bottom = parent.add_child(std::make_unique<View>(
-      frame, "rb",
-      ResizingMode{HorizontalFollow::right, VerticalFollow::bottom}));
+  View* right_bottom = parent.add_child(
+      std::make_unique<View>(frame, "rb",
+                             ResizingMode{.horizontal = HorizontalFollow::right,
+                                          .vertical = VerticalFollow::bottom}));
   View* all =
       parent.add_child(std::make_unique<View>(frame, "all", follow_all));
   View* center = parent.add_child(std::make_unique<View>(
       frame, "center",
-      ResizingMode{HorizontalFollow::center, VerticalFollow::center}));
+      ResizingMode{.horizontal = HorizontalFollow::center,
+                   .vertical = VerticalFollow::center}));
 
   // When
   parent.resize_by(10, 21);

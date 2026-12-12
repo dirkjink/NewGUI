@@ -79,12 +79,13 @@ struct LIBNGUI_EXPORT Recording {
   static std::expected<Recording, Error> load(
       const std::filesystem::path& path);
   /// Its frames, as read() takes them.
-  std::expected<std::vector<std::byte>, Error> write() const;
+  [[nodiscard]] std::expected<std::vector<std::byte>, Error> write() const;
   /// write() into the file \a path: into "\a path.part" first, which then
   /// replaces \a path, so that a save that fails (io_error) leaves an old file
   /// as it was. Only the user may read the file, as the one
   /// Application::start_recording() writes: what they typed is in it.
-  std::expected<void, Error> save(const std::filesystem::path& path) const;
+  [[nodiscard]] std::expected<void, Error> save(
+      const std::filesystem::path& path) const;
 };
 
 }  // namespace ngui::remote

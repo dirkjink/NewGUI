@@ -135,10 +135,11 @@ class RunningSpinner {
     Message reply;
     EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
     EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    return {reply.get_int32("value", -1),
-            std::string(reply.get_string("text", "?")),
-            reply.get_int32("sent", -1), reply.get_bool("up", false),
-            reply.get_bool("down", false)};
+    return {.value = reply.get_int32("value", -1),
+            .text = std::string(reply.get_string("text", "?")),
+            .sent = reply.get_int32("sent", -1),
+            .up = reply.get_bool("up", false),
+            .down = reply.get_bool("down", false)};
   }
 
  private:

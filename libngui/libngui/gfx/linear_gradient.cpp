@@ -17,8 +17,10 @@ std::expected<LinearGradient, Error> LinearGradient::create(
     return failure(ErrorCode::invalid_argument, "a gradient has 2 to 4 stops");
   }
 
-  LinearGradient gradient = {
-      p0, p1, {}, static_cast<std::uint8_t>(stops.size())};
+  LinearGradient gradient = {.p0 = p0,
+                             .p1 = p1,
+                             .stops = {},
+                             .count = static_cast<std::uint8_t>(stops.size())};
   std::ranges::copy(stops, gradient.stops.begin());
   if (!gradient.is_valid()) {
     return failure(ErrorCode::invalid_argument,

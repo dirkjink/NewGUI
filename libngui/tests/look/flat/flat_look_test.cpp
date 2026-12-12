@@ -35,8 +35,11 @@ std::string record_of(const test::LookCall& call, look::ControlStateFlags state,
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   gfx::Rect rect{0, 0, 100, 40};
   call.draw(context, rect, state);
   if (left != nullptr) {
@@ -90,7 +93,7 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
   const FixedTextSystem text;
   class Larger : public FixedTextSystem {
    public:
-    float font_size(text::FontRole) const override { return 16; }
+    [[nodiscard]] float font_size(text::FontRole) const override { return 16; }
   } larger;
 
   // When / Then
@@ -98,11 +101,10 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
   EXPECT_EQ(flat->info().display_name, "Flat");
   EXPECT_EQ(flat->info().required, look::ConformanceLevel::c2);
   const auto ids = look::LookRegistry::get_default().ids();
-  EXPECT_NE(std::find(ids.begin(), ids.end(), "flat"), ids.end());
+  EXPECT_NE(std::ranges::find(ids, "flat"), ids.end());
   const auto available = look::LookRegistry::get_default().available();
-  EXPECT_TRUE(std::any_of(
-      available.begin(), available.end(),
-      [](const look::LookInfo& info) { return info.id == "flat"; }));
+  EXPECT_TRUE(std::ranges::any_of(
+      available, [](const look::LookInfo& info) { return info.id == "flat"; }));
   EXPECT_EQ(flat->default_label_alignment(), haiku->default_label_alignment());
   for (const text::TextSystem* metrics :
        {static_cast<const text::TextSystem*>(&text),
@@ -222,8 +224,11 @@ TEST(FlatLookTest, ButtonIsFlat) {
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   gfx::Rect rect{0, 0, 100, 24};
 
   // When

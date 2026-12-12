@@ -49,7 +49,7 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// Plain, fancy or no border.
   virtual void set_border(BorderStyle border);
   /// The border style.
-  BorderStyle border() const;
+  [[nodiscard]] BorderStyle border() const;
 
   /// How far the top border is below the top: half the height of the label; on
   /// a surface (18.11) the whole height, the label above it.
@@ -63,9 +63,9 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// Removes a label string.
   void set_label(std::unique_ptr<View> label_view);
   /// The label string, empty if there is none.
-  const std::string& label() const;
+  [[nodiscard]] const std::string& label() const;
   /// The label view, or nullptr.
-  View* label_view() const;
+  [[nodiscard]] View* label_view() const;
 
   /// The border, interrupted by the label.
   void draw(look::DrawContext& context) override;
@@ -125,9 +125,9 @@ class LIBNGUI_EXPORT GroupBox : public View {
   void draw_fancy(look::DrawContext& context, gfx::Rect label_box);
   void clear_label();
 
-  View* content_child() const;
+  [[nodiscard]] View* content_child() const;
   void validate_layout_data();
-  std::optional<gfx::Color> child_surface(
+  [[nodiscard]] std::optional<gfx::Color> child_surface(
       const View& child, const look::Palette& palette) const override;
 
   std::string label_;

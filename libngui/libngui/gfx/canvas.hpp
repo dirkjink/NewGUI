@@ -141,7 +141,7 @@ class LIBNGUI_EXPORT Canvas {
 
   /// How many operations were dropped as invalid so far; operations on empty
   /// rectangles or under an empty clip do not count.
-  std::uint32_t discarded_operations() const;
+  [[nodiscard]] std::uint32_t discarded_operations() const;
 
  private:
   struct LIBNGUI_EXPORT State {
@@ -153,12 +153,12 @@ class LIBNGUI_EXPORT Canvas {
   };
 
   bool accept(bool valid, const char* operation);
-  bool can_draw() const;
+  [[nodiscard]] bool can_draw() const;
   std::uint32_t clip();
-  Point translated(Point point) const;
-  Rect translated(const Rect& rect) const;
-  RRect translated(const RRect& rrect) const;
-  Paint translated(const Paint& paint) const;
+  [[nodiscard]] Point translated(Point point) const;
+  [[nodiscard]] Rect translated(const Rect& rect) const;
+  [[nodiscard]] RRect translated(const RRect& rrect) const;
+  [[nodiscard]] Paint translated(const Paint& paint) const;
 
   Rect bounds_;
   std::unique_ptr<details::DisplayListBuilder> builder_;

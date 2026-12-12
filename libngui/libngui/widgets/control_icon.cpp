@@ -245,7 +245,7 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
             d_bits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
         // A whole gray value, as in Haiku.
         // NOLINTBEGIN(bugprone-integer-division)
-        const float gray =
+        const auto gray =
             static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30) / 100);
         // NOLINTEND(bugprone-integer-division)
         d[0] = byte(gray + (static_cast<float>(n[0]) - gray) * 0.3f);

@@ -48,7 +48,7 @@ struct LIBNGUI_EXPORT RRect {
 };
 
 constexpr Radii Radii::uniform(float radius) {
-  return {radius, radius, radius, radius};
+  return {.tl = radius, .tr = radius, .br = radius, .bl = radius};
 }
 
 }  // namespace ngui::gfx

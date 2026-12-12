@@ -129,7 +129,11 @@ class StubDecorator : public look::WindowDecorator {
 class StubFrameLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"stub-frame", "Stub with frame", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "stub-frame",
+            .display_name = "Stub with frame",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::unique_ptr<look::WindowDecorator> create_window_decorator(

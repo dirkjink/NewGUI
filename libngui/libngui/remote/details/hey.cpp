@@ -12,6 +12,7 @@
 #include <libngui/remote/details/hey.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cinttypes>
 #include <cstdio>
@@ -40,7 +41,7 @@ bool starts_with(std::string_view text, std::string_view prefix) {
 }
 
 Error syntax(std::string message) {
-  return {ErrorCode::bad_script_syntax, std::move(message)};
+  return {.code = ErrorCode::bad_script_syntax, .message = std::move(message)};
 }
 
 // The words of a command and where the parser is.
@@ -49,7 +50,7 @@ class Words {
   explicit Words(std::span<const std::string> words) : words_(words) {}
 
   // The current word, nullptr at the end.
-  const std::string* current() const {
+  [[nodiscard]] const std::string* current() const {
     return at_ < words_.size() ? &words_[at_] : nullptr;
   }
 
@@ -106,7 +107,7 @@ std::expected<bool, Error> add_specifier(Message& message, Words& words) {
     const bool of = equals(*property, "of");
     property = words.current();
     if (property == nullptr) {
-      return std::unexpected(syntax("a property after \"of\" or \"the\""));
+      return std::unexpected(syntax(R"(a property after "of" or "the")"));
     }
     words.next();
     if (of && equals(*property, "the")) {
@@ -242,7 +243,7 @@ std::expected<void, Error> add_with(Message& message, Words& words) {
   while (true) {
     const std::string* value = words.current();
     if (value == nullptr) {
-      return std::unexpected(syntax("a value after \"with\" or \"and\""));
+      return std::unexpected(syntax(R"(a value after "with" or "and")"));
     }
     if (auto added = add_hey_value(message, *value); !added) {
       return std::unexpected(syntax(added.error().message));
@@ -355,13 +356,14 @@ std::expected<Message, Error> parse_hey_command(
     std::string_view word;
     std::uint32_t what;
   };
-  static constexpr Verb verbs[] = {{"do", msg_execute_property},
-                                   {"get", msg_get_property},
-                                   {"set", msg_set_property},
-                                   {"create", msg_create_property},
-                                   {"delete", msg_delete_property},
-                                   {"count", msg_count_properties},
-                                   {"getsuites", msg_get_supported_suites}};
+  static constexpr auto verbs = std::to_array<Verb>(
+      {{.word = "do", .what = msg_execute_property},
+       {.word = "get", .what = msg_get_property},
+       {.word = "set", .what = msg_set_property},
+       {.word = "create", .what = msg_create_property},
+       {.word = "delete", .what = msg_delete_property},
+       {.word = "count", .what = msg_count_properties},
+       {.word = "getsuites", .what = msg_get_supported_suites}});
   const auto verb = std::ranges::find_if(verbs, [&](const Verb& candidate) {
     return equals(candidate.word, words[0]);
   });
@@ -416,29 +418,29 @@ std::string code_name(std::uint32_t code) {
     std::uint32_t code;
     const char* name;
   };
-  static constexpr Name names[] = {
-      {msg_reply, "B_REPLY"},
-      {msg_message_not_understood, "B_MESSAGE_NOT_UNDERSTOOD"},
-      {msg_no_reply, "B_NO_REPLY"},
-      {msg_get_property, "B_GET_PROPERTY"},
-      {msg_set_property, "B_SET_PROPERTY"},
-      {msg_create_property, "B_CREATE_PROPERTY"},
-      {msg_delete_property, "B_DELETE_PROPERTY"},
-      {msg_count_properties, "B_COUNT_PROPERTIES"},
-      {msg_execute_property, "B_EXECUTE_PROPERTY"},
-      {msg_get_supported_suites, "B_GET_SUPPORTED_SUITES"},
-      // the events of the platform (ngui-replay)
-      {msg_mouse_down, "B_MOUSE_DOWN"},
-      {msg_mouse_up, "B_MOUSE_UP"},
-      {msg_mouse_moved, "B_MOUSE_MOVED"},
-      {msg_mouse_wheel_changed, "B_MOUSE_WHEEL_CHANGED"},
-      {msg_key_down, "B_KEY_DOWN"},
-      {msg_key_up, "B_KEY_UP"},
-      {msg_input_method_event, "B_INPUT_METHOD_EVENT"},
-      {msg_window_resized, "B_WINDOW_RESIZED"},
-      {msg_window_moved, "B_WINDOW_MOVED"},
-      {msg_window_activated, "B_WINDOW_ACTIVATED"},
-      {msg_quit_requested, "B_QUIT_REQUESTED"}};
+  static constexpr auto names = std::to_array<Name>(
+      {{.code = msg_reply, .name = "B_REPLY"},
+       {.code = msg_message_not_understood, .name = "B_MESSAGE_NOT_UNDERSTOOD"},
+       {.code = msg_no_reply, .name = "B_NO_REPLY"},
+       {.code = msg_get_property, .name = "B_GET_PROPERTY"},
+       {.code = msg_set_property, .name = "B_SET_PROPERTY"},
+       {.code = msg_create_property, .name = "B_CREATE_PROPERTY"},
+       {.code = msg_delete_property, .name = "B_DELETE_PROPERTY"},
+       {.code = msg_count_properties, .name = "B_COUNT_PROPERTIES"},
+       {.code = msg_execute_property, .name = "B_EXECUTE_PROPERTY"},
+       {.code = msg_get_supported_suites, .name = "B_GET_SUPPORTED_SUITES"},
+       // the events of the platform (ngui-replay)
+       {.code = msg_mouse_down, .name = "B_MOUSE_DOWN"},
+       {.code = msg_mouse_up, .name = "B_MOUSE_UP"},
+       {.code = msg_mouse_moved, .name = "B_MOUSE_MOVED"},
+       {.code = msg_mouse_wheel_changed, .name = "B_MOUSE_WHEEL_CHANGED"},
+       {.code = msg_key_down, .name = "B_KEY_DOWN"},
+       {.code = msg_key_up, .name = "B_KEY_UP"},
+       {.code = msg_input_method_event, .name = "B_INPUT_METHOD_EVENT"},
+       {.code = msg_window_resized, .name = "B_WINDOW_RESIZED"},
+       {.code = msg_window_moved, .name = "B_WINDOW_MOVED"},
+       {.code = msg_window_activated, .name = "B_WINDOW_ACTIVATED"},
+       {.code = msg_quit_requested, .name = "B_QUIT_REQUESTED"}});
   for (const Name& name : names) {
     if (name.code == code) {
       return name.name;
@@ -494,9 +496,9 @@ std::string type_name(TypeCode type) {
 
 std::string format(const char* format, double a, double b = 0, double c = 0,
                    double d = 0) {
-  char buffer[128];
-  (void)std::snprintf(buffer, sizeof(buffer), format, a, b, c, d);
-  return buffer;
+  std::array<char, 128> buffer{};
+  (void)std::snprintf(buffer.data(), buffer.size(), format, a, b, c, d);
+  return buffer.data();
 }
 
 // One item of a field, as hey's format_data() writes it.
@@ -512,11 +514,11 @@ std::string item_text(const Message& message, const FieldInfo& field,
       return std::to_string(message.find_int16(name, index).value_or(0));
     case TypeCode::int32: {
       const std::int32_t value = message.find_int32(name, index).value_or(0);
-      char buffer[48];
-      (void)std::snprintf(buffer, sizeof(buffer),
+      std::array<char, 48> buffer{};
+      (void)std::snprintf(buffer.data(), buffer.size(),
                           "%" PRId32 " (0x%08" PRIx32 ")", value,
                           static_cast<std::uint32_t>(value));
-      return buffer;
+      return buffer.data();
     }
     case TypeCode::int64:
       return std::to_string(message.find_int64(name, index).value_or(0));

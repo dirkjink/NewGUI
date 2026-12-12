@@ -52,12 +52,12 @@ class LIBNGUI_EXPORT Tab {
   Tab& operator=(const Tab&) = delete;
 
   /// The label.
-  const std::string& label() const;
+  [[nodiscard]] const std::string& label() const;
   /// Sets the label (ignored without a view, as in Haiku).
   virtual void set_label(std::string_view label);
 
   /// Whether it is the selected tab.
-  bool is_selected() const;
+  [[nodiscard]] bool is_selected() const;
   /// Shows its view in \a owner, the container view.
   virtual void select(View* owner);
   /// Takes its view out (without a layout).
@@ -66,18 +66,18 @@ class LIBNGUI_EXPORT Tab {
   /// Enables or disables the tab.
   virtual void set_enabled(bool enable);
   /// Whether the tab is enabled.
-  bool is_enabled() const;
+  [[nodiscard]] bool is_enabled() const;
 
   /// Marks it as the focused tab.
   void make_focus(bool focus = true);
   /// Whether it is the focused tab.
-  bool is_focus() const;
+  [[nodiscard]] bool is_focus() const;
 
   /// Replaces its view (and the label with the view's name); the old view is
   /// destroyed.
   virtual void set_view(std::unique_ptr<View> view);
   /// Its view, or nullptr.
-  View* view() const;
+  [[nodiscard]] View* view() const;
 
   /// The focus line under the label.
   virtual void draw_focus_mark(look::DrawContext& context, gfx::Rect frame);
@@ -145,7 +145,7 @@ class LIBNGUI_EXPORT TabView : public View {
   /// Shows page \a index.
   virtual void select(std::int32_t index);
   /// The selected page, or -1.
-  std::int32_t selection() const;
+  [[nodiscard]] std::int32_t selection() const;
 
   /// Draws the focus mark anew.
   void window_activated(bool active) override;
@@ -154,7 +154,7 @@ class LIBNGUI_EXPORT TabView : public View {
   /// Moves the keyboard focus to \a tab.
   virtual void set_focus_tab(std::int32_t tab, bool focused);
   /// The tab with the keyboard focus, or -1.
-  std::int32_t focus_tab() const;
+  [[nodiscard]] std::int32_t focus_tab() const;
 
   /// Tabs, box and focus mark; the box first if the look runs it through the
   /// tabs (TabBar()).
@@ -168,7 +168,7 @@ class LIBNGUI_EXPORT TabView : public View {
   /// Where tab \a index is; empty for an invalid index. Neighboring tabs share
   /// a pixel, as in Haiku. The tabs start after the window spacing, or lie in
   /// the middle of their side if the look centers them (TabBar()).
-  virtual gfx::Rect tab_frame(std::int32_t index) const;
+  [[nodiscard]] virtual gfx::Rect tab_frame(std::int32_t index) const;
 
   /// Its layout's, or the tabs and the container's.
   gfx::Size min_size() override;
@@ -183,36 +183,36 @@ class LIBNGUI_EXPORT TabView : public View {
   /// Takes tab \a tab_index out, with its view.
   virtual std::unique_ptr<Tab> remove_tab(std::int32_t tab_index);
   /// Tab \a index, or nullptr.
-  Tab* tab_at(std::int32_t index) const;
+  [[nodiscard]] Tab* tab_at(std::int32_t index) const;
 
   /// How wide the tabs are.
   virtual void set_tab_width(ButtonWidth width);
   /// How wide the tabs are.
-  ButtonWidth tab_width() const;
+  [[nodiscard]] ButtonWidth tab_width() const;
 
   /// How high the tabs are (Haiku's measure: the bottom row of the tabs).
   virtual void set_tab_height(float height);
   /// How high the tabs are: what set_tab_height() set, or else the look's
   /// height (control_height(), a pixel count, one more) or Haiku's from the
   /// font.
-  float tab_height() const;
+  [[nodiscard]] float tab_height() const;
 
   /// The frame around the pages.
   virtual void set_border(BorderStyle border_style);
   /// The frame around the pages.
-  BorderStyle border() const;
+  [[nodiscard]] BorderStyle border() const;
 
   /// On which side the tabs are.
   virtual void set_tab_side(TabSide tab_side);
   /// On which side the tabs are.
-  TabSide tab_side() const;
+  [[nodiscard]] TabSide tab_side() const;
 
   /// The view the pages are shown in.
-  View* container_view() const;
+  [[nodiscard]] View* container_view() const;
   /// The number of tabs.
-  std::int32_t count_tabs() const;
+  [[nodiscard]] std::int32_t count_tabs() const;
   /// The view of tab \a tab_index, or nullptr.
-  View* view_for_tab(std::int32_t tab_index) const;
+  [[nodiscard]] View* view_for_tab(std::int32_t tab_index) const;
   /// The index of \a tab, or -1.
   std::int32_t index_of(const Tab* tab) const;
 
@@ -232,12 +232,12 @@ class LIBNGUI_EXPORT TabView : public View {
  private:
   void init_object(bool layouted, ButtonWidth width);
   void init_container_view(bool layouted);
-  gfx::Size tabs_min_size() const;
-  float border_width() const;
-  float tabs_offset(float length) const;
+  [[nodiscard]] gfx::Size tabs_min_size() const;
+  [[nodiscard]] float border_width() const;
+  [[nodiscard]] float tabs_offset(float length) const;
   void layout_container_view(bool layouted);
-  gfx::Size size(gfx::Size container_size) const;
-  std::optional<gfx::Color> child_surface(
+  [[nodiscard]] gfx::Size size(gfx::Size container_size) const;
+  [[nodiscard]] std::optional<gfx::Color> child_surface(
       const View& child, const look::Palette& palette) const override;
 
   std::vector<std::unique_ptr<Tab>> tab_list_;

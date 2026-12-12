@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/text/font.hpp>
 
 #include <algorithm>
@@ -38,8 +39,9 @@ std::vector<std::byte> read_file(const std::string& path) {
   std::vector<char> bytes((std::istreambuf_iterator<char>(file)),
                           std::istreambuf_iterator<char>());
   std::vector<std::byte> data(bytes.size());
-  std::transform(bytes.begin(), bytes.end(), data.begin(),
-                 [](char byte) { return static_cast<std::byte>(byte); });
+  std::ranges::transform(bytes, data.begin(), [](char byte) {
+    return static_cast<std::byte>(byte);
+  });
   return data;
 }
 

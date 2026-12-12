@@ -35,8 +35,8 @@ LIBNGUI_FUZZ_TARGET(VectorIcon) {
     Installed() { ngui::gfx::VectorIconRenderer::set_default(&renderer); }
     ~Installed() { ngui::gfx::VectorIconRenderer::set_default(nullptr); }
   } installed;
-  const float width = static_cast<float>(1 + data[0] % 64);
-  const float height = static_cast<float>(1 + data[1] % 64);
+  const auto width = static_cast<float>(1 + data[0] % 64);
+  const auto height = static_cast<float>(1 + data[1] % 64);
   // rgba32 mostly, every other color space sometimes
   const auto space = data[2] < 192
                          ? ngui::gfx::ColorSpace::rgba32

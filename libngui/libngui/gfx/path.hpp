@@ -60,27 +60,27 @@ class LIBNGUI_EXPORT Path {
   /// How it is filled; non_zero by default.
   void set_fill_rule(FillRule rule);
   /// How it is filled.
-  FillRule rule() const;
+  [[nodiscard]] FillRule rule() const;
 
   /// Nothing was added.
-  bool is_empty() const;
+  [[nodiscard]] bool is_empty() const;
   /// No point is NaN or infinite.
-  bool is_finite() const;
+  [[nodiscard]] bool is_finite() const;
   /// The steps, in order.
-  std::span<const PathVerb> verbs() const;
+  [[nodiscard]] std::span<const PathVerb> verbs() const;
   /// The points of the steps: one for Move and Line, three for Cubic, none for
   /// Close.
-  std::span<const Point> points() const;
+  [[nodiscard]] std::span<const Point> points() const;
   /// The smallest rectangle around all points, control points included; empty
   /// for an empty path.
-  Rect bounds() const;
+  [[nodiscard]] Rect bounds() const;
 
   /// Moves all points.
   void translate(float dx, float dy);
   /// The contours as straight lines, the curves within \a tolerance of their
   /// exact shape (at most 1024 lines per curve): the fallback for a backend
   /// without Caps::bezier_paths. A contour of a single point is dropped.
-  std::vector<Polyline> flatten(float tolerance) const;
+  [[nodiscard]] std::vector<Polyline> flatten(float tolerance) const;
 
   /// Same steps, points and fill rule.
   bool operator==(const Path& other) const = default;

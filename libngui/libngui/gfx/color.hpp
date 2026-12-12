@@ -17,13 +17,19 @@ namespace ngui::gfx {
 /// (specification 4.3). Replaces Haiku's rgb_color, which has 8 bits per
 /// component; from_rgba8() converts.
 ///
-/// An aggregate and trivially copyable, as the DisplayList requires
+/// Trivial and trivially copyable, as the DisplayList requires
 /// (specification 5): `Color{r, g, b, a}`.
 struct LIBNGUI_EXPORT Color {
   float r;  ///< Red.
   float g;  ///< Green.
   float b;  ///< Blue.
   float a;  ///< Alpha, 1 is opaque.
+
+  /// Uninitialized, as a float is; `Color{}` is transparent black.
+  constexpr Color() = default;
+  /// The color with the components \a r, \a g, \a b and the alpha \a a.
+  constexpr Color(float r, float g, float b, float a)
+      : r(r), g(g), b(b), a(a) {}
 
   /// Converts 8-bit components, `value / 255`.
   static constexpr Color from_rgba8(std::uint8_t red, std::uint8_t green,
@@ -34,7 +40,7 @@ struct LIBNGUI_EXPORT Color {
   constexpr bool operator==(const Color& other) const = default;
 
   /// Every component is a number in `[0, 1]`.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
 
   /// The same color with the alpha \a alpha.
   [[nodiscard]] constexpr Color with_alpha(float alpha) const;

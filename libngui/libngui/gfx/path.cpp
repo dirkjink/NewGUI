@@ -118,12 +118,12 @@ std::vector<Path::Polyline> Path::flatten(float tolerance) const {
   }
 
   std::vector<Polyline> contours;
-  Polyline current{{}, false};
+  Polyline current{.points = {}, .closed = false};
   const auto finish = [&] {
     if (current.points.size() >= 2) {
       contours.push_back(std::move(current));
     }
-    current = {{}, false};
+    current = {.points = {}, .closed = false};
   };
 
   std::size_t next = 0;
@@ -160,8 +160,9 @@ std::vector<Path::Polyline> Path::flatten(float tolerance) const {
           const float b = 3 * u * u * t;
           const float c = 3 * u * t * t;
           const float e = t * t * t;
-          current.points.push_back({a * p0.x + b * p1.x + c * p2.x + e * p3.x,
-                                    a * p0.y + b * p1.y + c * p2.y + e * p3.y});
+          current.points.emplace_back(
+              a * p0.x + b * p1.x + c * p2.x + e * p3.x,
+              a * p0.y + b * p1.y + c * p2.y + e * p3.y);
         }
         break;
       }

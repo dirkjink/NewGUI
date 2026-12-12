@@ -31,9 +31,9 @@ constexpr int grid_size = grid_max - grid_min;
 
 class Bitmap {
  public:
-  bool get(int x, int y) const;
+  [[nodiscard]] bool get(int x, int y) const;
   void set(const IntRect& rect, bool value);
-  bool any_in(const IntRect& rect) const;
+  [[nodiscard]] bool any_in(const IntRect& rect) const;
   bool operator==(const Bitmap& other) const = default;
 
   template <typename Function>
@@ -43,14 +43,18 @@ class Bitmap {
   std::array<bool, static_cast<std::size_t>(grid_size* grid_size)> pixels_ = {};
 };
 
-bool Bitmap::get(int x, int y) const {
-  return pixels_[(y - grid_min) * grid_size + (x - grid_min)];
+// The index of a pixel inside the grid.
+std::size_t pixel_index(int x, int y) {
+  const int index = ((y - grid_min) * grid_size) + (x - grid_min);
+  return static_cast<std::size_t>(index);
 }
+
+bool Bitmap::get(int x, int y) const { return pixels_[pixel_index(x, y)]; }
 
 void Bitmap::set(const IntRect& rect, bool value) {
   for (int y = rect.y0; y < rect.y1; y++) {
     for (int x = rect.x0; x < rect.x1; x++) {
-      pixels_[(y - grid_min) * grid_size + (x - grid_min)] = value;
+      pixels_[pixel_index(x, y)] = value;
     }
   }
 }
@@ -78,7 +82,7 @@ class Reader {
  public:
   Reader(std::span<const std::uint8_t> data);
 
-  bool at_end() const;
+  [[nodiscard]] bool at_end() const;
   std::uint8_t byte();
   IntRect rect();
 
@@ -108,7 +112,7 @@ IntRect Reader::rect() {
   const std::int32_t y0 = coordinate();
   const std::int32_t x1 = coordinate();
   const std::int32_t y1 = coordinate();
-  return {x0, y0, x1, y1};
+  return {.x0 = x0, .y0 = y0, .x1 = x1, .y1 = y1};
 }
 
 // The model of an operation on a rectangle, clipped to its non-empty part.

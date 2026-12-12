@@ -154,9 +154,9 @@ std::expected<void, Error> PdfDocument::close() {
 int PdfDocument::page_count() const { return data_->pages; }
 
 PdfExportBackend::PdfExportBackend(const text::TextSystem* text,
-                                   const PdfOptions& options)
+                                   PdfOptions options)
     : text_(text),
-      options_(options),
+      options_(std::move(options)),
       backend_(std::make_unique<SkiaBackend>()) {}
 
 PdfExportBackend::~PdfExportBackend() = default;

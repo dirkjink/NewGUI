@@ -102,14 +102,14 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// value_changed().
   void set_value(float value);
   /// The value.
-  float value() const;
+  [[nodiscard]] float value() const;
   /// Hook: scrolls the target to \a new_value.
   virtual void value_changed(float new_value);
 
   /// The visible part of the target, 0 to 1; the size of a proportional thumb.
   void set_proportion(float value);
   /// The visible part of the target.
-  float proportion() const;
+  [[nodiscard]] float proportion() const;
 
   /// The range of the value, rounded; invalid ranges become 0 .. 0.
   void set_range(float min, float max);
@@ -127,18 +127,18 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// window or such a view.
   void set_target(std::string_view target_name);
   /// The view it scrolls.
-  View* target() const;
+  [[nodiscard]] View* target() const;
 
   /// Horizontal or vertical.
   void set_orientation(layout::Orientation direction);
   /// Horizontal or vertical.
-  layout::Orientation orientation() const;
+  [[nodiscard]] layout::Orientation orientation() const;
 
   /// Draws the border as focused (for a ScrollView).
   void set_border_highlighted(bool highlight);
   /// NewGUI: whether it lies over its content, shown only while it scrolls or
   /// the mouse is on it (18.15): the style of its ScrollBarInfo, or the look's.
-  bool is_overlay() const;
+  [[nodiscard]] bool is_overlay() const;
 
   /// The look's scroll bar width across, the minimum along.
   void get_preferred_size(float* width, float* height) override;
@@ -162,18 +162,18 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   class Private;
   friend class Private;
 
-  bool arrows() const;
+  [[nodiscard]] bool arrows() const;
   void show_overlay();
-  float overlay_opacity() const;
-  bool double_arrows() const;
+  [[nodiscard]] float overlay_opacity() const;
+  [[nodiscard]] bool double_arrows() const;
   void update_thumb_frame();
-  float value_for(gfx::Point where) const;
-  std::int32_t button_for(gfx::Point where) const;
-  gfx::Rect button_rect_for(std::int32_t button) const;
+  [[nodiscard]] float value_for(gfx::Point where) const;
+  [[nodiscard]] std::int32_t button_for(gfx::Point where) const;
+  [[nodiscard]] gfx::Rect button_rect_for(std::int32_t button) const;
   void update_target_value(gfx::Point where);
   void update_arrow_buttons();
   void repeat();
-  gfx::Size minimum_size() const;
+  [[nodiscard]] gfx::Size minimum_size() const;
 
   float min_;
   float max_;

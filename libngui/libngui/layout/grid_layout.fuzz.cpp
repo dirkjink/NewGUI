@@ -28,7 +28,7 @@ class Bytes {
 
   int next() { return next_ < data_.size() ? data_[next_++] : 0; }
 
-  bool at_end() const { return next_ >= data_.size(); }
+  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
 
  private:
   std::span<const std::uint8_t> data_;
@@ -66,8 +66,8 @@ LIBNGUI_FUZZ_TARGET(GridLayout) {
   auto* grid = static_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(
           (float)(bytes.next() % 8), (float)(bytes.next() % 8))));
-  const float width = (float)(bytes.next() * 2);
-  const float height = (float)(bytes.next() * 2);
+  const auto width = (float)(bytes.next() * 2);
+  const auto height = (float)(bytes.next() * 2);
   std::vector<View*> views;
   while (!bytes.at_end()) {
     const int kind = bytes.next() % 4;
@@ -87,8 +87,8 @@ LIBNGUI_FUZZ_TARGET(GridLayout) {
       continue;
     }
     View* view = item->view();
-    const float min_width = (float)(bytes.next() % 80);
-    const float min_height = (float)(bytes.next() % 80);
+    const auto min_width = (float)(bytes.next() % 80);
+    const auto min_height = (float)(bytes.next() % 80);
     view->set_explicit_min_size({min_width, min_height});
     if (kind == 1) {
       const float max_width = maximum(min_width, bytes.next());

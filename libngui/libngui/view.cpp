@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/view.hpp>
 
 #include <algorithm>
@@ -90,10 +91,10 @@ View* View::attach_child(std::unique_ptr<View> child, View* before) {
   }
   auto position = children_.end();
   if (before != nullptr) {
-    position = std::find_if(children_.begin(), children_.end(),
-                            [before](const std::unique_ptr<View>& candidate) {
-                              return candidate.get() == before;
-                            });
+    position = std::ranges::find_if(
+        children_, [before](const std::unique_ptr<View>& candidate) {
+          return candidate.get() == before;
+        });
     if (position == children_.end()) {
       return nullptr;
     }
@@ -113,8 +114,7 @@ std::unique_ptr<View> View::remove_child(View* child) {
   const auto is_child = [child](const std::unique_ptr<View>& candidate) {
     return candidate.get() == child;
   };
-  if (std::find_if(children_.begin(), children_.end(), is_child) ==
-      children_.end()) {
+  if (std::ranges::find_if(children_, is_child) == children_.end()) {
     return nullptr;
   }
   // As Haiku: detached while still a child, so that the hooks see the
@@ -123,7 +123,7 @@ std::unique_ptr<View> View::remove_child(View* child) {
     damage(convert_to_parent(child->frame()));
     child->detach();
   }
-  const auto found = std::find_if(children_.begin(), children_.end(), is_child);
+  const auto found = std::ranges::find_if(children_, is_child);
   if (found == children_.end()) {
     return nullptr;
   }
@@ -355,36 +355,37 @@ namespace {
 // sViewPropInfo without "Shelf" and with "Name" (specification 20.7); the
 // indices are those of BView::message_received().
 const std::vector<PropertyInfoEntry> view_properties = {
-    {"Frame",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Its frame in its parent.",
-     0,
-     {TypeCode::rect}},
-    {"Hidden",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Whether it is hidden.",
-     0,
-     {TypeCode::boolean}},
-    {"Name",
-     {msg_get_property},
-     {direct_specifier},
-     "Its name.",
-     0,
-     {TypeCode::string}},
-    {"View",
-     {msg_count_properties},
-     {direct_specifier},
-     "How many children it has.",
-     0,
-     {TypeCode::int32}},
-    {"View",
-     {},
-     {index_specifier, reverse_index_specifier, name_specifier},
-     "A child by index or a descendant by name; leads on to its properties.",
-     0,
-     {}},
+    {.name = "Frame",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Its frame in its parent.",
+     .extra_data = 0,
+     .types = {TypeCode::rect}},
+    {.name = "Hidden",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Whether it is hidden.",
+     .extra_data = 0,
+     .types = {TypeCode::boolean}},
+    {.name = "Name",
+     .commands = {msg_get_property},
+     .specifiers = {direct_specifier},
+     .usage = "Its name.",
+     .extra_data = 0,
+     .types = {TypeCode::string}},
+    {.name = "View",
+     .commands = {msg_count_properties},
+     .specifiers = {direct_specifier},
+     .usage = "How many children it has.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "View",
+     .commands = {},
+     .specifiers = {index_specifier, reverse_index_specifier, name_specifier},
+     .usage = "A child by index or a descendant by name; leads on to its "
+              "properties.",
+     .extra_data = 0,
+     .types = {}},
 };
 
 }  // namespace
@@ -960,13 +961,13 @@ gfx::DisplayListRef View::record_own(const DrawEnvironment& environment) {
   // Haiku's view bitmap: over the background, under draw()
   draw_view_bitmap(canvas);
   if (flags_.has(ViewFlag::will_draw)) {
-    look::DrawContext context{canvas,
-                              environment.caps,
-                              environment.palette,
-                              environment.text,
-                              environment.scale,
-                              font_.has_value() ? &*font_ : nullptr,
-                              environment.materials};
+    look::DrawContext context{.canvas = canvas,
+                              .caps = environment.caps,
+                              .palette = environment.palette,
+                              .text = environment.text,
+                              .scale = environment.scale,
+                              .font = font_.has_value() ? &*font_ : nullptr,
+                              .materials = environment.materials};
     draw(context);
   }
   return canvas.finish();
@@ -993,13 +994,13 @@ look::Palette View::palette() const {
 gfx::DisplayListRef View::record_children_over(
     const DrawEnvironment& environment) {
   gfx::Canvas canvas(bounds());
-  look::DrawContext context{canvas,
-                            environment.caps,
-                            environment.palette,
-                            environment.text,
-                            environment.scale,
-                            font_.has_value() ? &*font_ : nullptr,
-                            environment.materials};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = environment.caps,
+                            .palette = environment.palette,
+                            .text = environment.text,
+                            .scale = environment.scale,
+                            .font = font_.has_value() ? &*font_ : nullptr,
+                            .materials = environment.materials};
   draw_after_children(context);
   return canvas.finish();
 }
@@ -1076,8 +1077,11 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
             child_surface(*child, environment.palette)) {
       look::Palette inside = environment.palette;
       inside.set(look::ColorRole::panel_background, *surface);
-      list = child->record_tree({environment.caps, inside, environment.text,
-                                 environment.scale, environment.materials});
+      list = child->record_tree({.caps = environment.caps,
+                                 .palette = inside,
+                                 .text = environment.text,
+                                 .scale = environment.scale,
+                                 .materials = environment.materials});
     } else {
       list = child->record_tree(environment);
     }
@@ -1246,6 +1250,7 @@ void View::attach(Window* window) {
   }
   // Children added in attached_to_window() are attached already (Haiku's
   // fAttached); by index, since a hook may add more.
+  // NOLINTNEXTLINE(modernize-loop-convert): attach() may add children
   for (std::size_t i = 0; i < children_.size(); i++) {
     View* child = children_[i].get();
     if (child->window_ == nullptr) {
@@ -1491,8 +1496,9 @@ layout::Alignment View::layout_alignment() {
   return layout::LayoutUtils::compose_alignment(
       alignment_,
       (layout_ ? layout_->alignment()
-               : layout::Alignment{layout::HorizontalAlignment::center,
-                                   layout::VerticalAlignment::middle}));
+               : layout::Alignment{
+                     .horizontal = layout::HorizontalAlignment::center,
+                     .vertical = layout::VerticalAlignment::middle}));
 }
 
 void View::get_preferred_size(float* width, float* height) {
@@ -1763,10 +1769,12 @@ Handler* View::resolve_specifier(Message* message, std::int32_t index,
     reply_scripting_error(
         *message,
         form == name_specifier
-            ? Error{ErrorCode::not_found,
-                    "no view \"" +
-                        std::string(specifier.get_string("name", "")) + "\""}
-            : Error{ErrorCode::out_of_range, "view index out of range"});
+            ? Error{.code = ErrorCode::not_found,
+                    .message = "no view \"" +
+                               std::string(specifier.get_string("name", "")) +
+                               "\""}
+            : Error{.code = ErrorCode::out_of_range,
+                    .message = "view index out of range"});
     return nullptr;
   }
   (void)message->pop_specifier();

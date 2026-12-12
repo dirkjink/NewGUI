@@ -44,7 +44,7 @@ using compat::FromBRect;
 namespace {
 
 BRect to_brect(const gfx::Rect& rect) {
-  return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
+  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
 }  // namespace
@@ -70,7 +70,7 @@ StatusBar::StatusBar(std::string_view name, std::string_view label,
   set_view_color(std::nullopt);
 }
 
-StatusBar::~StatusBar() {}
+StatusBar::~StatusBar() = default;
 
 void StatusBar::attached_to_window() {
   View::attached_to_window();

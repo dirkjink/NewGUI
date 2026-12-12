@@ -132,7 +132,7 @@ class AlertIconView : public View {
     invalidate();
   }
 
-  gfx::Bitmap* bitmap() const { return icon_.get(); }
+  [[nodiscard]] gfx::Bitmap* bitmap() const { return icon_.get(); }
 
   void get_preferred_size(float* width, float* height) override {
     const float spacing =
@@ -270,7 +270,7 @@ Alert::Alert(std::string_view title, std::string_view text,
   init(text, button1, button2, button3, width, spacing, type);
 }
 
-Alert::~Alert() {}
+Alert::~Alert() = default;
 
 AlertType Alert::type() const { return type_; }
 

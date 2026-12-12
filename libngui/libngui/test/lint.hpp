@@ -64,11 +64,11 @@ struct LIBNGUI_TESTKIT_EXPORT LintReport {
   std::vector<LintFinding> findings;  ///< All of them, in order.
 
   /// Whether a finding is an error.
-  bool has_errors() const;
+  [[nodiscard]] bool has_errors() const;
   /// How many findings of \a severity.
-  std::size_t count(LintSeverity severity) const;
+  [[nodiscard]] std::size_t count(LintSeverity severity) const;
   /// One line per finding, for test output.
-  std::string text() const;
+  [[nodiscard]] std::string text() const;
 };
 
 /// A configuration of the lint's matrix (specification 20.6).

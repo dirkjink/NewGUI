@@ -42,8 +42,11 @@ class PixelBackend : public gfx::extension::Backend {
       const auto width = static_cast<std::int32_t>(device_.w);
       const auto height = static_cast<std::int32_t>(device_.h);
       return gfx::extension::CpuPixels{
-          width, height, static_cast<std::size_t>(width) * 4,
-          gfx::extension::PixelFormat::bgra8_premul, bytes_};
+          .width = width,
+          .height = height,
+          .stride = static_cast<std::size_t>(width) * 4,
+          .format = gfx::extension::PixelFormat::bgra8_premul,
+          .bytes = bytes_};
     }
 
    private:

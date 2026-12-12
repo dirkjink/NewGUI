@@ -14,6 +14,7 @@
 #include <libngui/look/be/private/be_decorator.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -38,33 +39,38 @@ constexpr float border_resize_length = 22.0f;
 
 constexpr unsigned char f = 0xff;  // way to write 0xff shorter
 
-constexpr unsigned char inner_shadow_bits[] = {
-    f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, 0, f, f, f, f, f, f,
-    0, f, 0, f, 0, f, f, f, f, 0, f, 0, 0, 0, 0, f, f, f, 0, f, 0, 0, 0, 0, 0,
-    f, f, 0, f, 0, 0, 0, 0, 0, 0, f, 0, f, 0, 0, 0, 0, 0, 0, 0, f, f, 0, 0, 0,
-    0, 0, 0, 0, 0, f, 0, f, 0, 0, 0, 0, 0, 0, 0, 0, f, 0, 0, 0, 0, 0, 0, 0, 0};
+constexpr auto inner_shadow_bits = std::to_array<unsigned char>(
+    {f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, 0, f,
+     f, f, f, f, f, 0, f, 0, f, 0, f, f, f, f, 0, f, 0, 0, 0, 0,
+     f, f, f, 0, f, 0, 0, 0, 0, 0, f, f, 0, f, 0, 0, 0, 0, 0, 0,
+     f, 0, f, 0, 0, 0, 0, 0, 0, 0, f, f, 0, 0, 0, 0, 0, 0, 0, 0,
+     f, 0, f, 0, 0, 0, 0, 0, 0, 0, 0, f, 0, 0, 0, 0, 0, 0, 0, 0});
 
-constexpr unsigned char outer_shadow_bits[] = {
-    f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f,
-    f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, 0,
-    f, f, f, f, f, f, f, 0, 0, 0, f, f, f, f, f, f, 0, f, 0, 0, f, f, f, f, f,
-    0, f, 0, 0, 0, f, f, f, f, f, 0, 0, 0, 0, 0, f, f, f, f, 0, 0, 0, 0, 0, 0};
+constexpr auto outer_shadow_bits = std::to_array<unsigned char>(
+    {f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f,
+     f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f,
+     f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, f, f, 0, 0, 0,
+     f, f, f, f, f, f, 0, f, 0, 0, f, f, f, f, f, 0, f, 0, 0, 0,
+     f, f, f, f, f, 0, 0, 0, 0, 0, f, f, f, f, 0, 0, 0, 0, 0, 0});
 
-constexpr unsigned char big_inner_shadow_bits[] = {
-    f, f, f, f, f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, 0, 0, f, f, f, f,
-    0, f, 0, f, f, f, 0, f, 0, 0, f, f, 0, f, 0, 0, 0, f, 0, 0, 0, 0, 0, 0};
+constexpr auto big_inner_shadow_bits = std::to_array<unsigned char>(
+    {f, f, f, f, f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, 0, 0, f, f, f, f,
+     0, f, 0, f, f, f, 0, f, 0, 0, f, f, 0, f, 0, 0, 0, f, 0, 0, 0, 0, 0, 0});
 
-constexpr unsigned char big_outer_shadow_bits[] = {
-    f, f, f, f, f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, f, f, f,
-    f, f, 0, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, 0, 0, 0, 0, 0, 0};
+constexpr auto big_outer_shadow_bits = std::to_array<unsigned char>(
+    {f, f, f, f, f, f, f, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, f, f, f,
+     f, f, 0, f, f, f, f, f, f, 0, f, f, f, f, f, f, 0, f, 0, 0, 0, 0, 0, 0});
 
-constexpr unsigned char small_inner_shadow_bits[] = {
-    f, f, f, 0, 0, f, f, 0, f, 0, f, 0, f, 0, 0, 0, f, 0, 0, 0, 0, 0, 0, 0, 0};
+constexpr auto small_inner_shadow_bits =
+    std::to_array<unsigned char>({f, f, f, 0, 0, f, f, 0, f, 0, f, 0, f,
+                                  0, 0, 0, f, 0, 0, 0, 0, 0, 0, 0, 0});
 
-constexpr unsigned char small_outer_shadow_bits[] = {
-    f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, f, 0, f, f, 0, 0, 0};
+constexpr auto small_outer_shadow_bits =
+    std::to_array<unsigned char>({f, f, f, f, f, f, f, f, f, f, f, f, f,
+                                  f, f, f, f, f, f, 0, f, f, 0, 0, 0});
 
-constexpr unsigned char glint_bits[] = {0, f, 0, f, 0, f, 0, f, f};
+constexpr auto glint_bits =
+    std::to_array<unsigned char>({0, f, 0, f, 0, f, 0, f, f});
 
 // What _GetBitmapForButton() puts into a bitmap of \a side × \a side pixels
 // and draws at \a left, \a top: the pixels of \a outer that are 0 in
@@ -95,7 +101,7 @@ void draw_bits(CompatView& view, const unsigned char* outer,
 BeDecorator::BeDecorator(const text::TextSystem& text) : Decorator(text) {}
 
 void BeDecorator::get_component_colors(Component component,
-                                       ComponentColors colors,
+                                       ComponentColors& colors,
                                        const Tab* tab) const {
   // BeDecorator::GetComponentColors() without the highlights of stack and
   // tile and of resizing
@@ -148,8 +154,10 @@ void BeDecorator::get_component_colors(Component component,
         const auto channel = [delta](std::uint8_t value) {
           return static_cast<std::uint8_t>(std::clamp(value + delta, 0, 255));
         };
-        return rgb_color{channel(base.red), channel(base.green),
-                         channel(base.blue), 255};
+        return rgb_color{.red = channel(base.red),
+                         .green = channel(base.green),
+                         .blue = channel(base.blue),
+                         .alpha = 255};
       };
       colors[0] = shade(-72);
       colors[1] = shade(64);
@@ -336,7 +344,8 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
     stroke_line(view, BPoint(x - 15, y - 15), BPoint(x - 2, y - 15), colors[0]);
     stroke_line(view, BPoint(x - 14, y - 14), BPoint(x - 1, y - 14), colors[1]);
     if (has_focus(top_tab_)) {
-      const compat::rgb_color white = {255, 255, 255, 255};
+      const compat::rgb_color white = {
+          .red = 255, .green = 255, .blue = 255, .alpha = 255};
       for (int i = 1; i <= 4; i++) {
         for (int j = 1; j <= i; j++) {
           const auto fj = static_cast<float>(j);
@@ -504,16 +513,16 @@ void BeDecorator::draw_close(CompatView& view, Tab* tab, BRect frame) {
   if (tab->close_pressed) {
     // Draw glint in bottom right, then combined inner and outer
     // shadow in top left, the bitmaps turned by 180°.
-    draw_bits(view, glint_bits, nullptr, 3, true, rect.right - 2,
+    draw_bits(view, glint_bits.data(), nullptr, 3, true, rect.right - 2,
               rect.bottom - 2, button_color_light2, button_color_light2);
-    draw_bits(view, outer_shadow_bits, inner_shadow_bits, 10, true, rect.left,
-              rect.top, button_color_shadow1, button_color);
+    draw_bits(view, outer_shadow_bits.data(), inner_shadow_bits.data(), 10,
+              true, rect.left, rect.top, button_color_shadow1, button_color);
   } else {
     // draw glint, then draw combined outer and inner shadows
-    draw_bits(view, glint_bits, nullptr, 3, false, rect.left, rect.top,
+    draw_bits(view, glint_bits.data(), nullptr, 3, false, rect.left, rect.top,
               button_color_light2, button_color_light2);
-    draw_bits(view, outer_shadow_bits, inner_shadow_bits, 10, false,
-              rect.right - 9, rect.bottom - 9, button_color_shadow1,
+    draw_bits(view, outer_shadow_bits.data(), inner_shadow_bits.data(), 10,
+              false, rect.right - 9, rect.bottom - 9, button_color_shadow1,
               button_color);
   }
 }
@@ -591,13 +600,13 @@ void BeDecorator::draw_zoom(CompatView& view, Tab* tab, BRect frame) {
   // so only draw the parts that get shown
   if (tab->zoom_pressed) {
     // draw glint, turned by 180°
-    draw_bits(view, glint_bits, nullptr, 3, true, big_rect.right - 2,
+    draw_bits(view, glint_bits.data(), nullptr, 3, true, big_rect.right - 2,
               big_rect.bottom - 2, button_color_light2, button_color_light2);
   } else {
     // draw combined inner and outer shadow
-    draw_bits(view, big_outer_shadow_bits, big_inner_shadow_bits, 7, false,
-              big_rect.right - 6, big_rect.bottom - 6, button_color_shadow1,
-              button_color);
+    draw_bits(view, big_outer_shadow_bits.data(), big_inner_shadow_bits.data(),
+              7, false, big_rect.right - 6, big_rect.bottom - 6,
+              button_color_shadow1, button_color);
   }
 
   // draw small rect bevel
@@ -619,14 +628,14 @@ void BeDecorator::draw_zoom(CompatView& view, Tab* tab, BRect frame) {
   // draw small bitmap
   if (tab->zoom_pressed) {
     // draw combined inner and outer shadow, turned by 180°
-    draw_bits(view, small_outer_shadow_bits, small_inner_shadow_bits, 5, true,
-              small_rect.left, small_rect.top, button_color_shadow1,
-              button_color);
+    draw_bits(view, small_outer_shadow_bits.data(),
+              small_inner_shadow_bits.data(), 5, true, small_rect.left,
+              small_rect.top, button_color_shadow1, button_color);
   } else {
     // draw combined inner and outer shadow
-    draw_bits(view, small_outer_shadow_bits, small_inner_shadow_bits, 5, false,
-              small_rect.right - 4, small_rect.bottom - 4, button_color_shadow1,
-              button_color);
+    draw_bits(view, small_outer_shadow_bits.data(),
+              small_inner_shadow_bits.data(), 5, false, small_rect.right - 4,
+              small_rect.bottom - 4, button_color_shadow1, button_color);
   }
 
   // draw glint last (single pixel)

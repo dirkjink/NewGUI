@@ -6,6 +6,7 @@
 
 #include "fuzz_target.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -30,14 +31,14 @@ LIBNGUI_FUZZ_TARGET(PartialFrame) {
   if (data.size() < 2) {
     return;
   }
-  const float side = static_cast<float>(1 + data[0] % 64);
-  const float scale = static_cast<float>(1 + data[1] % 4);
+  const auto side = static_cast<float>(1 + data[0] % 64);
+  const auto scale = static_cast<float>(1 + data[1] % 4);
   std::vector<ngui::gfx::Rect> damage;
   for (std::size_t at = 2; at + 16 <= data.size() && damage.size() < 16;
        at += 16) {
-    float values[4];
-    std::memcpy(values, data.data() + at, sizeof(values));
-    damage.push_back({values[0], values[1], values[2], values[3]});
+    std::array<float, 4> values{};
+    std::memcpy(values.data(), data.data() + at, sizeof(values));
+    damage.emplace_back(values[0], values[1], values[2], values[3]);
   }
   ngui::gfx::Canvas red({0, 0, side, side});
   red.fill_rect({0, 0, side, side}, {.color = {1, 0, 0, 1}});

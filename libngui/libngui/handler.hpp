@@ -64,13 +64,13 @@ class LIBNGUI_EXPORT Handler {
   virtual std::expected<void, Error> get_supported_suites(Message* data);
 
   /// The looper it belongs to, nullptr if none.
-  Looper* looper() const;
+  [[nodiscard]] Looper* looper() const;
   /// Its name.
-  const std::string& name() const;
+  [[nodiscard]] const std::string& name() const;
   /// Renames it.
   void set_name(std::string_view name);
   /// Where unhandled messages go; add_handler() makes it the looper.
-  Handler* next_handler() const;
+  [[nodiscard]] Handler* next_handler() const;
   /// Changes the next handler; it must be in the same looper.
   void set_next_handler(Handler* handler);
 
@@ -80,7 +80,7 @@ class LIBNGUI_EXPORT Handler {
   /// Takes \a filter back; nullptr if it is not here.
   std::unique_ptr<MessageFilter> remove_filter(MessageFilter* filter);
   /// Its filters, in order.
-  std::vector<MessageFilter*> filter_list() const;
+  [[nodiscard]] std::vector<MessageFilter*> filter_list() const;
 
  private:
   friend class Looper;

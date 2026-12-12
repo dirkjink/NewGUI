@@ -19,21 +19,20 @@ namespace ngui::layout::details {
 
 class OneElementLayouter::MyLayoutInfo : public LayoutInfo {
  public:
-  float size;
+  float size{0};
 
-  MyLayoutInfo() : size(0) {}
+  MyLayoutInfo() = default;
 
-  virtual float element_location(std::int32_t /* element*/) { return 0; }
+  float element_location(std::int32_t /* element*/) override { return 0; }
 
-  virtual float element_size(std::int32_t /* element*/) { return size; }
+  float element_size(std::int32_t /* element*/) override { return size; }
 };
 
 // constructor
-OneElementLayouter::OneElementLayouter()
-    : min_(0), max_(size_unlimited), preferred_(0) {}
+OneElementLayouter::OneElementLayouter() : max_(size_unlimited) {}
 
 // destructor
-OneElementLayouter::~OneElementLayouter() {}
+OneElementLayouter::~OneElementLayouter() = default;
 
 // AddConstraints
 void OneElementLayouter::add_constraints(std::int32_t /* element*/,

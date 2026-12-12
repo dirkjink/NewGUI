@@ -188,8 +188,9 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
       make_accessible_node(16, accessibility::AccessibleRole::text_input,
                            "Name:", {10, 10, 210, 30}, {run_id});
   field.info.value = "Ada";
-  field.info.text_selection =
-      accessibility::AccessibleTextSelection{{0, 1}, {0, 3}};
+  field.info.text_selection = accessibility::AccessibleTextSelection{
+      .anchor = {.item = 0, .character = 1},
+      .focus = {.item = 0, .character = 3}};
   tree.nodes.push_back(field);
   accessibility::AccessibleNode run = make_accessible_node(
       run_id, accessibility::AccessibleRole::text_run, "", {60, 12, 81, 26});
@@ -211,10 +212,13 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   select.target_node = 16;
   select.data.has_value = true;
   select.data.value.tag = ACCESSKIT_ACTION_DATA_SET_TEXT_SELECTION;
-  select.data.value.set_text_selection = {{run_id, 0}, {run_id, 2}};
+  select.data.value.set_text_selection = {
+      .anchor = {.node = run_id, .character_index = 0},
+      .focus = {.node = run_id, .character_index = 2}};
   accesskit_action_request foreign = select;
-  foreign.data.value.set_text_selection = {{(std::uint64_t{17} << 32) | 1, 0},
-                                           {run_id, 2}};
+  foreign.data.value.set_text_selection = {
+      .anchor = {.node = (std::uint64_t{17} << 32) | 1, .character_index = 0},
+      .focus = {.node = run_id, .character_index = 2}};
 
   // When
   const std::string text =

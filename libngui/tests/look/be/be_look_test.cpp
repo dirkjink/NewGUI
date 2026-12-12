@@ -31,7 +31,11 @@ class Drawing {
  public:
   Drawing()
       : canvas_({0, 0, 100, 40}),
-        context_{canvas_, caps_, look::Palette::get_default(), text_, 1} {}
+        context_{.canvas = canvas_,
+                 .caps = caps_,
+                 .palette = look::Palette::get_default(),
+                 .text = text_,
+                 .scale = 1} {}
 
   look::DrawContext& context() { return context_; }
 
@@ -294,7 +298,9 @@ TEST(BeLookTest, ScrollBarsGrowWithTheFont) {
    public:
     explicit SizedText(float size) : size_(size) {}
 
-    float font_size(text::FontRole) const override { return size_; }
+    [[nodiscard]] float font_size(text::FontRole) const override {
+      return size_;
+    }
 
    private:
     float size_;

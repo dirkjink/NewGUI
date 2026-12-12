@@ -13,7 +13,11 @@ namespace ngui::look {
 
 std::shared_ptr<const ControlLook> create_haiku_look() {
   return std::make_shared<const details::PortedLook<compat::HaikuControlLook>>(
-      LookInfo{"haiku", "Haiku", 1, ConformanceLevel::c2, {}});
+      LookInfo{.id = "haiku",
+               .display_name = "Haiku",
+               .version = 1,
+               .required = ConformanceLevel::c2,
+               .extended_caps = {}});
 }
 
 }  // namespace ngui::look

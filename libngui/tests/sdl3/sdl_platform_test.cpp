@@ -172,7 +172,8 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
 
   // When
   const std::vector<std::byte> red = frame(0, 0, 255);
-  const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
+  const std::array<gfx::IntRect, 1> all = {
+      {{.x0 = 0, .y0 = 0, .x1 = width, .y1 = height}}};
   ASSERT_TRUE(window
                   ->present({width, height, static_cast<std::size_t>(width) * 4,
                              gfx::extension::PixelFormat::bgra8_premul, red},
@@ -180,7 +181,8 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
                   .has_value());
   const auto first = pixel_at(5, 5);
   const std::vector<std::byte> blue = frame(255, 0, 0);
-  const std::array<gfx::IntRect, 1> part = {{{0, 0, 10, 10}}};
+  const std::array<gfx::IntRect, 1> part = {
+      {{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10}}};
   ASSERT_TRUE(window
                   ->present({width, height, static_cast<std::size_t>(width) * 4,
                              gfx::extension::PixelFormat::bgra8_premul, blue},
@@ -898,7 +900,8 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
     red[i + 2] = std::byte{255};
     red[i + 3] = std::byte{255};
   }
-  const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
+  const std::array<gfx::IntRect, 1> all = {
+      {{.x0 = 0, .y0 = 0, .x1 = width, .y1 = height}}};
   ASSERT_TRUE(window
                   ->present({width, height, static_cast<std::size_t>(width) * 4,
                              gfx::extension::PixelFormat::bgra8_premul, red},
@@ -975,9 +978,9 @@ TEST(SdlPlatformTest, CursorsAreSdls) {
   // When
   for (const std::uint8_t id :
        {std::uint8_t{1}, std::uint8_t{2}, std::uint8_t{27}, std::uint8_t{12}}) {
-    app.platform()->set_cursor({id, nullptr});
+    app.platform()->set_cursor({.system = id, .image = nullptr});
   }
-  app.platform()->set_cursor({1, image});
+  app.platform()->set_cursor({.system = 1, .image = image});
   app.platform()->set_cursor_visible(false);
   const bool hidden = !app.on_main([] { return SDL_CursorVisible(); });
   app.platform()->set_cursor_visible(true);

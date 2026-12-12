@@ -13,6 +13,7 @@
 #pragma once
 
 #include <memory>
+#include <span>
 #include <vector>
 
 #include <libngui/layout/private/layouter.hpp>
@@ -22,24 +23,24 @@ namespace ngui::layout::details {
 class SimpleLayouter : public Layouter {
  public:
   SimpleLayouter(std::int32_t element_count, float spacing);
-  virtual ~SimpleLayouter();
+  ~SimpleLayouter() override;
 
-  virtual void add_constraints(std::int32_t element, std::int32_t length,
-                               float min, float max, float preferred);
-  virtual void set_weight(std::int32_t element, float weight);
+  void add_constraints(std::int32_t element, std::int32_t length, float min,
+                       float max, float preferred) override;
+  void set_weight(std::int32_t element, float weight) override;
 
-  virtual float min_size();
-  virtual float max_size();
-  virtual float preferred_size();
+  float min_size() override;
+  float max_size() override;
+  float preferred_size() override;
 
-  virtual std::unique_ptr<LayoutInfo> create_layout_info();
+  std::unique_ptr<LayoutInfo> create_layout_info() override;
 
-  virtual void layout(LayoutInfo& layout_info, float size);
+  void layout(LayoutInfo& layout_info, float size) override;
 
-  virtual std::unique_ptr<Layouter> clone_layouter();
+  std::unique_ptr<Layouter> clone_layouter() override;
 
-  static void distribute_size(std::int32_t size, const float weights[],
-                              std::int32_t sizes[], std::int32_t count);
+  static void distribute_size(std::int32_t size, std::span<const float> weights,
+                              std::span<std::int32_t> sizes);
 
  private:
   class ElementLayoutInfo;
@@ -57,11 +58,11 @@ class SimpleLayouter : public Layouter {
   std::int32_t element_count_;
   std::int32_t spacing_;
   std::vector<ElementInfo> elements_;
-  std::int32_t min_;
+  std::int32_t min_{0};
   std::int32_t max_;
-  std::int32_t preferred_;
-  bool min_max_valid_;
-  MyLayoutInfo* layout_info_;
+  std::int32_t preferred_{0};
+  bool min_max_valid_{false};
+  MyLayoutInfo* layout_info_{nullptr};
 };
 
 }  // namespace ngui::layout::details

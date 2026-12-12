@@ -77,7 +77,7 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// \a color, its components rounded to 8 bits.
   void set_value(const gfx::Color& color);
   /// The value as a color, opaque.
-  gfx::Color value_as_color() const;
+  [[nodiscard]] gfx::Color value_as_color() const;
 
   /// Also the text fields; disabled, the ramps are dimmed.
   void set_enabled(bool enabled) override;
@@ -101,18 +101,18 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// Cells of \a size at 12 points; resizes to the preferred size.
   virtual void set_cell_size(float size);
   /// The size of a cell.
-  float cell_size() const;
+  [[nodiscard]] float cell_size() const;
   /// Columns and rows of cells; resizes.
   virtual void set_layout(ColorControlLayout layout);
   /// Columns and rows of cells.
-  ColorControlLayout layout() const;
+  [[nodiscard]] ColorControlLayout layout() const;
   using Control::layout;
 
   /// NewGUI: the system palette's cells (true) or the ramps (false, the
   /// default); resizes.
   void set_palette_mode(bool palette);
   /// Whether it shows the palette.
-  bool is_palette_mode() const;
+  [[nodiscard]] bool is_palette_mode() const;
 
   /// The frame of the cells and the text fields beside it.
   void get_preferred_size(float* width, float* height) override;
@@ -136,14 +136,15 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   void draw_color_ramp(look::DrawContext& context, gfx::Rect rect,
                        const std::array<std::uint8_t, 3>& base_color,
                        const std::array<std::uint8_t, 3>& comp_color);
-  gfx::Point selector_position(const gfx::Rect& ramp_rect,
-                               std::uint8_t shade) const;
-  gfx::Rect palette_frame() const;
-  gfx::Rect palette_selector_frame(std::uint8_t color_index) const;
-  gfx::Rect ramp_frame(std::uint8_t ramp_index) const;
+  [[nodiscard]] gfx::Point selector_position(const gfx::Rect& ramp_rect,
+                                             std::uint8_t shade) const;
+  [[nodiscard]] gfx::Rect palette_frame() const;
+  [[nodiscard]] gfx::Rect palette_selector_frame(
+      std::uint8_t color_index) const;
+  [[nodiscard]] gfx::Rect ramp_frame(std::uint8_t ramp_index) const;
   void apply_cell_size(float size);
   float text_rect_offset();
-  std::uint8_t shade_at(gfx::Point where) const;
+  [[nodiscard]] std::uint8_t shade_at(gfx::Point where) const;
   void choose_palette_cell(gfx::Point where);
 
   gfx::Rect palette_frame_ = {0, 0, 0, 0};

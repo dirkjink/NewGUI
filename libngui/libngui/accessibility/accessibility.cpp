@@ -8,6 +8,7 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 
+#include <array>
 #include <format>
 #include <functional>
 #include <string>
@@ -22,31 +23,50 @@ struct Name {
   const char* name;
 };
 
-constexpr Name state_names[] = {
-    {static_cast<std::uint32_t>(AccessibleState::disabled), "disabled"},
-    {static_cast<std::uint32_t>(AccessibleState::focusable), "focusable"},
-    {static_cast<std::uint32_t>(AccessibleState::focused), "focused"},
-    {static_cast<std::uint32_t>(AccessibleState::checked), "checked"},
-    {static_cast<std::uint32_t>(AccessibleState::mixed), "mixed"},
-    {static_cast<std::uint32_t>(AccessibleState::selected), "selected"},
-    {static_cast<std::uint32_t>(AccessibleState::expanded), "expanded"},
-    {static_cast<std::uint32_t>(AccessibleState::collapsed), "collapsed"},
-    {static_cast<std::uint32_t>(AccessibleState::read_only), "readonly"},
-    {static_cast<std::uint32_t>(AccessibleState::is_default), "default"},
-    {static_cast<std::uint32_t>(AccessibleState::modal), "modal"}};
+constexpr auto state_names = std::to_array<Name>(
+    {{.flag = static_cast<std::uint32_t>(AccessibleState::disabled),
+      .name = "disabled"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::focusable),
+      .name = "focusable"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::focused),
+      .name = "focused"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::checked),
+      .name = "checked"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::mixed),
+      .name = "mixed"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::selected),
+      .name = "selected"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::expanded),
+      .name = "expanded"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::collapsed),
+      .name = "collapsed"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::read_only),
+      .name = "readonly"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::is_default),
+      .name = "default"},
+     {.flag = static_cast<std::uint32_t>(AccessibleState::modal),
+      .name = "modal"}});
 
-constexpr Name action_names[] = {
-    {static_cast<std::uint32_t>(AccessibleAction::click), "click"},
-    {static_cast<std::uint32_t>(AccessibleAction::focus), "focus"},
-    {static_cast<std::uint32_t>(AccessibleAction::increment), "increment"},
-    {static_cast<std::uint32_t>(AccessibleAction::decrement), "decrement"},
-    {static_cast<std::uint32_t>(AccessibleAction::set_value), "setvalue"},
-    {static_cast<std::uint32_t>(AccessibleAction::expand), "expand"},
-    {static_cast<std::uint32_t>(AccessibleAction::collapse), "collapse"},
-    {static_cast<std::uint32_t>(AccessibleAction::set_text_selection),
-     "settextselection"},
-    {static_cast<std::uint32_t>(AccessibleAction::replace_selected_text),
-     "replaceselectedtext"}};
+constexpr auto action_names = std::to_array<Name>(
+    {{.flag = static_cast<std::uint32_t>(AccessibleAction::click),
+      .name = "click"},
+     {.flag = static_cast<std::uint32_t>(AccessibleAction::focus),
+      .name = "focus"},
+     {.flag = static_cast<std::uint32_t>(AccessibleAction::increment),
+      .name = "increment"},
+     {.flag = static_cast<std::uint32_t>(AccessibleAction::decrement),
+      .name = "decrement"},
+     {.flag = static_cast<std::uint32_t>(AccessibleAction::set_value),
+      .name = "setvalue"},
+     {.flag = static_cast<std::uint32_t>(AccessibleAction::expand),
+      .name = "expand"},
+     {.flag = static_cast<std::uint32_t>(AccessibleAction::collapse),
+      .name = "collapse"},
+     {.flag = static_cast<std::uint32_t>(AccessibleAction::set_text_selection),
+      .name = "settextselection"},
+     {.flag =
+          static_cast<std::uint32_t>(AccessibleAction::replace_selected_text),
+      .name = "replaceselectedtext"}});
 
 // The names of the flags \a bits, separated by ", ".
 std::string names(std::uint32_t bits, std::span<const Name> names) {

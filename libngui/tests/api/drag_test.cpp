@@ -933,7 +933,7 @@ class ReorderList : public widgets::ListView {
     widgets::ListView::message_received(message);
   }
 
-  std::int32_t asked() const { return asked_; }
+  [[nodiscard]] std::int32_t asked() const { return asked_; }
 
  private:
   bool drags_;

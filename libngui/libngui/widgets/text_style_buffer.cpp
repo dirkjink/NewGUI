@@ -80,7 +80,7 @@ void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
 
 TextStyleBuffer::TextStyleBuffer(const text::Font& font,
                                  std::optional<gfx::Color> color)
-    : null_style_{font, color} {}
+    : null_style_{.font = font, .color = color} {}
 
 void TextStyleBuffer::invalidate_null_style() { valid_null_style_ = false; }
 
@@ -164,7 +164,7 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
 
   if (runs_.empty()) {
     // the first run: the font and color as given
-    runs_.push_back({from_offset, TextStyle{*font, *color}});
+    runs_.push_back({from_offset, TextStyle{.font = *font, .color = *color}});
     return;
   }
 
@@ -225,7 +225,7 @@ TextStyle TextStyleBuffer::get_style(std::int32_t offset) const {
 std::vector<TextStyleRunEntry> TextStyleBuffer::get_style_range(
     std::int32_t start_offset, std::int32_t end_offset) const {
   if (runs_.empty()) {
-    return {{0, null_style_}};
+    return {{.offset = 0, .style = null_style_}};
   }
 
   const std::int32_t start_index = offset_to_run(start_offset);

@@ -9,6 +9,7 @@
 #include <SDL3/SDL_mouse.h>
 
 #include <algorithm>
+#include <array>
 #include <string>
 #include <string_view>
 
@@ -26,12 +27,12 @@ namespace {
 // The byte of a key that types no text, as Haiku's B_ENTER ...; empty for
 // the others. By scancode, since these keys do not depend on the layout.
 std::string_view control_bytes(SDL_Scancode scancode) {
-  static constexpr char bytes[] = {
-      keys::enter,      keys::tab,         keys::backspace,   keys::escape,
-      keys::left_arrow, keys::right_arrow, keys::up_arrow,    keys::down_arrow,
-      keys::insert,     keys::del,         keys::home,        keys::end,
-      keys::page_up,    keys::page_down,   keys::function_key};
-  const auto byte = [](int index) {
+  static constexpr auto bytes = std::to_array<char>(
+      {keys::enter, keys::tab, keys::backspace, keys::escape, keys::left_arrow,
+       keys::right_arrow, keys::up_arrow, keys::down_arrow, keys::insert,
+       keys::del, keys::home, keys::end, keys::page_up, keys::page_down,
+       keys::function_key});
+  const auto byte = [](std::size_t index) {
     return std::string_view(&bytes[index], 1);
   };
   switch (scancode) {

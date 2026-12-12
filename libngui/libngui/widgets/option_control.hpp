@@ -56,7 +56,7 @@ class LIBNGUI_EXPORT OptionControl : public Control {
   /// Removes the option at \a index.
   virtual void remove_option_at(std::int32_t index) = 0;
   /// How many options there are.
-  virtual std::int32_t count_options() const = 0;
+  [[nodiscard]] virtual std::int32_t count_options() const = 0;
   /// Adds an option at \a index (0 to count_options()).
   virtual std::expected<void, Error> add_option_at(std::string_view name,
                                                    std::int32_t value,

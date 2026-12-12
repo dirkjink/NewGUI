@@ -507,10 +507,12 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
 class FontsTextSystem : public FixedTextSystem {
  public:
   FontsTextSystem(gfx::FontId first, gfx::FontId second, gfx::FontId loaded = 0)
-      : fonts_{text::FontFile{first, text::FontRole::plain,
-                              std::as_bytes(std::span(bytes))},
-               text::FontFile{second, text::FontRole::bold,
-                              std::as_bytes(std::span(bytes))}},
+      : fonts_{text::FontFile{.id = first,
+                              .role = text::FontRole::plain,
+                              .data = std::as_bytes(std::span(bytes))},
+               text::FontFile{.id = second,
+                              .role = text::FontRole::bold,
+                              .data = std::as_bytes(std::span(bytes))}},
         loaded_(loaded) {}
 
   std::vector<text::FontFile> fonts() const override {
@@ -531,7 +533,7 @@ class FontsTextSystem : public FixedTextSystem {
   }
 
  private:
-  static constexpr char bytes[] = "font";
+  static constexpr auto bytes = std::to_array("font");
   mutable std::mutex lock_;
   mutable std::vector<text::FontFile> fonts_;
   gfx::FontId loaded_;

@@ -6,6 +6,7 @@
 
 #include "fuzz_target.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -158,11 +159,11 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
         }
         break;
       case 10: {
-        const char keys[] = {ngui::keys::up_arrow,   ngui::keys::down_arrow,
-                             ngui::keys::left_arrow, ngui::keys::right_arrow,
-                             ngui::keys::home,       ngui::keys::end,
-                             ngui::keys::page_up,    ngui::keys::page_down,
-                             ngui::keys::space};
+        const auto keys = std::to_array<char>(
+            {ngui::keys::up_arrow, ngui::keys::down_arrow,
+             ngui::keys::left_arrow, ngui::keys::right_arrow, ngui::keys::home,
+             ngui::keys::end, ngui::keys::page_up, ngui::keys::page_down,
+             ngui::keys::space});
         list.key_down(std::string(1, keys[arg % sizeof(keys)]));
         break;
       }

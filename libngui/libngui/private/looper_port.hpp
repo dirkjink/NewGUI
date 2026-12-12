@@ -170,7 +170,7 @@ class ReplyToken {
   ReplyToken(const ReplyToken&) = delete;
   ReplyToken& operator=(const ReplyToken&) = delete;
 
-  bool is_waiting() const;
+  [[nodiscard]] bool is_waiting() const;
   // Marks the token answered; false if it was already.
   bool answer();
 

@@ -26,8 +26,11 @@ inline gfx::DisplayListRef look_gallery(const look::ControlLook& look) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 240, 136});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   canvas.fill_rect({0, 0, 240, 136}, {.color = panel});
 
   const auto button = [&](gfx::Rect rect, look::ControlStateFlags flags) {

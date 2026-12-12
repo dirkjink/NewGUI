@@ -6,6 +6,7 @@
 
 // ngui::sdl3 as an application gets it, with SDL hidden in it (ADR-072).
 // Unlike tests/sdl3/, these sources include no SDL header.
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -38,9 +39,9 @@ std::pair<int, std::string> run_shell(const std::string& command) {
   if (pipe == nullptr) {
     return {-1, output};
   }
-  char buffer[4096];
-  while (std::fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-    output += buffer;
+  std::array<char, 4096> buffer{};
+  while (std::fgets(buffer.data(), buffer.size(), pipe) != nullptr) {
+    output += buffer.data();
   }
   return {pclose(pipe), output};
 }

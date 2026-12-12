@@ -156,7 +156,7 @@ std::string details::executable_directory() {
     return {};
   }
   const std::u8string directory = path.parent_path().u8string();
-  return std::string(directory.begin(), directory.end());
+  return {directory.begin(), directory.end()};
 }
 
 }  // namespace ngui::locale

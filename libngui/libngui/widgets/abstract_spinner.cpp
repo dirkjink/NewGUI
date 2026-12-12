@@ -76,24 +76,24 @@ bool is_valid_frame(const gfx::Rect& frame) {
 
 // Ported from Haiku's sProperties ("Message" left out, see the header).
 const std::vector<PropertyInfoEntry> spinner_properties = {
-    {"Align",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "The alignment of the spinner label.",
-     0,
-     {TypeCode::int32}},
-    {"ButtonStyle",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "The style of the spinner buttons.",
-     0,
-     {TypeCode::int32}},
-    {"Divider",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "The divider position of the spinner.",
-     0,
-     {TypeCode::float32}},
+    {.name = "Align",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "The alignment of the spinner label.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "ButtonStyle",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "The style of the spinner buttons.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "Divider",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "The divider position of the spinner.",
+     .extra_data = 0,
+     .types = {TypeCode::float32}},
 };
 
 enum class SpinnerDirection : std::uint8_t { increment, decrement };
@@ -107,7 +107,8 @@ class AbstractSpinner::Button : public View {
  public:
   Button(gfx::Rect frame, std::string_view name, SpinnerDirection direction)
       : View(frame, name,
-             ResizingMode{HorizontalFollow::right, VerticalFollow::top},
+             ResizingMode{.horizontal = HorizontalFollow::right,
+                          .vertical = VerticalFollow::top},
              ViewFlag::will_draw),
         spinner_direction_(direction) {}
 
@@ -333,7 +334,7 @@ class AbstractSpinner::Button : public View {
     }
   }
 
-  bool is_enabled() const { return is_enabled_; }
+  [[nodiscard]] bool is_enabled() const { return is_enabled_; }
 
   void set_enabled(bool enable) { is_enabled_ = enable; }
 
@@ -485,7 +486,7 @@ class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  gfx::Rect frame_in_parent() const {
+  [[nodiscard]] gfx::Rect frame_in_parent() const {
     const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
@@ -532,8 +533,8 @@ class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
   gfx::Size base_preferred_size() override { return base_min_size(); }
 
   layout::Alignment base_alignment() override {
-    return {layout::HorizontalAlignment::use_full_width,
-            layout::VerticalAlignment::use_full_height};
+    return {.horizontal = layout::HorizontalAlignment::use_full_width,
+            .vertical = layout::VerticalAlignment::use_full_height};
   }
 
   void parent_gone() { parent_ = nullptr; }
@@ -559,7 +560,7 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  gfx::Rect frame_in_parent() const {
+  [[nodiscard]] gfx::Rect frame_in_parent() const {
     const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
@@ -598,8 +599,8 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
   gfx::Size base_preferred_size() override { return base_min_size(); }
 
   layout::Alignment base_alignment() override {
-    return {layout::HorizontalAlignment::use_full_width,
-            layout::VerticalAlignment::use_full_height};
+    return {.horizontal = layout::HorizontalAlignment::use_full_width,
+            .vertical = layout::VerticalAlignment::use_full_height};
   }
 
   void parent_gone() { parent_ = nullptr; }
@@ -899,8 +900,8 @@ gfx::Size AbstractSpinner::preferred_size() {
 layout::Alignment AbstractSpinner::layout_alignment() {
   validate_layout_data();
   return layout::LayoutUtils::compose_alignment(
-      explicit_alignment(),
-      {layout::HorizontalAlignment::left, layout::VerticalAlignment::middle});
+      explicit_alignment(), {.horizontal = layout::HorizontalAlignment::left,
+                             .vertical = layout::VerticalAlignment::middle});
 }
 
 std::unique_ptr<layout::LayoutItem>

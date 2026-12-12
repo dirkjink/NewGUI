@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/look/private/hsl.hpp>
 
 #include <algorithm>
@@ -29,8 +30,8 @@ HslColor HslColor::from_rgb(const gfx::Color& rgb) {
   const float g = byte(rgb.g) / 255.0f;
   const float b = byte(rgb.b) / 255.0f;
 
-  const float max = std::max(std::max(r, g), b);
-  const float min = std::min(std::min(r, g), b);
+  const float max = std::max({r, g, b});
+  const float min = std::min({r, g, b});
 
   result.hue = result.saturation = result.lightness = (max + min) / 2;
 

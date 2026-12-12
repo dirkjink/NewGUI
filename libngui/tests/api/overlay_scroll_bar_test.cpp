@@ -47,7 +47,11 @@ std::vector<Drawn> drawn;
 class OverlayLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"overlay", "Overlay", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "overlay",
+            .display_name = "Overlay",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   bool scroll_bars_overlay() const override { return true; }
@@ -74,7 +78,8 @@ void record(widgets::ScrollBar& bar) {
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   bar.invalidate();
-  (void)bar.record_tree({caps, palette, text, 1});
+  (void)bar.record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1});
 }
 
 // The scroll bar settings for the test's lifetime with \a style.
@@ -288,8 +293,9 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
       View* rows;
       View* vertical;
       View* horizontal;
-    } found{list->scroll_view(), list->find_view("vertical"),
-            list->find_view("horizontal")};
+    } found{.rows = list->scroll_view(),
+            .vertical = list->find_view("vertical"),
+            .horizontal = list->find_view("horizontal")};
     return found;
   };
   const auto over = parts(overlay);

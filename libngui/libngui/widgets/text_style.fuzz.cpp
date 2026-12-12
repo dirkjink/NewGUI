@@ -6,6 +6,7 @@
 
 #include "fuzz_target.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -51,11 +52,12 @@ LIBNGUI_FUZZ_TARGET(TextStyle) {
     result.set_size(8.0f + static_cast<float>((byte >> 2) % 4) * 6.0f);
     return result;
   };
-  const ngui::gfx::Color colors[] = {ngui::gfx::Color::from_rgba8(255, 0, 0),
-                                     ngui::gfx::Color::from_rgba8(0, 0, 255)};
-  const ngui::text::FontModeFlags modes[] = {
-      ngui::text::font_all, ngui::text::FontMode::size,
-      ngui::text::FontMode::family_and_style, ngui::text::FontModeFlags{}};
+  const auto colors = std::to_array<ngui::gfx::Color>(
+      {ngui::gfx::Color::from_rgba8(255, 0, 0),
+       ngui::gfx::Color::from_rgba8(0, 0, 255)});
+  const auto modes = std::to_array<ngui::text::FontModeFlags>(
+      {ngui::text::font_all, ngui::text::FontMode::size,
+       ngui::text::FontMode::family_and_style, ngui::text::FontModeFlags{}});
 
   for (std::size_t i = 0; i + 2 < data.size(); i += 3) {
     const std::uint8_t op = data[i];
@@ -93,8 +95,9 @@ LIBNGUI_FUZZ_TARGET(TextStyle) {
         break;
       }
       case 4: {
-        const ngui::widgets::TextRunArray runs = {{0, font(a), colors[0]},
-                                                  {b % 4, font(b), colors[1]}};
+        const ngui::widgets::TextRunArray runs = {
+            {.offset = 0, .font = font(a), .color = colors[0]},
+            {.offset = b % 4, .font = font(b), .color = colors[1]}};
         view.set_run_array(low, high, runs);
         break;
       }

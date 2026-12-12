@@ -22,7 +22,7 @@ class Bytes {
  public:
   explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
 
-  bool at_end() const { return next_ >= data_.size(); }
+  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
 
   std::uint8_t next() { return next_ < data_.size() ? data_[next_++] : 0; }
 
@@ -59,8 +59,8 @@ LIBNGUI_FUZZ_TARGET(Bitmap) {
   // applications and files; Haiku's version could write past its buffer.
   //
   Bytes bytes(data);
-  const float width = static_cast<float>(1 + bytes.next() % 64);
-  const float height = static_cast<float>(1 + bytes.next() % 32);
+  const auto width = static_cast<float>(1 + bytes.next() % 64);
+  const auto height = static_cast<float>(1 + bytes.next() % 32);
   const gfx::ColorSpace space = space_from(bytes.next());
   const std::uint8_t row_byte = bytes.next();
   const std::int32_t bytes_per_row =
@@ -106,8 +106,8 @@ LIBNGUI_FUZZ_TARGET(Bitmap) {
       const float from_y = bytes.coordinate();
       const float to_x = bytes.coordinate();
       const float to_y = bytes.coordinate();
-      const float size_w = static_cast<float>(bytes.next() % 80);
-      const float size_h = static_cast<float>(bytes.next() % 40);
+      const auto size_w = static_cast<float>(bytes.next() % 80);
+      const auto size_h = static_cast<float>(bytes.next() % 40);
       const std::vector<std::uint8_t> before(bitmap.bits().begin(),
                                              bitmap.bits().end());
       const auto result = bitmap.import_bits(other, {from_x, from_y},

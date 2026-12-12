@@ -75,7 +75,7 @@ class MenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  gfx::Rect frame_in_parent() const {
+  [[nodiscard]] gfx::Rect frame_in_parent() const {
     const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
@@ -123,8 +123,8 @@ class MenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
   gfx::Size base_preferred_size() override { return base_min_size(); }
 
   layout::Alignment base_alignment() override {
-    return {layout::HorizontalAlignment::use_full_width,
-            layout::VerticalAlignment::use_full_height};
+    return {.horizontal = layout::HorizontalAlignment::use_full_width,
+            .vertical = layout::VerticalAlignment::use_full_height};
   }
 
   // The field is going: forget it (view() stays for the layout).
@@ -193,8 +193,8 @@ class MenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
   gfx::Size base_preferred_size() override { return base_min_size(); }
 
   layout::Alignment base_alignment() override {
-    return {layout::HorizontalAlignment::use_full_width,
-            layout::VerticalAlignment::use_full_height};
+    return {.horizontal = layout::HorizontalAlignment::use_full_width,
+            .vertical = layout::VerticalAlignment::use_full_height};
   }
 
   // The field is going: forget it (view() stays for the layout).
@@ -544,8 +544,8 @@ std::unique_ptr<layout::LayoutItem> MenuField::create_menu_bar_layout_item() {
 
   // align the menu bar in the full available space
   menu_bar_->set_explicit_alignment(
-      {layout::HorizontalAlignment::use_full_width,
-       layout::VerticalAlignment::unset});
+      {.horizontal = layout::HorizontalAlignment::use_full_width,
+       .vertical = layout::VerticalAlignment::unset});
   auto item = std::make_unique<MenuBarLayoutItem>(this);
   layout_data_.menu_bar_layout_item = item.get();
   return item;
@@ -667,9 +667,11 @@ void MenuField::draw_label(look::DrawContext& context) {
     text_color = context.palette.get(look::ColorRole::panel_text);
   }
 
-  look.draw_label(context, label_, rect, base, flags,
-                  layout::Alignment{align_, layout::VerticalAlignment::middle},
-                  &text_color);
+  look.draw_label(
+      context, label_, rect, base, flags,
+      layout::Alignment{.horizontal = align_,
+                        .vertical = layout::VerticalAlignment::middle},
+      &text_color);
 }
 
 void MenuField::draw_menu_bar(look::DrawContext& context) {
@@ -713,12 +715,13 @@ void MenuField::init_menu_bar(std::unique_ptr<Menu> menu, gfx::Rect frame,
   if (fixed_size) {
     // align the menu bar in the full available space
     menu_bar->set_explicit_alignment(
-        {layout::HorizontalAlignment::use_full_width,
-         layout::VerticalAlignment::unset});
+        {.horizontal = layout::HorizontalAlignment::use_full_width,
+         .vertical = layout::VerticalAlignment::unset});
   } else {
     // align the menu bar left in the available space
     menu_bar->set_explicit_alignment(
-        {layout::HorizontalAlignment::left, layout::VerticalAlignment::unset});
+        {.horizontal = layout::HorizontalAlignment::left,
+         .vertical = layout::VerticalAlignment::unset});
   }
 
   menu_bar_ = static_cast<MenuBar*>(add_child(std::move(menu_bar)));

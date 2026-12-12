@@ -59,7 +59,9 @@ class TestConfig {
     std::filesystem::remove_all(directory_, ignored);
   }
 
-  std::string file() const { return (directory_ / "fonts.conf").string(); }
+  [[nodiscard]] std::string file() const {
+    return (directory_ / "fonts.conf").string();
+  }
 
  private:
   std::filesystem::path directory_;
@@ -96,10 +98,16 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
-  const text::FontFamilyStyle sans{"Noto Sans", "Regular", 1,
-                                   text::FontFace::regular, false};
-  const text::FontFamilyStyle mono{"Noto Sans Mono", "Regular", 3,
-                                   text::FontFace::regular, true};
+  const text::FontFamilyStyle sans{.family = "Noto Sans",
+                                   .style = "Regular",
+                                   .font = 1,
+                                   .face = text::FontFace::regular,
+                                   .fixed = false};
+  const text::FontFamilyStyle mono{.family = "Noto Sans Mono",
+                                   .style = "Regular",
+                                   .font = 3,
+                                   .face = text::FontFace::regular,
+                                   .fixed = true};
 
   // When
   const std::vector<SourceFont> fonts = (*source)->list();
@@ -169,8 +177,8 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   const std::optional<text::FontFamilyStyle> jp =
       text->style("Noto Sans CJK JP", "Regular");
   const std::size_t fonts_before = text->fonts().size();
-  const text::ShapedText hangul =
-      text->shape("한", text::FontSpec{kr.value_or(styles[0]).font, 12});
+  const text::ShapedText hangul = text->shape(
+      "한", text::FontSpec{.font = kr.value_or(styles[0]).font, .size = 12});
   const text::ShapedText mixed = text->shape("a日", text::FontRole::plain);
   const std::vector<text::FontFile> fonts = text->fonts();
   text::TextSystem::set_default(text.get());

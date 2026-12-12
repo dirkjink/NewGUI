@@ -26,7 +26,7 @@ class Reader {
  public:
   Reader(std::span<const std::uint8_t> data);
 
-  bool at_end() const;
+  [[nodiscard]] bool at_end() const;
   std::uint8_t byte();
   float next_float();
   Point next_point();
@@ -59,9 +59,10 @@ float Reader::next_float() {
     return static_cast<float>(static_cast<int>(byte()) - 64) /
            static_cast<float>((kind % 4) + 1);
   }
-  std::uint8_t bytes[sizeof(float)] = {byte(), byte(), byte(), byte()};
+  std::array<std::uint8_t, sizeof(float)> bytes = {byte(), byte(), byte(),
+                                                   byte()};
   float value;
-  std::memcpy(&value, bytes, sizeof(value));
+  std::memcpy(&value, bytes.data(), sizeof(value));
   return value;
 }
 
@@ -99,7 +100,8 @@ Paint Reader::next_paint() {
     const Point p0 = next_point();
     const Point p1 = next_point();
     const std::array<GradientStop, 2> stops = {
-        {{0, next_color()}, {1, next_color()}}};
+        {{.offset = 0, .color = next_color()},
+         {.offset = 1, .color = next_color()}}};
     const auto gradient = LinearGradient::create(p0, p1, stops);
     if (gradient.has_value()) {
       paint.gradient = *gradient;
@@ -178,17 +180,20 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
         break;
       case 6: {
         const Rect rect = reader.next_rect();
-        const Radii radii = {reader.next_float(), reader.next_float(),
-                             reader.next_float(), reader.next_float()};
-        canvas.fill_rrect({rect, radii}, reader.next_paint());
+        const Radii radii = {.tl = reader.next_float(),
+                             .tr = reader.next_float(),
+                             .br = reader.next_float(),
+                             .bl = reader.next_float()};
+        canvas.fill_rrect({.rect = rect, .radii = radii}, reader.next_paint());
         break;
       }
       case 7: {
         const Rect outer = reader.next_rect();
         const Rect inner = reader.next_rect();
-        canvas.fill_ring({outer, Radii::uniform(reader.next_float())},
-                         {inner, Radii::uniform(reader.next_float())},
-                         reader.next_paint());
+        canvas.fill_ring(
+            {.rect = outer, .radii = Radii::uniform(reader.next_float())},
+            {.rect = inner, .radii = Radii::uniform(reader.next_float())},
+            reader.next_paint());
         break;
       }
       case 8:
@@ -213,8 +218,9 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
         break;
       case 12: {
         const Rect rect = reader.next_rect();
-        canvas.stroke_rrect({rect, Radii::uniform(reader.next_float())},
-                            reader.next_paint());
+        canvas.stroke_rrect(
+            {.rect = rect, .radii = Radii::uniform(reader.next_float())},
+            reader.next_paint());
         break;
       }
       case 13: {
@@ -252,13 +258,17 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
         const std::size_t count = reader.byte() % 4;
         const bool with_text = reader.byte() % 2 == 0;
         const GlyphRun run = {
-            reader.byte(), reader.next_float(), std::span(glyphs).first(count),
-            std::span(points).first(count),
-            with_text ? std::u8string_view(u8"ab") : std::u8string_view(),
-            with_text ? std::span(clusters).first(count)
-                      : std::span<const std::uint32_t>(),
+            .font = reader.byte(),
+            .size_px = reader.next_float(),
+            .glyphs = std::span(glyphs).first(count),
+            .positions = std::span(points).first(count),
+            .text =
+                with_text ? std::u8string_view(u8"ab") : std::u8string_view(),
+            .clusters = with_text ? std::span(clusters).first(count)
+                                  : std::span<const std::uint32_t>(),
             // false bold (extended profile), NaN and negative included
-            reader.byte() % 2 == 0 ? reader.next_float() : 0.0f};
+            .false_bold_width =
+                reader.byte() % 2 == 0 ? reader.next_float() : 0.0f};
         const Point origin = reader.next_point();
         canvas.draw_glyph_run(run, origin, reader.next_paint());
         break;
@@ -280,9 +290,11 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
         canvas.save();
         saved++;
         const Rect rect = reader.next_rect();
-        const Radii radii = {reader.next_float(), reader.next_float(),
-                             reader.next_float(), reader.next_float()};
-        canvas.clip_rrect({rect, radii});
+        const Radii radii = {.tl = reader.next_float(),
+                             .tr = reader.next_float(),
+                             .br = reader.next_float(),
+                             .bl = reader.next_float()};
+        canvas.clip_rrect({.rect = rect, .radii = radii});
         break;
       }
       case 20:

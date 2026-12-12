@@ -25,7 +25,7 @@ class Bytes {
  public:
   explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
 
-  bool at_end() const { return next_ >= data_.size(); }
+  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
 
   std::uint8_t next() { return next_ < data_.size() ? data_[next_++] : 0; }
 
@@ -95,8 +95,9 @@ LIBNGUI_FUZZ_TARGET(ToolTip) {
                                     static_cast<float>(bytes.next() % 64)});
   const std::uint8_t alignment = bytes.next();
   tip->set_alignment(
-      {static_cast<layout::HorizontalAlignment>(alignment % 5),
-       static_cast<layout::VerticalAlignment>((alignment / 5) % 5)});
+      {.horizontal = static_cast<layout::HorizontalAlignment>(alignment % 5),
+       .vertical =
+           static_cast<layout::VerticalAlignment>((alignment / 5) % 5)});
   tip->set_sticky((bytes.next() & 1) != 0);
   view->set_tool_tip(tip);
 
@@ -121,8 +122,8 @@ LIBNGUI_FUZZ_TARGET(ToolTip) {
       case 0:
       case 1: {
         // the mouse at a place on the screen: the window moves there
-        const float x = static_cast<float>(bytes.next16());
-        const float y = static_cast<float>(bytes.next16());
+        const auto x = static_cast<float>(bytes.next16());
+        const auto y = static_cast<float>(bytes.next16());
         window.move_to({x, y});
         view->show_tool_tip(tip);
         break;

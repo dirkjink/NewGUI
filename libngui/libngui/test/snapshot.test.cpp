@@ -52,8 +52,8 @@ class TemporarySnapshots {
 
 std::string contents(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
-  return std::string((std::istreambuf_iterator<char>(file)),
-                     std::istreambuf_iterator<char>());
+  return {std::istreambuf_iterator<char>(file),
+          std::istreambuf_iterator<char>()};
 }
 
 TEST(SnapshotTest, FileNamesFollowTheSpecification) {
@@ -88,12 +88,13 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   //
   // Given
   TemporarySnapshots snapshots("image");
-  const SnapshotKey key{"Box", "be", "skia", 1};
-  const Image image(4, 4, {255, 255, 255, 255});
+  const SnapshotKey key{
+      .name = "Box", .look = "be", .backend = "skia", .scale = 1};
+  const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
   Image changed = image;
-  changed.set(1, 1, {0, 0, 0, 255});
+  changed.set(1, 1, {.r = 0, .g = 0, .b = 0, .a = 255});
   Image nearly = image;
-  nearly.set(1, 1, {250, 255, 255, 255});
+  nearly.set(1, 1, {.r = 250, .g = 255, .b = 255, .a = 255});
   const std::filesystem::path reference =
       snapshots.settings.reference_directory / "Box.be.skia.1x.png";
   const std::filesystem::path report =
@@ -156,7 +157,8 @@ TEST(SnapshotTest, TextSnapshotsShowALineDiff) {
   TemporarySnapshots snapshots("text");
   SnapshotSettings update = snapshots.settings;
   update.update = true;
-  const SnapshotKey key{"List", "be", "dump", 1};
+  const SnapshotKey key{
+      .name = "List", .look = "be", .backend = "dump", .scale = 1};
   const std::string text = "first\nsecond\nthird\n";
   const std::filesystem::path reference =
       snapshots.settings.reference_directory / "List.be.dump.1x.txt";
@@ -289,13 +291,14 @@ TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
   const std::filesystem::path& locked = snapshots.settings.reference_directory;
   std::filesystem::create_directories(locked);
   std::filesystem::permissions(locked, std::filesystem::perms::none);
-  const Image image(4, 4, {255, 255, 255, 255});
+  const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
 
   // When
   std::optional<SnapshotResult> result;
   try {
-    result = check_image_snapshot(snapshots.settings, {"Box", "be", "skia", 1},
-                                  image);
+    result = check_image_snapshot(
+        snapshots.settings,
+        {.name = "Box", .look = "be", .backend = "skia", .scale = 1}, image);
   } catch (const std::exception& exception) {
     ADD_FAILURE() << "exception: " << exception.what();
   }

@@ -50,8 +50,11 @@ class RecordingLook : public StubLook {
   using StubLook::draw_label;
 
   look::LookInfo info() const override {
-    return {
-        "recording tabs", "Recording tabs", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "recording tabs",
+            .display_name = "Recording tabs",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   void draw_group_frame(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
@@ -86,8 +89,11 @@ class RecordingLook : public StubLook {
 class CenteredLook : public RecordingLook {
  public:
   look::LookInfo info() const override {
-    return {
-        "centered tabs", "Centered tabs", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "centered tabs",
+            .display_name = "Centered tabs",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   look::TabBarLayout tab_bar() const override {
@@ -121,7 +127,8 @@ widgets::TabView* recorded_tabs(Window& window, std::string_view id) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  (void)tabs->record_tree({caps, palette, text, 1});
+  (void)tabs->record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1});
   return tabs;
 }
 

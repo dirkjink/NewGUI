@@ -20,13 +20,18 @@ struct LIBNGUI_EXPORT Size {
   float w;  ///< Width.
   float h;  ///< Height.
 
+  /// Uninitialized, as a float is; `Size{}` is `0 × 0`.
+  constexpr Size() = default;
+  /// The extent `w × h`.
+  constexpr Size(float w, float h) : w(w), h(h) {}
+
   /// Exact comparison of both extents.
   constexpr bool operator==(const Size& other) const = default;
 
   /// Not both extents are positive (NaN counts as empty).
-  constexpr bool is_empty() const;
+  [[nodiscard]] constexpr bool is_empty() const;
   /// Neither extent is NaN or infinite.
-  bool is_finite() const;
+  [[nodiscard]] bool is_finite() const;
 };
 
 constexpr bool Size::is_empty() const { return !(w > 0 && h > 0); }

@@ -177,18 +177,19 @@ class LIBNGUI_EXPORT TextView : public View {
   void erase(std::int32_t start_offset, std::int32_t end_offset);
 
   /// The text.
-  std::string_view text() const;
+  [[nodiscard]] std::string_view text() const;
   /// Its length in bytes.
-  std::int32_t text_length() const;
+  [[nodiscard]] std::int32_t text_length() const;
   /// \a length bytes from \a offset.
-  std::string get_text(std::int32_t offset, std::int32_t length) const;
+  [[nodiscard]] std::string get_text(std::int32_t offset,
+                                     std::int32_t length) const;
   /// The byte at \a offset, 0 outside the text.
-  std::uint8_t byte_at(std::int32_t offset) const;
+  [[nodiscard]] std::uint8_t byte_at(std::int32_t offset) const;
 
   /// The number of lines.
-  std::int32_t count_lines() const;
+  [[nodiscard]] std::int32_t count_lines() const;
   /// The line of the selection's start.
-  std::int32_t current_line() const;
+  [[nodiscard]] std::int32_t current_line() const;
   /// Puts the caret at the start of a line.
   void go_to_line(std::int32_t line_number);
 
@@ -211,7 +212,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Whether changes can be undone (by default).
   void set_does_undo(bool undo);
   /// Whether changes can be undone.
-  bool does_undo() const;
+  [[nodiscard]] bool does_undo() const;
   /// Whether the text is shown as bullets "•", one per character, for passwords
   /// (Haiku's password mode). Turning it on deletes the text (as Haiku) and
   /// what could undo it. While it is on, the text cannot be cut or copied by
@@ -220,7 +221,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// has it.
   void hide_typing(bool enabled);
   /// Whether the text is shown as bullets.
-  bool is_typing_hidden() const;
+  [[nodiscard]] bool is_typing_hidden() const;
   /// Selects the text between the offsets; equal offsets place the caret.
   virtual void select(std::int32_t start_offset, std::int32_t end_offset);
   /// Selects all of the text.
@@ -235,7 +236,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// set_font_and_color() gave it a color.
   void set_text_color(std::optional<gfx::Color> color);
   /// The color set by set_text_color().
-  std::optional<gfx::Color> text_color() const;
+  [[nodiscard]] std::optional<gfx::Color> text_color() const;
   /// NewGUI, as Haiku's SetHighUIColor(): the text without a color of its own
   /// is the palette's color \a which and follows the application's colors
   /// (B_DOCUMENT_TEXT_COLOR by default).
@@ -265,12 +266,12 @@ class LIBNGUI_EXPORT TextView : public View {
   void set_run_array(std::int32_t start_offset, std::int32_t end_offset,
                      const TextRunArray& runs);
   /// The runs between the offsets, relative to \a start_offset.
-  TextRunArray run_array(std::int32_t start_offset,
-                         std::int32_t end_offset) const;
+  [[nodiscard]] TextRunArray run_array(std::int32_t start_offset,
+                                       std::int32_t end_offset) const;
   /// Whether runs of the text can have their own style (not by default).
   void set_stylable(bool stylable);
   /// Whether it is stylable.
-  bool is_stylable() const;
+  [[nodiscard]] bool is_stylable() const;
 
   /// \a runs in Haiku's flattened format ('Ali!', big endian), as on the
   /// clipboard.
@@ -280,25 +281,26 @@ class LIBNGUI_EXPORT TextView : public View {
       std::span<const std::byte> data);
 
   /// The line of \a offset.
-  std::int32_t line_at(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t line_at(std::int32_t offset) const;
   /// The line at \a point.
-  std::int32_t line_at(gfx::Point point) const;
+  [[nodiscard]] std::int32_t line_at(gfx::Point point) const;
   /// The top of the caret at \a offset, and the line's height.
   gfx::Point point_at(std::int32_t offset, float* height = nullptr) const;
   /// The offset nearest to \a point.
-  std::int32_t offset_at(gfx::Point point) const;
+  [[nodiscard]] std::int32_t offset_at(gfx::Point point) const;
   /// The first offset of \a line.
-  std::int32_t offset_at(std::int32_t line) const;
+  [[nodiscard]] std::int32_t offset_at(std::int32_t line) const;
   /// The word around \a offset, as a double click selects it.
   virtual void find_word(std::int32_t offset, std::int32_t* from_offset,
                          std::int32_t* to_offset);
 
   /// The width of a line without its line break.
-  float line_width(std::int32_t line_number = 0) const;
+  [[nodiscard]] float line_width(std::int32_t line_number = 0) const;
   /// The height of a line.
-  float line_height(std::int32_t line_number = 0) const;
+  [[nodiscard]] float line_height(std::int32_t line_number = 0) const;
   /// The height of lines \a start_line to \a end_line.
-  float text_height(std::int32_t start_line, std::int32_t end_line) const;
+  [[nodiscard]] float text_height(std::int32_t start_line,
+                                  std::int32_t end_line) const;
   /// The area the text between the offsets takes, as the selection is drawn.
   void get_text_region(std::int32_t start_offset, std::int32_t end_offset,
                        gfx::Region* out_region) const;
@@ -313,7 +315,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Where the text goes; the insets follow.
   void set_text_rect(gfx::Rect rect);
   /// Where the text is.
-  gfx::Rect text_rect() const;
+  [[nodiscard]] gfx::Rect text_rect() const;
   /// The space between the bounds and the text.
   void set_insets(float left, float top, float right, float bottom);
   /// The insets; pointers may be nullptr.
@@ -322,19 +324,19 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The distance of tab stops (28 by default).
   void set_tab_width(float width);
   /// The distance of tab stops.
-  float tab_width() const;
+  [[nodiscard]] float tab_width() const;
   /// Whether the text can be selected.
   void make_selectable(bool selectable = true);
   /// Whether the text can be selected.
-  bool is_selectable() const;
+  [[nodiscard]] bool is_selectable() const;
   /// Whether the text can be changed.
   void make_editable(bool editable = true);
   /// Whether the text can be changed.
-  bool is_editable() const;
+  [[nodiscard]] bool is_editable() const;
   /// Whether lines wrap at the text rectangle.
   void set_word_wrap(bool wrap);
   /// Whether lines wrap.
-  bool does_word_wrap() const;
+  [[nodiscard]] bool does_word_wrap() const;
   /// Whether a line may begin at the byte \a offset when the text wraps: by
   /// default as UAX #14 says. Asked at each caret position inside the text, not
   /// at line breaks, while the lines are laid out. Haiku asks whether a line
@@ -347,14 +349,14 @@ class LIBNGUI_EXPORT TextView : public View {
   /// view keeps its size. \a resize_view must outlive the setting.
   void make_resizable(bool resize, View* resize_view = nullptr);
   /// Whether make_resizable() is on.
-  bool is_resizable() const;
+  [[nodiscard]] bool is_resizable() const;
   /// The most bytes the text may have; longer text is cut. A typed character, a
   /// paste or a drop that would make it longer changes nothing (Haiku deleted
   /// the selection it replaced); text that assistive technology sets is cut to
   /// fit, at the start of a character. set_text() is not limited by it.
   void set_max_bytes(std::int32_t max);
   /// The most bytes the text may have.
-  std::int32_t max_bytes() const;
+  [[nodiscard]] std::int32_t max_bytes() const;
   /// \a character cannot be typed: it is dropped from typing, a paste, a drop
   /// and text that assistive technology sets, not from set_text() or insert().
   void disallow_char(std::uint32_t character);
@@ -363,17 +365,17 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Left, Center or Right.
   void set_alignment(layout::HorizontalAlignment alignment);
   /// The lines' alignment.
-  layout::HorizontalAlignment alignment() const;
+  [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// A new line starts with the white space of the one before.
   void set_autoindent(bool state);
   /// Whether new lines are indented.
-  bool does_autoindent() const;
+  [[nodiscard]] bool does_autoindent() const;
   /// Kept for color_space() only: the view draws without an offscreen bitmap
   /// (Haiku: the color space of the one it draws into while being resized).
   void set_color_space(gfx::ColorSpace colors);
   /// As set; ColorSpace::rgb32 at first (Haiku: B_CMAP8, which NewGUI does not
   /// have).
-  gfx::ColorSpace color_space() const;
+  [[nodiscard]] gfx::ColorSpace color_space() const;
 
   void resize_to_preferred() override;
   void get_preferred_size(float* width, float* height) override;
@@ -416,7 +418,7 @@ class LIBNGUI_EXPORT TextView : public View {
       std::optional<accessibility::AccessibleTextSelection>* selection) const;
   /// The byte offset of \a position in its text runs,
   /// -1 if there is no such place.
-  std::int32_t accessible_text_offset(
+  [[nodiscard]] std::int32_t accessible_text_offset(
       accessibility::AccessibleTextPosition position) const;
 
  protected:
@@ -487,7 +489,7 @@ class LIBNGUI_EXPORT TextView : public View {
   void validate_layout_data();
   void reset_text_rect();
   void refresh_layout();
-  std::pair<std::int32_t, std::int32_t> lines_under(
+  [[nodiscard]] std::pair<std::int32_t, std::int32_t> lines_under(
       const gfx::Rect& rect) const;
   std::function<bool(std::size_t, bool)> line_breaks();
   void refresh(std::optional<std::int32_t> scroll_to = std::nullopt);
@@ -500,8 +502,8 @@ class LIBNGUI_EXPORT TextView : public View {
   void handle_alpha_key(std::string_view bytes);
   void do_insert_text(std::string_view text, std::int32_t offset,
                       const TextRunArray* runs = nullptr, bool refresh = true);
-  bool exceeds_max_bytes(std::int32_t removed_bytes,
-                         std::size_t inserted_bytes) const;
+  [[nodiscard]] bool exceeds_max_bytes(std::int32_t removed_bytes,
+                                       std::size_t inserted_bytes) const;
   void apply_style_range(std::int32_t from_offset, std::int32_t to_offset,
                          text::FontModeFlags mode = text::font_all,
                          const text::Font* font = nullptr,
@@ -509,18 +511,19 @@ class LIBNGUI_EXPORT TextView : public View {
                          bool sync_null_style = true);
   void apply_run_array(std::int32_t start_offset, std::int32_t end_offset,
                        const TextRunArray& runs);
-  std::vector<details::TextStyleRunEntry> style_runs(
+  [[nodiscard]] std::vector<details::TextStyleRunEntry> style_runs(
       std::int32_t start_offset, std::int32_t end_offset) const;
   void set_style_runs(std::int32_t start_offset, std::int32_t end_offset,
                       const std::vector<details::TextStyleRunEntry>& runs);
   void insert_styled(std::int32_t offset, std::string_view text,
                      const std::vector<details::TextStyleRunEntry>& runs);
-  std::vector<text::TextStyleRun> layout_runs() const;
-  gfx::Color resolved_color(const std::optional<gfx::Color>& color) const;
+  [[nodiscard]] std::vector<text::TextStyleRun> layout_runs() const;
+  [[nodiscard]] gfx::Color resolved_color(
+      const std::optional<gfx::Color>& color) const;
   bool message_dropped(Message* message, gfx::Point where);
   std::string filter_disallowed_chars(std::string_view text,
                                       TextRunArray* run_array = nullptr) const;
-  TextRunArray resolved_runs(
+  [[nodiscard]] TextRunArray resolved_runs(
       const std::vector<details::TextStyleRunEntry>& runs) const;
   TypingUndoBuffer* typing_undo();
   void handle_input_method_changed(Message* message);
@@ -546,21 +549,21 @@ class LIBNGUI_EXPORT TextView : public View {
   void scroll_text_to(float x, float y);
   void activate();
   void deactivate();
-  std::int32_t current_modifiers() const;
-  std::uint32_t char_classification(std::int32_t offset) const;
-  std::int32_t next_initial_byte(std::int32_t offset) const;
-  std::int32_t previous_initial_byte(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t current_modifiers() const;
+  [[nodiscard]] std::uint32_t char_classification(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t next_initial_byte(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t previous_initial_byte(std::int32_t offset) const;
   std::int32_t previous_line_start(std::int32_t offset);
   std::int32_t next_line_end(std::int32_t offset);
   std::int32_t previous_word_boundary(std::int32_t offset);
   std::int32_t next_word_boundary(std::int32_t offset);
   std::int32_t previous_word_start(std::int32_t offset);
   std::int32_t next_word_end(std::int32_t offset);
-  bool is_on_empty_last_line(std::int32_t offset) const;
+  [[nodiscard]] bool is_on_empty_last_line(std::int32_t offset) const;
   void update_insets(const gfx::Rect& rect);
-  float text_width() const;
-  float full_text_height() const;
-  float uneditable_tint() const;
+  [[nodiscard]] float text_width() const;
+  [[nodiscard]] float full_text_height() const;
+  [[nodiscard]] float uneditable_tint() const;
 
   std::string text_;
   text::TextLayout layout_;

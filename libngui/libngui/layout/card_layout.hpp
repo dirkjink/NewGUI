@@ -22,9 +22,9 @@ class LIBNGUI_EXPORT CardLayout : public AbstractLayout {
   ~CardLayout() override;
 
   /// The item shown, or nullptr.
-  LayoutItem* visible_item() const;
+  [[nodiscard]] LayoutItem* visible_item() const;
   /// Its index, or -1.
-  std::int32_t visible_index() const;
+  [[nodiscard]] std::int32_t visible_index() const;
   /// Shows item \a index (none if out of range).
   void set_visible_item(std::int32_t index);
   /// Shows \a item, which must be an item of the layout, or none for nullptr.
@@ -62,8 +62,8 @@ class LIBNGUI_EXPORT CardLayout : public AbstractLayout {
   gfx::Size min_;
   gfx::Size max_;
   gfx::Size preferred_;
-  LayoutItem* visible_item_;
-  bool min_max_valid_;
+  LayoutItem* visible_item_{nullptr};
+  bool min_max_valid_{false};
 };
 
 }  // namespace ngui::layout

@@ -47,12 +47,12 @@ TEST(ClipRRectTest, TheCanvasRecordsTheShapeWithTheRegion) {
   // When
   canvas.save();
   canvas.translate(5, 5);
-  canvas.clip_rrect({{0, 0, 40, 30}, Radii::uniform(8)});
+  canvas.clip_rrect({.rect = {0, 0, 40, 30}, .radii = Radii::uniform(8)});
   canvas.fill_rect({0, 0, 100, 100}, red_color);
   canvas.restore();
   canvas.fill_rect({0, 0, 10, 10}, red_color);
   canvas.save();
-  canvas.clip_rrect({{20, 20, 20, 40}, Radii::uniform(4)});
+  canvas.clip_rrect({.rect = {20, 20, 20, 40}, .radii = Radii::uniform(4)});
   canvas.fill_rect({0, 0, 100, 100}, red_color);
   canvas.restore();
   const DisplayListRef list = canvas.finish();
@@ -76,7 +76,7 @@ TEST(ClipRRectTest, TheCanvasRecordsTheShapeWithTheRegion) {
 // 50) of radius 12.
 DisplayListRef rounded_list() {
   Canvas canvas({0, 0, 100, 100});
-  canvas.clip_rrect({{10, 10, 60, 50}, Radii::uniform(12)});
+  canvas.clip_rrect({.rect = {10, 10, 60, 50}, .radii = Radii::uniform(12)});
   canvas.fill_rect({0, 0, 100, 100}, red_color);
   return canvas.finish();
 }

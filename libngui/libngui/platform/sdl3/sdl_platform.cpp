@@ -7,6 +7,7 @@
 #include <libngui/platform/sdl_platform.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -327,16 +328,10 @@ SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* /* window*/,
       {static_cast<float>(area->x), static_cast<float>(area->y)});
   // NGUI_TRACE_FRAME: what the window system does there, when it changes
   if (hit != state->last_hit && ngui::details::frame_trace_on()) {
-    static constexpr const char* hits[] = {"normal",
-                                           "move",
-                                           "resize left top",
-                                           "resize top",
-                                           "resize right top",
-                                           "resize right",
-                                           "resize right bottom",
-                                           "resize bottom",
-                                           "resize left bottom",
-                                           "resize left"};
+    static constexpr auto hits = std::to_array<const char*>(
+        {"normal", "move", "resize left top", "resize top", "resize right top",
+         "resize right", "resize right bottom", "resize bottom",
+         "resize left bottom", "resize left"});
     const auto index = static_cast<std::size_t>(hit);
     ngui::details::frame_trace(
         std::format("window system at ({}, {}): {}", area->x, area->y,
@@ -406,8 +401,8 @@ void apply_input_shape(SDL_Window* window,
     std::vector<gfx::Rect> pixels;
     pixels.reserve(parts.size());
     for (const gfx::Rect& rect : parts) {
-      pixels.push_back({rect.x0 * density, rect.y0 * density, rect.x1 * density,
-                        rect.y1 * density});
+      pixels.emplace_back(rect.x0 * density, rect.y0 * density,
+                          rect.x1 * density, rect.y1 * density);
     }
     (void)details::set_input_shape_x11(
         SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER,
@@ -472,20 +467,27 @@ void show_frame(WindowState& state) {
   if (surface->w != state.surface_width || surface->h != state.surface_height) {
     state.surface_width = surface->w;
     state.surface_height = surface->h;
-    state.dirty.assign(1, gfx::IntRect{0, 0, state.width, state.height});
+    state.dirty.assign(
+        1,
+        gfx::IntRect{.x0 = 0, .y0 = 0, .x1 = state.width, .y1 = state.height});
   }
 
-  const gfx::extension::CpuPixels source{
-      state.width, state.height, state.stride, state.format, state.pixels};
+  const gfx::extension::CpuPixels source{.width = state.width,
+                                         .height = state.height,
+                                         .stride = state.stride,
+                                         .format = state.format,
+                                         .bytes = state.pixels};
   bool known = false;
   const gfx::extension::PixelFormat format = format_of(surface->format, known);
   if (known && SDL_LockSurface(surface)) {
     const PixelTarget target{
-        surface->w, surface->h, static_cast<std::size_t>(surface->pitch),
-        format,
-        std::span(static_cast<std::byte*>(surface->pixels),
-                  static_cast<std::size_t>(surface->pitch) *
-                      static_cast<std::size_t>(surface->h))};
+        .width = surface->w,
+        .height = surface->h,
+        .stride = static_cast<std::size_t>(surface->pitch),
+        .format = format,
+        .bytes = std::span(static_cast<std::byte*>(surface->pixels),
+                           static_cast<std::size_t>(surface->pitch) *
+                               static_cast<std::size_t>(surface->h))};
     copy_pixels(source, target, state.dirty);
     SDL_UnlockSurface(surface);
   } else {
@@ -727,9 +729,10 @@ class details::PlatformState {
     if (id == 12) {
       // B_CURSOR_ID_NO_CURSOR: a transparent pixel (SDL has no such
       // system cursor; hiding it would mix with hide_cursor())
-      const std::uint8_t clear[4] = {0, 0, 0, 0};
-      SDL_Surface* surface = SDL_CreateSurfaceFrom(
-          1, 1, SDL_PIXELFORMAT_RGBA32, const_cast<std::uint8_t*>(clear), 4);
+      const std::array<std::uint8_t, 4> clear = {0, 0, 0, 0};
+      SDL_Surface* surface =
+          SDL_CreateSurfaceFrom(1, 1, SDL_PIXELFORMAT_RGBA32,
+                                const_cast<std::uint8_t*>(clear.data()), 4);
       if (surface != nullptr) {
         cursor = SDL_CreateColorCursor(surface, 0, 0);
         SDL_DestroySurface(surface);
@@ -1101,7 +1104,7 @@ class SdlWindow final : public extension::PlatformWindow {
     });
   }
 
-  bool can_drag_to_system() const override {
+  [[nodiscard]] bool can_drag_to_system() const override {
 #ifdef _WIN32
     std::scoped_lock lock(state_->lock);
     return state_->drop_target != nullptr;
@@ -1188,7 +1191,7 @@ class SdlWindow final : public extension::PlatformWindow {
 #endif
   }
 
-  bool has_system_menu_bar() const override {
+  [[nodiscard]] bool has_system_menu_bar() const override {
 #ifdef __APPLE__
     std::scoped_lock lock(state_->lock);
     return state_->cocoa;
@@ -1269,7 +1272,7 @@ class SdlWindow final : public extension::PlatformWindow {
 #endif
   }
 
-  bool draws_lists() const override {
+  [[nodiscard]] bool draws_lists() const override {
     std::scoped_lock lock(state_->lock);
     return state_->gl != nullptr;
   }
@@ -1327,7 +1330,7 @@ class SdlWindow final : public extension::PlatformWindow {
     });
   }
 
-  bool is_accessibility_active() const override {
+  [[nodiscard]] bool is_accessibility_active() const override {
 #ifdef LIBNGUI_WITH_ACCESSKIT
     return state_->accessibility != nullptr &&
            state_->accessibility->is_active();
@@ -1563,28 +1566,30 @@ class SdlWindow final : public extension::PlatformWindow {
     });
   }
 
-  gfx::Rect frame() const override {
+  [[nodiscard]] gfx::Rect frame() const override {
     std::scoped_lock lock(state_->lock);
     return state_->frame;
   }
 
-  std::optional<gfx::Rect> outer_frame() const override {
+  [[nodiscard]] std::optional<gfx::Rect> outer_frame() const override {
     std::scoped_lock lock(state_->lock);
     return state_->outer;
   }
 
-  float scale() const override {
+  [[nodiscard]] float scale() const override {
     std::scoped_lock lock(state_->lock);
     return state_->scale;
   }
 
-  gfx::extension::NativeWindow native() const override {
+  [[nodiscard]] gfx::extension::NativeWindow native() const override {
     std::scoped_lock lock(state_->lock);
     return state_->native;
   }
 
   // What the platform keeps of the window.
-  const std::shared_ptr<WindowState>& state() const { return state_; }
+  [[nodiscard]] const std::shared_ptr<WindowState>& state() const {
+    return state_;
+  }
 
   void set_target(Messenger target) override {
     std::scoped_lock lock(state_->lock);
@@ -1610,8 +1615,11 @@ class SdlWindow final : public extension::PlatformWindow {
             std::byte{0});
         state_->dirty.clear();
       }
-      const PixelTarget staging{state_->width, state_->height, state_->stride,
-                                state_->format, state_->pixels};
+      const PixelTarget staging{.width = state_->width,
+                                .height = state_->height,
+                                .stride = state_->stride,
+                                .format = state_->format,
+                                .bytes = state_->pixels};
       copy_pixels(pixels, staging, dirty);
       state_->dirty.insert(state_->dirty.end(), dirty.begin(), dirty.end());
       if (state_->show_queued) {
@@ -1854,11 +1862,11 @@ std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
       }
       const float scale = SDL_GetDisplayContentScale(ids[i]);
       extension::DisplayInfo display{
-          {static_cast<float>(bounds.x), static_cast<float>(bounds.y),
-           static_cast<float>(bounds.x + bounds.w),
-           static_cast<float>(bounds.y + bounds.h)},
-          scale > 0 ? scale : 1,
-          ids[i] == primary};
+          .frame = {static_cast<float>(bounds.x), static_cast<float>(bounds.y),
+                    static_cast<float>(bounds.x + bounds.w),
+                    static_cast<float>(bounds.y + bounds.h)},
+          .scale = scale > 0 ? scale : 1,
+          .primary = ids[i] == primary};
       // without the system's panels (GNOME's top bar, a task bar)
       SDL_Rect usable{};
       if (SDL_GetDisplayUsableBounds(ids[i], &usable) && usable.w > 0 &&
@@ -1923,7 +1931,9 @@ void SdlPlatform::process_events() {
       if (state->pixels.empty()) {
         continue;
       }
-      state->dirty.assign(1, gfx::IntRect{0, 0, state->width, state->height});
+      state->dirty.assign(
+          1, gfx::IntRect{
+                 .x0 = 0, .y0 = 0, .x1 = state->width, .y1 = state->height});
     }
     show_frame(*state);
   }

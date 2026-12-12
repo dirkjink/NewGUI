@@ -51,8 +51,8 @@ class LIBNGUI_EXPORT DateFormat {
   explicit DateFormat(std::string_view locale);
 
   /// The date of \a time, in the local time zone or in UTC.
-  std::string format(std::time_t time, DateFormatStyle style,
-                     bool utc = false) const;
+  [[nodiscard]] std::string format(std::time_t time, DateFormatStyle style,
+                                   bool utc = false) const;
 
  private:
   struct Data;
@@ -71,8 +71,8 @@ class LIBNGUI_EXPORT TimeFormat {
   explicit TimeFormat(std::string_view locale);
 
   /// The time of day of \a time.
-  std::string format(std::time_t time, TimeFormatStyle style,
-                     bool utc = false) const;
+  [[nodiscard]] std::string format(std::time_t time, TimeFormatStyle style,
+                                   bool utc = false) const;
 
  private:
   struct Data;

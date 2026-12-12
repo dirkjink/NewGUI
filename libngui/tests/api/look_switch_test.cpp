@@ -162,8 +162,11 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
     look::LookInfo info() const override {
       gfx::extension::Caps needs;
       needs.radial_gradient = true;
-      return {"test-radial", "Radial", 1, look::ConformanceLevel::extended,
-              needs};
+      return {.id = "test-radial",
+              .display_name = "Radial",
+              .version = 1,
+              .required = look::ConformanceLevel::extended,
+              .extended_caps = needs};
     }
   };
   (void)look::LookRegistry::get_default().add(

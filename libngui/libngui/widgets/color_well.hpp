@@ -42,13 +42,13 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   /// Shows \a color (opaque), also in an open picker; invokes nothing.
   void set_color(const gfx::Color& color);
   /// The color shown, opaque.
-  gfx::Color color() const;
+  [[nodiscard]] gfx::Color color() const;
   /// The color as ColorControl's value.
   void set_value(std::int32_t value) override;
   /// Draws it in \a style and measures it anew.
   void set_style(look::ColorWellStyle style);
   /// The style it is drawn in.
-  look::ColorWellStyle style() const;
+  [[nodiscard]] look::ColorWellStyle style() const;
 
   /// Opens the picker below the well, if it is enabled and in a window; from
   /// the window's thread.
@@ -56,9 +56,9 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   /// Closes the picker, if it is open.
   void close_picker();
   /// Whether the picker is open.
-  bool is_picker_open() const;
+  [[nodiscard]] bool is_picker_open() const;
   /// The open picker's color control, or nullptr.
-  ColorControl* picker() const;
+  [[nodiscard]] ColorControl* picker() const;
 
   /// The well by the look; Activated while the picker is open, Clicked while
   /// pressed.
@@ -109,7 +109,7 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   class PickerView;
   friend class PickerView;
 
-  gfx::Rect well_frame() const;
+  [[nodiscard]] gfx::Rect well_frame() const;
   gfx::Size validate_preferred_size();
   void picker_gone();
 

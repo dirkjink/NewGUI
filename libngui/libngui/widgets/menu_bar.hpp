@@ -63,10 +63,11 @@ enum class MenuBarBorder : std::uint8_t {
 class LIBNGUI_EXPORT MenuBar : public Menu {
  public:
   /// A menu bar at \a frame.
-  MenuBar(gfx::Rect frame, std::string_view name,
-          ResizingMode resizing_mode = {HorizontalFollow::left_right,
-                                        VerticalFollow::top},
-          MenuLayout layout = MenuLayout::in_row, bool resize_to_fit = true);
+  MenuBar(
+      gfx::Rect frame, std::string_view name,
+      ResizingMode resizing_mode = {.horizontal = HorizontalFollow::left_right,
+                                    .vertical = VerticalFollow::top},
+      MenuLayout layout = MenuLayout::in_row, bool resize_to_fit = true);
   /// A menu bar for a layout.
   MenuBar(std::string_view name, MenuLayout layout = MenuLayout::in_row,
           ViewFlags flags = {});
@@ -94,25 +95,25 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   /// Kept for ported code.
   virtual void set_border(MenuBarBorder border);
   /// Kept for ported code.
-  MenuBarBorder border() const;
+  [[nodiscard]] MenuBarBorder border() const;
   /// The sides of the bar's background frame.
   void set_borders(look::BorderFlags borders);
   /// The sides of the bar's background frame.
-  look::BorderFlags borders() const;
+  [[nodiscard]] look::BorderFlags borders() const;
 
   /// Whether its menus are open.
-  bool is_tracking() const;
+  [[nodiscard]] bool is_tracking() const;
   /// NewGUI: the item "»" while not all items fit, its submenu holding the
   /// others; nullptr while all fit. Read-only: the bar fills the submenu with
   /// stand-ins for its items, lends them their submenus and takes them back;
   /// adding, removing or moving its items is not supported.
-  MenuItem* overflow_item() const;
+  [[nodiscard]] MenuItem* overflow_item() const;
 
   /// Whether, as the key menu bar, it goes into the system's menu bar where
   /// there is one (macOS) and hides in the window; true by default.
   void set_uses_system_menu_bar(bool uses);
   /// Whether it goes into the system's menu bar.
-  bool uses_system_menu_bar() const;
+  [[nodiscard]] bool uses_system_menu_bar() const;
 
   // Accessibility
 
@@ -131,8 +132,8 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   friend class MenuField;
 
   void init_data();
-  std::int32_t visible_count() const;
-  bool has_overflow() const;
+  [[nodiscard]] std::int32_t visible_count() const;
+  [[nodiscard]] bool has_overflow() const;
   void update_overflow();
   void restore_overflow();
   bool restore_overflow_for_change();

@@ -17,6 +17,7 @@
 #include <limits>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -609,11 +610,12 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   //
   // Given
   Message message(kWhat);
-  (void)message.add_alignment("align", {layout::HorizontalAlignment::center,
-                                        layout::VerticalAlignment::middle});
-  (void)message.add_alignment("align",
-                              {layout::HorizontalAlignment::use_full_width,
-                               layout::VerticalAlignment::unset});
+  (void)message.add_alignment(
+      "align", {.horizontal = layout::HorizontalAlignment::center,
+                .vertical = layout::VerticalAlignment::middle});
+  (void)message.add_alignment(
+      "align", {.horizontal = layout::HorizontalAlignment::use_full_width,
+                .vertical = layout::VerticalAlignment::unset});
   Message with_messenger(kWhat);
   const Messenger none;
 
@@ -759,7 +761,7 @@ std::vector<std::byte> nested_count_lies(int levels, std::size_t padding) {
   // the length of each level: 30 bytes of its own and the level inside
   std::vector<std::uint32_t> lengths(static_cast<std::size_t>(levels) + 1);
   lengths.back() = static_cast<std::uint32_t>(13 + padding);
-  for (std::size_t level = static_cast<std::size_t>(levels); level-- > 0;) {
+  for (auto level = static_cast<std::size_t>(levels); level-- > 0;) {
     lengths[level] = 30 + lengths[level + 1];
   }
   std::vector<std::byte> data;
@@ -776,8 +778,7 @@ std::vector<std::byte> nested_count_lies(int levels, std::size_t padding) {
     put(kWhat);
     put(field_count);
   };
-  for (std::size_t level = 0; level < static_cast<std::size_t>(levels);
-       level++) {
+  for (std::size_t level = 0; std::cmp_less(level, levels); level++) {
     header(1);
     put(1);
     data.push_back(std::byte{'m'});

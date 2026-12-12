@@ -10,6 +10,7 @@
 #include <libngui/test/lint.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -64,9 +65,10 @@ std::string class_name(const View& view) {
 }
 
 std::string number(float value) {
-  char buffer[32];
-  (void)std::snprintf(buffer, sizeof(buffer), "%g", static_cast<double>(value));
-  return buffer;
+  std::array<char, 32> buffer{};
+  (void)std::snprintf(buffer.data(), buffer.size(), "%g",
+                      static_cast<double>(value));
+  return buffer.data();
 }
 
 std::string rect_text(const gfx::Rect& rect) {
@@ -172,8 +174,10 @@ std::vector<LintFinding> lint_window(Window& window,
   // texts cut to fit: each view drawn anew, its children's lists kept,
   // so that a report belongs to the view that drew
   const gfx::extension::Caps caps;
-  const DrawEnvironment environment{caps, look::Palette::current(),
-                                    text::TextSystem::get_default(), 1};
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = look::Palette::current(),
+                                    .text = text::TextSystem::get_default(),
+                                    .scale = 1};
   for (const Entry& entry : entries) {
     std::set<std::string> cut;
     text::TextSystem::set_truncation_observer(
@@ -375,10 +379,26 @@ std::string layout_text(const WindowRef& window) {
 }
 
 std::vector<LintConfiguration> default_lint_matrix() {
-  return {{"1x", 1, false, nullptr, {}},
-          {"1.5x", 1.5f, false, nullptr, {}},
-          {"2x", 2, false, nullptr, {}},
-          {"pseudo", 1, true, nullptr, {}}};
+  return {{.name = "1x",
+           .scale = 1,
+           .pseudo_localized = false,
+           .text = nullptr,
+           .look = {}},
+          {.name = "1.5x",
+           .scale = 1.5f,
+           .pseudo_localized = false,
+           .text = nullptr,
+           .look = {}},
+          {.name = "2x",
+           .scale = 2,
+           .pseudo_localized = false,
+           .text = nullptr,
+           .look = {}},
+          {.name = "pseudo",
+           .scale = 1,
+           .pseudo_localized = true,
+           .text = nullptr,
+           .look = {}}};
 }
 
 LintReport lint_matrix(

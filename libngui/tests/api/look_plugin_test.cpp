@@ -43,8 +43,11 @@ gfx::Rect frame_left(const look::ControlLook& look) {
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::extension::Caps caps;
   const test::FixedTextSystem text;
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   gfx::Rect rect{0, 0, 100, 40};
   const gfx::Color panel =
       look::Palette::get_default().get(look::ColorRole::panel_background);
@@ -201,7 +204,7 @@ TEST(LookPluginTest, TheEnvironmentNamesPluginDirectoriesAtStart) {
   // Then
   EXPECT_EQ(current, "plugin-look");
   const auto ids = registry.ids();
-  EXPECT_NE(std::find(ids.begin(), ids.end(), "plugin-look"), ids.end());
+  EXPECT_NE(std::ranges::find(ids, "plugin-look"), ids.end());
 }
 
 }  // namespace

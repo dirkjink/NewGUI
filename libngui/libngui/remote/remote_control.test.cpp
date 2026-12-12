@@ -93,7 +93,7 @@ class TemporaryDirectory {
     std::filesystem::remove_all(path_, ignored);
   }
 
-  const std::filesystem::path& path() const { return path_; }
+  [[nodiscard]] const std::filesystem::path& path() const { return path_; }
 
  private:
   static inline int count = 0;
@@ -173,9 +173,10 @@ TEST(RemoteControlTest, ItIsOffUntilAsked) {
   const bool removed = path.has_value() && !std::filesystem::exists(*path) &&
                        !std::filesystem::exists(remote::token_path(*path));
   const auto connected =
-      path.has_value() ? remote::Client::connect(*path)
-                       : std::expected<remote::Client, Error>(
-                             std::unexpected(Error{ErrorCode::not_found, ""}));
+      path.has_value()
+          ? remote::Client::connect(*path)
+          : std::expected<remote::Client, Error>(std::unexpected(
+                Error{.code = ErrorCode::not_found, .message = ""}));
 
   // Then
   EXPECT_TRUE(before.empty());
@@ -241,7 +242,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   const auto quit_reply = client->send(Message(msg_quit_requested));
   const auto count_reply = client->send(count);
   // one connection at a time: the client's first
-  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   auto raw = remote::details::Socket::connect(*path, 5s);
   ASSERT_TRUE(raw.has_value());
   ASSERT_TRUE(hello(*raw, remote::token_path(*path)));
@@ -423,7 +424,7 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   struct stat status{};
   const int stated = stat(token_file.c_str(), &status);
 #endif
-  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   const auto again = app.enable_remote_control(directory.path());
   const auto new_token = remote::details::read_token(token_file);
   std::error_code ignored;
@@ -500,7 +501,7 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
       client.has_value()
           ? client->send(count)
           : std::expected<Message, Error>(std::unexpected(client.error()));
-  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   app.disable_remote_control();
 
   // Then
@@ -603,7 +604,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   const auto remote_reply = client->send(count);
   Message local_reply;
   const auto local = app_messenger().send_message(count, &local_reply, 5s);
-  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   app.disable_remote_control();
   text::TextSystem::set_default(nullptr);
 
@@ -776,8 +777,8 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
       again.has_value()
           ? again->send(suites, 5s)
           : std::expected<Message, Error>(std::unexpected(again.error()));
-  client = std::unexpected(Error{ErrorCode::not_found, ""});
-  again = std::unexpected(Error{ErrorCode::not_found, ""});
+  client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
+  again = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   app.disable_remote_control();
 
   // Then
@@ -876,7 +877,7 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
       client.has_value()
           ? client->send(count)
           : std::expected<Message, Error>(std::unexpected(client.error()));
-  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   app.disable_remote_control();
 
   // Then
@@ -910,9 +911,9 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
                   .has_value());
   const auto release = [&listener] { listener->close(); };
   std::expected<remote::Client, Error> negative =
-      std::unexpected(Error{ErrorCode::not_found, ""});
+      std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   std::expected<remote::Client, Error> full =
-      std::unexpected(Error{ErrorCode::not_found, ""});
+      std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   std::vector<remote::details::Socket> queued;
 
   // When
@@ -1099,7 +1100,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   const int local_after_remote = local_seen;
   Message local_reply;
   const auto local = app_messenger().send_message(count, &local_reply, 5s);
-  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   app.disable_remote_control();
   text::TextSystem::set_default(nullptr);
 

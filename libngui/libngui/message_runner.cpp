@@ -27,12 +27,12 @@ struct MessageRunner::State {
   bool valid;
   bool detached = false;  // start_sending(): no runner object
 
-  State(Clock& the_clock, Messenger the_target, const Message& the_message,
+  State(Clock& the_clock, Messenger the_target, Message the_message,
         Messenger the_reply_to, Clock::Time the_interval,
         std::int32_t the_count)
       : clock(the_clock),
         target(std::move(the_target)),
-        message(the_message),
+        message(std::move(the_message)),
         reply_to(std::move(the_reply_to)),
         interval(the_interval),
         count(the_count),

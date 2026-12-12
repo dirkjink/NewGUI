@@ -56,7 +56,7 @@ struct LIBNGUI_EXPORT Paint {
 
   /// The color and the gradient (if set) are valid, and the stroke width is
   /// finite and not negative (specification 6.2).
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
 };
 
 inline bool Paint::is_valid() const {

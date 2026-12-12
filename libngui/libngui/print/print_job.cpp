@@ -31,13 +31,17 @@ constexpr float millimeters(float millimeters) {
 
 }  // namespace
 
-Paper Paper::a4() { return {"A4", {millimeters(210), millimeters(297)}}; }
+Paper Paper::a4() {
+  return {.name = "A4", .size = {millimeters(210), millimeters(297)}};
+}
 
-Paper Paper::a5() { return {"A5", {millimeters(148), millimeters(210)}}; }
+Paper Paper::a5() {
+  return {.name = "A5", .size = {millimeters(148), millimeters(210)}};
+}
 
-Paper Paper::letter() { return {"Letter", {612, 792}}; }
+Paper Paper::letter() { return {.name = "Letter", .size = {612, 792}}; }
 
-Paper Paper::legal() { return {"Legal", {612, 1008}}; }
+Paper Paper::legal() { return {.name = "Legal", .size = {612, 1008}}; }
 
 std::vector<Paper> Paper::standard() { return {a4(), a5(), letter(), legal()}; }
 

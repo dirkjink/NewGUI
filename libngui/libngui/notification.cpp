@@ -86,7 +86,7 @@ void put_icon(platform::extension::NotificationSpec& spec,
   const auto width = static_cast<std::size_t>(spec.icon_width);
   spec.icon.resize(width * static_cast<std::size_t>(spec.icon_height) * 4);
   const std::span<const std::uint8_t> bits = std::as_const(rgba).bits();
-  for (std::size_t y = 0; y < static_cast<std::size_t>(spec.icon_height); y++) {
+  for (std::size_t y = 0; std::cmp_less(y, spec.icon_height); y++) {
     for (std::size_t x = 0; x < width; x++) {
       const std::uint8_t* from = bits.data() + y * row + x * 4;
       std::uint8_t* to = spec.icon.data() + (y * width + x) * 4;

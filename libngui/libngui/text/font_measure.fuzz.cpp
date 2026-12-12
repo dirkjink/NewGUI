@@ -7,6 +7,7 @@
 #include "fuzz_target.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -67,8 +68,8 @@ LIBNGUI_FUZZ_TARGET(FontMeasure) {
   font.set_spacing(static_cast<ngui::text::FontSpacing>(data[0] % 4));
   const std::string text(reinterpret_cast<const char*>(data.data() + 1),
                          std::min<std::size_t>(data.size() - 1, 64));
-  const ngui::text::EscapementDelta delta{1.5f, -2.5f};
-  const std::string_view strings[] = {text};
+  const ngui::text::EscapementDelta delta{.nonspace = 1.5f, .space = -2.5f};
+  const auto strings = std::to_array<std::string_view>({text});
 
   // When
   const std::vector<float> escapements = font.get_escapements(text);

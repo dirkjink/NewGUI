@@ -349,7 +349,8 @@ void finish(const Xlib& x, ::Window ours, Target& target) {
   SDL_Event event{};
   event.type = drop_event;
   event.user.windowID = target.id;
-  event.user.data1 = new DropPayload{std::move(target.items), target.where};
+  event.user.data1 =
+      new DropPayload{.items = std::move(target.items), .where = target.where};
   if (!SDL_PushEvent(&event)) {
     delete static_cast<DropPayload*>(event.user.data1);
   }
@@ -429,7 +430,7 @@ void client_message_of(const Xlib& x, const XClientMessageEvent& message,
     }
     return;
   }
-  if (static_cast<::Window>(message.data.l[0]) != target.source) {
+  if (std::cmp_not_equal(message.data.l[0], target.source)) {
     return;
   }
   if (message.message_type == atoms.position) {
@@ -741,9 +742,10 @@ bool own_without_drops(::Window window) {
   SDL_Window** windows = SDL_GetWindows(&count);
   bool own = false;
   for (int i = 0; windows != nullptr && i < count && !own; i++) {
-    own = static_cast<::Window>(SDL_GetNumberProperty(
-              SDL_GetWindowProperties(windows[i]),
-              SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)) == window;
+    own = std::cmp_equal(
+        SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+                              SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0),
+        window);
   }
   SDL_free(static_cast<void*>(windows));
   return own;
@@ -884,7 +886,7 @@ bool source_message_of(const Xlib& x, const XClientMessageEvent& message) {
   }
   Drag& drag = *running_drag;
   if (message.message_type == drag.atoms.status) {
-    if (static_cast<::Window>(message.data.l[0]) == drag.target) {
+    if (std::cmp_equal(message.data.l[0], drag.target)) {
       drag.accepted = (message.data.l[1] & 1) != 0;
       drag.waiting = false;
       show_cursor(x, drag);
@@ -897,8 +899,7 @@ bool source_message_of(const Xlib& x, const XClientMessageEvent& message) {
     return true;
   }
   if (message.message_type == drag.atoms.finished) {
-    if (drag.dropped &&
-        static_cast<::Window>(message.data.l[0]) == drag.target) {
+    if (drag.dropped && std::cmp_equal(message.data.l[0], drag.target)) {
       end_drag(x);
     }
     return true;

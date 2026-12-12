@@ -13,15 +13,17 @@ namespace ngui::look {
 
 std::shared_ptr<const ControlLook> create_be_look() {
   return std::make_shared<const details::PortedLook<compat::BeControlLook>>(
-      LookInfo{"be",
-               "BeOS",
-               1,
-               ConformanceLevel::c1,
-               {},
-               // free fonts close to BeOS R5's Swis721 BT and Courier10 BT
-               {{"Liberation Sans", "Regular"},
-                {"Liberation Sans", "Bold"},
-                {"Liberation Mono", "Regular"}}});
+      LookInfo{
+          .id = "be",
+          .display_name = "BeOS",
+          .version = 1,
+          .required = ConformanceLevel::c1,
+          .extended_caps = {},
+          // free fonts close to BeOS R5's Swis721 BT and Courier10 BT
+          .fonts = {
+              .plain = {.family = "Liberation Sans", .style = "Regular"},
+              .bold = {.family = "Liberation Sans", .style = "Bold"},
+              .fixed = {.family = "Liberation Mono", .style = "Regular"}}});
 }
 
 }  // namespace ngui::look

@@ -63,7 +63,7 @@ class Target {
     (void)messenger_.wait_for_looper_quit(5s);
   }
 
-  const Messenger& messenger() const { return messenger_; }
+  [[nodiscard]] const Messenger& messenger() const { return messenger_; }
 
   // The "be:value"s of the first \a count messages; empty if they do not
   // come. It waits for the values themselves: the record has an entry
@@ -403,13 +403,19 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
 
   // When
   gfx::Canvas canvas({0, 0, 100, 30});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   lines.draw(context);
   const std::string lines_dump = gfx::dump_text(*canvas.finish());
   gfx::Canvas narrow_canvas({0, 0, 30, 20});
-  look::DrawContext narrow_context{narrow_canvas, caps,
-                                   look::Palette::get_default(), text, 1};
+  look::DrawContext narrow_context{.canvas = narrow_canvas,
+                                   .caps = caps,
+                                   .palette = look::Palette::get_default(),
+                                   .text = text,
+                                   .scale = 1};
   narrow.draw(narrow_context);
   const std::string narrow_dump = gfx::dump_text(*narrow_canvas.finish());
 
@@ -829,8 +835,10 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
   // Given
   FixedTextSystem text;
   const gfx::extension::Caps caps;
-  const DrawEnvironment environment{caps, look::Palette::get_default(), text,
-                                    1};
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = look::Palette::get_default(),
+                                    .text = text,
+                                    .scale = 1};
   widgets::StatusBar named("named", "Progress: ", " %");
   widgets::StatusBar framed({0, 0, 200, 20}, "framed", "Progress: ", " %");
   framed.set_to(27, {}, "27");

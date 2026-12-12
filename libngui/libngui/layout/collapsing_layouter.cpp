@@ -40,28 +40,33 @@ class CollapsingLayouter::ProxyLayoutInfo : public LayoutInfo {
   }
 
   void set_element_position(std::int32_t element, std::int32_t position) {
-    elements_[element] = position;
+    elements_[static_cast<std::size_t>(element)] = position;
   }
 
-  float element_location(std::int32_t element) {
-    if (element < 0 || element >= element_count_ || elements_[element] < 0) {
+  float element_location(std::int32_t element) override {
+    if (element < 0 || element >= element_count_ ||
+        elements_[static_cast<std::size_t>(element)] < 0) {
       return 0;
     }
-    return target_->element_location(elements_[element]);
+    return target_->element_location(
+        elements_[static_cast<std::size_t>(element)]);
   }
 
-  float element_size(std::int32_t element) {
-    if (element < 0 || element >= element_count_ || elements_[element] < 0) {
+  float element_size(std::int32_t element) override {
+    if (element < 0 || element >= element_count_ ||
+        elements_[static_cast<std::size_t>(element)] < 0) {
       return 0;
     }
-    return target_->element_size(elements_[element]);
+    return target_->element_size(elements_[static_cast<std::size_t>(element)]);
   }
 
-  float element_range_size(std::int32_t element, std::int32_t length) {
-    if (element < 0 || element >= element_count_ || elements_[element] < 0) {
+  float element_range_size(std::int32_t element, std::int32_t length) override {
+    if (element < 0 || element >= element_count_ ||
+        elements_[static_cast<std::size_t>(element)] < 0) {
       return 0;
     }
-    return target_->element_range_size(elements_[element], length);
+    return target_->element_range_size(
+        elements_[static_cast<std::size_t>(element)], length);
   }
 
  private:
@@ -78,12 +83,12 @@ struct CollapsingLayouter::Constraint {
 };
 
 struct CollapsingLayouter::ElementInfo {
-  float weight;
-  std::int32_t position;
-  bool valid;
+  float weight{0};
+  std::int32_t position{-1};
+  bool valid{false};
   std::vector<Constraint> constraints;
 
-  ElementInfo() : weight(0), position(-1), valid(false) {}
+  ElementInfo() = default;
 
   void set_to(const ElementInfo& other) {
     weight = other.weight;
@@ -97,11 +102,10 @@ CollapsingLayouter::CollapsingLayouter(std::int32_t element_count,
                                        float spacing)
     : element_count_(element_count),
       elements_(static_cast<std::size_t>(element_count)),
-      valid_element_count_(0),
-      have_multi_element_constraints_(false),
+
       spacing_(spacing) {}
 
-CollapsingLayouter::~CollapsingLayouter() {}
+CollapsingLayouter::~CollapsingLayouter() = default;
 
 void CollapsingLayouter::add_constraints(std::int32_t element,
                                          std::int32_t length, float min,
@@ -126,19 +130,21 @@ void CollapsingLayouter::add_constraints(std::int32_t element,
   std::int32_t valid_elements = valid_element_count_;
 
   for (std::int32_t i = element; i < element + length; i++) {
-    if (elements_[i].valid == false) {
-      elements_[i].valid = true;
+    if (elements_[static_cast<std::size_t>(i)].valid == false) {
+      elements_[static_cast<std::size_t>(i)].valid = true;
       valid_element_count_++;
     }
   }
 
-  elements_[element].constraints.push_back(constraint);
+  elements_[static_cast<std::size_t>(element)].constraints.push_back(
+      constraint);
   if (valid_element_count_ > valid_elements) {
     layouter_.reset();
   }
 
   if (layouter_) {
-    pass_on_constraints(elements_[element].position, &constraint);
+    pass_on_constraints(elements_[static_cast<std::size_t>(element)].position,
+                        &constraint);
   }
 }
 
@@ -147,7 +153,7 @@ void CollapsingLayouter::set_weight(std::int32_t element, float weight) {
     return;
   }
 
-  ElementInfo& element_info = elements_[element];
+  ElementInfo& element_info = elements_[static_cast<std::size_t>(element)];
   element_info.weight = weight;
 
   if (layouter_ && element_info.position >= 0) {
@@ -180,9 +186,10 @@ std::unique_ptr<LayoutInfo> CollapsingLayouter::create_layout_info() {
 
 void CollapsingLayouter::layout(LayoutInfo& layout_info, float size) {
   validate_layouter();
-  ProxyLayoutInfo& info = static_cast<ProxyLayoutInfo&>(layout_info);
+  auto& info = static_cast<ProxyLayoutInfo&>(layout_info);
   for (std::int32_t i = 0; i < element_count_; i++) {
-    info.set_element_position(i, elements_[i].position);
+    info.set_element_position(i,
+                              elements_[static_cast<std::size_t>(i)].position);
   }
 
   info.layout_target(layouter_.get(), size);
@@ -191,7 +198,8 @@ void CollapsingLayouter::layout(LayoutInfo& layout_info, float size) {
 std::unique_ptr<Layouter> CollapsingLayouter::clone_layouter() {
   auto clone = std::make_unique<CollapsingLayouter>(element_count_, spacing_);
   for (std::int32_t i = 0; i < element_count_; i++) {
-    clone->elements_[i].set_to(elements_[i]);
+    clone->elements_[static_cast<std::size_t>(i)].set_to(
+        elements_[static_cast<std::size_t>(i)]);
   }
 
   clone->valid_element_count_ = valid_element_count_;
@@ -237,7 +245,7 @@ Layouter* CollapsingLayouter::create_layouter() {
 void CollapsingLayouter::do_collapse() {
   std::int32_t shift = 0;
   for (std::int32_t i = 0; i < element_count_; i++) {
-    ElementInfo& element = elements_[i];
+    ElementInfo& element = elements_[static_cast<std::size_t>(i)];
     if (!element.valid) {
       shift++;
       element.position = -1;
@@ -254,10 +262,11 @@ void CollapsingLayouter::pass_on_constraints() {
   }
 
   for (std::int32_t i = 0; i < element_count_; i++) {
-    ElementInfo& element = elements_[i];
+    ElementInfo& element = elements_[static_cast<std::size_t>(i)];
     for (std::int32_t k = (std::int32_t)element.constraints.size() - 1; k >= 0;
          k--) {
-      pass_on_constraints(element.position, &element.constraints[k]);
+      pass_on_constraints(element.position,
+                          &element.constraints[static_cast<std::size_t>(k)]);
     }
   }
 }
@@ -273,8 +282,9 @@ void CollapsingLayouter::set_weights() {
   }
 
   for (std::int32_t i = 0; i < element_count_; i++) {
-    if (elements_[i].position >= 0) {
-      layouter_->set_weight(elements_[i].position, elements_[i].weight);
+    if (elements_[static_cast<std::size_t>(i)].position >= 0) {
+      layouter_->set_weight(elements_[static_cast<std::size_t>(i)].position,
+                            elements_[static_cast<std::size_t>(i)].weight);
     }
   }
 }

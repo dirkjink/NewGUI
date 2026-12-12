@@ -47,7 +47,7 @@ class RemoteServer {
   ~RemoteServer();
   // stops the thread and removes the socket
 
-  const std::filesystem::path& path() const;
+  [[nodiscard]] const std::filesystem::path& path() const;
 
  private:
   RemoteServer(std::filesystem::path path, std::string token, Socket listener,

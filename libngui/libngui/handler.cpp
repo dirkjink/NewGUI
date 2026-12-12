@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/handler.hpp>
 
 #include <algorithm>
@@ -43,18 +44,18 @@ namespace {
 // "Messenger": a Messenger cannot be flattened, and remote control
 // (specification 20.7) gets nothing from it).
 const std::vector<PropertyInfoEntry> handler_properties = {
-    {"Suites",
-     {msg_get_property},
-     {direct_specifier},
-     "The suites and properties it understands.",
-     0,
-     {}},
-    {"InternalName",
-     {msg_get_property},
-     {direct_specifier},
-     "Its name.",
-     0,
-     {TypeCode::string}},
+    {.name = "Suites",
+     .commands = {msg_get_property},
+     .specifiers = {direct_specifier},
+     .usage = "The suites and properties it understands.",
+     .extra_data = 0,
+     .types = {}},
+    {.name = "InternalName",
+     .commands = {msg_get_property},
+     .specifiers = {direct_specifier},
+     .usage = "Its name.",
+     .extra_data = 0,
+     .types = {TypeCode::string}},
 };
 
 // A command of scripting: without specifiers Haiku answers it with the
@@ -105,8 +106,9 @@ void Handler::message_received(Message* message) {
     next_handler_->message_received(message);
   } else if (message->has_specifiers() || is_scripting_command(message->what)) {
     reply_scripting_error(
-        *message, {ErrorCode::bad_script_syntax,
-                   "\"" + name() + "\" does not understand the message"});
+        *message,
+        {.code = ErrorCode::bad_script_syntax,
+         .message = "\"" + name() + "\" does not understand the message"});
   }
 }
 
@@ -119,9 +121,10 @@ Handler* Handler::resolve_specifier(Message* message, std::int32_t index,
   if (properties.find_match(*message, index, form, property) >= 0) {
     return this;
   }
-  reply_scripting_error(*message, {ErrorCode::bad_script_syntax,
-                                   "\"" + name() + "\" has no property \"" +
-                                       std::string(property) + "\""});
+  reply_scripting_error(*message,
+                        {.code = ErrorCode::bad_script_syntax,
+                         .message = "\"" + name() + "\" has no property \"" +
+                                    std::string(property) + "\""});
   return nullptr;
 }
 
@@ -152,11 +155,10 @@ MessageFilter* Handler::add_filter(std::unique_ptr<MessageFilter> filter) {
 }
 
 std::unique_ptr<MessageFilter> Handler::remove_filter(MessageFilter* filter) {
-  const auto found =
-      std::find_if(filters_.begin(), filters_.end(),
-                   [filter](const std::unique_ptr<MessageFilter>& owned) {
-                     return owned.get() == filter;
-                   });
+  const auto found = std::ranges::find_if(
+      filters_, [filter](const std::unique_ptr<MessageFilter>& owned) {
+        return owned.get() == filter;
+      });
   if (found == filters_.end()) {
     return nullptr;
   }

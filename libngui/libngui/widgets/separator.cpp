@@ -45,7 +45,8 @@ Separator::Separator(layout::Orientation orientation, BorderStyle border)
     : View(std::string_view{},
            ViewFlag::will_draw | ViewFlag::full_update_on_resize) {
   init({}, nullptr, orientation,
-       {layout::HorizontalAlignment::center, layout::VerticalAlignment::middle},
+       {.horizontal = layout::HorizontalAlignment::center,
+        .vertical = layout::VerticalAlignment::middle},
        border);
 }
 

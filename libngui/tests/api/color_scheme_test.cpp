@@ -352,7 +352,11 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
 class ColoredLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"colored", "Colored", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "colored",
+            .display_name = "Colored",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::optional<look::Palette> colors(

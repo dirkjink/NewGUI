@@ -33,7 +33,7 @@ namespace ngui::test {
 inline bool is_canonical(const gfx::Region& region) {
   const std::int32_t count = region.count_rects();
   if (count == 0) {
-    return region.frame() == gfx::IntRect{0, 0, 0, 0};
+    return region.frame() == gfx::IntRect{.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
   }
 
   gfx::IntRect bounds = region.rect_at(0);

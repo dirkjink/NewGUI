@@ -176,7 +176,7 @@ class IconNameField : public widgets::StringField {
   IconNameField(std::string_view name, std::shared_ptr<const gfx::Bitmap> icon)
       : widgets::StringField(name), icon_(std::move(icon)) {}
 
-  const gfx::Bitmap* icon() const { return icon_.get(); }
+  [[nodiscard]] const gfx::Bitmap* icon() const { return icon_.get(); }
 
  private:
   std::shared_ptr<const gfx::Bitmap> icon_;
@@ -348,11 +348,12 @@ class CounterWindow : public Window {
     slider_ = slider.get();
     // Where the slider's hash marks are, chosen in a menu field.
     auto marks = std::make_unique<widgets::PopUpMenu>("marks");
-    const std::pair<const char*, HashMarkLocation> locations[] = {
-        {LIBNGUI_TRANSLATE("None"), HashMarkLocation::none},
-        {LIBNGUI_TRANSLATE("Top"), HashMarkLocation::top_or_left},
-        {LIBNGUI_TRANSLATE("Bottom"), HashMarkLocation::bottom_or_right},
-        {LIBNGUI_TRANSLATE("Both"), HashMarkLocation::both}};
+    auto locations =
+        std::to_array<const std::pair<const char*, HashMarkLocation>>(
+            {{LIBNGUI_TRANSLATE("None"), HashMarkLocation::none},
+             {LIBNGUI_TRANSLATE("Top"), HashMarkLocation::top_or_left},
+             {LIBNGUI_TRANSLATE("Bottom"), HashMarkLocation::bottom_or_right},
+             {LIBNGUI_TRANSLATE("Both"), HashMarkLocation::both}});
     for (const auto& [name, location] : locations) {
       auto message = std::make_unique<Message>(msg_hash_marks);
       (void)message->add_int32("where", static_cast<std::int32_t>(location));
@@ -477,12 +478,21 @@ class CounterWindow : public Window {
     // the look has its own (macOS's source list), else as any list.
     auto classes = std::make_unique<widgets::OutlineListView>("classes");
     classes->set_sidebar(true);
-    const std::pair<const char*, std::uint32_t> outline[] = {
-        {"Interface Kit", 0}, {"Controls", 1},        {"Button", 2},
-        {"CheckBox", 2},      {"Slider", 2},          {"Lists", 1},
-        {"ListView", 2},      {"OutlineListView", 2}, {"Text", 1},
-        {"TextView", 2},      {"TextField", 2},       {"Application Kit", 0},
-        {"BLooper", 1},       {"BMessage", 1}};
+    auto outline = std::to_array<const std::pair<const char*, std::uint32_t>>(
+        {{"Interface Kit", 0},
+         {"Controls", 1},
+         {"Button", 2},
+         {"CheckBox", 2},
+         {"Slider", 2},
+         {"Lists", 1},
+         {"ListView", 2},
+         {"OutlineListView", 2},
+         {"Text", 1},
+         {"TextView", 2},
+         {"TextField", 2},
+         {"Application Kit", 0},
+         {"BLooper", 1},
+         {"BMessage", 1}});
     for (const auto& [className, level] : outline) {
       classes->add_item(
           std::make_unique<widgets::StringItem>(className, level));
@@ -621,12 +631,12 @@ class CounterWindow : public Window {
     }
     if (message->what == msg_color || message->what == msg_well) {
       const gfx::Color color = color_->value_as_color();
-      char hex[8];
-      std::snprintf(hex, sizeof(hex), "#%02x%02x%02x",
+      std::array<char, 8> hex{};
+      std::snprintf(hex.data(), hex.size(), "#%02x%02x%02x",
                     static_cast<unsigned>(std::lround(color.r * 255)),
                     static_cast<unsigned>(std::lround(color.g * 255)),
                     static_cast<unsigned>(std::lround(color.b * 255)));
-      label_->set_text(LIBNGUI_TRANSLATE("Color: ") + std::string(hex));
+      label_->set_text(LIBNGUI_TRANSLATE("Color: ") + std::string(hex.data()));
       return;
     }
     if (message->what == msg_mixer) {
@@ -887,8 +897,9 @@ class CounterWindow : public Window {
     // a green light while the sound is on, a red one while muted
     const auto lamp = [](gfx::Color fill, gfx::Color light) {
       gfx::Canvas canvas({0, 0, 32, 32});
-      canvas.fill_rrect({{1, 1, 31, 31}, gfx::Radii::uniform(6)},
-                        gfx::Paint{.color = fill});
+      canvas.fill_rrect(
+          {.rect = {1, 1, 31, 31}, .radii = gfx::Radii::uniform(6)},
+          gfx::Paint{.color = fill});
       canvas.fill_ellipse({10, 10, 22, 22}, gfx::Paint{.color = light});
       return gfx::Picture(canvas.finish());
     };
@@ -903,11 +914,12 @@ class CounterWindow : public Window {
     mute->set_accessible_name(LIBNGUI_TRANSLATE("Mute"));
     (void)page->add_child(std::move(mute));
     // color wells in their three styles: a click opens a picker
-    const look::ColorWellStyle styles[] = {look::ColorWellStyle::standard,
-                                           look::ColorWellStyle::minimal,
-                                           look::ColorWellStyle::expanded};
-    const char* const names[] = {"well", "minimal well", "expanded well"};
-    for (int index = 0; index < 3; index++) {
+    const auto styles = std::to_array<look::ColorWellStyle>(
+        {look::ColorWellStyle::standard, look::ColorWellStyle::minimal,
+         look::ColorWellStyle::expanded});
+    const auto names =
+        std::to_array<const char*>({"well", "minimal well", "expanded well"});
+    for (std::size_t index = 0; index < 3; index++) {
       const float top = mixer_top + static_cast<float>(index) * 32;
       auto well = std::make_unique<widgets::ColorWell>(
           gfx::Rect{330, top, 410, top + 28}, names[index],
@@ -942,11 +954,26 @@ class CounterWindow : public Window {
       std::uint64_t size;
       std::time_t modified;
     };
-    const File list[] = {{"Documents", "Letter.txt", 2'348, 1'764'000'000},
-                         {"Documents", "Notes.md", 512, 1'764'150'000},
-                         {"Pictures", "Cat.png", 256'000, 1'760'000'000},
-                         {"Pictures", "Holiday.jpg", 3'400'000, 1'750'000'000},
-                         {nullptr, "README", 1'024, 1'764'100'000}};
+    const auto list = std::to_array<File>({{.folder = "Documents",
+                                            .name = "Letter.txt",
+                                            .size = 2'348,
+                                            .modified = 1'764'000'000},
+                                           {.folder = "Documents",
+                                            .name = "Notes.md",
+                                            .size = 512,
+                                            .modified = 1'764'150'000},
+                                           {.folder = "Pictures",
+                                            .name = "Cat.png",
+                                            .size = 256'000,
+                                            .modified = 1'760'000'000},
+                                           {.folder = "Pictures",
+                                            .name = "Holiday.jpg",
+                                            .size = 3'400'000,
+                                            .modified = 1'750'000'000},
+                                           {.folder = nullptr,
+                                            .name = "README",
+                                            .size = 1'024,
+                                            .modified = 1'764'100'000}});
     auto row = [](const char* row_name, std::optional<std::uint64_t> size,
                   std::time_t modified) {
       auto made = std::make_unique<widgets::Row>();

@@ -25,8 +25,11 @@ namespace {
 class PluginLook : public ngui::test::StubLook {
  public:
   ngui::look::LookInfo info() const override {
-    return {
-        "plugin-look", "Plugin look", 1, ngui::look::ConformanceLevel::c1, {}};
+    return {.id = "plugin-look",
+            .display_name = "Plugin look",
+            .version = 1,
+            .required = ngui::look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   // a window frame of the plugin's own (18.9)

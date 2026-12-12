@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <numbers>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -102,9 +103,9 @@ TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
   //
   // Given
   const std::array<Line, 1> butt = {
-      {{{2.5f, 2.5f}, {6.5f, 2.5f}, {1, 0, 0, 1}}}};
+      {{.p0 = {2.5f, 2.5f}, .p1 = {6.5f, 2.5f}, .color = {1, 0, 0, 1}}}};
   const std::array<Line, 1> square = {
-      {{{2.5f, 5.5f}, {6.5f, 5.5f}, {0, 0, 1, 1}}}};
+      {{.p0 = {2.5f, 5.5f}, .p1 = {6.5f, 5.5f}, .color = {0, 0, 1, 1}}}};
   Canvas canvas({0, 0, 10, 10});
   canvas.draw_lines(butt, 1, Paint::Cap::butt);
   canvas.draw_lines(square, 1, Paint::Cap::square);
@@ -171,9 +172,11 @@ TEST(SkiaBackendTest, GradientsInterpolateWithoutPremultiplying) {
   //
   // Given
   const std::array<GradientStop, 2> gray = {
-      {{0, {0, 0, 0, 1}}, {1, {1, 1, 1, 1}}}};
+      {{.offset = 0, .color = {0, 0, 0, 1}},
+       {.offset = 1, .color = {1, 1, 1, 1}}}};
   const std::array<GradientStop, 2> fade = {
-      {{0, {1, 0, 0, 0}}, {1, {0, 0, 1, 1}}}};
+      {{.offset = 0, .color = {1, 0, 0, 0}},
+       {.offset = 1, .color = {0, 0, 1, 1}}}};
   Canvas canvas({0, 0, 20, 11});
   canvas.fill_rect({0, 0, 10, 11}, {.gradient = *LinearGradient::create(
                                         {0, 0}, {0, 11}, gray)});
@@ -244,7 +247,7 @@ TEST(SkiaBackendTest, PathsAreDrawnNatively) {
     path.set_fill_rule(rule);
     for (int i = 0; i < 5; i++) {
       // every second corner of a pentagon of radius 18
-      const double angle = -1.5707963 + i * 2 * 2 * 3.14159265 / 5;
+      const double angle = -1.5707963 + i * 2 * 2 * std::numbers::pi / 5;
       const Point corner = {cx + 18 * static_cast<float>(std::cos(angle)),
                             20 + 18 * static_cast<float>(std::sin(angle))};
       if (i == 0) {
@@ -325,10 +328,11 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
   // sample them as 6.1 says.
   //
   // Given
-  const std::uint8_t pixels[16] = {255, 0, 0,   255, 0, 255, 0, 255,
-                                   0,   0, 255, 255, 0, 0,   0, 255};
+  const std::array<std::uint8_t, 16> pixels = {
+      255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 0, 0, 0, 255};
   ImageRegistry& registry = ImageRegistry::get_default();
-  const ImageHandle image = *registry.add({2, 2, 8, pixels});
+  const ImageHandle image =
+      *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = pixels});
   Canvas canvas({0, 0, 10, 4});
   canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 2, 2});
   canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5f);
@@ -441,7 +445,7 @@ TEST(SkiaBackendTest, ARoundedClipIsAntialiased) {
   //
   // Given
   Canvas canvas({0, 0, 40, 40});
-  canvas.clip_rrect({{0, 0, 40, 40}, Radii::uniform(12)});
+  canvas.clip_rrect({.rect = {0, 0, 40, 40}, .radii = Radii::uniform(12)});
   canvas.fill_rect({0, 0, 40, 40}, {.color = {1, 0, 0, 1}});
   const DisplayListRef list = canvas.finish();
 

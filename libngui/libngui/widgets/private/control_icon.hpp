@@ -26,9 +26,9 @@ class ControlIcon {
   // One bitmap, a copy of \a bitmap in rgba32 (nullptr: none).
   std::expected<void, Error> set_bitmap(const gfx::Bitmap* bitmap,
                                         IconState which, bool disabled);
-  const gfx::Bitmap* bitmap(IconState which, bool disabled) const;
+  [[nodiscard]] const gfx::Bitmap* bitmap(IconState which, bool disabled) const;
   // Whether it has no bitmap at all.
-  bool is_empty() const;
+  [[nodiscard]] bool is_empty() const;
 
  private:
   std::unique_ptr<gfx::Bitmap>& slot(IconState which, bool disabled);

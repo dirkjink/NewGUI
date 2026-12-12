@@ -40,10 +40,12 @@ class Chars {
     }
   }
 
-  int32_t count() const { return static_cast<int32_t>(starts_.size()); }
+  [[nodiscard]] int32_t count() const {
+    return static_cast<int32_t>(starts_.size());
+  }
 
   // The code points [first, first + count).
-  std::string_view range(int32_t first, int32_t count) const {
+  [[nodiscard]] std::string_view range(int32_t first, int32_t count) const {
     const auto begin = static_cast<std::size_t>(first);
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
     const auto end = static_cast<std::size_t>(first + count);
@@ -90,7 +92,7 @@ std::string details::truncate_string(std::string_view text, TruncationMode mode,
             if (++i == char_count) {
               // we've reached the end of the string and still
               // no space, so return an empty string
-              return std::string();
+              return {};
             }
 
             total_width -= escapement(i) * font_size;
@@ -118,7 +120,7 @@ std::string details::truncate_string(std::string_view text, TruncationMode mode,
             if (i-- == 0) {
               // we've reached the start of the string and still
               // no space, so return an empty string
-              return std::string();
+              return {};
             }
 
             total_width -= escapement(i) * font_size;
@@ -152,7 +154,7 @@ std::string details::truncate_string(std::string_view text, TruncationMode mode,
             if (left_index == 0 && right_index == char_count - 1) {
               // we've reached both ends of the string and still
               // no space, so return an empty string
-              return std::string();
+              return {};
             }
 
             if (left_index > 0 &&

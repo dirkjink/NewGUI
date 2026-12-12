@@ -7,6 +7,7 @@
 #include <libngui/svg/private/icon_gamma.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <optional>
@@ -43,11 +44,11 @@ int hex_digit(char c) {
   return -1;
 }
 
-constexpr char hex[] = "0123456789abcdef";
+constexpr std::string_view hex = "0123456789abcdef";
 
 // The properties whose values are colors.
-constexpr std::string_view color_properties[] = {
-    "stop-color", "flood-color", "lighting-color", "fill", "stroke", "color"};
+constexpr auto color_properties = std::to_array<std::string_view>(
+    {"stop-color", "flood-color", "lighting-color", "fill", "stroke", "color"});
 
 // "#rgb", "#rgba", "#rrggbb", "#rrggbbaa" in linear light, as long; else
 // std::nullopt.
@@ -80,8 +81,8 @@ std::optional<std::string> linear_hex(std::string_view value) {
     // the alpha stays
     const int out =
         component < 3 ? gamma.dir[static_cast<std::size_t>(byte)] : byte;
-    result += hex[out / 16];
-    result += hex[out % 16];
+    result += hex[static_cast<std::size_t>(out / 16)];
+    result += hex[static_cast<std::size_t>(out % 16)];
   }
   return result;
 }

@@ -7,6 +7,7 @@
 #include <libngui/gfx/dump_backend.hpp>
 
 #include <algorithm>
+#include <array>
 #include <span>
 #include <string>
 #include <vector>
@@ -81,14 +82,16 @@ TEST(DumpBackendTest, CoreProfileOnly) {
   //
   // Given
   DumpBackend backend;
-  const std::uint8_t pixel[4] = {1, 2, 3, 4};
+  const std::array<std::uint8_t, 4> pixel = {1, 2, 3, 4};
 
   // When / Then
   EXPECT_EQ(backend.capabilities(), extension::Caps{});
   EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
   EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
-  const ImageHandle a = backend.create_image({1, 1, 4, pixel});
-  const ImageHandle b = backend.create_image({1, 1, 4, pixel});
+  const ImageHandle a = backend.create_image(
+      {.width = 1, .height = 1, .stride = 4, .bytes = pixel});
+  const ImageHandle b = backend.create_image(
+      {.width = 1, .height = 1, .stride = 4, .bytes = pixel});
   EXPECT_NE(a, 0u);
   EXPECT_NE(a, b);
   EXPECT_EQ(backend.create_image({0, 1, 4, pixel}), 0u);
@@ -132,8 +135,7 @@ TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   EXPECT_EQ(created, 4);
   const std::vector<std::string> defaults =
       BackendRegistry::get_default().names();
-  EXPECT_NE(std::find(defaults.begin(), defaults.end(), "dump"),
-            defaults.end());
+  EXPECT_NE(std::ranges::find(defaults, "dump"), defaults.end());
 }
 
 TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend) {

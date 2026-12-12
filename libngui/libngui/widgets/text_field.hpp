@@ -57,19 +57,19 @@ class LIBNGUI_EXPORT TextField : public Control {
   /// Replaces the text; while focused, it is selected.
   virtual void set_text(std::string_view text);
   /// The text.
-  std::string_view text() const;
+  [[nodiscard]] std::string_view text() const;
   /// Its length in bytes.
-  std::int32_t text_length() const;
+  [[nodiscard]] std::int32_t text_length() const;
   /// Shows the field in the failure color.
   void mark_as_invalid(bool invalid);
 
   /// The text view of the field.
-  TextView* text_view() const;
+  [[nodiscard]] TextView* text_view() const;
 
   /// Sent on every change of the text.
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
-  Message* modification_message() const;
+  [[nodiscard]] Message* modification_message() const;
 
   /// How the label and the text are aligned.
   virtual void set_alignment(layout::HorizontalAlignment label,
@@ -80,7 +80,7 @@ class LIBNGUI_EXPORT TextField : public Control {
   /// Where the field begins (without layout).
   virtual void set_divider(float position);
   /// Where the field begins.
-  float divider() const;
+  [[nodiscard]] float divider() const;
 
   /// The label and the field's frame.
   void draw(look::DrawContext& context) override;
@@ -160,7 +160,7 @@ class LIBNGUI_EXPORT TextField : public Control {
   void layout_text_view();
   void update_frame();
   void validate_layout_data();
-  look::Insets margin() const;
+  [[nodiscard]] look::Insets margin() const;
 
   details::TextInput* text_ = nullptr;
   std::unique_ptr<Message> modification_message_;

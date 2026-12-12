@@ -119,25 +119,25 @@ class LIBNGUI_EXPORT Row {
   virtual ~Row();
 
   /// Whether it shows a latch: it has subrows.
-  virtual bool has_latch() const;
+  [[nodiscard]] virtual bool has_latch() const;
 
   /// One more than the highest logical field index set.
-  std::int32_t count_fields() const;
+  [[nodiscard]] std::int32_t count_fields() const;
   /// The field of \a logical_field_index, or nullptr.
   Field* get_field(std::int32_t logical_field_index);
   /// The field of \a logical_field_index, or nullptr.
-  const Field* get_field(std::int32_t logical_field_index) const;
+  [[nodiscard]] const Field* get_field(std::int32_t logical_field_index) const;
   /// Puts \a field at \a logical_field_index (0 or more) and destroys the one
   /// there; redraws the row. ColumnListView::update_row() sorts it anew.
   void set_field(std::unique_ptr<Field> field,
                  std::int32_t logical_field_index);
 
   /// Its height in pixels.
-  float height() const;
+  [[nodiscard]] float height() const;
   /// Whether its subrows are shown.
-  bool is_expanded() const;
+  [[nodiscard]] bool is_expanded() const;
   /// Whether it is selected.
-  bool is_selected() const;
+  [[nodiscard]] bool is_selected() const;
   /// Redraws it, if it is in a list.
   void invalidate();
 
@@ -172,14 +172,14 @@ class LIBNGUI_EXPORT Column {
   virtual ~Column();
 
   /// Its width in pixels.
-  float width() const;
+  [[nodiscard]] float width() const;
   /// Sets the width, kept between min_width() and max_width(); the list
   /// follows.
   void set_width(float width);
   /// The smallest width.
-  float min_width() const;
+  [[nodiscard]] float min_width() const;
   /// The largest width.
-  float max_width() const;
+  [[nodiscard]] float max_width() const;
 
   /// Hook: draws the title in \a rect; draws nothing.
   virtual void draw_title(View* owner, look::DrawContext& context,
@@ -213,23 +213,23 @@ class LIBNGUI_EXPORT Column {
   virtual float get_preferred_width(Field* field, View* parent) const;
 
   /// Whether it is shown.
-  bool is_visible() const;
+  [[nodiscard]] bool is_visible() const;
   /// Shows or hides it.
   void set_visible(bool visible);
   /// Whether it gets the mouse hooks.
-  bool wants_events() const;
+  [[nodiscard]] bool wants_events() const;
   /// Whether it gets the mouse hooks (default no).
   void set_wants_events(bool wants);
   /// Whether its title is drawn.
-  bool show_heading() const;
+  [[nodiscard]] bool show_heading() const;
   /// Whether its title is drawn (default yes).
   void set_show_heading(bool show);
   /// How fields and title are aligned.
-  layout::HorizontalAlignment alignment() const;
+  [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// How fields and title are aligned.
   void set_alignment(layout::HorizontalAlignment alignment);
   /// The logical field index it shows, -1 before ColumnListView::add_column().
-  std::int32_t logical_field_num() const;
+  [[nodiscard]] std::int32_t logical_field_num() const;
 
   /// Hook: whether it can draw and compare \a field; true. A field it does not
   /// accept is not drawn and sorts as missing.

@@ -30,7 +30,7 @@ class FlatDecorator : public Decorator {
                  compat::BRect rect) override;
 
  private:
-  void get_component_colors(Component component, ComponentColors colors,
+  void get_component_colors(Component component, ComponentColors& colors,
                             const Tab* tab) const;
   void draw_blended_rect(compat::CompatView& view, compat::BRect rect,
                          bool down, const ComponentColors& colors);

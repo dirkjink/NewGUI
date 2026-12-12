@@ -49,22 +49,22 @@ class LIBNGUI_EXPORT ToolTip {
   widgets::ToolTip& operator=(const widgets::ToolTip&) = delete;
 
   /// The content view; while shown, a child of the popup.
-  View* view() const;
+  [[nodiscard]] View* view() const;
 
   /// A sticky tooltip follows the mouse and stays when a key is pressed; it
   /// hides when the mouse leaves the view.
   virtual void set_sticky(bool enable);
   /// It is sticky.
-  bool is_sticky() const;
+  [[nodiscard]] bool is_sticky() const;
   /// The distance from the mouse in both directions.
   void set_mouse_relative_location(gfx::Point location);
   /// The distance from the mouse.
-  gfx::Point mouse_relative_location() const;
+  [[nodiscard]] gfx::Point mouse_relative_location() const;
   /// Which side of the mouse it prefers: Left, Center or Right; Top, Middle or
   /// Bottom. Where it does not fit on the screen, it goes to the other side.
   void set_alignment(layout::Alignment alignment);
   /// The preferred side.
-  layout::Alignment alignment() const;
+  [[nodiscard]] layout::Alignment alignment() const;
 
   /// Hook: it is about to be shown.
   virtual void attached_to_window();
@@ -84,8 +84,9 @@ class LIBNGUI_EXPORT ToolTip {
   View* view_;
   details::ToolTipPopup* shown_in_ = nullptr;
   gfx::Point relative_location_;
-  layout::Alignment alignment_ = {layout::HorizontalAlignment::right,
-                                  layout::VerticalAlignment::bottom};
+  layout::Alignment alignment_ = {
+      .horizontal = layout::HorizontalAlignment::right,
+      .vertical = layout::VerticalAlignment::bottom};
   bool is_sticky_ = false;
 };
 
@@ -97,7 +98,7 @@ class LIBNGUI_EXPORT TextToolTip : public ToolTip {
   explicit TextToolTip(std::string_view text);
 
   /// The text.
-  std::string text() const;
+  [[nodiscard]] std::string text() const;
   /// Changes the text; a shown tooltip takes the new size.
   void set_text(std::string_view text);
 
@@ -127,12 +128,12 @@ class LIBNGUI_EXPORT ToolTipManager {
   /// The rest before a tooltip shows, 10 ms .. 3 s (750 ms by default).
   void set_show_delay(Clock::Time delay);
   /// The rest before a tooltip shows.
-  Clock::Time show_delay() const;
+  [[nodiscard]] Clock::Time show_delay() const;
   /// How long a hidden tooltip stays before it closes, 0 .. 0.5 s (50 ms by
   /// default); shown again in that time it stays open.
   void set_hide_delay(Clock::Time delay);
   /// How long a hidden tooltip stays.
-  Clock::Time hide_delay() const;
+  [[nodiscard]] Clock::Time hide_delay() const;
 
  private:
   ToolTipManager() = default;

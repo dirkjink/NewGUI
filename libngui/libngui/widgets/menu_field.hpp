@@ -86,30 +86,30 @@ class LIBNGUI_EXPORT MenuField : public View {
   void frame_resized(float new_width, float new_height) override;
 
   /// The menu.
-  Menu* menu() const;
+  [[nodiscard]] Menu* menu() const;
   /// The menu bar inside the field.
-  MenuBar* menu_bar() const;
+  [[nodiscard]] MenuBar* menu_bar() const;
   /// The bar's item, which shows the chosen label.
-  MenuItem* menu_item() const;
+  [[nodiscard]] MenuItem* menu_item() const;
 
   /// The label left of the menu.
   void set_label(std::string_view label);
   /// The label.
-  const std::string& label() const;
+  [[nodiscard]] const std::string& label() const;
 
   /// Enables or disables the field and its menu bar.
   void set_enabled(bool on);
   /// Whether it is enabled.
-  bool is_enabled() const;
+  [[nodiscard]] bool is_enabled() const;
 
   /// How the label is aligned left of the divider.
   void set_alignment(layout::HorizontalAlignment label);
   /// The label's alignment.
-  layout::HorizontalAlignment alignment() const;
+  [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// Where the menu bar begins (without layout).
   void set_divider(float position);
   /// Where the menu bar begins.
-  float divider() const;
+  [[nodiscard]] float divider() const;
 
   /// Shows the arrow right in the menu bar.
   void show_pop_up_marker();
@@ -175,8 +175,8 @@ class LIBNGUI_EXPORT MenuField : public View {
                      bool fixed_size);
   void add_menu(std::unique_ptr<Menu> menu);
   void validate_layout_data();
-  float menu_bar_offset() const;
-  float menu_bar_width() const;
+  [[nodiscard]] float menu_bar_offset() const;
+  [[nodiscard]] float menu_bar_width() const;
   void update_frame();
 
   std::string label_;

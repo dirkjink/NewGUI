@@ -19,6 +19,7 @@
 // and beyond the size. Internally Haiku's inclusive BRects with the content
 // at BRect(0, 0, width - 1, height - 1); outside half-open gfx::Rects.
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -57,7 +58,7 @@ class Decorator : public WindowDecorator {
   };
 
   explicit Decorator(const text::TextSystem& text);
-  virtual ~Decorator();
+  ~Decorator() override;
 
   /// Whether \a look has a tab (Titled, Document, Floating).
   static bool has_tab(Look look);
@@ -65,9 +66,9 @@ class Decorator : public WindowDecorator {
   /// resize corner (Titled, Document, Modal).
   static bool has_titled_border(Look look);
 
-  Look get_look() const;
-  const std::string& truncated_title() const;
-  float tab_location() const;
+  [[nodiscard]] Look get_look() const;
+  [[nodiscard]] const std::string& truncated_title() const;
+  [[nodiscard]] float tab_location() const;
   // Haiku's tabLocation: 0 at the left, 1 at the
   // right.
 
@@ -75,33 +76,33 @@ class Decorator : public WindowDecorator {
   bool set_tab_location(float location) override;
   // Pixels from the left of the frame, limited as
   // Haiku's _SetTabLocation(); true if it moved.
-  float tab_offset() const override;
+  [[nodiscard]] float tab_offset() const override;
 
-  gfx::Rect bounds() const override;
+  [[nodiscard]] gfx::Rect bounds() const override;
   // The frame and the content, half-open.
-  std::vector<gfx::Rect> footprint() const override;
+  [[nodiscard]] std::vector<gfx::Rect> footprint() const override;
   // The areas the frame covers (borders, tab).
-  gfx::Rect content_cutout() const override;
+  [[nodiscard]] gfx::Rect content_cutout() const override;
   // the part of the content the frame covers: a
   // resizable document window's knob; empty else
-  gfx::Rect button_rect(Region button) const override;
+  [[nodiscard]] gfx::Rect button_rect(Region button) const override;
   // The close or zoom button; Haiku's frames have
   // no minimize button.
-  gfx::Rect title_bar_rect() const override;
+  [[nodiscard]] gfx::Rect title_bar_rect() const override;
   // The tab.
-  gfx::Rect resize_rect() const override;
+  [[nodiscard]] gfx::Rect resize_rect() const override;
   // Where the frame resizes at the bottom right
   // corner; empty if it does not.
-  Region region_at(gfx::Point where) const override;
+  [[nodiscard]] Region region_at(gfx::Point where) const override;
 
   void draw(DrawContext& context) override;
   // The whole frame, in content coordinates.
 
-  gfx::Rect tab_rect() const;
-  gfx::Rect close_rect() const;
-  gfx::Rect zoom_rect() const;
-  float border_width() const;
-  float tab_height() const;
+  [[nodiscard]] gfx::Rect tab_rect() const;
+  [[nodiscard]] gfx::Rect close_rect() const;
+  [[nodiscard]] gfx::Rect zoom_rect() const;
+  [[nodiscard]] float border_width() const;
+  [[nodiscard]] float tab_height() const;
   // The tab's rows above the border.
 
  protected:
@@ -133,7 +134,7 @@ class Decorator : public WindowDecorator {
     component_resize_corner
   };
 
-  using ComponentColors = compat::rgb_color[7];
+  using ComponentColors = std::array<compat::rgb_color, 7>;
 
   // Haiku's Decorator::Tab, the one tab.
   struct Tab {
@@ -179,8 +180,8 @@ class Decorator : public WindowDecorator {
   void do_layout();
   void do_tab_layout();
   void layout_tab_items(Tab* tab, const compat::BRect& tab_rect);
-  float default_text_offset() const;
-  float title_width(const std::string& title) const;
+  [[nodiscard]] float default_text_offset() const;
+  [[nodiscard]] float title_width(const std::string& title) const;
   float single_tab_offset_and_size(float& tab_size);
 
   const text::TextSystem& text_;

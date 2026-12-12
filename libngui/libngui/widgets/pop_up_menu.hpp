@@ -85,7 +85,7 @@ class LIBNGUI_EXPORT PopUpMenu : public Menu {
                                        DoneFunction done = {});
 
   /// Whether it is open after go().
-  bool is_tracking() const;
+  [[nodiscard]] bool is_tracking() const;
 
  protected:
   /// Where go() opens it; in a MenuField, so that the marked item lies over the

@@ -29,6 +29,7 @@
  *      Axel Dörfler, axeld@pinc-software.de
  */
 
+#include <algorithm>
 #include <libngui/text/text_layout.hpp>
 
 #include <algorithm>
@@ -43,20 +44,23 @@ TextLayout::TextLayout()
     : TextLayout(TextSystem::get_default(), {}, FontRole::plain) {}
 
 TextLayout::TextLayout(const TextSystem& system, std::string_view text,
-                       FontRole role, const TextLayoutOptions& options)
+                       FontRole role, TextLayoutOptions options)
     : text_(text),
-      runs_{TextStyleRun{0, system.role_font(role)}},
-      options_(options) {
+      runs_{TextStyleRun{.start = 0, .font = system.role_font(role)}},
+      options_(std::move(options)) {
   layout(system);
 }
 
 TextLayout::TextLayout(const TextSystem& system, std::string_view text,
                        std::span<const TextStyleRun> runs,
-                       const TextLayoutOptions& options)
-    : text_(text), runs_(runs.begin(), runs.end()), options_(options) {
+                       TextLayoutOptions options)
+    : text_(text),
+      runs_(runs.begin(), runs.end()),
+      options_(std::move(options)) {
   if (runs_.empty() || runs_.front().start != 0) {
-    runs_.insert(runs_.begin(),
-                 TextStyleRun{0, system.role_font(FontRole::plain)});
+    runs_.insert(
+        runs_.begin(),
+        TextStyleRun{.start = 0, .font = system.role_font(FontRole::plain)});
   }
   // NewGUI: a run that begins inside a code point begins at its start, so
   // that no character is split between runs (and their glyph runs)
@@ -84,18 +88,14 @@ const TextLayout::Line& TextLayout::line_at(std::int32_t index) const {
 
 std::int32_t TextLayout::line_at_offset(std::size_t offset) const {
   offset = std::min(offset, text_.size());
-  const auto found =
-      std::upper_bound(lines_.begin(), lines_.end(), offset,
-                       [](std::size_t value, const LineData& data) {
-                         return value < data.line.start;
-                       });
+  const auto found = std::ranges::upper_bound(
+      lines_, offset, {}, [](const LineData& data) { return data.line.start; });
   return std::max(0, static_cast<std::int32_t>(found - lines_.begin()) - 1);
 }
 
 std::int32_t TextLayout::line_at_y(float y) const {
-  const auto found = std::upper_bound(
-      lines_.begin(), lines_.end(), y,
-      [](float value, const LineData& data) { return value < data.line.top; });
+  const auto found = std::ranges::upper_bound(
+      lines_, y, {}, [](const LineData& data) { return data.line.top; });
   return std::clamp(static_cast<std::int32_t>(found - lines_.begin()) - 1, 0,
                     count_lines() - 1);
 }
@@ -430,18 +430,18 @@ std::vector<gfx::Rect> TextLayout::selection_rects(std::size_t from,
         if (rects.size() > first && std::fabs(rects.back().x1 - x0) < slack) {
           rects.back().x1 = x1;
         } else {
-          rects.push_back({x0, line.top, x1, bottom});
+          rects.emplace_back(x0, line.top, x1, bottom);
         }
       }
       if (rects.size() == first) {
         const float caret = x(i, start) + align;
-        rects.push_back({caret, line.top, caret, bottom});
+        rects.emplace_back(caret, line.top, caret, bottom);
       }
       continue;
     }
     const float x0 = x(i, start) + align;
     const float x1 = x(i, std::max(start, end)) + align;
-    rects.push_back({x0, line.top, x1, bottom});
+    rects.emplace_back(x0, line.top, x1, bottom);
   }
   return rects;
 }
@@ -510,7 +510,10 @@ void TextLayout::layout(const TextSystem& system) {
   const std::size_t text_length = text_.size();
   float top = 0;
   std::size_t from_offset = 0;
-  Paragraph paragraph{0, 0, std::nullopt, std::nullopt};
+  Paragraph paragraph{.start = 0,
+                      .end = 0,
+                      .left_to_right = std::nullopt,
+                      .direction = std::nullopt};
   do {
     float ascent;
     float descent;
@@ -528,18 +531,25 @@ void TextLayout::layout(const TextSystem& system) {
     // NewGUI: a paragraph begins after a line that ends with a paragraph
     // separator; it is found once for all of its lines
     if (from_offset == 0 || separator_before(from_offset) > 0) {
-      paragraph = {from_offset, paragraph_end(from_offset), std::nullopt,
-                   std::nullopt};
+      paragraph = {.start = from_offset,
+                   .end = paragraph_end(from_offset),
+                   .left_to_right = std::nullopt,
+                   .direction = std::nullopt};
     }
 
     LineData data;
-    data.line = {from_offset, to_offset, top, ascent, descent, 0};
+    data.line = {.start = from_offset,
+                 .end = to_offset,
+                 .top = top,
+                 .ascent = ascent,
+                 .descent = descent,
+                 .width = 0};
     const std::size_t visible_end = content_end(data.line);
     data.carets.assign(to_offset - from_offset + 1, 0.0f);
     std::vector<float> carets;
     data.line.width = measure(system, from_offset, visible_end, 0, &carets,
                               &data.segments, &data, &paragraph);
-    std::copy(carets.begin(), carets.end(), data.carets.begin());
+    std::ranges::copy(carets, data.carets.begin());
     // after the content (its line break): where the caret after it is
     for (std::size_t i = visible_end - from_offset + 1; i < data.carets.size();
          i++) {
@@ -557,7 +567,12 @@ void TextLayout::layout(const TextSystem& system) {
     float descent;
     metrics(system, text_length, text_length, &ascent, &descent);
     LineData data;
-    data.line = {text_length, text_length, top, ascent, descent, 0};
+    data.line = {.start = text_length,
+                 .end = text_length,
+                 .top = top,
+                 .ascent = ascent,
+                 .descent = descent,
+                 .width = 0};
     data.carets.assign(1, 0.0f);
     lines_.push_back(std::move(data));
     top = std::ceil(top + ascent + descent) + 1;
@@ -807,7 +822,8 @@ float TextLayout::measure(const TextSystem& system, std::size_t from,
   // in its paragraph: up to the paragraph separators around it, not only
   // line feeds); widths do not depend on the order. Separators are not
   // measured: their carets are the one after the paragraph's text.
-  std::vector<DirectionRun> runs{{from, to, TextDirection::left_to_right}};
+  std::vector<DirectionRun> runs{
+      {.start = from, .end = to, .direction = TextDirection::left_to_right}};
   std::size_t text_end = to;
   if (segments != nullptr && paragraph != nullptr && to > from) {
     text_end = std::clamp(paragraph->end, from, to);
@@ -1024,7 +1040,7 @@ bool TextLayout::is_char(std::size_t offset, char c) const {
 void TextLayout::place_carets(const LineData& data, std::size_t from,
                               std::size_t to,
                               std::vector<float>* carets) const {
-  constexpr std::size_t none = static_cast<std::size_t>(-1);
+  constexpr auto none = static_cast<std::size_t>(-1);
   std::vector<std::size_t> starting(to - from + 1, none);
   std::vector<std::size_t> ending(to - from + 1, none);
   for (std::size_t i = 0; i < data.clusters.size(); i++) {

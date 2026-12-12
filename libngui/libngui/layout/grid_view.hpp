@@ -32,7 +32,7 @@ class LIBNGUI_EXPORT GridView : public View {
   /// Takes only a GridLayout; nullptr for others.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
-  GridLayout* grid_layout() const;
+  [[nodiscard]] GridLayout* grid_layout() const;
 };
 
 }  // namespace ngui::layout

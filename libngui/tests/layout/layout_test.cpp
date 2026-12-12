@@ -27,9 +27,11 @@ using namespace ngui;
 using namespace ngui::test;
 
 constexpr layout::Alignment centered_alignment = {
-    layout::HorizontalAlignment::center, layout::VerticalAlignment::middle};
+    .horizontal = layout::HorizontalAlignment::center,
+    .vertical = layout::VerticalAlignment::middle};
 constexpr layout::Alignment left_top_alignment = {
-    layout::HorizontalAlignment::left, layout::VerticalAlignment::top};
+    .horizontal = layout::HorizontalAlignment::left,
+    .vertical = layout::VerticalAlignment::top};
 
 // The stack layout a view got with set_layout().
 StackLayout* stack_of(View& view) {
@@ -127,8 +129,8 @@ TEST(LayoutItemTest, ExplicitSizesComposeWithBaseSizes) {
   // When
   item.set_explicit_min_size({20, layout::size_unset});
   item.set_explicit_preferred_size({layout::size_unset, 60});
-  item.set_explicit_alignment(
-      {layout::HorizontalAlignment::right, layout::VerticalAlignment::unset});
+  item.set_explicit_alignment({.horizontal = layout::HorizontalAlignment::right,
+                               .vertical = layout::VerticalAlignment::unset});
   item.align_in_frame({0, 0, 200, 200});
   const gfx::Rect aligned = item.frame();
   const gfx::Size min = item.min_size();

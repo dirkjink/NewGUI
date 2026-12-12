@@ -25,7 +25,9 @@ using namespace ngui::gfx;
 constexpr Color red = {1, 0, 0, 1};
 constexpr Color blue = {0, 0, 1, 1};
 
-Region full_clip() { return Region(IntRect{0, 0, 100, 100}); }
+Region full_clip() {
+  return Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 100, .y1 = 100});
+}
 
 std::vector<OpCode> codes_of(const DisplayList& list) {
   std::vector<OpCode> codes;
@@ -39,17 +41,19 @@ std::vector<OpCode> codes_of(const DisplayList& list) {
 // nested list, for the round-trip and rejection tests.
 DisplayListRef every_operation() {
   details::DisplayListBuilder child_builder({0, 0, 10, 10});
-  const std::uint32_t child_clip =
-      child_builder.add_clip(Region(IntRect{0, 0, 10, 10}));
+  const std::uint32_t child_clip = child_builder.add_clip(
+      Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10}));
   child_builder.fill_rect(child_clip, {1, 1, 9, 9}, Paint{.color = blue});
   const DisplayListRef child = child_builder.finish();
 
-  const std::array<GradientStop, 2> stops = {{{0, red}, {1, blue}}};
+  const std::array<GradientStop, 2> stops = {
+      {{.offset = 0, .color = red}, {.offset = 1, .color = blue}}};
   const Paint gradient = {.gradient =
                               *LinearGradient::create({0, 0}, {0, 10}, stops)};
   const std::array<Point, 3> triangle = {{{0, 0}, {10, 0}, {5, 8}}};
   const std::array<Line, 2> lines = {
-      {{{0, 0}, {10, 0}, red}, {{0, 5}, {10, 5}, blue}}};
+      {{.p0 = {0, 0}, .p1 = {10, 0}, .color = red},
+       {.p0 = {0, 5}, .p1 = {10, 5}, .color = blue}}};
   const std::array<std::uint32_t, 2> glyphs = {36, 72};
   const std::array<Point, 2> positions = {{{0, 0}, {7, 0}}};
   const std::array<std::uint32_t, 2> clusters = {0, 1};
@@ -57,25 +61,33 @@ DisplayListRef every_operation() {
   details::DisplayListBuilder builder({0, 0, 100, 100});
   const std::uint32_t full = builder.add_clip(full_clip());
   Region holed = full_clip();
-  holed.exclude(IntRect{40, 40, 60, 60});
+  holed.exclude(IntRect{.x0 = 40, .y0 = 40, .x1 = 60, .y1 = 60});
   const std::uint32_t hole = builder.add_clip(holed);
 
   builder.fill_rect(full, {0, 0, 50, 50}, gradient);
-  builder.fill_rrect(full, {{0, 0, 30, 20}, Radii::uniform(4)},
+  builder.fill_rrect(full, {.rect = {0, 0, 30, 20}, .radii = Radii::uniform(4)},
                      Paint{.color = red});
-  builder.fill_ring(full, {{0, 0, 30, 20}, Radii::uniform(4)},
-                    {{1, 1, 29, 19}, Radii::uniform(3)}, Paint{});
+  builder.fill_ring(full, {.rect = {0, 0, 30, 20}, .radii = Radii::uniform(4)},
+                    {.rect = {1, 1, 29, 19}, .radii = Radii::uniform(3)},
+                    Paint{});
   builder.fill_ellipse(hole, {10, 10, 90, 90}, Paint{.antialias = false});
   builder.fill_convex_polygon(hole, triangle, Paint{});
   builder.stroke_rect(hole, {5, 5, 95, 95}, Paint{.stroke_width = 2});
-  builder.stroke_rrect(full, {{0, 0, 30, 20}, Radii::uniform(4)}, Paint{});
+  builder.stroke_rrect(
+      full, {.rect = {0, 0, 30, 20}, .radii = Radii::uniform(4)}, Paint{});
   builder.stroke_polyline(
       full, triangle, true,
       Paint{.cap = Paint::Cap::round, .join = Paint::Join::bevel});
   builder.stroke_arc(full, {0, 0, 20, 20}, 0, 270, Paint{});
   builder.draw_lines(full, lines, 1, Paint::Cap::square);
   builder.draw_image(full, 7, {0, 0, 16, 16}, {20, 20, 36, 36}, 0.5f);
-  builder.draw_glyph_run(full, {3, 12, glyphs, positions, u8"Hi", clusters},
+  builder.draw_glyph_run(full,
+                         {.font = 3,
+                          .size_px = 12,
+                          .glyphs = glyphs,
+                          .positions = positions,
+                          .text = u8"Hi",
+                          .clusters = clusters},
                          {10, 50}, red);
   builder.draw_list(hole, child, {50, 50});
   return builder.finish();
@@ -173,12 +185,27 @@ TEST(DisplayListTest, SharesClipsAndResources) {
   // When
   const std::uint32_t a = builder.add_clip(full_clip());
   const std::uint32_t b = builder.add_clip(full_clip());
-  const std::uint32_t c = builder.add_clip(Region(IntRect{0, 0, 50, 50}));
+  const std::uint32_t c =
+      builder.add_clip(Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 50, .y1 = 50}));
   builder.draw_image(a, 9, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
   builder.draw_image(a, 4, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
   builder.draw_image(a, 9, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
-  builder.draw_glyph_run(a, {5, 10, glyph, position, {}, {}}, {0, 0}, red);
-  builder.draw_glyph_run(a, {5, 10, glyph, position, {}, {}}, {0, 0}, red);
+  builder.draw_glyph_run(a,
+                         {.font = 5,
+                          .size_px = 10,
+                          .glyphs = glyph,
+                          .positions = position,
+                          .text = {},
+                          .clusters = {}},
+                         {0, 0}, red);
+  builder.draw_glyph_run(a,
+                         {.font = 5,
+                          .size_px = 10,
+                          .glyphs = glyph,
+                          .positions = position,
+                          .text = {},
+                          .clusters = {}},
+                         {0, 0}, red);
   builder.draw_list(a, child, {0, 0});
   builder.draw_list(c, child, {1, 1});
   const DisplayListRef list = builder.finish();
@@ -275,7 +302,8 @@ TEST(DisplayListTest, UnknownOpcodesAreKept) {
   //
   // Given
   details::DisplayListBuilder builder({0, 0, 10, 10});
-  const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 10, 10}));
+  const std::uint32_t clip =
+      builder.add_clip(Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10}));
   builder.stroke_arc(clip, {0, 0, 10, 10}, 0, 90, Paint{});
   std::vector<std::byte> bytes = builder.finish()->serialize();
   // The stroke_arc operation starts behind the header and the clip (its
@@ -308,12 +336,20 @@ TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
   //
   // Given
   details::DisplayListBuilder builder({0, 0, 10, 10});
-  const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 10, 10}));
+  const std::uint32_t clip =
+      builder.add_clip(Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10}));
   const std::array<std::uint32_t, 1> glyph = {3};
   const std::array<Point, 1> position = {Point{0, 0}};
   for (const float bold : {1.53f, 2000.0f, 0.0f}) {
-    builder.draw_glyph_run(clip, {1, 10, glyph, position, {}, {}, bold}, {5, 5},
-                           red, QuarterTurn::half);
+    builder.draw_glyph_run(clip,
+                           {.font = 1,
+                            .size_px = 10,
+                            .glyphs = glyph,
+                            .positions = position,
+                            .text = {},
+                            .clusters = {},
+                            .false_bold_width = bold},
+                           {5, 5}, red, QuarterTurn::half);
   }
   const std::vector<std::byte> bytes = builder.finish()->serialize();
 
@@ -349,7 +385,8 @@ TEST(DisplayListTest, NestingDepthIsLimited) {
     DisplayListRef list = leaf.finish();
     for (int i = 0; i < levels; i++) {
       details::DisplayListBuilder builder({0, 0, 1, 1});
-      const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 1, 1}));
+      const std::uint32_t clip =
+          builder.add_clip(Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1}));
       builder.draw_list(clip, list, {0, 0});
       list = builder.finish();
     }
@@ -378,7 +415,8 @@ TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn) {
   //
   // Given
   const auto clip = [](details::DisplayListBuilder& builder) {
-    return builder.add_clip(Region(IntRect{0, 0, 1, 1}));
+    return builder.add_clip(
+        Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1}));
   };
   details::DisplayListBuilder leaf_builder({0, 0, 1, 1});
   const std::uint32_t leaf_clip = clip(leaf_builder);
@@ -440,17 +478,18 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
   // Given
   std::vector<Line> many_lines;
   for (int i = 0; i < 1024; i++) {
-    const float y = static_cast<float>(i);
+    const auto y = static_cast<float>(i);
     many_lines.push_back({{0, y}, {1, y}, red});
   }
   details::DisplayListBuilder lines_builder({0, 0, 1, 1});
-  lines_builder.draw_lines(lines_builder.add_clip(Region(IntRect{0, 0, 1, 1})),
+  lines_builder.draw_lines(lines_builder.add_clip(Region(
+                               IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1})),
                            many_lines, 1, Paint::Cap::butt);
   const DisplayListRef lines = lines_builder.finish();
 
   Region bands;
   for (int i = 0; i < 1024; i++) {
-    bands.include(IntRect{0, 2 * i, 1, 2 * i + 1});
+    bands.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 1, .y1 = 2 * i + 1});
   }
   details::DisplayListBuilder clipped_builder({0, 0, 1, 2048});
   clipped_builder.fill_rect(clipped_builder.add_clip(bands), {0, 0, 1, 2048},
@@ -459,7 +498,8 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
 
   const auto drawing = [](const DisplayListRef& child, int times) {
     details::DisplayListBuilder builder({0, 0, 1, 1});
-    const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 1, 1}));
+    const std::uint32_t clip =
+        builder.add_clip(Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1}));
     for (int i = 0; i < times; i++) {
       builder.draw_list(clip, child, {0, 0});
     }
@@ -467,12 +507,14 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
   };
 
   details::DisplayListBuilder leaf_builder({0, 0, 1, 1});
-  leaf_builder.draw_lines(leaf_builder.add_clip(Region(IntRect{0, 0, 1, 1})),
+  leaf_builder.draw_lines(leaf_builder.add_clip(Region(
+                              IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1})),
                           std::span(many_lines).first(80), 1, Paint::Cap::butt);
   DisplayListRef doubling = leaf_builder.finish();
   for (int level = 0; level < 18; level++) {
     details::DisplayListBuilder builder({0, 0, 1, 1});
-    const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 1, 1}));
+    const std::uint32_t clip =
+        builder.add_clip(Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1}));
     builder.draw_list(clip, doubling, {0, 0});
     builder.draw_list(clip, doubling, {0, 0});
     doubling = builder.finish();
@@ -531,14 +573,17 @@ TEST(DisplayListTest, ManyImagesDeserializeInLinearTime) {
   put(std::uint32_t{0});
   // one clip of one rectangle and no rounded ones
   put(std::uint32_t{1});
-  put(IntRect{0, 0, 1, 1});
+  put(IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1});
   put(std::uint32_t{0});
   for (ImageHandle image = 1; image <= count; image++) {
     put(OpCode::draw_image);
     put(std::uint16_t{0});
     put(static_cast<std::uint32_t>(sizeof(ImageRecord)));
     put(std::uint32_t{0});
-    put(ImageRecord{image, 1.0f, {0, 0, 1, 1}, {0, 0, 1, 1}});
+    put(ImageRecord{.image = image,
+                    .alpha = 1.0f,
+                    .src = {0, 0, 1, 1},
+                    .dst = {0, 0, 1, 1}});
   }
   for (ImageHandle image = 1; image <= count; image++) {
     put(image);

@@ -23,7 +23,7 @@ namespace ngui::locale {
 
 LocaleRoster* LocaleRoster::get_default() {
   // never destroyed: LIBNGUI_TRANSLATE() may be used until the end
-  static LocaleRoster* const roster = new LocaleRoster();
+  static auto* const roster = new LocaleRoster();
   return roster;
 }
 

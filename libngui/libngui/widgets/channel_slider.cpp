@@ -41,12 +41,12 @@ namespace {
 
 // Ported from Haiku's sPropertyInfo.
 const std::vector<PropertyInfoEntry> slider_properties = {
-    {"Orientation",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Horizontal (0) or vertical (1).",
-     0,
-     {TypeCode::int32}},
+    {.name = "Orientation",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Horizontal (0) or vertical (1).",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
 };
 
 constexpr float padding = 3.0;

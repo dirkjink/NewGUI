@@ -75,7 +75,7 @@ struct LIBNGUI_EXPORT PixelData {
   std::span<const std::uint8_t> bytes;
 
   /// Positive extent, a sufficient stride, enough bytes.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
 };
 
 /// The pixel layout of a CPU surface, as the CPU presenter reads it.
@@ -103,17 +103,17 @@ class LIBNGUI_EXPORT Surface {
   virtual ~Surface() = default;
 
   /// Size in device pixels.
-  virtual Size device_size() const = 0;
+  [[nodiscard]] virtual Size device_size() const = 0;
   /// Device pixels per logical pixel, > 0.
-  virtual float scale() const = 0;
+  [[nodiscard]] virtual float scale() const = 0;
   /// CPU or GPU.
-  virtual SurfaceKind kind() const = 0;
+  [[nodiscard]] virtual SurfaceKind kind() const = 0;
   /// The pixels of a CPU surface; nothing for a GPU surface or a backend that
   /// does not rasterize.
-  virtual std::optional<CpuPixels> pixels() const = 0;
+  [[nodiscard]] virtual std::optional<CpuPixels> pixels() const = 0;
 
   /// device_size() divided by scale().
-  Size logical_size() const;
+  [[nodiscard]] Size logical_size() const;
 };
 
 /// A shared surface.
@@ -146,7 +146,7 @@ class LIBNGUI_EXPORT Backend {
   virtual ~Backend() = default;
 
   /// What this backend supports.
-  virtual Caps capabilities() const = 0;
+  [[nodiscard]] virtual Caps capabilities() const = 0;
 
   /// A resource for \a pixels; 0 if it cannot be created. Thread-safe.
   virtual ImageHandle create_image(const PixelData& pixels) = 0;

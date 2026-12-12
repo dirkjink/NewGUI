@@ -62,11 +62,12 @@ TEST(SdlX11FramesTest, TheFrameTellsSdlWhatAPressDoes) {
   layout.content_offset = {5, 24};
   layout.content_size = {200, 100};
   layout.areas = {
-      {{5, 5, 18, 18}, extension::WindowFrameHit::normal},
-      {{180, 120, 210, 129}, extension::WindowFrameHit::resize_bottom_right},
-      {{0, 0, 110, 24}, extension::WindowFrameHit::move},
-      {{0, 19, 210, 24}, extension::WindowFrameHit::move},
-      {{0, 124, 210, 129}, extension::WindowFrameHit::move}};
+      {.rect = {5, 5, 18, 18}, .hit = extension::WindowFrameHit::normal},
+      {.rect = {180, 120, 210, 129},
+       .hit = extension::WindowFrameHit::resize_bottom_right},
+      {.rect = {0, 0, 110, 24}, .hit = extension::WindowFrameHit::move},
+      {.rect = {0, 19, 210, 24}, .hit = extension::WindowFrameHit::move},
+      {.rect = {0, 124, 210, 129}, .hit = extension::WindowFrameHit::move}};
 
   // When / Then
   EXPECT_EQ(platform::details::hit_of(layout, {10, 10}), SDL_HITTEST_NORMAL);
@@ -275,9 +276,9 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
   EXPECT_FALSE(sdl_shape);
   EXPECT_GE(input.size(), 2u);
   const int x = width - 2;
-  const int y = 2;
+  constexpr int y = 2;
   const bool right_top =
-      std::ranges::any_of(input, [x, y](const XRectangle& rect) {
+      std::ranges::any_of(input, [x](const XRectangle& rect) {
         return x >= rect.x && x < rect.x + rect.width && y >= rect.y &&
                y < rect.y + rect.height;
       });

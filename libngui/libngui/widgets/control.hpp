@@ -64,17 +64,17 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// Sets the label; empty for none.
   virtual void set_label(std::string_view label);
   /// The label; empty if there is none.
-  const std::string& label() const;
+  [[nodiscard]] const std::string& label() const;
 
   /// Sets the value (control_off, control_on ...).
   virtual void set_value(std::int32_t value);
   /// The value.
-  std::int32_t value() const;
+  [[nodiscard]] std::int32_t value() const;
 
   /// Enables or disables it; a disabled control is not Navigable.
   virtual void set_enabled(bool enabled);
   /// Whether it is enabled.
-  bool is_enabled() const;
+  [[nodiscard]] bool is_enabled() const;
 
   /// Sends a copy of \a message (message() by default) with "when", "source"
   /// and "be:value".
@@ -100,7 +100,8 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
                                              IconState which,
                                              bool disabled = false);
   /// One of the icon's bitmaps, nullptr if there is none.
-  const gfx::Bitmap* icon_bitmap(IconState which, bool disabled = false) const;
+  [[nodiscard]] const gfx::Bitmap* icon_bitmap(IconState which,
+                                               bool disabled = false) const;
 
   // Accessibility
 
@@ -112,9 +113,9 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
 
  protected:
   /// Inside make_focus().
-  bool is_focus_changing() const;
+  [[nodiscard]] bool is_focus_changing() const;
   /// Whether it follows the mouse.
-  bool is_tracking() const;
+  [[nodiscard]] bool is_tracking() const;
   /// Sets whether it follows the mouse.
   void set_tracking(bool state);
   /// Sets the value without drawing.

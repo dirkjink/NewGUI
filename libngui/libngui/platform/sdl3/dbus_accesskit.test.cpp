@@ -74,7 +74,7 @@ class FakeAccessibilityBus {
   FakeAccessibilityBus& operator=(const FakeAccessibilityBus&) = delete;
 
   // Whether the test's bus owns the names (the desktop's does not run).
-  bool is_owner() const { return owner_; }
+  [[nodiscard]] bool is_owner() const { return owner_; }
 
  private:
   void serve() {

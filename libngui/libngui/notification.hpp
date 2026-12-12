@@ -61,37 +61,37 @@ class LIBNGUI_EXPORT Notification {
   ~Notification();
 
   /// The signature of the application that made it, empty without one.
-  const std::string& source_signature() const;
+  [[nodiscard]] const std::string& source_signature() const;
   /// The application's name: the end of its signature
   /// ("application/x-vnd.example-mail" gives "example-mail").
-  const std::string& source_name() const;
+  [[nodiscard]] const std::string& source_name() const;
   /// How it matters.
-  NotificationType type() const;
+  [[nodiscard]] NotificationType type() const;
 
   /// The group it shows in, empty for the application's.
-  const std::string& group() const;
+  [[nodiscard]] const std::string& group() const;
   /// Sets the group.
   void set_group(std::string_view group);
   /// The headline.
-  const std::string& title() const;
+  [[nodiscard]] const std::string& title() const;
   /// Sets the headline.
   void set_title(std::string_view title);
   /// The text.
-  const std::string& content() const;
+  [[nodiscard]] const std::string& content() const;
   /// Sets the text.
   void set_content(std::string_view content);
   /// Its id: sent again with the same id, it takes the place of the one shown
   /// before (a progress, say).
-  const std::string& message_id() const;
+  [[nodiscard]] const std::string& message_id() const;
   /// Sets the id; empty for a new notification each time.
   void set_message_id(std::string_view id);
   /// How far the task has come, from 0 to 1 (type Progress).
-  float progress() const;
+  [[nodiscard]] float progress() const;
   /// Sets the progress, limited to 0 to 1.
   void set_progress(float progress);
 
   /// What a click sends to the application, nullptr for none.
-  const Message* on_click_message() const;
+  [[nodiscard]] const Message* on_click_message() const;
   /// NewGUI: a click on it sends \a message to the application
   /// (app_messenger()).
   void set_on_click_message(const Message& message);
@@ -100,7 +100,7 @@ class LIBNGUI_EXPORT Notification {
 
   /// The icon, nullptr for none (send() then shows Haiku's notification icon of
   /// the type).
-  const gfx::Bitmap* icon() const;
+  [[nodiscard]] const gfx::Bitmap* icon() const;
   /// Takes a copy of \a icon; nullptr for none. invalid_argument for an invalid
   /// bitmap.
   std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
@@ -109,7 +109,8 @@ class LIBNGUI_EXPORT Notification {
   /// as long as the system likes). not_supported without a platform that has
   /// them, or without a running application. From any thread, at any time: once
   /// the application's run() is ending, not_supported as well.
-  std::expected<void, Error> send(Clock::Time timeout = Clock::Time(-1)) const;
+  [[nodiscard]] std::expected<void, Error> send(
+      Clock::Time timeout = Clock::Time(-1)) const;
 
  private:
   NotificationType type_;

@@ -35,7 +35,7 @@ class DbusNotifications {
   std::expected<void, Error> show(const extension::NotificationSpec& spec,
                                   std::string_view desktop_entry = {});
   /// False once the connection is lost; a new instance connects anew.
-  bool is_connected() const;
+  [[nodiscard]] bool is_connected() const;
 
  private:
   struct Impl;

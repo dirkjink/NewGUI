@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/widgets/private/column_list_view_private.hpp>
 
 #include <algorithm>
@@ -99,8 +100,7 @@ void details::ColumnTitleView::draw(look::DrawContext& context) {
     }
 
     gfx::Rect title_rect = rect;
-    const auto sort = std::find(master_->sort_columns_.begin(),
-                                master_->sort_columns_.end(), column.get());
+    const auto sort = std::ranges::find(master_->sort_columns_, column.get());
     const bool sorted =
         master_->sorting_enabled_ && sort != master_->sort_columns_.end();
     const bool primary = sorted && sort == master_->sort_columns_.begin();
@@ -374,11 +374,8 @@ void details::ColumnRowView::draw(look::DrawContext& context) {
   const bool dividers = look.column_row_dividers();
 
   // the first row reaching into the bounds
-  auto first =
-      std::upper_bound(rows.begin(), rows.end(), bounds.y0,
-                       [](float value, const ColumnListView::VisibleRow& row) {
-                         return value < row.top;
-                       });
+  auto first = std::ranges::upper_bound(rows, bounds.y0, {},
+                                        &ColumnListView::VisibleRow::top);
   if (first != rows.begin()) {
     first = std::prev(first);
   }

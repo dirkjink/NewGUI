@@ -10,6 +10,7 @@
 
 #include <libngui/notification.hpp>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -135,7 +136,7 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   Driver driver(app);
   gfx::Bitmap icon(gfx::Rect{0, 0, 2, 1}, gfx::ColorSpace::rgb32);
   // B_RGB32 lies as B, G, R, unused
-  const std::uint8_t pixels[] = {0, 0, 255, 0, 128, 0, 0, 0};
+  const auto pixels = std::to_array<std::uint8_t>({0, 0, 255, 0, 128, 0, 0, 0});
   ASSERT_TRUE(
       icon.import_bits(pixels, 8, 0, gfx::ColorSpace::rgb32).has_value());
   Notification mail(NotificationType::important);

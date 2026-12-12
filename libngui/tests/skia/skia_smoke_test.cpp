@@ -7,6 +7,7 @@
 // Checks that Skia from the vcpkg port links with NewGUI's toolchains and
 // does what the Skia backend (M9) will rely on; the backend itself follows.
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
@@ -86,8 +87,8 @@ TEST(SkiaSmokeTest, EncodesPng) {
   ASSERT_TRUE(encoded);
   ASSERT_GE(data->size(), 8u);
   const auto* bytes = static_cast<const std::uint8_t*>(data->data());
-  const std::uint8_t signature[8] = {0x89, 'P',  'N',  'G',
-                                     '\r', '\n', 0x1a, '\n'};
+  const std::array<std::uint8_t, 8> signature = {0x89, 'P',  'N',  'G',
+                                                 '\r', '\n', 0x1a, '\n'};
   for (std::size_t i = 0; i < 8; i++) {
     EXPECT_EQ(bytes[i], signature[i]) << "byte " << i;
   }

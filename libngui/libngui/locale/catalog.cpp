@@ -16,6 +16,7 @@
 #include <libngui/locale/catalog.hpp>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -93,9 +94,9 @@ const char* form(const std::string& translation, std::size_t index) {
 // and in brackets.
 std::string pseudo_text(std::string_view text) {
   static constexpr std::string_view plain = "aceinosuyzACEINOSUYZ";
-  static constexpr std::string_view accented[] = {
-      "á", "ç", "é", "í", "ñ", "ó", "š", "ú", "ý", "ž",
-      "Á", "Ç", "É", "Í", "Ñ", "Ó", "Š", "Ú", "Ý", "Ž"};
+  static constexpr auto accented = std::to_array<std::string_view>(
+      {"á", "ç", "é", "í", "ñ", "ó", "š", "ú", "ý", "ž",
+       "Á", "Ç", "É", "Í", "Ñ", "Ó", "Š", "Ú", "Ý", "Ž"});
   std::string result = "[";
   std::size_t letters = 0;
   for (std::size_t i = 0; i < text.size(); i++) {

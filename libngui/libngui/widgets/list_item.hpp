@@ -44,11 +44,11 @@ class LIBNGUI_EXPORT ListItem {
   ListItem& operator=(const ListItem&) = delete;
 
   /// Its height in pixels.
-  float height() const;
+  [[nodiscard]] float height() const;
   /// Its width.
-  float width() const;
+  [[nodiscard]] float width() const;
   /// Whether it is selected.
-  bool is_selected() const;
+  [[nodiscard]] bool is_selected() const;
   /// Marks it selected (the list does it).
   void select();
   /// Marks it not selected.
@@ -57,7 +57,7 @@ class LIBNGUI_EXPORT ListItem {
   /// A disabled item cannot be selected.
   virtual void set_enabled(bool enabled);
   /// Whether it is enabled.
-  bool is_enabled() const;
+  [[nodiscard]] bool is_enabled() const;
 
   /// Its height in pixels.
   void set_height(float height);
@@ -76,11 +76,11 @@ class LIBNGUI_EXPORT ListItem {
                       const text::Font* font);
 
   /// Whether its subitems show (OutlineListView).
-  bool is_expanded() const;
+  [[nodiscard]] bool is_expanded() const;
   /// Whether its subitems show.
   void set_expanded(bool expanded);
   /// Its level in an outline.
-  std::uint32_t outline_level() const;
+  [[nodiscard]] std::uint32_t outline_level() const;
   /// Its level in an outline.
   void set_outline_level(std::uint32_t level);
 
@@ -89,11 +89,13 @@ class LIBNGUI_EXPORT ListItem {
   friend class OutlineListView;
 
   static std::uint64_t next_serial();
-  bool has_subitems() const;
-  bool is_item_visible() const;
+  [[nodiscard]] bool has_subitems() const;
+  [[nodiscard]] bool is_item_visible() const;
   void set_item_visible(bool visible);
-  float top() const { return top_; }
-  float bottom() const { return top_ + std::ceil(height_) - 1.0f; }
+  [[nodiscard]] float top() const { return top_; }
+  [[nodiscard]] float bottom() const {
+    return top_ + std::ceil(height_) - 1.0f;
+  }
   // Haiku's inclusive bottom
   void set_top(float top);
 

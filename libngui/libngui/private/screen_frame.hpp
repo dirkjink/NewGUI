@@ -35,7 +35,7 @@ inline compat::BRect screen_frame_at(gfx::Point where) {
       }
     }
   }
-  return compat::BRect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
+  return {frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1};
 }
 
 }  // namespace ngui::details

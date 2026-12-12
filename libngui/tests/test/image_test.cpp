@@ -45,10 +45,10 @@ TEST(ImageTest, PngRoundTripKeepsEveryByte) {
   // round trip would make snapshots fail or churn.
   //
   // Given
-  Image image(3, 2, {255, 255, 255, 255});
-  image.set(0, 0, {255, 0, 0, 255});
-  image.set(1, 0, {0, 0, 0, 0});
-  image.set(2, 1, {10, 200, 30, 128});
+  Image image(3, 2, {.r = 255, .g = 255, .b = 255, .a = 255});
+  image.set(0, 0, {.r = 255, .g = 0, .b = 0, .a = 255});
+  image.set(1, 0, {.r = 0, .g = 0, .b = 0, .a = 0});
+  image.set(2, 1, {.r = 10, .g = 200, .b = 30, .a = 128});
   const std::filesystem::path file =
       std::filesystem::temp_directory_path() / "ngui-image-test.png";
 
@@ -81,7 +81,7 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   // replaced; the test kit must report that, not allocate 40 GB.
   //
   // Given
-  Image tiny(2, 2, {1, 2, 3, 255});
+  Image tiny(2, 2, {.r = 1, .g = 2, .b = 3, .a = 255});
   std::vector<std::byte> png = *encode_png(tiny);
   const std::vector<std::byte> truncated(
       png.begin(), png.begin() + static_cast<std::ptrdiff_t>(png.size() / 2));
@@ -134,9 +134,17 @@ TEST(ImageTest, CpuPixelsAreUnpremultiplied) {
   put(12, 9, 9, 9, 0);
   put(16, 255, 255, 255, 255);
   const gfx::extension::CpuPixels bgra = {
-      2, 2, 12, gfx::extension::PixelFormat::bgra8_premul, bytes};
+      .width = 2,
+      .height = 2,
+      .stride = 12,
+      .format = gfx::extension::PixelFormat::bgra8_premul,
+      .bytes = bytes};
   const gfx::extension::CpuPixels rgba = {
-      2, 2, 12, gfx::extension::PixelFormat::rgba8_premul, bytes};
+      .width = 2,
+      .height = 2,
+      .stride = 12,
+      .format = gfx::extension::PixelFormat::rgba8_premul,
+      .bytes = bytes};
 
   // When
   const Image from_bgra = Image::from_cpu_pixels(bgra);

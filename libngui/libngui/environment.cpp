@@ -6,6 +6,7 @@
 
 #include <libngui/private/environment.hpp>
 
+#include <array>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
@@ -36,9 +37,9 @@ std::optional<gfx::Color> parse_hex_color(std::string_view text) {
   if (text.size() != 7 || text[0] != '#') {
     return std::nullopt;
   }
-  std::uint8_t rgb[3] = {};
-  for (int i = 0; i < 3; i++) {
-    const char* first = text.data() + 1 + static_cast<std::ptrdiff_t>(2 * i);
+  std::array<std::uint8_t, 3> rgb{};
+  for (std::size_t i = 0; i < 3; i++) {
+    const char* first = text.data() + 1 + (2 * i);
     const auto [end, error] = std::from_chars(first, first + 2, rgb[i], 16);
     if (error != std::errc() || end != first + 2) {
       return std::nullopt;

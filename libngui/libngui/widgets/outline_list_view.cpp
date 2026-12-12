@@ -26,10 +26,12 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/widgets/outline_list_view.hpp>
 
 #include <algorithm>
 #include <cstddef>
+#include <ranges>
 #include <utility>
 
 #include <libngui/interface_defs.hpp>
@@ -68,7 +70,7 @@ OutlineListView::OutlineListView(std::string_view name, ListViewType type,
                                  ViewFlags flags)
     : ListView(name, type, flags) {}
 
-OutlineListView::~OutlineListView() {}
+OutlineListView::~OutlineListView() = default;
 
 void OutlineListView::mouse_down(gfx::Point where) {
   make_focus();
@@ -299,7 +301,7 @@ std::int32_t OutlineListView::full_list_index_of(gfx::Point where) const {
 }
 
 std::int32_t OutlineListView::full_list_index_of(const ListItem* item) const {
-  const auto found = std::find(full_list_.begin(), full_list_.end(), item);
+  const auto found = std::ranges::find(full_list_, item);
   if (item == nullptr || found == full_list_.end()) {
     return -1;
   }
@@ -805,7 +807,7 @@ void OutlineListView::sort_range(std::int32_t begin, std::int32_t end,
     std::int32_t begin;
     std::int32_t end;
   };
-  std::vector<Block> ranges = {{begin, end}};
+  std::vector<Block> ranges = {{.begin = begin, .end = end}};
   std::vector<Block> blocks;
   std::vector<ListItem*> sorted;
   while (!ranges.empty()) {
@@ -820,18 +822,18 @@ void OutlineListView::sort_range(std::int32_t begin, std::int32_t end,
     }
 
     if (blocks.size() > 1) {
-      std::stable_sort(blocks.begin(), blocks.end(),
-                       [this, compare](const Block& a, const Block& b) {
-                         return compare(full_list_item_at(a.begin),
-                                        full_list_item_at(b.begin)) < 0;
-                       });
+      std::ranges::stable_sort(blocks,
+                               [this, compare](const Block& a, const Block& b) {
+                                 return compare(full_list_item_at(a.begin),
+                                                full_list_item_at(b.begin)) < 0;
+                               });
 
       sorted.clear();
       for (const Block& block : blocks) {
         sorted.insert(sorted.end(), full_list_.begin() + block.begin,
                       full_list_.begin() + block.end);
       }
-      std::copy(sorted.begin(), sorted.end(), full_list_.begin() + range.begin);
+      std::ranges::copy(sorted, full_list_.begin() + range.begin);
     }
 
     if (one_level_only) {
@@ -919,11 +921,10 @@ void OutlineListView::order_visible_items() {
     place.emplace(full_list_[i], i);
   }
 
-  std::stable_sort(list_.begin(), list_.end(),
-                   [&place](const std::unique_ptr<ListItem>& a,
-                            const std::unique_ptr<ListItem>& b) {
-                     return place.at(a.get()) < place.at(b.get());
-                   });
+  std::ranges::stable_sort(list_, [&place](const std::unique_ptr<ListItem>& a,
+                                           const std::unique_ptr<ListItem>& b) {
+    return place.at(a.get()) < place.at(b.get());
+  });
 }
 
 std::unique_ptr<ListItem> OutlineListView::take_item(
@@ -967,9 +968,8 @@ std::unique_ptr<ListItem> OutlineListView::take_item(
     return leaving->is_item_visible() ? ListView::remove_item(leaving)
                                       : take_hidden(leaving);
   };
-  for (auto sub_item = sub_items.rbegin(); sub_item != sub_items.rend();
-       sub_item++) {
-    (void)take(*sub_item);
+  for (auto sub_item : std::ranges::reverse_view(sub_items)) {
+    (void)take(sub_item);
   }
 
   std::unique_ptr<ListItem> removed = take(item);
