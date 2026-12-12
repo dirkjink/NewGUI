@@ -88,7 +88,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
       }
-      SDL_free(windows);
+      SDL_free(static_cast<void*>(windows));
       return found;
     });
     if (handle == 0) {
@@ -134,7 +134,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
                                   SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
       }
     }
-    SDL_free(windows);
+    SDL_free(static_cast<void*>(windows));
     return found;
   });
 }
@@ -394,7 +394,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
   // When
   const bool presented =
       window
-          ->present({side, side, static_cast<std::uint32_t>(side) * 4u,
+          ->present({side, side, static_cast<std::size_t>(side) * 4,
                      gfx::extension::PixelFormat::bgra8_premul, pixels},
                     all)
           .has_value();
@@ -403,7 +403,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
     SDL_Window* found = count > 0 ? windows[0] : nullptr;
-    SDL_free(windows);
+    SDL_free(static_cast<void*>(windows));
     return found == nullptr ? std::uintptr_t{0}
                             : static_cast<std::uintptr_t>(SDL_GetNumberProperty(
                                   SDL_GetWindowProperties(found),
@@ -453,7 +453,7 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
     SDL_Window* found = count > 0 ? windows[0] : nullptr;
-    SDL_free(windows);
+    SDL_free(static_cast<void*>(windows));
     return found == nullptr ? std::uintptr_t{0}
                             : static_cast<std::uintptr_t>(SDL_GetNumberProperty(
                                   SDL_GetWindowProperties(found),

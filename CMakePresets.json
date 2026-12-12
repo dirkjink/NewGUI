@@ -118,12 +118,19 @@
     },
     {
       "name": "tidy",
-      "displayName": "Debug, static, clang-tidy on every compiled file",
+      "displayName": "Debug, static, clang-tidy on every compiled file, all backends of Linux, demo and benchmarks",
       "inherits": [
         "dev"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_CLANG_TIDY": "clang-tidy"
+        "CMAKE_CXX_CLANG_TIDY": "clang-tidy",
+        "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility;bench",
+        "LIBNGUI_WITH_SKIA": "ON",
+        "LIBNGUI_WITH_BLEND2D": "ON",
+        "LIBNGUI_WITH_SDL3": "ON",
+        "LIBNGUI_WITH_ACCESSKIT": "ON",
+        "NEWGUI_BUILD_DEMO": "ON",
+        "NEWGUI_BUILD_BENCHMARKS": "ON"
       }
     },
     {

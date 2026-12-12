@@ -398,6 +398,7 @@ std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
   }
   std::unique_ptr<AccessKitBridge> bridge(
       new AccessKitBridge(std::move(target), std::move(title)));
+  // NOLINTNEXTLINE(performance-no-int-to-ptr): a number, never dereferenced
   void* handlers = reinterpret_cast<void*>(bridge->number_);
 #if defined(_WIN32)
   auto* hwnd = static_cast<HWND>(

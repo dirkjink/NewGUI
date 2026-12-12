@@ -137,7 +137,9 @@ TEST(SkiaBlendingTest, ThePresenterGetsItsFormat) {
 
   // Then: the bytes themselves (an Image would unpremultiply them, and
   // 188 at alpha 128 would come out white as well)
-  ASSERT_TRUE(pixels.has_value());
+  if (!pixels.has_value()) {
+    FAIL() << "pixels has no value";
+  }
   const std::size_t at = pixels->stride + 4;
   const auto byte = [&pixels, at](std::size_t i) {
     return static_cast<int>(pixels->bytes[at + i]);
@@ -240,7 +242,9 @@ TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
 
   // Then
   EXPECT_EQ(started, gfx::extension::Blending::linear);
-  ASSERT_TRUE(linear.has_value() && encoded.has_value());
+  if (!linear.has_value() || !encoded.has_value()) {
+    FAIL() << "the window was not shown in both blendings";
+  }
   EXPECT_NEAR(*linear, 188, 2);
   EXPECT_NEAR(*encoded, 128, 2);
   EXPECT_EQ(Application::blending(), gfx::extension::Blending::encoded);

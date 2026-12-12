@@ -213,12 +213,12 @@ struct Atoms {
 // Data larger than this goes in pieces of this size (ICCCM's INCR, which
 // a selection owner may use for any size; NewGUI: from 256 KiB, below what
 // any X server takes in one request).
-constexpr std::size_t incr_chunk = 256 * 1024;
+constexpr std::size_t incr_chunk = std::size_t{256} * 1024;
 
 // The most data of one type a drop takes, in one piece or in pieces; a
 // type with more is left out of the drop (another program must not make
 // the application allocate what it likes).
-constexpr std::size_t max_drop_data = 64 * 1024 * 1024;
+constexpr std::size_t max_drop_data = std::size_t{64} * 1024 * 1024;
 
 // A window that takes drops, and the drop it is taking.
 struct Target {
@@ -745,7 +745,7 @@ bool own_without_drops(::Window window) {
               SDL_GetWindowProperties(windows[i]),
               SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)) == window;
   }
-  SDL_free(windows);
+  SDL_free(static_cast<void*>(windows));
   return own;
 }
 
@@ -1164,6 +1164,7 @@ bool start_x11_drag(SDL_Window* window,
     return false;
   }
   std::vector<Atom> types;
+  types.reserve(drag.offered.size());
   for (const auto& [type, bytes] : drag.offered) {
     types.push_back(type);
   }

@@ -172,7 +172,7 @@ std::expected<void, Error> details::cups_print(const std::string& library,
       cups->start_document(nullptr, name.c_str(), job, job_title.c_str(),
                            "application/pdf", 1) == http_status_continue;
   // in pieces, so that a large document does not need one large request
-  constexpr std::size_t piece_size = 64 * 1024;
+  constexpr std::size_t piece_size = std::size_t{64} * 1024;
   for (std::size_t at = 0; sent && at < pdf.size(); at += piece_size) {
     const std::span<const std::byte> piece =
         pdf.subspan(at, std::min(piece_size, pdf.size() - at));

@@ -238,7 +238,9 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   EXPECT_TRUE(has("#" + std::to_string(run_id))) << text;
   EXPECT_TRUE(has("character_index: 1")) << text;
   EXPECT_TRUE(has("character_index: 3")) << text;
-  ASSERT_TRUE(selected.has_value());
+  if (!selected.has_value()) {
+    FAIL() << "selected has no value";
+  }
   EXPECT_EQ(selected->get_int32("action", 0),
             static_cast<std::int32_t>(
                 accessibility::AccessibleAction::set_text_selection));
@@ -246,7 +248,9 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   EXPECT_EQ(selected->get_int32("anchorCharacter", -2), 0);
   EXPECT_EQ(selected->get_int32("focusItem", -2), 0);
   EXPECT_EQ(selected->get_int32("focusCharacter", -2), 2);
-  ASSERT_TRUE(other.has_value());
+  if (!other.has_value()) {
+    FAIL() << "other has no value";
+  }
   EXPECT_EQ(other->get_int32("anchorItem", -2), -1);
 }
 
@@ -370,23 +374,33 @@ TEST(AccessKitBridgeTest, ActionRequestsBecomeMessages) {
   const auto scrolled = platform::details::action_message(scroll);
 
   // Then
-  ASSERT_TRUE(clicked.has_value());
+  if (!clicked.has_value()) {
+    FAIL() << "clicked has no value";
+  }
   EXPECT_EQ(clicked->what, accessibility::accessible_action);
   EXPECT_EQ(clicked->get_int64("node", 0), 8);
   EXPECT_EQ(clicked->get_int32("action", 0),
             static_cast<std::int32_t>(accessibility::AccessibleAction::click));
-  ASSERT_TRUE(numbered.has_value());
+  if (!numbered.has_value()) {
+    FAIL() << "numbered has no value";
+  }
   EXPECT_EQ(
       numbered->get_int32("action", 0),
       static_cast<std::int32_t>(accessibility::AccessibleAction::set_value));
   EXPECT_EQ(numbered->get_double("number", 0), 80.0);
-  ASSERT_TRUE(texted.has_value());
+  if (!texted.has_value()) {
+    FAIL() << "texted has no value";
+  }
   EXPECT_EQ(texted->get_string("value", ""), "Grace");
-  ASSERT_TRUE(incremented.has_value());
+  if (!incremented.has_value()) {
+    FAIL() << "incremented has no value";
+  }
   EXPECT_EQ(
       incremented->get_int32("action", 0),
       static_cast<std::int32_t>(accessibility::AccessibleAction::increment));
-  ASSERT_TRUE(expanded.has_value());
+  if (!expanded.has_value()) {
+    FAIL() << "expanded has no value";
+  }
   EXPECT_EQ(expanded->get_int32("action", 0),
             static_cast<std::int32_t>(accessibility::AccessibleAction::expand));
   EXPECT_FALSE(scrolled.has_value());

@@ -65,7 +65,7 @@ NewGUI/
 | `shared` | shared libraries: exports, functional tests |
 | `shared-msvc` | the same as DLLs with MSVC |
 | `multi` | Debug and Release in one tree |
-| `tidy` | clang-tidy on every file (CMake ≥ 3.30) |
+| `tidy` | clang-tidy on every file, all backends of Linux, demo and benchmarks (CMake ≥ 3.30) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
 | `skia`, `skia-msvc` | all backends, SDL3, AccessKit and the demo, warnings as errors |
 | `docs` | coverage with all backends, test evidence and API reference for the docs site |

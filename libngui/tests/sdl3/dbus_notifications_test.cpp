@@ -65,7 +65,7 @@ struct Call {
 
 std::string string_of(DBusMessageIter* iter) {
   const char* value = nullptr;
-  dbus_message_iter_get_basic(iter, &value);
+  dbus_message_iter_get_basic(iter, static_cast<void*>(&value));
   return value != nullptr ? value : "";
 }
 
@@ -176,7 +176,8 @@ class Server {
       dbus_message_iter_recurse(&image, &bytes);
       const unsigned char* data = nullptr;
       int length = 0;
-      dbus_message_iter_get_fixed_array(&bytes, &data, &length);
+      dbus_message_iter_get_fixed_array(&bytes, static_cast<void*>(&data),
+                                        &length);
       call.image_bytes.assign(data, data + length);
     }
   }
@@ -238,6 +239,7 @@ class Daemon {
     std::vector<std::string> arguments = {
         "dbus-daemon", "--config-file=" + config, "--nofork", "--nopidfile"};
     std::vector<char*> argv;
+    argv.reserve(arguments.size() + 1);
     for (std::string& argument : arguments) {
       argv.push_back(argument.data());
     }
@@ -419,7 +421,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   auto record = std::make_shared<LooperRecord>();
   const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
-  const Messenger looper = *started;
+  const Messenger& looper = *started;
   extension::NotificationSpec mail;
   mail.kind = extension::NotificationSpec::Kind::important;
   mail.application = "example-mail";

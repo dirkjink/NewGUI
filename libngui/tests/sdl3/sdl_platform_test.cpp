@@ -154,7 +154,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
     SDL_Window* first = count > 0 ? windows[0] : nullptr;
-    SDL_free(windows);
+    SDL_free(static_cast<void*>(windows));
     return first;
   };
   const auto pixel_at = [&](int x, int y) {
@@ -174,7 +174,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   const std::vector<std::byte> red = frame(0, 0, 255);
   const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
   ASSERT_TRUE(window
-                  ->present({width, height, width * 4u,
+                  ->present({width, height, static_cast<std::size_t>(width) * 4,
                              gfx::extension::PixelFormat::bgra8_premul, red},
                             all)
                   .has_value());
@@ -182,7 +182,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   const std::vector<std::byte> blue = frame(255, 0, 0);
   const std::array<gfx::IntRect, 1> part = {{{0, 0, 10, 10}}};
   ASSERT_TRUE(window
-                  ->present({width, height, width * 4u,
+                  ->present({width, height, static_cast<std::size_t>(width) * 4,
                              gfx::extension::PixelFormat::bgra8_premul, blue},
                             part)
                   .has_value());
@@ -235,7 +235,7 @@ TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
     SDL_Window* found = count > 0 ? windows[0] : nullptr;
-    SDL_free(windows);
+    SDL_free(static_cast<void*>(windows));
     return std::pair<bool, bool>{
         found != nullptr &&
             (SDL_GetWindowFlags(found) & SDL_WINDOW_HIDDEN) != 0,
@@ -293,7 +293,7 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
           found = windows[i];
         }
       }
-      SDL_free(windows);
+      SDL_free(static_cast<void*>(windows));
       std::array<int, 3> state{-1, -1, 0};
       if (found != nullptr) {
         SDL_GetWindowPosition(found, &state[0], &state[1]);
@@ -791,7 +791,7 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow) {
         found = windows[i];
       }
     }
-    SDL_free(windows);
+    SDL_free(static_cast<void*>(windows));
     const bool flag = found != nullptr && (SDL_GetWindowFlags(found) &
                                            SDL_WINDOW_NOT_FOCUSABLE) != 0;
     return std::pair{flag, found != nullptr && SDL_GetKeyboardFocus() == found};
@@ -900,7 +900,7 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
   }
   const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
   ASSERT_TRUE(window
-                  ->present({width, height, width * 4u,
+                  ->present({width, height, static_cast<std::size_t>(width) * 4,
                              gfx::extension::PixelFormat::bgra8_premul, red},
                             all)
                   .has_value());
@@ -911,7 +911,7 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
       if (count > 0) {
         SDL_SetWindowSize(windows[0], w, h);
       }
-      SDL_free(windows);
+      SDL_free(static_cast<void*>(windows));
       return 0;
     });
   };
@@ -926,7 +926,7 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
     SDL_Window* shown = count > 0 ? windows[0] : nullptr;
-    SDL_free(windows);
+    SDL_free(static_cast<void*>(windows));
     SDL_Surface* surface =
         shown != nullptr ? SDL_GetWindowSurface(shown) : nullptr;
     std::array<std::uint8_t, 3> left{};

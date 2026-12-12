@@ -665,8 +665,11 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
     look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
                               1};
     // the view color, as the window fills it
-    canvas.fill_rect({0, 0, size.w, size.h},
-                     gfx::Paint{.color = *box.view_color()});
+    const std::optional<gfx::Color> view_color = box.view_color();
+    if (!view_color.has_value()) {
+      FAIL() << kind << " has no view color";
+    }
+    canvas.fill_rect({0, 0, size.w, size.h}, gfx::Paint{.color = *view_color});
     box.draw(context);
     const DisplayListRef list = canvas.finish();
 
@@ -1431,7 +1434,9 @@ std::unique_ptr<gfx::Bitmap> disc_icon() {
       const float coverage =
           std::clamp(7.5f - std::sqrt(dx * dx + dy * dy), 0.0f, 1.0f);
       std::uint8_t* pixel =
-          icon->bits().data() + y * icon->bytes_per_row() + x * 4;
+          icon->bits().data() +
+          static_cast<std::ptrdiff_t>(y) * icon->bytes_per_row() +
+          static_cast<std::ptrdiff_t>(x) * 4;
       pixel[0] = 30;
       pixel[1] = 140;
       pixel[2] = 240;
@@ -1782,7 +1787,10 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
     const std::span<std::uint8_t> bits = bitmap.bits();
     for (std::int32_t y = 0; y < 32; y++) {
       for (std::int32_t x = 0; x < 32; x++) {
-        std::uint8_t* pixel = bits.data() + y * bitmap.bytes_per_row() + x * 4;
+        std::uint8_t* pixel =
+            bits.data() +
+            static_cast<std::ptrdiff_t>(y) * bitmap.bytes_per_row() +
+            static_cast<std::ptrdiff_t>(x) * 4;
         pixel[0] = 40;
         pixel[1] = static_cast<std::uint8_t>(y * 8);
         pixel[2] = static_cast<std::uint8_t>(x * 8);

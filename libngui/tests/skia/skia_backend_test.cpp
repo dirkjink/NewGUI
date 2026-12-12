@@ -363,7 +363,7 @@ TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel) {
   (void)SkiaBackend::add_to_registry(BackendRegistry::get_default());
   ngui::gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 2},
                            ngui::gfx::ColorSpace::rgba32);
-  std::uint8_t* last = bitmap.bits().data() + 171 * 4;
+  std::uint8_t* last = bitmap.bits().data() + std::size_t{171} * 4;
   last[2] = 255;
   last[3] = 255;
 
@@ -407,9 +407,12 @@ TEST(SkiaBackendTest, SurfacesAndRegistration) {
   ASSERT_NE(surface, nullptr);
   EXPECT_EQ(surface->device_size(), (Size{12, 8}));
   EXPECT_EQ(surface->scale(), 1.0f);
-  ASSERT_TRUE(surface->pixels().has_value());
-  EXPECT_EQ(surface->pixels()->width, 12);
-  EXPECT_GE(surface->pixels()->stride, 48u);
+  const auto pixels = surface->pixels();
+  if (!pixels.has_value()) {
+    FAIL() << "the surface has no pixels";
+  }
+  EXPECT_EQ(pixels->width, 12);
+  EXPECT_GE(pixels->stride, 48u);
   EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
   EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
   EXPECT_TRUE(SkiaBackend::add_to_registry(registry));

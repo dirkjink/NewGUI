@@ -507,6 +507,7 @@ void show_frame(WindowState& state) {
   }
 
   std::vector<SDL_Rect> rects;
+  rects.reserve(state.dirty.size());
   for (const gfx::IntRect& area : state.dirty) {
     rects.push_back({area.x0, area.y0, area.width(), area.height()});
   }
@@ -2413,7 +2414,7 @@ std::expected<extension::ClipboardData, Error> SdlPlatform::clipboard() const {
                           std::vector<std::byte>(bytes, bytes + size));
       SDL_free(data);
     }
-    SDL_free(mime_types);
+    SDL_free(static_cast<void*>(mime_types));
     return result;
   });
 }
