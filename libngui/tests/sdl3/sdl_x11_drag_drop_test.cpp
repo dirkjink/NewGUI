@@ -83,7 +83,7 @@ Display* open_display() {
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
       }
-      SDL_free(windows);
+      SDL_free(static_cast<void*>(windows));
       return found;
     });
     if (window == 0) {
@@ -110,7 +110,7 @@ unsigned long shown_cursor(Display* display) {
 // one piece of INCR either way).
 std::string big_png() {
   std::string png = "\x89PNG";
-  png.resize(1024 * 1024);
+  png.resize(std::size_t{1024} * 1024);
   for (std::size_t i = 4; i < png.size(); i++) {
     png[i] = static_cast<char>(i * 7 % 251);
   }
@@ -156,7 +156,7 @@ class DropWindow : public ngui::Window {
 // told to give in one piece (give_whole()).
 class Source {
  public:
-  explicit Source(Display* display, std::size_t piece = 64 * 1024)
+  explicit Source(Display* display, std::size_t piece = std::size_t{64} * 1024)
       : display_(display),
         window_(XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0,
                                     10, 10, 0, 0, 0)),
@@ -379,7 +379,7 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
       }
-      SDL_free(windows);
+      SDL_free(static_cast<void*>(windows));
       return found;
     });
     if (target == 0) {
@@ -591,13 +591,13 @@ class DropTarget {
       XEvent event;
       XNextEvent(display_, &event);
       if (event.type == ClientMessage) {
-        _Message(event.xclient);
+        handle_message(event.xclient);
       } else if (event.type == SelectionNotify) {
-        _Data(event.xselection);
+        handle_data(event.xselection);
       } else if (event.type == PropertyNotify && incremental_ &&
                  event.xproperty.state == PropertyNewValue &&
                  event.xproperty.atom == intern("TEST_DATA")) {
-        _Piece();
+        read_piece();
       }
     }
   }
@@ -612,7 +612,7 @@ class DropTarget {
   bool incremental = false;
 
  private:
-  void _Message(const XClientMessageEvent& message) {
+  void handle_message(const XClientMessageEvent& message) {
     const ::Window source = static_cast<::Window>(message.data.l[0]);
     if (message.message_type == intern("XdndEnter")) {
       source_ = source;
@@ -646,11 +646,11 @@ class DropTarget {
     } else if (message.message_type == intern("XdndDrop")) {
       dropped = true;
       time_ = static_cast<Time>(message.data.l[2]);
-      _Ask("UTF8_STRING");
+      ask("UTF8_STRING");
     }
   }
 
-  void _Data(const XSelectionEvent& selection) {
+  void handle_data(const XSelectionEvent& selection) {
     std::string bytes;
     if (selection.property != None) {
       Atom type = None;
@@ -677,7 +677,7 @@ class DropTarget {
     }
     if (selection.target == intern("UTF8_STRING")) {
       text = bytes;
-      _Ask("image/png");
+      ask("image/png");
       return;
     }
     png = bytes;
@@ -687,14 +687,14 @@ class DropTarget {
   }
 
   // A piece of the PNG coming in pieces; the empty one ends it.
-  void _Piece() {
+  void read_piece() {
     Atom type = None;
     int format = 0;
     unsigned long count = 0;
     unsigned long after = 0;
     unsigned char* data = nullptr;
     if (XGetWindowProperty(display_, window_, intern("TEST_DATA"), 0,
-                           1024 * 1024, True, AnyPropertyType, &type, &format,
+                           1024L * 1024, True, AnyPropertyType, &type, &format,
                            &count, &after, &data) == Success &&
         data != nullptr) {
       png.append(reinterpret_cast<const char*>(data), count);
@@ -711,7 +711,7 @@ class DropTarget {
     finished = true;
   }
 
-  void _Ask(const char* type) {
+  void ask(const char* type) {
     (void)XConvertSelection(display_, intern("XdndSelection"), intern(type),
                             intern("TEST_DATA"), window_, time_);
     (void)XFlush(display_);
@@ -800,7 +800,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
       }
-      SDL_free(windows);
+      SDL_free(static_cast<void*>(windows));
       return found;
     });
     if (window == 0) {
@@ -1208,7 +1208,7 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
           (void)XFlush(connection);
         }
       }
-      SDL_free(windows);
+      SDL_free(static_cast<void*>(windows));
     });
   }
 
@@ -1247,7 +1247,7 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
-  Source source(display, 1024 * 1024);
+  Source source(display, std::size_t{1024} * 1024);
   source.give_whole("application/x-large");
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
