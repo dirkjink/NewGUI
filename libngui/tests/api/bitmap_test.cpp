@@ -45,7 +45,7 @@ TEST(BitmapTest, RowsArePaddedToFourBytes) {
   // 5, 2) padded to four (20, 16, 12, 8, 4), all pixels zero. Bounds are
   // rounded up to whole pixels (11 wide) and keep their origin. A larger
   // row length given is used. The others fail init_check() with
-  // InvalidArgument and have no bits.
+  // invalid_argument and have no bits.
   // Why it matters: Code that fills bitmaps row by row relies on Haiku's
   // row lengths.
   //
@@ -83,7 +83,7 @@ TEST(BitmapTest, RowsArePaddedToFourBytes) {
   for (const gfx::Bitmap* bad : {&empty, &none, &narrow, &huge}) {
     EXPECT_FALSE(bad->is_valid());
     ASSERT_FALSE(bad->init_check().has_value());
-    EXPECT_EQ(bad->init_check().error().code, ErrorCode::InvalidArgument);
+    EXPECT_EQ(bad->init_check().error().code, ErrorCode::invalid_argument);
     EXPECT_EQ(bad->bits_length(), 0u);
     EXPECT_EQ(bad->image(), 0u);
   }
@@ -169,7 +169,7 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
   // The parts outside either are clipped, so (−1, 0) starts the source
   // one pixel further in. Raw rows go to the second row; short data fills
   // what it has. Other bounds, a negative size or row length and an
-  // offset beyond the bits fail with InvalidArgument.
+  // offset beyond the bits fail with invalid_argument.
   // Why it matters: Images are composed of parts; clipping must keep
   // every write inside the bitmap.
   //
@@ -232,7 +232,7 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
 TEST(BitmapTest, SizesBeyondInt32AreRefused) {
   // What is tested: import_bits() with a part of 2^31 × 1 and of 1 × 2^31
   // pixels, and of 2^31 − 128 × 1 (the float below 2^31).
-  // Success criteria: 2^31 is InvalidArgument as "bad size"; the size just
+  // Success criteria: 2^31 is invalid_argument as "bad size"; the size just
   // below is clipped to the bitmap and succeeds.
   // Why it matters: float(INT_MAX) is 2^31, so a check against it let
   // 2^31 through to a cast to int32, which is undefined.
@@ -251,7 +251,7 @@ TEST(BitmapTest, SizesBeyondInt32AreRefused) {
 
   // Then
   ASSERT_FALSE(wide.has_value());
-  EXPECT_EQ(wide.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(wide.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(wide.error().message, "bad size");
   ASSERT_FALSE(tall.has_value());
   EXPECT_EQ(tall.error().message, "bad size");

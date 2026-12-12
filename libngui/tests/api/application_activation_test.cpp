@@ -5,9 +5,9 @@
  */
 
 // What the application learns about itself: whether it is active
-// (AppActivated(), Haiku's B_APP_ACTIVATED), its windows by index
-// (WindowAt()), what identifies it (GetAppInfo()) and which files it is to
-// open (RefsReceived(), Haiku's B_REFS_RECEIVED).
+// (app_activated(), Haiku's B_APP_ACTIVATED), its windows by index
+// (window_at()), what identifies it (get_app_info()) and which files it is to
+// open (refs_received(), Haiku's B_REFS_RECEIVED).
 
 #include <chrono>
 #include <memory>
@@ -35,19 +35,19 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-// An application that keeps what AppActivated() was told, and the thread
+// An application that keeps what app_activated() was told, and the thread
 // it was told on.
-class ActivationApp : public BApplication {
+class ActivationApp : public Application {
  public:
-  ActivationApp() : BApplication("application/x-vnd.ngui-activation-test") {}
+  ActivationApp() : Application("application/x-vnd.ngui-activation-test") {}
 
-  void AppActivated(bool active) override {
+  void app_activated(bool active) override {
     std::scoped_lock lock(fLock);
     fCalls.push_back(active);
     fThread = std::this_thread::get_id();
   }
 
-  // What AppActivated() was told since the last call, oldest first.
+  // What app_activated() was told since the last call, oldest first.
   std::vector<bool> TakeCalls() {
     std::scoped_lock lock(fLock);
     return std::exchange(fCalls, {});
@@ -65,12 +65,12 @@ class ActivationApp : public BApplication {
 };
 
 // A shown window titled \a title, running.
-BMessenger ShowWindow(const char* title, float left) {
+Messenger ShowWindow(const char* title, float left) {
   auto window = std::make_unique<BWindow>(gfx::Rect{left, 100, left + 100, 200},
                                           title, BWindowLook::Titled);
   (void)window->UseBackend(std::make_unique<PixelBackend>());
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
 TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
@@ -78,7 +78,7 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   // platform: none active, then one activated, then the other, then the
   // user switching to another application (deactivate_all()), then the
   // first window activated again and closed while active.
-  // Success criteria: AppActivated() is told true, false, true, false, on
+  // Success criteria: app_activated() is told true, false, true, false, on
   // the application's thread: once each time the focus enters the
   // application's windows or leaves them, not when it moves from one of
   // its windows to the other.
@@ -91,8 +91,8 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   ActivationApp app;
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
-  const BMessenger one = ShowWindow("One", 0);
-  const BMessenger two = ShowWindow("Two", 200);
+  const Messenger one = ShowWindow("One", 0);
+  const Messenger two = ShowWindow("Two", 200);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   driver.platform().deactivate_all();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -114,8 +114,8 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   const std::vector<bool> afterLeaving = app.TakeCalls();
   driver.window("One").platform_window()->activate();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(one.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(one.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(one.send_message(quit_requested).has_value());
+  ASSERT_TRUE(one.wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<bool> afterClosing = app.TakeCalls();
 
@@ -123,16 +123,16 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   EXPECT_EQ(afterMove, std::vector<bool>{true});
   EXPECT_EQ(afterLeaving, std::vector<bool>{false});
   EXPECT_EQ(afterClosing, (std::vector<bool>{true, false}));
-  EXPECT_EQ(app.CalledOn(), app.Thread());
-  (void)two.SendMessage(kQuitRequested);
-  (void)two.WaitForLooperQuit(5s);
+  EXPECT_EQ(app.CalledOn(), app.thread());
+  (void)two.send_message(quit_requested);
+  (void)two.wait_for_looper_quit(5s);
 }
 
 TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
-  // What is tested: WindowAt() of a running application with two windows,
-  // at 0, 1, 2 and -1; GetAppInfo().
-  // Success criteria: WindowAt() gives the windows in the order they were
-  // made (as Windows()), an invalid messenger outside; the info has the
+  // What is tested: window_at() of a running application with two windows,
+  // at 0, 1, 2 and -1; get_app_info().
+  // Success criteria: window_at() gives the windows in the order they were
+  // made (as windows()), an invalid messenger outside; the info has the
   // signature, this process's id (positive), the application's thread and
   // the test executable.
   // Why it matters: Haiku's code walks its windows with WindowAt() and
@@ -143,44 +143,44 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
   ActivationApp app;
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
-  const BMessenger one = ShowWindow("One", 0);
-  const BMessenger two = ShowWindow("Two", 200);
+  const Messenger one = ShowWindow("One", 0);
+  const Messenger two = ShowWindow("Two", 200);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
-  const BMessenger at0 = app.WindowAt(0);
-  const BMessenger at1 = app.WindowAt(1);
-  const BMessenger at2 = app.WindowAt(2);
-  const BMessenger atMinus = app.WindowAt(-1);
-  const BAppInfo info = app.GetAppInfo();
+  const Messenger at0 = app.window_at(0);
+  const Messenger at1 = app.window_at(1);
+  const Messenger at2 = app.window_at(2);
+  const Messenger atMinus = app.window_at(-1);
+  const AppInfo info = app.get_app_info();
 
   // Then
   EXPECT_TRUE(at0 == one);
   EXPECT_TRUE(at1 == two);
-  EXPECT_FALSE(at2.IsValid());
-  EXPECT_FALSE(atMinus.IsValid());
+  EXPECT_FALSE(at2.is_valid());
+  EXPECT_FALSE(atMinus.is_valid());
   EXPECT_EQ(info.signature, "application/x-vnd.ngui-activation-test");
   EXPECT_GT(info.process, 0);
-  EXPECT_EQ(info.thread, app.Thread());
+  EXPECT_EQ(info.thread, app.thread());
   EXPECT_NE(info.thread, std::thread::id());
   EXPECT_NE(info.executable.filename().string().find("libngui-tests.api"),
             std::string::npos)
       << info.executable;
-  (void)one.SendMessage(kQuitRequested);
-  (void)one.WaitForLooperQuit(5s);
-  (void)two.SendMessage(kQuitRequested);
-  (void)two.WaitForLooperQuit(5s);
+  (void)one.send_message(quit_requested);
+  (void)one.wait_for_looper_quit(5s);
+  (void)two.send_message(quit_requested);
+  (void)two.wait_for_looper_quit(5s);
 }
 
-// An application that keeps the paths each RefsReceived() was given.
-class RefsApp : public BApplication {
+// An application that keeps the paths each refs_received() was given.
+class RefsApp : public Application {
  public:
-  RefsApp() : BApplication("application/x-vnd.ngui-refs-test") {}
+  RefsApp() : Application("application/x-vnd.ngui-refs-test") {}
 
-  void RefsReceived(BMessage* message) override {
+  void refs_received(Message* message) override {
     std::scoped_lock lock(fLock);
     fCalls.push_back(
-        message->FindStrings("paths").value_or(std::vector<std::string>{}));
+        message->find_strings("paths").value_or(std::vector<std::string>{}));
   }
 
   std::vector<std::vector<std::string>> Calls() {
@@ -196,14 +196,14 @@ class RefsApp : public BApplication {
 TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   // What is tested: A drop without a window, as SDL reports files the
   // system gives the application (macOS: the Finder, the Dock icon):
-  // kDropBegin, two kDropFile, kDropComplete to the application; a
-  // kDropComplete without files (a drag that left); kRefsReceived as a
+  // drop_begin, two drop_file, drop_complete to the application; a
+  // drop_complete without files (a drag that left); refs_received as a
   // file panel sends it.
-  // Success criteria: RefsReceived() is called twice: with both paths in
+  // Success criteria: refs_received() is called twice: with both paths in
   // their order, then with the panel's path; the drop without files calls
   // nothing.
   // Why it matters: Haiku's applications open documents in
-  // RefsReceived(); on macOS that is how double-clicked documents arrive.
+  // refs_received(); on macOS that is how double-clicked documents arrive.
   //
   // Given
   TestEnvironment environment;
@@ -211,23 +211,24 @@ TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
   const auto file = [](std::string_view path) {
-    BMessage message(kDropFile);
-    (void)message.AddString("path", path);
+    Message message(drop_file);
+    (void)message.add_string("path", path);
     return message;
   };
-  BMessage panel(kRefsReceived);
-  (void)panel.AddString("paths", "/home/user/c.txt");
+  Message panel(refs_received);
+  (void)panel.add_string("paths", "/home/user/c.txt");
 
   // When
-  ASSERT_TRUE(AppMessenger().SendMessage(kDropBegin).has_value());
-  ASSERT_TRUE(AppMessenger().SendMessage(file("/home/user/a.txt")).has_value());
+  ASSERT_TRUE(app_messenger().send_message(drop_begin).has_value());
   ASSERT_TRUE(
-      AppMessenger().SendMessage(file("/home/user/b b.txt")).has_value());
-  ASSERT_TRUE(AppMessenger().SendMessage(kDropComplete).has_value());
+      app_messenger().send_message(file("/home/user/a.txt")).has_value());
+  ASSERT_TRUE(
+      app_messenger().send_message(file("/home/user/b b.txt")).has_value());
+  ASSERT_TRUE(app_messenger().send_message(drop_complete).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(AppMessenger().SendMessage(kDropBegin).has_value());
-  ASSERT_TRUE(AppMessenger().SendMessage(kDropComplete).has_value());
-  ASSERT_TRUE(AppMessenger().SendMessage(panel).has_value());
+  ASSERT_TRUE(app_messenger().send_message(drop_begin).has_value());
+  ASSERT_TRUE(app_messenger().send_message(drop_complete).has_value());
+  ASSERT_TRUE(app_messenger().send_message(panel).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto calls = app.Calls();
 

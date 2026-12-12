@@ -65,7 +65,7 @@ TEST(ImageRegistryTest, PixelDataIsChecked) {
                     1, 3, std::numeric_limits<std::size_t>::max() / 2, bytes})
                    .is_valid());
   EXPECT_EQ(registry.add({0, 1, 0, bytes}).error().code,
-            ngui::ErrorCode::InvalidArgument);
+            ngui::ErrorCode::invalid_argument);
 }
 
 TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {

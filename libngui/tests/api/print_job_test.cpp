@@ -55,7 +55,7 @@ class RecordingService : public print::PrintService {
       std::string_view jobName, std::span<const print::PrintPage> pages,
       const print::PrintSettings& settings) override {
     if (settings.printer == "Lab") {
-      return Failure(ErrorCode::IoError, "the lab printer is jammed");
+      return failure(ErrorCode::io_error, "the lab printer is jammed");
     }
     name = std::string(jobName);
     printed.assign(pages.begin(), pages.end());
@@ -171,7 +171,7 @@ class PrintSpy : public BView {
 
   void Draw(look::DrawContext&) override {
     const std::scoped_lock lock(sLogLock);
-    fLog->push_back((IsPrinting() ? "P" : "S") + std::string(Name()));
+    fLog->push_back((IsPrinting() ? "P" : "S") + std::string(name()));
   }
 
   static std::mutex sLogLock;
@@ -183,14 +183,14 @@ class PrintSpy : public BView {
 std::mutex PrintSpy::sLogLock;
 
 // A window of 120 × 80 with a view, on the pixel backend.
-BMessenger OpenWindow() {
+Messenger OpenWindow() {
   auto window = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Print",
                                           BWindowLook::Titled);
   (void)window->UseBackend(std::make_unique<PixelBackend>());
   window->AddChild(std::make_unique<BView>(
       gfx::Rect{10, 20, 60, 50}, "inner", kFollowLeftTop, BViewFlag::WillDraw));
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
 TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
@@ -207,7 +207,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-print-test");
+  Application app("application/x-vnd.ngui-print-test");
   Driver driver(app);
   const auto log = std::make_shared<std::vector<std::string>>();
   auto made = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Spy",
@@ -218,7 +218,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   outer->AddChild(
       std::make_unique<PrintSpy>(gfx::Rect{5, 5, 25, 25}, "inner", log));
   made->Show();
-  const BMessenger window = *BLooper::Run(std::move(made));
+  const Messenger window = *Looper::run(std::move(made));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   RecordingService service;
   const ScopedService installed(&service);
@@ -250,8 +250,8 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
     redrawn = *log;
   }
   (void)job.commit_job();
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -275,9 +275,9 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-print-test");
+  Application app("application/x-vnd.ngui-print-test");
   Driver driver(app);
-  const BMessenger window = OpenWindow();
+  const Messenger window = OpenWindow();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   RecordingService service;
   const ScopedService installed(&service);
@@ -286,8 +286,8 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
 
   // When
   ASSERT_TRUE(job.begin_job().has_value());
-  std::expected<void, Error> drawn = Failure(ErrorCode::NotFound);
-  std::expected<gfx::Bitmap, Error> shot = Failure(ErrorCode::NotFound);
+  std::expected<void, Error> drawn = failure(ErrorCode::not_found);
+  std::expected<gfx::Bitmap, Error> shot = failure(ErrorCode::not_found);
   (void)driver.window("Print").find("inner").run([&](BView& view) {
     drawn = job.draw_view(&view, {5, 5, 45, 25}, {0, 0});
     BSnapshotOptions part;
@@ -296,8 +296,8 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
     shot = view.Snapshot(part);
   });
   const auto committed = job.commit_job();
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -323,10 +323,10 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
   // does not have, drawing before begin_job(), a view without a window, an
   // empty area, committing without pages, a canceled job, a printer that
   // fails; the default papers.
-  // Success criteria: Without a service begin_job() is NotSupported; the
-  // unknown printer NotFound; drawing before the job, without a window or
+  // Success criteria: Without a service begin_job() is not_supported; the
+  // unknown printer not_found; drawing before the job, without a window or
   // an area, and committing without pages or after cancel_job()
-  // InvalidArgument; the service's IoError comes back from commit_job().
+  // invalid_argument; the service's io_error comes back from commit_job().
   // A4 is 595.3 × 841.9 points and the first of the standard papers.
   // Why it matters: A program must learn why nothing was printed instead
   // of waiting for paper.
@@ -339,7 +339,7 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
   // When / Then
   const auto withoutService = job.begin_job();
   ASSERT_FALSE(withoutService.has_value());
-  EXPECT_EQ(withoutService.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(withoutService.error().code, ErrorCode::not_supported);
 
   RecordingService service;
   const ScopedService installed(&service);
@@ -348,20 +348,20 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
   job.set_settings(settings);
   const auto unknown = job.begin_job();
   ASSERT_FALSE(unknown.has_value());
-  EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
 
   settings.printer = "Lab";
   job.set_settings(settings);
   const auto early = job.draw_list(square, {0, 0, 100, 50}, {0, 0});
   ASSERT_FALSE(early.has_value());
-  EXPECT_EQ(early.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(early.error().code, ErrorCode::invalid_argument);
   ASSERT_TRUE(job.begin_job().has_value());
   const auto noWindow = job.draw_view(&loose, {0, 0, 10, 10}, {0, 0});
   const auto noArea = job.draw_list(square, {0, 0, 0, 50}, {0, 0});
   const auto noPages = job.commit_job();
   for (const auto* wrong : {&early, &noWindow, &noArea, &noPages}) {
     ASSERT_FALSE(wrong->has_value());
-    EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
+    EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
   }
 
   ASSERT_TRUE(job.begin_job().has_value());
@@ -370,13 +370,13 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
   EXPECT_FALSE(job.can_continue());
   const auto canceled = job.commit_job();
   ASSERT_FALSE(canceled.has_value());
-  EXPECT_EQ(canceled.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(canceled.error().code, ErrorCode::invalid_argument);
 
   ASSERT_TRUE(job.begin_job().has_value());
   ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {0, 0}).has_value());
   const auto jammed = job.commit_job();
   ASSERT_FALSE(jammed.has_value());
-  EXPECT_EQ(jammed.error().code, ErrorCode::IoError);
+  EXPECT_EQ(jammed.error().code, ErrorCode::io_error);
 
   const print::Paper a4 = print::Paper::a4();
   EXPECT_NEAR(a4.size.w, 595.28f, 0.01f);
@@ -393,7 +393,7 @@ void choose(const ViewRef& field, std::int32_t index) {
     widgets::MenuItem* item =
         static_cast<widgets::MenuField&>(view).menu()->item_at(index);
     item->set_marked(true);
-    (void)item->Invoke();
+    (void)item->invoke();
   });
 }
 
@@ -421,7 +421,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-page-setup-test");
+  Application app("application/x-vnd.ngui-page-setup-test");
   Driver driver(app);
   print::PrintJob job("Setup");
   std::atomic<int> accepted = 0;
@@ -455,8 +455,8 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   const auto closing = job.config_page(count);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(closing.has_value());
-  (void)closing->SendMessage(kQuitRequested);
-  ASSERT_TRUE(closing->WaitForLooperQuit(5s).has_value());
+  (void)closing->send_message(quit_requested);
+  ASSERT_TRUE(closing->wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool gone = !driver.window("Page setup").is_valid();
   text::TextSystem::set_default(nullptr);
@@ -486,7 +486,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   // printer enables the file, "Pages" the range. After Print the job's
   // settings are the PDF printer, the file, 3 copies, pages 2 to 4, and
   // the callback gets true. Without a service config_job() is
-  // NotSupported.
+  // not_supported.
   // Why it matters: The print panel is where a user picks the printer and
   // what to print (Haiku's ConfigJob()); the program prints what it
   // reports.
@@ -495,7 +495,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-print-panel-test");
+  Application app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
   print::PrintJob job("Panel");
   const auto withoutService = job.config_job();
@@ -535,7 +535,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
 
   // Then
   ASSERT_FALSE(withoutService.has_value());
-  EXPECT_EQ(withoutService.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(withoutService.error().code, ErrorCode::not_supported);
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
   EXPECT_EQ(firstPrinter, "Office");
   EXPECT_FALSE(fileAtFirst);
@@ -568,7 +568,7 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-print-panel-test");
+  Application app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
   RecordingService service;
   const ScopedService installed(&service);

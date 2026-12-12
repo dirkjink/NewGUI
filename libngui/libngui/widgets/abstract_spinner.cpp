@@ -67,7 +67,7 @@ look::Insets margin_of(const look::ControlLook& look) {
 constexpr gfx::Rect no_frame = {0, 0, -1, -1};
 
 // A button's repetition while it stays pressed (Haiku: 'rept' every 200 ms).
-constexpr std::uint32_t msg_repeat = FourCharCode("rept");
+constexpr std::uint32_t msg_repeat = four_char_code("rept");
 constexpr Clock::Time repeat_rate = std::chrono::milliseconds(200);
 
 bool is_valid_frame(const gfx::Rect& frame) {
@@ -75,25 +75,25 @@ bool is_valid_frame(const gfx::Rect& frame) {
 }
 
 // Ported from Haiku's sProperties ("Message" left out, see the header).
-const std::vector<BPropertyInfoEntry> spinner_properties = {
+const std::vector<PropertyInfoEntry> spinner_properties = {
     {"Align",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The alignment of the spinner label.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"ButtonStyle",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The style of the spinner buttons.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"Divider",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The divider position of the spinner.",
      0,
-     {BTypeCode::Float}},
+     {TypeCode::float32}},
 };
 
 enum class SpinnerDirection : std::uint8_t { increment, decrement };
@@ -272,23 +272,23 @@ class AbstractSpinner::Button : public BView {
                                                         : parent_->decrement();
       Invalidate();
       SetMouseEventMask(BEventMask::Pointer);
-      repeater_ = std::make_unique<BMessageRunner>(
-          BMessenger(this), BMessage(msg_repeat), repeat_rate);
+      repeater_ = std::make_unique<MessageRunner>(
+          Messenger(this), Message(msg_repeat), repeat_rate);
     }
 
     BView::MouseDown(where);
   }
 
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* message) override {
+                  const Message* message) override {
     switch (transit) {
       case BMouseTransit::Entered:
       case BMouseTransit::Inside: {
         // NewGUI: the buttons of the message being handled (Haiku:
         // GetMouse())
         std::int32_t buttons = 0;
-        if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
-          buttons = Window()->CurrentMessage()->GetInt32("buttons", 0);
+        if (Window() != nullptr && Window()->current_message() != nullptr) {
+          buttons = Window()->current_message()->get_int32("buttons", 0);
         }
         const bool over = Bounds().contains(where) && buttons == 0;
         if (over != is_mouse_over_) {
@@ -316,7 +316,7 @@ class AbstractSpinner::Button : public BView {
     BView::MouseUp(where);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     switch (message->what) {
       case msg_repeat: {
         if (is_mouse_down_ && repeater_ != nullptr && parent_ != nullptr) {
@@ -329,7 +329,7 @@ class AbstractSpinner::Button : public BView {
       }
 
       default:
-        BView::MessageReceived(message);
+        BView::message_received(message);
     }
   }
 
@@ -351,7 +351,7 @@ class AbstractSpinner::Button : public BView {
   bool is_enabled_ = true;
   bool is_mouse_down_ = false;
   bool is_mouse_over_ = false;
-  std::unique_ptr<BMessageRunner> repeater_;
+  std::unique_ptr<MessageRunner> repeater_;
 };
 
 // #pragma mark - Field
@@ -384,12 +384,12 @@ class AbstractSpinner::Field : public TextView {
     // NewGUI: the modifiers of the message being handled (Haiku:
     // modifiers())
     std::int32_t modifiers = 0;
-    if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
-      modifiers = Window()->CurrentMessage()->GetInt32("modifiers", 0);
+    if (Window() != nullptr && Window()->current_message() != nullptr) {
+      modifiers = Window()->current_message()->get_int32("modifiers", 0);
     }
     const bool control =
-        BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers))
-            .Has(BModifier::Control);
+        BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
+            .has(BModifier::Control);
 
     switch (bytes[0]) {
       case keys::kEnter:
@@ -614,7 +614,7 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
 
 AbstractSpinner::AbstractSpinner(gfx::Rect frame, std::string_view name,
                                  std::string_view label,
-                                 std::unique_ptr<BMessage> message,
+                                 std::unique_ptr<Message> message,
                                  BResizingMode resizing_mode, BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode,
               flags | BViewFlag::WillDraw | BViewFlag::FrameEvents) {
@@ -622,7 +622,7 @@ AbstractSpinner::AbstractSpinner(gfx::Rect frame, std::string_view name,
 }
 
 AbstractSpinner::AbstractSpinner(std::string_view name, std::string_view label,
-                                 std::unique_ptr<BMessage> message,
+                                 std::unique_ptr<Message> message,
                                  BViewFlags flags)
     : Control(name, label, std::move(message),
               flags | BViewFlag::WillDraw | BViewFlag::FrameEvents) {
@@ -640,33 +640,33 @@ AbstractSpinner::~AbstractSpinner() {
   }
 }
 
-std::expected<void, Error> AbstractSpinner::GetSupportedSuites(
-    BMessage* message) {
+std::expected<void, Error> AbstractSpinner::get_supported_suites(
+    Message* message) {
   if (message == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
-  if (auto added = message->AddString("suites", "suite/vnd.Haiku-spinner");
+  if (auto added = message->add_string("suites", "suite/vnd.Haiku-spinner");
       !added) {
     return added;
   }
-  if (auto added = message->AddMessage(
-          "messages", BPropertyInfo(spinner_properties).ToMessage());
+  if (auto added = message->add_message(
+          "messages", PropertyInfo(spinner_properties).to_message());
       !added) {
     return added;
   }
-  return Control::GetSupportedSuites(message);
+  return Control::get_supported_suites(message);
 }
 
-BHandler* AbstractSpinner::ResolveSpecifier(BMessage* message,
+Handler* AbstractSpinner::resolve_specifier(Message* message,
                                             std::int32_t index,
-                                            const BMessage& specifier,
+                                            const Message& specifier,
                                             std::uint32_t form,
                                             std::string_view property) {
-  if (BPropertyInfo(spinner_properties)
-          .FindMatch(*message, 0, form, property) >= 0) {
+  if (PropertyInfo(spinner_properties)
+          .find_match(*message, 0, form, property) >= 0) {
     return this;
   }
-  return Control::ResolveSpecifier(message, index, specifier, form, property);
+  return Control::resolve_specifier(message, index, specifier, form, property);
 }
 
 void AbstractSpinner::AttachedToWindow() {
@@ -700,34 +700,34 @@ void AbstractSpinner::value_changed() {
   // hook method - does nothing
 }
 
-void AbstractSpinner::MessageReceived(BMessage* message) {
-  if (message->what == kColorsUpdated) {
+void AbstractSpinner::message_received(Message* message) {
+  if (message->what == colors_updated) {
     update_text_view_colors(is_enabled());
   }
 
-  if ((message->what == kGetProperty || message->what == kSetProperty) &&
-      message->HasSpecifiers()) {
-    const auto specifier = message->GetCurrentSpecifier();
+  if ((message->what == get_property || message->what == set_property) &&
+      message->has_specifiers()) {
+    const auto specifier = message->get_current_specifier();
     if (specifier.has_value()) {
-      const bool get = message->what == kGetProperty;
-      BMessage reply(kReply);
+      const bool get = message->what == get_property;
+      Message reply(ngui::reply);
       std::optional<std::expected<void, Error>> result;
       if (specifier->property == "Align") {
         if (get) {
           result =
-              reply.AddInt32("result", static_cast<std::int32_t>(alignment_));
-        } else if (const auto align = message->FindInt32("data")) {
+              reply.add_int32("result", static_cast<std::int32_t>(alignment_));
+        } else if (const auto align = message->find_int32("data")) {
           set_alignment(static_cast<BHorizontalAlignment>(*align));
           result = std::expected<void, Error>();
         }
       } else if (specifier->property == "ButtonStyle") {
         if (get) {
-          result = reply.AddInt32("result",
-                                  static_cast<std::int32_t>(button_style_));
-        } else if (const auto style = message->FindInt32("data")) {
+          result = reply.add_int32("result",
+                                   static_cast<std::int32_t>(button_style_));
+        } else if (const auto style = message->find_int32("data")) {
           if (*style < 0 || *style > static_cast<std::int32_t>(
                                          SpinnerButtonStyle::plus_minus)) {
-            result = Failure(ErrorCode::OutOfRange, "no such button style");
+            result = failure(ErrorCode::out_of_range, "no such button style");
           } else {
             set_button_style(static_cast<SpinnerButtonStyle>(*style));
             result = std::expected<void, Error>();
@@ -735,20 +735,21 @@ void AbstractSpinner::MessageReceived(BMessage* message) {
         }
       } else if (specifier->property == "Divider") {
         if (get) {
-          result = reply.AddFloat("result", divider_);
-        } else if (const auto divider = message->FindFloat("data")) {
+          result = reply.add_float("result", divider_);
+        } else if (const auto divider = message->find_float("data")) {
           set_divider(*divider);
           result = std::expected<void, Error>();
         }
       }
       if (result.has_value()) {
-        detail::SendScriptingReply(*message, std::move(reply), *result);
+        ngui::details::send_scripting_reply(*message, std::move(reply),
+                                            *result);
         return;
       }
     }
   }
 
-  Control::MessageReceived(message);
+  Control::message_received(message);
 }
 
 void AbstractSpinner::MakeFocus(bool focus) { text_view_->MakeFocus(focus); }
@@ -804,7 +805,7 @@ void AbstractSpinner::set_divider(float position) {
 
   divider_ = position;
 
-  if (Flags().Has(BViewFlag::SupportsLayout)) {
+  if (Flags().has(BViewFlag::SupportsLayout)) {
     // We should never get here, since layout support means, we also
     // layout the divider, and don't use this method at all.
     Relayout();
@@ -826,8 +827,8 @@ void AbstractSpinner::set_enabled(bool enable) {
   if (enable) {
     flags |= BViewFlag::Navigable;
   } else {
-    flags = BViewFlags::FromRaw(flags.Raw() &
-                                ~BViewFlags(BViewFlag::Navigable).Raw());
+    flags = BViewFlags::from_raw(flags.raw() &
+                                 ~BViewFlags(BViewFlag::Navigable).raw());
   }
   text_view_->SetFlags(flags);
 
@@ -931,7 +932,7 @@ void AbstractSpinner::GetAccessibleInfo(
   }
   info->role = accessibility::AccessibleRole::spin_button;
   info->value = text_view_->text();
-  info->actions.Clear(accessibility::AccessibleAction::click);
+  info->actions.clear(accessibility::AccessibleAction::click);
   info->actions |= accessibility::AccessibleAction::focus;
   if (is_enabled()) {
     info->actions |= accessibility::AccessibleAction::set_value;
@@ -945,7 +946,7 @@ void AbstractSpinner::GetAccessibleInfo(
 }
 
 std::expected<void, Error> AbstractSpinner::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   switch (action) {
     case accessibility::AccessibleAction::focus:
       MakeFocus(true);
@@ -961,23 +962,23 @@ std::expected<void, Error> AbstractSpinner::PerformAccessibleAction(
   }
 
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the spinner is disabled");
+    return failure(ErrorCode::not_supported, "the spinner is disabled");
   }
 
   if (action == accessibility::AccessibleAction::increment) {
     if (!is_increment_enabled()) {
-      return Failure(ErrorCode::OutOfRange, "the spinner is at its maximum");
+      return failure(ErrorCode::out_of_range, "the spinner is at its maximum");
     }
     increment();
   } else if (action == accessibility::AccessibleAction::decrement) {
     if (!is_decrement_enabled()) {
-      return Failure(ErrorCode::OutOfRange, "the spinner is at its minimum");
+      return failure(ErrorCode::out_of_range, "the spinner is at its minimum");
     }
     decrement();
   } else {
-    const auto value = data.FindString("value");
+    const auto value = data.find_string("value");
     if (!value.has_value()) {
-      return Failure(ErrorCode::InvalidArgument, "SetValue needs a \"value\"");
+      return failure(ErrorCode::invalid_argument, "SetValue needs a \"value\"");
     }
     text_view_->set_text(*value);
     set_value_from_text();
@@ -988,7 +989,7 @@ std::expected<void, Error> AbstractSpinner::PerformAccessibleAction(
 // #pragma mark - protected/private
 
 void AbstractSpinner::DoLayout() {
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     return;
   }
 
@@ -1121,9 +1122,9 @@ void AbstractSpinner::init_object() {
   increment_ = static_cast<Button*>(AddChild(std::make_unique<Button>(
       increment_frame, "increment", SpinnerDirection::increment)));
 
-  if (Flags().Has(BViewFlag::Navigable)) {
-    Control::SetFlags(BViewFlags::FromRaw(
-        Flags().Raw() & ~BViewFlags(BViewFlag::Navigable).Raw()));
+  if (Flags().has(BViewFlag::Navigable)) {
+    Control::SetFlags(BViewFlags::from_raw(
+        Flags().raw() & ~BViewFlags(BViewFlag::Navigable).raw()));
   }
 }
 
@@ -1262,7 +1263,7 @@ void AbstractSpinner::validate_layout_data() {
                         Look().default_label_spacing(text));
   }
 
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     divider = std::max(divider, divider_);
   }
 

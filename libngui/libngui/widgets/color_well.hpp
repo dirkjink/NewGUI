@@ -29,12 +29,12 @@ class ColorControl;
 class NGUI_EXPORT ColorWell : public Control {
  public:
   ColorWell(gfx::Rect frame, std::string_view name,
-            std::unique_ptr<BMessage> message,
+            std::unique_ptr<Message> message,
             look::ColorWellStyle style = look::ColorWellStyle::standard,
             BResizingMode resizing_mode = kFollowLeftTop,
             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A well at \a frame. */
-  ColorWell(std::string_view name, std::unique_ptr<BMessage> message,
+  ColorWell(std::string_view name, std::unique_ptr<Message> message,
             look::ColorWellStyle style = look::ColorWellStyle::standard,
             BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A well for a layout. */
@@ -76,7 +76,7 @@ class NGUI_EXPORT ColorWell : public Control {
        picker it closes it. */
   void MouseUp(gfx::Point where) override;
   /*!< Ends the press. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< Takes the picker's color and invokes the message;
        otherwise as Control's. */
   void set_enabled(bool enabled) override;
@@ -105,7 +105,7 @@ class NGUI_EXPORT ColorWell : public Control {
   /*!< Role color_well, the value "#rrggbb"; expanded while
        the picker is open. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< Click opens or closes the picker; SetValue
        ("#rrggbb" in "value") takes the color and invokes
        the message. */

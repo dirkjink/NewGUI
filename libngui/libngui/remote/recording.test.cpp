@@ -84,15 +84,15 @@ class LoginWindow : public BWindow {
   }
 };
 
-BMessenger open_login() {
+Messenger open_login() {
   auto window = std::make_unique<LoginWindow>();
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
-void close(const BMessenger& window) {
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+void close(const Messenger& window) {
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 }
 
 // What the login form shows.
@@ -213,7 +213,7 @@ class FileSizeLimit {
 
 TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   // What is tested: An application with the login form records into a
-  // file (StartRecording()) while the driver types "Ada" as the name, a
+  // file (start_recording()) while the driver types "Ada" as the name, a
   // password with "ë" and Backspace, "4242" as the card number (a view
   // marked private), clicks the check box and chooses "Large" in the
   // size menu (a popup), with a second of the clock between steps. Then
@@ -234,20 +234,20 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-recording-test");
+  Application app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
   const std::filesystem::path file = temporary_file("ngui-recording");
-  BMessenger login = open_login();
+  Messenger login = open_login();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
-  ASSERT_TRUE(app.StartRecording(file).has_value());
-  const bool recording = app.IsRecording();
-  const auto again = app.StartRecording(file);
+  ASSERT_TRUE(app.start_recording(file).has_value());
+  const bool recording = app.is_recording();
+  const auto again = app.start_recording(file);
   fill_in(driver);
   const Form filled = read(driver);
-  const auto stopped = app.StopRecording();
+  const auto stopped = app.stop_recording();
   const std::vector<std::byte> bytes = read_bytes(file);
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
@@ -258,10 +258,10 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   close(login);
   login = open_login();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const Clock::Time before = environment.clock().Now();
+  const Clock::Time before = environment.clock().now();
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   const auto replayed = driver.replay(*loaded);
-  const Clock::Time took = environment.clock().Now() - before;
+  const Clock::Time took = environment.clock().now() - before;
   const Form form = read(driver);
   close(login);
   text::TextSystem::set_default(nullptr);
@@ -269,18 +269,18 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   // Then
   EXPECT_TRUE(recording);
   EXPECT_TRUE(stopped.has_value());
-  EXPECT_FALSE(app.IsRecording());
-  EXPECT_EQ(again.error().code, ErrorCode::InvalidArgument);
+  EXPECT_FALSE(app.is_recording());
+  EXPECT_EQ(again.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(filled.size, "Large");
   ASSERT_EQ(loaded->start.windows.size(), 1u);
   EXPECT_EQ(loaded->start.windows[0].title, "Login");
   EXPECT_EQ(loaded->start.look, "be");
   EXPECT_EQ(loaded->start.signature, "application/x-vnd.ngui-recording-test");
   ASSERT_GE(loaded->events.size(), 2u);
-  EXPECT_EQ(loaded->events[0].message.what, kWindowMoved);
+  EXPECT_EQ(loaded->events[0].message.what, window_moved);
   EXPECT_EQ(loaded->events[0].window, 0);
-  EXPECT_EQ(loaded->events[1].message.what, kWindowResized);
-  EXPECT_EQ(loaded->events[1].message.GetFloat("width", 0), 300.0f);
+  EXPECT_EQ(loaded->events[1].message.what, window_resized);
+  EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 300.0f);
   EXPECT_FALSE(contains(bytes, "s3cr"));
   EXPECT_FALSE(contains(bytes, "\xC3\xAB"));
   EXPECT_FALSE(contains(bytes, "4242"));
@@ -314,9 +314,9 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   // more (RLIMIT_FSIZE at its size after the start) while the driver
   // types "Ada"; then Recording::save() of that recording over an
   // existing file while files may hold 8 bytes.
-  // Success criteria: StopRecording() is IoError, and the file holds
+  // Success criteria: stop_recording() is io_error, and the file holds
   // whole frames only: it loads, the typing is not in it. save() is
-  // IoError, the old file is as it was, and no ".part" file is left.
+  // io_error, the old file is as it was, and no ".part" file is left.
   // Why it matters: A full disk must not give a cut recording reported as
   // fine, nor may a failed save destroy the file it was to replace.
   //
@@ -324,7 +324,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-recording-test");
+  Application app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
   const std::filesystem::path file = temporary_file("ngui-recording-full");
@@ -335,9 +335,9 @@ TEST(RecordingTest, WriteErrorsAreReported) {
     std::ofstream old(saved, std::ios::binary);
     old << "an old file";
   }
-  BMessenger login = open_login();
+  Messenger login = open_login();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(app.StartRecording(file).has_value());
+  ASSERT_TRUE(app.start_recording(file).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
@@ -349,7 +349,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
         driver.type(driver.window("Login").find("name"), "Ada").has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
   }
-  const auto stopped = app.StopRecording();
+  const auto stopped = app.stop_recording();
   const auto loaded = remote::Recording::load(file);
   std::expected<void, Error> save = {};
   if (loaded.has_value()) {
@@ -368,14 +368,14 @@ TEST(RecordingTest, WriteErrorsAreReported) {
 
   // Then
   ASSERT_FALSE(stopped.has_value());
-  EXPECT_EQ(stopped.error().code, ErrorCode::IoError);
+  EXPECT_EQ(stopped.error().code, ErrorCode::io_error);
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   EXPECT_FALSE(std::ranges::any_of(loaded->events,
                                    [](const remote::RecordedEvent& event) {
-                                     return event.message.what == kKeyDown;
+                                     return event.message.what == key_down;
                                    }));
   ASSERT_FALSE(save.has_value());
-  EXPECT_EQ(save.error().code, ErrorCode::IoError);
+  EXPECT_EQ(save.error().code, ErrorCode::io_error);
   EXPECT_TRUE(contains(after, "an old file"));
   EXPECT_EQ(after.size(), 11u);
   EXPECT_FALSE(partial_left);
@@ -387,8 +387,8 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   // one, one whose event goes to a window that is never made, and one
   // whose event goes to a popup that is not open; and replaying without
   // a ManualClock.
-  // Success criteria: NotFound for the windows of the start, for event 0
-  // of the missing window and for the popup; InvalidArgument without the
+  // Success criteria: not_found for the windows of the start, for event 0
+  // of the missing window and for the popup; invalid_argument without the
   // virtual clock.
   // Why it matters: When the application goes another way than when it
   // was recorded, the replay says where instead of sending events
@@ -399,23 +399,23 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   text::TextSystem::set_default(&text);
   std::expected<void, Error> without_clock;
   {
-    BApplication app("application/x-vnd.ngui-replay-test");
+    Application app("application/x-vnd.ngui-replay-test");
     Driver driver(app);
     without_clock = driver.replay(remote::Recording{});
   }
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-replay-test");
+  Application app("application/x-vnd.ngui-replay-test");
   Driver driver(app);
-  const BMessenger login = open_login();
+  const Messenger login = open_login();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   remote::Recording two;
   two.start.windows = {{"Login"}, {"Other"}};
   remote::Recording later;
   later.start.windows = {{"Login"}};
-  later.events.push_back({1s, 1, -1, false, BMessage(kMouseMoved)});
+  later.events.push_back({1s, 1, -1, false, Message(mouse_moved)});
   remote::Recording popup;
   popup.start.windows = {{"Login"}};
-  popup.events.push_back({0s, 0, 0, false, BMessage(kMouseMoved)});
+  popup.events.push_back({0s, 0, 0, false, Message(mouse_moved)});
 
   // When
   const auto start_missing = driver.replay(two);
@@ -425,11 +425,11 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(without_clock.error().code, ErrorCode::InvalidArgument);
-  EXPECT_EQ(start_missing.error().code, ErrorCode::NotFound);
-  EXPECT_EQ(window_missing.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(without_clock.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(start_missing.error().code, ErrorCode::not_found);
+  EXPECT_EQ(window_missing.error().code, ErrorCode::not_found);
   EXPECT_NE(window_missing.error().message.find("event 0"), std::string::npos);
-  EXPECT_EQ(popup_missing.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(popup_missing.error().code, ErrorCode::not_found);
 }
 
 TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
@@ -440,8 +440,8 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   // and from a file that is not there.
   // Success criteria: Read back, start and events are as written (time,
   // window, popup, mask, message); cut off, the last event is missing and
-  // the rest is there; damaged or without a start it is BadData; a file
-  // that cannot be read is IoError.
+  // the rest is there; damaged or without a start it is bad_data; a file
+  // that cannot be read is io_error.
   // Why it matters: A recording of a crash ends in the middle of a frame;
   // a damaged file must not replay something else.
   //
@@ -449,11 +449,11 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   remote::Recording recording;
   recording.start = {
       "application/x-vnd.test", "haiku", {"de", "en"}, {{"Main"}}};
-  BMessage key(kKeyDown);
-  (void)key.AddString("bytes", "•");
+  Message key(key_down);
+  (void)key.add_string("bytes", "•");
   recording.events.push_back({250ms, 0, -1, true, key});
-  recording.events.push_back({1s, 0, 0, false, BMessage(kMouseDown)});
-  recording.events.push_back({2s, -1, -1, false, BMessage(kQuitRequested)});
+  recording.events.push_back({1s, 0, 0, false, Message(mouse_down)});
+  recording.events.push_back({2s, -1, -1, false, Message(quit_requested)});
   const std::filesystem::path file = temporary_file("ngui-frames");
 
   // When
@@ -487,19 +487,19 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   ASSERT_EQ(read->events.size(), 3u);
   EXPECT_EQ(read->events[0].time, Clock::Time(250ms));
   EXPECT_TRUE(read->events[0].masked);
-  EXPECT_EQ(read->events[0].message.GetString("bytes", ""), "•");
+  EXPECT_EQ(read->events[0].message.get_string("bytes", ""), "•");
   EXPECT_EQ(read->events[1].popup, 0);
-  EXPECT_EQ(read->events[1].message.what, kMouseDown);
+  EXPECT_EQ(read->events[1].message.what, mouse_down);
   EXPECT_EQ(read->events[2].window, -1);
   EXPECT_TRUE(saved.has_value());
   ASSERT_TRUE(loaded.has_value());
   EXPECT_EQ(loaded->events.size(), 3u);
   ASSERT_TRUE(cut.has_value());
   EXPECT_EQ(cut->events.size(), 2u);
-  EXPECT_EQ(broken.error().code, ErrorCode::BadData);
-  EXPECT_EQ(without_start.error().code, ErrorCode::BadData);
-  EXPECT_EQ(empty.error().code, ErrorCode::BadData);
-  EXPECT_EQ(missing.error().code, ErrorCode::IoError);
+  EXPECT_EQ(broken.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(without_start.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(empty.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(missing.error().code, ErrorCode::io_error);
 }
 
 TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
@@ -516,39 +516,40 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   // Given
   const auto key_of = [](std::string_view bytes,
                          BModifierFlags modifiers = {}) {
-    BMessage key(kKeyDown);
-    (void)key.AddInt32("key", 38);
-    (void)key.AddInt32("modifiers", static_cast<std::int32_t>(modifiers.Raw()));
-    (void)key.AddString("bytes", bytes);
+    Message key(key_down);
+    (void)key.add_int32("key", 38);
+    (void)key.add_int32("modifiers",
+                        static_cast<std::int32_t>(modifiers.raw()));
+    (void)key.add_string("bytes", bytes);
     return key;
   };
-  BMessage compose(kInputMethodEvent);
-  (void)compose.AddInt32("be:opcode", kInputMethodChanged);
-  (void)compose.AddString("be:string", "a\xC3\xA9");
-  (void)compose.AddInt32("be:selection", 1);
-  (void)compose.AddInt32("be:selection", 3);
+  Message compose(input_method_event);
+  (void)compose.add_int32("be:opcode", input_method_changed);
+  (void)compose.add_string("be:string", "a\xC3\xA9");
+  (void)compose.add_int32("be:selection", 1);
+  (void)compose.add_int32("be:selection", 3);
 
   // When
-  const BMessage a = remote::details::mask_typing(key_of("a"));
-  const BMessage accented = remote::details::mask_typing(key_of("\xC3\xA9"));
-  const BMessage backspace = remote::details::mask_typing(key_of("\x08"));
-  const BMessage select_all =
+  const Message a = remote::details::mask_typing(key_of("a"));
+  const Message accented = remote::details::mask_typing(key_of("\xC3\xA9"));
+  const Message backspace = remote::details::mask_typing(key_of("\x08"));
+  const Message select_all =
       remote::details::mask_typing(key_of("a", BModifier::Command));
-  const BMessage space = remote::details::mask_typing(key_of(" "));
-  const BMessage composed = remote::details::mask_typing(compose);
+  const Message space = remote::details::mask_typing(key_of(" "));
+  const Message composed = remote::details::mask_typing(compose);
 
   // Then
-  EXPECT_EQ(a.GetString("bytes", ""), "•");
-  EXPECT_EQ(a.GetInt32("key", -1), 0);
-  EXPECT_EQ(accented.GetString("bytes", ""), "•");
-  EXPECT_EQ(backspace.GetString("bytes", ""), "\x08");
-  EXPECT_EQ(select_all.GetString("bytes", ""), "a");
-  EXPECT_EQ(space.GetString("bytes", ""), "•");
-  EXPECT_EQ(composed.GetString("be:string", ""), "••");
-  EXPECT_EQ(composed.FindInt32("be:selection", 0).value_or(-1), 3);
-  EXPECT_EQ(composed.FindInt32("be:selection", 1).value_or(-1), 6);
-  EXPECT_TRUE(remote::details::is_typing(kKeyUp));
-  EXPECT_FALSE(remote::details::is_typing(kMouseDown));
+  EXPECT_EQ(a.get_string("bytes", ""), "•");
+  EXPECT_EQ(a.get_int32("key", -1), 0);
+  EXPECT_EQ(accented.get_string("bytes", ""), "•");
+  EXPECT_EQ(backspace.get_string("bytes", ""), "\x08");
+  EXPECT_EQ(select_all.get_string("bytes", ""), "a");
+  EXPECT_EQ(space.get_string("bytes", ""), "•");
+  EXPECT_EQ(composed.get_string("be:string", ""), "••");
+  EXPECT_EQ(composed.find_int32("be:selection", 0).value_or(-1), 3);
+  EXPECT_EQ(composed.find_int32("be:selection", 1).value_or(-1), 6);
+  EXPECT_TRUE(remote::details::is_typing(key_up));
+  EXPECT_FALSE(remote::details::is_typing(mouse_down));
 }
 
 TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
@@ -571,15 +572,15 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
   // When
   {
     const ScopedEnvironment record("NGUI_RECORD", file.string().c_str());
-    BApplication app("application/x-vnd.ngui-environment-test");
-    recording = app.IsRecording();
+    Application app("application/x-vnd.ngui-environment-test");
+    recording = app.is_recording();
   }
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
   {
-    BApplication app("application/x-vnd.ngui-environment-test");
-    without = app.IsRecording();
+    Application app("application/x-vnd.ngui-environment-test");
+    without = app.is_recording();
   }
   text::TextSystem::set_default(nullptr);
 
@@ -594,8 +595,8 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
 TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   // What is tested: A recording during which the application gets a
   // platform event of 17 MiB (as a large drop would be), then a mouse
-  // click; then StopRecording().
-  // Success criteria: StopRecording() is IoError; the file loads and
+  // click; then stop_recording().
+  // Success criteria: stop_recording() is io_error; the file loads and
   // holds neither event: nothing is written after the one that could not
   // be.
   // Why it matters: A recording holds the events in the order they were
@@ -607,16 +608,16 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   text::TextSystem::set_default(&text);
   TestEnvironment environment;
   const std::filesystem::path file = temporary_file("ngui-recording-large");
-  BApplication app("application/x-vnd.ngui-recording-large");
-  BMessage large(FourCharCode("tBIG"));
-  (void)large.AddString(
+  Application app("application/x-vnd.ngui-recording-large");
+  Message large(four_char_code("tBIG"));
+  (void)large.add_string(
       "data", std::string(static_cast<std::size_t>(17 * 1024 * 1024), 'd'));
-  ASSERT_TRUE(app.StartRecording(file).has_value());
+  ASSERT_TRUE(app.start_recording(file).has_value());
 
   // When
   remote::details::record_platform_event(app, nullptr, large);
-  remote::details::record_platform_event(app, nullptr, BMessage(kMouseDown));
-  const auto stopped = app.StopRecording();
+  remote::details::record_platform_event(app, nullptr, Message(mouse_down));
+  const auto stopped = app.stop_recording();
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
@@ -625,21 +626,21 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   // Then
   ASSERT_FALSE(stopped.has_value())
       << "the recording went on without the event";
-  EXPECT_EQ(stopped.error().code, ErrorCode::IoError);
+  EXPECT_EQ(stopped.error().code, ErrorCode::io_error);
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   EXPECT_TRUE(loaded->events.empty());
 }
 
 TEST(RecordingTest, ARecordingMayHaveAnyName) {
-  // What is tested: StartRecording() into a file named with CJK
-  // characters ("記録.ngrec"), then StopRecording() and load(); save()
-  // and load() of the recording under another such name; StartRecording()
+  // What is tested: start_recording() into a file named with CJK
+  // characters ("記録.ngrec"), then stop_recording() and load(); save()
+  // and load() of the recording under another such name; start_recording()
   // into a directory "無い" that does not exist.
-  // Success criteria: It records, saves and loads; the last is IoError
+  // Success criteria: It records, saves and loads; the last is io_error
   // and its message names the directory in UTF-8.
   // Why it matters: Paths are UTF-8 and may hold any character. MSVC's
   // path::string() throws for characters outside the process's code page,
-  // so StartRecording() would throw instead of returning an error
+  // so start_recording() would throw instead of returning an error
   // (finding 22 of the defect analysis of 2026-12-06).
   //
   // Given
@@ -656,18 +657,18 @@ TEST(RecordingTest, ARecordingMayHaveAnyName) {
       directory / std::filesystem::path(u8"保存.ngrec");
   const std::filesystem::path missing =
       directory / std::filesystem::path(u8"無い") / "x.ngrec";
-  BApplication app("application/x-vnd.ngui-recording-names");
+  Application app("application/x-vnd.ngui-recording-names");
 
   // When
-  const auto started = app.StartRecording(named);
-  const auto stopped = app.StopRecording();
+  const auto started = app.start_recording(named);
+  const auto stopped = app.stop_recording();
   const auto loaded = remote::Recording::load(named);
   const auto saved =
       loaded.has_value()
           ? loaded->save(copy)
           : std::expected<void, Error>(std::unexpected(loaded.error()));
   const auto reloaded = remote::Recording::load(copy);
-  const auto refused = app.StartRecording(missing);
+  const auto refused = app.start_recording(missing);
   std::filesystem::remove_all(directory, ignored);
   text::TextSystem::set_default(nullptr);
 
@@ -679,7 +680,7 @@ TEST(RecordingTest, ARecordingMayHaveAnyName) {
   EXPECT_TRUE(saved.has_value());
   ASSERT_TRUE(reloaded.has_value()) << reloaded.error().message;
   ASSERT_FALSE(refused.has_value());
-  EXPECT_EQ(refused.error().code, ErrorCode::IoError);
+  EXPECT_EQ(refused.error().code, ErrorCode::io_error);
   EXPECT_NE(refused.error().message.find("\xE7\x84\xA1\xE3\x81\x84"),
             std::string::npos)
       << refused.error().message;
@@ -692,15 +693,15 @@ TEST(RecordingTest, ASavedRecordingIsPrivate) {
   // mode mask is 022.
   // Success criteria: Both files have mode 0600.
   // Why it matters: A recording holds what the user typed;
-  // StartRecording() writes it for the user only. Saving it must not make
+  // start_recording() writes it for the user only. Saving it must not make
   // it readable for others, least of all by replacing a private file
   // (open question Q15 of the defect analysis of 2026-12-06).
   //
   // Given
   remote::Recording recording;
   recording.start = {"application/x-vnd.test", "haiku", {"en"}, {{"Main"}}};
-  BMessage key(kKeyDown);
-  (void)key.AddString("bytes", "s");
+  Message key(key_down);
+  (void)key.add_string("bytes", "s");
   recording.events.push_back({250ms, 0, -1, false, key});
   const std::filesystem::path old = temporary_file("ngui-private-old");
   const std::filesystem::path fresh = temporary_file("ngui-private-new");
@@ -786,10 +787,10 @@ TEST(RecordingTest, TheToolShowsWhatWasRecorded) {
   // Given
   remote::Recording recording;
   recording.start = {"application/x-vnd.test", "be", {"de"}, {{"Main"}}};
-  BMessage key(kKeyDown);
-  (void)key.AddString("bytes", "\u2022");
+  Message key(key_down);
+  (void)key.add_string("bytes", "\u2022");
   recording.events.push_back({1500ms, 0, -1, true, key});
-  recording.events.push_back({2s, 0, 0, false, BMessage(kMouseDown)});
+  recording.events.push_back({2s, 0, 0, false, Message(mouse_down)});
   const std::filesystem::path file = temporary_file("ngui-dump");
   ASSERT_TRUE(recording.save(file).has_value());
 

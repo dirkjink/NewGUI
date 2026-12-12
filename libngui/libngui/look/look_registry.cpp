@@ -142,15 +142,15 @@ std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::find(
       std::find_if(entries_.begin(), entries_.end(),
                    [&](const Entry& candidate) { return candidate.id == id; });
   if (entry == entries_.end()) {
-    return Failure(ErrorCode::NotFound, "no look \"" + std::string(id) + "\"");
+    return failure(ErrorCode::not_found, "no look \"" + std::string(id) + "\"");
   }
   std::shared_ptr<const ControlLook> made = look(*entry);
   if (made == nullptr) {
-    return Failure(ErrorCode::NotSupported,
+    return failure(ErrorCode::not_supported,
                    "the made \"" + std::string(id) + "\" cannot be made");
   }
   if (!is_compatible(made->info(), caps)) {
-    return Failure(ErrorCode::NotSupported,
+    return failure(ErrorCode::not_supported,
                    "the made \"" + std::string(id) +
                        "\" needs capabilities the backend does not have");
   }
@@ -172,8 +172,8 @@ std::expected<void, Error> LookRegistry::set_current(std::string_view id) {
   // 18.5, step 3: the windows lay out and draw anew (L11); the
   // application's colors follow the look's (18.10)
   if (tells_windows_ && changed) {
-    detail::ApplyColorScheme();
-    detail::PostToWindows(kLookChanged);
+    ngui::details::apply_color_scheme();
+    detail::PostToWindows(look_changed);
   }
   return {};
 }

@@ -22,12 +22,12 @@ namespace ngui::widgets {
 class NGUI_EXPORT Switch : public Control {
  public:
   Switch(gfx::Rect frame, std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message,
+         std::unique_ptr<Message> message,
          BResizingMode resizing_mode = kFollowLeftTop,
          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A switch at \a frame. */
   Switch(std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message,
+         std::unique_ptr<Message> message,
          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A switch for a layout. */
   ~Switch() override;
@@ -42,7 +42,7 @@ class NGUI_EXPORT Switch : public Control {
   void MouseUp(gfx::Point where) override;
   /*!< Switches it if released inside. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Pressed while the mouse is inside. */
   void AttachedToWindow() override;
   /*!< Measures it anew with the window's look. */

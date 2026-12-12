@@ -43,8 +43,8 @@
 
 #include <aclapi.h>
 #include <process.h>
-// windows.h makes SendMessage a macro; BMessenger has a method of that name
-#undef SendMessage
+// windows.h makes send_message a macro; Messenger has a method of that name
+#undef send_message
 #else
 #include <sys/resource.h>
 #include <sys/socket.h>
@@ -103,13 +103,13 @@ class TemporaryDirectory {
 };
 
 // The window "Settings" with a check box "check".
-BMessenger open_settings() {
+Messenger open_settings() {
   auto window = std::make_unique<BWindow>(gfx::Rect{0, 0, 200, 100}, "Settings",
                                           BWindowLook::Titled);
   window->AddChild(std::make_unique<widgets::CheckBox>(
       gfx::Rect{10, 10, 190, 30}, "check", "Save", nullptr));
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
 // Sends remote_hello with the token in \a token_file on \a socket; whether
@@ -120,8 +120,8 @@ bool hello(remote::details::Socket& socket,
   if (!token.has_value()) {
     return false;
   }
-  BMessage hello(remote::remote_hello);
-  (void)hello.AddString("token", *token);
+  Message hello(remote::remote_hello);
+  (void)hello.add_string("token", *token);
   if (!remote::details::write_frame(socket, hello, 5s).has_value()) {
     return false;
   }
@@ -151,33 +151,33 @@ bool finishes_within(std::chrono::milliseconds limit, Call call,
 
 TEST(RemoteControlTest, ItIsOffUntilAsked) {
   // What is tested: An application made without NGUI_REMOTE_CONTROL and
-  // without EnableRemoteControl(); then enabled and disabled again.
+  // without enable_remote_control(); then enabled and disabled again.
   // Success criteria: Without being asked it has no socket and none is
   // listed; enabled, its socket is listed with its signature and process;
   // disabled, the socket and its token file are gone and connecting to it
-  // is NotFound.
+  // is not_found.
   // Why it matters: Rule T4: the transport is off unless the user or the
   // program turns it on, and leaves nothing behind when it is off again.
   //
   // Given
   TestEnvironment environment;
   const TemporaryDirectory directory;
-  BApplication app(signature);
+  Application app(signature);
 
   // When
-  const std::filesystem::path before = app.RemoteControlPath();
+  const std::filesystem::path before = app.remote_control_path();
   const std::vector<remote::Endpoint> none =
       remote::list_applications(directory.path());
-  const auto path = app.EnableRemoteControl(directory.path());
+  const auto path = app.enable_remote_control(directory.path());
   const std::vector<remote::Endpoint> listed =
       remote::list_applications(directory.path());
-  app.DisableRemoteControl();
+  app.disable_remote_control();
   const bool removed = path.has_value() && !std::filesystem::exists(*path) &&
                        !std::filesystem::exists(remote::token_path(*path));
   const auto connected =
       path.has_value() ? remote::Client::connect(*path)
                        : std::expected<remote::Client, Error>(
-                             std::unexpected(Error{ErrorCode::NotFound, ""}));
+                             std::unexpected(Error{ErrorCode::not_found, ""}));
 
   // Then
   EXPECT_TRUE(before.empty());
@@ -189,21 +189,21 @@ TEST(RemoteControlTest, ItIsOffUntilAsked) {
   EXPECT_EQ(listed[0].signature, signature);
   EXPECT_EQ(listed[0].process, this_process());
   EXPECT_TRUE(removed);
-  EXPECT_TRUE(app.RemoteControlPath().empty());
+  EXPECT_TRUE(app.remote_control_path().empty());
   ASSERT_FALSE(connected.has_value());
-  EXPECT_EQ(connected.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(connected.error().code, ErrorCode::not_found);
 }
 
 TEST(RemoteControlTest, AClientScriptsTheApplication) {
   // What is tested: A client connected to the socket of a running
   // application with a window: get the title of Window 0, set and get the
   // value of the check box, count the windows, all on one connection; a
-  // message that is no scripting message (kQuitRequested); a frame that
+  // message that is no scripting message (quit_requested); a frame that
   // is no message, on a connection of its own after the token.
   // Success criteria: "Settings"; the check box is 1 after setting it;
-  // 1 window. kQuitRequested is refused (NotSupported) and the
+  // 1 window. quit_requested is refused (not_supported) and the
   // application keeps running (the next request is answered); the bad
-  // frame is answered BadData.
+  // frame is answered bad_data.
   // Why it matters: Remote control is scripting from another process
   // (specification 20.7); it must not be a way to send the application
   // anything else, nor crash on what arrives.
@@ -213,37 +213,37 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const TemporaryDirectory directory;
-  BApplication app(signature);
+  Application app(signature);
   Driver driver(app);
-  const BMessenger window = open_settings();
+  const Messenger window = open_settings();
   (void)driver.wait_for_idle();
-  const auto path = app.EnableRemoteControl(directory.path());
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  BMessage title(kGetProperty);
-  (void)title.AddSpecifier("Title");
-  (void)title.AddSpecifier("Window", 0);
-  BMessage set(kSetProperty);
-  (void)set.AddSpecifier("Value");
-  (void)set.AddSpecifier("View", "check");
-  (void)set.AddSpecifier("Window", "Settings");
-  (void)set.AddInt32("data", 1);
-  BMessage value(kGetProperty);
-  (void)value.AddSpecifier("Value");
-  (void)value.AddSpecifier("View", "check");
-  (void)value.AddSpecifier("Window", "Settings");
-  BMessage count(kCountProperties);
-  (void)count.AddSpecifier("Window");
+  Message title(get_property);
+  (void)title.add_specifier("Title");
+  (void)title.add_specifier("Window", 0);
+  Message set(set_property);
+  (void)set.add_specifier("Value");
+  (void)set.add_specifier("View", "check");
+  (void)set.add_specifier("Window", "Settings");
+  (void)set.add_int32("data", 1);
+  Message value(get_property);
+  (void)value.add_specifier("Value");
+  (void)value.add_specifier("View", "check");
+  (void)value.add_specifier("Window", "Settings");
+  Message count(count_properties);
+  (void)count.add_specifier("Window");
 
   // When
   const auto title_reply = client->send(title);
   const auto set_reply = client->send(set);
   const auto value_reply = client->send(value);
-  const auto quit_reply = client->send(BMessage(kQuitRequested));
+  const auto quit_reply = client->send(Message(quit_requested));
   const auto count_reply = client->send(count);
   // one connection at a time: the client's first
-  client = std::unexpected(Error{ErrorCode::NotFound, ""});
+  client = std::unexpected(Error{ErrorCode::not_found, ""});
   auto raw = remote::details::Socket::connect(*path, 5s);
   ASSERT_TRUE(raw.has_value());
   ASSERT_TRUE(hello(*raw, remote::token_path(*path)));
@@ -252,25 +252,26 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
       std::byte{'b'}, std::byte{'a'}, std::byte{'d'}};
   const auto wrote = raw->write_all(garbage, 5s);
   const auto bad_reply = remote::details::read_frame(*raw, 5s);
-  app.DisableRemoteControl();
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  app.disable_remote_control();
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(title_reply.has_value()) << title_reply.error().message;
-  EXPECT_EQ(title_reply->GetString("result", ""), "Settings");
+  EXPECT_EQ(title_reply->get_string("result", ""), "Settings");
   ASSERT_TRUE(set_reply.has_value());
-  EXPECT_TRUE(ScriptingResult(*set_reply).has_value());
+  EXPECT_TRUE(scripting_result(*set_reply).has_value());
   ASSERT_TRUE(value_reply.has_value());
-  EXPECT_EQ(value_reply->GetInt32("result", -1), 1);
+  EXPECT_EQ(value_reply->get_int32("result", -1), 1);
   ASSERT_TRUE(quit_reply.has_value());
-  EXPECT_EQ(ScriptingResult(*quit_reply).error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(scripting_result(*quit_reply).error().code,
+            ErrorCode::not_supported);
   ASSERT_TRUE(count_reply.has_value());
-  EXPECT_EQ(count_reply->GetInt32("result", 0), 1);
+  EXPECT_EQ(count_reply->get_int32("result", 0), 1);
   EXPECT_TRUE(wrote.has_value());
   ASSERT_TRUE(bad_reply.has_value()) << bad_reply.error().message;
-  EXPECT_EQ(ScriptingResult(*bad_reply).error().code, ErrorCode::BadData);
+  EXPECT_EQ(scripting_result(*bad_reply).error().code, ErrorCode::bad_data);
 }
 
 TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
@@ -281,7 +282,7 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
   // Success criteria: It listens in the default directory under the
   // runtime directory; the directory has mode 0700, the socket 0600. A
   // directory with mode 0755 is refused: no socket, and
-  // default_directory() is InvalidArgument.
+  // default_directory() is invalid_argument.
   // Why it matters: Rule T4: switched on explicitly at start, and the
   // socket only for the user the application runs as.
   //
@@ -300,8 +301,8 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
   // When
   std::filesystem::path path;
   {
-    BApplication app(signature);
-    path = app.RemoteControlPath();
+    Application app(signature);
+    path = app.remote_control_path();
   }
   const auto directory = remote::default_directory();
 
@@ -314,8 +315,8 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
   ASSERT_EQ(stat(directory->c_str(), &status), 0);
   EXPECT_EQ(status.st_mode & 0777, 0700u);
   {
-    BApplication app(signature);
-    ASSERT_EQ(stat(app.RemoteControlPath().c_str(), &status), 0);
+    Application app(signature);
+    ASSERT_EQ(stat(app.remote_control_path().c_str(), &status), 0);
     EXPECT_EQ(status.st_mode & 0777, 0600u);
   }
   std::filesystem::permissions(*directory,
@@ -325,11 +326,11 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
                                    std::filesystem::perms::others_read |
                                    std::filesystem::perms::others_exec);
   {
-    BApplication app(signature);
-    EXPECT_TRUE(app.RemoteControlPath().empty());
+    Application app(signature);
+    EXPECT_TRUE(app.remote_control_path().empty());
   }
   EXPECT_EQ(remote::default_directory().error().code,
-            ErrorCode::InvalidArgument);
+            ErrorCode::invalid_argument);
 #endif
 }
 
@@ -341,11 +342,11 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   // and who may read it; the token after enabling again; a Client when the
   // token file is gone.
   // Success criteria: The first three connections are closed without an
-  // answer (NotFound when reading) and the application still answers the
+  // answer (not_found when reading) and the application still answers the
   // Client. The token is 64 lowercase hexadecimal digits, a new one after
   // enabling again. On POSIX the file has mode 0600; on Windows its access
   // list is protected (inherits nothing) and has one entry, for the user.
-  // Without the file the Client is NotFound.
+  // Without the file the Client is not_found.
   // Why it matters: Specification 24.14: besides rule T4 every connection
   // proves itself with a token that only the user can read, also where
   // the peer's user cannot be checked (Windows) or the directory is not
@@ -354,36 +355,36 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   // Given
   TestEnvironment environment;
   const TemporaryDirectory directory;
-  BApplication app(signature);
+  Application app(signature);
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.EnableRemoteControl(directory.path());
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   const std::filesystem::path token_file = remote::token_path(*path);
-  BMessage count(kCountProperties);
-  (void)count.AddSpecifier("Window");
-  const auto refused = [&](const BMessage& first) {
+  Message count(count_properties);
+  (void)count.add_specifier("Window");
+  const auto refused = [&](const Message& first) {
     auto socket = remote::details::Socket::connect(*path, 5s);
     if (!socket.has_value() ||
         !remote::details::write_frame(*socket, first, 5s).has_value()) {
       return false;
     }
     const auto answer = remote::details::read_frame(*socket, 10s);
-    return !answer.has_value() && answer.error().code == ErrorCode::NotFound;
+    return !answer.has_value() && answer.error().code == ErrorCode::not_found;
   };
-  BMessage wrong(remote::remote_hello);
-  (void)wrong.AddString("token", std::string(64, '0'));
+  Message wrong(remote::remote_hello);
+  (void)wrong.add_string("token", std::string(64, '0'));
 
   // When
   const auto token = remote::details::read_token(token_file);
   const bool scripting_first = refused(count);
   const bool wrong_token = refused(wrong);
-  const bool no_token = refused(BMessage(remote::remote_hello));
+  const bool no_token = refused(Message(remote::remote_hello));
   auto client = remote::Client::connect(*path);
   const auto answer =
       client.has_value()
           ? client->send(count)
-          : std::expected<BMessage, Error>(std::unexpected(client.error()));
+          : std::expected<Message, Error>(std::unexpected(client.error()));
 #ifdef _WIN32
   PACL list = nullptr;
   PSECURITY_DESCRIPTOR descriptor = nullptr;
@@ -424,13 +425,13 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   struct stat status{};
   const int stated = stat(token_file.c_str(), &status);
 #endif
-  client = std::unexpected(Error{ErrorCode::NotFound, ""});
-  const auto again = app.EnableRemoteControl(directory.path());
+  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  const auto again = app.enable_remote_control(directory.path());
   const auto new_token = remote::details::read_token(token_file);
   std::error_code ignored;
   std::filesystem::remove(token_file, ignored);
   const auto without_file = remote::Client::connect(*path);
-  app.DisableRemoteControl();
+  app.disable_remote_control();
 
   // Then
   ASSERT_TRUE(token.has_value()) << token.error().message;
@@ -440,7 +441,7 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   EXPECT_TRUE(wrong_token);
   EXPECT_TRUE(no_token);
   ASSERT_TRUE(answer.has_value()) << answer.error().message;
-  EXPECT_EQ(answer->GetInt32("result", -1), 0);
+  EXPECT_EQ(answer->get_int32("result", -1), 0);
 #ifdef _WIN32
   EXPECT_TRUE(protected_list);
   EXPECT_EQ(entries, 1u);
@@ -453,7 +454,7 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   ASSERT_TRUE(new_token.has_value());
   EXPECT_NE(*new_token, *token);
   ASSERT_FALSE(without_file.has_value());
-  EXPECT_EQ(without_file.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(without_file.error().code, ErrorCode::not_found);
 }
 
 TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
@@ -462,7 +463,7 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
   // sent, no payload); then a Client asking for the count of windows with
   // a request of more than 64 KiB.
   // Success criteria: The first connection is closed without an answer
-  // (NotFound when reading) in less than half the time the application
+  // (not_found when reading) in less than half the time the application
   // waits for a hello (5 s), that is without waiting for the payload; the
   // Client is welcomed and its large request is answered.
   // Why it matters: Before a connection proves itself with the token, any
@@ -473,20 +474,20 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
   // Given
   TestEnvironment environment;
   const TemporaryDirectory directory;
-  BApplication app(signature);
+  Application app(signature);
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.EnableRemoteControl(directory.path());
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   const std::uint32_t announced = 1024 * 1024;
   std::vector<std::byte> header;
   for (int shift = 0; shift < 32; shift += 8) {
     header.push_back(static_cast<std::byte>((announced >> shift) & 0xff));
   }
-  BMessage count(kCountProperties);
-  (void)count.AddSpecifier("Window");
-  (void)count.AddString("padding",
-                        std::string(static_cast<std::size_t>(100 * 1024), 'p'));
+  Message count(count_properties);
+  (void)count.add_specifier("Window");
+  (void)count.add_string(
+      "padding", std::string(static_cast<std::size_t>(100 * 1024), 'p'));
 
   // When
   auto raw = remote::details::Socket::connect(*path, 5s);
@@ -500,17 +501,18 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
   const auto counted =
       client.has_value()
           ? client->send(count)
-          : std::expected<BMessage, Error>(std::unexpected(client.error()));
-  client = std::unexpected(Error{ErrorCode::NotFound, ""});
-  app.DisableRemoteControl();
+          : std::expected<Message, Error>(std::unexpected(client.error()));
+  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  app.disable_remote_control();
 
   // Then
   EXPECT_TRUE(wrote.has_value());
   ASSERT_FALSE(answer.has_value());
-  EXPECT_EQ(answer.error().code, ErrorCode::NotFound) << answer.error().message;
+  EXPECT_EQ(answer.error().code, ErrorCode::not_found)
+      << answer.error().message;
   EXPECT_LT(took, 2500ms);
   ASSERT_TRUE(counted.has_value()) << counted.error().message;
-  EXPECT_EQ(counted->GetInt32("result", -1), 0);
+  EXPECT_EQ(counted->get_int32("result", -1), 0);
 }
 
 TEST(RemoteControlTest, FramesAreChecked) {
@@ -518,14 +520,14 @@ TEST(RemoteControlTest, FramesAreChecked) {
   // message; frames whose length does not match, that are too large, too
   // short, or whose payload is no message.
   // Success criteria: The message comes back equal; every bad frame is
-  // BadData.
+  // bad_data.
   // Why it matters: The frames come from another process; a length must
   // not make the application read or allocate what the sender likes.
   //
   // Given
-  BMessage message(kGetProperty);
-  (void)message.AddSpecifier("Title");
-  (void)message.AddSpecifier("Window", 0);
+  Message message(get_property);
+  (void)message.add_specifier("Title");
+  (void)message.add_specifier("Window", 0);
   const auto frame = remote::details::encode_frame(message);
   ASSERT_TRUE(frame.has_value());
   std::vector<std::byte> truncated(frame->begin(), frame->end() - 1);
@@ -543,26 +545,26 @@ TEST(RemoteControlTest, FramesAreChecked) {
   ASSERT_TRUE(decoded.has_value());
   EXPECT_EQ(*decoded, message);
   EXPECT_EQ(remote::details::decode_frame(truncated).error().code,
-            ErrorCode::BadData);
+            ErrorCode::bad_data);
   EXPECT_EQ(remote::details::decode_frame(huge).error().code,
-            ErrorCode::BadData);
+            ErrorCode::bad_data);
   EXPECT_EQ(remote::details::decode_frame(short_frame).error().code,
-            ErrorCode::BadData);
+            ErrorCode::bad_data);
   EXPECT_FALSE(remote::details::decode_frame(no_message).has_value());
 }
 
 // An application that notes whether the window counts it is asked for
-// (kCountProperties) come from another process.
-class SourceApp : public BApplication {
+// (count_properties) come from another process.
+class SourceApp : public Application {
  public:
-  SourceApp() : BApplication(signature) {}
+  SourceApp() : Application(::signature) {}
 
-  void MessageReceived(BMessage* message) override {
-    if (message->what == kCountProperties) {
+  void message_received(Message* message) override {
+    if (message->what == count_properties) {
       std::scoped_lock lock(lock_);
-      remote_.push_back(message->IsSourceRemote());
+      remote_.push_back(message->is_source_remote());
     }
-    BApplication::MessageReceived(message);
+    Application::message_received(message);
   }
 
   std::vector<bool> remote() {
@@ -578,10 +580,10 @@ class SourceApp : public BApplication {
 TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   // What is tested: The count of the windows asked for by a client over
   // remote control, then the same message sent in the process.
-  // Success criteria: IsSourceRemote() is true for the client's message
+  // Success criteria: is_source_remote() is true for the client's message
   // and false for the local one; both are answered.
   // Why it matters: Haiku's handlers can treat messages from other
-  // programs with more care (IsSourceRemote()); remote control is such a
+  // programs with more care (is_source_remote()); remote control is such a
   // way in.
   //
   // Given
@@ -592,19 +594,19 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   SourceApp app;
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.EnableRemoteControl(directory.path());
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  BMessage count(kCountProperties);
-  (void)count.AddSpecifier("Window");
+  Message count(count_properties);
+  (void)count.add_specifier("Window");
 
   // When
   const auto remote_reply = client->send(count);
-  BMessage local_reply;
-  const auto local = AppMessenger().SendMessage(count, &local_reply, 5s);
-  client = std::unexpected(Error{ErrorCode::NotFound, ""});
-  app.DisableRemoteControl();
+  Message local_reply;
+  const auto local = app_messenger().send_message(count, &local_reply, 5s);
+  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  app.disable_remote_control();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -614,26 +616,26 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
 }
 
 TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
-  // What is tested: A client that sends requests (kQuitRequested, which
+  // What is tested: A client that sends requests (quit_requested, which
   // remote control answers itself) without reading the answers, until the
-  // connection takes no more; then DisableRemoteControl(), on a thread.
+  // connection takes no more; then disable_remote_control(), on a thread.
   // Success criteria: Disabling returns within 5 s although the
   // application's answers are stuck in the full connection.
   // Why it matters: Remote control's thread must not block for ever
   // writing to a client that reads nothing (a script with a bug, a
-  // suspended ngui-hey): DisableRemoteControl() and BApplication's
+  // suspended ngui-hey): disable_remote_control() and Application's
   // destructor wait for that thread, so quitting would hang.
   //
   // Given
   TestEnvironment environment;
   const TemporaryDirectory directory;
-  BApplication app(signature);
-  const auto path = app.EnableRemoteControl(directory.path());
+  Application app(signature);
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::details::Socket::connect(*path, 5s);
   ASSERT_TRUE(client.has_value()) << client.error().message;
   ASSERT_TRUE(hello(*client, remote::token_path(*path)));
-  const BMessage request(kQuitRequested);
+  const Message request(quit_requested);
   int sent = 0;
   while (sent < 100000 &&
          remote::details::write_frame(*client, request, 1s).has_value()) {
@@ -642,7 +644,7 @@ TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
 
   // When
   const bool in_time = finishes_within(
-      5s, [&app] { app.DisableRemoteControl(); },
+      5s, [&app] { app.disable_remote_control(); },
       [&client] { client->close(); });
 
   // Then
@@ -653,28 +655,28 @@ TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
 }
 
 // Asks the application to disable remote control in its own handler.
-constexpr std::uint32_t disable_in_handler = FourCharCode("tDIH");
+constexpr std::uint32_t disable_in_handler = four_char_code("tDIH");
 
 // An application that disables remote control in its handler of
 // disable_in_handler as soon as another message waits behind it (the
 // client's request in flight), and tells how long that took.
-class DisablingApp : public BApplication {
+class DisablingApp : public Application {
  public:
-  DisablingApp() : BApplication(signature) {}
+  DisablingApp() : Application(::signature) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != disable_in_handler) {
-      BApplication::MessageReceived(message);
+      Application::message_received(message);
       return;
     }
     entered.set_value();
     const auto limit = std::chrono::steady_clock::now() + 5s;
-    while (!IsMessageWaiting() && std::chrono::steady_clock::now() < limit) {
+    while (!is_message_waiting() && std::chrono::steady_clock::now() < limit) {
       std::this_thread::sleep_for(10ms);
     }
-    request_waited = IsMessageWaiting();
+    request_waited = is_message_waiting();
     const auto start = std::chrono::steady_clock::now();
-    DisableRemoteControl();
+    disable_remote_control();
     took.set_value(std::chrono::steady_clock::now() - start);
   }
 
@@ -685,9 +687,9 @@ class DisablingApp : public BApplication {
 
 TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   // What is tested: An application whose handler calls
-  // DisableRemoteControl() on the application's thread while a client's
+  // disable_remote_control() on the application's thread while a client's
   // request waits in the application's queue behind that handler.
-  // Success criteria: DisableRemoteControl() returns within 2 s (remote
+  // Success criteria: disable_remote_control() returns within 2 s (remote
   // control waits up to 10 s for the application's answer); the client's
   // request ends with an error.
   // Why it matters: The application's thread cannot answer the request
@@ -701,16 +703,16 @@ TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   DisablingApp app;
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.EnableRemoteControl(directory.path());
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
   std::future<void> entered = app.entered.get_future();
   std::future<std::chrono::steady_clock::duration> took = app.took.get_future();
-  BMessage count(kCountProperties);
-  (void)count.AddSpecifier("Window");
+  Message count(count_properties);
+  (void)count.add_specifier("Window");
   ASSERT_TRUE(
-      AppMessenger().SendMessage(BMessage(disable_in_handler)).has_value());
+      app_messenger().send_message(Message(disable_in_handler)).has_value());
   ASSERT_EQ(entered.wait_for(5s), std::future_status::ready);
 
   // When
@@ -728,15 +730,15 @@ TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
 
 // An application that takes 600 ms to count its windows for a request with
 // the field "slow".
-class SlowApp : public BApplication {
+class SlowApp : public Application {
  public:
-  SlowApp() : BApplication(signature) {}
+  SlowApp() : Application(::signature) {}
 
-  void MessageReceived(BMessage* message) override {
-    if (message->what == kCountProperties && message->GetBool("slow", false)) {
+  void message_received(Message* message) override {
+    if (message->what == count_properties && message->get_bool("slow", false)) {
       std::this_thread::sleep_for(600ms);
     }
-    BApplication::MessageReceived(message);
+    Application::message_received(message);
   }
 };
 
@@ -744,7 +746,7 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   // What is tested: A client's request that the application answers only
   // after 600 ms, sent with a timeout of 100 ms; then a second request on
   // the same client; then a new client's request.
-  // Success criteria: The first is TimedOut; the second is NotFound (the
+  // Success criteria: The first is timed_out; the second is not_found (the
   // connection is closed), not the late answer to the first; the new
   // client is answered.
   // Why it matters: The protocol has no request ids: a connection kept
@@ -758,14 +760,14 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   SlowApp app;
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.EnableRemoteControl(directory.path());
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  BMessage slow(kCountProperties);
-  (void)slow.AddSpecifier("Window");
-  (void)slow.AddBool("slow", true);
-  BMessage suites(kGetSupportedSuites);
+  Message slow(count_properties);
+  (void)slow.add_specifier("Window");
+  (void)slow.add_bool("slow", true);
+  Message suites(get_supported_suites);
 
   // When
   const auto late = client->send(slow, 100ms);
@@ -774,19 +776,19 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   const auto fresh =
       again.has_value()
           ? again->send(suites, 5s)
-          : std::expected<BMessage, Error>(std::unexpected(again.error()));
-  client = std::unexpected(Error{ErrorCode::NotFound, ""});
-  again = std::unexpected(Error{ErrorCode::NotFound, ""});
-  app.DisableRemoteControl();
+          : std::expected<Message, Error>(std::unexpected(again.error()));
+  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  again = std::unexpected(Error{ErrorCode::not_found, ""});
+  app.disable_remote_control();
 
   // Then
   ASSERT_FALSE(late.has_value());
-  EXPECT_EQ(late.error().code, ErrorCode::TimedOut) << late.error().message;
+  EXPECT_EQ(late.error().code, ErrorCode::timed_out) << late.error().message;
   ASSERT_FALSE(next.has_value())
       << "the second request got an answer, what " << std::hex << next->what;
-  EXPECT_EQ(next.error().code, ErrorCode::NotFound) << next.error().message;
+  EXPECT_EQ(next.error().code, ErrorCode::not_found) << next.error().message;
   ASSERT_TRUE(fresh.has_value()) << fresh.error().message;
-  EXPECT_TRUE(fresh->HasString("suites"));
+  EXPECT_TRUE(fresh->has_string("suites"));
 }
 
 TEST(RemoteControlTest, AHelloMustComeWithinItsTimeInAll) {
@@ -804,8 +806,8 @@ TEST(RemoteControlTest, AHelloMustComeWithinItsTimeInAll) {
   // Given
   TestEnvironment environment;
   const TemporaryDirectory directory;
-  BApplication app(signature);
-  const auto path = app.EnableRemoteControl(directory.path());
+  Application app(signature);
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto raw = remote::details::Socket::connect(*path, 5s);
   ASSERT_TRUE(raw.has_value()) << raw.error().message;
@@ -826,14 +828,14 @@ TEST(RemoteControlTest, AHelloMustComeWithinItsTimeInAll) {
     std::array<std::byte, 1> answer{};
     const auto read = raw->read_exact(answer, 0ms);
     closed = closed ||
-             (!read.has_value() && read.error().code == ErrorCode::NotFound);
+             (!read.has_value() && read.error().code == ErrorCode::not_found);
     if (!closed) {
       std::this_thread::sleep_for(400ms);
     }
   }
   const auto took = std::chrono::steady_clock::now() - start;
   raw->close();
-  app.DisableRemoteControl();
+  app.disable_remote_control();
 
   // Then
   EXPECT_TRUE(closed) << "a hello sent slowly held the connection";
@@ -858,14 +860,14 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
   const std::filesystem::path named =
       directory.path() / std::filesystem::path(u8"日本");
   std::filesystem::create_directories(named);
-  BApplication app(signature);
+  Application app(signature);
   Driver driver(app);
   (void)driver.wait_for_idle();
-  BMessage count(kCountProperties);
-  (void)count.AddSpecifier("Window");
+  Message count(count_properties);
+  (void)count.add_specifier("Window");
 
   // When
-  const auto path = app.EnableRemoteControl(named);
+  const auto path = app.enable_remote_control(named);
   const std::vector<remote::Endpoint> listed = remote::list_applications(named);
   auto client =
       path.has_value()
@@ -874,16 +876,16 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
   const auto answer =
       client.has_value()
           ? client->send(count)
-          : std::expected<BMessage, Error>(std::unexpected(client.error()));
-  client = std::unexpected(Error{ErrorCode::NotFound, ""});
-  app.DisableRemoteControl();
+          : std::expected<Message, Error>(std::unexpected(client.error()));
+  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  app.disable_remote_control();
 
   // Then
   ASSERT_TRUE(path.has_value()) << path.error().message;
   ASSERT_EQ(listed.size(), 1u);
   EXPECT_EQ(listed[0].path, *path);
   ASSERT_TRUE(answer.has_value()) << answer.error().message;
-  EXPECT_EQ(answer->GetInt32("result", -1), 0);
+  EXPECT_EQ(answer->get_int32("result", -1), 0);
 }
 
 TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
@@ -891,10 +893,10 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
   // accepts connections: with a timeout of -1 ms; then, after its queue
   // of connections is full (raw connections of 100 ms until one fails),
   // with 300 ms. Each on a thread.
-  // Success criteria: Both fail within 5 s, the first TimedOut; on Linux
-  // the second TimedOut as well (other systems refuse a full queue at
-  // once: NotFound).
-  // Why it matters: Remote control's client promises TimedOut after its
+  // Success criteria: Both fail within 5 s, the first timed_out; on Linux
+  // the second timed_out as well (other systems refuse a full queue at
+  // once: not_found).
+  // Why it matters: Remote control's client promises timed_out after its
   // timeout: a negative one must not become poll()'s "for ever", and a
   // full queue (many ngui-hey at once) must not block connect() for ever.
   //
@@ -909,9 +911,9 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
                   .has_value());
   const auto release = [&listener] { listener->close(); };
   std::expected<remote::Client, Error> negative =
-      std::unexpected(Error{ErrorCode::NotFound, ""});
+      std::unexpected(Error{ErrorCode::not_found, ""});
   std::expected<remote::Client, Error> full =
-      std::unexpected(Error{ErrorCode::NotFound, ""});
+      std::unexpected(Error{ErrorCode::not_found, ""});
   std::vector<remote::details::Socket> queued;
 
   // When
@@ -934,13 +936,13 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
   // Then
   EXPECT_TRUE(negative_in_time) << "a negative timeout waited for ever";
   ASSERT_FALSE(negative.has_value());
-  EXPECT_EQ(negative.error().code, ErrorCode::TimedOut)
+  EXPECT_EQ(negative.error().code, ErrorCode::timed_out)
       << negative.error().message;
   EXPECT_TRUE(full_in_time) << "a full queue of connections blocked the client";
   EXPECT_LT(queued.size(), 64u);
   ASSERT_FALSE(full.has_value());
 #ifdef __linux__
-  EXPECT_EQ(full.error().code, ErrorCode::TimedOut) << full.error().message;
+  EXPECT_EQ(full.error().code, ErrorCode::timed_out) << full.error().message;
 #endif
 }
 
@@ -960,8 +962,8 @@ TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
   // Given
   TestEnvironment environment;
   const TemporaryDirectory directory;
-  BApplication app(signature);
-  const auto path = app.EnableRemoteControl(directory.path());
+  Application app(signature);
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   // made before the limit: connecting needs no new file descriptor
   const int native = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -988,7 +990,7 @@ TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
     auto again = remote::details::Socket::connect(*path, 5s);
     welcomed = again.has_value() && hello(*again, remote::token_path(*path));
   }
-  app.DisableRemoteControl();
+  app.disable_remote_control();
 
   // Then
   EXPECT_EQ(connected, 0);
@@ -1053,13 +1055,13 @@ TEST(RemoteControlTest, ListeningLeavesTheUmaskAlone) {
 
 TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   // What is tested: Two common filters of the application for
-  // kCountProperties, one for remote and one for local sources; the count
+  // count_properties, one for remote and one for local sources; the count
   // of the windows asked for by a client over remote control, then the
   // same message sent in the process.
   // Success criteria: The remote filter sees the client's message only,
   // the local filter the one sent in the process only; both messages are
   // still answered.
-  // Why it matters: A filter for BMessageSource::Remote is how an
+  // Why it matters: A filter for MessageSource::remote is how an
   // application vets what comes from other processes; if it never
   // applies, every remote message passes unchecked.
   //
@@ -1072,34 +1074,34 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   std::atomic<int> remote_seen = 0;
   std::atomic<int> local_seen = 0;
   const auto counter = [](std::atomic<int>& seen) {
-    return [&seen](BMessage*, BHandler**, BMessageFilter*) {
+    return [&seen](Message*, Handler**, MessageFilter*) {
       seen++;
-      return BFilterResult::Dispatch;
+      return FilterResult::dispatch;
     };
   };
-  app.AddCommonFilter(std::make_unique<BMessageFilter>(
-      BMessageDelivery::Any, BMessageSource::Remote, kCountProperties,
+  app.add_common_filter(std::make_unique<MessageFilter>(
+      MessageDelivery::any, MessageSource::remote, count_properties,
       counter(remote_seen)));
-  app.AddCommonFilter(std::make_unique<BMessageFilter>(
-      BMessageDelivery::Programmed, BMessageSource::Local, kCountProperties,
+  app.add_common_filter(std::make_unique<MessageFilter>(
+      MessageDelivery::programmed, MessageSource::local, count_properties,
       counter(local_seen)));
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.EnableRemoteControl(directory.path());
+  const auto path = app.enable_remote_control(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  BMessage count(kCountProperties);
-  (void)count.AddSpecifier("Window");
+  Message count(count_properties);
+  (void)count.add_specifier("Window");
 
   // When
   const auto remote_reply = client->send(count);
   const int remote_after_remote = remote_seen;
   const int local_after_remote = local_seen;
-  BMessage local_reply;
-  const auto local = AppMessenger().SendMessage(count, &local_reply, 5s);
-  client = std::unexpected(Error{ErrorCode::NotFound, ""});
-  app.DisableRemoteControl();
+  Message local_reply;
+  const auto local = app_messenger().send_message(count, &local_reply, 5s);
+  client = std::unexpected(Error{ErrorCode::not_found, ""});
+  app.disable_remote_control();
   text::TextSystem::set_default(nullptr);
 
   // Then

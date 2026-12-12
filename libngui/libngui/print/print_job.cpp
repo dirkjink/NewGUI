@@ -100,7 +100,7 @@ details::PrintPanelDone apply(std::shared_ptr<std::mutex> lock,
 }  // namespace
 
 // Shows \a panel in front of the window whose thread calls, if any.
-std::expected<BMessenger, Error> PrintJob::show_panel(
+std::expected<Messenger, Error> PrintJob::show_panel(
     std::unique_ptr<BWindow> panel) {
   panel->ResizeToPreferred();
   if (const BWindow* parent = BWindow::_DispatchingWindow()) {
@@ -110,20 +110,20 @@ std::expected<BMessenger, Error> PrintJob::show_panel(
                    std::floor(frame.y0 + (frame.height() - own.height()) / 3)});
   }
   panel->Show();
-  return BLooper::Run(std::move(panel));
+  return Looper::run(std::move(panel));
 }
 
-std::expected<BMessenger, Error> PrintJob::config_page(
+std::expected<Messenger, Error> PrintJob::config_page(
     std::function<void(bool accepted)> done) {
   return show_panel(details::make_page_setup_panel(
       settings(), apply(data_->lock, data_->settings, std::move(done))));
 }
 
-std::expected<BMessenger, Error> PrintJob::config_job(
+std::expected<Messenger, Error> PrintJob::config_job(
     std::function<void(bool accepted)> done) {
   PrintService* service = PrintService::get_default();
   if (service == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no print service is installed");
+    return failure(ErrorCode::not_supported, "no print service is installed");
   }
   return show_panel(details::make_print_panel(
       settings(), service->printers(),
@@ -133,7 +133,7 @@ std::expected<BMessenger, Error> PrintJob::config_job(
 std::expected<void, Error> PrintJob::begin_job() {
   PrintService* service = PrintService::get_default();
   if (service == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no print service is installed");
+    return failure(ErrorCode::not_supported, "no print service is installed");
   }
   const PrintSettings current = settings();
   if (!current.printer.empty()) {
@@ -143,7 +143,7 @@ std::expected<void, Error> PrintJob::begin_job() {
           return printer.name == current.printer;
         });
     if (!known) {
-      return Failure(ErrorCode::NotFound, "no printer " + current.printer);
+      return failure(ErrorCode::not_found, "no printer " + current.printer);
     }
   }
   data_->pages.clear();
@@ -155,16 +155,16 @@ std::expected<void, Error> PrintJob::begin_job() {
 std::expected<void, Error> PrintJob::draw_view(BView* view, gfx::Rect rect,
                                                gfx::Point where) {
   if (!data_->begun) {
-    return Failure(ErrorCode::InvalidArgument, "the job is not begun");
+    return failure(ErrorCode::invalid_argument, "the job is not begun");
   }
   if (view == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no view");
+    return failure(ErrorCode::invalid_argument, "no view");
   }
   BSnapshotOptions options;
   options.area = rect;
   options.scale = 1;
   if (view->Window() == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "the view has no window");
+    return failure(ErrorCode::invalid_argument, "the view has no window");
   }
   // drawn anew with BView::IsPrinting() true
   auto recorded = view->Window()->_RecordForPrint(options, view);
@@ -178,14 +178,14 @@ std::expected<void, Error> PrintJob::draw_list(gfx::DisplayListRef list,
                                                gfx::Rect area,
                                                gfx::Point where) {
   if (!data_->begun) {
-    return Failure(ErrorCode::InvalidArgument, "the job is not begun");
+    return failure(ErrorCode::invalid_argument, "the job is not begun");
   }
   if (list == nullptr || !area.is_finite() || !(area.width() > 0) ||
       !(area.height() > 0)) {
-    return Failure(ErrorCode::InvalidArgument, "nothing to draw");
+    return failure(ErrorCode::invalid_argument, "nothing to draw");
   }
   if (!where.is_finite()) {
-    return Failure(ErrorCode::InvalidArgument, "no place on the page");
+    return failure(ErrorCode::invalid_argument, "no place on the page");
   }
   const gfx::Rect paper = paper_rect();
   const gfx::Rect printable = printable_rect();
@@ -211,18 +211,18 @@ void PrintJob::spool_page() {
 
 std::expected<void, Error> PrintJob::commit_job() {
   if (!data_->begun) {
-    return Failure(ErrorCode::InvalidArgument, "the job is not begun");
+    return failure(ErrorCode::invalid_argument, "the job is not begun");
   }
   data_->page_open = false;
   data_->begun = false;
   std::vector<PrintPage> pages = std::move(data_->pages);
   data_->pages.clear();
   if (pages.empty()) {
-    return Failure(ErrorCode::InvalidArgument, "the job has no pages");
+    return failure(ErrorCode::invalid_argument, "the job has no pages");
   }
   PrintService* service = PrintService::get_default();
   if (service == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no print service is installed");
+    return failure(ErrorCode::not_supported, "no print service is installed");
   }
   return service->print(data_->name, pages, settings());
 }

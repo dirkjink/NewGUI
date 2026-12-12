@@ -277,7 +277,7 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
 
 TextField::TextField(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::string_view text,
-                     std::unique_ptr<BMessage> message,
+                     std::unique_ptr<Message> message,
                      BResizingMode resizing_mode, BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode,
               flags | BViewFlag::FrameEvents) {
@@ -287,7 +287,7 @@ TextField::TextField(gfx::Rect frame, std::string_view name,
 }
 
 TextField::TextField(std::string_view name, std::string_view label,
-                     std::string_view text, std::unique_ptr<BMessage> message,
+                     std::string_view text, std::unique_ptr<Message> message,
                      BViewFlags flags)
     : Control(name, label, std::move(message), flags | BViewFlag::FrameEvents) {
   _InitData(label);
@@ -296,7 +296,7 @@ TextField::TextField(std::string_view name, std::string_view label,
 }
 
 TextField::TextField(std::string_view label, std::string_view text,
-                     std::unique_ptr<BMessage> message)
+                     std::unique_ptr<Message> message)
     : Control(
           std::string_view{}, label, std::move(message),
           BViewFlag::WillDraw | BViewFlag::Navigable | BViewFlag::FrameEvents) {
@@ -337,9 +337,9 @@ void TextField::mark_as_invalid(bool invalid) {
   if (invalid) {
     look_ |= look::ControlState::invalid;
   } else {
-    look_ = look::ControlStateFlags::FromRaw(
-        look_.Raw() &
-        ~look::ControlStateFlags(look::ControlState::invalid).Raw());
+    look_ = look::ControlStateFlags::from_raw(
+        look_.raw() &
+        ~look::ControlStateFlags(look::ControlState::invalid).raw());
   }
 
   if (look != look_) {
@@ -350,11 +350,11 @@ void TextField::mark_as_invalid(bool invalid) {
 
 TextView* TextField::text_view() const { return text_; }
 
-void TextField::set_modification_message(std::unique_ptr<BMessage> message) {
+void TextField::set_modification_message(std::unique_ptr<Message> message) {
   modification_message_ = std::move(message);
 }
 
-BMessage* TextField::modification_message() const {
+Message* TextField::modification_message() const {
   return modification_message_.get();
 }
 
@@ -469,8 +469,8 @@ void TextField::set_enabled(bool enable) {
   if (enable) {
     text_->SetFlags(text_->Flags() | BViewFlag::Navigable);
   } else {
-    text_->SetFlags(BViewFlags::FromRaw(
-        text_->Flags().Raw() & ~BViewFlags(BViewFlag::Navigable).Raw()));
+    text_->SetFlags(BViewFlags::from_raw(
+        text_->Flags().raw() & ~BViewFlags(BViewFlag::Navigable).raw()));
   }
 
   update_text_view_colors(enable);
@@ -495,7 +495,7 @@ void TextField::GetPreferredSize(float* width, float* height) {
 
   if (width != nullptr) {
     float min_width = layout_data_.min.w;
-    if (label().empty() && !Flags().Has(BViewFlag::SupportsLayout)) {
+    if (label().empty() && !Flags().has(BViewFlag::SupportsLayout)) {
       min_width = std::max(min_width, Bounds().width());
     }
     *width = min_width;
@@ -572,7 +572,7 @@ void TextField::LayoutInvalidated(bool /* descendants*/) {
 
 void TextField::DoLayout() {
   // Bail out, if we shan't do layout.
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     return;
   }
 
@@ -640,7 +640,7 @@ void TextField::update_text_view_colors(bool enable) {
         compat::ToRgbColor(text_color), compat::ToRgbColor(panel)));
     view_color = compat::ToColor(compat::disable_color(
         compat::ToRgbColor(panel), compat::ToRgbColor(view_color)));
-  } else if (look_.Has(look::ControlState::invalid)) {
+  } else if (look_.has(look::ControlState::invalid)) {
     view_color =
         with_lightness(palette.get(look::ColorRole::failure), view_color);
   }
@@ -673,7 +673,7 @@ void TextField::init_text(std::string_view initial_text) {
                                std::max(frame.height(), 0.0f)};
 
   BViewFlags flags = BViewFlag::WillDraw | BViewFlag::FrameEvents;
-  if (Flags().Has(BViewFlag::Navigable)) {
+  if (Flags().has(BViewFlag::Navigable)) {
     flags |= BViewFlag::Navigable;
   }
   auto text = std::make_unique<details::TextInput>(
@@ -687,9 +687,9 @@ void TextField::init_text(std::string_view initial_text) {
 
   // Although this is not strictly initializing the text view,
   // it cannot be done while fText is NULL, so it resides here.
-  if (Flags().Has(BViewFlag::Navigable)) {
-    BView::SetFlags(BViewFlags::FromRaw(
-        Flags().Raw() & ~BViewFlags(BViewFlag::Navigable).Raw()));
+  if (Flags().has(BViewFlag::Navigable)) {
+    BView::SetFlags(BViewFlags::from_raw(
+        Flags().raw() & ~BViewFlags(BViewFlag::Navigable).raw()));
   }
 
   update_text_view_colors(is_enabled());
@@ -792,7 +792,7 @@ void TextField::validate_layout_data() {
   }
 
   // If we shan't do real layout, we let the current divider take influence.
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     divider = std::max(divider, divider_);
   }
 
@@ -832,91 +832,91 @@ namespace {
 // Ported from Haiku: src/kits/interface/TextControl.cpp (commit
 // b1d497bb69): the text as "Value"; "Text" as the specification names it
 // (20.7).
-const std::vector<BPropertyInfoEntry> text_control_properties = {
+const std::vector<PropertyInfoEntry> text_control_properties = {
     {"Value",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "Its text.",
      0,
-     {BTypeCode::String}},
+     {TypeCode::string}},
     {"Text",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "Its text.",
      0,
-     {BTypeCode::String}},
+     {TypeCode::string}},
 };
 
 }  // namespace
 
-void TextField::MessageReceived(BMessage* message) {
-  if ((message->what == kGetProperty || message->what == kSetProperty) &&
-      message->HasSpecifiers()) {
-    const auto specifier = message->GetCurrentSpecifier();
+void TextField::message_received(Message* message) {
+  if ((message->what == get_property || message->what == set_property) &&
+      message->has_specifiers()) {
+    const auto specifier = message->get_current_specifier();
     if (specifier.has_value() &&
         (specifier->property == "Value" || specifier->property == "Text")) {
-      BMessage reply(kReply);
-      if (message->what == kGetProperty) {
+      Message reply(ngui::reply);
+      if (message->what == get_property) {
         // Do not allow stealing passwords via scripting (Haiku's
         // BTextView)
         if (text_view()->is_typing_hidden()) {
-          ReplyScriptingError(
-              *message, Error{ErrorCode::NotSupported, "the text is hidden"});
+          reply_scripting_error(
+              *message, Error{ErrorCode::not_supported, "the text is hidden"});
           return;
         }
-        const auto added = reply.AddString("result", text());
-        detail::SendScriptingReply(*message, std::move(reply), added);
+        const auto added = reply.add_string("result", text());
+        ngui::details::send_scripting_reply(*message, std::move(reply), added);
         return;
       }
-      if (const auto text = message->FindString("data")) {
+      if (const auto text = message->find_string("data")) {
         set_text(*text);
-        detail::SendScriptingReply(*message, std::move(reply), {});
+        ngui::details::send_scripting_reply(*message, std::move(reply), {});
         return;
       }
     }
   }
   // the text view's colors of the application's new colors
-  if (message->what == kColorsUpdated) {
+  if (message->what == colors_updated) {
     update_text_view_colors(is_enabled());
   }
   // NewGUI: the look's font may be another (LookInfo::fonts): without a
   // layout the control takes the height its constructor gives it now
   // (18.7), measured after its text view took the new fonts (the views
   // hear it parents first)
-  if (message->what == kLookChanged) {
-    text_->MessageReceived(message);
-    if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (message->what == look_changed) {
+    text_->message_received(message);
+    if (!Flags().has(BViewFlag::SupportsLayout)) {
       validate_layout();
     }
   }
-  Control::MessageReceived(message);
+  Control::message_received(message);
 }
 
-BHandler* TextField::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                      const BMessage& specifier,
+Handler* TextField::resolve_specifier(Message* message, std::int32_t index,
+                                      const Message& specifier,
                                       std::uint32_t form,
                                       std::string_view property) {
-  if (BPropertyInfo(text_control_properties)
-          .FindMatch(*message, 0, form, property) >= 0) {
+  if (PropertyInfo(text_control_properties)
+          .find_match(*message, 0, form, property) >= 0) {
     return this;
   }
-  return Control::ResolveSpecifier(message, index, specifier, form, property);
+  return Control::resolve_specifier(message, index, specifier, form, property);
 }
 
-std::expected<void, Error> TextField::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> TextField::get_supported_suites(Message* data) {
   if (data == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
-  if (auto added = data->AddString("suites", "suite/vnd.Be-text-control");
+  if (auto added = data->add_string("suites", "suite/vnd.Be-text-control");
       !added) {
     return added;
   }
-  if (auto added = data->AddMessage(
-          "messages", BPropertyInfo(text_control_properties).ToMessage());
+  if (auto added = data->add_message(
+          "messages", PropertyInfo(text_control_properties).to_message());
       !added) {
     return added;
   }
-  return Control::GetSupportedSuites(data);
+  return Control::get_supported_suites(data);
 }
 
 // #pragma mark - accessibility
@@ -955,9 +955,9 @@ void TextField::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> TextField::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the text control is disabled");
+    return failure(ErrorCode::not_supported, "the text control is disabled");
   }
   TextView* text = text_view();
   switch (action) {
@@ -966,13 +966,13 @@ std::expected<void, Error> TextField::PerformAccessibleAction(
       text->MakeFocus(true);
       return {};
     case accessibility::AccessibleAction::set_value: {
-      const auto value = data.FindString("value");
+      const auto value = data.find_string("value");
       if (!value.has_value()) {
-        return Failure(ErrorCode::InvalidArgument,
+        return failure(ErrorCode::invalid_argument,
                        "SetValue needs a \"value\"");
       }
       if (!text->is_editable()) {
-        return Failure(ErrorCode::NotSupported, "the text cannot be edited");
+        return failure(ErrorCode::not_supported, "the text cannot be edited");
       }
       // NewGUI: typed by the text view, under its max_bytes() and
       // disallow_char() (open question Q16 of the defect analysis); the
@@ -986,7 +986,7 @@ std::expected<void, Error> TextField::PerformAccessibleAction(
         text_->select_all();
       }
       text_->Invalidate();
-      (void)Invoke();
+      (void)invoke();
       return {};
     }
     case accessibility::AccessibleAction::set_text_selection:

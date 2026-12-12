@@ -6,7 +6,7 @@
 #pragma once
 
 // The mark of the messages that come from another process through remote
-// control (BMessage::IsSourceRemote()); the remote server sets it.
+// control (Message::is_source_remote()); the remote server sets it.
 
 #include <memory>
 
@@ -17,17 +17,18 @@
 namespace ngui::remote::details {
 
 struct RemoteSourceMark {
-  static void set(BMessage& message) { message.fFromRemote = true; }
+  static void set(Message& message) { message.from_remote_ = true; }
 
   // Makes \a message owe its reply to \a waiter, to be sent with
-  // BMessenger::ForwardMessage(): a synchronous send whose wait the
-  // remote server ends itself when it stops (BMessenger::SendMessage()
+  // Messenger::forward_message(): a synchronous send whose wait the
+  // remote server ends itself when it stops (Messenger::send_message()
   // with a reply waits until the reply or its timeout).
-  static void await_reply(BMessage& message,
-                          const std::shared_ptr<ReplyWaiter>& waiter) {
-    message.fDelivery = std::make_unique<MessageDelivery>();
-    message.fDelivery->reply =
-        std::make_unique<ReplyToken>(waiter, BMessenger());
+  static void await_reply(
+      Message& message,
+      const std::shared_ptr<ngui::details::ReplyWaiter>& waiter) {
+    message.delivery_ = std::make_unique<ngui::details::MessageDelivery>();
+    message.delivery_->reply =
+        std::make_unique<ngui::details::ReplyToken>(waiter, Messenger());
   }
 };
 

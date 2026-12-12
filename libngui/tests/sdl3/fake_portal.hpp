@@ -7,7 +7,7 @@
 
 // The desktop's portal on Linux, as far as NewGUI and SDL ask it (module
 // G6): org.freedesktop.portal.Settings on org.freedesktop.portal.Desktop,
-// Read() of org.freedesktop.appearance's color-scheme (1 dark, 2 light) and
+// read() of org.freedesktop.appearance's color-scheme (1 dark, 2 light) and
 // accent-color (three doubles), and SettingChanged when the user changes
 // one. On a session bus of the test's own; answers on a thread of its own,
 // since SDL and NewGUI ask while the application starts.

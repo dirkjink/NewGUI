@@ -26,7 +26,7 @@ namespace ngui {
 namespace {
 
 // "application/x-vnd.example-mail" gives "example-mail".
-std::string NameOf(const std::string& signature) {
+std::string name_of(const std::string& signature) {
   std::string_view name = signature;
   if (const auto slash = name.rfind('/'); slash != std::string_view::npos) {
     name.remove_prefix(slash + 1);
@@ -37,15 +37,15 @@ std::string NameOf(const std::string& signature) {
   return std::string(name);
 }
 
-platform::extension::NotificationSpec::Kind KindOf(BNotificationType type) {
+platform::extension::NotificationSpec::Kind kind_of(NotificationType type) {
   switch (type) {
-    case BNotificationType::Important:
+    case NotificationType::important:
       return platform::extension::NotificationSpec::Kind::important;
-    case BNotificationType::Error:
+    case NotificationType::error:
       return platform::extension::NotificationSpec::Kind::error;
-    case BNotificationType::Progress:
+    case NotificationType::progress:
       return platform::extension::NotificationSpec::Kind::progress;
-    case BNotificationType::Information:
+    case NotificationType::information:
       break;
   }
   return platform::extension::NotificationSpec::Kind::information;
@@ -54,26 +54,26 @@ platform::extension::NotificationSpec::Kind KindOf(BNotificationType type) {
 // Haiku's notification icon of \a type (data/icons/haiku/svg/Notify_*, by
 // Humdinger's grading: Notice "your normal info", Achtung "slightly more
 // interesting than a notice", Danger the last level of escalation).
-std::string_view IconNameOf(BNotificationType type) {
+std::string_view icon_name_of(NotificationType type) {
   switch (type) {
-    case BNotificationType::Important:
+    case NotificationType::important:
       return "Notify_Achtung";
-    case BNotificationType::Error:
+    case NotificationType::error:
       return "Notify_Danger";
-    case BNotificationType::Information:
-    case BNotificationType::Progress:
+    case NotificationType::information:
+    case NotificationType::progress:
       break;
   }
   return "Notify_Notice";
 }
 
-// The side of the icon Send() draws when the notification has none: the
+// The side of the icon send() draws when the notification has none: the
 // systems scale it down, so it stays sharp on screens of a higher density.
-constexpr float kDefaultIconSize = 64;
+constexpr float default_icon_size = 64;
 
 // \a icon into \a spec as RGBA bytes, not premultiplied.
-void PutIcon(platform::extension::NotificationSpec& spec,
-             const gfx::Bitmap& icon) {
+void put_icon(platform::extension::NotificationSpec& spec,
+              const gfx::Bitmap& icon) {
   // B_RGBA32 lies as B, G, R, A in memory
   gfx::Bitmap rgba(icon.bounds(), gfx::ColorSpace::rgba32);
   if (!rgba.is_valid() || !rgba.import_bits(icon).has_value()) {
@@ -100,123 +100,123 @@ void PutIcon(platform::extension::NotificationSpec& spec,
 
 }  // namespace
 
-BNotification::BNotification(BNotificationType type)
-    : fType(type),
-      fSourceSignature(detail::AppSignature()),
-      fSourceName(NameOf(fSourceSignature)) {}
+Notification::Notification(NotificationType type)
+    : type_(type),
+      source_signature_(details::app_signature()),
+      source_name_(name_of(source_signature_)) {}
 
-BNotification::BNotification(const BNotification& other)
-    : fType(other.fType),
-      fSourceSignature(other.fSourceSignature),
-      fSourceName(other.fSourceName),
-      fGroup(other.fGroup),
-      fTitle(other.fTitle),
-      fContent(other.fContent),
-      fID(other.fID),
-      fProgress(other.fProgress),
-      fOnClick(other.fOnClick),
-      fIcon(other.fIcon != nullptr ? std::make_unique<gfx::Bitmap>(*other.fIcon)
+Notification::Notification(const Notification& other)
+    : type_(other.type_),
+      source_signature_(other.source_signature_),
+      source_name_(other.source_name_),
+      group_(other.group_),
+      title_(other.title_),
+      content_(other.content_),
+      id_(other.id_),
+      progress_(other.progress_),
+      on_click_(other.on_click_),
+      icon_(other.icon_ != nullptr ? std::make_unique<gfx::Bitmap>(*other.icon_)
                                    : nullptr) {}
 
-BNotification& BNotification::operator=(const BNotification& other) {
+Notification& Notification::operator=(const Notification& other) {
   if (this != &other) {
-    BNotification copy(other);
+    Notification copy(other);
     *this = std::move(copy);
   }
   return *this;
 }
 
-BNotification::BNotification(BNotification&& other) noexcept = default;
+Notification::Notification(Notification&& other) noexcept = default;
 
-BNotification& BNotification::operator=(BNotification&& other) noexcept =
-    default;
+Notification& Notification::operator=(Notification&& other) noexcept = default;
 
-BNotification::~BNotification() = default;
+Notification::~Notification() = default;
 
-const std::string& BNotification::SourceSignature() const {
-  return fSourceSignature;
+const std::string& Notification::source_signature() const {
+  return source_signature_;
 }
 
-const std::string& BNotification::SourceName() const { return fSourceName; }
+const std::string& Notification::source_name() const { return source_name_; }
 
-BNotificationType BNotification::Type() const { return fType; }
+NotificationType Notification::type() const { return type_; }
 
-const std::string& BNotification::Group() const { return fGroup; }
+const std::string& Notification::group() const { return group_; }
 
-void BNotification::SetGroup(std::string_view group) { fGroup = group; }
+void Notification::set_group(std::string_view group) { group_ = group; }
 
-const std::string& BNotification::Title() const { return fTitle; }
+const std::string& Notification::title() const { return title_; }
 
-void BNotification::SetTitle(std::string_view title) { fTitle = title; }
+void Notification::set_title(std::string_view title) { title_ = title; }
 
-const std::string& BNotification::Content() const { return fContent; }
+const std::string& Notification::content() const { return content_; }
 
-void BNotification::SetContent(std::string_view content) { fContent = content; }
+void Notification::set_content(std::string_view content) { content_ = content; }
 
-const std::string& BNotification::MessageID() const { return fID; }
+const std::string& Notification::message_id() const { return id_; }
 
-void BNotification::SetMessageID(std::string_view id) { fID = id; }
+void Notification::set_message_id(std::string_view id) { id_ = id; }
 
-float BNotification::Progress() const { return fProgress; }
+float Notification::progress() const { return progress_; }
 
-void BNotification::SetProgress(float progress) {
+void Notification::set_progress(float progress) {
   // Haiku clamps the same way; NaN counts as nothing done
-  fProgress = std::isnan(progress) ? 0.0f : std::clamp(progress, 0.0f, 1.0f);
+  progress_ = std::isnan(progress) ? 0.0f : std::clamp(progress, 0.0f, 1.0f);
 }
 
-const BMessage* BNotification::OnClickMessage() const {
-  return fOnClick.has_value() ? &*fOnClick : nullptr;
+const Message* Notification::on_click_message() const {
+  return on_click_.has_value() ? &*on_click_ : nullptr;
 }
 
-void BNotification::SetOnClickMessage(const BMessage& message) {
-  fOnClick = message;
+void Notification::set_on_click_message(const Message& message) {
+  on_click_ = message;
 }
 
-void BNotification::ClearOnClickMessage() { fOnClick.reset(); }
+void Notification::clear_on_click_message() { on_click_.reset(); }
 
-const gfx::Bitmap* BNotification::Icon() const { return fIcon.get(); }
+const gfx::Bitmap* Notification::icon() const { return icon_.get(); }
 
-std::expected<void, Error> BNotification::SetIcon(const gfx::Bitmap* icon) {
+std::expected<void, Error> Notification::set_icon(const gfx::Bitmap* icon) {
   if (icon == nullptr) {
-    fIcon.reset();
+    icon_.reset();
     return {};
   }
   if (!icon->is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "invalid icon");
+    return failure(ErrorCode::invalid_argument, "invalid icon");
   }
-  fIcon = std::make_unique<gfx::Bitmap>(*icon);
+  icon_ = std::make_unique<gfx::Bitmap>(*icon);
   return {};
 }
 
-std::expected<void, Error> BNotification::Send(Clock::Time timeout) const {
-  const detail::PlatformUse use;
-  platform::extension::Platform* platform = use.Get();
+std::expected<void, Error> Notification::send(Clock::Time timeout) const {
+  const details::PlatformUse use;
+  platform::extension::Platform* platform = use.get();
   if (platform == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no running application");
+    return failure(ErrorCode::not_supported, "no running application");
   }
   platform::extension::NotificationSpec spec;
-  spec.kind = KindOf(fType);
-  spec.application = fSourceName;
-  spec.group = fGroup;
-  spec.title = fTitle;
-  spec.content = fContent;
-  spec.id = fID;
-  spec.progress = fProgress;
+  spec.kind = kind_of(type_);
+  spec.application = source_name_;
+  spec.group = group_;
+  spec.title = title_;
+  spec.content = content_;
+  spec.id = id_;
+  spec.progress = progress_;
   spec.timeout =
       timeout < Clock::Time::zero()
           ? std::chrono::milliseconds(-1)
           : std::chrono::duration_cast<std::chrono::milliseconds>(timeout);
-  spec.target = AppMessenger();
-  spec.on_click = fOnClick;
-  if (fIcon != nullptr) {
-    PutIcon(spec, *fIcon);
+  spec.target = app_messenger();
+  spec.on_click = on_click_;
+  if (icon_ != nullptr) {
+    put_icon(spec, *icon_);
   } else {
     // Haiku's notification icon of the type; without a vector icon
     // renderer none
-    gfx::Bitmap icon({0, 0, kDefaultIconSize, kDefaultIconSize},
+    gfx::Bitmap icon({0, 0, default_icon_size, default_icon_size},
                      gfx::ColorSpace::rgba32);
-    if (gfx::IconUtils::get_system_icon(IconNameOf(fType), &icon).has_value()) {
-      PutIcon(spec, icon);
+    if (gfx::IconUtils::get_system_icon(icon_name_of(type_), &icon)
+            .has_value()) {
+      put_icon(spec, icon);
     }
   }
   return platform->show_notification(spec);

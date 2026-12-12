@@ -14,7 +14,7 @@
  * - Sizes are pixel counts: the public sizes are Haiku's plus 1; the
  *   minimum size is cached in Haiku's convention.
  * - Asynchronous tracking only; the modification message is sent with
- *   Invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
+ *   invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
  * - Draw() does not fill the background; the view does (its view color).
  * - Text is measured with TextSystem::get_default() and drawn with the
  *   DrawContext's text system, plain font role.
@@ -69,7 +69,7 @@ text::FontHeight font_height_of(const BView& view) {
 }  // namespace
 
 Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, std::int32_t min_value,
+               std::unique_ptr<Message> message, std::int32_t min_value,
                std::int32_t max_value, ThumbStyle thumb_type,
                BResizingMode resizing_mode, BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags),
@@ -83,7 +83,7 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
 }
 
 Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, std::int32_t min_value,
+               std::unique_ptr<Message> message, std::int32_t min_value,
                std::int32_t max_value, BOrientation posture,
                ThumbStyle thumb_type, BResizingMode resizing_mode,
                BViewFlags flags)
@@ -98,7 +98,7 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
 }
 
 Slider::Slider(std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, std::int32_t min_value,
+               std::unique_ptr<Message> message, std::int32_t min_value,
                std::int32_t max_value, BOrientation posture,
                ThumbStyle thumb_type, BViewFlags flags)
     : Control(name, label, std::move(message), flags),
@@ -211,7 +211,7 @@ void Slider::KeyDown(std::string_view bytes) {
     initial_location_ = location();
     set_value((std::int32_t)new_value);
     if (modification_message() != nullptr) {
-      (void)Invoke(modification_message());
+      (void)invoke(modification_message());
     }
   }
 }
@@ -223,7 +223,7 @@ void Slider::KeyUp(std::string_view /* bytes*/) {
     // continually while the user kept pressing the key. In either case,
     // finish with the final message to make the behavior consistent with
     // changing the value by mouse.
-    (void)Invoke();
+    (void)invoke();
     // NewGUI: once; Haiku compared again on every key up
     initial_location_ = location();
   }
@@ -274,7 +274,7 @@ void Slider::MouseDown(gfx::Point point) {
   set_value(value_for_point(point));
 
   if (location() != initial_location_ && modification_message() != nullptr) {
-    (void)Invoke(modification_message());
+    (void)invoke(modification_message());
   }
 
   // NewGUI: always as with B_ASYNCHRONOUS_CONTROLS
@@ -285,7 +285,7 @@ void Slider::MouseDown(gfx::Point point) {
 void Slider::MouseUp(gfx::Point point) {
   if (is_tracking()) {
     if (location() != initial_location_) {
-      (void)Invoke();
+      (void)invoke();
     }
 
     set_tracking(false);
@@ -295,14 +295,14 @@ void Slider::MouseUp(gfx::Point point) {
 }
 
 void Slider::MouseMoved(gfx::Point point, BMouseTransit transit,
-                        const BMessage* message) {
+                        const Message* message) {
   if (is_tracking()) {
     if (constrain_point(point, location())) {
       std::int32_t value = value_for_point(point);
       if (value != this->value()) {
         set_value(value);
         if (modification_message() != nullptr) {
-          (void)Invoke(modification_message());
+          (void)invoke(modification_message());
         }
       }
     }
@@ -323,7 +323,7 @@ void Slider::set_limit_labels(std::string_view min_label,
   // TODO: This is for backwards compatibility and should
   // probably be removed when breaking binary compatibility.
   // Applications like our own Mouse rely on this behavior.
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     ResizeToPreferred();
   }
 
@@ -784,11 +784,11 @@ void Slider::GetPreferredSize(float* width, float* height) {
   }
 }
 
-void Slider::set_modification_message(std::unique_ptr<BMessage> message) {
+void Slider::set_modification_message(std::unique_ptr<Message> message) {
   modification_message_ = std::move(message);
 }
 
-BMessage* Slider::modification_message() const {
+Message* Slider::modification_message() const {
   return modification_message_.get();
 }
 
@@ -842,14 +842,14 @@ void Slider::set_bar_color(gfx::Color bar_color) {
   Invalidate();
 }
 
-void Slider::MessageReceived(BMessage* message) {
+void Slider::message_received(Message* message) {
   // NewGUI: the default bar in the application's new colors
-  if (message->what == kColorsUpdated && default_bar_color_) {
+  if (message->what == colors_updated && default_bar_color_) {
     const look::Palette palette = look::Palette::current();
     bar_color_ = Look().slider_bar_color(
         palette, palette.get(look::ColorRole::panel_background));
   }
-  Control::MessageReceived(message);
+  Control::message_received(message);
 }
 
 gfx::Color Slider::bar_color() const { return bar_color_; }
@@ -1154,7 +1154,7 @@ void Slider::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   info->maximum = maximum;
   info->step = key_increment_value();
   info->value = update_text();
-  info->actions.Clear(accessibility::AccessibleAction::click);
+  info->actions.clear(accessibility::AccessibleAction::click);
   if (is_enabled()) {
     info->actions |= accessibility::AccessibleAction::increment |
                      accessibility::AccessibleAction::decrement |
@@ -1163,7 +1163,7 @@ void Slider::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> Slider::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   if (action != accessibility::AccessibleAction::increment &&
       action != accessibility::AccessibleAction::decrement &&
       action != accessibility::AccessibleAction::set_value) {
@@ -1172,16 +1172,17 @@ std::expected<void, Error> Slider::PerformAccessibleAction(
     return BView::PerformAccessibleAction(action, data);
   }
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the slider is disabled");
+    return failure(ErrorCode::not_supported, "the slider is disabled");
   }
   if (action == accessibility::AccessibleAction::set_value) {
-    const auto number = data.FindDouble("number");
+    const auto number = data.find_double("number");
     if (!number.has_value()) {
-      return Failure(ErrorCode::InvalidArgument, "SetValue needs a \"number\"");
+      return failure(ErrorCode::invalid_argument,
+                     "SetValue needs a \"number\"");
     }
     const double clamped = std::clamp(*number, -2147483648.0, 2147483647.0);
     set_value(static_cast<std::int32_t>(std::lround(clamped)));
-    (void)Invoke();
+    (void)invoke();
     return {};
   }
   // as the arrow keys do

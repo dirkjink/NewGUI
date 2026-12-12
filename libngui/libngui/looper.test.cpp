@@ -29,35 +29,35 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kMarker = FourCharCode("MARK");
+constexpr std::uint32_t marker = four_char_code("MARK");
 
 // Quits the looper behind \a messenger and waits until it is destroyed.
-void QuitAndWait(const BMessenger& messenger) {
-  ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
+void quit_and_wait(const Messenger& messenger) {
+  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
 }
 
 TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
   // What is tested: 100 messages sent from the test thread to a running
-  // looper, then kQuitRequested.
+  // looper, then quit_requested.
   // Success criteria: They arrive in order, all on one thread that is not
   // the sender's; after the quit the looper object is destroyed on that
-  // same thread, the messenger is invalid and sending fails with NotFound.
+  // same thread, the messenger is invalid and sending fails with not_found.
   // Why it matters: A looper is a thread with a queue (G3); it owns
   // itself and dies on its own thread, so nobody else can hold a dangling
   // pointer to it (CONVENTION.md, section N2.3, the model chosen for G3).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
-  const BMessenger looper =
-      *BLooper::Run(std::make_unique<RecordingLooper>(record));
+  const Messenger looper =
+      *Looper::run(std::make_unique<RecordingLooper>(record));
 
   // When
   for (std::uint32_t i = 0; i < 100; i++) {
-    ASSERT_TRUE(looper.SendMessage(i).has_value());
+    ASSERT_TRUE(looper.send_message(i).has_value());
   }
   ASSERT_TRUE(record->WaitFor(100));
-  QuitAndWait(looper);
+  quit_and_wait(looper);
 
   // Then
   const std::vector<std::string> received = record->Received();
@@ -70,13 +70,13 @@ TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
   }
   EXPECT_TRUE(record->destroyed);
   EXPECT_EQ(record->destroyedOn, record->threads.front());
-  EXPECT_FALSE(looper.IsValid());
-  EXPECT_EQ(looper.SendMessage(1).error().code, ErrorCode::NotFound);
+  EXPECT_FALSE(looper.is_valid());
+  EXPECT_EQ(looper.send_message(1).error().code, ErrorCode::not_found);
 }
 
 TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
   // What is tested: A looper with two handlers: messengers to each, to the
-  // preferred handler, a handler that passes a message on, PostMessage()
+  // preferred handler, a handler that passes a message on, post_message()
   // from within, and a message to a handler removed meanwhile.
   // Success criteria: Each message reaches its target; the preferred
   // handler gets what is sent to the looper's messenger; a passed-on
@@ -93,36 +93,36 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
   RecordingHandler first("first", record);
   RecordingHandler second("second", record);
   second.passOn = true;
-  looper->AddHandler(&first);
-  looper->AddHandler(&second);
-  looper->SetPreferredHandler(&first);
-  EXPECT_EQ(looper->CountHandlers(), 3);
-  EXPECT_EQ(looper->IndexOf(&second), 2);
-  EXPECT_EQ(looper->HandlerAt(0), looper);
-  EXPECT_EQ(second.NextHandler(), looper);
-  const BMessenger toFirst(&first);
-  const BMessenger toSecond(&second);
-  const BMessenger toPreferred(nullptr, looper);
-  first.action = [&](BMessage& message) {
+  looper->add_handler(&first);
+  looper->add_handler(&second);
+  looper->set_preferred_handler(&first);
+  EXPECT_EQ(looper->count_handlers(), 3);
+  EXPECT_EQ(looper->index_of(&second), 2);
+  EXPECT_EQ(looper->handler_at(0), looper);
+  EXPECT_EQ(second.next_handler(), looper);
+  const Messenger to_first(&first);
+  const Messenger to_second(&second);
+  const Messenger to_preferred(nullptr, looper);
+  first.action = [&](Message& message) {
     if (message.what == 1) {
-      (void)looper->PostMessage(BMessage(2), &second);
+      (void)looper->post_message(Message(2), &second);
     }
     if (message.what == 3) {
-      looper->RemoveHandler(&second);
+      looper->remove_handler(&second);
     }
   };
 
   // When
-  const BMessenger toLooper = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(toPreferred.SendMessage(1).has_value());
+  const Messenger to_looper = *Looper::run(std::move(owned));
+  ASSERT_TRUE(to_preferred.send_message(1).has_value());
   ASSERT_TRUE(record->WaitFor(3));
-  ASSERT_TRUE(toLooper.SendMessage(5).has_value());
+  ASSERT_TRUE(to_looper.send_message(5).has_value());
   ASSERT_TRUE(record->WaitFor(4));
-  ASSERT_TRUE(toFirst.SendMessage(3).has_value());
-  ASSERT_TRUE(toSecond.SendMessage(4).has_value());
-  ASSERT_TRUE(toFirst.SendMessage(6).has_value());
+  ASSERT_TRUE(to_first.send_message(3).has_value());
+  ASSERT_TRUE(to_second.send_message(4).has_value());
+  ASSERT_TRUE(to_first.send_message(6).has_value());
   ASSERT_TRUE(record->WaitFor(6));
-  QuitAndWait(toLooper);
+  quit_and_wait(to_looper);
 
   // Then
   EXPECT_EQ(record->Received(),
@@ -131,37 +131,37 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
 }
 
 TEST(LooperTest, QuitRequestedMayRefuse) {
-  // What is tested: kQuitRequested sent synchronously to a looper whose
-  // QuitRequested() says no the first time and yes the second.
-  // Success criteria: The first reply is kReply with "result" false and
+  // What is tested: quit_requested sent synchronously to a looper whose
+  // quit_requested() says no the first time and yes the second.
+  // Success criteria: The first reply is reply with "result" false and
   // the looper keeps running; the second reply says true and the looper
   // ends.
   // Why it matters: A window asks the user before it closes; the sender
-  // (e.g. BApplication when quitting, G4) learns the answer.
+  // (e.g. Application when quitting, G4) learns the answer.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   int asked = 0;
   owned->quitRequested = [&asked] { return ++asked > 1; };
-  const BMessenger looper = *BLooper::Run(std::move(owned));
-  BMessage first;
-  BMessage second;
+  const Messenger looper = *Looper::run(std::move(owned));
+  Message first;
+  Message second;
 
   // When
-  ASSERT_TRUE(looper.SendMessage(BMessage(kQuitRequested), &first).has_value());
-  const bool stillRunning = looper.IsValid();
+  ASSERT_TRUE(looper.send_message(Message(quit_requested), &first).has_value());
+  const bool still_running = looper.is_valid();
   ASSERT_TRUE(
-      looper.SendMessage(BMessage(kQuitRequested), &second).has_value());
-  ASSERT_TRUE(looper.WaitForLooperQuit(5s).has_value());
+      looper.send_message(Message(quit_requested), &second).has_value());
+  ASSERT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 
   // Then
-  EXPECT_EQ(first.what, kReply);
-  EXPECT_FALSE(first.GetBool("result", true));
-  EXPECT_TRUE(first.IsReply());
-  EXPECT_TRUE(stillRunning);
-  EXPECT_TRUE(second.GetBool("result", false));
-  EXPECT_FALSE(looper.IsValid());
+  EXPECT_EQ(first.what, reply);
+  EXPECT_FALSE(first.get_bool("result", true));
+  EXPECT_TRUE(first.is_reply());
+  EXPECT_TRUE(still_running);
+  EXPECT_TRUE(second.get_bool("result", false));
+  EXPECT_FALSE(looper.is_valid());
 }
 
 TEST(LooperTest, ManyThreadsCanSendAtOnce) {
@@ -172,8 +172,8 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
-  const BMessenger looper =
-      *BLooper::Run(std::make_unique<RecordingLooper>(record));
+  const Messenger looper =
+      *Looper::run(std::make_unique<RecordingLooper>(record));
 
   // When
   std::vector<std::thread> senders;
@@ -181,7 +181,7 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   for (std::uint32_t sender = 0; sender < 4; sender++) {
     senders.emplace_back([&, sender] {
       for (std::uint32_t i = 0; i < 1000; i++) {
-        (void)looper.SendMessage(sender * 10000 + i);
+        (void)looper.send_message(sender * 10000 + i);
       }
     });
   }
@@ -189,13 +189,13 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
     thread.join();
   }
   ASSERT_TRUE(record->WaitFor(4000));
-  QuitAndWait(looper);
+  quit_and_wait(looper);
 
   // Then
   std::vector<std::uint32_t> last(4, 0);
   std::vector<std::uint32_t> count(4, 0);
   for (const std::string& entry : record->Received()) {
-    if (entry == "looper:" + std::to_string(kQuitRequested)) {
+    if (entry == "looper:" + std::to_string(quit_requested)) {
       continue;
     }
     const auto what = static_cast<std::uint32_t>(std::stoul(entry.substr(7)));
@@ -211,40 +211,40 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
 }
 
 // Runs a RecordingLooper with the address space limited so that no thread
-// stack fits; 0 if Run() failed with OutOfMemory, destroyed the looper on
+// stack fits; 0 if run() failed with out_of_memory, destroyed the looper on
 // this thread and let a messenger made before see it gone.
-int RunWithoutRoomForAThread() {
+int run_without_room_for_a_thread() {
   auto record = std::make_shared<LooperRecord>();
   auto looper = std::make_unique<RecordingLooper>(record);
-  const BMessenger before(looper.get());
+  const Messenger before(looper.get());
   if (!LimitAddressSpace(static_cast<std::size_t>(1024 * 1024))) {
     return 2;
   }
-  const std::expected<BMessenger, Error> messenger =
-      BLooper::Run(std::move(looper));
+  const std::expected<Messenger, Error> messenger =
+      Looper::run(std::move(looper));
   if (messenger.has_value() ||
-      messenger.error().code != ErrorCode::OutOfMemory) {
+      messenger.error().code != ErrorCode::out_of_memory) {
     return 3;
   }
   if (!record->destroyed || record->destroyedOn != std::this_thread::get_id()) {
     return 4;
   }
-  if (!before.WaitForLooperQuit(1s).has_value()) {
+  if (!before.wait_for_looper_quit(1s).has_value()) {
     return 5;
   }
   return 0;
 }
 
 TEST(LooperTest, RunWithoutAThreadFailsAndDestroysTheLooper) {
-  // What is tested: BLooper::Run() in a death test's child whose address
+  // What is tested: Looper::run() in a death test's child whose address
   // space leaves no room for the stack of a new thread.
-  // Success criteria: Run() returns OutOfMemory instead of throwing; the
+  // Success criteria: run() returns out_of_memory instead of throwing; the
   // looper is destroyed on the calling thread; a messenger made before
-  // Run() finds it gone (WaitForLooperQuit() returns at once).
+  // run() finds it gone (wait_for_looper_quit() returns at once).
   // Why it matters: No exception crosses the API (CONVENTION.md, section N2.2),
   // but std::thread throws std::system_error when the system starts no
   // thread; a looper left marked as running would make
-  // WaitForLooperQuit() wait for ever.
+  // wait_for_looper_quit() wait for ever.
   //
   // Given
   if (!CanLimitAddressSpace()) {
@@ -253,35 +253,35 @@ TEST(LooperTest, RunWithoutAThreadFailsAndDestroysTheLooper) {
   GTEST_FLAG_SET(death_test_style, "threadsafe");
 
   // When / Then
-  EXPECT_EXIT(std::_Exit(RunWithoutRoomForAThread()),
+  EXPECT_EXIT(std::_Exit(run_without_room_for_a_thread()),
               ::testing::ExitedWithCode(0), "");
 }
 
 TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
-  // What is tested: LooperThreads::QuitAll() (internal: the end of
-  // BApplication::Run()) with an infinite timeout, while a looper is busy
+  // What is tested: LooperThreads::quit_all() (internal: the end of
+  // Application::run()) with an infinite timeout, while a looper is busy
   // with a message for 300 ms.
   // Success criteria: It returns only once the looper's thread has
   // ended: no looper is left over, the looper is destroyed.
   // Why it matters: Its deadline was now + timeout, which overflows for
-  // BMessenger::kInfiniteTimeout (undefined behavior); in practice a
+  // Messenger::infinite_timeout (undefined behavior); in practice a
   // deadline in the past, so it gave up at once.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
   auto looper = std::make_unique<RecordingLooper>(record);
-  looper->action = [](BMessage&) { std::this_thread::sleep_for(300ms); };
-  const BMessenger messenger = *BLooper::Run(std::move(looper));
-  ASSERT_TRUE(messenger.SendMessage(kMarker).has_value());
-  ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(kMarker), 1));
+  looper->action = [](Message&) { std::this_thread::sleep_for(300ms); };
+  const Messenger messenger = *Looper::run(std::move(looper));
+  ASSERT_TRUE(messenger.send_message(marker).has_value());
+  ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(marker), 1));
 
   // When
   const std::vector<std::string> left =
-      LooperThreads::QuitAll(BMessenger::kInfiniteTimeout);
+      details::LooperThreads::quit_all(Messenger::infinite_timeout);
 
   // Then
   EXPECT_TRUE(left.empty());
-  EXPECT_FALSE(messenger.IsValid());
+  EXPECT_FALSE(messenger.is_valid());
   std::scoped_lock guard(record->lock);
   EXPECT_TRUE(record->destroyed);
 }

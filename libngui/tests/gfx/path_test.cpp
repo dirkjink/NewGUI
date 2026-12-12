@@ -189,7 +189,7 @@ TEST(PathTest, PathsAreRecordedSerializedAndDumped) {
   // empty path is dropped silently, the NaN one counted as discarded. The
   // list survives its binary form unchanged, and to_path() gives the path
   // back. The text dump shows the verbs as SVG letters. A damaged verb, a
-  // fill rule on a stroke and non-zero padding are rejected as BadData.
+  // fill rule on a stroke and non-zero padding are rejected as bad_data.
   // Why it matters: Paths are extended profile operations of the
   // DisplayList; its binary form is a boundary for data from outside.
   //

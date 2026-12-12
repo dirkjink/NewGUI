@@ -57,7 +57,7 @@ NewGUI is such a toolkit. It is written in C++23, is available under the free MI
 
 In the 1990s, the company Be Inc. developed the operating system **BeOS**. It was known for its fluid interface that never stuttered. The reason lay in its design: each window ran in its own thread, and the parts of a program talked to each other through messages instead of changing each other directly. Since 2001, a community has been developing the free operating system **Haiku** as the successor of BeOS. The part of Haiku that provides windows and controls is called the **Interface Kit**.
 
-NewGUI takes over this Interface Kit and brings it to the widespread operating systems. Those who know Haiku will find the familiar classes again: `BApplication`, `BWindow`, `BView`, `Button`, `BMessage`. The "B" at the beginning comes from BeOS. Those who do not know Haiku get a well-thought-out model for interfaces, proven over decades.
+NewGUI takes over this Interface Kit and brings it to the widespread operating systems. Those who know Haiku will find the familiar classes again: `Application`, `BWindow`, `BView`, `Button`, `Message`. The "B" at the beginning comes from BeOS. Those who do not know Haiku get a well-thought-out model for interfaces, proven over decades.
 
 Large parts of the code are carried over directly from Haiku, line by line where that was possible. This applies, for example, to the layout engine, the controls and the appearance of the interface. That way, bug fixes from Haiku can be taken over, and the behavior is known and proven. Like NewGUI, Haiku's code is under the MIT license.
 
@@ -79,7 +79,7 @@ A complete program with a window, a label and a button looks roughly like this i
 
 ```cpp
 // A message that the button sends when clicked
-constexpr std::uint32_t kClicked = FourCharCode("clck");
+constexpr std::uint32_t msg_clicked = four_char_code("clck");
 
 class CounterWindow : public BWindow {
 public:
@@ -90,7 +90,7 @@ public:
         auto label = std::make_unique<Label>("label", "Not clicked yet");
         fLabel = label.get();
         auto button = std::make_unique<Button>("Click me",
-                                                std::make_unique<BMessage>(kClicked));
+                                                std::make_unique<Message>(msg_clicked));
 
         // Arrangement: one below the other, with the window margin that the look specifies
         layout::builder::Group<>(this, BOrientation::Vertical)
@@ -100,13 +100,13 @@ public:
             .end();
     }
 
-    void MessageReceived(BMessage* message) override
+    void message_received(Message* message) override
     {
-        if (message->what == kClicked) {
+        if (message->what == msg_clicked) {
             fLabel->SetText("Clicked: " + std::to_string(++fCount));
             return;
         }
-        BWindow::MessageReceived(message);
+        BWindow::message_received(message);
     }
 
 private:
@@ -114,16 +114,16 @@ private:
     int fCount = 0;
 };
 
-class CounterApp : public BApplication {
+class CounterApp : public Application {
 public:
     CounterApp(int argc, char** argv)
-        : BApplication("application/x-vnd.example-counter", argc, argv) {}
+        : Application("application/x-vnd.example-counter", argc, argv) {}
 
-    void ReadyToRun() override
+    void ready_to_run() override
     {
         auto window = std::make_unique<CounterWindow>();
         window->Show();
-        (void)BLooper::Run(std::move(window));   // from now on the window runs in its thread
+        (void)Looper::run(std::move(window));   // from now on the window runs in its thread
     }
 };
 
@@ -136,12 +136,12 @@ int main(int argc, char** argv)
     (void)platform::SdlPlatform::add_to_registry(platform::PlatformRegistry::get_default());
 
     CounterApp app(argc, argv);
-    (void)app.UsePlatform(std::string_view());
-    return app.Run();                            // blocks until the application ends
+    (void)app.use_platform(std::string_view());
+    return app.run();                            // blocks until the application ends
 }
 ```
 
-Even this small example shows the most important ideas, which the next chapter explains. The button does not call a function, it sends a **message**. The window receives it in `MessageReceived()` and responds to it. Where the label and the button are placed is computed by a **layout**, not by the programmer. And the window runs in its **own thread** with `BLooper::Run()`.
+Even this small example shows the most important ideas, which the next chapter explains. The button does not call a function, it sends a **message**. The window receives it in `message_received()` and responds to it. Where the label and the button are placed is computed by a **layout**, not by the programmer. And the window runs in its **own thread** with `Looper::run()`.
 
 ---
 
@@ -151,7 +151,7 @@ Even this small example shows the most important ideas, which the next chapter e
 
 A NewGUI application consists of three levels:
 
-- The **application** (`BApplication`) exists exactly once per program. It runs in the program's main thread, knows all windows and decides when the program ends.
+- The **application** (`Application`) exists exactly once per program. It runs in the program's main thread, knows all windows and decides when the program ends.
 - **Windows** (`BWindow`) are the rectangles on the screen that the user can move, resize and close.
 - **Views** (`BView`) are the building blocks in a window: a button, a text field, a list, but also invisible containers that group other views. Views form a tree: a window has a root view, which has children, which in turn can have children. A settings dialog, for example, is a window with a frame "Options", in it two check boxes, below them two buttons.
 
@@ -165,30 +165,30 @@ In many toolkits, all windows run in a single thread. If one window computes for
 
 In return, a strict rule applies: **No thread touches the views of another window.** Whoever wants something from another window sends it a message. The window processes it when its turn comes, in its own thread. That way there are no simultaneous accesses to the same data and no hard-to-find bugs that occur only sometimes.
 
-An object that processes messages one after the other in its own thread is called a **looper** (`BLooper`). Windows and the application are loopers. For its own background tasks, a program can create further loopers.
+An object that processes messages one after the other in its own thread is called a **looper** (`Looper`). Windows and the application are loopers. For its own background tasks, a program can create further loopers.
 
-NewGUI makes ownership explicit: `BLooper::Run(std::move(window))` hands the window over to its thread and returns an address (`BMessenger`) through which others reach it. When the loop ends, the thread cleans up the window itself. Haiku allowed locking a foreign looper from outside and changing it directly; NewGUI does not have that.
+NewGUI makes ownership explicit: `Looper::run(std::move(window))` hands the window over to its thread and returns an address (`Messenger`) through which others reach it. When the loop ends, the thread cleans up the window itself. Haiku allowed locking a foreign looper from outside and changing it directly; NewGUI does not have that.
 
 ### 2.3 Messages
 
-A **message** (`BMessage`) is like an envelope with a code and any number of labeled fields. The code (`what`) says what it is about, the fields carry the data:
+A **message** (`Message`) is like an envelope with a code and any number of labeled fields. The code (`what`) says what it is about, the fields carry the data:
 
 ```cpp
-BMessage message(kSaveDocument);
-message.AddString("path", "/home/anna/brief.txt");
-message.AddInt32("encoding", 1);
+Message message(msg_save_document);
+message.add_string("path", "/home/anna/brief.txt");
+message.add_int32("encoding", 1);
 ```
 
-A field can contain text, numbers, booleans, points, rectangles, colors, raw data or other messages, and several values under the same name. Messages can be converted to bytes and back (`Flatten()`/`Unflatten()`). That is why they can also travel between programs (chapter 20) or be stored in files (section 20.4).
+A field can contain text, numbers, booleans, points, rectangles, colors, raw data or other messages, and several values under the same name. Messages can be converted to bytes and back (`flatten()`/`unflatten()`). That is why they can also travel between programs (chapter 20) or be stored in files (section 20.4).
 
-The address of a looper is a **messenger** (`BMessenger`). Through it, messages are sent in two ways:
+The address of a looper is a **messenger** (`Messenger`). Through it, messages are sent in two ways:
 
-- **asynchronously**: send and keep working (`window.SendMessage(kRefresh)`);
-- **synchronously**: send and wait for the reply, at most until a deadline (`window.SendMessage(request, &reply, 1s)`).
+- **asynchronously**: send and keep working (`window.send_message(msg_refresh)`);
+- **synchronously**: send and wait for the reply, at most until a deadline (`window.send_message(request, &reply, 1s)`).
 
-Within a looper, messages arrive at a **handler** (`BHandler`), usually a view or the window itself. It processes them in `MessageReceived()`. **Filters** (`BMessageFilter`) can check, change or discard messages beforehand. A **message runner** (`BMessageRunner`) sends a message at fixed intervals, for instance for a timer.
+Within a looper, messages arrive at a **handler** (`Handler`), usually a view or the window itself. It processes them in `message_received()`. **Filters** (`MessageFilter`) can check, change or discard messages beforehand. A **message runner** (`MessageRunner`) sends a message at fixed intervals, for instance for a timer.
 
-Controls work this way too: a button receives a message when it is created and, when clicked, sends off a copy of it, with the sender and the new value as additional fields. The program does not have to register callbacks. It responds in one place, in `MessageReceived()`, to all events of a window.
+Controls work this way too: a button receives a message when it is created and, when clicked, sends off a copy of it, with the sender and the new value as additional fields. The program does not have to register callbacks. It responds in one place, in `message_received()`, to all events of a window.
 
 ### 2.4 Time that can be controlled
 
@@ -207,7 +207,7 @@ NewGUI replaces Haiku's own types for strings and lists with those of the C++ st
 
 How the parts of this chapter work together is best shown by a simple click on a button. It passes through five stations and changes threads once along the way.
 
-**1. From the operating system to the window.** The operating system reports the mouse click through SDL to the program's main thread (chapter 14). The platform layer turns it into a `kMouseDown` message and, on release, a `kMouseUp` message, each with position, pressed buttons and time. These messages go to the window's looper. From here on, everything runs in the **window's thread**; the main thread can accept the next event immediately.
+**1. From the operating system to the window.** The operating system reports the mouse click through SDL to the program's main thread (chapter 14). The platform layer turns it into a `mouse_down` message and, on release, a `mouse_up` message, each with position, pressed buttons and time. These messages go to the window's looper. From here on, everything runs in the **window's thread**; the main thread can accept the next event immediately.
 
 **2. Which view gets the click.** The window looks for the view under the mouse pointer and calls its `MouseDown()`, with the position in the coordinates of that view. If a view has currently "captured" the mouse, it receives the events even if the pointer has left it. Views with an event mask (section 5.2) also listen in.
 
@@ -217,7 +217,7 @@ How the parts of this chapter work together is best shown by a simple click on a
 - `MouseMoved()`: If the pointer leaves the button, it visually springs back; if the pointer returns, it is pressed again.
 - `MouseUp()`: Only if the mouse button is released **over the button** does it fire. Releasing next to the button cancels the click, as one is used to from interfaces.
 
-**4. The message is sent.** Firing means `Invoke()`. The button takes the message it received when it was created, makes a copy and adds three fields:
+**4. The message is sent.** Firing means `invoke()`. The button takes the message it received when it was created, makes a copy and adds three fields:
 
 | Field | Content |
 |---|---|
@@ -225,22 +225,22 @@ How the parts of this chapter work together is best shown by a simple click on a
 | `"source"` | a pointer to the button that fired |
 | `"be:value"` | its value, for a toggle button for instance on or off |
 
-The copy goes through a messenger to the button's target. This happens **asynchronously**: `Invoke()` returns immediately and does not wait for the response. A normal button then springs back to "off".
+The copy goes through a messenger to the button's target. This happens **asynchronously**: `invoke()` returns immediately and does not wait for the response. A normal button then springs back to "off".
 
-**5. The target responds.** Unless specified otherwise, the target is the **window** in which the button lies. With `SetTarget()` another one can be chosen: another view, another window, the application or a looper of its own for work in the background. If the target lies in another window, the message changes threads in the process. The target's looper takes the message from its queue and passes it to `MessageReceived()`, where the program responds:
+**5. The target responds.** Unless specified otherwise, the target is the **window** in which the button lies. With `set_target()` another one can be chosen: another view, another window, the application or a looper of its own for work in the background. If the target lies in another window, the message changes threads in the process. The target's looper takes the message from its queue and passes it to `message_received()`, where the program responds:
 
 ```cpp
-void MyWindow::MessageReceived(BMessage* message)
+void MyWindow::message_received(Message* message)
 {
-    if (message->what == kSave) {
-        // message->GetInt32("be:value", 0), message->GetInt64("when", 0) …
+    if (message->what == msg_save) {
+        // message->get_int32("be:value", 0), message->get_int64("when", 0) …
         return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
 }
 ```
 
-**Other paths to the same target.** A click is not the only way to fire a button. All of the following paths lead into the same `Invoke()` and produce the same message:
+**Other paths to the same target.** A click is not the only way to fire a button. All of the following paths lead into the same `invoke()` and produce the same message:
 
 - If the button has the focus, **Enter** and the **space bar** fire it (section 5.3).
 - **Enter** in the window fires the default button (section 7.1).
@@ -249,9 +249,9 @@ void MyWindow::MessageReceived(BMessage* message)
 
 **What this model offers.**
 
-- **Loose coupling:** The button knows no function of the program, only a message and an address. Both can be exchanged at any time (`SetMessage()`, `SetTarget()`).
+- **Loose coupling:** The button knows no function of the program, only a message and an address. Both can be exchanged at any time (`set_message()`, `set_target()`).
 - **No blocking:** The button does not wait for the processing. If it takes long and the target lies in a looper of its own, the window remains usable.
-- **One central place:** By default, all controls of a window end up in a single `MessageReceived()` and are distinguished by the message's code (`what`).
+- **One central place:** By default, all controls of a window end up in a single `message_received()` and are distinguished by the message's code (`what`).
 - **Testability:** Because everything runs through messages, a test can produce the same messages as a user and observe the response in the same place.
 
 <sub>Created in PRs #10, #27–#31, #35, #36.</sub>
@@ -406,7 +406,7 @@ A window can be moved and resized, absolutely or by an amount, within minimum an
 - `Zoom()` enlarges to the sensible size for the content.
 - `Minimize()`, `Activate()`, `SendBehind()` and `IsFront()` control the state and the z-order of the windows.
 - `DisableUpdates()` and `BeginViewTransaction()` hold back redrawing while the program makes many changes at once. Afterward, all changes appear together, without flicker.
-- **Shortcuts:** Every window knows the standard shortcuts (Close, Cut, Copy, Paste, Select All, Quit), and programs add their own with `AddShortcut()`. Haiku uses the Command key for this. On PC keyboards, that is the Alt key by default, as in Haiku; with `BApplication::SetCommandKey(BCommandKey::Control)` or `NGUI_COMMAND_KEY=ctrl` it becomes the Ctrl key on Windows and Linux, as is customary there (Ctrl+C copies, Alt then takes over the role of Control). Menus show the symbol of the chosen key next to their shortcuts.
+- **Shortcuts:** Every window knows the standard shortcuts (Close, Cut, Copy, Paste, Select All, Quit), and programs add their own with `AddShortcut()`. Haiku uses the Command key for this. On PC keyboards, that is the Alt key by default, as in Haiku; with `Application::set_command_key(CommandKey::control)` or `NGUI_COMMAND_KEY=ctrl` it becomes the Ctrl key on Windows and Linux, as is customary there (Ctrl+C copies, Alt then takes over the role of Control). Menus show the symbol of the chosen key next to their shortcuts.
 
 ### 4.4 Popups belong to the window
 
@@ -432,7 +432,7 @@ Every visible element is a view. Those who want to display something of their ow
 - `MouseDown()`, `MouseMoved()`, `MouseUp()` respond to the mouse;
 - `KeyDown()`, `KeyUp()` respond to the keyboard;
 - `FrameResized()` reports a new size;
-- `MessageReceived()` receives messages.
+- `message_received()` receives messages.
 
 If the state changes, the view calls `Invalidate()`. The window then redraws it in the next cycle.
 
@@ -515,7 +515,7 @@ Controls (also called widgets) are the ready-made building blocks with which the
 - **Message on operation.** If the user changes the value, the control sends its message, by default to its window. Some additionally send a second message continuously during operation, for instance a slider while dragging.
 - **Keyboard.** With the focus, all controls can be operated without a mouse: the space bar and Enter toggle, arrow keys change values.
 - **Appearance.** Drawing happens through the current appearance (chapter 11), not in the control itself. If the appearance changes, all controls immediately look different.
-- **Icons.** Buttons and other controls can show an image next to or instead of the label (`SetIcon()`). On request, NewGUI produces variants for pressed or disabled itself.
+- **Icons.** Buttons and other controls can show an image next to or instead of the label (`set_icon()`). On request, NewGUI produces variants for pressed or disabled itself.
 
 ### 7.1 Buttons, check boxes and radio buttons
 
@@ -584,9 +584,9 @@ Beyond that:
   ```cpp
   layout::builder::Menu<>(menuBar)
       .add_menu("File")
-          .add_item("Open…", kOpen, 'O')
+          .add_item("Open…", msg_open, 'O')
           .add_separator()
-          .add_item("Quit", kQuitRequested, 'Q')
+          .add_item("Quit", quit_requested, 'Q')
       .end();
   ```
 
@@ -723,7 +723,7 @@ More looks can be added as **plugins** without rebuilding NewGUI. A plugin is a 
 
 ### 11.5 Window frames in the style of the look
 
-Normally the operating system draws the window frames, that is, the title bar and the buttons for closing and maximizing. On request, NewGUI does this itself, in the style of the look (`BApplication::SetWindowFrames(BWindowFrames::Look)` or `NGUI_WINDOW_FRAMES=look`). In the BeOS look you then see the famous **yellow tab**, which is only as wide as the window title. For each look, the matching frame is ported from Haiku. As on Haiku, the frame can also be chosen separately from the look of the controls, for example Haiku's controls in a window with a macOS title bar: `BApplication::SetWindowFrames(BWindowFrames::Look, "mac-liquid-glass")` or `NGUI_WINDOW_FRAMES=look:mac-liquid-glass`.
+Normally the operating system draws the window frames, that is, the title bar and the buttons for closing and maximizing. On request, NewGUI does this itself, in the style of the look (`Application::set_window_frames(WindowFrames::look)` or `NGUI_WINDOW_FRAMES=look`). In the BeOS look you then see the famous **yellow tab**, which is only as wide as the window title. For each look, the matching frame is ported from Haiku. As on Haiku, the frame can also be chosen separately from the look of the controls, for example Haiku's controls in a window with a macOS title bar: `Application::set_window_frames(WindowFrames::look, "mac-liquid-glass")` or `NGUI_WINDOW_FRAMES=look:mac-liquid-glass`.
 
 The look provides the frame (`ControlLook::create_window_decorator()`), including a look outside NewGUI or from a plugin. It implements the public interface `WindowDecorator`: title bar, borders and buttons for closing, zooming and minimizing, which it can show only when the mouse is over them, as on macOS. A look without its own frame keeps the operating system's frame.
 
@@ -741,9 +741,9 @@ Instead of fixed colors, NewGUI, like Haiku, uses **UI colors**: named roles suc
 
 ### 12.2 Light and dark
 
-NewGUI ships Haiku's light and dark palettes and by default follows the operating system's setting. When the user switches the system to dark mode, the application switches along immediately. A program can also fix the scheme (`BApplication::SetColorScheme()`, `NGUI_COLOR_SCHEME=light|dark|system`).
+NewGUI ships Haiku's light and dark palettes and by default follows the operating system's setting. When the user switches the system to dark mode, the application switches along immediately. A program can also fix the scheme (`Application::set_color_scheme()`, `NGUI_COLOR_SCHEME=light|dark|system`).
 
-Instead of Haiku's palettes, a look can bring **its own colors** (`ControlLook::colors()`), light and dark, just as it names its fonts. If it is the application's look, its colors apply; if the application switches the look, the colors switch along. Light and dark and the system's accent color still follow the operating system; the look factors in the accent color by its own rules. If the application should keep the look's accent color instead of the system's, for example so that the macOS look shows its blue on Linux and Windows too, it turns this off (`BApplication::SetAccentColor(BAccentColor::Look)`, `NGUI_ACCENT_COLOR=look`). It sets its own accent color, which applies in every color scheme and survives every change in the system, with `BApplication::SetAccentColor(color)` or `NGUI_ACCENT_COLOR=#rrggbb`.
+Instead of Haiku's palettes, a look can bring **its own colors** (`ControlLook::colors()`), light and dark, just as it names its fonts. If it is the application's look, its colors apply; if the application switches the look, the colors switch along. Light and dark and the system's accent color still follow the operating system; the look factors in the accent color by its own rules. If the application should keep the look's accent color instead of the system's, for example so that the macOS look shows its blue on Linux and Windows too, it turns this off (`Application::set_accent_color(AccentColor::look)`, `NGUI_ACCENT_COLOR=look`). It sets its own accent color, which applies in every color scheme and survives every change in the system, with `Application::set_accent_color(color)` or `NGUI_ACCENT_COLOR=#rrggbb`.
 
 ### 12.3 Accent color
 
@@ -751,7 +751,7 @@ Many systems let the user choose an **accent color** that is used for highlights
 
 ### 12.4 Linear blending
 
-As described in section 3.8, NewGUI by default blends semi-transparent colors like Haiku, in the stored values. With `BApplication::SetBlending(gfx::extension::Blending::linear)` or `NGUI_BLENDING=linear`, the whole user interface blends in linear light, provided Skia draws (section 3.5). Shadows and antialiasing then look more even. Icons are always blended linearly, so that they appear exactly as bright as on Haiku.
+As described in section 3.8, NewGUI by default blends semi-transparent colors like Haiku, in the stored values. With `Application::set_blending(gfx::extension::Blending::linear)` or `NGUI_BLENDING=linear`, the whole user interface blends in linear light, provided Skia draws (section 3.5). Shadows and antialiasing then look more even. Icons are always blended linearly, so that they appear exactly as bright as on Haiku.
 
 <sub>Created in PRs #148–#150, #154, #155.</sub>
 
@@ -773,7 +773,7 @@ The icons that NewGUI shows itself, for example in dialogs and notifications, ar
 
 ### 13.3 File types and their icons
 
-Haiku knows the type of every file as a **MIME type**, for example `text/plain` or `image/png`. NewGUI ships Haiku's type database, 177 types with a description and the usual file extensions. `BMimeType::GuessMimeType()` recognizes the type from the file name. `IconUtils::get_file_icon()` returns for each file the icon that Haiku's file manager would show: folder, drive, program, link, the icon of its type, or as a fallback that of its type family. This lets an application show its own file lists with matching icons.
+Haiku knows the type of every file as a **MIME type**, for example `text/plain` or `image/png`. NewGUI ships Haiku's type database, 177 types with a description and the usual file extensions. `MimeType::guess_mime_type()` recognizes the type from the file name. `IconUtils::get_file_icon()` returns for each file the icon that Haiku's file manager would show: folder, drive, program, link, the icon of its type, or as a fallback that of its type family. This lets an application show its own file lists with matching icons.
 
 ### 13.4 Shapes and drawings
 
@@ -782,30 +782,30 @@ Haiku knows the type of every file as a **MIME type**, for example `text/plain` 
 
 ### 13.5 Mouse cursors
 
-The mouse cursor (class **`BCursor`**) shows where the mouse is and what a click there does: an arrow for selecting, a hand over a link, a double arrow at the edge of a splitter. A `BCursor` is created in one of four ways, in four formats.
+The mouse cursor (class **`Cursor`**) shows where the mouse is and what a click there does: an arrow for selecting, a hand over a link, a double arrow at the edge of a splitter. A `Cursor` is created in one of four ways, in four formats.
 
-**1. System cursor by ID.** `BCursor(BCursorID::IBeam)` selects one of the 29 standard cursors that Haiku knows (`BCursorID`, with Haiku's numeric values). NewGUI ships no images for them. The platform layer takes the matching cursor of the operating system, under SDL3 via `SDL_CreateSystemCursor()`. The cursors therefore look the way the user knows them from their system: on Windows like on Windows, on macOS like on macOS, on Linux like in the desktop's configured cursor theme. Haiku's own cursor images do not appear; anyone who wants to show them draws them from SVG (item 4).
+**1. System cursor by ID.** `Cursor(StandardCursor::i_beam)` selects one of the 29 standard cursors that Haiku knows (`StandardCursor`, with Haiku's numeric values). NewGUI ships no images for them. The platform layer takes the matching cursor of the operating system, under SDL3 via `SDL_CreateSystemCursor()`. The cursors therefore look the way the user knows them from their system: on Windows like on Windows, on macOS like on macOS, on Linux like in the desktop's configured cursor theme. Haiku's own cursor images do not appear; anyone who wants to show them draws them from SVG (item 4).
 
 SDL does not have a counterpart for every Haiku cursor. In that case NewGUI shows the closest one:
 
-| Haiku cursor (`BCursorID`) | shown as |
+| Haiku cursor (`StandardCursor`) | shown as |
 |---|---|
-| `SystemDefault` | arrow |
-| `IBeam`, `IBeamHorizontal` | text cursor (I-beam) |
-| `CrossHair` | crosshair |
-| `FollowLink` | pointing hand |
+| `system_default` | arrow |
+| `i_beam`, `i_beam_horizontal` | text cursor (I-beam) |
+| `cross_hair` | crosshair |
+| `follow_link` | pointing hand |
 | `Move`, `Grab`, `Grabbing` | move cursor |
-| `NotAllowed` | "not allowed" |
+| `not_allowed` | "not allowed" |
 | `Progress` | arrow with busy symbol |
 | the twelve `Resize…` cursors | the matching double arrows for borders and corners |
-| `NoCursor` | no visible cursor (one transparent pixel) |
-| `ContextMenu`, `Copy`, `Help`, `ZoomIn`, `ZoomOut`, `CreateLink` | arrow, because SDL has no cursor for them |
+| `no_cursor` | no visible cursor (one transparent pixel) |
+| `context_menu`, `Copy`, `Help`, `zoom_in`, `zoom_out`, `create_link` | arrow, because SDL has no cursor for them |
 
-**2. Custom image from a `gfx::Bitmap`.** `BCursor(bitmap, hotspot)` turns any image into a cursor, for example a brush in a paint program. The **hotspot** is the pixel that "points", for a brush the tip. The bitmap may have any color space that `gfx::Bitmap` knows (on Haiku only 32-bit RGBA or 8 bits with a color table). NewGUI converts it on creation into an RGBA image, with 8 bits per channel, alpha channel and not premultiplied. This image goes to the operating system, under SDL3 via `SDL_CreateColorCursor()`. The size is free; semi-transparent edges and shadows are preserved. Later changes to the bitmap do not affect the cursor, because it holds a copy of the pixels.
+**2. Custom image from a `gfx::Bitmap`.** `Cursor(bitmap, hotspot)` turns any image into a cursor, for example a brush in a paint program. The **hotspot** is the pixel that "points", for a brush the tip. The bitmap may have any color space that `gfx::Bitmap` knows (on Haiku only 32-bit RGBA or 8 bits with a color table). NewGUI converts it on creation into an RGBA image, with 8 bits per channel, alpha channel and not premultiplied. This image goes to the operating system, under SDL3 via `SDL_CreateColorCursor()`. The size is free; semi-transparent edges and shadows are preserved. Later changes to the bitmap do not affect the cursor, because it holds a copy of the pixels.
 
-**3. BeOS cursor data.** `BCursor(data)` takes the old format of BeOS R5, so that code from BeOS and Haiku programs works unchanged. It consists of exactly 68 bytes: the size 16, the color depth 1, the position of the hotspot, 32 bytes of color (one bit per pixel, 1 for black) and 32 bytes of mask (1 for visible). This gives a black-and-white cursor of 16 × 16 pixels. NewGUI also converts it into an RGBA image. `InitCheck()` rejects data in any other form.
+**3. BeOS cursor data.** `Cursor(data)` takes the old format of BeOS R5, so that code from BeOS and Haiku programs works unchanged. It consists of exactly 68 bytes: the size 16, the color depth 1, the position of the hotspot, 32 bytes of color (one bit per pixel, 1 for black) and 32 bytes of mask (1 for visible). This gives a black-and-white cursor of 16 × 16 pixels. NewGUI also converts it into an RGBA image. `InitCheck()` rejects data in any other form.
 
-**4. From SVG, with the hotspot in the file.** `BCursor::FromSvg(svg, scale)` draws a cursor from an SVG file. This keeps it sharp on every screen, because it can be redrawn for every pixel density. The hotspot is in the SVG file itself, as a circle with radius 0 that draws nothing:
+**4. From SVG, with the hotspot in the file.** `Cursor::from_svg(svg, scale)` draws a cursor from an SVG file. This keeps it sharp on every screen, because it can be redrawn for every pixel density. The hotspot is in the SVG file itself, as a circle with radius 0 that draws nothing:
 
 ```xml
 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44">
@@ -815,18 +815,18 @@ SDL does not have a counterpart for every Haiku cursor. In that case NewGUI show
 ```
 
 - **Size:** the width and height of the SVG file times `scale`, rounded up to whole pixels; `scale` is 1 on a normal screen and 2 on one with double pixel density. A cursor never gets larger than 512 pixels in either direction.
-- **Hotspot:** the center of the circle `ngui.hotspot` (`BCursor::kSvgHotspotId`), given in the units of the SVG file. Transformations of groups and the `viewBox` are taken into account, so that the hotspot lies on the same point of the drawing at every size. If the circle is missing, it is the top-left pixel. If you place the circle in the center of the intended pixel, as in the example, it also hits the right one when scaled up.
-- **Drawing:** drawing uses the icon renderer (section 13.2); without it there is no cursor. `cx` and `cy` are numbers, optionally with `px`; `FromSvg()` rejects percentages and other units as an error, as well as a file that cannot be read.
+- **Hotspot:** the center of the circle `ngui.hotspot` (`Cursor::svg_hotspot_id`), given in the units of the SVG file. Transformations of groups and the `viewBox` are taken into account, so that the hotspot lies on the same point of the drawing at every size. If the circle is missing, it is the top-left pixel. If you place the circle in the center of the intended pixel, as in the example, it also hits the right one when scaled up.
+- **Drawing:** drawing uses the icon renderer (section 13.2); without it there is no cursor. `cx` and `cy` are numbers, optionally with `px`; `from_svg()` rejects percentages and other units as an error, as well as a file that cannot be read.
 
 **Haiku's cursors as SVG.** The directory `data/cursors/haiku/` holds Haiku's 29 cursors as SVG, cropped in `cursor-22px/` the way Haiku's app_server shows them (22 × 22 pixels). 28 of them carry the circle `ngui.hotspot` with Haiku's hotspot; only `VerticalText` has none, because it is not an app_server cursor. The circles are set by `tools/set_hotspots.py` from `hotspots.json`. A program that should look like Haiku can thus show Haiku's own cursors instead of those of the operating system:
 
 ```cpp
-const std::expected<BCursor, Error> crossHair = BCursor::FromSvg(crossSvg, 2);
+const std::expected<Cursor, Error> crossHair = Cursor::from_svg(crossSvg, 2);
 if (crossHair.has_value())
     canvasView->SetViewCursor(*crossHair);
 ```
 
-**Which cursor applies where.** `BView::SetViewCursor()` sets the cursor that appears while the mouse is over a view. As on Haiku, it does not apply over the view's children: a child view without its own cursor shows the application's cursor. `BApplication::SetCursor()` sets the application's cursor. `HideCursor()` and `ShowCursor()` hide and show it again (counted, as on Haiku), and `ObscureCursor()` hides it until the mouse moves again, for example while the user is typing.
+**Which cursor applies where.** `BView::SetViewCursor()` sets the cursor that appears while the mouse is over a view. As on Haiku, it does not apply over the view's children: a child view without its own cursor shows the application's cursor. `Application::set_cursor()` sets the application's cursor. `hide_cursor()` and `show_cursor()` hide and show it again (counted, as on Haiku), and `obscure_cursor()` hides it until the mouse moves again, for example while the user is typing.
 
 **Cursors during drag & drop.** When the user drags something to another program on X11, the cursor shows whether the target accepts the data ("copy") or not ("drop not possible"). These two cursors come from the desktop's cursor theme, via libXcursor, which is loaded only at run time. Without a theme, NewGUI takes the cursors of the X cursor font.
 
@@ -840,7 +840,7 @@ if (crossHair.has_value())
 
 ### 14.1 A layer between toolkit and operating system
 
-Every operating system has its own way of opening windows, reporting key presses and managing the clipboard. So that not every control has to know this, NewGUI has a **platform layer**. It translates between the toolkit and the window system: events of the system become messages to the windows, and requests of the windows ("open yourself", "show this mouse cursor") become calls to the system. A program chooses the platform at startup with `BApplication::UsePlatform()`. Without a choice, it takes the best one available.
+Every operating system has its own way of opening windows, reporting key presses and managing the clipboard. So that not every control has to know this, NewGUI has a **platform layer**. It translates between the toolkit and the window system: events of the system become messages to the windows, and requests of the windows ("open yourself", "show this mouse cursor") become calls to the system. A program chooses the platform at startup with `Application::use_platform()`. Without a choice, it takes the best one available.
 
 ### 14.2 SDL3: real windows on Linux, Windows and macOS
 
@@ -852,9 +852,9 @@ The platform for everyday use is built on **SDL3**, a widely used library for cr
 
 SDL provides windows, mouse, keyboard and text input, input methods, display information with pixel density, mouse cursors, the clipboard and OpenGL access to the graphics card. Where SDL does not reach far enough, NewGUI accesses the respective system directly: for drag & drop (chapter 15), notifications (chapter 16), screen readers (chapter 17), the menu bar on macOS (chapter 8), the z-order of windows, the accent color and the system fonts.
 
-**App ID:** On Linux, the desktop recognizes a program's windows by an identifier, the app ID (`app_id` under Wayland, `WM_CLASS` under X11). If it matches the name of the program's `.desktop` file, the desktop shows the windows with that file's name and icon and associates them with the launcher the user clicked. A program names it with `BApplication::SetAppMetadata("Example", "1.0", "org.example.Example")` at the start of `main()`, together with its name and version. NewGUI passes it on to SDL and sends it along with notifications (ADR-119). Without it, SDL takes the name of the executable.
+**App ID:** On Linux, the desktop recognizes a program's windows by an identifier, the app ID (`app_id` under Wayland, `WM_CLASS` under X11). If it matches the name of the program's `.desktop` file, the desktop shows the windows with that file's name and icon and associates them with the launcher the user clicked. A program names it with `Application::set_app_metadata("Example", "1.0", "org.example.Example")` at the start of `main()`, together with its name and version. NewGUI passes it on to SDL and sends it along with notifications (ADR-119). Without it, SDL takes the name of the executable.
 
-**File dialogs:** For opening and saving files there is `FilePanel`. It shows the familiar dialog of the operating system: on Windows and macOS their own, on Linux the desktop's (via the so-called xdg-desktop-portal, so on GNOME the GNOME dialog). The chosen files arrive at the application as a message, as on Haiku. Files that the user opens with the program in the file manager or drags onto the program icon also reach the application this way (`RefsReceived()`).
+**File dialogs:** For opening and saving files there is `FilePanel`. It shows the familiar dialog of the operating system: on Windows and macOS their own, on Linux the desktop's (via the so-called xdg-desktop-portal, so on GNOME the GNOME dialog). The chosen files arrive at the application as a message, as on Haiku. Files that the user opens with the program in the file manager or drags onto the program icon also reach the application this way (`refs_received()`).
 
 ### 14.3 Headless: without a screen
 
@@ -870,7 +870,7 @@ This is intended above all for **automated tests**. Test servers have no screen,
 
 ### 15.1 The clipboard
 
-Through the **clipboard** (`BClipboard`), programs exchange data by copy and paste. As on Haiku, its content is a message in which the same data can be stored in several formats, each under the name of its MIME type, for example as plain text and as formatted text. The pasting program takes the best format it understands. The toolkit's clipboard is connected to the operating system's.
+Through the **clipboard** (`Clipboard`), programs exchange data by copy and paste. As on Haiku, its content is a message in which the same data can be stored in several formats, each under the name of its MIME type, for example as plain text and as formatted text. The pasting program takes the best format it understands. The toolkit's clipboard is connected to the operating system's.
 
 ### 15.2 Drag & drop within the application
 
@@ -897,7 +897,7 @@ Text fields and lists already use this: in a `TextView`, selected text can be dr
 
 ## 16. Notifications
 
-Programs can show the user a system **notification**: the small messages that appear at the edge of the screen, for example "Download complete". In NewGUI this works, as on Haiku, through **`BNotification`**. A notification has a kind (information, important, error or progress), a title, a text, an icon and, as a progress notification, a bar. With the same ID, a new notification replaces the old one; this way a progress display can be updated continuously. When the user clicks on it, the program receives a message. Without its own icon, it shows Haiku's symbol for its kind.
+Programs can show the user a system **notification**: the small messages that appear at the edge of the screen, for example "Download complete". In NewGUI this works, as on Haiku, through **`Notification`**. A notification has a kind (information, important, error or progress), a title, a text, an icon and, as a progress notification, a bar. With the same ID, a new notification replaces the old one; this way a progress display can be updated continuously. When the user clicks on it, the program receives a message. Without its own icon, it shows Haiku's symbol for its kind.
 
 | System | How |
 |---|---|
@@ -1012,7 +1012,7 @@ All standard classes know Haiku's standard properties: applications their window
 
 ### 20.3 Remote control from another program
 
-On explicit request (`BApplication::EnableRemoteControl()` or `NGUI_REMOTE_CONTROL=1`), an application also accepts such messages from other programs of the same user, via a local socket. For security, every connection must identify itself with a random key that only the user can read. Without this opt-in, remote control is completely off.
+On explicit request (`Application::enable_remote_control()` or `NGUI_REMOTE_CONTROL=1`), an application also accepts such messages from other programs of the same user, via a local socket. For security, every connection must identify itself with a random key that only the user can read. Without this opt-in, remote control is completely off.
 
 For this there is the command-line tool **`ngui-hey`**, modeled on Haiku's tool `hey`:
 
@@ -1026,7 +1026,7 @@ This lets programs be controlled from shell scripts, for example for automated w
 
 ### 20.4 Recording and replaying input
 
-A bug that occurs only for the user is hard to reproduce. NewGUI can therefore **record** all of a user's input: every mouse movement, every click, every key press, with exact timestamps. This happens only when the user has consented (`BApplication::StartRecording()`) or the program was explicitly started with `NGUI_RECORD=file`. Input into password fields and into views that the program marks as private appears in the file only in unrecognizable form.
+A bug that occurs only for the user is hard to reproduce. NewGUI can therefore **record** all of a user's input: every mouse movement, every click, every key press, with exact timestamps. This happens only when the user has consented (`Application::start_recording()`) or the program was explicitly started with `NGUI_RECORD=file`. Input into password fields and into views that the program marks as private appears in the file only in unrecognizable form.
 
 The developer later replays the recording in an automated test (`Driver::replay()`, chapter 21), without a screen and with a virtual clock. The bug report thus becomes a test that proves the bug is fixed and does not come back. `ngui-replay --dump` shows the content of a recording in readable form.
 
@@ -1386,7 +1386,7 @@ Not everything from Haiku has been taken over, and NewGUI does some things diffe
 | **File system API** | Haiku's Storage Kit is missing. Files appear as paths (UTF-8) instead of as Haiku's file references. |
 | **Haiku's applications** | The file manager (Tracker), the taskbar (Deskbar) and Haiku's own file dialog are not ported. The file dialog comes from the operating system; the print dialogs are windows of our own. |
 | **Waiting for dialogs** | `Go()` of `Alert` and pop-up menus does not block, but reports the result later (section 4.5). This prevents deadlocks between window threads. |
-| **Global objects** | Haiku's global pointers such as `be_app` or `be_plain_font` do not exist. Instead there are `AppMessenger()`, `Font::plain()` and so on. |
+| **Global objects** | Haiku's global pointers such as `be_app` or `be_plain_font` do not exist. Instead there are `app_messenger()`, `Font::plain()` and so on. |
 | **Tables** | `ColumnListView` is rewritten instead of ported, so that everything stays under the MIT license. |
 | **Rotating and mirroring** | Drawing is done without arbitrary rotation or skew; text can only be rotated in quarter turns. Haiku's controls need no more. |
 | **Inverting** | In some places, Haiku inverts colors to highlight something. NewGUI instead darkens the pressed button of the BeOS look semi-transparently; it shows the selection in `TextView` in inverted colors, as Haiku does, and `ColumnListView` highlights with system colors, as on Haiku. |
@@ -1417,14 +1417,14 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 | `FilePanel::set_hide_when_done()` | without effect, the system's dialogs always close |
 | `Menu::is_redraw_after_sticky()` | always `false`, as on Haiku |
 | `TextView::set_color_space()` | only stored, because there is no offscreen bitmap |
-| `BMessenger::IsTargetLocal()`, `BInvoker::IsTargetLocal()` | always `true`, there are only targets in the own process |
-| `BLocker::Lock()` | always returns `true` |
+| `Messenger::is_target_local()`, `Invoker::is_target_local()` | always `true`, there are only targets in the own process |
+| `Locker::lock()` | always returns `true` |
 
 **Legacy formats from the BeOS era.** Some data formats date from the 1990s and today matter only for old code:
 
 | What | What for | Size |
 |---|---|---|
-| **Cursor data in BeOS R5 format** (`BCursor` from 68 bytes, 16 × 16 pixels with 1 bit, section 13.5) | old BeOS and Haiku code | small, part of `cursor.cpp` (277 lines) |
+| **Cursor data in BeOS R5 format** (`Cursor` from 68 bytes, 16 × 16 pixels with 1 bit, section 13.5) | old BeOS and Haiku code | small, part of `cursor.cpp` (277 lines) |
 | **Pixel formats with 15 and 16 bits, big-endian variants, `gray1`, `rgba15`** in `gfx::Bitmap` including Haiku's color conversions | image data from Haiku programs; today's code uses 32-bit RGBA | `gfx/color_conversion.cpp`, 517 lines |
 | **`UnicodeBlock`** with Haiku's 71 constants, which end at U+FFFF | Haiku code; `includes_block()` with arbitrary character ranges is today's form | small |
 | **`FontSpacing::bitmap` and `fixed`** | date from the era of bitmap fonts | small |
@@ -1442,7 +1442,7 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 - **Haiku's icons, the MIME database, the file icons as in Tracker, the window frames of the looks and the halo** are not porting aids, but Haiku's appearance. They are optional, but intended.
 - **The internal compatibility layer** (`src/compat`, around 2,800 lines) together with the 1:1 ports of the looks (around 12,500 lines) and the window frames (around 1,000 lines) is invisible to applications. It keeps the looks, the window frames and the ported drawing code of some controls (for example `GroupBox`, `Menu`, `Slider`, `TabView`) close to Haiku's original (section 11.2). It would only be dispensable if this code were rewritten; then improvements from Haiku could no longer be taken over easily.
 
-**A Haiku convention that affects all users.** As on Haiku, the command key on PC keyboards is by default on **Alt**. Copy is therefore Alt+C, not Ctrl+C as usual on Windows and Linux. This is not dispensable code, but a habit from Haiku that can surprise users of other systems. That is why it can be switched: `BApplication::SetCommandKey(BCommandKey::Control)` or `NGUI_COMMAND_KEY=ctrl` swaps Alt and Ctrl, just as Haiku's keyboard preferences offer it for Windows and Linux habits (section 4.3).
+**A Haiku convention that affects all users.** As on Haiku, the command key on PC keyboards is by default on **Alt**. Copy is therefore Alt+C, not Ctrl+C as usual on Windows and Linux. This is not dispensable code, but a habit from Haiku that can surprise users of other systems. That is why it can be switched: `Application::set_command_key(CommandKey::control)` or `NGUI_COMMAND_KEY=ctrl` swaps Alt and Ctrl, just as Haiku's keyboard preferences offer it for Windows and Linux habits (section 4.3).
 
 ---
 
@@ -1472,7 +1472,7 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 | **Messenger** | The address of a looper or handler, through which you send it messages. |
 | **MIME type** | A standardized name for data formats, for example `text/plain` or `image/png`. |
 | **Modal** | A window that blocks other windows until it is closed, for example a dialog. |
-| **Message** (`BMessage`) | A data package with a code and named fields, through which all parts of an application communicate. |
+| **Message** (`Message`) | A data package with a code and named fields, through which all parts of an application communicate. |
 | **Platform layer** | The part of NewGUI that translates between the toolkit and the operating system. |
 | **Rasterize** | Compute the individual pixels from drawing commands. |
 | **Reproducible build** | A build that always produces bit-identical files from the same source code. |

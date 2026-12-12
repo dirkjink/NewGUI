@@ -104,23 +104,23 @@ class PrintPanel : public BWindow {
         settings_(std::move(settings)),
         done_(std::move(done)) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     switch (message->what) {
       case accept:
         report(accepted());
-        Quit();
+        quit();
         break;
       case cancel_panel:
         report(std::nullopt);
-        Quit();
+        quit();
         break;
       default:
-        BWindow::MessageReceived(message);
+        BWindow::message_received(message);
         break;
     }
   }
 
-  bool QuitRequested() override {
+  bool quit_requested() override {
     report(std::nullopt);
     return true;
   }
@@ -133,7 +133,7 @@ class PrintPanel : public BWindow {
                                                std::string_view label,
                                                std::uint32_t what) {
     return std::make_unique<widgets::Button>(name, label,
-                                             std::make_unique<BMessage>(what));
+                                             std::make_unique<Message>(what));
   }
 
   PrintSettings settings_;
@@ -236,8 +236,8 @@ class PrintJobPanel final : public PrintPanel {
     auto menu = std::make_unique<widgets::PopUpMenu>("printer");
     for (std::size_t i = 0; i < printers_.size(); i++) {
       const PrinterInfo& info = printers_[i];
-      auto message = std::make_unique<BMessage>(printer_chosen);
-      (void)message->AddInt32("index", static_cast<std::int32_t>(i));
+      auto message = std::make_unique<Message>(printer_chosen);
+      (void)message->add_int32("index", static_cast<std::int32_t>(i));
       auto item =
           std::make_unique<widgets::MenuItem>(info.name, std::move(message));
       item->set_marked(settings_.printer.empty()
@@ -257,9 +257,9 @@ class PrintJobPanel final : public PrintPanel {
     const bool everything =
         settings_.first_page <= 1 && settings_.last_page == 0x7fffffff;
     auto all = std::make_unique<widgets::RadioButton>(
-        "all", "All pages", std::make_unique<BMessage>(range_chosen));
+        "all", "All pages", std::make_unique<Message>(range_chosen));
     auto range = std::make_unique<widgets::RadioButton>(
-        "range", "Pages", std::make_unique<BMessage>(range_chosen));
+        "range", "Pages", std::make_unique<Message>(range_chosen));
     range_ = range.get();
     (everything ? all : range)->set_value(widgets::control_on);
     auto from = std::make_unique<widgets::TextField>(
@@ -294,12 +294,12 @@ class PrintJobPanel final : public PrintPanel {
     _Update();
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == printer_chosen || message->what == range_chosen) {
       _Update();
       return;
     }
-    PrintPanel::MessageReceived(message);
+    PrintPanel::message_received(message);
   }
 
  protected:

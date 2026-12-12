@@ -88,9 +88,9 @@ class MenuFrame : public BView {
 // on the screen, from every surface, and the keys.
 // The what of the tick that re-evaluates the mouse while it stands still
 // (the navigation area's timeout); the window passes it to its tracking.
-inline constexpr std::uint32_t menu_tracker_tick = FourCharCode("_MTT");
+inline constexpr std::uint32_t menu_tracker_tick = four_char_code("_MTT");
 // The poll of a menu's tracking hook (Menu::set_tracking_hook()) to the window.
-inline constexpr std::uint32_t menu_tracker_hook_tick = FourCharCode("_MTH");
+inline constexpr std::uint32_t menu_tracker_hook_tick = four_char_code("_MTH");
 
 class MenuTracking {
  public:
@@ -108,7 +108,7 @@ class MenuTracking {
   virtual void tick() = 0;
   // The poll of a tracking hook (menu_tracker_hook_tick to the window).
   virtual void poll_hook() = 0;
-  // The mouse wheel turned by \a delta_y (kMouseWheelChanged).
+  // The mouse wheel turned by \a delta_y (mouse_wheel_changed).
   virtual void track_wheel(float delta_y, bool shift) = 0;
   // Assistive technology chose \a item of an open menu: a submenu opens,
   // any other item is invoked, as with Enter.

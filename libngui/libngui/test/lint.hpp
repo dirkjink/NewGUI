@@ -118,7 +118,7 @@ std::vector<LintConfiguration> default_lint_matrix();
 NGUI_TESTKIT_EXPORT
 LintReport lint_matrix(
     std::span<const LintConfiguration> configurations,
-    const std::function<std::unique_ptr<BApplication>()>& make_application,
+    const std::function<std::unique_ptr<Application>()>& make_application,
     const std::function<void(Driver&)>& open_windows,
     const LintOptions& options = {});
 

@@ -53,7 +53,7 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kSaved = FourCharCode("SAVD");
+constexpr std::uint32_t kSaved = four_char_code("SAVD");
 
 // A settings window with one of each kind of view: a box of options, a
 // slider, text fields, a status bar, a menu field, a list, a static text
@@ -67,7 +67,7 @@ class SettingsWindow : public BWindow {
     box->set_label("Options");
     auto save = std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 20, 200, 40}, "save", "Save automatically",
-        std::make_unique<BMessage>(kSaved));
+        std::make_unique<Message>(kSaved));
     save->set_value(widgets::control_on);
     box->AddChild(std::move(save));
     // a plain view (as layout containers are) is left out, its children
@@ -122,7 +122,7 @@ class SettingsWindow : public BWindow {
     AddChild(std::move(hidden));
     auto ok = std::make_unique<widgets::Button>(
         gfx::Rect{300, 365, 390, 390}, "ok", "OK",
-        std::make_unique<BMessage>(kSaved));
+        std::make_unique<Message>(kSaved));
     ok->SetToolTip("Closes the window");
     widgets::Button* okButton =
         static_cast<widgets::Button*>(AddChild(std::move(ok)));
@@ -133,12 +133,12 @@ class SettingsWindow : public BWindow {
     AddChild(std::move(off));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kSaved) {
       fSaved++;
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
  private:
@@ -151,19 +151,19 @@ template <typename TestWindow>
 class WindowApp {
  public:
   explicit WindowApp(std::string title)
-      : fApp("application/x-vnd.ngui-accessibility-test"),
-        fDriver(fApp),
+      : app_("application/x-vnd.ngui-accessibility-test"),
+        fDriver(app_),
         fTitle(std::move(title)) {
     text::TextSystem::set_default(&fText);
     auto window = std::make_unique<TestWindow>();
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
     (void)fDriver.wait_for_idle();
   }
 
   ~WindowApp() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
@@ -171,15 +171,15 @@ class WindowApp {
 
   WindowRef Window() { return fDriver.window(fTitle); }
 
-  BMessenger Messenger() const { return fWindow; }
+  Messenger messenger() const { return fWindow; }
 
  private:
   TestEnvironment fEnvironment;
   FixedTextSystem fText;
-  BApplication fApp;
+  Application app_;
   Driver fDriver;
   std::string fTitle;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 // The settings window's application.
@@ -271,8 +271,8 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
   // and the focus (Focused, the tree's focus; its text view is not a
   // node); the password field has the new text, which the tree still
   // does not show. The disabled button and the Increment are
-  // NotSupported, the slider without a number InvalidArgument, the
-  // missing node NotFound. The menu field's menu opens, called as its
+  // not_supported, the slider without a number invalid_argument, the
+  // missing node not_found. The menu field's menu opens, called as its
   // marked item, which is checked.
   // Why it matters: Screen readers work controls as keyboards do; a
   // view says no to what it cannot do.
@@ -287,15 +287,15 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
   const std::uint64_t name = IdOf(tree, "Name:");
   const std::uint64_t password = IdOf(tree, "Password:");
   const std::uint64_t ok = IdOf(tree, "OK");
-  BMessage eighty;
-  (void)eighty.AddDouble("number", 80);
-  BMessage grace;
-  (void)grace.AddString("value", "Grace");
-  BMessage hunter;
-  (void)hunter.AddString("value", "hunter2");
+  Message eighty;
+  (void)eighty.add_double("number", 80);
+  Message grace;
+  (void)grace.add_string("value", "Grace");
+  Message hunter;
+  (void)hunter.add_string("value", "hunter2");
   std::uint64_t off = 0;
   for (const accessibility::AccessibleNode& node : tree.nodes) {
-    if (node.info.states.Has(accessibility::AccessibleState::disabled)) {
+    if (node.info.states.has(accessibility::AccessibleState::disabled)) {
       off = node.id;
     }
   }
@@ -342,15 +342,15 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
   const accessibility::AccessibleNode* nameNode = after.find(name);
   ASSERT_NE(nameNode, nullptr);
   EXPECT_TRUE(
-      nameNode->info.states.Has(accessibility::AccessibleState::focused));
+      nameNode->info.states.has(accessibility::AccessibleState::focused));
   EXPECT_EQ(nameNode->info.value, "Grace");
   EXPECT_TRUE(secret.has_value());
   EXPECT_EQ(window.find("password").text(), "hunter2");
   EXPECT_EQ(after.text().find("hunter2"), std::string::npos);
-  EXPECT_EQ(disabled.error().code, ErrorCode::NotSupported);
-  EXPECT_EQ(unsupported.error().code, ErrorCode::NotSupported);
-  EXPECT_EQ(noNumber.error().code, ErrorCode::InvalidArgument);
-  EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(disabled.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(unsupported.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(noNumber.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   EXPECT_TRUE(sizes.has_value()) << sizes.error().message;
   EXPECT_NE(menu.find("  menu \"Medium\"\n"
                       "    menuitem \"Small\" {click}\n"
@@ -455,12 +455,12 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
       afterClick->find_by_name("Save automatically");
   // NOLINTEND(bugprone-unchecked-optional-access)
   ASSERT_NE(save, nullptr);
-  EXPECT_FALSE(save->info.states.Has(accessibility::AccessibleState::checked));
+  EXPECT_FALSE(save->info.states.has(accessibility::AccessibleState::checked));
   EXPECT_EQ(unchanged, clicked);
   EXPECT_EQ(stopped, unchanged);
 }
 
-constexpr std::uint32_t kQuit = FourCharCode("QUIT");
+constexpr std::uint32_t kQuit = four_char_code("QUIT");
 
 // A window with a menu bar (File: Open, a separator, Quit; Edit: Copy), a
 // list of two fruits with Banana selected, an outline of Fruit (with
@@ -475,7 +475,7 @@ class ItemsWindow : public BWindow {
     (void)file->add_item(std::make_unique<widgets::MenuItem>("Open", nullptr));
     (void)file->add_item(std::make_unique<widgets::SeparatorItem>());
     (void)file->add_item(std::make_unique<widgets::MenuItem>(
-        "Quit", std::make_unique<BMessage>(kQuit)));
+        "Quit", std::make_unique<Message>(kQuit)));
     (void)bar->add_item(std::make_unique<widgets::MenuItem>(std::move(file)));
     auto edit = std::make_unique<widgets::Menu>("Edit");
     (void)edit->add_item(std::make_unique<widgets::MenuItem>("Copy", nullptr));
@@ -506,12 +506,12 @@ class ItemsWindow : public BWindow {
     AddChild(std::move(tabs));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kQuit) {
       fQuits++;
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
   int fQuits = 0;
@@ -844,10 +844,10 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
   const std::size_t before = platformWindow->count_accessible_updates();
   const auto announce = [&](const char* text,
                             accessibility::AccessibleLive live) {
-    BMessage message(accessibility::announce);
-    (void)message.AddString("text", text);
-    (void)message.AddInt32("live", static_cast<std::int32_t>(live));
-    (void)app.Messenger().SendMessage(message);
+    Message message(accessibility::announce);
+    (void)message.add_string("text", text);
+    (void)message.add_int32("live", static_cast<std::int32_t>(live));
+    (void)app.messenger().send_message(message);
     (void)driver.wait_for_idle();
     return window.accessible_tree();
   };
@@ -867,11 +867,11 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
       announce("", accessibility::AccessibleLive::polite);
   // an action that draws nothing anew still passes the tree on
   const std::size_t beforeSelect = platformWindow->count_accessible_updates();
-  BMessage caret;
-  (void)caret.AddInt32("anchorItem", 0);
-  (void)caret.AddInt32("anchorCharacter", 2);
-  (void)caret.AddInt32("focusItem", 0);
-  (void)caret.AddInt32("focusCharacter", 2);
+  Message caret;
+  (void)caret.add_int32("anchorItem", 0);
+  (void)caret.add_int32("anchorCharacter", 2);
+  (void)caret.add_int32("focusItem", 0);
+  (void)caret.add_int32("focusCharacter", 2);
   const auto moved = driver.perform_accessible_action(
       window, IdOf(cleared, "Name:"),
       accessibility::AccessibleAction::set_text_selection, caret);
@@ -943,8 +943,8 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   // and the caret is at its start. set_text_selection selects bytes 13 to
   // 19; replace_selected_text makes "Hello w\xC3\xB6rld\nFirst line", the caret
   // after "First" (byte 18). The
-  // read-only notes do not replace (NotSupported), a place past a run
-  // is InvalidArgument.
+  // read-only notes do not replace (not_supported), a place past a run
+  // is invalid_argument.
   // Why it matters: Screen readers read text by character, word and line
   // and follow the caret (toolkit scope 11.3); AccessKit needs runs of at
   // most 255 characters.
@@ -983,11 +983,11 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   (void)set("Hello w\xC3\xB6rld\nSecond line", 0, 0);
   const std::uint64_t editor =
       window.accessible_tree().find_by_name("Editor")->id;
-  BMessage second;
-  (void)second.AddInt32("anchorItem", 1);
-  (void)second.AddInt32("anchorCharacter", 0);
-  (void)second.AddInt32("focusItem", 1);
-  (void)second.AddInt32("focusCharacter", 6);
+  Message second;
+  (void)second.add_int32("anchorItem", 1);
+  (void)second.add_int32("anchorCharacter", 0);
+  (void)second.add_int32("focusItem", 1);
+  (void)second.add_int32("focusCharacter", 6);
   const auto selected = driver.perform_accessible_action(
       window, editor, accessibility::AccessibleAction::set_text_selection,
       second);
@@ -996,8 +996,8 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   (void)window.find("editor").run([&](BView& view) {
     static_cast<widgets::TextView&>(view).get_selection(&start, &end);
   });
-  BMessage first;
-  (void)first.AddString("value", "First");
+  Message first;
+  (void)first.add_string("value", "First");
   const auto replaced = driver.perform_accessible_action(
       window, editor, accessibility::AccessibleAction::replace_selected_text,
       first);
@@ -1010,11 +1010,11 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   const auto readOnly = driver.perform_accessible_action(
       window, window.accessible_tree().find_by_name("Notes")->id,
       accessibility::AccessibleAction::replace_selected_text, first);
-  BMessage past;
-  (void)past.AddInt32("anchorItem", 0);
-  (void)past.AddInt32("anchorCharacter", 40);
-  (void)past.AddInt32("focusItem", 0);
-  (void)past.AddInt32("focusCharacter", 40);
+  Message past;
+  (void)past.add_int32("anchorItem", 0);
+  (void)past.add_int32("anchorCharacter", 40);
+  (void)past.add_int32("focusItem", 0);
+  (void)past.add_int32("focusCharacter", 40);
   const auto nowhere = driver.perform_accessible_action(
       window, editor, accessibility::AccessibleAction::set_text_selection,
       past);
@@ -1062,8 +1062,8 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   EXPECT_EQ(text, "Hello w\xC3\xB6rld\nFirst line");
   EXPECT_EQ(caret, 18);
   EXPECT_EQ(caretEnd, 18);
-  EXPECT_EQ(readOnly.error().code, ErrorCode::NotSupported);
-  EXPECT_EQ(nowhere.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(readOnly.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(nowhere.error().code, ErrorCode::invalid_argument);
 }
 
 TEST(AccessibilityTest, TheTreeMatchesItsSnapshot) {

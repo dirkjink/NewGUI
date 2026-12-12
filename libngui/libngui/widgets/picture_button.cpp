@@ -21,7 +21,7 @@ namespace ngui::widgets {
 
 PictureButton::PictureButton(gfx::Rect frame, std::string_view name,
                              const gfx::Picture& off, const gfx::Picture& on,
-                             std::unique_ptr<BMessage> message,
+                             std::unique_ptr<Message> message,
                              PictureButtonBehavior behavior,
                              BResizingMode resizing_mode, BViewFlags flags)
     : Control(frame, name, "", std::move(message), resizing_mode, flags),
@@ -31,7 +31,7 @@ PictureButton::PictureButton(gfx::Rect frame, std::string_view name,
 
 PictureButton::PictureButton(std::string_view name, const gfx::Picture& off,
                              const gfx::Picture& on,
-                             std::unique_ptr<BMessage> message,
+                             std::unique_ptr<Message> message,
                              PictureButtonBehavior behavior, BViewFlags flags)
     : Control(name, "", std::move(message), flags),
       enabled_off_(off),
@@ -67,7 +67,7 @@ void PictureButton::KeyDown(std::string_view bytes) {
     } else {
       set_value(value() == control_on ? control_off : control_on);
     }
-    (void)Invoke();
+    (void)invoke();
     return;
   }
 
@@ -104,7 +104,7 @@ void PictureButton::MouseUp(gfx::Point where) {
     if (behavior_ == PictureButtonBehavior::one_state) {
       set_value(control_off);
     }
-    (void)Invoke();
+    (void)invoke();
   } else {
     // NewGUI: a press ended outside changes nothing
     set_value(value_before_);
@@ -112,7 +112,7 @@ void PictureButton::MouseUp(gfx::Point where) {
 }
 
 void PictureButton::MouseMoved(gfx::Point where, BMouseTransit transit,
-                               const BMessage* drag_message) {
+                               const Message* drag_message) {
   if (!is_enabled() || !is_tracking()) {
     Control::MouseMoved(where, transit, drag_message);
     return;

@@ -36,18 +36,18 @@ class NGUI_EXPORT Button : public Control {
   };
 
   Button(gfx::Rect frame, std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message,
+         std::unique_ptr<Message> message,
          BResizingMode resizing_mode = kFollowLeftTop,
          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable |
                             BViewFlag::FullUpdateOnResize);
   /*!< A button at \a frame, at least as high as the font
        needs. */
   Button(std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message,
+         std::unique_ptr<Message> message,
          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable |
                             BViewFlag::FullUpdateOnResize);
   /*!< A button for a layout. */
-  Button(std::string_view label, std::unique_ptr<BMessage> message = nullptr);
+  Button(std::string_view label, std::unique_ptr<Message> message = nullptr);
   /*!< A button for a layout, without a name. */
   ~Button() override;
   /*!< Destroys the button. */
@@ -58,7 +58,7 @@ class NGUI_EXPORT Button : public Control {
   /*!< Presses it and follows the mouse. */
   void AttachedToWindow() override;
   /*!< A default button tells its window. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< NewGUI: when the look changes, a button made with a
        frame takes the height its constructor gives it
        with the new look's font (specification 18.7). */
@@ -83,13 +83,13 @@ class NGUI_EXPORT Button : public Control {
   void set_behavior(Behavior behavior);
   /*!< Sets how it behaves. */
 
-  BMessage* pop_up_message() const;
+  Message* pop_up_message() const;
   /*!< The message of the pop-up part, or nullptr. */
-  void set_pop_up_message(std::unique_ptr<BMessage> message);
+  void set_pop_up_message(std::unique_ptr<Message> message);
   /*!< Sets the message of the pop-up part. */
 
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Hover, and pressed while the mouse is inside. */
   void MouseUp(gfx::Point where) override;
   /*!< Invokes if released inside. */
@@ -98,7 +98,7 @@ class NGUI_EXPORT Button : public Control {
   /*!< Sets the value. */
   void GetPreferredSize(float* width, float* height) override;
   /*!< Room for the label and the look's frame. */
-  std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
+  std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /*!< Sends the message; a push button is off again. */
 
   gfx::Size MinSize() override;
@@ -135,7 +135,7 @@ class NGUI_EXPORT Button : public Control {
   std::optional<float> frame_height_;
   std::uint32_t flags_ = 0;
   Behavior behavior_ = Behavior::button;
-  std::unique_ptr<BMessage> pop_up_message_;
+  std::unique_ptr<Message> pop_up_message_;
 };
 
 }  // namespace ngui::widgets

@@ -30,13 +30,13 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
-// windows.h's macros would turn BMessenger::SendMessage() into
-// SendMessageA() and BLooper::DispatchMessage() into DispatchMessageA()
-#ifdef SendMessage
-#undef SendMessage
+// windows.h's macros would turn Messenger::send_message() into
+// SendMessageA() and Looper::dispatch_message() into DispatchMessageA()
+#ifdef send_message
+#undef send_message
 #endif
-#ifdef DispatchMessage
-#undef DispatchMessage
+#ifdef dispatch_message
+#undef dispatch_message
 #endif
 
 namespace {
@@ -93,11 +93,11 @@ TEST(WinStackingTest, WindowsGoBehindOthers) {
   auto ownedOne =
       std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
   ownedOne->Show();
-  const BMessenger one = *BLooper::Run(std::move(ownedOne));
+  const Messenger one = *Looper::run(std::move(ownedOne));
   auto ownedTwo =
       std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
   ownedTwo->Show();
-  const BMessenger two = *BLooper::Run(std::move(ownedTwo));
+  const Messenger two = *Looper::run(std::move(ownedTwo));
   HWND oneHandle = nullptr;
   HWND twoHandle = nullptr;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -119,12 +119,12 @@ TEST(WinStackingTest, WindowsGoBehindOthers) {
   // When
   const bool twoSent = AskSendBehind(two, one);
   const bool twoBehind = waitUntilBehind(twoHandle, oneHandle);
-  const bool oneSent = AskSendBehind(one, BMessenger());
+  const bool oneSent = AskSendBehind(one, Messenger());
   const bool oneBehind = waitUntilBehind(oneHandle, twoHandle);
-  (void)one.SendMessage(kQuitRequested);
-  (void)one.WaitForLooperQuit(5s);
-  (void)two.SendMessage(kQuitRequested);
-  (void)two.WaitForLooperQuit(5s);
+  (void)one.send_message(quit_requested);
+  (void)one.wait_for_looper_quit(5s);
+  (void)two.send_message(quit_requested);
+  (void)two.wait_for_looper_quit(5s);
 
   // Then
   ASSERT_NE(oneHandle, nullptr);

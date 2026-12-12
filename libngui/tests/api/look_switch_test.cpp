@@ -42,8 +42,7 @@ class BackToBe {
 
 // A window of 120 × 60 with a button "ok", on the pixel backend; its
 // backend in \a backend, if given, to count the frames it renders.
-BMessenger OpenWindow(std::string_view title,
-                      PixelBackend** backend = nullptr) {
+Messenger OpenWindow(std::string_view title, PixelBackend** backend = nullptr) {
   auto window = std::make_unique<BWindow>(gfx::Rect{0, 0, 120, 60}, title,
                                           BWindowLook::Titled);
   auto pixels = std::make_unique<PixelBackend>();
@@ -54,7 +53,7 @@ BMessenger OpenWindow(std::string_view title,
   window->AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
                                                      "ok", "OK", nullptr));
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
 // The id of the look \a window draws with now.
@@ -74,9 +73,9 @@ std::expected<void, Error> SetOwnLook(const WindowRef& window,
   return result;
 }
 
-void Close(const BMessenger& window) {
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+void Close(const Messenger& window) {
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 }
 
 TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
@@ -87,7 +86,7 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   // "haiku" and B has drawn a new frame. A's own look "be"
   // stays through SetCurrent("be") and SetCurrent("haiku") while B
   // follows; SetControlLook("") makes A follow again. An unknown id is
-  // NotFound and changes nothing.
+  // not_found and changes nothing.
   // Why it matters: Haiku cannot change its look at run time; the toolkit
   // does it by message (LOOK_CHANGED, 18.5), and a window of its own look
   // is a live preview in a settings dialog.
@@ -97,11 +96,11 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const BackToBe backToBe;
-  BApplication app("application/x-vnd.ngui-look-switch-test");
+  Application app("application/x-vnd.ngui-look-switch-test");
   Driver driver(app);
-  const BMessenger windowA = OpenWindow("A");
+  const Messenger windowA = OpenWindow("A");
   PixelBackend* backendB = nullptr;
-  const BMessenger windowB = OpenWindow("B", &backendB);
+  const Messenger windowB = OpenWindow("B", &backendB);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef a = driver.window("A");
   WindowRef b = driver.window("B");
@@ -142,7 +141,7 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   EXPECT_TRUE(back.has_value());
   EXPECT_EQ(followingA, "haiku");
   ASSERT_FALSE(unknown.has_value());
-  EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
   EXPECT_EQ(keptA, "haiku");
 }
 
@@ -150,7 +149,7 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   // What is tested: A look that needs radial gradients (level Extended),
   // registered in the registry of the process, set as the current look
   // and as the own look of a window on a backend with the core profile.
-  // Success criteria: Both are refused with NotSupported; the window keeps
+  // Success criteria: Both are refused with not_supported; the window keeps
   // drawing with "be".
   // Why it matters: Rule L9: a look is only activated where the backend
   // can draw it; a window has its own backend, so its own look is checked
@@ -172,9 +171,9 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const BackToBe backToBe;
-  BApplication app("application/x-vnd.ngui-look-fit-test");
+  Application app("application/x-vnd.ngui-look-fit-test");
   Driver driver(app);
-  const BMessenger window = OpenWindow("Fit");
+  const Messenger window = OpenWindow("Fit");
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef fit = driver.window("Fit");
 
@@ -188,9 +187,9 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
 
   // Then
   ASSERT_FALSE(current.has_value());
-  EXPECT_EQ(current.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(current.error().code, ErrorCode::not_supported);
   ASSERT_FALSE(own.has_value());
-  EXPECT_EQ(own.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(own.error().code, ErrorCode::not_supported);
   EXPECT_EQ(look, "be");
 }
 
@@ -209,9 +208,9 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const BackToBe backToBe;
-  BApplication app("application/x-vnd.ngui-look-stress-test");
+  Application app("application/x-vnd.ngui-look-stress-test");
   Driver driver(app);
-  std::vector<BMessenger> windows;
+  std::vector<Messenger> windows;
   for (const char* title : {"One", "Two", "Three"}) {
     windows.push_back(OpenWindow(title));
   }
@@ -228,7 +227,7 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   for (const char* title : {"One", "Two", "Three"}) {
     looks.push_back(LookOf(driver.window(title)));
   }
-  for (const BMessenger& window : windows) {
+  for (const Messenger& window : windows) {
     Close(window);
   }
   text::TextSystem::set_default(nullptr);

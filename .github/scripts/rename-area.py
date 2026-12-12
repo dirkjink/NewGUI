@@ -191,9 +191,24 @@ def namespace_of(scopes):
 
 # --- the area ----------------------------------------------------------------
 
+# core is renamed in parts (ADR-134): RENAME_CORE_PART=view,window ... takes the
+# core files of these stems (view.cpp, view.hpp, private/view_text.hpp needs
+# view_text), RENAME_CORE_PART=-view,window ... all core files but those.
+CORE_PART = os.environ.get('RENAME_CORE_PART', '')
+
+
+def core_part(rel):
+    if not CORE_PART:
+        return True
+    stem = os.path.basename(rel).split('.')[0]
+    exclude = CORE_PART.startswith('-')
+    return (stem in CORE_PART.lstrip('-').split(',')) != exclude
+
+
 def area_files(area):
     if area == 'core':
-        return lambda rel: '/' not in rel or rel.startswith('private/') and rel.count('/') == 1
+        return lambda rel: ('/' not in rel or rel.startswith('private/') and rel.count('/') == 1) \
+            and core_part(rel)
     return lambda rel: rel.startswith(area + '/')
 
 
@@ -333,14 +348,21 @@ def rename_in_text(out):
     qual = re.compile(r'(?<!Haiku\'s )(?<![\w:])(' + '|'.join(map(re.escape, qualified_)) + r')\b') \
         if qualified_ else None
 
+    # One pass, so that a new name is not taken for an old one
+    # (BColorScheme::Dark -> ColorScheme::dark, whose ColorScheme is also
+    # the old name of a method); Haiku's BLooper::Quit() stays Haiku's.
+    parts = [(r, table) for r, table in ((qual, qualified_), (word, distinct), (call, callable_)) if r]
+    both = re.compile('|'.join(f'(?P<p{i}>{r.pattern})' for i, (r, _) in enumerate(parts)))
+
     def sub(t):
-        if qual:
-            t = qual.sub(lambda m: qualified_[m.group(1)], t)
-        if word:
-            t = word.sub(lambda m: distinct[m.group(1)], t)
-        if call:
-            t = call.sub(lambda m: callable_[m.group(1)], t)
-        return t
+        def one(m):
+            for i, (_, table) in enumerate(parts):
+                if m.group(f'p{i}') is not None:
+                    if re.search(r"Haiku's `?\w+::$", t[max(0, m.start() - 60):m.start()]):
+                        return m.group(0)
+                    return table[m.group(0)]
+            return m.group(0)
+        return both.sub(one, t)
 
     changed = 0
     files = list(DOCS)
@@ -535,6 +557,10 @@ def main():
                 problems.append(f'{path}:{offset}: {qual} has {sorted(news)}')
                 continue
             entry = news.pop()
+            if entry is None:
+                # merged or removed by the table: --overrides or a hand edit
+                problems.append(f'{qual}: no new name in the table (an entry in --overrides decides)')
+                continue
             new = entry.rsplit('::', 1)[1]
         else:
             entry = None

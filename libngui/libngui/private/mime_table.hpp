@@ -11,15 +11,15 @@
 #include <array>
 #include <string_view>
 
-namespace ngui::detail {
+namespace ngui::details {
 
 struct MimeTableEntry {
-  std::string_view type;              // META:TYPE
-  std::string_view shortDescription;  // META:S:DESC
-  std::string_view extensions;        // META:EXTENS, separated by spaces
+  std::string_view type;               // META:TYPE
+  std::string_view short_description;  // META:S:DESC
+  std::string_view extensions;         // META:EXTENS, separated by spaces
   std::string_view icon;  // the system icon (data/icons/haiku/svg/), or none
 };
 
-extern const std::array<MimeTableEntry, 177> kMimeTable;
+extern const std::array<MimeTableEntry, 177> mime_table;
 
-}  // namespace ngui::detail
+}  // namespace ngui::details

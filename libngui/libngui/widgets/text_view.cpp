@@ -22,7 +22,7 @@
  * - highlight(), the caret and the selection invalidate; Draw() fills the
  *   selection with the inverted colors and draws its text inverted
  *   (Haiku: B_OP_INVERT), while the view is active.
- * - The caret blinks on a BMessageRunner (Haiku: Pulse() at 500 ms).
+ * - The caret blinks on a MessageRunner (Haiku: Pulse() at 500 ms).
  * - Dragging the selection (Haiku's _InitiateDrag()) has no runner of its
  *   own (Haiku's _DISPOSE_DRAG_): the drag reaches the view through
  *   MouseMoved() as any other, and Draw() draws the drag caret. The drag
@@ -30,7 +30,7 @@
  *   only if no character was filtered out.
  * - The context menu's labels are English (the kit has no catalog); its
  *   go() returns at once, the chosen item sends its message to the view.
- * - Auto scrolling runs on a BMessageRunner of its own while the mouse is
+ * - Auto scrolling runs on a MessageRunner of its own while the mouse is
  *   tracked (Haiku's TextTrackState); the mouse is kept on the screen,
  *   since the view scrolls under it (Haiku: GetMouse()).
  * - scroll_to_offset() does not realign a text that does not wrap.
@@ -38,10 +38,10 @@
  *   half-open ones with the same edges.
  * - Typing undo erases and restores graphemes (Haiku: code points), as
  *   Backspace and Delete remove them.
- * - Input methods: kInputMethodEvent as Haiku's B_INPUT_METHOD_EVENT, but
+ * - Input methods: input_method_event as Haiku's B_INPUT_METHOD_EVENT, but
  *   without an input method messenger (the platform composes; no location
  *   replies, the text input area goes to the platform window instead);
- *   kInputMethodStopped takes an active composition's text out (its final
+ *   input_method_stopped takes an active composition's text out (its final
  *   text comes as key events), and while composing the view leaves the
  *   input method's control keys (Backspace, arrows, Enter ...) alone.
  *
@@ -95,14 +95,14 @@ namespace {
 constexpr float horizontal_scroll_bar_step = 10.0f;
 constexpr float vertical_scroll_bar_step = 12.0f;
 
-constexpr std::uint32_t msg_navigate_arrow = FourCharCode("_NvA");
-constexpr std::uint32_t msg_navigate_page = FourCharCode("_NvP");
-constexpr std::uint32_t msg_remove_word = FourCharCode("_RmW");
+constexpr std::uint32_t msg_navigate_arrow = four_char_code("_NvA");
+constexpr std::uint32_t msg_navigate_page = four_char_code("_NvP");
+constexpr std::uint32_t msg_remove_word = four_char_code("_RmW");
 // NewGUI: the caret's timer (Haiku: Pulse())
-constexpr std::uint32_t msg_caret_blink = FourCharCode("_TVB");
+constexpr std::uint32_t msg_caret_blink = four_char_code("_TVB");
 // While selecting: scroll towards a mouse outside (Haiku's _PING_ of
 // TextTrackState)
-constexpr std::uint32_t msg_track_ping = FourCharCode("_TVP");
+constexpr std::uint32_t msg_track_ping = four_char_code("_TVP");
 // Haiku: 40 scroll steps per second
 constexpr Clock::Time auto_scroll_rate = 25ms;
 
@@ -198,7 +198,7 @@ class TextView::UndoBuffer {
 
   virtual ~UndoBuffer() = default;
 
-  void undo(BClipboard* clipboard) {
+  void undo(Clipboard* clipboard) {
     redo_ ? redo_self(clipboard) : undo_self(clipboard);
 
     redo_ = !redo_;
@@ -213,13 +213,13 @@ class TextView::UndoBuffer {
   }
 
  protected:
-  virtual void undo_self(BClipboard* /* clipboard*/) {
+  virtual void undo_self(Clipboard* /* clipboard*/) {
     text_view_->select(start_, start_);
     text_view_->insert_styled(start_, text_data_, run_array_);
     text_view_->select(start_, start_);
   }
 
-  virtual void redo_self(BClipboard* /* clipboard*/) {}
+  virtual void redo_self(Clipboard* /* clipboard*/) {}
 
   TextView* text_view_;
   std::int32_t start_ = 0;
@@ -238,21 +238,21 @@ class TextView::CutUndoBuffer : public TextView::UndoBuffer {
       : UndoBuffer(text_view, UndoState::cut) {}
 
  protected:
-  void redo_self(BClipboard* clipboard) override {
+  void redo_self(Clipboard* clipboard) override {
     text_view_->select(start_, start_);
     text_view_->erase(start_, end_);
-    if (clipboard->Lock()) {
-      (void)clipboard->Clear();
-      if (BMessage* clip = clipboard->Data()) {
-        (void)clip->AddData("text/plain", BTypeCode::Mime, bytes(text_data_));
+    if (clipboard->lock()) {
+      (void)clipboard->clear();
+      if (Message* clip = clipboard->data()) {
+        (void)clip->add_data("text/plain", TypeCode::mime, bytes(text_data_));
         if (!run_array_.empty()) {
-          (void)clip->AddData(
-              text_run_array_type, BTypeCode::Mime,
+          (void)clip->add_data(
+              text_run_array_type, TypeCode::mime,
               flatten_run_array(text_view_->resolved_runs(run_array_)));
         }
-        (void)clipboard->Commit();
+        (void)clipboard->commit();
       }
-      clipboard->Unlock();
+      clipboard->unlock();
     }
   }
 };
@@ -266,7 +266,7 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
         paste_run_array_(std::move(run_array)) {}
 
  protected:
-  void undo_self(BClipboard* /* clipboard*/) override {
+  void undo_self(Clipboard* /* clipboard*/) override {
     text_view_->select(start_, start_);
     text_view_->erase(start_,
                       start_ + static_cast<std::int32_t>(paste_text_.size()));
@@ -274,7 +274,7 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
     text_view_->select(start_, end_);
   }
 
-  void redo_self(BClipboard* /* clipboard*/) override {
+  void redo_self(Clipboard* /* clipboard*/) override {
     text_view_->select(start_, start_);
     text_view_->erase(start_, end_);
     text_view_->insert(paste_text_, paste_run_array_.has_value()
@@ -307,7 +307,7 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
   }
 
  protected:
-  void undo_self(BClipboard* /* clipboard*/) override {
+  void undo_self(Clipboard* /* clipboard*/) override {
     text_view_->select(drop_location_, drop_location_);
     text_view_->erase(
         drop_location_,
@@ -319,7 +319,7 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
     text_view_->select(start_, end_);
   }
 
-  void redo_self(BClipboard* /* clipboard*/) override {
+  void redo_self(Clipboard* /* clipboard*/) override {
     if (internal_drop_) {
       text_view_->select(start_, start_);
       text_view_->erase(start_, end_);
@@ -345,7 +345,7 @@ class TextView::ClearUndoBuffer : public TextView::UndoBuffer {
       : UndoBuffer(text_view, UndoState::clear) {}
 
  protected:
-  void redo_self(BClipboard* /* clipboard*/) override {
+  void redo_self(Clipboard* /* clipboard*/) override {
     text_view_->select(start_, start_);
     text_view_->erase(start_, end_);
   }
@@ -410,7 +410,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
  protected:
-  void undo_self(BClipboard* /* clipboard*/) override {
+  void undo_self(Clipboard* /* clipboard*/) override {
     typed_text_ = text_view_->get_text(typed_start_, typed_end_ - typed_start_);
 
     text_view_->select(typed_start_, typed_start_);
@@ -420,7 +420,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     undone_++;
   }
 
-  void redo_self(BClipboard* /* clipboard*/) override {
+  void redo_self(Clipboard* /* clipboard*/) override {
     text_view_->select(typed_start_, typed_start_);
     text_view_->erase(typed_start_, typed_start_ + static_cast<std::int32_t>(
                                                        text_data_.size()));
@@ -600,9 +600,9 @@ void TextView::MouseDown(gfx::Point where) {
 
   std::int32_t modifiers = 0;
   std::int32_t buttons = 0;
-  if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
-    modifiers = Window()->CurrentMessage()->GetInt32("modifiers", 0);
-    buttons = Window()->CurrentMessage()->GetInt32("buttons", 0);
+  if (Window() != nullptr && Window()->current_message() != nullptr) {
+    modifiers = Window()->current_message()->get_int32("modifiers", 0);
+    buttons = Window()->current_message()->get_int32("buttons", 0);
   }
 
   if (buttons == 2) {
@@ -613,14 +613,14 @@ void TextView::MouseDown(gfx::Point where) {
   tracking_mouse_ = TrackState{offset_at(where),       false,   0,     0,    0,
                                ConvertToScreen(where), nullptr, false, where};
   if (Window() != nullptr) {
-    tracking_mouse_->runner = std::make_unique<BMessageRunner>(
-        BMessenger(this), BMessage(msg_track_ping), auto_scroll_rate);
+    tracking_mouse_->runner = std::make_unique<MessageRunner>(
+        Messenger(this), Message(msg_track_ping), auto_scroll_rate);
   }
   tracking_mouse_->shift_down =
-      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers))
-          .Has(BModifier::Shift);
+      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
+          .has(BModifier::Shift);
 
-  const Clock::Time click_time = Clock::Default().Now();
+  const Clock::Time click_time = Clock::get_default().now();
   const bool multiple_click =
       click_time_.has_value() &&
       click_time - std::chrono::microseconds(*click_time_) < click_speed &&
@@ -685,7 +685,7 @@ void TextView::MouseUp(gfx::Point where) {
 }
 
 void TextView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                          const BMessage* drag_message) {
+                          const Message* drag_message) {
   // check if it's a "click'n'move"
   if (perform_mouse_moved(where)) {
     return;
@@ -700,7 +700,7 @@ void TextView::MouseMoved(gfx::Point where, BMouseTransit transit,
     case BMouseTransit::Exited:
       drag_caret(-1);
       if (drag_message == nullptr) {
-        SetViewCursor(BCursor(BCursorID::SystemDefault));
+        SetViewCursor(Cursor(StandardCursor::system_default));
       }
       break;
 
@@ -846,38 +846,38 @@ void TextView::MakeFocus(bool focus) {
   }
 }
 
-void TextView::MessageReceived(BMessage* message) {
+void TextView::message_received(Message* message) {
   // was this message dropped?
-  if (message->WasDropped()) {
-    if (!message_dropped(message, ConvertFromScreen(message->DropPoint()))) {
-      BView::MessageReceived(message);
+  if (message->was_dropped()) {
+    if (!message_dropped(message, ConvertFromScreen(message->drop_point()))) {
+      BView::message_received(message);
     }
     return;
   }
 
   switch (message->what) {
-    case kCut:
+    case ngui::cut:
       // NewGUI: no beep()
       if (!is_typing_hidden()) {
-        cut(&BClipboard::System());
+        cut(&Clipboard::system());
       }
       break;
 
-    case kCopy:
+    case ngui::copy:
       if (!is_typing_hidden()) {
-        copy(&BClipboard::System());
+        copy(&Clipboard::system());
       }
       break;
 
-    case kPaste:
-      paste(&BClipboard::System());
+    case ngui::paste:
+      paste(&Clipboard::system());
       break;
 
-    case kUndo:
-      undo(&BClipboard::System());
+    case ngui::undo:
+      undo(&Clipboard::system());
       break;
 
-    case kLookChanged: {
+    case look_changed: {
       // NewGUI: the role fonts follow the application's look
       // (LookInfo::fonts); text in the old ones takes the new ones,
       // fonts the application chose stay
@@ -892,36 +892,36 @@ void TextView::MessageReceived(BMessage* message) {
       break;
     }
 
-    case kSelectAll:
+    case ngui::select_all:
       select_all();
       break;
 
-    case kInputMethodEvent: {
+    case input_method_event: {
       if (!editable_) {
         break;
       }
-      switch (message->GetInt32("be:opcode", -1)) {
-        case kInputMethodStarted:
+      switch (message->get_int32("be:opcode", -1)) {
+        case input_method_started:
           if (inline_ == nullptr) {
             inline_.reset(new InlineInput{0, 0, 0, 0, false, {}});
           }
           break;
 
-        case kInputMethodStopped:
+        case input_method_stopped:
           // NewGUI: the composition's text goes, its final text
           // comes as key events
           remove_inline_input();
           inline_.reset();
           break;
 
-        case kInputMethodChanged:
+        case input_method_changed:
           if (inline_ == nullptr) {
             inline_.reset(new InlineInput{0, 0, 0, 0, false, {}});
           }
           handle_input_method_changed(message);
           break;
 
-        case kInputMethodLocationRequest:
+        case input_method_location_request:
           update_text_input_area();
           break;
 
@@ -932,18 +932,18 @@ void TextView::MessageReceived(BMessage* message) {
     }
 
     case msg_navigate_arrow:
-      handle_arrow_key(static_cast<std::uint8_t>(message->GetInt32("key", 0)),
-                       message->GetInt32("modifiers", 0));
+      handle_arrow_key(static_cast<std::uint8_t>(message->get_int32("key", 0)),
+                       message->get_int32("modifiers", 0));
       break;
 
     case msg_navigate_page:
-      handle_page_key(static_cast<std::uint8_t>(message->GetInt32("key", 0)),
-                      message->GetInt32("modifiers", 0));
+      handle_page_key(static_cast<std::uint8_t>(message->get_int32("key", 0)),
+                      message->get_int32("modifiers", 0));
       break;
 
     case msg_remove_word: {
-      const std::int32_t key = message->GetInt32("key", 0);
-      const std::int32_t modifiers = message->GetInt32("modifiers", 0);
+      const std::int32_t key = message->get_int32("key", 0);
+      const std::int32_t modifiers = message->get_int32("modifiers", 0);
       if (key == keys::kDelete) {
         handle_delete(modifiers);
       } else if (key == keys::kBackspace) {
@@ -974,7 +974,7 @@ void TextView::MessageReceived(BMessage* message) {
       break;
 
     default:
-      BView::MessageReceived(message);
+      BView::message_received(message);
       break;
   }
 }
@@ -1105,7 +1105,7 @@ void TextView::go_to_line(std::int32_t index) {
   show_caret();
 }
 
-void TextView::cut(BClipboard* clipboard) {
+void TextView::cut(Clipboard* clipboard) {
   if (!editable_) {
     return;
   }
@@ -1118,34 +1118,35 @@ void TextView::cut(BClipboard* clipboard) {
   erase();
 }
 
-void TextView::copy(BClipboard* clipboard) {
-  if (clipboard->Lock()) {
-    (void)clipboard->Clear();
+void TextView::copy(Clipboard* clipboard) {
+  if (clipboard->lock()) {
+    (void)clipboard->clear();
 
-    if (BMessage* clip = clipboard->Data()) {
+    if (Message* clip = clipboard->data()) {
       const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
-      (void)clip->AddData("text/plain", BTypeCode::Mime, bytes(text));
+      (void)clip->add_data("text/plain", TypeCode::mime, bytes(text));
 
       // NewGUI: the runs flattened (Haiku: the text_run_array as it
       // is in memory)
       if (stylable_) {
-        (void)clip->AddData(text_run_array_type, BTypeCode::Mime,
-                            flatten_run_array(run_array(sel_start_, sel_end_)));
+        (void)clip->add_data(
+            text_run_array_type, TypeCode::mime,
+            flatten_run_array(run_array(sel_start_, sel_end_)));
       }
-      (void)clipboard->Commit();
+      (void)clipboard->commit();
     }
-    clipboard->Unlock();
+    clipboard->unlock();
   }
 }
 
-bool TextView::accepts_drop(const BMessage* message) {
+bool TextView::accepts_drop(const Message* message) {
   return editable_ && message != nullptr &&
-         message->HasData("text/plain", BTypeCode::Mime);
+         message->has_data("text/plain", TypeCode::mime);
 }
 
-bool TextView::message_dropped(BMessage* message, gfx::Point where) {
+bool TextView::message_dropped(Message* message, gfx::Point where) {
   const bool internal_drop =
-      message->GetPointer("be:originator", nullptr) == this &&
+      message->get_pointer("be:originator", nullptr) == this &&
       sel_end_ != sel_start_;
 
   drag_caret(-1);
@@ -1170,7 +1171,7 @@ bool TextView::message_dropped(BMessage* message, gfx::Point where) {
     }
   }
 
-  const auto data = message->FindData("text/plain", BTypeCode::Mime);
+  const auto data = message->find_data("text/plain", TypeCode::mime);
   if (!data.has_value()) {
     return true;
   }
@@ -1189,7 +1190,7 @@ bool TextView::message_dropped(BMessage* message, gfx::Point where) {
   // moved them with the removed characters)
   std::optional<TextRunArray> run_array;
   if (stylable_ && text.size() == dropped.size()) {
-    if (auto runs = message->FindData(text_run_array_type, BTypeCode::Mime)) {
+    if (auto runs = message->find_data(text_run_array_type, TypeCode::mime)) {
       if (auto unflattened = unflatten_run_array(*runs)) {
         run_array = std::move(*unflattened);
       }
@@ -1217,25 +1218,25 @@ bool TextView::message_dropped(BMessage* message, gfx::Point where) {
   return true;
 }
 
-void TextView::get_drag_parameters(BMessage* drag,
+void TextView::get_drag_parameters(Message* drag,
                                    std::unique_ptr<gfx::Bitmap>* bitmap,
-                                   gfx::Point* /* point*/, BHandler** handler) {
+                                   gfx::Point* /* point*/, Handler** handler) {
   if (drag == nullptr) {
     return;
   }
 
   // Add originator and action
   // NewGUI: no "be_actions" (B_TRASH_TARGET is Tracker's)
-  (void)drag->AddPointer("be:originator", this);
+  (void)drag->add_pointer("be:originator", this);
 
   // add the text
   const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
-  (void)drag->AddData("text/plain", BTypeCode::Mime, bytes(text));
+  (void)drag->add_data("text/plain", TypeCode::mime, bytes(text));
 
   // add the corresponding styles
   // NewGUI: flattened, as on the clipboard
-  (void)drag->AddData(text_run_array_type, BTypeCode::Mime,
-                      flatten_run_array(run_array(sel_start_, sel_end_)));
+  (void)drag->add_data(text_run_array_type, TypeCode::mime,
+                       flatten_run_array(run_array(sel_start_, sel_end_)));
 
   if (bitmap != nullptr) {
     bitmap->reset();
@@ -1246,18 +1247,18 @@ void TextView::get_drag_parameters(BMessage* drag,
   }
 }
 
-void TextView::paste(BClipboard* clipboard) {
-  if (!editable_ || !clipboard->Lock()) {
+void TextView::paste(Clipboard* clipboard) {
+  if (!editable_ || !clipboard->lock()) {
     return;
   }
 
-  if (BMessage* clip = clipboard->Data()) {
-    if (auto data = clip->FindData("text/plain", BTypeCode::Mime)) {
+  if (Message* clip = clipboard->data()) {
+    if (auto data = clip->find_data("text/plain", TypeCode::mime)) {
       const std::string_view pasted(reinterpret_cast<const char*>(data->data()),
                                     data->size());
       std::optional<TextRunArray> run_array;
       if (stylable_) {
-        if (auto runs = clip->FindData(text_run_array_type, BTypeCode::Mime)) {
+        if (auto runs = clip->find_data(text_run_array_type, TypeCode::mime)) {
           if (auto unflattened = unflatten_run_array(*runs)) {
             run_array = std::move(*unflattened);
           }
@@ -1272,7 +1273,7 @@ void TextView::paste(BClipboard* clipboard) {
       if (text.empty() ||
           exceeds_max_bytes(sel_end_ - sel_start_, text.size())) {
         // NewGUI: no beep()
-        clipboard->Unlock();
+        clipboard->unlock();
         return;
       }
 
@@ -1289,7 +1290,7 @@ void TextView::paste(BClipboard* clipboard) {
     }
   }
 
-  clipboard->Unlock();
+  clipboard->unlock();
 }
 
 void TextView::clear() {
@@ -1300,19 +1301,19 @@ void TextView::clear() {
   erase();
 }
 
-bool TextView::accepts_paste(BClipboard* clipboard) {
+bool TextView::accepts_paste(Clipboard* clipboard) {
   bool result = false;
 
-  if (editable_ && clipboard != nullptr && clipboard->Lock()) {
-    BMessage* data = clipboard->Data();
-    result = data != nullptr && data->HasData("text/plain", BTypeCode::Mime);
-    clipboard->Unlock();
+  if (editable_ && clipboard != nullptr && clipboard->lock()) {
+    Message* data = clipboard->data();
+    result = data != nullptr && data->has_data("text/plain", TypeCode::mime);
+    clipboard->unlock();
   }
 
   return result;
 }
 
-void TextView::undo(BClipboard* clipboard) {
+void TextView::undo(Clipboard* clipboard) {
   if (undo_) {
     undo_->undo(clipboard);
   }
@@ -1631,7 +1632,7 @@ std::vector<std::byte> TextView::flatten_run_array(const TextRunArray& runs) {
     put_float(out, run.font.size());
     // NewGUI: no shear; Haiku's upright 90 degrees
     put_float(out, 90.0f);
-    put_uint16(out, static_cast<std::uint16_t>(run.font.face().Raw()));
+    put_uint16(out, static_cast<std::uint16_t>(run.font.face().raw()));
     const compat::rgb_color color = compat::ToRgbColor(run.color);
     out.push_back(static_cast<std::byte>(color.red));
     out.push_back(static_cast<std::byte>(color.green));
@@ -1648,12 +1649,12 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
   if (data.size() < flattened_header_size ||
       get_uint32(data, 0) != flattened_text_run_array_magic ||
       get_uint32(data, 4) != flattened_text_run_array_version) {
-    return Failure(ErrorCode::BadData, "not a flattened text_run_array");
+    return failure(ErrorCode::bad_data, "not a flattened text_run_array");
   }
 
   const std::uint32_t count = get_uint32(data, 8);
   if (count > (data.size() - flattened_header_size) / flattened_run_size) {
-    return Failure(ErrorCode::BadData,
+    return failure(ErrorCode::bad_data,
                    "the flattened text_run_array is cut off");
   }
 
@@ -1673,7 +1674,7 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
     run.font.set_size(std::bit_cast<float>(get_uint32(data, field)));
     field += 8;  // size and shear (NewGUI: no shear)
 
-    const auto face = text::FontFaceFlags::FromRaw(get_uint16(data, field));
+    const auto face = text::FontFaceFlags::from_raw(get_uint16(data, field));
     if (face != text::FontFaceFlags(text::FontFace::regular)) {
       // Be's version doesn't seem to set this correctly
       run.font.set_face(face);
@@ -2150,7 +2151,7 @@ void TextView::GetPreferredSize(float* width, float* height) {
   if (width != nullptr) {
     float preferred_width = Bounds().width();
     if (preferred_width < layout_data_.min.w ||
-        Flags().Has(BViewFlag::SupportsLayout)) {
+        Flags().has(BViewFlag::SupportsLayout)) {
       preferred_width = layout_data_.min.w;
     }
     *width = preferred_width;
@@ -2159,7 +2160,7 @@ void TextView::GetPreferredSize(float* width, float* height) {
   if (height != nullptr) {
     float preferred_height = Bounds().height();
     if (preferred_height < layout_data_.min.h ||
-        Flags().Has(BViewFlag::SupportsLayout)) {
+        Flags().has(BViewFlag::SupportsLayout)) {
       preferred_height = layout_data_.min.h;
     }
     *height = preferred_height;
@@ -2234,7 +2235,7 @@ void TextView::LayoutInvalidated(bool /* descendants*/) {
 
 void TextView::DoLayout() {
   // Bail out, if we shan't do layout.
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     return;
   }
 
@@ -2509,9 +2510,9 @@ void TextView::refresh(std::optional<std::int32_t> scroll_to) {
 }
 
 std::int32_t TextView::current_modifiers() const {
-  const BMessage* current_message =
-      Window() != nullptr ? Window()->CurrentMessage() : nullptr;
-  return current_message != nullptr ? current_message->GetInt32("modifiers", 0)
+  const Message* current_message =
+      Window() != nullptr ? Window()->current_message() : nullptr;
+  return current_message != nullptr ? current_message->get_int32("modifiers", 0)
                                     : 0;
 }
 
@@ -2525,10 +2526,10 @@ void TextView::handle_backspace(std::int32_t modifiers) {
   }
 
   const auto flags =
-      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers));
-  const bool control_key_down = flags.Has(BModifier::Control);
-  const bool option_key_down = flags.Has(BModifier::Option);
-  const bool command_key_down = flags.Has(BModifier::Command);
+      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const bool control_key_down = flags.has(BModifier::Control);
+  const bool option_key_down = flags.has(BModifier::Option);
+  const bool command_key_down = flags.has(BModifier::Command);
 
   if ((command_key_down || option_key_down) && !control_key_down) {
     sel_start_ = previous_word_start(caret_offset_ - 1);
@@ -2579,11 +2580,11 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
   }
 
   const auto flags =
-      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers));
-  const bool shift_key_down = flags.Has(BModifier::Shift);
-  const bool control_key_down = flags.Has(BModifier::Control);
-  const bool option_key_down = flags.Has(BModifier::Option);
-  const bool command_key_down = flags.Has(BModifier::Command);
+      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const bool shift_key_down = flags.has(BModifier::Shift);
+  const bool control_key_down = flags.has(BModifier::Control);
+  const bool option_key_down = flags.has(BModifier::Option);
+  const bool command_key_down = flags.has(BModifier::Command);
 
   const std::int32_t last_click_offset = caret_offset_;
 
@@ -2766,10 +2767,10 @@ void TextView::handle_delete(std::int32_t modifiers) {
   }
 
   const auto flags =
-      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers));
-  const bool control_key_down = flags.Has(BModifier::Control);
-  const bool option_key_down = flags.Has(BModifier::Option);
-  const bool command_key_down = flags.Has(BModifier::Command);
+      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const bool control_key_down = flags.has(BModifier::Control);
+  const bool option_key_down = flags.has(BModifier::Option);
+  const bool command_key_down = flags.has(BModifier::Command);
 
   if ((command_key_down || option_key_down) && !control_key_down) {
     sel_start_ = caret_offset_;
@@ -2801,11 +2802,11 @@ void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
   }
 
   const auto flags =
-      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers));
-  const bool shift_key_down = flags.Has(BModifier::Shift);
-  const bool control_key_down = flags.Has(BModifier::Control);
-  const bool option_key_down = flags.Has(BModifier::Option);
-  const bool command_key_down = flags.Has(BModifier::Command);
+      BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const bool shift_key_down = flags.has(BModifier::Shift);
+  const bool control_key_down = flags.has(BModifier::Control);
+  const bool option_key_down = flags.has(BModifier::Option);
+  const bool command_key_down = flags.has(BModifier::Command);
 
   std::int32_t sel_start = sel_start_;
   std::int32_t sel_end = sel_end_;
@@ -3258,15 +3259,15 @@ void TextView::show_caret() {
   }
 }
 
-void TextView::handle_input_method_changed(BMessage* message) {
-  if (!message->HasString("be:string")) {
+void TextView::handle_input_method_changed(Message* message) {
+  if (!message->has_string("be:string")) {
     return;
   }
-  const std::string string(message->GetString("be:string", ""));
+  const std::string string(message->get_string("be:string", ""));
 
   hide_caret();
 
-  const bool confirmed = message->GetBool("be:confirmed", false);
+  const bool confirmed = message->get_bool("be:confirmed", false);
 
   // Delete the previously inserted text (if any)
   if (inline_->active) {
@@ -3290,8 +3291,8 @@ void TextView::handle_input_method_changed(BMessage* message) {
 
   // Get the clauses, and pass them to the InlineInput object
   for (std::int32_t i = 0;
-       auto start = message->FindInt32("be:clause_start", i); i++) {
-    auto end = message->FindInt32("be:clause_end", i);
+       auto start = message->find_int32("be:clause_start", i); i++) {
+    auto end = message->find_int32("be:clause_end", i);
     if (!end.has_value()) {
       break;
     }
@@ -3319,8 +3320,8 @@ void TextView::handle_input_method_changed(BMessage* message) {
     refresh(sel_end_);
   } else {
     // temporarily show transient state of inline input
-    inline_->selection_offset = message->GetInt32("be:selection", 0);
-    const auto selection_end = message->FindInt32("be:selection", 1);
+    inline_->selection_offset = message->get_int32("be:selection", 0);
+    const auto selection_end = message->find_int32("be:selection", 1);
     inline_->selection_length = selection_end.has_value()
                                     ? *selection_end - inline_->selection_offset
                                     : 0;
@@ -3399,8 +3400,8 @@ void TextView::start_blinking() {
   if (Window() == nullptr) {
     return;
   }
-  caret_runner_ = std::make_unique<BMessageRunner>(
-      BMessenger(this), BMessage(msg_caret_blink), caret_blink_rate);
+  caret_runner_ = std::make_unique<MessageRunner>(
+      Messenger(this), Message(msg_caret_blink), caret_blink_rate);
 }
 
 void TextView::stop_mouse_tracking() { tracking_mouse_.reset(); }
@@ -3495,7 +3496,7 @@ bool TextView::perform_mouse_moved(gfx::Point where) {
   return true;
 }
 
-void TextView::track_mouse(gfx::Point where, const BMessage* message) {
+void TextView::track_mouse(gfx::Point where, const Message* message) {
   gfx::Region text_region;
   get_text_region(sel_start_, sel_end_, &text_region);
 
@@ -3503,9 +3504,9 @@ void TextView::track_mouse(gfx::Point where, const BMessage* message) {
     track_drag(where);
   } else if ((selectable_ || editable_) &&
              (tracking_mouse_.has_value() || !text_region.contains(where))) {
-    SetViewCursor(BCursor(BCursorID::IBeam));
+    SetViewCursor(Cursor(StandardCursor::i_beam));
   } else {
-    SetViewCursor(BCursor(BCursorID::SystemDefault));
+    SetViewCursor(Cursor(StandardCursor::system_default));
   }
 }
 
@@ -3539,14 +3540,14 @@ void TextView::drag_caret(std::int32_t offset) {
 
 //!	Initiates a drag operation.
 void TextView::initiate_drag() {
-  BMessage drag_message(kMimeData);
+  Message drag_message(mime_data);
   std::unique_ptr<gfx::Bitmap> drag_bitmap;
   gfx::Point bitmap_point{0, 0};
-  BHandler* drag_handler = nullptr;
+  Handler* drag_handler = nullptr;
 
   get_drag_parameters(&drag_message, &drag_bitmap, &bitmap_point,
                       &drag_handler);
-  SetViewCursor(BCursor(BCursorID::SystemDefault));
+  SetViewCursor(Cursor(StandardCursor::system_default));
 
   if (drag_bitmap != nullptr) {
     DragMessage(drag_message, std::move(drag_bitmap), bitmap_point,
@@ -3668,19 +3669,19 @@ void TextView::show_context_menu(gfx::Point where) {
   auto menu = std::make_unique<PopUpMenu>("", false, false);
 
   layout::builder::Menu<>(menu.get())
-      .add_item("Undo", kUndo /* , 'Z'*/)
+      .add_item("Undo", ngui::undo /* , 'Z'*/)
       .set_enabled(can_edit && is_undo)
-      .add_item("Redo", kUndo /* , 'Z', B_SHIFT_KEY*/)
+      .add_item("Redo", ngui::undo /* , 'Z', B_SHIFT_KEY*/)
       .set_enabled(can_edit && is_redo)
       .add_separator()
-      .add_item("Cut", kCut, 'X')
+      .add_item("Cut", ngui::cut, 'X')
       .set_enabled(can_edit && start != finish)
-      .add_item("Copy", kCopy, 'C')
+      .add_item("Copy", ngui::copy, 'C')
       .set_enabled(start != finish)
-      .add_item("Paste", kPaste, 'V')
-      .set_enabled(can_edit && BClipboard::System().SystemCount() > 0)
+      .add_item("Paste", ngui::paste, 'V')
+      .set_enabled(can_edit && Clipboard::system().system_count() > 0)
       .add_separator()
-      .add_item("Select all", kSelectAll, 'A')
+      .add_item("Select all", ngui::select_all, 'A')
       .set_enabled(!(start == 0 && finish == length));
 
   menu->set_target_for_items(this);
@@ -3777,10 +3778,10 @@ void TextView::activate() {
       continue;
     }
     for (const NavigationShortcut& shortcut : pair) {
-      auto message = std::make_unique<BMessage>(shortcut.what);
-      (void)message->AddInt32("key", shortcut.key);
-      (void)message->AddInt32(
-          "modifiers", static_cast<std::int32_t>(shortcut.modifiers.Raw()));
+      auto message = std::make_unique<Message>(shortcut.what);
+      (void)message->add_int32("key", shortcut.key);
+      (void)message->add_int32(
+          "modifiers", static_cast<std::int32_t>(shortcut.modifiers.raw()));
       window->AddShortcut(shortcut.key, shortcut.modifiers, std::move(message),
                           this);
       installed_shortcuts_.emplace_back(shortcut.key, shortcut.modifiers);
@@ -4249,17 +4250,17 @@ std::int32_t TextView::accessible_text_offset(
 }
 
 std::expected<void, Error> TextView::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   switch (action) {
     case accessibility::AccessibleAction::set_value:
     case accessibility::AccessibleAction::replace_selected_text: {
-      const auto value = data.FindString("value");
+      const auto value = data.find_string("value");
       if (!value.has_value()) {
-        return Failure(ErrorCode::InvalidArgument,
+        return failure(ErrorCode::invalid_argument,
                        "the action needs a \"value\"");
       }
       if (!editable_) {
-        return Failure(ErrorCode::NotSupported, "the text cannot be edited");
+        return failure(ErrorCode::not_supported, "the text cannot be edited");
       }
       // NewGUI: assistive technology types the text (open question Q16
       // of the defect analysis): the characters disallow_char() names
@@ -4308,16 +4309,17 @@ std::expected<void, Error> TextView::PerformAccessibleAction(
     }
     case accessibility::AccessibleAction::set_text_selection: {
       if (!selectable_) {
-        return Failure(ErrorCode::NotSupported, "the text cannot be selected");
+        return failure(ErrorCode::not_supported, "the text cannot be selected");
       }
       const std::int32_t anchor =
-          accessible_text_offset({data.GetInt32("anchorItem", -1),
-                                  data.GetInt32("anchorCharacter", -1)});
+          accessible_text_offset({data.get_int32("anchorItem", -1),
+                                  data.get_int32("anchorCharacter", -1)});
       const std::int32_t focus =
-          accessible_text_offset({data.GetInt32("focusItem", -1),
-                                  data.GetInt32("focusCharacter", -1)});
+          accessible_text_offset({data.get_int32("focusItem", -1),
+                                  data.get_int32("focusCharacter", -1)});
       if (anchor < 0 || focus < 0) {
-        return Failure(ErrorCode::InvalidArgument, "no such place in the text");
+        return failure(ErrorCode::invalid_argument,
+                       "no such place in the text");
       }
       select(std::min(anchor, focus), std::max(anchor, focus));
       return {};

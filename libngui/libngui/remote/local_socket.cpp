@@ -103,7 +103,7 @@ NativeSocket non_blocking(NativeSocket native) {
 }
 #endif
 
-// The address of \a path; InvalidArgument if it does not fit. UTF-8, which
+// The address of \a path; invalid_argument if it does not fit. UTF-8, which
 // is what Windows takes in sun_path ("a Win32 UTF-8 file system path",
 // Microsoft's announcement of AF_UNIX), not the code page of path.string();
 // elsewhere the path's bytes as they are.
@@ -111,13 +111,13 @@ std::expected<sockaddr_un, Error> address_of(
     const std::filesystem::path& path) {
   sockaddr_un address{};
   address.sun_family = AF_UNIX;
-  const std::string text = ngui::detail::Utf8FromPath(path);
+  const std::string text = ngui::details::utf8_from_path(path);
   if (text.empty()) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "the socket path is empty or no UTF-8");
   }
   if (text.size() >= sizeof(address.sun_path)) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "the socket path is too long: " + text);
   }
   std::memcpy(address.sun_path, text.c_str(), text.size() + 1);
@@ -171,7 +171,7 @@ std::expected<bool, Error> wait(NativeSocket native, bool write,
   } while (ready < 0 && errno == EINTR);
 #endif
   if (ready < 0) {
-    return Failure(ErrorCode::IoError, "poll: " + last_error());
+    return failure(ErrorCode::io_error, "poll: " + last_error());
   }
   return ready > 0;
 }
@@ -261,16 +261,16 @@ std::expected<Socket, Error> Socket::listen(const std::filesystem::path& path) {
   std::filesystem::remove(path, ignored);
   Socket listener(new_socket());
   if (!listener.is_valid()) {
-    return Failure(ErrorCode::IoError, "socket: " + last_error());
+    return failure(ErrorCode::io_error, "socket: " + last_error());
   }
 #ifdef _WIN32
   if (bind(handle(listener.native_),
            reinterpret_cast<const sockaddr*>(&*address),
            sizeof(*address)) != 0 ||
       ::listen(handle(listener.native_), 4) != 0) {
-    return Failure(
-        ErrorCode::IoError,
-        "bind " + ngui::detail::Utf8FromPath(path) + ": " + last_error());
+    return failure(
+        ErrorCode::io_error,
+        "bind " + ngui::details::utf8_from_path(path) + ": " + last_error());
   }
 #else
   // for the user only before it listens: until listen() no one can
@@ -279,9 +279,9 @@ std::expected<Socket, Error> Socket::listen(const std::filesystem::path& path) {
   if (bind(listener.native_, reinterpret_cast<const sockaddr*>(&*address),
            sizeof(*address)) != 0 ||
       chmod(path.c_str(), 0600) != 0 || ::listen(listener.native_, 4) != 0) {
-    return Failure(
-        ErrorCode::IoError,
-        "bind " + ngui::detail::Utf8FromPath(path) + ": " + last_error());
+    return failure(
+        ErrorCode::io_error,
+        "bind " + ngui::details::utf8_from_path(path) + ": " + last_error());
   }
 #endif
   return listener;
@@ -295,16 +295,16 @@ std::expected<Socket, Error> Socket::connect(
   }
   Socket connection(new_socket());
   if (!connection.is_valid()) {
-    return Failure(ErrorCode::IoError, "socket: " + last_error());
+    return failure(ErrorCode::io_error, "socket: " + last_error());
   }
   const auto deadline = deadline_after(timeout);
-  const std::string name = ngui::detail::Utf8FromPath(path);
+  const std::string name = ngui::details::utf8_from_path(path);
   const auto refused = [&name](const std::string& why) {
-    return Failure(ErrorCode::NotFound, "connect " + name + ": " + why);
+    return failure(ErrorCode::not_found, "connect " + name + ": " + why);
   };
   const auto late = [&name] {
-    return Failure(
-        ErrorCode::TimedOut,
+    return failure(
+        ErrorCode::timed_out,
         "connect " + name + ": the application takes no more connections");
   };
   while (true) {
@@ -378,7 +378,7 @@ std::expected<std::optional<Socket>, Error> Socket::accept(
     if (would_block()) {
       return std::nullopt;
     }
-    return Failure(ErrorCode::IoError, "accept: " + last_error());
+    return failure(ErrorCode::io_error, "accept: " + last_error());
   }
   return std::optional<Socket>(std::move(accepted));
 }
@@ -411,7 +411,7 @@ std::expected<void, Error> Socket::write_all(std::span<const std::byte> bytes,
   const auto deadline = deadline_after(timeout);
   while (!bytes.empty()) {
     if (stop != nullptr && stop->load()) {
-      return Failure(ErrorCode::TimedOut, "stopped");
+      return failure(ErrorCode::timed_out, "stopped");
     }
 #ifdef _WIN32
     const int chunk =
@@ -432,7 +432,7 @@ std::expected<void, Error> Socket::write_all(std::span<const std::byte> bytes,
     if (sent < 0 && would_block()) {
       // the other end reads nothing for now: wait for room
       if (std::chrono::steady_clock::now() >= deadline) {
-        return Failure(ErrorCode::TimedOut, "the other end takes nothing");
+        return failure(ErrorCode::timed_out, "the other end takes nothing");
       }
       const auto writable =
           wait(native_, true, std::min(slice, left(deadline)));
@@ -442,7 +442,7 @@ std::expected<void, Error> Socket::write_all(std::span<const std::byte> bytes,
       continue;
     }
     if (sent <= 0) {
-      return Failure(ErrorCode::IoError, "send: " + last_error());
+      return failure(ErrorCode::io_error, "send: " + last_error());
     }
     bytes = bytes.subspan(static_cast<std::size_t>(sent));
   }
@@ -457,7 +457,7 @@ std::expected<void, Error> Socket::read_exact(std::span<std::byte> bytes,
   const auto deadline = deadline_after(timeout);
   while (!bytes.empty()) {
     if (stop != nullptr && stop->load()) {
-      return Failure(ErrorCode::TimedOut, "stopped");
+      return failure(ErrorCode::timed_out, "stopped");
     }
     const auto readable = wait(native_, false, std::min(slice, left(deadline)));
     if (!readable.has_value()) {
@@ -465,7 +465,7 @@ std::expected<void, Error> Socket::read_exact(std::span<std::byte> bytes,
     }
     if (!*readable) {
       if (std::chrono::steady_clock::now() >= deadline) {
-        return Failure(ErrorCode::TimedOut, "nothing to read");
+        return failure(ErrorCode::timed_out, "nothing to read");
       }
       continue;
     }
@@ -481,14 +481,14 @@ std::expected<void, Error> Socket::read_exact(std::span<std::byte> bytes,
     }
 #endif
     if (got == 0) {
-      return Failure(ErrorCode::NotFound,
+      return failure(ErrorCode::not_found,
                      "the other end closed the connection");
     }
     if (got < 0 && would_block()) {
       continue;
     }
     if (got < 0) {
-      return Failure(ErrorCode::IoError, "recv: " + last_error());
+      return failure(ErrorCode::io_error, "recv: " + last_error());
     }
     bytes = bytes.subspan(static_cast<std::size_t>(got));
   }
@@ -496,13 +496,13 @@ std::expected<void, Error> Socket::read_exact(std::span<std::byte> bytes,
 }
 
 std::expected<std::vector<std::byte>, Error> encode_frame(
-    const BMessage& message) {
-  auto flattened = message.Flatten();
+    const Message& message) {
+  auto flattened = message.flatten();
   if (!flattened.has_value()) {
     return std::unexpected(flattened.error());
   }
   if (flattened->size() > max_frame_size) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "the message is too large to send");
   }
   const auto size = static_cast<std::uint32_t>(flattened->size());
@@ -528,18 +528,18 @@ std::uint32_t length_of(std::span<const std::byte> header) {
 
 }  // namespace
 
-std::expected<BMessage, Error> decode_frame(std::span<const std::byte> frame) {
+std::expected<Message, Error> decode_frame(std::span<const std::byte> frame) {
   if (frame.size() < 4) {
-    return Failure(ErrorCode::BadData, "a frame has a length");
+    return failure(ErrorCode::bad_data, "a frame has a length");
   }
   const std::uint32_t size = length_of(frame.first(4));
   if (size > max_frame_size || size != frame.size() - 4) {
-    return Failure(ErrorCode::BadData, "the frame's length does not match");
+    return failure(ErrorCode::bad_data, "the frame's length does not match");
   }
-  return BMessage::FromFlattened(frame.subspan(4));
+  return Message::from_flattened(frame.subspan(4));
 }
 
-std::expected<void, Error> write_frame(Socket& socket, const BMessage& message,
+std::expected<void, Error> write_frame(Socket& socket, const Message& message,
                                        std::chrono::milliseconds timeout,
                                        const std::atomic<bool>* stop) {
   const auto frame = encode_frame(message);
@@ -549,10 +549,10 @@ std::expected<void, Error> write_frame(Socket& socket, const BMessage& message,
   return socket.write_all(*frame, timeout, stop);
 }
 
-std::expected<BMessage, Error> read_frame(Socket& socket,
-                                          std::chrono::milliseconds timeout,
-                                          const std::atomic<bool>* stop,
-                                          std::uint32_t limit) {
+std::expected<Message, Error> read_frame(Socket& socket,
+                                         std::chrono::milliseconds timeout,
+                                         const std::atomic<bool>* stop,
+                                         std::uint32_t limit) {
   // length and payload within \a timeout
   const auto deadline = deadline_after(timeout);
   std::vector<std::byte> frame(4);
@@ -561,7 +561,7 @@ std::expected<BMessage, Error> read_frame(Socket& socket,
   }
   const std::uint32_t size = length_of(frame);
   if (size > std::min(limit, max_frame_size)) {
-    return Failure(ErrorCode::BadData, "the frame is too large");
+    return failure(ErrorCode::bad_data, "the frame is too large");
   }
   frame.resize(4 + static_cast<std::size_t>(size));
   if (auto read =

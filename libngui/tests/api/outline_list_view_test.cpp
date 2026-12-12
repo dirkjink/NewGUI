@@ -30,7 +30,7 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
 
 std::string TextOf(const widgets::ListItem* item) {
   const auto* stringItem = dynamic_cast<const widgets::StringItem*>(item);
@@ -530,19 +530,19 @@ class OutlineWindow : public BWindow {
     fList->MakeFocus(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (const std::string& text : Visible(*fList)) {
-      (void)reply.AddString("visible", text);
+      (void)reply.add_string("visible", text);
     }
     const std::int32_t selection = fList->current_selection();
-    (void)reply.AddString(
+    (void)reply.add_string(
         "selected", selection >= 0 ? TextOf(fList->item_at(selection)) : "");
-    (void)message->SendReply(reply);
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -565,34 +565,34 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BMessenger window = *BLooper::Run(std::make_unique<OutlineWindow>());
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  (void)window.SendMessage(activated);
+  Messenger window = *Looper::run(std::make_unique<OutlineWindow>());
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  (void)window.send_message(activated);
   widgets::OutlineListView probe("probe");
   const float indent = probe.Look().default_item_spacing(fixed);
   const auto click = [&](float x, std::int32_t item) {
-    for (std::uint32_t what : {kMouseDown, kMouseUp}) {
-      BMessage message(what);
-      (void)message.AddPoint("where", {x, static_cast<float>(item) * 17 + 8});
-      (void)message.AddInt32("buttons", what == kMouseDown ? 1 : 0);
-      (void)window.SendMessage(message);
+    for (std::uint32_t what : {mouse_down, mouse_up}) {
+      Message message(what);
+      (void)message.add_point("where", {x, static_cast<float>(item) * 17 + 8});
+      (void)message.add_int32("buttons", what == mouse_down ? 1 : 0);
+      (void)window.send_message(message);
     }
   };
   const auto key = [&](char byte) {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", std::string(1, byte));
-    (void)window.SendMessage(message);
+    Message message(key_down);
+    (void)message.add_string("bytes", std::string(1, byte));
+    (void)window.send_message(message);
   };
   const auto ask = [&] {
-    BMessage reply;
-    (void)window.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)window.send_message(Message(kAsk), &reply);
     std::vector<std::string> visible;
-    for (std::int32_t i = 0; auto text = reply.FindString("visible", i); i++) {
+    for (std::int32_t i = 0; auto text = reply.find_string("visible", i); i++) {
       visible.emplace_back(*text);
     }
     return std::make_pair(visible,
-                          std::string(reply.GetString("selected", "?")));
+                          std::string(reply.get_string("selected", "?")));
   };
 
   // When
@@ -624,8 +624,8 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   EXPECT_EQ(leaf.second, "Support");
   EXPECT_EQ(leaf.first, collapsed.first);
 
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 }
 

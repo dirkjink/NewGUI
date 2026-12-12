@@ -69,9 +69,9 @@ class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   std::expected<void, Error> print(std::string_view job_name,
                                    std::span<const PrintPage> pages,
                                    const PrintSettings& settings) override;
-  /*!< InvalidArgument for the PDF printer without a file
-       or for a page without a size; NotFound for an
-       unknown printer; IoError if CUPS, GDI or the file
+  /*!< invalid_argument for the PDF printer without a file
+       or for a page without a size; not_found for an
+       unknown printer; io_error if CUPS, GDI or the file
        fail. Copies count for the system's printers. */
   std::int32_t resolution(std::string_view printer) const override;
   /*!< 576 for PDF and CUPS (the grid of the PDF), the
@@ -81,8 +81,8 @@ class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
                                                 float dpi);
   /*!< \a page rastered at \a dpi pixels per inch on
        white (B_RGBA32), as GDI prints it; also for a
-       preview. InvalidArgument for a page without a size
-       or a resolution that is not positive, OutOfRange if
+       preview. invalid_argument for a page without a size
+       or a resolution that is not positive, out_of_range if
        the bitmap would be too large. */
 
   static bool install(const text::TextSystem* text = nullptr);

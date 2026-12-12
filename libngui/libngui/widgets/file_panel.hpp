@@ -52,13 +52,13 @@ using NodeFlavors = Flags<NodeFlavor>;
     shown as the system's own file dialog (module P2). show() returns at
     once; the choice arrives at the target as a message, as with Haiku:
 
-    - Open: the panel's message (kRefsReceived by default) with the chosen
+    - Open: the panel's message (refs_received by default) with the chosen
       paths in "paths" (UTF-8; Haiku: entry_refs in "refs").
-    - Save: the panel's message (kSaveRequested by default) with the folder
+    - Save: the panel's message (save_requested by default) with the folder
       in "directory" and the file name in "name" (strings; Haiku: an
       entry_ref and a string).
-    - Then, as the dialog closes, kCancel: a copy of the panel's message
-      with what kCancel, "old_what" (its what) and "source" (a pointer to
+    - Then, as the dialog closes, cancel: a copy of the panel's message
+      with what cancel, "old_what" (its what) and "source" (a pointer to
       the panel), also after a choice, as Haiku's panel sends it whenever
       it is hidden.
 
@@ -72,17 +72,17 @@ using NodeFlavors = Flags<NodeFlavor>;
     for the API). An open panel whose only flavor is
     NodeFlavor::directory picks folders. The panel may be destroyed
     while its dialog shows; the result then still goes to the target.
-    show() returns NotSupported without a platform that has file
-    dialogs, InvalidArgument for a filter that is no list of extensions
+    show() returns not_supported without a platform that has file
+    dialogs, invalid_argument for a filter that is no list of extensions
     (add_filter()); a system without dialogs (Linux without portal and
-    zenity) answers with kCancel and "error". Thread-safe.
+    zenity) answers with cancel and "error". Thread-safe.
 */
 class NGUI_EXPORT FilePanel {
  public:
-  FilePanel(FilePanelMode mode = FilePanelMode::open, BMessenger target = {},
+  FilePanel(FilePanelMode mode = FilePanelMode::open, Messenger target = {},
             std::string_view directory = {}, NodeFlavors node_flavors = {},
             bool allow_multiple_selection = true,
-            std::unique_ptr<BMessage> message = nullptr, bool modal = false,
+            std::unique_ptr<Message> message = nullptr, bool modal = false,
             bool hide_when_done = true);
   /*!< A panel that sends its choice to \a target
        (nothing without one), starting in \a directory
@@ -98,7 +98,7 @@ class NGUI_EXPORT FilePanel {
 
   std::expected<void, Error> show();
   /*!< Shows the dialog and returns at once; nothing if it
-       shows already. NotSupported without file dialogs. */
+       shows already. not_supported without file dialogs. */
   void hide();
   /*!< Drops the result of the dialog showing (it cannot
        be closed from here). */
@@ -107,11 +107,11 @@ class NGUI_EXPORT FilePanel {
 
   FilePanelMode panel_mode() const;
   /*!< Open or Save. */
-  void set_target(BMessenger target);
+  void set_target(Messenger target);
   /*!< Where the choice goes. */
-  void set_message(std::unique_ptr<BMessage> message);
+  void set_message(std::unique_ptr<Message> message);
   /*!< The message the choice comes in; nullptr for the
-       default (kRefsReceived, kSaveRequested). */
+       default (refs_received, save_requested). */
   void set_save_text(std::string_view text);
   /*!< The file name a save panel suggests. */
   void set_button_label(FilePanelButton button, std::string_view label);
@@ -138,7 +138,7 @@ class NGUI_EXPORT FilePanel {
        \a patterns like "png;jpg" or "tar.gz" (letters,
        digits, "-", "_" and ".", without "*."), "*" for
        all. show() refuses other patterns
-       (InvalidArgument), as the system's dialogs do.
+       (invalid_argument), as the system's dialogs do.
        Instead of Haiku's BRefFilter. */
   void clear_filters();
   /*!< NewGUI: removes the filters. */
@@ -148,11 +148,11 @@ class NGUI_EXPORT FilePanel {
 
   mutable std::mutex lock_;
   FilePanelMode mode_;
-  BMessenger target_;
+  Messenger target_;
   std::string directory_;
   NodeFlavors flavors_;
   bool multiple_;
-  std::unique_ptr<BMessage> message_;
+  std::unique_ptr<Message> message_;
   bool modal_;
   bool hide_when_done_;
   std::string save_text_;

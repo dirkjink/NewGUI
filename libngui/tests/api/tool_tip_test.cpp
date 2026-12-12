@@ -36,10 +36,10 @@ using namespace std::chrono_literals;
 using test::FakePlatform;
 using test::PixelBackend;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kDetach = FourCharCode("DTCH");
-constexpr std::uint32_t kRemoveTip = FourCharCode("RMTP");
-constexpr std::uint32_t kCloseAll = FourCharCode("CLAL");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t kDetach = four_char_code("DTCH");
+constexpr std::uint32_t kRemoveTip = four_char_code("RMTP");
+constexpr std::uint32_t kCloseAll = four_char_code("CLAL");
 
 // A view with a tooltip for each half: "Left" and "Right".
 class HalvesView : public BView {
@@ -97,7 +97,7 @@ class TipWindow : public BWindow {
         ->SetToolTip("Corner");
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kDetach) {
       fDetached = RemoveChild(FindView("tipped"));
       return;
@@ -114,37 +114,37 @@ class TipWindow : public BWindow {
           given++;
           // kept, so that a wrong answer shows as one, not as a
           // crash
-          fClosed.push_back(std::move(closed));
+          closed_.push_back(std::move(closed));
         }
       }
-      BMessage reply(kCloseAll);
-      (void)reply.AddInt32("given", given);
-      (void)message->SendReply(reply);
+      Message reply(kCloseAll);
+      (void)reply.add_int32("given", given);
+      (void)message->send_reply(reply);
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
-    (void)reply.AddInt32("popups", CountPopups());
+    Message reply(kAsk);
+    (void)reply.add_int32("popups", CountPopups());
     for (std::int32_t i = 0; i < CountPopups(); i++) {
       BView* popup = PopupAt(i);
-      if (popup->Name() != "tool tip") {
+      if (popup->name() != "tool tip") {
         continue;
       }
-      (void)reply.AddRect("frame", popup->Frame());
+      (void)reply.add_rect("frame", popup->Frame());
       if (auto* text = dynamic_cast<widgets::TextView*>(popup->ChildAt(0))) {
-        (void)reply.AddString("text", std::string(text->text()));
-        (void)reply.AddRect("textFrame", text->Frame());
+        (void)reply.add_string("text", std::string(text->text()));
+        (void)reply.add_rect("textFrame", text->Frame());
       }
     }
-    (void)message->SendReply(reply);
+    (void)message->send_reply(reply);
   }
 
  private:
   std::unique_ptr<BView> fDetached;
-  std::vector<std::unique_ptr<BView>> fClosed;
+  std::vector<std::unique_ptr<BView>> closed_;
 };
 
 // What a TipWindow answers.
@@ -160,14 +160,14 @@ struct TipState {
 class RunningTips {
  public:
   explicit RunningTips(gfx::Rect frame = {100, 100, 500, 400})
-      : fApp("application/x-vnd.ngui-tool-tip-test") {
-    Clock::SetDefault(&fClock);
+      : app_("application/x-vnd.ngui-tool-tip-test") {
+    Clock::set_default(&fClock);
     text::TextSystem::set_default(&fText);
-    fApp.SetPulseRate(Clock::Time::zero());
+    app_.set_pulse_rate(Clock::Time::zero());
     auto platform = std::make_unique<FakePlatform>();
     fPlatform = platform.get();
-    EXPECT_TRUE(fApp.UsePlatform(std::move(platform)).has_value());
-    fRunner = std::thread([this] { (void)fApp.Run(); });
+    EXPECT_TRUE(app_.use_platform(std::move(platform)).has_value());
+    fRunner = std::thread([this] { (void)app_.run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
@@ -177,72 +177,72 @@ class RunningTips {
     EXPECT_TRUE(
         window->UseBackend(std::make_unique<PixelBackend>()).has_value());
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
   }
 
   ~RunningTips() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
-    (void)AppMessenger().SendMessage(kQuitRequested);
+    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
+    (void)app_messenger().send_message(quit_requested);
     fRunner.join();
     text::TextSystem::set_default(nullptr);
-    Clock::SetDefault(nullptr);
+    Clock::set_default(nullptr);
   }
 
   // The mouse moved to \a where in the window's content area.
   void Move(gfx::Point where, bool exited = false) {
-    BMessage message(kMouseMoved);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", 0);
+    Message message(mouse_moved);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", 0);
     if (exited) {
-      (void)message.AddBool("be:exited", true);
+      (void)message.add_bool("be:exited", true);
     }
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void Key(char byte) {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", std::string(1, byte));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(key_down);
+    (void)message.add_string("bytes", std::string(1, byte));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
-  void Send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.SendMessage(what).has_value());
+  void send(std::uint32_t what) {
+    EXPECT_TRUE(fWindow.send_message(what).has_value());
   }
 
   // The popups ClosePopup() gave back when asked for each one.
   std::int32_t CloseAll() {
-    BMessage reply;
+    Message reply;
     EXPECT_TRUE(
-        fWindow.SendMessage(BMessage(kCloseAll), &reply, 5s).has_value());
-    return reply.GetInt32("given", -1);
+        fWindow.send_message(Message(kCloseAll), &reply, 5s).has_value());
+    return reply.get_int32("given", -1);
   }
 
   // Time passes, after the window handled what was sent to it; what the
   // time ran has been handled when this returns.
-  void Wait(Clock::Time duration) {
+  void wait(Clock::Time duration) {
     (void)Ask();
-    fClock.Advance(duration);
+    fClock.advance(duration);
     (void)Ask();
   }
 
   TipState Ask() {
     // Twice: the first answer may come before the messages the window
     // posted to itself.
-    BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)fWindow.send_message(Message(kAsk), &reply);
     TipState state;
-    state.popups = reply.GetInt32("popups", -1);
-    state.frame = reply.GetRect("frame", {});
-    state.text = reply.GetString("text", "");
-    state.textFrame = reply.GetRect("textFrame", {});
+    state.popups = reply.get_int32("popups", -1);
+    state.frame = reply.get_rect("frame", {});
+    state.text = reply.get_string("text", "");
+    state.textFrame = reply.get_rect("textFrame", {});
     return state;
   }
 
   // Whether the last window made on the platform is a tooltip popup.
   bool LastIsToolTip() {
-    const std::vector<test::FakeWindow*> windows = fPlatform->Windows();
+    const std::vector<test::FakeWindow*> windows = fPlatform->windows();
     return !windows.empty() && windows.back()->is_popup() &&
            windows.back()->IsToolTip();
   }
@@ -250,10 +250,10 @@ class RunningTips {
  private:
   ManualClock fClock;
   test::FixedTextSystem fText;
-  BApplication fApp;
+  Application app_;
   FakePlatform* fPlatform = nullptr;
   std::thread fRunner;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
@@ -344,12 +344,12 @@ TEST(ToolTipTest, ARestingMouseShowsTheTip) {
 
   // When
   tips.Move({70, 70});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState none = tips.Ask();
   tips.Move({20, 20});
-  tips.Wait(749ms);
+  tips.wait(749ms);
   const TipState early = tips.Ask();
-  tips.Wait(1ms);
+  tips.wait(1ms);
   const TipState shown = tips.Ask();
   const bool tooltipWindow = tips.LastIsToolTip();
 
@@ -382,26 +382,26 @@ TEST(ToolTipTest, MovesAndKeysHideTheTip) {
   // Given
   RunningTips tips;
   tips.Move({20, 20});
-  tips.Wait(750ms);
+  tips.wait(750ms);
 
   // When
   tips.Move({21, 20});
-  tips.Wait(49ms);
+  tips.wait(49ms);
   const TipState moved = tips.Ask();
-  tips.Wait(1ms);
+  tips.wait(1ms);
   const TipState gone = tips.Ask();
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState again = tips.Ask();
   tips.Key('a');
-  tips.Wait(50ms);
+  tips.wait(50ms);
   const TipState keyed = tips.Ask();
   widgets::ToolTipManager::manager()->set_show_delay(10ms);
   widgets::ToolTipManager::manager()->set_hide_delay(500ms);
   tips.Move({22, 20});
-  tips.Wait(10ms);
+  tips.wait(10ms);
   tips.Move({23, 20});
-  tips.Wait(10ms);
-  tips.Wait(499ms);
+  tips.wait(10ms);
+  tips.wait(499ms);
   const TipState kept = tips.Ask();
   widgets::ToolTipManager::manager()->set_show_delay(750ms);
   widgets::ToolTipManager::manager()->set_hide_delay(50ms);
@@ -426,14 +426,14 @@ TEST(ToolTipTest, TheTipsPopupClosesOnlyWithTheTip) {
   // Given
   RunningTips tips;
   tips.Move({20, 20});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState shown = tips.Ask();
 
   // When
   const std::int32_t given = tips.CloseAll();
   const TipState after = tips.Ask();
   tips.Move({20, 20});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState again = tips.Ask();
 
   // Then
@@ -460,27 +460,27 @@ TEST(ToolTipTest, AStickyTipFollowsUntilTheMouseLeaves) {
   // Given
   RunningTips tips;
   tips.Move({20, 120});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState shown = tips.Ask();
 
   // When
   tips.Move({30, 125});
   tips.Key('a');
-  tips.Wait(50ms);
+  tips.wait(50ms);
   const TipState followed = tips.Ask();
   tips.Move({20, 150});
-  tips.Wait(50ms);
+  tips.wait(50ms);
   const TipState left = tips.Ask();
   tips.Move({20, 120});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   tips.Move({500, 120}, true);
-  tips.Wait(50ms);
+  tips.wait(50ms);
   const TipState outside = tips.Ask();
   tips.Move({20, 120});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState shownAgain = tips.Ask();
-  tips.Send(kRemoveTip);
-  tips.Wait(50ms);
+  tips.send(kRemoveTip);
+  tips.wait(50ms);
   const TipState removed = tips.Ask();
 
   // Then
@@ -502,7 +502,7 @@ TEST(ToolTipTest, TipsComeFromTheViewUnderTheMouse) {
   // "Right"; over the view with "Hello", which is then removed from the
   // window.
   // Success criteria: Without any tooltip nothing shows; a child without
-  // one shows its parent's (kMouseIdle goes on to the parent). The halves
+  // one shows its parent's (mouse_idle goes on to the parent). The halves
   // show their own tips: moving to the right half hides "Left", and
   // resting there shows "Right". A tip closes at once when its view
   // leaves the window.
@@ -514,21 +514,21 @@ TEST(ToolTipTest, TipsComeFromTheViewUnderTheMouse) {
 
   // When
   tips.Move({20, 70});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState none = tips.Ask();
   tips.Move({20, 220});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState parent = tips.Ask();
   tips.Move({20, 170});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState left = tips.Ask();
   tips.Move({100, 170});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState right = tips.Ask();
   tips.Move({20, 20});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState hello = tips.Ask();
-  tips.Send(kDetach);
+  tips.send(kDetach);
   const TipState detached = tips.Ask();
 
   // Then
@@ -559,7 +559,7 @@ TEST(ToolTipTest, AtTheScreensEdgeTheTipGoesToTheOtherSide) {
 
   // When
   tips.Move({290, 190});
-  tips.Wait(750ms);
+  tips.wait(750ms);
   const TipState shown = tips.Ask();
 
   // Then

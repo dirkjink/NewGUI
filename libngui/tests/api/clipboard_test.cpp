@@ -22,8 +22,8 @@ std::span<const std::byte> Bytes(std::string_view text) {
   return std::as_bytes(std::span(text.data(), text.size()));
 }
 
-std::string Text(const BMessage& message) {
-  auto data = message.FindData("text/plain", BTypeCode::Mime);
+std::string Text(const Message& message) {
+  auto data = message.find_data("text/plain", TypeCode::mime);
   return data.has_value()
              ? std::string(reinterpret_cast<const char*>(data->data()),
                            data->size())
@@ -34,68 +34,68 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
   // What is tested: Two clipboards named "test": the first locked,
   // cleared, given "text/plain" "one" and committed; the second locked and
   // read; then the second commits "two" and the first, still holding the
-  // old content, commits with failIfChanged; Data() and Clear() while
+  // old content, commits with failIfChanged; data() and clear() while
   // unlocked; a clipboard of another name.
   // Success criteria: The second sees "one" after the first's commit;
-  // the counts grow with each commit (LocalCount() is that of the content
-  // fetched); Commit(true) fails after the other's commit; Data() is
-  // nullptr and Clear() fails while unlocked; another name stays empty.
+  // the counts grow with each commit (local_count() is that of the content
+  // fetched); commit(true) fails after the other's commit; data() is
+  // nullptr and clear() fails while unlocked; another name stays empty.
   // Why it matters: TextView copies and pastes through clipboards; Haiku
   // code locks, fills and commits them this way.
   //
   // Given
-  BClipboard first("test");
-  BClipboard second("test");
-  BClipboard other("other");
+  Clipboard first("test");
+  Clipboard second("test");
+  Clipboard other("other");
 
   // When / Then
-  ASSERT_TRUE(first.Lock());
-  ASSERT_TRUE(first.Clear().has_value());
-  ASSERT_TRUE(first.Data()
-                  ->AddData("text/plain", BTypeCode::Mime, Bytes("one"))
+  ASSERT_TRUE(first.lock());
+  ASSERT_TRUE(first.clear().has_value());
+  ASSERT_TRUE(first.data()
+                  ->add_data("text/plain", TypeCode::mime, Bytes("one"))
                   .has_value());
-  ASSERT_TRUE(first.Commit().has_value());
-  const std::uint32_t countAfterFirst = first.SystemCount();
-  first.Unlock();
+  ASSERT_TRUE(first.commit().has_value());
+  const std::uint32_t countAfterFirst = first.system_count();
+  first.unlock();
 
-  ASSERT_TRUE(second.Lock());
-  EXPECT_EQ(Text(*second.Data()), "one");
-  EXPECT_EQ(second.LocalCount(), countAfterFirst);
-  ASSERT_TRUE(first.Lock());
-  ASSERT_TRUE(second.Clear().has_value());
-  ASSERT_TRUE(second.Data()
-                  ->AddData("text/plain", BTypeCode::Mime, Bytes("two"))
+  ASSERT_TRUE(second.lock());
+  EXPECT_EQ(Text(*second.data()), "one");
+  EXPECT_EQ(second.local_count(), countAfterFirst);
+  ASSERT_TRUE(first.lock());
+  ASSERT_TRUE(second.clear().has_value());
+  ASSERT_TRUE(second.data()
+                  ->add_data("text/plain", TypeCode::mime, Bytes("two"))
                   .has_value());
-  ASSERT_TRUE(second.Commit().has_value());
-  second.Unlock();
-  EXPECT_EQ(second.SystemCount(), countAfterFirst + 1);
-  EXPECT_FALSE(first.Commit(true).has_value());
-  ASSERT_TRUE(first.Revert().has_value());
-  EXPECT_EQ(Text(*first.Data()), "two");
-  first.Unlock();
+  ASSERT_TRUE(second.commit().has_value());
+  second.unlock();
+  EXPECT_EQ(second.system_count(), countAfterFirst + 1);
+  EXPECT_FALSE(first.commit(true).has_value());
+  ASSERT_TRUE(first.revert().has_value());
+  EXPECT_EQ(Text(*first.data()), "two");
+  first.unlock();
 
-  EXPECT_EQ(first.Data(), nullptr);
-  EXPECT_FALSE(first.Clear().has_value());
-  ASSERT_TRUE(other.Lock());
-  EXPECT_FALSE(other.Data()->HasData("text/plain", BTypeCode::Mime));
-  other.Unlock();
-  EXPECT_EQ(BClipboard::System().Name(), "system");
+  EXPECT_EQ(first.data(), nullptr);
+  EXPECT_FALSE(first.clear().has_value());
+  ASSERT_TRUE(other.lock());
+  EXPECT_FALSE(other.data()->has_data("text/plain", TypeCode::mime));
+  other.unlock();
+  EXPECT_EQ(Clipboard::system().name(), "system");
 }
 
 TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
   // What is tested: One clipboard object named "race": a second thread
   // locks it, fills and commits it 200 times while this thread reads
-  // LocalCount() all along.
+  // local_count() all along.
   // Success criteria: The counts read never go down and never exceed the
-  // last commit's; afterwards LocalCount() is SystemCount(). The reads do
+  // last commit's; afterwards local_count() is system_count(). The reads do
   // not race with the writes (only a race detector shows that:
   // ThreadSanitizer or valgrind --tool=helgrind --fair-sched=yes).
-  // Why it matters: BClipboard::System() is one object for the whole
+  // Why it matters: Clipboard::system() is one object for the whole
   // process, used by the threads of all windows.
   //
   // Given
-  BClipboard clipboard("race");
-  const std::uint32_t before = clipboard.SystemCount();
+  Clipboard clipboard("race");
+  const std::uint32_t before = clipboard.system_count();
   std::atomic<bool> reading = false;
   std::atomic<bool> done = false;
   std::thread committer([&clipboard, &reading, &done] {
@@ -104,14 +104,14 @@ TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
       std::this_thread::yield();
     }
     for (int i = 0; i < 200; i++) {
-      if (!clipboard.Lock()) {
+      if (!clipboard.lock()) {
         break;
       }
-      (void)clipboard.Clear();
-      (void)clipboard.Data()->AddData("text/plain", BTypeCode::Mime,
-                                      Bytes("x"));
-      (void)clipboard.Commit();
-      clipboard.Unlock();
+      (void)clipboard.clear();
+      (void)clipboard.data()->add_data("text/plain", TypeCode::mime,
+                                       Bytes("x"));
+      (void)clipboard.commit();
+      clipboard.unlock();
     }
     done = true;
   });
@@ -120,7 +120,7 @@ TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
   std::uint32_t last = before;
   bool monotonic = true;
   while (!done) {
-    const std::uint32_t count = clipboard.LocalCount();
+    const std::uint32_t count = clipboard.local_count();
     monotonic = monotonic && count >= last && count <= before + 200;
     last = count;
     reading = true;
@@ -129,8 +129,8 @@ TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
 
   // Then
   EXPECT_TRUE(monotonic);
-  EXPECT_EQ(clipboard.LocalCount(), clipboard.SystemCount());
-  EXPECT_EQ(clipboard.SystemCount(), before + 200);
+  EXPECT_EQ(clipboard.local_count(), clipboard.system_count());
+  EXPECT_EQ(clipboard.system_count(), before + 200);
 }
 
 }  // namespace

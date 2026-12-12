@@ -30,11 +30,11 @@ void accept_cocoa_drops(SDL_Window* window, std::uint32_t event_type);
 void forget_cocoa_drops(SDL_Window* window);
 
 // Starts a drag of \a items from \a window's content view with the mouse
-// button down; when it ends, \a target gets kMouseUp (AppKit keeps the
+// button down; when it ends, \a target gets mouse_up (AppKit keeps the
 // release). False if AppKit refuses.
 bool start_cocoa_drag(SDL_Window* window,
                       const std::vector<extension::DragItem>& items,
-                      BMessenger target);
+                      Messenger target);
 
 // For tests: \a items written to an NSPasteboard* as other programs read
 // them, and the items an NSPasteboard* holds, by MIME type.

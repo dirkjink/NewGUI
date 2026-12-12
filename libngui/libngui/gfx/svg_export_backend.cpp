@@ -468,10 +468,10 @@ bool Writer::write_text_run(const Op& op) {
   for (const text::FontFamilyStyle& font : text_.styles()) {
     if (font.font == record.font) {
       family = font.family;
-      if (font.face.Has(text::FontFace::bold)) {
+      if (font.face.has(text::FontFace::bold)) {
         weight = " font-weight=\"bold\"";
       }
-      if (font.face.Has(text::FontFace::italic)) {
+      if (font.face.has(text::FontFace::italic)) {
         style = " font-style=\"italic\"";
       }
       break;
@@ -839,11 +839,11 @@ std::expected<void, Error> SvgExportBackend::write(
     const DisplayList& list, const Rect& bounds, std::ostream& out,
     const ExportOptions& options) {
   if (!bounds.is_finite() || bounds.is_empty()) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "the bounds of an export must not be empty");
   }
   if (!(options.scale > 0) || !std::isfinite(options.scale)) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "the scale of an export must be positive");
   }
   Writer writer(text_ != nullptr ? *text_ : text::TextSystem::get_default(),
@@ -851,7 +851,7 @@ std::expected<void, Error> SvgExportBackend::write(
   writer.write_list(list, 0);
   out << writer.document(bounds);
   if (!out) {
-    return Failure(ErrorCode::IoError, "the SVG could not be written");
+    return failure(ErrorCode::io_error, "the SVG could not be written");
   }
   return {};
 }

@@ -28,7 +28,7 @@ namespace {
 std::expected<std::unique_ptr<gfx::Bitmap>, Error> to_rgba32(
     const gfx::Bitmap& bitmap) {
   if (!bitmap.is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "the bitmap is not valid");
+    return failure(ErrorCode::invalid_argument, "the bitmap is not valid");
   }
   if (bitmap.color_space() == gfx::ColorSpace::rgba32) {
     return std::make_unique<gfx::Bitmap>(bitmap);
@@ -36,7 +36,7 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> to_rgba32(
   auto converted =
       std::make_unique<gfx::Bitmap>(bitmap.bounds(), gfx::ColorSpace::rgba32);
   if (!converted->is_valid()) {
-    return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
+    return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
   }
   if (auto imported = converted->import_bits(bitmap); !imported.has_value()) {
     return std::unexpected(imported.error());
@@ -69,7 +69,7 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
     }
   }
   if (right < 0) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "the bitmap is fully transparent");
   }
 
@@ -87,7 +87,7 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
                 static_cast<float>(bottom - top + 1)},
       gfx::ColorSpace::rgba32);
   if (!trimmed->is_valid()) {
-    return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
+    return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
   }
   std::uint8_t* dst = trimmed->bits().data();
   const std::int32_t dst_bpr = trimmed->bytes_per_row();
@@ -116,8 +116,8 @@ std::expected<void, Error> ControlIcon::set_to(const gfx::Bitmap& bitmap,
   }
 
   // trim the bitmap, if requested
-  if (flags.HasAny(BIconFlag::Trim | BIconFlag::TrimKeepAspect)) {
-    auto trimmed = trimmed_bitmap(**rgba, flags.Has(BIconFlag::TrimKeepAspect));
+  if (flags.has_any(BIconFlag::Trim | BIconFlag::TrimKeepAspect)) {
+    auto trimmed = trimmed_bitmap(**rgba, flags.has(BIconFlag::TrimKeepAspect));
     if (!trimmed.has_value()) {
       return std::unexpected(trimmed.error());
     }
@@ -173,21 +173,21 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
   };
   auto normal = make();
   if (normal == nullptr) {
-    return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
+    return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
   }
   std::unique_ptr<gfx::Bitmap> disabled;
   // Make only the bitmaps asked for.
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition)
-  if (flags.Has(BIconFlag::CreateDisabled) && (disabled = make()) == nullptr) {
-    return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
+  if (flags.has(BIconFlag::CreateDisabled) && (disabled = make()) == nullptr) {
+    return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
   }
   std::unique_ptr<gfx::Bitmap> clicked;
   // NOLINTBEGIN(bugprone-assignment-in-if-condition): as above
-  if (flags.HasAny(BIconFlag::CreateActive |
-                   BIconFlag::CreatePartiallyActive) &&
+  if (flags.has_any(BIconFlag::CreateActive |
+                    BIconFlag::CreatePartiallyActive) &&
       (clicked = make()) == nullptr) {
     // NOLINTEND(bugprone-assignment-in-if-condition)
-    return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
+    return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
   }
   std::unique_ptr<gfx::Bitmap> disabled_clicked;
   // Make only the bitmaps asked for.
@@ -195,7 +195,7 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
   if (disabled != nullptr && clicked != nullptr &&
       (disabled_clicked = make()) == nullptr) {
     // NOLINTEND(bugprone-assignment-in-if-condition)
-    return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
+    return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
   }
 
   const std::uint8_t* bits = bitmap.bits().data();
@@ -266,7 +266,7 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
   }
 
   // make the partially-on bitmaps a copy of the on bitmaps
-  if (flags.Has(BIconFlag::CreatePartiallyActive)) {
+  if (flags.has(BIconFlag::CreatePartiallyActive)) {
     slot(BIconState::PartiallyActive, false) =
         std::make_unique<gfx::Bitmap>(*clicked);
     if (disabled_clicked != nullptr) {

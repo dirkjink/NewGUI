@@ -28,9 +28,6 @@
 #include <windows.h>
 
 #include <shellapi.h>
-// windows.h names these as macros (SendMessageW ...); BMessenger has them
-#undef SendMessage
-#undef DispatchMessage
 
 namespace ngui::platform::details {
 
@@ -110,7 +107,7 @@ icon_of(const extension::NotificationSpec& spec) {
   // the alpha of the colors decides; the mask only has to be there
   HBITMAP mask = CreateBitmap(spec.icon_width, spec.icon_height, 1, 1, nullptr);
   ICONINFO info{};
-  info.fIcon = TRUE;
+  info.icon_ = TRUE;
   info.hbmColor = color;
   info.hbmMask = mask;
   HICON icon = CreateIconIndirect(&info);
@@ -169,7 +166,7 @@ struct WinNotifications::Impl {
   std::atomic<std::size_t> shown = 0;
   // on the thread only: the balloon shown and what a click on it sends
   HICON balloon_icon = nullptr;
-  std::optional<std::pair<BMessenger, BMessage>> click;
+  std::optional<std::pair<Messenger, Message>> click;
 
   NOTIFYICONDATAW icon_data() const {
     NOTIFYICONDATAW data{};
@@ -232,7 +229,7 @@ struct WinNotifications::Impl {
       switch (LOWORD(l_param)) {
         case NIN_BALLOONUSERCLICK:
           if (click.has_value()) {
-            (void)click->first.SendMessage(click->second);
+            (void)click->first.send_message(click->second);
           }
           click.reset();
           break;
@@ -336,7 +333,7 @@ WinNotifications::create() {
   impl->thread = std::thread([running, &started] { running->run(started); });
   if (!result.get()) {
     impl->thread.join();
-    return Failure(ErrorCode::NotSupported,
+    return failure(ErrorCode::not_supported,
                    "the shell takes no notification icon");
   }
   return std::unique_ptr<WinNotifications>(

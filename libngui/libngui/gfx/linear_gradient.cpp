@@ -14,14 +14,14 @@ namespace ngui::gfx {
 std::expected<LinearGradient, Error> LinearGradient::create(
     Point p0, Point p1, std::span<const GradientStop> stops) {
   if (stops.size() < 2 || stops.size() > 4) {
-    return Failure(ErrorCode::InvalidArgument, "a gradient has 2 to 4 stops");
+    return failure(ErrorCode::invalid_argument, "a gradient has 2 to 4 stops");
   }
 
   LinearGradient gradient = {
       p0, p1, {}, static_cast<std::uint8_t>(stops.size())};
   std::ranges::copy(stops, gradient.stops.begin());
   if (!gradient.is_valid()) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "gradient stops must ascend in [0, 1] with valid colors, "
                    "points must be finite");
   }

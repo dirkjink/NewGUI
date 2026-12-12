@@ -50,7 +50,7 @@ NGUI_FLAG_ENUM(FontMode)
 using FontModeFlags = Flags<FontMode>;
 
 /*! All of them (B_FONT_ALL). */
-inline constexpr FontModeFlags font_all = FontModeFlags::FromRaw(0x01ff);
+inline constexpr FontModeFlags font_all = FontModeFlags::from_raw(0x01ff);
 
 /*! How far a character's glyph reaches beyond its escapement, in ems
     (Haiku's edge_info): \a left from the origin to the glyph's left edge,
@@ -106,7 +106,7 @@ enum class FontMetricMode : std::uint8_t {
     box in pixels at the size from the baseline origin (Haiku's was centered
     oddly);
     set_family_and_style() and set_family_and_face() report an unknown family or
-    style as NotFound (Haiku: B_ERROR) and leave the font as it was; a face
+    style as not_found (Haiku: B_ERROR) and leave the font as it was; a face
     the family has no style for leaves the style (Haiku asks the
     app_server, which picks the nearest). load_font() reads a file or its
     bytes (Haiku: a file or an area), without Haiku's variable font
@@ -233,9 +233,9 @@ class NGUI_EXPORT Font {
   /*!< Adds the font \a index of \a file (a collection has
        several) to the text system and becomes it, at its
        size: its family and style are the file's, and
-       families() lists them. InvalidArgument if a font of
-       that family and style exists, NotFound or BadData if
-       the file cannot be read or is no font, NotSupported
+       families() lists them. invalid_argument if a font of
+       that family and style exists, not_found or bad_data if
+       the file cannot be read or is no font, not_supported
        if the text system cannot add fonts; the font stays
        as it was then. */
   std::expected<void, Error> load_font(std::span<const std::byte> data,
@@ -245,7 +245,7 @@ class NGUI_EXPORT Font {
   std::expected<void, Error> unload_font();
   /*!< Takes the font that load_font() added out of the
        text system and becomes the plain font, at its size
-       (Haiku resets the family and style too). NotFound if
+       (Haiku resets the family and style too). not_found if
        this font was not loaded or is gone already. */
 
   FontSpec spec() const;

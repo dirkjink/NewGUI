@@ -10,7 +10,7 @@
  * - The geometry (thumb frame, buttons, values for points) is Haiku's,
  *   computed with inclusive rectangles (compat::BRect) and converted for
  *   the look and the public interface, so the same pixels are hit.
- * - The repeat of a held button is a BMessageRunner that sends msg_repeat
+ * - The repeat of a held button is a MessageRunner that sends msg_repeat
  *   every 25 ms; the scroll bar starts repeating 300 ms after the press,
  *   as Haiku's repeater thread (snooze_until(), snooze(25000)).
  * - The modifiers and buttons come from the window's current message
@@ -89,7 +89,7 @@ constexpr Clock::Time overlay_fade = 250ms;
 constexpr Clock::Time overlay_fade_step = 40ms;
 
 // NewGUI: the tick of the repeater.
-constexpr std::uint32_t msg_repeat = FourCharCode("_SBR");
+constexpr std::uint32_t msg_repeat = four_char_code("_SBR");
 
 // B_SECONDARY_MOUSE_BUTTON
 constexpr std::int32_t secondary_mouse_button = 2;
@@ -105,10 +105,10 @@ BPoint to_bpoint(gfx::Point point) { return BPoint(point.x, point.y); }
 
 // The modifiers of the message the window is handling.
 BModifierFlags current_modifiers(const BView& view) {
-  const BMessage* message =
-      view.Window() != nullptr ? view.Window()->CurrentMessage() : nullptr;
-  return BModifierFlags::FromRaw(static_cast<std::uint32_t>(
-      message != nullptr ? message->GetInt32("modifiers", 0) : 0));
+  const Message* message =
+      view.Window() != nullptr ? view.Window()->current_message() : nullptr;
+  return BModifierFlags::from_raw(static_cast<std::uint32_t>(
+      message != nullptr ? message->get_int32("modifiers", 0) : 0));
 }
 
 }  // namespace
@@ -122,7 +122,7 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
   // The limits of Haiku's control_scrollbar().
   if (info.min_knob_size < SCROLL_BAR_MINIMUM_KNOB_SIZE ||
       info.min_knob_size > SCROLL_BAR_MAXIMUM_KNOB_SIZE) {
-    return std::unexpected(Error{ErrorCode::InvalidArgument,
+    return std::unexpected(Error{ErrorCode::invalid_argument,
                                  "minKnobSize must be within 9 .. 50"});
   }
   const std::lock_guard lock(scroll_bar_info_lock);
@@ -160,7 +160,7 @@ class ScrollBar::Private {
   ScrollBarInfo scroll_bar_info;
 
   // NewGUI: the repeater (Haiku: a thread)
-  std::unique_ptr<BMessageRunner> repeater;
+  std::unique_ptr<MessageRunner> repeater;
   Clock::Time repeater_delay{};
 
   BRect thumb_frame;
@@ -395,24 +395,24 @@ void ScrollBar::FrameResized(float new_width, float new_height) {
   update_thumb_frame();
 }
 
-void ScrollBar::MessageReceived(BMessage* message) {
+void ScrollBar::message_received(Message* message) {
   switch (message->what) {
     case msg_repeat:
       repeat();
       break;
 
-    case kLookChanged:
+    case look_changed:
       // NewGUI: the new look may have arrows or lie over the content
       update_thumb_frame();
       Invalidate();
-      BView::MessageReceived(message);
+      BView::message_received(message);
       break;
 
-    case kMouseWheelChanged: {
+    case mouse_wheel_changed: {
       // Must handle this here since BView checks for the existence of
       // scrollbars, which a scrollbar itself does not have
-      float delta_x = message->GetFloat("be:wheel_delta_x", 0.0f);
-      float delta_y = message->GetFloat("be:wheel_delta_y", 0.0f);
+      float delta_x = message->get_float("be:wheel_delta_x", 0.0f);
+      float delta_y = message->get_float("be:wheel_delta_y", 0.0f);
 
       if (delta_x == 0.0f && delta_y == 0.0f) {
         break;
@@ -429,7 +429,7 @@ void ScrollBar::MessageReceived(BMessage* message) {
     }
 
     default:
-      BView::MessageReceived(message);
+      BView::message_received(message);
   }
 }
 
@@ -440,10 +440,10 @@ void ScrollBar::MouseDown(gfx::Point point) {
 
   SetMouseEventMask(BEventMask::Pointer);
 
-  const BMessage* current =
-      Window() != nullptr ? Window()->CurrentMessage() : nullptr;
+  const Message* current =
+      Window() != nullptr ? Window()->current_message() : nullptr;
   const std::int32_t buttons =
-      current != nullptr ? current->GetInt32("buttons", 1) : 1;
+      current != nullptr ? current->get_int32("buttons", 1) : 1;
 
   const BPoint where = to_bpoint(point);
   if ((buttons & secondary_mouse_button) != 0) {
@@ -473,7 +473,7 @@ void ScrollBar::MouseDown(gfx::Point point) {
   float scroll_value = 0.0;
 
   // pressing the shift key scrolls faster
-  float button_step_size = current_modifiers(*this).Has(BModifier::Shift)
+  float button_step_size = current_modifiers(*this).has(BModifier::Shift)
                                ? large_step_
                                : small_step_;
 
@@ -523,18 +523,18 @@ void ScrollBar::MouseDown(gfx::Point point) {
 
     // launch the repeat thread
     // NewGUI: a message runner on the window's looper
-    private_data_->repeater_delay = Clock::Default().Now() + repeat_delay;
+    private_data_->repeater_delay = Clock::get_default().now() + repeat_delay;
     private_data_->thumb_inc = scroll_value;
     private_data_->do_repeat = true;
     if (private_data_->repeater == nullptr && Window() != nullptr) {
-      private_data_->repeater = std::make_unique<BMessageRunner>(
-          BMessenger(this), BMessage(msg_repeat), repeat_interval);
+      private_data_->repeater = std::make_unique<MessageRunner>(
+          Messenger(this), Message(msg_repeat), repeat_interval);
     }
   }
 }
 
 void ScrollBar::MouseMoved(gfx::Point point, BMouseTransit transit,
-                           const BMessage* /* dragMessage*/) {
+                           const Message* /* dragMessage*/) {
   // NewGUI: an overlay scroll bar shows itself while the mouse is on it
   // and for a moment after (18.15)
   if (is_overlay()) {
@@ -865,7 +865,7 @@ bool ScrollBar::is_overlay() const {
 
 // NewGUI: shows an overlay scroll bar for overlay_shown from now (18.15).
 void ScrollBar::show_overlay() {
-  private_data_->shown_until = Clock::Default().Now() + overlay_shown;
+  private_data_->shown_until = Clock::get_default().now() + overlay_shown;
   Invalidate();
   if (Window() != nullptr) {
     DelayedInvalidate(overlay_shown);
@@ -882,7 +882,7 @@ float ScrollBar::overlay_opacity() const {
   if (!private_data_->shown_until.has_value()) {
     return 0;
   }
-  const Clock::Time now = Clock::Default().Now();
+  const Clock::Time now = Clock::get_default().now();
   if (now < *private_data_->shown_until) {
     return 1;
   }
@@ -1203,7 +1203,7 @@ void ScrollBar::repeat() {
   // One round of Haiku's ButtonRepeaterThread(): wait for the delay after
   // the press, then step while the button is held over it.
   if (private_data_->repeater == nullptr ||
-      Clock::Default().Now() < private_data_->repeater_delay) {
+      Clock::get_default().now() < private_data_->repeater_delay) {
     return;
   }
 
@@ -1266,7 +1266,7 @@ void ScrollBar::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> ScrollBar::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   if (action != accessibility::AccessibleAction::increment &&
       action != accessibility::AccessibleAction::decrement) {
     return BView::PerformAccessibleAction(action, data);

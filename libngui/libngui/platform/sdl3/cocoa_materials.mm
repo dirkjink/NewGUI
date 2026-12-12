@@ -122,11 +122,11 @@ void set_materials_cocoa(std::uintptr_t handle, const std::vector<extension::Mat
         [NSAppearance appearanceNamed:area.dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
     // behind SDL's view, which draws the window's pixels
     [content addSubview:view positioned:NSWindowBelow relativeTo:nil];
-    if (detail::FrameTraceOn()) {
-      detail::FrameTrace(std::format("macOS: material {} ({}) at {} {} {} {}, radius {}{}",
-                                     [NSStringFromClass([view class]) UTF8String],
-                                     std::string(style), rect.x0, rect.y0, rect.x1, rect.y1,
-                                     area.radius, area.dark ? ", dark" : ""));
+    if (ngui::details::frame_trace_on()) {
+      ngui::details::frame_trace(std::format("macOS: material {} ({}) at {} {} {} {}, radius {}{}",
+                                             [NSStringFromClass([view class]) UTF8String],
+                                             std::string(style), rect.x0, rect.y0, rect.x1, rect.y1,
+                                             area.radius, area.dark ? ", dark" : ""));
     }
   }
   // No shadow of the window system: around a borderless window macOS 26

@@ -37,7 +37,7 @@ constexpr BModifier gui_modifier = BModifier::Option;
 TranslationContext make_context() {
   TranslationContext context;
   context.when = Clock::Time(1234);
-  context.modifiers = BModifierFlags(BModifier::Shift).Raw();
+  context.modifiers = BModifierFlags(BModifier::Shift).raw();
   context.scale = [](SDL_WindowID) { return 2.0f; };
   return context;
 }
@@ -90,9 +90,9 @@ TEST(SdlEventsTest, MouseEventsBecomeHaikusMessages) {
   // What is tested: A left button press with a double click, its release,
   // a motion with the right button held, and a wheel turned towards the
   // user, normal and flipped.
-  // Success criteria: kMouseDown with "where", "buttons" 1 (the buttons
-  // down after it), "clicks" 2, "modifiers" and "when"; kMouseUp with
-  // buttons 0; kMouseMoved with buttons 2; a wheel turned down gives a
+  // Success criteria: mouse_down with "where", "buttons" 1 (the buttons
+  // down after it), "clicks" 2, "modifiers" and "when"; mouse_up with
+  // buttons 0; mouse_moved with buttons 2; a wheel turned down gives a
   // positive "be:wheel_delta_y", the flipped one a negative.
   // Why it matters: Views see only these messages (module P2); their
   // fields must mean what they mean in Haiku.
@@ -121,30 +121,30 @@ TEST(SdlEventsTest, MouseEventsBecomeHaikusMessages) {
 
   // Then
   ASSERT_EQ(messages.size(), 5u);
-  const BMessage& down = messages[0].message;
+  const Message& down = messages[0].message;
   EXPECT_EQ(messages[0].window, window_id);
-  EXPECT_EQ(down.what, kMouseDown);
-  EXPECT_EQ(down.GetPoint("where", {}), (gfx::Point{10.5f, 20}));
-  EXPECT_EQ(down.GetInt32("buttons", -1), 1);
-  EXPECT_EQ(down.GetInt32("clicks", -1), 2);
-  EXPECT_EQ(down.GetInt32("modifiers", -1), 1);
-  EXPECT_EQ(down.GetInt64("when", -1), 1234);
-  EXPECT_EQ(messages[1].message.what, kMouseUp);
-  EXPECT_EQ(messages[1].message.GetInt32("buttons", -1), 0);
-  EXPECT_EQ(messages[2].message.what, kMouseMoved);
-  EXPECT_EQ(messages[2].message.GetInt32("buttons", -1), 2);
-  EXPECT_EQ(messages[3].message.what, kMouseWheelChanged);
-  EXPECT_EQ(messages[3].message.GetFloat("be:wheel_delta_y", 0), 1);
-  EXPECT_EQ(messages[4].message.GetFloat("be:wheel_delta_y", 0), -1);
+  EXPECT_EQ(down.what, mouse_down);
+  EXPECT_EQ(down.get_point("where", {}), (gfx::Point{10.5f, 20}));
+  EXPECT_EQ(down.get_int32("buttons", -1), 1);
+  EXPECT_EQ(down.get_int32("clicks", -1), 2);
+  EXPECT_EQ(down.get_int32("modifiers", -1), 1);
+  EXPECT_EQ(down.get_int64("when", -1), 1234);
+  EXPECT_EQ(messages[1].message.what, mouse_up);
+  EXPECT_EQ(messages[1].message.get_int32("buttons", -1), 0);
+  EXPECT_EQ(messages[2].message.what, mouse_moved);
+  EXPECT_EQ(messages[2].message.get_int32("buttons", -1), 2);
+  EXPECT_EQ(messages[3].message.what, mouse_wheel_changed);
+  EXPECT_EQ(messages[3].message.get_float("be:wheel_delta_y", 0), 1);
+  EXPECT_EQ(messages[4].message.get_float("be:wheel_delta_y", 0), -1);
 }
 
 TEST(SdlEventsTest, KeysCarryTheTextTheyType) {
   // What is tested: Shift+A followed by its text "A", a repeated key, a
   // key up, text on its own (an input method), and text of another window
   // after a key.
-  // Success criteria: Shift+A is one kKeyDown with "key" 4 (the USB HID
+  // Success criteria: Shift+A is one key_down with "key" 4 (the USB HID
   // usage of A), "bytes" "A" and Shift in "modifiers"; the repeat has
-  // "be:key_repeat" 1; kKeyUp has no text; lone text is a kKeyDown with
+  // "be:key_repeat" 1; key_up has no text; lone text is a key_down with
   // key 0; text of another window is not attached to the key.
   // Why it matters: Haiku's B_KEY_DOWN carries the typed text, which text
   // views rely on; SDL delivers key and text separately.
@@ -165,21 +165,21 @@ TEST(SdlEventsTest, KeysCarryTheTextTheyType) {
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
-  EXPECT_EQ(messages[0].message.what, kKeyDown);
-  EXPECT_EQ(messages[0].message.GetInt32("key", -1), 4);
-  EXPECT_EQ(messages[0].message.GetString("bytes", "?"), "A");
-  EXPECT_EQ(messages[0].message.GetInt32("modifiers", -1), 1);
-  EXPECT_EQ(messages[0].message.GetInt32("be:key_repeat", -1), 0);
-  EXPECT_EQ(messages[1].message.GetInt32("be:key_repeat", -1), 1);
-  EXPECT_EQ(messages[1].message.GetString("bytes", "?"), "");
-  EXPECT_EQ(messages[2].message.what, kKeyUp);
-  EXPECT_EQ(messages[2].message.GetString("bytes", "?"), "");
-  EXPECT_EQ(messages[3].message.what, kKeyDown);
-  EXPECT_EQ(messages[3].message.GetInt32("key", -1), 0);
-  EXPECT_EQ(messages[3].message.GetString("bytes", "?"), "ä");
-  EXPECT_EQ(messages[4].message.GetString("bytes", "?"), "");
+  EXPECT_EQ(messages[0].message.what, key_down);
+  EXPECT_EQ(messages[0].message.get_int32("key", -1), 4);
+  EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "A");
+  EXPECT_EQ(messages[0].message.get_int32("modifiers", -1), 1);
+  EXPECT_EQ(messages[0].message.get_int32("be:key_repeat", -1), 0);
+  EXPECT_EQ(messages[1].message.get_int32("be:key_repeat", -1), 1);
+  EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "");
+  EXPECT_EQ(messages[2].message.what, key_up);
+  EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "");
+  EXPECT_EQ(messages[3].message.what, key_down);
+  EXPECT_EQ(messages[3].message.get_int32("key", -1), 0);
+  EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "ä");
+  EXPECT_EQ(messages[4].message.get_string("bytes", "?"), "");
   EXPECT_EQ(messages[5].window, window_id + 1);
-  EXPECT_EQ(messages[5].message.GetString("bytes", "?"), "c");
+  EXPECT_EQ(messages[5].message.get_string("bytes", "?"), "c");
 }
 
 TEST(SdlEventsTest, KeysWithoutTextCarryHaikusBytes) {
@@ -208,14 +208,14 @@ TEST(SdlEventsTest, KeysWithoutTextCarryHaikusBytes) {
 
   // Then
   ASSERT_EQ(messages.size(), 7u);
-  EXPECT_EQ(messages[0].message.GetString("bytes", "?"), "\n");
-  EXPECT_EQ(messages[1].message.GetString("bytes", "?"), "\t");
-  EXPECT_EQ(messages[2].message.GetString("bytes", "?"), "\x1b");
-  EXPECT_EQ(messages[3].message.GetString("bytes", "?"), "\x1c");
-  EXPECT_EQ(messages[4].message.GetString("bytes", "?"), "\x10");
-  EXPECT_EQ(messages[5].message.what, kKeyUp);
-  EXPECT_EQ(messages[5].message.GetString("bytes", "?"), "\n");
-  EXPECT_EQ(messages[6].message.GetString("bytes", "?"), "");
+  EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "\n");
+  EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "\t");
+  EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "\x1b");
+  EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "\x1c");
+  EXPECT_EQ(messages[4].message.get_string("bytes", "?"), "\x10");
+  EXPECT_EQ(messages[5].message.what, key_up);
+  EXPECT_EQ(messages[5].message.get_string("bytes", "?"), "\n");
+  EXPECT_EQ(messages[6].message.get_string("bytes", "?"), "");
 }
 
 TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
@@ -241,17 +241,17 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
 
   // Then
   ASSERT_EQ(messages.size(), 4u);
-  EXPECT_EQ(messages[0].message.GetString("bytes", "?"), "n");
-  EXPECT_EQ(messages[0].message.GetInt32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(alt_modifier).Raw()));
-  EXPECT_EQ(messages[1].message.GetString("bytes", "?"), "w");
+  EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "n");
+  EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
+            static_cast<std::int32_t>(BModifierFlags(alt_modifier).raw()));
+  EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "w");
   EXPECT_EQ(
-      messages[1].message.GetInt32("modifiers", 0),
-      static_cast<std::int32_t>(BModifierFlags(BModifier::Control).Raw()));
-  EXPECT_EQ(messages[2].message.GetString("bytes", "?"), "k");
-  EXPECT_EQ(messages[2].message.GetInt32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(gui_modifier).Raw()));
-  EXPECT_EQ(messages[3].message.GetString("bytes", "?"), "");
+      messages[1].message.get_int32("modifiers", 0),
+      static_cast<std::int32_t>(BModifierFlags(BModifier::Control).raw()));
+  EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "k");
+  EXPECT_EQ(messages[2].message.get_int32("modifiers", 0),
+            static_cast<std::int32_t>(BModifierFlags(gui_modifier).raw()));
+  EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "");
 }
 
 TEST(SdlEventsTest, CompositionBecomesInputMethodEvents) {
@@ -286,28 +286,29 @@ TEST(SdlEventsTest, CompositionBecomesInputMethodEvents) {
 
   // Then
   ASSERT_EQ(messages.size(), 3u);
-  const BMessage& changed = messages[0].message;
-  EXPECT_EQ(changed.what, kInputMethodEvent);
-  EXPECT_EQ(changed.GetInt32("be:opcode", -1), kInputMethodChanged);
-  EXPECT_EQ(changed.GetString("be:string", "?"), japanese);
-  EXPECT_FALSE(changed.GetBool("be:confirmed", true));
-  EXPECT_EQ(changed.GetInt32("be:selection", -1), 3);
-  EXPECT_EQ(*changed.FindInt32("be:selection", 1), 9);
-  EXPECT_EQ(*messages[1].message.FindInt32("be:selection", 1), 3);
-  EXPECT_EQ(messages[2].message.GetInt32("be:opcode", -1), kInputMethodStopped);
+  const Message& changed = messages[0].message;
+  EXPECT_EQ(changed.what, input_method_event);
+  EXPECT_EQ(changed.get_int32("be:opcode", -1), input_method_changed);
+  EXPECT_EQ(changed.get_string("be:string", "?"), japanese);
+  EXPECT_FALSE(changed.get_bool("be:confirmed", true));
+  EXPECT_EQ(changed.get_int32("be:selection", -1), 3);
+  EXPECT_EQ(*changed.find_int32("be:selection", 1), 9);
+  EXPECT_EQ(*messages[1].message.find_int32("be:selection", 1), 3);
+  EXPECT_EQ(messages[2].message.get_int32("be:opcode", -1),
+            input_method_stopped);
 }
 
 TEST(SdlEventsTest, WindowEventsAndModifiers) {
   // What is tested: A resize to 640 × 480, a move, focus gained and lost,
   // the mouse leaving, the close button; and the mapping of SDL's
   // modifier keys.
-  // Success criteria: kWindowResized with the logical size and the scale;
-  // kWindowMoved with "where"; kWindowActivated with "active"; a
-  // kMouseMoved with "be:exited"; the close button asks to quit; Alt is
+  // Success criteria: window_resized with the logical size and the scale;
+  // window_moved with "where"; window_activated with "active"; a
+  // mouse_moved with "be:exited"; the close button asks to quit; Alt is
   // Command, Ctrl Control and the GUI key Option, on macOS the GUI key
   // (Cmd) Command and Alt (Option) Option.
   // Why it matters: The window (G9) relayouts, tracks activation and
-  // asks QuitRequested() from these messages.
+  // asks quit_requested() from these messages.
   //
   // Given
   const std::vector<SDL_Event> events = {
@@ -325,30 +326,30 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
-  EXPECT_EQ(messages[0].message.what, kWindowResized);
-  EXPECT_EQ(messages[0].message.GetFloat("width", 0), 640);
-  EXPECT_EQ(messages[0].message.GetFloat("height", 0), 480);
-  EXPECT_EQ(messages[0].message.GetFloat("be:scale", 0), 2);
-  EXPECT_EQ(messages[1].message.GetPoint("where", {}), (gfx::Point{30, 40}));
-  EXPECT_TRUE(messages[2].message.GetBool("active", false));
-  EXPECT_FALSE(messages[3].message.GetBool("active", true));
-  EXPECT_TRUE(messages[4].message.GetBool("be:exited", false));
-  EXPECT_EQ(messages[5].message.what, kQuitRequested);
+  EXPECT_EQ(messages[0].message.what, window_resized);
+  EXPECT_EQ(messages[0].message.get_float("width", 0), 640);
+  EXPECT_EQ(messages[0].message.get_float("height", 0), 480);
+  EXPECT_EQ(messages[0].message.get_float("be:scale", 0), 2);
+  EXPECT_EQ(messages[1].message.get_point("where", {}), (gfx::Point{30, 40}));
+  EXPECT_TRUE(messages[2].message.get_bool("active", false));
+  EXPECT_FALSE(messages[3].message.get_bool("active", true));
+  EXPECT_TRUE(messages[4].message.get_bool("be:exited", false));
+  EXPECT_EQ(messages[5].message.what, quit_requested);
 
-  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), BModifierFlags(alt_modifier).Raw());
+  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), BModifierFlags(alt_modifier).raw());
   EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL),
-            BModifierFlags(BModifier::Control).Raw());
-  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), BModifierFlags(gui_modifier).Raw());
+            BModifierFlags(BModifier::Control).raw());
+  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), BModifierFlags(gui_modifier).raw());
   EXPECT_EQ(
       modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
-      (BModifier::CapsLock | BModifier::NumLock | BModifier::ScrollLock).Raw());
+      (BModifier::CapsLock | BModifier::NumLock | BModifier::ScrollLock).raw());
   EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
 }
 
 TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
   // What is tested: A window minimized, restored, minimized again and
   // brought back maximized.
-  // Success criteria: Each becomes kMinimize for the window, with
+  // Success criteria: Each becomes minimize for the window, with
   // "minimize" true for minimized and false for restored and maximized.
   // Why it matters: BWindow::Minimize() is the hook of the user
   // minimizing a window (Haiku's B_MINIMIZE); a window brought back
@@ -368,19 +369,19 @@ TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
   // Then
   ASSERT_EQ(messages.size(), 4u);
   for (const TranslatedEvent& translated : messages) {
-    EXPECT_EQ(translated.message.what, kMinimize);
+    EXPECT_EQ(translated.message.what, minimize);
   }
-  EXPECT_TRUE(messages[0].message.GetBool("minimize", false));
-  EXPECT_FALSE(messages[1].message.GetBool("minimize", true));
-  EXPECT_TRUE(messages[2].message.GetBool("minimize", false));
-  EXPECT_FALSE(messages[3].message.GetBool("minimize", true));
+  EXPECT_TRUE(messages[0].message.get_bool("minimize", false));
+  EXPECT_FALSE(messages[1].message.get_bool("minimize", true));
+  EXPECT_TRUE(messages[2].message.get_bool("minimize", false));
+  EXPECT_FALSE(messages[3].message.get_bool("minimize", true));
   EXPECT_EQ(messages[0].window, messages[3].window);
 }
 
 TEST(SdlEventsTest, QuitAsksTheApplication) {
   // What is tested: SDL_EVENT_QUIT, which SDL sends for SIGINT and
   // SIGTERM and when the session ends.
-  // Success criteria: It becomes kQuitRequested with "when" for the
+  // Success criteria: It becomes quit_requested with "when" for the
   // application (application_event), not for a window.
   // Why it matters: A program ends cleanly when the system or the
   // terminal asks it to (Haiku: B_QUIT_REQUESTED to be_app); before, the
@@ -398,8 +399,8 @@ TEST(SdlEventsTest, QuitAsksTheApplication) {
   // Then
   ASSERT_EQ(messages.size(), 1u);
   EXPECT_EQ(messages[0].window, application_event);
-  EXPECT_EQ(messages[0].message.what, kQuitRequested);
-  EXPECT_TRUE(messages[0].message.HasInt64("when"));
+  EXPECT_EQ(messages[0].message.what, quit_requested);
+  EXPECT_TRUE(messages[0].message.has_int64("when"));
 }
 
 TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {
@@ -423,15 +424,15 @@ TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {
   ASSERT_EQ(messages.size(), 1u);
   EXPECT_EQ(messages[0].window, application_event);
   EXPECT_EQ(messages[0].message.what, extension::system_colors_changed);
-  EXPECT_TRUE(messages[0].message.HasInt64("when"));
+  EXPECT_TRUE(messages[0].message.has_int64("when"));
 }
 
 TEST(SdlEventsTest, DropsBecomePlatformEvents) {
   // What is tested: SDL's drop events for window 3: begin, a position,
   // two files, text and complete.
-  // Success criteria: In order kDropBegin, kDropPosition with "where",
-  // kDropFile with "path" and "where" for each file, kDropText with
-  // "text", kDropComplete with "where", all for window 3 and with "when".
+  // Success criteria: In order drop_begin, drop_position with "where",
+  // drop_file with "path" and "where" for each file, drop_text with
+  // "text", drop_complete with "where", all for window 3 and with "when".
   // Why it matters: The window collects the files of a drop and hands
   // them to the view under the drop point (module P2).
   //
@@ -459,25 +460,25 @@ TEST(SdlEventsTest, DropsBecomePlatformEvents) {
 
   // Then
   ASSERT_EQ(messages.size(), 6u);
-  const std::vector<std::uint32_t> expected = {kDropBegin, kDropPosition,
-                                               kDropFile,  kDropFile,
-                                               kDropText,  kDropComplete};
+  const std::vector<std::uint32_t> expected = {drop_begin, drop_position,
+                                               drop_file,  drop_file,
+                                               drop_text,  drop_complete};
   for (std::size_t i = 0; i < messages.size(); i++) {
     EXPECT_EQ(messages[i].window, 3u);
     EXPECT_EQ(messages[i].message.what, expected[i]);
-    EXPECT_TRUE(messages[i].message.HasInt64("when"));
+    EXPECT_TRUE(messages[i].message.has_int64("when"));
   }
-  EXPECT_EQ(messages[1].message.GetPoint("where", {}), (gfx::Point{10, 20}));
-  EXPECT_EQ(messages[2].message.GetString("path", ""), "/tmp/a b.txt");
-  EXPECT_EQ(messages[3].message.GetString("path", ""), "/tmp/ä.png");
-  EXPECT_EQ(messages[4].message.GetString("text", ""), "Hello");
-  EXPECT_EQ(messages[5].message.GetPoint("where", {}), (gfx::Point{13, 23}));
-  EXPECT_FALSE(messages[5].message.HasString("path"));
+  EXPECT_EQ(messages[1].message.get_point("where", {}), (gfx::Point{10, 20}));
+  EXPECT_EQ(messages[2].message.get_string("path", ""), "/tmp/a b.txt");
+  EXPECT_EQ(messages[3].message.get_string("path", ""), "/tmp/ä.png");
+  EXPECT_EQ(messages[4].message.get_string("text", ""), "Hello");
+  EXPECT_EQ(messages[5].message.get_point("where", {}), (gfx::Point{13, 23}));
+  EXPECT_FALSE(messages[5].message.has_string("path"));
 }
 
 TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   // What is tested: C with Ctrl and with Alt, and the mapping of the
-  // modifier keys, with BCommandKey::Control.
+  // modifier keys, with CommandKey::control.
   // Success criteria: Off macOS Ctrl is Command and Alt is Control, so
   // Ctrl+C carries "c" with Command; the Super key stays Option. On macOS
   // the mapping is the same as without the setting (Cmd is Command).
@@ -485,7 +486,7 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   // setting NewGUI's shortcuts (Command+C) follow that habit.
   //
   // Given
-  BApplication::SetCommandKey(BCommandKey::Control);
+  Application::set_command_key(CommandKey::control);
   const std::vector<SDL_Event> events = {
       key_event(true, SDL_SCANCODE_C, SDL_KMOD_LCTRL, false, SDLK_C),
       key_event(true, SDL_SCANCODE_C, SDL_KMOD_LALT, false, SDLK_C)};
@@ -496,7 +497,7 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   const std::uint32_t ctrl = modifiers_of(SDL_KMOD_RCTRL);
   const std::uint32_t alt = modifiers_of(SDL_KMOD_LALT);
   const std::uint32_t super = modifiers_of(SDL_KMOD_LGUI);
-  BApplication::SetCommandKey(BCommandKey::Alt);
+  Application::set_command_key(CommandKey::alt);
 
   // Then
 #ifdef __APPLE__
@@ -507,15 +508,15 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   const BModifier from_alt = BModifier::Control;
 #endif
   ASSERT_EQ(messages.size(), 2u);
-  EXPECT_EQ(messages[0].message.GetString("bytes", "?"), "c");
-  EXPECT_EQ(messages[0].message.GetInt32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(from_ctrl).Raw()));
-  EXPECT_EQ(messages[1].message.GetString("bytes", "?"), "c");
-  EXPECT_EQ(messages[1].message.GetInt32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(from_alt).Raw()));
-  EXPECT_EQ(ctrl, BModifierFlags(from_ctrl).Raw());
-  EXPECT_EQ(alt, BModifierFlags(from_alt).Raw());
-  EXPECT_EQ(super, BModifierFlags(gui_modifier).Raw());
+  EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "c");
+  EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
+            static_cast<std::int32_t>(BModifierFlags(from_ctrl).raw()));
+  EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "c");
+  EXPECT_EQ(messages[1].message.get_int32("modifiers", 0),
+            static_cast<std::int32_t>(BModifierFlags(from_alt).raw()));
+  EXPECT_EQ(ctrl, BModifierFlags(from_ctrl).raw());
+  EXPECT_EQ(alt, BModifierFlags(from_alt).raw());
+  EXPECT_EQ(super, BModifierFlags(gui_modifier).raw());
 }
 
 }  // namespace

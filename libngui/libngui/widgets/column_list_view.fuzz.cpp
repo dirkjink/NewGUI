@@ -181,7 +181,7 @@ NGUI_FUZZ_TARGET(ColumnListView) {
       }
       case 14:
         if ((op & 0x40) != 0) {
-          ngui::BMessage state;
+          ngui::Message state;
           list.save_state(&state);
           list.move_column(list.column_at(0), 1);
           list.load_state(state);

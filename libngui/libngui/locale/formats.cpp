@@ -401,7 +401,7 @@ std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
   // and strtod() follows the C library's locale, not this one.
   const details::NumberConventions& conventions = data_->conventions;
   const auto bad = [] {
-    return Failure(ErrorCode::BadData, "not a number in this locale");
+    return failure(ErrorCode::bad_data, "not a number in this locale");
   };
   while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
     text.remove_prefix(1);

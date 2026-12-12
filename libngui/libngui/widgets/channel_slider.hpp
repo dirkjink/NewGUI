@@ -39,19 +39,19 @@ namespace ngui::widgets {
 class NGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                std::unique_ptr<BMessage> message, std::int32_t channels = 1,
+                std::unique_ptr<Message> message, std::int32_t channels = 1,
                 BResizingMode resizing_mode = kFollowLeftTop,
                 BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders at \a area, vertical if it is higher than
        wide. */
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                std::unique_ptr<BMessage> message, BOrientation orientation,
+                std::unique_ptr<Message> message, BOrientation orientation,
                 std::int32_t channels = 1,
                 BResizingMode resizing_mode = kFollowLeftTop,
                 BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders at \a area in \a orientation. */
   ChannelSlider(std::string_view name, std::string_view label,
-                std::unique_ptr<BMessage> message, BOrientation orientation,
+                std::unique_ptr<Message> message, BOrientation orientation,
                 std::int32_t channels = 1,
                 BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders for a layout. */
@@ -59,7 +59,7 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
 
   void AttachedToWindow() override;
   /*!< Takes its parent's colors. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< Scripting of "Orientation"; otherwise as
        ChannelControl's. */
   void Draw(look::DrawContext& context) override;
@@ -69,7 +69,7 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
   void MouseUp(gfx::Point where) override;
   /*!< Ends the drag and invokes. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Follows the drag. */
   void KeyDown(std::string_view bytes) override;
   /*!< As BView's (see the class). */
@@ -78,11 +78,11 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
   void GetPreferredSize(float* width, float* height) override;
   /*!< Room for the labels and 11 pixels a channel; a
        vertical one 147 high plus three lines of text. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Itself for "Orientation". */
-  std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
+  std::expected<void, Error> get_supported_suites(Message* data) override;
   /*!< "suite/vnd.Be-channel-slider" and the channel
        control's. */
 
@@ -126,7 +126,7 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
        SetValue ("number") while enabled. */
   std::expected<void, Error> PerformAccessibleItemAction(
       std::int32_t index, accessibility::AccessibleAction action,
-      const BMessage& data) override;
+      const Message& data) override;
   /*!< Steps or sets that channel and invokes as a drag
        of it would. */
 

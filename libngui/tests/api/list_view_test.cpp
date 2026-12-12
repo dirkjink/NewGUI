@@ -35,9 +35,9 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kSelected = FourCharCode("sel ");
-constexpr std::uint32_t kInvoked = FourCharCode("inv ");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t kSelected = four_char_code("sel ");
+constexpr std::uint32_t kInvoked = four_char_code("inv ");
 
 std::string TextAt(const widgets::ListView& list, std::int32_t index) {
   const auto* item =
@@ -190,16 +190,16 @@ class ListWindow : public BWindow {
       }
       list->add_item(std::move(item));
     }
-    list->set_selection_message(std::make_unique<BMessage>(kSelected));
-    list->set_invocation_message(std::make_unique<BMessage>(kInvoked));
+    list->set_selection_message(std::make_unique<Message>(kSelected));
+    list->set_invocation_message(std::make_unique<Message>(kInvoked));
     fList = static_cast<widgets::ListView*>(AddChild(std::move(list)));
     fList->MakeFocus(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kSelected || message->what == kInvoked) {
       std::string record = message->what == kSelected ? "s" : "i";
-      for (std::int32_t i = 0; auto index = message->FindInt32("index", i);
+      for (std::int32_t i = 0; auto index = message->find_int32("index", i);
            i++) {
         record += std::to_string(*index);
       }
@@ -207,15 +207,15 @@ class ListWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (const std::string& record : fReceived) {
-      (void)reply.AddString("received", record);
+      (void)reply.add_string("received", record);
     }
-    (void)reply.AddFloat("scroll", fList->Bounds().y0);
-    (void)message->SendReply(reply);
+    (void)reply.add_float("scroll", fList->Bounds().y0);
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -228,59 +228,59 @@ class ListWindow : public BWindow {
 class RunningList {
  public:
   RunningList(widgets::ListViewType type, bool disableItem2 = false) {
-    Clock::SetDefault(&fClock);
+    Clock::set_default(&fClock);
     text::TextSystem::set_default(&fText);
-    fWindow = *BLooper::Run(std::make_unique<ListWindow>(type, disableItem2));
-    BMessage activated(kWindowActivated);
-    (void)activated.AddBool("active", true);
-    EXPECT_TRUE(fWindow.SendMessage(activated).has_value());
+    fWindow = *Looper::run(std::make_unique<ListWindow>(type, disableItem2));
+    Message activated(window_activated);
+    (void)activated.add_bool("active", true);
+    EXPECT_TRUE(fWindow.send_message(activated).has_value());
   }
 
   ~RunningList() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
-    Clock::SetDefault(nullptr);
+    Clock::set_default(nullptr);
   }
 
   void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", bytes);
-    (void)message.AddInt32("modifiers",
-                           static_cast<std::int32_t>(modifiers.Raw()));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(key_down);
+    (void)message.add_string("bytes", bytes);
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void Mouse(std::uint32_t what, std::int32_t item, std::int32_t buttons,
              BModifierFlags modifiers = {}) {
-    BMessage message(what);
-    (void)message.AddPoint("where", {20, static_cast<float>(item) * 17 + 8});
-    (void)message.AddInt32("buttons", buttons);
-    (void)message.AddInt32("modifiers",
-                           static_cast<std::int32_t>(modifiers.Raw()));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(what);
+    (void)message.add_point("where", {20, static_cast<float>(item) * 17 + 8});
+    (void)message.add_int32("buttons", buttons);
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void Click(std::int32_t item, BModifierFlags modifiers = {}) {
-    Mouse(kMouseDown, item, 1, modifiers);
-    Mouse(kMouseUp, item, 0, modifiers);
-    fClock.Advance(1s);
+    Mouse(mouse_down, item, 1, modifiers);
+    Mouse(mouse_up, item, 0, modifiers);
+    fClock.advance(1s);
   }
 
   // The records so far, and the scroll offset.
   std::vector<std::string> Received(float* scroll = nullptr) {
     // the list posts its messages to the window: the first answer may
     // come before them
-    BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)fWindow.send_message(Message(kAsk), &reply);
     std::vector<std::string> received;
-    for (std::int32_t i = 0; auto record = reply.FindString("received", i);
+    for (std::int32_t i = 0; auto record = reply.find_string("received", i);
          i++) {
       received.emplace_back(*record);
     }
     if (scroll != nullptr) {
-      *scroll = reply.GetFloat("scroll", -1);
+      *scroll = reply.get_float("scroll", -1);
     }
     return received;
   }
@@ -290,7 +290,7 @@ class RunningList {
  private:
   ManualClock fClock;
   test::FixedTextSystem fText;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
@@ -311,14 +311,14 @@ TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
   RunningList list(widgets::ListViewType::single_selection);
 
   // When
-  list.Mouse(kMouseDown, 1, 1);
-  list.Mouse(kMouseUp, 1, 0);
+  list.Mouse(mouse_down, 1, 1);
+  list.Mouse(mouse_up, 1, 0);
   list.Click(1);
   const std::vector<std::string> clicked = list.Received();
-  list.Mouse(kMouseDown, 0, 1);
-  list.Mouse(kMouseMoved, 2, 1);
+  list.Mouse(mouse_down, 0, 1);
+  list.Mouse(mouse_moved, 2, 1);
   const std::vector<std::string> pressed = list.Received();
-  list.Mouse(kMouseUp, 2, 0);
+  list.Mouse(mouse_up, 2, 0);
   const std::vector<std::string> released = list.Received();
   list.Key(std::string(1, keys::kDownArrow));
   float down = -1;
@@ -738,17 +738,17 @@ class ShrinkingWindow : public BWindow {
     };
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
-    (void)reply.AddString("labels", fList->Labels());
+    Message reply(kAsk);
+    (void)reply.add_string("labels", fList->Labels());
     for (std::int32_t index : Selection(*fList)) {
-      (void)reply.AddInt32("selected", index);
+      (void)reply.add_int32("selected", index);
     }
-    (void)message->SendReply(reply);
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -767,37 +767,37 @@ TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   // null item.
   //
   // Given
-  const BMessenger window = *BLooper::Run(std::make_unique<ShrinkingWindow>());
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  EXPECT_TRUE(window.SendMessage(activated).has_value());
+  const Messenger window = *Looper::run(std::make_unique<ShrinkingWindow>());
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  EXPECT_TRUE(window.send_message(activated).has_value());
   const auto key = [&window](char byte) {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", std::string(1, byte));
-    (void)message.AddInt32(
+    Message message(key_down);
+    (void)message.add_string("bytes", std::string(1, byte));
+    (void)message.add_int32(
         "modifiers",
-        static_cast<std::int32_t>(BModifierFlags(BModifier::Shift).Raw()));
-    EXPECT_TRUE(window.SendMessage(message).has_value());
+        static_cast<std::int32_t>(BModifierFlags(BModifier::Shift).raw()));
+    EXPECT_TRUE(window.send_message(message).has_value());
   };
   const auto ask = [&window] {
-    BMessage reply;
-    EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+    Message reply;
+    EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
     return reply;
   };
 
   // When
   key(keys::kDownArrow);
-  const BMessage afterDown = ask();
+  const Message afterDown = ask();
   key(keys::kUpArrow);
   key(keys::kDownArrow);
-  const BMessage afterMore = ask();
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  const Message afterMore = ask();
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
-  EXPECT_EQ(afterDown.GetString("labels", ""), "ab");
-  EXPECT_FALSE(afterDown.HasInt32("selected"));
-  EXPECT_EQ(afterMore.GetString("labels", ""), "ab");
+  EXPECT_EQ(afterDown.get_string("labels", ""), "ab");
+  EXPECT_FALSE(afterDown.has_int32("selected"));
+  EXPECT_EQ(afterMore.get_string("labels", ""), "ab");
 }
 
 TEST(ListViewTest, TheScrollBarCoversAllItems) {

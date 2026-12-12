@@ -32,14 +32,14 @@ class PluralForms {
 
   static std::expected<PluralForms, Error> parse(std::string_view header);
   /*!< The rule of a "Plural-Forms" value ("nplurals=2;
-       plural=(n != 1);"); BadData for a broken one: no or
+       plural=(n != 1);"); bad_data for a broken one: no or
        too many forms, a formula that is not one, nested
        more than 64 levels or longer than 512 parts. */
 
   std::size_t count() const;
   /*!< The number of forms. */
   std::size_t form_for(std::uint64_t n) const;
-  /*!< The form for \a n, below Count(). */
+  /*!< The form for \a n, below count(). */
 
  private:
   struct Node {

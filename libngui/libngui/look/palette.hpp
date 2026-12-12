@@ -69,7 +69,7 @@ inline constexpr std::size_t color_role_count =
     type: a look gets the palette through its DrawContext, a view the colors
     of its UI colors (BView::SetViewUIColor()) from the palette of the frame
     it is drawn in. current() is what the application shows; a change sends
-    kColorsUpdated (B_COLORS_UPDATED) to every window.
+    colors_updated (B_COLORS_UPDATED) to every window.
 */
 class NGUI_EXPORT Palette {
  public:
@@ -79,11 +79,11 @@ class NGUI_EXPORT Palette {
   /*!< Haiku's default dark colors (_kDefaultColorsDark). */
   static Palette current();
   /*!< The application's colors now, Haiku's ui_color():
-       light or dark as BApplication::ColorScheme() says,
+       light or dark as Application::color_scheme() says,
        get_default() until set. From any thread. */
   static void set_current(const Palette& palette);
   /*!< Makes \a palette the application's colors; every
-       window hears kColorsUpdated and draws anew. From
+       window hears colors_updated and draws anew. From
        any thread. */
 
   gfx::Color get(ColorRole which) const;

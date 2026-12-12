@@ -19,7 +19,7 @@
 #include <libngui/gfx/size.hpp>
 
 namespace ngui {
-class BMimeType;
+class MimeType;
 }  // namespace ngui
 
 namespace ngui::gfx {
@@ -39,13 +39,13 @@ class NGUI_EXPORT VectorIconRenderer {
                                             Bitmap& result) const = 0;
   /*!< Draws \a icon into all of \a result, a valid
        ColorSpace::rgba32 bitmap: scaled evenly to fit,
-       centered, transparent around it. BadData for an
+       centered, transparent around it. bad_data for an
        icon it cannot read. Thread-safe. */
   virtual std::expected<gfx::Size, Error> intrinsic_size(
       std::span<const std::uint8_t> icon) const;
   /*!< The size \a icon is meant to be drawn at, in
-       pixels (an SVG's width and height). NotSupported
-       by default, BadData for an icon the renderer cannot
+       pixels (an SVG's width and height). not_supported
+       by default, bad_data for an icon the renderer cannot
        read. Thread-safe. */
   virtual std::expected<std::optional<gfx::Point>, Error> circle_center(
       std::span<const std::uint8_t> icon, std::string_view id,
@@ -56,8 +56,8 @@ class NGUI_EXPORT VectorIconRenderer {
        transform on the way; nullopt if \a icon has no
        element \a id. A circle of radius 0 draws nothing,
        so it can mark a point, such as a cursor's hot
-       spot (BCursor::FromSvg()). NotSupported by default,
-       BadData for an icon the renderer cannot read or a
+       spot (Cursor::from_svg()). not_supported by default,
+       bad_data for an icon the renderer cannot read or a
        center it cannot tell. Thread-safe. */
 
   static const VectorIconRenderer* get_default();
@@ -85,36 +85,36 @@ class NGUI_EXPORT IconUtils {
       std::span<const std::uint8_t> icon, Bitmap* result);
   /*!< Draws the vector icon \a icon into all of \a result,
        any color space (drawn in rgba32 and converted).
-       InvalidArgument for a missing or invalid bitmap,
-       NotSupported without a renderer, BadData for an
+       invalid_argument for a missing or invalid bitmap,
+       not_supported without a renderer, bad_data for an
        icon that cannot be read. */
   static std::expected<void, Error> get_system_icon(std::string_view name,
                                                     Bitmap* result);
   /*!< Draws the system icon \a name, the name of Haiku's
        icon file without ".svg" ("Alert_Warning",
        "Folder_generic", "flags/DE Germany"), into
-       \a result; NotFound for an icon neither built in
+       \a result; not_found for an icon neither built in
        nor in the icon directory. Built in: Alert_Info,
        Alert_Idea, Alert_Warning, Alert_Stop (Alert),
        Notify_Notice, Notify_Achtung, Notify_Danger
-       (BNotification). */
-  static std::expected<void, Error> get_type_icon(const BMimeType& type,
+       (Notification). */
+  static std::expected<void, Error> get_type_icon(const MimeType& type,
                                                   Bitmap* result);
   /*!< NewGUI: the icon of \a type as Tracker finds it
        (BNodeInfo::GetTrackerIcon()): the type's own
-       (BMimeType::GetIcon()), else its supertype's;
+       (MimeType::get_icon()), else its supertype's;
        application/octet-stream so gets the generic file
-       icon. NotFound if neither has one. */
+       icon. not_found if neither has one. */
   static std::expected<void, Error> get_file_icon(std::string_view path,
                                                   Bitmap* result);
   /*!< NewGUI: the icon of the file \a path (UTF-8) as
        Tracker shows it: a folder's, a volume's for the
        root of a file system, the target's for a link
        (the link's own if it leads nowhere); a file's
-       by the type of its name (BMimeType::GuessMimeType(),
+       by the type of its name (MimeType::guess_mime_type(),
        then get_type_icon()), a program's for a file of no
        known type that can be run (the owner may run it;
-       on Windows .exe, .com, .bat, .cmd). NotFound for
+       on Windows .exe, .com, .bat, .cmd). not_found for
        a path that does not exist. */
   static std::span<const std::uint8_t> system_icon_data(std::string_view name);
   /*!< NewGUI: the SVG of the system icon \a name, empty

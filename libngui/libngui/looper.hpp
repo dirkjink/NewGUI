@@ -19,9 +19,11 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 
-namespace ngui {
-
+namespace ngui::details {
 class LooperPort;
+}  // namespace ngui::details
+
+namespace ngui {
 
 /*! A thread with a message queue and a chain of handlers (module G3), as
     Haiku's BLooper: it takes one message after the other and dispatches it
@@ -29,115 +31,115 @@ class LooperPort;
 
     Differences to Haiku, from the rules on ownership and threads
     (CONVENTION.md, sections N2.3 and N2.4):
-    - **The thread owns the looper.** Run() takes it as std::unique_ptr and
-      returns a BMessenger; the thread destroys the looper when its loop
+    - **The thread owns the looper.** run() takes it as std::unique_ptr and
+      returns a Messenger; the thread destroys the looper when its loop
       ends. There is no `new` and no `delete this`.
     - **Other threads use messages.** They quit a looper with
-      kQuitRequested through its messenger. Quit(), Lock(), AddHandler()
-      and PostMessage() belong to the looper's own thread, or to the time
-      before Run(); elsewhere they are programming errors (an assertion in
+      quit_requested through its messenger. quit(), lock(), add_handler()
+      and post_message() belong to the looper's own thread, or to the time
+      before run(); elsewhere they are programming errors (an assertion in
       debug builds).
-    - A looper left running when BApplication::Run() ends is quit without
-      being asked (Quit(), not QuitRequested()), and Run() waits until its
+    - A looper left running when Application::run() ends is quit without
+      being asked (quit(), not quit_requested()), and run() waits until its
       thread has ended: in Haiku it ends with the team.
     - The queue has no capacity limit and no priority.
 
     \code
-    BMessenger looper = *BLooper::Run(std::make_unique<MyLooper>());
-    looper.SendMessage(kQuitRequested);
-    looper.WaitForLooperQuit();
+    Messenger looper = *Looper::run(std::make_unique<MyLooper>());
+    looper.SendMessage(quit_requested);
+    looper.wait_for_looper_quit();
     \endcode
 */
-class NGUI_EXPORT BLooper : public BHandler {
+class NGUI_EXPORT Looper : public Handler {
  public:
-  explicit BLooper(std::string_view name = {});
+  explicit Looper(std::string_view name = {});
   /*!< A looper that does not run yet; it is its own first
        handler. */
-  ~BLooper() override;
+  ~Looper() override;
   /*!< Detaches its handlers; on its own thread once it
        ran. */
 
-  static std::expected<BMessenger, Error> Run(std::unique_ptr<BLooper> looper);
+  static std::expected<Messenger, Error> run(std::unique_ptr<Looper> looper);
   /*!< Starts the thread of \a looper, which owns it from
        now on; the messenger targets the looper itself, as
-       Haiku's BMessenger(looper), so kQuitRequested through
-       it quits. InvalidArgument for nullptr; OutOfMemory if
+       Haiku's BMessenger(looper), so quit_requested through
+       it quits. invalid_argument for nullptr; out_of_memory if
        the system starts no thread, and \a looper is then
        destroyed as one that never ran. */
 
-  virtual void Quit();
+  virtual void quit();
   /*!< Ends the loop after the current message; queued
        messages are dropped. On the looper's thread. An
        override calls this one. */
-  virtual bool QuitRequested();
-  /*!< Asked by kQuitRequested; true lets it quit. */
-  virtual void DispatchMessage(BMessage* message, BHandler* handler);
-  /*!< Calls \a handler; kQuitRequested to the looper itself
-       asks QuitRequested(), replying with the bool
+  virtual bool quit_requested();
+  /*!< Asked by quit_requested; true lets it quit. */
+  virtual void dispatch_message(Message* message, Handler* handler);
+  /*!< Calls \a handler; quit_requested to the looper itself
+       asks quit_requested(), replying with the bool
        "result" to a waiting sender. */
-  void MessageReceived(BMessage* message) override;
-  /*!< Counts its handlers (kCountProperties of "Handler"),
-       otherwise as BHandler's. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  void message_received(Message* message) override;
+  /*!< Counts its handlers (count_properties of "Handler"),
+       otherwise as Handler's. */
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< "Handler" by index or reverse index leads to that
-       handler; otherwise as BHandler's. */
-  std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
-  /*!< "suite/vnd.Be-looper" and BHandler's. */
+       handler; otherwise as Handler's. */
+  std::expected<void, Error> get_supported_suites(Message* data) override;
+  /*!< "suite/vnd.Be-looper" and Handler's. */
 
-  std::expected<void, Error> PostMessage(std::uint32_t command);
+  std::expected<void, Error> post_message(std::uint32_t command);
   /*!< Queues a message for the preferred handler. */
-  std::expected<void, Error> PostMessage(const BMessage& message,
-                                         BHandler* handler = nullptr,
-                                         BHandler* replyTo = nullptr);
+  std::expected<void, Error> post_message(const Message& message,
+                                          Handler* handler = nullptr,
+                                          Handler* reply_to = nullptr);
   /*!< Queues a copy for \a handler (nullptr: the preferred
-       one); InvalidArgument if \a handler is in another
+       one); invalid_argument if \a handler is in another
        looper. */
 
-  void AddHandler(BHandler* handler);
+  void add_handler(Handler* handler);
   /*!< Adds \a handler, not owned; its next handler becomes
        this looper. */
-  bool RemoveHandler(BHandler* handler);
+  bool remove_handler(Handler* handler);
   /*!< Removes \a handler; false if it is not here. The
        looper itself cannot be removed. */
-  std::int32_t CountHandlers() const;
+  std::int32_t count_handlers() const;
   /*!< Its handlers, itself included. */
-  BHandler* HandlerAt(std::int32_t index) const;
+  Handler* handler_at(std::int32_t index) const;
   /*!< Handler \a index, nullptr outside. */
-  std::int32_t IndexOf(const BHandler* handler) const;
+  std::int32_t index_of(const Handler* handler) const;
   /*!< The index of \a handler, -1 if it is not here. */
-  BHandler* PreferredHandler() const;
+  Handler* preferred_handler() const;
   /*!< Where messages without a handler go; nullptr means
        the looper itself. */
-  void SetPreferredHandler(BHandler* handler);
+  void set_preferred_handler(Handler* handler);
   /*!< Sets it; \a handler must be in this looper. */
 
-  BMessageFilter* AddCommonFilter(std::unique_ptr<BMessageFilter> filter);
+  MessageFilter* add_common_filter(std::unique_ptr<MessageFilter> filter);
   /*!< Adds a filter for every message of this looper; it
        runs before the filters of the target handler. */
-  std::unique_ptr<BMessageFilter> RemoveCommonFilter(BMessageFilter* filter);
+  std::unique_ptr<MessageFilter> remove_common_filter(MessageFilter* filter);
   /*!< Takes \a filter back; nullptr if it is not here. */
-  std::vector<BMessageFilter*> CommonFilterList() const;
+  std::vector<MessageFilter*> common_filter_list() const;
   /*!< The common filters, in order. */
 
-  BMessage* CurrentMessage() const;
+  Message* current_message() const;
   /*!< The message being dispatched, nullptr between them. */
-  std::unique_ptr<BMessage> DetachCurrentMessage();
+  std::unique_ptr<Message> detach_current_message();
   /*!< Takes the current message, e.g. to reply later. */
 
-  bool Lock();
+  bool lock();
   /*!< Locks it recursively; on its own thread. */
-  void Unlock();
+  void unlock();
   /*!< Unlocks one level. */
-  bool IsLocked() const;
+  bool is_locked() const;
   /*!< Whether the calling thread holds the lock. */
-  bool IsMessageWaiting() const;
+  bool is_message_waiting() const;
   /*!< A message waits in its queue, besides the one being
        dispatched (Haiku's IsMessageWaiting()). From any
        thread; the answer may be old at once. */
-  std::thread::id Thread() const;
-  /*!< Its thread; std::thread::id() before Run(). */
+  std::thread::id thread() const;
+  /*!< Its thread; std::thread::id() before run(). */
 
  protected:
   /*! Other events a loop on the calling thread waits for besides its
@@ -146,51 +148,51 @@ class NGUI_EXPORT BLooper : public BHandler {
    public:
     virtual ~EventSource() = default;
     /*!< Default. */
-    virtual void ProcessEvents() = 0;
+    virtual void process_events() = 0;
     /*!< Handles the pending events without waiting. */
-    virtual void WaitForEvents() = 0;
-    /*!< Blocks until an event arrives or Wake() is called. */
-    virtual void Wake() = 0;
-    /*!< Ends WaitForEvents(); from any thread. */
+    virtual void wait_for_events() = 0;
+    /*!< Blocks until an event arrives or wake() is called. */
+    virtual void wake() = 0;
+    /*!< Ends wait_for_events(); from any thread. */
   };
 
-  void _RunOnThisThread(EventSource* source = nullptr);
+  void run_on_this_thread(EventSource* source = nullptr);
   /*!< Runs the loop on the calling thread until it quits;
-       for BApplication, whose loop belongs to the main
+       for Application, whose loop belongs to the main
        thread. With \a source it alternates between its
        events and the messages; a new message wakes it.
        The caller keeps the object. */
-  void _DispatchNested(std::unique_ptr<BMessage> message, BHandler* target);
+  void dispatch_nested(std::unique_ptr<Message> message, Handler* target);
   /*!< Delivers \a message, made while another message is
        dispatched (BWindow's drops), at once as if it came
        from the queue: through the common filters and those
-       of \a target, then DispatchMessage(). Meanwhile it is
-       CurrentMessage(); on the looper's thread. */
+       of \a target, then dispatch_message(). Meanwhile it is
+       current_message(); on the looper's thread. */
 
  private:
-  friend class BHandler;
-  friend class BMessenger;
+  friend class Handler;
+  friend class Messenger;
 
-  bool _OnOwnThread() const;
-  BHandler* _Target(const BMessage& message) const;
-  BHandler* _ApplyFilters(
-      const std::vector<std::unique_ptr<BMessageFilter>>& filters,
-      BMessage* message, BHandler* target);
-  BHandler* _FilteredTarget(BMessage* message, BHandler* target);
-  void _Loop();
-  void _Dispatch(std::unique_ptr<BMessage> message);
-  BHandler* _ResolveSpecifier(BHandler* target, BMessage* message);
+  bool on_own_thread() const;
+  Handler* target(const Message& message) const;
+  Handler* apply_filters(
+      const std::vector<std::unique_ptr<MessageFilter>>& filters,
+      Message* message, Handler* target);
+  Handler* filtered_target(Message* message, Handler* target);
+  void loop();
+  void dispatch(std::unique_ptr<Message> message);
+  Handler* resolve_specifier(Handler* target, Message* message);
 
-  std::shared_ptr<LooperPort> fPort;
-  BLocker fLock;
-  std::vector<BHandler*> fHandlers;
-  std::vector<std::unique_ptr<BMessageFilter>> fCommonFilters;
-  BHandler* fPreferred = nullptr;
-  std::unique_ptr<BMessage> fCurrent;
-  std::thread::id fThread;
-  bool fRunning = false;
-  bool fOwnThread = false;
-  bool fQuitting = false;
+  std::shared_ptr<details::LooperPort> port_;
+  Locker lock_;
+  std::vector<Handler*> handlers_;
+  std::vector<std::unique_ptr<MessageFilter>> common_filters_;
+  Handler* preferred_ = nullptr;
+  std::unique_ptr<Message> current_;
+  std::thread::id thread_;
+  bool running_ = false;
+  bool own_thread_ = false;
+  bool quitting_ = false;
 };
 
 }  // namespace ngui

@@ -34,7 +34,7 @@ constexpr const char* accent_key = "accent-color";
 // how long the portal may take to answer; it may be started for the call
 constexpr int read_timeout_ms = 1000;
 
-// The color of a value (ddd), inside as many variants as it comes in (Read()
+// The color of a value (ddd), inside as many variants as it comes in (read()
 // wraps it twice); std::nullopt for another value or a component outside 0
 // to 1.
 std::optional<gfx::Color> color_of(const dbus::Library& dbus,

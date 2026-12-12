@@ -33,11 +33,11 @@ NGUI_FUZZ_TARGET(TextStyle) {
   // Given
   // empty at the start of each input, so that inputs do not depend on
   // each other
-  static ngui::BClipboard clipboard("fuzz");
-  if (clipboard.Lock()) {
-    (void)clipboard.Clear();
-    (void)clipboard.Commit();
-    clipboard.Unlock();
+  static ngui::Clipboard clipboard("fuzz");
+  if (clipboard.lock()) {
+    (void)clipboard.clear();
+    (void)clipboard.commit();
+    clipboard.unlock();
   }
   ngui::widgets::TextView view({0, 0, 200, 100}, "fuzz", {0, 0, 200, 100});
   view.set_stylable(true);

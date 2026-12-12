@@ -70,26 +70,26 @@ bool has_too_many_svg_elements(std::string_view text) {
   return false;
 }
 
-// \a icon read by lunasvg, with a finite, positive size; BadData otherwise.
+// \a icon read by lunasvg, with a finite, positive size; bad_data otherwise.
 std::expected<std::unique_ptr<lunasvg::Document>, Error> load(
     std::span<const std::uint8_t> icon) {
   if (icon.empty()) {
-    return Failure(ErrorCode::BadData, "no SVG");
+    return failure(ErrorCode::bad_data, "no SVG");
   }
   if (has_too_many_svg_elements(std::string_view(
           reinterpret_cast<const char*>(icon.data()), icon.size()))) {
-    return Failure(ErrorCode::BadData, "the SVG has too many <svg> elements");
+    return failure(ErrorCode::bad_data, "the SVG has too many <svg> elements");
   }
   std::unique_ptr<lunasvg::Document> document = lunasvg::Document::loadFromData(
       reinterpret_cast<const char*>(icon.data()), icon.size());
   if (document == nullptr) {
-    return Failure(ErrorCode::BadData, "not an SVG lunasvg can read");
+    return failure(ErrorCode::bad_data, "not an SVG lunasvg can read");
   }
   const float width = document->width();
   const float height = document->height();
   if (!(width > 0) || !(height > 0) || !std::isfinite(width) ||
       !std::isfinite(height)) {
-    return Failure(ErrorCode::BadData, "the SVG has no size");
+    return failure(ErrorCode::bad_data, "the SVG has no size");
   }
   return document;
 }
@@ -176,12 +176,12 @@ std::optional<float> user_units(std::string_view text) {
 std::expected<void, Error> LunaSvgRenderer::render(
     std::span<const std::uint8_t> icon, gfx::Bitmap& result) const {
   if (!result.is_valid() || result.color_space() != gfx::ColorSpace::rgba32) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "the bitmap is not a valid RGBA32 one");
   }
 
   if (icon.empty()) {
-    return Failure(ErrorCode::BadData, "no SVG");
+    return failure(ErrorCode::bad_data, "no SVG");
   }
   // Blended in linear light as Haiku's IconRenderer: the colors into it
   // before drawing, the pixels back after.
@@ -189,18 +189,18 @@ std::expected<void, Error> LunaSvgRenderer::render(
       reinterpret_cast<const char*>(icon.data()), icon.size()));
   const std::string_view text = linear;
   if (has_too_many_svg_elements(text)) {
-    return Failure(ErrorCode::BadData, "the SVG has too many <svg> elements");
+    return failure(ErrorCode::bad_data, "the SVG has too many <svg> elements");
   }
   std::unique_ptr<lunasvg::Document> document =
       lunasvg::Document::loadFromData(text.data(), text.size());
   if (document == nullptr) {
-    return Failure(ErrorCode::BadData, "not an SVG lunasvg can read");
+    return failure(ErrorCode::bad_data, "not an SVG lunasvg can read");
   }
   const float icon_width = document->width();
   const float icon_height = document->height();
   if (!(icon_width > 0) || !(icon_height > 0) || !std::isfinite(icon_width) ||
       !std::isfinite(icon_height)) {
-    return Failure(ErrorCode::BadData, "the SVG has no size");
+    return failure(ErrorCode::bad_data, "the SVG has no size");
   }
 
   // Fitted evenly, centered (Haiku's icons are square and fill the bitmap);
@@ -217,10 +217,10 @@ std::expected<void, Error> LunaSvgRenderer::render(
     document =
         lunasvg::Document::loadFromData(resolved.data(), resolved.size());
     if (document == nullptr) {
-      return Failure(ErrorCode::BadData, "not an SVG lunasvg can read");
+      return failure(ErrorCode::bad_data, "not an SVG lunasvg can read");
     }
     if (document->width() != icon_width || document->height() != icon_height) {
-      return Failure(ErrorCode::BadData,
+      return failure(ErrorCode::bad_data,
                      "the SVG's size depends on its media queries");
     }
   }
@@ -239,13 +239,13 @@ std::expected<void, Error> LunaSvgRenderer::render(
     const float bottom = (box.y + box.h) * scale + y;
     for (const float edge : {left, top, right, bottom}) {
       if (!(std::fabs(edge) <= limit)) {
-        return Failure(ErrorCode::BadData, "the SVG reaches too far out");
+        return failure(ErrorCode::bad_data, "the SVG reaches too far out");
       }
     }
   }
   lunasvg::Bitmap canvas(width, height);
   if (canvas.isNull()) {
-    return Failure(ErrorCode::OutOfMemory, "no canvas");
+    return failure(ErrorCode::out_of_memory, "no canvas");
   }
   canvas.clear(0x00000000);
   document->render(canvas, lunasvg::Matrix(scale, 0, 0, scale, x, y));
@@ -294,7 +294,7 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::circle_center(
   // the size of a bitmap render() could draw into: whole pixels as int
   if (!(size.w >= 1) || !(size.h >= 1) || !(size.w < 2147483648.0f) ||
       !(size.h < 2147483648.0f)) {
-    return Failure(ErrorCode::InvalidArgument, "no bitmap has this size");
+    return failure(ErrorCode::invalid_argument, "no bitmap has this size");
   }
   const auto document = load(icon);
   if (!document.has_value()) {
@@ -310,7 +310,7 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::circle_center(
   const std::optional<float> cx = user_units(element.getAttribute("cx"));
   const std::optional<float> cy = user_units(element.getAttribute("cy"));
   if (!cx.has_value() || !cy.has_value()) {
-    return Failure(ErrorCode::BadData,
+    return failure(ErrorCode::bad_data,
                    "the circle's center is no number in user units");
   }
   // Through its transforms and the view box into the document's pixels,
@@ -323,7 +323,7 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::circle_center(
                static_cast<int>(size.w), static_cast<int>(size.h));
   const gfx::Point center{document_x * scale + x, document_y * scale + y};
   if (!std::isfinite(center.x) || !std::isfinite(center.y)) {
-    return Failure(ErrorCode::BadData, "the circle's center is not finite");
+    return failure(ErrorCode::bad_data, "the circle's center is not finite");
   }
   return std::optional<gfx::Point>(center);
 }

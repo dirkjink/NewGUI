@@ -87,19 +87,19 @@ class SourceView : public BView {
   }
 
   void MouseDown(gfx::Point /* where*/) override {
-    BMessage message(kDragged);
-    (void)message.AddString("text", Name());
+    Message message(kDragged);
+    (void)message.add_string("text", name());
     DragMessage(message, gfx::Rect{0, 0, 20, 20});
     std::scoped_lock lock(fSeen.lock);
     fSeen.popupsWhileDragging = Window()->CountPopups();
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kAck) {
       fSeen.acks++;
       return;
     }
-    BView::MessageReceived(message);
+    BView::message_received(message);
   }
 
  private:
@@ -113,35 +113,35 @@ class TargetView : public BView {
       : BView(frame, name, kFollowLeftTop, BViewFlag::WillDraw), fSeen(seen) {}
 
   void MouseMoved(gfx::Point /* where*/, BMouseTransit transit,
-                  const BMessage* dragMessage) override {
+                  const Message* dragMessage) override {
     if (dragMessage == nullptr) {
       return;
     }
     std::scoped_lock lock(fSeen.lock);
-    fSeen.moves.push_back(std::string(Name()) + " " + TransitName(transit) +
+    fSeen.moves.push_back(std::string(name()) + " " + TransitName(transit) +
                           " " +
                           (dragMessage->what == kDragged ? "drag" : "other"));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kDragged) {
-      BView::MessageReceived(message);
+      BView::message_received(message);
       return;
     }
     {
       std::scoped_lock lock(fSeen.lock);
-      fSeen.droppedOn = Name();
-      fSeen.text = message->GetString("text", "");
-      fSeen.wasDropped = message->WasDropped();
+      fSeen.droppedOn = name();
+      fSeen.text = message->get_string("text", "");
+      fSeen.wasDropped = message->was_dropped();
       fSeen.droppedFilterApplies =
-          BMessageFilter(BMessageDelivery::Dropped, BMessageSource::Any)
-              .Applies(*message);
+          MessageFilter(MessageDelivery::dropped, MessageSource::any)
+              .applies(*message);
       fSeen.programmedFilterApplies =
-          BMessageFilter(BMessageDelivery::Programmed, BMessageSource::Any)
-              .Applies(*message);
-      fSeen.dropPoint = message->DropPoint(&fSeen.dropOffset);
+          MessageFilter(MessageDelivery::programmed, MessageSource::any)
+              .applies(*message);
+      fSeen.dropPoint = message->drop_point(&fSeen.dropOffset);
     }
-    (void)message->SendReply(kAck);
+    (void)message->send_reply(kAck);
   }
 
  private:
@@ -163,7 +163,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   // Success criteria: While it is dragged the window has a popup (the
   // image). The target gets MouseMoved() with the message, entering and
   // inside, then exited; the drop goes to the target with its "text",
-  // WasDropped(), DropPoint() on the screen (270, 130) and the offset
+  // was_dropped(), drop_point() on the screen (270, 130) and the offset
   // (15, 18) of the mouse in the image; a message filter for dropped
   // delivery applies to it, one for programmed delivery does not; its
   // reply reaches the source view; the image is gone afterwards.
@@ -174,7 +174,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-drag-test");
+  Application app("application/x-vnd.ngui-drag-test");
   Driver driver(app);
   Seen seen;
   auto owned = MakeWindow({100, 100, 400, 250}, "Drag");
@@ -183,7 +183,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   owned->AddChild(std::make_unique<TargetView>(gfx::Rect{150, 10, 250, 70},
                                                "target", seen));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
@@ -193,8 +193,8 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   std::int32_t popupsAfter = -1;
   (void)driver.window("Drag").find("source").run(
       [&](BView& view) { popupsAfter = view.Window()->CountPopups(); });
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -217,17 +217,17 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
   // What is tested: The drag of AViewDragsAMessageToAnotherView, with a
   // filter for dropped messages on the target view that skips them.
   // Success criteria: The filter sees the drop once, as kDragged; the
-  // target's MessageReceived() does not get it, and the source gets no
+  // target's message_received() does not get it, and the source gets no
   // acknowledgment.
   // Why it matters: The window gave drops straight to the view under the
   // mouse, past its filters, so a view could not refuse or redirect a
-  // drop with a BMessageFilter, as Haiku's programs do.
+  // drop with a MessageFilter, as Haiku's programs do.
   //
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-drag-filter-test");
+  Application app("application/x-vnd.ngui-drag-filter-test");
   Driver driver(app);
   Seen seen;
   std::atomic<int> filtered = 0;
@@ -237,23 +237,23 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
       std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70}, "source", seen));
   BView* target = owned->AddChild(std::make_unique<TargetView>(
       gfx::Rect{150, 10, 250, 70}, "target", seen));
-  target->AddFilter(std::make_unique<BMessageFilter>(
-      BMessageDelivery::Dropped, BMessageSource::Any, std::nullopt,
-      [&](BMessage* message, BHandler**, BMessageFilter*) {
+  target->add_filter(std::make_unique<MessageFilter>(
+      MessageDelivery::dropped, MessageSource::any, std::nullopt,
+      [&](Message* message, Handler**, MessageFilter*) {
         filtered++;
         filteredWhat = message->what;
-        return BFilterResult::Skip;
+        return FilterResult::skip;
       }));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   ASSERT_TRUE(
       driver.drag(driver.window("Drag"), {25, 28}, {170, 30}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -279,7 +279,7 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-drag-image-release-test");
+  Application app("application/x-vnd.ngui-drag-image-release-test");
   Driver driver(app);
   Seen seen;
   auto owned = MakeWindow({100, 100, 400, 250}, "Drag");
@@ -288,23 +288,23 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   owned->AddChild(std::make_unique<TargetView>(gfx::Rect{150, 10, 250, 70},
                                                "target", seen));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   HeadlessWindow* main = driver.window("Drag").platform_window();
   const auto mouse = [](std::uint32_t what, gfx::Point where,
                         std::int32_t buttons) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", buttons);
-    (void)message.AddInt32("modifiers", 0);
-    if (what == kMouseDown) {
-      (void)message.AddInt32("clicks", 1);
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", buttons);
+    (void)message.add_int32("modifiers", 0);
+    if (what == mouse_down) {
+      (void)message.add_int32("clicks", 1);
     }
     return message;
   };
-  ASSERT_TRUE(main->send(mouse(kMouseDown, {25, 28}, 1)).has_value());
+  ASSERT_TRUE(main->send(mouse(mouse_down, {25, 28}, 1)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(main->send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
+  ASSERT_TRUE(main->send(mouse(mouse_moved, {170, 30}, 1)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   HeadlessWindow* image = nullptr;
   for (HeadlessWindow* candidate : driver.platform().windows()) {
@@ -316,13 +316,13 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
 
   // When: released over the image, at the mouse's place in it (the
   // offset of the press in the dragged rectangle)
-  ASSERT_TRUE(image->send(mouse(kMouseUp, {15, 18}, 0)).has_value());
+  ASSERT_TRUE(image->send(mouse(mouse_up, {15, 18}, 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::int32_t popupsAfter = -1;
   (void)driver.window("Drag").find("source").run(
       [&](BView& view) { popupsAfter = view.Window()->CountPopups(); });
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -330,7 +330,7 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   EXPECT_EQ(popupsAfter, 0);
 }
 
-// A view that closes its window with Quit() when a drag is dropped on it or,
+// A view that closes its window with quit() when a drag is dropped on it or,
 // if \a onExit, when a drag leaves it.
 class QuittingTargetView : public BView {
  public:
@@ -340,21 +340,21 @@ class QuittingTargetView : public BView {
         fQuits(quits) {}
 
   void MouseMoved(gfx::Point /* where*/, BMouseTransit transit,
-                  const BMessage* dragMessage) override {
+                  const Message* dragMessage) override {
     if (fOnExit && dragMessage != nullptr && transit == BMouseTransit::Exited) {
       fQuits++;
-      Window()->Quit();
+      Window()->quit();
     }
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kDragged) {
-      BView::MessageReceived(message);
+      BView::message_received(message);
       return;
     }
     if (!fOnExit) {
       fQuits++;
-      Window()->Quit();
+      Window()->quit();
     }
   }
 
@@ -365,13 +365,13 @@ class QuittingTargetView : public BView {
 
 TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
   // What is tested: A window at (100, 100) with a source view and a view at
-  // (150, 10) that calls Quit() on its window: once when a drag is dropped
+  // (150, 10) that calls quit() on its window: once when a drag is dropped
   // on it, once (a second window) when a drag leaves it out of the window.
   // The source is pressed, the mouse moved over the target, then released
   // there, or moved out of the window.
   // Success criteria: The target quits its window once; the window ends
   // within 5 s, without a crash.
-  // Why it matters: Finding 1 of the defect analysis of 2026-12-06: Quit()
+  // Why it matters: Finding 1 of the defect analysis of 2026-12-06: quit()
   // ends the drag (#249), and the window went on to use the ended drag
   // after delivering the drop or the exit to its own views (a null
   // dereference); a "drop the file here, then close" dialog crashed.
@@ -380,16 +380,16 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-drag-quit-test");
+  Application app("application/x-vnd.ngui-drag-quit-test");
   Driver driver(app);
   const auto mouse = [](std::uint32_t what, gfx::Point where,
                         std::int32_t buttons) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", buttons);
-    (void)message.AddInt32("modifiers", 0);
-    if (what == kMouseDown) {
-      (void)message.AddInt32("clicks", 1);
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", buttons);
+    (void)message.add_int32("modifiers", 0);
+    if (what == mouse_down) {
+      (void)message.add_int32("clicks", 1);
     }
     return message;
   };
@@ -404,26 +404,26 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
     owned->AddChild(std::make_unique<QuittingTargetView>(
         gfx::Rect{150, 10, 250, 70}, onExit, quitCount));
     owned->Show();
-    const BMessenger window = *BLooper::Run(std::move(owned));
+    const Messenger window = *Looper::run(std::move(owned));
     ASSERT_TRUE(driver.wait_for_idle().has_value());
     HeadlessWindow* platformWindow = driver.window("Quit").platform_window();
     ASSERT_NE(platformWindow, nullptr);
 
     // When: the last event quits the window; nothing is sent after it
     ASSERT_TRUE(
-        platformWindow->send(mouse(kMouseDown, {25, 28}, 1)).has_value());
+        platformWindow->send(mouse(mouse_down, {25, 28}, 1)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
     ASSERT_TRUE(
-        platformWindow->send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
+        platformWindow->send(mouse(mouse_moved, {170, 30}, 1)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
     if (onExit) {
       ASSERT_TRUE(
-          platformWindow->send(mouse(kMouseMoved, {350, 30}, 1)).has_value());
+          platformWindow->send(mouse(mouse_moved, {350, 30}, 1)).has_value());
     } else {
       ASSERT_TRUE(
-          platformWindow->send(mouse(kMouseUp, {170, 30}, 0)).has_value());
+          platformWindow->send(mouse(mouse_up, {170, 30}, 0)).has_value());
     }
-    ended.push_back(window.WaitForLooperQuit(5s).has_value());
+    ended.push_back(window.wait_for_looper_quit(5s).has_value());
     quits.push_back(quitCount);
   }
   text::TextSystem::set_default(nullptr);
@@ -451,7 +451,7 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-drag-windows-test");
+  Application app("application/x-vnd.ngui-drag-windows-test");
   Driver driver(app);
   Seen seen;
   auto first = MakeWindow({100, 100, 400, 250}, "From");
@@ -462,8 +462,8 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   second->AddChild(
       std::make_unique<TargetView>(gfx::Rect{20, 20, 120, 100}, "far", seen));
   second->Show();
-  const BMessenger from = *BLooper::Run(std::move(first));
-  const BMessenger to = *BLooper::Run(std::move(second));
+  const Messenger from = *Looper::run(std::move(first));
+  const Messenger to = *Looper::run(std::move(second));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
@@ -484,9 +484,9 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   ASSERT_TRUE(
       driver.drag(driver.window("From"), {20, 20}, {320, 400}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  for (const BMessenger& window : {from, to}) {
-    ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-    ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  for (const Messenger& window : {from, to}) {
+    ASSERT_TRUE(window.send_message(quit_requested).has_value());
+    ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   }
   text::TextSystem::set_default(nullptr);
 
@@ -509,12 +509,12 @@ class MimeSourceView : public BView {
         fWithData(withData) {}
 
   void MouseDown(gfx::Point /* where*/) override {
-    BMessage message(kDragged);
+    Message message(kDragged);
     if (fWithData) {
       const std::string_view hello = "hello";
-      (void)message.AddData("text/plain", BTypeCode::Mime,
-                            std::as_bytes(std::span(hello)));
-      (void)message.AddString("paths", "/tmp/a b.txt");
+      (void)message.add_data("text/plain", TypeCode::mime,
+                             std::as_bytes(std::span(hello)));
+      (void)message.add_string("paths", "/tmp/a b.txt");
     }
     DragMessage(message, gfx::Rect{0, 0, 10, 10});
   }
@@ -544,10 +544,10 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-drag-out-test");
+  Application app("application/x-vnd.ngui-drag-out-test");
   ASSERT_TRUE(
-      app.UsePlatform(std::make_unique<HeadlessPlatform>(
-                          HeadlessPlatform::Options{.system_drag = true}))
+      app.use_platform(std::make_unique<HeadlessPlatform>(
+                           HeadlessPlatform::Options{.system_drag = true}))
           .has_value());
   Driver driver(app);
   bool withData = true;
@@ -555,7 +555,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   owned->AddChild(
       std::make_unique<MimeSourceView>(gfx::Rect{10, 10, 60, 60}, withData));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Out");
 
@@ -572,8 +572,8 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   ASSERT_TRUE(driver.drag(ref, {20, 20}, {500, 500}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::size_t drags = ref.platform_window()->system_drags().size();
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -587,23 +587,23 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   EXPECT_EQ(drags, 1u);
 }
 
-// A view that keeps the last kSimpleData or kMimeData dropped on it.
+// A view that keeps the last simple_data or mime_data dropped on it.
 class DropView : public BView {
  public:
-  DropView(gfx::Rect frame, BMessage& dropped)
+  DropView(gfx::Rect frame, Message& dropped)
       : BView(frame, "drop", kFollowLeftTop, BViewFlag::WillDraw),
         fDropped(dropped) {}
 
-  void MessageReceived(BMessage* message) override {
-    if (message->what == kSimpleData || message->what == kMimeData) {
+  void message_received(Message* message) override {
+    if (message->what == simple_data || message->what == mime_data) {
       fDropped = *message;
       return;
     }
-    BView::MessageReceived(message);
+    BView::message_received(message);
   }
 
  private:
-  BMessage& fDropped;
+  Message& fDropped;
 };
 
 TEST(DragTest, DataFromOtherApplicationsIsDropped) {
@@ -611,10 +611,10 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // at once (drop_data): a PNG and two files as a text/uri-list (a Windows
   // path with a space, a Unix path), then a PNG alone; over a view, as
   // the platform reports them.
-  // Success criteria: The first drop reaches the view as kSimpleData with
+  // Success criteria: The first drop reaches the view as simple_data with
   // the decoded paths "C:/x y.txt" and "/home/u/z" and the image/png
-  // field; the second as kMimeData with the image/png bytes; both
-  // WasDropped().
+  // field; the second as mime_data with the image/png bytes; both
+  // was_dropped().
   // Why it matters: Other programs drag images, links and files; a view
   // must get them by their MIME types (module P4), files as paths as
   // before.
@@ -623,41 +623,41 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-drop-data-test");
+  Application app("application/x-vnd.ngui-drop-data-test");
   Driver driver(app);
-  BMessage withFiles;
-  BMessage imageOnly;
-  BMessage dropped;
+  Message withFiles;
+  Message imageOnly;
+  Message dropped;
   auto owned = MakeWindow({100, 100, 300, 200}, "In");
   owned->AddChild(
       std::make_unique<DropView>(gfx::Rect{0, 0, 200, 100}, dropped));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   HeadlessWindow* platform = driver.window("In").platform_window();
   const std::array<std::byte, 4> png = {std::byte{0x89}, std::byte{'P'},
                                         std::byte{'N'}, std::byte{'G'}};
   const std::string_view uris = "file:///C:/x%20y.txt\r\nfile:///home/u/z\r\n";
   const auto drop = [&](bool files) {
-    BMessage position(kDropPosition);
-    (void)position.AddPoint("where", {50, 50});
-    BMessage data(extension::drop_data);
-    (void)data.AddPoint("where", {50, 50});
-    (void)data.AddData("image/png", BTypeCode::Mime, png);
+    Message position(drop_position);
+    (void)position.add_point("where", {50, 50});
+    Message data(extension::drop_data);
+    (void)data.add_point("where", {50, 50});
+    (void)data.add_data("image/png", TypeCode::mime, png);
     if (files) {
-      (void)data.AddData("text/uri-list", BTypeCode::Mime,
-                         std::as_bytes(std::span(uris)));
+      (void)data.add_data("text/uri-list", TypeCode::mime,
+                          std::as_bytes(std::span(uris)));
     }
-    BMessage complete(kDropComplete);
-    (void)complete.AddPoint("where", {50, 50});
-    for (const BMessage* event : {&position, &data, &complete}) {
+    Message complete(drop_complete);
+    (void)complete.add_point("where", {50, 50});
+    for (const Message* event : {&position, &data, &complete}) {
       ASSERT_TRUE(platform->send(*event).has_value());
     }
-    ASSERT_TRUE(platform->send(BMessage(kDropBegin)).has_value());
+    ASSERT_TRUE(platform->send(Message(drop_begin)).has_value());
   };
 
   // When
-  ASSERT_TRUE(platform->send(BMessage(kDropBegin)).has_value());
+  ASSERT_TRUE(platform->send(Message(drop_begin)).has_value());
   drop(true);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)driver.window("In").find("drop").run(
@@ -666,22 +666,22 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)driver.window("In").find("drop").run(
       [&](BView&) { imageOnly = dropped; });
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(withFiles.what, kSimpleData);
-  EXPECT_TRUE(withFiles.WasDropped());
-  EXPECT_EQ(withFiles.GetString("paths", ""), "C:/x y.txt");
-  EXPECT_EQ(withFiles.FindString("paths", 1).value_or(""), "/home/u/z");
-  EXPECT_TRUE(withFiles.HasData("image/png", BTypeCode::Mime));
-  EXPECT_EQ(imageOnly.what, kMimeData);
-  EXPECT_TRUE(imageOnly.WasDropped());
-  const auto image = imageOnly.FindData("image/png", BTypeCode::Mime);
+  EXPECT_EQ(withFiles.what, simple_data);
+  EXPECT_TRUE(withFiles.was_dropped());
+  EXPECT_EQ(withFiles.get_string("paths", ""), "C:/x y.txt");
+  EXPECT_EQ(withFiles.find_string("paths", 1).value_or(""), "/home/u/z");
+  EXPECT_TRUE(withFiles.has_data("image/png", TypeCode::mime));
+  EXPECT_EQ(imageOnly.what, mime_data);
+  EXPECT_TRUE(imageOnly.was_dropped());
+  const auto image = imageOnly.find_data("image/png", TypeCode::mime);
   ASSERT_TRUE(image.has_value());
   EXPECT_EQ(image->size(), 4u);
-  EXPECT_FALSE(imageOnly.HasData("paths"));
+  EXPECT_FALSE(imageOnly.has_data("paths"));
 }
 
 // A window "Texts" with the text views "a" ("one two three") at (10, 10)
@@ -722,11 +722,11 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-text-drag-test");
+  Application app("application/x-vnd.ngui-text-drag-test");
   Driver driver(app);
   auto owned = MakeTextWindow();
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Texts");
   const auto state = [&ref](const char* name) {
@@ -755,7 +755,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto moved = state("a");
   (void)ref.find("a").run([](BView& view) {
-    static_cast<widgets::TextView&>(view).undo(&BClipboard::System());
+    static_cast<widgets::TextView&>(view).undo(&Clipboard::system());
   });
   const auto undone = state("a");
   ASSERT_TRUE(driver.advance(1s).has_value());
@@ -771,8 +771,8 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   ASSERT_TRUE(driver.click_at(ref, InText(5, 10)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto clicked = state("a");
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -798,11 +798,11 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-text-drag-filter-test");
+  Application app("application/x-vnd.ngui-text-drag-filter-test");
   Driver driver(app);
   auto owned = MakeTextWindow();
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Texts");
   const auto content = [&ref] {
@@ -826,11 +826,11 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string moved = content();
   (void)ref.find("a").run([](BView& view) {
-    static_cast<widgets::TextView&>(view).undo(&BClipboard::System());
+    static_cast<widgets::TextView&>(view).undo(&Clipboard::system());
   });
   const std::string undone = content();
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -851,15 +851,15 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-text-drag-out-test");
+  Application app("application/x-vnd.ngui-text-drag-out-test");
   ASSERT_TRUE(
-      app.UsePlatform(std::make_unique<HeadlessPlatform>(
-                          HeadlessPlatform::Options{.system_drag = true}))
+      app.use_platform(std::make_unique<HeadlessPlatform>(
+                           HeadlessPlatform::Options{.system_drag = true}))
           .has_value());
   Driver driver(app);
   auto owned = MakeTextWindow();
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Texts");
   (void)ref.find("a").run([](BView& view) {
@@ -876,8 +876,8 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   (void)ref.find("a").run([&](BView& view) {
     content = static_cast<widgets::TextView&>(view).text();
   });
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -914,22 +914,23 @@ class ReorderList : public widgets::ListView {
     if (!fDrags) {
       return false;
     }
-    BMessage message(kDragged);
-    (void)message.AddInt32("index", index);
+    Message message(kDragged);
+    (void)message.add_int32("index", index);
     DragMessage(message, item_frame(index));
     return true;
   }
 
-  void MessageReceived(BMessage* message) override {
-    if (message->WasDropped() && message->what == kDragged) {
-      const std::int32_t from = message->GetInt32("index", -1);
-      const std::int32_t to = index_of(ConvertFromScreen(message->DropPoint()));
+  void message_received(Message* message) override {
+    if (message->was_dropped() && message->what == kDragged) {
+      const std::int32_t from = message->get_int32("index", -1);
+      const std::int32_t to =
+          index_of(ConvertFromScreen(message->drop_point()));
       if (from >= 0 && to >= 0) {
         (void)move_item(from, to);
       }
       return;
     }
-    widgets::ListView::MessageReceived(message);
+    widgets::ListView::message_received(message);
   }
 
   std::int32_t Asked() const { return fAsked; }
@@ -979,7 +980,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-list-drag-test");
+  Application app("application/x-vnd.ngui-list-drag-test");
   Driver driver(app);
   auto owned = MakeWindow({100, 100, 400, 250}, "Lists");
   (void)owned->AddChild(std::make_unique<ReorderList>(
@@ -987,7 +988,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   (void)owned->AddChild(std::make_unique<ReorderList>(
       gfx::Rect{150, 10, 250, 110}, "default", false));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Lists");
   // the middle of item i of a list whose left top is at \a x, 10 (its
@@ -1013,8 +1014,8 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
                   .has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const ListState near = StateOf(ref, "drags");
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then

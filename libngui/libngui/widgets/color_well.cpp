@@ -30,7 +30,7 @@ namespace ngui::widgets {
 namespace {
 
 // What the picker's color control sends the well.
-constexpr std::uint32_t picker_color = FourCharCode("_cwc");
+constexpr std::uint32_t picker_color = four_char_code("_cwc");
 
 // The picker's border and the space between it and the color control, and
 // how far below the well it opens.
@@ -75,7 +75,7 @@ class ColorWell::PickerView : public BView {
     auto control = std::make_unique<ColorControl>(
         gfx::Point{picker_border + picker_inset, picker_border + picker_inset},
         ColorControlLayout::cells32x8, 8.0f, "color",
-        std::make_unique<BMessage>(picker_color));
+        std::make_unique<Message>(picker_color));
     control->set_value(to_value(well->color()));
     control_ = static_cast<ColorControl*>(AddChild(std::move(control)));
     control_->ResizeToPreferred();
@@ -86,7 +86,7 @@ class ColorWell::PickerView : public BView {
 
   void AttachedToWindow() override {
     BView::AttachedToWindow();
-    (void)control_->SetTarget(well_);
+    (void)control_->set_target(well_);
   }
 
   void DetachedFromWindow() override {
@@ -120,13 +120,13 @@ class ColorWell::PickerView : public BView {
 };
 
 ColorWell::ColorWell(gfx::Rect frame, std::string_view name,
-                     std::unique_ptr<BMessage> message,
+                     std::unique_ptr<Message> message,
                      look::ColorWellStyle style, BResizingMode resizing_mode,
                      BViewFlags flags)
     : Control(frame, name, "", std::move(message), resizing_mode, flags),
       style_(style) {}
 
-ColorWell::ColorWell(std::string_view name, std::unique_ptr<BMessage> message,
+ColorWell::ColorWell(std::string_view name, std::unique_ptr<Message> message,
                      look::ColorWellStyle style, BViewFlags flags)
     : Control(name, "", std::move(message),
               flags | BViewFlag::WillDraw | BViewFlag::Navigable),
@@ -290,18 +290,18 @@ void ColorWell::MouseUp(gfx::Point /* where*/) {
   Invalidate();
 }
 
-void ColorWell::MessageReceived(BMessage* message) {
+void ColorWell::message_received(Message* message) {
   if (message->what == picker_color) {
     if (picker_ != nullptr) {
       const std::int32_t value = picker_->control()->value();
       if (value != this->value()) {
         set_value(value);
-        (void)Invoke();
+        (void)invoke();
       }
     }
     return;
   }
-  Control::MessageReceived(message);
+  Control::message_received(message);
 }
 
 void ColorWell::set_enabled(bool enabled) {
@@ -380,10 +380,10 @@ void ColorWell::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> ColorWell::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   if (action == accessibility::AccessibleAction::click) {
     if (!is_enabled()) {
-      return Failure(ErrorCode::NotSupported, "the color well is disabled");
+      return failure(ErrorCode::not_supported, "the color well is disabled");
     }
     if (picker_ != nullptr) {
       close_picker();
@@ -397,11 +397,11 @@ std::expected<void, Error> ColorWell::PerformAccessibleAction(
     return Control::PerformAccessibleAction(action, data);
   }
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the color well is disabled");
+    return failure(ErrorCode::not_supported, "the color well is disabled");
   }
-  const auto value = data.FindString("value");
+  const auto value = data.find_string("value");
   if (!value.has_value() || value->size() != 7 || (*value)[0] != '#') {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "SetValue needs a \"value\" as #rrggbb");
   }
   std::uint32_t bytes = 0;
@@ -412,7 +412,7 @@ std::expected<void, Error> ColorWell::PerformAccessibleAction(
                       : c >= 'A' && c <= 'F' ? c - 'A' + 10
                                              : -1;
     if (digit < 0) {
-      return Failure(ErrorCode::InvalidArgument,
+      return failure(ErrorCode::invalid_argument,
                      "SetValue needs a \"value\" as #rrggbb");
     }
     bytes = (bytes << 4) | static_cast<std::uint32_t>(digit);
@@ -420,7 +420,7 @@ std::expected<void, Error> ColorWell::PerformAccessibleAction(
   const auto packed = static_cast<std::int32_t>(bytes << 8);
   if (packed != this->value()) {
     set_value(packed);
-    (void)Invoke();
+    (void)invoke();
   }
   return {};
 }

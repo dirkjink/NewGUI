@@ -95,10 +95,10 @@ class CleanWindow : public BWindow {
 };
 
 template <typename Window>
-BMessenger Open() {
+Messenger Open() {
   auto window = std::make_unique<Window>();
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
 std::vector<std::string> Findings(const LintReport& report, LintCheck check) {
@@ -130,16 +130,16 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-lint-test");
+  Application app("application/x-vnd.ngui-lint-test");
   Driver driver(app);
-  const BMessenger window = Open<BrokenWindow>();
+  const Messenger window = Open<BrokenWindow>();
   LintOptions options;
   options.exclude = {"ignored"};
 
   // When
   const LintReport report = lint(driver.window("Broken"), options);
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -176,9 +176,9 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-lint-clean-test");
+  Application app("application/x-vnd.ngui-lint-clean-test");
   Driver driver(app);
-  const BMessenger window = Open<CleanWindow>();
+  const Messenger window = Open<CleanWindow>();
   WindowRef clean = driver.window("Clean");
 
   // When
@@ -194,8 +194,8 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
             "    Button \"ok\" (10, 10, 90, 35)\n"
             "    Label \"label\" (10, 45, 50, 65)\n");
   EXPECT_LAYOUT_SNAPSHOT(clean, "Clean");
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -216,7 +216,7 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   text::TextSystem::set_default(&text);
   const std::vector<LintConfiguration> matrix = default_lint_matrix();
   const auto makeApplication = [] {
-    return std::make_unique<BApplication>(
+    return std::make_unique<Application>(
         "application/x-vnd.ngui-lint-matrix-test");
   };
   const auto openWindows = [](Driver&) { (void)Open<CleanWindow>(); };

@@ -85,14 +85,14 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   // 0, KR face 1), "Noto Sans" "Bold" with the Bold face, and "Noto Sans
   // Mono" Regular. fallback() finds 日 in face 0 and 한 in face 1, no font
   // for Thai, and for "A" like Noto Sans Mono that file (fontconfig sorts
-  // by the family first). The missing file is an IoError.
+  // by the family first). The missing file is an io_error.
   // Why it matters: The system's fonts come through fontconfig under
   // Linux, with its configuration (module X1).
   //
   // Given
   const TestConfig config;
   auto source = create_fontconfig_source(config.File());
-  if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
@@ -120,8 +120,8 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   ASSERT_NE(fixed, nullptr);
   EXPECT_EQ(jp->location, (FontLocation{kCollection, 0}));
   EXPECT_EQ(kr->location, (FontLocation{kCollection, 1}));
-  EXPECT_TRUE(bold->face.Has(text::FontFace::bold));
-  EXPECT_TRUE(fixed->face.Has(text::FontFace::regular));
+  EXPECT_TRUE(bold->face.has(text::FontFace::bold));
+  EXPECT_TRUE(fixed->face.has(text::FontFace::regular));
   ASSERT_TRUE(han.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
@@ -133,7 +133,7 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   EXPECT_EQ(latin->path, spacing_mono);
   // NOLINTEND(bugprone-unchecked-optional-access)
   ASSERT_FALSE(missing.has_value());
-  EXPECT_EQ(missing.error().code, ErrorCode::IoError);
+  EXPECT_EQ(missing.error().code, ErrorCode::io_error);
 }
 
 TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
@@ -156,7 +156,7 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   const test::ScopedLook noto("haiku");
   const TestConfig config;
   auto source = create_fontconfig_source(config.File());
-  if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;

@@ -17,7 +17,7 @@ NGUI_FUZZ_TARGET(Recording) {
   // reads, write() and read() again, and mask_typing() of each event, once
   // and twice.
   // Success criteria: Nothing crashes (checked by the sanitizers); a
-  // failure is BadData; what was read is written and read back with as
+  // failure is bad_data; what was read is written and read back with as
   // many events and windows; masking twice is masking once.
   // Why it matters: Recordings come from other machines and from crashes
   // (specification 20.8); no file may crash a test that replays it.
@@ -27,7 +27,7 @@ NGUI_FUZZ_TARGET(Recording) {
 
   // Then
   if (!recording.has_value()) {
-    NGUI_FUZZ_CHECK(recording.error().code == ngui::ErrorCode::BadData);
+    NGUI_FUZZ_CHECK(recording.error().code == ngui::ErrorCode::bad_data);
     return;
   }
   const auto bytes = recording->write();
@@ -44,9 +44,9 @@ NGUI_FUZZ_TARGET(Recording) {
   NGUI_FUZZ_CHECK(again->start.windows.size() ==
                   recording->start.windows.size());
   for (const ngui::remote::RecordedEvent& event : recording->events) {
-    const ngui::BMessage once =
+    const ngui::Message once =
         ngui::remote::details::mask_typing(event.message);
-    const ngui::BMessage twice = ngui::remote::details::mask_typing(once);
-    NGUI_FUZZ_CHECK(once.Flatten() == twice.Flatten());
+    const ngui::Message twice = ngui::remote::details::mask_typing(once);
+    NGUI_FUZZ_CHECK(once.flatten() == twice.flatten());
   }
 }

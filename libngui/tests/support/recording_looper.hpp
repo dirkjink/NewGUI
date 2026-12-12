@@ -64,21 +64,21 @@ struct LooperRecord {
 
 // A handler that records what it receives and then runs an optional
 // action, e.g. to reply.
-class RecordingHandler : public BHandler {
+class RecordingHandler : public Handler {
  public:
   RecordingHandler(std::string_view name, std::shared_ptr<LooperRecord> record)
-      : BHandler(name), fRecord(std::move(record)) {}
+      : Handler(name), fRecord(std::move(record)) {}
 
-  void MessageReceived(BMessage* message) override {
-    fRecord->Add(Name() + ":" + std::to_string(message->what));
+  void message_received(Message* message) override {
+    fRecord->Add(name() + ":" + std::to_string(message->what));
     if (action) {
       action(*message);
     } else if (passOn) {
-      BHandler::MessageReceived(message);
+      Handler::message_received(message);
     }
   }
 
-  std::function<void(BMessage&)> action;
+  std::function<void(Message&)> action;
   bool passOn = false;
 
  private:
@@ -86,10 +86,10 @@ class RecordingHandler : public BHandler {
 };
 
 // A looper that records what reaches it and where it is destroyed.
-class RecordingLooper : public BLooper {
+class RecordingLooper : public Looper {
  public:
   explicit RecordingLooper(std::shared_ptr<LooperRecord> record)
-      : BLooper("recording"), fRecord(std::move(record)) {}
+      : Looper("recording"), fRecord(std::move(record)) {}
 
   ~RecordingLooper() override {
     std::scoped_lock guard(fRecord->lock);
@@ -97,18 +97,18 @@ class RecordingLooper : public BLooper {
     fRecord->destroyedOn = std::this_thread::get_id();
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     fRecord->Add("looper:" + std::to_string(message->what));
     if (action) {
       action(*message);
     }
   }
 
-  bool QuitRequested() override {
+  bool quit_requested() override {
     return quitRequested ? quitRequested() : true;
   }
 
-  std::function<void(BMessage&)> action;
+  std::function<void(Message&)> action;
   std::function<bool()> quitRequested;
 
  private:

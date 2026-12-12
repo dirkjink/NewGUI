@@ -50,8 +50,8 @@ class ToolTip;
 
 namespace ngui {
 
-class BCursor;
-class BMessage;
+class Cursor;
+class Message;
 class BWindow;
 
 /*! What a view asks of its window (Haiku's B_WILL_DRAW ...). */
@@ -203,7 +203,7 @@ enum class BViewBitmapTiling : std::uint8_t {
       anew, up to three times (a hook that keeps changing the items
       leaves the rest of them where they were).
     - Positions are given to the mouse hooks; buttons, modifiers and clicks
-      are in Window()->CurrentMessage() as in Haiku. KeyDown() gets the
+      are in Window()->current_message() as in Haiku. KeyDown() gets the
       typed text as std::string_view.
     - Layout (module G10) as in Haiku: SetLayout() gives the view a layout
       that places its children; MinSize(), MaxSize(), PreferredSize() and
@@ -212,7 +212,7 @@ enum class BViewBitmapTiling : std::uint8_t {
    its size changes and, in a window, before each frame in which a layout was
    invalidated.
 */
-class NGUI_EXPORT BView : public BHandler {
+class NGUI_EXPORT BView : public Handler {
  public:
   BView(gfx::Rect frame, std::string_view name,
         BResizingMode resizingMode = kFollowLeftTop,
@@ -377,7 +377,7 @@ class NGUI_EXPORT BView : public BHandler {
   /*!< Haiku's SetViewUIColor(): the background is the
        palette's color \a which, tinted (tint_color()), and
        follows the application's colors when they change
-       (kColorsUpdated). */
+       (colors_updated). */
   std::optional<look::ColorRole> ViewUIColor(float* tint = nullptr) const;
   /*!< The UI color of the background and its tint,
        std::nullopt if it is none (SetViewColor()). */
@@ -427,7 +427,7 @@ class NGUI_EXPORT BView : public BHandler {
        them (specification 19.1, level a): its bounds, or
        \a options' area in its coordinates, after pending
        layout and drawing. On the window's thread only;
-       InvalidArgument without a window. */
+       invalid_argument without a window. */
   std::expected<gfx::DisplayListRef, Error> Record(
       const BSnapshotOptions& options = {});
   /*!< The view and its children recorded anew as a
@@ -436,27 +436,27 @@ class NGUI_EXPORT BView : public BHandler {
        bounds, or \a options' area in its coordinates,
        which become the list's Bounds(), on the panel
        background, after pending layout and drawing. On
-       the window's thread only; InvalidArgument without a
+       the window's thread only; invalid_argument without a
        window. */
 
   // Drag & drop (module P4)
 
-  void DragMessage(const BMessage& message, gfx::Rect dragRect,
-                   BHandler* replyTo = nullptr);
+  void DragMessage(const Message& message, gfx::Rect dragRect,
+                   Handler* replyTo = nullptr);
   /*!< Starts dragging a copy of \a message, shown as the
        part \a dragRect of the view (its coordinates) under
        the mouse; usually from MouseDown() or MouseMoved()
        with a button down. Until the button goes up, the
        views the mouse passes in the application's windows
        get MouseMoved() with the message; then the view
-       under the mouse gets it, WasDropped(), DropPoint() on
+       under the mouse gets it, was_dropped(), drop_point() on
        the screen with the offset of the mouse in the
        image. Replies go to \a replyTo (this view if
        nullptr). NewGUI: Haiku showed the rectangle's
        outline, NewGUI shows its contents. On the window's
        thread; nothing without a window. */
-  void DragMessage(const BMessage& message, std::unique_ptr<gfx::Bitmap> image,
-                   gfx::Point offset, BHandler* replyTo = nullptr);
+  void DragMessage(const Message& message, std::unique_ptr<gfx::Bitmap> image,
+                   gfx::Point offset, Handler* replyTo = nullptr);
   /*!< The same, shown as \a image with the mouse at
        \a offset in it (nullptr: no image). */
 
@@ -491,7 +491,7 @@ class NGUI_EXPORT BView : public BHandler {
   void DelayedInvalidate(Clock::Time delay);
   /*!< Invalidate() after \a delay (Haiku's
        DelayedInvalidate(); the whole view, as its list is
-       recorded whole), by Clock::Default(). Nothing
+       recorded whole), by Clock::get_default(). Nothing
        outside a window. */
   void BeginRectTracking(gfx::Rect startRect,
                          BRectTracking style = BRectTracking::WholeRect);
@@ -505,14 +505,14 @@ class NGUI_EXPORT BView : public BHandler {
 
   // Cursor (module P2)
 
-  void SetViewCursor(const BCursor& cursor);
+  void SetViewCursor(const Cursor& cursor);
   /*!< The cursor shown while the mouse is over this view
        (not over its children, as in Haiku); an invalid
        cursor is ignored. */
   void ClearViewCursor();
   /*!< NewGUI: the application's cursor over this view
        again. */
-  const BCursor* ViewCursor() const;
+  const Cursor* ViewCursor() const;
   /*!< NewGUI: the cursor of SetViewCursor(), or
        nullptr. */
 
@@ -527,12 +527,12 @@ class NGUI_EXPORT BView : public BHandler {
        role, value, states and actions; a name set here
        wins over their label. */
   virtual std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data);
+      accessibility::AccessibleAction action, const Message& data);
   /*!< Does \a action of assistive technology, on the
        window's thread: focus makes a navigable view the
        focus; the toolkit's classes do theirs (click as
-       Space does). NotSupported for an action it does
-       not take, InvalidArgument without the data
+       Space does). not_supported for an action it does
+       not take, invalid_argument without the data
        set_value needs. */
   virtual void GetAccessibleItems(
       std::vector<accessibility::AccessibleItem>* items) const;
@@ -541,9 +541,9 @@ class NGUI_EXPORT BView : public BHandler {
        views; none by default. */
   virtual std::expected<void, Error> PerformAccessibleItemAction(
       std::int32_t index, accessibility::AccessibleAction action,
-      const BMessage& data);
+      const Message& data);
   /*!< Does \a action for its item \a index, on the
-       window's thread; NotSupported by default. */
+       window's thread; not_supported by default. */
   void SetLiveRegion(accessibility::AccessibleLive live);
   /*!< Whether a screen reader announces changes of its
        name (a status line: polite; an error:
@@ -698,11 +698,11 @@ class NGUI_EXPORT BView : public BHandler {
   virtual void MouseUp(gfx::Point where);
   /*!< A button went up. */
   virtual void MouseMoved(gfx::Point where, BMouseTransit transit,
-                          const BMessage* dragMessage);
+                          const Message* dragMessage);
   /*!< The mouse moved; while something is dragged over
        the view, \a dragMessage is the dragged message
        (DragMessage()), or for files and text from another
-       application a kSimpleData message without its
+       application a simple_data message without its
        content, which comes with the drop; otherwise
        nullptr. */
   virtual void KeyDown(std::string_view bytes);
@@ -726,22 +726,22 @@ class NGUI_EXPORT BView : public BHandler {
   /*!< Called at the window's pulse rate
        (BWindow::SetPulseRate()) while the view has
        BViewFlag::PulseNeeded; nothing by default. */
-  void MessageReceived(BMessage* message) override;
-  /*!< The mouse wheel (kMouseWheelChanged) scrolls it with
+  void message_received(Message* message) override;
+  /*!< The mouse wheel (mouse_wheel_changed) scrolls it with
        its scroll bars; without any, the message goes on
        to the next handler, its parent. A resting mouse
-       (kMouseIdle) shows the tooltip of GetToolTipAt();
+       (mouse_idle) shows the tooltip of GetToolTipAt();
        without one, the message goes to the parent.
        Scripting: gets and sets "Frame" and "Hidden", gets
        "Name", counts "View". */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Its scripting properties "Frame", "Hidden", "Name"
        and the count of "View"; "View" by index, reverse
        index or name (FindView()) leads to that view. */
-  std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
-  /*!< "suite/vnd.Be-view" and BHandler's. */
+  std::expected<void, Error> get_supported_suites(Message* data) override;
+  /*!< "suite/vnd.Be-view" and Handler's. */
 
  protected:
   const text::Font* _OwnFont() const;
@@ -838,7 +838,7 @@ class NGUI_EXPORT BView : public BHandler {
   accessibility::AccessibleLive fLiveRegion =
       accessibility::AccessibleLive::off;
   std::string fAccessibleDescription;
-  std::unique_ptr<BCursor> fCursor;
+  std::unique_ptr<Cursor> fCursor;
 
   // Layout, as Haiku's BView::LayoutData
   gfx::Size fMinSize = layout::unset_size;

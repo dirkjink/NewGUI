@@ -68,7 +68,7 @@ inline std::uint32_t to_haiku(ControlStateFlags flags) {
       {ControlState::blend_frame, compat::BControlLook::B_BLEND_FRAME}};
   std::uint32_t haiku = 0;
   for (const Bit& bit : bits) {
-    if (flags.Has(bit.state)) {
+    if (flags.has(bit.state)) {
       haiku |= bit.haiku;
     }
   }
@@ -77,16 +77,16 @@ inline std::uint32_t to_haiku(ControlStateFlags flags) {
 
 inline std::uint32_t to_haiku(BorderFlags borders) {
   std::uint32_t haiku = 0;
-  if (borders.Has(Border::left)) {
+  if (borders.has(Border::left)) {
     haiku |= compat::BControlLook::B_LEFT_BORDER;
   }
-  if (borders.Has(Border::right)) {
+  if (borders.has(Border::right)) {
     haiku |= compat::BControlLook::B_RIGHT_BORDER;
   }
-  if (borders.Has(Border::top)) {
+  if (borders.has(Border::top)) {
     haiku |= compat::BControlLook::B_TOP_BORDER;
   }
-  if (borders.Has(Border::bottom)) {
+  if (borders.has(Border::bottom)) {
     haiku |= compat::BControlLook::B_BOTTOM_BORDER;
   }
   return haiku;

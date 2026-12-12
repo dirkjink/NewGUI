@@ -123,7 +123,7 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
     return {};
   }
   const std::optional<std::filesystem::path> file =
-      detail::PathFromUtf8(std::string(name) + ".svg");
+      ngui::details::path_from_utf8(std::string(name) + ".svg");
   if (!file.has_value()) {
     return {};
   }
@@ -157,13 +157,14 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
 
 std::expected<gfx::Size, Error> VectorIconRenderer::intrinsic_size(
     std::span<const std::uint8_t>) const {
-  return Failure(ErrorCode::NotSupported, "the icon renderer tells no sizes");
+  return failure(ErrorCode::not_supported, "the icon renderer tells no sizes");
 }
 
 std::expected<std::optional<gfx::Point>, Error>
 VectorIconRenderer::circle_center(std::span<const std::uint8_t>,
                                   std::string_view, gfx::Size) const {
-  return Failure(ErrorCode::NotSupported, "the icon renderer finds no circles");
+  return failure(ErrorCode::not_supported,
+                 "the icon renderer finds no circles");
 }
 
 const VectorIconRenderer* VectorIconRenderer::get_default() {
@@ -177,11 +178,11 @@ void VectorIconRenderer::set_default(const VectorIconRenderer* renderer) {
 std::expected<void, Error> IconUtils::get_vector_icon(
     std::span<const std::uint8_t> icon, Bitmap* result) {
   if (result == nullptr || !result->is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "no valid bitmap");
+    return failure(ErrorCode::invalid_argument, "no valid bitmap");
   }
   const VectorIconRenderer* renderer = VectorIconRenderer::get_default();
   if (renderer == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no vector icon renderer");
+    return failure(ErrorCode::not_supported, "no vector icon renderer");
   }
 
   if (result->color_space() == ColorSpace::rgba32) {
@@ -191,7 +192,7 @@ std::expected<void, Error> IconUtils::get_vector_icon(
   // Draw into a B_RGBA32 bitmap of the same size, then convert.
   Bitmap temporary(result->bounds(), ColorSpace::rgba32);
   if (!temporary.is_valid()) {
-    return Failure(ErrorCode::OutOfMemory, "no temporary bitmap");
+    return failure(ErrorCode::out_of_memory, "no temporary bitmap");
   }
   if (auto drawn = renderer->render(icon, temporary); !drawn.has_value()) {
     return drawn;
@@ -203,32 +204,33 @@ std::expected<void, Error> IconUtils::get_system_icon(std::string_view name,
                                                       Bitmap* result) {
   const std::span<const std::uint8_t> icon = system_icon_data(name);
   if (icon.empty()) {
-    return Failure(ErrorCode::NotFound, "no system icon of that name");
+    return failure(ErrorCode::not_found, "no system icon of that name");
   }
   return get_vector_icon(icon, result);
 }
 
-std::expected<void, Error> IconUtils::get_type_icon(const BMimeType& type,
+std::expected<void, Error> IconUtils::get_type_icon(const MimeType& type,
                                                     Bitmap* result) {
   // BNodeInfo::GetTrackerIcon() without preferred applications: the type's
   // icon, else the supertype's
-  if (type.GetIcon(result).has_value()) {
+  if (type.get_icon(result).has_value()) {
     return {};
   }
-  if (const auto super = type.GetSupertype(); super.has_value()) {
-    if (super->GetIcon(result).has_value()) {
+  if (const auto super = type.get_supertype(); super.has_value()) {
+    if (super->get_icon(result).has_value()) {
       return {};
     }
   }
-  return Failure(ErrorCode::NotFound,
+  return failure(ErrorCode::not_found,
                  "neither the type nor its supertype has an icon");
 }
 
 std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
                                                     Bitmap* result) {
-  const std::optional<std::filesystem::path> utf8 = detail::PathFromUtf8(path);
+  const std::optional<std::filesystem::path> utf8 =
+      ngui::details::path_from_utf8(path);
   if (!utf8.has_value()) {
-    return Failure(ErrorCode::NotFound,
+    return failure(ErrorCode::not_found,
                    "no such file (no UTF-8 the system can take)");
   }
   const std::filesystem::path& file = *utf8;
@@ -236,14 +238,14 @@ std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
   const std::filesystem::file_status link =
       std::filesystem::symlink_status(file, error);
   if (error || !std::filesystem::exists(link)) {
-    return Failure(ErrorCode::NotFound, "no such file");
+    return failure(ErrorCode::not_found, "no such file");
   }
   // Tracker shows a link with its target's icon
   const std::filesystem::file_status status =
       std::filesystem::status(file, error);
   if (std::filesystem::is_symlink(link) &&
       (error || !std::filesystem::exists(status))) {
-    return get_type_icon(BMimeType(kSymlinkMimeType), result);
+    return get_type_icon(MimeType(symlink_mime_type), result);
   }
   if (std::filesystem::is_directory(status)) {
     // the root of a file system is a volume
@@ -251,8 +253,8 @@ std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
         std::filesystem::absolute(file, error);
     const bool root = !error && absolute == absolute.root_path();
     return get_type_icon(
-        BMimeType(root ? std::string_view("application/x-vnd.Be-volume")
-                       : kDirectoryMimeType),
+        MimeType(root ? std::string_view("application/x-vnd.Be-volume")
+                      : directory_mime_type),
         result);
   }
   // a link's type by the name of what it leads to
@@ -264,8 +266,8 @@ std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
       name.assign(target.begin(), target.end());
     }
   }
-  const BMimeType type = BMimeType::GuessMimeType(name);
-  if (type == kFileMimeType && std::filesystem::is_regular_file(status)) {
+  const MimeType type = MimeType::guess_mime_type(name);
+  if (type == file_mime_type && std::filesystem::is_regular_file(status)) {
 #ifdef _WIN32
     std::u8string extension = file.extension().u8string();
     for (char8_t& c : extension) {
@@ -281,7 +283,7 @@ std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
         std::filesystem::perms::none;
 #endif
     if (runs) {
-      return get_type_icon(BMimeType(kAppMimeType), result);
+      return get_type_icon(MimeType(app_mime_type), result);
     }
   }
   return get_type_icon(type, result);
@@ -315,8 +317,9 @@ std::filesystem::path IconUtils::system_icon_directory() {
     }
   }
   if (const std::optional<std::string> variable =
-          detail::EnvironmentVariable("NGUI_ICON_DIR")) {
-    return detail::PathFromUtf8(*variable).value_or(std::filesystem::path());
+          ngui::details::environment_variable("NGUI_ICON_DIR")) {
+    return ngui::details::path_from_utf8(*variable).value_or(
+        std::filesystem::path());
   }
   return {};
 }

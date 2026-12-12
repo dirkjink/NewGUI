@@ -5,8 +5,8 @@
  */
 
 // The application's colors (module G6): Haiku's light and dark ui colors,
-// the colors of the system's choice (BColorScheme::System) and their change
-// while the application runs (kColorsUpdated, Haiku's B_COLORS_UPDATED); the
+// the colors of the system's choice (ColorScheme::system) and their change
+// while the application runs (colors_updated, Haiku's B_COLORS_UPDATED); the
 // UI colors of views, which follow them.
 
 #include <atomic>
@@ -71,18 +71,18 @@ TEST(ColorSchemeTest, TheDarkColorsAreHaikus) {
   EXPECT_FALSE(look::Palette::get_default().is_dark());
 }
 
-// A view that counts the kColorsUpdated it hears.
+// A view that counts the colors_updated it hears.
 class ColorView : public BView {
  public:
   ColorView(gfx::Rect frame, std::atomic<int>& updates)
       : BView(frame, "color view", kFollowAll, BViewFlag::WillDraw),
         fUpdates(updates) {}
 
-  void MessageReceived(BMessage* message) override {
-    if (message->what == kColorsUpdated) {
+  void message_received(Message* message) override {
+    if (message->what == colors_updated) {
       fUpdates++;
     }
-    BView::MessageReceived(message);
+    BView::message_received(message);
   }
 
  private:
@@ -95,14 +95,14 @@ class ColorView : public BView {
 class ColorApp {
  public:
   explicit ColorApp(extension::SystemColorScheme system)
-      : fApp("application/x-vnd.ngui-color-scheme-test") {
+      : app_("application/x-vnd.ngui-color-scheme-test") {
     text::TextSystem::set_default(&fText);
     HeadlessPlatform::Options options;
     options.color_scheme = system;
     auto owned = std::make_unique<HeadlessPlatform>(options);
     fPlatform = owned.get();
-    (void)fApp.UsePlatform(std::move(owned));
-    fDriver = std::make_unique<Driver>(fApp);
+    (void)app_.use_platform(std::move(owned));
+    fDriver = std::make_unique<Driver>(app_);
     auto window = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
                                             "Colors", BWindowLook::Titled);
     (void)window->UseBackend(std::make_unique<PixelBackend>());
@@ -119,13 +119,13 @@ class ColorApp {
         gfx::Rect{0, 50, 200, 100}, "text", gfx::Rect{0, 0, 200, 50});
     window->AddChild(std::move(text));
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
 
   ~ColorApp() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
     text::TextSystem::set_default(nullptr);
   }
@@ -148,10 +148,10 @@ class ColorApp {
  private:
   TestEnvironment fEnvironment;
   FixedTextSystem fText;
-  BApplication fApp;
+  Application app_;
   HeadlessPlatform* fPlatform = nullptr;
   std::unique_ptr<Driver> fDriver;
-  BMessenger fWindow;
+  Messenger fWindow;
   std::atomic<int> fUpdates = 0;
 };
 
@@ -161,7 +161,7 @@ TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
   // its parent's colors (AdoptParentColors()) and a text view with the
   // system's colors; the application's colors are set to Haiku's dark
   // ones (Palette::set_current()), then light again.
-  // Success criteria: The view hears kColorsUpdated each time; its
+  // Success criteria: The view hears colors_updated each time; its
   // background, the child's and the text view's follow: the panel color
   // darkened of the dark palette, then of the light one; the text view's
   // is the document background of each.
@@ -232,13 +232,13 @@ TEST(ColorSchemeTest, ALabelFollowsItsParentsColors) {
 
 TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
   // What is tested: An application on a headless system set to dark, with
-  // the colors of the system's choice (BColorScheme::System); the user
+  // the colors of the system's choice (ColorScheme::system); the user
   // switches the system to light (system_colors_changed); then the
-  // application asks for dark itself (BColorScheme::Dark), and the system
+  // application asks for dark itself (ColorScheme::dark), and the system
   // stays light.
   // Success criteria: The application starts in Haiku's dark colors; after
   // the switch it shows the light ones and its window's view heard
-  // kColorsUpdated; with BColorScheme::Dark it is dark again although the
+  // colors_updated; with ColorScheme::dark it is dark again although the
   // system is light.
   // Why it matters: By default NewGUI follows the user's light or dark
   // choice of the system, also while running; a program may still choose
@@ -246,7 +246,7 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
   //
   // Given
   ColorApp app(extension::SystemColorScheme::dark);
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
   (void)app.Drive().wait_for_idle();
   const look::Palette atStart = look::Palette::current();
 
@@ -260,7 +260,7 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
   (void)app.Drive().wait_for_idle();
   const look::Palette switched = look::Palette::current();
   const int updates = app.Updates();
-  BApplication::SetColorScheme(BColorScheme::Dark);
+  Application::set_color_scheme(ColorScheme::dark);
   const look::Palette chosen = look::Palette::current();
 
   // Then
@@ -304,10 +304,10 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
   // What is tested: An application on a headless system set to dark with
   // GNOME's blue accent, with the colors of the system's choice; the user
   // chooses a green accent (set_accent_color()), then none; then the
-  // application asks for Haiku's dark colors itself (BColorScheme::Dark).
+  // application asks for Haiku's dark colors itself (ColorScheme::dark).
   // Success criteria: It shows Haiku's dark colors with the blue accent,
   // then with the green one, then without an accent; with
-  // BColorScheme::Dark Haiku's dark colors without any accent.
+  // ColorScheme::dark Haiku's dark colors without any accent.
   // Why it matters: Following the system means its accent color too, also
   // when the user changes it; a program choosing its colors gets Haiku's
   // own.
@@ -315,7 +315,7 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
   // Given
   ColorApp app(extension::SystemColorScheme::dark);
   app.Platform().set_accent_color(Rgb(53, 132, 228));
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
   (void)app.Drive().wait_for_idle();
   const look::Palette blue = look::Palette::current();
   const auto waitFor = [&app](const look::Palette& expected) {
@@ -336,7 +336,7 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
   const look::Palette none = waitFor(look::Palette::dark());
   app.Platform().set_accent_color(Rgb(53, 132, 228));
   (void)waitFor(look::Palette::dark().with_accent(Rgb(53, 132, 228)));
-  BApplication::SetColorScheme(BColorScheme::Dark);
+  Application::set_color_scheme(ColorScheme::dark);
   const look::Palette chosen = look::Palette::current();
 
   // Then
@@ -375,7 +375,7 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   // system switches to light; the look "be" becomes current again.
   // Success criteria: With "colored" the application shows the look's dark
   // colors, which got the system's accent (the status bar blue), and the
-  // window heard kColorsUpdated; after the switch the look's light ones;
+  // window heard colors_updated; after the switch the look's light ones;
   // with "be" again Haiku's light colors with the accent
   // (Palette::with_accent()).
   // Why it matters: A look such as the macOS one brings its colors as it
@@ -388,7 +388,7 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
   app.Platform().set_accent_color(Rgb(53, 132, 228));
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
   (void)app.Drive().wait_for_idle();
   const int updatesBefore = app.Updates();
   const auto waitFor = [&app](const auto& expected) {
@@ -427,12 +427,12 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
 TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
   // What is tested: An application on a headless system set to dark with
   // GNOME's blue accent, with the colors of the system's choice;
-  // SetAccentColor(BAccentColor::Look) with the look "be", then with the
+  // set_accent_color(AccentColor::look) with the look "be", then with the
   // look "colored", which has colors of its own; then
-  // SetAccentColor(BAccentColor::System) again.
+  // set_accent_color(AccentColor::system) again.
   // Success criteria: With Look the application shows Haiku's dark colors
   // without the accent, and "colored" its dark colors without it (its
-  // status bar Haiku's); AccentColor() says Look; back with System the
+  // status bar Haiku's); accent_color() says Look; back with System the
   // look's colors take the blue accent again.
   // Why it matters: A look such as the macOS one brings measured accent
   // colors; an application may keep them instead of the desktop's, on
@@ -444,35 +444,35 @@ TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
   app.Platform().set_accent_color(Rgb(53, 132, 228));
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
   (void)app.Drive().wait_for_idle();
 
   // When
-  BApplication::SetAccentColor(BAccentColor::Look);
-  const BAccentColor chosen = BApplication::AccentColor();
+  Application::set_accent_color(AccentColor::look);
+  const AccentColor chosen = Application::accent_color();
   const look::Palette haiku = look::Palette::current();
   ASSERT_TRUE(
       look::LookRegistry::get_default().set_current("colored").has_value());
   const look::Palette own = look::Palette::current();
-  BApplication::SetAccentColor(BAccentColor::System);
+  Application::set_accent_color(AccentColor::system);
   const look::Palette accented = look::Palette::current();
   ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
 
   // Then
-  EXPECT_EQ(chosen, BAccentColor::Look);
+  EXPECT_EQ(chosen, AccentColor::look);
   EXPECT_EQ(haiku, look::Palette::dark());
   EXPECT_EQ(own.get(look::ColorRole::panel_background), Rgb(10, 20, 30));
   EXPECT_EQ(own.get(look::ColorRole::status_bar),
             look::Palette::dark().get(look::ColorRole::status_bar));
   EXPECT_EQ(accented.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
-  EXPECT_EQ(BApplication::AccentColor(), BAccentColor::System);
+  EXPECT_EQ(Application::accent_color(), AccentColor::system);
 }
 
 TEST(ColorSchemeTest, TheEnvironmentChoosesWhoseAccent) {
   // What is tested: An application started with NGUI_ACCENT_COLOR=look on
   // a headless system set to dark with GNOME's blue accent, with the
   // colors of the system's choice.
-  // Success criteria: AccentColor() is Look and the application shows
+  // Success criteria: accent_color() is Look and the application shows
   // Haiku's dark colors without the accent.
   // Why it matters: As the color scheme, the choice can be made without
   // changing the program, e.g. to see the look's own colors on a desktop
@@ -484,25 +484,25 @@ TEST(ColorSchemeTest, TheEnvironmentChoosesWhoseAccent) {
   app.Platform().set_accent_color(Rgb(53, 132, 228));
 
   // When
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
   (void)app.Drive().wait_for_idle();
-  const BAccentColor started = BApplication::AccentColor();
+  const AccentColor started = Application::accent_color();
   const look::Palette shown = look::Palette::current();
-  BApplication::SetAccentColor(BAccentColor::System);
+  Application::set_accent_color(AccentColor::system);
 
   // Then
-  EXPECT_EQ(started, BAccentColor::Look);
+  EXPECT_EQ(started, AccentColor::look);
   EXPECT_EQ(shown, look::Palette::dark());
 }
 
 TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   // What is tested: An application on a headless system set to dark with
-  //   GNOME's blue accent, following the system; SetAccentColor() with an
+  //   GNOME's blue accent, following the system; set_accent_color() with an
   //   orange of its own; then the system's accent becomes green; then the
-  //   application chooses Haiku's light colors (BColorScheme::Light); then
+  //   application chooses Haiku's light colors (ColorScheme::light); then
   //   the look "colored", which has colors of its own; then
-  //   SetAccentColor(BAccentColor::System) again.
-  // Success criteria: AccentColor() is Custom and CustomAccentColor() the
+  //   set_accent_color(AccentColor::system) again.
+  // Success criteria: accent_color() is Custom and custom_accent_color() the
   //   orange; Haiku's dark colors with the orange, also after the system's
   //   change; Haiku's light colors with the orange; the look's light colors
   //   with the orange (its status bar); back with System and Light no
@@ -518,30 +518,30 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
   app.Platform().set_accent_color(Rgb(53, 132, 228));
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
   (void)app.Drive().wait_for_idle();
   const gfx::Color orange = Rgb(255, 128, 0);
 
   // When
-  BApplication::SetAccentColor(orange);
-  const BAccentColor whose = BApplication::AccentColor();
-  const gfx::Color custom = BApplication::CustomAccentColor();
+  Application::set_accent_color(orange);
+  const AccentColor whose = Application::accent_color();
+  const gfx::Color custom = Application::custom_accent_color();
   const look::Palette own = look::Palette::current();
   app.Platform().set_accent_color(Rgb(46, 194, 126));
   (void)app.Drive().wait_for_idle();
   const look::Palette afterSystem = look::Palette::current();
-  BApplication::SetColorScheme(BColorScheme::Light);
+  Application::set_color_scheme(ColorScheme::light);
   const look::Palette light = look::Palette::current();
   ASSERT_TRUE(
       look::LookRegistry::get_default().set_current("colored").has_value());
   const look::Palette looks = look::Palette::current();
   ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
-  BApplication::SetAccentColor(BAccentColor::System);
+  Application::set_accent_color(AccentColor::system);
   const look::Palette system = look::Palette::current();
-  BApplication::SetColorScheme(BColorScheme::System);
+  Application::set_color_scheme(ColorScheme::system);
 
   // Then
-  EXPECT_EQ(whose, BAccentColor::Custom);
+  EXPECT_EQ(whose, AccentColor::custom);
   EXPECT_EQ(custom, orange);
   EXPECT_EQ(own, look::Palette::dark().with_accent(orange));
   EXPECT_EQ(afterSystem, look::Palette::dark().with_accent(orange));
@@ -554,45 +554,45 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
 TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
   // What is tested: An application started with NGUI_ACCENT_COLOR=#ff8000
   //   on a headless system set to dark with GNOME's blue accent, following
-  //   the system; and ParseHexColor()'s refusals, through NGUI_ACCENT_COLOR
+  //   the system; and parse_hex_color()'s refusals, through NGUI_ACCENT_COLOR
   //   set to "#ff80" and "#gg8000" in two more applications.
-  // Success criteria: AccentColor() is Custom, CustomAccentColor() 255,
+  // Success criteria: accent_color() is Custom, custom_accent_color() 255,
   //   128, 0, and Haiku's dark colors carry it; the malformed values leave
   //   the choice as it was (Look, set before).
   // Why it matters: As the other choices, an own accent color can be given
   //   without changing the program; a malformed value must not take effect.
   //
   // Given / When
-  BAccentColor fromColor;
+  AccentColor fromColor;
   gfx::Color color;
   look::Palette shown;
   {
     const ScopedEnvironment variable("NGUI_ACCENT_COLOR", "#ff8000");
     ColorApp app(extension::SystemColorScheme::dark);
     app.Platform().set_accent_color(Rgb(53, 132, 228));
-    BApplication::SetColorScheme(BColorScheme::System);
+    Application::set_color_scheme(ColorScheme::system);
     (void)app.Drive().wait_for_idle();
-    fromColor = BApplication::AccentColor();
-    color = BApplication::CustomAccentColor();
+    fromColor = Application::accent_color();
+    color = Application::custom_accent_color();
     shown = look::Palette::current();
-    BApplication::SetAccentColor(BAccentColor::System);
+    Application::set_accent_color(AccentColor::system);
   }
-  std::vector<BAccentColor> refused;
+  std::vector<AccentColor> refused;
   for (const char* malformed : {"#ff80", "#gg8000"}) {
     // set anew each time: the test environment resets it to System
-    BApplication::SetAccentColor(BAccentColor::Look);
+    Application::set_accent_color(AccentColor::look);
     const ScopedEnvironment variable("NGUI_ACCENT_COLOR", malformed);
     ColorApp app(extension::SystemColorScheme::dark);
-    refused.push_back(BApplication::AccentColor());
+    refused.push_back(Application::accent_color());
   }
-  BApplication::SetAccentColor(BAccentColor::System);
+  Application::set_accent_color(AccentColor::system);
 
   // Then
-  EXPECT_EQ(fromColor, BAccentColor::Custom);
+  EXPECT_EQ(fromColor, AccentColor::custom);
   EXPECT_EQ(color, Rgb(255, 128, 0));
   EXPECT_EQ(shown, look::Palette::dark().with_accent(Rgb(255, 128, 0)));
-  EXPECT_EQ(refused, (std::vector<BAccentColor>{BAccentColor::Look,
-                                                BAccentColor::Look}));
+  EXPECT_EQ(refused,
+            (std::vector<AccentColor>{AccentColor::look, AccentColor::look}));
 }
 
 }  // namespace

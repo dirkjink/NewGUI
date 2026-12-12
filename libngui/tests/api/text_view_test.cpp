@@ -38,10 +38,10 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kSetText = FourCharCode("STXT");
-constexpr std::uint32_t kHide = FourCharCode("HIDE");
-constexpr std::uint32_t kDeleteRange = FourCharCode("DELR");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t kSetText = four_char_code("STXT");
+constexpr std::uint32_t kHide = four_char_code("HIDE");
+constexpr std::uint32_t kDeleteRange = four_char_code("DELR");
 
 // A window with a text view of 200 × 100 at (10, 10), focused; its text
 // begins at (13, 11) in the window (insets 3 and 1). It answers kAsk with
@@ -53,48 +53,48 @@ class TextWindow : public BWindow {
   TextWindow() : BWindow({0, 0, 300, 200}, "text") {
     auto view = std::make_unique<widgets::TextView>(
         gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100});
-    fView = static_cast<widgets::TextView*>(AddChild(std::move(view)));
-    fView->MakeFocus(true);
+    view_ = static_cast<widgets::TextView*>(AddChild(std::move(view)));
+    view_->MakeFocus(true);
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kSetText) {
-      fView->set_text(message->GetString("text", ""));
+      view_->set_text(message->get_string("text", ""));
       return;
     }
     if (message->what == kHide) {
-      fView->hide_typing(message->GetBool("hide", true));
+      view_->hide_typing(message->get_bool("hide", true));
       return;
     }
     if (message->what == kDeleteRange) {
-      fView->erase(message->GetInt32("from", 0), message->GetInt32("to", 0));
+      view_->erase(message->get_int32("from", 0), message->get_int32("to", 0));
       return;
     }
-    if (message->what == kUndo) {
+    if (message->what == undo) {
       // as a menu item targeting the focus would
-      fView->MessageReceived(message);
+      view_->message_received(message);
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     std::int32_t start = 0;
     std::int32_t end = 0;
-    fView->get_selection(&start, &end);
-    (void)reply.AddString("text", fView->text());
-    (void)reply.AddInt32("start", start);
-    (void)reply.AddInt32("end", end);
-    (void)reply.AddInt32("lines", fView->count_lines());
-    (void)reply.AddBool("hidden", fView->is_typing_hidden());
-    (void)reply.AddFloat("top", fView->Bounds().y0);
-    (void)reply.AddInt32("popups", CountPopups());
-    (void)message->SendReply(reply);
+    view_->get_selection(&start, &end);
+    (void)reply.add_string("text", view_->text());
+    (void)reply.add_int32("start", start);
+    (void)reply.add_int32("end", end);
+    (void)reply.add_int32("lines", view_->count_lines());
+    (void)reply.add_bool("hidden", view_->is_typing_hidden());
+    (void)reply.add_float("top", view_->Bounds().y0);
+    (void)reply.add_int32("popups", CountPopups());
+    (void)message->send_reply(reply);
   }
 
  private:
-  widgets::TextView* fView = nullptr;
+  widgets::TextView* view_ = nullptr;
 };
 
 struct TextState {
@@ -113,24 +113,24 @@ class RunningText {
  public:
   RunningText() {
     text::TextSystem::set_default(&fText);
-    fWindow = *BLooper::Run(std::make_unique<TextWindow>());
-    BMessage activated(kWindowActivated);
-    (void)activated.AddBool("active", true);
-    EXPECT_TRUE(fWindow.SendMessage(activated).has_value());
+    fWindow = *Looper::run(std::make_unique<TextWindow>());
+    Message activated(window_activated);
+    (void)activated.add_bool("active", true);
+    EXPECT_TRUE(fWindow.send_message(activated).has_value());
   }
 
   ~RunningText() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
   void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
-    BMessage message(kKeyDown);
-    (void)message.AddString("bytes", bytes);
-    (void)message.AddInt32("modifiers",
-                           static_cast<std::int32_t>(modifiers.Raw()));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(key_down);
+    (void)message.add_string("bytes", bytes);
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void Type(std::string_view text) {
@@ -141,73 +141,73 @@ class RunningText {
 
   void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
              BModifierFlags modifiers = {}) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", buttons);
-    (void)message.AddInt32("modifiers",
-                           static_cast<std::int32_t>(modifiers.Raw()));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", buttons);
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void Click(gfx::Point where, BModifierFlags modifiers = {}) {
-    Mouse(kMouseDown, where, 1, modifiers);
-    Mouse(kMouseUp, where, 0, modifiers);
+    Mouse(mouse_down, where, 1, modifiers);
+    Mouse(mouse_up, where, 0, modifiers);
   }
 
-  void Send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(what)).has_value());
+  void send(std::uint32_t what) {
+    EXPECT_TRUE(fWindow.send_message(Message(what)).has_value());
   }
 
   void Compose(std::string_view text, bool confirmed = false) {
-    BMessage message(kInputMethodEvent);
+    Message message(input_method_event);
     if (text.empty() && !confirmed) {
-      (void)message.AddInt32("be:opcode", kInputMethodStopped);
+      (void)message.add_int32("be:opcode", input_method_stopped);
     } else {
-      (void)message.AddInt32("be:opcode", kInputMethodChanged);
-      (void)message.AddString("be:string", text);
-      (void)message.AddBool("be:confirmed", confirmed);
-      (void)message.AddInt32("be:selection", 0);
-      (void)message.AddInt32("be:selection",
-                             static_cast<std::int32_t>(text.size()));
+      (void)message.add_int32("be:opcode", input_method_changed);
+      (void)message.add_string("be:string", text);
+      (void)message.add_bool("be:confirmed", confirmed);
+      (void)message.add_int32("be:selection", 0);
+      (void)message.add_int32("be:selection",
+                              static_cast<std::int32_t>(text.size()));
     }
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void Hide(bool hide) {
-    BMessage message(kHide);
-    (void)message.AddBool("hide", hide);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(kHide);
+    (void)message.add_bool("hide", hide);
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void DeleteRange(std::int32_t from, std::int32_t to) {
-    BMessage message(kDeleteRange);
-    (void)message.AddInt32("from", from);
-    (void)message.AddInt32("to", to);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(kDeleteRange);
+    (void)message.add_int32("from", from);
+    (void)message.add_int32("to", to);
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   void SetText(std::string_view text) {
-    BMessage message(kSetText);
-    (void)message.AddString("text", text);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    Message message(kSetText);
+    (void)message.add_string("text", text);
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
   TextState Ask() {
-    BMessage reply;
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
-    return {std::string(reply.GetString("text", "?")),
-            reply.GetInt32("start", -1),
-            reply.GetInt32("end", -1),
-            reply.GetInt32("lines", 0),
-            reply.GetBool("hidden", false),
-            reply.GetFloat("top", -1),
-            reply.GetInt32("popups", -1)};
+    Message reply;
+    EXPECT_TRUE(fWindow.send_message(Message(kAsk), &reply).has_value());
+    EXPECT_TRUE(fWindow.send_message(Message(kAsk), &reply).has_value());
+    return {std::string(reply.get_string("text", "?")),
+            reply.get_int32("start", -1),
+            reply.get_int32("end", -1),
+            reply.get_int32("lines", 0),
+            reply.get_bool("hidden", false),
+            reply.get_float("top", -1),
+            reply.get_int32("popups", -1)};
   }
 
  private:
   test::FixedTextSystem fText;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 // The window point in the middle of the byte \a offset of line \a line
@@ -295,7 +295,7 @@ TEST(TextViewTest, TheMouseSelects) {
   //
   // Given
   ManualClock clock;
-  Clock::SetDefault(&clock);
+  Clock::set_default(&clock);
   {
     RunningText text;
     text.SetText("one two three\nfour");
@@ -313,30 +313,30 @@ TEST(TextViewTest, TheMouseSelects) {
     const TextState line = text.Ask();
     EXPECT_EQ(line.start, 0);
     EXPECT_EQ(line.end, 14);
-    clock.Advance(1s);
+    clock.advance(1s);
     text.Click(At(1));
     EXPECT_EQ(text.Ask().end, 1);
-    clock.Advance(1s);
+    clock.advance(1s);
     text.Click(At(2, 1), BModifier::Shift);
     const TextState extended = text.Ask();
     EXPECT_EQ(extended.start, 1);
     EXPECT_EQ(extended.end, 16);
-    clock.Advance(1s);
+    clock.advance(1s);
     // a click in the selection ends it (a press there and a move would
     // drag it)
     text.Click(At(1));
     const TextState collapsed = text.Ask();
-    clock.Advance(1s);
-    text.Mouse(kMouseDown, At(1), 1);
-    text.Mouse(kMouseMoved, At(10), 1);
-    text.Mouse(kMouseUp, At(10), 0);
+    clock.advance(1s);
+    text.Mouse(mouse_down, At(1), 1);
+    text.Mouse(mouse_moved, At(10), 1);
+    text.Mouse(mouse_up, At(10), 0);
     const TextState dragged = text.Ask();
     EXPECT_EQ(collapsed.start, 1);
     EXPECT_EQ(collapsed.end, 1);
     EXPECT_EQ(dragged.start, 1);
     EXPECT_EQ(dragged.end, 10);
   }
-  Clock::SetDefault(nullptr);
+  Clock::set_default(nullptr);
 }
 
 TEST(TextViewTest, LimitsWrappingAndGeometry) {
@@ -439,13 +439,13 @@ TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
 
 // The "text/plain" of the system clipboard.
 std::string ClipboardText() {
-  BClipboard& clipboard = BClipboard::System();
+  Clipboard& clipboard = Clipboard::system();
   std::string text;
-  if (clipboard.Lock()) {
-    if (auto data = clipboard.Data()->FindData("text/plain", BTypeCode::Mime)) {
+  if (clipboard.lock()) {
+    if (auto data = clipboard.data()->find_data("text/plain", TypeCode::mime)) {
       text.assign(reinterpret_cast<const char*>(data->data()), data->size());
     }
-    clipboard.Unlock();
+    clipboard.unlock();
   }
   return text;
 }
@@ -453,7 +453,7 @@ std::string ClipboardText() {
 TEST(TextViewTest, TheClipboardAndUndo) {
   // What is tested: In a focused text view: "Hello world" typed, "world"
   // selected with Shift+Left and copied (Command+C), the caret moved to
-  // the end, pasted (Command+V), undone and redone (kUndo); then all
+  // the end, pasted (Command+V), undone and redone (undo); then all
   // selected and cut (Command+X), undone; then "abc" typed, undone and
   // redone.
   // Success criteria: Command+C puts "world" on the system clipboard as
@@ -478,23 +478,23 @@ TEST(TextViewTest, TheClipboardAndUndo) {
   text.Key("\x1d");
   text.Key("v", BModifier::Command);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
-  text.Send(kUndo);
+  text.send(undo);
   const TextState undone = text.Ask();
   EXPECT_EQ(undone.text, "Hello world");
   EXPECT_EQ(undone.start, 11);
-  text.Send(kUndo);
+  text.send(undo);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
   text.Key("a", BModifier::Command);
   text.Key("x", BModifier::Command);
   EXPECT_EQ(text.Ask().text, "");
   EXPECT_EQ(ClipboardText(), "Hello worldworld");
-  text.Send(kUndo);
+  text.send(undo);
   EXPECT_EQ(text.Ask().text, "Hello worldworld");
   text.SetText("");
   text.Type("abc");
-  text.Send(kUndo);
+  text.send(undo);
   EXPECT_EQ(text.Ask().text, "");
-  text.Send(kUndo);
+  text.send(undo);
   EXPECT_EQ(text.Ask().text, "abc");
 }
 
@@ -514,7 +514,7 @@ TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
   //
   // Given
   ManualClock clock;
-  Clock::SetDefault(&clock);
+  Clock::set_default(&clock);
   {
     RunningText text;
     std::string lines;
@@ -525,24 +525,24 @@ TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
     const gfx::Point below{20, 110 + 30};
 
     // When
-    text.Mouse(kMouseDown, At(1), 1);
-    text.Mouse(kMouseMoved, below, 1);
+    text.Mouse(mouse_down, At(1), 1);
+    text.Mouse(mouse_moved, below, 1);
     const TextState moved = text.Ask();
-    clock.Advance(25ms);
+    clock.advance(25ms);
     const TextState once = text.Ask();
-    clock.Advance(25ms);
+    clock.advance(25ms);
     const TextState twice = text.Ask();
-    text.Mouse(kMouseUp, below, 0);
+    text.Mouse(mouse_up, below, 0);
     (void)text.Ask();
-    clock.Advance(100ms);
+    clock.advance(100ms);
     const TextState released = text.Ask();
     RunningText shortText;
     shortText.SetText("short");
-    shortText.Mouse(kMouseDown, At(1), 1);
-    shortText.Mouse(kMouseMoved, below, 1);
-    clock.Advance(100ms);
+    shortText.Mouse(mouse_down, At(1), 1);
+    shortText.Mouse(mouse_moved, below, 1);
+    clock.advance(100ms);
     const TextState fits = shortText.Ask();
-    shortText.Mouse(kMouseUp, below, 0);
+    shortText.Mouse(mouse_up, below, 0);
 
     // Then
     EXPECT_EQ(moved.top, 0);
@@ -555,7 +555,7 @@ TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
     EXPECT_EQ(released.end, twice.end);
     EXPECT_EQ(fits.top, 0);
   }
-  Clock::SetDefault(nullptr);
+  Clock::set_default(nullptr);
 }
 
 TEST(TextViewTest, TheContextMenuEdits) {
@@ -573,7 +573,7 @@ TEST(TextViewTest, TheContextMenuEdits) {
   //
   // Given
   ManualClock clock;
-  Clock::SetDefault(&clock);
+  Clock::set_default(&clock);
   {
     RunningText text;
     text.SetText("one two");
@@ -581,21 +581,21 @@ TEST(TextViewTest, TheContextMenuEdits) {
     text.Click(At(5));
 
     // When
-    text.Mouse(kMouseDown, At(5), 2);
-    text.Mouse(kMouseUp, At(5), 0);
+    text.Mouse(mouse_down, At(5), 2);
+    text.Mouse(mouse_up, At(5), 0);
     const TextState opened = text.Ask();
     text.Key(std::string(1, keys::kDownArrow));
     text.Key(std::string(1, keys::kEnter));
     const TextState cut = text.Ask();
     const std::string clipped = ClipboardText();
-    clock.Advance(1s);
-    text.Mouse(kMouseDown, At(2), 2);
-    text.Mouse(kMouseUp, At(2), 0);
+    clock.advance(1s);
+    text.Mouse(mouse_down, At(2), 2);
+    text.Mouse(mouse_up, At(2), 0);
     text.Key(std::string(1, keys::kEnter));
     const TextState undone = text.Ask();
-    clock.Advance(1s);
-    text.Mouse(kMouseDown, At(2), 2);
-    text.Mouse(kMouseUp, At(2), 0);
+    clock.advance(1s);
+    text.Mouse(mouse_down, At(2), 2);
+    text.Mouse(mouse_up, At(2), 0);
     const TextState again = text.Ask();
     text.Key(std::string(1, keys::kEscape));
     const TextState escaped = text.Ask();
@@ -612,7 +612,7 @@ TEST(TextViewTest, TheContextMenuEdits) {
     EXPECT_EQ(escaped.popups, 0);
     EXPECT_EQ(escaped.text, "one two");
   }
-  Clock::SetDefault(nullptr);
+  Clock::set_default(nullptr);
 }
 
 TEST(TextViewTest, AResizableTextFitsItsContainer) {
@@ -632,7 +632,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   test::TestEnvironment environment;
   test::FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-text-resizable-test");
+  Application app("application/x-vnd.ngui-text-resizable-test");
   test::Driver driver(app);
   auto owned = std::make_unique<BWindow>(gfx::Rect{0, 0, 300, 100}, "fit",
                                          BWindowLook::Titled);
@@ -644,7 +644,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   auto* textView =
       static_cast<widgets::TextView*>(boxView->AddChild(std::move(view)));
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   test::WindowRef ref = driver.window("fit");
   const auto set = [&](std::string_view content,
@@ -673,8 +673,8 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   const gfx::Rect right = set("abcdefghij", BHorizontalAlignment::Right);
   (void)ref.find("box").run([&](BView&) { textView->make_resizable(false); });
   const gfx::Rect fixed = set("abcdefghijkl");
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -691,7 +691,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
 
 TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
   // What is tested: With a ManualClock: "old" typed, then hide_typing(true)
-  // and kUndo; "ab cd\n" typed; a click into the third bullet and a second
+  // and undo; "ab cd\n" typed; a click into the third bullet and a second
   // click there; Command+C and Command+X with all of it selected; the down
   // arrow; then hide_typing(false).
   // Success criteria: Hiding deletes the text, and undo does not bring it
@@ -706,7 +706,7 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
   //
   // Given
   ManualClock clock;
-  Clock::SetDefault(&clock);
+  Clock::set_default(&clock);
   {
     RunningText text;
     text.Type("old");
@@ -716,13 +716,13 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     const TextState hidden = text.Ask();
     EXPECT_TRUE(hidden.hidden);
     EXPECT_EQ(hidden.text, "");
-    text.Send(kUndo);
+    text.send(undo);
     EXPECT_EQ(text.Ask().text, "");
     text.Type("ab cd\n");
     const TextState typed = text.Ask();
     EXPECT_EQ(typed.text, "ab cd\n");
     EXPECT_EQ(typed.lines, 1);
-    clock.Advance(1s);
+    clock.advance(1s);
     text.Click({13 + 21 * 2 + 3, 16});
     EXPECT_EQ(text.Ask().end, 2);
     text.Click({13 + 21 * 2 + 3, 16});
@@ -742,7 +742,7 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     EXPECT_EQ(shown.text, "ab cd\n");
     EXPECT_EQ(shown.lines, 2);
   }
-  Clock::SetDefault(nullptr);
+  Clock::set_default(nullptr);
 }
 
 TEST(TextViewTest, InputMethodsComposeInline) {
@@ -1027,7 +1027,7 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BClipboard clipboard("limits");
+  Clipboard clipboard("limits");
   widgets::TextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
   source.set_text("XYZ");
   source.select_all();
@@ -1095,8 +1095,8 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   const auto valueOf = [](std::string_view text) {
-    BMessage data;
-    (void)data.AddString("value", text);
+    Message data;
+    (void)data.add_string("value", text);
     return data;
   };
   widgets::TextView set({0, 0, 200, 50}, "set", {0, 0, 200, 50});
@@ -1219,23 +1219,23 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
   //
   // Given
   ManualClock clock;
-  Clock::SetDefault(&clock);
+  Clock::set_default(&clock);
   {
     RunningText text;
     text.SetText("one two three");
     text.Click(At(5));
     text.Click(At(5));
     const TextState selected = text.Ask();
-    clock.Advance(1s);
+    clock.advance(1s);
 
     // When
-    text.Mouse(kMouseDown, At(5), 1);
+    text.Mouse(mouse_down, At(5), 1);
     text.SetText("x");
     // the press handled (its ping runner made) before the clock goes on
     (void)text.Ask();
-    clock.Advance(25ms);
+    clock.advance(25ms);
     const TextState pinged = text.Ask();
-    text.Mouse(kMouseUp, At(5), 0);
+    text.Mouse(mouse_up, At(5), 0);
     const TextState released = text.Ask();
 
     // Then
@@ -1245,7 +1245,7 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
     EXPECT_EQ(pinged.top, 0);
     EXPECT_EQ(released.text, "x");
   }
-  Clock::SetDefault(nullptr);
+  Clock::set_default(nullptr);
 }
 
 // A look that fills a text view's selection with red.
@@ -1295,9 +1295,9 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
     view->SetViewColor(gfx::Color{1, 1, 1, 1});
     view->set_text("Hello");
     view->MakeFocus(true);
-    BMessage activated(kWindowActivated);
-    (void)activated.AddBool("active", true);
-    window.DispatchMessage(&activated, &window);
+    Message activated(window_activated);
+    (void)activated.add_bool("active", true);
+    window.dispatch_message(&activated, &window);
     view->select(0, 5);
     const gfx::extension::Caps caps;
     return gfx::dump_text(
@@ -1348,7 +1348,7 @@ TEST(TextViewTest, UndoingACutLaysTheTextOutOnce) {
   // Given
   LayoutCounter text;
   text::TextSystem::set_default(&text);
-  BClipboard clipboard("undo-layout");
+  Clipboard clipboard("undo-layout");
   widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
   view.set_stylable(true);
   view.set_text("Hello world");

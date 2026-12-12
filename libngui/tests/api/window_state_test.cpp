@@ -97,24 +97,24 @@ void OnWindow(Driver& driver, const char* title, Work work) {
 }
 
 // A shown window \a title of \a record, running.
-BMessenger ShowWindow(const char* title,
-                      const std::shared_ptr<StateRecord>& record,
-                      BWindowFeel feel = BWindowFeel::Normal) {
+Messenger ShowWindow(const char* title,
+                     const std::shared_ptr<StateRecord>& record,
+                     BWindowFeel feel = BWindowFeel::Normal) {
   auto window = std::make_unique<StateWindow>(gfx::Rect{100, 100, 300, 200},
                                               title, record, feel);
   window->Show();
-  return *BLooper::Run(std::move(window));
+  return *Looper::run(std::move(window));
 }
 
-void Quit(const BMessenger& window) {
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+void quit(const Messenger& window) {
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 }
 
 TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   // What is tested: Minimize(true) and Minimize(false) of a shown window;
-  // the user minimizing it (kMinimize from the window system), then
-  // Activate(); kMinimize false for a window that is not minimized;
+  // the user minimizing it (minimize from the window system), then
+  // Activate(); minimize false for a window that is not minimized;
   // Minimize() of a modal window and of a hidden one.
   // Success criteria: The window and its platform window are minimized
   // and back; the user's minimizing reaches the hook Minimize(true) once
@@ -127,10 +127,10 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-window-state-test");
+  Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const BMessenger window = ShowWindow("Doc", record);
+  const Messenger window = ShowWindow("Doc", record);
   (void)driver.wait_for_idle();
   HeadlessWindow* platformWindow = driver.window("Doc").platform_window();
   ASSERT_NE(platformWindow, nullptr);
@@ -154,8 +154,8 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     std::scoped_lock lock(record->lock);
     record->minimized.clear();
   }
-  BMessage user(kMinimize);
-  (void)user.AddBool("minimize", true);
+  Message user(minimize);
+  (void)user.add_bool("minimize", true);
   ASSERT_TRUE(platformWindow->send(user).has_value());
   (void)driver.wait_for_idle();
   OnWindow(driver, "Doc", [&](BWindow& doc) {
@@ -163,8 +163,8 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     doc.Activate();
     afterActivate = doc.IsMinimized();
   });
-  BMessage notMinimized(kMinimize);
-  (void)notMinimized.AddBool("minimize", false);
+  Message notMinimized(minimize);
+  (void)notMinimized.add_bool("minimize", false);
   ASSERT_TRUE(platformWindow->send(notMinimized).has_value());
   (void)driver.wait_for_idle();
   std::vector<bool> hooks;
@@ -172,8 +172,8 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     std::scoped_lock lock(record->lock);
     hooks = record->minimized;
   }
-  Quit(window);
-  const BMessenger modal = ShowWindow("Modal", record, BWindowFeel::ModalApp);
+  quit(window);
+  const Messenger modal = ShowWindow("Modal", record, BWindowFeel::ModalApp);
   (void)driver.wait_for_idle();
   bool modalMinimized = true;
   OnWindow(driver, "Modal", [&](BWindow& dialog) {
@@ -184,7 +184,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     dialog.Minimize(true);
     modalMinimized = modalMinimized || dialog.IsMinimized();
   });
-  Quit(modal);
+  quit(modal);
 
   // Then
   EXPECT_TRUE(minimized);
@@ -208,11 +208,11 @@ TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-window-state-test");
+  Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const BMessenger first = ShowWindow("First", record);
-  const BMessenger second = ShowWindow("Second", record);
+  const Messenger first = ShowWindow("First", record);
+  const Messenger second = ShowWindow("Second", record);
   (void)driver.wait_for_idle();
   const auto front = [&driver](const char* title) {
     bool isFront = false;
@@ -237,8 +237,8 @@ TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {
   OnWindow(driver, "Second", [](BWindow& window) { window.Hide(); });
   const bool firstHidden = front("First");
   const bool secondHidden = front("Second");
-  Quit(first);
-  Quit(second);
+  quit(first);
+  quit(second);
 
   // Then
   EXPECT_FALSE(firstAtStart);
@@ -262,10 +262,10 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-window-state-test");
+  Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const BMessenger window = ShowWindow("Doc", record);
+  const Messenger window = ShowWindow("Doc", record);
   (void)driver.wait_for_idle();
 
   // When
@@ -278,7 +278,7 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   }
   const std::vector<extension::DisplayInfo> displays =
       driver.platform().displays();
-  Quit(window);
+  quit(window);
 
   // Then
   ASSERT_EQ(screens.size(), 1u);
@@ -295,24 +295,24 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   // window behind itself and behind a looper that is no window.
   // Success criteria: The platform's stacking order and IsFront() follow:
   // Two, One, Three; then One, Three, Two. Itself and a looper are
-  // InvalidArgument, and the order stays.
+  // invalid_argument, and the order stays.
   // Why it matters: Haiku's code sends windows behind others (a palette
   // behind its document, Tracker's windows); the application's own
   // order (IsFront(), the target of drags) must agree with the screen.
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-window-state-test");
+  Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const BMessenger one = ShowWindow("One", record);
+  const Messenger one = ShowWindow("One", record);
   (void)driver.wait_for_idle();
-  const BMessenger two = ShowWindow("Two", record);
+  const Messenger two = ShowWindow("Two", record);
   (void)driver.wait_for_idle();
-  const BMessenger three = ShowWindow("Three", record);
+  const Messenger three = ShowWindow("Three", record);
   (void)driver.wait_for_idle();
-  auto looper = std::make_unique<BLooper>("not a window");
-  const BMessenger notWindow = *BLooper::Run(std::move(looper));
+  auto looper = std::make_unique<Looper>("not a window");
+  const Messenger notWindow = *Looper::run(std::move(looper));
   const auto order = [&driver] {
     std::string titles;
     for (const HeadlessWindow* window : driver.platform().stacking_order()) {
@@ -336,7 +336,7 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   const bool twoInFront = front("Two");
   std::expected<void, Error> behindAll;
   OnWindow(driver, "Two", [&](BWindow& window) {
-    behindAll = window.SendBehind(BMessenger());
+    behindAll = window.SendBehind(Messenger());
   });
   const std::string afterBehindAll = order();
   const bool oneInFront = front("One");
@@ -348,11 +348,11 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
     behindLooper = window.SendBehind(notWindow);
   });
   const std::string afterRefused = order();
-  (void)notWindow.SendMessage(kQuitRequested);
-  (void)notWindow.WaitForLooperQuit(5s);
-  Quit(one);
-  Quit(two);
-  Quit(three);
+  (void)notWindow.send_message(quit_requested);
+  (void)notWindow.wait_for_looper_quit(5s);
+  quit(one);
+  quit(two);
+  quit(three);
 
   // Then
   EXPECT_EQ(atStart, "Three Two One");
@@ -364,9 +364,9 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   EXPECT_TRUE(oneInFront);
   EXPECT_FALSE(twoStillInFront);
   ASSERT_FALSE(behindItself.has_value());
-  EXPECT_EQ(behindItself.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(behindItself.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(behindLooper.has_value());
-  EXPECT_EQ(behindLooper.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(behindLooper.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(afterRefused, "One Three Two");
 }
 
@@ -388,11 +388,11 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-window-state-test");
+  Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const BMessenger doc = ShowWindow("Doc", record);
-  const BMessenger palette =
+  const Messenger doc = ShowWindow("Doc", record);
+  const Messenger palette =
       ShowWindow("Palette", record, BWindowFeel::FloatingApp);
   (void)driver.wait_for_idle();
   HeadlessWindow* docWindow = driver.window("Doc").platform_window();
@@ -431,7 +431,7 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   (void)driver.wait_for_idle();
   OnWindow(driver, "Palette", [](BWindow& window) { window.Show(); });
   const bool shownWhileInactive = paletteWindow->is_shown();
-  const BMessenger all = ShowWindow("All", record, BWindowFeel::FloatingAll);
+  const Messenger all = ShowWindow("All", record, BWindowFeel::FloatingAll);
   (void)driver.wait_for_idle();
   const bool allShown = driver.window("All").platform_window()->is_shown();
   docWindow->activate();
@@ -440,9 +440,9 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   OnWindow(driver, "Palette",
            [](BWindow& window) { window.SetFeel(BWindowFeel::Normal); });
   const bool onTopAsNormal = paletteWindow->is_always_on_top();
-  Quit(all);
-  Quit(palette);
-  Quit(doc);
+  quit(all);
+  quit(palette);
+  quit(doc);
 
   // Then
   EXPECT_TRUE(floats);
@@ -461,12 +461,12 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
 // A click at (50, 50) into the window \a title, as the platform sends it.
 void ClickInto(Driver& driver, const char* title) {
   HeadlessWindow* window = driver.window(title).platform_window();
-  for (const std::uint32_t what : {kMouseDown, kMouseUp}) {
-    BMessage message(what);
-    (void)message.AddPoint("where", {50, 50});
-    (void)message.AddInt32("buttons", what == kMouseDown ? 1 : 0);
-    if (what == kMouseDown) {
-      (void)message.AddInt32("clicks", 1);
+  for (const std::uint32_t what : {mouse_down, mouse_up}) {
+    Message message(what);
+    (void)message.add_point("where", {50, 50});
+    (void)message.add_int32("buttons", what == mouse_down ? 1 : 0);
+    if (what == mouse_down) {
+      (void)message.add_int32("clicks", 1);
     }
     (void)window->send(message);
   }
@@ -481,21 +481,21 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   // Success criteria: The click into A does not reach it (the dialog takes
   // the input); B hears its click. A normal window has no subset, Dialog
   // cannot hold itself or a window of another feel than the normal one,
-  // and B is not in the subset: all InvalidArgument. ModalAll is modal and
+  // and B is not in the subset: all invalid_argument. ModalAll is modal and
   // above all windows.
   // Why it matters: Haiku's document dialogs (B_MODAL_SUBSET_WINDOW_FEEL)
   // block their document only, the application's other windows go on.
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-window-state-test");
+  Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const BMessenger a = ShowWindow("A", record);
-  const BMessenger b = ShowWindow("B", record);
-  const BMessenger palette =
+  const Messenger a = ShowWindow("A", record);
+  const Messenger b = ShowWindow("B", record);
+  const Messenger palette =
       ShowWindow("Palette", record, BWindowFeel::FloatingApp);
-  const BMessenger dialog =
+  const Messenger dialog =
       ShowWindow("Dialog", record, BWindowFeel::ModalSubset);
   (void)driver.wait_for_idle();
   std::expected<void, Error> added;
@@ -520,26 +520,26 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
     std::scoped_lock lock(record->lock);
     clicks = record->clicks;
   }
-  const BMessenger all = ShowWindow("All", record, BWindowFeel::ModalAll);
+  const Messenger all = ShowWindow("All", record, BWindowFeel::ModalAll);
   (void)driver.wait_for_idle();
   bool allModal = false;
   OnWindow(driver, "All",
            [&allModal](BWindow& window) { allModal = window.IsModal(); });
   const bool allOnTop =
       driver.window("All").platform_window()->is_always_on_top();
-  Quit(all);
-  Quit(dialog);
-  Quit(palette);
-  Quit(b);
-  Quit(a);
+  quit(all);
+  quit(dialog);
+  quit(palette);
+  quit(b);
+  quit(a);
 
   // Then
   ASSERT_TRUE(added.has_value()) << added.error().message;
   EXPECT_EQ(clicks, std::vector<std::string>{"B"});
-  EXPECT_EQ(normalSubset.error().code, ErrorCode::InvalidArgument);
-  EXPECT_EQ(itself.error().code, ErrorCode::InvalidArgument);
-  EXPECT_EQ(floatingMember.error().code, ErrorCode::InvalidArgument);
-  EXPECT_EQ(notIn.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(normalSubset.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(itself.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(floatingMember.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(notIn.error().code, ErrorCode::invalid_argument);
   EXPECT_TRUE(allModal);
   EXPECT_TRUE(allOnTop);
 }
@@ -556,12 +556,12 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-window-state-test");
+  Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const BMessenger a = ShowWindow("A", record);
-  const BMessenger b = ShowWindow("B", record);
-  const BMessenger tools =
+  const Messenger a = ShowWindow("A", record);
+  const Messenger b = ShowWindow("B", record);
+  const Messenger tools =
       ShowWindow("Tools", record, BWindowFeel::FloatingSubset);
   (void)driver.wait_for_idle();
   HeadlessWindow* toolsWindow = driver.window("Tools").platform_window();
@@ -587,9 +587,9 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
            [&a](BWindow& window) { (void)window.RemoveFromSubset(a); });
   const bool outOfSubset = toolsWindow->is_shown();
   const bool onTop = toolsWindow->is_always_on_top();
-  Quit(tools);
-  Quit(b);
-  Quit(a);
+  quit(tools);
+  quit(b);
+  quit(a);
 
   // Then
   EXPECT_TRUE(withA);
@@ -614,10 +614,10 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.ngui-window-state-test");
+  Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const BMessenger a = ShowWindow("A", record);
+  const Messenger a = ShowWindow("A", record);
   (void)driver.wait_for_idle();
   OnWindow(driver, "A", [&record](BWindow& window) {
     (void)window.OpenPopup(
@@ -632,12 +632,12 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   }
   ASSERT_NE(popup, nullptr);
   const auto clickPopup = [&] {
-    for (const std::uint32_t what : {kMouseDown, kMouseUp}) {
-      BMessage message(what);
-      (void)message.AddPoint("where", {10, 10});
-      (void)message.AddInt32("buttons", what == kMouseDown ? 1 : 0);
-      if (what == kMouseDown) {
-        (void)message.AddInt32("clicks", 1);
+    for (const std::uint32_t what : {mouse_down, mouse_up}) {
+      Message message(what);
+      (void)message.add_point("where", {10, 10});
+      (void)message.add_int32("buttons", what == mouse_down ? 1 : 0);
+      if (what == mouse_down) {
+        (void)message.add_int32("clicks", 1);
       }
       (void)popup->send(message);
     }
@@ -646,7 +646,7 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
 
   // When
   clickPopup();
-  const BMessenger dialog = ShowWindow("Dialog", record, BWindowFeel::ModalApp);
+  const Messenger dialog = ShowWindow("Dialog", record, BWindowFeel::ModalApp);
   (void)driver.wait_for_idle();
   clickPopup();
   std::vector<std::string> clicks;
@@ -654,8 +654,8 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
     std::scoped_lock lock(record->lock);
     clicks = record->clicks;
   }
-  Quit(dialog);
-  Quit(a);
+  quit(dialog);
+  quit(a);
 
   // Then
   EXPECT_EQ(clicks, std::vector<std::string>{"A"});

@@ -19,94 +19,94 @@ namespace ngui {
 
 /*! A property a handler understands in scripting messages (Haiku's
     property_info, specification 20.7). */
-struct BPropertyInfoEntry {
+struct PropertyInfoEntry {
   std::string_view name; /*!< The property, e.g. "Value". */
   std::vector<std::uint32_t> commands;
-  /*!< kGetProperty, kSetProperty …; empty: any command,
+  /*!< get_property, set_property …; empty: any command,
        but only for a specifier that is not the last one,
        which leads on to another handler (e.g. "View"). */
   std::vector<std::uint32_t> specifiers;
   /*!< The specifier forms it takes; empty: any. */
   std::string_view usage; /*!< What it is, for humans (hey's help). */
-  std::uint32_t extraData = 0;
+  std::uint32_t extra_data = 0;
   /*!< A value of the handler's, e.g. for a switch. */
-  std::vector<BTypeCode> types; /*!< The types of its values. */
+  std::vector<TypeCode> types; /*!< The types of its values. */
 };
 
-/*! What a BPropertyValue names (Haiku's value_kind). */
-enum class BPropertyValueKind : std::uint8_t {
-  Command, /*!< B_COMMAND_KIND: a command, e.g. kGetProperty. */
-  TypeCode /*!< B_TYPE_CODE_KIND: a type code. */
+/*! What a PropertyValue names (Haiku's value_kind). */
+enum class PropertyValueKind : std::uint8_t {
+  command,  /*!< B_COMMAND_KIND: a command, e.g. get_property. */
+  type_code /*!< B_TYPE_CODE_KIND: a type code. */
 };
 
 /*! A named value of a handler's scripting suite (Haiku's value_info): a
     command or type it understands besides its properties, for humans (hey's
     help). */
-struct BPropertyValue {
+struct PropertyValue {
   std::string_view name;   /*!< E.g. "Invoke". */
   std::uint32_t value = 0; /*!< The command or type code. */
-  BPropertyValueKind kind = BPropertyValueKind::Command;
+  PropertyValueKind kind = PropertyValueKind::command;
   /*!< What \a value is. */
   std::string_view usage; /*!< What it does. */
-  std::uint32_t extraData = 0;
+  std::uint32_t extra_data = 0;
   /*!< A value of the handler's. */
 };
 
 /*! A table of properties (Haiku's BPropertyInfo): what a handler
-    understands, for ResolveSpecifier() to match and GetSupportedSuites() to
+    understands, for resolve_specifier() to match and get_supported_suites() to
     report. */
-class NGUI_EXPORT BPropertyInfo {
+class NGUI_EXPORT PropertyInfo {
  public:
-  explicit BPropertyInfo(std::span<const BPropertyInfoEntry> properties,
-                         std::span<const BPropertyValue> values = {});
+  explicit PropertyInfo(std::span<const PropertyInfoEntry> properties,
+                        std::span<const PropertyValue> values = {});
   /*!< Over \a properties and \a values, which must
        outlive it. */
 
-  std::int32_t FindMatch(const BMessage& message, std::int32_t index,
-                         std::uint32_t form, std::string_view property,
-                         std::uint32_t* extraData = nullptr) const;
+  std::int32_t find_match(const Message& message, std::int32_t index,
+                          std::uint32_t form, std::string_view property,
+                          std::uint32_t* extra_data = nullptr) const;
   /*!< The first entry for \a property whose commands take
        message's `what` (or that has none, if \a index is not
        0, the last specifier) and whose specifiers take
        \a form; its extraData into \a extraData. -1 if none
        matches. */
-  std::span<const BPropertyInfoEntry> Properties() const;
+  std::span<const PropertyInfoEntry> properties() const;
   /*!< The table. */
-  std::int32_t CountProperties() const;
+  std::int32_t count_properties() const;
   /*!< Its entries (Haiku's CountProperties()). */
-  std::span<const BPropertyValue> Values() const;
+  std::span<const PropertyValue> values() const;
   /*!< The named values (Haiku's Values()). */
-  std::int32_t CountValues() const;
+  std::int32_t count_values() const;
   /*!< How many there are (Haiku's CountValues()). */
-  BMessage ToMessage() const;
+  Message to_message() const;
   /*!< The table as a message, one message "property" per
        entry with "name", "commands", "specifiers", "usage"
        and "types", and one message "value" per named value
        with "name", "value", "kind" (0 command, 1 type
        code), "usage" and "extra"; what
-       kGetSupportedSuites replies in "messages" (Haiku
-       flattens the BPropertyInfo). */
+       get_supported_suites replies in "messages" (Haiku
+       flattens the PropertyInfo). */
 
  private:
-  std::span<const BPropertyInfoEntry> fProperties;
-  std::span<const BPropertyValue> fValues;
+  std::span<const PropertyInfoEntry> properties_;
+  std::span<const PropertyValue> values_;
 };
 
 /*! The int32 "error" of a scripting reply: 0 for success, otherwise the
     error's code plus 1 (Haiku: a status_t). */
 NGUI_EXPORT
-std::int32_t ScriptingStatus(const std::expected<void, Error>& result);
+std::int32_t scripting_status(const std::expected<void, Error>& result);
 
 /*! What a scripting reply says: success, or the error of its "error" and
-    "message" fields; a kMessageNotUnderstood without them is
-    BadScriptSyntax. */
+    "message" fields; a message_not_understood without them is
+    bad_script_syntax. */
 NGUI_EXPORT
-std::expected<void, Error> ScriptingResult(const BMessage& reply);
+std::expected<void, Error> scripting_result(const Message& reply);
 
 /*! Answers the scripting message \a message with \a error: a
-    kMessageNotUnderstood with "error" and "message"
+    message_not_understood with "error" and "message"
     (Haiku's B_MESSAGE_NOT_UNDERSTOOD with B_BAD_SCRIPT_SYNTAX). */
 NGUI_EXPORT
-void ReplyScriptingError(BMessage& message, const Error& error);
+void reply_scripting_error(Message& message, const Error& error);
 
 }  // namespace ngui

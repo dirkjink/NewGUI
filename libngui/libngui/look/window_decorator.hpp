@@ -26,7 +26,7 @@
 namespace ngui::look {
 
 /*! The frame of a window that NewGUI draws instead of the window system
-    (BWindowFrames::Look, specification 18.9, ADR-106): its title bar,
+    (WindowFrames::look, specification 18.9, ADR-106): its title bar,
     buttons and borders.
 
     A look supplies it with ControlLook::create_window_decorator(). The window

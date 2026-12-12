@@ -149,7 +149,7 @@ std::expected<void, Error> details::cups_print(const std::string& library,
                                                std::int32_t copies) {
   const Cups* cups = load_cups(library);
   if (cups == nullptr) {
-    return Failure(ErrorCode::NotSupported, "CUPS is not installed");
+    return failure(ErrorCode::not_supported, "CUPS is not installed");
   }
   const std::string name(printer.substr(0, printer.find('/')));
   const std::string job_title(title);
@@ -163,7 +163,7 @@ std::expected<void, Error> details::cups_print(const std::string& library,
                                    option_count, options);
   cups->free_options(option_count, options);
   if (job <= 0) {
-    return Failure(ErrorCode::IoError, last_error(*cups));
+    return failure(ErrorCode::io_error, last_error(*cups));
   }
 
   bool sent =
@@ -182,7 +182,7 @@ std::expected<void, Error> details::cups_print(const std::string& library,
   if (!sent || status > ipp_status_ok_last) {
     const std::string error = last_error(*cups);
     (void)cups->cancel_job(name.c_str(), job);
-    return Failure(ErrorCode::IoError, error);
+    return failure(ErrorCode::io_error, error);
   }
   return {};
 }
@@ -193,7 +193,7 @@ std::expected<void, Error> details::gdi_print(
     std::string_view /* printer*/, std::string_view /* title*/,
     std::span<const PrintPage> /* pages*/, const PrintSettings& /* settings*/,
     const details::PageRasterizer& /* raster*/) {
-  return Failure(ErrorCode::NotSupported, "GDI is Windows only");
+  return failure(ErrorCode::not_supported, "GDI is Windows only");
 }
 
 std::int32_t details::gdi_resolution(std::string_view /* printer*/) {

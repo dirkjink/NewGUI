@@ -13,15 +13,15 @@ namespace ngui {
 
 namespace {
 
-std::atomic<Clock*> sDefault = nullptr;
+std::atomic<Clock*> default_text_system = nullptr;
 
 // The latest time the steady clock can wait for.
-constexpr Clock::Time kLatest = std::chrono::duration_cast<Clock::Time>(
+constexpr Clock::Time latest = std::chrono::duration_cast<Clock::Time>(
     std::chrono::steady_clock::duration::max());
 
 // Removes the timer \a id from \a timers; whether it was there.
 template <typename Timers>
-bool Erase(Timers& timers, Clock::TimerId id) {
+bool erase(Timers& timers, Clock::TimerId id) {
   const auto found = std::find_if(
       timers.begin(), timers.end(),
       [id](const auto& entry) { return entry.second.first == id; });
@@ -34,128 +34,128 @@ bool Erase(Timers& timers, Clock::TimerId id) {
 
 }  // namespace
 
-Clock& Clock::Default() {
-  Clock* clock = sDefault.load();
-  return clock != nullptr ? *clock : SystemClock::Instance();
+Clock& Clock::get_default() {
+  Clock* clock = default_text_system.load();
+  return clock != nullptr ? *clock : SystemClock::instance();
 }
 
-void Clock::SetDefault(Clock* clock) { sDefault.store(clock); }
+void Clock::set_default(Clock* clock) { default_text_system.store(clock); }
 
-SystemClock::SystemClock() : fThread([this] { _Run(); }) {}
+SystemClock::SystemClock() : thread_([this] { run(); }) {}
 
 SystemClock::~SystemClock() {
   {
-    std::scoped_lock lock(fLock);
-    fStopping = true;
-    fTimers.clear();
+    std::scoped_lock lock(lock_);
+    stopping_ = true;
+    timers_.clear();
   }
-  fChanged.notify_all();
-  fThread.join();
+  changed_.notify_all();
+  thread_.join();
 }
 
-SystemClock& SystemClock::Instance() {
+SystemClock& SystemClock::instance() {
   static SystemClock clock;
   return clock;
 }
 
-Clock::Time SystemClock::Now() const {
+Clock::Time SystemClock::now() const {
   return std::chrono::duration_cast<Time>(
       std::chrono::steady_clock::now().time_since_epoch());
 }
 
-Clock::TimerId SystemClock::Schedule(Time when, std::function<void()> action) {
+Clock::TimerId SystemClock::schedule(Time when, std::function<void()> action) {
   TimerId id;
   {
-    std::scoped_lock lock(fLock);
-    id = fNextId++;
-    fTimers.emplace(when, std::make_pair(id, std::move(action)));
+    std::scoped_lock lock(lock_);
+    id = next_id_++;
+    timers_.emplace(when, std::make_pair(id, std::move(action)));
   }
-  fChanged.notify_all();
+  changed_.notify_all();
   return id;
 }
 
-bool SystemClock::Cancel(TimerId timer) {
-  std::scoped_lock lock(fLock);
-  return Erase(fTimers, timer);
+bool SystemClock::cancel(TimerId timer) {
+  std::scoped_lock lock(lock_);
+  return erase(timers_, timer);
 }
 
-std::optional<Clock::Time> SystemClock::NextTimer() const {
-  std::scoped_lock lock(fLock);
-  if (fTimers.empty()) {
+std::optional<Clock::Time> SystemClock::next_timer() const {
+  std::scoped_lock lock(lock_);
+  if (timers_.empty()) {
     return std::nullopt;
   }
-  return fTimers.begin()->first;
+  return timers_.begin()->first;
 }
 
-void SystemClock::_Run() {
-  std::unique_lock lock(fLock);
-  while (!fStopping) {
-    if (fTimers.empty()) {
-      fChanged.wait(lock);
+void SystemClock::run() {
+  std::unique_lock lock(lock_);
+  while (!stopping_) {
+    if (timers_.empty()) {
+      changed_.wait(lock);
       continue;
     }
-    const Time due = fTimers.begin()->first;
+    const Time due = timers_.begin()->first;
     // A due time beyond the steady clock's range never comes; the wait
     // ends only for a new timer or the end of the clock.
-    if (due >= kLatest) {
-      fChanged.wait(lock);
+    if (due >= latest) {
+      changed_.wait(lock);
       continue;
     }
-    if (due > Now()) {
-      fChanged.wait_until(
+    if (due > now()) {
+      changed_.wait_until(
           lock,
           std::chrono::steady_clock::time_point(
               std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                   due)));
       continue;
     }
-    std::function<void()> action = std::move(fTimers.begin()->second.second);
-    fTimers.erase(fTimers.begin());
+    std::function<void()> action = std::move(timers_.begin()->second.second);
+    timers_.erase(timers_.begin());
     lock.unlock();
     action();
     lock.lock();
   }
 }
 
-ManualClock::ManualClock(Time start) : fNow(start) {}
+ManualClock::ManualClock(Time start) : now_(start) {}
 
-Clock::Time ManualClock::Now() const {
-  std::scoped_lock lock(fLock);
-  return fNow;
+Clock::Time ManualClock::now() const {
+  std::scoped_lock lock(lock_);
+  return now_;
 }
 
-Clock::TimerId ManualClock::Schedule(Time when, std::function<void()> action) {
-  std::scoped_lock lock(fLock);
-  const TimerId id = fNextId++;
-  fTimers.emplace(when, std::make_pair(id, std::move(action)));
+Clock::TimerId ManualClock::schedule(Time when, std::function<void()> action) {
+  std::scoped_lock lock(lock_);
+  const TimerId id = next_id_++;
+  timers_.emplace(when, std::make_pair(id, std::move(action)));
   return id;
 }
 
-bool ManualClock::Cancel(TimerId timer) {
-  std::scoped_lock lock(fLock);
-  return Erase(fTimers, timer);
+bool ManualClock::cancel(TimerId timer) {
+  std::scoped_lock lock(lock_);
+  return erase(timers_, timer);
 }
 
-std::optional<Clock::Time> ManualClock::NextTimer() const {
-  std::scoped_lock lock(fLock);
-  if (fTimers.empty()) {
+std::optional<Clock::Time> ManualClock::next_timer() const {
+  std::scoped_lock lock(lock_);
+  if (timers_.empty()) {
     return std::nullopt;
   }
-  return fTimers.begin()->first;
+  return timers_.begin()->first;
 }
 
-void ManualClock::Advance(Time duration) {
-  std::unique_lock lock(fLock);
-  const Time end = fNow + std::max(duration, Time::zero());
-  while (!fTimers.empty() && fTimers.begin()->first <= end) {
-    fNow = std::max(fNow, fTimers.begin()->first);
-    std::function<void()> action = std::move(fTimers.begin()->second.second);
-    fTimers.erase(fTimers.begin());
+void ManualClock::advance(Time duration) {
+  std::unique_lock lock(lock_);
+  const Time end = now_ + std::max(duration, Time::zero());
+  while (!timers_.empty() && timers_.begin()->first <= end) {
+    now_ = std::max(now_, timers_.begin()->first);
+    std::function<void()> action = std::move(timers_.begin()->second.second);
+    timers_.erase(timers_.begin());
     lock.unlock();
     action();
     lock.lock();
   }
-  fNow = end;
+  now_ = end;
 }
 
 }  // namespace ngui

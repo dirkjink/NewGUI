@@ -33,7 +33,7 @@ namespace ngui::widgets {
 
 RadioButton::RadioButton(gfx::Rect frame, std::string_view name,
                          std::string_view label,
-                         std::unique_ptr<BMessage> message,
+                         std::unique_ptr<Message> message,
                          BResizingMode resizing_mode, BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode,
               flags | BViewFlag::FrameEvents) {
@@ -46,12 +46,12 @@ RadioButton::RadioButton(gfx::Rect frame, std::string_view name,
 }
 
 RadioButton::RadioButton(std::string_view name, std::string_view label,
-                         std::unique_ptr<BMessage> message, BViewFlags flags)
+                         std::unique_ptr<Message> message, BViewFlags flags)
     : Control(name, label, std::move(message), flags | BViewFlag::FrameEvents) {
 }
 
 RadioButton::RadioButton(std::string_view label,
-                         std::unique_ptr<BMessage> message)
+                         std::unique_ptr<Message> message)
     : Control("", label, std::move(message),
               BViewFlag::WillDraw | BViewFlag::Navigable |
                   BViewFlag::FrameEvents) {}
@@ -109,7 +109,7 @@ void RadioButton::KeyDown(std::string_view bytes) {
     // but we don't allow setting the control to "off", only "on"
     if (is_enabled() && !value()) {
       set_value(control_on);
-      (void)Invoke();
+      (void)invoke();
     }
   } else {
     Control::KeyDown(bytes);
@@ -195,7 +195,7 @@ void RadioButton::MouseUp(gfx::Point where) {
     outlined_ = false;
     if (value() != control_on) {
       set_value(control_on);
-      (void)Invoke();
+      (void)invoke();
     }
   }
   Invalidate();
@@ -204,7 +204,7 @@ void RadioButton::MouseUp(gfx::Point where) {
 }
 
 void RadioButton::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                             const BMessage* /* dragMessage*/) {
+                             const Message* /* dragMessage*/) {
   if (!is_tracking()) {
     return;
   }

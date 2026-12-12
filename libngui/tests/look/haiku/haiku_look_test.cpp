@@ -192,10 +192,10 @@ TEST(HaikuLookTest, EveryMethodDraws) {
       const gfx::DisplayListRef list = drawing.Finish();
 
       // Then
-      EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.Raw();
+      EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.raw();
       EXPECT_TRUE(std::isfinite(rect.x0) && std::isfinite(rect.y0) &&
                   std::isfinite(rect.x1) && std::isfinite(rect.y1))
-          << call.name << " flags " << state.Raw();
+          << call.name << " flags " << state.raw();
     }
   }
 }
@@ -222,7 +222,7 @@ TEST(HaikuLookTest, SliderBarColorDarkensThePanel) {
 }
 
 TEST(HaikuLookTest, TheSettingChoosesTheLookAtStart) {
-  // What is tested: A BApplication made with NGUI_CONTROL_LOOK set to
+  // What is tested: A Application made with NGUI_CONTROL_LOOK set to
   // "haiku", then to a look that does not exist, then unset.
   // Success criteria: "haiku" becomes current; an unknown look falls back
   // to "be"; without the variable the current look stays as it is.
@@ -239,17 +239,17 @@ TEST(HaikuLookTest, TheSettingChoosesTheLookAtStart) {
   // When
   {
     const test::ScopedEnvironment variable("NGUI_CONTROL_LOOK", "haiku");
-    const BApplication app("application/x-vnd.ngui-haiku-look-test");
+    const Application app("application/x-vnd.ngui-haiku-look-test");
     chosen = std::string(registry.current()->info().id);
   }
   {
     const test::ScopedEnvironment variable("NGUI_CONTROL_LOOK", "nonexistent");
-    const BApplication app("application/x-vnd.ngui-haiku-look-test");
+    const Application app("application/x-vnd.ngui-haiku-look-test");
     unknown = std::string(registry.current()->info().id);
   }
   ASSERT_TRUE(registry.set_current("haiku").has_value());
   {
-    const BApplication app("application/x-vnd.ngui-haiku-look-test");
+    const Application app("application/x-vnd.ngui-haiku-look-test");
     kept = std::string(registry.current()->info().id);
   }
   ASSERT_TRUE(registry.set_current("be").has_value());

@@ -88,7 +88,7 @@ class RowsLook : public StubLook {
                      const gfx::Color&, look::ControlStateFlags flags,
                      look::ListKind kind) const override {
     gRows.push_back({row, flags, kind});
-    if (flags.Has(look::ControlState::activated)) {
+    if (flags.has(look::ControlState::activated)) {
       context.canvas.fill_rrect({row, gfx::Radii::uniform(3)},
                                 {.color = {0, 0, 1, 1}});
     }
@@ -97,8 +97,8 @@ class RowsLook : public StubLook {
   gfx::Color list_row_text_color(const look::Palette& palette,
                                  look::ControlStateFlags flags) const override {
     gTextColors.push_back(flags);
-    if (flags.Has(look::ControlState::activated) &&
-        flags.Has(look::ControlState::focused)) {
+    if (flags.has(look::ControlState::activated) &&
+        flags.has(look::ControlState::focused)) {
       return kFocusedText;
     }
     return palette.get(look::ColorRole::list_item_text);
@@ -261,7 +261,7 @@ class FaceColumn : public widgets::StringColumn {
   void draw_title(BView* owner, look::DrawContext& context, gfx::Rect rect,
                   const gfx::Color& textColor) override {
     bold = context.font != nullptr &&
-           context.font->face().Has(text::FontFace::bold);
+           context.font->face().has(text::FontFace::bold);
     widgets::StringColumn::draw_title(owner, context, rect, textColor);
   }
 
@@ -286,9 +286,9 @@ void UseRowsLook(BWindow& window) {
 
 // \a window activated, as the platform tells it.
 void Activate(BWindow& window) {
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
 }
 
 // \a view recorded anew, as a dump.
@@ -342,18 +342,18 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   ASSERT_EQ(rows.size(), 3u);
   EXPECT_EQ(rows[1].kind, look::ListKind::list);
   EXPECT_EQ(rows[1].rect, bRow);
-  EXPECT_TRUE(rows[1].flags.Has(look::ControlState::activated));
-  EXPECT_FALSE(rows[0].flags.Has(look::ControlState::activated));
-  EXPECT_FALSE(rows[1].flags.Has(look::ControlState::focused));
+  EXPECT_TRUE(rows[1].flags.has(look::ControlState::activated));
+  EXPECT_FALSE(rows[0].flags.has(look::ControlState::activated));
+  EXPECT_FALSE(rows[1].flags.has(look::ControlState::focused));
   ASSERT_EQ(colors.size(), 3u);
-  EXPECT_TRUE(colors[1].Has(look::ControlState::activated));
+  EXPECT_TRUE(colors[1].has(look::ControlState::activated));
   EXPECT_EQ(unfocused.find(std::format("FillRect rect=[{} {} {} {}]", bRow.x0,
                                        bRow.y0, bRow.x1, bRow.y1)),
             std::string::npos)
       << unfocused;
   ASSERT_EQ(gRows.size(), 3u);
-  EXPECT_TRUE(gRows[1].flags.Has(look::ControlState::focused));
-  EXPECT_TRUE(gRows[0].flags.Has(look::ControlState::focused));
+  EXPECT_TRUE(gRows[1].flags.has(look::ControlState::focused));
+  EXPECT_TRUE(gRows[0].flags.has(look::ControlState::focused));
   EXPECT_NE(focused.find("color=(1 0 0 1)"), std::string::npos) << focused;
   EXPECT_EQ(unfocused.find("color=(1 0 0 1)"), std::string::npos) << unfocused;
 
@@ -619,7 +619,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   EXPECT_EQ(gLatches[0].rect, list->latch_rect(list->item_frame(0), 0));
   ASSERT_EQ(gRows.size(), 3u);
   EXPECT_EQ(gRows[1].kind, look::ListKind::outline);
-  EXPECT_TRUE(gRows[1].flags.Has(look::ControlState::activated));
+  EXPECT_TRUE(gRows[1].flags.has(look::ControlState::activated));
   EXPECT_EQ(gRows[1].rect.x0, 0);
   EXPECT_EQ(gRows[1].rect.x1, 200);
 
@@ -676,15 +676,15 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   // Then
   ASSERT_EQ(rows.size(), 2u);
   EXPECT_EQ(rows[1].kind, look::ListKind::columns);
-  EXPECT_FALSE(rows[0].flags.Has(look::ControlState::activated));
-  EXPECT_TRUE(rows[1].flags.Has(look::ControlState::activated));
-  EXPECT_FALSE(rows[1].flags.Has(look::ControlState::focused));
+  EXPECT_FALSE(rows[0].flags.has(look::ControlState::activated));
+  EXPECT_TRUE(rows[1].flags.has(look::ControlState::activated));
+  EXPECT_FALSE(rows[1].flags.has(look::ControlState::focused));
   ASSERT_EQ(latches.size(), 1u);
   EXPECT_FALSE(latches[0].expanded);
   ASSERT_EQ(colors.size(), 2u);
-  EXPECT_TRUE(colors[1].Has(look::ControlState::activated));
+  EXPECT_TRUE(colors[1].has(look::ControlState::activated));
   ASSERT_EQ(gRows.size(), 2u);
-  EXPECT_TRUE(gRows[1].flags.Has(look::ControlState::focused));
+  EXPECT_TRUE(gRows[1].flags.has(look::ControlState::focused));
 
   text::TextSystem::set_default(nullptr);
 }
@@ -739,16 +739,16 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
 
   // Then
   ASSERT_EQ(listRows.size(), 4u);
-  EXPECT_FALSE(listRows[0].flags.Has(look::ControlState::selected_below));
-  EXPECT_TRUE(listRows[1].flags.Has(look::ControlState::selected_below));
-  EXPECT_FALSE(listRows[2].flags.Has(look::ControlState::selected_below));
-  EXPECT_TRUE(listRows[2].flags.Has(look::ControlState::activated));
-  EXPECT_FALSE(listRows[3].flags.Has(look::ControlState::selected_below));
+  EXPECT_FALSE(listRows[0].flags.has(look::ControlState::selected_below));
+  EXPECT_TRUE(listRows[1].flags.has(look::ControlState::selected_below));
+  EXPECT_FALSE(listRows[2].flags.has(look::ControlState::selected_below));
+  EXPECT_TRUE(listRows[2].flags.has(look::ControlState::activated));
+  EXPECT_FALSE(listRows[3].flags.has(look::ControlState::selected_below));
   ASSERT_EQ(columnRows.size(), 3u);
-  EXPECT_FALSE(columnRows[0].flags.Has(look::ControlState::selected_below));
-  EXPECT_TRUE(columnRows[1].flags.Has(look::ControlState::selected_below));
-  EXPECT_FALSE(columnRows[2].flags.Has(look::ControlState::selected_below));
-  EXPECT_TRUE(columnRows[2].flags.Has(look::ControlState::activated));
+  EXPECT_FALSE(columnRows[0].flags.has(look::ControlState::selected_below));
+  EXPECT_TRUE(columnRows[1].flags.has(look::ControlState::selected_below));
+  EXPECT_FALSE(columnRows[2].flags.has(look::ControlState::selected_below));
+  EXPECT_TRUE(columnRows[2].flags.has(look::ControlState::activated));
 
   text::TextSystem::set_default(nullptr);
 }

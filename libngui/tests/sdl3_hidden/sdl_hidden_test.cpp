@@ -53,8 +53,8 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
   // offscreen driver; its screens asked and a window created, shown and
   // closed from another thread; the application asked to quit.
   // Success criteria: The platform starts with the driver "offscreen" and
-  // reports a screen; the window is created; Run() returns after
-  // kQuitRequested.
+  // reports a screen; the window is created; run() returns after
+  // quit_requested.
   // Why it matters: Hiding SDL merges the platform and SDL into one object;
   // the platform must work in it as it does beside a visible SDL.
   //
@@ -68,11 +68,11 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
       return;
     }
     SdlPlatform* raw = platform->get();
-    BApplication app("application/x-vnd.ngui-sdl-hidden-test");
-    app.SetPulseRate(Clock::Time::zero());
-    (void)app.UsePlatform(std::move(*platform));
+    Application app("application/x-vnd.ngui-sdl-hidden-test");
+    app.set_pulse_rate(Clock::Time::zero());
+    (void)app.use_platform(std::move(*platform));
     started.set_value(raw);
-    (void)app.Run();
+    (void)app.run();
     ended = true;
   });
   SdlPlatform* platform = started.get_future().get();
@@ -80,10 +80,10 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
     main.join();
     FAIL() << "SdlPlatform::Create() failed";
   }
-  // Run() makes the platform the current one and the application's
+  // run() makes the platform the current one and the application's
   // messenger valid only after the thread has signaled.
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while ((extension::current() != platform || !AppMessenger().IsValid()) &&
+  while ((extension::current() != platform || !app_messenger().is_valid()) &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
@@ -100,7 +100,7 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
     (*window)->show();
     window->reset();
   }
-  (void)AppMessenger().SendMessage(kQuitRequested);
+  (void)app_messenger().send_message(quit_requested);
   main.join();
 
   // Then
@@ -117,7 +117,7 @@ TEST(SdlHiddenTest, AnApplicationThatCallsSdlDoesNotLink) {
   // Success criteria: The build fails, and the linker names SDL_Init as
   // undefined.
   // Why it matters: SDL belongs to the platform layer (ADR-072); an
-  // application that calls it bypasses BApplication and BWindow. With SDL
+  // application that calls it bypasses Application and BWindow. With SDL
   // hidden, it cannot do so by accident.
   //
   // Given

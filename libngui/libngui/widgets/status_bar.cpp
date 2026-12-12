@@ -209,32 +209,32 @@ void StatusBar::Draw(look::DrawContext& context) {
                          bar_position(compute_bar_frame()));
 }
 
-void StatusBar::MessageReceived(BMessage* message) {
+void StatusBar::message_received(Message* message) {
   switch (message->what) {
-    case kUpdateStatusBar: {
-      const float delta = message->GetFloat("delta", 0.0f);
+    case update_status_bar: {
+      const float delta = message->get_float("delta", 0.0f);
       std::optional<std::string_view> text;
       std::optional<std::string_view> trailing_text;
-      if (auto found = message->FindString("text")) {
+      if (auto found = message->find_string("text")) {
         text = *found;
       }
-      if (auto found = message->FindString("trailing_text")) {
+      if (auto found = message->find_string("trailing_text")) {
         trailing_text = *found;
       }
       update(delta, text, trailing_text);
       break;
     }
 
-    case kResetStatusBar: {
-      const std::string label(message->GetString("label", ""));
+    case reset_status_bar: {
+      const std::string label(message->get_string("label", ""));
       const std::string trailing_label(
-          message->GetString("trailing_label", ""));
+          message->get_string("trailing_label", ""));
       reset(label, trailing_label);
       break;
     }
 
     default:
-      BView::MessageReceived(message);
+      BView::message_received(message);
       break;
   }
 }
@@ -255,7 +255,7 @@ void StatusBar::set_bar_height(float bar_height) {
   }
 
   // resize so that the height fits
-  if (Flags().Has(BViewFlag::SupportsLayout)) {
+  if (Flags().has(BViewFlag::SupportsLayout)) {
     InvalidateLayout();
   } else {
     float width, height;
@@ -408,7 +408,7 @@ float StatusBar::bar_position(const gfx::Rect& frame) const {
 bool StatusBar::has_text() const {
   // Force BeOS behavior where the size of the StatusBar always included
   // room for labels, even when there weren't any.
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     return true;
   }
 

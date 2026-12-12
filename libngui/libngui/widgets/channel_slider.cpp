@@ -40,13 +40,13 @@ namespace ngui::widgets {
 namespace {
 
 // Ported from Haiku's sPropertyInfo.
-const std::vector<BPropertyInfoEntry> slider_properties = {
+const std::vector<PropertyInfoEntry> slider_properties = {
     {"Orientation",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "Horizontal (0) or vertical (1).",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
 };
 
 constexpr float padding = 3.0;
@@ -64,7 +64,7 @@ constexpr std::size_t max_channels = 32;
 
 ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
                              std::string_view label,
-                             std::unique_ptr<BMessage> model,
+                             std::unique_ptr<Message> model,
                              std::int32_t channels, BResizingMode resize_mode,
                              BViewFlags flags)
     : ChannelControl(area, name, label, std::move(model), channels, resize_mode,
@@ -74,7 +74,7 @@ ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
 
 ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
                              std::string_view label,
-                             std::unique_ptr<BMessage> model,
+                             std::unique_ptr<Message> model,
                              BOrientation orientation, std::int32_t channels,
                              BResizingMode resize_mode, BViewFlags flags)
     : ChannelControl(area, name, label, std::move(model), channels, resize_mode,
@@ -84,7 +84,7 @@ ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
 }
 
 ChannelSlider::ChannelSlider(std::string_view name, std::string_view label,
-                             std::unique_ptr<BMessage> model,
+                             std::unique_ptr<Message> model,
                              BOrientation orientation, std::int32_t channels,
                              BViewFlags flags)
     : ChannelControl(name, label, std::move(model), channels, flags) {
@@ -99,29 +99,29 @@ void ChannelSlider::AttachedToWindow() {
   ChannelControl::AttachedToWindow();
 }
 
-void ChannelSlider::MessageReceived(BMessage* message) {
-  if ((message->what == kGetProperty || message->what == kSetProperty) &&
-      message->HasSpecifiers()) {
-    const auto specifier = message->GetCurrentSpecifier();
+void ChannelSlider::message_received(Message* message) {
+  if ((message->what == get_property || message->what == set_property) &&
+      message->has_specifiers()) {
+    const auto specifier = message->get_current_specifier();
     if (specifier.has_value() && specifier->property == "Orientation") {
-      BMessage reply(kReply);
+      Message reply(ngui::reply);
       std::expected<void, Error> result;
-      if (message->what == kGetProperty) {
+      if (message->what == get_property) {
         result =
-            reply.AddInt32("result", static_cast<std::int32_t>(orientation()));
-      } else if (const auto orientation = message->FindInt32("data");
+            reply.add_int32("result", static_cast<std::int32_t>(orientation()));
+      } else if (const auto orientation = message->find_int32("data");
                  orientation.has_value() &&
                  (*orientation == 0 || *orientation == 1)) {
         set_orientation(static_cast<BOrientation>(*orientation));
       } else {
         result =
-            Failure(ErrorCode::BadType, "the data is no orientation (0 or 1)");
+            failure(ErrorCode::bad_type, "the data is no orientation (0 or 1)");
       }
-      detail::SendScriptingReply(*message, std::move(reply), result);
+      ngui::details::send_scripting_reply(*message, std::move(reply), result);
       return;
     }
   }
-  ChannelControl::MessageReceived(message);
+  ChannelControl::message_received(message);
 }
 
 void ChannelSlider::Draw(look::DrawContext& context) {
@@ -206,8 +206,8 @@ void ChannelSlider::MouseDown(gfx::Point where) {
   }
 
   std::int32_t buttons = 0;
-  if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
-    buttons = Window()->CurrentMessage()->GetInt32("buttons", 0);
+  if (Window() != nullptr && Window()->current_message() != nullptr) {
+    buttons = Window()->current_message()->get_int32("buttons", 0);
   }
   all_channels_ = (buttons & 2) == 0;
   changing_ = true;
@@ -232,7 +232,7 @@ void ChannelSlider::MouseUp(gfx::Point where) {
 }
 
 void ChannelSlider::MouseMoved(gfx::Point where, BMouseTransit transit,
-                               const BMessage* drag_message) {
+                               const Message* drag_message) {
   if (is_enabled() && is_tracking()) {
     mouse_moved_common(where);
   } else {
@@ -288,32 +288,32 @@ void ChannelSlider::GetPreferredSize(float* width, float* height) {
   }
 }
 
-BHandler* ChannelSlider::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                          const BMessage& specifier,
+Handler* ChannelSlider::resolve_specifier(Message* message, std::int32_t index,
+                                          const Message& specifier,
                                           std::uint32_t form,
                                           std::string_view property) {
-  if (BPropertyInfo(slider_properties).FindMatch(*message, 0, form, property) >=
+  if (PropertyInfo(slider_properties).find_match(*message, 0, form, property) >=
       0) {
     return this;
   }
-  return ChannelControl::ResolveSpecifier(message, index, specifier, form,
-                                          property);
+  return ChannelControl::resolve_specifier(message, index, specifier, form,
+                                           property);
 }
 
-std::expected<void, Error> ChannelSlider::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> ChannelSlider::get_supported_suites(Message* data) {
   if (data == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
-  if (auto added = data->AddString("suites", "suite/vnd.Be-channel-slider");
+  if (auto added = data->add_string("suites", "suite/vnd.Be-channel-slider");
       !added) {
     return added;
   }
-  if (auto added = data->AddMessage(
-          "messages", BPropertyInfo(slider_properties).ToMessage());
+  if (auto added = data->add_message(
+          "messages", PropertyInfo(slider_properties).to_message());
       !added) {
     return added;
   }
-  return ChannelControl::GetSupportedSuites(data);
+  return ChannelControl::get_supported_suites(data);
 }
 
 BOrientation ChannelSlider::orientation() const {
@@ -461,7 +461,7 @@ void ChannelSlider::GetAccessibleInfo(
     return;
   }
   info->role = accessibility::AccessibleRole::group;
-  info->actions.Clear(accessibility::AccessibleAction::click);
+  info->actions.clear(accessibility::AccessibleAction::click);
   info->numeric_value.reset();
   info->value.clear();
 }
@@ -502,9 +502,9 @@ void ChannelSlider::GetAccessibleItems(
 
 std::expected<void, Error> ChannelSlider::PerformAccessibleItemAction(
     std::int32_t index, accessibility::AccessibleAction action,
-    const BMessage& data) {
+    const Message& data) {
   if (index < 0 || index >= count_channels()) {
-    return Failure(ErrorCode::NotFound, "no such channel");
+    return failure(ErrorCode::not_found, "no such channel");
   }
   if (action != accessibility::AccessibleAction::increment &&
       action != accessibility::AccessibleAction::decrement &&
@@ -512,16 +512,17 @@ std::expected<void, Error> ChannelSlider::PerformAccessibleItemAction(
     return ChannelControl::PerformAccessibleItemAction(index, action, data);
   }
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the sliders are disabled");
+    return failure(ErrorCode::not_supported, "the sliders are disabled");
   }
 
   const auto at = static_cast<std::size_t>(index);
   // NewGUI: in 64 bits, the step must not overflow at the limits
   std::int64_t value = value_for(index);
   if (action == accessibility::AccessibleAction::set_value) {
-    const auto number = data.FindDouble("number");
+    const auto number = data.find_double("number");
     if (!number.has_value()) {
-      return Failure(ErrorCode::InvalidArgument, "SetValue needs a \"number\"");
+      return failure(ErrorCode::invalid_argument,
+                     "SetValue needs a \"number\"");
     }
     value = std::lround(std::clamp(*number, -2147483648.0, 2147483647.0));
   } else {

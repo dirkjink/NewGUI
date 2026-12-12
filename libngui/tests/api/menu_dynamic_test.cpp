@@ -31,12 +31,12 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kQuitMenus = FourCharCode("QUIT");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t kQuitMenus = four_char_code("QUIT");
 
 std::unique_ptr<widgets::MenuItem> Item(std::string_view label) {
   return std::make_unique<widgets::MenuItem>(label,
-                                             std::make_unique<BMessage>(1));
+                                             std::make_unique<Message>(1));
 }
 
 // A menu whose items are made when it opens: initial_add empties it and
@@ -97,37 +97,37 @@ class DynamicWindow : public BWindow {
     edit->add_item(Item("Cut"));
     edit->set_tracking_hook([this](widgets::Menu* menu) {
       fHookCalls++;
-      fHookMenu = menu->Name();
+      fHookMenu = menu->name();
       return fQuit;
     });
     bar->add_item(std::move(edit));
     fBar = static_cast<widgets::MenuBar*>(AddChild(std::move(bar)));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kQuitMenus) {
       fQuit = true;
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (const std::string& entry : fLog) {
-      (void)reply.AddString("log", entry);
+      (void)reply.add_string("log", entry);
     }
     for (std::int32_t i = 0; i < fBar->count_items(); i++) {
-      (void)reply.AddString("bar", fBar->item_at(i)->label());
+      (void)reply.add_string("bar", fBar->item_at(i)->label());
     }
     for (std::int32_t i = 0; i < fRecent->count_items(); i++) {
-      (void)reply.AddString("recent", fRecent->item_at(i)->label());
+      (void)reply.add_string("recent", fRecent->item_at(i)->label());
     }
-    (void)reply.AddInt32("popups", CountPopups());
-    (void)reply.AddBool("tracking", fBar->is_tracking());
-    (void)reply.AddInt32("hookCalls", fHookCalls);
-    (void)reply.AddString("hookMenu", fHookMenu);
-    (void)message->SendReply(reply);
+    (void)reply.add_int32("popups", CountPopups());
+    (void)reply.add_bool("tracking", fBar->is_tracking());
+    (void)reply.add_int32("hookCalls", fHookCalls);
+    (void)reply.add_string("hookMenu", fHookMenu);
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -149,33 +149,33 @@ struct DynamicState {
   std::string hookMenu;
 };
 
-DynamicState Ask(const BMessenger& window) {
-  BMessage reply;
-  EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-  EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+DynamicState Ask(const Messenger& window) {
+  Message reply;
+  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
   DynamicState state;
-  for (std::int32_t i = 0; auto entry = reply.FindString("log", i); i++) {
+  for (std::int32_t i = 0; auto entry = reply.find_string("log", i); i++) {
     state.log.emplace_back(*entry);
   }
-  for (std::int32_t i = 0; auto entry = reply.FindString("bar", i); i++) {
+  for (std::int32_t i = 0; auto entry = reply.find_string("bar", i); i++) {
     state.bar.emplace_back(*entry);
   }
-  for (std::int32_t i = 0; auto entry = reply.FindString("recent", i); i++) {
+  for (std::int32_t i = 0; auto entry = reply.find_string("recent", i); i++) {
     state.recent.emplace_back(*entry);
   }
-  state.popups = reply.GetInt32("popups", -1);
-  state.tracking = reply.GetBool("tracking", false);
-  state.hookCalls = reply.GetInt32("hookCalls", 0);
-  state.hookMenu = reply.GetString("hookMenu", "");
+  state.popups = reply.get_int32("popups", -1);
+  state.tracking = reply.get_bool("tracking", false);
+  state.hookCalls = reply.get_int32("hookCalls", 0);
+  state.hookMenu = reply.get_string("hookMenu", "");
   return state;
 }
 
-void Key(const BMessenger& window, char byte, BModifierFlags modifiers = {}) {
-  BMessage message(kKeyDown);
-  (void)message.AddString("bytes", std::string(1, byte));
-  (void)message.AddInt32("modifiers",
-                         static_cast<std::int32_t>(modifiers.Raw()));
-  EXPECT_TRUE(window.SendMessage(message).has_value());
+void Key(const Messenger& window, char byte, BModifierFlags modifiers = {}) {
+  Message message(key_down);
+  (void)message.add_string("bytes", std::string(1, byte));
+  (void)message.add_int32("modifiers",
+                          static_cast<std::int32_t>(modifiers.raw()));
+  EXPECT_TRUE(window.send_message(message).has_value());
 }
 
 TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
@@ -193,7 +193,7 @@ TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
   // current (recent files, windows) without keeping it up to date.
   //
   // Given
-  const BMessenger window = *BLooper::Run(std::make_unique<DynamicWindow>());
+  const Messenger window = *Looper::run(std::make_unique<DynamicWindow>());
 
   // When
   const DynamicState before = Ask(window);
@@ -202,8 +202,8 @@ TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
   Key(window, keys::kEscape);
   Key(window, keys::kEscape, BModifier::Command);
   const DynamicState again = Ask(window);
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   EXPECT_EQ(before.log, (std::vector<std::string>{"bar initial"}));
@@ -231,7 +231,7 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
   // menu tracking from their own state (e.g. Deskbar).
   //
   // Given
-  const BMessenger window = *BLooper::Run(std::make_unique<DynamicWindow>());
+  const Messenger window = *Looper::run(std::make_unique<DynamicWindow>());
 
   // When
   Key(window, keys::kEscape, BModifier::Command);
@@ -244,7 +244,7 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
        open = Ask(window)) {
     std::this_thread::sleep_for(10ms);
   }
-  EXPECT_TRUE(window.SendMessage(BMessage(kQuitMenus)).has_value());
+  EXPECT_TRUE(window.send_message(Message(kQuitMenus)).has_value());
   // without any event, until a poll closed the menus
   DynamicState closed = Ask(window);
   for (const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -252,8 +252,8 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
        closed = Ask(window)) {
     std::this_thread::sleep_for(10ms);
   }
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   EXPECT_TRUE(open.tracking);

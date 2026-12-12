@@ -41,8 +41,8 @@ class OverflowProxy : public MenuItem {
   explicit OverflowProxy(MenuItem* original)
       : MenuItem(original->label(), nullptr), original_(original) {}
 
-  std::expected<void, Error> Invoke(const BMessage* message) override {
-    return original_->Invoke(message);
+  std::expected<void, Error> invoke(const Message* message) override {
+    return original_->invoke(message);
   }
 
  private:
@@ -128,10 +128,10 @@ void MenuBar::MouseDown(gfx::Point where) {
   }
 
   // NewGUI: the position and the buttons of the event (Haiku: GetMouse())
-  const BMessage* current =
-      Window() != nullptr ? Window()->CurrentMessage() : nullptr;
+  const Message* current =
+      Window() != nullptr ? Window()->current_message() : nullptr;
   const auto buttons = static_cast<std::uint32_t>(
-      current != nullptr ? current->GetInt32("buttons", 1) : 1);
+      current != nullptr ? current->get_int32("buttons", 1) : 1);
   tracker_->start(-1, false, false, nullptr, ConvertToScreen(where), buttons);
 }
 
@@ -315,16 +315,16 @@ void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
 
   // NewGUI: the mouse position of the current event, if it has one (Haiku:
   // GetMouse()); the keyboard starts without.
-  const BMessage* current = Window()->CurrentMessage();
+  const Message* current = Window()->current_message();
   std::optional<gfx::Point> screen;
-  if (current != nullptr && current->HasPoint("where")) {
+  if (current != nullptr && current->has_point("where")) {
     screen =
-        ConvertToScreen(ConvertFromWindow(current->GetPoint("where", {0, 0})));
+        ConvertToScreen(ConvertFromWindow(current->get_point("where", {0, 0})));
   }
   tracker_->start(
       menu_index, sticky, show_menu, special_rect, screen,
       static_cast<std::uint32_t>(
-          current != nullptr ? current->GetInt32("buttons", 0) : 0));
+          current != nullptr ? current->get_int32("buttons", 0) : 0));
 }
 
 void MenuBar::_InitData() {
@@ -349,17 +349,17 @@ void MenuBar::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 
 std::expected<void, Error> MenuBar::PerformAccessibleItemAction(
     std::int32_t index, accessibility::AccessibleAction action,
-    const BMessage& data) {
+    const Message& data) {
   if (action != accessibility::AccessibleAction::click ||
       tracker_->is_tracking()) {
     return Menu::PerformAccessibleItemAction(index, action, data);
   }
   const MenuItem* item = item_at(index);
   if (item == nullptr) {
-    return Failure(ErrorCode::NotFound, "no such item");
+    return failure(ErrorCode::not_found, "no such item");
   }
   if (!item->is_enabled() || !is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the item is disabled");
+    return failure(ErrorCode::not_supported, "the item is disabled");
   }
   // as the keyboard opens it
   start_menu_bar(index, true, true);

@@ -171,15 +171,15 @@ class FontconfigSource final : public FontSource {
           reinterpret_cast<const FcChar8*>(like.family.c_str()));
     }
     int weight = weight_regular;
-    if (like.face.Has(FontFace::bold)) {
+    if (like.face.has(FontFace::bold)) {
       weight = weight_bold;
-    } else if (like.face.Has(FontFace::heavy)) {
+    } else if (like.face.has(FontFace::heavy)) {
       weight = weight_heavy;
-    } else if (like.face.Has(FontFace::light)) {
+    } else if (like.face.has(FontFace::light)) {
       weight = weight_light;
     }
     (void)fc_->pattern_add_integer(pattern, weight_object, weight);
-    if (like.face.Has(FontFace::italic)) {
+    if (like.face.has(FontFace::italic)) {
       (void)fc_->pattern_add_integer(pattern, slant_object, slant_italic);
     }
     FcCharSet* wanted = fc_->char_set_create();
@@ -251,7 +251,7 @@ class FontconfigSource final : public FontSource {
       if (slant >= slant_italic) {
         face |= FontFace::italic;
       }
-      if (face.IsEmpty()) {
+      if (face.is_empty()) {
         face = FontFace::regular;
       }
       list.push_back(
@@ -301,7 +301,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     std::string_view config_file) {
   const Fontconfig* functions = library();
   if (functions == nullptr) {
-    return Failure(ErrorCode::NotSupported,
+    return failure(ErrorCode::not_supported,
                    "libfontconfig.so.1 cannot be loaded");
   }
   FcConfig* config = nullptr;
@@ -319,7 +319,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     }
   }
   if (config == nullptr) {
-    return Failure(ErrorCode::IoError,
+    return failure(ErrorCode::io_error,
                    "fontconfig cannot read its configuration");
   }
   return std::make_unique<FontconfigSource>(functions, config);
@@ -329,7 +329,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
 
 std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     std::string_view) {
-  return Failure(ErrorCode::NotSupported, "no fontconfig on this system");
+  return failure(ErrorCode::not_supported, "no fontconfig on this system");
 }
 
 #endif

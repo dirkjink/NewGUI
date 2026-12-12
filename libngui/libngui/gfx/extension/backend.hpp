@@ -168,7 +168,7 @@ class NGUI_EXPORT Backend {
   virtual std::expected<std::vector<std::byte>, Error> encode_png(
       const PixelData& pixels);
   /*!< \a pixels as a PNG file, by the backend's encoder
-       (specification 19.1, S4); NotSupported by default.
+       (specification 19.1, S4); not_supported by default.
        Thread-safe. */
 
   virtual void set_blending(Blending blending);

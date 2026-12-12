@@ -42,7 +42,7 @@ using namespace std::chrono_literals;
 std::unique_ptr<widgets::MenuItem> Item(std::string_view label,
                                         std::uint32_t what) {
   return std::make_unique<widgets::MenuItem>(label,
-                                             std::make_unique<BMessage>(what));
+                                             std::make_unique<Message>(what));
 }
 
 // A window at (100, 100) with the menus "File" (New) and "Edit" (Cut and
@@ -68,29 +68,29 @@ class PopupMenuWindow : public BWindow {
     AddChild(std::move(bar));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what >= 1 && message->what <= 4) {
       fChosen = message->what;
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
  private:
   std::atomic<std::uint32_t>& fChosen;
 };
 
-BMessage Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
-               bool exited = false) {
-  BMessage message(what);
-  (void)message.AddPoint("where", where);
-  (void)message.AddInt32("buttons", buttons);
-  (void)message.AddInt32("modifiers", 0);
-  if (what == kMouseDown) {
-    (void)message.AddInt32("clicks", 1);
+Message Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
+              bool exited = false) {
+  Message message(what);
+  (void)message.add_point("where", where);
+  (void)message.add_int32("buttons", buttons);
+  (void)message.add_int32("modifiers", 0);
+  if (what == mouse_down) {
+    (void)message.add_int32("clicks", 1);
   }
   if (exited) {
-    (void)message.AddBool("be:exited", true);
+    (void)message.add_bool("be:exited", true);
   }
   return message;
 }
@@ -131,12 +131,12 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-menu-popup-events-test");
+  Application app("application/x-vnd.ngui-menu-popup-events-test");
   Driver driver(app);
   std::atomic<std::uint32_t> chosen = 0;
   auto owned = std::make_unique<PopupMenuWindow>(chosen);
   owned->Show();
-  const BMessenger messenger = *BLooper::Run(std::move(owned));
+  const Messenger messenger = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef window = driver.window("Popups");
   HeadlessWindow* main = window.platform_window();
@@ -167,36 +167,36 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   // When
   const gfx::Point edit = middleOf({"Edit"});
   const gfx::Point inMain{edit.x - main->frame().x0, edit.y - main->frame().y0};
-  ASSERT_TRUE(main->send(Mouse(kMouseMoved, inMain, 0)).has_value());
-  ASSERT_TRUE(main->send(Mouse(kMouseDown, inMain, 1)).has_value());
-  ASSERT_TRUE(main->send(Mouse(kMouseUp, inMain, 0)).has_value());
+  ASSERT_TRUE(main->send(Mouse(mouse_moved, inMain, 0)).has_value());
+  ASSERT_TRUE(main->send(Mouse(mouse_down, inMain, 1)).has_value());
+  ASSERT_TRUE(main->send(Mouse(mouse_up, inMain, 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> opened = PopupsOf(driver, main);
   ASSERT_EQ(opened.size(), 1u);
   HeadlessWindow* editMenu = opened[0];
   const gfx::Point pasteAs = middleOf({"Edit", "Paste as"});
   ASSERT_TRUE(
-      editMenu->send(Mouse(kMouseMoved, In(editMenu, pasteAs), 0)).has_value());
+      editMenu->send(Mouse(mouse_moved, In(editMenu, pasteAs), 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> withSubmenu = PopupsOf(driver, main);
   ASSERT_EQ(withSubmenu.size(), 2u);
   HeadlessWindow* submenu = withSubmenu[1];
 
   ASSERT_TRUE(
-      editMenu->send(Mouse(kMouseMoved, {-1, -1}, 0, true)).has_value());
+      editMenu->send(Mouse(mouse_moved, {-1, -1}, 0, true)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::size_t afterLeave = PopupsOf(driver, main).size();
   const gfx::Point html = middleOf({"Edit", "Paste as", "HTML"});
   const gfx::Point inSubmenu = In(submenu, html);
   if (afterLeave == 2) {
-    ASSERT_TRUE(submenu->send(Mouse(kMouseMoved, inSubmenu, 0)).has_value());
-    ASSERT_TRUE(submenu->send(Mouse(kMouseDown, inSubmenu, 1)).has_value());
-    ASSERT_TRUE(submenu->send(Mouse(kMouseUp, inSubmenu, 0)).has_value());
+    ASSERT_TRUE(submenu->send(Mouse(mouse_moved, inSubmenu, 0)).has_value());
+    ASSERT_TRUE(submenu->send(Mouse(mouse_down, inSubmenu, 1)).has_value());
+    ASSERT_TRUE(submenu->send(Mouse(mouse_up, inSubmenu, 0)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
   }
   const std::size_t afterClick = PopupsOf(driver, main).size();
-  ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(messenger.send_message(quit_requested).has_value());
+  ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then

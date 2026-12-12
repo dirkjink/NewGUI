@@ -45,7 +45,7 @@ float minimum_height() {
 }  // namespace
 
 CheckBox::CheckBox(gfx::Rect frame, std::string_view name,
-                   std::string_view label, std::unique_ptr<BMessage> message,
+                   std::string_view label, std::unique_ptr<Message> message,
                    BResizingMode resizing_mode, BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags) {
   frame_height_ = Bounds().height();
@@ -57,11 +57,11 @@ CheckBox::CheckBox(gfx::Rect frame, std::string_view name,
 }
 
 CheckBox::CheckBox(std::string_view name, std::string_view label,
-                   std::unique_ptr<BMessage> message, BViewFlags flags)
+                   std::unique_ptr<Message> message, BViewFlags flags)
     : Control(name, label, std::move(message),
               flags | BViewFlag::WillDraw | BViewFlag::Navigable) {}
 
-CheckBox::CheckBox(std::string_view label, std::unique_ptr<BMessage> message)
+CheckBox::CheckBox(std::string_view label, std::unique_ptr<Message> message)
     : Control("", label, std::move(message),
               BViewFlag::WillDraw | BViewFlag::Navigable) {}
 
@@ -92,17 +92,17 @@ void CheckBox::Draw(look::DrawContext& context) {
                   label_rect, base, flags, alignment);
 }
 
-void CheckBox::MessageReceived(BMessage* message) {
+void CheckBox::message_received(Message* message) {
   // NewGUI: the look's font may be another (LookInfo::fonts); a check box
   // made with a frame takes the height its constructor would give it now
   // (18.7)
-  if (message->what == kLookChanged && frame_height_.has_value()) {
+  if (message->what == look_changed && frame_height_.has_value()) {
     const float height = std::max(*frame_height_, minimum_height());
     if (Bounds().height() != height) {
       ResizeTo(Bounds().width(), height);
     }
   }
-  Control::MessageReceived(message);
+  Control::message_received(message);
 }
 
 void CheckBox::KeyDown(std::string_view bytes) {
@@ -113,7 +113,7 @@ void CheckBox::KeyDown(std::string_view bytes) {
     }
 
     set_value(next_state());
-    (void)Invoke();
+    (void)invoke();
   } else {
     // skip the Control implementation
     BView::KeyDown(bytes);  // NOLINT(bugprone-parent-virtual-call): past
@@ -149,7 +149,7 @@ void CheckBox::MouseUp(gfx::Point where) {
   if (outlined_) {
     outlined_ = false;
     set_value(next_state());
-    (void)Invoke();
+    (void)invoke();
   } else {
     Invalidate();
   }
@@ -158,7 +158,7 @@ void CheckBox::MouseUp(gfx::Point where) {
 }
 
 void CheckBox::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                          const BMessage* /* dragMessage*/) {
+                          const Message* /* dragMessage*/) {
   if (!is_tracking()) {
     return;
   }

@@ -128,7 +128,7 @@ TEST(LinearGradientTest, GlossyStopsFromHaiku) {
 TEST(LinearGradientTest, CreateRejectsInvalidStops) {
   // What is tested: create() with too few, too many, descending, out of
   // range and NaN stops, an invalid color and a NaN point.
-  // Success criteria: Every case fails with ErrorCode::InvalidArgument.
+  // Success criteria: Every case fails with ErrorCode::invalid_argument.
   // Why it matters: The Canvas drops operations with invalid input
   // (specification 6.2); an invalid gradient must be caught before it
   // reaches a backend.
@@ -159,7 +159,7 @@ TEST(LinearGradientTest, CreateRejectsInvalidStops) {
                              LinearGradient::create({0, 0}, {1, 0}, badColor),
                              LinearGradient::create({nan, 0}, {1, 0}, good)}) {
     ASSERT_FALSE(result.has_value());
-    EXPECT_EQ(result.error().code, ngui::ErrorCode::InvalidArgument);
+    EXPECT_EQ(result.error().code, ngui::ErrorCode::invalid_argument);
   }
 }
 

@@ -781,25 +781,25 @@ bool Blend2DBackend::add_font(FontId font, std::span<const std::byte> font_file,
 std::expected<std::vector<std::byte>, Error> Blend2DBackend::encode_png(
     const extension::PixelData& pixels) {
   if (!pixels.is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "no pixels");
+    return failure(ErrorCode::invalid_argument, "no pixels");
   }
   // Blend2D has no unpremultiplied 32-bit format: premultiplied first,
   // which the codec undoes; translucent pixels may change by rounding
   BLImage image;
   if (image.create(pixels.width, pixels.height, BL_FORMAT_PRGB32) !=
       BL_SUCCESS) {
-    return Failure(ErrorCode::OutOfMemory, "Blend2D cannot make the image");
+    return failure(ErrorCode::out_of_memory, "Blend2D cannot make the image");
   }
   BLImageData data{};
   if (image.makeMutable(&data) != BL_SUCCESS) {
-    return Failure(ErrorCode::OutOfMemory, "Blend2D cannot write the image");
+    return failure(ErrorCode::out_of_memory, "Blend2D cannot write the image");
   }
   premultiply_pixels(pixels, data);
   BLImageCodec codec;
   BLArray<uint8_t> encoded;
   if (codec.findByName("PNG") != BL_SUCCESS ||
       image.writeToData(encoded, codec) != BL_SUCCESS) {
-    return Failure(ErrorCode::IoError, "Blend2D cannot encode the PNG");
+    return failure(ErrorCode::io_error, "Blend2D cannot encode the PNG");
   }
   const auto* bytes = reinterpret_cast<const std::byte*>(encoded.data());
   return std::vector<std::byte>(bytes, bytes + encoded.size());

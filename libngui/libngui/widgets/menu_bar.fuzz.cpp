@@ -31,11 +31,11 @@ std::unique_ptr<MenuItem> make_item(std::uint8_t byte) {
                           static_cast<char>('a' + byte % 26));
   if ((byte & 1) == 0) {
     return std::make_unique<MenuItem>(label,
-                                      std::make_unique<ngui::BMessage>(1));
+                                      std::make_unique<ngui::Message>(1));
   }
   auto menu = std::make_unique<Menu>(label);
   (void)menu->add_item(
-      std::make_unique<MenuItem>("x", std::make_unique<ngui::BMessage>(2)));
+      std::make_unique<MenuItem>("x", std::make_unique<ngui::Message>(2)));
   return std::make_unique<MenuItem>(std::move(menu));
 }
 
@@ -147,7 +147,7 @@ NGUI_FUZZ_TARGET(MenuBar) {
           Menu* submenu = bar.item_at(index)->submenu();
           if ((arg & 1) != 0) {
             (void)submenu->add_item(std::make_unique<MenuItem>(
-                "y", std::make_unique<ngui::BMessage>(3)));
+                "y", std::make_unique<ngui::Message>(3)));
           } else if ((arg & 0x80) == 0) {
             (void)submenu->remove_items(0, 1);
           } else {

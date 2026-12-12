@@ -51,7 +51,7 @@ namespace ngui::widgets {
 
 namespace {
 
-constexpr std::uint32_t msg_color_entered = FourCharCode("ccol");
+constexpr std::uint32_t msg_color_entered = four_char_code("ccol");
 constexpr float min_cell_size = 6.0f;
 constexpr float selector_pen_size = 2.0f;
 constexpr float selector_size = 4.0f;
@@ -207,7 +207,7 @@ std::uint8_t SystemPalette::index_for_color(const gfx::Color& color) {
 
 ColorControl::ColorControl(gfx::Point left_top, ColorControlLayout layout,
                            float cell_size, std::string_view name,
-                           std::unique_ptr<BMessage> message)
+                           std::unique_ptr<Message> message)
     : Control(gfx::Rect{left_top.x, left_top.y, left_top.x, left_top.y}, name,
               {}, std::move(message), kFollowLeftTop,
               BViewFlag::WillDraw | BViewFlag::Navigable) {
@@ -252,7 +252,7 @@ void ColorControl::_InitData(ColorControlLayout layout, float size) {
   const auto field = [&](std::string_view field_name, std::string_view label) {
     auto made = std::make_unique<TextField>(
         text_rect, field_name, label, "0",
-        std::make_unique<BMessage>(msg_color_entered), kFollowLeftTop,
+        std::make_unique<Message>(msg_color_entered), kFollowLeftTop,
         BViewFlag::WillDraw | BViewFlag::Navigable);
     made->set_divider(label_width);
     for (std::uint32_t i = 0; i < 256; i++) {
@@ -370,19 +370,19 @@ void ColorControl::AttachedToWindow() {
 
   AdoptParentColors();
 
-  red_text_->SetTarget(this);
-  green_text_->SetTarget(this);
-  blue_text_->SetTarget(this);
+  red_text_->set_target(this);
+  green_text_->set_target(this);
+  blue_text_->set_target(this);
 }
 
-void ColorControl::MessageReceived(BMessage* message) {
-  if (message->WasDropped() && is_enabled()) {
-    // NewGUI: a field of BTypeCode::Color (Haiku: B_RGB_COLOR_TYPE)
-    const std::vector<BFieldInfo> colors = message->Fields(BTypeCode::Color);
+void ColorControl::message_received(Message* message) {
+  if (message->was_dropped() && is_enabled()) {
+    // NewGUI: a field of TypeCode::color (Haiku: B_RGB_COLOR_TYPE)
+    const std::vector<FieldInfo> colors = message->fields(TypeCode::color);
     if (!colors.empty()) {
-      if (const auto color = message->FindColor(colors.front().name)) {
+      if (const auto color = message->find_color(colors.front().name)) {
         set_value(*color);
-        (void)Invoke(message);
+        (void)invoke(message);
       }
     }
   }
@@ -396,14 +396,14 @@ void ColorControl::MessageReceived(BMessage* message) {
       };
       set_value(to_value({component(red_text_), component(green_text_),
                           component(blue_text_)}));
-      (void)Invoke();
+      (void)invoke();
       break;
     }
 
       // NewGUI: no B_SCREEN_CHANGED, the palette mode is a choice
 
     default:
-      Control::MessageReceived(message);
+      Control::message_received(message);
       break;
   }
 }
@@ -660,9 +660,9 @@ void ColorControl::KeyDown(std::string_view bytes) {
 
     bool go_faster = false;
     if (Window() != nullptr) {
-      const BMessage* message = Window()->CurrentMessage();
-      if (message != nullptr && message->what == kKeyDown &&
-          message->GetInt32("be:key_repeat", 0) > 4) {
+      const Message* message = Window()->current_message();
+      if (message != nullptr && message->what == key_down &&
+          message->get_int32("be:key_repeat", 0) > 4) {
         go_faster = true;
       }
     }
@@ -699,7 +699,7 @@ void ColorControl::KeyDown(std::string_view bytes) {
           }
         }
         set_value(to_value(color));
-        (void)Invoke();
+        (void)invoke();
         return;
 
       case keys::kRightArrow:
@@ -711,7 +711,7 @@ void ColorControl::KeyDown(std::string_view bytes) {
           }
         }
         set_value(to_value(color));
-        (void)Invoke();
+        (void)invoke();
         return;
 
       default:
@@ -762,14 +762,14 @@ void ColorControl::MouseDown(gfx::Point where) {
     set_value(to_value(color));
   }
 
-  (void)Invoke();
+  (void)invoke();
 
   set_tracking(true);
   SetMouseEventMask(BEventMask::Pointer);
 }
 
 void ColorControl::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                              const BMessage* /* dragMessage*/) {
+                              const Message* /* dragMessage*/) {
   if (!is_tracking()) {
     return;
   }
@@ -794,7 +794,7 @@ void ColorControl::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
     set_value(to_value(color));
   }
 
-  (void)Invoke();
+  (void)invoke();
 }
 
 void ColorControl::GetPreferredSize(float* width, float* height) {
@@ -831,7 +831,7 @@ void ColorControl::GetAccessibleInfo(
   }
   info->role = accessibility::AccessibleRole::color_well;
   info->value = hex(from_value(value()));
-  info->actions.Clear(accessibility::AccessibleAction::click);
+  info->actions.clear(accessibility::AccessibleAction::click);
   info->actions |= accessibility::AccessibleAction::focus;
   if (is_enabled()) {
     info->actions |= accessibility::AccessibleAction::set_value;
@@ -839,7 +839,7 @@ void ColorControl::GetAccessibleInfo(
 }
 
 std::expected<void, Error> ColorControl::PerformAccessibleAction(
-    accessibility::AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const Message& data) {
   if (action == accessibility::AccessibleAction::focus) {
     MakeFocus(true);
     return {};
@@ -848,12 +848,12 @@ std::expected<void, Error> ColorControl::PerformAccessibleAction(
     return Control::PerformAccessibleAction(action, data);
   }
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the color control is disabled");
+    return failure(ErrorCode::not_supported, "the color control is disabled");
   }
 
-  const auto value = data.FindString("value");
+  const auto value = data.find_string("value");
   if (!value.has_value() || value->size() != 7 || (*value)[0] != '#') {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "SetValue needs a \"value\" as #rrggbb");
   }
   Rgb rgb{};
@@ -862,13 +862,13 @@ std::expected<void, Error> ColorControl::PerformAccessibleAction(
     char* end = nullptr;
     const long component = std::strtol(digits.c_str(), &end, 16);
     if (end != digits.c_str() + 2) {
-      return Failure(ErrorCode::InvalidArgument,
+      return failure(ErrorCode::invalid_argument,
                      "SetValue needs a \"value\" as #rrggbb");
     }
     rgb[i] = static_cast<std::uint8_t>(component);
   }
   set_value(to_value(rgb));
-  (void)Invoke();
+  (void)invoke();
   return {};
 }
 

@@ -55,7 +55,7 @@ class NGUI_EXPORT ImageRegistry {
 
   std::expected<ImageHandle, Error> add(const extension::PixelData& pixels);
   /*!< A new handle for a copy of \a pixels, with one
-       reference; ErrorCode::InvalidArgument if \a pixels is
+       reference; ErrorCode::invalid_argument if \a pixels is
        not valid. */
   bool retain(ImageHandle image);
   /*!< Adds a reference; false (and nothing changes) for an

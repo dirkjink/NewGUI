@@ -9,9 +9,9 @@
 
 #include <libngui/private/mime_table.hpp>
 
-namespace ngui::detail {
+namespace ngui::details {
 
-const std::array<MimeTableEntry, 177> kMimeTable = {{
+const std::array<MimeTableEntry, 177> mime_table = {{
     {
         "application",
         "Application file",
@@ -1080,4 +1080,4 @@ const std::array<MimeTableEntry, 177> kMimeTable = {{
     },
 }};
 
-}  // namespace ngui::detail
+}  // namespace ngui::details

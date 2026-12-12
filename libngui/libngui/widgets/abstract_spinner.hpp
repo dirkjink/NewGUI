@@ -50,22 +50,22 @@ enum class SpinnerButtonStyle : std::uint8_t {
 class NGUI_EXPORT AbstractSpinner : public Control {
  public:
   AbstractSpinner(gfx::Rect frame, std::string_view name,
-                  std::string_view label, std::unique_ptr<BMessage> message,
+                  std::string_view label, std::unique_ptr<Message> message,
                   BResizingMode resizing_mode = kFollowLeftTop,
                   BViewFlags flags = BViewFlag::WillDraw |
                                      BViewFlag::Navigable);
   /*!< A spinner at \a frame that sends \a message. */
   AbstractSpinner(std::string_view name, std::string_view label,
-                  std::unique_ptr<BMessage> message,
+                  std::unique_ptr<Message> message,
                   BViewFlags flags = BViewFlag::WillDraw |
                                      BViewFlag::Navigable);
   /*!< A spinner for a layout. */
   ~AbstractSpinner() override;
 
-  std::expected<void, Error> GetSupportedSuites(BMessage* message) override;
+  std::expected<void, Error> get_supported_suites(Message* message) override;
   /*!< "suite/vnd.Haiku-spinner" and Control's. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Itself for "Align", "button_style" and "Divider". */
 
@@ -76,7 +76,7 @@ class NGUI_EXPORT AbstractSpinner : public Control {
   void FrameResized(float width, float height) override;
   virtual void value_changed();
   /*!< Hook: the value changed (by a step or the text). */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< Scripting ("Align", "button_style", "Divider");
        otherwise as Control's. */
 
@@ -148,7 +148,7 @@ class NGUI_EXPORT AbstractSpinner : public Control {
        value; increment, decrement and set_value while
        enabled. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< Increment and Decrement step as the buttons do (if
        enabled); SetValue ("value") takes it as the text
        would be taken; Focus focuses the text field. */

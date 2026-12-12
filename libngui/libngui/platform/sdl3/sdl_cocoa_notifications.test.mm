@@ -84,10 +84,10 @@ TEST(SdlCocoaNotificationsTest, ANotificationBecomesARequest) {
 TEST(SdlCocoaNotificationsTest, WithoutABundleThereAreNone) {
   // What is tested: CocoaNotifications::create() in the test program,
   // which is no application bundle (no bundle identifier).
-  // Success criteria: It fails with NotSupported (instead of
+  // Success criteria: It fails with not_supported (instead of
   // UNUserNotificationCenter throwing).
   // Why it matters: macOS gives notifications to bundles only; a program
-  // without one must hear so from Send() rather than crash (module P5).
+  // without one must hear so from send() rather than crash (module P5).
   //
   // Given
   if (NSBundle.mainBundle.bundleIdentifier != nil) {
@@ -99,7 +99,7 @@ TEST(SdlCocoaNotificationsTest, WithoutABundleThereAreNone) {
 
   // Then
   ASSERT_FALSE(created.has_value());
-  EXPECT_EQ(created.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(created.error().code, ErrorCode::not_supported);
 }
 
 TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage) {
@@ -113,12 +113,12 @@ TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage) {
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
-  const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
+  const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
-  const BMessenger looper = *started;
+  const Messenger looper = *started;
   extension::NotificationSpec mail;
   mail.target = looper;
-  mail.on_click = BMessage(opened_message);
+  mail.on_click = Message(opened_message);
   extension::NotificationSpec done;
 
   // When
@@ -133,7 +133,7 @@ TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage) {
   ASSERT_TRUE(clicked);
   EXPECT_EQ(record->Received(),
             (std::vector<std::string>{"looper:" + std::to_string(opened_message)}));
-  (void)looper.SendMessage(kQuitRequested);
+  (void)looper.send_message(quit_requested);
 }
 
 TEST(SdlCocoaNotificationsTest, ClicksAreForgottenOnceDeliveredOrOld) {
@@ -154,18 +154,18 @@ TEST(SdlCocoaNotificationsTest, ClicksAreForgottenOnceDeliveredOrOld) {
   constexpr std::uint32_t other_message = 0x6f746872;  // 'othr'
   constexpr std::uint32_t last_message = 0x6c617374;   // 'last'
   auto record = std::make_shared<LooperRecord>();
-  const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
+  const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
-  const BMessenger looper = *started;
+  const Messenger looper = *started;
   extension::NotificationSpec first;
   first.target = looper;
-  first.on_click = BMessage(first_message);
+  first.on_click = Message(first_message);
   extension::NotificationSpec other;
   other.target = looper;
-  other.on_click = BMessage(other_message);
+  other.on_click = Message(other_message);
   extension::NotificationSpec last;
   last.target = looper;
-  last.on_click = BMessage(last_message);
+  last.on_click = Message(last_message);
   CocoaNotifications::remember("first", first);
   for (int i = 0; i < 256; i++) {
     CocoaNotifications::remember("n" + std::to_string(i), other);
@@ -184,7 +184,7 @@ TEST(SdlCocoaNotificationsTest, ClicksAreForgottenOnceDeliveredOrOld) {
   EXPECT_EQ(record->Received(),
             (std::vector<std::string>{"looper:" + std::to_string(other_message),
                                       "looper:" + std::to_string(last_message)}));
-  (void)looper.SendMessage(kQuitRequested);
+  (void)looper.send_message(quit_requested);
 }
 
 }  // namespace

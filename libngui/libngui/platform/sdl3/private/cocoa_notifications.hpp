@@ -42,7 +42,7 @@ CocoaNotificationContent content_of(const extension::NotificationSpec& spec);
 class CocoaNotifications {
  public:
   static std::expected<std::unique_ptr<CocoaNotifications>, Error> create();
-  /*!< NotSupported outside an application bundle (no
+  /*!< not_supported outside an application bundle (no
        bundle identifier). */
   ~CocoaNotifications();
   /*!< No more clicks. */

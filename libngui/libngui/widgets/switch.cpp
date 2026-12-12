@@ -22,12 +22,12 @@
 namespace ngui::widgets {
 
 Switch::Switch(gfx::Rect frame, std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+               std::unique_ptr<Message> message, BResizingMode resizing_mode,
                BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags) {}
 
 Switch::Switch(std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, BViewFlags flags)
+               std::unique_ptr<Message> message, BViewFlags flags)
     : Control(name, label, std::move(message),
               flags | BViewFlag::WillDraw | BViewFlag::Navigable) {}
 
@@ -95,7 +95,7 @@ void Switch::MouseUp(gfx::Point where) {
 }
 
 void Switch::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                        const BMessage* /* dragMessage*/) {
+                        const Message* /* dragMessage*/) {
   if (!is_tracking()) {
     return;
   }
@@ -197,7 +197,7 @@ gfx::Size Switch::validate_preferred_size() {
 
 void Switch::toggle() {
   set_value(value() == control_on ? control_off : control_on);
-  (void)Invoke();
+  (void)invoke();
 }
 
 }  // namespace ngui::widgets

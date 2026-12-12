@@ -27,17 +27,17 @@ namespace ngui {
 
 namespace {
 
-constexpr std::size_t kR5CursorSize = 68;
+constexpr std::size_t r5_cursor_size = 68;
 
 }  // namespace
 
-BCursor::BCursor(BCursorID id) {
-  fShape.system = static_cast<std::uint8_t>(id);
+Cursor::Cursor(StandardCursor id) {
+  shape_.system = static_cast<std::uint8_t>(id);
 }
 
-BCursor::BCursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
+Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
   if (!bitmap.is_valid()) {
-    fValid = false;
+    valid_ = false;
     return;
   }
   // the pixel counts: Bounds().Width() can lose a pixel away from 0, 0
@@ -51,7 +51,7 @@ BCursor::BCursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
       !rgba.import_bits(bitmap.bits(), bitmap.bytes_per_row(), 0,
                         bitmap.color_space())
            .has_value()) {
-    fValid = false;
+    valid_ = false;
     return;
   }
   auto image = std::make_shared<platform::extension::CursorImage>();
@@ -83,18 +83,18 @@ BCursor::BCursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
       to += 4;
     }
   }
-  fShape.image = std::move(image);
+  shape_.image = std::move(image);
 }
 
-std::expected<BCursor, Error> BCursor::FromSvg(
-    std::span<const std::uint8_t> svg, float scale) {
+std::expected<Cursor, Error> Cursor::from_svg(std::span<const std::uint8_t> svg,
+                                              float scale) {
   if (!(scale > 0) || !std::isfinite(scale)) {
-    return Failure(ErrorCode::InvalidArgument, "the scale is not positive");
+    return failure(ErrorCode::invalid_argument, "the scale is not positive");
   }
   const gfx::VectorIconRenderer* renderer =
       gfx::VectorIconRenderer::get_default();
   if (renderer == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no vector icon renderer");
+    return failure(ErrorCode::not_supported, "no vector icon renderer");
   }
   const std::expected<gfx::Size, Error> intrinsic =
       renderer->intrinsic_size(svg);
@@ -103,53 +103,53 @@ std::expected<BCursor, Error> BCursor::FromSvg(
   }
   const float width = std::ceil(intrinsic->w * scale);
   const float height = std::ceil(intrinsic->h * scale);
-  if (!(width >= 1) || !(height >= 1) || !(width <= kSvgMaxSize) ||
-      !(height <= kSvgMaxSize)) {
-    return Failure(ErrorCode::InvalidArgument,
+  if (!(width >= 1) || !(height >= 1) || !(width <= svg_max_size) ||
+      !(height <= svg_max_size)) {
+    return failure(ErrorCode::invalid_argument,
                    "the cursor is too large or empty");
   }
 
   gfx::Bitmap bitmap({0, 0, width, height}, gfx::ColorSpace::rgba32);
   if (!bitmap.is_valid()) {
-    return Failure(ErrorCode::OutOfMemory, "no bitmap for the cursor");
+    return failure(ErrorCode::out_of_memory, "no bitmap for the cursor");
   }
   if (const auto drawn = renderer->render(svg, bitmap); !drawn.has_value()) {
     return std::unexpected(drawn.error());
   }
   const std::expected<std::optional<gfx::Point>, Error> center =
-      renderer->circle_center(svg, kSvgHotspotId, {width, height});
+      renderer->circle_center(svg, svg_hotspot_id, {width, height});
   if (!center.has_value()) {
     return std::unexpected(center.error());
   }
 
-  BCursor cursor(bitmap, center->value_or(gfx::Point{0, 0}));
-  if (!cursor.InitCheck().has_value()) {
-    return std::unexpected(cursor.InitCheck().error());
+  Cursor cursor(bitmap, center->value_or(gfx::Point{0, 0}));
+  if (!cursor.init_check().has_value()) {
+    return std::unexpected(cursor.init_check().error());
   }
   return cursor;
 }
 
-BCursor::BCursor(std::span<const std::uint8_t> cursorData) {
+Cursor::Cursor(std::span<const std::uint8_t> cursor_data) {
   // R5's format: size (16), depth (1), hot spot y and x, 32 bytes of
   // colors, 32 bytes of mask, rows of two bytes, the leftmost pixel in the
   // top bit
-  if (cursorData.size() != kR5CursorSize || cursorData[0] != 16 ||
-      cursorData[1] != 1 || cursorData[2] > 15 || cursorData[3] > 15) {
-    fValid = false;
+  if (cursor_data.size() != r5_cursor_size || cursor_data[0] != 16 ||
+      cursor_data[1] != 1 || cursor_data[2] > 15 || cursor_data[3] > 15) {
+    valid_ = false;
     return;
   }
   auto image = std::make_shared<platform::extension::CursorImage>();
   image->width = 16;
   image->height = 16;
-  image->hotspot = {static_cast<float>(cursorData[3]),
-                    static_cast<float>(cursorData[2])};
+  image->hotspot = {static_cast<float>(cursor_data[3]),
+                    static_cast<float>(cursor_data[2])};
   image->rgba.resize(static_cast<std::size_t>(16 * 16 * 4));
   for (std::size_t y = 0; y < 16; y++) {
     for (std::size_t x = 0; x < 16; x++) {
       const std::size_t byte = y * 2 + x / 8;
       const auto bit = static_cast<std::uint8_t>(0x80 >> (x % 8));
-      const bool black = (cursorData[4 + byte] & bit) != 0;
-      const bool shown = (cursorData[36 + byte] & bit) != 0;
+      const bool black = (cursor_data[4 + byte] & bit) != 0;
+      const bool shown = (cursor_data[36 + byte] & bit) != 0;
       std::uint8_t* pixel = image->rgba.data() + (y * 16 + x) * 4;
       const auto level = static_cast<std::uint8_t>(shown && !black ? 255 : 0);
       pixel[0] = level;
@@ -158,120 +158,121 @@ BCursor::BCursor(std::span<const std::uint8_t> cursorData) {
       pixel[3] = static_cast<std::uint8_t>(shown ? 255 : 0);
     }
   }
-  fShape.image = std::move(image);
+  shape_.image = std::move(image);
 }
 
-std::expected<void, Error> BCursor::InitCheck() const {
-  if (!fValid) {
-    return Failure(ErrorCode::InvalidArgument, "no valid cursor data");
+std::expected<void, Error> Cursor::init_check() const {
+  if (!valid_) {
+    return failure(ErrorCode::invalid_argument, "no valid cursor data");
   }
   return {};
 }
 
-bool BCursor::operator==(const BCursor& other) const {
-  return fValid == other.fValid && fShape == other.fShape;
+bool Cursor::operator==(const Cursor& other) const {
+  return valid_ == other.valid_ && shape_ == other.shape_;
 }
 
-const platform::extension::CursorSpec& BCursor::Shape() const { return fShape; }
+const platform::extension::CursorSpec& Cursor::shape() const { return shape_; }
 
 // #pragma mark - CursorState
 
-namespace detail {
+namespace details {
 
-CursorState& CursorState::Default() {
+CursorState& CursorState::get_default() {
   static CursorState state;
   return state;
 }
 
-void CursorState::SetAppCursor(const platform::extension::CursorSpec& cursor) {
-  std::scoped_lock lock(fLock);
-  fApp = cursor;
-  _Apply();
+void CursorState::set_app_cursor(
+    const platform::extension::CursorSpec& cursor) {
+  std::scoped_lock lock(lock_);
+  app_ = cursor;
+  apply();
 }
 
-void CursorState::SetViewCursor(
+void CursorState::set_view_cursor(
     const std::optional<platform::extension::CursorSpec>& cursor) {
-  std::scoped_lock lock(fLock);
-  fView = cursor;
-  _Apply();
+  std::scoped_lock lock(lock_);
+  view_ = cursor;
+  apply();
 }
 
-void CursorState::Hide() {
-  std::scoped_lock lock(fLock);
-  fHideLevel++;
-  _Apply();
+void CursorState::hide() {
+  std::scoped_lock lock(lock_);
+  hide_level_++;
+  apply();
 }
 
-void CursorState::Show() {
-  std::scoped_lock lock(fLock);
-  if (fHideLevel > 0) {
-    fHideLevel--;
+void CursorState::show() {
+  std::scoped_lock lock(lock_);
+  if (hide_level_ > 0) {
+    hide_level_--;
   }
-  _Apply();
+  apply();
 }
 
-void CursorState::Obscure() {
-  std::scoped_lock lock(fLock);
-  fObscured = true;
-  _Apply();
+void CursorState::obscure() {
+  std::scoped_lock lock(lock_);
+  obscured_ = true;
+  apply();
 }
 
-void CursorState::MouseMoved() {
-  std::scoped_lock lock(fLock);
-  if (!fObscured) {
+void CursorState::mouse_moved() {
+  std::scoped_lock lock(lock_);
+  if (!obscured_) {
     return;
   }
-  fObscured = false;
-  _Apply();
+  obscured_ = false;
+  apply();
 }
 
-bool CursorState::IsHidden() const {
-  std::scoped_lock lock(fLock);
-  return fHideLevel > 0;
+bool CursorState::is_hidden() const {
+  std::scoped_lock lock(lock_);
+  return hide_level_ > 0;
 }
 
-void CursorState::PlatformChanged() {
-  std::scoped_lock lock(fLock);
-  fShownOn = nullptr;
-  fShown.reset();
-  fVisible.reset();
-  _Apply();
+void CursorState::platform_changed() {
+  std::scoped_lock lock(lock_);
+  shown_on_ = nullptr;
+  shown_.reset();
+  visible_.reset();
+  apply();
 }
 
-platform::extension::CursorSpec CursorState::Shown() const {
-  std::scoped_lock lock(fLock);
-  return fView.value_or(fApp);
+platform::extension::CursorSpec CursorState::shown() const {
+  std::scoped_lock lock(lock_);
+  return view_.value_or(app_);
 }
 
-bool CursorState::IsVisible() const {
-  std::scoped_lock lock(fLock);
-  return fHideLevel == 0 && !fObscured;
+bool CursorState::is_visible() const {
+  std::scoped_lock lock(lock_);
+  return hide_level_ == 0 && !obscured_;
 }
 
-void CursorState::_Apply() {
-  const detail::PlatformUse use;
-  platform::extension::Platform* platform = use.Get();
+void CursorState::apply() {
+  const details::PlatformUse use;
+  platform::extension::Platform* platform = use.get();
   if (platform == nullptr) {
     return;
   }
-  if (platform != fShownOn) {
+  if (platform != shown_on_) {
     // a new platform shows nothing of ours yet
-    fShownOn = platform;
-    fShown.reset();
-    fVisible.reset();
+    shown_on_ = platform;
+    shown_.reset();
+    visible_.reset();
   }
-  const platform::extension::CursorSpec shape = fView.value_or(fApp);
-  if (!fShown.has_value() || !(*fShown == shape)) {
-    fShown = shape;
+  const platform::extension::CursorSpec shape = view_.value_or(app_);
+  if (!shown_.has_value() || !(*shown_ == shape)) {
+    shown_ = shape;
     platform->set_cursor(shape);
   }
-  const bool visible = fHideLevel == 0 && !fObscured;
-  if (fVisible != visible) {
-    fVisible = visible;
+  const bool visible = hide_level_ == 0 && !obscured_;
+  if (visible_ != visible) {
+    visible_ = visible;
     platform->set_cursor_visible(visible);
   }
 }
 
-}  // namespace detail
+}  // namespace details
 
 }  // namespace ngui

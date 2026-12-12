@@ -31,7 +31,7 @@ using namespace std::chrono_literals;
 // test thread uses the platform as any other thread of a program would.
 class RunningApp {
  public:
-  // \a appActivated hears AppActivated() on the main thread.
+  // \a appActivated hears app_activated() on the main thread.
   explicit RunningApp(std::function<void(bool)> appActivated = {}) {
     std::promise<platform::SdlPlatform*> started;
     fThread = std::thread(
@@ -43,14 +43,14 @@ class RunningApp {
           }
           platform::SdlPlatform* raw = platform->get();
           HookedApp app(std::move(appActivated));
-          app.SetPulseRate(Clock::Time::zero());
-          (void)app.UsePlatform(std::move(*platform));
+          app.set_pulse_rate(Clock::Time::zero());
+          (void)app.use_platform(std::move(*platform));
           started.set_value(raw);
-          (void)app.Run();
+          (void)app.run();
           fEnded = true;
         });
     fPlatform = started.get_future().get();
-    // Run() makes the platform the current one only after the thread
+    // run() makes the platform the current one only after the thread
     // has signaled; the system clipboard, cursors and dialogs reach
     // it through platform::extension::current().
     const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -63,8 +63,8 @@ class RunningApp {
 
   ~RunningApp() {
     if (fPlatform != nullptr && !fEnded) {
-      const BMessenger app = WaitForApp();
-      (void)app.SendMessage(kQuitRequested);
+      const Messenger app = WaitForApp();
+      (void)app.send_message(quit_requested);
     }
     fThread.join();
   }
@@ -80,7 +80,7 @@ class RunningApp {
     return result.get();
   }
 
-  // Whether the application's Run() returned within \a timeout.
+  // Whether the application's run() returned within \a timeout.
   bool WaitForEnd(std::chrono::milliseconds timeout) {
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     while (!fEnded && std::chrono::steady_clock::now() < deadline) {
@@ -99,13 +99,13 @@ class RunningApp {
   }
 
  private:
-  class HookedApp : public BApplication {
+  class HookedApp : public Application {
    public:
     explicit HookedApp(std::function<void(bool)> appActivated)
-        : BApplication("application/x-vnd.ngui-sdl-test"),
+        : Application("application/x-vnd.ngui-sdl-test"),
           fAppActivated(std::move(appActivated)) {}
 
-    void AppActivated(bool active) override {
+    void app_activated(bool active) override {
       if (fAppActivated) {
         fAppActivated(active);
       }
@@ -115,13 +115,13 @@ class RunningApp {
     std::function<void(bool)> fAppActivated;
   };
 
-  static BMessenger WaitForApp() {
+  static Messenger WaitForApp() {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (!AppMessenger().IsValid() &&
+    while (!app_messenger().is_valid() &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }
-    return AppMessenger();
+    return app_messenger();
   }
 
   std::thread fThread;

@@ -35,8 +35,8 @@ namespace ngui::look::extension {
     why this function is inline.
 */
 inline std::string look_plugin_build_key() {
-  std::string key = "ngui " + std::to_string(kVersionMajor) + "." +
-                    std::to_string(kVersionMinor);
+  std::string key = "ngui " + std::to_string(version_major) + "." +
+                    std::to_string(version_minor);
 #if defined(__clang__)
   key += "; clang " + std::to_string(__clang_major__);
 #elif defined(__GNUC__)

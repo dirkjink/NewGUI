@@ -30,8 +30,8 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kUndoText = FourCharCode("UNDT");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t kUndoText = four_char_code("UNDT");
 
 // A view that records the drag transits it sees and the messages dropped on
 // it, as text.
@@ -42,35 +42,35 @@ class DropTarget : public BView {
       : BView(frame, name, BResizingMode{}, BViewFlags{}), fLog(log) {}
 
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag) override {
+                  const Message* drag) override {
     if (drag == nullptr) {
       return;
     }
     const char* names[] = {"entered", "inside", "exited", "outside"};
-    fLog.push_back(std::string(Name()) + " " +
+    fLog.push_back(std::string(name()) + " " +
                    names[static_cast<int>(transit)] + " " +
                    std::to_string(static_cast<int>(where.x)) + "," +
                    std::to_string(static_cast<int>(where.y)) +
-                   (drag->what == kSimpleData ? " data" : " ?"));
+                   (drag->what == simple_data ? " data" : " ?"));
   }
 
-  void MessageReceived(BMessage* message) override {
-    if (message->WasDropped() && message->what == kSimpleData) {
-      std::string entry = std::string(Name()) + " dropped";
-      for (std::int32_t i = 0; auto path = message->FindString("paths", i);
+  void message_received(Message* message) override {
+    if (message->was_dropped() && message->what == simple_data) {
+      std::string entry = std::string(name()) + " dropped";
+      for (std::int32_t i = 0; auto path = message->find_string("paths", i);
            i++) {
         entry += " " + std::string(*path);
       }
-      const gfx::Point point = message->DropPoint();
+      const gfx::Point point = message->drop_point();
       entry += " at " + std::to_string(static_cast<int>(point.x)) + "," +
                std::to_string(static_cast<int>(point.y));
-      if (Looper()->CurrentMessage() != message) {
+      if (looper()->current_message() != message) {
         entry += " (not current)";
       }
       fLog.push_back(entry);
       return;
     }
-    BView::MessageReceived(message);
+    BView::message_received(message);
   }
 
  private:
@@ -93,17 +93,17 @@ class DropWindow : public BWindow {
     BView* other = AddChild(std::make_unique<DropTarget>(
         gfx::Rect{70, 10, 120, 60}, "other", fLog));
     if (filtered) {
-      AddCommonFilter(std::make_unique<BMessageFilter>(
-          BMessageDelivery::Dropped, BMessageSource::Any, std::nullopt,
-          [this](BMessage*, BHandler** target, BMessageFilter*) {
-            fLog.push_back("filter for " + (*target)->Name());
-            return BFilterResult::Dispatch;
+      add_common_filter(std::make_unique<MessageFilter>(
+          MessageDelivery::dropped, MessageSource::any, std::nullopt,
+          [this](Message*, Handler** target, MessageFilter*) {
+            fLog.push_back("filter for " + (*target)->name());
+            return FilterResult::dispatch;
           }));
-      other->AddFilter(std::make_unique<BMessageFilter>(
-          BMessageDelivery::Dropped, BMessageSource::Any, std::nullopt,
-          [this](BMessage*, BHandler**, BMessageFilter*) {
+      other->add_filter(std::make_unique<MessageFilter>(
+          MessageDelivery::dropped, MessageSource::any, std::nullopt,
+          [this](Message*, Handler**, MessageFilter*) {
             fLog.push_back("other skips");
-            return BFilterResult::Skip;
+            return FilterResult::skip;
           }));
     }
     editable_ = static_cast<widgets::TextView*>(
@@ -117,10 +117,10 @@ class DropWindow : public BWindow {
     fLabel = static_cast<widgets::TextView*>(AddChild(std::move(label)));
   }
 
-  void MessageReceived(BMessage* message) override {
-    if (message->WasDropped()) {
+  void message_received(Message* message) override {
+    if (message->was_dropped()) {
       fLog.push_back(std::string("window dropped ") +
-                     (message->what == kMimeData ? "text" : "data"));
+                     (message->what == mime_data ? "text" : "data"));
       return;
     }
     if (message->what == kUndoText) {
@@ -128,16 +128,16 @@ class DropWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::MessageReceived(message);
+      BWindow::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     for (const std::string& entry : fLog) {
-      (void)reply.AddString("log", entry);
+      (void)reply.add_string("log", entry);
     }
-    (void)reply.AddString("editable", std::string(editable_->text()));
-    (void)reply.AddString("label", std::string(fLabel->text()));
-    (void)message->SendReply(reply);
+    (void)reply.add_string("editable", std::string(editable_->text()));
+    (void)reply.add_string("label", std::string(fLabel->text()));
+    (void)message->send_reply(reply);
   }
 
  private:
@@ -158,44 +158,44 @@ class RunningDrops {
  public:
   explicit RunningDrops(bool filtered = false) {
     text::TextSystem::set_default(&fText);
-    fWindow = *BLooper::Run(std::make_unique<DropWindow>(filtered));
+    fWindow = *Looper::run(std::make_unique<DropWindow>(filtered));
   }
 
   ~RunningDrops() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
   void Event(std::uint32_t what, gfx::Point where, std::string_view field = {},
              std::string_view value = {}) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
+    Message message(what);
+    (void)message.add_point("where", where);
     if (!field.empty()) {
-      (void)message.AddString(field, value);
+      (void)message.add_string(field, value);
     }
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
-  void Send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.SendMessage(what).has_value());
+  void send(std::uint32_t what) {
+    EXPECT_TRUE(fWindow.send_message(what).has_value());
   }
 
   DropState Ask() {
-    BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
+    Message reply;
+    (void)fWindow.send_message(Message(kAsk), &reply);
     DropState state;
-    for (std::int32_t i = 0; auto entry = reply.FindString("log", i); i++) {
+    for (std::int32_t i = 0; auto entry = reply.find_string("log", i); i++) {
       state.log.emplace_back(*entry);
     }
-    state.editable = reply.GetString("editable", "");
-    state.label = reply.GetString("label", "");
+    state.editable = reply.get_string("editable", "");
+    state.label = reply.get_string("label", "");
     return state;
   }
 
  private:
   test::FixedTextSystem fText;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 TEST(DropTest, FilesGoToTheViewUnderTheDropPoint) {
@@ -203,10 +203,10 @@ TEST(DropTest, FilesGoToTheViewUnderTheDropPoint) {
   // (100, 50): begin, positions over "target" (twice) and "other", back
   // to "target", two files, complete at (30, 40); then a second drag
   // dropped where no view is, and a third that leaves without a drop.
-  // Success criteria: The views get MouseMoved() with a kSimpleData drag
+  // Success criteria: The views get MouseMoved() with a simple_data drag
   // message (entered, inside, exited, in the view's coordinates). The
-  // drop goes to the view under the drop point as kSimpleData with both
-  // paths in "paths", WasDropped(), and the drop point on the screen
+  // drop goes to the view under the drop point as simple_data with both
+  // paths in "paths", was_dropped(), and the drop point on the screen
   // (130, 90); the view under it then sees the drag exit. A drop on no
   // view reaches the window. A drag that leaves delivers nothing.
   // Why it matters: Files dragged from the file manager reach the view
@@ -217,20 +217,20 @@ TEST(DropTest, FilesGoToTheViewUnderTheDropPoint) {
   RunningDrops drops;
 
   // When
-  drops.Event(kDropBegin, {0, 0});
-  drops.Event(kDropPosition, {20, 20});
-  drops.Event(kDropPosition, {25, 20});
-  drops.Event(kDropPosition, {80, 20});
-  drops.Event(kDropPosition, {30, 40});
-  drops.Event(kDropFile, {30, 40}, "path", "/home/a.txt");
-  drops.Event(kDropFile, {30, 40}, "path", "/home/b c.png");
-  drops.Event(kDropComplete, {30, 40});
-  drops.Event(kDropBegin, {0, 0});
-  drops.Event(kDropFile, {250, 20}, "path", "/home/a.txt");
-  drops.Event(kDropComplete, {250, 20});
-  drops.Event(kDropBegin, {0, 0});
-  drops.Event(kDropPosition, {20, 20});
-  drops.Event(kDropComplete, {20, 20});
+  drops.Event(drop_begin, {0, 0});
+  drops.Event(drop_position, {20, 20});
+  drops.Event(drop_position, {25, 20});
+  drops.Event(drop_position, {80, 20});
+  drops.Event(drop_position, {30, 40});
+  drops.Event(drop_file, {30, 40}, "path", "/home/a.txt");
+  drops.Event(drop_file, {30, 40}, "path", "/home/b c.png");
+  drops.Event(drop_complete, {30, 40});
+  drops.Event(drop_begin, {0, 0});
+  drops.Event(drop_file, {250, 20}, "path", "/home/a.txt");
+  drops.Event(drop_complete, {250, 20});
+  drops.Event(drop_begin, {0, 0});
+  drops.Event(drop_position, {20, 20});
+  drops.Event(drop_complete, {20, 20});
   const DropState state = drops.Ask();
 
   // Then
@@ -253,7 +253,7 @@ TEST(DropTest, TextIsDroppedIntoEditableTextViews) {
   // dropped (TextView::accepts_drop(): editable and "text/plain"), and
   // undo() takes it out again (Haiku's DropUndoBuffer). The read-only one
   // does not take it; the drop goes on to its parent, the window, as
-  // kMimeData.
+  // mime_data.
   // Why it matters: Text dragged from a browser or an editor lands in text
   // fields, as in Haiku.
   //
@@ -261,15 +261,15 @@ TEST(DropTest, TextIsDroppedIntoEditableTextViews) {
   RunningDrops drops;
 
   // When
-  drops.Event(kDropBegin, {0, 0});
-  drops.Event(kDropText, {108, 85}, "text", " world");
-  drops.Event(kDropComplete, {108, 85});
+  drops.Event(drop_begin, {0, 0});
+  drops.Event(drop_text, {108, 85}, "text", " world");
+  drops.Event(drop_complete, {108, 85});
   const DropState dropped = drops.Ask();
-  drops.Send(kUndoText);
+  drops.send(kUndoText);
   const DropState undone = drops.Ask();
-  drops.Event(kDropBegin, {0, 0});
-  drops.Event(kDropText, {150, 85}, "text", " world");
-  drops.Event(kDropComplete, {150, 85});
+  drops.Event(drop_begin, {0, 0});
+  drops.Event(drop_text, {150, 85}, "text", " world");
+  drops.Event(drop_complete, {150, 85});
   const DropState refused = drops.Ask();
 
   // Then
@@ -286,11 +286,11 @@ TEST(DropTest, DropsPassTheFilters) {
   // Success criteria: The common filter sees each drop with the view
   // under the drop point as its target (the root view where no other
   // view is); "target" then
-  // gets its drop as CurrentMessage(); the filter of "other" skips its
+  // gets its drop as current_message(); the filter of "other" skips its
   // drop, so neither "other" nor the window gets it; the drop on no view
   // passes the root view on to the window.
-  // Why it matters: The window gave drops straight to MessageReceived(),
-  // past every filter, so a filter for BMessageDelivery::Dropped never
+  // Why it matters: The window gave drops straight to message_received(),
+  // past every filter, so a filter for MessageDelivery::dropped never
   // ran and could not refuse a drop; in Haiku drops come through the
   // queue like any message.
   //
@@ -300,9 +300,9 @@ TEST(DropTest, DropsPassTheFilters) {
   // When
   for (const gfx::Point where :
        {gfx::Point{30, 40}, gfx::Point{80, 20}, gfx::Point{250, 20}}) {
-    drops.Event(kDropBegin, {0, 0});
-    drops.Event(kDropFile, where, "path", "/home/a.txt");
-    drops.Event(kDropComplete, where);
+    drops.Event(drop_begin, {0, 0});
+    drops.Event(drop_file, where, "path", "/home/a.txt");
+    drops.Event(drop_complete, where);
   }
   const DropState state = drops.Ask();
 

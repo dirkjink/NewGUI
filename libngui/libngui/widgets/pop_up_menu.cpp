@@ -50,11 +50,11 @@ std::expected<void, Error> PopUpMenu::go(gfx::Point where, GoOptions options,
   // Get a pointer to the window from which go() was called
   BWindow* window = BWindow::_DispatchingWindow();
   if (window == nullptr) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "Go() outside a window's message");
   }
   if (tracker_->is_tracking() || window->fMenuTracking != nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "menus are open");
+    return failure(ErrorCode::invalid_argument, "menus are open");
   }
 
   // I know, this doesn't look senseful, but don't be fooled,
@@ -75,7 +75,7 @@ std::expected<void, Error> PopUpMenu::go(gfx::Point where, GoOptions options,
                               window->fLastMouse, window->fButtons,
                               options.auto_invoke, std::move(finished))) {
     use_where_ = false;
-    return Failure(ErrorCode::InvalidArgument, "the menu cannot be shown");
+    return failure(ErrorCode::invalid_argument, "the menu cannot be shown");
   }
   return {};
 }
@@ -84,7 +84,7 @@ std::expected<void, Error> PopUpMenu::go(std::unique_ptr<PopUpMenu> menu,
                                          gfx::Point where, GoOptions options,
                                          DoneFunction done) {
   if (menu == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no menu");
+    return failure(ErrorCode::invalid_argument, "no menu");
   }
 
   BWindow* window = BWindow::_DispatchingWindow();

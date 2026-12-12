@@ -126,18 +126,18 @@ std::size_t utf8_length(unsigned char lead) {
 
 }  // namespace
 
-MenuItem::MenuItem(std::string_view label, std::unique_ptr<BMessage> message,
+MenuItem::MenuItem(std::string_view label, std::unique_ptr<Message> message,
                    std::uint32_t shortcut, BModifierFlags modifiers)
     : label_(label) {
-  SetMessage(std::move(message));
+  set_message(std::move(message));
 
   shortcut_ = shortcut;
   modifiers_ = (shortcut_ != 0 ? modifiers : BModifierFlags());
 }
 
 MenuItem::MenuItem(std::unique_ptr<Menu> menu,
-                   std::unique_ptr<BMessage> message) {
-  SetMessage(std::move(message));
+                   std::unique_ptr<Message> message) {
+  set_message(std::move(message));
   init_menu_data(std::move(menu));
 }
 
@@ -414,9 +414,9 @@ gfx::Color MenuItem::high_color(const look::DrawContext& context) const {
       compat::tint_color(bg_color, compat::B_LIGHTEN_2_TINT));
 }
 
-std::expected<void, Error> MenuItem::Invoke(const BMessage* message) {
+std::expected<void, Error> MenuItem::invoke(const Message* message) {
   if (!is_enabled()) {
-    return Failure(ErrorCode::NotSupported, "the item is disabled");
+    return failure(ErrorCode::not_supported, "the item is disabled");
   }
 
   if (super_ != nullptr && super_->is_radio_mode()) {
@@ -425,19 +425,19 @@ std::expected<void, Error> MenuItem::Invoke(const BMessage* message) {
 
   // NewGUI: no watching (Haiku: InvokeKind(), SendNotices())
   if (message == nullptr) {
-    message = Message();
+    message = this->message();
   }
   if (message == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message to send");
+    return failure(ErrorCode::invalid_argument, "no message to send");
   }
 
-  BMessage clone = *message;
-  (void)clone.AddInt32("index",
-                       super_ != nullptr ? super_->index_of(this) : -1);
-  (void)clone.AddInt64("when", Clock::Default().Now().count());
-  (void)clone.AddPointer("source", this);
+  Message clone = *message;
+  (void)clone.add_int32("index",
+                        super_ != nullptr ? super_->index_of(this) : -1);
+  (void)clone.add_int64("when", Clock::get_default().now().count());
+  (void)clone.add_pointer("source", this);
 
-  return BInvoker::Invoke(&clone);
+  return Invoker::invoke(&clone);
 }
 
 // #pragma mark - private
@@ -459,8 +459,8 @@ void MenuItem::install(BWindow* window) {
   shortcut_ = shortcut;
   modifiers_ = (shortcut_ != 0 ? modifiers : BModifierFlags());
 
-  if (!Messenger().IsValid() && window_ != nullptr) {
-    SetTarget(window_);
+  if (!messenger().is_valid() && window_ != nullptr) {
+    set_target(window_);
   }
 }
 
@@ -469,8 +469,8 @@ void MenuItem::uninstall() {
     submenu_->uninstall();
   }
 
-  if (window_ != nullptr && Messenger() == BMessenger(window_)) {
-    SetTarget(BMessenger());
+  if (window_ != nullptr && messenger() == Messenger(window_)) {
+    set_target(Messenger());
   }
 
   if (shortcut_ != 0 && window_ != nullptr) {
@@ -520,7 +520,7 @@ void MenuItem::init_menu_data(std::unique_ptr<Menu> menu) {
       item != nullptr) {
     set_label(item->label());
   } else {
-    set_label(submenu_->Name());
+    set_label(submenu_->name());
   }
 }
 
@@ -596,25 +596,25 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   // TODO: It would be nice to draw these taking into account the text (low)
   // color.
   // NewGUI: the symbols of the keys that are Command and Control (Alt and
-  // Ctrl as in Haiku's default keymap, BApplication::SetCommandKey()).
+  // Ctrl as in Haiku's default keymap, Application::set_command_key()).
   compat::CompatView view(context);
   const auto draw_symbol = [&](details::MenuSymbol key) {
     where.x -= details::menu_symbol_width(key) + 1;
     view.DrawBitmap(details::menu_symbol_image(key), where);
   };
-  if (modifiers_.Has(BModifier::Command)) {
+  if (modifiers_.has(BModifier::Command)) {
     draw_symbol(details::command_symbol());
   }
 
-  if (modifiers_.Has(BModifier::Control)) {
+  if (modifiers_.has(BModifier::Control)) {
     draw_symbol(details::control_symbol());
   }
 
-  if (modifiers_.Has(BModifier::Option)) {
+  if (modifiers_.has(BModifier::Option)) {
     draw_symbol(details::MenuSymbol::option);
   }
 
-  if (modifiers_.Has(BModifier::Shift)) {
+  if (modifiers_.has(BModifier::Shift)) {
     draw_symbol(details::MenuSymbol::shift);
   }
 }

@@ -393,7 +393,7 @@ class CoreTextSource final : public FontSource {
         }
         fixed = (symbolic & kCTFontTraitMonoSpace) != 0;
       }
-      if (face.IsEmpty()) {
+      if (face.is_empty()) {
         face = FontFace::regular;
       }
       list.push_back({std::move(*location), std::move(family), std::move(style),
@@ -438,10 +438,10 @@ class CoreTextSource final : public FontSource {
       return font;
     }
     CTFontSymbolicTraits traits = 0;
-    if (like.face.Has(FontFace::bold) || like.face.Has(FontFace::heavy)) {
+    if (like.face.has(FontFace::bold) || like.face.has(FontFace::heavy)) {
       traits |= kCTFontTraitBold;
     }
-    if (like.face.Has(FontFace::italic)) {
+    if (like.face.has(FontFace::italic)) {
       traits |= kCTFontTraitItalic;
     }
     if (traits != 0) {
@@ -561,7 +561,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_core_text_source() {
 #else
 
 std::expected<std::unique_ptr<FontSource>, Error> create_core_text_source() {
-  return Failure(ErrorCode::NotSupported, "no CoreText on this system");
+  return failure(ErrorCode::not_supported, "no CoreText on this system");
 }
 
 #endif

@@ -6,12 +6,12 @@
 
 #include <libngui/private/drag_data.hpp>
 
-namespace ngui {
+namespace ngui::details {
 
 namespace {
 
 // The characters a URI keeps as they are (RFC 3986, unreserved, and "/").
-bool IsUriCharacter(unsigned char c) {
+bool is_uri_character(unsigned char c) {
   return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
          (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_' ||
          c == '~' || c == '/';
@@ -19,8 +19,8 @@ bool IsUriCharacter(unsigned char c) {
 
 }  // namespace
 
-std::string detail::FileUri(std::string_view path) {
-  static constexpr char kHex[] = "0123456789ABCDEF";
+std::string file_uri(std::string_view path) {
+  static constexpr char hex[] = "0123456789ABCDEF";
   std::string uri = "file://";
   // Windows paths ("C:\\x") become file:///C:/x
   if (path.size() >= 2 && path[1] == ':') {
@@ -28,19 +28,19 @@ std::string detail::FileUri(std::string_view path) {
   }
   for (const char raw : path) {
     const auto c = static_cast<unsigned char>(raw == '\\' ? '/' : raw);
-    if (IsUriCharacter(c) || (c == ':' && uri.size() == 9)) {
+    if (is_uri_character(c) || (c == ':' && uri.size() == 9)) {
       uri += static_cast<char>(c);
       continue;
     }
     uri += '%';
-    uri += kHex[c >> 4];
-    uri += kHex[c & 15];
+    uri += hex[c >> 4];
+    uri += hex[c & 15];
   }
   return uri;
 }
 
 // The paths of the file:// URIs of a text/uri-list, decoded.
-std::vector<std::string> detail::PathsOf(std::string_view list) {
+std::vector<std::string> paths_of(std::string_view list) {
   const auto hex = [](char c) -> int {
     if (c >= '0' && c <= '9') {
       return c - '0';
@@ -90,4 +90,4 @@ std::vector<std::string> detail::PathsOf(std::string_view list) {
   return paths;
 }
 
-}  // namespace ngui
+}  // namespace ngui::details

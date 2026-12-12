@@ -25,16 +25,16 @@ namespace ngui::widgets {
 class NGUI_EXPORT CheckBox : public Control {
  public:
   CheckBox(gfx::Rect frame, std::string_view name, std::string_view label,
-           std::unique_ptr<BMessage> message,
+           std::unique_ptr<Message> message,
            BResizingMode resizing_mode = kFollowLeftTop,
            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A check box at \a frame, at least as high as the
        font needs. */
   CheckBox(std::string_view name, std::string_view label,
-           std::unique_ptr<BMessage> message,
+           std::unique_ptr<Message> message,
            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A check box for a layout. */
-  CheckBox(std::string_view label, std::unique_ptr<BMessage> message = nullptr);
+  CheckBox(std::string_view label, std::unique_ptr<Message> message = nullptr);
   /*!< A check box for a layout, without a name. */
   ~CheckBox() override;
   /*!< Destroys the check box. */
@@ -44,7 +44,7 @@ class NGUI_EXPORT CheckBox : public Control {
 
   void KeyDown(std::string_view bytes) override;
   /*!< Enter and space move to the next state. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< NewGUI: when the look changes, a check box made with
        a frame takes the height its constructor gives it
        with the new look's font (specification 18.7). */
@@ -53,7 +53,7 @@ class NGUI_EXPORT CheckBox : public Control {
   void MouseUp(gfx::Point where) override;
   /*!< Moves to the next state if released inside. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Outlined while the mouse is inside. */
 
   void GetPreferredSize(float* width, float* height) override;

@@ -113,7 +113,7 @@ class NGUI_EXPORT SplitView : public BView {
   void MouseUp(gfx::Point where) override;
   /*!< Ends dragging and lays the items out anew. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< Drags the splitter. */
 
   layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout) override;

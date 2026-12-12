@@ -37,7 +37,7 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kChosen = FourCharCode("CHSN");
+constexpr std::uint32_t kChosen = four_char_code("CHSN");
 
 TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   // What is tested: With the fixed text system (7 pixels a byte, ascent
@@ -126,8 +126,8 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   // (2) and Large (3); then one at index 1 and one at index 9; selected by
   // value and by name; a value no option has; an option removed; disabled.
   // Success criteria: The first option is chosen as it is added (value 1,
-  // Small marked); "Tiny" goes in at index 1, index 9 is OutOfRange.
-  // select_option_for(3) and ("Medium") choose those, NotFound for 7 and
+  // Small marked); "Tiny" goes in at index 1, index 9 is out_of_range.
+  // select_option_for(3) and ("Medium") choose those, not_found for 7 and
   // "Huge"; get_option_at() gives name and value; removing one leaves three;
   // SetEnabled(false) disables the menu field too. The pop-up itself is
   // not exposed to assistive technology (its menu field is).
@@ -173,15 +173,15 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   EXPECT_EQ(firstIndex, 0);
   EXPECT_EQ(firstName, "Small");
   ASSERT_FALSE(outside.has_value());
-  EXPECT_EQ(outside.error().code, ErrorCode::OutOfRange);
+  EXPECT_EQ(outside.error().code, ErrorCode::out_of_range);
   EXPECT_TRUE(byValue.has_value());
   EXPECT_EQ(afterValue, 3);
   EXPECT_TRUE(byName.has_value());
   EXPECT_EQ(chosen, "Medium");
   EXPECT_EQ(chosenValue, 2);
   EXPECT_EQ(chosenIndex, 2);
-  EXPECT_EQ(noValue.error().code, ErrorCode::NotFound);
-  EXPECT_EQ(noName.error().code, ErrorCode::NotFound);
+  EXPECT_EQ(noValue.error().code, ErrorCode::not_found);
+  EXPECT_EQ(noName.error().code, ErrorCode::not_found);
   EXPECT_TRUE(at);
   EXPECT_EQ(atName, "Tiny");
   EXPECT_EQ(atValue, 0);
@@ -196,28 +196,28 @@ class OptionWindow : public BWindow {
  public:
   explicit OptionWindow(std::shared_ptr<std::vector<std::int32_t>> values)
       : BWindow({100, 100, 400, 200}, "Options", BWindowLook::Titled),
-        fValues(std::move(values)) {
+        values_(std::move(values)) {
     auto popUp = std::make_unique<widgets::OptionPopUp>(
         gfx::Rect{10, 10, 210, 34}, "size",
-        "Size:", std::make_unique<BMessage>(kChosen));
+        "Size:", std::make_unique<Message>(kChosen));
     (void)popUp->add_option("Small", 1);
     (void)popUp->add_option("Medium", 2);
     (void)popUp->add_option("Large", 3);
     (void)AddChild(std::move(popUp));
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kChosen) {
       std::scoped_lock guard(fLock);
-      fValues->push_back(message->GetInt32("be:value", -1));
+      values_->push_back(message->get_int32("be:value", -1));
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 
  private:
   std::mutex fLock;
-  std::shared_ptr<std::vector<std::int32_t>> fValues;
+  std::shared_ptr<std::vector<std::int32_t>> values_;
 };
 
 TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
@@ -245,7 +245,7 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   std::int32_t selectedValue;
   const std::int32_t selected = popUp.selected_option(nullptr, &selectedValue);
   popUp.menu_field()->menu()->add_item(std::make_unique<widgets::MenuItem>(
-      "Other", std::make_unique<BMessage>(5)));
+      "Other", std::make_unique<Message>(5)));
   std::int32_t otherValue = 7;
   const bool other = popUp.get_option_at(2, nullptr, &otherValue);
   popUp.menu_field()->menu()->item_at(2)->set_marked(true);
@@ -280,12 +280,12 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BApplication app("application/x-vnd.ngui-option-test");
+  Application app("application/x-vnd.ngui-option-test");
   Driver driver(app);
   auto values = std::make_shared<std::vector<std::int32_t>>();
   auto owned = std::make_unique<OptionWindow>(values);
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Options");
 
@@ -304,8 +304,8 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
     fieldLabel = popUp.menu_field()->label();
     divider = popUp.menu_field()->divider();
   });
-  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  ASSERT_TRUE(window.send_message(quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then

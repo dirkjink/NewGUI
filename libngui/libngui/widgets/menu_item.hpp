@@ -38,15 +38,15 @@ class Menu;
     Frame() is half-open; internally the item keeps Haiku's inclusive
     rectangle, so the layout arithmetic is Haiku's.
 */
-class NGUI_EXPORT MenuItem : public BInvoker {
+class NGUI_EXPORT MenuItem : public Invoker {
  public:
-  MenuItem(std::string_view label, std::unique_ptr<BMessage> message,
+  MenuItem(std::string_view label, std::unique_ptr<Message> message,
            std::uint32_t shortcut = 0, BModifierFlags modifiers = {});
   /*!< An item with \a label that sends \a message;
        \a shortcut is a character typed with
        \a modifiers. */
   explicit MenuItem(std::unique_ptr<Menu> menu,
-                    std::unique_ptr<BMessage> message = nullptr);
+                    std::unique_ptr<Message> message = nullptr);
   /*!< An item that opens \a menu; its label is the
        menu's name (or the marked item's label). */
   virtual ~MenuItem();
@@ -92,7 +92,7 @@ class NGUI_EXPORT MenuItem : public BInvoker {
   gfx::Rect frame() const;
   /*!< Where it is in its menu. */
 
-  std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
+  std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /*!< Sends the message with "index", "when" and
        "source"; marks the item in a radio menu. Fails
        for a disabled item or without a message. */

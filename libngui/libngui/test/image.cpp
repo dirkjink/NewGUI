@@ -174,10 +174,10 @@ std::expected<Image, Error> decode_png(std::span<const std::byte> data) {
   PngImage png;
   if (data.empty() || png_image_begin_read_from_memory(png.get(), data.data(),
                                                        data.size()) == 0) {
-    return Failure(ErrorCode::BadData, "no PNG: " + png.message());
+    return failure(ErrorCode::bad_data, "no PNG: " + png.message());
   }
   if (!fits_limits(png->width, png->height)) {
-    return Failure(ErrorCode::OutOfRange, "PNG too large");
+    return failure(ErrorCode::out_of_range, "PNG too large");
   }
 
   png->format = PNG_FORMAT_RGBA;
@@ -186,7 +186,7 @@ std::expected<Image, Error> decode_png(std::span<const std::byte> data) {
   std::vector<std::uint8_t> buffer(PNG_IMAGE_SIZE(*png.get()));
   if (png_image_finish_read(png.get(), nullptr, buffer.data(), 0, nullptr) ==
       0) {
-    return Failure(ErrorCode::BadData, "broken PNG: " + png.message());
+    return failure(ErrorCode::bad_data, "broken PNG: " + png.message());
   }
   for (std::int32_t y = 0; y < image.height(); y++) {
     for (std::int32_t x = 0; x < image.width(); x++) {
@@ -200,19 +200,19 @@ std::expected<Image, Error> decode_png(std::span<const std::byte> data) {
 std::expected<Image, Error> read_png(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   if (!file) {
-    return Failure(ErrorCode::IoError, "cannot open " + path.string());
+    return failure(ErrorCode::io_error, "cannot open " + path.string());
   }
   const std::vector<char> chars((std::istreambuf_iterator<char>(file)),
                                 std::istreambuf_iterator<char>());
   if (file.bad()) {
-    return Failure(ErrorCode::IoError, "cannot read " + path.string());
+    return failure(ErrorCode::io_error, "cannot read " + path.string());
   }
   return decode_png(std::as_bytes(std::span(chars)));
 }
 
 std::expected<std::vector<std::byte>, Error> encode_png(const Image& image) {
   if (image.is_empty()) {
-    return Failure(ErrorCode::InvalidArgument, "empty image");
+    return failure(ErrorCode::invalid_argument, "empty image");
   }
   PngImage png;
   png->width = static_cast<png_uint_32>(image.width());
@@ -221,13 +221,13 @@ std::expected<std::vector<std::byte>, Error> encode_png(const Image& image) {
   png_alloc_size_t size = 0;
   if (png_image_write_to_memory(png.get(), nullptr, &size, 0,
                                 image.bytes().data(), 0, nullptr) == 0) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "cannot encode: " + png.message());
   }
   std::vector<std::byte> bytes(size);
   if (png_image_write_to_memory(png.get(), bytes.data(), &size, 0,
                                 image.bytes().data(), 0, nullptr) == 0) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "cannot encode: " + png.message());
   }
   bytes.resize(size);
@@ -244,7 +244,7 @@ std::expected<void, Error> write_png(const Image& image,
   file.write(reinterpret_cast<const char*>(bytes->data()),
              static_cast<std::streamsize>(bytes->size()));
   if (!file) {
-    return Failure(ErrorCode::IoError, "cannot write " + path.string());
+    return failure(ErrorCode::io_error, "cannot write " + path.string());
   }
   return {};
 }

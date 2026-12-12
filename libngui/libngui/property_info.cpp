@@ -6,7 +6,7 @@
 
 // Ported from Haiku: src/kits/app/PropertyInfo.cpp (commit b1d497bb69):
 // FindMatch(), FindCommand() and FindSpecifier(); the flattened form is a
-// BMessage instead of Haiku's own format.
+// Message instead of Haiku's own format.
 
 #include <libngui/property_info.hpp>
 
@@ -22,8 +22,8 @@ namespace {
 // Haiku's BPropertyInfo::FindCommand(): without commands the entry leads on
 // and takes any command, otherwise only the last specifier (index 0) can
 // carry one of them.
-bool FindCommand(std::uint32_t what, std::int32_t index,
-                 const BPropertyInfoEntry& entry) {
+bool find_command(std::uint32_t what, std::int32_t index,
+                  const PropertyInfoEntry& entry) {
   if (entry.commands.empty()) {
     return true;
   }
@@ -33,27 +33,27 @@ bool FindCommand(std::uint32_t what, std::int32_t index,
   return std::ranges::find(entry.commands, what) != entry.commands.end();
 }
 
-bool FindSpecifier(std::uint32_t form, const BPropertyInfoEntry& entry) {
+bool find_specifier(std::uint32_t form, const PropertyInfoEntry& entry) {
   return entry.specifiers.empty() ||
          std::ranges::find(entry.specifiers, form) != entry.specifiers.end();
 }
 
 }  // namespace
 
-BPropertyInfo::BPropertyInfo(std::span<const BPropertyInfoEntry> properties,
-                             std::span<const BPropertyValue> values)
-    : fProperties(properties), fValues(values) {}
+PropertyInfo::PropertyInfo(std::span<const PropertyInfoEntry> properties,
+                           std::span<const PropertyValue> values)
+    : properties_(properties), values_(values) {}
 
-std::int32_t BPropertyInfo::FindMatch(const BMessage& message,
+std::int32_t PropertyInfo::find_match(const Message& message,
                                       std::int32_t index, std::uint32_t form,
                                       std::string_view property,
-                                      std::uint32_t* extraData) const {
-  for (std::size_t i = 0; i < fProperties.size(); i++) {
-    const BPropertyInfoEntry& entry = fProperties[i];
-    if (entry.name == property && FindCommand(message.what, index, entry) &&
-        FindSpecifier(form, entry)) {
-      if (extraData != nullptr) {
-        *extraData = entry.extraData;
+                                      std::uint32_t* extra_data) const {
+  for (std::size_t i = 0; i < properties_.size(); i++) {
+    const PropertyInfoEntry& entry = properties_[i];
+    if (entry.name == property && find_command(message.what, index, entry) &&
+        find_specifier(form, entry)) {
+      if (extra_data != nullptr) {
+        *extra_data = entry.extra_data;
       }
       return static_cast<std::int32_t>(i);
     }
@@ -61,76 +61,74 @@ std::int32_t BPropertyInfo::FindMatch(const BMessage& message,
   return -1;
 }
 
-std::span<const BPropertyInfoEntry> BPropertyInfo::Properties() const {
-  return fProperties;
+std::span<const PropertyInfoEntry> PropertyInfo::properties() const {
+  return properties_;
 }
 
-std::int32_t BPropertyInfo::CountProperties() const {
-  return static_cast<std::int32_t>(fProperties.size());
+std::int32_t PropertyInfo::count_properties() const {
+  return static_cast<std::int32_t>(properties_.size());
 }
 
-std::span<const BPropertyValue> BPropertyInfo::Values() const {
-  return fValues;
+std::span<const PropertyValue> PropertyInfo::values() const { return values_; }
+
+std::int32_t PropertyInfo::count_values() const {
+  return static_cast<std::int32_t>(values_.size());
 }
 
-std::int32_t BPropertyInfo::CountValues() const {
-  return static_cast<std::int32_t>(fValues.size());
-}
-
-BMessage BPropertyInfo::ToMessage() const {
-  BMessage table;
-  for (const BPropertyInfoEntry& entry : fProperties) {
-    BMessage property;
-    (void)property.AddString("name", entry.name);
+Message PropertyInfo::to_message() const {
+  Message table;
+  for (const PropertyInfoEntry& entry : properties_) {
+    Message property;
+    (void)property.add_string("name", entry.name);
     for (const std::uint32_t command : entry.commands) {
-      (void)property.AddUInt32("commands", command);
+      (void)property.add_uint32("commands", command);
     }
     for (const std::uint32_t form : entry.specifiers) {
-      (void)property.AddUInt32("specifiers", form);
+      (void)property.add_uint32("specifiers", form);
     }
-    (void)property.AddString("usage", entry.usage);
-    for (const BTypeCode type : entry.types) {
-      (void)property.AddUInt32("types", static_cast<std::uint32_t>(type));
+    (void)property.add_string("usage", entry.usage);
+    for (const TypeCode type : entry.types) {
+      (void)property.add_uint32("types", static_cast<std::uint32_t>(type));
     }
-    (void)table.AddMessage("property", property);
+    (void)table.add_message("property", property);
   }
-  for (const BPropertyValue& entry : fValues) {
-    BMessage value;
-    (void)value.AddString("name", entry.name);
-    (void)value.AddUInt32("value", entry.value);
-    (void)value.AddInt32("kind", static_cast<std::int32_t>(entry.kind));
-    (void)value.AddString("usage", entry.usage);
-    (void)value.AddUInt32("extra", entry.extraData);
-    (void)table.AddMessage("value", value);
+  for (const PropertyValue& entry : values_) {
+    Message value;
+    (void)value.add_string("name", entry.name);
+    (void)value.add_uint32("value", entry.value);
+    (void)value.add_int32("kind", static_cast<std::int32_t>(entry.kind));
+    (void)value.add_string("usage", entry.usage);
+    (void)value.add_uint32("extra", entry.extra_data);
+    (void)table.add_message("value", value);
   }
   return table;
 }
 
-std::int32_t ScriptingStatus(const std::expected<void, Error>& result) {
+std::int32_t scripting_status(const std::expected<void, Error>& result) {
   return result.has_value()
              ? 0
              : static_cast<std::int32_t>(result.error().code) + 1;
 }
 
-std::expected<void, Error> ScriptingResult(const BMessage& reply) {
-  const std::int32_t status = reply.GetInt32("error", 0);
+std::expected<void, Error> scripting_result(const Message& reply) {
+  const std::int32_t status = reply.get_int32("error", 0);
   if (status > 0 &&
-      status <= static_cast<std::int32_t>(ErrorCode::BadScriptSyntax) + 1) {
-    return Failure(static_cast<ErrorCode>(status - 1),
-                   std::string(reply.GetString("message", "")));
+      status <= static_cast<std::int32_t>(ErrorCode::bad_script_syntax) + 1) {
+    return failure(static_cast<ErrorCode>(status - 1),
+                   std::string(reply.get_string("message", "")));
   }
-  if (reply.what == kMessageNotUnderstood) {
-    return Failure(ErrorCode::BadScriptSyntax,
-                   std::string(reply.GetString("message", "")));
+  if (reply.what == message_not_understood) {
+    return failure(ErrorCode::bad_script_syntax,
+                   std::string(reply.get_string("message", "")));
   }
   return {};
 }
 
-void ReplyScriptingError(BMessage& message, const Error& error) {
-  BMessage reply(kMessageNotUnderstood);
-  (void)reply.AddInt32("error", ScriptingStatus(std::unexpected(error)));
-  (void)reply.AddString("message", error.message);
-  (void)message.SendReply(reply);
+void reply_scripting_error(Message& message, const Error& error) {
+  Message reply(message_not_understood);
+  (void)reply.add_int32("error", scripting_status(std::unexpected(error)));
+  (void)reply.add_string("message", error.message);
+  (void)message.send_reply(reply);
 }
 
 }  // namespace ngui

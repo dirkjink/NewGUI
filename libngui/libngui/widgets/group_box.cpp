@@ -305,7 +305,7 @@ void GroupBox::LayoutInvalidated(bool /* descendants*/) {
 
 void GroupBox::DoLayout() {
   // Bail out, if we shan't do layout.
-  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+  if (!Flags().has(BViewFlag::SupportsLayout)) {
     return;
   }
 
@@ -339,7 +339,7 @@ void GroupBox::DoLayout() {
   BView* child = content_child();
   if (child != nullptr) {
     gfx::Rect frame = inner_frame();
-    if (child->Flags().Has(BViewFlag::SupportsLayout)) {
+    if (child->Flags().has(BViewFlag::SupportsLayout)) {
       layout::LayoutUtils::align_in_frame(child, frame);
     } else {
       child->MoveTo({frame.x0, frame.y0});
@@ -528,7 +528,7 @@ void GroupBox::validate_layout_data() {
 
   // finally consider the child constraints, if we shall support layout
   BView* child = content_child();
-  if (child && child->Flags().Has(BViewFlag::SupportsLayout)) {
+  if (child && child->Flags().has(BViewFlag::SupportsLayout)) {
     gfx::Size min = child->MinSize();
     gfx::Size max = child->MaxSize();
     gfx::Size preferred = child->PreferredSize();

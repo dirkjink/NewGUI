@@ -17,25 +17,25 @@ std::expected<Image, Error> render_to_image(gfx::extension::Backend& backend,
                                             const gfx::Color& clear) {
   const gfx::Rect bounds = list.bounds();
   if (!(scale > 0) || bounds.width() <= 0 || bounds.height() <= 0) {
-    return Failure(ErrorCode::InvalidArgument, "empty bounds or scale");
+    return failure(ErrorCode::invalid_argument, "empty bounds or scale");
   }
   const gfx::Size device = {std::round(bounds.width() * scale),
                             std::round(bounds.height() * scale)};
   const gfx::extension::SurfaceRef surface =
       backend.create_offscreen_surface(device, scale);
   if (surface == nullptr) {
-    return Failure(ErrorCode::NotSupported, "no offscreen surface");
+    return failure(ErrorCode::not_supported, "no offscreen surface");
   }
   backend.begin_frame(*surface, clear);
   backend.render(list, {-bounds.x0, -bounds.y0});
   backend.end_frame(*surface);
   const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
   if (!pixels.has_value()) {
-    return Failure(ErrorCode::NotSupported, "the surface has no CPU pixels");
+    return failure(ErrorCode::not_supported, "the surface has no CPU pixels");
   }
   Image image = Image::from_cpu_pixels(*pixels);
   if (image.is_empty()) {
-    return Failure(ErrorCode::OutOfRange, "surface too large");
+    return failure(ErrorCode::out_of_range, "surface too large");
   }
   return image;
 }

@@ -180,10 +180,10 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   EXPECT_EQ(afterOutside, widgets::control_on);
   EXPECT_EQ(toggle->value(), widgets::control_on);
   ASSERT_EQ(gSeen.switches.size(), 2u);
-  EXPECT_FALSE(gSeen.switches[0].Has(look::ControlState::activated));
-  EXPECT_TRUE(gSeen.switches[1].Has(look::ControlState::activated));
+  EXPECT_FALSE(gSeen.switches[0].has(look::ControlState::activated));
+  EXPECT_TRUE(gSeen.switches[1].has(look::ControlState::activated));
   EXPECT_EQ(info.role, accessibility::AccessibleRole::toggle_switch);
-  EXPECT_TRUE(info.states.Has(accessibility::AccessibleState::checked));
+  EXPECT_TRUE(info.states.has(accessibility::AccessibleState::checked));
   EXPECT_EQ(accessibility::accessible_role_name(
                 accessibility::AccessibleRole::toggle_switch),
             "switch");

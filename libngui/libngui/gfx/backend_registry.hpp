@@ -48,8 +48,8 @@ class NGUI_EXPORT BackendRegistry {
 
   std::expected<std::unique_ptr<extension::Backend>, Error> create(
       std::string_view name) const;
-  /*!< A new backend \a name; ErrorCode::NotFound if there
-       is none, ErrorCode::NotSupported if its factory fails. */
+  /*!< A new backend \a name; ErrorCode::not_found if there
+       is none, ErrorCode::not_supported if its factory fails. */
   std::expected<std::unique_ptr<extension::Backend>, Error> create_preferred(
       std::string_view preferred) const;
   /*!< The backend \a preferred if it is registered (for a

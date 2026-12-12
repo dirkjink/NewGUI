@@ -64,7 +64,7 @@ float minimum_height() {
 }  // namespace
 
 Button::Button(gfx::Rect frame, std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+               std::unique_ptr<Message> message, BResizingMode resizing_mode,
                BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode,
               flags | BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
@@ -77,11 +77,11 @@ Button::Button(gfx::Rect frame, std::string_view name, std::string_view label,
 }
 
 Button::Button(std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, BViewFlags flags)
+               std::unique_ptr<Message> message, BViewFlags flags)
     : Control(name, label, std::move(message),
               flags | BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {}
 
-Button::Button(std::string_view label, std::unique_ptr<BMessage> message)
+Button::Button(std::string_view label, std::unique_ptr<Message> message)
     : Control("", label, std::move(message),
               BViewFlag::WillDraw | BViewFlag::Navigable |
                   BViewFlag::FullUpdateOnResize) {}
@@ -138,7 +138,7 @@ void Button::MouseDown(gfx::Point where) {
 
   if (behavior_ == Behavior::pop_up && pop_up_rect().contains(where)) {
     if (pop_up_message_ != nullptr) {
-      (void)Control::Invoke(pop_up_message_.get());
+      (void)Control::invoke(pop_up_message_.get());
     }
     return;
   }
@@ -167,17 +167,17 @@ void Button::AttachedToWindow() {
   }
 }
 
-void Button::MessageReceived(BMessage* message) {
+void Button::message_received(Message* message) {
   // NewGUI: the look's font may be another (LookInfo::fonts); a button
   // made with a frame takes the height its constructor would give it now,
   // so that switching the look is like starting in it (18.7)
-  if (message->what == kLookChanged && frame_height_.has_value()) {
+  if (message->what == look_changed && frame_height_.has_value()) {
     const float height = std::max(*frame_height_, minimum_height());
     if (Bounds().height() != height) {
       ResizeTo(Bounds().width(), height);
     }
   }
-  Control::MessageReceived(message);
+  Control::message_received(message);
 }
 
 void Button::KeyDown(std::string_view bytes) {
@@ -191,7 +191,7 @@ void Button::KeyDown(std::string_view bytes) {
 
     // NewGUI: Haiku draws and waits 25 ms here; the window thread does
     // not wait, the pressed state is not drawn.
-    (void)Invoke();
+    (void)invoke();
   } else {
     Control::KeyDown(bytes);
   }
@@ -210,7 +210,7 @@ void Button::make_default(bool flag) {
     }
 
     if (set_flag(flag_default, true)) {
-      if (Flags().Has(BViewFlag::SupportsLayout)) {
+      if (Flags().has(BViewFlag::SupportsLayout)) {
         InvalidateLayout();
       } else {
         ResizeBy(6.0f, 6.0f);
@@ -226,7 +226,7 @@ void Button::make_default(bool flag) {
       return;
     }
 
-    if (Flags().Has(BViewFlag::SupportsLayout)) {
+    if (Flags().has(BViewFlag::SupportsLayout)) {
       InvalidateLayout();
     } else {
       ResizeBy(-6.0f, -6.0f);
@@ -261,14 +261,14 @@ void Button::set_behavior(Behavior behavior) {
   }
 }
 
-BMessage* Button::pop_up_message() const { return pop_up_message_.get(); }
+Message* Button::pop_up_message() const { return pop_up_message_.get(); }
 
-void Button::set_pop_up_message(std::unique_ptr<BMessage> message) {
+void Button::set_pop_up_message(std::unique_ptr<Message> message) {
   pop_up_message_ = std::move(message);
 }
 
 void Button::MouseMoved(gfx::Point where, BMouseTransit transit,
-                        const BMessage* /* dragMessage*/) {
+                        const Message* /* dragMessage*/) {
   bool inside = (transit != BMouseTransit::Exited) && Bounds().contains(where);
   if (set_flag(flag_inside, inside)) {
     Invalidate();
@@ -298,7 +298,7 @@ void Button::MouseUp(gfx::Point where) {
       set_value(has_flag(flag_was_pressed) ? control_off : control_on);
     }
 
-    (void)Invoke();
+    (void)invoke();
   } else if (has_flag(flag_flat)) {
     Invalidate();
   }
@@ -324,8 +324,8 @@ void Button::GetPreferredSize(float* width, float* height) {
   }
 }
 
-std::expected<void, Error> Button::Invoke(const BMessage* message) {
-  std::expected<void, Error> result = Control::Invoke(message);
+std::expected<void, Error> Button::invoke(const Message* message) {
+  std::expected<void, Error> result = Control::invoke(message);
 
   if (behavior_ != Behavior::toggle) {
     set_value(control_off);

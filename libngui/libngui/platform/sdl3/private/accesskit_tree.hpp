@@ -33,6 +33,6 @@ accesskit_tree_update* make_placeholder_update(std::uint64_t id,
                                                const std::string& title);
 // \a request as accessible_action for the window; nullopt for an action
 // NewGUI does not take.
-std::optional<BMessage> action_message(const accesskit_action_request& request);
+std::optional<Message> action_message(const accesskit_action_request& request);
 
 }  // namespace ngui::platform::details

@@ -54,7 +54,7 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
   //
   // Given
   auto source = create_core_text_source();
-  if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
@@ -83,8 +83,8 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
       << regular->location.path;
   EXPECT_EQ(bold->location.path, regular->location.path);
   EXPECT_NE(bold->location.face_index, regular->location.face_index);
-  EXPECT_TRUE(bold->face.Has(text::FontFace::bold));
-  EXPECT_FALSE(regular->face.Has(text::FontFace::bold));
+  EXPECT_TRUE(bold->face.has(text::FontFace::bold));
+  EXPECT_FALSE(regular->face.has(text::FontFace::bold));
   EXPECT_TRUE(menlo->fixed);
   EXPECT_FALSE(regular->fixed);
   std::set<std::pair<std::string, std::string>> seen;
@@ -121,7 +121,7 @@ TEST(CoreTextSourceTest, ATextSystemUsesTheSystemsFonts) {
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
   auto source = create_core_text_source();
-  if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;

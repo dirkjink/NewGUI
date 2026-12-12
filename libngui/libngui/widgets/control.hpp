@@ -32,22 +32,22 @@ inline constexpr std::int32_t control_partially_on =
 
 /*! The base of the controls (module W2), as Haiku's BControl: a view with a
     label, a value and an enabled state that sends its message when the
-    user changes it (BInvoker). Its target is its window unless set.
+    user changes it (Invoker). Its target is its window unless set.
 
     An icon (set_icon()) is drawn beside the label by Button, CheckBox and
     RadioButton, as in Haiku.
 
     Not ported (yet): the notices to watchers, and the field "be:sender" of
-    the invocation message (BMessage has no messenger fields).
+    the invocation message (Message has no messenger fields).
 */
-class NGUI_EXPORT Control : public BView, public BInvoker {
+class NGUI_EXPORT Control : public BView, public Invoker {
  public:
   Control(gfx::Rect frame, std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+          std::unique_ptr<Message> message, BResizingMode resizing_mode,
           BViewFlags flags);
   /*!< A control at \a frame that sends \a message. */
   Control(std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message, BViewFlags flags);
+          std::unique_ptr<Message> message, BViewFlags flags);
   /*!< A control for a layout. */
   ~Control() override;
   /*!< Destroys the control and its message. */
@@ -78,17 +78,17 @@ class NGUI_EXPORT Control : public BView, public BInvoker {
   bool is_enabled() const;
   /*!< Whether it is enabled. */
 
-  std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
-  /*!< Sends a copy of \a message (Message() by default)
+  std::expected<void, Error> invoke(const Message* message = nullptr) override;
+  /*!< Sends a copy of \a message (message() by default)
        with "when", "source" and "be:value". */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< Scripting: gets and sets "Enabled", "Label" and
        "Value"; otherwise as BView's. */
-  BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
-                             const BMessage& specifier, std::uint32_t form,
+  Handler* resolve_specifier(Message* message, std::int32_t index,
+                             const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /*!< Its scripting properties; otherwise as BView's. */
-  std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
+  std::expected<void, Error> get_supported_suites(Message* data) override;
   /*!< "suite/vnd.Be-control" and BView's. */
 
   virtual std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
@@ -96,7 +96,7 @@ class NGUI_EXPORT Control : public BView, public BInvoker {
   /*!< Haiku's SetIcon(): a copy of \a bitmap as the icon
        (nullptr: none), prepared by \a flags (trimmed, with
        derived active and disabled bitmaps); converted to
-       rgba32. InvalidArgument for an invalid bitmap. */
+       rgba32. invalid_argument for an invalid bitmap. */
   std::expected<void, Error> set_icon_bitmap(const gfx::Bitmap* bitmap,
                                              BIconState which,
                                              bool disabled = false);
@@ -111,7 +111,7 @@ class NGUI_EXPORT Control : public BView, public BInvoker {
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
   /*!< Its label as name, disabled, click while enabled. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< Click as Space does (KeyDown()), while enabled. */
 
  protected:

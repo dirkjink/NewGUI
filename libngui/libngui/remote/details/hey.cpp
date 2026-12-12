@@ -40,7 +40,7 @@ bool starts_with(std::string_view text, std::string_view prefix) {
 }
 
 Error syntax(std::string message) {
-  return {ErrorCode::BadScriptSyntax, std::move(message)};
+  return {ErrorCode::bad_script_syntax, std::move(message)};
 }
 
 // The words of a command and where the parser is.
@@ -89,7 +89,7 @@ Integer inside(std::string_view text) {
 
 // hey's add_specifier(): one specifier; false when there are no more
 // (the next word is "to", "with" or the end), an error on bad syntax.
-std::expected<bool, Error> add_specifier(BMessage& message, Words& words) {
+std::expected<bool, Error> add_specifier(Message& message, Words& words) {
   const std::string* property = words.current();
   if (property == nullptr) {
     return false;
@@ -121,9 +121,9 @@ std::expected<bool, Error> add_specifier(BMessage& message, Words& words) {
   // create is always direct (a "with" after it is no name); otherwise the
   // word after the property
   const std::string* specifier =
-      message.what == kCreateProperty ? nullptr : words.current();
+      message.what == create_property ? nullptr : words.current();
   if (specifier == nullptr) {
-    (void)message.AddSpecifier(*property);
+    (void)message.add_specifier(*property);
     return false;
   }
   words.next();
@@ -132,11 +132,11 @@ std::expected<bool, Error> add_specifier(BMessage& message, Words& words) {
     if (words.current() == nullptr) {
       return std::unexpected(syntax("a specifier after \"of\""));
     }
-    (void)message.AddSpecifier(*property);
+    (void)message.add_specifier(*property);
     return true;
   }
   if (equals(*specifier, "to") || equals(*specifier, "with")) {
-    (void)message.AddSpecifier(*property);
+    (void)message.add_specifier(*property);
     if (equals(*specifier, "with")) {
       words.back();
     }
@@ -146,22 +146,22 @@ std::expected<bool, Error> add_specifier(BMessage& message, Words& words) {
   if (specifier->starts_with('[')) {
     // index, reverse index or range
     if (specifier->size() > 1 && (*specifier)[1] == '-') {
-      BMessage reverse(kReverseIndexSpecifier);
-      (void)reverse.AddString("property", *property);
-      (void)reverse.AddInt32("index",
-                             number(std::string_view(*specifier).substr(2)));
-      (void)message.AddSpecifier(reverse);
+      Message reverse(reverse_index_specifier);
+      (void)reverse.add_string("property", *property);
+      (void)reverse.add_int32("index",
+                              number(std::string_view(*specifier).substr(2)));
+      (void)message.add_specifier(reverse);
       return true;
     }
     const std::string_view inside = std::string_view(*specifier).substr(1);
     const std::int32_t first = number(inside);
     if (inside.ends_with(']')) {
-      (void)message.AddSpecifier(*property, first);
+      (void)message.add_specifier(*property, first);
       return true;
     }
     const std::string* to = words.current();
     if (to == nullptr) {
-      (void)message.AddSpecifier(*property, first);
+      (void)message.add_specifier(*property, first);
       return true;
     }
     words.next();
@@ -173,7 +173,7 @@ std::expected<bool, Error> add_specifier(BMessage& message, Words& words) {
     const std::int32_t last = number(*end);
     // NewGUI: in 64 bits, the distance of two int32 may not fit one
     const std::int64_t range = std::int64_t{last} - first;
-    (void)message.AddSpecifier(
+    (void)message.add_specifier(
         *property, first,
         range > 0 ? static_cast<std::int32_t>(std::min<std::int64_t>(
                         range, std::numeric_limits<std::int32_t>::max()))
@@ -187,13 +187,13 @@ std::expected<bool, Error> add_specifier(BMessage& message, Words& words) {
   if (all_digits(reverse ? std::string_view(*specifier).substr(1)
                          : *specifier)) {
     if (reverse) {
-      BMessage reverse_index(kReverseIndexSpecifier);
-      (void)reverse_index.AddString("property", *property);
-      (void)reverse_index.AddInt32(
+      Message reverse_index(reverse_index_specifier);
+      (void)reverse_index.add_string("property", *property);
+      (void)reverse_index.add_int32(
           "index", number(std::string_view(*specifier).substr(1)));
-      (void)message.AddSpecifier(reverse_index);
+      (void)message.add_specifier(reverse_index);
     } else {
-      (void)message.AddSpecifier(*property, number(*specifier));
+      (void)message.add_specifier(*property, number(*specifier));
     }
     return true;
   }
@@ -204,7 +204,7 @@ std::expected<bool, Error> add_specifier(BMessage& message, Words& words) {
       name.remove_suffix(1);
     }
   }
-  (void)message.AddSpecifier(*property, name);
+  (void)message.add_specifier(*property, name);
   return true;
 }
 
@@ -233,7 +233,7 @@ std::vector<float> arguments(std::string_view text) {
 }
 
 // hey's add_with(): "with name=value [and name=value]*".
-std::expected<void, Error> add_with(BMessage& message, Words& words) {
+std::expected<void, Error> add_with(Message& message, Words& words) {
   const std::string* with = words.current();
   if (with == nullptr || !equals(*with, "with")) {
     return {};
@@ -258,7 +258,7 @@ std::expected<void, Error> add_with(BMessage& message, Words& words) {
 
 }  // namespace
 
-std::expected<void, Error> add_hey_value(BMessage& message,
+std::expected<void, Error> add_hey_value(Message& message,
                                          const std::string& value) {
   if (value.empty()) {
     return std::unexpected(syntax("an empty value"));
@@ -279,12 +279,12 @@ std::expected<void, Error> add_hey_value(BMessage& message,
   }
   if (numeric && value != "-") {
     if (floating) {
-      return message.AddFloat("data", std::strtof(value.c_str(), nullptr));
+      return message.add_float("data", std::strtof(value.c_str(), nullptr));
     }
-    return message.AddInt32("data", number(value));
+    return message.add_int32("data", number(value));
   }
   if (equals(value, "true") || equals(value, "false")) {
-    return message.AddBool("data", equals(value, "true"));
+    return message.add_bool("data", equals(value, "true"));
   }
 
   // "<name>=" chooses the field
@@ -301,39 +301,39 @@ std::expected<void, Error> add_hey_value(BMessage& message,
   };
   // integers as integers (hey: atol()), clamped to their type
   if (starts_with(text, "int8(")) {
-    return message.AddInt8(name, inside<std::int8_t>(text));
+    return message.add_int8(name, inside<std::int8_t>(text));
   }
   if (starts_with(text, "int16(")) {
-    return message.AddInt16(name, inside<std::int16_t>(text));
+    return message.add_int16(name, inside<std::int16_t>(text));
   }
   if (starts_with(text, "int32(")) {
-    return message.AddInt32(name, inside<std::int32_t>(text));
+    return message.add_int32(name, inside<std::int32_t>(text));
   }
   if (starts_with(text, "int64(")) {
-    return message.AddInt64(name, inside<std::int64_t>(text));
+    return message.add_int64(name, inside<std::int64_t>(text));
   }
   if (starts_with(text, "bool(")) {
     const std::string_view truth = text.substr(5);
-    return message.AddBool(name,
-                           starts_with(truth, "true") ||
-                               (!starts_with(truth, "false") && at(0) != 0));
+    return message.add_bool(name,
+                            starts_with(truth, "true") ||
+                                (!starts_with(truth, "false") && at(0) != 0));
   }
   if (starts_with(text, "float(")) {
-    return message.AddFloat(name, at(0));
+    return message.add_float(name, at(0));
   }
   if (starts_with(text, "double(")) {
-    return message.AddDouble(name, static_cast<double>(at(0)));
+    return message.add_double(name, static_cast<double>(at(0)));
   }
   if (starts_with(text, "BPoint")) {
-    return message.AddPoint(name, {at(0), at(1)});
+    return message.add_point(name, {at(0), at(1)});
   }
   if (starts_with(text, "BRect")) {
-    return message.AddRect(name, {at(0), at(1), at(2), at(3)});
+    return message.add_rect(name, {at(0), at(1), at(2), at(3)});
   }
   if (starts_with(text, "rgb_color")) {
-    return message.AddColor(name,
-                            {at(0) / 255.0f, at(1) / 255.0f, at(2) / 255.0f,
-                             numbers.size() > 3 ? at(3) / 255.0f : 1.0f});
+    return message.add_color(name,
+                             {at(0) / 255.0f, at(1) / 255.0f, at(2) / 255.0f,
+                              numbers.size() > 3 ? at(3) / 255.0f : 1.0f});
   }
   // a string, quoted or not
   std::string_view string = text;
@@ -343,10 +343,10 @@ std::expected<void, Error> add_hey_value(BMessage& message,
       string.remove_suffix(1);
     }
   }
-  return message.AddString(name, string);
+  return message.add_string(name, string);
 }
 
-std::expected<BMessage, Error> parse_hey_command(
+std::expected<Message, Error> parse_hey_command(
     std::span<const std::string> words) {
   if (words.empty()) {
     return std::unexpected(syntax("a verb"));
@@ -355,13 +355,13 @@ std::expected<BMessage, Error> parse_hey_command(
     std::string_view word;
     std::uint32_t what;
   };
-  static constexpr Verb verbs[] = {{"do", kExecuteProperty},
-                                   {"get", kGetProperty},
-                                   {"set", kSetProperty},
-                                   {"create", kCreateProperty},
-                                   {"delete", kDeleteProperty},
-                                   {"count", kCountProperties},
-                                   {"getsuites", kGetSupportedSuites}};
+  static constexpr Verb verbs[] = {{"do", execute_property},
+                                   {"get", get_property},
+                                   {"set", set_property},
+                                   {"create", create_property},
+                                   {"delete", delete_property},
+                                   {"count", count_properties},
+                                   {"getsuites", get_supported_suites}};
   const auto verb = std::ranges::find_if(verbs, [&](const Verb& candidate) {
     return equals(candidate.word, words[0]);
   });
@@ -369,7 +369,7 @@ std::expected<BMessage, Error> parse_hey_command(
     return std::unexpected(syntax("bad verb \"" + words[0] + "\""));
   }
 
-  BMessage message(verb->what);
+  Message message(verb->what);
   Words rest(words.subspan(1));
   while (true) {
     const auto more = add_specifier(message, rest);
@@ -381,7 +381,7 @@ std::expected<BMessage, Error> parse_hey_command(
     }
   }
   // set takes "to <value>" (the "to" was taken with the specifiers)
-  if (message.what == kSetProperty) {
+  if (message.what == set_property) {
     const std::string* value = rest.current();
     if (value == nullptr) {
       return std::unexpected(syntax("set needs \"to <value>\""));
@@ -417,28 +417,28 @@ std::string code_name(std::uint32_t code) {
     const char* name;
   };
   static constexpr Name names[] = {
-      {kReply, "B_REPLY"},
-      {kMessageNotUnderstood, "B_MESSAGE_NOT_UNDERSTOOD"},
-      {kNoReply, "B_NO_REPLY"},
-      {kGetProperty, "B_GET_PROPERTY"},
-      {kSetProperty, "B_SET_PROPERTY"},
-      {kCreateProperty, "B_CREATE_PROPERTY"},
-      {kDeleteProperty, "B_DELETE_PROPERTY"},
-      {kCountProperties, "B_COUNT_PROPERTIES"},
-      {kExecuteProperty, "B_EXECUTE_PROPERTY"},
-      {kGetSupportedSuites, "B_GET_SUPPORTED_SUITES"},
+      {reply, "B_REPLY"},
+      {message_not_understood, "B_MESSAGE_NOT_UNDERSTOOD"},
+      {no_reply, "B_NO_REPLY"},
+      {get_property, "B_GET_PROPERTY"},
+      {set_property, "B_SET_PROPERTY"},
+      {create_property, "B_CREATE_PROPERTY"},
+      {delete_property, "B_DELETE_PROPERTY"},
+      {count_properties, "B_COUNT_PROPERTIES"},
+      {execute_property, "B_EXECUTE_PROPERTY"},
+      {get_supported_suites, "B_GET_SUPPORTED_SUITES"},
       // the events of the platform (ngui-replay)
-      {kMouseDown, "B_MOUSE_DOWN"},
-      {kMouseUp, "B_MOUSE_UP"},
-      {kMouseMoved, "B_MOUSE_MOVED"},
-      {kMouseWheelChanged, "B_MOUSE_WHEEL_CHANGED"},
-      {kKeyDown, "B_KEY_DOWN"},
-      {kKeyUp, "B_KEY_UP"},
-      {kInputMethodEvent, "B_INPUT_METHOD_EVENT"},
-      {kWindowResized, "B_WINDOW_RESIZED"},
-      {kWindowMoved, "B_WINDOW_MOVED"},
-      {kWindowActivated, "B_WINDOW_ACTIVATED"},
-      {kQuitRequested, "B_QUIT_REQUESTED"}};
+      {mouse_down, "B_MOUSE_DOWN"},
+      {mouse_up, "B_MOUSE_UP"},
+      {mouse_moved, "B_MOUSE_MOVED"},
+      {mouse_wheel_changed, "B_MOUSE_WHEEL_CHANGED"},
+      {key_down, "B_KEY_DOWN"},
+      {key_up, "B_KEY_UP"},
+      {input_method_event, "B_INPUT_METHOD_EVENT"},
+      {window_resized, "B_WINDOW_RESIZED"},
+      {window_moved, "B_WINDOW_MOVED"},
+      {window_activated, "B_WINDOW_ACTIVATED"},
+      {quit_requested, "B_QUIT_REQUESTED"}};
   for (const Name& name : names) {
     if (name.code == code) {
       return name.name;
@@ -451,41 +451,41 @@ std::string code_name(std::uint32_t code) {
   return text + "'";
 }
 
-std::string type_name(BTypeCode type) {
+std::string type_name(TypeCode type) {
   switch (type) {
-    case BTypeCode::Bool:
+    case TypeCode::boolean:
       return "B_BOOL_TYPE";
-    case BTypeCode::Int8:
+    case TypeCode::int8:
       return "B_INT8_TYPE";
-    case BTypeCode::Int16:
+    case TypeCode::int16:
       return "B_INT16_TYPE";
-    case BTypeCode::Int32:
+    case TypeCode::int32:
       return "B_INT32_TYPE";
-    case BTypeCode::Int64:
+    case TypeCode::int64:
       return "B_INT64_TYPE";
-    case BTypeCode::UInt8:
+    case TypeCode::uint8:
       return "B_UINT8_TYPE";
-    case BTypeCode::UInt16:
+    case TypeCode::uint16:
       return "B_UINT16_TYPE";
-    case BTypeCode::UInt32:
+    case TypeCode::uint32:
       return "B_UINT32_TYPE";
-    case BTypeCode::UInt64:
+    case TypeCode::uint64:
       return "B_UINT64_TYPE";
-    case BTypeCode::Float:
+    case TypeCode::float32:
       return "B_FLOAT_TYPE";
-    case BTypeCode::Double:
+    case TypeCode::float64:
       return "B_DOUBLE_TYPE";
-    case BTypeCode::String:
+    case TypeCode::string:
       return "B_STRING_TYPE";
-    case BTypeCode::Point:
+    case TypeCode::point:
       return "B_POINT_TYPE";
-    case BTypeCode::Rect:
+    case TypeCode::rect:
       return "B_RECT_TYPE";
-    case BTypeCode::Size:
+    case TypeCode::size:
       return "B_SIZE_TYPE";
-    case BTypeCode::Color:
+    case TypeCode::color:
       return "RGB_FLOAT_TYPE";
-    case BTypeCode::Message:
+    case TypeCode::message:
       return "B_MESSAGE_TYPE";
     default:
       return code_name(static_cast<std::uint32_t>(type));
@@ -500,52 +500,52 @@ std::string format(const char* format, double a, double b = 0, double c = 0,
 }
 
 // One item of a field, as hey's format_data() writes it.
-std::string item_text(const BMessage& message, const BFieldInfo& field,
+std::string item_text(const Message& message, const FieldInfo& field,
                       std::int32_t index) {
   const std::string_view name = field.name;
   switch (field.type) {
-    case BTypeCode::Bool:
-      return message.FindBool(name, index).value_or(false) ? "TRUE" : "FALSE";
-    case BTypeCode::Int8:
-      return std::to_string(message.FindInt8(name, index).value_or(0));
-    case BTypeCode::Int16:
-      return std::to_string(message.FindInt16(name, index).value_or(0));
-    case BTypeCode::Int32: {
-      const std::int32_t value = message.FindInt32(name, index).value_or(0);
+    case TypeCode::boolean:
+      return message.find_bool(name, index).value_or(false) ? "TRUE" : "FALSE";
+    case TypeCode::int8:
+      return std::to_string(message.find_int8(name, index).value_or(0));
+    case TypeCode::int16:
+      return std::to_string(message.find_int16(name, index).value_or(0));
+    case TypeCode::int32: {
+      const std::int32_t value = message.find_int32(name, index).value_or(0);
       char buffer[48];
       (void)std::snprintf(buffer, sizeof(buffer),
                           "%" PRId32 " (0x%08" PRIx32 ")", value,
                           static_cast<std::uint32_t>(value));
       return buffer;
     }
-    case BTypeCode::Int64:
-      return std::to_string(message.FindInt64(name, index).value_or(0));
-    case BTypeCode::UInt32:
-      return std::to_string(message.FindUInt32(name, index).value_or(0));
-    case BTypeCode::Float:
+    case TypeCode::int64:
+      return std::to_string(message.find_int64(name, index).value_or(0));
+    case TypeCode::uint32:
+      return std::to_string(message.find_uint32(name, index).value_or(0));
+    case TypeCode::float32:
       return format("%.3f", static_cast<double>(
-                                message.FindFloat(name, index).value_or(0)));
-    case BTypeCode::Double:
-      return format("%.3f", message.FindDouble(name, index).value_or(0));
-    case BTypeCode::String:
-      return "\"" + std::string(message.FindString(name, index).value_or("")) +
+                                message.find_float(name, index).value_or(0)));
+    case TypeCode::float64:
+      return format("%.3f", message.find_double(name, index).value_or(0));
+    case TypeCode::string:
+      return "\"" + std::string(message.find_string(name, index).value_or("")) +
              "\"";
-    case BTypeCode::Point: {
+    case TypeCode::point: {
       const gfx::Point point =
-          message.FindPoint(name, index).value_or(gfx::Point{});
+          message.find_point(name, index).value_or(gfx::Point{});
       return format("BPoint(%.1f, %.1f)", static_cast<double>(point.x),
                     static_cast<double>(point.y));
     }
-    case BTypeCode::Rect: {
+    case TypeCode::rect: {
       const gfx::Rect rect =
-          message.FindRect(name, index).value_or(gfx::Rect{});
+          message.find_rect(name, index).value_or(gfx::Rect{});
       return format("BRect(%.1f, %.1f, %.1f, %.1f)",
                     static_cast<double>(rect.x0), static_cast<double>(rect.y0),
                     static_cast<double>(rect.x1), static_cast<double>(rect.y1));
     }
-    case BTypeCode::Color: {
+    case TypeCode::color: {
       const gfx::Color color =
-          message.FindColor(name, index).value_or(gfx::Color{});
+          message.find_color(name, index).value_or(gfx::Color{});
       return format("rgb_color(%.0f, %.0f, %.0f, %.0f)",
                     static_cast<double>(color.r * 255),
                     static_cast<double>(color.g * 255),
@@ -559,42 +559,42 @@ std::string item_text(const BMessage& message, const BFieldInfo& field,
 
 std::string form_name(std::uint32_t form) {
   switch (form) {
-    case kDirectSpecifier:
+    case direct_specifier:
       return "DIRECT";
-    case kIndexSpecifier:
+    case index_specifier:
       return "INDEX";
-    case kReverseIndexSpecifier:
+    case reverse_index_specifier:
       return "REV.INDEX";
-    case kRangeSpecifier:
+    case range_specifier:
       return "RANGE";
-    case kReverseRangeSpecifier:
+    case reverse_range_specifier:
       return "REV.RANGE";
-    case kNameSpecifier:
+    case name_specifier:
       return "NAME";
-    case kIdSpecifier:
+    case id_specifier:
       return "ID";
     default:
       return std::to_string(form);
   }
 }
 
-// A property table (BPropertyInfo::ToMessage()), as hey prints it.
-std::string property_table(const BMessage& table) {
+// A property table (PropertyInfo::to_message()), as hey prints it.
+std::string property_table(const Message& table) {
   std::string text =
       "        property   commands                            specifiers\n"
       "------------------------------------------------------------------------"
       "--------\n";
-  for (std::int32_t i = 0; table.HasMessage("property", i); i++) {
-    const BMessage property =
-        table.FindMessage("property", i).value_or(BMessage());
-    const std::string name(property.GetString("name", ""));
+  for (std::int32_t i = 0; table.has_message("property", i); i++) {
+    const Message property =
+        table.find_message("property", i).value_or(Message());
+    const std::string name(property.get_string("name", ""));
     std::string line =
         std::string(name.size() < 16 ? 16 - name.size() : 0, ' ') + name +
         "   ";
     std::string commands;
-    for (std::int32_t c = 0; property.HasUInt32("commands", c); c++) {
+    for (std::int32_t c = 0; property.has_uint32("commands", c); c++) {
       commands +=
-          code_name(property.FindUInt32("commands", c).value_or(0)) + " ";
+          code_name(property.find_uint32("commands", c).value_or(0)) + " ";
     }
     if (commands.empty()) {
       commands = "(leads on) ";
@@ -602,12 +602,12 @@ std::string property_table(const BMessage& table) {
     line += commands +
             std::string(commands.size() < 36 ? 36 - commands.size() : 1, ' ');
     std::string forms;
-    for (std::int32_t f = 0; property.HasUInt32("specifiers", f); f++) {
+    for (std::int32_t f = 0; property.has_uint32("specifiers", f); f++) {
       forms +=
-          form_name(property.FindUInt32("specifiers", f).value_or(0)) + " ";
+          form_name(property.find_uint32("specifiers", f).value_or(0)) + " ";
     }
     text += line + (forms.empty() ? "(any)" : forms) + "\n";
-    if (const std::string_view usage = property.GetString("usage", "");
+    if (const std::string_view usage = property.get_string("usage", "");
         !usage.empty()) {
       text += "                   Usage: " + std::string(usage) + "\n";
     }
@@ -617,21 +617,21 @@ std::string property_table(const BMessage& table) {
 
 }  // namespace
 
-std::string describe_reply(const BMessage& reply) {
+std::string describe_reply(const Message& reply) {
   return "Reply BMessage(" + code_name(reply.what) + "):\n" +
          describe_fields(reply, "   ");
 }
 
 std::string message_name(std::uint32_t what) { return code_name(what); }
 
-std::string describe_fields(const BMessage& reply, std::string_view indent) {
+std::string describe_fields(const Message& reply, std::string_view indent) {
   std::string text;
-  for (const BFieldInfo& field : reply.Fields()) {
+  for (const FieldInfo& field : reply.fields()) {
     for (std::int32_t i = 0; i < field.count; i++) {
-      if (field.type == BTypeCode::Message && field.name == "messages") {
+      if (field.type == TypeCode::message && field.name == "messages") {
         text += std::string(indent) + "\"messages\" (property table) :\n" +
                 property_table(
-                    reply.FindMessage("messages", i).value_or(BMessage()));
+                    reply.find_message("messages", i).value_or(Message()));
         continue;
       }
       text += std::string(indent) + "\"" + field.name + "\" (" +
@@ -642,18 +642,18 @@ std::string describe_fields(const BMessage& reply, std::string_view indent) {
   return text;
 }
 
-std::string result_text(const BMessage& reply) {
+std::string result_text(const Message& reply) {
   std::string text;
-  for (const BFieldInfo& field : reply.Fields()) {
+  for (const FieldInfo& field : reply.fields()) {
     if (field.name != "result") {
       continue;
     }
     for (std::int32_t i = 0; i < field.count; i++) {
       std::string item = item_text(reply, field, i);
       // the bare value, as hey -o prints it
-      if (field.type == BTypeCode::String && item.size() >= 2) {
+      if (field.type == TypeCode::string && item.size() >= 2) {
         item = item.substr(1, item.size() - 2);
-      } else if (field.type == BTypeCode::Int32) {
+      } else if (field.type == TypeCode::int32) {
         item = item.substr(0, item.find(' '));
       }
       text += item + "\n";

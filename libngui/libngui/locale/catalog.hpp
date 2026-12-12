@@ -20,7 +20,7 @@
 namespace ngui::locale {
 
 /*! The translations of an application (Haiku's BCatalog, module G7), from a
-    gettext catalog (.mo file): GetString() gives the translation of a text
+    gettext catalog (.mo file): get_string() gives the translation of a text
     in a context, get_plural_string() the form of a plural message for a
     count, by the catalog's rule ("Plural-Forms" in its header). Texts the
     catalog does not have come back as they are.
@@ -39,13 +39,13 @@ class NGUI_EXPORT Catalog {
   static std::expected<std::shared_ptr<const Catalog>, Error> from_data(
       std::span<const std::byte> data);
   /*!< The catalog of the .mo file \a data (copied);
-       BadData if it is none or is broken, also if its
+       bad_data if it is none or is broken, also if its
        entries share so many bytes that their copies would
        take more than four times its size. */
   static std::expected<std::shared_ptr<const Catalog>, Error> load(
       std::string_view path);
   /*!< The catalog of the .mo file at \a path (UTF-8);
-       IoError if it cannot be read. */
+       io_error if it cannot be read. */
   static std::shared_ptr<const Catalog> pseudo();
   /*!< A catalog that translates every text into a
        longer, accented form of itself ("Open" becomes

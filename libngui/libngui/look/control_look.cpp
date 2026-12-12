@@ -59,7 +59,7 @@ ControlStateFlags ControlLook::flags(const widgets::Control& control) const {
   }
 
   if (control.Parent() != nullptr &&
-      control.Parent()->Flags().Has(BViewFlag::DrawOnChildren)) {
+      control.Parent()->Flags().has(BViewFlag::DrawOnChildren)) {
     // In this constellation, assume we want to render the control
     // against the already existing view contents of the parent view.
     flags |= ControlState::blend_frame;
@@ -123,7 +123,7 @@ void ControlLook::draw_switch(DrawContext& context, gfx::Rect& rect,
   if (!(rect.x1 > rect.x0) || !(rect.y1 > rect.y0)) {
     return;
   }
-  const bool on = flags.Has(ControlState::activated);
+  const bool on = flags.has(ControlState::activated);
   const float height = rect.y1 - rect.y0;
   const float thickness = std::max(1.0f, std::round(height / 3));
   const float middle = (rect.y0 + rect.y1) / 2;
@@ -166,7 +166,7 @@ bool ControlLook::list_rows_by_look() const { return false; }
 void ControlLook::draw_list_row_background(DrawContext& context, gfx::Rect row,
                                            const gfx::Color& /* base*/,
                                            ControlStateFlags flags) const {
-  if (flags.Has(ControlState::activated)) {
+  if (flags.has(ControlState::activated)) {
     context.canvas.fill_rect(
         row,
         {.color = context.palette.get(ColorRole::list_selected_background)});
@@ -181,7 +181,7 @@ void ControlLook::draw_list_row(DrawContext& context, gfx::Rect row,
 
 gfx::Color ControlLook::list_row_text_color(const Palette& palette,
                                             ControlStateFlags flags) const {
-  return palette.get(flags.Has(ControlState::activated)
+  return palette.get(flags.has(ControlState::activated)
                          ? ColorRole::list_selected_item_text
                          : ColorRole::list_item_text);
 }
@@ -198,7 +198,7 @@ void ControlLook::draw_disclosure(DrawContext& context, gfx::Rect rect,
   };
   const bool dark = byte(base.r) + byte(base.g) + byte(base.b) <= 128 * 3;
   float tint = dark ? lighten2_tint : darken4_tint;
-  if (flags.Has(ControlState::clicked)) {
+  if (flags.has(ControlState::clicked)) {
     tint = dark ? lighten_max_tint : darken_max_tint;
   }
   draw_arrow_shape(context, rect, base,
@@ -329,12 +329,12 @@ void ControlLook::draw_color_well(DrawContext& context, gfx::Rect rect,
     return;
   }
   ControlStateFlags button_flags = flags;
-  if (flags.Has(ControlState::activated)) {
+  if (flags.has(ControlState::activated)) {
     button_flags |= ControlState::clicked;
   }
   // the color dimmed as a disabled control's
   const gfx::Color shown =
-      flags.Has(ControlState::disabled)
+      flags.has(ControlState::disabled)
           ? gfx::Color{color.r, color.g, color.b, color.a * 0.5f}
           : color;
   // a line around the color, darker (lighter in dark mode) than it

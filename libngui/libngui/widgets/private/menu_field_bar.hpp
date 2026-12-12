@@ -30,7 +30,7 @@ class MenuFieldBar : public widgets::MenuBar {
   void Draw(look::DrawContext& context) override;
   void MouseDown(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   void FrameResized(float width, float height) override;
   void MakeFocus(bool focused = true) override;
   void set_max_content_width(float width) override;

@@ -22,77 +22,77 @@ namespace ngui {
 namespace {
 
 // Handler tokens start at 1; 0 means "the preferred handler".
-std::int32_t NewToken() {
-  static std::atomic<std::int32_t> sNext = 1;
-  return sNext.fetch_add(1);
+std::int32_t new_token() {
+  static std::atomic<std::int32_t> next = 1;
+  return next.fetch_add(1);
 }
 
 }  // namespace
 
-BHandler::BHandler(std::string_view name) : fName(name), fToken(NewToken()) {}
+Handler::Handler(std::string_view name) : name_(name), token_(new_token()) {}
 
-BHandler::~BHandler() {
-  if (fLooper != nullptr && fLooper != this) {
-    fLooper->RemoveHandler(this);
+Handler::~Handler() {
+  if (looper_ != nullptr && looper_ != this) {
+    looper_->remove_handler(this);
   }
 }
 
 namespace {
 
 // The properties of every handler (Haiku's sHandlerPropInfo, without
-// "Messenger": a BMessenger cannot be flattened, and remote control
+// "Messenger": a Messenger cannot be flattened, and remote control
 // (specification 20.7) gets nothing from it).
-const std::vector<BPropertyInfoEntry> kHandlerProperties = {
+const std::vector<PropertyInfoEntry> handler_properties = {
     {"Suites",
-     {kGetProperty},
-     {kDirectSpecifier},
+     {get_property},
+     {direct_specifier},
      "The suites and properties it understands.",
      0,
      {}},
     {"InternalName",
-     {kGetProperty},
-     {kDirectSpecifier},
+     {get_property},
+     {direct_specifier},
      "Its name.",
      0,
-     {BTypeCode::String}},
+     {TypeCode::string}},
 };
 
 // A command of scripting: without specifiers Haiku answers it with the
 // handler's messenger, which NewGUI leaves out, so it is not understood.
-bool IsScriptingCommand(std::uint32_t what) {
-  return what == kGetProperty || what == kSetProperty ||
-         what == kCreateProperty || what == kDeleteProperty ||
-         what == kCountProperties || what == kExecuteProperty;
+bool is_scripting_command(std::uint32_t what) {
+  return what == get_property || what == set_property ||
+         what == create_property || what == delete_property ||
+         what == count_properties || what == execute_property;
 }
 
 }  // namespace
 
-void BHandler::MessageReceived(BMessage* message) {
+void Handler::message_received(Message* message) {
   // Ported from Haiku: src/kits/app/Handler.cpp (commit b1d497bb69).
   switch (message->what) {
-    case kGetProperty: {
-      const auto specifier = message->GetCurrentSpecifier();
+    case get_property: {
+      const auto specifier = message->get_current_specifier();
       if (!specifier.has_value()) {
         break;
       }
-      BMessage reply(kReply);
+      Message reply(ngui::reply);
       std::expected<void, Error> result;
       if (specifier->property == "Suites") {
-        result = GetSupportedSuites(&reply);
+        result = get_supported_suites(&reply);
       } else if (specifier->property == "InternalName") {
-        result = reply.AddString("result", Name());
+        result = reply.add_string("result", name());
       } else {
         break;
       }
-      (void)reply.AddInt32("error", ScriptingStatus(result));
-      (void)message->SendReply(reply);
+      (void)reply.add_int32("error", scripting_status(result));
+      (void)message->send_reply(reply);
       return;
     }
-    case kGetSupportedSuites: {
-      BMessage reply(kReply);
-      (void)reply.AddInt32("error",
-                           ScriptingStatus(GetSupportedSuites(&reply)));
-      (void)message->SendReply(reply);
+    case ngui::get_supported_suites: {
+      Message reply(ngui::reply);
+      (void)reply.add_int32("error",
+                            scripting_status(get_supported_suites(&reply)));
+      (void)message->send_reply(reply);
       return;
     }
     default:
@@ -101,89 +101,89 @@ void BHandler::MessageReceived(BMessage* message) {
 
   // Unhandled: on to the next handler; at the end of the chain a
   // scripting message is answered (B_MESSAGE_NOT_UNDERSTOOD).
-  if (fNextHandler != nullptr) {
-    fNextHandler->MessageReceived(message);
-  } else if (message->HasSpecifiers() || IsScriptingCommand(message->what)) {
-    ReplyScriptingError(*message,
-                        {ErrorCode::BadScriptSyntax,
-                         "\"" + Name() + "\" does not understand the message"});
+  if (next_handler_ != nullptr) {
+    next_handler_->message_received(message);
+  } else if (message->has_specifiers() || is_scripting_command(message->what)) {
+    reply_scripting_error(
+        *message, {ErrorCode::bad_script_syntax,
+                   "\"" + name() + "\" does not understand the message"});
   }
 }
 
-BHandler* BHandler::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                     const BMessage& /* specifier*/,
-                                     std::uint32_t form,
-                                     std::string_view property) {
+Handler* Handler::resolve_specifier(Message* message, std::int32_t index,
+                                    const Message& /* specifier*/,
+                                    std::uint32_t form,
+                                    std::string_view property) {
   // Straight from the BeBook, as Haiku says.
-  const BPropertyInfo properties(kHandlerProperties);
-  if (properties.FindMatch(*message, index, form, property) >= 0) {
+  const PropertyInfo properties(handler_properties);
+  if (properties.find_match(*message, index, form, property) >= 0) {
     return this;
   }
-  ReplyScriptingError(*message, {ErrorCode::BadScriptSyntax,
-                                 "\"" + Name() + "\" has no property \"" +
-                                     std::string(property) + "\""});
+  reply_scripting_error(*message, {ErrorCode::bad_script_syntax,
+                                   "\"" + name() + "\" has no property \"" +
+                                       std::string(property) + "\""});
   return nullptr;
 }
 
-std::expected<void, Error> BHandler::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> Handler::get_supported_suites(Message* data) {
   if (data == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
-  if (auto added = data->AddString("suites", "suite/vnd.Be-handler"); !added) {
+  if (auto added = data->add_string("suites", "suite/vnd.Be-handler"); !added) {
     return added;
   }
-  return data->AddMessage("messages",
-                          BPropertyInfo(kHandlerProperties).ToMessage());
+  return data->add_message("messages",
+                           PropertyInfo(handler_properties).to_message());
 }
 
-BLooper* BHandler::Looper() const { return fLooper; }
+Looper* Handler::looper() const { return looper_; }
 
-const std::string& BHandler::Name() const { return fName; }
+const std::string& Handler::name() const { return name_; }
 
-void BHandler::SetName(std::string_view name) { fName = name; }
+void Handler::set_name(std::string_view name) { name_ = name; }
 
-BMessageFilter* BHandler::AddFilter(std::unique_ptr<BMessageFilter> filter) {
+MessageFilter* Handler::add_filter(std::unique_ptr<MessageFilter> filter) {
   if (filter == nullptr) {
     return nullptr;
   }
-  filter->fOwner = this;
-  fFilters.push_back(std::move(filter));
-  return fFilters.back().get();
+  filter->owner_ = this;
+  filters_.push_back(std::move(filter));
+  return filters_.back().get();
 }
 
-std::unique_ptr<BMessageFilter> BHandler::RemoveFilter(BMessageFilter* filter) {
+std::unique_ptr<MessageFilter> Handler::remove_filter(MessageFilter* filter) {
   const auto found =
-      std::find_if(fFilters.begin(), fFilters.end(),
-                   [filter](const std::unique_ptr<BMessageFilter>& owned) {
+      std::find_if(filters_.begin(), filters_.end(),
+                   [filter](const std::unique_ptr<MessageFilter>& owned) {
                      return owned.get() == filter;
                    });
-  if (found == fFilters.end()) {
+  if (found == filters_.end()) {
     return nullptr;
   }
-  std::unique_ptr<BMessageFilter> removed = std::move(*found);
-  fFilters.erase(found);
-  removed->fOwner = nullptr;
+  std::unique_ptr<MessageFilter> removed = std::move(*found);
+  filters_.erase(found);
+  removed->owner_ = nullptr;
   return removed;
 }
 
-std::vector<BMessageFilter*> BHandler::FilterList() const {
-  std::vector<BMessageFilter*> filters;
-  filters.reserve(fFilters.size());
-  for (const std::unique_ptr<BMessageFilter>& filter : fFilters) {
+std::vector<MessageFilter*> Handler::filter_list() const {
+  std::vector<MessageFilter*> filters;
+  filters.reserve(filters_.size());
+  for (const std::unique_ptr<MessageFilter>& filter : filters_) {
     filters.push_back(filter.get());
   }
   return filters;
 }
 
-BHandler* BHandler::NextHandler() const { return fNextHandler; }
+Handler* Handler::next_handler() const { return next_handler_; }
 
-void BHandler::SetNextHandler(BHandler* handler) {
-  assert((handler == nullptr || handler->fLooper == fLooper) &&
+void Handler::set_next_handler(Handler* handler) {
+  assert((handler == nullptr || handler->looper_ == looper_) &&
          "BHandler::SetNextHandler() with a handler of another looper");
-  if (handler != nullptr && handler->fLooper != fLooper) {
+  if (handler != nullptr && handler->looper_ != looper_) {
     return;
   }
-  fNextHandler = handler;
+  next_handler_ = handler;
 }
 
 }  // namespace ngui

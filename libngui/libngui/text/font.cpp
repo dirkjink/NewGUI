@@ -48,11 +48,11 @@ const FontFamilyStyle* find_style(const std::vector<FontFamilyStyle>& styles,
 // nullptr.
 const FontFamilyStyle* find_face(const std::vector<FontFamilyStyle>& styles,
                                  std::string_view family, FontFaceFlags face) {
-  const bool bold = face.Has(FontFace::bold);
-  const bool italic = face.Has(FontFace::italic);
+  const bool bold = face.has(FontFace::bold);
+  const bool italic = face.has(FontFace::italic);
   for (const FontFamilyStyle& entry : styles) {
-    if (entry.family == family && entry.face.Has(FontFace::bold) == bold &&
-        entry.face.Has(FontFace::italic) == italic) {
+    if (entry.family == family && entry.face.has(FontFace::bold) == bold &&
+        entry.face.has(FontFace::italic) == italic) {
       return &entry;
     }
   }
@@ -108,7 +108,7 @@ std::expected<void, Error> Font::set_family_and_style(std::string_view family,
   }
 
   if (found == nullptr) {
-    return Failure(ErrorCode::NotFound, "no such font family or style");
+    return failure(ErrorCode::not_found, "no such font family or style");
   }
 
   family_ = found->family;
@@ -126,7 +126,7 @@ std::expected<void, Error> Font::set_family_and_face(std::string_view family,
 
   const FontFamilyStyle* found = find_face(styles, family, face);
   if (found == nullptr) {
-    return Failure(ErrorCode::NotFound, "no such font family or face");
+    return failure(ErrorCode::not_found, "no such font family or face");
   }
 
   family_ = found->family;

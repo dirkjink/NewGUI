@@ -32,37 +32,37 @@ namespace ngui::widgets {
 namespace {
 
 // Ported from Haiku's sProperties.
-const std::vector<BPropertyInfoEntry> decimal_properties = {
+const std::vector<PropertyInfoEntry> decimal_properties = {
     {"MaxValue",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The maximum value of the spinner.",
      0,
-     {BTypeCode::Double}},
+     {TypeCode::float64}},
     {"MinValue",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The minimum value of the spinner.",
      0,
-     {BTypeCode::Double}},
+     {TypeCode::float64}},
     {"Precision",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The number of decimal places of precision.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"Step",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The step size of the spinner.",
      0,
-     {BTypeCode::Double}},
+     {TypeCode::float64}},
     {"Value",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The value of the spinner.",
      0,
-     {BTypeCode::Double}},
+     {TypeCode::float64}},
 };
 
 double round_to(double value, std::uint32_t n) {
@@ -73,7 +73,7 @@ double round_to(double value, std::uint32_t n) {
 
 DecimalSpinner::DecimalSpinner(gfx::Rect frame, std::string_view name,
                                std::string_view label,
-                               std::unique_ptr<BMessage> message,
+                               std::unique_ptr<Message> message,
                                BResizingMode resizing_mode, BViewFlags flags)
     : AbstractSpinner(frame, name, label, std::move(message), resizing_mode,
                       flags) {
@@ -81,7 +81,7 @@ DecimalSpinner::DecimalSpinner(gfx::Rect frame, std::string_view name,
 }
 
 DecimalSpinner::DecimalSpinner(std::string_view name, std::string_view label,
-                               std::unique_ptr<BMessage> message,
+                               std::unique_ptr<Message> message,
                                BViewFlags flags)
     : AbstractSpinner(name, label, std::move(message), flags) {
   _InitObject();
@@ -89,58 +89,57 @@ DecimalSpinner::DecimalSpinner(std::string_view name, std::string_view label,
 
 DecimalSpinner::~DecimalSpinner() = default;
 
-std::expected<void, Error> DecimalSpinner::GetSupportedSuites(
-    BMessage* message) {
+std::expected<void, Error> DecimalSpinner::get_supported_suites(
+    Message* message) {
   if (message == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
   if (auto added =
-          message->AddString("suites", "suite/vnd.Haiku-decimal-spinner");
+          message->add_string("suites", "suite/vnd.Haiku-decimal-spinner");
       !added) {
     return added;
   }
-  if (auto added = message->AddMessage(
-          "messages", BPropertyInfo(decimal_properties).ToMessage());
+  if (auto added = message->add_message(
+          "messages", PropertyInfo(decimal_properties).to_message());
       !added) {
     return added;
   }
-  return AbstractSpinner::GetSupportedSuites(message);
+  return AbstractSpinner::get_supported_suites(message);
 }
 
-BHandler* DecimalSpinner::ResolveSpecifier(BMessage* message,
-                                           std::int32_t index,
-                                           const BMessage& specifier,
+Handler* DecimalSpinner::resolve_specifier(Message* message, std::int32_t index,
+                                           const Message& specifier,
                                            std::uint32_t form,
                                            std::string_view property) {
-  if (BPropertyInfo(decimal_properties)
-          .FindMatch(*message, 0, form, property) >= 0) {
+  if (PropertyInfo(decimal_properties)
+          .find_match(*message, 0, form, property) >= 0) {
     return this;
   }
-  return AbstractSpinner::ResolveSpecifier(message, index, specifier, form,
-                                           property);
+  return AbstractSpinner::resolve_specifier(message, index, specifier, form,
+                                            property);
 }
 
-void DecimalSpinner::MessageReceived(BMessage* message) {
-  if ((message->what == kGetProperty || message->what == kSetProperty) &&
-      message->HasSpecifiers()) {
-    const auto specifier = message->GetCurrentSpecifier();
+void DecimalSpinner::message_received(Message* message) {
+  if ((message->what == get_property || message->what == set_property) &&
+      message->has_specifiers()) {
+    const auto specifier = message->get_current_specifier();
     const std::string_view property =
         specifier.has_value() ? std::string_view(specifier->property)
                               : std::string_view();
-    const bool get = message->what == kGetProperty;
-    BMessage reply(kReply);
+    const bool get = message->what == get_property;
+    Message reply(ngui::reply);
     std::optional<std::expected<void, Error>> result;
     if (property == "Precision") {
       if (get) {
         result =
-            reply.AddInt32("result", static_cast<std::int32_t>(precision_));
-      } else if (const auto precision = message->FindInt32("data");
+            reply.add_int32("result", static_cast<std::int32_t>(precision_));
+      } else if (const auto precision = message->find_int32("data");
                  precision.has_value() && *precision >= 0) {
         set_precision(static_cast<std::uint32_t>(*precision));
         result = std::expected<void, Error>();
       } else {
         result =
-            Failure(ErrorCode::BadType, "the data is no int32 of at least 0");
+            failure(ErrorCode::bad_type, "the data is no int32 of at least 0");
       }
     } else if (property == "MaxValue" || property == "MinValue" ||
                property == "Step" || property == "Value") {
@@ -149,8 +148,8 @@ void DecimalSpinner::MessageReceived(BMessage* message) {
                              : property == "MinValue" ? min_value_
                              : property == "Step"     ? step_
                                                       : value_;
-        result = reply.AddDouble("result", value);
-      } else if (const auto value = message->FindDouble("data")) {
+        result = reply.add_double("result", value);
+      } else if (const auto value = message->find_double("data")) {
         if (property == "MaxValue") {
           set_max_value(*value);
         } else if (property == "MinValue") {
@@ -162,15 +161,15 @@ void DecimalSpinner::MessageReceived(BMessage* message) {
         }
         result = std::expected<void, Error>();
       } else {
-        result = Failure(ErrorCode::BadType, "the data is no double");
+        result = failure(ErrorCode::bad_type, "the data is no double");
       }
     }
     if (result.has_value()) {
-      detail::SendScriptingReply(*message, std::move(reply), *result);
+      ngui::details::send_scripting_reply(*message, std::move(reply), *result);
       return;
     }
   }
-  AbstractSpinner::MessageReceived(message);
+  AbstractSpinner::message_received(message);
 }
 
 void DecimalSpinner::AttachedToWindow() {
@@ -266,7 +265,7 @@ void DecimalSpinner::set_value(double value) {
   value_ = value;
   value_changed();
 
-  (void)Invoke();
+  (void)invoke();
   Invalidate();
 }
 

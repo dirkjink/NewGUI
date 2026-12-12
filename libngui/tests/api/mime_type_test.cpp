@@ -21,9 +21,9 @@ TEST(MimeTypeTest, HaikusRulesForATypeHold) {
   // "image", a type in other case, types with a second slash, a slash at
   // either end, a space, a separator (;), a control character and
   // non-ASCII, the empty one, 239 and 240 characters; then the supertype,
-  // Contains() and equality of the valid ones.
+  // contains() and equality of the valid ones.
   // Success criteria: As Haiku's BMimeType: the valid ones hold their type,
-  // the others none, with InitCheck() failing; 239 characters are the
+  // the others none, with init_check() failing; 239 characters are the
   // most. "image" is a supertype only and has none itself; "image/png" has
   // "image", which contains it and itself but not "text/plain"; types
   // equal without regard to case.
@@ -39,9 +39,9 @@ TEST(MimeTypeTest, HaikusRulesForATypeHold) {
         std::string("Image/PNG"),
         std::string("application/x-vnd.Be-elfexecutable"), longest}) {
     SCOPED_TRACE(valid);
-    EXPECT_TRUE(BMimeType::IsValid(valid));
-    EXPECT_TRUE(BMimeType(valid).InitCheck().has_value());
-    EXPECT_EQ(BMimeType(valid).Type(), valid);
+    EXPECT_TRUE(MimeType::is_valid(valid));
+    EXPECT_TRUE(MimeType(valid).init_check().has_value());
+    EXPECT_EQ(MimeType(valid).type(), valid);
   }
   for (const std::string& invalid :
        {std::string("a/b/c"), std::string("/png"), std::string("image/"),
@@ -49,30 +49,30 @@ TEST(MimeTypeTest, HaikusRulesForATypeHold) {
         std::string("image/\x01"), std::string("bild/\xc3\xa4"), std::string(),
         longest + "c"}) {
     SCOPED_TRACE(invalid);
-    EXPECT_FALSE(BMimeType::IsValid(invalid));
-    BMimeType type;
-    EXPECT_FALSE(type.SetTo(invalid).has_value());
-    EXPECT_FALSE(type.IsValid());
-    EXPECT_FALSE(type.InitCheck().has_value());
-    EXPECT_TRUE(type.Type().empty());
+    EXPECT_FALSE(MimeType::is_valid(invalid));
+    MimeType type;
+    EXPECT_FALSE(type.set_to(invalid).has_value());
+    EXPECT_FALSE(type.is_valid());
+    EXPECT_FALSE(type.init_check().has_value());
+    EXPECT_TRUE(type.type().empty());
   }
 
-  const BMimeType png("image/png");
-  const BMimeType image("image");
-  EXPECT_TRUE(image.IsSupertypeOnly());
-  EXPECT_FALSE(png.IsSupertypeOnly());
-  EXPECT_FALSE(image.GetSupertype().has_value());
-  ASSERT_TRUE(png.GetSupertype().has_value());
-  EXPECT_EQ(*png.GetSupertype(), image);
-  EXPECT_TRUE(image.Contains(png));
-  EXPECT_TRUE(png.Contains(png));
-  EXPECT_FALSE(png.Contains(image));
-  EXPECT_FALSE(image.Contains(BMimeType("text/plain")));
-  EXPECT_EQ(png, BMimeType("IMAGE/Png"));
+  const MimeType png("image/png");
+  const MimeType image("image");
+  EXPECT_TRUE(image.is_supertype_only());
+  EXPECT_FALSE(png.is_supertype_only());
+  EXPECT_FALSE(image.get_supertype().has_value());
+  ASSERT_TRUE(png.get_supertype().has_value());
+  EXPECT_EQ(*png.get_supertype(), image);
+  EXPECT_TRUE(image.contains(png));
+  EXPECT_TRUE(png.contains(png));
+  EXPECT_FALSE(png.contains(image));
+  EXPECT_FALSE(image.contains(MimeType("text/plain")));
+  EXPECT_EQ(png, MimeType("IMAGE/Png"));
   EXPECT_EQ(png, "image/PNG");
   EXPECT_FALSE(png == "image/gif");
-  EXPECT_EQ(BMimeType(), BMimeType());
-  EXPECT_FALSE(BMimeType().InitCheck().has_value());
+  EXPECT_EQ(MimeType(), MimeType());
+  EXPECT_FALSE(MimeType().init_check().has_value());
 }
 
 TEST(MimeTypeTest, TheDatabaseIsHaikus) {
@@ -87,29 +87,29 @@ TEST(MimeTypeTest, TheDatabaseIsHaikus) {
   // shows and what guessing a file's type relies on; they are Haiku's own.
   //
   // Given
-  const BMimeType png("image/png");
-  const BMimeType source("text/x-source-code");
-  const BMimeType unknown("application/x-unknown");
+  const MimeType png("image/png");
+  const MimeType source("text/x-source-code");
+  const MimeType unknown("application/x-unknown");
 
   // When
-  const std::vector<std::string> sourceExtensions = source.FileExtensions();
+  const std::vector<std::string> sourceExtensions = source.file_extensions();
 
   // Then
-  EXPECT_TRUE(png.IsInstalled());
-  EXPECT_EQ(png.ShortDescription(), "PNG image");
-  EXPECT_EQ(png.FileExtensions(), std::vector<std::string>{"png"});
+  EXPECT_TRUE(png.is_installed());
+  EXPECT_EQ(png.short_description(), "PNG image");
+  EXPECT_EQ(png.file_extensions(), std::vector<std::string>{"png"});
   EXPECT_NE(std::ranges::find(sourceExtensions, "cpp"), sourceExtensions.end());
   EXPECT_NE(std::ranges::find(sourceExtensions, "h"), sourceExtensions.end());
-  EXPECT_EQ(BMimeType("image").ShortDescription(), "Image file");
-  EXPECT_EQ(BMimeType("IMAGE/PNG").ShortDescription(), "PNG image");
-  EXPECT_FALSE(unknown.IsInstalled());
-  EXPECT_TRUE(unknown.ShortDescription().empty());
-  EXPECT_TRUE(unknown.FileExtensions().empty());
-  EXPECT_FALSE(BMimeType().IsInstalled());
+  EXPECT_EQ(MimeType("image").short_description(), "Image file");
+  EXPECT_EQ(MimeType("IMAGE/PNG").short_description(), "PNG image");
+  EXPECT_FALSE(unknown.is_installed());
+  EXPECT_TRUE(unknown.short_description().empty());
+  EXPECT_TRUE(unknown.file_extensions().empty());
+  EXPECT_FALSE(MimeType().is_installed());
 }
 
 TEST(MimeTypeTest, TheNameGivesTheType) {
-  // What is tested: GuessMimeType() for names with known extensions in
+  // What is tested: guess_mime_type() for names with known extensions in
   // other case, in paths with / and \, with two extensions, a name that
   // is only a dot and an extension, a dot in the folder only, a trailing
   // dot, no extension, an unknown extension.
@@ -121,17 +121,17 @@ TEST(MimeTypeTest, TheNameGivesTheType) {
   // attributes, no sniffing); its icon and description follow from it.
   //
   // Then
-  EXPECT_EQ(BMimeType::GuessMimeType("photo.PNG"), "image/png");
-  EXPECT_EQ(BMimeType::GuessMimeType("/home/user/backup.tar"),
+  EXPECT_EQ(MimeType::guess_mime_type("photo.PNG"), "image/png");
+  EXPECT_EQ(MimeType::guess_mime_type("/home/user/backup.tar"),
             "application/x-tar");
-  EXPECT_EQ(BMimeType::GuessMimeType("C:\\Users\\me\\paper.pdf"),
+  EXPECT_EQ(MimeType::guess_mime_type("C:\\Users\\me\\paper.pdf"),
             "application/pdf");
-  EXPECT_EQ(BMimeType::GuessMimeType("archive.tar.gz"), "application/x-gzip");
-  EXPECT_EQ(BMimeType::GuessMimeType(".png"), "image/png");
+  EXPECT_EQ(MimeType::guess_mime_type("archive.tar.gz"), "application/x-gzip");
+  EXPECT_EQ(MimeType::guess_mime_type(".png"), "image/png");
   for (const char* none :
        {"folder.png/notes", "file.", "README", "data.xyz12", ""}) {
     SCOPED_TRACE(none);
-    EXPECT_EQ(BMimeType::GuessMimeType(none), kFileMimeType);
+    EXPECT_EQ(MimeType::guess_mime_type(none), file_mime_type);
   }
 }
 

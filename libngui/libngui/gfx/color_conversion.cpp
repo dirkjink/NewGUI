@@ -395,7 +395,7 @@ std::expected<void, Error> convert_bits(
   if (width < 0 || height < 0 || source_bpr < 0 || dest_bpr < 0 ||
       !source_layout_of(source_space, &from) ||
       !dest_layout_of(dest_space, &to)) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "bad size or unsupported color space");
   }
 

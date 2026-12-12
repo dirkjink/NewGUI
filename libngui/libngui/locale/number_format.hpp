@@ -51,7 +51,7 @@ class NGUI_EXPORT NumberFormat {
        optional minus sign (the locale's or "-") or "+",
        digits with the grouping separator between them, an
        optional decimal separator and fraction; spaces
-       around it. BadData for anything else (Haiku's
+       around it. bad_data for anything else (Haiku's
        parse(): B_BAD_DATA). */
 
   const std::string& decimal_separator() const;

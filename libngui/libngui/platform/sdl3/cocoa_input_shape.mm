@@ -65,10 +65,11 @@ void update() {
     // traced only when the decision changes, not each time SDL undid it
     if (shape.ignored != (ignore == YES ? 1 : 0)) {
       shape.ignored = ignore == YES ? 1 : 0;
-      if (detail::FrameTraceOn()) {
+      if (ngui::details::frame_trace_on()) {
         const NSPoint mouse = [NSEvent mouseLocation];
-        detail::FrameTrace(std::format("macOS: {} the mouse at screen ({}, {})",
-                                       ignore == YES ? "ignores" : "takes", mouse.x, mouse.y));
+        ngui::details::frame_trace(std::format("macOS: {} the mouse at screen ({}, {})",
+                                               ignore == YES ? "ignores" : "takes", mouse.x,
+                                               mouse.y));
       }
     }
   }

@@ -14,15 +14,15 @@
 
 #include <libngui/message.hpp>
 
-namespace ngui {
+namespace ngui::details {
 
 struct PlatformEventMark {
-  static void Set(BMessage& message) { message.fPlatformEvent = true; }
+  static void set(Message& message) { message.platform_event_ = true; }
 
   // Whether \a message was marked; it is not any more.
-  static bool Take(BMessage& message) {
-    return std::exchange(message.fPlatformEvent, false);
+  static bool take(Message& message) {
+    return std::exchange(message.platform_event_, false);
   }
 };
 
-}  // namespace ngui
+}  // namespace ngui::details

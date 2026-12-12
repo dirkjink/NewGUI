@@ -18,16 +18,16 @@
 #include <string>
 #include <utility>
 
-using ngui::BMessage;
-using ngui::BMessenger;
+using ngui::Message;
+using ngui::Messenger;
 using ngui::platform::extension::NotificationSpec;
 
 namespace {
 
 // What a click on a notification sends where, and when it was kept.
 struct Click {
-  BMessenger target;
-  BMessage message;
+  Messenger target;
+  Message message;
   std::uint64_t order;
 };
 
@@ -142,7 +142,7 @@ CocoaNotificationContent content_of(const NotificationSpec& spec) {
 std::expected<std::unique_ptr<CocoaNotifications>, Error> CocoaNotifications::create() {
   // The center throws for a program without a bundle.
   if (NSBundle.mainBundle.bundleIdentifier == nil) {
-    return Failure(ErrorCode::NotSupported, "notifications need an application bundle");
+    return failure(ErrorCode::not_supported, "notifications need an application bundle");
   }
   UNUserNotificationCenter* center = UNUserNotificationCenter.currentNotificationCenter;
   if (center_delegate == nil) {
@@ -204,8 +204,8 @@ void CocoaNotifications::show(const NotificationSpec& spec) {
 }
 
 void CocoaNotifications::clicked(const std::string& identifier) {
-  BMessenger target;
-  BMessage message;
+  Messenger target;
+  Message message;
   {
     std::scoped_lock guard(clicks_lock);
     const auto found = clicks.find(identifier);
@@ -217,7 +217,7 @@ void CocoaNotifications::clicked(const std::string& identifier) {
     message = std::move(found->second.message);
     clicks.erase(found);
   }
-  (void)target.SendMessage(message);
+  (void)target.send_message(message);
 }
 
 void CocoaNotifications::remember(const std::string& identifier, const NotificationSpec& spec) {

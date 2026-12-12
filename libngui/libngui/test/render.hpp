@@ -20,7 +20,7 @@ namespace ngui::test {
     returns its pixels (specification 19.1, level a). The surface covers the
     bounds of the list at \a scale, rounded to device pixels, and is cleared
     to \a clear first; the left top corner of the bounds lands on pixel
-    (0, 0). Fails with NotSupported if the backend has no CPU pixels.
+    (0, 0). Fails with not_supported if the backend has no CPU pixels.
 */
 NGUI_TESTKIT_EXPORT
 std::expected<Image, Error> render_to_image(

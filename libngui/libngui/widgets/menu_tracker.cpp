@@ -16,7 +16,7 @@
  *   the buttons change, as Haiku's loops did after waiting for a change.
  * - Submenus open at once (Haiku's kOpenSubmenuDelay is 0); while the
  *   mouse rests in a navigation area, a tick re-evaluates it after Haiku's
- *   timeout of one second (on Clock::Default()).
+ *   timeout of one second (on Clock::get_default()).
  * - The keys go to the deepest open menu, else to the bar (Haiku's
  *   app_server gave them to the frontmost menu window): BMenu::KeyDown()
  *   is evaluated here. While the keyboard navigates (Haiku's
@@ -27,7 +27,7 @@
  *   closing (Haiku); a disabled item's trigger does nothing; triggers
  *   ignore the case of ASCII letters.
  * - next_item() also reaches the last item when none is selected.
- * - No scrolling menus (Page Up/Down) and no ObscureCursor().
+ * - No scrolling menus (Page Up/Down) and no obscure_cursor().
  * - A stand-alone pop-up menu (Haiku's BPopUpMenu::_StartTrack() and
  *   BMenu::Track()) is the root instead of a bar: outside all menus the
  *   root's rules of BMenu::_Track() apply. Released within the click time
@@ -193,7 +193,7 @@ bool MenuTracker::start_pop_up(BWindow* window, bool sticky,
   done_ = std::move(done);
   // Determine when mouse-down-up will be taken as a 'press',
   // rather than a 'click'
-  click_end_ = Clock::Default().Now() + click_speed;
+  click_end_ = Clock::get_default().now() + click_speed;
   begin(window, sticky, click_to_open, screen, buttons);
 
   if (mouse_known_) {
@@ -266,8 +266,8 @@ void MenuTracker::check_tracking_hook() {
     return;
   }
   if (hook_ticker_ == nullptr && window_ != nullptr) {
-    hook_ticker_ = std::make_unique<BMessageRunner>(
-        BMessenger(window_), BMessage(menu_tracker_hook_tick), 50ms);
+    hook_ticker_ = std::make_unique<MessageRunner>(
+        Messenger(window_), Message(menu_tracker_hook_tick), 50ms);
   }
 }
 
@@ -339,11 +339,11 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
   if (chosen != nullptr && auto_invoke_) {
     // NewGUI: the items of a pop-up menu are not installed; without a
     // target they go to the window (Haiku: to the menu's own window)
-    if (bar_ == nullptr && !chosen->Messenger().IsValid() &&
+    if (bar_ == nullptr && !chosen->messenger().is_valid() &&
         window != nullptr) {
-      (void)chosen->SetTarget(BMessenger(window));
+      (void)chosen->set_target(Messenger(window));
     }
-    (void)chosen->Invoke();
+    (void)chosen->invoke();
   }
 
   restore_focus();
@@ -359,7 +359,7 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
     done(chosen);
   }
   if (ended && ended_later) {
-    (void)window->PostMessage(platform::extension::system_menus_ended);
+    (void)window->post_message(platform::extension::system_menus_ended);
   } else if (ended) {
     window->MenusEnded();
   }
@@ -401,7 +401,7 @@ bool MenuTracker::track_key(std::uint32_t what, std::string_view bytes) {
     return false;
   }
 
-  if (what == kKeyDown && !bytes.empty()) {
+  if (what == ngui::key_down && !bytes.empty()) {
     widgets::Menu* menu = deepest_shown_menu();
     if (menu == nullptr) {
       menu = bar_;
@@ -466,7 +466,7 @@ void MenuTracker::evaluate(bool buttons_changed) {
       continue;
     }
     if (frame->check_for_scrolling(where_)) {
-      schedule_tick(Clock::Default().Now() + scroll_interval);
+      schedule_tick(Clock::get_default().now() + scroll_interval);
       return;
     }
     if (screen_bounds(frame).Contains(BPoint(where_.x, where_.y))) {
@@ -552,7 +552,7 @@ void MenuTracker::evaluate(bool buttons_changed) {
       }
       set_sticky(false);
     } else if (buttons_ == 0 && !sticky_) {
-      if (click_end_.has_value() && Clock::Default().Now() <= *click_end_) {
+      if (click_end_.has_value() && Clock::get_default().now() <= *click_end_) {
         // If it was a click, keep the menu open and tracking
         // (Haiku: BPopUpMenu::_StartTrack())
         click_end_.reset();
@@ -859,7 +859,7 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
                                            widgets::MenuItem* item,
                                            gfx::Point screen) {
   Level& level = levels_[menu];
-  const Clock::Time now = Clock::Default().Now();
+  const Clock::Time now = Clock::get_default().now();
   const BPoint position(screen.x, screen.y);
 
   if (item != menu->selected_) {
@@ -982,10 +982,10 @@ MenuFrame* MenuTracker::frame_of(const widgets::Menu* menu) {
 }
 
 void MenuTracker::schedule_tick(Clock::Time when) {
-  const Clock::Time now = Clock::Default().Now();
+  const Clock::Time now = Clock::get_default().now();
   const Clock::Time delay = std::max(when - now, Clock::Time(1ms));
-  ticker_ = std::make_unique<BMessageRunner>(
-      BMessenger(window_), BMessage(menu_tracker_tick), delay, 1);
+  ticker_ = std::make_unique<MessageRunner>(
+      Messenger(window_), Message(menu_tracker_tick), delay, 1);
 }
 
 void MenuTracker::invalidate_field() {

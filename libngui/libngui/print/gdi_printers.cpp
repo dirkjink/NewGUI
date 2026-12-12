@@ -127,7 +127,7 @@ std::expected<void, Error> details::cups_print(
     const std::string& /* library*/, std::string_view /* printer*/,
     std::string_view /* title*/, std::span<const std::byte> /* pdf*/,
     std::int32_t /* copies*/) {
-  return Failure(ErrorCode::NotSupported, "CUPS is not used on Windows");
+  return failure(ErrorCode::not_supported, "CUPS is not used on Windows");
 }
 
 std::vector<PrinterInfo> details::gdi_printers() {
@@ -170,7 +170,7 @@ std::expected<void, Error> details::gdi_print(
       nullptr, name.c_str(), nullptr,
       mode.empty() ? nullptr : reinterpret_cast<const DEVMODEW*>(mode.data()));
   if (context.dc == nullptr) {
-    return Failure(ErrorCode::NotFound,
+    return failure(ErrorCode::not_found,
                    "Windows has no printer " + std::string(printer));
   }
 
@@ -181,7 +181,7 @@ std::expected<void, Error> details::gdi_print(
   info.lpszDocName = document.c_str();
   info.lpszOutput = output.empty() ? nullptr : output.c_str();
   if (StartDocW(context.dc, &info) <= 0) {
-    return Failure(ErrorCode::IoError, "Windows cannot start the print job");
+    return failure(ErrorCode::io_error, "Windows cannot start the print job");
   }
   context.printing = true;
 
@@ -197,7 +197,7 @@ std::expected<void, Error> details::gdi_print(
       return std::unexpected(pixels.error());
     }
     if (StartPage(context.dc) <= 0) {
-      return Failure(ErrorCode::IoError, "Windows cannot start a page");
+      return failure(ErrorCode::io_error, "Windows cannot start a page");
     }
     BITMAPINFO bitmap{};
     bitmap.bmiHeader.biSize = sizeof(bitmap.bmiHeader);
@@ -215,11 +215,11 @@ std::expected<void, Error> details::gdi_print(
         pixels->height, pixels->bgra.data(), &bitmap, DIB_RGB_COLORS, SRCCOPY);
     if (drawn == 0 || drawn == static_cast<int>(GDI_ERROR) ||
         EndPage(context.dc) <= 0) {
-      return Failure(ErrorCode::IoError, "Windows cannot print a page");
+      return failure(ErrorCode::io_error, "Windows cannot print a page");
     }
   }
   if (EndDoc(context.dc) <= 0) {
-    return Failure(ErrorCode::IoError, "Windows cannot finish the print job");
+    return failure(ErrorCode::io_error, "Windows cannot finish the print job");
   }
   context.printing = false;
   return {};

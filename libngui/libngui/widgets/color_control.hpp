@@ -48,7 +48,7 @@ struct NGUI_EXPORT SystemPalette {
     component (on the gray ramp all three); with the focus, the up and down
     arrows choose a ramp and the left and right arrows step it (by 5 once a
     key repeats more than four times). A message dropped on it with a color
-    field (BTypeCode::Color) sets the color.
+    field (TypeCode::color) sets the color.
 
     Its value is the color packed as Haiku's: red in the highest byte, then
     green and blue, the lowest byte 0.
@@ -68,7 +68,7 @@ class NGUI_EXPORT ColorControl : public Control {
  public:
   ColorControl(gfx::Point left_top, ColorControlLayout layout, float cell_size,
                std::string_view name,
-               std::unique_ptr<BMessage> message = nullptr);
+               std::unique_ptr<Message> message = nullptr);
   /*!< A control with its left top at \a left_top, its
        cells \a cell_size pixels at the plain font's 12
        points (at least 6), sized to its preferred size. */
@@ -87,7 +87,7 @@ class NGUI_EXPORT ColorControl : public Control {
   /*!< Also the text fields; disabled, the ramps are dimmed. */
   void AttachedToWindow() override;
   /*!< Targets the text fields at the control. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< A dropped color; a text field's Enter (the three
        numbers, each at most 255, invoke). */
   void Draw(look::DrawContext& context) override;
@@ -96,7 +96,7 @@ class NGUI_EXPORT ColorControl : public Control {
   /*!< Sets the component under it (or the cell) and
        invokes; tracks the mouse. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* drag_message) override;
+                  const Message* drag_message) override;
   /*!< While tracking: the same for the clicked ramp. */
   void MouseUp(gfx::Point where) override;
   /*!< Ends the tracking. */
@@ -133,7 +133,7 @@ class NGUI_EXPORT ColorControl : public Control {
   /*!< Role color_well, the value "#rrggbb"; focus and
        set_value. */
   std::expected<void, Error> PerformAccessibleAction(
-      accessibility::AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const Message& data) override;
   /*!< SetValue: "value" as "#rrggbb", which invokes;
        Focus. */
 

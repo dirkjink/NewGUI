@@ -177,9 +177,9 @@ class WrapItem : public layout::AbstractLayoutItem {
     }
   }
 
-  bool is_visible() override { return fVisible; }
+  bool is_visible() override { return visible_; }
 
-  void set_visible(bool visible) override { fVisible = visible; }
+  void set_visible(bool visible) override { visible_ = visible; }
 
   gfx::Rect frame() override { return {0, 0, 0, 0}; }
 
@@ -187,7 +187,7 @@ class WrapItem : public layout::AbstractLayoutItem {
 
  private:
   float fPreferredFactor;
-  bool fVisible = true;
+  bool visible_ = true;
 };
 
 TEST(CardLayoutTest, SizesCoverAllPages) {
@@ -320,7 +320,7 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression) {
       .end()
       .end()
       .add_menu("Edit")
-      .add_item("Cut", std::make_unique<BMessage>(4), 'X')
+      .add_item("Cut", std::make_unique<Message>(4), 'X')
       .get_item(cut)
       .end();
   widgets::Menu* file = bar.submenu_at(0);
@@ -329,8 +329,8 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression) {
   // Then
   ASSERT_EQ(bar.count_items(), 2);
   ASSERT_NE(file, nullptr);
-  EXPECT_EQ(file->Name(), "File");
-  EXPECT_EQ(bar.submenu_at(1)->Name(), "Edit");
+  EXPECT_EQ(file->name(), "File");
+  EXPECT_EQ(bar.submenu_at(1)->name(), "Edit");
   ASSERT_EQ(file->count_items(), 4);
   EXPECT_EQ(file->item_at(0)->label(), "New");
   EXPECT_EQ(file->item_at(0)->shortcut(&modifiers),
@@ -341,7 +341,7 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression) {
   EXPECT_TRUE(file->submenu_at(3)->item_at(0)->is_marked());
   ASSERT_NE(cut, nullptr);
   EXPECT_EQ(cut->label(), "Cut");
-  EXPECT_EQ(cut->Message()->what, 4u);
+  EXPECT_EQ(cut->message()->what, 4u);
 }
 
 TEST(LayoutBuilderTest, AFailedMenuAddAddsNothing) {
@@ -374,7 +374,7 @@ TEST(LayoutBuilderTest, AFailedMenuAddAddsNothing) {
       .add_item("a", 1)
       .set_enabled(false)
       .set_marked(true)
-      .set_target(BMessenger())
+      .set_target(Messenger())
       .get_item(item)
       .add_separator()
       .add_menu("Sub")

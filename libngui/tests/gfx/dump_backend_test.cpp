@@ -101,7 +101,7 @@ TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   // unknown and an empty preference.
   // Success criteria: "dump" is always there; names come highest priority
   // first; a preferred known backend wins, otherwise the highest priority;
-  // unknown names give ErrorCode::NotFound; names cannot be taken twice.
+  // unknown names give ErrorCode::not_found; names cannot be taken twice.
   // Why it matters: Choosing the backend is part of M11; a program must
   // start with the best backend built in and fall back to one that works.
   //
@@ -124,7 +124,8 @@ TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   EXPECT_FALSE(registry.add("fast", 1, factory));
   EXPECT_FALSE(registry.add("", 1, factory));
   EXPECT_TRUE(registry.create("medium").has_value());
-  EXPECT_EQ(registry.create("missing").error().code, ngui::ErrorCode::NotFound);
+  EXPECT_EQ(registry.create("missing").error().code,
+            ngui::ErrorCode::not_found);
   EXPECT_TRUE(registry.create_preferred("dump").has_value());
   EXPECT_TRUE(registry.create_preferred("missing").has_value());
   EXPECT_TRUE(registry.create_preferred("").has_value());

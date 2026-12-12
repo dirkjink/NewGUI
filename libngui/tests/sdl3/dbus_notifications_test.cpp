@@ -417,9 +417,9 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
   auto record = std::make_shared<LooperRecord>();
-  const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
+  const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
-  const BMessenger looper = *started;
+  const Messenger looper = *started;
   extension::NotificationSpec mail;
   mail.kind = extension::NotificationSpec::Kind::important;
   mail.application = "example-mail";
@@ -431,7 +431,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   mail.icon = {255, 0, 0, 128};
   mail.timeout = 5000ms;
   mail.target = looper;
-  mail.on_click = BMessage(kOpened);
+  mail.on_click = Message(kOpened);
   extension::NotificationSpec progress;
   progress.kind = extension::NotificationSpec::Kind::progress;
   progress.application = "example-mail";
@@ -476,13 +476,13 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   std::scoped_lock guard(record->lock);
   ASSERT_FALSE(record->received.empty());
   EXPECT_EQ(record->received.front(), "looper:" + std::to_string(kOpened));
-  (void)looper.SendMessage(kQuitRequested);
+  (void)looper.send_message(quit_requested);
 }
 
 TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile) {
   // What is tested: The SDL platform under Linux and the test as the
   // desktop's notification server on a session bus; the application's
-  // metadata set with the ID "org.example.Mail" (SetAppMetadata()), a
+  // metadata set with the ID "org.example.Mail" (set_app_metadata()), a
   // notification shown; then the metadata set without an ID and another
   // notification shown.
   // Success criteria: The first Notify call has the hint desktop-entry

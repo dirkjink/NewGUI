@@ -907,7 +907,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
   const auto item = [](std::string_view label, std::uint32_t shortcut = 0,
                        BModifierFlags modifiers = {}) {
     return std::make_unique<widgets::MenuItem>(
-        label, std::make_unique<BMessage>(1), shortcut, modifiers);
+        label, std::make_unique<Message>(1), shortcut, modifiers);
   };
 
   for (const char* kind : {"Column", "Row"}) {
@@ -976,7 +976,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
   for (const char* name : {"File", "Edit", "View", "Help"}) {
     auto menu = std::make_unique<widgets::Menu>(name);
     menu->add_item(std::make_unique<widgets::MenuItem>(
-        "Item", std::make_unique<BMessage>(1)));
+        "Item", std::make_unique<Message>(1)));
     bar->add_item(std::move(menu));
   }
   bar->ResizeTo(150, 20);
@@ -1067,7 +1067,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
   text::TextSystem::set_default(text.get());
   const auto item = [](std::string_view label) {
     return std::make_unique<widgets::MenuItem>(label,
-                                               std::make_unique<BMessage>(1));
+                                               std::make_unique<Message>(1));
   };
   BWindow window({0, 0, 300, 200}, "menus");
   auto* bar = static_cast<widgets::MenuBar*>(window.AddChild(
@@ -1083,17 +1083,17 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
   bar->add_item(std::make_unique<widgets::Menu>("Edit"));
   window.Layout(false);
   const auto mouse = [&](std::uint32_t what, gfx::Point where) {
-    BMessage message(what);
-    (void)message.AddPoint("where", where);
-    (void)message.AddInt32("buttons", 1);
-    window.DispatchMessage(&message, &window);
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", 1);
+    window.dispatch_message(&message, &window);
   };
 
   // When
-  mouse(kMouseDown, {10, 8});
+  mouse(mouse_down, {10, 8});
   const gfx::Point recentOnScreen = bar->submenu_at(0)->ConvertToScreen(
       {20, bar->submenu_at(0)->item_at(2)->frame().y0 + 5});
-  mouse(kMouseMoved, recentOnScreen);
+  mouse(mouse_moved, recentOnScreen);
   ASSERT_EQ(window.CountPopups(), 2);
   const DisplayListRef barList = RecordTree(*bar, *text);
   const DisplayListRef popupList = RecordTree(*window.PopupAt(0), *text);
@@ -1115,7 +1115,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  mouse(kMouseUp, {290, 190});
+  mouse(mouse_up, {290, 190});
   text::TextSystem::set_default(nullptr);
 }
 
@@ -1139,7 +1139,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
     auto popUp = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
       popUp->add_item(std::make_unique<widgets::MenuItem>(
-          label, std::make_unique<BMessage>(1)));
+          label, std::make_unique<Message>(1)));
     }
     popUp->item_at(1)->set_marked(true);
     return popUp;
@@ -1155,10 +1155,10 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   }
   fields[1]->set_enabled(false);
   window.Layout(false);
-  BMessage down(kMouseDown);
-  (void)down.AddPoint("where", gfx::Point{120, 100});
-  (void)down.AddInt32("buttons", 1);
-  window.DispatchMessage(&down, &window);
+  Message down(mouse_down);
+  (void)down.add_point("where", gfx::Point{120, 100});
+  (void)down.add_int32("buttons", 1);
+  window.dispatch_message(&down, &window);
   ASSERT_TRUE(fields[2]->menu_bar()->is_tracking());
 
   // When / Then
@@ -1186,11 +1186,11 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
                              .tolerance = Tolerance::text()});
     }
   }
-  BMessage up(kMouseUp);
-  (void)up.AddPoint("where", gfx::Point{290, 190});
-  (void)up.AddInt32("buttons", 0);
-  window.DispatchMessage(&up, &window);
-  window.DispatchMessage(&down, &window);
+  Message up(mouse_up);
+  (void)up.add_point("where", gfx::Point{290, 190});
+  (void)up.add_int32("buttons", 0);
+  window.dispatch_message(&up, &window);
+  window.dispatch_message(&down, &window);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -1213,7 +1213,7 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
     auto popUp = std::make_unique<widgets::PopUpMenu>("menu");
     for (const char* label : labels) {
       popUp->add_item(std::make_unique<widgets::MenuItem>(
-          label, std::make_unique<BMessage>(1)));
+          label, std::make_unique<Message>(1)));
     }
     popUp->item_at(marked)->set_marked(true);
     return popUp;
@@ -1870,9 +1870,9 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
           gfx::Rect{0, 0, 160, 60}, "view", gfx::Rect{0, 0, 160, 60})));
   view->set_text("The quick brown fox jumps over the lazy dog");
   view->MakeFocus(true);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
 
   const auto snapshot = [&](const char* name) {
     const DisplayListRef list = RecordTree(*view, *text);
@@ -1896,17 +1896,17 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   snapshot("TextViewSelection");
   view->select(9, 9);
   snapshot("TextViewCaret");
-  BMessage compose(kInputMethodEvent);
-  (void)compose.AddInt32("be:opcode", kInputMethodChanged);
-  (void)compose.AddString("be:string", " compose");
-  (void)compose.AddBool("be:confirmed", false);
-  (void)compose.AddInt32("be:selection", 4);
-  (void)compose.AddInt32("be:selection", 8);
-  view->MessageReceived(&compose);
+  Message compose(input_method_event);
+  (void)compose.add_int32("be:opcode", input_method_changed);
+  (void)compose.add_string("be:string", " compose");
+  (void)compose.add_bool("be:confirmed", false);
+  (void)compose.add_int32("be:selection", 4);
+  (void)compose.add_int32("be:selection", 8);
+  view->message_received(&compose);
   snapshot("TextViewInline");
-  BMessage stop(kInputMethodEvent);
-  (void)stop.AddInt32("be:opcode", kInputMethodStopped);
-  view->MessageReceived(&stop);
+  Message stop(input_method_event);
+  (void)stop.add_int32("be:opcode", input_method_stopped);
+  view->message_received(&stop);
   view->MakeFocus(false);
   view->make_editable(false);
   snapshot("TextViewReadOnly");
@@ -1928,9 +1928,9 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   BWindow window({0, 0, 300, 200}, "text");
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   const auto field = [&](const char* name) {
     return static_cast<widgets::TextView*>(
         window.AddChild(std::make_unique<widgets::TextView>(
@@ -2004,9 +2004,9 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   view->set_font_and_color(21, 24, nullptr, text::FontModeFlags{}, &red);
   view->set_font_and_color(25, 29, &mono);
   view->MakeFocus(true);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   view->select(17, 24);
 
   // When
@@ -2052,7 +2052,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
 #endif
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  constexpr std::uint32_t kRecord = FourCharCode("RCRD");
+  constexpr std::uint32_t kRecord = four_char_code("RCRD");
   class RecordingAlert : public widgets::Alert {
    public:
     RecordingAlert(const text::TextSystem& textSystem)
@@ -2063,14 +2063,14 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
               widgets::ButtonSpacing::offset, widgets::AlertType::warning),
           fText(textSystem) {}
 
-    void MessageReceived(BMessage* message) override {
+    void message_received(Message* message) override {
       if (message->what != kRecord) {
-        widgets::Alert::MessageReceived(message);
+        widgets::Alert::message_received(message);
         return;
       }
       Layout(false);
       recorded = RecordTree(*RootView(), fText);
-      (void)message->SendReply(BMessage(kReply));
+      (void)message->send_reply(Message(reply));
     }
 
     DisplayListRef recorded;
@@ -2080,12 +2080,12 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
   };
   auto owned = std::make_unique<RecordingAlert>(*text);
   RecordingAlert* alert = owned.get();
-  const BMessenger messenger =
+  const Messenger messenger =
       *widgets::Alert::go(std::move(owned), [](std::int32_t) {});
 
   // When
-  BMessage reply;
-  (void)messenger.SendMessage(BMessage(kRecord), &reply);
+  Message reply;
+  (void)messenger.send_message(Message(kRecord), &reply);
   const DisplayListRef list = alert->recorded;
 
   // Then
@@ -2102,10 +2102,10 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
                            .scale = scale,
                            .tolerance = Tolerance::text()});
   }
-  BMessage key(kKeyDown);
-  (void)key.AddString("bytes", "\n");
-  (void)messenger.SendMessage(key);
-  (void)messenger.WaitForLooperQuit(5s);
+  Message key(key_down);
+  (void)key.add_string("bytes", "\n");
+  (void)messenger.send_message(key);
+  (void)messenger.wait_for_looper_quit(5s);
   gfx::VectorIconRenderer::set_default(nullptr);
   text::TextSystem::set_default(nullptr);
 }
@@ -2185,9 +2185,9 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
   controls[3]->mark_as_invalid(true);
   controls[1]->MakeFocus(true);
   controls[1]->text_view()->select(5, 5);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
 
   // When / Then
   const std::array<const char*, 4> names = {"TextControl", "TextControlFocused",
@@ -2248,9 +2248,9 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   }
   list.item_at(2)->set_enabled(false);
   list.select(1);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   scrollView.MoveTo({0, 0});
   const DisplayListRef recorded = RecordTree(scrollView, *text);
 
@@ -2306,9 +2306,9 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   }
   list.collapse(list.full_list_item_at(4));
   list.select(3);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   scrollView.MoveTo({0, 0});
   const DisplayListRef recorded = RecordTree(scrollView, *text);
 
@@ -2385,9 +2385,9 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   widgets::Row* notes = list.row_at(1, documents);
   list.set_focus_row(notes, true);
   list.MakeFocus(true);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   const DisplayListRef recorded = RecordTree(list, *text);
 
   for (const float scale : {1.0f, 2.0f}) {
@@ -2470,9 +2470,9 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
     list.add_row(std::move(row));
   }
   list.add_to_selection(list.row_at(1));
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
   const DisplayListRef recorded = RecordTree(list, *text);
 
   for (const float scale : {1.0f, 2.0f}) {
@@ -2512,10 +2512,10 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   text::TextSystem::set_default(text.get());
   auto platform = std::make_unique<test::FakePlatform>();
   platform->screens = {{{0, 0, 300, 160}, 1, true}};
-  BApplication app("application/x-vnd.ngui-scrolling-menu-snapshot");
-  app.SetPulseRate(Clock::Time::zero());
-  ASSERT_TRUE(app.UsePlatform(std::move(platform)).has_value());
-  std::thread runner([&] { (void)app.Run(); });
+  Application app("application/x-vnd.ngui-scrolling-menu-snapshot");
+  app.set_pulse_rate(Clock::Time::zero());
+  ASSERT_TRUE(app.use_platform(std::move(platform)).has_value());
+  std::thread runner([&] { (void)app.run(); });
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
@@ -2531,7 +2531,7 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
           fMenu(std::make_unique<widgets::PopUpMenu>("long", false, false)) {
       for (int i = 0; i < 20; i++) {
         fMenu->add_item(std::make_unique<widgets::MenuItem>(
-            "Item " + std::to_string(i), std::make_unique<BMessage>(1)));
+            "Item " + std::to_string(i), std::make_unique<Message>(1)));
       }
     }
 
@@ -2549,23 +2549,23 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
     window.AddChild(std::make_unique<OpeningView>());
     const auto mouse = [&](std::uint32_t what, gfx::Point where,
                            std::int32_t buttons) {
-      BMessage message(what);
-      (void)message.AddPoint("where", where);
-      (void)message.AddInt32("buttons", buttons);
-      window.DispatchMessage(&message, &window);
+      Message message(what);
+      (void)message.add_point("where", where);
+      (void)message.add_int32("buttons", buttons);
+      window.dispatch_message(&message, &window);
     };
 
     // When
-    mouse(kMouseDown, {40, 20}, 1);
-    mouse(kMouseUp, {40, 20}, 0);
-    mouse(kMouseMoved, {60, 155}, 0);
+    mouse(mouse_down, {40, 20}, 1);
+    mouse(mouse_up, {40, 20}, 0);
+    mouse(mouse_moved, {60, 155}, 0);
     ASSERT_EQ(window.CountPopups(), 1);
     recorded = RecordTree(*window.PopupAt(0), *text);
-    BMessage escape(kKeyDown);
-    (void)escape.AddString("bytes", std::string(1, keys::kEscape));
-    window.DispatchMessage(&escape, &window);
+    Message escape(key_down);
+    (void)escape.add_string("bytes", std::string(1, keys::kEscape));
+    window.dispatch_message(&escape, &window);
   }
-  (void)AppMessenger().SendMessage(kQuitRequested);
+  (void)app_messenger().send_message(quit_requested);
   runner.join();
 
   // Then

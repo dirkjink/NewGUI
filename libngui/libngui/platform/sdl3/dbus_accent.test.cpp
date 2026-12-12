@@ -82,7 +82,7 @@ TEST(DbusAccentTest, ThePortalsAccentColorIsHeard) {
 }
 
 TEST(DbusAccentTest, ADesktopWithoutAnAccentColorHasNone) {
-  // What is tested: The portal knows no accent color (NotFound, as desktops
+  // What is tested: The portal knows no accent color (not_found, as desktops
   // before GNOME 47 answer); NewGUI asks it; the user switches to dark (a
   // SettingChanged of another key).
   // Success criteria: The color is none; the callback never runs.

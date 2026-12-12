@@ -23,7 +23,7 @@
     another process of the same user, over a local socket.
 
     **Rule T4:** an application listens only after it is told to,
-    BApplication::EnableRemoteControl() or the environment variable
+    Application::enable_remote_control() or the environment variable
     NGUI_REMOTE_CONTROL=1. The socket is a Unix domain socket (AF_UNIX, on
     Windows since Windows 10 1803) in a directory of the user's own
     (default_directory()): never reachable over the network, and only by the
@@ -33,29 +33,29 @@
     listening, in a file only the user may read (token_path()).
 
     The protocol: a request is a frame, a little-endian uint32 length and a
-    flattened BMessage; the application answers each with a frame of the
+    flattened Message; the application answers each with a frame of the
     reply. The first request is remote_hello with the token, answered
     remote_welcome; a connection that begins otherwise, or with another
     token, is closed without an answer. Client::connect() does that. Then
-    only scripting messages are taken (kGetProperty, kSetProperty,
-    kCreateProperty, kDeleteProperty, kCountProperties, kExecuteProperty,
-    kGetSupportedSuites); anything else is answered kMessageNotUnderstood.
+    only scripting messages are taken (get_property, set_property,
+    create_property, delete_property, count_properties, execute_property,
+    get_supported_suites); anything else is answered message_not_understood.
 */
 namespace ngui::remote {
 
 /*! The directory of the sockets of the user's applications: on Linux
     $XDG_RUNTIME_DIR/ngui, otherwise /tmp/ngui-\<uid\>; on Windows
     %LOCALAPPDATA%\\ngui\\remote. Made with mode 0700 if missing; refused
-    (InvalidArgument) if it exists but is not the user's own and private. */
+    (invalid_argument) if it exists but is not the user's own and private. */
 NGUI_EXPORT
 std::expected<std::filesystem::path, Error> default_directory();
 
 /*! The first request on a connection: its string "token" is the
     application's, read from token_path(). */
-inline constexpr std::uint32_t remote_hello = FourCharCode("_RHL");
+inline constexpr std::uint32_t remote_hello = four_char_code("_RHL");
 
 /*! The answer to a remote_hello with the right token. */
-inline constexpr std::uint32_t remote_welcome = FourCharCode("_RWL");
+inline constexpr std::uint32_t remote_welcome = four_char_code("_RWL");
 
 /*! The token file of the socket \a socket: its name with ".token" for
     ".sock". It holds 64 hexadecimal digits, made anew each time the
@@ -98,20 +98,20 @@ class NGUI_EXPORT Client {
       const std::filesystem::path& path,
       std::chrono::milliseconds timeout = std::chrono::seconds(10));
   /*!< Connects to the socket \a path and sends the token
-       of its token_path(); NotFound if no application listens
-       there or the token file is missing, InvalidArgument if
-       the application refuses the token, TimedOut if it takes
+       of its token_path(); not_found if no application listens
+       there or the token file is missing, invalid_argument if
+       the application refuses the token, timed_out if it takes
        no connection or does not answer within \a timeout
        (all of it within that; a negative one is none). */
-  std::expected<BMessage, Error> send(
-      const BMessage& message,
+  std::expected<Message, Error> send(
+      const Message& message,
       std::chrono::milliseconds timeout = std::chrono::seconds(10));
-  /*!< Sends \a message and waits for the reply; TimedOut
-       after \a timeout (a negative one is none), NotFound if
+  /*!< Sends \a message and waits for the reply; timed_out
+       after \a timeout (a negative one is none), not_found if
        the application went away. After any error the
        connection is closed, since a late reply could
        otherwise be taken for the next one's: each later
-       send() is NotFound, connect() again. */
+       send() is not_found, connect() again. */
 
  private:
   Client();

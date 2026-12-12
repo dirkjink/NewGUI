@@ -72,7 +72,7 @@ class PluginLibrary {
         full.c_str(), nullptr,
         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (handle == nullptr) {
-      return Failure(ErrorCode::NotFound,
+      return failure(ErrorCode::not_found,
                      "cannot load " + file.string() + " (error " +
                          std::to_string(::GetLastError()) + ")");
     }
@@ -80,7 +80,7 @@ class PluginLibrary {
     void* handle = ::dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (handle == nullptr) {
       const char* reason = ::dlerror();
-      return Failure(ErrorCode::NotFound,
+      return failure(ErrorCode::not_found,
                      "cannot load " + file.string() + ": " +
                          (reason != nullptr ? reason : "unknown error"));
     }
@@ -135,14 +135,14 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
   const auto build_key =
       (*library)->symbol<BuildKeyFunction>("ngui_look_plugin_build_key");
   if (create == nullptr || destroy == nullptr || build_key == nullptr) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    file.string() + " is no look plugin (NGUI_LOOK_PLUGIN())");
   }
 
   const char* theirs = build_key();
   const std::string ours = extension::look_plugin_build_key();
   if (theirs == nullptr || ours != theirs) {
-    return Failure(ErrorCode::NotSupported,
+    return failure(ErrorCode::not_supported,
                    file.string() + " was built for \"" +
                        (theirs != nullptr ? theirs : "") +
                        "\", this program is \"" + ours + "\"");
@@ -150,7 +150,7 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
 
   ControlLook* made = create(ControlLook::interface_version);
   if (made == nullptr) {
-    return Failure(ErrorCode::NotSupported,
+    return failure(ErrorCode::not_supported,
                    file.string() + " declines the look interface version " +
                        std::to_string(ControlLook::interface_version) +
                        " (L12)");
@@ -166,8 +166,8 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
   // Each call returns the same look.
   // NOLINTNEXTLINE(performance-no-automatic-move)
   if (!add(id, [look] { return look; })) {
-    return Failure(
-        ErrorCode::InvalidArgument,
+    return failure(
+        ErrorCode::invalid_argument,
         file.string() + ": the look id \"" + id + "\" is empty or taken");
   }
   return id;

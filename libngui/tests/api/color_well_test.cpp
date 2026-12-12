@@ -40,8 +40,8 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kChanged = FourCharCode("CHGD");
-constexpr std::uint32_t kDefault = FourCharCode("DFLT");
+constexpr std::uint32_t kChanged = four_char_code("CHGD");
+constexpr std::uint32_t kDefault = four_char_code("DFLT");
 constexpr std::int32_t kRed = static_cast<std::int32_t>(0xFF000000u);
 constexpr std::int32_t kWhite = static_cast<std::int32_t>(0xFFFFFF00u);
 
@@ -59,20 +59,19 @@ class WellWindow : public BWindow {
   explicit WellWindow(bool withDefaultButton)
       : BWindow({100, 100, 400, 300}, "Wells") {
     auto well = std::make_unique<widgets::ColorWell>(
-        gfx::Rect{10, 10, 60, 34}, "well",
-        std::make_unique<BMessage>(kChanged));
+        gfx::Rect{10, 10, 60, 34}, "well", std::make_unique<Message>(kChanged));
     well->set_value(kRed);
     (void)AddChild(std::move(well));
     if (withDefaultButton) {
       auto* ok = static_cast<widgets::Button*>(
           AddChild(std::make_unique<widgets::Button>(
               gfx::Rect{10, 160, 90, 190}, "ok", "OK",
-              std::make_unique<BMessage>(kDefault))));
+              std::make_unique<Message>(kDefault))));
       ok->make_default(true);
     }
   }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == kChanged) {
       gChanged++;
       return;
@@ -81,7 +80,7 @@ class WellWindow : public BWindow {
       gDefault++;
       return;
     }
-    BWindow::MessageReceived(message);
+    BWindow::message_received(message);
   }
 };
 
@@ -90,21 +89,21 @@ class WellWindow : public BWindow {
 class WellApp {
  public:
   explicit WellApp(bool withDefaultButton = false)
-      : fApp("application/x-vnd.ngui-color-well-test") {
+      : app_("application/x-vnd.ngui-color-well-test") {
     gChanged = 0;
     gDefault = 0;
     text::TextSystem::set_default(&fText);
-    (void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>());
-    fDriver = std::make_unique<Driver>(fApp);
+    (void)app_.use_platform(std::make_unique<HeadlessPlatform>());
+    fDriver = std::make_unique<Driver>(app_);
     auto window = std::make_unique<WellWindow>(withDefaultButton);
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
 
   ~WellApp() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)fWindow.send_message(quit_requested);
+    (void)fWindow.wait_for_looper_quit(5s);
     fDriver.reset();
     text::TextSystem::set_default(nullptr);
   }
@@ -145,13 +144,13 @@ class WellApp {
     return open;
   }
 
-  BMessenger Messenger() const { return fWindow; }
+  Messenger messenger() const { return fWindow; }
 
  private:
   FixedTextSystem fText;
-  BApplication fApp;
+  Application app_;
   std::unique_ptr<Driver> fDriver;
-  BMessenger fWindow;
+  Messenger fWindow;
 };
 
 TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
@@ -224,9 +223,9 @@ TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker) {
   // Given
   WellApp app;
   app.with([](widgets::ColorWell& well) { well.MakeFocus(true); });
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  ASSERT_TRUE(app.Messenger().SendMessage(activated).has_value());
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  ASSERT_TRUE(app.messenger().send_message(activated).has_value());
   (void)app.Drive().wait_for_idle();
 
   // When
@@ -271,9 +270,9 @@ TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled) {
   std::vector<bool> open;
   app.with([](widgets::ColorWell& well) { well.open_picker(); });
   open.push_back(app.Open());
-  BMessage inactive(kWindowActivated);
-  (void)inactive.AddBool("active", false);
-  ASSERT_TRUE(app.Messenger().SendMessage(inactive).has_value());
+  Message inactive(window_activated);
+  (void)inactive.add_bool("active", false);
+  ASSERT_TRUE(app.messenger().send_message(inactive).has_value());
   (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
   app.with([](widgets::ColorWell& well) {
@@ -328,16 +327,16 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
 
   // When
   const accessibility::AccessibleNode red = node();
-  BMessage green;
-  (void)green.AddString("value", "#00ff00");
+  Message green;
+  (void)green.add_string("value", "#00ff00");
   const auto set = app.Drive().perform_accessible_action(
       app.Window(), red.id, accessibility::AccessibleAction::set_value, green);
   const accessibility::AccessibleNode greenNode = node();
   const auto clicked = app.Drive().perform_accessible_action(
       app.Window(), red.id, accessibility::AccessibleAction::click);
   const accessibility::AccessibleNode expanded = node();
-  BMessage shortValue;
-  (void)shortValue.AddString("value", "#12345");
+  Message shortValue;
+  (void)shortValue.add_string("value", "#12345");
   const auto refused = app.Drive().perform_accessible_action(
       app.Window(), red.id, accessibility::AccessibleAction::set_value,
       shortValue);
@@ -346,12 +345,12 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
 
   // Then
   EXPECT_EQ(red.info.value, "#ff0000");
-  EXPECT_TRUE(red.info.actions.Has(accessibility::AccessibleAction::set_value));
+  EXPECT_TRUE(red.info.actions.has(accessibility::AccessibleAction::set_value));
   EXPECT_TRUE(set.has_value());
   EXPECT_EQ(greenNode.info.value, "#00ff00");
   EXPECT_TRUE(clicked.has_value());
   EXPECT_TRUE(
-      expanded.info.states.Has(accessibility::AccessibleState::expanded));
+      expanded.info.states.has(accessibility::AccessibleState::expanded));
   EXPECT_EQ(value, static_cast<std::int32_t>(0x00FF0000u));
   EXPECT_EQ(gChanged, 1);
   EXPECT_FALSE(refused.has_value());
@@ -548,10 +547,10 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   EXPECT_EQ(drawn[0].rect, (gfx::Rect{0, 10, 50, 30}));
   EXPECT_EQ(drawn[0].color, (gfx::Color{1, 0, 0, 1}));
   EXPECT_EQ(drawn[0].style, look::ColorWellStyle::standard);
-  EXPECT_FALSE(drawn[0].flags.Has(look::ControlState::activated));
+  EXPECT_FALSE(drawn[0].flags.has(look::ControlState::activated));
   EXPECT_TRUE(opened);
   ASSERT_EQ(open.size(), 1u);
-  EXPECT_TRUE(open[0].flags.Has(look::ControlState::activated));
+  EXPECT_TRUE(open[0].flags.has(look::ControlState::activated));
   EXPECT_EQ(style, look::ColorWellStyle::minimal);
   EXPECT_EQ(minimalSize, (gfx::Size{50, 20}));
   ASSERT_EQ(minimal.size(), 1u);
@@ -569,7 +568,7 @@ class PressLook : public StubLook {
                          const gfx::Color& base, const gfx::Color& background,
                          look::ControlStateFlags flags,
                          look::BorderFlags borders) const override {
-    gPressed.push_back(flags.Has(look::ControlState::clicked));
+    gPressed.push_back(flags.has(look::ControlState::clicked));
     StubLook::draw_button_frame(context, rect, base, background, flags,
                                 borders);
   }

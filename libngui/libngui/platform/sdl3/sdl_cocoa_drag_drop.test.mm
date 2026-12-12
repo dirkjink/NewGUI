@@ -138,7 +138,7 @@ TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten) {
   // Success criteria: Writing does not throw; the pasteboard has the file
   // URL of /tmp/b.txt (that of /tmp/a\xFF as far as the pasteboard keeps
   // it).
-  // Why it matters: Open question Q7 of the defect analysis: PathsOf()
+  // Why it matters: Open question Q7 of the defect analysis: paths_of()
   // decodes %FF to a byte that is no UTF-8; stringWithUTF8String then gave
   // nil, and fileURLWithPath: raised an Objective-C exception through C++
   // frames, which ends the program.
@@ -174,29 +174,29 @@ TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten) {
 // A window "Drops" whose view keeps what is dropped on it.
 class DropWindow : public BWindow {
  public:
-  DropWindow(std::mutex& lock, BMessage& dropped, std::atomic<bool>& done)
+  DropWindow(std::mutex& lock, Message& dropped, std::atomic<bool>& done)
       : BWindow({200, 200, 400, 320}, "Drops", BWindowLook::Titled) {
     class DropView : public BView {
      public:
-      DropView(std::mutex& lock, BMessage& dropped, std::atomic<bool>& done)
+      DropView(std::mutex& lock, Message& dropped, std::atomic<bool>& done)
           : BView(gfx::Rect{0, 0, 200, 120}, "drop", kFollowAll, BViewFlag::WillDraw),
             lock_(lock),
             dropped_(dropped),
             done_(done) {}
 
-      void MessageReceived(BMessage* message) override {
-        if (message->what == kSimpleData || message->what == kMimeData) {
+      void message_received(Message* message) override {
+        if (message->what == simple_data || message->what == mime_data) {
           std::scoped_lock guard(lock_);
           dropped_ = *message;
           done_ = true;
           return;
         }
-        BView::MessageReceived(message);
+        BView::message_received(message);
       }
 
      private:
       std::mutex& lock_;
-      BMessage& dropped_;
+      Message& dropped_;
       std::atomic<bool>& done_;
     };
     AddChild(std::make_unique<DropView>(lock, dropped, done));
@@ -209,8 +209,8 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   // (/tmp/a b.txt), a string and a PNG handed to its NSWindow
   // (performDragOperation:) at (50, 40) of its content, as AppKit hands it.
   // Success criteria: performDragOperation: takes it (YES); the view gets
-  // kSimpleData with the path "/tmp/a b.txt", text/plain "hi" and the PNG
-  // as image/png, WasDropped(). Skipped without a window server.
+  // simple_data with the path "/tmp/a b.txt", text/plain "hi" and the PNG
+  // as image/png, was_dropped(). Skipped without a window server.
   // Why it matters: SDL takes only files and text on macOS; NewGUI's
   // windows must get images and other data from other programs too, after
   // the positions SDL reported during the drag (module P4).
@@ -222,11 +222,11 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
     GTEST_SKIP() << "no Cocoa video: " << platform.error().message;
   }
   SdlPlatform* raw = platform->get();
-  BApplication app("application/x-vnd.ngui-cocoa-drop-test");
-  app.SetPulseRate(Clock::Time::zero());
-  (void)app.UsePlatform(std::move(*platform));
+  Application app("application/x-vnd.ngui-cocoa-drop-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  (void)app.use_platform(std::move(*platform));
   std::mutex lock;
-  BMessage dropped;
+  Message dropped;
   std::atomic<bool> done = false;
   bool taken = false;
   bool found = false;
@@ -234,7 +234,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   // When
   std::thread steps([&] {
     const auto deadline = std::chrono::steady_clock::now() + 10s;
-    // until Run() has made the platform the current one: the
+    // until run() has made the platform the current one: the
     // application's messenger is valid before, but a window made then
     // gets no Cocoa window
     while (ngui::platform::extension::current() != raw &&
@@ -243,7 +243,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
     }
     auto owned = std::make_unique<DropWindow>(lock, dropped, done);
     owned->Show();
-    (void)BLooper::Run(std::move(owned));
+    (void)Looper::run(std::move(owned));
     const auto on_main = [raw](std::function<void()> work) {
       std::promise<void> finished;
       raw->run_on_main_thread([&work, &finished] {
@@ -281,9 +281,9 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
     while (found && !done && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
-    (void)AppMessenger().SendMessage(kQuitRequested);
+    (void)app_messenger().send_message(quit_requested);
   });
-  (void)app.Run();
+  (void)app.run();
   steps.join();
 
   // Then
@@ -291,13 +291,13 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   EXPECT_TRUE(taken);
   ASSERT_TRUE(done);
   std::scoped_lock guard(lock);
-  EXPECT_EQ(dropped.what, kSimpleData);
-  EXPECT_TRUE(dropped.WasDropped());
-  EXPECT_EQ(dropped.GetString("paths", ""), "/tmp/a b.txt");
-  const auto text = dropped.FindData("text/plain", BTypeCode::Mime);
+  EXPECT_EQ(dropped.what, simple_data);
+  EXPECT_TRUE(dropped.was_dropped());
+  EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a b.txt");
+  const auto text = dropped.find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
   EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()), text->size()), "hi");
-  EXPECT_TRUE(dropped.HasData("image/png", BTypeCode::Mime));
+  EXPECT_TRUE(dropped.has_data("image/png", TypeCode::mime));
 }
 
 }  // namespace

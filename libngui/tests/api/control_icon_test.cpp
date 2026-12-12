@@ -78,7 +78,7 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   // (gray of 10 % blue, 60 % green, 30 % red, 30 % of the contrast) with
   // 30 % of the alpha; the partially active ones copy the active ones.
   // nullptr removes the icon. rgb32 becomes rgba32, opaque. An invalid
-  // bitmap and nothing to trim are InvalidArgument and keep the icon.
+  // bitmap and nothing to trim are invalid_argument and keep the icon.
   // set_icon_bitmap() sets just that bitmap.
   // Why it matters: Haiku's buttons, check boxes and radio buttons show
   // icons made this way (BIcon).
@@ -149,9 +149,9 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   EXPECT_EQ(converted->color_space(), gfx::ColorSpace::rgba32);
   EXPECT_EQ(PixelOf(*converted, 0, 0)[3], 255);
   ASSERT_FALSE(invalidResult.has_value());
-  EXPECT_EQ(invalidResult.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(invalidResult.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(emptyResult.has_value());
-  EXPECT_EQ(emptyResult.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(emptyResult.error().code, ErrorCode::invalid_argument);
   EXPECT_TRUE(kept2);
   ASSERT_NE(control.icon_bitmap(BIconState::Active, true), nullptr);
   EXPECT_EQ(control.icon_bitmap(BIconState::Active, true)->bounds(),

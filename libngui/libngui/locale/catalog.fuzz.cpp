@@ -14,7 +14,7 @@
 
 NGUI_FUZZ_TARGET(Catalog) {
   // What is tested: Catalog::from_data() of arbitrary bytes, then
-  // GetString() and get_plural_string() of a few texts, in a few contexts
+  // get_string() and get_plural_string() of a few texts, in a few contexts
   // and for counts from the bytes, on the catalogs that load.
   // Success criteria: No crash or sanitizer report; a broken file is an
   // error, never a read outside the bytes; every text returned is there

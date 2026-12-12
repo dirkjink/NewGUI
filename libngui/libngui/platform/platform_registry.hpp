@@ -21,7 +21,7 @@ namespace ngui::platform {
 
 /*! The window systems a program can run on, by name (module P1,
     specification 20.2): "headless" is always there;
-   SdlPlatform::add_to_registry() adds "sdl3". BApplication::UsePlatform(name)
+   SdlPlatform::add_to_registry() adds "sdl3". Application::use_platform(name)
    creates one from get_default(). A platform with a negative priority is only
    created by its name ("headless": a program without a display must not run
    unseen). Thread-safe.
@@ -50,14 +50,14 @@ class NGUI_EXPORT PlatformRegistry {
   /*!< The registered names, highest priority first. */
   std::expected<std::unique_ptr<extension::Platform>, Error> create(
       std::string_view name) const;
-  /*!< A new platform \a name; NotFound if there is
+  /*!< A new platform \a name; not_found if there is
        none, else its factory's result. */
   std::expected<std::unique_ptr<extension::Platform>, Error> create_preferred(
       std::string_view preferred = {}) const;
   /*!< The platform \a preferred, else the one the
        environment variable NGUI_PLATFORM names (tests
        run with "headless"), else the first of priority
-       0 or more that can be created. NotFound (with the
+       0 or more that can be created. not_found (with the
        last error) if none can. */
 
  private:

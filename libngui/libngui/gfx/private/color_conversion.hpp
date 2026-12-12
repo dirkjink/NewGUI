@@ -27,7 +27,7 @@ std::int32_t bytes_per_row(gfx::ColorSpace color_space, std::int32_t width);
 // bytes in \a source_space) from (\a from_x, \a from_y) into \a dest (rows of
 // \a dest_bpr bytes in \a dest_space) at (\a to_x, \a to_y); Haiku's
 // BPrivate::ConvertBits(). Clipped to both buffers; never reads or writes
-// outside them. InvalidArgument for negative sizes or an unsupported color
+// outside them. invalid_argument for negative sizes or an unsupported color
 // space. Exported for the test kit.
 NGUI_EXPORT
 std::expected<void, Error> convert_bits(

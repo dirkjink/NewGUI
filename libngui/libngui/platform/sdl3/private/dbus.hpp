@@ -55,7 +55,7 @@ struct Library {
 const Library* load();
 
 /*! A private connection to the session bus that does not end the process
-    when it closes; NotSupported without libdbus or without a session bus to
+    when it closes; not_supported without libdbus or without a session bus to
     connect to (DBUS_SESSION_BUS_ADDRESS or $XDG_RUNTIME_DIR/bus; libdbus would
     otherwise try to launch one through X11). */
 std::expected<DBusConnection*, Error> connect_session(const Library& dbus);

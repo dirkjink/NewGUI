@@ -23,7 +23,7 @@
 #include <libngui/messenger.hpp>
 
 // AccessKit's types, declared only: its header brings windows.h, whose
-// macros (CreateWindow, SendMessage) would break the platform's code.
+// macros (CreateWindow, send_message) would break the platform's code.
 struct accesskit_action_request;
 struct accesskit_tree_update;
 struct accesskit_macos_subclassing_adapter;
@@ -44,7 +44,7 @@ class AccessKitBridge {
  public:
   // nullptr where there is no adapter.
   static std::unique_ptr<AccessKitBridge> create(SDL_Window* window,
-                                                 BMessenger target,
+                                                 Messenger target,
                                                  std::string title);
   ~AccessKitBridge();
 
@@ -64,7 +64,7 @@ class AccessKitBridge {
   void set_bounds(double x0, double y0, double x1, double y1);
 
  private:
-  AccessKitBridge(BMessenger target, std::string title);
+  AccessKitBridge(Messenger target, std::string title);
 
   static accesskit_tree_update* activated(void* userdata);
   static void action(accesskit_action_request* request, void* userdata);
@@ -74,7 +74,7 @@ class AccessKitBridge {
   accesskit_tree_update* current_update();
 
   mutable std::mutex lock_;
-  BMessenger target_;
+  Messenger target_;
   std::string title_;
   std::optional<accessibility::AccessibleTree> tree_;
   double scale_ = 1;

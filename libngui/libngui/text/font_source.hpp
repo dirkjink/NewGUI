@@ -73,8 +73,8 @@ std::unique_ptr<FontSource> system_font_source();
     macOS), its library libfontconfig.so.1 loaded at run time, so that the
     system's configuration in /etc/fonts applies (a fontconfig of vcpkg
     would look for its own). \a config_file replaces that configuration
-    (fonts.conf, for tests); empty for the system's. NotSupported on other
-    systems or without the library, IoError if fontconfig cannot read its
+    (fonts.conf, for tests); empty for the system's. not_supported on other
+    systems or without the library, io_error if fontconfig cannot read its
     configuration.
 
     fallback() asks fontconfig for the fonts sorted by how well they match
@@ -87,7 +87,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     std::string_view config_file = {});
 
 /*! A FontSource over DirectWrite (Windows 8.1 and later), with the
-    system's font collection. NotSupported on other systems, IoError if
+    system's font collection. not_supported on other systems, io_error if
     DirectWrite cannot be started.
 
     fallback() asks the system's font fallback (IDWriteFontFallback) for the
@@ -100,7 +100,7 @@ NGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source();
 
 /*! A FontSource over CoreText (macOS), with the system's fonts.
-      NotSupported on other systems.
+      not_supported on other systems.
 
       fallback() asks the system's cascade of fonts
       (CTFontCreateForStringWithLanguage(), in the user's first language) for

@@ -9,19 +9,19 @@
 
 #include <libngui/export.hpp>
 
-namespace ngui::detail {
+namespace ngui::details {
 
 /*! Whether NGUI_TRACE_FRAME=1 asks for a trace of the presses on the frames
-    NewGUI draws (BWindowFrames::Look): what the window system makes of them
+    NewGUI draws (WindowFrames::look): what the window system makes of them
     and what the window does; read once. For finding out on a desktop why a
-    frame does not move or resize a window. Exported, like FrameTrace(), for
+    frame does not move or resize a window. Exported, like frame_trace(), for
     the SDL3 platform. */
 NGUI_EXPORT
-bool FrameTraceOn();
+bool frame_trace_on();
 
 /*! Writes \a line to stderr after "ngui frame: ", if the trace is on; from
     any thread. */
 NGUI_EXPORT
-void FrameTrace(std::string_view line);
+void frame_trace(std::string_view line);
 
-}  // namespace ngui::detail
+}  // namespace ngui::details

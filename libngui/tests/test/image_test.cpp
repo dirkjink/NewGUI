@@ -74,8 +74,8 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   // What is tested: decode_png() of empty data, of bytes that are no PNG, of
   // a truncated PNG and of a PNG header that claims 100000 × 100000
   // pixels; read_png() of a missing file; an Image larger than the limits.
-  // Success criteria: BadData for the first three, OutOfRange for the
-  // huge one (before any allocation), IoError for the missing file, an
+  // Success criteria: bad_data for the first three, out_of_range for the
+  // huge one (before any allocation), io_error for the missing file, an
   // empty Image for the oversized one.
   // Why it matters: References come from files that may be damaged or
   // replaced; the test kit must report that, not allocate 40 GB.
@@ -100,14 +100,15 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
                                             std::byte{3}, std::byte{4}};
 
   // When / Then
-  EXPECT_EQ(decode_png({}).error().code, ErrorCode::BadData);
-  EXPECT_EQ(decode_png(garbage).error().code, ErrorCode::BadData);
-  EXPECT_EQ(decode_png(truncated).error().code, ErrorCode::BadData);
-  EXPECT_EQ(decode_png(huge).error().code, ErrorCode::OutOfRange);
-  EXPECT_EQ(read_png("/nonexistent/ngui.png").error().code, ErrorCode::IoError);
+  EXPECT_EQ(decode_png({}).error().code, ErrorCode::bad_data);
+  EXPECT_EQ(decode_png(garbage).error().code, ErrorCode::bad_data);
+  EXPECT_EQ(decode_png(truncated).error().code, ErrorCode::bad_data);
+  EXPECT_EQ(decode_png(huge).error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(read_png("/nonexistent/ngui.png").error().code,
+            ErrorCode::io_error);
   EXPECT_TRUE(Image(max_image_dimension + 1, 1).is_empty());
   EXPECT_TRUE(Image(8192, 8192).is_empty());
-  EXPECT_EQ(encode_png(Image()).error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(encode_png(Image()).error().code, ErrorCode::invalid_argument);
 }
 
 TEST(ImageTest, CpuPixelsAreUnpremultiplied) {

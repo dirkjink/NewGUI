@@ -61,7 +61,7 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   //
   // Given
   auto source = create_directwrite_source();
-  if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
@@ -85,7 +85,7 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   EXPECT_TRUE(EndsWith(regular->location.path, "arial.ttf"))
       << regular->location.path;
   EXPECT_EQ(regular->location.face_index, 0u);
-  EXPECT_TRUE(bold->face.Has(text::FontFace::bold));
+  EXPECT_TRUE(bold->face.has(text::FontFace::bold));
   EXPECT_TRUE(courier->fixed);
   EXPECT_FALSE(regular->fixed);
   std::set<std::pair<std::string, std::string>> seen;
@@ -116,7 +116,7 @@ TEST(DirectWriteSourceTest, ATextSystemUsesTheSystemsFonts) {
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
   auto source = create_directwrite_source();
-  if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;

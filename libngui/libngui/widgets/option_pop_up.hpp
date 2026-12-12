@@ -27,19 +27,19 @@ class MenuField;
 class NGUI_EXPORT OptionPopUp : public OptionControl {
  public:
   OptionPopUp(gfx::Rect frame, std::string_view name, std::string_view label,
-              std::unique_ptr<BMessage> message,
+              std::unique_ptr<Message> message,
               BResizingMode resizing_mode = kFollowLeftTop,
               BViewFlags flags = BViewFlag::WillDraw);
   /*!< A pop-up at \a frame whose menu field grows with its
        item. */
   OptionPopUp(gfx::Rect frame, std::string_view name, std::string_view label,
-              std::unique_ptr<BMessage> message, bool fixed,
+              std::unique_ptr<Message> message, bool fixed,
               BResizingMode resizing_mode = kFollowLeftTop,
               BViewFlags flags = BViewFlag::WillDraw);
   /*!< A pop-up at \a frame; with \a fixed the menu field
        never changes its size. */
   OptionPopUp(std::string_view name, std::string_view label,
-              std::unique_ptr<BMessage> message,
+              std::unique_ptr<Message> message,
               BViewFlags flags = BViewFlag::WillDraw);
   /*!< A pop-up for a layout. */
   ~OptionPopUp() override;
@@ -57,14 +57,14 @@ class NGUI_EXPORT OptionPopUp : public OptionControl {
   std::expected<void, Error> add_option_at(std::string_view name,
                                            std::int32_t value,
                                            std::int32_t index) override;
-  /*!< Adds an item at \a index (OutOfRange if outside
+  /*!< Adds an item at \a index (out_of_range if outside
        0 to count_options()); the first one is chosen. */
 
   void AllAttached() override;
   void AttachedToWindow() override;
   /*!< Places the divider after the label and targets
        the items at the control. */
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
   /*!< As OptionControl's. */
   void set_label(std::string_view text) override;
   /*!< Also the menu field's label; moves the divider. */

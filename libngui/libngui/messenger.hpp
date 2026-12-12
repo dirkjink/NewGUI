@@ -15,97 +15,100 @@
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 
+namespace ngui::details {
+class LooperPort;
+}  // namespace ngui::details
+
 namespace ngui {
 
-class BApplication;
-class BHandler;
-class BLooper;
-class BMessage;
-class LooperPort;
+class Application;
+class Handler;
+class Looper;
+class Message;
 
 /*! The address of a handler in a looper (module G3), as Haiku's BMessenger:
     a small value that any thread may copy and send messages to. It stays
-    safe when the looper is gone; sending then fails with NotFound.
+    safe when the looper is gone; sending then fails with not_found.
 
     Differences to Haiku: only targets in the same process; no Target() and
     no LockTarget(), since other threads reach a looper only through
-    messages (CONVENTION.md, section N2.4); WaitForLooperQuit() is new.
+    messages (CONVENTION.md, section N2.4); wait_for_looper_quit() is new.
 */
-class NGUI_EXPORT BMessenger {
+class NGUI_EXPORT Messenger {
  public:
   /*! Wait without a time limit (B_INFINITE_TIMEOUT). */
-  static constexpr std::chrono::microseconds kInfiniteTimeout =
+  static constexpr std::chrono::microseconds infinite_timeout =
       (std::chrono::microseconds::max)();
 
-  BMessenger() = default;
+  Messenger() = default;
   /*!< An invalid messenger. */
-  explicit BMessenger(const BHandler* handler, const BLooper* looper = nullptr);
+  explicit Messenger(const Handler* handler, const Looper* looper = nullptr);
   /*!< Targets \a handler in its looper, or, if \a handler
        is nullptr, the preferred handler of \a looper;
        invalid if neither is in a looper. On the looper's
        thread, or before it runs. */
 
-  std::expected<void, Error> SetTo(const BHandler* handler,
-                                   const BLooper* looper = nullptr);
-  /*!< Targets as the constructor does; InvalidArgument
+  std::expected<void, Error> set_to(const Handler* handler,
+                                    const Looper* looper = nullptr);
+  /*!< Targets as the constructor does; invalid_argument
        (the messenger then invalid) if neither is in a
        looper, or if \a handler belongs to another looper
        than \a looper (Haiku's B_MISMATCHED_VALUES). */
 
-  bool IsValid() const;
+  bool is_valid() const;
   /*!< The looper exists and accepts messages. */
-  bool IsTargetLocal() const;
+  bool is_target_local() const;
   /*!< Always true: there are only local targets. */
 
-  std::expected<void, Error> SendMessage(std::uint32_t command,
-                                         BHandler* replyTo = nullptr) const;
+  std::expected<void, Error> send_message(std::uint32_t command,
+                                          Handler* reply_to = nullptr) const;
   /*!< Sends a message with what = \a command; replies go
        to \a replyTo. */
-  std::expected<void, Error> SendMessage(const BMessage& message) const;
-  /*!< Sends a copy of \a message; NotFound if the looper
+  std::expected<void, Error> send_message(const Message& message) const;
+  /*!< Sends a copy of \a message; not_found if the looper
        is gone. */
-  std::expected<void, Error> SendMessage(const BMessage& message,
-                                         const BMessenger& replyTo) const;
+  std::expected<void, Error> send_message(const Message& message,
+                                          const Messenger& reply_to) const;
   /*!< As above; replies go to \a replyTo. */
-  std::expected<void, Error> SendMessage(
-      const BMessage& message, BMessage* reply,
-      std::chrono::microseconds replyTimeout = kInfiniteTimeout) const;
+  std::expected<void, Error> send_message(
+      const Message& message, Message* reply,
+      std::chrono::microseconds reply_timeout = infinite_timeout) const;
   /*!< Sends a copy of \a message and waits for the reply,
-       kNoReply if the message is destroyed unanswered.
-       TimedOut after \a replyTimeout; InvalidArgument on
+       no_reply if the message is destroyed unanswered.
+       timed_out after \a replyTimeout; invalid_argument on
        the target's own thread, where it would deadlock. */
-  std::expected<void, Error> ForwardMessage(
-      std::unique_ptr<BMessage> message) const;
+  std::expected<void, Error> forward_message(
+      std::unique_ptr<Message> message) const;
   /*!< Sends \a message itself, a delivered one whose reply
        is still owed: the reply goes to its sender (Haiku
-       forwards so with SendMessage(BMessage*)); e.g. the
+       forwards so with send_message(Message*)); e.g. the
        application passes a scripting message on to a window
-       (BLooper::DetachCurrentMessage()). NotFound if the
+       (Looper::detach_current_message()). not_found if the
        looper is gone: the message is destroyed, a waiting
-       sender gets kNoReply. */
+       sender gets no_reply. */
 
-  std::expected<void, Error> WaitForLooperQuit(
-      std::chrono::microseconds timeout = kInfiniteTimeout) const;
+  std::expected<void, Error> wait_for_looper_quit(
+      std::chrono::microseconds timeout = infinite_timeout) const;
   /*!< Waits until the target's looper has ended and its
-       object is destroyed; TimedOut after \a timeout. */
+       object is destroyed; timed_out after \a timeout. */
 
-  bool operator==(const BMessenger& other) const;
+  bool operator==(const Messenger& other) const;
   /*!< Same looper and same handler. */
-  std::size_t HashValue() const;
+  std::size_t hash_value() const;
   /*!< A hash that is equal for equal messengers (Haiku's
-       HashValue()); std::hash<BMessenger> uses it. */
+       hash_value()); std::hash<Messenger> uses it. */
 
  private:
-  friend class BApplication;
-  friend class BLooper;
-  friend class BMessage;
+  friend class Application;
+  friend class Looper;
+  friend class Message;
 
-  std::expected<void, Error> _Send(std::unique_ptr<BMessage> message) const;
+  std::expected<void, Error> send(std::unique_ptr<Message> message) const;
 
-  std::weak_ptr<LooperPort> fPort;
-  std::uint64_t fPortSerial = 0;
-  // the port's LooperPort::Serial(), for HashValue()
-  std::int32_t fToken = 0;
+  std::weak_ptr<details::LooperPort> port_;
+  std::uint64_t port_serial_ = 0;
+  // the port's LooperPort::serial(), for hash_value()
+  std::int32_t token_ = 0;
 };
 
 }  // namespace ngui
@@ -114,10 +117,10 @@ namespace std {
 
 /*! Messengers as keys of unordered containers. */
 template <>
-struct hash<ngui::BMessenger> {
-  /*! BMessenger::HashValue() of \a messenger. */
-  size_t operator()(const ngui::BMessenger& messenger) const noexcept {
-    return messenger.HashValue();
+struct hash<ngui::Messenger> {
+  /*! Messenger::hash_value() of \a messenger. */
+  size_t operator()(const ngui::Messenger& messenger) const noexcept {
+    return messenger.hash_value();
   }
 };
 

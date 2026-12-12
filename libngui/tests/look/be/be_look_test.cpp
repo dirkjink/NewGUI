@@ -246,10 +246,10 @@ TEST(BeLookTest, EveryMethodDraws) {
       const gfx::DisplayListRef list = drawing.Finish();
 
       // Then
-      EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.Raw();
+      EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.raw();
       EXPECT_TRUE(std::isfinite(rect.x0) && std::isfinite(rect.y0) &&
                   std::isfinite(rect.x1) && std::isfinite(rect.y1))
-          << call.name << " flags " << state.Raw();
+          << call.name << " flags " << state.raw();
     }
   }
 }

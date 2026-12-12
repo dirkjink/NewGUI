@@ -129,9 +129,9 @@ class NGUI_EXPORT Menu : public BView {
   /*!< The item whose message is \a command, also in
        submenus. */
 
-  void set_target_for_items(const BHandler* handler);
+  void set_target_for_items(const Handler* handler);
   /*!< Sends the messages of all items to \a handler. */
-  void set_target_for_items(BMessenger messenger);
+  void set_target_for_items(Messenger messenger);
   /*!< Sends the messages of all items to \a messenger. */
 
   virtual void set_enabled(bool enable);
@@ -235,7 +235,7 @@ class NGUI_EXPORT Menu : public BView {
        click. */
   std::expected<void, Error> PerformAccessibleItemAction(
       std::int32_t index, accessibility::AccessibleAction action,
-      const BMessage& data) override;
+      const Message& data) override;
   /*!< Click chooses the item of an open menu (a submenu opens),
        as Enter does. */
 

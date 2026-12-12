@@ -32,17 +32,17 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // An application that records what reaches it.
-class RecordingApp : public BApplication {
+class RecordingApp : public Application {
  public:
   explicit RecordingApp(std::shared_ptr<LooperRecord> record)
-      : BApplication("application/x-vnd.ngui-platform-test"),
+      : Application("application/x-vnd.ngui-platform-test"),
         fRecord(std::move(record)) {
-    SetPulseRate(Clock::Time::zero());
+    set_pulse_rate(Clock::Time::zero());
   }
 
-  void ReadyToRun() override { fRecord->Add("ready"); }
+  void ready_to_run() override { fRecord->Add("ready"); }
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     fRecord->Add("message:" + std::to_string(message->what));
   }
 
@@ -53,7 +53,7 @@ class RecordingApp : public BApplication {
 TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
   // What is tested: An application with a platform whose events are
   // injected from another thread, interleaved with messages sent through
-  // AppMessenger() while the loop waits for platform events.
+  // app_messenger() while the loop waits for platform events.
   // Success criteria: Events and messages are all handled on the main
   // thread; a message wakes the loop out of wait_for_events(); the
   // platform's events reach their target as messages;
@@ -67,20 +67,20 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
   auto owned = std::make_unique<FakePlatform>();
   FakePlatform* platform = owned.get();
   RecordingApp app(record);
-  ASSERT_TRUE(app.UsePlatform(std::move(owned)).has_value());
-  EXPECT_EQ(app.Platform(), platform);
+  ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
+  EXPECT_EQ(app.platform(), platform);
   platform::extension::Platform* during = nullptr;
   std::thread::id mainThread;
 
   // When
   std::thread runner([&] {
     mainThread = std::this_thread::get_id();
-    (void)app.Run();
+    (void)app.run();
   });
   ASSERT_TRUE(record->WaitForEntry("ready", 1));
   platform->Inject([&] {
     during = platform::extension::current();
-    (void)AppMessenger().SendMessage(1);
+    (void)app_messenger().send_message(1);
   });
   ASSERT_TRUE(record->WaitForEntry("message:1", 1));
   // Once the loop has gone back into wait_for_events(), a message must
@@ -91,9 +91,9 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
     std::this_thread::yield();
   }
   const bool idle = platform->IsBlocked();
-  ASSERT_TRUE(AppMessenger().SendMessage(2).has_value());
+  ASSERT_TRUE(app_messenger().send_message(2).has_value());
   ASSERT_TRUE(record->WaitForEntry("message:2", 1));
-  platform->Inject([] { (void)AppMessenger().SendMessage(kQuitRequested); });
+  platform->Inject([] { (void)app_messenger().send_message(quit_requested); });
   runner.join();
 
   // Then
@@ -111,11 +111,11 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
 }
 
 TEST(PlatformTest, UsePlatformIsForBeforeRun) {
-  // What is tested: UsePlatform() with nullptr, with a platform before
-  // Run(), and again after the application has run.
-  // Success criteria: nullptr gives InvalidArgument; before Run() the
+  // What is tested: use_platform() with nullptr, with a platform before
+  // run(), and again after the application has run.
+  // Success criteria: nullptr gives invalid_argument; before run() the
   // platform is taken; once the application has run it is refused with
-  // InvalidArgument; an application without a platform has none.
+  // invalid_argument; an application without a platform has none.
   // Why it matters: The loop decides at start whether it waits for a
   // platform; changing it later would leave events unserved.
   //
@@ -124,19 +124,19 @@ TEST(PlatformTest, UsePlatformIsForBeforeRun) {
   RecordingApp app(record);
 
   // When / Then
-  EXPECT_EQ(app.Platform(), nullptr);
-  EXPECT_EQ(app.UsePlatform(std::unique_ptr<platform::extension::Platform>())
+  EXPECT_EQ(app.platform(), nullptr);
+  EXPECT_EQ(app.use_platform(std::unique_ptr<platform::extension::Platform>())
                 .error()
                 .code,
-            ErrorCode::InvalidArgument);
-  ASSERT_TRUE(app.UsePlatform(std::make_unique<FakePlatform>()).has_value());
-  EXPECT_EQ(app.Platform()->name(), "fake");
-  std::thread runner([&] { (void)app.Run(); });
+            ErrorCode::invalid_argument);
+  ASSERT_TRUE(app.use_platform(std::make_unique<FakePlatform>()).has_value());
+  EXPECT_EQ(app.platform()->name(), "fake");
+  std::thread runner([&] { (void)app.run(); });
   ASSERT_TRUE(record->WaitForEntry("ready", 1));
-  ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
+  ASSERT_TRUE(app_messenger().send_message(quit_requested).has_value());
   runner.join();
-  EXPECT_EQ(app.UsePlatform(std::make_unique<FakePlatform>()).error().code,
-            ErrorCode::InvalidArgument);
+  EXPECT_EQ(app.use_platform(std::make_unique<FakePlatform>()).error().code,
+            ErrorCode::invalid_argument);
 }
 
 // What EndingPlatform shares with its test; it outlives the platform.
@@ -147,7 +147,7 @@ struct EndingState {
   // work queued for the main thread, which run_queued_work() runs
   std::deque<std::function<void()>> work;
   int served = 0;
-  // the next ColorScheme() of another thread is held: it waits until the
+  // the next color_scheme() of another thread is held: it waits until the
   // application's loop has ended, then for work on the main thread
   bool holdNext = true;
   bool held = false;
@@ -222,19 +222,19 @@ class EndingPlatform : public FakePlatform {
 };
 
 // An application that tells EndingState when its loop ends.
-class EndingApp : public BApplication {
+class EndingApp : public Application {
  public:
   EndingApp(std::shared_ptr<LooperRecord> record,
             std::shared_ptr<EndingState> state)
-      : BApplication("application/x-vnd.ngui-ending-test"),
+      : Application("application/x-vnd.ngui-ending-test"),
         fRecord(std::move(record)),
         fState(std::move(state)) {
-    SetPulseRate(Clock::Time::zero());
+    set_pulse_rate(Clock::Time::zero());
   }
 
-  void ReadyToRun() override { fRecord->Add("ready"); }
+  void ready_to_run() override { fRecord->Add("ready"); }
 
-  bool QuitRequested() override {
+  bool quit_requested() override {
     {
       std::scoped_lock lock(fState->lock);
       fState->loopEnded = true;
@@ -249,18 +249,18 @@ class EndingApp : public BApplication {
 };
 
 TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
-  // What is tested: An application whose platform answers ColorScheme()
+  // What is tested: An application whose platform answers color_scheme()
   // on the main thread only (as SdlPlatform's on_main()). One thread is
-  // inside BApplication::SetColorScheme() when the loop ends and only
+  // inside Application::set_color_scheme() when the loop ends and only
   // then queues its work for the main thread; another calls
-  // SetColorScheme() in a tight loop while Run() ends, and on after the
+  // set_color_scheme() in a tight loop while run() ends, and on after the
   // application and its platform are gone.
-  // Success criteria: Run() serves the held call's work before it
+  // Success criteria: run() serves the held call's work before it
   // returns (no time-out after 5 s); no call reaches the platform after
   // its destruction; the calls after the end do nothing.
-  // Why it matters: SetColorScheme(), BNotification::Send(), the
+  // Why it matters: set_color_scheme(), Notification::send(), the
   // clipboard and the cursor may be called from any thread at any time.
-  // A call that got the platform just before Run() ended would wait for
+  // A call that got the platform just before run() ended would wait for
   // ever for a main thread that no longer runs its work, or use the
   // platform after the application destroyed it.
   //
@@ -269,16 +269,16 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   auto state = std::make_shared<EndingState>();
   auto app = std::make_unique<EndingApp>(record, state);
   ASSERT_TRUE(
-      app->UsePlatform(std::make_unique<EndingPlatform>(state)).has_value());
+      app->use_platform(std::make_unique<EndingPlatform>(state)).has_value());
   std::thread runner([&] {
     {
       std::scoped_lock lock(state->lock);
       state->mainThread = std::this_thread::get_id();
     }
-    (void)app->Run();
+    (void)app->run();
   });
   ASSERT_TRUE(record->WaitForEntry("ready", 1));
-  std::thread held([] { BApplication::SetColorScheme(BColorScheme::System); });
+  std::thread held([] { Application::set_color_scheme(ColorScheme::system); });
   {
     std::unique_lock lock(state->lock);
     ASSERT_TRUE(state->changed.wait_for(lock, 5s, [&] { return state->held; }));
@@ -286,7 +286,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   std::atomic<bool> stop = false;
   std::thread busy([&] {
     while (!stop) {
-      BApplication::SetColorScheme(BColorScheme::System);
+      Application::set_color_scheme(ColorScheme::system);
     }
   });
   {
@@ -297,7 +297,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   }
 
   // When
-  ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
+  ASSERT_TRUE(app_messenger().send_message(quit_requested).has_value());
   runner.join();
   int callsAtEnd = 0;
   {

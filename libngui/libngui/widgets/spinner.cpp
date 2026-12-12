@@ -32,31 +32,31 @@ namespace ngui::widgets {
 namespace {
 
 // Ported from Haiku's sProperties.
-const std::vector<BPropertyInfoEntry> spinner_properties = {
+const std::vector<PropertyInfoEntry> spinner_properties = {
     {"MaxValue",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The maximum value of the spinner.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"MinValue",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The minimum value of the spinner.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
     {"Value",
-     {kGetProperty, kSetProperty},
-     {kDirectSpecifier},
+     {get_property, set_property},
+     {direct_specifier},
      "The value of the spinner.",
      0,
-     {BTypeCode::Int32}},
+     {TypeCode::int32}},
 };
 
 }  // namespace
 
 Spinner::Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+                 std::unique_ptr<Message> message, BResizingMode resizing_mode,
                  BViewFlags flags)
     : AbstractSpinner(frame, name, label, std::move(message), resizing_mode,
                       flags) {
@@ -64,7 +64,7 @@ Spinner::Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
 }
 
 Spinner::Spinner(std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BViewFlags flags)
+                 std::unique_ptr<Message> message, BViewFlags flags)
     : AbstractSpinner(name, label, std::move(message), flags) {
   _InitObject();
 }
@@ -85,57 +85,57 @@ void Spinner::decrement() {
   }
 }
 
-std::expected<void, Error> Spinner::GetSupportedSuites(BMessage* message) {
+std::expected<void, Error> Spinner::get_supported_suites(Message* message) {
   if (message == nullptr) {
-    return Failure(ErrorCode::InvalidArgument, "no message for the suites");
+    return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
   if (auto added =
-          message->AddString("suites", "suite/vnd.Haiku-intenger-spinner");
+          message->add_string("suites", "suite/vnd.Haiku-intenger-spinner");
       !added) {
     return added;
   }
-  if (auto added = message->AddMessage(
-          "messages", BPropertyInfo(spinner_properties).ToMessage());
+  if (auto added = message->add_message(
+          "messages", PropertyInfo(spinner_properties).to_message());
       !added) {
     return added;
   }
-  return AbstractSpinner::GetSupportedSuites(message);
+  return AbstractSpinner::get_supported_suites(message);
 }
 
-BHandler* Spinner::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                    const BMessage& specifier,
+Handler* Spinner::resolve_specifier(Message* message, std::int32_t index,
+                                    const Message& specifier,
                                     std::uint32_t form,
                                     std::string_view property) {
   if (property != "Value" &&
-      BPropertyInfo(spinner_properties)
-              .FindMatch(*message, 0, form, property) >= 0) {
+      PropertyInfo(spinner_properties)
+              .find_match(*message, 0, form, property) >= 0) {
     return this;
   }
-  return AbstractSpinner::ResolveSpecifier(message, index, specifier, form,
-                                           property);
+  return AbstractSpinner::resolve_specifier(message, index, specifier, form,
+                                            property);
 }
 
-void Spinner::MessageReceived(BMessage* message) {
-  if ((message->what == kGetProperty || message->what == kSetProperty) &&
-      message->HasSpecifiers()) {
-    const auto specifier = message->GetCurrentSpecifier();
+void Spinner::message_received(Message* message) {
+  if ((message->what == get_property || message->what == set_property) &&
+      message->has_specifiers()) {
+    const auto specifier = message->get_current_specifier();
     if (specifier.has_value() && (specifier->property == "MinValue" ||
                                   specifier->property == "MaxValue")) {
       const bool minimum = specifier->property == "MinValue";
-      BMessage reply(kReply);
+      Message reply(ngui::reply);
       std::expected<void, Error> result;
-      if (message->what == kGetProperty) {
-        result = reply.AddInt32("result", minimum ? min_value_ : max_value_);
-      } else if (const auto value = message->FindInt32("data")) {
+      if (message->what == get_property) {
+        result = reply.add_int32("result", minimum ? min_value_ : max_value_);
+      } else if (const auto value = message->find_int32("data")) {
         minimum ? set_min_value(*value) : set_max_value(*value);
       } else {
-        result = Failure(ErrorCode::BadType, "the data is no int32");
+        result = failure(ErrorCode::bad_type, "the data is no int32");
       }
-      detail::SendScriptingReply(*message, std::move(reply), result);
+      ngui::details::send_scripting_reply(*message, std::move(reply), result);
       return;
     }
   }
-  AbstractSpinner::MessageReceived(message);
+  AbstractSpinner::message_received(message);
 }
 
 void Spinner::AttachedToWindow() {
@@ -206,7 +206,7 @@ void Spinner::set_value(std::int32_t value) {
 
   value_changed();
 
-  (void)Invoke();
+  (void)invoke();
   Invalidate();
 }
 

@@ -26,23 +26,23 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+constexpr std::uint32_t kAsk = four_char_code("ASK ");
 
 // An alert that answers kAsk with the bounds of its icon, if it has one.
 class IconAlert : public widgets::Alert {
  public:
   using widgets::Alert::Alert;
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what != kAsk) {
-      widgets::Alert::MessageReceived(message);
+      widgets::Alert::message_received(message);
       return;
     }
-    BMessage reply(kAsk);
+    Message reply(kAsk);
     if (gfx::Bitmap* icon = this->icon()) {
-      (void)reply.AddRect("icon", icon->bounds());
+      (void)reply.add_rect("icon", icon->bounds());
     }
-    (void)message->SendReply(reply);
+    (void)message->send_reply(reply);
   }
 };
 
@@ -55,18 +55,18 @@ std::optional<gfx::Rect> IconOf(widgets::AlertType type,
   if (given != nullptr) {
     alert->set_icon(std::move(given));
   }
-  const BMessenger shown =
+  const Messenger shown =
       *widgets::Alert::go(std::move(alert), [](std::int32_t) {});
-  BMessage reply;
-  (void)shown.SendMessage(BMessage(kAsk), &reply);
-  BMessage key(kKeyDown);
-  (void)key.AddString("bytes", "\n");
-  (void)shown.SendMessage(key);
-  (void)shown.WaitForLooperQuit(5s);
-  if (!reply.HasRect("icon")) {
+  Message reply;
+  (void)shown.send_message(Message(kAsk), &reply);
+  Message key(key_down);
+  (void)key.add_string("bytes", "\n");
+  (void)shown.send_message(key);
+  (void)shown.wait_for_looper_quit(5s);
+  if (!reply.has_rect("icon")) {
     return std::nullopt;
   }
-  return reply.GetRect("icon", {});
+  return reply.get_rect("icon", {});
 }
 
 TEST(AlertIconTest, TheTypeGivesTheIcon) {

@@ -337,7 +337,7 @@ class NGUI_EXPORT DisplayList {
   /*!< The binary form (specification 11.3). */
   static std::expected<DisplayListRef, Error> deserialize(
       std::span<const std::byte> data);
-  /*!< Reads a binary form; ErrorCode::BadData unless \a data
+  /*!< Reads a binary form; ErrorCode::bad_data unless \a data
        is exactly what serialize() would give for a list the
        Canvas could have recorded (finite coordinates, valid
        paints, indices in range, at most #max_depth levels)

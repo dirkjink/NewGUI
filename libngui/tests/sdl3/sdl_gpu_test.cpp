@@ -116,7 +116,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   // window made then and a frame presented to it.
   // Success criteria: The platform takes the variable; the window draws
   // on the CPU (no lists), present() of pixels works, present_list() is
-  // NotSupported.
+  // not_supported.
   // Why it matters: The GPU is a request, not a requirement: a program
   // started with it on a machine without OpenGL must still show its
   // windows.
@@ -148,7 +148,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   EXPECT_FALSE(window->draws_lists());
   EXPECT_TRUE(presented.has_value());
   ASSERT_FALSE(list.has_value());
-  EXPECT_EQ(list.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(list.error().code, ErrorCode::not_supported);
   window.reset();
 }
 
@@ -198,7 +198,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   }
   auto owned = std::make_unique<GpuWindow>();
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
 
   // When
   // a frame shown first: the window draws when it is shown
@@ -208,8 +208,8 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
     shown = BWindow::CaptureFrame(window).get();
   }
   const auto drawn = BWindow::Snapshot(window, {}).get();
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
@@ -258,7 +258,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   }
   auto owned = std::make_unique<GpuWindow>();
   owned->Show();
-  const BMessenger window = *BLooper::Run(std::move(owned));
+  const Messenger window = *Looper::run(std::move(owned));
   auto shown = BWindow::CaptureFrame(window).get();
   for (int i = 0; i < 100 && !shown.has_value(); i++) {
     std::this_thread::sleep_for(10ms);
@@ -276,8 +276,8 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
     FailDeadlocked("the main thread waits for the frame of a GPU window");
   }
   const auto frame = captured.get();
-  (void)window.SendMessage(kQuitRequested);
-  (void)window.WaitForLooperQuit(5s);
+  (void)window.send_message(quit_requested);
+  (void)window.wait_for_looper_quit(5s);
 
   // Then
   ASSERT_TRUE(frame.has_value()) << frame.error().message;

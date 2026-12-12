@@ -26,7 +26,7 @@ using namespace ngui;
 using namespace ngui::platform;
 using namespace ngui::test;
 
-// The RGBA bytes of the system icon \a name at 64 × 64, as Send() hands an
+// The RGBA bytes of the system icon \a name at 64 × 64, as send() hands an
 // icon on.
 std::vector<std::uint8_t> RgbaOf(std::string_view name) {
   gfx::Bitmap icon({0, 0, 64, 64}, gfx::ColorSpace::rgba32);
@@ -52,34 +52,34 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   // Success criteria: Information and progress show Haiku's Notify_Notice,
   // important ones Notify_Achtung, errors Notify_Danger, each 64 × 64 as
   // RGBA; the one with its own icon keeps it; without a renderer there is
-  // none, and the notification is still sent. Icon() stays nullptr.
+  // none, and the notification is still sent. icon() stays nullptr.
   // Why it matters: A notification tells at a glance how much it matters,
   // with Haiku's own notification icons (Humdinger's grading from notice
   // to danger), where Haiku shows the application's icon NewGUI lacks.
   //
   // Given
   TestEnvironment environment;
-  BApplication app("application/x-vnd.example-notify");
+  Application app("application/x-vnd.example-notify");
   auto owned = std::make_unique<HeadlessPlatform>();
   HeadlessPlatform* platform = owned.get();
-  ASSERT_TRUE(app.UsePlatform(std::move(owned)).has_value());
+  ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
   Driver driver(app);
   const svg::LunaSvgRenderer renderer;
   gfx::VectorIconRenderer::set_default(&renderer);
   gfx::Bitmap own({0, 0, 2, 1}, gfx::ColorSpace::rgba32);
-  BNotification withOwn(BNotificationType::Error);
-  ASSERT_TRUE(withOwn.SetIcon(&own).has_value());
-  const BNotification information(BNotificationType::Information);
+  Notification withOwn(NotificationType::error);
+  ASSERT_TRUE(withOwn.set_icon(&own).has_value());
+  const Notification information(NotificationType::information);
 
   // When
-  for (const BNotificationType type :
-       {BNotificationType::Information, BNotificationType::Progress,
-        BNotificationType::Important, BNotificationType::Error}) {
-    ASSERT_TRUE(BNotification(type).Send().has_value());
+  for (const NotificationType type :
+       {NotificationType::information, NotificationType::progress,
+        NotificationType::important, NotificationType::error}) {
+    ASSERT_TRUE(Notification(type).send().has_value());
   }
-  ASSERT_TRUE(withOwn.Send().has_value());
+  ASSERT_TRUE(withOwn.send().has_value());
   gfx::VectorIconRenderer::set_default(nullptr);
-  const auto withoutRenderer = information.Send();
+  const auto withoutRenderer = information.send();
   const std::vector<extension::NotificationSpec> shown =
       platform->notifications();
 
@@ -103,7 +103,7 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   EXPECT_EQ(shown[4].icon_width, 2);
   EXPECT_EQ(shown[4].icon_height, 1);
   EXPECT_TRUE(shown[5].icon.empty());
-  EXPECT_EQ(information.Icon(), nullptr);
+  EXPECT_EQ(information.icon(), nullptr);
 }
 
 }  // namespace

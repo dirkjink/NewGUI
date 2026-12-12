@@ -92,7 +92,7 @@ Bitmap::~Bitmap() { changed(); }
 
 std::expected<void, Error> Bitmap::init_check() const {
   if (color_space_ == ColorSpace::no_color_space) {
-    return Failure(ErrorCode::InvalidArgument,
+    return failure(ErrorCode::invalid_argument,
                    "bad bounds, color space or bytes per row");
   }
   return {};
@@ -123,17 +123,17 @@ std::expected<void, Error> Bitmap::import_bits(
     std::span<const std::uint8_t> data, std::int32_t bytes_per_row,
     std::int32_t offset, ColorSpace color_space) {
   if (!is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
+    return failure(ErrorCode::invalid_argument, "invalid bitmap");
   }
   if (offset < 0 || static_cast<std::size_t>(offset) > bits_.size()) {
-    return Failure(ErrorCode::InvalidArgument, "bad offset");
+    return failure(ErrorCode::invalid_argument, "bad offset");
   }
 
   if (bytes_per_row <= 0) {
     if (bytes_per_row == any_bytes_per_row) {
       bytes_per_row = details::bytes_per_row(color_space, width_);
     } else {
-      return Failure(ErrorCode::InvalidArgument, "bad bytes per row");
+      return failure(ErrorCode::invalid_argument, "bad bytes per row");
     }
   }
 
@@ -149,19 +149,19 @@ std::expected<void, Error> Bitmap::import_bits(
     std::span<const std::uint8_t> data, std::int32_t bytes_per_row,
     ColorSpace color_space, gfx::Point from, gfx::Point to, gfx::Size size) {
   if (!is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
+    return failure(ErrorCode::invalid_argument, "invalid bitmap");
   }
   // float(INT_MAX) is 2^31, which does not fit an int32 any more
   if (!(size.w >= 0) || !(size.h >= 0) || !(size.w < 2147483648.0f) ||
       !(size.h < 2147483648.0f)) {
-    return Failure(ErrorCode::InvalidArgument, "bad size");
+    return failure(ErrorCode::invalid_argument, "bad size");
   }
 
   if (bytes_per_row <= 0) {
     if (bytes_per_row == any_bytes_per_row) {
       bytes_per_row = details::bytes_per_row(color_space, width_);
     } else {
-      return Failure(ErrorCode::InvalidArgument, "bad bytes per row");
+      return failure(ErrorCode::invalid_argument, "bad bytes per row");
     }
   }
 
@@ -181,10 +181,10 @@ std::expected<void, Error> Bitmap::import_bits(
 
 std::expected<void, Error> Bitmap::import_bits(const Bitmap& bitmap) {
   if (!is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
+    return failure(ErrorCode::invalid_argument, "invalid bitmap");
   }
   if (!bitmap.is_valid() || bitmap.bounds() != bounds_) {
-    return Failure(ErrorCode::InvalidArgument, "other bounds");
+    return failure(ErrorCode::invalid_argument, "other bounds");
   }
 
   return import_bits(bitmap.bits(), bitmap.bytes_per_row(), 0,
@@ -195,10 +195,10 @@ std::expected<void, Error> Bitmap::import_bits(const Bitmap& bitmap,
                                                gfx::Point from, gfx::Point to,
                                                gfx::Size size) {
   if (!is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
+    return failure(ErrorCode::invalid_argument, "invalid bitmap");
   }
   if (!bitmap.is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "invalid source");
+    return failure(ErrorCode::invalid_argument, "invalid source");
   }
 
   return import_bits(bitmap.bits(), bitmap.bytes_per_row(),
@@ -240,7 +240,7 @@ void Bitmap::changed() {
 std::expected<std::vector<std::byte>, Error> encode_png(
     const Bitmap& bitmap, std::string_view backend_name) {
   if (!bitmap.is_valid()) {
-    return Failure(ErrorCode::InvalidArgument, "an invalid bitmap");
+    return failure(ErrorCode::invalid_argument, "an invalid bitmap");
   }
   // as B_RGBA32 (B, G, R, A in memory), then R and B swapped: the RGBA of
   // PixelData

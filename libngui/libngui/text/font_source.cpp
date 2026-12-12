@@ -13,7 +13,7 @@ namespace ngui::text {
 std::vector<SourceFont> FontSource::list() const { return {}; }
 
 std::unique_ptr<FontSource> system_font_source() {
-  // each is NotSupported on the systems it is not for
+  // each is not_supported on the systems it is not for
   if (auto direct_write = create_directwrite_source()) {
     return std::move(*direct_write);
   }

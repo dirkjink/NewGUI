@@ -198,10 +198,10 @@ TEST(FlatLookTest, EveryMethodDraws) {
       const std::string recorded = Recorded(call, state, &rect);
 
       // Then
-      EXPECT_FALSE(recorded.empty()) << call.name << " flags " << state.Raw();
+      EXPECT_FALSE(recorded.empty()) << call.name << " flags " << state.raw();
       EXPECT_TRUE(std::isfinite(rect.x0) && std::isfinite(rect.y0) &&
                   std::isfinite(rect.x1) && std::isfinite(rect.y1))
-          << call.name << " flags " << state.Raw();
+          << call.name << " flags " << state.raw();
     }
   }
 }

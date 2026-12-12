@@ -172,16 +172,16 @@ void SplitView::MouseUp(gfx::Point /* where*/) {
 }
 
 void SplitView::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                           const BMessage* /* message*/) {
-  BCursor cursor(BCursorID::SystemDefault);
+                           const Message* /* message*/) {
+  Cursor cursor(StandardCursor::system_default);
 
   std::int32_t splitter_index = split_layout_->dragged_splitter();
 
   if (splitter_index >= 0 || split_layout_->is_above_splitter(where)) {
     if (orientation() == BOrientation::Vertical) {
-      cursor = BCursor(BCursorID::ResizeNorthSouth);
+      cursor = Cursor(StandardCursor::resize_north_south);
     } else {
-      cursor = BCursor(BCursorID::ResizeEastWest);
+      cursor = Cursor(StandardCursor::resize_east_west);
     }
   }
 

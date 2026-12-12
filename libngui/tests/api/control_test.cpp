@@ -38,8 +38,8 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kPressed = FourCharCode("PRSS");
-constexpr std::uint32_t kModified = FourCharCode("MDFY");
+constexpr std::uint32_t kPressed = four_char_code("PRSS");
+constexpr std::uint32_t kModified = four_char_code("MDFY");
 
 // A looper that receives the controls' messages and keeps their what and
 // "be:value".
@@ -47,34 +47,34 @@ class Target {
  public:
   Target() {
     auto looper = std::make_unique<RecordingLooper>(fRecord);
-    looper->action = [this](BMessage& message) {
+    looper->action = [this](Message& message) {
       {
         std::scoped_lock guard(fLock);
-        fValues.push_back(message.GetInt32("be:value", -1));
-        fHasSource.push_back(message.FindPointer("source").has_value());
+        values_.push_back(message.get_int32("be:value", -1));
+        fHasSource.push_back(message.find_pointer("source").has_value());
       }
-      fChanged.notify_all();
+      changed_.notify_all();
     };
-    fMessenger = *BLooper::Run(std::move(looper));
+    fMessenger = *Looper::run(std::move(looper));
   }
 
   ~Target() {
-    (void)fMessenger.SendMessage(kQuitRequested);
-    (void)fMessenger.WaitForLooperQuit(5s);
+    (void)fMessenger.send_message(quit_requested);
+    (void)fMessenger.wait_for_looper_quit(5s);
   }
 
-  const BMessenger& Messenger() const { return fMessenger; }
+  const Messenger& messenger() const { return fMessenger; }
 
   // The "be:value"s of the first \a count messages; empty if they do not
   // come. It waits for the values themselves: the record has an entry
   // before the action has stored the value.
-  std::vector<std::int32_t> Values(std::size_t count) {
+  std::vector<std::int32_t> values(std::size_t count) {
     std::unique_lock guard(fLock);
-    if (!fChanged.wait_for(guard, 5s,
-                           [&] { return fValues.size() >= count; })) {
+    if (!changed_.wait_for(guard, 5s,
+                           [&] { return values_.size() >= count; })) {
       return {};
     }
-    return fValues;
+    return values_;
   }
 
   std::vector<std::string> Received() { return fRecord->Received(); }
@@ -92,21 +92,21 @@ class Target {
  private:
   std::shared_ptr<LooperRecord> fRecord = std::make_shared<LooperRecord>();
   std::mutex fLock;
-  std::condition_variable fChanged;
-  std::vector<std::int32_t> fValues;
+  std::condition_variable changed_;
+  std::vector<std::int32_t> values_;
   std::vector<bool> fHasSource;
-  BMessenger fMessenger;
+  Messenger fMessenger;
 };
 
-std::unique_ptr<BMessage> Pressed() {
-  return std::make_unique<BMessage>(kPressed);
+std::unique_ptr<Message> Pressed() {
+  return std::make_unique<Message>(kPressed);
 }
 
-BMessage Key(std::string_view bytes, BModifierFlags modifiers = {}) {
-  BMessage message(kKeyDown);
-  (void)message.AddString("bytes", bytes);
-  (void)message.AddInt32("modifiers",
-                         static_cast<std::int32_t>(modifiers.Raw()));
+Message Key(std::string_view bytes, BModifierFlags modifiers = {}) {
+  Message message(key_down);
+  (void)message.add_string("bytes", bytes);
+  (void)message.add_int32("modifiers",
+                          static_cast<std::int32_t>(modifiers.raw()));
   return message;
 }
 
@@ -140,7 +140,7 @@ TEST(ControlTest, StateAndTheLooksFlags) {
   const look::ControlStateFlags partially = look.flags(lone);
   lone.set_enabled(false);
   const look::ControlStateFlags disabled = look.flags(lone);
-  const bool navigableWhileDisabled = lone.Flags().Has(BViewFlag::Navigable);
+  const bool navigableWhileDisabled = lone.Flags().has(BViewFlag::Navigable);
   lone.set_enabled(true);
 
   // Then
@@ -154,45 +154,45 @@ TEST(ControlTest, StateAndTheLooksFlags) {
                           look::ControlState::partially_activated |
                           look::ControlState::disabled);
   EXPECT_FALSE(navigableWhileDisabled);
-  EXPECT_TRUE(lone.Flags().Has(BViewFlag::Navigable));
+  EXPECT_TRUE(lone.Flags().has(BViewFlag::Navigable));
   EXPECT_EQ(look.flags(*control),
             look::ControlState::is_control | look::ControlState::blend_frame);
 }
 
 TEST(ControlTest, InvokeSendsTheValue) {
-  // What is tested: A control with a message and a target: Invoke() with
+  // What is tested: A control with a message and a target: invoke() with
   // the value on, then space and Enter typed, then space while disabled;
-  // and Invoke() of a control without a message.
+  // and invoke() of a control without a message.
   // Success criteria: Three messages arrive, each with "source" and
   // "be:value": 1, then 0 and 1 (each key toggles the value before it
   // invokes); the disabled control sends nothing; without a message
-  // Invoke() fails with InvalidArgument.
+  // invoke() fails with invalid_argument.
   // Why it matters: Applications learn of the user's changes from these
-  // messages (BInvoker); the fields are Haiku's.
+  // messages (Invoker); the fields are Haiku's.
   //
   // Given
   Target target;
   widgets::Control control({0, 0, 50, 20}, "control", "Label", Pressed(),
                            kFollowLeftTop, BViewFlag::WillDraw);
-  control.SetTarget(target.Messenger());
+  control.set_target(target.messenger());
   widgets::Control silent({0, 0, 50, 20}, "silent", "", nullptr, kFollowLeftTop,
                           BViewFlags());
 
   // When
   control.set_value(widgets::control_on);
-  const auto invoked = control.Invoke();
+  const auto invoked = control.invoke();
   control.KeyDown(" ");
   control.KeyDown("\n");
   control.set_enabled(false);
   control.KeyDown(" ");
-  const auto failed = silent.Invoke();
+  const auto failed = silent.invoke();
 
   // Then
   EXPECT_TRUE(invoked.has_value());
-  EXPECT_EQ(target.Values(3), (std::vector<std::int32_t>{1, 0, 1}));
+  EXPECT_EQ(target.values(3), (std::vector<std::int32_t>{1, 0, 1}));
   EXPECT_TRUE(target.AllHaveASource());
   EXPECT_EQ(target.Received().size(), 3u);
-  EXPECT_EQ(failed.error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(failed.error().code, ErrorCode::invalid_argument);
 }
 
 TEST(ButtonTest, PreferredSizeFollowsHaikusFormula) {
@@ -256,9 +256,9 @@ TEST(ButtonTest, AClickInsideInvokesOnce) {
   auto* disabled = static_cast<widgets::Button*>(
       window.AddChild(std::make_unique<widgets::Button>(
           gfx::Rect{190, 10, 270, 40}, "disabled", "Disabled", Pressed())));
-  push->SetTarget(target.Messenger());
-  toggle->SetTarget(target.Messenger());
-  disabled->SetTarget(target.Messenger());
+  push->set_target(target.messenger());
+  toggle->set_target(target.messenger());
+  disabled->set_target(target.messenger());
   toggle->set_behavior(widgets::Button::Behavior::toggle);
   disabled->set_enabled(false);
 
@@ -290,7 +290,7 @@ TEST(ButtonTest, AClickInsideInvokesOnce) {
   EXPECT_EQ(toggledOn, widgets::control_on);
   EXPECT_EQ(toggle->value(), widgets::control_off);
   EXPECT_EQ(disabled->value(), widgets::control_off);
-  EXPECT_EQ(target.Values(3), (std::vector<std::int32_t>{1, 1, 0}));
+  EXPECT_EQ(target.values(3), (std::vector<std::int32_t>{1, 1, 0}));
   EXPECT_EQ(target.Received().size(), 3u);
 }
 
@@ -316,35 +316,35 @@ TEST(ButtonTest, EnterGoesToTheDefaultButton) {
   auto* b = static_cast<widgets::Button*>(
       window.AddChild(std::make_unique<widgets::Button>(
           gfx::Rect{100, 10, 180, 40}, "b", "B", Pressed())));
-  a->SetTarget(aTarget.Messenger());
-  b->SetTarget(bTarget.Messenger());
+  a->set_target(aTarget.messenger());
+  b->set_target(bTarget.messenger());
   a->make_default(true);
   b->MakeFocus(true);
   const bool focusedInactive =
-      a->Look().flags(*b).Has(look::ControlState::focused);
+      a->Look().flags(*b).has(look::ControlState::focused);
 
   // When
-  BMessage enter = Key("\n");
-  window.DispatchMessage(&enter, &window);
-  BMessage space = Key(" ");
-  window.DispatchMessage(&space, &window);
-  BMessage shiftEnter = Key("\n", BModifier::Shift);
-  window.DispatchMessage(&shiftEnter, &window);
+  Message enter = Key("\n");
+  window.dispatch_message(&enter, &window);
+  Message space = Key(" ");
+  window.dispatch_message(&space, &window);
+  Message shiftEnter = Key("\n", BModifier::Shift);
+  window.dispatch_message(&shiftEnter, &window);
   widgets::Button* defaultBefore = window.DefaultButton();
   b->make_default(true);
-  BMessage activated(kWindowActivated);
-  (void)activated.AddBool("active", true);
-  window.DispatchMessage(&activated, &window);
+  Message activated(window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
 
   // Then
   EXPECT_EQ(defaultBefore, a);
-  EXPECT_EQ(aTarget.Values(1), (std::vector<std::int32_t>{1}));
-  EXPECT_EQ(bTarget.Values(2), (std::vector<std::int32_t>{1, 1}));
+  EXPECT_EQ(aTarget.values(1), (std::vector<std::int32_t>{1}));
+  EXPECT_EQ(bTarget.values(2), (std::vector<std::int32_t>{1, 1}));
   EXPECT_EQ(window.DefaultButton(), b);
   EXPECT_FALSE(a->is_default());
   EXPECT_TRUE(b->is_default());
   EXPECT_FALSE(focusedInactive);
-  EXPECT_TRUE(window.Look().flags(*b).Has(look::ControlState::focused));
+  EXPECT_TRUE(window.Look().flags(*b).has(look::ControlState::focused));
 }
 
 TEST(StringViewTest, SizesAndAlignment) {
@@ -465,7 +465,7 @@ TEST(CheckBoxTest, ClicksAndKeysCycleTheStates) {
   auto* check = static_cast<widgets::CheckBox*>(
       window.AddChild(std::make_unique<widgets::CheckBox>(
           gfx::Rect{10, 10, 100, 30}, "check", "Check", Pressed())));
-  check->SetTarget(target.Messenger());
+  check->set_target(target.messenger());
 
   // When
   check->MouseDown({5, 5});
@@ -493,7 +493,7 @@ TEST(CheckBoxTest, ClicksAndKeysCycleTheStates) {
   EXPECT_EQ(partialToOff, widgets::control_off);
   EXPECT_EQ(check->value(), widgets::control_on);
   EXPECT_TRUE(check->is_partial_state_to_off());
-  EXPECT_EQ(target.Values(5), (std::vector<std::int32_t>{1, 0, 1, 1, 0}));
+  EXPECT_EQ(target.values(5), (std::vector<std::int32_t>{1, 0, 1, 1, 0}));
 }
 
 TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
@@ -520,7 +520,7 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
             gfx::Rect{10.0f + 90.0f * float(i), 10, 90.0f + 90.0f * float(i),
                       30},
             "radio", "Radio", Pressed()))));
-    radios.back()->SetTarget(target.Messenger());
+    radios.back()->set_target(target.messenger());
   }
   auto* check = static_cast<widgets::CheckBox*>(
       parent->AddChild(std::make_unique<widgets::CheckBox>(
@@ -551,7 +551,7 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
   EXPECT_EQ(b->value(), widgets::control_off);
   EXPECT_EQ(c->value(), widgets::control_off);
   EXPECT_EQ(check->value(), widgets::control_on);
-  EXPECT_EQ(target.Values(2), (std::vector<std::int32_t>{1, 1}));
+  EXPECT_EQ(target.values(2), (std::vector<std::int32_t>{1, 1}));
   EXPECT_EQ(target.Received().size(), 2u);
   EXPECT_EQ(b->PreferredSize(), (gfx::Size{55, 19}));
   EXPECT_EQ(b->LayoutAlignment(), (BAlignment{BHorizontalAlignment::Left,
@@ -694,8 +694,8 @@ TEST(SliderTest, DraggingAndKeysSendModificationsThenTheValue) {
   auto* slider = static_cast<widgets::Slider*>(
       window.AddChild(std::make_unique<widgets::Slider>(
           gfx::Rect{0, 0, 200, 35}, "slider", "Volume", Pressed(), 0, 100)));
-  slider->set_modification_message(std::make_unique<BMessage>(kModified));
-  slider->SetTarget(target.Messenger());
+  slider->set_modification_message(std::make_unique<Message>(kModified));
+  slider->set_target(target.messenger());
   slider->ResizeTo(200, 35);
 
   // When
@@ -710,7 +710,7 @@ TEST(SliderTest, DraggingAndKeysSendModificationsThenTheValue) {
   slider->set_limits(10, 20);
 
   // Then
-  EXPECT_EQ(target.Values(7),
+  EXPECT_EQ(target.values(7),
             (std::vector<std::int32_t>{25, 100, 100, 0, 0, 100, 100}));
   const std::string modified = "looper:" + std::to_string(kModified);
   const std::string pressed = "looper:" + std::to_string(kPressed);
@@ -842,7 +842,7 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
 
 TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   // What is tested: set_to() beyond both ends, update() with and without
-  // texts, reset(), the messages kUpdateStatusBar and kResetStatusBar,
+  // texts, reset(), the messages update_status_bar and reset_status_bar,
   // set_bar_color().
   // Success criteria: Values are kept within 0 .. 100. Update(30, "a")
   // sets the text and keeps the trailing text; Update(10) keeps both.
@@ -871,10 +871,10 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   EXPECT_EQ(bar.text(), "a");
   EXPECT_EQ(bar.trailing_text(), "trailing");
 
-  BMessage update(kUpdateStatusBar);
-  ASSERT_TRUE(update.AddFloat("delta", 25).has_value());
-  ASSERT_TRUE(update.AddString("text", "x").has_value());
-  bar.MessageReceived(&update);
+  Message update(update_status_bar);
+  ASSERT_TRUE(update.add_float("delta", 25).has_value());
+  ASSERT_TRUE(update.add_string("text", "x").has_value());
+  bar.message_received(&update);
   EXPECT_FLOAT_EQ(bar.current_value(), 65);
   EXPECT_EQ(bar.text(), "x");
   EXPECT_EQ(bar.trailing_text(), "trailing");
@@ -886,10 +886,10 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   EXPECT_EQ(bar.trailing_text(), "");
   EXPECT_EQ(bar.label(), "New");
 
-  BMessage reset(kResetStatusBar);
-  ASSERT_TRUE(reset.AddString("label", "From").has_value());
-  ASSERT_TRUE(reset.AddString("trailing_label", "Message").has_value());
-  bar.MessageReceived(&reset);
+  Message reset(reset_status_bar);
+  ASSERT_TRUE(reset.add_string("label", "From").has_value());
+  ASSERT_TRUE(reset.add_string("trailing_label", "Message").has_value());
+  bar.message_received(&reset);
   EXPECT_EQ(bar.label(), "From");
   EXPECT_EQ(bar.trailing_label(), "Message");
 
