@@ -30,7 +30,7 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // A window of 120 × 80 with a view, on the pixel backend.
-Messenger OpenWindow() {
+Messenger open_window() {
   auto window = std::make_unique<Window>(gfx::Rect{50, 50, 170, 130}, "Shot",
                                          WindowLook::titled);
   (void)window->use_backend(std::make_unique<PixelBackend>());
@@ -41,7 +41,7 @@ Messenger OpenWindow() {
   return *Looper::run(std::move(window));
 }
 
-gfx::Size SizeOf(const std::expected<gfx::Bitmap, Error>& bitmap) {
+gfx::Size size_of(const std::expected<gfx::Bitmap, Error>& bitmap) {
   if (!bitmap.has_value()) {
     return {0, 0};
   }
@@ -69,7 +69,7 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-snapshot-test");
   Driver driver(app);
-  const Messenger window = OpenWindow();
+  const Messenger window = open_window();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef ref = driver.window("Shot");
 
@@ -82,47 +82,47 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   part.area = gfx::Rect{10, 10, 40, 30};
   const auto area = ref.snapshot(part);
   const auto shown = ref.capture_frame();
-  gfx::Size viewSize{0, 0};
+  gfx::Size view_size{0, 0};
   (void)ref.find("inner").run(
-      [&](View& view) { viewSize = SizeOf(view.snapshot()); });
+      [&](View& view) { view_size = size_of(view.snapshot()); });
   ngui::SnapshotOptions empty;
   empty.area = gfx::Rect{10, 10, 10, 30};
-  const auto emptyArea = ref.snapshot(empty);
+  const auto empty_area = ref.snapshot(empty);
   ngui::SnapshotOptions unknown;
   unknown.backend = "nonexistent";
-  const auto unknownBackend = ref.snapshot(unknown);
+  const auto unknown_backend = ref.snapshot(unknown);
   View loose({0, 0, 10, 10}, "loose", follow_left_top, ViewFlag::will_draw);
-  const auto withoutWindow = loose.snapshot();
+  const auto without_window = loose.snapshot();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   const auto gone = Window::snapshot(window).get();
-  const auto goneFrame = Window::capture_frame(window).get();
+  const auto gone_frame = Window::capture_frame(window).get();
   text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(whole.has_value()) << whole.error().message;
   EXPECT_EQ(whole->color_space(), gfx::ColorSpace::rgba32);
-  EXPECT_EQ(SizeOf(whole), (gfx::Size{120, 80}));
-  EXPECT_EQ(SizeOf(doubled), (gfx::Size{240, 160}));
-  EXPECT_EQ(SizeOf(area), (gfx::Size{30, 20}));
-  EXPECT_EQ(SizeOf(shown), (gfx::Size{120, 80}));
-  EXPECT_EQ(viewSize, (gfx::Size{50, 30}));
-  ASSERT_FALSE(emptyArea.has_value());
-  EXPECT_EQ(emptyArea.error().code, ErrorCode::invalid_argument);
-  ASSERT_FALSE(unknownBackend.has_value());
-  EXPECT_EQ(unknownBackend.error().code, ErrorCode::not_found);
-  ASSERT_FALSE(withoutWindow.has_value());
-  EXPECT_EQ(withoutWindow.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(size_of(whole), (gfx::Size{120, 80}));
+  EXPECT_EQ(size_of(doubled), (gfx::Size{240, 160}));
+  EXPECT_EQ(size_of(area), (gfx::Size{30, 20}));
+  EXPECT_EQ(size_of(shown), (gfx::Size{120, 80}));
+  EXPECT_EQ(view_size, (gfx::Size{50, 30}));
+  ASSERT_FALSE(empty_area.has_value());
+  EXPECT_EQ(empty_area.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(unknown_backend.has_value());
+  EXPECT_EQ(unknown_backend.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(without_window.has_value());
+  EXPECT_EQ(without_window.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(gone.has_value());
   EXPECT_EQ(gone.error().code, ErrorCode::not_found);
-  ASSERT_FALSE(goneFrame.has_value());
-  EXPECT_EQ(goneFrame.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(gone_frame.has_value());
+  EXPECT_EQ(gone_frame.error().code, ErrorCode::not_found);
 }
 
-constexpr std::uint32_t kShootSelf = four_char_code("SELF");
+constexpr std::uint32_t msg_shoot_self = four_char_code("SELF");
 
 // A window of 120 × 80 on the pixel backend that takes its own snapshot,
-// capture and recording through its messenger on kShootSelf and answers
+// capture and recording through its messenger on msg_shoot_self and answers
 // with the snapshot's size and whether the others returned a value or an
 // error.
 class SelfShotWindow : public Window {
@@ -133,7 +133,7 @@ class SelfShotWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what != kShootSelf) {
+    if (message->what != msg_shoot_self) {
       Window::message_received(message);
       return;
     }
@@ -169,7 +169,8 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
 
   // When
   Message reply;
-  const auto answered = window.send_message(Message(kShootSelf), &reply, 5s);
+  const auto answered =
+      window.send_message(Message(msg_shoot_self), &reply, 5s);
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
@@ -184,7 +185,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
 TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   // What is tested: A window of 120 × 80 with a common message filter
   // that calls the static snapshot(), capture_frame() and record() with
-  // the window's messenger for kShootSelf, waits for their results,
+  // the window's messenger for msg_shoot_self, waits for their results,
   // answers and skips the message.
   // Success criteria: The window answers within 5 s: a snapshot of
   // 120 × 80, a recording, and a capture or not_found (no frame shown).
@@ -201,7 +202,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   (void)owned->use_backend(std::make_unique<PixelBackend>());
   const Messenger self(owned.get());
   (void)owned->add_common_filter(std::make_unique<MessageFilter>(
-      kShootSelf, [self](Message* message, Handler**, MessageFilter*) {
+      msg_shoot_self, [self](Message* message, Handler**, MessageFilter*) {
         const auto shot = Window::snapshot(self).get();
         const auto frame = Window::capture_frame(self).get();
         const auto recording = Window::record(self).get();
@@ -220,7 +221,8 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
 
   // When
   Message reply;
-  const auto answered = window.send_message(Message(kShootSelf), &reply, 5s);
+  const auto answered =
+      window.send_message(Message(msg_shoot_self), &reply, 5s);
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
@@ -254,32 +256,32 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-record-test");
   Driver driver(app);
-  const Messenger window = OpenWindow();
+  const Messenger window = open_window();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   PixelBackend pixels;
 
   // When
   const auto whole = Window::record(window).get();
-  const auto wholeShot = Window::snapshot(window).get();
+  const auto whole_shot = Window::snapshot(window).get();
   ngui::SnapshotOptions part;
   part.area = gfx::Rect{10, 10, 40, 30};
   const auto area = Window::record(window, part).get();
-  const auto areaShot = Window::snapshot(window, part).get();
-  gfx::Rect viewBounds;
+  const auto area_shot = Window::snapshot(window, part).get();
+  gfx::Rect view_bounds;
   (void)driver.window("Shot").find("inner").run([&](View& view) {
     const auto recorded = view.record();
     if (recorded.has_value()) {
-      viewBounds = (*recorded)->bounds();
+      view_bounds = (*recorded)->bounds();
     }
   });
   ngui::SnapshotOptions empty;
   empty.area = gfx::Rect{10, 10, 10, 30};
-  const auto emptyArea = Window::record(window, empty).get();
+  const auto empty_area = Window::record(window, empty).get();
   ngui::SnapshotOptions unknown;
   unknown.backend = "nonexistent";
-  const auto unknownBackend = Window::record(window, unknown).get();
+  const auto unknown_backend = Window::record(window, unknown).get();
   View loose({0, 0, 10, 10}, "loose", follow_left_top, ViewFlag::will_draw);
-  const auto withoutWindow = loose.record();
+  const auto without_window = loose.record();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   const auto gone = Window::record(window).get();
@@ -288,26 +290,26 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   // Then
   ASSERT_TRUE(whole.has_value()) << whole.error().message;
   ASSERT_TRUE(area.has_value()) << area.error().message;
-  ASSERT_TRUE(wholeShot.has_value() && areaShot.has_value());
+  ASSERT_TRUE(whole_shot.has_value() && area_shot.has_value());
   EXPECT_EQ((*whole)->bounds(), (gfx::Rect{0, 0, 120, 80}));
   EXPECT_EQ((*area)->bounds(), (gfx::Rect{10, 10, 40, 30}));
-  EXPECT_EQ(viewBounds, (gfx::Rect{0, 0, 50, 30}));
-  const auto wholeImage = render_to_image(pixels, **whole);
-  ASSERT_TRUE(wholeImage.has_value());
-  EXPECT_TRUE(compare_images(Image::from_bitmap(*wholeShot), *wholeImage,
+  EXPECT_EQ(view_bounds, (gfx::Rect{0, 0, 50, 30}));
+  const auto whole_image = render_to_image(pixels, **whole);
+  ASSERT_TRUE(whole_image.has_value());
+  EXPECT_TRUE(compare_images(Image::from_bitmap(*whole_shot), *whole_image,
                              Tolerance::exact())
                   .passed);
-  const auto areaImage = render_to_image(pixels, **area);
-  ASSERT_TRUE(areaImage.has_value());
-  EXPECT_TRUE(compare_images(Image::from_bitmap(*areaShot), *areaImage,
+  const auto area_image = render_to_image(pixels, **area);
+  ASSERT_TRUE(area_image.has_value());
+  EXPECT_TRUE(compare_images(Image::from_bitmap(*area_shot), *area_image,
                              Tolerance::exact())
                   .passed);
-  ASSERT_FALSE(emptyArea.has_value());
-  EXPECT_EQ(emptyArea.error().code, ErrorCode::invalid_argument);
-  ASSERT_FALSE(unknownBackend.has_value());
-  EXPECT_EQ(unknownBackend.error().code, ErrorCode::not_found);
-  ASSERT_FALSE(withoutWindow.has_value());
-  EXPECT_EQ(withoutWindow.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(empty_area.has_value());
+  EXPECT_EQ(empty_area.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(unknown_backend.has_value());
+  EXPECT_EQ(unknown_backend.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(without_window.has_value());
+  EXPECT_EQ(without_window.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(gone.has_value());
   EXPECT_EQ(gone.error().code, ErrorCode::not_found);
 }

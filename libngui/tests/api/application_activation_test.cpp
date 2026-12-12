@@ -42,30 +42,30 @@ class ActivationApp : public Application {
   ActivationApp() : Application("application/x-vnd.ngui-activation-test") {}
 
   void app_activated(bool active) override {
-    std::scoped_lock lock(fLock);
-    fCalls.push_back(active);
-    fThread = std::this_thread::get_id();
+    std::scoped_lock lock(lock_);
+    calls_.push_back(active);
+    thread_ = std::this_thread::get_id();
   }
 
   // What app_activated() was told since the last call, oldest first.
-  std::vector<bool> TakeCalls() {
-    std::scoped_lock lock(fLock);
-    return std::exchange(fCalls, {});
+  std::vector<bool> take_calls() {
+    std::scoped_lock lock(lock_);
+    return std::exchange(calls_, {});
   }
 
-  std::thread::id CalledOn() const {
-    std::scoped_lock lock(fLock);
-    return fThread;
+  std::thread::id called_on() const {
+    std::scoped_lock lock(lock_);
+    return thread_;
   }
 
  private:
-  mutable std::mutex fLock;
-  std::vector<bool> fCalls;
-  std::thread::id fThread;
+  mutable std::mutex lock_;
+  std::vector<bool> calls_;
+  std::thread::id thread_;
 };
 
 // A shown window titled \a title, running.
-Messenger ShowWindow(const char* title, float left) {
+Messenger show_window(const char* title, float left) {
   auto window = std::make_unique<Window>(gfx::Rect{left, 100, left + 100, 200},
                                          title, WindowLook::titled);
   (void)window->use_backend(std::make_unique<PixelBackend>());
@@ -91,12 +91,12 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   ActivationApp app;
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
-  const Messenger one = ShowWindow("One", 0);
-  const Messenger two = ShowWindow("Two", 200);
+  const Messenger one = show_window("One", 0);
+  const Messenger two = show_window("Two", 200);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   driver.platform().deactivate_all();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  (void)app.TakeCalls();
+  (void)app.take_calls();
   HeadlessWindow* first = driver.window("One").platform_window();
   HeadlessWindow* second = driver.window("Two").platform_window();
   ASSERT_NE(first, nullptr);
@@ -107,23 +107,23 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   second->activate();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<bool> afterMove = app.TakeCalls();
+  const std::vector<bool> after_move = app.take_calls();
   driver.platform().deactivate_all();
   driver.platform().deactivate_all();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<bool> afterLeaving = app.TakeCalls();
+  const std::vector<bool> after_leaving = app.take_calls();
   driver.window("One").platform_window()->activate();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(one.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(one.wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<bool> afterClosing = app.TakeCalls();
+  const std::vector<bool> after_closing = app.take_calls();
 
   // Then
-  EXPECT_EQ(afterMove, std::vector<bool>{true});
-  EXPECT_EQ(afterLeaving, std::vector<bool>{false});
-  EXPECT_EQ(afterClosing, (std::vector<bool>{true, false}));
-  EXPECT_EQ(app.CalledOn(), app.thread());
+  EXPECT_EQ(after_move, std::vector<bool>{true});
+  EXPECT_EQ(after_leaving, std::vector<bool>{false});
+  EXPECT_EQ(after_closing, (std::vector<bool>{true, false}));
+  EXPECT_EQ(app.called_on(), app.thread());
   (void)two.send_message(msg_quit_requested);
   (void)two.wait_for_looper_quit(5s);
 }
@@ -143,22 +143,22 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
   ActivationApp app;
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
-  const Messenger one = ShowWindow("One", 0);
-  const Messenger two = ShowWindow("Two", 200);
+  const Messenger one = show_window("One", 0);
+  const Messenger two = show_window("Two", 200);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   const Messenger at0 = app.window_at(0);
   const Messenger at1 = app.window_at(1);
   const Messenger at2 = app.window_at(2);
-  const Messenger atMinus = app.window_at(-1);
+  const Messenger at_minus = app.window_at(-1);
   const AppInfo info = app.get_app_info();
 
   // Then
   EXPECT_TRUE(at0 == one);
   EXPECT_TRUE(at1 == two);
   EXPECT_FALSE(at2.is_valid());
-  EXPECT_FALSE(atMinus.is_valid());
+  EXPECT_FALSE(at_minus.is_valid());
   EXPECT_EQ(info.signature, "application/x-vnd.ngui-activation-test");
   EXPECT_GT(info.process, 0);
   EXPECT_EQ(info.thread, app.thread());
@@ -178,19 +178,19 @@ class RefsApp : public Application {
   RefsApp() : Application("application/x-vnd.ngui-refs-test") {}
 
   void refs_received(Message* message) override {
-    std::scoped_lock lock(fLock);
-    fCalls.push_back(
+    std::scoped_lock lock(lock_);
+    calls_.push_back(
         message->find_strings("paths").value_or(std::vector<std::string>{}));
   }
 
-  std::vector<std::vector<std::string>> Calls() {
-    std::scoped_lock lock(fLock);
-    return fCalls;
+  std::vector<std::vector<std::string>> calls() {
+    std::scoped_lock lock(lock_);
+    return calls_;
   }
 
  private:
-  std::mutex fLock;
-  std::vector<std::vector<std::string>> fCalls;
+  std::mutex lock_;
+  std::vector<std::vector<std::string>> calls_;
 };
 
 TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
@@ -230,7 +230,7 @@ TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   ASSERT_TRUE(app_messenger().send_message(msg_drop_complete).has_value());
   ASSERT_TRUE(app_messenger().send_message(panel).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const auto calls = app.Calls();
+  const auto calls = app.calls();
 
   // Then
   ASSERT_EQ(calls.size(), 2u);

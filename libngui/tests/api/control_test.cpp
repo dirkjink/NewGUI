@@ -38,38 +38,38 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kPressed = four_char_code("PRSS");
-constexpr std::uint32_t kModified = four_char_code("MDFY");
+constexpr std::uint32_t msg_pressed = four_char_code("PRSS");
+constexpr std::uint32_t msg_modified = four_char_code("MDFY");
 
 // A looper that receives the controls' messages and keeps their what and
 // "be:value".
 class Target {
  public:
   Target() {
-    auto looper = std::make_unique<RecordingLooper>(fRecord);
+    auto looper = std::make_unique<RecordingLooper>(record_);
     looper->action = [this](Message& message) {
       {
-        std::scoped_lock guard(fLock);
+        std::scoped_lock guard(lock_);
         values_.push_back(message.get_int32("be:value", -1));
-        fHasSource.push_back(message.find_pointer("source").has_value());
+        has_source_.push_back(message.find_pointer("source").has_value());
       }
       changed_.notify_all();
     };
-    fMessenger = *Looper::run(std::move(looper));
+    messenger_ = *Looper::run(std::move(looper));
   }
 
   ~Target() {
-    (void)fMessenger.send_message(msg_quit_requested);
-    (void)fMessenger.wait_for_looper_quit(5s);
+    (void)messenger_.send_message(msg_quit_requested);
+    (void)messenger_.wait_for_looper_quit(5s);
   }
 
-  const Messenger& messenger() const { return fMessenger; }
+  const Messenger& messenger() const { return messenger_; }
 
   // The "be:value"s of the first \a count messages; empty if they do not
   // come. It waits for the values themselves: the record has an entry
   // before the action has stored the value.
   std::vector<std::int32_t> values(std::size_t count) {
-    std::unique_lock guard(fLock);
+    std::unique_lock guard(lock_);
     if (!changed_.wait_for(guard, 5s,
                            [&] { return values_.size() >= count; })) {
       return {};
@@ -77,11 +77,11 @@ class Target {
     return values_;
   }
 
-  std::vector<std::string> Received() { return fRecord->Received(); }
+  std::vector<std::string> received() { return record_->all_received(); }
 
-  bool AllHaveASource() {
-    std::scoped_lock guard(fLock);
-    for (bool has : fHasSource) {
+  bool all_have_a_source() {
+    std::scoped_lock guard(lock_);
+    for (bool has : has_source_) {
       if (!has) {
         return false;
       }
@@ -90,19 +90,19 @@ class Target {
   }
 
  private:
-  std::shared_ptr<LooperRecord> fRecord = std::make_shared<LooperRecord>();
-  std::mutex fLock;
+  std::shared_ptr<LooperRecord> record_ = std::make_shared<LooperRecord>();
+  std::mutex lock_;
   std::condition_variable changed_;
   std::vector<std::int32_t> values_;
-  std::vector<bool> fHasSource;
-  Messenger fMessenger;
+  std::vector<bool> has_source_;
+  Messenger messenger_;
 };
 
-std::unique_ptr<Message> Pressed() {
-  return std::make_unique<Message>(kPressed);
+std::unique_ptr<Message> pressed() {
+  return std::make_unique<Message>(msg_pressed);
 }
 
-Message Key(std::string_view bytes, ModifierFlags modifiers = {}) {
+Message key_event(std::string_view bytes, ModifierFlags modifiers = {}) {
   Message message(msg_key_down);
   (void)message.add_string("bytes", bytes);
   (void)message.add_int32("modifiers",
@@ -126,7 +126,7 @@ TEST(ControlTest, StateAndTheLooksFlags) {
               ViewFlag::will_draw | ViewFlag::draw_on_children);
   auto* control = static_cast<widgets::Control*>(
       parent.add_child(std::make_unique<widgets::Control>(
-          gfx::Rect{0, 0, 50, 20}, "control", "Label", Pressed(),
+          gfx::Rect{0, 0, 50, 20}, "control", "Label", pressed(),
           follow_left_top, ViewFlag::will_draw | ViewFlag::navigable)));
   widgets::Control lone({0, 0, 50, 20}, "lone", "", nullptr, follow_left_top,
                         ViewFlag::navigable);
@@ -140,7 +140,7 @@ TEST(ControlTest, StateAndTheLooksFlags) {
   const look::ControlStateFlags partially = look.flags(lone);
   lone.set_enabled(false);
   const look::ControlStateFlags disabled = look.flags(lone);
-  const bool navigableWhileDisabled = lone.flags().has(ViewFlag::navigable);
+  const bool navigable_while_disabled = lone.flags().has(ViewFlag::navigable);
   lone.set_enabled(true);
 
   // Then
@@ -153,7 +153,7 @@ TEST(ControlTest, StateAndTheLooksFlags) {
   EXPECT_EQ(disabled, look::ControlState::is_control |
                           look::ControlState::partially_activated |
                           look::ControlState::disabled);
-  EXPECT_FALSE(navigableWhileDisabled);
+  EXPECT_FALSE(navigable_while_disabled);
   EXPECT_TRUE(lone.flags().has(ViewFlag::navigable));
   EXPECT_EQ(look.flags(*control),
             look::ControlState::is_control | look::ControlState::blend_frame);
@@ -172,7 +172,7 @@ TEST(ControlTest, InvokeSendsTheValue) {
   //
   // Given
   Target target;
-  widgets::Control control({0, 0, 50, 20}, "control", "Label", Pressed(),
+  widgets::Control control({0, 0, 50, 20}, "control", "Label", pressed(),
                            follow_left_top, ViewFlag::will_draw);
   control.set_target(target.messenger());
   widgets::Control silent({0, 0, 50, 20}, "silent", "", nullptr,
@@ -190,8 +190,8 @@ TEST(ControlTest, InvokeSendsTheValue) {
   // Then
   EXPECT_TRUE(invoked.has_value());
   EXPECT_EQ(target.values(3), (std::vector<std::int32_t>{1, 0, 1}));
-  EXPECT_TRUE(target.AllHaveASource());
-  EXPECT_EQ(target.Received().size(), 3u);
+  EXPECT_TRUE(target.all_have_a_source());
+  EXPECT_EQ(target.received().size(), 3u);
   EXPECT_EQ(failed.error().code, ErrorCode::invalid_argument);
 }
 
@@ -212,24 +212,24 @@ TEST(ButtonTest, PreferredSizeFollowsHaikusFormula) {
   //
   // Given
   widgets::Button ok("OK");
-  widgets::Button longButton("A very long button label");
-  widgets::Button defaultButton("OK");
+  widgets::Button long_button("A very long button label");
+  widgets::Button default_button("OK");
   widgets::Button framed({0, 0, 80, 10}, "framed", "Frame", nullptr);
-  widgets::Button explicitMin("OK");
+  widgets::Button explicit_min("OK");
 
   // When
-  defaultButton.make_default(true);
-  explicitMin.set_explicit_min_size({100, layout::size_unset});
+  default_button.make_default(true);
+  explicit_min.set_explicit_min_size({100, layout::size_unset});
 
   // Then
   EXPECT_EQ(ok.preferred_size(), (gfx::Size{76, 25}));
   EXPECT_EQ(ok.min_size(), (gfx::Size{76, 25}));
   EXPECT_EQ(ok.max_size(), (gfx::Size{76, 25}));
-  EXPECT_EQ(longButton.preferred_size(), (gfx::Size{194, 25}));
-  EXPECT_TRUE(defaultButton.is_default());
-  EXPECT_EQ(defaultButton.preferred_size(), (gfx::Size{76, 31}));
+  EXPECT_EQ(long_button.preferred_size(), (gfx::Size{194, 25}));
+  EXPECT_TRUE(default_button.is_default());
+  EXPECT_EQ(default_button.preferred_size(), (gfx::Size{76, 31}));
   EXPECT_EQ(framed.frame(), (gfx::Rect{0, 0, 80, 25}));
-  EXPECT_EQ(explicitMin.min_size(), (gfx::Size{100, 25}));
+  EXPECT_EQ(explicit_min.min_size(), (gfx::Size{100, 25}));
 }
 
 TEST(ButtonTest, AClickInsideInvokesOnce) {
@@ -249,13 +249,13 @@ TEST(ButtonTest, AClickInsideInvokesOnce) {
   Window window({0, 0, 300, 100}, "buttons");
   auto* push = static_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
-          gfx::Rect{10, 10, 90, 40}, "push", "Push", Pressed())));
+          gfx::Rect{10, 10, 90, 40}, "push", "Push", pressed())));
   auto* toggle = static_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
-          gfx::Rect{100, 10, 180, 40}, "toggle", "Toggle", Pressed())));
+          gfx::Rect{100, 10, 180, 40}, "toggle", "Toggle", pressed())));
   auto* disabled = static_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
-          gfx::Rect{190, 10, 270, 40}, "disabled", "Disabled", Pressed())));
+          gfx::Rect{190, 10, 270, 40}, "disabled", "Disabled", pressed())));
   push->set_target(target.messenger());
   toggle->set_target(target.messenger());
   disabled->set_target(target.messenger());
@@ -276,7 +276,7 @@ TEST(ButtonTest, AClickInsideInvokesOnce) {
   push->mouse_up({200, 5});
   toggle->mouse_down({5, 5});
   toggle->mouse_up({5, 5});
-  const std::int32_t toggledOn = toggle->value();
+  const std::int32_t toggled_on = toggle->value();
   toggle->mouse_down({5, 5});
   toggle->mouse_up({5, 5});
   disabled->mouse_down({5, 5});
@@ -287,11 +287,11 @@ TEST(ButtonTest, AClickInsideInvokesOnce) {
   EXPECT_EQ(outside, widgets::control_off);
   EXPECT_EQ(back, widgets::control_on);
   EXPECT_EQ(released, widgets::control_off);
-  EXPECT_EQ(toggledOn, widgets::control_on);
+  EXPECT_EQ(toggled_on, widgets::control_on);
   EXPECT_EQ(toggle->value(), widgets::control_off);
   EXPECT_EQ(disabled->value(), widgets::control_off);
   EXPECT_EQ(target.values(3), (std::vector<std::int32_t>{1, 1, 0}));
-  EXPECT_EQ(target.Received().size(), 3u);
+  EXPECT_EQ(target.received().size(), 3u);
 }
 
 TEST(ButtonTest, EnterGoesToTheDefaultButton) {
@@ -307,43 +307,43 @@ TEST(ButtonTest, EnterGoesToTheDefaultButton) {
   // focus (Haiku's _DetermineTarget()).
   //
   // Given
-  Target aTarget;
-  Target bTarget;
+  Target a_target;
+  Target b_target;
   Window window({0, 0, 300, 100}, "dialog");
   auto* a = static_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
-          gfx::Rect{10, 10, 90, 40}, "a", "A", Pressed())));
+          gfx::Rect{10, 10, 90, 40}, "a", "A", pressed())));
   auto* b = static_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
-          gfx::Rect{100, 10, 180, 40}, "b", "B", Pressed())));
-  a->set_target(aTarget.messenger());
-  b->set_target(bTarget.messenger());
+          gfx::Rect{100, 10, 180, 40}, "b", "B", pressed())));
+  a->set_target(a_target.messenger());
+  b->set_target(b_target.messenger());
   a->make_default(true);
   b->make_focus(true);
-  const bool focusedInactive =
+  const bool focused_inactive =
       a->look().flags(*b).has(look::ControlState::focused);
 
   // When
-  Message enter = Key("\n");
+  Message enter = key_event("\n");
   window.dispatch_message(&enter, &window);
-  Message space = Key(" ");
+  Message space = key_event(" ");
   window.dispatch_message(&space, &window);
-  Message shiftEnter = Key("\n", Modifier::shift);
-  window.dispatch_message(&shiftEnter, &window);
-  widgets::Button* defaultBefore = window.default_button();
+  Message shift_enter = key_event("\n", Modifier::shift);
+  window.dispatch_message(&shift_enter, &window);
+  widgets::Button* default_before = window.default_button();
   b->make_default(true);
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
 
   // Then
-  EXPECT_EQ(defaultBefore, a);
-  EXPECT_EQ(aTarget.values(1), (std::vector<std::int32_t>{1}));
-  EXPECT_EQ(bTarget.values(2), (std::vector<std::int32_t>{1, 1}));
+  EXPECT_EQ(default_before, a);
+  EXPECT_EQ(a_target.values(1), (std::vector<std::int32_t>{1}));
+  EXPECT_EQ(b_target.values(2), (std::vector<std::int32_t>{1, 1}));
   EXPECT_EQ(window.default_button(), b);
   EXPECT_FALSE(a->is_default());
   EXPECT_TRUE(b->is_default());
-  EXPECT_FALSE(focusedInactive);
+  EXPECT_FALSE(focused_inactive);
   EXPECT_TRUE(window.look().flags(*b).has(look::ControlState::focused));
 }
 
@@ -366,7 +366,7 @@ TEST(StringViewTest, SizesAndAlignment) {
   const gfx::Size preferred = view.preferred_size();
   const layout::Alignment left = view.layout_alignment();
   view.set_text("Hi");
-  const float shortWidth = view.preferred_size().w;
+  const float short_width = view.preferred_size().w;
   view.set_alignment(layout::HorizontalAlignment::right);
   view.resize_to_preferred();
 
@@ -374,7 +374,7 @@ TEST(StringViewTest, SizesAndAlignment) {
   EXPECT_EQ(preferred, (gfx::Size{44.2f, 25}));
   EXPECT_EQ(left, (layout::Alignment{layout::HorizontalAlignment::left,
                                      layout::VerticalAlignment::middle}));
-  EXPECT_NEAR(shortWidth, 2 * 7.2f + 1, 1e-4f);
+  EXPECT_NEAR(short_width, 2 * 7.2f + 1, 1e-4f);
   EXPECT_EQ(view.layout_alignment(),
             (layout::Alignment{layout::HorizontalAlignment::right,
                                layout::VerticalAlignment::middle}));
@@ -406,21 +406,22 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
   lines.draw(context);
-  const std::string linesDump = gfx::dump_text(*canvas.finish());
-  gfx::Canvas narrowCanvas({0, 0, 30, 20});
-  look::DrawContext narrowContext{narrowCanvas, caps,
-                                  look::Palette::get_default(), text, 1};
-  narrow.draw(narrowContext);
-  const std::string narrowDump = gfx::dump_text(*narrowCanvas.finish());
+  const std::string lines_dump = gfx::dump_text(*canvas.finish());
+  gfx::Canvas narrow_canvas({0, 0, 30, 20});
+  look::DrawContext narrow_context{narrow_canvas, caps,
+                                   look::Palette::get_default(), text, 1};
+  narrow.draw(narrow_context);
+  const std::string narrow_dump = gfx::dump_text(*narrow_canvas.finish());
 
   // Then
-  EXPECT_NE(linesDump.find("origin=(85 13)"), std::string::npos) << linesDump;
-  EXPECT_NE(linesDump.find("origin=(78 26)"), std::string::npos) << linesDump;
-  EXPECT_NE(narrowDump.find("origin=(0 16)"), std::string::npos) << narrowDump;
+  EXPECT_NE(lines_dump.find("origin=(85 13)"), std::string::npos) << lines_dump;
+  EXPECT_NE(lines_dump.find("origin=(78 26)"), std::string::npos) << lines_dump;
+  EXPECT_NE(narrow_dump.find("origin=(0 16)"), std::string::npos)
+      << narrow_dump;
   EXPECT_NE(
-      narrowDump.find("glyphs=72@(0 0),101@(7 0),108@(14 0),108@(21 0)\n"),
+      narrow_dump.find("glyphs=72@(0 0),101@(7 0),108@(14 0),108@(21 0)\n"),
       std::string::npos)
-      << narrowDump;
+      << narrow_dump;
 }
 
 TEST(CheckBoxTest, PreferredSizeFollowsHaikusFormula) {
@@ -466,7 +467,7 @@ TEST(CheckBoxTest, ClicksAndKeysCycleTheStates) {
   Window window({0, 0, 200, 100}, "check");
   auto* check = static_cast<widgets::CheckBox*>(
       window.add_child(std::make_unique<widgets::CheckBox>(
-          gfx::Rect{10, 10, 100, 30}, "check", "Check", Pressed())));
+          gfx::Rect{10, 10, 100, 30}, "check", "Check", pressed())));
   check->set_target(target.messenger());
 
   // When
@@ -475,24 +476,24 @@ TEST(CheckBoxTest, ClicksAndKeysCycleTheStates) {
   check->mouse_down({5, 5});
   check->mouse_moved({150, 5}, MouseTransit::exited, nullptr);
   check->mouse_up({150, 5});
-  const std::int32_t afterCancel = check->value();
+  const std::int32_t after_cancel = check->value();
   check->key_down(" ");
   check->key_down("\n");
   check->set_value(widgets::control_partially_on);
   check->mouse_down({5, 5});
   check->mouse_up({5, 5});
-  const std::int32_t partialToOn = check->value();
+  const std::int32_t partial_to_on = check->value();
   check->set_value(widgets::control_partially_on);
   check->set_partial_state_to_off(true);
   check->mouse_down({5, 5});
   check->mouse_up({5, 5});
-  const std::int32_t partialToOff = check->value();
+  const std::int32_t partial_to_off = check->value();
   check->set_value(5);
 
   // Then
-  EXPECT_EQ(afterCancel, widgets::control_on);
-  EXPECT_EQ(partialToOn, widgets::control_on);
-  EXPECT_EQ(partialToOff, widgets::control_off);
+  EXPECT_EQ(after_cancel, widgets::control_on);
+  EXPECT_EQ(partial_to_on, widgets::control_on);
+  EXPECT_EQ(partial_to_off, widgets::control_off);
   EXPECT_EQ(check->value(), widgets::control_on);
   EXPECT_TRUE(check->is_partial_state_to_off());
   EXPECT_EQ(target.values(5), (std::vector<std::int32_t>{1, 0, 1, 1, 0}));
@@ -521,7 +522,7 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
         parent->add_child(std::make_unique<widgets::RadioButton>(
             gfx::Rect{10.0f + 90.0f * float(i), 10, 90.0f + 90.0f * float(i),
                       30},
-            "radio", "Radio", Pressed()))));
+            "radio", "Radio", pressed()))));
     radios.back()->set_target(target.messenger());
   }
   auto* check = static_cast<widgets::CheckBox*>(
@@ -535,9 +536,9 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
   // When
   b->mouse_down({5, 5});
   b->mouse_up({5, 5});
-  const bool bOn = b->value() == widgets::control_on;
+  const bool b_on = b->value() == widgets::control_on;
   c->set_value(widgets::control_on);
-  const bool bOffAfterC = b->value() == widgets::control_off;
+  const bool b_off_after_c = b->value() == widgets::control_off;
   c->mouse_down({5, 5});
   c->mouse_up({5, 5});
   a->key_down(" ");
@@ -547,14 +548,14 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
   b->mouse_up({200, 5});
 
   // Then
-  EXPECT_TRUE(bOn);
-  EXPECT_TRUE(bOffAfterC);
+  EXPECT_TRUE(b_on);
+  EXPECT_TRUE(b_off_after_c);
   EXPECT_EQ(a->value(), widgets::control_on);
   EXPECT_EQ(b->value(), widgets::control_off);
   EXPECT_EQ(c->value(), widgets::control_off);
   EXPECT_EQ(check->value(), widgets::control_on);
   EXPECT_EQ(target.values(2), (std::vector<std::int32_t>{1, 1}));
-  EXPECT_EQ(target.Received().size(), 2u);
+  EXPECT_EQ(target.received().size(), 2u);
   EXPECT_EQ(b->preferred_size(), (gfx::Size{55, 19}));
   EXPECT_EQ(b->layout_alignment(),
             (layout::Alignment{layout::HorizontalAlignment::left,
@@ -649,9 +650,9 @@ TEST(SliderTest, TheWidestLimitsDoNotOverflow) {
   // into the minimum.
   //
   // Given
-  constexpr std::int32_t kMin = std::numeric_limits<std::int32_t>::min();
-  constexpr std::int32_t kMax = std::numeric_limits<std::int32_t>::max();
-  widgets::Slider wide({0, 0, 200, 35}, "wide", "Volume", nullptr, kMin, kMax);
+  constexpr std::int32_t min = std::numeric_limits<std::int32_t>::min();
+  constexpr std::int32_t max = std::numeric_limits<std::int32_t>::max();
+  widgets::Slider wide({0, 0, 200, 35}, "wide", "Volume", nullptr, min, max);
   widgets::Slider reference({0, 0, 200, 35}, "reference", "Volume", nullptr, 0,
                             100);
   reference.set_value(50);
@@ -660,7 +661,7 @@ TEST(SliderTest, TheWidestLimitsDoNotOverflow) {
   wide.set_value(0);
   const gfx::Rect middle = wide.thumb_frame();
   const float half = wide.position();
-  wide.set_value(kMax);
+  wide.set_value(max);
   const float full = wide.position();
   wide.key_down(std::string(1, keys::right_arrow));
   const std::int32_t stepped = wide.value();
@@ -672,9 +673,9 @@ TEST(SliderTest, TheWidestLimitsDoNotOverflow) {
   EXPECT_EQ(middle, reference.thumb_frame());
   EXPECT_FLOAT_EQ(half, 0.5f);
   EXPECT_FLOAT_EQ(full, 1.0f);
-  EXPECT_EQ(stepped, kMax);
-  EXPECT_EQ(left, kMin);
-  EXPECT_EQ(right, kMax);
+  EXPECT_EQ(stepped, max);
+  EXPECT_EQ(left, min);
+  EXPECT_EQ(right, max);
   EXPECT_EQ(wide.value(), 1 << 30);
 }
 
@@ -696,8 +697,8 @@ TEST(SliderTest, DraggingAndKeysSendModificationsThenTheValue) {
   Window window({0, 0, 300, 100}, "sliders");
   auto* slider = static_cast<widgets::Slider*>(
       window.add_child(std::make_unique<widgets::Slider>(
-          gfx::Rect{0, 0, 200, 35}, "slider", "Volume", Pressed(), 0, 100)));
-  slider->set_modification_message(std::make_unique<Message>(kModified));
+          gfx::Rect{0, 0, 200, 35}, "slider", "Volume", pressed(), 0, 100)));
+  slider->set_modification_message(std::make_unique<Message>(msg_modified));
   slider->set_target(target.messenger());
   slider->resize_to(200, 35);
 
@@ -715,9 +716,9 @@ TEST(SliderTest, DraggingAndKeysSendModificationsThenTheValue) {
   // Then
   EXPECT_EQ(target.values(7),
             (std::vector<std::int32_t>{25, 100, 100, 0, 0, 100, 100}));
-  const std::string modified = "looper:" + std::to_string(kModified);
-  const std::string pressed = "looper:" + std::to_string(kPressed);
-  EXPECT_EQ(target.Received(),
+  const std::string modified = "looper:" + std::to_string(msg_modified);
+  const std::string pressed = "looper:" + std::to_string(msg_pressed);
+  EXPECT_EQ(target.received(),
             (std::vector<std::string>{modified, modified, pressed, modified,
                                       pressed, modified, pressed}));
   EXPECT_EQ(slider->value(), 20);
@@ -760,7 +761,7 @@ TEST(SliderTest, ArrowKeysStepWithinTheLimits) {
   press(keys::right_arrow);
   slider.set_bar_thickness(10);
   const float thick = slider.bar_thickness();
-  const gfx::Size thickMin = slider.min_size();
+  const gfx::Size thick_min = slider.min_size();
   slider.set_bar_thickness(0.3f);
   const float thin = slider.bar_thickness();
   slider.set_bar_thickness(6.6f);
@@ -775,7 +776,7 @@ TEST(SliderTest, ArrowKeysStepWithinTheLimits) {
   EXPECT_EQ(values,
             (std::vector<std::int32_t>{80, 100, 70, 40, 10, 0, 30, 0, 0, 0}));
   EXPECT_FLOAT_EQ(thick, 10);
-  EXPECT_EQ(thickMin.h, 39);
+  EXPECT_EQ(thick_min.h, 39);
   EXPECT_FLOAT_EQ(thin, 1);
   EXPECT_FLOAT_EQ(rounded, 7);
   EXPECT_EQ(shortest, 10'000);
@@ -802,7 +803,7 @@ TEST(StatusBarTest, SizesFollowHaikusFormula) {
 
   // When
   copying.set_text("file.txt");
-  const gfx::Size framedPreferred = framed.preferred_size();
+  const gfx::Size framed_preferred = framed.preferred_size();
   framed.set_bar_height(10);
 
   // Then
@@ -811,7 +812,7 @@ TEST(StatusBarTest, SizesFollowHaikusFormula) {
   EXPECT_EQ(copying.min_size(), (gfx::Size{115, 36}));
   EXPECT_EQ(copying.max_size(), (gfx::Size{layout::size_unlimited, 36}));
   EXPECT_EQ(empty.preferred_size(), (gfx::Size{6, 18}));
-  EXPECT_EQ(framedPreferred, (gfx::Size{6, 36}));
+  EXPECT_EQ(framed_preferred, (gfx::Size{6, 36}));
   EXPECT_EQ(framed.frame(), (gfx::Rect{0, 0, 200, 29}));
 }
 

@@ -31,10 +31,10 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kQuitMenus = four_char_code("QUIT");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_quit_menus = four_char_code("QUIT");
 
-std::unique_ptr<widgets::MenuItem> Item(std::string_view label) {
+std::unique_ptr<widgets::MenuItem> item(std::string_view label) {
   return std::make_unique<widgets::MenuItem>(label,
                                              std::make_unique<Message>(1));
 }
@@ -45,32 +45,32 @@ std::unique_ptr<widgets::MenuItem> Item(std::string_view label) {
 class DynamicMenu : public widgets::Menu {
  public:
   explicit DynamicMenu(std::vector<std::string>& log)
-      : widgets::Menu("Recent"), fLog(log) {}
+      : widgets::Menu("Recent"), log_(log) {}
 
   bool add_dynamic_item(AddState state) override {
-    static const char* const kLabels[] = {"First", "Second", "Third"};
-    fLog.push_back(state == AddState::initial_add  ? "initial"
+    static const char* const labels[] = {"First", "Second", "Third"};
+    log_.push_back(state == AddState::initial_add  ? "initial"
                    : state == AddState::processing ? "processing"
                                                    : "abort");
     if (state == AddState::initial_add) {
       (void)remove_items(0, count_items());
     }
-    (void)add_item(Item(kLabels[count_items()]));
+    (void)add_item(item(labels[count_items()]));
     return count_items() < 3;
   }
 
  private:
-  std::vector<std::string>& fLog;
+  std::vector<std::string>& log_;
 };
 
 // A menu bar that adds a menu "Help" when it is attached.
 class DynamicBar : public widgets::MenuBar {
  public:
   DynamicBar(std::vector<std::string>& log)
-      : widgets::MenuBar(gfx::Rect{0, 0, 300, 20}, "bar"), fLog(log) {}
+      : widgets::MenuBar(gfx::Rect{0, 0, 300, 20}, "bar"), log_(log) {}
 
   bool add_dynamic_item(AddState state) override {
-    fLog.push_back(std::string("bar ") +
+    log_.push_back(std::string("bar ") +
                    (state == AddState::initial_add ? "initial" : "processing"));
     if (state == AddState::initial_add) {
       (void)add_item(std::make_unique<widgets::Menu>("Help"));
@@ -79,64 +79,64 @@ class DynamicBar : public widgets::MenuBar {
   }
 
  private:
-  std::vector<std::string>& fLog;
+  std::vector<std::string>& log_;
 };
 
 // A window with a DynamicBar holding a DynamicMenu "Recent" (first) and
 // a menu "Edit" whose tracking hook counts its calls and ends the
-// tracking once kQuitMenus came. kAsk is answered with the log, the
+// tracking once msg_quit_menus came. msg_ask is answered with the log, the
 // labels of the bar and of "Recent", the open popups and the hook's calls.
 class DynamicWindow : public Window {
  public:
   DynamicWindow() : Window({0, 0, 300, 200}, "dynamic") {
-    auto bar = std::make_unique<DynamicBar>(fLog);
-    auto recent = std::make_unique<DynamicMenu>(fLog);
-    fRecent = recent.get();
+    auto bar = std::make_unique<DynamicBar>(log_);
+    auto recent = std::make_unique<DynamicMenu>(log_);
+    recent_ = recent.get();
     bar->add_item(std::move(recent));
     auto edit = std::make_unique<widgets::Menu>("Edit");
-    edit->add_item(Item("Cut"));
+    edit->add_item(item("Cut"));
     edit->set_tracking_hook([this](widgets::Menu* menu) {
-      fHookCalls++;
-      fHookMenu = menu->name();
-      return fQuit;
+      hook_calls_++;
+      hook_menu_ = menu->name();
+      return quit_;
     });
     bar->add_item(std::move(edit));
-    fBar = static_cast<widgets::MenuBar*>(add_child(std::move(bar)));
+    bar_ = static_cast<widgets::MenuBar*>(add_child(std::move(bar)));
   }
 
   void message_received(Message* message) override {
-    if (message->what == kQuitMenus) {
-      fQuit = true;
+    if (message->what == msg_quit_menus) {
+      quit_ = true;
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (const std::string& entry : fLog) {
+    Message reply(msg_ask);
+    for (const std::string& entry : log_) {
       (void)reply.add_string("log", entry);
     }
-    for (std::int32_t i = 0; i < fBar->count_items(); i++) {
-      (void)reply.add_string("bar", fBar->item_at(i)->label());
+    for (std::int32_t i = 0; i < bar_->count_items(); i++) {
+      (void)reply.add_string("bar", bar_->item_at(i)->label());
     }
-    for (std::int32_t i = 0; i < fRecent->count_items(); i++) {
-      (void)reply.add_string("recent", fRecent->item_at(i)->label());
+    for (std::int32_t i = 0; i < recent_->count_items(); i++) {
+      (void)reply.add_string("recent", recent_->item_at(i)->label());
     }
     (void)reply.add_int32("popups", count_popups());
-    (void)reply.add_bool("tracking", fBar->is_tracking());
-    (void)reply.add_int32("hookCalls", fHookCalls);
-    (void)reply.add_string("hookMenu", fHookMenu);
+    (void)reply.add_bool("tracking", bar_->is_tracking());
+    (void)reply.add_int32("hookCalls", hook_calls_);
+    (void)reply.add_string("hookMenu", hook_menu_);
     (void)message->send_reply(reply);
   }
 
  private:
-  widgets::MenuBar* fBar = nullptr;
-  DynamicMenu* fRecent = nullptr;
-  std::vector<std::string> fLog;
-  bool fQuit = false;
-  std::int32_t fHookCalls = 0;
-  std::string fHookMenu;
+  widgets::MenuBar* bar_ = nullptr;
+  DynamicMenu* recent_ = nullptr;
+  std::vector<std::string> log_;
+  bool quit_ = false;
+  std::int32_t hook_calls_ = 0;
+  std::string hook_menu_;
 };
 
 struct DynamicState {
@@ -145,14 +145,14 @@ struct DynamicState {
   std::vector<std::string> recent;
   std::int32_t popups = -1;
   bool tracking = false;
-  std::int32_t hookCalls = 0;
-  std::string hookMenu;
+  std::int32_t hook_calls = 0;
+  std::string hook_menu;
 };
 
-DynamicState Ask(const Messenger& window) {
+DynamicState ask(const Messenger& window) {
   Message reply;
-  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
-  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
+  EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   DynamicState state;
   for (std::int32_t i = 0; auto entry = reply.find_string("log", i); i++) {
     state.log.emplace_back(*entry);
@@ -165,12 +165,13 @@ DynamicState Ask(const Messenger& window) {
   }
   state.popups = reply.get_int32("popups", -1);
   state.tracking = reply.get_bool("tracking", false);
-  state.hookCalls = reply.get_int32("hookCalls", 0);
-  state.hookMenu = reply.get_string("hookMenu", "");
+  state.hook_calls = reply.get_int32("hookCalls", 0);
+  state.hook_menu = reply.get_string("hookMenu", "");
   return state;
 }
 
-void Key(const Messenger& window, char byte, ModifierFlags modifiers = {}) {
+void key_event(const Messenger& window, char byte,
+               ModifierFlags modifiers = {}) {
   Message message(msg_key_down);
   (void)message.add_string("bytes", std::string(1, byte));
   (void)message.add_int32("modifiers",
@@ -196,12 +197,12 @@ TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
   const Messenger window = *Looper::run(std::make_unique<DynamicWindow>());
 
   // When
-  const DynamicState before = Ask(window);
-  Key(window, keys::escape, Modifier::command);
-  const DynamicState opened = Ask(window);
-  Key(window, keys::escape);
-  Key(window, keys::escape, Modifier::command);
-  const DynamicState again = Ask(window);
+  const DynamicState before = ask(window);
+  key_event(window, keys::escape, Modifier::command);
+  const DynamicState opened = ask(window);
+  key_event(window, keys::escape);
+  key_event(window, keys::escape, Modifier::command);
+  const DynamicState again = ask(window);
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
@@ -234,22 +235,22 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
   const Messenger window = *Looper::run(std::make_unique<DynamicWindow>());
 
   // When
-  Key(window, keys::escape, Modifier::command);
-  Key(window, keys::right_arrow);
+  key_event(window, keys::escape, Modifier::command);
+  key_event(window, keys::right_arrow);
   // until the hook was asked by a poll too, not only by the keys (a slow
   // machine may take longer than a few polls)
-  DynamicState open = Ask(window);
+  DynamicState open = ask(window);
   for (const auto deadline = std::chrono::steady_clock::now() + 5s;
-       open.hookCalls < 2 && std::chrono::steady_clock::now() < deadline;
-       open = Ask(window)) {
+       open.hook_calls < 2 && std::chrono::steady_clock::now() < deadline;
+       open = ask(window)) {
     std::this_thread::sleep_for(10ms);
   }
-  EXPECT_TRUE(window.send_message(Message(kQuitMenus)).has_value());
+  EXPECT_TRUE(window.send_message(Message(msg_quit_menus)).has_value());
   // without any event, until a poll closed the menus
-  DynamicState closed = Ask(window);
+  DynamicState closed = ask(window);
   for (const auto deadline = std::chrono::steady_clock::now() + 5s;
        closed.tracking && std::chrono::steady_clock::now() < deadline;
-       closed = Ask(window)) {
+       closed = ask(window)) {
     std::this_thread::sleep_for(10ms);
   }
   (void)window.send_message(msg_quit_requested);
@@ -258,11 +259,11 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
   // Then
   EXPECT_TRUE(open.tracking);
   EXPECT_EQ(open.popups, 1);
-  EXPECT_GE(open.hookCalls, 2);
-  EXPECT_EQ(open.hookMenu, "Edit");
+  EXPECT_GE(open.hook_calls, 2);
+  EXPECT_EQ(open.hook_menu, "Edit");
   EXPECT_FALSE(closed.tracking);
   EXPECT_EQ(closed.popups, 0);
-  EXPECT_GT(closed.hookCalls, open.hookCalls);
+  EXPECT_GT(closed.hook_calls, open.hook_calls);
 }
 
 TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
@@ -277,13 +278,13 @@ TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
   //
   // Given
   widgets::Menu menu("menu");
-  (void)menu.add_item(Item("A"));
-  (void)menu.add_item(Item("D"));
+  (void)menu.add_item(item("A"));
+  (void)menu.add_item(item("D"));
   std::vector<std::unique_ptr<widgets::MenuItem>> two;
-  two.push_back(Item("B"));
-  two.push_back(Item("C"));
+  two.push_back(item("B"));
+  two.push_back(item("C"));
   std::vector<std::unique_ptr<widgets::MenuItem>> far;
-  far.push_back(Item("Z"));
+  far.push_back(item("Z"));
   widgets::ListView list(gfx::Rect{0, 0, 100, 100}, "list");
   for (const char* label : {"x", "y", "z"}) {
     (void)list.add_item(std::make_unique<widgets::StringItem>(label));

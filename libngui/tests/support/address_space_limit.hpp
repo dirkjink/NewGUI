@@ -22,15 +22,15 @@ namespace ngui::test {
 
 // Whether the address space could be limited to what the process maps now
 // plus \a extra bytes; false where that is not supported.
-inline bool LimitAddressSpace(std::size_t extra) {
+inline bool limit_address_space(std::size_t extra) {
 #if defined(__linux__)
   std::ifstream statm("/proc/self/statm");
   std::size_t pages = 0;
   if (!(statm >> pages)) {
     return false;
   }
-  const long pageSize = sysconf(_SC_PAGESIZE);
-  if (pageSize <= 0) {
+  const long page_size = sysconf(_SC_PAGESIZE);
+  if (page_size <= 0) {
     return false;
   }
   rlimit limit{};
@@ -38,7 +38,7 @@ inline bool LimitAddressSpace(std::size_t extra) {
     return false;
   }
   limit.rlim_cur =
-      static_cast<rlim_t>(pages * static_cast<std::size_t>(pageSize) + extra);
+      static_cast<rlim_t>(pages * static_cast<std::size_t>(page_size) + extra);
   return setrlimit(RLIMIT_AS, &limit) == 0;
 #else
   (void)extra;
@@ -46,9 +46,9 @@ inline bool LimitAddressSpace(std::size_t extra) {
 #endif
 }
 
-// Whether LimitAddressSpace() works here: Linux, without a sanitizer
+// Whether limit_address_space() works here: Linux, without a sanitizer
 // (they map their shadow memory and die instead of failing an allocation).
-constexpr bool CanLimitAddressSpace() {
+constexpr bool can_limit_address_space() {
 #if defined(__linux__) && !defined(__SANITIZE_ADDRESS__) && \
     !defined(__SANITIZE_THREAD__)
 #if defined(__has_feature)

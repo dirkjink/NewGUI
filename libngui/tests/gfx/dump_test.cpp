@@ -18,20 +18,20 @@ namespace {
 
 using namespace ngui::gfx;
 
-constexpr Color kRed = {1, 0, 0, 1};
+constexpr Color red_color = {1, 0, 0, 1};
 
-DisplayListRef Sample() {
+DisplayListRef make_sample() {
   Canvas child({0, 0, 4, 4});
   child.fill_ellipse({0, 0, 4, 4}, Paint{.color = {0, 0, 1, 0.5f}});
-  const DisplayListRef childList = child.finish();
+  const DisplayListRef child_list = child.finish();
 
-  const std::array<Line, 2> lines = {
-      {{{0, 0.5f}, {10, 0.5f}, kRed}, {{0, 1.5f}, {10, 1.5f}, {0, 1, 0, 1}}}};
+  const std::array<Line, 2> lines = {{{{0, 0.5f}, {10, 0.5f}, red_color},
+                                      {{0, 1.5f}, {10, 1.5f}, {0, 1, 0, 1}}}};
   Canvas canvas({0, 0, 100, 50});
-  canvas.fill_rect({0.12345f, -0.0001f, 10, 10}, Paint{.color = kRed});
+  canvas.fill_rect({0.12345f, -0.0001f, 10, 10}, Paint{.color = red_color});
   canvas.clip_rect({0, 0, 50, 50});
   canvas.draw_lines(lines, 1, Paint::Cap::square);
-  canvas.draw_list(childList, {20, 20});
+  canvas.draw_list(child_list, {20, 20});
   return canvas.finish();
 }
 
@@ -46,7 +46,7 @@ TEST(DumpTest, TextIsReadableAndDeterministic) {
   // platform or the locale.
   //
   // When
-  const std::string text = dump_text(*Sample());
+  const std::string text = dump_text(*make_sample());
 
   // Then
   EXPECT_EQ(text,
@@ -72,7 +72,7 @@ TEST(DumpTest, JsonResolvesClipsAndNests) {
   // (specification 15); resolved clips make each operation self-contained.
   //
   // When
-  const std::string json = dump_json(*Sample());
+  const std::string json = dump_json(*make_sample());
 
   // Then
   EXPECT_EQ(
@@ -109,10 +109,10 @@ TEST(DumpTest, TurnedTextShowsItsTurn) {
   const std::array<Point, 1> position = {Point{0, 0}};
   canvas.set_text_turn(QuarterTurn::clockwise, {10, 10});
   canvas.draw_glyph_run({1, 12, glyph, position, {}, {}}, {10, 10},
-                        Paint{.color = kRed});
+                        Paint{.color = red_color});
   canvas.set_text_turn(QuarterTurn::none, {0, 0});
   canvas.draw_glyph_run({1, 12, glyph, position, {}, {}}, {10, 10},
-                        Paint{.color = kRed});
+                        Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // When
@@ -145,7 +145,7 @@ TEST(DumpTest, GlyphTextIsEscaped) {
       u8"a\"\n" + std::u8string(1, char8_t(0xff)) + u8"ä";
   Canvas canvas({0, 0, 10, 10});
   canvas.draw_glyph_run({2, 12, glyph, position, text, {}}, {1, 9},
-                        Paint{.color = kRed});
+                        Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // When
@@ -174,7 +174,7 @@ TEST(DumpTest, FalseBoldShowsItsWidth) {
   const std::array<std::uint32_t, 1> glyph = {7};
   const std::array<Point, 1> position = {Point{0, 0}};
   canvas.draw_glyph_run({1, 12, glyph, position, {}, {}, 1.25f}, {10, 10},
-                        Paint{.color = kRed});
+                        Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // When
@@ -202,7 +202,7 @@ TEST(DumpTest, DeepNestingEndsInAMarker) {
   //
   // Given
   Canvas leaf({0, 0, 4, 4});
-  leaf.fill_rect({0, 0, 4, 4}, Paint{.color = kRed});
+  leaf.fill_rect({0, 0, 4, 4}, Paint{.color = red_color});
   DisplayListRef list = leaf.finish();
   for (int level = 1; level < 300; level++) {
     Canvas canvas({0, 0, 4, 4});

@@ -54,14 +54,14 @@ class FormWindow : public Window {
     box->add_child(std::move(check));
     box->add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 75, 210, 100}, "name", "Name:", "Haiku", nullptr));
-    auto popUp = std::make_unique<widgets::PopUpMenu>("size");
+    auto pop_up = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
-      popUp->add_item(std::make_unique<widgets::MenuItem>(
+      pop_up->add_item(std::make_unique<widgets::MenuItem>(
           label, std::make_unique<Message>(2)));
     }
-    popUp->item_at(1)->set_marked(true);
+    pop_up->item_at(1)->set_marked(true);
     auto field = std::make_unique<widgets::MenuField>(
-        gfx::Rect{10, 108, 200, 132}, "size", "Size:", std::move(popUp), true);
+        gfx::Rect{10, 108, 200, 132}, "size", "Size:", std::move(pop_up), true);
     field->set_divider(40);
     box->add_child(std::move(field));
     add_child(std::move(box));
@@ -72,40 +72,40 @@ class FormWindow : public Window {
 class FormApp {
  public:
   FormApp()
-      : fText(std::move(*text::FontTextSystem::create_bundled())),
+      : text_(std::move(*text::FontTextSystem::create_bundled())),
         app_("application/x-vnd.ngui-snapshot-skia-test") {
     (void)gfx::SkiaBackend::add_to_registry(
         gfx::BackendRegistry::get_default());
-    text::TextSystem::set_default(fText.get());
-    fDriver = std::make_unique<Driver>(app_);
+    text::TextSystem::set_default(text_.get());
+    driver_ = std::make_unique<Driver>(app_);
     auto window = std::make_unique<FormWindow>();
     window->show();
-    fWindow = *Looper::run(std::move(window));
-    (void)fDriver->wait_for_idle();
+    window_ = *Looper::run(std::move(window));
+    (void)driver_->wait_for_idle();
   }
 
   ~FormApp() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
-    fDriver.reset();
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
+    driver_.reset();
     text::TextSystem::set_default(nullptr);
   }
 
-  Driver& Drive() { return *fDriver; }
+  Driver& drive() { return *driver_; }
 
-  WindowRef window() { return fDriver->window("Form"); }
+  WindowRef window() { return driver_->window("Form"); }
 
  private:
-  TestEnvironment fEnvironment;
-  std::unique_ptr<text::FontTextSystem> fText;
+  TestEnvironment environment_;
+  std::unique_ptr<text::FontTextSystem> text_;
   Application app_;
-  std::unique_ptr<Driver> fDriver;
-  Messenger fWindow;
+  std::unique_ptr<Driver> driver_;
+  Messenger window_;
 };
 
 // Whether \a part is \a whole's pixels from (\a left, \a top) on.
-bool IsPartOf(const Image& part, const Image& whole, std::int32_t left,
-              std::int32_t top) {
+bool is_part_of(const Image& part, const Image& whole, std::int32_t left,
+                std::int32_t top) {
   if (part.is_empty()) {
     return false;
   }
@@ -141,12 +141,12 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   const auto shown = window.capture_frame();
   const auto snapshot = window.snapshot();
   const std::optional<gfx::Rect> ok = window.find("ok").frame();
-  const std::optional<gfx::Rect> boxFrame = window.find("box").frame();
+  const std::optional<gfx::Rect> box_frame = window.find("box").frame();
   ngui::SnapshotOptions button;
   button.area = ok;
-  const auto buttonShot = window.snapshot(button);
-  std::optional<std::expected<gfx::Bitmap, Error>> boxShot;
-  (void)window.find("box").run([&](View& box) { boxShot = box.snapshot(); });
+  const auto button_shot = window.snapshot(button);
+  std::optional<std::expected<gfx::Bitmap, Error>> box_shot;
+  (void)window.find("box").run([&](View& box) { box_shot = box.snapshot(); });
   ngui::SnapshotOptions twice;
   twice.scale = 2;
   const auto doubled = window.snapshot(twice);
@@ -158,15 +158,15 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   const Image image = Image::from_bitmap(*snapshot);
   EXPECT_EQ(Image::from_bitmap(*shown), image);
   ASSERT_TRUE(ok.has_value());
-  ASSERT_TRUE(buttonShot.has_value());
-  EXPECT_TRUE(IsPartOf(Image::from_bitmap(*buttonShot), image,
-                       static_cast<std::int32_t>(ok->x0),
-                       static_cast<std::int32_t>(ok->y0)));
-  ASSERT_TRUE(boxFrame.has_value());
-  ASSERT_TRUE(boxShot.has_value() && boxShot->has_value());
-  EXPECT_TRUE(IsPartOf(Image::from_bitmap(**boxShot), image,
-                       static_cast<std::int32_t>(boxFrame->x0),
-                       static_cast<std::int32_t>(boxFrame->y0)));
+  ASSERT_TRUE(button_shot.has_value());
+  EXPECT_TRUE(is_part_of(Image::from_bitmap(*button_shot), image,
+                         static_cast<std::int32_t>(ok->x0),
+                         static_cast<std::int32_t>(ok->y0)));
+  ASSERT_TRUE(box_frame.has_value());
+  ASSERT_TRUE(box_shot.has_value() && box_shot->has_value());
+  EXPECT_TRUE(is_part_of(Image::from_bitmap(**box_shot), image,
+                         static_cast<std::int32_t>(box_frame->x0),
+                         static_cast<std::int32_t>(box_frame->y0)));
   ASSERT_TRUE(doubled.has_value());
   EXPECT_EQ(doubled->bounds().width(), 2 * snapshot->bounds().width());
   ASSERT_TRUE(png.has_value()) << png.error().message;
@@ -230,7 +230,7 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
 
   // When
   Application::set_color_scheme(ColorScheme::dark);
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   WindowRef window = app.window();
 
   // Then
@@ -255,7 +255,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
 
   // When
   Application::set_blending(gfx::extension::Blending::linear);
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   WindowRef window = app.window();
 
   // Then
@@ -279,10 +279,10 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
   FormApp app;
   WindowRef window = app.window();
   const auto shown = [&app]() -> Image {
-    for (platform::HeadlessWindow* platformWindow :
-         app.Drive().platform().windows()) {
-      const auto frame = platformWindow->last_frame();
-      if (!platformWindow->is_popup() && frame != nullptr) {
+    for (platform::HeadlessWindow* platform_window :
+         app.drive().platform().windows()) {
+      const auto frame = platform_window->last_frame();
+      if (!platform_window->is_popup() && frame != nullptr) {
         return Image::from_cpu_pixels({frame->width, frame->height,
                                        frame->stride, frame->format,
                                        frame->bytes});
@@ -297,17 +297,17 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
 
   // When / Then
   ASSERT_TRUE(
-      app.Drive().click(window.find<widgets::CheckBox>("check")).has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+      app.drive().click(window.find<widgets::CheckBox>("check")).has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
-  ASSERT_TRUE(app.Drive()
+  ASSERT_TRUE(app.drive()
                   .type(window.find<widgets::TextField>("name"), "s")
                   .has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
   ASSERT_TRUE(
-      app.Drive().click(window.find<widgets::CheckBox>("check")).has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+      app.drive().click(window.find<widgets::CheckBox>("check")).has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
 }
 
@@ -355,7 +355,7 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   // When
   ASSERT_TRUE(
       look::LookRegistry::get_default().set_current("haiku").has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
 
   // Then
   EXPECT_IMAGE_SNAPSHOT(
@@ -364,7 +364,7 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
 
   // When
   ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   const auto after = window.snapshot();
 
   // Then
@@ -384,13 +384,13 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
   // Given
   FormApp app;
   WindowRef window = app.window();
-  ASSERT_TRUE(app.Drive().click(window.find("size")).has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+  ASSERT_TRUE(app.drive().click(window.find("size")).has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   gfx::Rect menu{0, 0, 0, 0};
-  for (WindowRef& other : app.Drive().windows()) {
-    platform::HeadlessWindow* platformWindow = other.platform_window();
-    if (platformWindow != nullptr && platformWindow->is_popup()) {
-      menu = platformWindow->frame();
+  for (WindowRef& other : app.drive().windows()) {
+    platform::HeadlessWindow* platform_window = other.platform_window();
+    if (platform_window != nullptr && platform_window->is_popup()) {
+      menu = platform_window->frame();
     }
   }
 
@@ -411,8 +411,8 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
   const gfx::Rect frame = window.frame();
   const gfx::Rect inside{menu.x0 - frame.x0, menu.y0 - frame.y0,
                          menu.x1 - frame.x0, menu.y1 - frame.y0};
-  int differentInside = 0;
-  int differentOutside = 0;
+  int different_inside = 0;
+  int different_outside = 0;
   for (std::int32_t y = 0; y < plain.height(); y++) {
     for (std::int32_t x = 0; x < plain.width(); x++) {
       if (plain.at(x, y) == laid.at(x, y)) {
@@ -422,11 +422,11 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
                       static_cast<float>(x) < inside.x1 &&
                       static_cast<float>(y) >= inside.y0 &&
                       static_cast<float>(y) < inside.y1;
-      (in ? differentInside : differentOutside)++;
+      (in ? different_inside : different_outside)++;
     }
   }
-  EXPECT_GT(differentInside, 100);
-  EXPECT_EQ(differentOutside, 0);
+  EXPECT_GT(different_inside, 100);
+  EXPECT_EQ(different_outside, 0);
 }
 
 }  // namespace

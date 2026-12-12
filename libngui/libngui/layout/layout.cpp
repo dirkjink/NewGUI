@@ -357,7 +357,8 @@ bool Layout::item_added(LayoutItem* /* item*/, std::int32_t /* at_index*/) {
   return true;
 }
 
-void Layout::item_removed(LayoutItem* /* item*/, std::int32_t /* fromIndex*/) {}
+void Layout::item_removed(LayoutItem* /* item*/, std::int32_t /* from_index*/) {
+}
 
 void Layout::layout_invalidated(bool /* children*/) {}
 

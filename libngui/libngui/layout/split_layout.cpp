@@ -550,7 +550,7 @@ bool SplitLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   return true;
 }
 
-void SplitLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
+void SplitLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   // NewGUI: the splitter being dragged or its neighbors may be gone; the
   // drag ends (Haiku went on with the index)
   dragging_splitter_index_ = -1;

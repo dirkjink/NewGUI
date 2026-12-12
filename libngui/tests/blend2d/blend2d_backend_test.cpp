@@ -38,7 +38,7 @@ using namespace ngui::test;
 
 using Rendered = RenderedWith<Blend2DBackend>;
 
-const Paint kRedPaint = {.color = {1, 0, 0, 1}};
+const Paint red_paint = {.color = {1, 0, 0, 1}};
 
 TEST(Blend2DBackendTest, RectanglesFollowRuleA1) {
   // What is tested: fill_rect at scale 1 and at scale 1.5, with fractional
@@ -52,7 +52,7 @@ TEST(Blend2DBackendTest, RectanglesFollowRuleA1) {
   //
   // Given
   Canvas canvas({0, 0, 10, 10});
-  canvas.fill_rect({1, 1, 3, 3}, kRedPaint);
+  canvas.fill_rect({1, 1, 3, 3}, red_paint);
   const DisplayListRef list = canvas.finish();
 
   // When
@@ -60,14 +60,14 @@ TEST(Blend2DBackendTest, RectanglesFollowRuleA1) {
   const Rendered scaled(list, {15, 15}, 1.5f);
 
   // Then
-  EXPECT_EQ(plain.At(1, 1), kRed);
-  EXPECT_EQ(plain.At(2, 2), kRed);
-  EXPECT_EQ(plain.At(3, 3), kWhite);
-  EXPECT_EQ(plain.At(0, 0), kWhite);
-  EXPECT_EQ(scaled.At(1, 1), kWhite);
-  EXPECT_EQ(scaled.At(2, 2), kRed);
-  EXPECT_EQ(scaled.At(4, 4), kRed);
-  EXPECT_EQ(scaled.At(5, 5), kWhite);
+  EXPECT_EQ(plain.at(1, 1), opaque_red);
+  EXPECT_EQ(plain.at(2, 2), opaque_red);
+  EXPECT_EQ(plain.at(3, 3), opaque_white);
+  EXPECT_EQ(plain.at(0, 0), opaque_white);
+  EXPECT_EQ(scaled.at(1, 1), opaque_white);
+  EXPECT_EQ(scaled.at(2, 2), opaque_red);
+  EXPECT_EQ(scaled.at(4, 4), opaque_red);
+  EXPECT_EQ(scaled.at(5, 5), opaque_white);
 }
 
 TEST(Blend2DBackendTest, FramesLieInsideTheRectangle) {
@@ -80,7 +80,7 @@ TEST(Blend2DBackendTest, FramesLieInsideTheRectangle) {
   //
   // Given
   Canvas canvas({0, 0, 20, 10});
-  canvas.stroke_rect({0, 0, 10, 10}, kRedPaint);
+  canvas.stroke_rect({0, 0, 10, 10}, red_paint);
   canvas.stroke_rect({10, 0, 20, 10},
                      {.color = {0, 0, 1, 1}, .stroke_width = 2});
   const DisplayListRef list = canvas.finish();
@@ -89,14 +89,14 @@ TEST(Blend2DBackendTest, FramesLieInsideTheRectangle) {
   const Rendered rendered(list, {20, 10});
 
   // Then
-  EXPECT_EQ(rendered.At(0, 0), kRed);
-  EXPECT_EQ(rendered.At(9, 5), kRed);
-  EXPECT_EQ(rendered.At(5, 9), kRed);
-  EXPECT_EQ(rendered.At(1, 1), kWhite);
-  EXPECT_EQ(rendered.At(8, 8), kWhite);
-  EXPECT_EQ(rendered.At(11, 1), kBlue);
-  EXPECT_EQ(rendered.At(12, 2), kWhite);
-  EXPECT_EQ(rendered.At(18, 8), kBlue);
+  EXPECT_EQ(rendered.at(0, 0), opaque_red);
+  EXPECT_EQ(rendered.at(9, 5), opaque_red);
+  EXPECT_EQ(rendered.at(5, 9), opaque_red);
+  EXPECT_EQ(rendered.at(1, 1), opaque_white);
+  EXPECT_EQ(rendered.at(8, 8), opaque_white);
+  EXPECT_EQ(rendered.at(11, 1), opaque_blue);
+  EXPECT_EQ(rendered.at(12, 2), opaque_white);
+  EXPECT_EQ(rendered.at(18, 8), opaque_blue);
 }
 
 TEST(Blend2DBackendTest, HugeCoordinatesAreClampedAsInSkia) {
@@ -112,7 +112,7 @@ TEST(Blend2DBackendTest, HugeCoordinatesAreClampedAsInSkia) {
   //
   // Given
   Canvas canvas({0, 0, 10, 10});
-  canvas.fill_rect({-3e9f, 0, 3e9f, 5}, kRedPaint);
+  canvas.fill_rect({-3e9f, 0, 3e9f, 5}, red_paint);
   canvas.stroke_rect({0, 5, 10, 10},
                      {.color = {0, 0, 1, 1}, .stroke_width = 3e9f});
   const DisplayListRef list = canvas.finish();
@@ -121,11 +121,11 @@ TEST(Blend2DBackendTest, HugeCoordinatesAreClampedAsInSkia) {
   const Rendered rendered(list, {10, 10});
 
   // Then
-  EXPECT_EQ(rendered.At(0, 0), kRed);
-  EXPECT_EQ(rendered.At(9, 4), kRed);
-  EXPECT_EQ(rendered.At(0, 5), kBlue);
-  EXPECT_EQ(rendered.At(5, 7), kBlue);
-  EXPECT_EQ(rendered.At(9, 9), kBlue);
+  EXPECT_EQ(rendered.at(0, 0), opaque_red);
+  EXPECT_EQ(rendered.at(9, 4), opaque_red);
+  EXPECT_EQ(rendered.at(0, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(5, 7), opaque_blue);
+  EXPECT_EQ(rendered.at(9, 9), opaque_blue);
 }
 
 TEST(Blend2DBackendTest, AxisParallelLinesFollowRuleA3) {
@@ -151,13 +151,13 @@ TEST(Blend2DBackendTest, AxisParallelLinesFollowRuleA3) {
   const Rendered rendered(list, {10, 10});
 
   // Then
-  EXPECT_EQ(rendered.At(3, 2), kRed);
-  EXPECT_EQ(rendered.At(5, 2), kRed);
-  EXPECT_EQ(rendered.At(3, 1), kWhite);
-  EXPECT_EQ(rendered.At(3, 3), kWhite);
-  EXPECT_EQ(rendered.At(2, 5), kBlue);
-  EXPECT_EQ(rendered.At(6, 5), kBlue);
-  EXPECT_EQ(rendered.At(7, 5), kWhite);
+  EXPECT_EQ(rendered.at(3, 2), opaque_red);
+  EXPECT_EQ(rendered.at(5, 2), opaque_red);
+  EXPECT_EQ(rendered.at(3, 1), opaque_white);
+  EXPECT_EQ(rendered.at(3, 3), opaque_white);
+  EXPECT_EQ(rendered.at(2, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(6, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(7, 5), opaque_white);
 }
 
 TEST(Blend2DBackendTest, ClipRegionsAreRespected) {
@@ -172,28 +172,28 @@ TEST(Blend2DBackendTest, ClipRegionsAreRespected) {
   // Given
   Canvas child({0, 0, 10, 10});
   child.fill_rect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
-  const DisplayListRef childList = child.finish();
+  const DisplayListRef child_list = child.finish();
   Canvas canvas({0, 0, 30, 10});
   canvas.save();
   canvas.clip_out_rect({4, 4, 6, 6});
-  canvas.fill_rect({0, 0, 10, 10}, kRedPaint);
+  canvas.fill_rect({0, 0, 10, 10}, red_paint);
   canvas.restore();
   canvas.clip_rect({12, 0, 16, 10});
-  canvas.draw_list(childList, {10, 0});
+  canvas.draw_list(child_list, {10, 0});
   const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {30, 10});
 
   // Then
-  EXPECT_EQ(rendered.At(3, 3), kRed);
-  EXPECT_EQ(rendered.At(4, 4), kWhite);
-  EXPECT_EQ(rendered.At(5, 5), kWhite);
-  EXPECT_EQ(rendered.At(6, 6), kRed);
-  EXPECT_EQ(rendered.At(11, 5), kWhite);
-  EXPECT_EQ(rendered.At(12, 5), kBlue);
-  EXPECT_EQ(rendered.At(15, 5), kBlue);
-  EXPECT_EQ(rendered.At(16, 5), kWhite);
+  EXPECT_EQ(rendered.at(3, 3), opaque_red);
+  EXPECT_EQ(rendered.at(4, 4), opaque_white);
+  EXPECT_EQ(rendered.at(5, 5), opaque_white);
+  EXPECT_EQ(rendered.at(6, 6), opaque_red);
+  EXPECT_EQ(rendered.at(11, 5), opaque_white);
+  EXPECT_EQ(rendered.at(12, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(15, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(16, 5), opaque_white);
 }
 
 TEST(Blend2DBackendTest, GradientsInterpolateWithoutPremultiplying) {
@@ -223,10 +223,10 @@ TEST(Blend2DBackendTest, GradientsInterpolateWithoutPremultiplying) {
   const Rendered rendered(list, {20, 11});
 
   // Then
-  EXPECT_TRUE(Near(rendered.At(5, 5), {128, 128, 128, 255}, 3))
-      << ::testing::PrintToString(rendered.At(5, 5));
-  EXPECT_TRUE(Near(rendered.At(15, 5), {191, 128, 191, 255}, 3))
-      << ::testing::PrintToString(rendered.At(15, 5));
+  EXPECT_TRUE(near(rendered.at(5, 5), {128, 128, 128, 255}, 3))
+      << ::testing::PrintToString(rendered.at(5, 5));
+  EXPECT_TRUE(near(rendered.at(15, 5), {191, 128, 191, 255}, 3))
+      << ::testing::PrintToString(rendered.at(15, 5));
 }
 
 TEST(Blend2DBackendTest, ShapesAreAntialiased) {
@@ -240,30 +240,30 @@ TEST(Blend2DBackendTest, ShapesAreAntialiased) {
   //
   // Given
   Canvas canvas({0, 0, 40, 20});
-  canvas.fill_ellipse({0, 0, 20, 20}, kRedPaint);
+  canvas.fill_ellipse({0, 0, 20, 20}, red_paint);
   canvas.fill_ellipse({20, 0, 40, 20},
                       {.color = {1, 0, 0, 1}, .antialias = false});
   const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {40, 20});
-  bool blendedWithAa = false;
-  bool blendedWithoutAa = false;
+  bool blended_with_aa = false;
+  bool blended_without_aa = false;
   for (int y = 0; y < 20; y++) {
     for (int x = 0; x < 20; x++) {
-      const Rgba left = rendered.At(x, y);
-      const Rgba right = rendered.At(20 + x, y);
-      blendedWithAa |= left != kRed && left != kWhite;
-      blendedWithoutAa |= right != kRed && right != kWhite;
+      const Rgba left = rendered.at(x, y);
+      const Rgba right = rendered.at(20 + x, y);
+      blended_with_aa |= left != opaque_red && left != opaque_white;
+      blended_without_aa |= right != opaque_red && right != opaque_white;
     }
   }
 
   // Then
-  EXPECT_EQ(rendered.At(10, 10), kRed);
-  EXPECT_EQ(rendered.At(0, 0), kWhite);
-  EXPECT_EQ(rendered.At(30, 10), kRed);
-  EXPECT_TRUE(blendedWithAa);
-  EXPECT_TRUE(blendedWithoutAa);
+  EXPECT_EQ(rendered.at(10, 10), opaque_red);
+  EXPECT_EQ(rendered.at(0, 0), opaque_white);
+  EXPECT_EQ(rendered.at(30, 10), opaque_red);
+  EXPECT_TRUE(blended_with_aa);
+  EXPECT_TRUE(blended_without_aa);
 }
 
 TEST(Blend2DBackendTest, PathsAreDrawnNatively) {
@@ -303,20 +303,20 @@ TEST(Blend2DBackendTest, PathsAreDrawnNatively) {
   Canvas canvas({0, 0, 80, 60});
 
   // When
-  canvas.fill_path(star(20, FillRule::non_zero), kRedPaint);
-  canvas.fill_path(star(60, FillRule::even_odd), kRedPaint);
+  canvas.fill_path(star(20, FillRule::non_zero), red_paint);
+  canvas.fill_path(star(60, FillRule::even_odd), red_paint);
   canvas.stroke_path(curve, {.color = {1, 0, 0, 1}, .stroke_width = 3});
   const DisplayListRef list = canvas.finish();
   const Rendered rendered(list, {80, 60});
 
   // Then
-  EXPECT_EQ(rendered.At(20, 20), kRed);
-  EXPECT_EQ(rendered.At(20, 8), kRed);
-  EXPECT_EQ(rendered.At(60, 20), kWhite);
-  EXPECT_EQ(rendered.At(60, 8), kRed);
-  EXPECT_EQ(rendered.At(40, 50), kRed);
-  EXPECT_EQ(rendered.At(40, 55), kWhite);
-  EXPECT_EQ(rendered.At(40, 45), kWhite);
+  EXPECT_EQ(rendered.at(20, 20), opaque_red);
+  EXPECT_EQ(rendered.at(20, 8), opaque_red);
+  EXPECT_EQ(rendered.at(60, 20), opaque_white);
+  EXPECT_EQ(rendered.at(60, 8), opaque_red);
+  EXPECT_EQ(rendered.at(40, 50), opaque_red);
+  EXPECT_EQ(rendered.at(40, 55), opaque_white);
+  EXPECT_EQ(rendered.at(40, 45), opaque_white);
 }
 
 TEST(Blend2DBackendTest, ShapesAndPolygonsAreDrawn) {
@@ -341,18 +341,18 @@ TEST(Blend2DBackendTest, ShapesAndPolygonsAreDrawn) {
   Canvas canvas({0, 0, 70, 35});
 
   // When
-  canvas.fill_path(circle.to_path(), kRedPaint);
-  canvas.fill_path(l.to_path(), kRedPaint);
+  canvas.fill_path(circle.to_path(), red_paint);
+  canvas.fill_path(l.to_path(), red_paint);
   const DisplayListRef list = canvas.finish();
   const Rendered rendered(list, {70, 35});
 
   // Then
-  EXPECT_EQ(rendered.At(15, 15), kRed);
-  EXPECT_EQ(rendered.At(15, 6), kRed);
-  EXPECT_EQ(rendered.At(6, 6), kWhite);
-  EXPECT_EQ(rendered.At(44, 10), kRed);
-  EXPECT_EQ(rendered.At(60, 25), kRed);
-  EXPECT_EQ(rendered.At(60, 10), kWhite);
+  EXPECT_EQ(rendered.at(15, 15), opaque_red);
+  EXPECT_EQ(rendered.at(15, 6), opaque_red);
+  EXPECT_EQ(rendered.at(6, 6), opaque_white);
+  EXPECT_EQ(rendered.at(44, 10), opaque_red);
+  EXPECT_EQ(rendered.at(60, 25), opaque_red);
+  EXPECT_EQ(rendered.at(60, 10), opaque_white);
 }
 
 TEST(Blend2DBackendTest, ImagesComeFromTheRegistry) {
@@ -381,11 +381,11 @@ TEST(Blend2DBackendTest, ImagesComeFromTheRegistry) {
     const Rendered rendered(list, {10, 4});
 
     // Then
-    EXPECT_EQ(rendered.At(0, 0), kRed);
-    EXPECT_EQ(rendered.At(1, 0), (Rgba{0, 255, 0, 255}));
-    EXPECT_EQ(rendered.At(0, 1), kBlue);
-    EXPECT_EQ(rendered.At(1, 1), (Rgba{0, 0, 0, 255}));
-    EXPECT_TRUE(Near(rendered.At(4, 0), {255, 128, 128, 255}, 1));
+    EXPECT_EQ(rendered.at(0, 0), opaque_red);
+    EXPECT_EQ(rendered.at(1, 0), (Rgba{0, 255, 0, 255}));
+    EXPECT_EQ(rendered.at(0, 1), opaque_blue);
+    EXPECT_EQ(rendered.at(1, 1), (Rgba{0, 0, 0, 255}));
+    EXPECT_TRUE(near(rendered.at(4, 0), {255, 128, 128, 255}, 1));
   }
   list.reset();
   EXPECT_EQ(registry.reference_count(image), 0u);
@@ -454,36 +454,36 @@ TEST(Blend2DBackendTest, ARoundedClipCutsByPixelCentres) {
   // Given
   Canvas canvas({0, 0, 40, 40});
   canvas.clip_rrect({{0, 0, 40, 40}, Radii::uniform(12)});
-  canvas.fill_rect({0, 0, 40, 40}, kRedPaint);
+  canvas.fill_rect({0, 0, 40, 40}, red_paint);
   const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {40, 40});
 
   // Then
-  EXPECT_EQ(rendered.At(0, 0), kWhite);
-  EXPECT_EQ(rendered.At(20, 20), kRed);
-  EXPECT_EQ(rendered.At(3, 3), kWhite);
-  EXPECT_EQ(rendered.At(4, 4), kRed);
+  EXPECT_EQ(rendered.at(0, 0), opaque_white);
+  EXPECT_EQ(rendered.at(20, 20), opaque_red);
+  EXPECT_EQ(rendered.at(3, 3), opaque_white);
+  EXPECT_EQ(rendered.at(4, 4), opaque_red);
   for (int i = 0; i < 12; i++) {
-    const Rgba pixel = rendered.At(i, i);
-    EXPECT_TRUE(pixel == kWhite || pixel == kRed) << i;
+    const Rgba pixel = rendered.at(i, i);
+    EXPECT_TRUE(pixel == opaque_white || pixel == opaque_red) << i;
   }
 }
 
 // Renders \a list on a thread of its own and gives the pixels of row \a y,
 // or nothing if that takes longer than \a limit (the thread is then left
 // running, so that a hang fails the test instead of the whole run).
-std::optional<std::vector<Rgba>> RowWithin(std::chrono::seconds limit,
-                                           const DisplayListRef& list,
-                                           Size device, int y) {
+std::optional<std::vector<Rgba>> row_within(std::chrono::seconds limit,
+                                            const DisplayListRef& list,
+                                            Size device, int y) {
   auto row = std::make_shared<std::promise<std::vector<Rgba>>>();
   std::future<std::vector<Rgba>> rendered = row->get_future();
   std::thread([row, list, device, y] {
     const Rendered pixels(list, device);
     std::vector<Rgba> result;
     for (int x = 0; x < static_cast<int>(device.w); x++) {
-      result.push_back(pixels.At(x, y));
+      result.push_back(pixels.at(x, y));
     }
     row->set_value(std::move(result));
   }).detach();
@@ -505,7 +505,7 @@ TEST(Blend2DBackendTest, NestedClipsAreAppliedOnce) {
   //
   // Given
   Canvas leaf({0, 0, 10, 10});
-  leaf.fill_rect({0, 0, 10, 10}, kRedPaint);
+  leaf.fill_rect({0, 0, 10, 10}, red_paint);
   DisplayListRef list = leaf.finish();
   for (int level = 0; level < 32; level++) {
     Canvas canvas({0, 0, 10, 10});
@@ -515,14 +515,14 @@ TEST(Blend2DBackendTest, NestedClipsAreAppliedOnce) {
   }
 
   // When
-  const auto row = RowWithin(std::chrono::seconds(10), list, {10, 10}, 5);
+  const auto row = row_within(std::chrono::seconds(10), list, {10, 10}, 5);
 
   // Then
   ASSERT_TRUE(row.has_value())
       << "the nested lists did not render within 10 seconds";
   for (int x = 0; x < 10; x++) {
     EXPECT_EQ((*row)[static_cast<std::size_t>(x)],
-              x == 4 || x == 5 ? kWhite : kRed)
+              x == 4 || x == 5 ? opaque_white : opaque_red)
         << x;
   }
 }
@@ -542,23 +542,23 @@ TEST(Blend2DBackendTest, FarReachingRoundedClipsVisitTheSurfaceOnly) {
   const auto clipped = [](float reach) {
     Canvas canvas({0, 0, 10, 10});
     canvas.clip_rrect({{0, -reach, 10, reach}, Radii::uniform(2)});
-    canvas.fill_rect({0, 0, 10, 10}, kRedPaint);
+    canvas.fill_rect({0, 0, 10, 10}, red_paint);
     return canvas.finish();
   };
 
   // When
   const auto far =
-      RowWithin(std::chrono::seconds(10), clipped(1e9f), {10, 10}, 5);
+      row_within(std::chrono::seconds(10), clipped(1e9f), {10, 10}, 5);
   const auto farther =
-      RowWithin(std::chrono::seconds(10), clipped(1e30f), {10, 10}, 5);
+      row_within(std::chrono::seconds(10), clipped(1e30f), {10, 10}, 5);
 
   // Then
   ASSERT_TRUE(far.has_value())
       << "the clip of 1e9 did not render within 10 seconds";
   ASSERT_TRUE(farther.has_value())
       << "the clip of 1e30 did not render within 10 seconds";
-  EXPECT_EQ(*far, std::vector<Rgba>(10, kRed));
-  EXPECT_EQ(*farther, std::vector<Rgba>(10, kRed));
+  EXPECT_EQ(*far, std::vector<Rgba>(10, opaque_red));
+  EXPECT_EQ(*farther, std::vector<Rgba>(10, opaque_red));
 }
 
 }  // namespace

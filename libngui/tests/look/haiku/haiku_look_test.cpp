@@ -32,36 +32,36 @@ using ngui::test::FixedTextSystem;
 class Drawing {
  public:
   Drawing()
-      : fCanvas({0, 0, 100, 40}),
-        fContext{fCanvas, caps_, look::Palette::get_default(), fText, 1} {}
+      : canvas_({0, 0, 100, 40}),
+        context_{canvas_, caps_, look::Palette::get_default(), text_, 1} {}
 
-  look::DrawContext& Context() { return fContext; }
+  look::DrawContext& context() { return context_; }
 
-  gfx::DisplayListRef Finish() { return fCanvas.finish(); }
+  gfx::DisplayListRef finish() { return canvas_.finish(); }
 
  private:
-  gfx::Canvas fCanvas;
+  gfx::Canvas canvas_;
   const gfx::extension::Caps caps_;
-  const FixedTextSystem fText;
-  look::DrawContext fContext;
+  const FixedTextSystem text_;
+  look::DrawContext context_;
 };
 
 // The fixed metrics at another font size.
 class SizedText : public FixedTextSystem {
  public:
-  explicit SizedText(float size) : fSize(size) {}
+  explicit SizedText(float size) : size_(size) {}
 
-  float font_size(text::FontRole) const override { return fSize; }
+  float font_size(text::FontRole) const override { return size_; }
 
  private:
-  float fSize;
+  float size_;
 };
 
-const gfx::Color kPanel =
+const gfx::Color panel =
     look::Palette::get_default().get(look::ColorRole::panel_background);
 
 // How many recorded operations fill with a gradient.
-std::size_t GradientFills(const gfx::DisplayList& list) {
+std::size_t gradient_fills(const gfx::DisplayList& list) {
   const std::string dump = gfx::dump_text(list);
   std::size_t count = 0;
   for (std::size_t at = dump.find("gradient="); at != std::string::npos;
@@ -156,15 +156,15 @@ TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
   gfx::Rect rect{0, 0, 100, 24};
 
   // When
-  look->draw_button_frame(drawing.Context(), rect, kPanel, kPanel);
+  look->draw_button_frame(drawing.context(), rect, panel, panel);
   const gfx::Rect frame = rect;
-  look->draw_button_background(drawing.Context(), rect, kPanel);
-  const gfx::DisplayListRef list = drawing.Finish();
+  look->draw_button_background(drawing.context(), rect, panel);
+  const gfx::DisplayListRef list = drawing.finish();
 
   // Then
   EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
   EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
-  EXPECT_GT(GradientFills(*list), 0u);
+  EXPECT_GT(gradient_fills(*list), 0u);
   EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "haiku"});
 }
 
@@ -188,8 +188,8 @@ TEST(HaikuLookTest, EveryMethodDraws) {
       // When
       Drawing drawing;
       gfx::Rect rect{0, 0, 100, 40};
-      call.draw(drawing.Context(), rect, state);
-      const gfx::DisplayListRef list = drawing.Finish();
+      call.draw(drawing.context(), rect, state);
+      const gfx::DisplayListRef list = drawing.finish();
 
       // Then
       EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.raw();
@@ -215,7 +215,7 @@ TEST(HaikuLookTest, SliderBarColorDarkensThePanel) {
              gfx::Color::from_rgba8(200, 200, 200, 255));
 
   // When / Then
-  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
+  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), panel),
             gfx::Color::from_rgba8(184, 184, 184, 255));
   EXPECT_EQ(look->slider_bar_color(darker, {1, 0, 0, 1}),
             gfx::Color::from_rgba8(170, 170, 170, 255));

@@ -41,10 +41,10 @@ struct Seen {
   look::BorderFlags borders;
   std::vector<std::pair<std::string, look::ControlStateFlags>> labels;
 };
-Seen gSeen;
+Seen seen;
 
 // The stub look, recording the box, the tabs and the labels of a tab view
-// into gSeen; Haiku's tab bar.
+// into seen; Haiku's tab bar.
 class RecordingLook : public StubLook {
  public:
   using StubLook::draw_label;
@@ -56,29 +56,29 @@ class RecordingLook : public StubLook {
 
   void draw_group_frame(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
                         look::BorderFlags borders) const override {
-    gSeen.order.emplace_back("box");
-    gSeen.box = rect;
-    gSeen.borders = borders;
+    seen.order.emplace_back("box");
+    seen.box = rect;
+    seen.borders = borders;
   }
 
   void draw_active_tab(look::DrawContext&, gfx::Rect&, const gfx::Color&,
                        look::ControlStateFlags, look::BorderFlags, look::Border,
                        std::int32_t, std::int32_t, std::int32_t,
                        std::int32_t) const override {
-    gSeen.order.emplace_back("tab");
+    seen.order.emplace_back("tab");
   }
 
   void draw_inactive_tab(look::DrawContext&, gfx::Rect&, const gfx::Color&,
                          look::ControlStateFlags, look::BorderFlags,
                          look::Border, std::int32_t, std::int32_t, std::int32_t,
                          std::int32_t) const override {
-    gSeen.order.emplace_back("tab");
+    seen.order.emplace_back("tab");
   }
 
   void draw_label(look::DrawContext&, std::string_view label, gfx::Rect,
                   const gfx::Color&, look::ControlStateFlags flags,
                   const layout::Alignment&, const gfx::Color*) const override {
-    gSeen.labels.emplace_back(std::string(label), flags);
+    seen.labels.emplace_back(std::string(label), flags);
   }
 };
 
@@ -97,7 +97,7 @@ class CenteredLook : public RecordingLook {
 
 // A tab view of 300 × 150 with the tabs "One", "Two" and "Three", the
 // second selected, in \a window drawn by the look \a id, recorded.
-widgets::TabView* RecordedTabs(Window& window, std::string_view id) {
+widgets::TabView* recorded_tabs(Window& window, std::string_view id) {
   static const bool registered =
       look::LookRegistry::get_default().add(
           "recording tabs",
@@ -117,7 +117,7 @@ widgets::TabView* RecordedTabs(Window& window, std::string_view id) {
   }
   tabs->select(1);
 
-  gSeen = {};
+  seen = {};
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
@@ -126,8 +126,8 @@ widgets::TabView* RecordedTabs(Window& window, std::string_view id) {
 }
 
 // The flags the label \a label was drawn with.
-look::ControlStateFlags LabelFlags(std::string_view label) {
-  for (const auto& [drawn, flags] : gSeen.labels) {
+look::ControlStateFlags label_flags(std::string_view label) {
+  for (const auto& [drawn, flags] : seen.labels) {
     if (drawn == label) {
       return flags;
     }
@@ -152,20 +152,19 @@ TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
   Window window({0, 0, 320, 200}, "tabs");
 
   // When
-  const widgets::TabView* tabs = RecordedTabs(window, "recording tabs");
+  const widgets::TabView* tabs = recorded_tabs(window, "recording tabs");
 
   // Then
   EXPECT_EQ(tabs->tab_frame(0).x0,
             layout::LayoutUtils::compose_spacing(layout::use_window_spacing));
-  EXPECT_EQ(gSeen.order,
-            (std::vector<std::string>{"tab", "tab", "tab", "box"}));
-  EXPECT_EQ(gSeen.box.y0, tabs->tab_height());
-  EXPECT_EQ(gSeen.borders,
+  EXPECT_EQ(seen.order, (std::vector<std::string>{"tab", "tab", "tab", "box"}));
+  EXPECT_EQ(seen.box.y0, tabs->tab_height());
+  EXPECT_EQ(seen.borders,
             look::all_borders & ~look::BorderFlags(look::Border::top));
-  EXPECT_TRUE(LabelFlags("Two").has(look::ControlState::activated));
-  EXPECT_FALSE(LabelFlags("One").has(look::ControlState::activated));
-  EXPECT_FALSE(LabelFlags("Three").has(look::ControlState::activated));
-  EXPECT_FALSE(LabelFlags("Two").has(look::ControlState::is_control));
+  EXPECT_TRUE(label_flags("Two").has(look::ControlState::activated));
+  EXPECT_FALSE(label_flags("One").has(look::ControlState::activated));
+  EXPECT_FALSE(label_flags("Three").has(look::ControlState::activated));
+  EXPECT_FALSE(label_flags("Two").has(look::ControlState::is_control));
 }
 
 TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
@@ -183,19 +182,18 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
   Window window({0, 0, 320, 200}, "tabs");
 
   // When
-  const widgets::TabView* tabs = RecordedTabs(window, "centered tabs");
+  const widgets::TabView* tabs = recorded_tabs(window, "centered tabs");
 
   // Then
   // neighboring tabs share a pixel (Haiku's inclusive rectangles)
   const float width = tabs->tab_frame(0).width() - 1;
   EXPECT_EQ(tabs->tab_frame(0).x0, std::floor((300 - 3 * width) / 2));
   EXPECT_EQ(tabs->tab_frame(1).x0, tabs->tab_frame(0).x0 + width);
-  EXPECT_EQ(gSeen.order,
-            (std::vector<std::string>{"box", "tab", "tab", "tab"}));
-  EXPECT_EQ(gSeen.box.y0, std::floor(tabs->tab_height() / 2));
-  EXPECT_EQ(gSeen.borders, look::all_borders);
-  EXPECT_TRUE(LabelFlags("Two").has(look::ControlState::activated));
-  EXPECT_FALSE(LabelFlags("One").has(look::ControlState::activated));
+  EXPECT_EQ(seen.order, (std::vector<std::string>{"box", "tab", "tab", "tab"}));
+  EXPECT_EQ(seen.box.y0, std::floor(tabs->tab_height() / 2));
+  EXPECT_EQ(seen.borders, look::all_borders);
+  EXPECT_TRUE(label_flags("Two").has(look::ControlState::activated));
+  EXPECT_FALSE(label_flags("One").has(look::ControlState::activated));
 }
 
 }  // namespace

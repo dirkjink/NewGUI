@@ -42,12 +42,12 @@ class PulseView : public View {
  public:
   PulseView(gfx::Rect frame, std::string_view name, ViewFlags flags,
             std::atomic<int>& pulses)
-      : View(frame, name, follow_left_top, flags), fPulses(pulses) {}
+      : View(frame, name, follow_left_top, flags), pulses_(pulses) {}
 
-  void pulse() override { fPulses++; }
+  void pulse() override { pulses_++; }
 
  private:
-  std::atomic<int>& fPulses;
+  std::atomic<int>& pulses_;
 };
 
 // The application on the headless platform, a screen of 1920 × 1080 whose
@@ -60,48 +60,48 @@ class PlaceApp {
     HeadlessPlatform::Options options;
     options.usable = {0, 30, 1920, 1080};
     (void)app_.use_platform(std::make_unique<HeadlessPlatform>(options));
-    fDriver = std::make_unique<Driver>(app_);
+    driver_ = std::make_unique<Driver>(app_);
     auto window = std::make_unique<Window>(gfx::Rect{100, 100, 300, 200},
                                            "Place", WindowLook::titled);
     (void)window->use_backend(std::make_unique<PixelBackend>());
     window->add_child(std::make_unique<PulseView>(
         gfx::Rect{0, 0, 100, 100}, "pulsing",
-        ViewFlag::will_draw | ViewFlag::pulse_needed, fPulses));
+        ViewFlag::will_draw | ViewFlag::pulse_needed, pulses_));
     window->add_child(std::make_unique<PulseView>(gfx::Rect{100, 0, 200, 100},
                                                   "still", ViewFlag::will_draw,
-                                                  fStillPulses));
+                                                  still_pulses_));
     window->show();
-    fWindow = *Looper::run(std::move(window));
-    (void)fDriver->wait_for_idle();
+    window_ = *Looper::run(std::move(window));
+    (void)driver_->wait_for_idle();
   }
 
   ~PlaceApp() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
-    fDriver.reset();
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
+    driver_.reset();
   }
 
-  Driver& Drive() { return *fDriver; }
+  Driver& drive() { return *driver_; }
 
   // Runs \a work with the window on its thread and waits until idle.
   template <typename Work>
-  void OnWindow(Work work) {
-    (void)fDriver->window("Place").find("pulsing").run(
+  void on_window(Work work) {
+    (void)driver_->window("Place").find("pulsing").run(
         [&work](View& view) { work(*view.window()); });
-    (void)fDriver->wait_for_idle();
+    (void)driver_->wait_for_idle();
   }
 
-  int Pulses() const { return fPulses; }
+  int pulses() const { return pulses_; }
 
-  int StillPulses() const { return fStillPulses; }
+  int still_pulses() const { return still_pulses_; }
 
  private:
-  TestEnvironment fEnvironment;
+  TestEnvironment environment_;
   Application app_;
-  std::unique_ptr<Driver> fDriver;
-  Messenger fWindow;
-  std::atomic<int> fPulses = 0;
-  std::atomic<int> fStillPulses = 0;
+  std::unique_ptr<Driver> driver_;
+  Messenger window_;
+  std::atomic<int> pulses_ = 0;
+  std::atomic<int> still_pulses_ = 0;
 };
 
 TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
@@ -123,15 +123,15 @@ TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
   gfx::Rect moved;
   gfx::Rect grown;
   gfx::Rect limited;
-  gfx::Rect inRect;
-  gfx::Rect onScreen;
-  gfx::Point toScreen;
-  gfx::Point fromScreen;
-  gfx::Rect rectToScreen;
-  gfx::Rect rectFromScreen;
+  gfx::Rect in_rect;
+  gfx::Rect on_screen;
+  gfx::Point to_screen;
+  gfx::Point from_screen;
+  gfx::Rect rect_to_screen;
+  gfx::Rect rect_from_screen;
 
   // When
-  app.OnWindow([&](Window& window) {
+  app.on_window([&](Window& window) {
     window.move_by(10, 20);
     moved = window.frame();
     window.resize_by(50, -10);
@@ -141,29 +141,29 @@ TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
     limited = window.frame();
     window.resize_to(250, 90);
     window.center_in({0, 0, 1001, 500});
-    inRect = window.frame();
+    in_rect = window.frame();
     window.center_on_screen();
-    onScreen = window.frame();
-    toScreen = window.convert_to_screen(gfx::Point{5, 6});
-    fromScreen = window.convert_from_screen(toScreen);
-    rectToScreen = window.convert_to_screen(gfx::Rect{1, 2, 3, 4});
-    rectFromScreen = window.convert_from_screen(rectToScreen);
+    on_screen = window.frame();
+    to_screen = window.convert_to_screen(gfx::Point{5, 6});
+    from_screen = window.convert_from_screen(to_screen);
+    rect_to_screen = window.convert_to_screen(gfx::Rect{1, 2, 3, 4});
+    rect_from_screen = window.convert_from_screen(rect_to_screen);
   });
-  const gfx::Rect platformFrame = app.Drive().window("Place").frame();
+  const gfx::Rect platform_frame = app.drive().window("Place").frame();
 
   // Then
   EXPECT_EQ(moved, (gfx::Rect{110, 120, 310, 220}));
   EXPECT_EQ(grown, (gfx::Rect{110, 120, 360, 210}));
   EXPECT_EQ(limited, (gfx::Rect{110, 120, 410, 240}));
   // (1001 - 250) / 2 = 375.5, (500 - 90) / 2 = 205
-  EXPECT_EQ(inRect, (gfx::Rect{376, 205, 626, 295}));
+  EXPECT_EQ(in_rect, (gfx::Rect{376, 205, 626, 295}));
   // 30 + (1050 - 90) / 2 = 510
-  EXPECT_EQ(onScreen, (gfx::Rect{835, 510, 1085, 600}));
-  EXPECT_EQ(toScreen, (gfx::Point{840, 516}));
-  EXPECT_EQ(fromScreen, (gfx::Point{5, 6}));
-  EXPECT_EQ(rectToScreen, (gfx::Rect{836, 512, 838, 514}));
-  EXPECT_EQ(rectFromScreen, (gfx::Rect{1, 2, 3, 4}));
-  EXPECT_EQ(platformFrame, onScreen);
+  EXPECT_EQ(on_screen, (gfx::Rect{835, 510, 1085, 600}));
+  EXPECT_EQ(to_screen, (gfx::Point{840, 516}));
+  EXPECT_EQ(from_screen, (gfx::Point{5, 6}));
+  EXPECT_EQ(rect_to_screen, (gfx::Rect{836, 512, 838, 514}));
+  EXPECT_EQ(rect_from_screen, (gfx::Rect{1, 2, 3, 4}));
+  EXPECT_EQ(platform_frame, on_screen);
 }
 
 TEST(WindowPlacementTest, TheFeelTellsModalAndFloating) {
@@ -175,26 +175,26 @@ TEST(WindowPlacementTest, TheFeelTellsModalAndFloating) {
   //
   // Given
   PlaceApp app;
-  bool normalModal = true;
-  bool normalFloating = true;
-  bool modalModal = false;
-  bool modalFloating = true;
+  bool normal_modal = true;
+  bool normal_floating = true;
+  bool modal_modal = false;
+  bool modal_floating = true;
 
   // When
-  app.OnWindow([&](Window& window) {
-    normalModal = window.is_modal();
-    normalFloating = window.is_floating();
+  app.on_window([&](Window& window) {
+    normal_modal = window.is_modal();
+    normal_floating = window.is_floating();
     window.set_feel(WindowFeel::modal_app);
-    modalModal = window.is_modal();
-    modalFloating = window.is_floating();
+    modal_modal = window.is_modal();
+    modal_floating = window.is_floating();
     window.set_feel(WindowFeel::normal);
   });
 
   // Then
-  EXPECT_FALSE(normalModal);
-  EXPECT_FALSE(normalFloating);
-  EXPECT_TRUE(modalModal);
-  EXPECT_FALSE(modalFloating);
+  EXPECT_FALSE(normal_modal);
+  EXPECT_FALSE(normal_floating);
+  EXPECT_TRUE(modal_modal);
+  EXPECT_FALSE(modal_floating);
 }
 
 TEST(WindowPlacementTest, UpdatesWaitWhileDisabled) {
@@ -210,33 +210,33 @@ TEST(WindowPlacementTest, UpdatesWaitWhileDisabled) {
   // Given
   PlaceApp app;
   std::uint64_t before = 0;
-  std::uint64_t whileDisabled = 0;
-  std::uint64_t afterEnabled = 0;
-  std::uint64_t afterSecond = 0;
+  std::uint64_t while_disabled = 0;
+  std::uint64_t after_enabled = 0;
+  std::uint64_t after_second = 0;
 
   // When
-  app.OnWindow([&](Window& window) {
+  app.on_window([&](Window& window) {
     before = window.frame_count();
     window.disable_updates();
     window.find_view("pulsing")->invalidate();
   });
-  app.OnWindow(
+  app.on_window(
       [&](Window& window) { window.find_view("still")->invalidate(); });
-  app.OnWindow([&](Window& window) {
-    whileDisabled = window.frame_count();
+  app.on_window([&](Window& window) {
+    while_disabled = window.frame_count();
     window.enable_updates();
   });
-  app.OnWindow([&](Window& window) {
-    afterEnabled = window.frame_count();
+  app.on_window([&](Window& window) {
+    after_enabled = window.frame_count();
     window.enable_updates();
   });
-  app.OnWindow([&](Window& window) { afterSecond = window.frame_count(); });
+  app.on_window([&](Window& window) { after_second = window.frame_count(); });
 
   // Then
   EXPECT_GT(before, 0u);
-  EXPECT_EQ(whileDisabled, before);
-  EXPECT_EQ(afterEnabled, before + 1);
-  EXPECT_EQ(afterSecond, afterEnabled);
+  EXPECT_EQ(while_disabled, before);
+  EXPECT_EQ(after_enabled, before + 1);
+  EXPECT_EQ(after_second, after_enabled);
 }
 
 TEST(WindowPlacementTest, ViewTransactionsHoldTheFramesBack) {
@@ -257,43 +257,43 @@ TEST(WindowPlacementTest, ViewTransactionsHoldTheFramesBack) {
   std::uint64_t during = 0;
   std::uint64_t after = 0;
   bool inside = false;
-  bool needsDuring = false;
+  bool needs_during = false;
   bool outside = true;
-  bool needsAfterInvalidate = false;
-  bool needsAfterFrame = true;
+  bool needs_after_invalidate = false;
+  bool needs_after_frame = true;
 
   // When
-  app.OnWindow([&](Window& window) {
+  app.on_window([&](Window& window) {
     before = window.frame_count();
     window.begin_view_transaction();
     window.find_view("pulsing")->invalidate();
     window.flush();
   });
-  app.OnWindow([&](Window& window) {
+  app.on_window([&](Window& window) {
     window.find_view("still")->invalidate();
     window.sync();
     inside = window.in_view_transaction();
-    needsDuring = window.needs_update();
+    needs_during = window.needs_update();
     during = window.frame_count();
     window.end_view_transaction();
     outside = window.in_view_transaction();
   });
-  app.OnWindow([&](Window& window) {
+  app.on_window([&](Window& window) {
     after = window.frame_count();
     window.find_view("pulsing")->invalidate();
-    needsAfterInvalidate = window.needs_update();
+    needs_after_invalidate = window.needs_update();
   });
-  app.OnWindow(
-      [&](Window& window) { needsAfterFrame = window.needs_update(); });
+  app.on_window(
+      [&](Window& window) { needs_after_frame = window.needs_update(); });
 
   // Then
   EXPECT_TRUE(inside);
-  EXPECT_TRUE(needsDuring);
+  EXPECT_TRUE(needs_during);
   EXPECT_EQ(during, before);
   EXPECT_FALSE(outside);
   EXPECT_EQ(after, before + 1);
-  EXPECT_TRUE(needsAfterInvalidate);
-  EXPECT_FALSE(needsAfterFrame);
+  EXPECT_TRUE(needs_after_invalidate);
+  EXPECT_FALSE(needs_after_frame);
 }
 
 TEST(WindowPlacementTest, MoveOnScreenBringsTheWindowBack) {
@@ -322,7 +322,7 @@ TEST(WindowPlacementTest, MoveOnScreenBringsTheWindowBack) {
       MoveOnScreenFlag::move_if_partially_offscreen;
 
   // When
-  app.OnWindow([&](Window& window) {
+  app.on_window([&](Window& window) {
     window.move_to({1800, 500});
     window.move_on_screen();
     centered = window.frame();
@@ -373,8 +373,8 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   gfx::Rect titled;
   gfx::Rect bordered;
   gfx::Rect none;
-  std::expected<void, Error> setSettings;
-  std::expected<void, Error> getSettings;
+  std::expected<void, Error> set_settings;
+  std::expected<void, Error> get_settings;
   bool offscreen = true;
   std::expected<void, Error> aligned;
   std::expected<void, Error> wrong;
@@ -382,7 +382,7 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   WindowAlignmentInfo alignment;
 
   // When
-  app.OnWindow([&](Window& window) {
+  app.on_window([&](Window& window) {
     titled = window.decorator_frame();
     window.set_look(WindowLook::bordered);
     bordered = window.decorator_frame();
@@ -390,8 +390,8 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
     none = window.decorator_frame();
     Message settings;
     (void)settings.add_float("tab location", 20);
-    setSettings = window.set_decorator_settings(settings);
-    getSettings = window.get_decorator_settings(&settings);
+    set_settings = window.set_decorator_settings(settings);
+    get_settings = window.get_decorator_settings(&settings);
     offscreen = window.is_offscreen_window();
     initial = window.get_window_alignment();
     aligned =
@@ -404,10 +404,10 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   EXPECT_EQ(titled, (gfx::Rect{95, 95, 305, 205}));
   EXPECT_EQ(bordered, (gfx::Rect{99, 99, 301, 201}));
   EXPECT_EQ(none, (gfx::Rect{100, 100, 300, 200}));
-  ASSERT_FALSE(setSettings.has_value());
-  EXPECT_EQ(setSettings.error().code, ErrorCode::not_supported);
-  ASSERT_FALSE(getSettings.has_value());
-  EXPECT_EQ(getSettings.error().code, ErrorCode::not_supported);
+  ASSERT_FALSE(set_settings.has_value());
+  EXPECT_EQ(set_settings.error().code, ErrorCode::not_supported);
+  ASSERT_FALSE(get_settings.has_value());
+  EXPECT_EQ(get_settings.error().code, ErrorCode::not_supported);
   EXPECT_FALSE(offscreen);
   EXPECT_EQ(initial, WindowAlignmentInfo{});
   EXPECT_TRUE(aligned.has_value());
@@ -429,46 +429,46 @@ TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {
   //
   // Given
   PlaceApp app;
-  Clock::Time defaultRate{};
-  app.OnWindow([&](Window& window) { defaultRate = window.pulse_rate(); });
+  Clock::Time default_rate{};
+  app.on_window([&](Window& window) { default_rate = window.pulse_rate(); });
 
   // When
-  (void)app.Drive().advance(500ms);
-  (void)app.Drive().advance(500ms);
-  const int atDefault = app.Pulses();
-  app.OnWindow([](Window& window) { window.set_pulse_rate(100ms); });
+  (void)app.drive().advance(500ms);
+  (void)app.drive().advance(500ms);
+  const int at_default = app.pulses();
+  app.on_window([](Window& window) { window.set_pulse_rate(100ms); });
   for (int i = 0; i < 3; i++) {
-    (void)app.Drive().advance(100ms);
+    (void)app.drive().advance(100ms);
   }
-  const int atTenth = app.Pulses() - atDefault;
-  app.OnWindow([](Window& window) {
+  const int at_tenth = app.pulses() - at_default;
+  app.on_window([](Window& window) {
     View* view = window.find_view("pulsing");
     view->set_flags(view->flags() & ~ViewFlags(ViewFlag::pulse_needed));
   });
   for (int i = 0; i < 3; i++) {
-    (void)app.Drive().advance(100ms);
+    (void)app.drive().advance(100ms);
   }
-  const int withoutFlag = app.Pulses() - atDefault - atTenth;
-  app.OnWindow([](Window& window) {
+  const int without_flag = app.pulses() - at_default - at_tenth;
+  app.on_window([](Window& window) {
     View* view = window.find_view("pulsing");
     view->set_flags(view->flags() | ViewFlag::pulse_needed);
   });
-  (void)app.Drive().advance(100ms);
-  const int flagAgain = app.Pulses() - atDefault - atTenth - withoutFlag;
-  app.OnWindow(
+  (void)app.drive().advance(100ms);
+  const int flag_again = app.pulses() - at_default - at_tenth - without_flag;
+  app.on_window(
       [](Window& window) { window.set_pulse_rate(Clock::Time::zero()); });
-  const int beforeStopped = app.Pulses();
-  (void)app.Drive().advance(1s);
-  const int stopped = app.Pulses() - beforeStopped;
+  const int before_stopped = app.pulses();
+  (void)app.drive().advance(1s);
+  const int stopped = app.pulses() - before_stopped;
 
   // Then
-  EXPECT_EQ(defaultRate, Clock::Time(500ms));
-  EXPECT_EQ(atDefault, 2);
-  EXPECT_EQ(atTenth, 3);
-  EXPECT_EQ(withoutFlag, 0);
-  EXPECT_EQ(flagAgain, 1);
+  EXPECT_EQ(default_rate, Clock::Time(500ms));
+  EXPECT_EQ(at_default, 2);
+  EXPECT_EQ(at_tenth, 3);
+  EXPECT_EQ(without_flag, 0);
+  EXPECT_EQ(flag_again, 1);
   EXPECT_EQ(stopped, 0);
-  EXPECT_EQ(app.StillPulses(), 0);
+  EXPECT_EQ(app.still_pulses(), 0);
 }
 
 // A text view that counts its pulse() calls.
@@ -477,12 +477,12 @@ class PulseTextView : public widgets::TextView {
   explicit PulseTextView(std::atomic<int>& pulses)
       : widgets::TextView(gfx::Rect{0, 0, 200, 100}, "text",
                           gfx::Rect{0, 0, 200, 100}),
-        fPulses(pulses) {}
+        pulses_(pulses) {}
 
-  void pulse() override { fPulses++; }
+  void pulse() override { pulses_++; }
 
  private:
-  std::atomic<int>& fPulses;
+  std::atomic<int>& pulses_;
 };
 
 TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
@@ -516,22 +516,22 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
       [&flags](View& view) { flags = view.flags(); });
   (void)driver.advance(1s);
   (void)driver.advance(1s);
-  const int withoutFlag = pulses;
+  const int without_flag = pulses;
   (void)driver.window("Text").find("text").run([](View& view) {
     view.set_flags(view.flags() | ViewFlag::pulse_needed);
   });
   (void)driver.wait_for_idle();
   (void)driver.advance(500ms);
   (void)driver.advance(500ms);
-  const int withFlag = pulses - withoutFlag;
+  const int with_flag = pulses - without_flag;
   (void)messenger.send_message(msg_quit_requested);
   (void)messenger.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(flags, ViewFlags(ViewFlag::will_draw));
-  EXPECT_EQ(withoutFlag, 0);
-  EXPECT_EQ(withFlag, 2);
+  EXPECT_EQ(without_flag, 0);
+  EXPECT_EQ(with_flag, 2);
 }
 
 TEST(WindowPlacementTest, TheWindowKnowsTheViewTheMouseWasLastOver) {
@@ -545,38 +545,38 @@ TEST(WindowPlacementTest, TheWindowKnowsTheViewTheMouseWasLastOver) {
   //
   // Given
   PlaceApp app;
-  bool noneAtFirst = false;
-  std::string afterFirst;
-  std::string afterSecond;
-  bool noneAfterRemoval = false;
-  app.OnWindow([&](Window& window) {
-    noneAtFirst = window.last_mouse_moved_view() == nullptr;
+  bool none_at_first = false;
+  std::string after_first;
+  std::string after_second;
+  bool none_after_removal = false;
+  app.on_window([&](Window& window) {
+    none_at_first = window.last_mouse_moved_view() == nullptr;
   });
 
   // When
   ASSERT_TRUE(
-      app.Drive().click_at(app.Drive().window("Place"), {50, 50}).has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  app.OnWindow([&](Window& window) {
+      app.drive().click_at(app.drive().window("Place"), {50, 50}).has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
+  app.on_window([&](Window& window) {
     const View* view = window.last_mouse_moved_view();
-    afterFirst = view != nullptr ? view->name() : "none";
+    after_first = view != nullptr ? view->name() : "none";
   });
   ASSERT_TRUE(
-      app.Drive().click_at(app.Drive().window("Place"), {150, 50}).has_value());
-  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  app.OnWindow([&](Window& window) {
+      app.drive().click_at(app.drive().window("Place"), {150, 50}).has_value());
+  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
+  app.on_window([&](Window& window) {
     const View* view = window.last_mouse_moved_view();
-    afterSecond = view != nullptr ? view->name() : "none";
+    after_second = view != nullptr ? view->name() : "none";
     std::unique_ptr<View> removed =
         window.remove_child(window.find_view("still"));
-    noneAfterRemoval = window.last_mouse_moved_view() == nullptr;
+    none_after_removal = window.last_mouse_moved_view() == nullptr;
   });
 
   // Then
-  EXPECT_TRUE(noneAtFirst);
-  EXPECT_EQ(afterFirst, "pulsing");
-  EXPECT_EQ(afterSecond, "still");
-  EXPECT_TRUE(noneAfterRemoval);
+  EXPECT_TRUE(none_at_first);
+  EXPECT_EQ(after_first, "pulsing");
+  EXPECT_EQ(after_second, "still");
+  EXPECT_TRUE(none_after_removal);
 }
 
 }  // namespace

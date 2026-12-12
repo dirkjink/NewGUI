@@ -42,7 +42,8 @@ class BackToBe {
 
 // A window of 120 × 60 with a button "ok", on the pixel backend; its
 // backend in \a backend, if given, to count the frames it renders.
-Messenger OpenWindow(std::string_view title, PixelBackend** backend = nullptr) {
+Messenger open_window(std::string_view title,
+                      PixelBackend** backend = nullptr) {
   auto window = std::make_unique<Window>(gfx::Rect{0, 0, 120, 60}, title,
                                          WindowLook::titled);
   auto pixels = std::make_unique<PixelBackend>();
@@ -57,7 +58,7 @@ Messenger OpenWindow(std::string_view title, PixelBackend** backend = nullptr) {
 }
 
 // The id of the look \a window draws with now.
-std::string LookOf(const WindowRef& window) {
+std::string look_of(const WindowRef& window) {
   std::string id;
   (void)window.find("ok").run(
       [&](View& view) { id = std::string(view.window()->look().info().id); });
@@ -65,15 +66,15 @@ std::string LookOf(const WindowRef& window) {
 }
 
 // set_control_look(\a id) on \a window's thread.
-std::expected<void, Error> SetOwnLook(const WindowRef& window,
-                                      std::string_view id) {
+std::expected<void, Error> set_own_look(const WindowRef& window,
+                                        std::string_view id) {
   std::expected<void, Error> result;
   (void)window.find("ok").run(
       [&](View& view) { result = view.window()->set_control_look(id); });
   return result;
 }
 
-void Close(const Messenger& window) {
+void close(const Messenger& window) {
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 }
@@ -95,54 +96,54 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  const BackToBe backToBe;
+  const BackToBe back_to_be;
   Application app("application/x-vnd.ngui-look-switch-test");
   Driver driver(app);
-  const Messenger windowA = OpenWindow("A");
-  PixelBackend* backendB = nullptr;
-  const Messenger windowB = OpenWindow("B", &backendB);
+  const Messenger window_a = open_window("A");
+  PixelBackend* backend_b = nullptr;
+  const Messenger window_b = open_window("B", &backend_b);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef a = driver.window("A");
   WindowRef b = driver.window("B");
-  const int beRenders = backendB->renders;
+  const int be_renders = backend_b->renders;
 
   // When
   ASSERT_TRUE(
       look::LookRegistry::get_default().set_current("haiku").has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::string bothA = LookOf(a);
-  const std::string bothB = LookOf(b);
-  const int haikuRenders = backendB->renders;
+  const std::string both_a = look_of(a);
+  const std::string both_b = look_of(b);
+  const int haiku_renders = backend_b->renders;
 
-  const auto own = SetOwnLook(a, "be");
+  const auto own = set_own_look(a, "be");
   ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
   ASSERT_TRUE(
       look::LookRegistry::get_default().set_current("haiku").has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::string ownA = LookOf(a);
-  const std::string followingB = LookOf(b);
+  const std::string own_a = look_of(a);
+  const std::string following_b = look_of(b);
 
-  const auto back = SetOwnLook(a, "");
-  const std::string followingA = LookOf(a);
-  const auto unknown = SetOwnLook(a, "nonexistent");
-  const std::string keptA = LookOf(a);
+  const auto back = set_own_look(a, "");
+  const std::string following_a = look_of(a);
+  const auto unknown = set_own_look(a, "nonexistent");
+  const std::string kept_a = look_of(a);
 
-  Close(windowA);
-  Close(windowB);
+  close(window_a);
+  close(window_b);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(bothA, "haiku");
-  EXPECT_EQ(bothB, "haiku");
-  EXPECT_GT(haikuRenders, beRenders);
+  EXPECT_EQ(both_a, "haiku");
+  EXPECT_EQ(both_b, "haiku");
+  EXPECT_GT(haiku_renders, be_renders);
   EXPECT_TRUE(own.has_value());
-  EXPECT_EQ(ownA, "be");
-  EXPECT_EQ(followingB, "haiku");
+  EXPECT_EQ(own_a, "be");
+  EXPECT_EQ(following_b, "haiku");
   EXPECT_TRUE(back.has_value());
-  EXPECT_EQ(followingA, "haiku");
+  EXPECT_EQ(following_a, "haiku");
   ASSERT_FALSE(unknown.has_value());
   EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
-  EXPECT_EQ(keptA, "haiku");
+  EXPECT_EQ(kept_a, "haiku");
 }
 
 TEST(LookSwitchTest, ALookMustFitTheBackend) {
@@ -170,19 +171,19 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  const BackToBe backToBe;
+  const BackToBe back_to_be;
   Application app("application/x-vnd.ngui-look-fit-test");
   Driver driver(app);
-  const Messenger window = OpenWindow("Fit");
+  const Messenger window = open_window("Fit");
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef fit = driver.window("Fit");
 
   // When
   const auto current =
       look::LookRegistry::get_default().set_current("test-radial");
-  const auto own = SetOwnLook(fit, "test-radial");
-  const std::string look = LookOf(fit);
-  Close(window);
+  const auto own = set_own_look(fit, "test-radial");
+  const std::string look = look_of(fit);
+  close(window);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -207,12 +208,12 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  const BackToBe backToBe;
+  const BackToBe back_to_be;
   Application app("application/x-vnd.ngui-look-stress-test");
   Driver driver(app);
   std::vector<Messenger> windows;
   for (const char* title : {"One", "Two", "Three"}) {
-    windows.push_back(OpenWindow(title));
+    windows.push_back(open_window(title));
   }
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
@@ -225,10 +226,10 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::vector<std::string> looks;
   for (const char* title : {"One", "Two", "Three"}) {
-    looks.push_back(LookOf(driver.window(title)));
+    looks.push_back(look_of(driver.window(title)));
   }
   for (const Messenger& window : windows) {
-    Close(window);
+    close(window);
   }
   text::TextSystem::set_default(nullptr);
 

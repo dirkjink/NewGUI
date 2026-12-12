@@ -92,14 +92,15 @@ TEST(MimeTypeTest, TheDatabaseIsHaikus) {
   const MimeType unknown("application/x-unknown");
 
   // When
-  const std::vector<std::string> sourceExtensions = source.file_extensions();
+  const std::vector<std::string> source_extensions = source.file_extensions();
 
   // Then
   EXPECT_TRUE(png.is_installed());
   EXPECT_EQ(png.short_description(), "PNG image");
   EXPECT_EQ(png.file_extensions(), std::vector<std::string>{"png"});
-  EXPECT_NE(std::ranges::find(sourceExtensions, "cpp"), sourceExtensions.end());
-  EXPECT_NE(std::ranges::find(sourceExtensions, "h"), sourceExtensions.end());
+  EXPECT_NE(std::ranges::find(source_extensions, "cpp"),
+            source_extensions.end());
+  EXPECT_NE(std::ranges::find(source_extensions, "h"), source_extensions.end());
   EXPECT_EQ(MimeType("image").short_description(), "Image file");
   EXPECT_EQ(MimeType("IMAGE/PNG").short_description(), "PNG image");
   EXPECT_FALSE(unknown.is_installed());

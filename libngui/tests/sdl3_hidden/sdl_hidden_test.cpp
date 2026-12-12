@@ -32,7 +32,7 @@ namespace {
 
 // Runs \a command through the shell and returns its exit status and what it
 // printed on both streams.
-std::pair<int, std::string> RunShell(const std::string& command) {
+std::pair<int, std::string> run_shell(const std::string& command) {
   std::string output;
   FILE* pipe = popen((command + " 2>&1").c_str(), "r");
   if (pipe == nullptr) {
@@ -126,7 +126,7 @@ TEST(SdlHiddenTest, AnApplicationThatCallsSdlDoesNotLink) {
                               "\" --target ngui_sdl3_probe";
 
   // When
-  const auto [status, output] = RunShell(command);
+  const auto [status, output] = run_shell(command);
 
   // Then
   EXPECT_NE(status, 0) << output;

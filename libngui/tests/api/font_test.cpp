@@ -90,23 +90,23 @@ TEST(FontTest, FamilyStyleAndFaceAreChosen) {
   font.set_face(text::FontFace::italic);
   const auto italic = family_and_style(font);
   const auto mono = font.set_family_and_style("Default Mono", "");
-  const auto monoNames = family_and_style(font);
-  const auto unknownFamily = font.set_family_and_style("Nope", "Regular");
-  const auto unknownStyle = font.set_family_and_style("", "Black");
-  const auto boldMono = font.set_family_and_face("", text::FontFace::bold);
+  const auto mono_names = family_and_style(font);
+  const auto unknown_family = font.set_family_and_style("Nope", "Regular");
+  const auto unknown_style = font.set_family_and_style("", "Black");
+  const auto bold_mono = font.set_family_and_face("", text::FontFace::bold);
   font.set_size(0);
 
   // Then
   EXPECT_EQ(bold, (std::pair<std::string, std::string>{"Default", "Bold"}));
   EXPECT_EQ(italic, bold);
   EXPECT_TRUE(mono.has_value());
-  EXPECT_EQ(monoNames,
+  EXPECT_EQ(mono_names,
             (std::pair<std::string, std::string>{"Default Mono", "Regular"}));
-  ASSERT_FALSE(unknownFamily.has_value());
-  EXPECT_EQ(unknownFamily.error().code, ErrorCode::not_found);
-  EXPECT_FALSE(unknownStyle.has_value());
-  EXPECT_FALSE(boldMono.has_value());
-  EXPECT_EQ(family_and_style(font), monoNames);
+  ASSERT_FALSE(unknown_family.has_value());
+  EXPECT_EQ(unknown_family.error().code, ErrorCode::not_found);
+  EXPECT_FALSE(unknown_style.has_value());
+  EXPECT_FALSE(bold_mono.has_value());
+  EXPECT_EQ(family_and_style(font), mono_names);
   EXPECT_EQ(font.size(), 12);
   text::TextSystem::set_default(nullptr);
 }
@@ -222,8 +222,8 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
   const std::vector<float> widths = font.get_string_widths(strings);
   const std::vector<std::string> truncated =
       font.get_truncated_strings(strings, text::TruncationMode::end, 30);
-  const std::vector<float> expectedWidths = {font.string_width("abcdef"),
-                                             font.string_width("ab")};
+  const std::vector<float> expected_widths = {font.string_width("abcdef"),
+                                              font.string_width("ab")};
   std::string first = "abcdef";
   font.truncate_string(&first, text::TruncationMode::end, 30);
   text::TextSystem::set_default(nullptr);
@@ -243,7 +243,7 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
   EXPECT_TRUE(shapes[0]->bounds().is_empty());
   EXPECT_EQ(has, (std::vector<bool>{true, true}));
   EXPECT_EQ(box, (gfx::Rect{0, -10.5f, 14, 3.5f}));
-  EXPECT_EQ(widths, expectedWidths);
+  EXPECT_EQ(widths, expected_widths);
   ASSERT_EQ(truncated.size(), 2u);
   EXPECT_EQ(truncated[0], first);
   EXPECT_EQ(truncated[1], "ab");

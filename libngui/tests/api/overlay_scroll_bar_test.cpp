@@ -40,10 +40,10 @@ struct Drawn {
   float opacity;
   look::ControlStateFlags flags;
 };
-std::vector<Drawn> gDrawn;
+std::vector<Drawn> drawn;
 
 // A look whose scroll bars lie over the content; it records them into
-// gDrawn.
+// drawn.
 class OverlayLook : public StubLook {
  public:
   look::LookInfo info() const override {
@@ -56,12 +56,12 @@ class OverlayLook : public StubLook {
                                const gfx::Color&, look::ControlStateFlags flags,
                                layout::Orientation,
                                float opacity) const override {
-    gDrawn.push_back({opacity, flags});
+    drawn.push_back({opacity, flags});
   }
 };
 
 // \a window in the look "overlay".
-void UseOverlayLook(Window& window) {
+void use_overlay_look(Window& window) {
   static const bool registered = look::LookRegistry::get_default().add(
       "overlay", [] { return std::make_shared<const OverlayLook>(); });
   (void)registered;
@@ -69,7 +69,7 @@ void UseOverlayLook(Window& window) {
 }
 
 // \a bar recorded anew with the current palette.
-void Record(widgets::ScrollBar& bar) {
+void record(widgets::ScrollBar& bar) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
@@ -81,16 +81,16 @@ void Record(widgets::ScrollBar& bar) {
 class ScopedStyle {
  public:
   explicit ScopedStyle(widgets::ScrollBarStyle style)
-      : fSaved(widgets::get_scroll_bar_info()) {
-    widgets::ScrollBarInfo info = fSaved;
+      : saved_(widgets::get_scroll_bar_info()) {
+    widgets::ScrollBarInfo info = saved_;
     info.style = style;
     EXPECT_TRUE(widgets::set_scroll_bar_info(info).has_value());
   }
 
-  ~ScopedStyle() { (void)widgets::set_scroll_bar_info(fSaved); }
+  ~ScopedStyle() { (void)widgets::set_scroll_bar_info(saved_); }
 
  private:
-  widgets::ScrollBarInfo fSaved;
+  widgets::ScrollBarInfo saved_;
 };
 
 TEST(OverlayScrollBarTest, TheStyleIsTheLooksOrTheApplications) {
@@ -105,9 +105,9 @@ TEST(OverlayScrollBarTest, TheStyleIsTheLooksOrTheApplications) {
   //   content, or over it with any look.
   //
   // Given
-  Window overlayWindow({0, 0, 300, 100}, "overlay");
-  UseOverlayLook(overlayWindow);
-  Window plainWindow({0, 0, 300, 100}, "plain");
+  Window overlay_window({0, 0, 300, 100}, "overlay");
+  use_overlay_look(overlay_window);
+  Window plain_window({0, 0, 300, 100}, "plain");
   const auto add = [](Window& window, widgets::ScrollBarStyle style) {
     const ScopedStyle scoped(style);
     return static_cast<widgets::ScrollBar*>(
@@ -117,23 +117,23 @@ TEST(OverlayScrollBarTest, TheStyleIsTheLooksOrTheApplications) {
   };
 
   // When
-  const widgets::ScrollBar* fromLook =
-      add(overlayWindow, widgets::ScrollBarStyle::from_look);
+  const widgets::ScrollBar* from_look =
+      add(overlay_window, widgets::ScrollBarStyle::from_look);
   const widgets::ScrollBar* legacy =
-      add(overlayWindow, widgets::ScrollBarStyle::legacy);
+      add(overlay_window, widgets::ScrollBarStyle::legacy);
   const widgets::ScrollBar* overlay =
-      add(overlayWindow, widgets::ScrollBarStyle::overlay);
-  const widgets::ScrollBar* plainFromLook =
-      add(plainWindow, widgets::ScrollBarStyle::from_look);
-  const widgets::ScrollBar* plainOverlay =
-      add(plainWindow, widgets::ScrollBarStyle::overlay);
+      add(overlay_window, widgets::ScrollBarStyle::overlay);
+  const widgets::ScrollBar* plain_from_look =
+      add(plain_window, widgets::ScrollBarStyle::from_look);
+  const widgets::ScrollBar* plain_overlay =
+      add(plain_window, widgets::ScrollBarStyle::overlay);
 
   // Then
-  EXPECT_TRUE(fromLook->is_overlay());
+  EXPECT_TRUE(from_look->is_overlay());
   EXPECT_FALSE(legacy->is_overlay());
   EXPECT_TRUE(overlay->is_overlay());
-  EXPECT_FALSE(plainFromLook->is_overlay());
-  EXPECT_TRUE(plainOverlay->is_overlay());
+  EXPECT_FALSE(plain_from_look->is_overlay());
+  EXPECT_TRUE(plain_overlay->is_overlay());
 }
 
 TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
@@ -154,43 +154,43 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   ManualClock clock;
   Clock::set_default(&clock);
   Window window({0, 0, 300, 100}, "fade");
-  UseOverlayLook(window);
+  use_overlay_look(window);
   auto* bar = static_cast<widgets::ScrollBar*>(
       window.add_child(std::make_unique<widgets::ScrollBar>(
           gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f,
           layout::Orientation::horizontal)));
   bar->set_proportion(0.25f);
-  gDrawn.clear();
+  drawn.clear();
 
   // When / Then
-  Record(*bar);
-  EXPECT_TRUE(gDrawn.empty());
+  record(*bar);
+  EXPECT_TRUE(drawn.empty());
 
   bar->set_value(10.0f);
-  Record(*bar);
-  ASSERT_EQ(gDrawn.size(), 1u);
-  EXPECT_EQ(gDrawn.back().opacity, 1);
+  record(*bar);
+  ASSERT_EQ(drawn.size(), 1u);
+  EXPECT_EQ(drawn.back().opacity, 1);
 
   clock.advance(1100ms);
-  Record(*bar);
-  ASSERT_EQ(gDrawn.size(), 2u);
-  EXPECT_NEAR(gDrawn.back().opacity, 0.6f, 0.01f);
+  record(*bar);
+  ASSERT_EQ(drawn.size(), 2u);
+  EXPECT_NEAR(drawn.back().opacity, 0.6f, 0.01f);
 
   clock.advance(200ms);
-  Record(*bar);
-  EXPECT_EQ(gDrawn.size(), 2u);
+  record(*bar);
+  EXPECT_EQ(drawn.size(), 2u);
 
   bar->mouse_moved({50, 5}, MouseTransit::entered, nullptr);
   clock.advance(5s);
-  Record(*bar);
-  ASSERT_EQ(gDrawn.size(), 3u);
-  EXPECT_EQ(gDrawn.back().opacity, 1);
-  EXPECT_TRUE(gDrawn.back().flags.has(look::ControlState::hover));
+  record(*bar);
+  ASSERT_EQ(drawn.size(), 3u);
+  EXPECT_EQ(drawn.back().opacity, 1);
+  EXPECT_TRUE(drawn.back().flags.has(look::ControlState::hover));
 
   bar->mouse_moved({50, 50}, MouseTransit::exited, nullptr);
   clock.advance(1300ms);
-  Record(*bar);
-  EXPECT_EQ(gDrawn.size(), 3u);
+  record(*bar);
+  EXPECT_EQ(drawn.size(), 3u);
 
   Clock::set_default(nullptr);
 }
@@ -207,9 +207,9 @@ TEST(OverlayScrollBarTest, AScrollViewLaysItsBarsOverItsTarget) {
   //   reaches the scroll view's edge and scrolls under them.
   //
   // Given
-  Window overlayWindow({0, 0, 300, 200}, "overlay");
-  UseOverlayLook(overlayWindow);
-  Window plainWindow({0, 0, 300, 200}, "plain");
+  Window overlay_window({0, 0, 300, 200}, "overlay");
+  use_overlay_look(overlay_window);
+  Window plain_window({0, 0, 300, 200}, "plain");
   const auto add = [](Window& window) {
     auto target = std::make_unique<View>(gfx::Rect{0, 0, 180, 130}, "target",
                                          follow_all, ViewFlag::will_draw);
@@ -220,8 +220,8 @@ TEST(OverlayScrollBarTest, AScrollViewLaysItsBarsOverItsTarget) {
   };
 
   // When
-  widgets::ScrollView* overlay = add(overlayWindow);
-  widgets::ScrollView* plain = add(plainWindow);
+  widgets::ScrollView* overlay = add(overlay_window);
+  widgets::ScrollView* plain = add(plain_window);
 
   // Then
   const View* target = overlay->find_view("target");
@@ -236,8 +236,8 @@ TEST(OverlayScrollBarTest, AScrollViewLaysItsBarsOverItsTarget) {
   EXPECT_LT(vertical->frame().x0, target->frame().x1);
   EXPECT_LT(horizontal->frame().y0, target->frame().y1);
   EXPECT_EQ(overlay->child_at(0), target);
-  const View* plainTarget = plain->find_view("target");
-  EXPECT_LE(plainTarget->frame().x1,
+  const View* plain_target = plain->find_view("target");
+  EXPECT_LE(plain_target->frame().x1,
             plain->scroll_bar(layout::Orientation::vertical)->frame().x0);
 }
 
@@ -260,9 +260,9 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   //   desktop test, 2026-12-04).
   //
   // Given
-  Window overlayWindow({0, 0, 500, 200}, "overlay");
-  UseOverlayLook(overlayWindow);
-  Window plainWindow({0, 0, 300, 200}, "plain");
+  Window overlay_window({0, 0, 500, 200}, "overlay");
+  use_overlay_look(overlay_window);
+  Window plain_window({0, 0, 300, 200}, "plain");
   const auto add = [](Window& window, float x) {
     return static_cast<widgets::ColumnListView*>(
         window.add_child(std::make_unique<widgets::ColumnListView>(
@@ -271,15 +271,15 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   };
 
   // When
-  widgets::ColumnListView* overlay = add(overlayWindow, 0);
-  widgets::ColumnListView* withStatus = add(overlayWindow, 250);
-  withStatus->add_status_view(std::make_unique<View>(
+  widgets::ColumnListView* overlay = add(overlay_window, 0);
+  widgets::ColumnListView* with_status = add(overlay_window, 250);
+  with_status->add_status_view(std::make_unique<View>(
       gfx::Rect{0, 0, 60, 10}, "status", follow_left_top, ViewFlags{}));
-  widgets::ColumnListView* plain = add(plainWindow, 0);
+  widgets::ColumnListView* plain = add(plain_window, 0);
   widgets::ColumnListView* legacy = nullptr;
   {
     const ScopedStyle scoped(widgets::ScrollBarStyle::legacy);
-    legacy = add(overlayWindow, 0);
+    legacy = add(overlay_window, 0);
   }
 
   // Then
@@ -301,12 +301,12 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   EXPECT_LT(over.vertical->frame().x0, over.rows->frame().x1);
   EXPECT_LT(over.horizontal->frame().y0, over.rows->frame().y1);
   EXPECT_EQ(overlay->child_at(0), over.rows);
-  const float barWidth = overlay->look().scroll_bar_width(
+  const float bar_width = overlay->look().scroll_bar_width(
       text::TextSystem::get_default(), layout::Orientation::vertical);
-  EXPECT_EQ(overlay->min_size().w, legacy->min_size().w - barWidth);
+  EXPECT_EQ(overlay->min_size().w, legacy->min_size().w - bar_width);
 
-  const auto status = parts(withStatus);
-  EXPECT_EQ(status.rows->frame().x1, withStatus->bounds().x1 - border);
+  const auto status = parts(with_status);
+  EXPECT_EQ(status.rows->frame().x1, with_status->bounds().x1 - border);
   EXPECT_LE(status.rows->frame().y1, status.horizontal->frame().y0);
 
   const auto beside = parts(plain);

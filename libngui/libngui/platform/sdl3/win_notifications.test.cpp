@@ -158,7 +158,7 @@ TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   notifications.show(mail);
   const bool shown_first = wait_shown(1);
   click();
-  const bool clicked = record->WaitFor(1);
+  const bool clicked = record->wait_for(1);
   notifications.show(plain);
   const bool shown_second = wait_shown(2);
   click();
@@ -168,7 +168,7 @@ TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   EXPECT_TRUE(shown_first);
   EXPECT_TRUE(shown_second);
   ASSERT_TRUE(clicked);
-  const std::vector<std::string> received = record->Received();
+  const std::vector<std::string> received = record->all_received();
   EXPECT_EQ(
       received,
       (std::vector<std::string>{"looper:" + std::to_string(opened_message)}));

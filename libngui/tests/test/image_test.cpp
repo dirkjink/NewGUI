@@ -23,7 +23,7 @@ using namespace ngui;
 using namespace ngui::test;
 
 // The CRC-32 of PNG chunks (ISO 3309).
-std::uint32_t Crc32(std::span<const std::byte> bytes) {
+std::uint32_t crc32(std::span<const std::byte> bytes) {
   std::uint32_t crc = 0xffffffffu;
   for (const std::byte byte : bytes) {
     crc ^= static_cast<std::uint32_t>(byte);
@@ -92,7 +92,7 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   for (std::size_t i = 0; i < size.size(); i++) {
     huge[16 + i] = static_cast<std::byte>(size[i]);
   }
-  const std::uint32_t crc = Crc32(std::span(huge).subspan(12, 17));
+  const std::uint32_t crc = crc32(std::span(huge).subspan(12, 17));
   for (std::size_t i = 0; i < 4; i++) {
     huge[29 + i] = static_cast<std::byte>(crc >> (24 - 8 * i));
   }
@@ -139,16 +139,16 @@ TEST(ImageTest, CpuPixelsAreUnpremultiplied) {
       2, 2, 12, gfx::extension::PixelFormat::rgba8_premul, bytes};
 
   // When
-  const Image fromBgra = Image::from_cpu_pixels(bgra);
-  const Image fromRgba = Image::from_cpu_pixels(rgba);
+  const Image from_bgra = Image::from_cpu_pixels(bgra);
+  const Image from_rgba = Image::from_cpu_pixels(rgba);
 
   // Then
-  EXPECT_EQ(fromBgra.at(0, 0), (Rgba8{255, 0, 0, 255}));
-  EXPECT_EQ(fromBgra.at(1, 0), (Rgba8{128, 0, 0, 128}));
-  EXPECT_EQ(fromBgra.at(0, 1), (Rgba8{0, 0, 0, 0}));
-  EXPECT_EQ(fromBgra.at(1, 1), (Rgba8{255, 255, 255, 255}));
-  EXPECT_EQ(fromRgba.at(0, 0), (Rgba8{0, 0, 255, 255}));
-  EXPECT_EQ(fromRgba.at(1, 0), (Rgba8{0, 0, 128, 128}));
+  EXPECT_EQ(from_bgra.at(0, 0), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(from_bgra.at(1, 0), (Rgba8{128, 0, 0, 128}));
+  EXPECT_EQ(from_bgra.at(0, 1), (Rgba8{0, 0, 0, 0}));
+  EXPECT_EQ(from_bgra.at(1, 1), (Rgba8{255, 255, 255, 255}));
+  EXPECT_EQ(from_rgba.at(0, 0), (Rgba8{0, 0, 255, 255}));
+  EXPECT_EQ(from_rgba.at(1, 0), (Rgba8{0, 0, 128, 128}));
 }
 
 TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel) {

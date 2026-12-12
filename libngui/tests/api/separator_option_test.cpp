@@ -37,7 +37,7 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kChosen = four_char_code("CHSN");
+constexpr std::uint32_t msg_chosen = four_char_code("CHSN");
 
 TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   // What is tested: With the fixed text system (7 pixels a byte, ascent
@@ -64,37 +64,37 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   widgets::Separator vertical("V", layout::Orientation::vertical);
   auto label = std::make_unique<widgets::Label>("label", "abc");
   label->set_explicit_max_size({30, 14});
-  View* labelView = label.get();
-  widgets::Separator withView(std::move(label));
+  View* label_view = label.get();
+  widgets::Separator with_view(std::move(label));
 
   // When
   float width = 0;
   float height = 0;
   plain.get_preferred_size(&width, &height);
-  const gfx::Size fancySize = fancy.preferred_size();
-  const gfx::Size noneSize = none.preferred_size();
-  const gfx::Size labeledSize = labeled.preferred_size();
-  const gfx::Size labeledMax = labeled.max_size();
-  const gfx::Size verticalSize = vertical.preferred_size();
-  const gfx::Size verticalMax = vertical.max_size();
-  withView.resize_to(200, 20);
-  withView.layout(true);
-  const gfx::Rect labelFrame = labelView->frame();
-  std::unique_ptr<View> taken = withView.set_label(std::unique_ptr<View>());
+  const gfx::Size fancy_size = fancy.preferred_size();
+  const gfx::Size none_size = none.preferred_size();
+  const gfx::Size labeled_size = labeled.preferred_size();
+  const gfx::Size labeled_max = labeled.max_size();
+  const gfx::Size vertical_size = vertical.preferred_size();
+  const gfx::Size vertical_max = vertical.max_size();
+  with_view.resize_to(200, 20);
+  with_view.layout(true);
+  const gfx::Rect label_frame = label_view->frame();
+  std::unique_ptr<View> taken = with_view.set_label(std::unique_ptr<View>());
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(width, 10);
   EXPECT_EQ(height, 1);
-  EXPECT_EQ(fancySize, (gfx::Size{10, 2}));
-  EXPECT_EQ(noneSize, (gfx::Size{10, 0}));
-  EXPECT_EQ(labeledSize, (gfx::Size{59, 13}));
-  EXPECT_EQ(labeledMax, (gfx::Size{layout::size_unlimited, 13}));
-  EXPECT_EQ(verticalSize, (gfx::Size{7, 23}));
-  EXPECT_EQ(verticalMax, (gfx::Size{7, layout::size_unlimited}));
-  EXPECT_EQ(labelFrame, (gfx::Rect{85, 3, 115, 17}));
-  EXPECT_EQ(taken.get(), labelView);
-  EXPECT_EQ(withView.label_view(), nullptr);
+  EXPECT_EQ(fancy_size, (gfx::Size{10, 2}));
+  EXPECT_EQ(none_size, (gfx::Size{10, 0}));
+  EXPECT_EQ(labeled_size, (gfx::Size{59, 13}));
+  EXPECT_EQ(labeled_max, (gfx::Size{layout::size_unlimited, 13}));
+  EXPECT_EQ(vertical_size, (gfx::Size{7, 23}));
+  EXPECT_EQ(vertical_max, (gfx::Size{7, layout::size_unlimited}));
+  EXPECT_EQ(label_frame, (gfx::Rect{85, 3, 115, 17}));
+  EXPECT_EQ(taken.get(), label_view);
+  EXPECT_EQ(with_view.label_view(), nullptr);
 }
 
 TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology) {
@@ -110,15 +110,15 @@ TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology) {
   const widgets::Separator bare(layout::Orientation::horizontal);
 
   // When
-  accessibility::AccessibleInfo labeledInfo;
-  labeled.get_accessible_info(&labeledInfo);
-  accessibility::AccessibleInfo bareInfo;
-  bare.get_accessible_info(&bareInfo);
+  accessibility::AccessibleInfo labeled_info;
+  labeled.get_accessible_info(&labeled_info);
+  accessibility::AccessibleInfo bare_info;
+  bare.get_accessible_info(&bare_info);
 
   // Then
-  EXPECT_EQ(labeledInfo.role, accessibility::AccessibleRole::label);
-  EXPECT_EQ(labeledInfo.name, "Options");
-  EXPECT_EQ(bareInfo.role, accessibility::AccessibleRole::none);
+  EXPECT_EQ(labeled_info.role, accessibility::AccessibleRole::label);
+  EXPECT_EQ(labeled_info.name, "Options");
+  EXPECT_EQ(bare_info.role, accessibility::AccessibleRole::none);
 }
 
 TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
@@ -137,78 +137,79 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  widgets::OptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
+  widgets::OptionPopUp pop_up({0, 0, 200, 24}, "size", "Size:", nullptr);
 
   // When
-  ASSERT_TRUE(popUp.add_option("Small", 1).has_value());
-  const std::int32_t firstValue = popUp.value();
-  std::string_view firstName;
-  const std::int32_t firstIndex = popUp.selected_option(&firstName);
-  ASSERT_TRUE(popUp.add_option("Medium", 2).has_value());
-  ASSERT_TRUE(popUp.add_option("Large", 3).has_value());
-  ASSERT_TRUE(popUp.add_option_at("Tiny", 0, 1).has_value());
-  const auto outside = popUp.add_option_at("Huge", 9, 9);
-  const auto byValue = popUp.select_option_for(3);
-  const std::int32_t afterValue = popUp.value();
-  const auto byName = popUp.select_option_for("Medium");
+  ASSERT_TRUE(pop_up.add_option("Small", 1).has_value());
+  const std::int32_t first_value = pop_up.value();
+  std::string_view first_name;
+  const std::int32_t first_index = pop_up.selected_option(&first_name);
+  ASSERT_TRUE(pop_up.add_option("Medium", 2).has_value());
+  ASSERT_TRUE(pop_up.add_option("Large", 3).has_value());
+  ASSERT_TRUE(pop_up.add_option_at("Tiny", 0, 1).has_value());
+  const auto outside = pop_up.add_option_at("Huge", 9, 9);
+  const auto by_value = pop_up.select_option_for(3);
+  const std::int32_t after_value = pop_up.value();
+  const auto by_name = pop_up.select_option_for("Medium");
   std::string_view chosen;
-  std::int32_t chosenValue = -1;
-  const std::int32_t chosenIndex = popUp.selected_option(&chosen, &chosenValue);
-  const auto noValue = popUp.select_option_for(7);
-  const auto noName = popUp.select_option_for("Huge");
-  std::string_view atView;
-  std::int32_t atValue = -1;
-  const bool at = popUp.get_option_at(1, &atView, &atValue);
+  std::int32_t chosen_value = -1;
+  const std::int32_t chosen_index =
+      pop_up.selected_option(&chosen, &chosen_value);
+  const auto no_value = pop_up.select_option_for(7);
+  const auto no_name = pop_up.select_option_for("Huge");
+  std::string_view at_view;
+  std::int32_t at_value = -1;
+  const bool at = pop_up.get_option_at(1, &at_view, &at_value);
   // the name is the item's label: copied before the item goes
-  const std::string atName(atView);
-  popUp.remove_option_at(1);
-  const std::int32_t count = popUp.count_options();
-  popUp.set_enabled(false);
+  const std::string at_name(at_view);
+  pop_up.remove_option_at(1);
+  const std::int32_t count = pop_up.count_options();
+  pop_up.set_enabled(false);
   accessibility::AccessibleInfo info;
-  popUp.get_accessible_info(&info);
+  pop_up.get_accessible_info(&info);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(firstValue, 1);
-  EXPECT_EQ(firstIndex, 0);
-  EXPECT_EQ(firstName, "Small");
+  EXPECT_EQ(first_value, 1);
+  EXPECT_EQ(first_index, 0);
+  EXPECT_EQ(first_name, "Small");
   ASSERT_FALSE(outside.has_value());
   EXPECT_EQ(outside.error().code, ErrorCode::out_of_range);
-  EXPECT_TRUE(byValue.has_value());
-  EXPECT_EQ(afterValue, 3);
-  EXPECT_TRUE(byName.has_value());
+  EXPECT_TRUE(by_value.has_value());
+  EXPECT_EQ(after_value, 3);
+  EXPECT_TRUE(by_name.has_value());
   EXPECT_EQ(chosen, "Medium");
-  EXPECT_EQ(chosenValue, 2);
-  EXPECT_EQ(chosenIndex, 2);
-  EXPECT_EQ(noValue.error().code, ErrorCode::not_found);
-  EXPECT_EQ(noName.error().code, ErrorCode::not_found);
+  EXPECT_EQ(chosen_value, 2);
+  EXPECT_EQ(chosen_index, 2);
+  EXPECT_EQ(no_value.error().code, ErrorCode::not_found);
+  EXPECT_EQ(no_name.error().code, ErrorCode::not_found);
   EXPECT_TRUE(at);
-  EXPECT_EQ(atName, "Tiny");
-  EXPECT_EQ(atValue, 0);
+  EXPECT_EQ(at_name, "Tiny");
+  EXPECT_EQ(at_value, 0);
   EXPECT_EQ(count, 3);
-  EXPECT_FALSE(popUp.menu_field()->is_enabled());
+  EXPECT_FALSE(pop_up.menu_field()->is_enabled());
   EXPECT_EQ(info.role, accessibility::AccessibleRole::none);
 }
 
 // A window "Options" with the pop-up "size" (Small 1, Medium 2, Large 3) at
-// (10, 10), 200 × 24, sending kChosen to the window; it keeps the values.
+// (10, 10), 200 × 24, sending msg_chosen to the window; it keeps the values.
 class OptionWindow : public Window {
  public:
   explicit OptionWindow(std::shared_ptr<std::vector<std::int32_t>> values)
       : Window({100, 100, 400, 200}, "Options", WindowLook::titled),
         values_(std::move(values)) {
-    auto popUp = std::make_unique<widgets::OptionPopUp>(
+    auto pop_up = std::make_unique<widgets::OptionPopUp>(
         gfx::Rect{10, 10, 210, 34}, "size",
-        "Size:", std::make_unique<Message>(kChosen));
-    (void)popUp->add_option("Small", 1);
-    (void)popUp->add_option("Medium", 2);
-    (void)popUp->add_option("Large", 3);
-    (void)add_child(std::move(popUp));
+        "Size:", std::make_unique<Message>(msg_chosen));
+    (void)pop_up->add_option("Small", 1);
+    (void)pop_up->add_option("Medium", 2);
+    (void)pop_up->add_option("Large", 3);
+    (void)add_child(std::move(pop_up));
   }
 
   void message_received(Message* message) override {
-    if (message->what == kChosen) {
-      std::scoped_lock guard(fLock);
+    if (message->what == msg_chosen) {
+      std::scoped_lock guard(lock_);
       values_->push_back(message->get_int32("be:value", -1));
       return;
     }
@@ -216,7 +217,7 @@ class OptionWindow : public Window {
   }
 
  private:
-  std::mutex fLock;
+  std::mutex lock_;
   std::shared_ptr<std::vector<std::int32_t>> values_;
 };
 
@@ -235,33 +236,34 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  widgets::OptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
-  ASSERT_TRUE(popUp.add_option("Small", 1).has_value());
-  ASSERT_TRUE(popUp.add_option("Large", 3).has_value());
+  widgets::OptionPopUp pop_up({0, 0, 200, 24}, "size", "Size:", nullptr);
+  ASSERT_TRUE(pop_up.add_option("Small", 1).has_value());
+  ASSERT_TRUE(pop_up.add_option("Large", 3).has_value());
 
   // When
-  std::int32_t atValue;
-  const bool at = popUp.get_option_at(0, nullptr, &atValue);
-  std::int32_t selectedValue;
-  const std::int32_t selected = popUp.selected_option(nullptr, &selectedValue);
-  popUp.menu_field()->menu()->add_item(std::make_unique<widgets::MenuItem>(
+  std::int32_t at_value;
+  const bool at = pop_up.get_option_at(0, nullptr, &at_value);
+  std::int32_t selected_value;
+  const std::int32_t selected =
+      pop_up.selected_option(nullptr, &selected_value);
+  pop_up.menu_field()->menu()->add_item(std::make_unique<widgets::MenuItem>(
       "Other", std::make_unique<Message>(5)));
-  std::int32_t otherValue = 7;
-  const bool other = popUp.get_option_at(2, nullptr, &otherValue);
-  popUp.menu_field()->menu()->item_at(2)->set_marked(true);
-  std::int32_t markedValue = 7;
-  const std::int32_t marked = popUp.selected_option(nullptr, &markedValue);
+  std::int32_t other_value = 7;
+  const bool other = pop_up.get_option_at(2, nullptr, &other_value);
+  pop_up.menu_field()->menu()->item_at(2)->set_marked(true);
+  std::int32_t marked_value = 7;
+  const std::int32_t marked = pop_up.selected_option(nullptr, &marked_value);
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(at);
-  EXPECT_EQ(atValue, 1);
+  EXPECT_EQ(at_value, 1);
   EXPECT_EQ(selected, 0);
-  EXPECT_EQ(selectedValue, 1);
+  EXPECT_EQ(selected_value, 1);
   EXPECT_TRUE(other);
-  EXPECT_EQ(otherValue, 7);
+  EXPECT_EQ(other_value, 7);
   EXPECT_EQ(marked, 2);
-  EXPECT_EQ(markedValue, 7);
+  EXPECT_EQ(marked_value, 7);
 }
 
 TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
@@ -295,14 +297,14 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   ASSERT_TRUE(driver.key(keys::enter).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::int32_t value = -1;
-  std::string fieldLabel;
+  std::string field_label;
   float divider = -1;
   (void)ref.find("size").run([&](View& view) {
-    auto& popUp = static_cast<widgets::OptionPopUp&>(view);
-    value = popUp.value();
-    popUp.set_label("Dimension:");
-    fieldLabel = popUp.menu_field()->label();
-    divider = popUp.menu_field()->divider();
+    auto& pop_up = static_cast<widgets::OptionPopUp&>(view);
+    value = pop_up.value();
+    pop_up.set_label("Dimension:");
+    field_label = pop_up.menu_field()->label();
+    divider = pop_up.menu_field()->divider();
   });
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
@@ -311,7 +313,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   // Then
   EXPECT_EQ(value, 2);
   EXPECT_EQ(*values, (std::vector<std::int32_t>{2}));
-  EXPECT_EQ(fieldLabel, "Dimension:");
+  EXPECT_EQ(field_label, "Dimension:");
   EXPECT_EQ(divider, 78);
 }
 

@@ -21,7 +21,7 @@ using namespace ngui::text;
 
 // tests/data/fonts/README.md: only the Hebrew letters
 // א ב ג ו ל ם ע ש (U+05D0-05D2, U+05D5, U+05DC, U+05DD, U+05E2, U+05E9).
-const std::string kHebrew =
+const std::string hebrew =
     std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansHebrew-Subset.ttf";
 
 TEST(FontBlockTest, TheBundledFontHasTheLatinGreekAndCyrillicBlocks) {
@@ -69,13 +69,13 @@ TEST(FontBlockTest, ALoadedFontHasOnlyItsOwnCodePoints) {
   const auto text = std::move(*FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   text::Font font;
-  ASSERT_TRUE(font.load_font(kHebrew).has_value());
+  ASSERT_TRUE(font.load_font(hebrew).has_value());
 
   // When
   const text::UnicodeBlock blocks = font.blocks();
   const bool alef = font.includes_block(0x05d0, 0x05d0);
-  const bool aroundShin = font.includes_block(0x05e3, 0x05ef);
-  const bool daletAndHe = font.includes_block(0x05d3, 0x05d4);
+  const bool around_shin = font.includes_block(0x05e3, 0x05ef);
+  const bool dalet_and_he = font.includes_block(0x05d3, 0x05d4);
   const bool arabic = font.includes_block(0x0600, 0x06ff);
   text::TextSystem::set_default(nullptr);
 
@@ -85,8 +85,8 @@ TEST(FontBlockTest, ALoadedFontHasOnlyItsOwnCodePoints) {
   EXPECT_FALSE(blocks.includes(text::basic_arabic_block));
   EXPECT_FALSE(blocks.includes(text::arabic_extended_block));
   EXPECT_TRUE(alef);
-  EXPECT_TRUE(aroundShin);
-  EXPECT_FALSE(daletAndHe);
+  EXPECT_TRUE(around_shin);
+  EXPECT_FALSE(dalet_and_he);
   EXPECT_FALSE(arabic);
 }
 

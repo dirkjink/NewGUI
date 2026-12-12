@@ -26,13 +26,13 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 
-constexpr layout::Alignment kCentered = {layout::HorizontalAlignment::center,
-                                         layout::VerticalAlignment::middle};
-constexpr layout::Alignment kLeftTop = {layout::HorizontalAlignment::left,
-                                        layout::VerticalAlignment::top};
+constexpr layout::Alignment centered_alignment = {
+    layout::HorizontalAlignment::center, layout::VerticalAlignment::middle};
+constexpr layout::Alignment left_top_alignment = {
+    layout::HorizontalAlignment::left, layout::VerticalAlignment::top};
 
 // The stack layout a view got with set_layout().
-StackLayout* Stack(View& view) {
+StackLayout* stack_of(View& view) {
   return static_cast<StackLayout*>(
       view.set_layout(std::make_unique<StackLayout>()));
 }
@@ -50,12 +50,12 @@ class BoxItem : public layout::AbstractLayoutItem {
 
   void set_visible(bool) override {}
 
-  gfx::Rect frame() override { return fFrame; }
+  gfx::Rect frame() override { return frame_; }
 
-  void set_frame(gfx::Rect frame) override { fFrame = frame; }
+  void set_frame(gfx::Rect frame) override { frame_ = frame; }
 
  private:
-  gfx::Rect fFrame = {0, 0, 0, 0};
+  gfx::Rect frame_ = {0, 0, 0, 0};
 };
 
 TEST(LayoutUtilsTest, RectanglesFollowHaikusFormulas) {
@@ -81,11 +81,12 @@ TEST(LayoutUtilsTest, RectanglesFollowHaikusFormulas) {
   EXPECT_EQ(layout::LayoutUtils::compose_alignment(
                 {layout::HorizontalAlignment::unset,
                  layout::VerticalAlignment::bottom},
-                kLeftTop),
+                left_top_alignment),
             (layout::Alignment{layout::HorizontalAlignment::left,
                                layout::VerticalAlignment::bottom}));
-  EXPECT_EQ(layout::LayoutUtils::align_in_frame(frame, {40, 20}, kCentered),
-            (gfx::Rect{30, 15, 70, 35}));
+  EXPECT_EQ(
+      layout::LayoutUtils::align_in_frame(frame, {40, 20}, centered_alignment),
+      (gfx::Rect{30, 15, 70, 35}));
   EXPECT_EQ(
       layout::LayoutUtils::align_in_frame(frame, {40, 20},
                                           {layout::HorizontalAlignment::right,
@@ -96,10 +97,12 @@ TEST(LayoutUtilsTest, RectanglesFollowHaikusFormulas) {
                 {layout::HorizontalAlignment::use_full_width,
                  layout::VerticalAlignment::top}),
             (gfx::Rect{0, 0, 100, 20}));
-  EXPECT_EQ(layout::LayoutUtils::align_in_frame(frame, {400, 200}, kCentered),
+  EXPECT_EQ(layout::LayoutUtils::align_in_frame(frame, {400, 200},
+                                                centered_alignment),
             frame);
-  EXPECT_EQ(layout::LayoutUtils::align_on_rect(frame, {120, 20}, kCentered),
-            (gfx::Rect{-10, 15, 110, 35}));
+  EXPECT_EQ(
+      layout::LayoutUtils::align_on_rect(frame, {120, 20}, centered_alignment),
+      (gfx::Rect{-10, 15, 110, 35}));
   EXPECT_EQ(layout::LayoutUtils::move_into_frame({90, 40, 130, 60}, {100, 50}),
             (gfx::Rect{60, 30, 100, 50}));
   EXPECT_EQ(layout::LayoutUtils::move_into_frame({10, 10, 150, 20}, {100, 50}),
@@ -167,7 +170,7 @@ TEST(LayoutItemTest, SpaceItemsAreGlueAndStruts) {
   EXPECT_EQ(strut->min_size(), (gfx::Size{10, 0}));
   EXPECT_EQ(strut->preferred_size(), (gfx::Size{10, 0}));
   EXPECT_EQ(strut->max_size(), (gfx::Size{10, 20}));
-  EXPECT_EQ(strut->alignment(), kCentered);
+  EXPECT_EQ(strut->alignment(), centered_alignment);
 }
 
 TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
@@ -185,7 +188,7 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   //
   // Given
   View owner({0, 0, 100, 50}, "owner");
-  StackLayout* stack = Stack(owner);
+  StackLayout* stack = stack_of(owner);
   View outsider("outsider");
   View parent({0, 0, 100, 50}, "parent");
   (void)parent.add_child(std::make_unique<View>("c"));
@@ -229,29 +232,29 @@ TEST(LayoutTest, RemovingTheLastItemTakesTheViewAlong) {
   //
   // Given
   View owner({0, 0, 100, 50}, "owner");
-  StackLayout* stack = Stack(owner);
+  StackLayout* stack = stack_of(owner);
   View* a = stack->add_view(std::make_unique<View>("a"))->view();
 
   // When
   std::unique_ptr<layout::LayoutItem> item =
       stack->remove_item(stack->item_at(0));
-  const bool removedFromOwner = a->parent() == nullptr;
-  View* inItem = item->view();
+  const bool removed_from_owner = a->parent() == nullptr;
+  View* in_item = item->view();
   (void)stack->add_item(std::move(item));
-  const bool backInOwner = a->parent() == &owner;
+  const bool back_in_owner = a->parent() == &owner;
   std::unique_ptr<View> view = stack->remove_view(a);
-  const std::int32_t itemsAfterRemoveView = stack->count_items();
+  const std::int32_t items_after_remove_view = stack->count_items();
   View* b = owner.add_child(std::make_unique<View>("b"));
-  std::unique_ptr<View> removedB = owner.remove_child(b);
+  std::unique_ptr<View> removed_b = owner.remove_child(b);
 
   // Then
-  EXPECT_TRUE(removedFromOwner);
-  EXPECT_EQ(inItem, a);
-  EXPECT_TRUE(backInOwner);
+  EXPECT_TRUE(removed_from_owner);
+  EXPECT_EQ(in_item, a);
+  EXPECT_TRUE(back_in_owner);
   EXPECT_EQ(view.get(), a);
   EXPECT_EQ(view->parent(), nullptr);
-  EXPECT_EQ(itemsAfterRemoveView, 0);
-  EXPECT_EQ(removedB.get(), b);
+  EXPECT_EQ(items_after_remove_view, 0);
+  EXPECT_EQ(removed_b.get(), b);
   EXPECT_EQ(stack->count_items(), 0);
   EXPECT_EQ(owner.count_children(), 0);
   EXPECT_EQ(stack->events,
@@ -274,7 +277,7 @@ TEST(LayoutTest, LayoutPlacesTheItemsOnlyWhenNeeded) {
   //
   // Given
   View owner({0, 0, 100, 50}, "owner");
-  StackLayout* stack = Stack(owner);
+  StackLayout* stack = stack_of(owner);
   View* child = stack->add_view(std::make_unique<View>("child"))->view();
   layout::LayoutItem* glue =
       stack->add_item(layout::SpaceLayoutItem::create_glue());
@@ -283,22 +286,22 @@ TEST(LayoutTest, LayoutPlacesTheItemsOnlyWhenNeeded) {
   // When
   owner.layout(false);
   const gfx::Rect centered = child->frame();
-  const int afterFirst = stack->layouts;
+  const int after_first = stack->layouts;
   owner.layout(false);
-  const int afterSecond = stack->layouts;
-  child->set_explicit_alignment(kLeftTop);
+  const int after_second = stack->layouts;
+  child->set_explicit_alignment(left_top_alignment);
   const bool invalidated = !owner.is_layout_valid();
   owner.layout(false);
-  const gfx::Rect leftTop = child->frame();
+  const gfx::Rect left_top = child->frame();
   owner.layout(true);
 
   // Then
   EXPECT_EQ(centered, (gfx::Rect{30, 15, 70, 35}));
   EXPECT_EQ(glue->frame(), (gfx::Rect{0, 0, 100, 50}));
-  EXPECT_EQ(afterFirst, 1);
-  EXPECT_EQ(afterSecond, 1);
+  EXPECT_EQ(after_first, 1);
+  EXPECT_EQ(after_second, 1);
   EXPECT_TRUE(invalidated);
-  EXPECT_EQ(leftTop, (gfx::Rect{0, 0, 40, 20}));
+  EXPECT_EQ(left_top, (gfx::Rect{0, 0, 40, 20}));
   EXPECT_EQ(stack->layouts, 2);
   EXPECT_TRUE(owner.is_layout_valid());
 }
@@ -321,7 +324,7 @@ TEST(LayoutTest, ViewSizesComeFromLayoutAndExplicitSizes) {
   //
   // Given
   View owner({0, 0, 100, 50}, "owner");
-  StackLayout* stack = Stack(owner);
+  StackLayout* stack = stack_of(owner);
   View* a = stack->add_view(std::make_unique<View>("a"))->view();
   View* b = stack->add_view(std::make_unique<View>("b"))->view();
   a->set_explicit_min_size({30, 10});
@@ -334,14 +337,14 @@ TEST(LayoutTest, ViewSizesComeFromLayoutAndExplicitSizes) {
   const gfx::Size min = owner.min_size();
   const gfx::Size preferred = owner.preferred_size();
   owner.set_explicit_min_size({layout::size_unset, 100});
-  const gfx::Size explicitMin = owner.min_size();
+  const gfx::Size explicit_min = owner.min_size();
   b->hide();
   stack->set_explicit_max_size({200, layout::size_unset});
 
   // Then
   EXPECT_EQ(min, (gfx::Size{30, 40}));
   EXPECT_EQ(preferred, (gfx::Size{60, 50}));
-  EXPECT_EQ(explicitMin, (gfx::Size{30, 100}));
+  EXPECT_EQ(explicit_min, (gfx::Size{30, 100}));
   EXPECT_EQ(owner.preferred_size(), (gfx::Size{60, 20}));
   EXPECT_EQ(owner.max_size(), (gfx::Size{200, layout::size_unlimited}));
   EXPECT_EQ(owner.explicit_max_size(), (gfx::Size{200, layout::size_unset}));
@@ -352,7 +355,7 @@ TEST(LayoutTest, ViewSizesComeFromLayoutAndExplicitSizes) {
   EXPECT_EQ(plain.preferred_size(), (gfx::Size{70, 30}));
   EXPECT_EQ(plain.max_size(),
             (gfx::Size{layout::size_unlimited, layout::size_unlimited}));
-  EXPECT_EQ(plain.layout_alignment(), kCentered);
+  EXPECT_EQ(plain.layout_alignment(), centered_alignment);
 }
 
 TEST(LayoutTest, InvalidationReachesTheEnclosingLayouts) {
@@ -368,42 +371,42 @@ TEST(LayoutTest, InvalidationReachesTheEnclosingLayouts) {
   //
   // Given
   View outer({0, 0, 200, 100}, "outer");
-  StackLayout* outerStack = Stack(outer);
-  View* inner = outerStack->add_view(std::make_unique<View>("inner"))->view();
-  StackLayout* innerStack = Stack(*inner);
-  View* leaf = innerStack->add_view(std::make_unique<View>("leaf"))->view();
+  StackLayout* outer_stack = stack_of(outer);
+  View* inner = outer_stack->add_view(std::make_unique<View>("inner"))->view();
+  StackLayout* inner_stack = stack_of(*inner);
+  View* leaf = inner_stack->add_view(std::make_unique<View>("leaf"))->view();
   outer.layout(false);
-  const bool allValid = outer.is_layout_valid() && inner->is_layout_valid() &&
-                        leaf->is_layout_valid();
-  const int innerInvalidations = innerStack->invalidations;
-  const int outerInvalidations = outerStack->invalidations;
-  const int innerLayouts = innerStack->layouts;
+  const bool all_valid = outer.is_layout_valid() && inner->is_layout_valid() &&
+                         leaf->is_layout_valid();
+  const int inner_invalidations = inner_stack->invalidations;
+  const int outer_invalidations = outer_stack->invalidations;
+  const int inner_layouts = inner_stack->layouts;
 
   // When
   leaf->set_explicit_min_size({10, 10});
-  const bool innerInvalid = !inner->is_layout_valid();
-  const bool outerInvalid = !outer.is_layout_valid();
+  const bool inner_invalid = !inner->is_layout_valid();
+  const bool outer_invalid = !outer.is_layout_valid();
   outer.layout(false);
-  const int innerLayoutsAfter = innerStack->layouts;
+  const int inner_layouts_after = inner_stack->layouts;
   outer.disable_layout_invalidation();
   leaf->set_explicit_min_size({20, 20});
-  const bool outerStillValid = outer.is_layout_valid();
-  const bool innerInvalidAgain = !inner->is_layout_valid();
+  const bool outer_still_valid = outer.is_layout_valid();
+  const bool inner_invalid_again = !inner->is_layout_valid();
   outer.enable_layout_invalidation();
   outer.layout(true);
   leaf->hide();
 
   // Then
-  EXPECT_TRUE(allValid);
+  EXPECT_TRUE(all_valid);
   EXPECT_EQ(inner->frame(), (gfx::Rect{0, 0, 200, 100}));
   EXPECT_EQ(leaf->frame(), (gfx::Rect{0, 0, 200, 100}));
-  EXPECT_TRUE(innerInvalid);
-  EXPECT_TRUE(outerInvalid);
-  EXPECT_GT(innerStack->invalidations, innerInvalidations);
-  EXPECT_GT(outerStack->invalidations, outerInvalidations);
-  EXPECT_EQ(innerLayoutsAfter, innerLayouts + 1);
-  EXPECT_TRUE(outerStillValid);
-  EXPECT_TRUE(innerInvalidAgain);
+  EXPECT_TRUE(inner_invalid);
+  EXPECT_TRUE(outer_invalid);
+  EXPECT_GT(inner_stack->invalidations, inner_invalidations);
+  EXPECT_GT(outer_stack->invalidations, outer_invalidations);
+  EXPECT_EQ(inner_layouts_after, inner_layouts + 1);
+  EXPECT_TRUE(outer_still_valid);
+  EXPECT_TRUE(inner_invalid_again);
   EXPECT_FALSE(inner->is_layout_valid());
   EXPECT_FALSE(outer.is_layout_valid());
 }
@@ -422,23 +425,23 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
   //
   // Given
   View owner({0, 0, 100, 50}, "owner");
-  StackLayout* stack = Stack(owner);
+  StackLayout* stack = stack_of(owner);
   auto* nested = static_cast<StackLayout*>(
       stack->add_item(std::make_unique<StackLayout>()));
 
   // When
   View* view = nested->add_view(std::make_unique<View>("view"))->view();
   nested->set_explicit_max_size({50, 20});
-  nested->set_explicit_alignment(kLeftTop);
+  nested->set_explicit_alignment(left_top_alignment);
   owner.layout(false);
-  const gfx::Rect nestedFrame = nested->frame();
+  const gfx::Rect nested_frame = nested->frame();
   const int nested_layouts = nested->layouts;
   std::unique_ptr<layout::LayoutItem> removed = stack->remove_item(nested);
 
   // Then
   EXPECT_EQ(view->parent(), &owner);
   EXPECT_EQ(nested->owner(), nullptr);
-  EXPECT_EQ(nestedFrame, (gfx::Rect{0, 0, 50, 20}));
+  EXPECT_EQ(nested_frame, (gfx::Rect{0, 0, 50, 20}));
   EXPECT_EQ(view->frame(), (gfx::Rect{0, 0, 50, 20}));
   EXPECT_EQ(nested_layouts, 1);
   EXPECT_EQ(removed.get(), nested);

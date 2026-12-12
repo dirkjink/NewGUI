@@ -32,7 +32,7 @@
 namespace {
 
 using namespace ngui;
-using test::MoFile;
+using test::mo_file;
 
 constexpr const char* german_header =
     "Project-Id-Version: test\n"
@@ -62,8 +62,8 @@ TEST(CatalogTest, TranslationsComeFromTheMoFile) {
   // Given
   const std::vector<std::pair<std::string, std::string>> entries = {
       {"", german_header}, {"Open", "Öffnen"}, {"Menu\x04Open", "Öffnen…"}};
-  const auto little = catalog(MoFile(entries));
-  const auto big = catalog(MoFile(entries, true));
+  const auto little = catalog(mo_file(entries));
+  const auto big = catalog(mo_file(entries, true));
   const char* close = "Close";
 
   // When / Then
@@ -124,29 +124,29 @@ TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
   //
   // Given
   const auto polish =
-      catalog(MoFile({{"",
-                       "Language: pl\nPlural-Forms: nplurals=3; "
-                       "plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || "
-                       "n%100>=20) ? 1 : 2);\n"},
-                      {std::string("%d file\0%d files", 16),
-                       std::string("%d plik\0%d pliki\0%d plików", 27)}}));
+      catalog(mo_file({{"",
+                        "Language: pl\nPlural-Forms: nplurals=3; "
+                        "plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || "
+                        "n%100>=20) ? 1 : 2);\n"},
+                       {std::string("%d file\0%d files", 16),
+                        std::string("%d plik\0%d pliki\0%d plików", 27)}}));
   const auto arabic =
-      catalog(MoFile({{"",
-                       "Plural-Forms: nplurals=6; plural=n==0 ? 0 : "
-                       "n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : "
-                       "n%100>=11 ? 4 : 5;\n"},
-                      {std::string("x\0y", 3), std::string("0\0"
-                                                           "1\0"
-                                                           "2\0"
-                                                           "3\0"
-                                                           "4\0"
-                                                           "5",
-                                                           11)}}));
+      catalog(mo_file({{"",
+                        "Plural-Forms: nplurals=6; plural=n==0 ? 0 : "
+                        "n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : "
+                        "n%100>=11 ? 4 : 5;\n"},
+                       {std::string("x\0y", 3), std::string("0\0"
+                                                            "1\0"
+                                                            "2\0"
+                                                            "3\0"
+                                                            "4\0"
+                                                            "5",
+                                                            11)}}));
   const auto german =
-      catalog(MoFile({{"", "Language: de\n"},
-                      {std::string("%d file\0%d files", 16),
-                       std::string("%d Datei\0%d Dateien", 19)},
-                      {std::string("a\0b", 3), std::string("A", 1)}}));
+      catalog(mo_file({{"", "Language: de\n"},
+                       {std::string("%d file\0%d files", 16),
+                        std::string("%d Datei\0%d Dateien", 19)},
+                       {std::string("a\0b", 3), std::string("A", 1)}}));
 
   // When / Then
   EXPECT_STREQ(polish->get_plural_string("%d file", "%d files", 1), "%d plik");
@@ -192,7 +192,7 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
   // (and the reader has a fuzz target).
   //
   // Given
-  std::vector<std::byte> valid = MoFile({{"Open", "Öffnen"}});
+  std::vector<std::byte> valid = mo_file({{"Open", "Öffnen"}});
   std::vector<std::byte> magic = valid;
   magic[0] = std::byte{0};
   std::vector<std::byte> revision = valid;
@@ -268,12 +268,12 @@ TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory) {
     entries.emplace_back("k" + std::to_string(100 + i), "t");
   }
   entries.emplace_back("z", std::string(4096, 'x'));
-  std::vector<std::byte> aliased = MoFile(entries);
+  std::vector<std::byte> aliased = mo_file(entries);
   for (std::size_t i = 0; i < 64; i++) {
     share_translation(aliased, i, 64);
   }
   std::vector<std::byte> shared =
-      MoFile({{"Close", "Schließen"}, {"Open", "Öffnen"}});
+      mo_file({{"Close", "Schließen"}, {"Open", "Öffnen"}});
   share_translation(shared, 0, 1);
 
   // When
@@ -306,7 +306,7 @@ TEST(CatalogTest, SharedHeadersCannotMultiplyTheWork) {
   for (int i = 0; i < 64; i++) {
     entries.emplace_back("", "t");
   }
-  std::vector<std::byte> aliased = MoFile(entries);
+  std::vector<std::byte> aliased = mo_file(entries);
   for (std::size_t i = 1; i <= 64; i++) {
     share_translation(aliased, i, 0);
   }
@@ -370,11 +370,11 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   std::filesystem::create_directories(directory / "de" / "LC_MESSAGES");
   {
     const std::vector<std::byte> file =
-        MoFile({{"", german_header},
-                {"CatalogTest\x04Quit", "Beenden"},
-                {"Reset", "Zurücksetzen"},
-                {std::string("%d file\0%d files", 16),
-                 std::string("%d Datei\0%d Dateien", 19)}});
+        mo_file({{"", german_header},
+                 {"CatalogTest\x04Quit", "Beenden"},
+                 {"Reset", "Zurücksetzen"},
+                 {std::string("%d file\0%d files", 16),
+                  std::string("%d Datei\0%d Dateien", 19)}});
     std::ofstream out(directory / "de" / "LC_MESSAGES" / "demo.mo",
                       std::ios::binary);
     out.write(reinterpret_cast<const char*>(file.data()),

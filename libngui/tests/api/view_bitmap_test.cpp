@@ -34,7 +34,7 @@ using namespace std::chrono_literals;
 
 // The destinations of the images in the window's last frame, as the dump
 // writes them ("[x0 y0 x1 y1]").
-std::vector<std::string> ImageDestinations(const Window& window) {
+std::vector<std::string> image_destinations(const Window& window) {
   std::vector<std::string> destinations;
   if (window.display_list() == nullptr) {
     return destinations;
@@ -85,7 +85,7 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
     std::vector<std::string> found;
     (void)driver.window("Bitmap").find("back").run([&found](View& view) {
       view.window()->update_if_needed();
-      found = ImageDestinations(*view.window());
+      found = image_destinations(*view.window());
     });
     return found;
   };
@@ -159,13 +159,13 @@ TEST(ViewBitmapTest, ViewsTellAndAdoptTheirColors) {
 
   // When
   panel.set_view_color(look::ColorRole::panel_background);
-  const bool systemWithoutTint = panel.has_system_colors();
+  const bool system_without_tint = panel.has_system_colors();
   panel.set_view_color(look::ColorRole::panel_background, look::darken1_tint);
-  const bool systemWithTint = panel.has_system_colors();
+  const bool system_with_tint = panel.has_system_colors();
   plain.set_view_color(red);
   adopting.adopt_view_colors(&panel);
   float tint = 0;
-  const auto adoptedWhich = adopting.view_color_role(&tint);
+  const auto adopted_which = adopting.view_color_role(&tint);
   adopting.adopt_view_colors(&plain);
   adopting.adopt_view_colors(nullptr);
   fresh.scroll_to({5, 7});
@@ -173,9 +173,9 @@ TEST(ViewBitmapTest, ViewsTellAndAdoptTheirColors) {
   // Then
   EXPECT_TRUE(fresh.has_default_colors());
   EXPECT_FALSE(panel.has_default_colors());
-  EXPECT_TRUE(systemWithoutTint);
-  EXPECT_FALSE(systemWithTint);
-  EXPECT_EQ(adoptedWhich, look::ColorRole::panel_background);
+  EXPECT_TRUE(system_without_tint);
+  EXPECT_FALSE(system_with_tint);
+  EXPECT_EQ(adopted_which, look::ColorRole::panel_background);
   EXPECT_EQ(tint, look::darken1_tint);
   EXPECT_EQ(adopting.view_color(), red);
   EXPECT_FALSE(adopting.has_system_colors());

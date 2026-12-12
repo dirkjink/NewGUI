@@ -35,9 +35,9 @@ using namespace ngui::text;
 // fontTools (hhea/OS/2 and hmtx): Noto Sans has 1000 units per em, an
 // ascender of 1069 and a descender of 293; the advances are O 781, K 619,
 // A 639, V 600 and "…" 791 (bold: O 791, K 664; mono: 600 each).
-constexpr float kTolerance = 1e-3f;
+constexpr float tolerance = 1e-3f;
 
-std::unique_ptr<FontTextSystem> Bundled(float size = 12) {
+std::unique_ptr<FontTextSystem> bundled(float size = 12) {
   auto text = FontTextSystem::create_bundled(size);
   EXPECT_TRUE(text.has_value());
   return text.has_value() ? std::move(*text) : nullptr;
@@ -57,26 +57,26 @@ TEST(FontTextSystemTest, MetricsComeFromTheBundledFonts) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  const auto text = Bundled();
-  const auto large = Bundled(24);
+  const auto text = bundled();
+  const auto large = bundled(24);
 
   // When
   const text::FontHeight height = text->height(text::FontRole::plain);
 
   // Then
   EXPECT_EQ(text->font_size(text::FontRole::plain), 12);
-  EXPECT_NEAR(height.ascent, 12.828f, kTolerance);
-  EXPECT_NEAR(height.descent, 3.516f, kTolerance);
-  EXPECT_NEAR(height.leading, 0, kTolerance);
+  EXPECT_NEAR(height.ascent, 12.828f, tolerance);
+  EXPECT_NEAR(height.descent, 3.516f, tolerance);
+  EXPECT_NEAR(height.leading, 0, tolerance);
   EXPECT_NEAR(text->string_width("OK", text::FontRole::plain), 16.8f,
-              kTolerance);
+              tolerance);
   EXPECT_NEAR(text->string_width("OK", text::FontRole::bold), 17.46f,
-              kTolerance);
+              tolerance);
   EXPECT_NEAR(text->string_width("OK", text::FontRole::fixed), 14.4f,
-              kTolerance);
+              tolerance);
   EXPECT_NEAR(large->string_width("OK", text::FontRole::plain), 33.6f,
-              kTolerance);
-  EXPECT_NEAR(large->height(text::FontRole::plain).ascent, 25.656f, kTolerance);
+              tolerance);
+  EXPECT_NEAR(large->height(text::FontRole::plain).ascent, 25.656f, tolerance);
   EXPECT_EQ(text->string_width("", text::FontRole::plain), 0);
   EXPECT_EQ(FontTextSystem::create_bundled(0).error().code,
             ErrorCode::invalid_argument);
@@ -94,7 +94,7 @@ TEST(FontTextSystemTest, ShapingGivesGlyphsPositionsAndClusters) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  const auto text = Bundled();
+  const auto text = bundled();
 
   // When
   const text::ShapedText ok = text->shape("OK", text::FontRole::plain);
@@ -105,12 +105,12 @@ TEST(FontTextSystemTest, ShapingGivesGlyphsPositionsAndClusters) {
   // Then
   EXPECT_EQ(ok.glyphs, (std::vector<std::uint32_t>{50, 46}));
   ASSERT_EQ(ok.positions.size(), 2u);
-  EXPECT_NEAR(ok.positions[0].x, 0, kTolerance);
-  EXPECT_NEAR(ok.positions[1].x, 9.372f, kTolerance);
-  EXPECT_NEAR(ok.positions[1].y, 0, kTolerance);
+  EXPECT_NEAR(ok.positions[0].x, 0, tolerance);
+  EXPECT_NEAR(ok.positions[1].x, 9.372f, tolerance);
+  EXPECT_NEAR(ok.positions[1].y, 0, tolerance);
   EXPECT_EQ(ok.font, text->fonts()[0].id);
   EXPECT_EQ(ok.size_px, 12);
-  EXPECT_NEAR(ok.advance, 16.8f, kTolerance);
+  EXPECT_NEAR(ok.advance, 16.8f, tolerance);
   EXPECT_LT(av.advance, (639 + 600) * 0.012f - 0.01f);
   EXPECT_EQ(accent.clusters, (std::vector<std::uint32_t>{0, 1}));
   // gtest has no printer for char8_t strings; compared as a condition.
@@ -130,7 +130,7 @@ TEST(FontTextSystemTest, TruncationUsesTheCharactersAdvances) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  const auto text = Bundled();
+  const auto text = bundled();
 
   // When / Then
   EXPECT_EQ(text->truncate("OK OK OK", 20, text::TruncationMode::end,
@@ -157,7 +157,7 @@ TEST(FontTextSystemTest, ItIsSafeFromManyThreads) {
   // all with the one text system of the process.
   //
   // Given
-  const auto text = Bundled();
+  const auto text = bundled();
   const float expected =
       text->string_width("Hello, NewGUI", text::FontRole::plain);
   std::atomic<int> wrong = 0;
@@ -184,7 +184,7 @@ TEST(FontTextSystemTest, ItIsSafeFromManyThreads) {
 }
 
 // The offsets with \a kind in \a flags.
-std::vector<std::size_t> With(const std::vector<text::TextBoundaryFlags>& flags,
+std::vector<std::size_t> with(const std::vector<text::TextBoundaryFlags>& flags,
                               text::TextBoundary kind) {
   std::vector<std::size_t> offsets;
   for (std::size_t i = 0; i < flags.size(); i++) {
@@ -210,7 +210,7 @@ TEST(FontTextSystemTest, BoundariesFollowUnicode) {
   // lines break where Unicode allows (libunibreak, UAX #14 and #29).
   //
   // Given
-  const auto text = Bundled();
+  const auto text = bundled();
 
   // When
   const auto combining = text->boundaries("e\xCC\x81x");
@@ -224,19 +224,19 @@ TEST(FontTextSystemTest, BoundariesFollowUnicode) {
       "b");
 
   // Then
-  EXPECT_EQ(With(combining, text::TextBoundary::grapheme),
+  EXPECT_EQ(with(combining, text::TextBoundary::grapheme),
             (std::vector<std::size_t>{0, 3, 4}));
-  EXPECT_EQ(With(emoji, text::TextBoundary::grapheme),
+  EXPECT_EQ(with(emoji, text::TextBoundary::grapheme),
             (std::vector<std::size_t>{0, 11}));
-  EXPECT_EQ(With(ideographs, text::TextBoundary::line),
+  EXPECT_EQ(with(ideographs, text::TextBoundary::line),
             (std::vector<std::size_t>{3, 6}));
-  EXPECT_EQ(With(words, text::TextBoundary::word),
+  EXPECT_EQ(with(words, text::TextBoundary::word),
             (std::vector<std::size_t>{0, 5, 6, 7, 12, 13, 15}));
-  EXPECT_EQ(With(words, text::TextBoundary::line),
+  EXPECT_EQ(with(words, text::TextBoundary::line),
             (std::vector<std::size_t>{7, 13}));
-  EXPECT_EQ(With(words, text::TextBoundary::mandatory_line),
+  EXPECT_EQ(with(words, text::TextBoundary::mandatory_line),
             (std::vector<std::size_t>{13}));
-  EXPECT_EQ(With(malformed, text::TextBoundary::grapheme),
+  EXPECT_EQ(with(malformed, text::TextBoundary::grapheme),
             (std::vector<std::size_t>{0, 2, 3}));
 }
 
@@ -251,7 +251,7 @@ TEST(FontTextSystemTest, ALineBreakAfterABrokenLeadByteStillBreaks) {
   // text after it would get no segment, invisible and without carets.
   //
   // Given
-  const auto text = Bundled();
+  const auto text = bundled();
   const std::string_view broken = "\xC3\nfoo";
 
   // When
@@ -261,7 +261,7 @@ TEST(FontTextSystemTest, ALineBreakAfterABrokenLeadByteStillBreaks) {
       text::TextLayout(*text, "foo", text::FontRole::plain).line_at(0).width;
 
   // Then
-  EXPECT_EQ(With(boundaries, text::TextBoundary::mandatory_line),
+  EXPECT_EQ(with(boundaries, text::TextBoundary::mandatory_line),
             (std::vector<std::size_t>{2}));
   ASSERT_EQ(layout.count_lines(), 2);
   EXPECT_EQ(layout.line_at(1).start, 2u);
@@ -283,7 +283,7 @@ TEST(FontTextSystemTest, TextIsLaidOutWithTheShapedWidths) {
   // advances, so carets sit between the drawn glyphs.
   //
   // Given
-  const auto text = Bundled();
+  const auto text = bundled();
   const std::string_view sentence = "The quick brown fox jumps";
 
   // When
@@ -298,17 +298,18 @@ TEST(FontTextSystemTest, TextIsLaidOutWithTheShapedWidths) {
   for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     const text::TextLayout::Line& line = layout.line_at(i);
     EXPECT_TRUE(line.start == 0 || sentence[line.start - 1] == ' ') << i;
-    std::size_t visibleEnd = line.end;
-    while (visibleEnd > line.start && sentence[visibleEnd - 1] == ' ') {
-      visibleEnd--;
+    std::size_t visible_end = line.end;
+    while (visible_end > line.start && sentence[visible_end - 1] == ' ') {
+      visible_end--;
     }
-    EXPECT_LT(layout.point_at(visibleEnd).x - layout.point_at(line.start).x, 80)
+    EXPECT_LT(layout.point_at(visible_end).x - layout.point_at(line.start).x,
+              80)
         << i;
   }
   ASSERT_EQ(carets.size(), 3u);
   EXPECT_EQ(carets[0], 0);
-  EXPECT_NEAR(carets[1], av.positions[1].x, kTolerance);
-  EXPECT_NEAR(carets[2], av.advance, kTolerance);
+  EXPECT_NEAR(carets[1], av.positions[1].x, tolerance);
+  EXPECT_NEAR(carets[2], av.advance, tolerance);
 }
 
 TEST(FontTextSystemTest, FontsOfAnySizeAndTheirStyles) {
@@ -329,7 +330,7 @@ TEST(FontTextSystemTest, FontsOfAnySizeAndTheirStyles) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  const auto text = Bundled();
+  const auto text = bundled();
   text::TextSystem::set_default(text.get());
   text::Font font;
   ASSERT_TRUE(font.set_family_and_style("Noto Sans", "Bold").has_value());
@@ -389,7 +390,7 @@ TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  const auto text = Bundled();
+  const auto text = bundled();
   ASSERT_NE(text, nullptr);
   const text::ShapedText letters = text->shape("O ", text::FontRole::plain);
   ASSERT_EQ(letters.glyphs.size(), 2u);
@@ -464,9 +465,9 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation) {
   //
   // Given
   const test::ScopedLook be("be");
-  const auto text = Bundled();
+  const auto text = bundled();
   text::TextSystem::set_default(text.get());
-  const auto runFonts = [](const text::ShapedText& shaped) {
+  const auto run_fonts = [](const text::ShapedText& shaped) {
     std::vector<gfx::FontId> fonts;
     fonts.reserve(shaped.font_runs.size());
     for (const text::ShapedFontRun& run : shaped.font_runs) {
@@ -479,39 +480,39 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation) {
   const text::FontSpec plain = text->role_font(text::FontRole::plain);
   const text::FontSpec bold = text->role_font(text::FontRole::bold);
   const text::FontSpec fixed = text->role_font(text::FontRole::fixed);
-  std::string plainFamily;
-  std::string fixedFamily;
-  text::Font::plain().get_family_and_style(&plainFamily, nullptr);
-  text::Font::fixed().get_family_and_style(&fixedFamily, nullptr);
+  std::string plain_family;
+  std::string fixed_family;
+  text::Font::plain().get_family_and_style(&plain_family, nullptr);
+  text::Font::fixed().get_family_and_style(&fixed_family, nullptr);
   const std::optional<text::FontFamilyStyle> sans =
       text->style("Liberation Sans", "Regular");
   const std::vector<text::FontFile> files = text->fonts();
   const text::ShapedText sign = text->shape("a\u2031", text::FontRole::plain);
-  const text::ShapedText boldSign =
+  const text::ShapedText bold_sign =
       text->shape("a\u2031", text::FontRole::bold);
   const text::ShapedText line = text->shape("a\u2501", text::FontRole::plain);
-  text::FontSpec haikuPlain{};
+  text::FontSpec haiku_plain{};
   {
     const test::ScopedLook haiku("haiku");
-    haikuPlain = text->role_font(text::FontRole::plain);
+    haiku_plain = text->role_font(text::FontRole::plain);
   }
 
   // Then
   EXPECT_EQ(plain.font, 4u);
   EXPECT_EQ(bold.font, 5u);
   EXPECT_EQ(fixed.font, 6u);
-  EXPECT_EQ(plainFamily, "Liberation Sans");
-  EXPECT_EQ(fixedFamily, "Liberation Mono");
+  EXPECT_EQ(plain_family, "Liberation Sans");
+  EXPECT_EQ(fixed_family, "Liberation Mono");
   ASSERT_TRUE(sans.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
   EXPECT_EQ(sans->font, 4u);
   ASSERT_GE(files.size(), 6u);
   EXPECT_EQ(files[5].id, 6u);
-  EXPECT_EQ(runFonts(sign), (std::vector<gfx::FontId>{4, 1}));
-  EXPECT_EQ(runFonts(boldSign), (std::vector<gfx::FontId>{5, 2}));
-  EXPECT_EQ(runFonts(line), (std::vector<gfx::FontId>{4, 3}));
-  EXPECT_EQ(haikuPlain.font, 1u);
+  EXPECT_EQ(run_fonts(sign), (std::vector<gfx::FontId>{4, 1}));
+  EXPECT_EQ(run_fonts(bold_sign), (std::vector<gfx::FontId>{5, 2}));
+  EXPECT_EQ(run_fonts(line), (std::vector<gfx::FontId>{4, 3}));
+  EXPECT_EQ(haiku_plain.font, 1u);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -533,7 +534,7 @@ TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont) {
   //
   // Given
   const test::ScopedLook noto("haiku");
-  const auto text = Bundled(12);
+  const auto text = bundled(12);
   text::TextSystem::set_default(text.get());
   text::Font font = text::Font::plain();
   font.set_size(12);
@@ -555,40 +556,40 @@ TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  constexpr float kUnit = 0.012f;
-  const auto expectRect = [](const gfx::Rect& actual,
-                             const gfx::Rect& expected) {
-    EXPECT_NEAR(actual.x0, expected.x0, kTolerance);
-    EXPECT_NEAR(actual.y0, expected.y0, kTolerance);
-    EXPECT_NEAR(actual.x1, expected.x1, kTolerance);
-    EXPECT_NEAR(actual.y1, expected.y1, kTolerance);
+  constexpr float unit = 0.012f;
+  const auto expect_rect = [](const gfx::Rect& actual,
+                              const gfx::Rect& expected) {
+    EXPECT_NEAR(actual.x0, expected.x0, tolerance);
+    EXPECT_NEAR(actual.y0, expected.y0, tolerance);
+    EXPECT_NEAR(actual.x1, expected.x1, tolerance);
+    EXPECT_NEAR(actual.y1, expected.y1, tolerance);
   };
-  expectRect(box, {-621 * kUnit, -1067 * kUnit, 2800 * kUnit, 389 * kUnit});
+  expect_rect(box, {-621 * unit, -1067 * unit, 2800 * unit, 389 * unit});
   ASSERT_EQ(escapements.size(), 4u);
-  EXPECT_NEAR(escapements[0], 0.781f, kTolerance);
-  EXPECT_NEAR(escapements[1], 0.619f, kTolerance);
-  EXPECT_NEAR(escapements[2], 0.26f, kTolerance);
-  EXPECT_NEAR(escapements[3], 0.564f, kTolerance);
+  EXPECT_NEAR(escapements[0], 0.781f, tolerance);
+  EXPECT_NEAR(escapements[1], 0.619f, tolerance);
+  EXPECT_NEAR(escapements[2], 0.26f, tolerance);
+  EXPECT_NEAR(escapements[3], 0.564f, tolerance);
   ASSERT_EQ(spaced.size(), 4u);
-  EXPECT_NEAR(spaced[0], 0.881f, kTolerance);
-  EXPECT_NEAR(spaced[2], 0.46f, kTolerance);
+  EXPECT_NEAR(spaced[0], 0.881f, tolerance);
+  EXPECT_NEAR(spaced[2], 0.46f, tolerance);
   ASSERT_EQ(edges.size(), 3u);
-  EXPECT_NEAR(edges[0].left, 0.061f, kTolerance);
-  EXPECT_NEAR(edges[0].right, -0.061f, kTolerance);
-  EXPECT_NEAR(edges[1].left, 0.097f, kTolerance);
-  EXPECT_NEAR(edges[1].right, 0, kTolerance);
+  EXPECT_NEAR(edges[0].left, 0.061f, tolerance);
+  EXPECT_NEAR(edges[0].right, -0.061f, tolerance);
+  EXPECT_NEAR(edges[1].left, 0.097f, tolerance);
+  EXPECT_NEAR(edges[1].right, 0, tolerance);
   EXPECT_EQ(edges[2], (text::EdgeInfo{0, 0}));
   ASSERT_EQ(glyphs.size(), 2u);
-  const gfx::Rect o = {61 * kUnit, -725 * kUnit, 720 * kUnit, 10 * kUnit};
-  expectRect(glyphs[0], o);
-  expectRect(glyphs[1], {97 * kUnit, -714 * kUnit, 619 * kUnit, 0});
+  const gfx::Rect o = {61 * unit, -725 * unit, 720 * unit, 10 * unit};
+  expect_rect(glyphs[0], o);
+  expect_rect(glyphs[1], {97 * unit, -714 * unit, 619 * unit, 0});
   ASSERT_EQ(string.size(), 2u);
-  expectRect(string[1],
-             {(781 + 97) * kUnit, -714 * kUnit, (781 + 619) * kUnit, 0});
+  expect_rect(string[1],
+              {(781 + 97) * unit, -714 * unit, (781 + 619) * unit, 0});
   ASSERT_EQ(whole.size(), 1u);
-  expectRect(whole[0], {o.x0, o.y0, (781 + 619) * kUnit, o.y1});
+  expect_rect(whole[0], {o.x0, o.y0, (781 + 619) * unit, o.y1});
   ASSERT_EQ(shapes.size(), 1u);
-  expectRect(shapes[0]->bounds(), o);
+  expect_rect(shapes[0]->bounds(), o);
   EXPECT_EQ(has, (std::vector<bool>{true, false}));
   EXPECT_EQ(has_here, (std::vector<bool>{true, false}));
 }
@@ -608,18 +609,18 @@ TEST(FontTextSystemTest, SpacingAndFalseBoldFollowTheFont) {
   //
   // Given
   const test::ScopedLook noto("haiku");
-  const auto text = Bundled(12);
+  const auto text = bundled(12);
   text::TextSystem::set_default(text.get());
   text::Font font = text::Font::plain();
   font.set_size(12);
-  const auto widthIn = [&font](text::FontSpacing spacing,
-                               std::string_view string) {
+  const auto width_in = [&font](text::FontSpacing spacing,
+                                std::string_view string) {
     text::Font spaced = font;
     spaced.set_spacing(spacing);
     return spaced.string_width(string);
   };
-  const auto glyphsIn = [&font, &text](text::FontSpacing spacing,
-                                       std::string_view string) {
+  const auto glyphs_in = [&font, &text](text::FontSpacing spacing,
+                                        std::string_view string) {
     text::Font spaced = font;
     spaced.set_spacing(spacing);
     return text->shape(string, spaced.spec()).glyphs.size();
@@ -630,12 +631,12 @@ TEST(FontTextSystemTest, SpacingAndFalseBoldFollowTheFont) {
   bold.set_false_bold_width(0.75f);
 
   // When
-  const float character = widthIn(text::FontSpacing::character, "AV");
-  const float string = widthIn(text::FontSpacing::string, "AV");
-  const float whole = widthIn(text::FontSpacing::bitmap, "AV");
-  const float fixed = widthIn(text::FontSpacing::fixed, "AV");
-  const std::size_t ligature = glyphsIn(text::FontSpacing::string, "fi");
-  const std::size_t apart = glyphsIn(text::FontSpacing::character, "fi");
+  const float character = width_in(text::FontSpacing::character, "AV");
+  const float string = width_in(text::FontSpacing::string, "AV");
+  const float whole = width_in(text::FontSpacing::bitmap, "AV");
+  const float fixed = width_in(text::FontSpacing::fixed, "AV");
+  const std::size_t ligature = glyphs_in(text::FontSpacing::string, "fi");
+  const std::size_t apart = glyphs_in(text::FontSpacing::character, "fi");
   const std::vector<float> escapements = bitmap.get_escapements("AV");
   const text::ShapedText shaped = text->shape("AV", bold.spec());
   gfx::Canvas canvas({0, 0, 50, 20});
@@ -645,17 +646,17 @@ TEST(FontTextSystemTest, SpacingAndFalseBoldFollowTheFont) {
 
   // Then
   EXPECT_EQ(font.spacing(), text::FontSpacing::string);
-  EXPECT_NEAR(character, 14.868f, kTolerance);
+  EXPECT_NEAR(character, 14.868f, tolerance);
   EXPECT_LT(string, character - 0.1f);
   EXPECT_EQ(whole, 15);
   EXPECT_EQ(fixed, 15);
   EXPECT_EQ(apart, 2u);
   EXPECT_LE(ligature, apart);
   ASSERT_EQ(escapements.size(), 2u);
-  EXPECT_NEAR(escapements[0], 8.0f / 12, kTolerance);
-  EXPECT_NEAR(escapements[1], 7.0f / 12, kTolerance);
+  EXPECT_NEAR(escapements[0], 8.0f / 12, tolerance);
+  EXPECT_NEAR(escapements[1], 7.0f / 12, tolerance);
   EXPECT_EQ(shaped.false_bold_width, 0.75f);
-  EXPECT_NEAR(shaped.advance, string, kTolerance);
+  EXPECT_NEAR(shaped.advance, string, tolerance);
   ASSERT_EQ(list->op_count(), 1u);
   EXPECT_EQ((*list->ops().begin()).false_bold_width(), 0.75f);
   EXPECT_FALSE(font == bitmap);

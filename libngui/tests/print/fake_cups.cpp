@@ -31,14 +31,14 @@ struct Dest {
   Option* options;
 };
 
-std::string sLastError;
-std::string sPrinter;
-std::string sTitle;
-std::string sCopies;
-std::string sFormat;
-std::string sDocument;
+std::string last_error;
+std::string job_printer;
+std::string job_title;
+std::string job_copies;
+std::string job_format;
+std::string job_document;
 
-char* Copy(const char* text) {
+char* copy(const char* text) {
   if (text == nullptr) {
     return nullptr;
   }
@@ -56,7 +56,7 @@ int cupsAddOption(const char* name, const char* value, int count,
                   Option** options) {
   auto* grown = static_cast<Option*>(std::realloc(
       *options, sizeof(Option) * static_cast<std::size_t>(count + 1)));
-  grown[count] = {Copy(name), Copy(value)};
+  grown[count] = {copy(name), copy(value)};
   *options = grown;
   return count + 1;
 }
@@ -80,12 +80,12 @@ const char* cupsGetOption(const char* name, int count, Option* options) {
 
 int cupsGetDests(Dest** dests) {
   auto* list = static_cast<Dest*>(std::calloc(4, sizeof(Dest)));
-  list[0] = {Copy("Office"), nullptr, 1, 0, nullptr};
+  list[0] = {copy("Office"), nullptr, 1, 0, nullptr};
   list[0].num_options =
       cupsAddOption("printer-info", "Office printer", 0, &list[0].options);
-  list[1] = {Copy("Lab"), nullptr, 0, 0, nullptr};
-  list[2] = {Copy("Lab"), Copy("duplex"), 0, 0, nullptr};
-  list[3] = {Copy("Broken"), nullptr, 0, 0, nullptr};
+  list[1] = {copy("Lab"), nullptr, 0, 0, nullptr};
+  list[2] = {copy("Lab"), copy("duplex"), 0, 0, nullptr};
+  list[3] = {copy("Broken"), nullptr, 0, 0, nullptr};
   *dests = list;
   return 4;
 }
@@ -102,46 +102,46 @@ void cupsFreeDests(int count, Dest* dests) {
 int cupsCreateJob(void* /* http*/, const char* name, const char* title,
                   int count, Option* options) {
   if (std::strcmp(name, "Broken") == 0) {
-    sLastError = "the printer is broken";
+    last_error = "the printer is broken";
     return 0;
   }
-  sPrinter = name;
-  sTitle = title;
+  job_printer = name;
+  job_title = title;
   const char* copies = cupsGetOption("copies", count, options);
-  sCopies = copies != nullptr ? copies : "";
-  sDocument.clear();
+  job_copies = copies != nullptr ? copies : "";
+  job_document.clear();
   return 7;
 }
 
 int cupsStartDocument(void* /* http*/, const char* /* name*/, int job,
                       const char* /* document*/, const char* format,
                       int /* last*/) {
-  sFormat = format;
+  job_format = format;
   return job == 7 ? 100 : 400;
 }
 
 int cupsWriteRequestData(void* /* http*/, const char* buffer,
                          std::size_t length) {
-  sDocument.append(buffer, length);
+  job_document.append(buffer, length);
   return 100;
 }
 
 int cupsFinishDocument(void* /* http*/, const char* /* name*/) {
   const char* directory = std::getenv("FAKE_CUPS_DIR");
   if (directory == nullptr) {
-    sLastError = "FAKE_CUPS_DIR is not set";
+    last_error = "FAKE_CUPS_DIR is not set";
     return 0x0500;
   }
   std::ofstream(std::string(directory) + "/job.pdf", std::ios::binary)
-      << sDocument;
+      << job_document;
   std::ofstream(std::string(directory) + "/job.txt")
-      << "printer=" << sPrinter << "\ntitle=" << sTitle
-      << "\nformat=" << sFormat << "\ncopies=" << sCopies << "\n";
+      << "printer=" << job_printer << "\ntitle=" << job_title
+      << "\nformat=" << job_format << "\ncopies=" << job_copies << "\n";
   return 0;
 }
 
 int cupsCancelJob(const char* /* name*/, int /* job*/) { return 1; }
 
-const char* cupsLastErrorString() { return sLastError.c_str(); }
+const char* cupsLastErrorString() { return last_error.c_str(); }
 
 }  // extern "C"

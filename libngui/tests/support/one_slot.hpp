@@ -19,29 +19,29 @@ namespace ngui::test {
 template <typename Tag>
 class OneSlot {
  public:
-  static constexpr std::size_t kSize = 1024;
+  static constexpr std::size_t slot_size = 1024;
 
-  static void* Allocate(std::size_t size) {
-    if (!sUsed && size <= kSize) {
-      sUsed = true;
-      return sSlot;
+  static void* allocate(std::size_t size) {
+    if (!slot_used && size <= slot_size) {
+      slot_used = true;
+      return slot;
     }
     return ::operator new(size);
   }
 
-  static void Free(void* object) {
-    if (object == static_cast<void*>(sSlot)) {
-      sUsed = false;
+  static void free(void* object) {
+    if (object == static_cast<void*>(slot)) {
+      slot_used = false;
     } else {
       ::operator delete(object);
     }
   }
 
-  static bool Used() { return sUsed; }
+  static bool used() { return slot_used; }
 
  private:
-  alignas(std::max_align_t) static inline std::byte sSlot[kSize];
-  static inline bool sUsed = false;
+  alignas(std::max_align_t) static inline std::byte slot[slot_size];
+  static inline bool slot_used = false;
 };
 
 }  // namespace ngui::test

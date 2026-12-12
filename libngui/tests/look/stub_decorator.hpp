@@ -10,7 +10,7 @@
 // minimize and zoom buttons at its left (16 × 16 at x = 4, 24 and 44, as a
 // macOS window has them). It records every state_changed() and draws the
 // title bar gray, the button under the mouse red; the hover it drew last is
-// kept for the tests of windows (LastDrawnHover()).
+// kept for the tests of windows (last_drawn_hover()).
 
 #include <atomic>
 #include <memory>
@@ -29,25 +29,25 @@ class StubDecorator : public look::WindowDecorator {
   explicit StubDecorator(const text::TextSystem& text)
       : look::WindowDecorator(text) {}
 
-  static constexpr float kTitleBarHeight = 24;
+  static constexpr float title_bar_height = 24;
 
   // Every change state_changed() was told of, in order
-  const std::vector<Change>& Changes() const { return fChanges; }
+  const std::vector<Change>& changes() const { return changes_; }
 
   // The hover of the last frame any StubDecorator drew (on a window's
   // thread; read it once the window is idle)
-  static std::atomic<Region>& LastDrawnHover() {
+  static std::atomic<Region>& last_drawn_hover() {
     static std::atomic<Region> hover = Region::none;
     return hover;
   }
 
   gfx::Rect bounds() const override {
     const gfx::Size size = content_size();
-    return {0, _HasTitleBar() ? -kTitleBarHeight : 0, size.w, size.h};
+    return {0, has_title_bar() ? -title_bar_height : 0, size.w, size.h};
   }
 
   std::vector<gfx::Rect> footprint() const override {
-    if (!_HasTitleBar()) {
+    if (!has_title_bar()) {
       return {};
     }
     return {title_bar_rect()};
@@ -67,7 +67,7 @@ class StubDecorator : public look::WindowDecorator {
   }
 
   gfx::Rect button_rect(Region button) const override {
-    if (!_HasTitleBar()) {
+    if (!has_title_bar()) {
       return {0, 0, 0, 0};
     }
     float x = 0;
@@ -94,15 +94,15 @@ class StubDecorator : public look::WindowDecorator {
   }
 
   gfx::Rect title_bar_rect() const override {
-    if (!_HasTitleBar()) {
+    if (!has_title_bar()) {
       return {0, 0, 0, 0};
     }
-    return {0, -kTitleBarHeight, content_size().w, 0};
+    return {0, -title_bar_height, content_size().w, 0};
   }
 
   void draw(look::DrawContext& context) override {
-    LastDrawnHover() = hover();
-    if (!_HasTitleBar()) {
+    last_drawn_hover() = hover();
+    if (!has_title_bar()) {
       return;
     }
     context.canvas.fill_rect(title_bar_rect(),
@@ -113,16 +113,16 @@ class StubDecorator : public look::WindowDecorator {
   }
 
  protected:
-  void state_changed(Change change) override { fChanges.push_back(change); }
+  void state_changed(Change change) override { changes_.push_back(change); }
 
  private:
-  bool _HasTitleBar() const {
+  bool has_title_bar() const {
     return window_look() != WindowLook::no_border &&
            window_look() != WindowLook::bordered &&
            window_look() != WindowLook::modal;
   }
 
-  std::vector<Change> fChanges;
+  std::vector<Change> changes_;
 };
 
 // The StubLook with the id "stub-frame" and the StubDecorator as its frame.

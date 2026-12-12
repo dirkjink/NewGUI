@@ -38,8 +38,8 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // The HWND of SDL's window titled \a title, nullptr if there is none yet.
-HWND HandleOf(RunningApp& app, const char* title) {
-  return app.OnMain([title] {
+HWND handle_of(RunningApp& app, const char* title) {
+  return app.on_main([title] {
     HWND found = nullptr;
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
@@ -57,7 +57,7 @@ HWND HandleOf(RunningApp& app, const char* title) {
 }
 
 // Whether \a lower comes after \a upper in the Z order (behind it).
-bool IsBehind(HWND lower, HWND upper) {
+bool is_behind(HWND lower, HWND upper) {
   for (HWND next = GetWindow(upper, GW_HWNDNEXT); next != nullptr;
        next = GetWindow(next, GW_HWNDNEXT)) {
     if (next == lower) {
@@ -79,52 +79,52 @@ TEST(WinStackingTest, WindowsGoBehindOthers) {
   // Given
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "windows");
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     GTEST_SKIP() << "no Win32 video";
   }
-  auto ownedOne =
+  auto owned_one =
       std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
-  ownedOne->show();
-  const Messenger one = *Looper::run(std::move(ownedOne));
-  auto ownedTwo =
+  owned_one->show();
+  const Messenger one = *Looper::run(std::move(owned_one));
+  auto owned_two =
       std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
-  ownedTwo->show();
-  const Messenger two = *Looper::run(std::move(ownedTwo));
-  HWND oneHandle = nullptr;
-  HWND twoHandle = nullptr;
+  owned_two->show();
+  const Messenger two = *Looper::run(std::move(owned_two));
+  HWND one_handle = nullptr;
+  HWND two_handle = nullptr;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while ((oneHandle == nullptr || twoHandle == nullptr) &&
+  while ((one_handle == nullptr || two_handle == nullptr) &&
          std::chrono::steady_clock::now() < deadline) {
-    oneHandle = HandleOf(app, "One");
-    twoHandle = HandleOf(app, "Two");
+    one_handle = handle_of(app, "One");
+    two_handle = handle_of(app, "Two");
     std::this_thread::sleep_for(20ms);
   }
-  const auto waitUntilBehind = [](HWND lower, HWND upper) {
+  const auto wait_until_behind = [](HWND lower, HWND upper) {
     const auto until = std::chrono::steady_clock::now() + 5s;
-    while (!IsBehind(lower, upper) &&
+    while (!is_behind(lower, upper) &&
            std::chrono::steady_clock::now() < until) {
       std::this_thread::sleep_for(20ms);
     }
-    return IsBehind(lower, upper);
+    return is_behind(lower, upper);
   };
 
   // When
-  const bool twoSent = AskSendBehind(two, one);
-  const bool twoBehind = waitUntilBehind(twoHandle, oneHandle);
-  const bool oneSent = AskSendBehind(one, Messenger());
-  const bool oneBehind = waitUntilBehind(oneHandle, twoHandle);
+  const bool two_sent = ask_send_behind(two, one);
+  const bool two_behind = wait_until_behind(two_handle, one_handle);
+  const bool one_sent = ask_send_behind(one, Messenger());
+  const bool one_behind = wait_until_behind(one_handle, two_handle);
   (void)one.send_message(msg_quit_requested);
   (void)one.wait_for_looper_quit(5s);
   (void)two.send_message(msg_quit_requested);
   (void)two.wait_for_looper_quit(5s);
 
   // Then
-  ASSERT_NE(oneHandle, nullptr);
-  ASSERT_NE(twoHandle, nullptr);
-  EXPECT_TRUE(twoSent);
-  EXPECT_TRUE(twoBehind);
-  EXPECT_TRUE(oneSent);
-  EXPECT_TRUE(oneBehind);
+  ASSERT_NE(one_handle, nullptr);
+  ASSERT_NE(two_handle, nullptr);
+  EXPECT_TRUE(two_sent);
+  EXPECT_TRUE(two_behind);
+  EXPECT_TRUE(one_sent);
+  EXPECT_TRUE(one_behind);
 }
 
 }  // namespace

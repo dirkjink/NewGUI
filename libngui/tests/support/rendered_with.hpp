@@ -39,9 +39,9 @@ inline void PrintTo(const Rgba& c, std::ostream* out) {
   *out << "(" << c.r << " " << c.g << " " << c.b << " " << c.a << ")";
 }
 
-inline constexpr Rgba kWhite = {255, 255, 255, 255};
-inline constexpr Rgba kRed = {255, 0, 0, 255};
-inline constexpr Rgba kBlue = {0, 0, 255, 255};
+inline constexpr Rgba opaque_white = {255, 255, 255, 255};
+inline constexpr Rgba opaque_red = {255, 0, 0, 255};
+inline constexpr Rgba opaque_blue = {0, 0, 255, 255};
 
 // Renders a list with a fresh \a BackendT into a new offscreen surface on
 // white and keeps it for reading pixels; \a fonts are added to the backend
@@ -53,7 +53,7 @@ class RenderedWith {
                Point offset = {0, 0},
                std::span<const text::FontFile> fonts = {});
 
-  Rgba At(int x, int y) const;
+  Rgba at(int x, int y) const;
 
  private:
   BackendT backend_;
@@ -74,7 +74,7 @@ RenderedWith<BackendT>::RenderedWith(const DisplayListRef& list, Size device,
 }
 
 template <typename BackendT>
-Rgba RenderedWith<BackendT>::At(int x, int y) const {
+Rgba RenderedWith<BackendT>::at(int x, int y) const {
   const gfx::extension::CpuPixels pixels = *surface_->pixels();
   const std::byte* p = pixels.bytes.data() +
                        static_cast<std::size_t>(y) * pixels.stride +
@@ -85,7 +85,7 @@ Rgba RenderedWith<BackendT>::At(int x, int y) const {
              : Rgba{byte(0), byte(1), byte(2), byte(3)};
 }
 
-inline bool Near(const Rgba& actual, const Rgba& expected, int tolerance) {
+inline bool near(const Rgba& actual, const Rgba& expected, int tolerance) {
   return std::abs(actual.r - expected.r) <= tolerance &&
          std::abs(actual.g - expected.g) <= tolerance &&
          std::abs(actual.b - expected.b) <= tolerance &&

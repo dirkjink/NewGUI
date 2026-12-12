@@ -44,7 +44,7 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kOpened = 0x6f70656e;  // 'open'
+constexpr std::uint32_t msg_opened = 0x6f70656e;  // 'open'
 
 // One Notify call as the server got it.
 struct Call {
@@ -55,15 +55,15 @@ struct Call {
   std::vector<std::string> actions;
   int urgency = -1;
   int value = -1;
-  std::int32_t imageWidth = 0;
-  std::int32_t imageHeight = 0;
-  std::int32_t imageStride = 0;
-  std::vector<std::uint8_t> imageBytes;
+  std::int32_t image_width = 0;
+  std::int32_t image_height = 0;
+  std::int32_t image_stride = 0;
+  std::vector<std::uint8_t> image_bytes;
   std::int32_t timeout = 0;
-  std::string desktopEntry;
+  std::string desktop_entry;
 };
 
-std::string StringOf(DBusMessageIter* iter) {
+std::string string_of(DBusMessageIter* iter) {
   const char* value = nullptr;
   dbus_message_iter_get_basic(iter, &value);
   return value != nullptr ? value : "";
@@ -76,45 +76,45 @@ class Server {
   Server() {
     DBusError error;
     dbus_error_init(&error);
-    fConnection = dbus_bus_get_private(DBUS_BUS_SESSION, &error);
+    connection_ = dbus_bus_get_private(DBUS_BUS_SESSION, &error);
     dbus_error_free(&error);
-    if (fConnection == nullptr) {
+    if (connection_ == nullptr) {
       return;
     }
-    dbus_connection_set_exit_on_disconnect(fConnection, FALSE);
-    fOwner = dbus_bus_request_name(fConnection, "org.freedesktop.Notifications",
+    dbus_connection_set_exit_on_disconnect(connection_, FALSE);
+    owner_ = dbus_bus_request_name(connection_, "org.freedesktop.Notifications",
                                    DBUS_NAME_FLAG_DO_NOT_QUEUE, &error) ==
              DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER;
     dbus_error_free(&error);
   }
 
   ~Server() {
-    if (fConnection != nullptr) {
-      dbus_connection_close(fConnection);
-      dbus_connection_unref(fConnection);
+    if (connection_ != nullptr) {
+      dbus_connection_close(connection_);
+      dbus_connection_unref(connection_);
     }
   }
 
-  bool IsOwner() const { return fOwner; }
+  bool is_owner() const { return owner_; }
 
   // Answers the calls that came, for up to \a time, until there are
   // \a count of them.
-  void Serve(std::size_t count, std::chrono::milliseconds time) {
+  void serve(std::size_t count, std::chrono::milliseconds time) {
     const auto end = std::chrono::steady_clock::now() + time;
     while (calls.size() < count && std::chrono::steady_clock::now() < end) {
-      (void)dbus_connection_read_write(fConnection, 20);
-      while (DBusMessage* message = dbus_connection_pop_message(fConnection)) {
+      (void)dbus_connection_read_write(connection_, 20);
+      while (DBusMessage* message = dbus_connection_pop_message(connection_)) {
         if (dbus_message_is_method_call(
                 message, "org.freedesktop.Notifications", "Notify")) {
-          calls.push_back(Parse(message));
+          calls.push_back(parse(message));
           const dbus_uint32_t id =
-              calls.back().replaces != 0 ? calls.back().replaces : ++fLastId;
+              calls.back().replaces != 0 ? calls.back().replaces : ++last_id_;
           DBusMessage* reply = dbus_message_new_method_return(message);
           (void)dbus_message_append_args(reply, DBUS_TYPE_UINT32, &id,
                                          DBUS_TYPE_INVALID);
-          (void)dbus_connection_send(fConnection, reply, nullptr);
+          (void)dbus_connection_send(connection_, reply, nullptr);
           dbus_message_unref(reply);
-          dbus_connection_flush(fConnection);
+          dbus_connection_flush(connection_);
         }
         dbus_message_unref(message);
       }
@@ -122,7 +122,7 @@ class Server {
   }
 
   // The user clicks the notification \a id.
-  void Click(dbus_uint32_t id) {
+  void click(dbus_uint32_t id) {
     DBusMessage* signal = dbus_message_new_signal(
         "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
         "ActionInvoked");
@@ -130,16 +130,16 @@ class Server {
     (void)dbus_message_append_args(signal, DBUS_TYPE_UINT32, &id,
                                    DBUS_TYPE_STRING, &action,
                                    DBUS_TYPE_INVALID);
-    (void)dbus_connection_send(fConnection, signal, nullptr);
+    (void)dbus_connection_send(connection_, signal, nullptr);
     dbus_message_unref(signal);
-    dbus_connection_flush(fConnection);
+    dbus_connection_flush(connection_);
   }
 
   std::vector<Call> calls;
 
  private:
-  static void ParseHint(DBusMessageIter* entry, Call& call) {
-    const std::string name = StringOf(entry);
+  static void parse_hint(DBusMessageIter* entry, Call& call) {
+    const std::string name = string_of(entry);
     (void)dbus_message_iter_next(entry);
     DBusMessageIter variant;
     dbus_message_iter_recurse(entry, &variant);
@@ -150,7 +150,7 @@ class Server {
       call.urgency = urgency;
     } else if (name == "desktop-entry" &&
                dbus_message_iter_get_arg_type(&variant) == DBUS_TYPE_STRING) {
-      call.desktopEntry = StringOf(&variant);
+      call.desktop_entry = string_of(&variant);
     } else if (name == "value" &&
                dbus_message_iter_get_arg_type(&variant) == DBUS_TYPE_INT32) {
       dbus_int32_t value = 0;
@@ -165,9 +165,9 @@ class Server {
         dbus_message_iter_get_basic(&image, &value);
         (void)dbus_message_iter_next(&image);
       }
-      call.imageWidth = ints[0];
-      call.imageHeight = ints[1];
-      call.imageStride = ints[2];
+      call.image_width = ints[0];
+      call.image_height = ints[1];
+      call.image_stride = ints[2];
       // has_alpha, bits_per_sample, channels
       for (int skip = 0; skip < 3; skip++) {
         (void)dbus_message_iter_next(&image);
@@ -177,27 +177,27 @@ class Server {
       const unsigned char* data = nullptr;
       int length = 0;
       dbus_message_iter_get_fixed_array(&bytes, &data, &length);
-      call.imageBytes.assign(data, data + length);
+      call.image_bytes.assign(data, data + length);
     }
   }
 
-  static Call Parse(DBusMessage* message) {
+  static Call parse(DBusMessage* message) {
     Call call;
     DBusMessageIter args;
     (void)dbus_message_iter_init(message, &args);
-    call.application = StringOf(&args);
+    call.application = string_of(&args);
     (void)dbus_message_iter_next(&args);
     dbus_message_iter_get_basic(&args, &call.replaces);
     (void)dbus_message_iter_next(&args);
     (void)dbus_message_iter_next(&args);  // app_icon
-    call.summary = StringOf(&args);
+    call.summary = string_of(&args);
     (void)dbus_message_iter_next(&args);
-    call.body = StringOf(&args);
+    call.body = string_of(&args);
     (void)dbus_message_iter_next(&args);
     DBusMessageIter actions;
     dbus_message_iter_recurse(&args, &actions);
     while (dbus_message_iter_get_arg_type(&actions) == DBUS_TYPE_STRING) {
-      call.actions.push_back(StringOf(&actions));
+      call.actions.push_back(string_of(&actions));
       (void)dbus_message_iter_next(&actions);
     }
     (void)dbus_message_iter_next(&args);
@@ -206,7 +206,7 @@ class Server {
     while (dbus_message_iter_get_arg_type(&hints) == DBUS_TYPE_DICT_ENTRY) {
       DBusMessageIter entry;
       dbus_message_iter_recurse(&hints, &entry);
-      ParseHint(&entry, call);
+      parse_hint(&entry, call);
       (void)dbus_message_iter_next(&hints);
     }
     (void)dbus_message_iter_next(&args);
@@ -214,22 +214,22 @@ class Server {
     return call;
   }
 
-  DBusConnection* fConnection = nullptr;
-  bool fOwner = false;
-  dbus_uint32_t fLastId = 0;
+  DBusConnection* connection_ = nullptr;
+  bool owner_ = false;
+  dbus_uint32_t last_id_ = 0;
 };
 
 // A session bus of the test's own: dbus-daemon listening on \a path, until
 // it is destroyed; it starts no services of the desktop.
 class Daemon {
  public:
-  explicit Daemon(const std::string& path) : fAddress("unix:path=" + path) {
+  explicit Daemon(const std::string& path) : address_("unix:path=" + path) {
     // a socket left by an earlier one
     (void)unlink(path.c_str());
     const std::string config = path + ".conf";
     {
       std::ofstream file(config);
-      file << "<busconfig><type>session</type><listen>" << fAddress
+      file << "<busconfig><type>session</type><listen>" << address_
            << "</listen><auth>EXTERNAL</auth><policy context=\"default\">"
               "<allow send_destination=\"*\" eavesdrop=\"true\"/>"
               "<allow eavesdrop=\"true\"/><allow "
@@ -242,27 +242,27 @@ class Daemon {
       argv.push_back(argument.data());
     }
     argv.push_back(nullptr);
-    if (posix_spawnp(&fProcess, "dbus-daemon", nullptr, nullptr, argv.data(),
+    if (posix_spawnp(&process_, "dbus-daemon", nullptr, nullptr, argv.data(),
                      environ) != 0) {
-      fProcess = 0;
+      process_ = 0;
     }
   }
 
   ~Daemon() {
-    if (fProcess > 0) {
-      (void)kill(fProcess, SIGTERM);
-      (void)waitpid(fProcess, nullptr, 0);
+    if (process_ > 0) {
+      (void)kill(process_, SIGTERM);
+      (void)waitpid(process_, nullptr, 0);
     }
   }
 
   // Whether it takes connections; false after 5 s.
-  bool WaitUntilReady() const {
+  bool wait_until_ready() const {
     const auto end = std::chrono::steady_clock::now() + 5s;
-    while (fProcess > 0 && std::chrono::steady_clock::now() < end) {
+    while (process_ > 0 && std::chrono::steady_clock::now() < end) {
       DBusError error;
       dbus_error_init(&error);
       DBusConnection* connection =
-          dbus_connection_open_private(fAddress.c_str(), &error);
+          dbus_connection_open_private(address_.c_str(), &error);
       dbus_error_free(&error);
       if (connection != nullptr) {
         dbus_connection_close(connection);
@@ -274,10 +274,10 @@ class Daemon {
     return false;
   }
 
-  const std::string& Address() const { return fAddress; }
+  const std::string& address() const { return address_; }
 
   // Whether \a name is a program in PATH.
-  static bool Available(std::string_view name = "dbus-daemon") {
+  static bool available(std::string_view name = "dbus-daemon") {
     const char* path = std::getenv("PATH");
     std::string_view rest = path != nullptr ? path : "";
     while (!rest.empty()) {
@@ -294,12 +294,12 @@ class Daemon {
   }
 
  private:
-  std::string fAddress;
-  pid_t fProcess = 0;
+  std::string address_;
+  pid_t process_ = 0;
 };
 
 // What went wrong, on stderr, and \a code.
-int Failed(int code, const std::string& what) {
+int failed(int code, const std::string& what) {
   (void)std::fprintf(stderr, "%s\n", what.c_str());
   return code;
 }
@@ -308,34 +308,34 @@ int Failed(int code, const std::string& what) {
 // before, one while the bus is gone, one after it came back; 0 if all went
 // as they should, else what went wrong on stderr. In a process of its own,
 // since libdbus reads the address of the session bus once a process.
-int RestartedBus() {
+int restarted_bus() {
   char directory[] = "/tmp/ngui-dbus-XXXXXX";
   if (mkdtemp(directory) == nullptr) {
-    return Failed(1, "no temporary directory");
+    return failed(1, "no temporary directory");
   }
   const std::string path = std::string(directory) + "/bus";
   auto daemon = std::make_unique<Daemon>(path);
-  if (!daemon->WaitUntilReady()) {
-    return Failed(2, "dbus-daemon did not start");
+  if (!daemon->wait_until_ready()) {
+    return failed(2, "dbus-daemon did not start");
   }
-  (void)setenv("DBUS_SESSION_BUS_ADDRESS", daemon->Address().c_str(), 1);
+  (void)setenv("DBUS_SESSION_BUS_ADDRESS", daemon->address().c_str(), 1);
   auto server = std::make_unique<Server>();
-  if (!server->IsOwner()) {
-    return Failed(3, "the test's server does not own the name");
+  if (!server->is_owner()) {
+    return failed(3, "the test's server does not own the name");
   }
   RunningApp app;
-  if (app.Platform() == nullptr) {
-    return Failed(4, "no SDL platform");
+  if (app.platform() == nullptr) {
+    return failed(4, "no SDL platform");
   }
   extension::NotificationSpec before;
   before.application = "example";
   before.title = "Before";
-  if (!app.Platform()->show_notification(before).has_value()) {
-    return Failed(5, "the first notification failed");
+  if (!app.platform()->show_notification(before).has_value()) {
+    return failed(5, "the first notification failed");
   }
-  server->Serve(1, 5s);
+  server->serve(1, 5s);
   if (server->calls.size() != 1) {
-    return Failed(6, "the server did not get the first notification");
+    return failed(6, "the server did not get the first notification");
   }
 
   // the bus goes away
@@ -347,37 +347,37 @@ int RestartedBus() {
     extension::NotificationSpec lost;
     lost.application = "example";
     lost.title = "Lost";
-    refused = !app.Platform()->show_notification(lost).has_value();
+    refused = !app.platform()->show_notification(lost).has_value();
     if (!refused) {
       std::this_thread::sleep_for(20ms);
     }
   }
   if (!refused) {
-    return Failed(7,
+    return failed(7,
                   "ShowNotification() still succeeds 5 s after the session bus "
                   "went away");
   }
 
   // ... and comes back at the same address
   daemon = std::make_unique<Daemon>(path);
-  if (!daemon->WaitUntilReady()) {
-    return Failed(8, "dbus-daemon did not start again");
+  if (!daemon->wait_until_ready()) {
+    return failed(8, "dbus-daemon did not start again");
   }
   server = std::make_unique<Server>();
-  if (!server->IsOwner()) {
-    return Failed(9, "the test's second server does not own the name");
+  if (!server->is_owner()) {
+    return failed(9, "the test's second server does not own the name");
   }
   extension::NotificationSpec after;
   after.application = "example";
   after.title = "After";
-  const auto shown = app.Platform()->show_notification(after);
+  const auto shown = app.platform()->show_notification(after);
   if (!shown.has_value()) {
-    return Failed(10, "the notification after the restart failed: " +
+    return failed(10, "the notification after the restart failed: " +
                           shown.error().message);
   }
-  server->Serve(1, 5s);
+  server->serve(1, 5s);
   if (server->calls.size() != 1 || server->calls[0].summary != "After") {
-    return Failed(11,
+    return failed(11,
                   "the server after the restart did not get the notification");
   }
   server.reset();
@@ -400,7 +400,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   // urgency 2, the icon as image-data (1 × 1, stride 4, the RGBA bytes)
   // and 5000 ms; the second with urgency 1, value 25, no actions and
   // timeout -1; the third replaces id 2 with value 75. After the click the
-  // looper gets kOpened. Skipped without a session bus or when another
+  // looper gets msg_opened. Skipped without a session bus or when another
   // server owns the name.
   // Why it matters: On Linux the desktop shows notifications only through
   // this specification (module P5); a progress must replace itself, and a
@@ -411,11 +411,11 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
     GTEST_SKIP() << "no session bus";
   }
   Server server;
-  if (!server.IsOwner()) {
+  if (!server.is_owner()) {
     GTEST_SKIP() << "another notification server runs";
   }
   RunningApp app;
-  ASSERT_NE(app.Platform(), nullptr);
+  ASSERT_NE(app.platform(), nullptr);
   auto record = std::make_shared<LooperRecord>();
   const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
@@ -431,7 +431,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   mail.icon = {255, 0, 0, 128};
   mail.timeout = 5000ms;
   mail.target = looper;
-  mail.on_click = Message(kOpened);
+  mail.on_click = Message(msg_opened);
   extension::NotificationSpec progress;
   progress.kind = extension::NotificationSpec::Kind::progress;
   progress.application = "example-mail";
@@ -440,14 +440,14 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   progress.progress = 0.25f;
 
   // When
-  ASSERT_TRUE(app.Platform()->show_notification(mail).has_value());
-  ASSERT_TRUE(app.Platform()->show_notification(progress).has_value());
-  server.Serve(2, 5s);
+  ASSERT_TRUE(app.platform()->show_notification(mail).has_value());
+  ASSERT_TRUE(app.platform()->show_notification(progress).has_value());
+  server.serve(2, 5s);
   progress.progress = 0.75f;
-  ASSERT_TRUE(app.Platform()->show_notification(progress).has_value());
-  server.Serve(3, 5s);
-  server.Click(1);
-  const bool clicked = record->WaitFor(1);
+  ASSERT_TRUE(app.platform()->show_notification(progress).has_value());
+  server.serve(3, 5s);
+  server.click(1);
+  const bool clicked = record->wait_for(1);
 
   // Then
   ASSERT_EQ(server.calls.size(), 3u);
@@ -458,10 +458,10 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   EXPECT_EQ(first.body, "From Ada");
   EXPECT_EQ(first.actions, (std::vector<std::string>{"default", "Open"}));
   EXPECT_EQ(first.urgency, 2);
-  EXPECT_EQ(first.imageWidth, 1);
-  EXPECT_EQ(first.imageHeight, 1);
-  EXPECT_EQ(first.imageStride, 4);
-  EXPECT_EQ(first.imageBytes, (std::vector<std::uint8_t>{255, 0, 0, 128}));
+  EXPECT_EQ(first.image_width, 1);
+  EXPECT_EQ(first.image_height, 1);
+  EXPECT_EQ(first.image_stride, 4);
+  EXPECT_EQ(first.image_bytes, (std::vector<std::uint8_t>{255, 0, 0, 128}));
   EXPECT_EQ(first.timeout, 5000);
   const Call& second = server.calls[1];
   EXPECT_EQ(second.application, "example-mail");
@@ -475,7 +475,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   ASSERT_TRUE(clicked);
   std::scoped_lock guard(record->lock);
   ASSERT_FALSE(record->received.empty());
-  EXPECT_EQ(record->received.front(), "looper:" + std::to_string(kOpened));
+  EXPECT_EQ(record->received.front(), "looper:" + std::to_string(msg_opened));
   (void)looper.send_message(msg_quit_requested);
 }
 
@@ -498,27 +498,27 @@ TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile) {
     GTEST_SKIP() << "no session bus";
   }
   Server server;
-  if (!server.IsOwner()) {
+  if (!server.is_owner()) {
     GTEST_SKIP() << "another notification server runs";
   }
   RunningApp app;
-  ASSERT_NE(app.Platform(), nullptr);
+  ASSERT_NE(app.platform(), nullptr);
   extension::NotificationSpec mail;
   mail.application = "example-mail";
   mail.title = "New mail";
 
   // When
-  app.Platform()->set_app_metadata({"Mail", "1.0", "org.example.Mail"});
-  ASSERT_TRUE(app.Platform()->show_notification(mail).has_value());
-  server.Serve(1, 5s);
-  app.Platform()->set_app_metadata({});
-  ASSERT_TRUE(app.Platform()->show_notification(mail).has_value());
-  server.Serve(2, 5s);
+  app.platform()->set_app_metadata({"Mail", "1.0", "org.example.Mail"});
+  ASSERT_TRUE(app.platform()->show_notification(mail).has_value());
+  server.serve(1, 5s);
+  app.platform()->set_app_metadata({});
+  ASSERT_TRUE(app.platform()->show_notification(mail).has_value());
+  server.serve(2, 5s);
 
   // Then
   ASSERT_EQ(server.calls.size(), 2u);
-  EXPECT_EQ(server.calls[0].desktopEntry, "org.example.Mail");
-  EXPECT_EQ(server.calls[1].desktopEntry, "");
+  EXPECT_EQ(server.calls[0].desktop_entry, "org.example.Mail");
+  EXPECT_EQ(server.calls[1].desktop_entry, "");
 }
 
 TEST(DbusNotificationsTest, NotificationsGoOnAfterTheBusRestarted) {
@@ -538,13 +538,13 @@ TEST(DbusNotificationsTest, NotificationsGoOnAfterTheBusRestarted) {
   // application's notifications for good.
   //
   // Given
-  if (!Daemon::Available()) {
+  if (!Daemon::available()) {
     GTEST_SKIP() << "no dbus-daemon";
   }
   GTEST_FLAG_SET(death_test_style, "threadsafe");
 
   // When / Then
-  EXPECT_EXIT(std::_Exit(RestartedBus()), testing::ExitedWithCode(0), "");
+  EXPECT_EXIT(std::_Exit(restarted_bus()), testing::ExitedWithCode(0), "");
 }
 
 }  // namespace

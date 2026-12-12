@@ -37,11 +37,11 @@ using namespace ngui;
 using namespace std::chrono_literals;
 using test::FakePlatform;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kSetCursor = four_char_code("SCUR");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_set_cursor = four_char_code("SCUR");
 
 // The system cursor \a id as the platform gets it.
-platform::extension::CursorSpec System(StandardCursor id) {
+platform::extension::CursorSpec system(StandardCursor id) {
   return Cursor(id).shape();
 }
 
@@ -79,46 +79,47 @@ TEST(CursorTest, CursorsAreValues) {
   deep[1] = 8;
 
   // When
-  const Cursor iBeam(StandardCursor::i_beam);
+  const Cursor i_beam(StandardCursor::i_beam);
   // The copy is under test.
   // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
-  const Cursor copy = iBeam;
-  const Cursor fromBitmap(bitmap, {5, -3});
-  const Cursor fromInvalid(invalid, {0, 0});
-  const Cursor fromR5{std::span<const std::uint8_t>(r5)};
-  const Cursor fromDeep{std::span<const std::uint8_t>(deep)};
-  const Cursor fromShort{std::span<const std::uint8_t>(r5).first(60)};
+  const Cursor copy = i_beam;
+  const Cursor from_bitmap(bitmap, {5, -3});
+  const Cursor from_invalid(invalid, {0, 0});
+  const Cursor from_r5{std::span<const std::uint8_t>(r5)};
+  const Cursor from_deep{std::span<const std::uint8_t>(deep)};
+  const Cursor from_short{std::span<const std::uint8_t>(r5).first(60)};
 
   // Then
-  EXPECT_EQ(copy, iBeam);
-  EXPECT_FALSE(iBeam == Cursor(StandardCursor::system_default));
-  EXPECT_EQ(iBeam.shape().system, 2);
-  EXPECT_EQ(iBeam.shape().image, nullptr);
-  ASSERT_TRUE(fromBitmap.init_check().has_value());
-  const platform::extension::CursorImage& image = *fromBitmap.shape().image;
+  EXPECT_EQ(copy, i_beam);
+  EXPECT_FALSE(i_beam == Cursor(StandardCursor::system_default));
+  EXPECT_EQ(i_beam.shape().system, 2);
+  EXPECT_EQ(i_beam.shape().image, nullptr);
+  ASSERT_TRUE(from_bitmap.init_check().has_value());
+  const platform::extension::CursorImage& image = *from_bitmap.shape().image;
   EXPECT_EQ(image.width, 2);
   EXPECT_EQ(image.height, 2);
   EXPECT_EQ(image.hotspot, (gfx::Point{1, 0}));
   EXPECT_EQ(
       std::vector<std::uint8_t>(image.rgba.begin(), image.rgba.begin() + 4),
       (std::vector<std::uint8_t>{0x30, 0x20, 0x10, 0xff}));
-  EXPECT_EQ(fromInvalid.init_check().error().code, ErrorCode::invalid_argument);
-  ASSERT_TRUE(fromR5.init_check().has_value());
-  const platform::extension::CursorImage& r5Image = *fromR5.shape().image;
-  EXPECT_EQ(r5Image.width, 16);
-  EXPECT_EQ(r5Image.hotspot, (gfx::Point{3, 2}));
-  EXPECT_EQ(std::vector<std::uint8_t>(r5Image.rgba.begin(),
-                                      r5Image.rgba.begin() + 12),
+  EXPECT_EQ(from_invalid.init_check().error().code,
+            ErrorCode::invalid_argument);
+  ASSERT_TRUE(from_r5.init_check().has_value());
+  const platform::extension::CursorImage& r5_image = *from_r5.shape().image;
+  EXPECT_EQ(r5_image.width, 16);
+  EXPECT_EQ(r5_image.hotspot, (gfx::Point{3, 2}));
+  EXPECT_EQ(std::vector<std::uint8_t>(r5_image.rgba.begin(),
+                                      r5_image.rgba.begin() + 12),
             (std::vector<std::uint8_t>{0, 0, 0, 255, 255, 255, 255, 255, 0, 0,
                                        0, 0}));
-  EXPECT_FALSE(fromDeep.init_check().has_value());
-  EXPECT_FALSE(fromShort.init_check().has_value());
+  EXPECT_FALSE(from_deep.init_check().has_value());
+  EXPECT_FALSE(from_short.init_check().has_value());
 }
 
 // A window at (0, 0) of 300 × 200 with "beam" at (10, 10, 110, 60) (the
 // I-beam cursor), its child "inner" at (0, 0, 20, 20) (none) and "plain" at
-// (10, 100, 110, 150) (none). kSetCursor gives "plain" the cross hair;
-// kAsk answers when the messages before it are handled.
+// (10, 100, 110, 150) (none). msg_set_cursor gives "plain" the cross hair;
+// msg_ask answers when the messages before it are handled.
 class CursorWindow : public Window {
  public:
   CursorWindow() : Window({0, 0, 300, 200}, "cursors") {
@@ -132,12 +133,12 @@ class CursorWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kSetCursor) {
+    if (message->what == msg_set_cursor) {
       find_view("plain")->set_view_cursor(Cursor(StandardCursor::cross_hair));
       return;
     }
-    if (message->what == kAsk) {
-      (void)message->send_reply(Message(kAsk));
+    if (message->what == msg_ask) {
+      (void)message->send_reply(Message(msg_ask));
       return;
     }
     Window::message_received(message);
@@ -149,12 +150,12 @@ template <typename Window>
 class RunningCursors {
  public:
   RunningCursors() : app_("application/x-vnd.ngui-cursor-test") {
-    text::TextSystem::set_default(&fText);
+    text::TextSystem::set_default(&text_);
     app_.set_pulse_rate(Clock::Time::zero());
     auto fake = std::make_unique<FakePlatform>();
-    fPlatform = fake.get();
+    platform_ = fake.get();
     EXPECT_TRUE(app_.use_platform(std::move(fake)).has_value());
-    fRunner = std::thread([this] { (void)app_.run(); });
+    runner_ = std::thread([this] { (void)app_.run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
@@ -164,58 +165,58 @@ class RunningCursors {
     EXPECT_TRUE(window->use_backend(std::make_unique<test::PixelBackend>())
                     .has_value());
     window->show();
-    fWindow = *Looper::run(std::move(window));
+    window_ = *Looper::run(std::move(window));
   }
 
   ~RunningCursors() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     (void)app_messenger().send_message(msg_quit_requested);
-    fRunner.join();
+    runner_.join();
     text::TextSystem::set_default(nullptr);
   }
 
   // The mouse moved to \a where in the window; handled when this returns.
-  void Move(gfx::Point where, bool exited = false) {
+  void move(gfx::Point where, bool exited = false) {
     Message message(msg_mouse_moved);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", 0);
     if (exited) {
       (void)message.add_bool("be:exited", true);
     }
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
     sync();
   }
 
   void send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.send_message(what).has_value());
+    EXPECT_TRUE(window_.send_message(what).has_value());
     sync();
   }
 
   void sync() {
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
   }
 
   // The cursor the platform shows now.
-  platform::extension::CursorSpec Shown() {
+  platform::extension::CursorSpec shown() {
     const std::vector<platform::extension::CursorSpec> cursors =
-        fPlatform->Cursors();
+        platform_->cursors();
     return cursors.empty() ? platform::extension::CursorSpec{} : cursors.back();
   }
 
   // Whether the platform shows the cursor now.
-  bool Visible() {
-    const std::vector<bool> visible = fPlatform->CursorVisibility();
+  bool visible() {
+    const std::vector<bool> visible = platform_->cursor_visibility();
     return visible.empty() || visible.back();
   }
 
  private:
-  test::FixedTextSystem fText;
+  test::FixedTextSystem text_;
   Application app_;
-  FakePlatform* fPlatform = nullptr;
-  std::thread fRunner;
-  Messenger fWindow;
+  FakePlatform* platform_ = nullptr;
+  std::thread runner_;
+  Messenger window_;
 };
 
 TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
@@ -272,37 +273,37 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
   RunningCursors<CursorWindow> app;
 
   // When / Then
-  app.Move({50, 30});
-  EXPECT_EQ(app.Shown(), System(StandardCursor::i_beam));
-  app.Move({15, 15});
-  EXPECT_EQ(app.Shown(), System(StandardCursor::system_default));
-  app.Move({50, 120});
-  EXPECT_EQ(app.Shown(), System(StandardCursor::system_default));
+  app.move({50, 30});
+  EXPECT_EQ(app.shown(), system(StandardCursor::i_beam));
+  app.move({15, 15});
+  EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
+  app.move({50, 120});
+  EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
   Application::set_cursor(Cursor(StandardCursor::progress));
-  EXPECT_EQ(app.Shown(), System(StandardCursor::progress));
-  app.Move({50, 30});
-  EXPECT_EQ(app.Shown(), System(StandardCursor::i_beam));
-  app.Move({400, 30}, true);
-  EXPECT_EQ(app.Shown(), System(StandardCursor::progress));
-  app.Move({50, 120});
-  app.send(kSetCursor);
-  EXPECT_EQ(app.Shown(), System(StandardCursor::cross_hair));
+  EXPECT_EQ(app.shown(), system(StandardCursor::progress));
+  app.move({50, 30});
+  EXPECT_EQ(app.shown(), system(StandardCursor::i_beam));
+  app.move({400, 30}, true);
+  EXPECT_EQ(app.shown(), system(StandardCursor::progress));
+  app.move({50, 120});
+  app.send(msg_set_cursor);
+  EXPECT_EQ(app.shown(), system(StandardCursor::cross_hair));
   Application::set_cursor(Cursor(StandardCursor::system_default));
 
   Application::hide_cursor();
   Application::hide_cursor();
-  EXPECT_FALSE(app.Visible());
+  EXPECT_FALSE(app.visible());
   EXPECT_TRUE(Application::is_cursor_hidden());
   Application::show_cursor();
-  EXPECT_FALSE(app.Visible());
+  EXPECT_FALSE(app.visible());
   Application::show_cursor();
-  EXPECT_TRUE(app.Visible());
+  EXPECT_TRUE(app.visible());
   EXPECT_FALSE(Application::is_cursor_hidden());
   Application::obscure_cursor();
-  EXPECT_FALSE(app.Visible());
+  EXPECT_FALSE(app.visible());
   EXPECT_FALSE(Application::is_cursor_hidden());
-  app.Move({51, 120});
-  EXPECT_TRUE(app.Visible());
+  app.move({51, 120});
+  EXPECT_TRUE(app.visible());
 }
 
 // A window with an editable text view at (0, 0, 100, 50), a read-only and
@@ -330,8 +331,8 @@ class WidgetWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kAsk) {
-      (void)message->send_reply(Message(kAsk));
+    if (message->what == msg_ask) {
+      (void)message->send_reply(Message(msg_ask));
       return;
     }
     Window::message_received(message);
@@ -352,14 +353,14 @@ TEST(CursorTest, TextAndSplitViewsShowTheirCursors) {
   RunningCursors<WidgetWindow> app;
 
   // When / Then
-  app.Move({50, 25});
-  EXPECT_EQ(app.Shown(), System(StandardCursor::i_beam));
-  app.Move({50, 85});
-  EXPECT_EQ(app.Shown(), System(StandardCursor::system_default));
-  app.Move({130, 50});
-  EXPECT_EQ(app.Shown(), System(StandardCursor::system_default));
-  app.Move({210, 50});
-  EXPECT_EQ(app.Shown(), System(StandardCursor::resize_east_west));
+  app.move({50, 25});
+  EXPECT_EQ(app.shown(), system(StandardCursor::i_beam));
+  app.move({50, 85});
+  EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
+  app.move({130, 50});
+  EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
+  app.move({210, 50});
+  EXPECT_EQ(app.shown(), system(StandardCursor::resize_east_west));
 }
 
 }  // namespace

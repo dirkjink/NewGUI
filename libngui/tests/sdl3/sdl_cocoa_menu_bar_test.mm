@@ -44,8 +44,8 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kOpen = 0x6f70656e;      // 'open'
-constexpr std::uint32_t kCheckBar = 0x63686b62;  // 'chkb'
+constexpr std::uint32_t msg_open = 0x6f70656e;       // 'open'
+constexpr std::uint32_t msg_check_bar = 0x63686b62;  // 'chkb'
 
 // A window "Menus" with the menu bar "bar": File (Open with Command+O, a
 // separator, Recent with "a.txt" marked, Quit disabled). Counts Open and
@@ -54,11 +54,11 @@ class MenuWindow : public Window {
  public:
   MenuWindow(std::atomic<int>& opened, std::atomic<int>& hidden)
       : Window({200, 200, 500, 360}, "Menus", WindowLook::titled),
-        fOpened(opened),
-        fHidden(hidden) {
+        opened_(opened),
+        hidden_(hidden) {
     auto bar = std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
-    auto open = std::make_unique<widgets::MenuItem>("Open", std::make_unique<Message>(kOpen));
+    auto open = std::make_unique<widgets::MenuItem>("Open", std::make_unique<Message>(msg_open));
     open->set_shortcut('O', {});
     file->add_item(std::move(open));
     file->add_item(std::make_unique<widgets::SeparatorItem>());
@@ -75,21 +75,21 @@ class MenuWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kOpen) {
-      fOpened++;
+    if (message->what == msg_open) {
+      opened_++;
       return;
     }
-    if (message->what == kCheckBar) {
+    if (message->what == msg_check_bar) {
       View* bar = find_view("bar");
-      fHidden = bar != nullptr && bar->is_hidden() ? 1 : 0;
+      hidden_ = bar != nullptr && bar->is_hidden() ? 1 : 0;
       return;
     }
     Window::message_received(message);
   }
 
  private:
-  std::atomic<int>& fOpened;
-  std::atomic<int>& fHidden;
+  std::atomic<int>& opened_;
+  std::atomic<int>& hidden_;
 };
 
 std::string Utf8(NSString* string) {
@@ -126,10 +126,10 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
   std::string quitTitle;
   std::string quitKey;
   std::string openKey;
-  bool openCommand = false;
+  bool open_command = false;
   bool separator = false;
   bool marked = false;
-  bool quitDisabled = false;
+  bool quit_disabled = false;
 
   // When
   std::thread steps([&] {
@@ -144,7 +144,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
     auto owned = std::make_unique<MenuWindow>(opened, hidden);
     owned->show();
     const Messenger window = *Looper::run(std::move(owned));
-    const auto onMain = [raw](std::function<void()> work) {
+    const auto on_main = [raw](std::function<void()> work) {
       std::promise<void> done;
       raw->run_on_main_thread([&work, &done] {
         work();
@@ -153,7 +153,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
       done.get_future().wait();
     };
     while (!found && std::chrono::steady_clock::now() < deadline) {
-      onMain([&] {
+      on_main([&] {
         NSMenu* bar = NSApp.mainMenu;
         if (bar.numberOfItems < 2 || ![[bar itemAtIndex:1].title isEqualToString:@"File"]) {
           return;
@@ -166,10 +166,10 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
         NSMenu* file = [bar itemAtIndex:1].submenu;
         NSMenuItem* open = [file itemAtIndex:0];
         openKey = Utf8(open.keyEquivalent);
-        openCommand = (open.keyEquivalentModifierMask & NSEventModifierFlagCommand) != 0;
+        open_command = (open.keyEquivalentModifierMask & NSEventModifierFlagCommand) != 0;
         separator = [file itemAtIndex:1].isSeparatorItem;
         marked = [[file itemAtIndex:2].submenu itemAtIndex:0].state == NSControlStateValueOn;
-        quitDisabled = ![file itemAtIndex:3].enabled;
+        quit_disabled = ![file itemAtIndex:3].enabled;
         [file performActionForItemAtIndex:0];
       });
       if (!found) {
@@ -179,7 +179,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
     while (found && opened == 0 && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
-    (void)window.send_message(kCheckBar);
+    (void)window.send_message(msg_check_bar);
     while (hidden < 0 && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
@@ -193,10 +193,10 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
   EXPECT_TRUE(quitTitle.starts_with("Quit ")) << quitTitle;
   EXPECT_EQ(quitKey, "q");
   EXPECT_EQ(openKey, "o");
-  EXPECT_TRUE(openCommand);
+  EXPECT_TRUE(open_command);
   EXPECT_TRUE(separator);
   EXPECT_TRUE(marked);
-  EXPECT_TRUE(quitDisabled);
+  EXPECT_TRUE(quit_disabled);
   EXPECT_EQ(opened, 1);
   EXPECT_EQ(hidden, 1);
 }

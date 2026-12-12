@@ -91,8 +91,8 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
       root->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "b"), c);
   auto* deep = static_cast<Probe*>(
       b->add_child(std::make_unique<Probe>(gfx::Rect{1, 1, 2, 2}, "deep")));
-  bool deepDestroyed = false;
-  deep->destroyed = &deepDestroyed;
+  bool deep_destroyed = false;
+  deep->destroyed = &deep_destroyed;
   View outsider({0, 0, 1, 1}, "outsider");
 
   // When / Then
@@ -121,7 +121,7 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   EXPECT_EQ(outsider.remove_self(), nullptr);
 
   root.reset();
-  EXPECT_TRUE(deepDestroyed);
+  EXPECT_TRUE(deep_destroyed);
 }
 
 // A view that counts its attached_to_window() calls.
@@ -181,26 +181,26 @@ TEST(ViewTest, AChildAddedInAttachedToWindowIsAttachedOnce) {
 class DetachChecker : public View {
  public:
   DetachChecker(std::string_view name, View** victim)
-      : View(gfx::Rect{0, 0, 10, 10}, name), fVictim(victim) {}
+      : View(gfx::Rect{0, 0, 10, 10}, name), victim_(victim) {}
 
   void detached_from_window() override {
-    parentWhole = parent() != nullptr;
-    for (std::int32_t i = 0; parentWhole && i < parent()->count_children();
+    parent_whole = parent() != nullptr;
+    for (std::int32_t i = 0; parent_whole && i < parent()->count_children();
          i++) {
-      parentWhole = parent()->child_at(i) != nullptr;
+      parent_whole = parent()->child_at(i) != nullptr;
     }
-    foundSelf = parentWhole && window()->find_view(name()) == this;
-    if (*fVictim != nullptr) {
-      removed = (*fVictim)->remove_self();
+    found_self = parent_whole && window()->find_view(name()) == this;
+    if (*victim_ != nullptr) {
+      removed = (*victim_)->remove_self();
     }
   }
 
-  bool parentWhole = false;
-  bool foundSelf = false;
+  bool parent_whole = false;
+  bool found_self = false;
   std::unique_ptr<View> removed;
 
  private:
-  View** fVictim;
+  View** victim_;
 };
 
 TEST(ViewTest, ADetachedChildIsInTheTreeDuringItsHooks) {
@@ -232,8 +232,8 @@ TEST(ViewTest, ADetachedChildIsInTheTreeDuringItsHooks) {
 
   // Then
   ASSERT_EQ(removed.get(), c);
-  EXPECT_TRUE(c->parentWhole);
-  EXPECT_TRUE(c->foundSelf);
+  EXPECT_TRUE(c->parent_whole);
+  EXPECT_TRUE(c->found_self);
   EXPECT_EQ(c->removed.get(), s);
   ASSERT_EQ(parent->count_children(), 1);
   EXPECT_EQ(parent->child_at(0), t);
@@ -398,9 +398,9 @@ TEST(ViewTest, ChildrenFollowTheirResizingModes) {
   // Given
   View parent({0, 0, 100, 100}, "parent");
   const gfx::Rect frame{10, 10, 30, 30};
-  View* leftTop =
+  View* left_top =
       parent.add_child(std::make_unique<View>(frame, "lt", follow_left_top));
-  View* rightBottom = parent.add_child(std::make_unique<View>(
+  View* right_bottom = parent.add_child(std::make_unique<View>(
       frame, "rb",
       ResizingMode{HorizontalFollow::right, VerticalFollow::bottom}));
   View* all =
@@ -413,8 +413,8 @@ TEST(ViewTest, ChildrenFollowTheirResizingModes) {
   parent.resize_by(10, 21);
 
   // Then
-  EXPECT_EQ(leftTop->frame(), (gfx::Rect{10, 10, 30, 30}));
-  EXPECT_EQ(rightBottom->frame(), (gfx::Rect{20, 31, 40, 51}));
+  EXPECT_EQ(left_top->frame(), (gfx::Rect{10, 10, 30, 30}));
+  EXPECT_EQ(right_bottom->frame(), (gfx::Rect{20, 31, 40, 51}));
   EXPECT_EQ(all->frame(), (gfx::Rect{10, 10, 40, 51}));
   EXPECT_EQ(center->frame(), (gfx::Rect{15, 20, 35, 40}));
   EXPECT_EQ(parent.frame(), (gfx::Rect{0, 0, 110, 121}));
@@ -426,7 +426,7 @@ TEST(ViewTest, HidingNestsAndHidesTheSubtree) {
   // Success criteria: The parent stays hidden until shown as often as
   // hidden; its child counts as hidden through it; a hidden child is left
   // out of the parent's recording.
-  // Why it matters: Haiku's nested Hide()/Show() is relied on by views
+  // Why it matters: Haiku's nested hide()/Show() is relied on by views
   // that hide parts of themselves temporarily.
   //
   // Given
@@ -474,13 +474,13 @@ TEST(ViewTest, RecordingFollowsSection11_4) {
   // When
   const gfx::DisplayListRef first = parent.record_tree(environment.environment);
   (void)parent.record_tree(environment.environment);
-  const int drawsBefore = child->draws;
+  const int draws_before = child->draws;
   child->invalidate();
   EXPECT_FALSE(child->is_valid());
   (void)parent.record_tree(environment.environment);
 
   // Then
-  EXPECT_EQ(drawsBefore, 1);
+  EXPECT_EQ(draws_before, 1);
   EXPECT_EQ(child->draws, 2);
   EXPECT_EQ(parent.draws, 1);
   EXPECT_EQ(gfx::dump_text(*first),

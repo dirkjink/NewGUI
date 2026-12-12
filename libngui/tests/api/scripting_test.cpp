@@ -35,7 +35,7 @@ class Counter : public Handler {
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override {
-    if (PropertyInfo(kProperties).find_match(*message, index, form, property) >=
+    if (PropertyInfo(properties).find_match(*message, index, form, property) >=
         0) {
       return this;
     }
@@ -45,7 +45,7 @@ class Counter : public Handler {
 
   std::expected<void, Error> get_supported_suites(Message* data) override {
     (void)data->add_string("suites", "suite/x-vnd.test-counter");
-    (void)data->add_message("messages", PropertyInfo(kProperties).to_message());
+    (void)data->add_message("messages", PropertyInfo(properties).to_message());
     return Handler::get_supported_suites(data);
   }
 
@@ -54,9 +54,9 @@ class Counter : public Handler {
     if (specifier.has_value() && specifier->property == "Value") {
       Message reply(msg_reply);
       if (message->what == msg_set_property) {
-        fValue = message->get_int32("data", fValue);
+        value_ = message->get_int32("data", value_);
       } else {
-        (void)reply.add_int32("result", fValue);
+        (void)reply.add_int32("result", value_);
       }
       (void)reply.add_int32("error", 0);
       (void)message->send_reply(reply);
@@ -66,7 +66,7 @@ class Counter : public Handler {
   }
 
  private:
-  static inline const std::vector<PropertyInfoEntry> kProperties = {
+  static inline const std::vector<PropertyInfoEntry> properties = {
       {"Value",
        {msg_get_property, msg_set_property},
        {direct_specifier},
@@ -75,22 +75,22 @@ class Counter : public Handler {
        {TypeCode::int32}},
   };
 
-  std::int32_t fValue = 0;
+  std::int32_t value_ = 0;
 };
 
 // A looper with the counter as its second handler (index 1).
 class CounterLooper : public Looper {
  public:
-  CounterLooper() : Looper("counters") { add_handler(&fCounter); }
+  CounterLooper() : Looper("counters") { add_handler(&counter_); }
 
-  ~CounterLooper() override { remove_handler(&fCounter); }
+  ~CounterLooper() override { remove_handler(&counter_); }
 
  private:
-  Counter fCounter;
+  Counter counter_;
 };
 
 // \a message sent to \a target, the reply.
-Message Ask(const Messenger& target, const Message& message) {
+Message ask(const Messenger& target, const Message& message) {
   Message reply;
   EXPECT_TRUE(target.send_message(message, &reply, 5s).has_value());
   return reply;
@@ -124,7 +124,7 @@ TEST(ScriptingTest, SpecifiersAreAddedAndPopped) {
   const auto empty = message.add_specifier("");
   const auto negative = message.add_specifier("Item", 0, -1);
   const auto flattened = message.flatten();
-  const auto readBack = Message::from_flattened(*flattened);
+  const auto read_back = Message::from_flattened(*flattened);
 
   // Then
   EXPECT_TRUE(direct && indexed && range && named && own);
@@ -147,9 +147,9 @@ TEST(ScriptingTest, SpecifiersAreAddedAndPopped) {
   EXPECT_EQ(message.current_specifier_index(), 1);
   EXPECT_EQ(message.set_current_specifier(5).error().code,
             ErrorCode::out_of_range);
-  ASSERT_TRUE(readBack.has_value());
-  EXPECT_EQ(readBack->current_specifier_index(), 4);
-  EXPECT_EQ(*readBack, message);
+  ASSERT_TRUE(read_back.has_value());
+  EXPECT_EQ(read_back->current_specifier_index(), 4);
+  EXPECT_EQ(*read_back, message);
   EXPECT_FALSE(Message(msg_get_property).has_specifiers());
 }
 
@@ -235,42 +235,43 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting) {
   (void)count.add_specifier("Handler");
   Message suites(msg_get_property);
   (void)suites.add_specifier("Suites");
-  Message counterSuites(msg_get_supported_suites);
-  (void)counterSuites.add_specifier("Handler", 1);
+  Message counter_suites(msg_get_supported_suites);
+  (void)counter_suites.add_specifier("Handler", 1);
   Message missing(msg_get_property);
   (void)missing.add_specifier("Colour");  // codespell:ignore colour
-  Message outOfRange(msg_get_property);
-  (void)outOfRange.add_specifier("Value");
-  (void)outOfRange.add_specifier("Handler", 7);
+  Message out_of_range(msg_get_property);
+  (void)out_of_range.add_specifier("Value");
+  (void)out_of_range.add_specifier("Handler", 7);
 
   // When
-  const Message setReply = Ask(looper, set);
-  const Message getReply = Ask(looper, get);
-  const Message nameReply = Ask(looper, name);
-  const Message countReply = Ask(looper, count);
-  const Message suitesReply = Ask(looper, suites);
-  const Message counterReply = Ask(looper, counterSuites);
-  const Message missingReply = Ask(looper, missing);
-  const Message rangeReply = Ask(looper, outOfRange);
-  const Message plainReply = Ask(looper, Message(msg_get_property));
+  const Message set_reply = ask(looper, set);
+  const Message get_reply = ask(looper, get);
+  const Message name_reply = ask(looper, name);
+  const Message count_reply = ask(looper, count);
+  const Message suites_reply = ask(looper, suites);
+  const Message counter_reply = ask(looper, counter_suites);
+  const Message missing_reply = ask(looper, missing);
+  const Message range_reply = ask(looper, out_of_range);
+  const Message plain_reply = ask(looper, Message(msg_get_property));
   (void)looper.send_message(msg_quit_requested);
   (void)looper.wait_for_looper_quit(5s);
 
   // Then
-  EXPECT_TRUE(scripting_result(setReply).has_value());
-  EXPECT_EQ(getReply.get_int32("result", 0), 42);
-  EXPECT_EQ(nameReply.get_string("result", ""), "counter");
-  EXPECT_EQ(countReply.get_int32("result", 0), 2);
-  EXPECT_EQ(suitesReply.get_string("suites", ""), "suite/vnd.Be-looper");
-  EXPECT_EQ(suitesReply.find_string("suites", 1).value_or(""),
+  EXPECT_TRUE(scripting_result(set_reply).has_value());
+  EXPECT_EQ(get_reply.get_int32("result", 0), 42);
+  EXPECT_EQ(name_reply.get_string("result", ""), "counter");
+  EXPECT_EQ(count_reply.get_int32("result", 0), 2);
+  EXPECT_EQ(suites_reply.get_string("suites", ""), "suite/vnd.Be-looper");
+  EXPECT_EQ(suites_reply.find_string("suites", 1).value_or(""),
             "suite/vnd.Be-handler");
-  EXPECT_EQ(counterReply.get_string("suites", ""), "suite/x-vnd.test-counter");
-  EXPECT_EQ(missingReply.what, msg_message_not_understood);
-  EXPECT_EQ(scripting_result(missingReply).error().code,
+  EXPECT_EQ(counter_reply.get_string("suites", ""), "suite/x-vnd.test-counter");
+  EXPECT_EQ(missing_reply.what, msg_message_not_understood);
+  EXPECT_EQ(scripting_result(missing_reply).error().code,
             ErrorCode::bad_script_syntax);
-  EXPECT_EQ(scripting_result(rangeReply).error().code, ErrorCode::out_of_range);
-  EXPECT_FALSE(scripting_result(plainReply).has_value())
-      << plainReply.to_string();
+  EXPECT_EQ(scripting_result(range_reply).error().code,
+            ErrorCode::out_of_range);
+  EXPECT_FALSE(scripting_result(plain_reply).has_value())
+      << plain_reply.to_string();
 }
 
 TEST(ScriptingTest, AReverseIndexCountsHandlersFromTheEnd) {
@@ -296,18 +297,18 @@ TEST(ScriptingTest, AReverseIndexCountsHandlersFromTheEnd) {
   };
 
   // When
-  const Message lastReply = Ask(looper, reverse(1));
-  const Message minusOneReply = Ask(looper, reverse(-1));
-  const Message lowestReply =
-      Ask(looper, reverse(std::numeric_limits<std::int32_t>::min()));
+  const Message last_reply = ask(looper, reverse(1));
+  const Message minus_one_reply = ask(looper, reverse(-1));
+  const Message lowest_reply =
+      ask(looper, reverse(std::numeric_limits<std::int32_t>::min()));
   (void)looper.send_message(msg_quit_requested);
   (void)looper.wait_for_looper_quit(5s);
 
   // Then
-  EXPECT_EQ(lastReply.get_string("result", ""), "counter");
-  EXPECT_EQ(scripting_result(minusOneReply).error().code,
+  EXPECT_EQ(last_reply.get_string("result", ""), "counter");
+  EXPECT_EQ(scripting_result(minus_one_reply).error().code,
             ErrorCode::out_of_range);
-  EXPECT_EQ(scripting_result(lowestReply).error().code,
+  EXPECT_EQ(scripting_result(lowest_reply).error().code,
             ErrorCode::out_of_range);
 }
 

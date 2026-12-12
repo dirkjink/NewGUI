@@ -39,7 +39,7 @@ using namespace std::chrono_literals;
 
 // The place of the window titled \a title in NSApp.orderedWindows (front
 // to back), -1 if it is not there. On the main thread.
-NSInteger PlaceOf(NSString* title) {
+NSInteger place_of(NSString* title) {
   NSArray<NSWindow*>* windows = NSApp.orderedWindows;
   for (NSUInteger i = 0; i < windows.count; i++) {
     if ([windows[i].title isEqualToString:title]) {
@@ -69,10 +69,10 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
   app.set_pulse_rate(Clock::Time::zero());
   (void)app.use_platform(std::move(*platform));
   bool shown = false;
-  bool twoSent = false;
-  bool twoBehind = false;
-  bool oneSent = false;
-  bool oneBehind = false;
+  bool two_sent = false;
+  bool two_behind = false;
+  bool one_sent = false;
+  bool one_behind = false;
 
   // When
   std::thread steps([&] {
@@ -83,7 +83,7 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
-    const auto onMain = [raw](std::function<void()> work) {
+    const auto on_main = [raw](std::function<void()> work) {
       std::promise<void> done;
       raw->run_on_main_thread([&work, &done] {
         work();
@@ -95,10 +95,10 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
     const auto behind = [&](NSString* lower, NSString* upper) {
       bool is = false;
       while (!is && std::chrono::steady_clock::now() < deadline) {
-        onMain([&] {
-          const NSInteger lowerAt = PlaceOf(lower);
-          const NSInteger upperAt = PlaceOf(upper);
-          is = lowerAt >= 0 && upperAt >= 0 && lowerAt > upperAt;
+        on_main([&] {
+          const NSInteger lower_at = place_of(lower);
+          const NSInteger upper_at = place_of(upper);
+          is = lower_at >= 0 && upper_at >= 0 && lower_at > upper_at;
         });
         if (!is) {
           std::this_thread::sleep_for(20ms);
@@ -106,22 +106,22 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
       }
       return is;
     };
-    auto ownedOne = std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
-    ownedOne->show();
-    const Messenger one = *Looper::run(std::move(ownedOne));
-    auto ownedTwo = std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
-    ownedTwo->show();
-    const Messenger two = *Looper::run(std::move(ownedTwo));
+    auto owned_one = std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
+    owned_one->show();
+    const Messenger one = *Looper::run(std::move(owned_one));
+    auto owned_two = std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
+    owned_two->show();
+    const Messenger two = *Looper::run(std::move(owned_two));
     while (!shown && std::chrono::steady_clock::now() < deadline) {
-      onMain([&] { shown = PlaceOf(@"One") >= 0 && PlaceOf(@"Two") >= 0; });
+      on_main([&] { shown = place_of(@"One") >= 0 && place_of(@"Two") >= 0; });
       if (!shown) {
         std::this_thread::sleep_for(20ms);
       }
     }
-    twoSent = AskSendBehind(two, one);
-    twoBehind = behind(@"Two", @"One");
-    oneSent = AskSendBehind(one, Messenger());
-    oneBehind = behind(@"One", @"Two");
+    two_sent = ask_send_behind(two, one);
+    two_behind = behind(@"Two", @"One");
+    one_sent = ask_send_behind(one, Messenger());
+    one_behind = behind(@"One", @"Two");
     (void)one.send_message(msg_quit_requested);
     (void)one.wait_for_looper_quit(5s);
     (void)two.send_message(msg_quit_requested);
@@ -133,10 +133,10 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
 
   // Then
   ASSERT_TRUE(shown);
-  EXPECT_TRUE(twoSent);
-  EXPECT_TRUE(twoBehind);
-  EXPECT_TRUE(oneSent);
-  EXPECT_TRUE(oneBehind);
+  EXPECT_TRUE(two_sent);
+  EXPECT_TRUE(two_behind);
+  EXPECT_TRUE(one_sent);
+  EXPECT_TRUE(one_behind);
 }
 
 }  // namespace

@@ -49,7 +49,7 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   Invoker invoker(std::make_unique<Message>(10), Messenger());
   invoker.set_target(&target);
   invoker.set_handler_for_reply(&replies);
-  const bool replyTarget = invoker.handler_for_reply() == Messenger(&replies);
+  const bool reply_target = invoker.handler_for_reply() == Messenger(&replies);
   const Messenger looper = *Looper::run(std::move(owned));
   Invoker empty;
 
@@ -58,19 +58,19 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   ASSERT_TRUE(invoker.invoke().has_value());
   const Message other(12);
   ASSERT_TRUE(invoker.invoke(&other).has_value());
-  ASSERT_TRUE(record->WaitFor(5));
+  ASSERT_TRUE(record->wait_for(5));
   ASSERT_TRUE(looper.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 
   // Then
-  const std::vector<std::string> received = record->Received();
+  const std::vector<std::string> received = record->all_received();
   EXPECT_EQ(std::count(received.begin(), received.end(), "target:10"), 2);
   EXPECT_EQ(std::count(received.begin(), received.end(), "replies:11"), 2);
   EXPECT_EQ(std::count(received.begin(), received.end(), "target:12"), 1);
   EXPECT_EQ(invoker.command(), 10u);
   ASSERT_NE(invoker.message(), nullptr);
   EXPECT_TRUE(invoker.is_target_local());
-  EXPECT_TRUE(replyTarget);
+  EXPECT_TRUE(reply_target);
   EXPECT_EQ(empty.invoke().error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(empty.command(), 0u);
 }

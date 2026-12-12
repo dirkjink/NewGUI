@@ -303,7 +303,7 @@ TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
   menu->item_at(0)->set_enabled(false);
   const bool disabled_sent = menu->item_at(0)->invoke().has_value();
   const bool empty_sent = menu->item_at(2)->invoke().has_value();
-  ASSERT_TRUE(record->WaitFor(1));
+  ASSERT_TRUE(record->wait_for(1));
   ASSERT_TRUE(target.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(target.wait_for_looper_quit(5s).has_value());
 
@@ -312,7 +312,7 @@ TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
   EXPECT_TRUE(sent);
   EXPECT_FALSE(disabled_sent);
   EXPECT_FALSE(empty_sent);
-  EXPECT_EQ(record->Received(), (std::vector<std::string>{"looper:2"}));
+  EXPECT_EQ(record->all_received(), (std::vector<std::string>{"looper:2"}));
   EXPECT_EQ(index, 1);
   EXPECT_EQ(source, second);
   EXPECT_TRUE(second_marked);
@@ -338,7 +338,7 @@ constexpr std::uint32_t remove_bar = four_char_code("RMBR");
 // send 1 .. 6 to it. Below the bar a button "button" has the focus. With
 // \a shortcuts, New has Command+N, Open Command+O but is disabled, and the
 // window has Command+K (7) and D without Command (8). It records what it
-// gets and answers kAsk with the open popups, whether the bar tracks, the
+// gets and answers msg_ask with the open popups, whether the bar tracks, the
 // frame of the last popup, its menu hooks, the selected items from the bar
 // down and the focus view's name. msg_remove_shortcut removes Command+K.
 // move_file takes "File" out of the bar and adds it again after "Edit";
@@ -992,15 +992,15 @@ class SlotMenuItem : public widgets::MenuItem {
   using widgets::MenuItem::MenuItem;
 
   static void* operator new(std::size_t size) {
-    return test::OneSlot<SlotMenuItem>::Allocate(size);
+    return test::OneSlot<SlotMenuItem>::allocate(size);
   }
 
   static void operator delete(void* item) {
-    test::OneSlot<SlotMenuItem>::Free(item);
+    test::OneSlot<SlotMenuItem>::free(item);
   }
 };
 
-static_assert(sizeof(SlotMenuItem) <= test::OneSlot<SlotMenuItem>::kSize);
+static_assert(sizeof(SlotMenuItem) <= test::OneSlot<SlotMenuItem>::slot_size);
 
 constexpr std::uint32_t remove_view = four_char_code("RMVV");
 constexpr std::uint32_t rebuild_bar_when_ended = four_char_code("RBBE");
@@ -1010,7 +1010,7 @@ constexpr std::uint32_t rebuild_bar_when_ended = four_char_code("RBBE");
 // the window "width" wide; remove_view takes the third item ("View") out
 // of the bar. After drop_bar_when_ended, menus_ended() removes and destroys
 // the bar; after rebuild_bar_when_ended, it replaces the bar's items with
-// "Other". It answers kAsk with whether it has the bar, the bar's items,
+// "Other". It answers msg_ask with whether it has the bar, the bar's items,
 // the items in the overflow menu, the frames of "Edit" and "»", the open
 // popups, the selected items from the bar down, what it got, whether each
 // submenu's superitem is its item, how "View" came out (and the label of
@@ -1177,7 +1177,7 @@ struct OverflowState {
   float preferred_width = 0;
 };
 
-// What an OverflowWindow answers to kAsk (the second of two answers).
+// What an OverflowWindow answers to msg_ask (the second of two answers).
 OverflowState ask_overflow(const Messenger& window) {
   Message reply;
   EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
@@ -1479,7 +1479,7 @@ class ContextView : public View {
 };
 
 // A window covered by a ContextView. It records the messages 11 .. 14 and
-// answers kAsk with the open popups, whether its menu tracks, the frame of
+// answers msg_ask with the open popups, whether its menu tracks, the frame of
 // the last popup, the chosen messages and the labels done.
 class PopUpWindow : public Window {
  public:
@@ -1835,7 +1835,7 @@ constexpr std::uint32_t go_field_menu = four_char_code("GOFM");
 
 // A window with a menu field "Size:" at (10, 100), 200 wide, a fixed bar,
 // with size_menu(); the field has the focus. It records the messages
-// 21 .. 23 and answers kAsk with the field's label, whether it tracks, the
+// 21 .. 23 and answers msg_ask with the field's label, whether it tracks, the
 // open popups and the last one's frame, the bar item's frame and the menu
 // items' frames on the screen while open, and the focus view's name. On
 // go_field_menu it opens the field's menu with go() at the message's
