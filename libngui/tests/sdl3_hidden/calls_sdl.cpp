@@ -11,6 +11,7 @@
 
 #include <libngui/platform/sdl_platform.hpp>
 
+// NOLINTNEXTLINE(readability-identifier-naming): SDL's name
 extern "C" bool SDL_Init(std::uint32_t flags);
 
 int main() {

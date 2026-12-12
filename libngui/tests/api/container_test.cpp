@@ -659,11 +659,11 @@ TEST(SplitViewTest, ItemsShareTheRoomByWeight) {
   Window window({0, 0, 400, 200}, "split");
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  layout::LayoutItem* first = split->AddChild(pane("a", 50), 1.0f);
-  layout::LayoutItem* second = split->AddChild(pane("b", 30), 1.0f);
+  layout::LayoutItem* first = split->add_child(pane("a", 50), 1.0f);
+  layout::LayoutItem* second = split->add_child(pane("b", 30), 1.0f);
   layout::SplitView vertical(layout::Orientation::vertical);
-  vertical.AddChild(pane("a", 50), 1.0f);
-  vertical.AddChild(pane("b", 30), 1.0f);
+  vertical.add_child(pane("a", 50), 1.0f);
+  vertical.add_child(pane("b", 30), 1.0f);
 
   // When
   split->resize_to(300, 100);
@@ -704,8 +704,8 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   Window window({0, 0, 400, 200}, "split");
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  View* a = split->AddChild(pane("a", 50), 1.0f)->view();
-  View* b = split->AddChild(pane("b", 30), 1.0f)->view();
+  View* a = split->add_child(pane("a", 50), 1.0f)->view();
+  View* b = split->add_child(pane("b", 30), 1.0f)->view();
   split->resize_to(300, 100);
   split->layout(true);
 
@@ -761,8 +761,8 @@ TEST(SplitViewTest, TheOtherPaneCollapsesAndMaximaHold) {
   Window window({0, 0, 400, 200}, "split");
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  View* a = split->AddChild(pane("a", 50), 1.0f)->view();
-  View* b = split->AddChild(pane("b", 30), 1.0f)->view();
+  View* a = split->add_child(pane("a", 50), 1.0f)->view();
+  View* b = split->add_child(pane("b", 30), 1.0f)->view();
   split->resize_to(300, 100);
   split->layout(true);
   const auto drag = [&](float from, float to) {
@@ -812,8 +812,8 @@ TEST(SplitViewTest, SettersChangeTheSizes) {
   //
   // Given
   layout::SplitView split(layout::Orientation::horizontal);
-  View* a = split.AddChild(pane("a", 50), 1.0f)->view();
-  (void)split.AddChild(pane("b", 30), 1.0f);
+  View* a = split.add_child(pane("a", 50), 1.0f)->view();
+  (void)split.add_child(pane("b", 30), 1.0f);
 
   // When
   split.set_spacing(5);
@@ -874,9 +874,9 @@ TEST(SplitViewTest, AFrameHookThatRemovesAPaneLaysOutAnew) {
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
   auto* remover = static_cast<RemovingPane*>(
-      split->AddChild(std::make_unique<RemovingPane>(), 1.0f)->view());
-  View* b = split->AddChild(pane("b", 30), 1.0f)->view();
-  View* c = split->AddChild(pane("c", 30), 1.0f)->view();
+      split->add_child(std::make_unique<RemovingPane>(), 1.0f)->view());
+  View* b = split->add_child(pane("b", 30), 1.0f)->view();
+  View* c = split->add_child(pane("c", 30), 1.0f)->view();
   remover->victim = c;
   split->resize_to(300, 100);
 
@@ -905,8 +905,8 @@ TEST(SplitViewTest, RemovingAPaneEndsTheDrag) {
   Window window({0, 0, 400, 200}, "split");
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  View* a = split->AddChild(pane("a", 50), 1.0f)->view();
-  View* b = split->AddChild(pane("b", 30), 1.0f)->view();
+  View* a = split->add_child(pane("a", 50), 1.0f)->view();
+  View* b = split->add_child(pane("b", 30), 1.0f)->view();
   split->resize_to(300, 100);
   split->layout(true);
 

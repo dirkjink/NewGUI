@@ -34,10 +34,9 @@ from Haiku's Interface Kit in Haiku's coding style (the port phase, ADR-010).
 [ADR-134](docs/adr/134-names-of-the-template.md) ends that phase: the code is
 converted to this document in stages, one pull request each, in this order:
 formatting (done), file names and header directories (done), names per
-area, then
-the full clang-tidy check list. Until its stage is done, a row marked
-*(until converted)* below describes the code as it is, and section N3 its
-names. The table of the new names is
+area (done), then the full clang-tidy check list, one check group at a
+time. Until its stage is done, a row marked *(until converted)* below
+describes the code as it is. The table of the new names is
 [docs/naming/api-names.md](docs/naming/api-names.md).
 
 The section numbers N1 to N6 are NewGUI's; the numbers 1 to 10 are the
@@ -53,11 +52,10 @@ template's.
 | Include order (section 3) | a header another one requires first (`<winsock2.h>` before `<afunix.h>`, `<windows.h>` before `<ole2.h>`, `<X11/Xlib.h>` before `<X11/Xutil.h>`) stands in a group of its own | clang-format sorts inside a group and would put it after the headers that need it |
 | Warnings (section 2) *(until converted)* | without `-Wconversion` | the conversions of the ported code are fixed with the clang-tidy stages |
 | Releases | [docs/RELEASE.md](docs/RELEASE.md), the template's procedure without submodules | NewGUI has none |
-| Names (section 5) *(until converted)* | Haiku's style, section N3 | the names change with ADR-134, one area at a time |
 | Directories (section 5, rule 3) | the sources of a platform or an implementation keep a directory of their own below their area (`platform/sdl3/`, `gfx/skia/`, `gfx/blend2d/`, `look/be/`, `look/flat/`, `look/haiku/`), with their internal headers in its `private/` | these directories sort files and open no namespace, as the template's `posix/` |
 | Documentation comments (section 8) *(until converted)* | Doxygen `/*! */`, and `/*!< */` after a member (for methods on the line below) | Haiku's form; they become `///` |
-| clang-tidy (section 10, Appendix B) *(until converted)* | `bugprone-*` and `performance-*` only, with the exclusions and the Haiku naming options in `.clang-tidy` | the other check groups follow with the names, as in Beezer |
-| The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks, which are in that namespace too, keep Haiku's names; the naming check leaves them out, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
+| clang-tidy (section 10, Appendix B) *(until converted)* | `bugprone-*`, `performance-*` and `readability-identifier-naming` so far, with the exclusions in `.clang-tidy` | the other check groups follow one pull request each, as in Beezer |
+| The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks, which are in that namespace too, keep Haiku's names (section N3); their files turn the naming checks off, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Xlib's types `Window` and `Cursor` have the names of `ngui::Window` and `ngui::Cursor`; the API reference page "NewGUI and the platform's headers" says how to write them |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | section 5, rule 5 |
 
@@ -115,24 +113,26 @@ later. They apply to all code, ported code included.
    switch the documentation comment names the Haiku original and its
    differences.
 
-### N3. Names until the switch *(until converted)*
+### N3. Haiku's names in the compatibility layer
 
-The code that is not converted yet follows Haiku's coding guidelines
-(<https://www.haiku-os.org/development/coding-guidelines/>) for names:
+The compatibility layer and the 1:1 ports of Haiku's ControlLooks (N1) keep
+the names of Haiku's coding guidelines
+(<https://www.haiku-os.org/development/coding-guidelines/>), so that they
+stay comparable with Haiku's text:
 
 | Element | Name |
 | --- | --- |
-| Ported class with Haiku's meaning | Haiku's name with `B`, in `ngui` (`ngui::BWindow`, `ngui::BView`) |
-| New class, or one whose meaning changed | without `B` (`ngui::gfx::Canvas`, `ngui::look::ControlLook`) |
-| Functions and methods | `UpperCamelCase` (`AddChild()`); private methods `_PrivateMethod()` |
+| Classes | Haiku's name with `B`, in `ngui::compat` (`BRect`, `BControlLook`) |
+| Functions and methods | `UpperCamelCase` (`InsetBy()`); private methods `_PrivateMethod()` |
 | Members, statics, globals, constants | prefixes `f`, `s`, `g`, `k` |
 | Output parameters | prefix `_` (`_width`) |
 | Locals and parameters | `lowerCamelCase`, words written out |
-| Integer types in ported code | in `ngui::compat` the aliases of `libngui/compat/private/support_defs.hpp` (`int32` …); all other code uses `<cstdint>` |
+| Integer types | the aliases of `libngui/compat/private/support_defs.hpp` (`int32` …) |
 
-ADR-134 says what each becomes; new code written before its area is
-converted follows the surrounding code, so that the area converts in one
-pass.
+After its file header each of these files turns off
+`readability-identifier-naming` and `bugprone-reserved-identifier` with
+`// NOLINTBEGIN(...)` up to a `// NOLINTEND(...)` at its end. All other code
+follows section 5.
 
 ### N4. File headers
 

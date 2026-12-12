@@ -13,6 +13,9 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 #include <libngui/compat/private/rect.hpp>
 
 #include <algorithm>
@@ -190,3 +193,5 @@ bool BRect::Contains(BRect rect) const {
 }
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

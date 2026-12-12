@@ -20,6 +20,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 #include <libngui/text/text_system.hpp>
 
 #include <libngui/compat/private/control_look.hpp>
@@ -258,3 +261,5 @@ class FlatControlLook : public HaikuControlLook {
 };
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

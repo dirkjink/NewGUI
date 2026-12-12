@@ -30,6 +30,9 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 /*! BControlLook resembling BeOS R5 */
 
 #include <libngui/look/be/private/be_control_look.hpp>
@@ -3030,3 +3033,5 @@ void BeControlLook::_DrawFrame(BView* view, BRect& rect, const rgb_color& left,
 }
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

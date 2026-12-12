@@ -5,6 +5,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 // Haiku's BBitmap as far as the ported looks use it: an icon with Bounds(),
 // over an ImageHandle of ImageRegistry::Default() (specification 9).
 
@@ -37,3 +40,5 @@ class BBitmap {
 };
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

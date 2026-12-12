@@ -50,6 +50,7 @@ char* copy(const char* text) {
 
 }  // namespace
 
+// NOLINTBEGIN(readability-identifier-naming): the names of libcups
 extern "C" {
 
 int cupsAddOption(const char* name, const char* value, int count,
@@ -145,3 +146,4 @@ int cupsCancelJob(const char* /* name*/, int /* job*/) { return 1; }
 const char* cupsLastErrorString() { return last_error.c_str(); }
 
 }  // extern "C"
+// NOLINTEND(readability-identifier-naming)

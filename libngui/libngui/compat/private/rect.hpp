@@ -15,6 +15,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 #include <math.h>
 
 #include <libngui/compat/private/point.hpp>
@@ -149,3 +152,5 @@ inline float BRect::Height() const { return bottom - top; }
 inline BSize BRect::Size() const { return BSize(right - left, bottom - top); }
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

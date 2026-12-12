@@ -5,6 +5,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 // Haiku's BShape as far as the ported looks use it: straight lines only
 // (specification 17.2); a shape with curves does not compile. The points
 // are in view coordinates, offset by the pen location when drawn.
@@ -57,3 +60,5 @@ class BShape {
 };
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

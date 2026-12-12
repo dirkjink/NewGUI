@@ -92,15 +92,15 @@ class LIBNGUI_EXPORT SplitView : public View {
   /*!< Collapses or shows item \a index. */
 
   using View::add_child;
-  LayoutItem* AddChild(std::unique_ptr<View> child, float weight);
+  LayoutItem* add_child(std::unique_ptr<View> child, float weight);
   /*!< Adds \a child at the end with \a weight. */
-  LayoutItem* AddChild(std::int32_t index, std::unique_ptr<View> child,
-                       float weight);
+  LayoutItem* add_child(std::int32_t index, std::unique_ptr<View> child,
+                        float weight);
   /*!< Adds \a child at \a index with \a weight. */
-  LayoutItem* AddChild(std::unique_ptr<LayoutItem> child, float weight);
+  LayoutItem* add_child(std::unique_ptr<LayoutItem> child, float weight);
   /*!< Adds \a child at the end with \a weight. */
-  LayoutItem* AddChild(std::int32_t index, std::unique_ptr<LayoutItem> child,
-                       float weight);
+  LayoutItem* add_child(std::int32_t index, std::unique_ptr<LayoutItem> child,
+                        float weight);
   /*!< Adds \a child at \a index with \a weight. */
 
   void attached_to_window() override;

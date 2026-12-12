@@ -24,6 +24,9 @@
  *      Nahuel Tello, ntello@unarix.com.ar
  */
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 /*! FlatControlLook flat Haiku */
 
 #include <libngui/look/flat/private/flat_control_look.hpp>
@@ -2111,3 +2114,5 @@ void FlatControlLook::_MakeButtonGradient(BGradientLinear& gradient,
 
 // NewGUI: built into the toolkit (CreateFlatLook()), so no
 // instantiate_control_look() for the add-on loader.
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

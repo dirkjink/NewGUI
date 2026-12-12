@@ -5,6 +5,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 // Haiku's types and constants of InterfaceDefs.h and GraphicsDefs.h that the
 // ported looks use, internal to the compatibility layer (specification 17,
 // K2): here, and only here, Haiku's B_ constants exist; they map onto the
@@ -280,3 +283,5 @@ inline constexpr layout::VerticalAlignment B_ALIGN_USE_FULL_HEIGHT =
     layout::VerticalAlignment::use_full_height;
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

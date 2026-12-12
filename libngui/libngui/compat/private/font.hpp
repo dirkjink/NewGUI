@@ -5,6 +5,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 // Haiku's BFont as far as the ported looks use it: size, width, height and
 // truncation, over the TextSystem of the DrawContext. Metrics scale linearly
 // from the role's own size to the size set here; that is exact without
@@ -186,3 +189,5 @@ inline void BFont::TruncateString(std::string* inOut, uint32 mode,
 }
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

@@ -20,6 +20,7 @@ namespace ngui::print {
 namespace {
 
 // cups.h, ABI of libcups 2
+// NOLINTBEGIN(readability-identifier-naming): the names of cups.h
 struct cups_option_t {
   char* name;
   char* value;
@@ -32,6 +33,7 @@ struct cups_dest_t {
   int num_options;
   cups_option_t* options;
 };
+// NOLINTEND(readability-identifier-naming)
 
 struct http_t;
 constexpr int http_status_continue = 100;   // HTTP_STATUS_CONTINUE
