@@ -38,8 +38,6 @@
 
 #include <bcrypt.h>
 #include <sddl.h>
-// windows.h makes send_message a macro; Messenger has a method of that name
-#undef send_message
 #else
 #include <fcntl.h>
 #include <sys/random.h>

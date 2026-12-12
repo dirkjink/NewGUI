@@ -43,8 +43,6 @@
 
 #include <aclapi.h>
 #include <process.h>
-// windows.h makes send_message a macro; Messenger has a method of that name
-#undef send_message
 #else
 #include <sys/resource.h>
 #include <sys/socket.h>

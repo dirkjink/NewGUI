@@ -30,14 +30,6 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
-// windows.h's macros would turn Messenger::send_message() into
-// SendMessageA() and Looper::dispatch_message() into DispatchMessageA()
-#ifdef send_message
-#undef send_message
-#endif
-#ifdef dispatch_message
-#undef dispatch_message
-#endif
 
 namespace {
 
