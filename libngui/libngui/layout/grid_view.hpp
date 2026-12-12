@@ -15,24 +15,24 @@
 
 namespace ngui::layout {
 
-/*! A view with a GridLayout (Haiku's BGridView), in the panel background
-    color. Only grid layouts can be set. */
+/// A view with a GridLayout (Haiku's BGridView), in the panel background color.
+/// Only grid layouts can be set.
 class LIBNGUI_EXPORT GridView : public View {
  public:
+  /// A grid without a name.
   GridView(float horizontal_spacing = use_default_spacing,
            float vertical_spacing = use_default_spacing);
-  /*!< A grid without a name. */
+  /// A grid called \a name.
   GridView(std::string_view name,
            float horizontal_spacing = use_default_spacing,
            float vertical_spacing = use_default_spacing);
-  /*!< A grid called \a name. */
+  /// Destroys the view.
   ~GridView() override;
-  /*!< Destroys the view. */
 
+  /// Takes only a GridLayout; nullptr for others.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
-  /*!< Takes only a GridLayout; nullptr for others. */
+  /// Its layout.
   GridLayout* grid_layout() const;
-  /*!< Its layout. */
 };
 
 }  // namespace ngui::layout

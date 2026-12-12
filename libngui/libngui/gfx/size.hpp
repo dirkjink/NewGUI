@@ -11,23 +11,22 @@
 
 namespace ngui::gfx {
 
-/*! A width and a height in logical pixels.
-
-    Unlike Haiku's BSize, which stores the inclusive width (a one pixel wide
-    BRect has the width 0), Size is the extent of a half-open rectangle: one
-    pixel is `Size{1, 1}` (specification 4.1).
-*/
+/// A width and a height in logical pixels.
+///
+/// Unlike Haiku's BSize, which stores the inclusive width (a one pixel wide
+/// BRect has the width 0), Size is the extent of a half-open rectangle: one
+/// pixel is `Size{1, 1}` (specification 4.1).
 struct LIBNGUI_EXPORT Size {
-  float w; /*!< Width. */
-  float h; /*!< Height. */
+  float w;  ///< Width.
+  float h;  ///< Height.
 
+  /// Exact comparison of both extents.
   constexpr bool operator==(const Size& other) const = default;
-  /*!< Exact comparison of both extents. */
 
+  /// Not both extents are positive (NaN counts as empty).
   constexpr bool is_empty() const;
-  /*!< Not both extents are positive (NaN counts as empty). */
+  /// Neither extent is NaN or infinite.
   bool is_finite() const;
-  /*!< Neither extent is NaN or infinite. */
 };
 
 constexpr bool Size::is_empty() const { return !(w > 0 && h > 0); }

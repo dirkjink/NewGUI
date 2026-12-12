@@ -20,74 +20,72 @@ namespace ngui::widgets {
 
 class TabView;
 
-/*! Which tab is drawn (Haiku's tab_position). */
+/// Which tab is drawn (Haiku's tab_position).
 enum class TabPosition : std::uint8_t {
-  first, /*!< B_TAB_FIRST */
-  front, /*!< B_TAB_FRONT: the selected tab. */
-  any    /*!< B_TAB_ANY */
+  first,  ///< B_TAB_FIRST
+  front,  ///< B_TAB_FRONT: the selected tab.
+  any     ///< B_TAB_ANY
 };
 
-/*! On which side of a tab view the tabs are (Haiku's BTabView::tab_side). */
+/// On which side of a tab view the tabs are (Haiku's BTabView::tab_side).
 enum class TabSide : std::uint8_t {
-  left,  /*!< kLeftSide */
-  right, /*!< kRightSide */
-  top,   /*!< kTopSide */
-  bottom /*!< kBottomSide */
+  left,   ///< kLeftSide
+  right,  ///< kRightSide
+  top,    ///< kTopSide
+  bottom  ///< kBottomSide
 };
 
-/*! One tab of a BTabView: a label and the view shown when it is selected
-    (Haiku's BTab). The label is the view's name unless set.
-
-    Differences to Haiku: the tab owns its view while the view is not in
-    the tab view (Haiku: always; it deleted the view with the tab); drawing
-    hooks get the DrawContext.
-*/
+/// One tab of a BTabView: a label and the view shown when it is selected
+/// (Haiku's BTab). The label is the view's name unless set.
+///
+/// Differences to Haiku: the tab owns its view while the view is not in the tab
+/// view (Haiku: always; it deleted the view with the tab); drawing hooks get
+/// the DrawContext.
 class LIBNGUI_EXPORT Tab {
  public:
+  /// A tab showing \a contents_view.
   explicit Tab(std::unique_ptr<View> contents_view = nullptr);
-  /*!< A tab showing \a contents_view. */
+  /// Destroys the tab and a view it owns.
   virtual ~Tab();
-  /*!< Destroys the tab and a view it owns. */
 
   Tab(const Tab&) = delete;
   Tab& operator=(const Tab&) = delete;
 
+  /// The label.
   const std::string& label() const;
-  /*!< The label. */
+  /// Sets the label (ignored without a view, as in Haiku).
   virtual void set_label(std::string_view label);
-  /*!< Sets the label (ignored without a view, as in
-       Haiku). */
 
+  /// Whether it is the selected tab.
   bool is_selected() const;
-  /*!< Whether it is the selected tab. */
+  /// Shows its view in \a owner, the container view.
   virtual void select(View* owner);
-  /*!< Shows its view in \a owner, the container view. */
+  /// Takes its view out (without a layout).
   virtual void deselect();
-  /*!< Takes its view out (without a layout). */
 
+  /// Enables or disables the tab.
   virtual void set_enabled(bool enable);
-  /*!< Enables or disables the tab. */
+  /// Whether the tab is enabled.
   bool is_enabled() const;
-  /*!< Whether the tab is enabled. */
 
+  /// Marks it as the focused tab.
   void make_focus(bool focus = true);
-  /*!< Marks it as the focused tab. */
+  /// Whether it is the focused tab.
   bool is_focus() const;
-  /*!< Whether it is the focused tab. */
 
+  /// Replaces its view (and the label with the view's name); the old view is
+  /// destroyed.
   virtual void set_view(std::unique_ptr<View> view);
-  /*!< Replaces its view (and the label with the view's
-       name); the old view is destroyed. */
+  /// Its view, or nullptr.
   View* view() const;
-  /*!< Its view, or nullptr. */
 
+  /// The focus line under the label.
   virtual void draw_focus_mark(look::DrawContext& context, gfx::Rect frame);
-  /*!< The focus line under the label. */
+  /// The label centered in \a frame.
   virtual void draw_label(look::DrawContext& context, gfx::Rect frame);
-  /*!< The label centered in \a frame. */
+  /// The tab and its label.
   virtual void draw_tab(look::DrawContext& context, gfx::Rect frame,
                         TabPosition position, bool full = true);
-  /*!< The tab and its label. */
 
  private:
   friend class TabView;
@@ -104,140 +102,132 @@ class LIBNGUI_EXPORT Tab {
   std::string label_;
 };
 
-/*! Views on pages with a tab each, one page shown at a time (Haiku's
-    BTabView). Clicking a tab, or the arrows and Enter or Space with the
-    focus, selects a page; the back and forward mouse buttons go to the
-    previous and next one. For a layout, the pages are cards of a
-    CardLayout in the container view; at a frame, the selected page is
-    the container's only child.
-
-    Differences to Haiku: tabs and views are owned (add_tab() takes them as
-    std::unique_ptr, remove_tab() gives the tab back with its view); the
-    labels of tabs on the left or right side are turned as in Haiku, but
-    only their text (Canvas::set_text_turn(); Haiku turned all the look
-    drew); no scripting. Sizes are pixel counts.
-*/
+/// Views on pages with a tab each, one page shown at a time (Haiku's BTabView).
+/// Clicking a tab, or the arrows and Enter or Space with the focus, selects a
+/// page; the back and forward mouse buttons go to the previous and next one.
+/// For a layout, the pages are cards of a CardLayout in the container view; at
+/// a frame, the selected page is the container's only child.
+///
+/// Differences to Haiku: tabs and views are owned (add_tab() takes them as
+/// std::unique_ptr, remove_tab() gives the tab back with its view); the labels
+/// of tabs on the left or right side are turned as in Haiku, but only their
+/// text (Canvas::set_text_turn(); Haiku turned all the look drew); no
+/// scripting. Sizes are pixel counts.
 class LIBNGUI_EXPORT TabView : public View {
  public:
+  /// A tab view for a layout.
   TabView(std::string_view name, ButtonWidth width = ButtonWidth::from_widest,
           ViewFlags flags = ViewFlag::full_update_on_resize |
                             ViewFlag::will_draw | ViewFlag::navigable_jump |
                             ViewFlag::frame_events | ViewFlag::navigable);
-  /*!< A tab view for a layout. */
+  /// A tab view at \a frame.
   TabView(gfx::Rect frame, std::string_view name,
           ButtonWidth width = ButtonWidth::as_usual,
           ResizingMode resizing_mode = follow_all,
           ViewFlags flags = ViewFlag::full_update_on_resize |
                             ViewFlag::will_draw | ViewFlag::navigable_jump |
                             ViewFlag::frame_events | ViewFlag::navigable);
-  /*!< A tab view at \a frame. */
+  /// Destroys it with its tabs and views.
   ~TabView() override;
-  /*!< Destroys it with its tabs and views. */
 
+  /// Selects the first tab if none is; places the pages below the tabs at the
+  /// height of the window's look.
   void attached_to_window() override;
-  /*!< Selects the first tab if none is; places the pages
-       below the tabs at the height of the window's look. */
+  /// msg_look_changed: places the pages below the tabs at the new look's
+  /// height.
   void message_received(Message* message) override;
-  /*!< msg_look_changed: places the pages below the tabs at
-       the new look's height. */
+  /// Arrows move the focus tab; Enter and Space select it.
   void key_down(std::string_view bytes) override;
-  /*!< Arrows move the focus tab; Enter and Space select
-       it. */
+  /// Selects the tab clicked, or the previous or next one with the back and
+  /// forward buttons.
   void mouse_down(gfx::Point where) override;
-  /*!< Selects the tab clicked, or the previous or next
-       one with the back and forward buttons. */
 
+  /// Shows page \a index.
   virtual void select(std::int32_t index);
-  /*!< Shows page \a index. */
+  /// The selected page, or -1.
   std::int32_t selection() const;
-  /*!< The selected page, or -1. */
 
+  /// Draws the focus mark anew.
   void window_activated(bool active) override;
-  /*!< Draws the focus mark anew. */
+  /// Takes the focus; the selected tab is the focus tab.
   void make_focus(bool focused = true) override;
-  /*!< Takes the focus; the selected tab is the focus tab. */
+  /// Moves the keyboard focus to \a tab.
   virtual void set_focus_tab(std::int32_t tab, bool focused);
-  /*!< Moves the keyboard focus to \a tab. */
+  /// The tab with the keyboard focus, or -1.
   std::int32_t focus_tab() const;
-  /*!< The tab with the keyboard focus, or -1. */
 
+  /// Tabs, box and focus mark; the box first if the look runs it through the
+  /// tabs (TabBar()).
   void draw(look::DrawContext& context) override;
-  /*!< Tabs, box and focus mark; the box first if the
-       look runs it through the tabs (TabBar()). */
+  /// The tab frame and the tabs; returns the selected tab's frame.
   virtual gfx::Rect draw_tabs(look::DrawContext& context);
-  /*!< The tab frame and the tabs; returns the selected
-       tab's frame. */
+  /// The frame around the pages; from the middle of the tabs if the look runs
+  /// it through them (TabBar()).
   virtual void draw_box(look::DrawContext& context,
                         gfx::Rect selected_tab_rect);
-  /*!< The frame around the pages; from the middle of the
-       tabs if the look runs it through them (TabBar()). */
+  /// Where tab \a index is; empty for an invalid index. Neighboring tabs share
+  /// a pixel, as in Haiku. The tabs start after the window spacing, or lie in
+  /// the middle of their side if the look centers them (TabBar()).
   virtual gfx::Rect tab_frame(std::int32_t index) const;
-  /*!< Where tab \a index is; empty for an invalid index.
-       Neighboring tabs share a pixel, as in Haiku. The
-       tabs start after the window spacing, or lie in the
-       middle of their side if the look centers them
-       (TabBar()). */
 
+  /// Its layout's, or the tabs and the container's.
   gfx::Size min_size() override;
-  /*!< Its layout's, or the tabs and the container's. */
+  /// Its layout's, or the tabs and the container's.
   gfx::Size max_size() override;
-  /*!< Its layout's, or the tabs and the container's. */
+  /// Its layout's, or the tabs and the container's.
   gfx::Size preferred_size() override;
-  /*!< Its layout's, or the tabs and the container's. */
 
+  /// Adds a page with \a target in \a tab (a new Tab by default).
   virtual void add_tab(std::unique_ptr<View> target,
                        std::unique_ptr<Tab> tab = nullptr);
-  /*!< Adds a page with \a target in \a tab (a new Tab
-       by default). */
+  /// Takes tab \a tab_index out, with its view.
   virtual std::unique_ptr<Tab> remove_tab(std::int32_t tab_index);
-  /*!< Takes tab \a tab_index out, with its view. */
+  /// Tab \a index, or nullptr.
   Tab* tab_at(std::int32_t index) const;
-  /*!< Tab \a index, or nullptr. */
 
+  /// How wide the tabs are.
   virtual void set_tab_width(ButtonWidth width);
-  /*!< How wide the tabs are. */
+  /// How wide the tabs are.
   ButtonWidth tab_width() const;
-  /*!< How wide the tabs are. */
 
+  /// How high the tabs are (Haiku's measure: the bottom row of the tabs).
   virtual void set_tab_height(float height);
-  /*!< How high the tabs are (Haiku's measure: the bottom
-       row of the tabs). */
+  /// How high the tabs are: what set_tab_height() set, or else the look's
+  /// height (control_height(), a pixel count, one more) or Haiku's from the
+  /// font.
   float tab_height() const;
-  /*!< How high the tabs are: what set_tab_height() set, or
-       else the look's height (control_height(), a pixel
-       count, one more) or Haiku's from the font. */
 
+  /// The frame around the pages.
   virtual void set_border(BorderStyle border_style);
-  /*!< The frame around the pages. */
+  /// The frame around the pages.
   BorderStyle border() const;
-  /*!< The frame around the pages. */
 
+  /// On which side the tabs are.
   virtual void set_tab_side(TabSide tab_side);
-  /*!< On which side the tabs are. */
+  /// On which side the tabs are.
   TabSide tab_side() const;
-  /*!< On which side the tabs are. */
 
+  /// The view the pages are shown in.
   View* container_view() const;
-  /*!< The view the pages are shown in. */
+  /// The number of tabs.
   std::int32_t count_tabs() const;
-  /*!< The number of tabs. */
+  /// The view of tab \a tab_index, or nullptr.
   View* view_for_tab(std::int32_t tab_index) const;
-  /*!< The view of tab \a tab_index, or nullptr. */
+  /// The index of \a tab, or -1.
   std::int32_t index_of(const Tab* tab) const;
-  /*!< The index of \a tab, or -1. */
 
   // Accessibility
 
+  /// Role tab_list.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Role tab_list. */
+  /// Its tabs: Tab with the label as name, Selected for the selected one,
+  /// Disabled; Click.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /*!< Its tabs: Tab with the label as name, Selected for the
-       selected one, Disabled; Click. */
+  /// Click selects the tab.
   std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
-  /*!< Click selects the tab. */
 
  private:
   void init_object(bool layouted, ButtonWidth width);

@@ -27,97 +27,89 @@ namespace ngui::widgets {
 
 class Menu;
 
-/*! An item of a Menu (Haiku's BMenuItem): a label that sends its message
-    when chosen, or opens a submenu; it may be marked, disabled, have a
-    keyboard shortcut and a trigger character.
-
-    Differences to Haiku: the item owns its submenu and its message
-    (std::unique_ptr); the menu owns its items; the drawing hooks get the
-    DrawContext. The trigger index is a byte offset into the UTF-8 label.
-    frame() is half-open; internally the item keeps Haiku's inclusive
-    rectangle, so the layout arithmetic is Haiku's.
-*/
+/// An item of a Menu (Haiku's BMenuItem): a label that sends its message when
+/// chosen, or opens a submenu; it may be marked, disabled, have a keyboard
+/// shortcut and a trigger character.
+///
+/// Differences to Haiku: the item owns its submenu and its message
+/// (std::unique_ptr); the menu owns its items; the drawing hooks get the
+/// DrawContext. The trigger index is a byte offset into the UTF-8 label.
+/// frame() is half-open; internally the item keeps Haiku's inclusive rectangle,
+/// so the layout arithmetic is Haiku's.
 class LIBNGUI_EXPORT MenuItem : public Invoker {
  public:
+  /// An item with \a label that sends \a message; \a shortcut is a character
+  /// typed with \a modifiers.
   MenuItem(std::string_view label, std::unique_ptr<Message> message,
            std::uint32_t shortcut = 0, ModifierFlags modifiers = {});
-  /*!< An item with \a label that sends \a message;
-       \a shortcut is a character typed with
-       \a modifiers. */
+  /// An item that opens \a menu; its label is the menu's name (or the marked
+  /// item's label).
   explicit MenuItem(std::unique_ptr<Menu> menu,
                     std::unique_ptr<Message> message = nullptr);
-  /*!< An item that opens \a menu; its label is the
-       menu's name (or the marked item's label). */
+  /// Destroys the item and its submenu.
   virtual ~MenuItem();
-  /*!< Destroys the item and its submenu. */
 
   MenuItem(const MenuItem&) = delete;
   MenuItem& operator=(const MenuItem&) = delete;
 
+  /// Sets the label.
   virtual void set_label(std::string_view label);
-  /*!< Sets the label. */
+  /// Enables or disables the item (and its submenu). A disabled item with a
+  /// submenu is not selected and does not open its submenu (Haiku: it did,
+  /// ADR-117).
   virtual void set_enabled(bool enable);
-  /*!< Enables or disables the item (and its submenu). A
-       disabled item with a submenu is not selected and
-       does not open its submenu (Haiku: it did, ADR-117). */
+  /// Marks it with a check mark; in a radio menu the others lose theirs.
   virtual void set_marked(bool mark);
-  /*!< Marks it with a check mark; in a radio menu the
-       others lose theirs. */
+  /// The character that chooses it from the keyboard; 0 for one chosen by the
+  /// menu.
   virtual void set_trigger(char trigger);
-  /*!< The character that chooses it from the keyboard;
-       0 for one chosen by the menu. */
+  /// The keyboard shortcut: \a shortcut with \a modifiers, always with Command
+  /// unless Modifier::no_command is given; installed in the window of the
+  /// item's menu (see Window::add_shortcut()).
   void set_shortcut(std::uint32_t shortcut, ModifierFlags modifiers);
-  /*!< The keyboard shortcut: \a shortcut with
-       \a modifiers, always with Command unless
-       Modifier::no_command is given; installed in
-       the window of the item's menu (see
-       Window::add_shortcut()). */
 
+  /// The label.
   const std::string& label() const;
-  /*!< The label. */
+  /// Enabled, and so are its submenu and its menu.
   bool is_enabled() const;
-  /*!< Enabled, and so are its submenu and its menu. */
+  /// Whether it is marked.
   bool is_marked() const;
-  /*!< Whether it is marked. */
+  /// The trigger set with set_trigger(), or 0.
   char trigger() const;
-  /*!< The trigger set with set_trigger(), or 0. */
+  /// The shortcut character; its modifiers in \a modifiers.
   std::uint32_t shortcut(ModifierFlags* modifiers = nullptr) const;
-  /*!< The shortcut character; its modifiers in
-       \a modifiers. */
+  /// The submenu, or nullptr.
   Menu* submenu() const;
-  /*!< The submenu, or nullptr. */
+  /// The menu it is in, or nullptr.
   Menu* menu() const;
-  /*!< The menu it is in, or nullptr. */
+  /// Where it is in its menu.
   gfx::Rect frame() const;
-  /*!< Where it is in its menu. */
 
+  /// Sends the message with "index", "when" and "source"; marks the item in a
+  /// radio menu. Fails for a disabled item or without a message.
   std::expected<void, Error> invoke(const Message* message = nullptr) override;
-  /*!< Sends the message with "index", "when" and
-       "source"; marks the item in a radio menu. Fails
-       for a disabled item or without a message. */
 
  protected:
+  /// The size of the label (Haiku's measure).
   virtual void get_content_size(float* width, float* height);
-  /*!< The size of the label (Haiku's measure). */
+  /// The label shortened in the middle to \a max_width.
   virtual std::string truncate_label(float max_width);
-  /*!< The label shortened in the middle to \a max_width. */
+  /// The label at content_location(), and its trigger.
   virtual void draw_content(look::DrawContext& context);
-  /*!< The label at content_location(), and its trigger. */
+  /// Background when selected, content, mark, shortcut and submenu arrow.
   virtual void draw(look::DrawContext& context);
-  /*!< Background when selected, content, mark, shortcut
-       and submenu arrow. */
+  /// Draws it anew when it is selected or deselected.
   virtual void highlight(bool highlight);
-  /*!< Draws it anew when it is selected or deselected. */
+  /// Whether it is the selected item of its menu.
   bool is_selected() const;
-  /*!< Whether it is the selected item of its menu. */
+  /// Where the content starts: the frame's left top corner plus the menu's item
+  /// margins.
   gfx::Point content_location() const;
-  /*!< Where the content starts: the frame's left top
-       corner plus the menu's item margins. */
 
+  /// The background color: selected or not.
   gfx::Color low_color(const look::DrawContext& context) const;
-  /*!< The background color: selected or not. */
+  /// The text color: selected, enabled or disabled.
   gfx::Color high_color(const look::DrawContext& context) const;
-  /*!< The text color: selected, enabled or disabled. */
 
  private:
   friend class Menu;

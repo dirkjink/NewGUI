@@ -12,42 +12,41 @@
 
 namespace ngui::layout {
 
-/*! A layout item that keeps explicit sizes and an explicit alignment and
-    composes them with base values (Haiku's BAbstractLayoutItem):
-    min_size() is the explicit minimum where set, base_min_size() elsewhere. */
+/// A layout item that keeps explicit sizes and an explicit alignment and
+/// composes them with base values (Haiku's BAbstractLayoutItem): min_size() is
+/// the explicit minimum where set, base_min_size() elsewhere.
 class LIBNGUI_EXPORT AbstractLayoutItem : public LayoutItem {
  public:
   AbstractLayoutItem();
+  /// Destroys the item.
   ~AbstractLayoutItem() override;
-  /*!< Destroys the item. */
 
+  /// Explicit minimum over base_min_size().
   gfx::Size min_size() override;
-  /*!< Explicit minimum over base_min_size(). */
+  /// Explicit maximum over base_max_size().
   gfx::Size max_size() override;
-  /*!< Explicit maximum over base_max_size(). */
+  /// Explicit preferred size over base_preferred_size().
   gfx::Size preferred_size() override;
-  /*!< Explicit preferred size over
-       base_preferred_size(). */
+  /// Explicit alignment over base_alignment().
   layout::Alignment alignment() override;
-  /*!< Explicit alignment over base_alignment(). */
 
+  /// Sets the explicit minimum.
   void set_explicit_min_size(gfx::Size size) override;
-  /*!< Sets the explicit minimum. */
+  /// Sets the explicit maximum.
   void set_explicit_max_size(gfx::Size size) override;
-  /*!< Sets the explicit maximum. */
+  /// Sets the explicit preferred size.
   void set_explicit_preferred_size(gfx::Size size) override;
-  /*!< Sets the explicit preferred size. */
+  /// Sets the explicit alignment.
   void set_explicit_alignment(layout::Alignment alignment) override;
-  /*!< Sets the explicit alignment. */
 
+  /// 0 × 0 by default.
   virtual gfx::Size base_min_size();
-  /*!< 0 × 0 by default. */
+  /// Unlimited by default.
   virtual gfx::Size base_max_size();
-  /*!< Unlimited by default. */
+  /// 0 × 0 by default.
   virtual gfx::Size base_preferred_size();
-  /*!< 0 × 0 by default. */
+  /// Centered by default.
   virtual layout::Alignment base_alignment();
-  /*!< Centered by default. */
 
  private:
   gfx::Size min_size_ = unset_size;

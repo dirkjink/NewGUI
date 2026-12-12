@@ -19,60 +19,57 @@
 
 namespace ngui {
 
-/*! A clipboard (Haiku's BClipboard): a Message whose fields are named by
-    MIME type, with data of TypeCode::mime, e.g. "text/plain" with UTF-8
-    text. lock() fetches its content, data() gives the message to read or,
-    after clear(), to fill, commit() publishes it; unlock() ends.
-
-    Clipboards of the same name share their content within the process.
-    system() is the system clipboard (Haiku's be_clipboard): with a
-    platform (Application::use_platform()) its content is the window
-    system's, so it reaches other applications; without one it stays in
-    the process.
-
-    Differences to Haiku: no watching (StartWatching(), B_CLIPBOARD_CHANGED)
-    and no DataSource(); the counts count the commits of this process.
-*/
+/// A clipboard (Haiku's BClipboard): a Message whose fields are named by MIME
+/// type, with data of TypeCode::mime, e.g. "text/plain" with UTF-8 text. lock()
+/// fetches its content, data() gives the message to read or, after clear(), to
+/// fill, commit() publishes it; unlock() ends.
+///
+/// Clipboards of the same name share their content within the process. system()
+/// is the system clipboard (Haiku's be_clipboard): with a platform
+/// (Application::use_platform()) its content is the window system's, so it
+/// reaches other applications; without one it stays in the process.
+///
+/// Differences to Haiku: no watching (StartWatching(), B_CLIPBOARD_CHANGED) and
+/// no DataSource(); the counts count the commits of this process.
 class LIBNGUI_EXPORT Clipboard {
  public:
+  /// The clipboard \a name ("system" is the system's).
   explicit Clipboard(std::string_view name);
-  /*!< The clipboard \a name ("system" is the system's). */
+  /// Default.
   ~Clipboard();
-  /*!< Default. */
   Clipboard(const Clipboard&) = delete;
   Clipboard& operator=(const Clipboard&) = delete;
 
+  /// Its name.
   const std::string& name() const;
-  /*!< Its name. */
+  /// The count of the content last fetched.
   std::uint32_t local_count() const;
-  /*!< The count of the content last fetched. */
+  /// The count of the content now: it grows with each commit() of a clipboard
+  /// of this name.
   std::uint32_t system_count() const;
-  /*!< The count of the content now: it grows with each
-       commit() of a clipboard of this name. */
 
+  /// Locks it and fetches the content; recursive.
   bool lock();
-  /*!< Locks it and fetches the content; recursive. */
+  /// Unlocks it.
   void unlock();
-  /*!< Unlocks it. */
+  /// Whether the calling thread holds the lock.
   bool is_locked() const;
-  /*!< Whether the calling thread holds the lock. */
 
+  /// Empties data(); while locked.
   std::expected<void, Error> clear();
-  /*!< Empties data(); while locked. */
+  /// Publishes data(); while locked.
   std::expected<void, Error> commit();
-  /*!< Publishes data(); while locked. */
+  /// As commit(); with \a failIfChanged it fails (invalid_argument) if the
+  /// content changed since it was fetched.
   std::expected<void, Error> commit(bool fail_if_changed);
-  /*!< As commit(); with \a failIfChanged it fails
-       (invalid_argument) if the content changed since it was
-       fetched. */
+  /// Fetches the content again, dropping changes.
   std::expected<void, Error> revert();
-  /*!< Fetches the content again, dropping changes. */
 
+  /// The content; nullptr unless locked.
   Message* data() const;
-  /*!< The content; nullptr unless locked. */
 
+  /// The system clipboard (Haiku's be_clipboard).
   static Clipboard& system();
-  /*!< The system clipboard (Haiku's be_clipboard). */
 
  private:
   struct Store;

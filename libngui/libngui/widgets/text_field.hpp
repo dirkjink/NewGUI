@@ -24,118 +24,114 @@ namespace ngui::widgets {
 
 class TextView;
 
-/*! A label and a one-line text field (Haiku's BTextControl): the field is a
-    TextView without line breaks (typed or pasted line breaks become
-    spaces). Enter, or leaving the field with changed text, sends the
-    control's message; every change sends the modification message. Tab
-    moves the focus on; a click on the label focuses the field.
-
-    In a grid, label and field can take a column each
-    (create_label_layout_item(), create_text_view_layout_item(), or
-    layout::builder::Grid::add_text_control()).
-
-    Differences to Haiku: the layout items are handed out once while they
-    live (see menu_field::create_label_layout_item()); no archiving and
-    scripting; the text's color is set with TextView::set_text_color().
-*/
+/// A label and a one-line text field (Haiku's BTextControl): the field is a
+/// TextView without line breaks (typed or pasted line breaks become spaces).
+/// Enter, or leaving the field with changed text, sends the control's message;
+/// every change sends the modification message. Tab moves the focus on; a click
+/// on the label focuses the field.
+///
+/// In a grid, label and field can take a column each
+/// (create_label_layout_item(), create_text_view_layout_item(), or
+/// layout::builder::Grid::add_text_control()).
+///
+/// Differences to Haiku: the layout items are handed out once while they live
+/// (see menu_field::create_label_layout_item()); no archiving and scripting;
+/// the text's color is set with TextView::set_text_color().
 class LIBNGUI_EXPORT TextField : public Control {
  public:
+  /// A text control at \a frame, as high as it needs.
   TextField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::string_view text, std::unique_ptr<Message> message,
             ResizingMode resizing_mode = follow_left_top,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A text control at \a frame, as high as it needs. */
+  /// A text control for a layout.
   TextField(std::string_view name, std::string_view label,
             std::string_view text, std::unique_ptr<Message> message,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A text control for a layout. */
+  /// An unnamed text control for a layout.
   TextField(std::string_view label, std::string_view text,
             std::unique_ptr<Message> message);
-  /*!< An unnamed text control for a layout. */
+  /// Destroys the control and its text view.
   ~TextField() override;
-  /*!< Destroys the control and its text view. */
 
+  /// Replaces the text; while focused, it is selected.
   virtual void set_text(std::string_view text);
-  /*!< Replaces the text; while focused, it is selected. */
+  /// The text.
   std::string_view text() const;
-  /*!< The text. */
+  /// Its length in bytes.
   std::int32_t text_length() const;
-  /*!< Its length in bytes. */
+  /// Shows the field in the failure color.
   void mark_as_invalid(bool invalid);
-  /*!< Shows the field in the failure color. */
 
+  /// The text view of the field.
   TextView* text_view() const;
-  /*!< The text view of the field. */
 
+  /// Sent on every change of the text.
   virtual void set_modification_message(std::unique_ptr<Message> message);
-  /*!< Sent on every change of the text. */
+  /// The modification message, or nullptr.
   Message* modification_message() const;
-  /*!< The modification message, or nullptr. */
 
+  /// How the label and the text are aligned.
   virtual void set_alignment(layout::HorizontalAlignment label,
                              layout::HorizontalAlignment text);
-  /*!< How the label and the text are aligned. */
+  /// The alignments; pointers may be nullptr.
   void get_alignment(layout::HorizontalAlignment* label,
                      layout::HorizontalAlignment* text) const;
-  /*!< The alignments; pointers may be nullptr. */
+  /// Where the field begins (without layout).
   virtual void set_divider(float position);
-  /*!< Where the field begins (without layout). */
+  /// Where the field begins.
   float divider() const;
-  /*!< Where the field begins. */
 
+  /// The label and the field's frame.
   void draw(look::DrawContext& context) override;
-  /*!< The label and the field's frame. */
+  /// Focuses the field.
   void mouse_down(gfx::Point where) override;
-  /*!< Focuses the field. */
   void attached_to_window() override;
+  /// Focuses the field and selects its text.
   void make_focus(bool focus = true) override;
-  /*!< Focuses the field and selects its text. */
+  /// Enables or disables the field too.
   void set_enabled(bool enable) override;
-  /*!< Enables or disables the field too. */
   void window_activated(bool active) override;
+  /// Scripting: gets and sets the text as "Value" (Haiku) or "Text"; otherwise
+  /// as Control's.
   void message_received(Message* message) override;
-  /*!< Scripting: gets and sets the text as "Value"
-       (Haiku) or "Text"; otherwise as Control's. */
+  /// Its scripting properties; otherwise as Control's.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
-  /*!< Its scripting properties; otherwise as Control's. */
+  /// "suite/vnd.Be-text-control" and Control's.
   std::expected<void, Error> get_supported_suites(Message* data) override;
-  /*!< "suite/vnd.Be-text-control" and Control's. */
 
   void get_preferred_size(float* width, float* height) override;
   void resize_to_preferred() override;
   gfx::Size min_size() override;
+  /// Unlimited width.
   gfx::Size max_size() override;
-  /*!< Unlimited width. */
   gfx::Size preferred_size() override;
+  /// Left, vertically centered.
   layout::Alignment layout_alignment() override;
-  /*!< Left, vertically centered. */
 
+  /// An item for the label, beside create_text_view_layout_item(); created once
+  /// while it lives, else nullptr.
   std::unique_ptr<layout::LayoutItem> create_label_layout_item();
-  /*!< An item for the label, beside
-       create_text_view_layout_item(); created once while it
-       lives, else nullptr. */
+  /// An item for the field, unlimited in width.
   std::unique_ptr<layout::LayoutItem> create_text_view_layout_item();
-  /*!< An item for the field, unlimited in width. */
 
   // Accessibility
 
+  /// Role text_input, password_input if its text view hides typing; its label
+  /// as name, its text as value (never a password), its text view's selection;
+  /// read_only if it cannot be edited; focus, click, set_value,
+  /// set_text_selection and replace_selected_text.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Role text_input, password_input if its text view hides
-       typing; its label as name, its text as value (never
-       a password), its text view's selection; read_only
-       if it cannot be edited; focus, click, set_value,
-       set_text_selection and replace_selected_text. */
+  /// Its text view's text runs.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /*!< Its text view's text runs. */
+  /// focus and click make its text view the focus; set_value ("value") sets the
+  /// text as its text view's set_value (under its max_bytes() and
+  /// disallow_char()) and invokes it; the text actions as its text view's.
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
-  /*!< focus and click make its text view the focus; set_value
-       ("value") sets the text as its text view's set_value
-       (under its max_bytes() and disallow_char()) and invokes
-       it; the text actions as its text view's. */
 
  protected:
   void layout_invalidated(bool descendants) override;

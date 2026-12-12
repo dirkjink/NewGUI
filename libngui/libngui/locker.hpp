@@ -19,69 +19,66 @@
 
 namespace ngui {
 
-/*! A recursive lock that knows its owner thread, as Haiku's BLocker
-    (module G1): the thread that holds it may lock it again and must unlock
-    it as often. Loopers and windows build on it.
-
-    Differences to Haiku:
-    - lock_with_timeout() takes a std::chrono duration and returns
-      std::expected; a timeout or a zero timeout on a held lock gives
-      ErrorCode::timed_out (B_TIMED_OUT, B_WOULD_BLOCK).
-    - Thread ids are std::thread::id; there is no semaphore (Sem()) and no
-      benaphore option, the lock is always cheap when it is free.
-    - lock(), try_lock() and unlock() make it a Lockable, so that
-      std::scoped_lock works (CONVENTION.md, section 6, Concurrency).
-    - Unlocking from a thread that does not hold the lock is a programming
-      error: debug builds stop with an assertion, release builds ignore it.
-    - Destroying a locker that a thread holds or waits for is undefined, as
-      for every C++ mutex.
-    - On the main thread of a running application a wait goes on with the
-      platform's work for that thread, which the holder may be waiting for
-      (e.g. a window that holds a lock shared with the application and
-      creates a platform window); Haiku's app_server has a thread of its
-      own.
-*/
+/// A recursive lock that knows its owner thread, as Haiku's BLocker (module
+/// G1): the thread that holds it may lock it again and must unlock it as often.
+/// Loopers and windows build on it.
+///
+/// Differences to Haiku:
+/// - lock_with_timeout() takes a std::chrono duration and returns
+///   std::expected; a timeout or a zero timeout on a held lock gives
+///   ErrorCode::timed_out (B_TIMED_OUT, B_WOULD_BLOCK).
+/// - Thread ids are std::thread::id; there is no semaphore (Sem()) and no
+///   benaphore option, the lock is always cheap when it is free.
+/// - lock(), try_lock() and unlock() make it a Lockable, so that
+///   std::scoped_lock works (CONVENTION.md, section 6, Concurrency).
+/// - Unlocking from a thread that does not hold the lock is a programming
+///   error: debug builds stop with an assertion, release builds ignore it.
+/// - Destroying a locker that a thread holds or waits for is undefined, as
+///   for every C++ mutex.
+/// - On the main thread of a running application a wait goes on with the
+///   platform's work for that thread, which the holder may be waiting for
+///   (e.g. a window that holds a lock shared with the application and
+///   creates a platform window); Haiku's app_server has a thread of its
+///   own.
 class LIBNGUI_EXPORT Locker {
  public:
-  /*! Wait without a time limit (B_INFINITE_TIMEOUT). */
+  /// Wait without a time limit (B_INFINITE_TIMEOUT).
   static constexpr std::chrono::microseconds infinite_timeout =
       (std::chrono::microseconds::max)();
 
+  /// An unlocked locker; \a name is for debugging.
   Locker(std::string_view name = {});
-  /*!< An unlocked locker; \a name is for debugging. */
+  /// See the class description.
   ~Locker();
-  /*!< See the class description. */
 
+  /// Not copyable.
   Locker(const Locker&) = delete;
-  /*!< Not copyable. */
+  /// Not copyable.
   Locker& operator=(const Locker&) = delete;
-  /*!< Not copyable. */
 
+  /// Waits until the calling thread holds the lock; always true. With unlock()
+  /// and try_lock() for std::scoped_lock.
   bool lock();
-  /*!< Waits until the calling thread holds the lock;
-       always true. With unlock() and try_lock() for
-       std::scoped_lock. */
+  /// As lock(), but waits at most \a timeout; timed_out if the lock stays held
+  /// by another thread.
   std::expected<void, Error> lock_with_timeout(
       std::chrono::microseconds timeout);
-  /*!< As lock(), but waits at most \a timeout; timed_out if
-       the lock stays held by another thread. */
+  /// Releases one level; the lock is free when every lock() is matched.
   void unlock();
-  /*!< Releases one level; the lock is free when every
-       lock() is matched. */
 
+  /// The holder; std::thread::id() if it is free.
   std::thread::id locking_thread() const;
-  /*!< The holder; std::thread::id() if it is free. */
+  /// Whether the calling thread holds the lock.
   bool is_locked() const;
-  /*!< Whether the calling thread holds the lock. */
+  /// How often the holder has locked it, 0 if free.
   std::int32_t count_locks() const;
-  /*!< How often the holder has locked it, 0 if free. */
+  /// Threads that hold or wait for the lock.
   std::int32_t count_lock_requests() const;
-  /*!< Threads that hold or wait for the lock. */
+  /// The name given to the constructor.
   const std::string& name() const;
-  /*!< The name given to the constructor. */
 
+  /// lock_with_timeout(0) succeeded.
   bool try_lock();
-  /*!< lock_with_timeout(0) succeeded. */
 
  private:
   std::string name_;

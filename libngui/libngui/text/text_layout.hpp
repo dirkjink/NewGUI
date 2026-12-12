@@ -26,182 +26,162 @@ class Canvas;
 
 namespace ngui::text {
 
-/*! A part of a TextLayout's text in one font and color: from \a start to
-    the next run's start. */
+/// A part of a TextLayout's text in one font and color: from \a start to the
+/// next run's start.
 struct TextStyleRun {
-  std::size_t start; /*!< Byte offset where the run begins. */
-  FontSpec font;     /*!< Its font at its size. */
+  std::size_t start;  ///< Byte offset where the run begins.
+  FontSpec font;      ///< Its font at its size.
+  /// Its color; none: the color draw() is given.
   std::optional<gfx::Color> color = std::nullopt;
-  /*!< Its color; none: the color draw() is given. */
 };
 
-/*! How a TextLayout lays its text out. */
+/// How a TextLayout lays its text out.
 struct TextLayoutOptions {
+  /// The width of the text rectangle in pixels: the lines wrap within it (with
+  /// #wrap), and #alignment places them in it.
   float width = 0;
-  /*!< The width of the text rectangle in pixels: the
-       lines wrap within it (with #wrap), and #alignment
-       places them in it. */
+  /// Whether lines wrap at #width (Haiku's SetWordWrap()); otherwise only after
+  /// line breaks.
   bool wrap = true;
-  /*!< Whether lines wrap at #width (Haiku's
-       SetWordWrap()); otherwise only after line breaks. */
+  /// The distance of tab stops (Haiku's SetTabWidth()).
   float tab_width = 28;
-  /*!< The distance of tab stops (Haiku's SetTabWidth()). */
+  /// Left, Center or Right (Haiku's SetAlignment()).
   layout::HorizontalAlignment alignment = layout::HorizontalAlignment::left;
-  /*!< Left, Center or Right (Haiku's SetAlignment()). */
+  /// Whether each character (code point) is measured and drawn as a bullet "•"
+  /// (Haiku's password mode, BTextView::HideTyping()). Offsets stay those of
+  /// the text; a caret stands between characters, and no other boundary (words,
+  /// line breaks, right to left) tells what they are: a word is the whole text,
+  /// and lines only wrap where they must.
   bool hide_text = false;
-  /*!< Whether each character (code point) is measured
-       and drawn as a bullet "•" (Haiku's password mode,
-       BTextView::HideTyping()). Offsets stay those of
-       the text; a caret stands between characters, and
-       no other boundary (words, line breaks, right to
-       left) tells what they are: a word is the whole
-       text, and lines only wrap where they must. */
+  /// With a function: asked at each caret position inside the text (not at
+  /// mandatory breaks) whether a line may begin there, with UAX #14's answer as
+  /// \a proposed; its answer counts instead (TextView::can_end_line()). Not
+  /// with #hide_text.
   std::function<bool(std::size_t offset, bool proposed)> line_breaks = nullptr;
-  /*!< With a function: asked at each caret position
-       inside the text (not at mandatory breaks) whether a
-       line may begin there, with UAX #14's answer as
-       \a proposed; its answer counts instead
-       (TextView::can_end_line()). Not with #hide_text. */
 };
 
-/*! Text laid out in lines (module X6): where the lines break, where a
-    caret stands, which offset a point hits, where the caret moves; the
-    ground of TextView. Coordinates are relative to the top left corner of
-    the text rectangle; offsets are byte offsets into the UTF-8 text.
-
-    The lines follow Haiku's BTextView (_FindLineBreak()): a line ends at a
-    line break opportunity of TextSystem::boundaries() whose text reaches
-    the width, white space at the end hangs over, a word wider than a line
-    is broken between graphemes, and a line break ends a line. The next
-    line begins at ceil(top + ascent + descent) + 1, the descent with the
-    leading; text ending with a line break has an empty last line.
-
-    NewGUI: the boundaries come from the text system (Unicode's rules in
-    the text subsystem, Haiku: its own character classes), tab stops count
-    from the line's start (Haiku: from each measured piece), and the widths
-    from shaping each line. A line is drawn in the visual order of its runs
-    (UAX #9, module X3): each paragraph (up to a line feed, a carriage
-    return, CR LF, NEL or U+2029 after which a line must end; not up to
-    U+001C to U+001E, after which none does) takes the direction of its
-    first strong character, right-to-left runs are shaped right to left;
-    the separator has no width, and the caret before it stands after the
-    paragraph's text. The alignment stays absolute, as in Haiku (Left is
-    left). In a line with
-    right-to-left runs the caret before a character stands at its leading
-    edge (the right one right to left); where two directions meet, at the
-    edge of the character in the paragraph's direction (the "strong"
-    caret), and after the line's text at its end in that direction.
-    caret_left() and caret_right() move over the grapheme left or right on
-    the screen, offset_at() hits the nearer edge of a grapheme, and
-    selection_rects() gives a rectangle per piece of the range on the
-    screen. Lines without right-to-left runs behave as Haiku's.
-*/
+/// Text laid out in lines (module X6): where the lines break, where a caret
+/// stands, which offset a point hits, where the caret moves; the ground of
+/// TextView. Coordinates are relative to the top left corner of the text
+/// rectangle; offsets are byte offsets into the UTF-8 text.
+///
+/// The lines follow Haiku's BTextView (_FindLineBreak()): a line ends at a line
+/// break opportunity of TextSystem::boundaries() whose text reaches the width,
+/// white space at the end hangs over, a word wider than a line is broken
+/// between graphemes, and a line break ends a line. The next line begins at
+/// ceil(top + ascent + descent) + 1, the descent with the leading; text ending
+/// with a line break has an empty last line.
+///
+/// NewGUI: the boundaries come from the text system (Unicode's rules in the
+/// text subsystem, Haiku: its own character classes), tab stops count from the
+/// line's start (Haiku: from each measured piece), and the widths from shaping
+/// each line. A line is drawn in the visual order of its runs (UAX #9, module
+/// X3): each paragraph (up to a line feed, a carriage return, CR LF, NEL or
+/// U+2029 after which a line must end; not up to U+001C to U+001E, after which
+/// none does) takes the direction of its first strong character, right-to-left
+/// runs are shaped right to left; the separator has no width, and the caret
+/// before it stands after the paragraph's text. The alignment stays absolute,
+/// as in Haiku (Left is left). In a line with right-to-left runs the caret
+/// before a character stands at its leading edge (the right one right to left);
+/// where two directions meet, at the edge of the character in the paragraph's
+/// direction (the "strong" caret), and after the line's text at its end in that
+/// direction. caret_left() and caret_right() move over the grapheme left or
+/// right on the screen, offset_at() hits the nearer edge of a grapheme, and
+/// selection_rects() gives a rectangle per piece of the range on the screen.
+/// Lines without right-to-left runs behave as Haiku's.
 class LIBNGUI_EXPORT TextLayout {
  public:
-  /*! A line: its offsets and vertical metrics (Haiku's STELine). */
+  /// A line: its offsets and vertical metrics (Haiku's STELine).
   struct Line {
-    std::size_t start = 0; /*!< Offset of its first byte. */
-    std::size_t end = 0;   /*!< Offset after it: after trailing white
-                                space and its line break. */
-    float top = 0;         /*!< Its top (Haiku's origin). */
-    float ascent = 0;      /*!< Above the baseline. */
+    std::size_t start = 0;  ///< Offset of its first byte.
+    /// Offset after it: after trailing white space and its line break.
+    std::size_t end = 0;
+    float top = 0;     ///< Its top (Haiku's origin).
+    float ascent = 0;  ///< Above the baseline.
+    /// Below the baseline, with the leading.
     float descent = 0;
-    /*!< Below the baseline, with the leading. */
-    float width = 0; /*!< Width of its text without the line
-                          break (Haiku's LineWidth()). */
+    /// Width of its text without the line break (Haiku's LineWidth()).
+    float width = 0;
   };
 
+  /// An empty text, one empty plain line.
   TextLayout();
-  /*!< An empty text, one empty plain line. */
+  /// \a text in one font role.
   TextLayout(const TextSystem& system, std::string_view text, FontRole role,
              const TextLayoutOptions& options = {});
-  /*!< \a text in one font role. */
+  /// \a text in the fonts of \a runs (sorted by start; before the first, the
+  /// plain font). A run that begins inside a code point begins at its start.
   TextLayout(const TextSystem& system, std::string_view text,
              std::span<const TextStyleRun> runs,
              const TextLayoutOptions& options = {});
-  /*!< \a text in the fonts of \a runs (sorted by
-       start; before the first, the plain font). A run
-       that begins inside a code point begins at its
-       start. */
 
+  /// The text laid out.
   std::string_view text() const;
-  /*!< The text laid out. */
+  /// How it was laid out.
   const TextLayoutOptions& options() const;
-  /*!< How it was laid out. */
 
+  /// The number of lines, at least one.
   std::int32_t count_lines() const;
-  /*!< The number of lines, at least one. */
+  /// Line \a index (clamped).
   const Line& line_at(std::int32_t index) const;
-  /*!< Line \a index (clamped). */
+  /// The line of \a offset; an offset where a wrapped line ends belongs to the
+  /// next one (Haiku's LineAt()).
   std::int32_t line_at_offset(std::size_t offset) const;
-  /*!< The line of \a offset; an offset where a wrapped
-       line ends belongs to the next one (Haiku's
-       LineAt()). */
+  /// The line at \a y (clamped).
   std::int32_t line_at_y(float y) const;
-  /*!< The line at \a y (clamped). */
+  /// From the top of line \a index to the next.
   float line_height(std::int32_t index) const;
-  /*!< From the top of line \a index to the next. */
+  /// Where line \a index is drawn: top + ascent + 1, as Haiku's _DrawLine().
   float baseline(std::int32_t index) const;
-  /*!< Where line \a index is drawn: top + ascent + 1, as
-       Haiku's _DrawLine(). */
+  /// All lines, as Haiku's TextHeight().
   float height() const;
-  /*!< All lines, as Haiku's TextHeight(). */
+  /// The widest line.
   float max_width() const;
-  /*!< The widest line. */
+  /// How far line \a index is moved right by the alignment.
   float alignment_offset(std::int32_t index) const;
-  /*!< How far line \a index is moved right by the
-       alignment. */
 
+  /// The top of the caret at \a offset, rounded, and the line's height (Haiku's
+  /// PointAt()).
   gfx::Point point_at(std::size_t offset, float* height = nullptr) const;
-  /*!< The top of the caret at \a offset, rounded, and the
-       line's height (Haiku's PointAt()). */
+  /// The caret offset nearest to \a point (Haiku's OffsetAt(): never after a
+  /// line break, nor after the space where a line wraps).
   std::size_t offset_at(gfx::Point point) const;
-  /*!< The caret offset nearest to \a point (Haiku's
-       OffsetAt(): never after a line break, nor after
-       the space where a line wraps). */
+  /// The caret offset of \a line nearest to \a x.
   std::size_t offset_at(std::int32_t line, float x) const;
-  /*!< The caret offset of \a line nearest to \a x. */
 
+  /// The caret position right of \a offset on the screen: over the grapheme
+  /// right of the caret. In a line with right-to-left runs this is not the next
+  /// grapheme boundary in the text (next_boundary()), and at the start of a
+  /// right-to-left first line it stays.
   std::size_t caret_right(std::size_t offset) const;
-  /*!< The caret position right of \a offset on the
-       screen: over the grapheme right of the caret. In a
-       line with right-to-left runs this is not the next
-       grapheme boundary in the text (next_boundary()), and
-       at the start of a right-to-left first line it
-       stays. */
+  /// The caret position left of \a offset on the screen, the counterpart of
+  /// caret_right(); for the previous grapheme in the text, previous_boundary().
   std::size_t caret_left(std::size_t offset) const;
-  /*!< The caret position left of \a offset on the
-       screen, the counterpart of caret_right(); for the
-       previous grapheme in the text, previous_boundary(). */
+  /// The first boundary of \a kind after \a offset, or the end.
   std::size_t next_boundary(std::size_t offset, TextBoundary kind) const;
-  /*!< The first boundary of \a kind after \a offset, or
-       the end. */
+  /// The last boundary of \a kind before \a offset, or 0.
   std::size_t previous_boundary(std::size_t offset, TextBoundary kind) const;
-  /*!< The last boundary of \a kind before \a offset, or
-       0. */
+  /// Whether \a offset is a boundary of \a kind.
   bool is_boundary(std::size_t offset, TextBoundary kind) const;
-  /*!< Whether \a offset is a boundary of \a kind. */
 
+  /// The parts of the lines between \a from and \a to, one rectangle per line
+  /// (from its top to the next line's); in a line with right-to-left runs, one
+  /// per piece of the range on the screen.
   std::vector<gfx::Rect> selection_rects(std::size_t from,
                                          std::size_t to) const;
-  /*!< The parts of the lines between \a from and \a to,
-       one rectangle per line (from its top to the next
-       line's); in a line with right-to-left runs, one per
-       piece of the range on the screen. */
+  /// Whether a line has right-to-left runs: then carets move, hit and select
+  /// visually (module X3).
   bool has_right_to_left() const;
-  /*!< Whether a line has right-to-left runs: then carets
-       move, hit and select visually (module X3). */
 
-  /*! Maps the color of a run as it is drawn, e.g. inverted. */
+  /// Maps the color of a run as it is drawn, e.g. inverted.
   using ColorMap = gfx::Color (*)(const gfx::Color& color);
 
+  /// Draws lines \a first_line to \a last_line (-1: the last) with the text
+  /// rectangle at \a origin, the runs without a color in \a color; \a map, if
+  /// given, changes each color.
   void draw(gfx::Canvas& canvas, gfx::Point origin, const gfx::Color& color,
             std::int32_t first_line = 0, std::int32_t last_line = -1,
             ColorMap map = nullptr) const;
-  /*!< Draws lines \a first_line to \a last_line (-1: the
-       last) with the text rectangle at \a origin, the
-       runs without a color in \a color; \a map, if
-       given, changes each color. */
 
  private:
   // A piece of a line drawn as one glyph run: no tab, one run.

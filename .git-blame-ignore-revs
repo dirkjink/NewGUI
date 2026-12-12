@@ -3,3 +3,7 @@
 
 # Format with clang-format (no other change), ADR-134 step 2
 51e4a3b0a4ac5ac216229145f6115047c921ba2a
+
+# Documentation comments /*! */ → /// (the form; four comments moved to
+# the member they describe), ADR-134 step 5
+ec13940afb424aee2c69f04caae469e447b189f4

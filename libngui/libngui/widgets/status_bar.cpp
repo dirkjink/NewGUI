@@ -380,9 +380,7 @@ void StatusBar::set_text_data(std::string& text, std::string_view source) {
   invalidate();
 }
 
-/*!
-    Returns the inner bar frame without the surrounding bevel.
-*/
+// Returns the inner bar frame without the surrounding bevel.
 gfx::Rect StatusBar::compute_bar_frame() const {
   float top = 2;
   if (has_text()) {

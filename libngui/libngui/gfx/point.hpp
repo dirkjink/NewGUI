@@ -11,32 +11,31 @@
 
 namespace ngui::gfx {
 
-/*! A point in logical pixels. The origin is the top left corner, the y axis
-    points down (specification 4.1). Replaces Haiku's BPoint.
-
-    An aggregate and trivially copyable, as the DisplayList requires
-    (specification 5): `Point{x, y}`.
-*/
+/// A point in logical pixels. The origin is the top left corner, the y axis
+/// points down (specification 4.1). Replaces Haiku's BPoint.
+///
+/// An aggregate and trivially copyable, as the DisplayList requires
+/// (specification 5): `Point{x, y}`.
 struct LIBNGUI_EXPORT Point {
-  float x; /*!< Horizontal coordinate. */
-  float y; /*!< Vertical coordinate. */
+  float x;  ///< Horizontal coordinate.
+  float y;  ///< Vertical coordinate.
 
+  /// Exact comparison of both coordinates.
   constexpr bool operator==(const Point& other) const = default;
-  /*!< Exact comparison of both coordinates. */
 
+  /// Component-wise sum.
   constexpr Point operator+(const Point& other) const;
-  /*!< Component-wise sum. */
+  /// Component-wise difference.
   constexpr Point operator-(const Point& other) const;
-  /*!< Component-wise difference. */
+  /// Both coordinates negated.
   constexpr Point operator-() const;
-  /*!< Both coordinates negated. */
+  /// Adds \a other component-wise.
   constexpr Point& operator+=(const Point& other);
-  /*!< Adds \a other component-wise. */
+  /// Subtracts \a other component-wise.
   constexpr Point& operator-=(const Point& other);
-  /*!< Subtracts \a other component-wise. */
 
+  /// Neither coordinate is NaN or infinite.
   bool is_finite() const;
-  /*!< Neither coordinate is NaN or infinite. */
 };
 
 constexpr Point Point::operator+(const Point& other) const {

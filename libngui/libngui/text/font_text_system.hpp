@@ -26,113 +26,100 @@
 
 namespace ngui::text {
 
-/*! The text subsystem (modules X1, X2, X4, X5; library ngui_text): fonts,
-    shaping with HarfBuzz, line, word and grapheme boundaries with
-    libunibreak, metrics and truncation, without hinting (specification
-    13.4).
-
-    create_bundled() uses the fonts that are embedded into the library: Noto
-    Sans and Noto Sans Bold for the plain and bold roles, Noto Sans Mono for
-    the fixed one (data/fonts/, SIL Open Font License 1.1), the system font
-    of Haiku. They give the same metrics on every system, so layouts and
-    tests do not depend on the machine (specification 20.3).
-
-    Fallback (module X1): characters a font does not have come in another
-    font, a grapheme cluster (UAX #29) at a time: first in the other bundled
-    fonts (Noto Sans Mono has arrows and symbols that Noto Sans lacks), then
-    in the font a FontSource finds, which is loaded on first use and gets
-    the next free FontId (4, 5, ...). Without a font for it, a character
-    stays in its font, as its "missing" glyph. A shaped text then has
-    several runs (ShapedText::font_runs); fonts() grows by the loaded fonts.
-
-    Metrics as Haiku's BFont: height() from the font's ascender, descender
-    and line gap; string_width() is the advance of the shaped text, kerning
-    included; truncate() is Haiku's truncate_string() with the advances of
-    the single characters (escapements), each in the font it comes in.
-    Thread-safe: fonts are only added, and a loaded font is not changed.
-*/
+/// The text subsystem (modules X1, X2, X4, X5; library ngui_text): fonts,
+/// shaping with HarfBuzz, line, word and grapheme boundaries with libunibreak,
+/// metrics and truncation, without hinting (specification 13.4).
+///
+/// create_bundled() uses the fonts that are embedded into the library: Noto
+/// Sans and Noto Sans Bold for the plain and bold roles, Noto Sans Mono for the
+/// fixed one (data/fonts/, SIL Open Font License 1.1), the system font of
+/// Haiku. They give the same metrics on every system, so layouts and tests do
+/// not depend on the machine (specification 20.3).
+///
+/// Fallback (module X1): characters a font does not have come in another font,
+/// a grapheme cluster (UAX #29) at a time: first in the other bundled fonts
+/// (Noto Sans Mono has arrows and symbols that Noto Sans lacks), then in the
+/// font a FontSource finds, which is loaded on first use and gets the next free
+/// FontId (4, 5, ...). Without a font for it, a character stays in its font, as
+/// its "missing" glyph. A shaped text then has several runs
+/// (ShapedText::font_runs); fonts() grows by the loaded fonts.
+///
+/// Metrics as Haiku's BFont: height() from the font's ascender, descender and
+/// line gap; string_width() is the advance of the shaped text, kerning
+/// included; truncate() is Haiku's truncate_string() with the advances of the
+/// single characters (escapements), each in the font it comes in. Thread-safe:
+/// fonts are only added, and a loaded font is not changed.
 class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
  public:
-  /*! The size of all roles by default, in logical pixels: Haiku's 12. */
+  /// The size of all roles by default, in logical pixels: Haiku's 12.
   static constexpr float default_size = 12;
 
+  /// The text system with the bundled fonts at \a size, without fonts of the
+  /// system; invalid_argument for a size that is not positive, bad_data if a
+  /// font cannot be read.
   static std::expected<std::unique_ptr<FontTextSystem>, Error> create_bundled(
       float size = default_size);
-  /*!< The text system with the bundled fonts at \a size,
-       without fonts of the system; invalid_argument for a
-       size that is not positive, bad_data if a font
-       cannot be read. */
+  /// create_bundled() with the fallback fonts \a fonts finds (none if nullptr).
   static std::expected<std::unique_ptr<FontTextSystem>, Error> create(
       std::unique_ptr<FontSource> fonts, float size = default_size);
-  /*!< create_bundled() with the fallback fonts \a fonts
-       finds (none if nullptr). */
+  /// Frees the fonts.
   ~FontTextSystem() override;
-  /*!< Frees the fonts. */
 
+  /// The size of \a role.
   float font_size(FontRole role) const override;
-  /*!< The size of \a role. */
+  /// Ascent, descent and leading at that size.
   FontHeight height(FontRole role) const override;
-  /*!< Ascent, descent and leading at that size. */
+  /// The advance of \a text shaped.
   float string_width(std::string_view text, FontRole role) const override;
-  /*!< The advance of \a text shaped. */
+  /// Haiku's truncation with "…".
   std::string truncate(std::string_view text, float width, TruncationMode mode,
                        FontRole role) const override;
-  /*!< Haiku's truncation with "…". */
+  /// Glyphs, positions and clusters (byte offsets in \a text) of \a text, in
+  /// left-to-right order.
   ShapedText shape(std::string_view text, FontRole role) const override;
-  /*!< Glyphs, positions and clusters (byte offsets in
-       \a text) of \a text, in left-to-right order. */
+  /// Unicode's boundaries (libunibreak): lines after UAX #14, graphemes and
+  /// words after UAX #29; malformed UTF-8 is broken at each code point start.
   std::vector<TextBoundaryFlags> boundaries(
       std::string_view text) const override;
-  /*!< Unicode's boundaries (libunibreak): lines after
-       UAX #14, graphemes and words after UAX #29;
-       malformed UTF-8 is broken at each code point
-       start. */
 
+  /// UAX #9 with SheenBidi; one left-to-right run if the paragraph has no
+  /// right-to-left characters.
   std::vector<DirectionRun> visual_runs(std::string_view paragraph,
                                         std::size_t line_start,
                                         std::size_t line_end) const override;
-  /*!< UAX #9 with SheenBidi; one left-to-right run if the
-       paragraph has no right-to-left characters. */
+  /// UAX #9, rules P2 and P3, with SheenBidi.
   TextDirection paragraph_direction(std::string_view paragraph) const override;
-  /*!< UAX #9, rules P2 and P3, with SheenBidi. */
 
+  /// "Noto Sans" Regular (font 1) and Bold (font 2), "Noto Sans Mono" Regular
+  /// (font 3), "Liberation Sans" Regular (font 4) and Bold (font 5),
+  /// "Liberation Mono" Regular (font 6), then the system's.
   std::vector<FontFamilyStyle> styles() const override;
+  /// The style from styles(), looked up by name.
   std::optional<FontFamilyStyle> style(std::string_view family,
                                        std::string_view style) const override;
-  /*!< The style from styles(), looked up by name. */
-  /*!< "Noto Sans" Regular (font 1) and Bold (font 2),
-       "Noto Sans Mono" Regular (font 3), "Liberation
-       Sans" Regular (font 4) and Bold (font 5),
-       "Liberation Mono" Regular (font 6), then the
-       system's. */
+  /// The current look's font of \a role if it names a bundled one
+  /// (LookInfo::fonts; the BeOS look's are Liberation Sans, Bold and Mono,
+  /// fonts 4 to 6), else font 1, 2 or 3 (Noto); at the size of the text system.
+  /// What a Liberation font lacks comes from Noto (its role's first), then from
+  /// the system's fonts.
   FontSpec role_font(FontRole role) const override;
-  /*!< The current look's font of \a role if it names a
-       bundled one (LookInfo::fonts; the BeOS look's are
-       Liberation Sans, Bold and Mono, fonts 4 to 6),
-       else font 1, 2 or 3 (Noto); at the size of the
-       text system. What a Liberation font lacks comes
-       from Noto (its role's first), then from the
-       system's fonts. */
+  /// The glyph's outline from HarfBuzz (hb_font_draw_glyph()), quadratic curves
+  /// as cubic ones.
   std::optional<gfx::Path> glyph_outline(gfx::FontId font, std::uint32_t glyph,
                                          float size_px) const override;
-  /*!< The glyph's outline from HarfBuzz
-       (hb_font_draw_glyph()), quadratic curves as cubic
-       ones. */
   std::vector<FontFile> fonts() const override;
+  /// From the font's cmap; an unknown font has the plain font's.
   std::optional<std::vector<CodePointRange>> code_points(
       gfx::FontId font) const override;
-  /*!< From the font's cmap; an unknown font has the
-       plain font's. */
   std::expected<FontFamilyStyle, Error> add_font(
       const std::filesystem::path& file,
       std::uint32_t face_index = 0) const override;
   std::expected<FontFamilyStyle, Error> add_font(
       std::span<const std::byte> data,
       std::uint32_t face_index = 0) const override;
+  /// The six bundled fonts, ids 1 to 6, then the fallback fonts loaded so far.
   std::expected<void, Error> remove_font(std::string_view family,
                                          std::string_view style) const override;
-  /*!< The six bundled fonts, ids 1 to 6, then the
-       fallback fonts loaded so far. */
 
   using TextSystem::height;
   using TextSystem::shape;
@@ -140,27 +127,25 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   using TextSystem::truncate;
 
  protected:
+  /// The font's ascender, descender and line gap at the size.
   FontHeight do_height(const FontSpec& font) const override;
-  /*!< The font's ascender, descender and line gap at the
-       size. */
+  /// The advance of \a text shaped.
   float do_string_width(std::string_view text,
                         const FontSpec& font) const override;
-  /*!< The advance of \a text shaped. */
+  /// Haiku's truncation with "…".
   std::string do_truncate(std::string_view text, float width,
                           TruncationMode mode,
                           const FontSpec& font) const override;
-  /*!< Haiku's truncation with "…". */
+  /// Glyphs, positions and clusters at the size, in visual order: each
+  /// paragraph's runs reordered by the bidirectional algorithm (UAX #9),
+  /// right-to-left runs shaped right to left.
   ShapedText do_shape(std::string_view text,
                       const FontSpec& font) const override;
-  /*!< Glyphs, positions and clusters at the size, in
-       visual order: each paragraph's runs reordered by
-       the bidirectional algorithm (UAX #9), right-to-left
-       runs shaped right to left. */
+  /// One run in \a direction.
   ShapedText do_shape_run(std::string_view text, const FontSpec& font,
                           TextDirection direction) const override;
-  /*!< One run in \a direction. */
+  /// The font's box from its "head" table.
   gfx::Rect do_font_bounds(const FontSpec& font) const override;
-  /*!< The font's box from its "head" table. */
 
  private:
   struct Font;

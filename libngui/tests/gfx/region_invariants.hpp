@@ -13,24 +13,23 @@
 
 namespace ngui::test {
 
-/*! Checks the canonical form a Region promises (the y-x banding of X11,
-    described in RegionSupport.cpp), so that two regions covering the same
-    area always have the same rectangles:
-
-    - every rectangle is non-empty,
-    - the rectangles are sorted by top, then by left,
-    - rectangles with the same top have the same bottom (a band), and bands
-      do not overlap,
-    - two rectangles in a band neither overlap nor touch,
-    - two bands that touch vertically differ in their rectangles (otherwise
-      they would have been merged into one),
-    - frame() is the bounding box of all rectangles, `{0, 0, 0, 0}` if empty.
-
-    Only this canonical form makes Region::operator== (a comparison of the
-    rectangle lists, as in Haiku) a comparison of areas.
-
-    Returns false at the first violation.
-*/
+/// Checks the canonical form a Region promises (the y-x banding of X11,
+/// described in RegionSupport.cpp), so that two regions covering the same area
+/// always have the same rectangles:
+///
+/// - every rectangle is non-empty,
+/// - the rectangles are sorted by top, then by left,
+/// - rectangles with the same top have the same bottom (a band), and bands
+///   do not overlap,
+/// - two rectangles in a band neither overlap nor touch,
+/// - two bands that touch vertically differ in their rectangles (otherwise
+///   they would have been merged into one),
+/// - frame() is the bounding box of all rectangles, `{0, 0, 0, 0}` if empty.
+///
+/// Only this canonical form makes Region::operator== (a comparison of the
+/// rectangle lists, as in Haiku) a comparison of areas.
+///
+/// Returns false at the first violation.
 inline bool is_canonical(const gfx::Region& region) {
   const std::int32_t count = region.count_rects();
   if (count == 0) {

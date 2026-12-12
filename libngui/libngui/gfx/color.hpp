@@ -13,32 +13,31 @@
 
 namespace ngui::gfx {
 
-/*! A color: sRGB-encoded components in `[0, 1]`, **not** premultiplied
-    (specification 4.3). Replaces Haiku's rgb_color, which has 8 bits per
-    component; from_rgba8() converts.
-
-    An aggregate and trivially copyable, as the DisplayList requires
-    (specification 5): `Color{r, g, b, a}`.
-*/
+/// A color: sRGB-encoded components in `[0, 1]`, **not** premultiplied
+/// (specification 4.3). Replaces Haiku's rgb_color, which has 8 bits per
+/// component; from_rgba8() converts.
+///
+/// An aggregate and trivially copyable, as the DisplayList requires
+/// (specification 5): `Color{r, g, b, a}`.
 struct LIBNGUI_EXPORT Color {
-  float r; /*!< Red. */
-  float g; /*!< Green. */
-  float b; /*!< Blue. */
-  float a; /*!< Alpha, 1 is opaque. */
+  float r;  ///< Red.
+  float g;  ///< Green.
+  float b;  ///< Blue.
+  float a;  ///< Alpha, 1 is opaque.
 
+  /// Converts 8-bit components, `value / 255`.
   static constexpr Color from_rgba8(std::uint8_t red, std::uint8_t green,
                                     std::uint8_t blue,
                                     std::uint8_t alpha = 255);
-  /*!< Converts 8-bit components, `value / 255`. */
 
+  /// Exact comparison of all components.
   constexpr bool operator==(const Color& other) const = default;
-  /*!< Exact comparison of all components. */
 
+  /// Every component is a number in `[0, 1]`.
   bool is_valid() const;
-  /*!< Every component is a number in `[0, 1]`. */
 
+  /// The same color with the alpha \a alpha.
   [[nodiscard]] constexpr Color with_alpha(float alpha) const;
-  /*!< The same color with the alpha \a alpha. */
 };
 
 constexpr Color Color::from_rgba8(std::uint8_t red, std::uint8_t green,

@@ -16,12 +16,11 @@
 
 namespace ngui::test {
 
-/*! Renders \a list with \a backend into a fresh offscreen CPU surface and
-    returns its pixels (specification 19.1, level a). The surface covers the
-    bounds of the list at \a scale, rounded to device pixels, and is cleared
-    to \a clear first; the left top corner of the bounds lands on pixel
-    (0, 0). Fails with not_supported if the backend has no CPU pixels.
-*/
+/// Renders \a list with \a backend into a fresh offscreen CPU surface and
+/// returns its pixels (specification 19.1, level a). The surface covers the
+/// bounds of the list at \a scale, rounded to device pixels, and is cleared to
+/// \a clear first; the left top corner of the bounds lands on pixel (0, 0).
+/// Fails with not_supported if the backend has no CPU pixels.
 LIBNGUI_TESTKIT_EXPORT
 std::expected<Image, Error> render_to_image(
     gfx::extension::Backend& backend, const gfx::DisplayList& list,

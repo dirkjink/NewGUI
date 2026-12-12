@@ -17,42 +17,40 @@
 
 namespace ngui::gfx {
 
-/*! How an export backend writes a DisplayList (specification 19.2). */
+/// How an export backend writes a DisplayList (specification 19.2).
 struct LIBNGUI_EXPORT ExportOptions {
-  /*! How glyph runs are written. */
+  /// How glyph runs are written.
   enum class TextMode : std::uint8_t {
-    paths, /*!< The outlines of the glyphs: looks the same everywhere. */
-    text   /*!< The text with its font: selectable and searchable; falls back
-                to paths where the glyphs do not map 1:1 to characters. */
+    paths,  ///< The outlines of the glyphs: looks the same everywhere.
+    /// The text with its font: selectable and searchable; falls back to paths
+    /// where the glyphs do not map 1:1 to characters.
+    text
   };
 
-  TextMode text = TextMode::paths; /*!< How glyph runs are written. */
+  TextMode text = TextMode::paths;  ///< How glyph runs are written.
+  /// Images as data: URIs; otherwise without their pixels.
   bool embed_images = true;
-  /*!< Images as data: URIs; otherwise without their
-       pixels. */
-  bool pretty = false; /*!< Indentation and line breaks. */
+  bool pretty = false;  ///< Indentation and line breaks.
+  /// Factor for the size of the result; its coordinates stay logical.
   float scale = 1.0f;
-  /*!< Factor for the size of the result; its coordinates
-       stay logical. */
 };
 
-/*! Writes a DisplayList to a file format without rasterizing it
-    (specification 19.2): the same lists as the render backends, under the
-    same rules (R1 to R3), with the whole core profile.
-*/
+/// Writes a DisplayList to a file format without rasterizing it (specification
+/// 19.2): the same lists as the render backends, under the same rules (R1 to
+/// R3), with the whole core profile.
 class LIBNGUI_EXPORT ExportBackend {
  public:
   virtual ~ExportBackend() = default;
 
+  /// What it can write; at least the core profile.
   virtual extension::Caps capabilities() const = 0;
-  /*!< What it can write; at least the core profile. */
+  /// Writes \a list, cut to \a bounds (logical pixels), to \a out.
+  /// invalid_argument for empty bounds or a scale that is not positive,
+  /// io_error if \a out fails.
   virtual std::expected<void, Error> write(const DisplayList& list,
                                            const Rect& bounds,
                                            std::ostream& out,
                                            const ExportOptions& options) = 0;
-  /*!< Writes \a list, cut to \a bounds (logical pixels),
-       to \a out. invalid_argument for empty bounds or a scale
-       that is not positive, io_error if \a out fails. */
 };
 
 }  // namespace ngui::gfx

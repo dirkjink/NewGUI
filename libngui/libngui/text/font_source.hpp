@@ -20,102 +20,98 @@
 
 namespace ngui::text {
 
-/*! Where a font is: a font file and the face in it. */
+/// Where a font is: a font file and the face in it.
 struct FontLocation {
-  std::string path; /*!< The file, UTF-8. */
+  std::string path;  ///< The file, UTF-8.
+  /// The face in a collection (.ttc); 0 otherwise.
   std::uint32_t face_index = 0;
-  /*!< The face in a collection (.ttc); 0 otherwise. */
 
+  /// The same file and face.
   bool operator==(const FontLocation&) const = default;
-  /*!< The same file and face. */
 };
 
-/*! A font of the system, as a FontSource lists it. */
+/// A font of the system, as a FontSource lists it.
 struct SourceFont {
-  FontLocation location; /*!< Where it is. */
-  std::string family;    /*!< Its family, e.g. "DejaVu Serif". */
-  std::string style;     /*!< Its style, e.g. "Bold Italic". */
-  FontFaceFlags face;    /*!< How it looks. */
+  FontLocation location;  ///< Where it is.
+  std::string family;     ///< Its family, e.g. "DejaVu Serif".
+  std::string style;      ///< Its style, e.g. "Bold Italic".
+  FontFaceFlags face;     ///< How it looks.
+  /// Monospaced, as the system sees it (fontconfig: from the advances of the
+  /// glyphs, so a font with a few wider glyphs may not be, and one with only
+  /// ideographs may).
   bool fixed = false;
-  /*!< Monospaced, as the system sees it (fontconfig:
-       from the advances of the glyphs, so a font with a
-       few wider glyphs may not be, and one with only
-       ideographs may). */
 };
 
-/*! The fonts of the system for a FontTextSystem (module X1): which fonts
-    there are, and where to find a font for characters the fonts it has do
-    not have. Implemented over the system's font services (fontconfig,
-    DirectWrite, CoreText) and, in tests, over fixed files. Thread-safe: several
-    window threads shape at once.
-*/
+/// The fonts of the system for a FontTextSystem (module X1): which fonts there
+/// are, and where to find a font for characters the fonts it has do not have.
+/// Implemented over the system's font services (fontconfig, DirectWrite,
+/// CoreText) and, in tests, over fixed files. Thread-safe: several window
+/// threads shape at once.
 class LIBNGUI_TEXT_EXPORT FontSource {
  public:
   virtual ~FontSource() = default;
 
+  /// A font that has \a code_point, as like the font \a like as the system can
+  /// find; nullopt if it has none.
   virtual std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const = 0;
-  /*!< A font that has \a code_point, as like the font
-       \a like as the system can find; nullopt if it has
-       none. */
+  /// The fonts of the system, a family and style once, for Haiku's
+  /// get_font_family(); none by default.
   virtual std::vector<SourceFont> list() const;
-  /*!< The fonts of the system, a family and style once,
-       for Haiku's get_font_family(); none by default. */
 };
 
-/*! The font source of this system: DirectWrite under Windows, CoreText
-    under macOS, fontconfig under Linux and other Unix systems (if its
-    library is there), else none (nullptr). */
+/// The font source of this system: DirectWrite under Windows, CoreText under
+/// macOS, fontconfig under Linux and other Unix systems (if its library is
+/// there), else none (nullptr).
 LIBNGUI_TEXT_EXPORT
 std::unique_ptr<FontSource> system_font_source();
 
-/*! A FontSource over fontconfig (Linux and other Unix systems except
-    macOS), its library libfontconfig.so.1 loaded at run time, so that the
-    system's configuration in /etc/fonts applies (a fontconfig of vcpkg
-    would look for its own). \a config_file replaces that configuration
-    (fonts.conf, for tests); empty for the system's. not_supported on other
-    systems or without the library, io_error if fontconfig cannot read its
-    configuration.
-
-    fallback() asks fontconfig for the fonts sorted by how well they match
-    the family, weight and slant of \a like (FcFontSort(), the system's
-    preferences and aliases included) and takes the first TrueType or CFF
-    font that has the character. list() lists those fonts. A variable font
-    stands for its default instance. */
+/// A FontSource over fontconfig (Linux and other Unix systems except macOS),
+/// its library libfontconfig.so.1 loaded at run time, so that the system's
+/// configuration in /etc/fonts applies (a fontconfig of vcpkg would look for
+/// its own). \a config_file replaces that configuration (fonts.conf, for
+/// tests); empty for the system's. not_supported on other systems or without
+/// the library, io_error if fontconfig cannot read its configuration.
+///
+/// fallback() asks fontconfig for the fonts sorted by how well they match the
+/// family, weight and slant of \a like (FcFontSort(), the system's preferences
+/// and aliases included) and takes the first TrueType or CFF font that has the
+/// character. list() lists those fonts. A variable font stands for its default
+/// instance.
 LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     std::string_view config_file = {});
 
-/*! A FontSource over DirectWrite (Windows 8.1 and later), with the
-    system's font collection. not_supported on other systems, io_error if
-    DirectWrite cannot be started.
-
-    fallback() asks the system's font fallback (IDWriteFontFallback) for the
-    font Windows itself would take for the character after the family,
-    weight and slant of \a like. list() lists the fonts of the system's
-    collection, without the faces DirectWrite only simulates (an emboldened
-    or slanted regular face) and fonts that are not local files. A variable
-    font stands for its default instance. */
+/// A FontSource over DirectWrite (Windows 8.1 and later), with the system's
+/// font collection. not_supported on other systems, io_error if DirectWrite
+/// cannot be started.
+///
+/// fallback() asks the system's font fallback (IDWriteFontFallback) for the
+/// font Windows itself would take for the character after the family, weight
+/// and slant of \a like. list() lists the fonts of the system's collection,
+/// without the faces DirectWrite only simulates (an emboldened or slanted
+/// regular face) and fonts that are not local files. A variable font stands for
+/// its default instance.
 LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source();
 
-/*! A FontSource over CoreText (macOS), with the system's fonts.
-      not_supported on other systems.
-
-      fallback() asks the system's cascade of fonts
-      (CTFontCreateForStringWithLanguage(), in the user's first language) for
-      the font macOS itself would take for the character after the family,
-      weight and slant of \a like; without that family, after the system's
-      font. A font that does not have the character (LastResort) counts as
-      none, as does one whose glyphs FreeType cannot draw (no glyf, CFF, CFF2,
-      sbix or CBDT table; macOS 26's PingFang has only Apple's hvgl): then the
-      font taken in its place before, else the next font of macOS's cascade
-      list for the language that the backends can draw, else any of the
-      system's fonts with the character. A character macOS has no font for
-      finds none at once, without that search. list() lists the available fonts,
-     without the system's own (their family starts with "."). The face of a
-     collection (.ttc) is found by its PostScript name. A variable font stands
-    for its default instance. */
+/// A FontSource over CoreText (macOS), with the system's fonts.
+///   not_supported on other systems.
+///
+///   fallback() asks the system's cascade of fonts
+///   (CTFontCreateForStringWithLanguage(), in the user's first language) for
+///   the font macOS itself would take for the character after the family,
+///   weight and slant of \a like; without that family, after the system's
+///   font. A font that does not have the character (LastResort) counts as
+///   none, as does one whose glyphs FreeType cannot draw (no glyf, CFF, CFF2,
+///   sbix or CBDT table; macOS 26's PingFang has only Apple's hvgl): then the
+///   font taken in its place before, else the next font of macOS's cascade
+///   list for the language that the backends can draw, else any of the
+///   system's fonts with the character. A character macOS has no font for
+///   finds none at once, without that search. list() lists the available fonts,
+///  without the system's own (their family starts with "."). The face of a
+///  collection (.ttc) is found by its PostScript name. A variable font stands
+/// for its default instance.
 LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_core_text_source();
 

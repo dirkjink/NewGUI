@@ -43,25 +43,26 @@ namespace ngui::look::details {
 
 class Decorator : public WindowDecorator {
  public:
-  /*! Haiku's window_look as far as NewGUI's windows have it. */
+  /// Haiku's window_look as far as NewGUI's windows have it.
   enum class Look : std::uint8_t {
-    titled,    /*!< B_TITLED_WINDOW_LOOK */
-    bordered,  /*!< B_BORDERED_WINDOW_LOOK */
-    no_border, /*!< B_NO_BORDER_WINDOW_LOOK */
-    document,  /*!< B_DOCUMENT_WINDOW_LOOK: titled, the resize knob in the
-                    content's corner */
-    modal,     /*!< B_MODAL_WINDOW_LOOK: the titled border without a tab */
-    floating   /*!< B_FLOATING_WINDOW_LOOK: a thinner border, a smaller tab
-                    in the plain font */
+    titled,     ///< B_TITLED_WINDOW_LOOK
+    bordered,   ///< B_BORDERED_WINDOW_LOOK
+    no_border,  ///< B_NO_BORDER_WINDOW_LOOK
+    /// B_DOCUMENT_WINDOW_LOOK: titled, the resize knob in the content's corner
+    document,
+    modal,  ///< B_MODAL_WINDOW_LOOK: the titled border without a tab
+    /// B_FLOATING_WINDOW_LOOK: a thinner border, a smaller tab in the plain
+    /// font
+    floating
   };
 
   explicit Decorator(const text::TextSystem& text);
   virtual ~Decorator();
 
-  /*! Whether \a look has a tab (Titled, Document, Floating). */
+  /// Whether \a look has a tab (Titled, Document, Floating).
   static bool has_tab(Look look);
-  /*! Whether \a look's border is the full one of titled windows, with
-      its resize corner (Titled, Document, Modal). */
+  /// Whether \a look's border is the full one of titled windows, with its
+  /// resize corner (Titled, Document, Modal).
   static bool has_titled_border(Look look);
 
   Look get_look() const;
@@ -216,8 +217,8 @@ class Decorator : public WindowDecorator {
   compat::rgb_color non_focus_text_color_;
 };
 
-/*! The decorator of the look \a look_id ("be" ...), nullptr for a look
-    without one (the window system's frame stays). */
+/// The decorator of the look \a look_id ("be" ...), nullptr for a look without
+/// one (the window system's frame stays).
 std::unique_ptr<Decorator> make_decorator(std::string_view look_id,
                                           const text::TextSystem& text);
 

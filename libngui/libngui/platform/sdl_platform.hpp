@@ -23,129 +23,109 @@ class PlatformState;
 
 namespace ngui::platform {
 
-/*! The platform on SDL3 (module P2), for Linux (X11, Wayland) and Windows;
-      part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
-      includes no SDL header.
-
-      SDL wants its video functions on one thread, the main thread: create()
-      must be called there, and so must the application's run(). Calls from
-      other threads (create_platform_window(), the methods of the windows) are
-     handed to the main thread; create_platform_window() waits for its result,
-   so the main thread must be running the application's loop then, or be waiting
-    in it for a window (run_queued_work()).
-
-      Events become the messages of app_defs.hpp. "key" is the USB HID usage of
-      the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
-      key types, taken from the text input that follows it.
-*/
+/// The platform on SDL3 (module P2), for Linux (X11, Wayland) and Windows;
+///    part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
+///    includes no SDL header.
+///
+///    SDL wants its video functions on one thread, the main thread: create()
+///    must be called there, and so must the application's run(). Calls from
+///    other threads (create_platform_window(), the methods of the windows) are
+///   handed to the main thread; create_platform_window() waits for its result,
+/// so the main thread must be running the application's loop then, or be
+/// waiting
+///  in it for a window (run_queued_work()).
+///
+///    Events become the messages of app_defs.hpp. "key" is the USB HID usage of
+///    the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
+///    key types, taken from the text input that follows it.
 class SdlPlatform final : public extension::Platform {
  public:
+  /// Initializes SDL's video on the calling thread, the main thread;
+  /// not_supported if SDL cannot.
   static std::expected<std::unique_ptr<SdlPlatform>, Error> create();
-  /*!< Initializes SDL's video on the calling thread, the
-       main thread; not_supported if SDL cannot. */
+  /// Adds "sdl3" to \a registry (normally PlatformRegistry::get_default());
+  /// false if it is there already.
   static bool add_to_registry(PlatformRegistry& registry, int priority = 100);
-  /*!< Adds "sdl3" to \a registry (normally
-       PlatformRegistry::get_default()); false if it is there
-       already. */
+  /// Shuts SDL down; all windows must be gone.
   ~SdlPlatform() override;
-  /*!< Shuts SDL down; all windows must be gone. */
 
+  /// "sdl3".
   std::string_view name() const override;
-  /*!< "sdl3". */
+  /// SDL's video driver: "x11", "wayland", "windows", "offscreen" ...
   std::string_view video_driver() const;
-  /*!< SDL's video driver: "x11", "wayland", "windows",
-       "offscreen" ... */
+  /// See Platform.
   std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
   create_platform_window(const extension::WindowSpec& spec) override;
-  /*!< See Platform. */
+  /// See Platform.
   std::vector<extension::DisplayInfo> displays() const override;
-  /*!< See Platform. */
+  /// See Platform.
   void process_events() override;
-  /*!< See Platform. */
+  /// See Platform.
   void wait_for_events() override;
-  /*!< See Platform. */
+  /// See Platform.
   void wake() override;
-  /*!< See Platform. */
+  /// Runs what other threads handed to the main thread
+  /// (create_platform_window(), displays(), the clipboard, the methods of the
+  /// windows, run_on_main_thread()); see Platform.
   void run_queued_work() override;
-  /*!< Runs what other threads handed to the main thread
-       (create_platform_window(), displays(), the clipboard, the
-       methods of the windows, run_on_main_thread()); see
-       Platform. */
+  /// SDL's clipboard: text with SDL_SetClipboardText(), other types with
+  /// SDL_SetClipboardData().
   std::expected<void, Error> set_clipboard(
       const extension::ClipboardData& data) override;
-  /*!< SDL's clipboard: text with SDL_SetClipboardText(),
-       other types with SDL_SetClipboardData(). */
+  /// SDL's clipboard: "text/plain" from SDL_GetClipboardText(), the other types
+  /// as offered.
   std::expected<extension::ClipboardData, Error> clipboard() const override;
-  /*!< SDL's clipboard: "text/plain" from
-       SDL_GetClipboardText(), the other types as
-       offered. */
 
+  /// SDL's system cursor nearest to the StandardCursor, or a color cursor of
+  /// the image; the transparent pixel for no_cursor.
   void set_cursor(const extension::CursorSpec& cursor) override;
-  /*!< SDL's system cursor nearest to the StandardCursor, or a
-       color cursor of the image; the transparent pixel for
-       no_cursor. */
+  /// SDL_ShowCursor() or SDL_HideCursor().
   void set_cursor_visible(bool visible) override;
-  /*!< SDL_ShowCursor() or SDL_HideCursor(). */
+  /// SDL_ShowFileDialogWithProperties(): the system's dialog (Windows' and
+  /// macOS' own; under Linux the xdg-desktop-portal's, without one zenity's).
   std::expected<void, Error> show_file_dialog(
       const extension::FileDialogSpec& spec,
       std::function<void(extension::FileDialogResult)> done) override;
-  /*!< SDL_ShowFileDialogWithProperties(): the system's
-       dialog (Windows' and macOS' own; under Linux the
-       xdg-desktop-portal's, without one zenity's). */
+  /// SDL_GetSystemTheme(): under Linux the desktop's portal
+  /// (org.freedesktop.appearance color-scheme), under Windows and macOS their
+  /// own setting; SDL_EVENT_SYSTEM_THEME_CHANGED becomes system_colors_changed.
   extension::SystemColorScheme color_scheme() const override;
-  /*!< SDL_GetSystemTheme(): under Linux the desktop's
-       portal (org.freedesktop.appearance color-scheme),
-       under Windows and macOS their own setting;
-       SDL_EVENT_SYSTEM_THEME_CHANGED becomes
-       system_colors_changed. */
+  /// Under Linux the desktop's portal (org.freedesktop.appearance
+  /// accent-color), under Windows the desktop window manager's (the registry),
+  /// under macOS NSColor's controlAccentColor; a change becomes
+  /// system_colors_changed. Asked on first use.
   std::optional<gfx::Color> accent_color() const override;
-  /*!< Under Linux the desktop's portal
-       (org.freedesktop.appearance accent-color), under
-       Windows the desktop window manager's (the registry),
-       under macOS NSColor's controlAccentColor; a change
-       becomes system_colors_changed. Asked on first
-       use. */
+  /// Under Wayland, Windows and macOS; under X11 while a compositing manager
+  /// runs; not with the offscreen driver.
   bool has_transparent_windows() const override;
-  /*!< Under Wayland, Windows and macOS; under X11 while a
-       compositing manager runs; not with the offscreen
-       driver. */
+  /// Under macOS (the video driver "cocoa"): NSVisualEffectView behind the
+  /// window's pixels (18.20).
   bool has_materials() const override;
-  /*!< Under macOS (the video driver "cocoa"):
-       NSVisualEffectView behind the window's pixels
-       (18.20). */
+  /// The system's notifications: under Linux org.freedesktop.Notifications on
+  /// the session bus (not_supported without one; after it went away a new
+  /// connection, io_error for a notification on the lost one), under Windows a
+  /// balloon of an icon in the notification area (Shell_NotifyIcon(), shown as
+  /// a toast), under macOS UNUserNotificationCenter, in an application bundle
+  /// only (not_supported otherwise).
   std::expected<void, Error> show_notification(
       const extension::NotificationSpec& spec) override;
-  /*!< The system's notifications: under Linux
-       org.freedesktop.Notifications on the session bus
-       (not_supported without one; after it went away a
-       new connection, io_error for a notification on
-       the lost one), under Windows a
-       balloon of an icon in the notification area
-       (Shell_NotifyIcon(), shown as a toast), under
-       macOS UNUserNotificationCenter, in an
-       application bundle only (not_supported
-       otherwise). */
+  /// SDL_SetAppMetadata(): the ID names the windows opened after it (Wayland's
+  /// app_id, X11's WM_CLASS) and goes with the notifications as their
+  /// desktop-entry; empty values leave SDL's (the program's name).
   void set_app_metadata(const extension::AppMetadata& metadata) override;
-  /*!< SDL_SetAppMetadata(): the ID names the windows
-       opened after it (Wayland's app_id, X11's WM_CLASS)
-       and goes with the notifications as their
-       desktop-entry; empty values leave SDL's (the
-       program's name). */
 
+  /// Whether windows made from now on render on the GPU (phase G): the main
+  /// thread draws their lists through an OpenGL context of each window with the
+  /// backend of the BackendRegistry that has GPU surfaces; without OpenGL, such
+  /// a backend or a context they draw on the CPU (said once on stderr). Popups
+  /// always draw on the CPU. Off by default; NGUI_RENDERER=gpu turns it on at
+  /// create().
   void set_gpu_rendering(bool gpu);
-  /*!< Whether windows made from now on render on the GPU
-       (phase G): the main thread draws their lists
-       through an OpenGL context of each window with the
-       backend of the BackendRegistry that has GPU
-       surfaces; without OpenGL, such a backend or a
-       context they draw on the CPU (said once on stderr).
-       Popups always draw on the CPU. Off by default;
-       NGUI_RENDERER=gpu turns it on at create(). */
+  /// Whether new windows render on the GPU.
   bool gpu_rendering() const;
-  /*!< Whether new windows render on the GPU. */
+  /// Runs \a work on the main thread: at once if called there, otherwise during
+  /// the next process_events().
   void run_on_main_thread(std::function<void()> work);
-  /*!< Runs \a work on the main thread: at once if called
-       there, otherwise during the next process_events(). */
 
  private:
   SdlPlatform();

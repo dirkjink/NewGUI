@@ -17,45 +17,44 @@ class TextSystem;
 
 namespace ngui::gfx {
 
-/*! The SVG export backend (specification 19.3, module M20): a DisplayList
-    as an SVG document.
-
-    - Axis-parallel rectangles and lines become `<rect>` with
-      `shape-rendering="crispEdges"` (rule A1), frames lie inside (6.1),
-      rounded rectangles, rings, arcs and paths become `<path>`.
-    - Linear gradients and clip regions go into `<defs>`, once each; images
-      as PNG data: URIs, once each, drawn with `<use>`; nested lists become
-      `<g transform="translate(…)">`.
-    - Glyph runs are the glyphs' outlines from the text system
-      (TextSystem::glyph_outline()), each glyph once in `<defs>`, or `<text>`
-      with the font's family and per-character positions (ExportOptions::
-      TextMode).
-
-    The output is deterministic (E1): the same list and options give the
-    same bytes, with ids numbered in order of first use and numbers with at
-    most three decimals. The viewBox is the bounds in logical pixels, width
-    and height the bounds times the scale (E2); colors are `#rrggbb` with
-    a separate opacity (E3).
-*/
+/// The SVG export backend (specification 19.3, module M20): a DisplayList as an
+/// SVG document.
+///
+/// - Axis-parallel rectangles and lines become `<rect>` with
+///   `shape-rendering="crispEdges"` (rule A1), frames lie inside (6.1),
+///   rounded rectangles, rings, arcs and paths become `<path>`.
+/// - Linear gradients and clip regions go into `<defs>`, once each; images
+///   as PNG data: URIs, once each, drawn with `<use>`; nested lists become
+///   `<g transform="translate(…)">`.
+/// - Glyph runs are the glyphs' outlines from the text system
+///   (TextSystem::glyph_outline()), each glyph once in `<defs>`, or `<text>`
+///   with the font's family and per-character positions (ExportOptions::
+///   TextMode).
+///
+/// The output is deterministic (E1): the same list and options give the same
+/// bytes, with ids numbered in order of first use and numbers with at most
+/// three decimals. The viewBox is the bounds in logical pixels, width and
+/// height the bounds times the scale (E2); colors are `#rrggbb` with a separate
+/// opacity (E3).
 class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
  public:
+  /// Glyphs from \a text (outlines, family names); TextSystem::get_default() if
+  /// nullptr.
   explicit SvgExportBackend(const text::TextSystem* text = nullptr);
-  /*!< Glyphs from \a text (outlines, family names);
-       TextSystem::get_default() if nullptr. */
 
+  /// The core profile, Bézier paths and concave polygons.
   extension::Caps capabilities() const override;
-  /*!< The core profile, Bézier paths and concave polygons. */
+  /// Writes \a list as SVG.
   std::expected<void, Error> write(const DisplayList& list, const Rect& bounds,
                                    std::ostream& out,
                                    const ExportOptions& options) override;
-  /*!< Writes \a list as SVG. */
 
  private:
   const text::TextSystem* text_;
 };
 
-/*! \a list as an SVG document of \a bounds, through SvgExportBackend with
-    \a text (TextSystem::get_default() if nullptr). */
+/// \a list as an SVG document of \a bounds, through SvgExportBackend with \a
+/// text (TextSystem::get_default() if nullptr).
 LIBNGUI_EXPORT
 std::expected<std::string, Error> export_svg(
     const DisplayList& list, const Rect& bounds,

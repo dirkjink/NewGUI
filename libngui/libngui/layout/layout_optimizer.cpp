@@ -20,38 +20,37 @@
 
 namespace ngui::layout::details {
 
-/*! \class LayoutOptimizer
-
-    Given a set of layout constraints, a feasible solution, and a desired
-    (non-)solution this class finds an optimal solution. The optimization
-    criterion is to minimize the norm of the difference to the desired
-    (non-)solution.
-
-    It does so by implementing an active set method algorithm. The basic idea
-    is to start with the subset of the constraints that are barely satisfied by
-    the feasible solution, i.e. including all equality constraints and those
-    inequality constraints that are still satisfied, if restricted to equality
-    constraints. This set is called active set, the contained constraints active
-    constraints.
-
-    Considering all of the active constraints equality constraints a new
-    solution is computed, which still satisfies all those equality constraints
-    and is optimal with respect to the optimization criterion.
-
-    If the new solution equals the previous one, we find the inequality
-    constraint that, by keeping it in the active set, prevents us most from
-    further optimizing the solution. If none really does, we're done, having
-    found the globally optimal solution. Otherwise we remove the found
-    constraint from the active set and try again.
-
-    If the new solution does not equal the previous one, it might violate one
-    or more of the inactive constraints. If that is the case, we add the
-    most-violated constraint to the active set and adjust the new solution such
-    that barely satisfies that constraint. Otherwise, we don't adjust the
-    computed solution. With the adjusted respectively unadjusted solution
-    we enter the next iteration, i.e. by computing a new optimal solution with
-    respect to the active set.
-*/
+// \class LayoutOptimizer
+//
+// Given a set of layout constraints, a feasible solution, and a desired
+// (non-)solution this class finds an optimal solution. The optimization
+// criterion is to minimize the norm of the difference to the desired
+// (non-)solution.
+//
+// It does so by implementing an active set method algorithm. The basic idea is
+// to start with the subset of the constraints that are barely satisfied by the
+// feasible solution, i.e. including all equality constraints and those
+// inequality constraints that are still satisfied, if restricted to equality
+// constraints. This set is called active set, the contained constraints active
+// constraints.
+//
+// Considering all of the active constraints equality constraints a new solution
+// is computed, which still satisfies all those equality constraints and is
+// optimal with respect to the optimization criterion.
+//
+// If the new solution equals the previous one, we find the inequality
+// constraint that, by keeping it in the active set, prevents us most from
+// further optimizing the solution. If none really does, we're done, having
+// found the globally optimal solution. Otherwise we remove the found constraint
+// from the active set and try again.
+//
+// If the new solution does not equal the previous one, it might violate one or
+// more of the inactive constraints. If that is the case, we add the
+// most-violated constraint to the active set and adjust the new solution such
+// that barely satisfies that constraint. Otherwise, we don't adjust the
+// computed solution. With the adjusted respectively unadjusted solution we
+// enter the next iteration, i.e. by computing a new optimal solution with
+// respect to the active set.
 
 // #pragma mark - Matrix
 
@@ -104,9 +103,7 @@ inline void negate_vector(double* x, int n) {
 }
 
 // multiply_matrix_vector
-/*! y = Ax
-    A: m x n matrix
-*/
+// y = Ax A: m x n matrix
 inline void multiply_matrix_vector(const double* const* a, const double* x,
                                    int m, int n, double* y) {
   for (int i = 0; i < m; i++) {
@@ -119,8 +116,7 @@ inline void multiply_matrix_vector(const double* const* a, const double* x,
 }
 
 // multiply_matrices
-/*! c = a*b
- */
+// c = a*b
 void multiply_matrices(const double* const* a, const double* const* b,
                        double** c, int m, int n, int l) {
   for (int i = 0; i < m; i++) {
@@ -353,8 +349,7 @@ int remove_linearly_dependent_rows(double** a, double** temp,
   return count;
 }
 
-/*! QR decomposition using Householder transformations.
- */
+// QR decomposition using Householder transformations.
 bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
   if (m < n) {
     return false;
@@ -485,11 +480,10 @@ std::unique_ptr<LayoutOptimizer> LayoutOptimizer::clone() const {
 }
 
 // add_constraint
-/*! Adds a constraint of the form
-      \sum_{i=left+1}^{right} x_i >=/= value, if left < right
-      -\sum_{i=right+1}^{left} x_i >=/= value, if left > right
-    If \a equality is \c true, the constraint is an equality constraint.
-*/
+// Adds a constraint of the form
+//   \sum_{i=left+1}^{right} x_i >=/= value, if left < right
+//   -\sum_{i=right+1}^{left} x_i >=/= value, if left > right
+// If \a equality is \c true, the constraint is an equality constraint.
 bool LayoutOptimizer::add_constraint(std::int32_t left, std::int32_t right,
                                      double value, bool equality) {
   constraints_.push_back(std::make_unique<Constraint>(
@@ -517,13 +511,12 @@ bool LayoutOptimizer::add_constraints_from(const LayoutOptimizer* other) {
 void LayoutOptimizer::remove_all_constraints() { constraints_.clear(); }
 
 // Solve
-/*! Solves the quadratic program (QP) given by the constraints added via
-    add_constraint(), the additional constraint \sum_{i=0}^{n-1} x_i = size,
-    and the optimization criterion to minimize
-    \sum_{i=0}^{n-1} (x_i - desired[i])^2.
-    The \a values array must contain a feasible solution when called and will
-    be overwritten with the optimal solution the method computes.
-*/
+// Solves the quadratic program (QP) given by the constraints added via
+// add_constraint(), the additional constraint \sum_{i=0}^{n-1} x_i = size,
+// and the optimization criterion to minimize
+// \sum_{i=0}^{n-1} (x_i - desired[i])^2.
+// The \a values array must contain a feasible solution when called and will
+// be overwritten with the optimal solution the method computes.
 bool LayoutOptimizer::solve(const double* desired, double size,
                             double* values) {
   if (variable_count_ == 0 || desired == nullptr || values == nullptr) {

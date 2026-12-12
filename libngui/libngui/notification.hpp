@@ -21,106 +21,95 @@
 
 namespace ngui {
 
-/*! How a notification matters (Haiku's notification_type). */
+/// How a notification matters (Haiku's notification_type).
 enum class NotificationType : std::uint8_t {
-  information, /*!< B_INFORMATION_NOTIFICATION: something to know. */
-  important,   /*!< B_IMPORTANT_NOTIFICATION: something to see soon. */
-  error,       /*!< B_ERROR_NOTIFICATION: something that went wrong. */
-  progress     /*!< B_PROGRESS_NOTIFICATION: how far a task has come. */
+  information,  ///< B_INFORMATION_NOTIFICATION: something to know.
+  important,    ///< B_IMPORTANT_NOTIFICATION: something to see soon.
+  error,        ///< B_ERROR_NOTIFICATION: something that went wrong.
+  progress      ///< B_PROGRESS_NOTIFICATION: how far a task has come.
 };
 
-/*! A notification of the system (module P5, Haiku's BNotification): a
-    headline, a text and an icon that the system shows outside the
-    application's windows for a while, in a group; one of type Progress
-    with how far a task has come. send() hands it to the platform's
-    notifications: those of the desktop over D-Bus on Linux.
-
-    Differences to Haiku: no archiving; instead of starting an application
-    or opening files (OnClickApp(), OnClickFile(), OnClickRef(),
-    OnClickArg()), a click sends a message to the application
-    (set_on_click_message()), as the user may have clicked long after; send()
-    takes the time it shows as a Clock::Time and returns an Error instead of
-    a status_t. source_name() is the end of the application's signature.
-    Without an icon of its own a notification shows Haiku's notification
-    icon of its type (Notify_Notice for information and progress,
-    Notify_Achtung for important ones, Notify_Danger for errors; 64 × 64,
-    with a vector icon renderer) where Haiku shows the application's icon.
-    Strings are UTF-8.
-*/
+/// A notification of the system (module P5, Haiku's BNotification): a headline,
+/// a text and an icon that the system shows outside the application's windows
+/// for a while, in a group; one of type Progress with how far a task has come.
+/// send() hands it to the platform's notifications: those of the desktop over
+/// D-Bus on Linux.
+///
+/// Differences to Haiku: no archiving; instead of starting an application or
+/// opening files (OnClickApp(), OnClickFile(), OnClickRef(), OnClickArg()), a
+/// click sends a message to the application (set_on_click_message()), as the
+/// user may have clicked long after; send() takes the time it shows as a
+/// Clock::Time and returns an Error instead of a status_t. source_name() is the
+/// end of the application's signature. Without an icon of its own a
+/// notification shows Haiku's notification icon of its type (Notify_Notice for
+/// information and progress, Notify_Achtung for important ones, Notify_Danger
+/// for errors; 64 × 64, with a vector icon renderer) where Haiku shows the
+/// application's icon. Strings are UTF-8.
 class LIBNGUI_EXPORT Notification {
  public:
+  /// An empty notification of \a type, from the running application.
   explicit Notification(NotificationType type);
-  /*!< An empty notification of \a type, from the
-       running application. */
+  /// A copy, with a copy of the icon.
   Notification(const Notification& other);
-  /*!< A copy, with a copy of the icon. */
+  /// Becomes a copy of \a other.
   Notification& operator=(const Notification& other);
-  /*!< Becomes a copy of \a other. */
+  /// Takes over \a other.
   Notification(Notification&& other) noexcept;
-  /*!< Takes over \a other. */
+  /// Takes over \a other.
   Notification& operator=(Notification&& other) noexcept;
-  /*!< Takes over \a other. */
+  /// Default.
   ~Notification();
-  /*!< Default. */
 
+  /// The signature of the application that made it, empty without one.
   const std::string& source_signature() const;
-  /*!< The signature of the application that made it,
-       empty without one. */
+  /// The application's name: the end of its signature
+  /// ("application/x-vnd.example-mail" gives "example-mail").
   const std::string& source_name() const;
-  /*!< The application's name: the end of its signature
-       ("application/x-vnd.example-mail" gives
-       "example-mail"). */
+  /// How it matters.
   NotificationType type() const;
-  /*!< How it matters. */
 
+  /// The group it shows in, empty for the application's.
   const std::string& group() const;
-  /*!< The group it shows in, empty for the
-       application's. */
+  /// Sets the group.
   void set_group(std::string_view group);
-  /*!< Sets the group. */
+  /// The headline.
   const std::string& title() const;
-  /*!< The headline. */
+  /// Sets the headline.
   void set_title(std::string_view title);
-  /*!< Sets the headline. */
+  /// The text.
   const std::string& content() const;
-  /*!< The text. */
+  /// Sets the text.
   void set_content(std::string_view content);
-  /*!< Sets the text. */
+  /// Its id: sent again with the same id, it takes the place of the one shown
+  /// before (a progress, say).
   const std::string& message_id() const;
-  /*!< Its id: sent again with the same id, it takes the
-       place of the one shown before (a progress, say). */
+  /// Sets the id; empty for a new notification each time.
   void set_message_id(std::string_view id);
-  /*!< Sets the id; empty for a new notification each
-       time. */
+  /// How far the task has come, from 0 to 1 (type Progress).
   float progress() const;
-  /*!< How far the task has come, from 0 to 1 (type
-       Progress). */
+  /// Sets the progress, limited to 0 to 1.
   void set_progress(float progress);
-  /*!< Sets the progress, limited to 0 to 1. */
 
+  /// What a click sends to the application, nullptr for none.
   const Message* on_click_message() const;
-  /*!< What a click sends to the application, nullptr
-       for none. */
+  /// NewGUI: a click on it sends \a message to the application
+  /// (app_messenger()).
   void set_on_click_message(const Message& message);
-  /*!< NewGUI: a click on it sends \a message to the
-       application (app_messenger()). */
+  /// NewGUI: no message for a click.
   void clear_on_click_message();
-  /*!< NewGUI: no message for a click. */
 
+  /// The icon, nullptr for none (send() then shows Haiku's notification icon of
+  /// the type).
   const gfx::Bitmap* icon() const;
-  /*!< The icon, nullptr for none (send() then shows
-       Haiku's notification icon of the type). */
+  /// Takes a copy of \a icon; nullptr for none. invalid_argument for an invalid
+  /// bitmap.
   std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
-  /*!< Takes a copy of \a icon; nullptr for none.
-       invalid_argument for an invalid bitmap. */
 
+  /// Hands it to the system's notifications, to show for \a timeout (negative:
+  /// as long as the system likes). not_supported without a platform that has
+  /// them, or without a running application. From any thread, at any time: once
+  /// the application's run() is ending, not_supported as well.
   std::expected<void, Error> send(Clock::Time timeout = Clock::Time(-1)) const;
-  /*!< Hands it to the system's notifications, to show
-       for \a timeout (negative: as long as the system
-       likes). not_supported without a platform that has
-       them, or without a running application. From any
-       thread, at any time: once the application's run()
-       is ending, not_supported as well. */
 
  private:
   NotificationType type_;

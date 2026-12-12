@@ -14,38 +14,36 @@
 
 namespace ngui::gfx {
 
-/*! An axis-parallel rectangle in whole logical pixels, **half-open** like
-    Rect: it covers `[x0, x1) × [y0, y1)`. The clip region (Region,
-    specification 7) is a list of these.
-
-    Replaces Haiku's clipping_rect, which is inclusive in its public use
-    (`{0, 0, 9, 9}` covers 10 × 10 pixels) and exclusive inside BRegion.
-
-    An aggregate and trivially copyable: `IntRect{x0, y0, x1, y1}`.
-*/
+/// An axis-parallel rectangle in whole logical pixels, **half-open** like Rect:
+/// it covers `[x0, x1) × [y0, y1)`. The clip region (Region, specification 7)
+/// is a list of these.
+///
+/// Replaces Haiku's clipping_rect, which is inclusive in its public use (`{0,
+/// 0, 9, 9}` covers 10 × 10 pixels) and exclusive inside BRegion.
+///
+/// An aggregate and trivially copyable: `IntRect{x0, y0, x1, y1}`.
 struct LIBNGUI_EXPORT IntRect {
-  std::int32_t x0; /*!< Left edge, inclusive. */
-  std::int32_t y0; /*!< Top edge, inclusive. */
-  std::int32_t x1; /*!< Right edge, exclusive. */
-  std::int32_t y1; /*!< Bottom edge, exclusive. */
+  std::int32_t x0;  ///< Left edge, inclusive.
+  std::int32_t y0;  ///< Top edge, inclusive.
+  std::int32_t x1;  ///< Right edge, exclusive.
+  std::int32_t y1;  ///< Bottom edge, exclusive.
 
+  /// Every edge of \a rect rounded with `floor(v + 0.5)` (specification 7),
+  /// clamped to ±2^30 so that widths do not overflow; a rectangle with a NaN
+  /// edge gives the empty `IntRect{0, 0, 0, 0}`.
   static IntRect rounded_from(const Rect& rect);
-  /*!< Every edge of \a rect rounded with `floor(v + 0.5)`
-       (specification 7), clamped to ±2^30 so that widths do
-       not overflow; a rectangle with a NaN edge gives the
-       empty `IntRect{0, 0, 0, 0}`. */
 
+  /// Exact comparison of all four edges.
   constexpr bool operator==(const IntRect& other) const = default;
-  /*!< Exact comparison of all four edges. */
 
+  /// `x1 - x0`; zero or negative if empty.
   constexpr std::int32_t width() const;
-  /*!< `x1 - x0`; zero or negative if empty. */
+  /// `y1 - y0`; zero or negative if empty.
   constexpr std::int32_t height() const;
-  /*!< `y1 - y0`; zero or negative if empty. */
+  /// Covers no pixel: `!(x0 < x1 && y0 < y1)`.
   constexpr bool is_empty() const;
-  /*!< Covers no pixel: `!(x0 < x1 && y0 < y1)`. */
+  /// The same rectangle in float coordinates.
   constexpr Rect to_rect() const;
-  /*!< The same rectangle in float coordinates. */
 };
 
 inline IntRect IntRect::rounded_from(const Rect& rect) {

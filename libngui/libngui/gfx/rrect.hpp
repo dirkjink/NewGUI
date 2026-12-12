@@ -10,44 +10,41 @@
 
 namespace ngui::gfx {
 
-/*! The corner radii of a rounded rectangle, one per corner, in logical
-    pixels. A corner is a quarter circle with this radius (specification 6.1).
-*/
+/// The corner radii of a rounded rectangle, one per corner, in logical pixels.
+/// A corner is a quarter circle with this radius (specification 6.1).
 struct LIBNGUI_EXPORT Radii {
-  float tl; /*!< Top left. */
-  float tr; /*!< Top right. */
-  float br; /*!< Bottom right. */
-  float bl; /*!< Bottom left. */
+  float tl;  ///< Top left.
+  float tr;  ///< Top right.
+  float br;  ///< Bottom right.
+  float bl;  ///< Bottom left.
 
+  /// The same \a radius at all four corners.
   static constexpr Radii uniform(float radius);
-  /*!< The same \a radius at all four corners. */
 
+  /// Exact comparison of all four radii.
   constexpr bool operator==(const Radii& other) const = default;
-  /*!< Exact comparison of all four radii. */
 };
 
-/*! A rectangle with rounded corners (specification 5).
-
-    The radii as given may not fit the rectangle; normalized() returns the
-    radii that are actually drawn. Every drawing operation normalizes.
-
-    An aggregate and trivially copyable, as the DisplayList requires:
-    `RRect{rect, radii}`.
-*/
+/// A rectangle with rounded corners (specification 5).
+///
+/// The radii as given may not fit the rectangle; normalized() returns the radii
+/// that are actually drawn. Every drawing operation normalizes.
+///
+/// An aggregate and trivially copyable, as the DisplayList requires:
+/// `RRect{rect, radii}`.
 struct LIBNGUI_EXPORT RRect {
-  Rect rect;   /*!< The rectangle, half-open. */
-  Radii radii; /*!< The requested corner radii. */
+  Rect rect;    ///< The rectangle, half-open.
+  Radii radii;  ///< The requested corner radii.
 
+  /// Exact comparison of rectangle and radii.
   constexpr bool operator==(const RRect& other) const = default;
-  /*!< Exact comparison of rectangle and radii. */
 
+  /// The radii made to fit, in this order: a negative, NaN or infinite radius
+  /// becomes 0 (as in Skia), an empty rectangle has no radii; if two adjacent
+  /// radii add up to more than their edge, all radii shrink by the same factor
+  /// (as in CSS and Skia); finally every radius is limited to `min(width,
+  /// height) / 2`.
   [[nodiscard]] RRect normalized() const;
-  /*!< The radii made to fit, in this order: a negative, NaN
-       or infinite radius becomes 0 (as in Skia), an empty
-       rectangle has no radii; if two adjacent radii add up to
-       more than their edge, all radii shrink by the same
-       factor (as in CSS and Skia); finally every radius is
-       limited to `min(width, height) / 2`. */
 };
 
 constexpr Radii Radii::uniform(float radius) {

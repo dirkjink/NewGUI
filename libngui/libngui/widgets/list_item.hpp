@@ -27,67 +27,62 @@ class Font;
 
 namespace ngui::widgets {
 
-/*! An item of a ListView (Haiku's BListItem): its height and width,
-    whether it is selected and enabled, and for OutlineListView its level
-    and whether it is expanded. Subclasses draw it (draw_item()) and measure
-    it (update()).
-
-    Differences to Haiku: DrawItem() draws into a DrawContext (its font is
-    the list's) and gets the text color the list chose (Haiku: the owner's
-    high color); update() gets the text system and the list's font. No
-    archiving.
-*/
+/// An item of a ListView (Haiku's BListItem): its height and width, whether it
+/// is selected and enabled, and for OutlineListView its level and whether it is
+/// expanded. Subclasses draw it (draw_item()) and measure it (update()).
+///
+/// Differences to Haiku: DrawItem() draws into a DrawContext (its font is the
+/// list's) and gets the text color the list chose (Haiku: the owner's high
+/// color); update() gets the text system and the list's font. No archiving.
 class LIBNGUI_EXPORT ListItem {
  public:
+  /// An item at \a outline_level.
   explicit ListItem(std::uint32_t outline_level = 0, bool expanded = true);
-  /*!< An item at \a outline_level. */
+  /// Destroys the item.
   virtual ~ListItem();
-  /*!< Destroys the item. */
   ListItem(const ListItem&) = delete;
   ListItem& operator=(const ListItem&) = delete;
 
+  /// Its height in pixels.
   float height() const;
-  /*!< Its height in pixels. */
+  /// Its width.
   float width() const;
-  /*!< Its width. */
+  /// Whether it is selected.
   bool is_selected() const;
-  /*!< Whether it is selected. */
+  /// Marks it selected (the list does it).
   void select();
-  /*!< Marks it selected (the list does it). */
+  /// Marks it not selected.
   void deselect();
-  /*!< Marks it not selected. */
 
+  /// A disabled item cannot be selected.
   virtual void set_enabled(bool enabled);
-  /*!< A disabled item cannot be selected. */
+  /// Whether it is enabled.
   bool is_enabled() const;
-  /*!< Whether it is enabled. */
 
+  /// Its height in pixels.
   void set_height(float height);
-  /*!< Its height in pixels. */
+  /// Its width.
   void set_width(float width);
-  /*!< Its width. */
 
+  /// Draws it into \a frame of \a owner; \a complete asks for the background
+  /// too.
   virtual void draw_item(View* owner, look::DrawContext& context,
                          gfx::Rect frame, const gfx::Color& text_color,
                          bool complete = false) = 0;
-  /*!< Draws it into \a frame of \a owner; \a complete
-       asks for the background too. */
+  /// Measures it for \a owner: the owner's width and the height of a line of \a
+  /// font, the list's (View::set_font()); nullptr for the plain one. As high as
+  /// the look makes such a row (ControlLook::list_row_height(), 18.17).
   virtual void update(View* owner, const text::TextSystem& text,
                       const text::Font* font);
-  /*!< Measures it for \a owner: the owner's width and
-       the height of a line of \a font, the list's
-       (View::set_font()); nullptr for the plain one. As
-       high as the look makes such a row
-       (ControlLook::list_row_height(), 18.17). */
 
+  /// Whether its subitems show (OutlineListView).
   bool is_expanded() const;
-  /*!< Whether its subitems show (OutlineListView). */
+  /// Whether its subitems show.
   void set_expanded(bool expanded);
-  /*!< Whether its subitems show. */
+  /// Its level in an outline.
   std::uint32_t outline_level() const;
-  /*!< Its level in an outline. */
+  /// Its level in an outline.
   void set_outline_level(std::uint32_t level);
-  /*!< Its level in an outline. */
 
  private:
   friend class ListView;

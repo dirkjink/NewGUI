@@ -17,7 +17,7 @@
 
 namespace ngui::platform::details::dbus {
 
-/*! The functions of libdbus NewGUI needs, from libdbus-1.so.3. */
+/// The functions of libdbus NewGUI needs, from libdbus-1.so.3.
 struct Library {
   void* library = nullptr;
   void (*error_init)(DBusError*) = nullptr;
@@ -50,14 +50,14 @@ struct Library {
   dbus_bool_t (*iter_next)(DBusMessageIter*) = nullptr;
 };
 
-/*! libdbus, loaded on first use; nullptr without it (or with one that
-    lacks a function). */
+/// libdbus, loaded on first use; nullptr without it (or with one that lacks a
+/// function).
 const Library* load();
 
-/*! A private connection to the session bus that does not end the process
-    when it closes; not_supported without libdbus or without a session bus to
-    connect to (DBUS_SESSION_BUS_ADDRESS or $XDG_RUNTIME_DIR/bus; libdbus would
-    otherwise try to launch one through X11). */
+/// A private connection to the session bus that does not end the process when
+/// it closes; not_supported without libdbus or without a session bus to connect
+/// to (DBUS_SESSION_BUS_ADDRESS or $XDG_RUNTIME_DIR/bus; libdbus would
+/// otherwise try to launch one through X11).
 std::expected<DBusConnection*, Error> connect_session(const Library& dbus);
 
 }  // namespace ngui::platform::details::dbus

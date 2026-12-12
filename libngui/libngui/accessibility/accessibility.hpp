@@ -16,259 +16,252 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/message.hpp>
 
-/*! \file
-    Accessibility (toolkit scope 11.3): what assistive technology such as a
-    screen reader learns of a window. Each view says what it is
-    (View::get_accessible_info()): a role, a name, a value, its states and the
-    actions it takes; the window makes a tree of them
-    (Window::get_accessible_tree(), test::WindowRef::AccessibleTree()). Views
-    whose role is none (layout containers, the text view inside a text
-    control) are left out, their children are not. A platform passes the
-    tree to the system's accessibility interface and the actions back to the
-    window as accessible_action, which the view does
-    (View::perform_accessible_action()) on the window's thread.
-
-    Haiku has no accessibility; the roles and actions follow AccessKit's,
-    which maps them to AT-SPI, UI Automation and NSAccessibility.
-*/
+/// \file
+/// Accessibility (toolkit scope 11.3): what assistive technology such as a
+/// screen reader learns of a window. Each view says what it is
+/// (View::get_accessible_info()): a role, a name, a value, its states and the
+/// actions it takes; the window makes a tree of them
+/// (Window::get_accessible_tree(), test::WindowRef::AccessibleTree()). Views
+/// whose role is none (layout containers, the text view inside a text
+/// control) are left out, their children are not. A platform passes the
+/// tree to the system's accessibility interface and the actions back to the
+/// window as accessible_action, which the view does
+/// (View::perform_accessible_action()) on the window's thread.
+///
+/// Haiku has no accessibility; the roles and actions follow AccessKit's, which
+/// maps them to AT-SPI, UI Automation and NSAccessibility.
 
 namespace ngui::accessibility {
 
-/*! An action for a window from assistive technology: "node" (int64) the
-    node's id, "action" (int32) an AccessibleAction, for set_value "value"
-    (string) or "number" (double). A reply, if asked for, has "error" as
-    scripting replies have (0 for done). */
+/// An action for a window from assistive technology: "node" (int64) the node's
+/// id, "action" (int32) an AccessibleAction, for set_value "value" (string) or
+/// "number" (double). A reply, if asked for, has "error" as scripting replies
+/// have (0 for done).
 inline constexpr std::uint32_t accessible_action = four_char_code("_ACA");
 
-/*! To a window (from any thread through its messenger): announce "text"
-    (string) to assistive technology, "live" (int32) an AccessibleLive, as
-    Window::announce() does. */
+/// To a window (from any thread through its messenger): announce "text"
+/// (string) to assistive technology, "live" (int32) an AccessibleLive, as
+/// Window::announce() does.
 inline constexpr std::uint32_t announce = four_char_code("_ANN");
 
-/*! From a platform to a window: assistive technology began to listen, the
-    window passes its whole accessibility tree on at its next update
-    (platform::extension::PlatformWindow::update_accessibility()). */
+/// From a platform to a window: assistive technology began to listen, the
+/// window passes its whole accessibility tree on at its next update
+/// (platform::extension::PlatformWindow::update_accessibility()).
 inline constexpr std::uint32_t accessibility_requested = four_char_code("_ARQ");
 
-/*! What a view is to assistive technology. */
+/// What a view is to assistive technology.
 enum class AccessibleRole : std::uint8_t {
-  none,         /*!< Not exposed; its children are (layout containers). */
-  window,       /*!< A window (the root). */
-  dialog,       /*!< A modal window. */
-  alert,        /*!< An alert (Alert). */
-  group,        /*!< Views that belong together, e.g. a GroupBox. */
-  label,        /*!< Static text (Label). */
-  button,       /*!< A push button. */
-  check_box,    /*!< A check box. */
-  radio_button, /*!< A radio button. */
-  slider,       /*!< A slider. */
-  text_input,   /*!< A single-line text field (TextField). */
-  multiline_text_input, /*!< A text view of several lines. */
-  password_input,       /*!< A text field that hides typing; its text is never
-                            exposed. */
-  combo_box,            /*!< A pop-up menu field (MenuField). */
-  list,                 /*!< A list of items to choose from (ListView). */
-  list_item,            /*!< An item of a list. */
-  tree,                 /*!< An outline list (OutlineListView). */
-  tree_item,            /*!< An item of an outline list. */
-  menu_bar,             /*!< A menu bar. */
-  menu,                 /*!< An open menu. */
-  menu_item,            /*!< An item of a menu. */
-  scroll_bar,           /*!< A scroll bar. */
-  scroll_view,          /*!< A view that scrolls its target. */
-  tab_list,             /*!< The tabs of a tab view. */
-  tab,                  /*!< A tab. */
-  tab_panel,            /*!< The view of the selected tab. */
-  progress_indicator,   /*!< A status bar. */
-  splitter,             /*!< The divider of a split view. */
-  image,                /*!< An image or icon. */
-  generic,              /*!< Something else with a name or actions. */
-  text_run,             /*!< A piece of a text view's text (a line, or up to 255
-                            characters of one), an item of the text's node: its
-                            value is the text, with the lengths and positions of its
-                            characters. */
-  table,                /*!< Rows in columns (ColumnListView). */
-  tree_table,           /*!< A table whose rows have subrows. */
-  row,                  /*!< A row of a table, its cells its items. */
-  cell,                 /*!< A cell of a row. */
-  column_header,        /*!< The title of a column, in the first row. */
-  spin_button,          /*!< A number field with buttons that step it (a
-                            spinner). */
-  color_well,    /*!< A control that chooses a color; its value "#rrggbb". */
-  toggle_button, /*!< A button that stays on or off; checked while on. */
-  toggle_switch  /*!< An on/off switch (Switch); checked while on. */
+  none,                  ///< Not exposed; its children are (layout containers).
+  window,                ///< A window (the root).
+  dialog,                ///< A modal window.
+  alert,                 ///< An alert (Alert).
+  group,                 ///< Views that belong together, e.g. a GroupBox.
+  label,                 ///< Static text (Label).
+  button,                ///< A push button.
+  check_box,             ///< A check box.
+  radio_button,          ///< A radio button.
+  slider,                ///< A slider.
+  text_input,            ///< A single-line text field (TextField).
+  multiline_text_input,  ///< A text view of several lines.
+  /// A text field that hides typing; its text is never exposed.
+  password_input,
+  combo_box,           ///< A pop-up menu field (MenuField).
+  list,                ///< A list of items to choose from (ListView).
+  list_item,           ///< An item of a list.
+  tree,                ///< An outline list (OutlineListView).
+  tree_item,           ///< An item of an outline list.
+  menu_bar,            ///< A menu bar.
+  menu,                ///< An open menu.
+  menu_item,           ///< An item of a menu.
+  scroll_bar,          ///< A scroll bar.
+  scroll_view,         ///< A view that scrolls its target.
+  tab_list,            ///< The tabs of a tab view.
+  tab,                 ///< A tab.
+  tab_panel,           ///< The view of the selected tab.
+  progress_indicator,  ///< A status bar.
+  splitter,            ///< The divider of a split view.
+  image,               ///< An image or icon.
+  generic,             ///< Something else with a name or actions.
+  /// A piece of a text view's text (a line, or up to 255 characters of one), an
+  /// item of the text's node: its value is the text, with the lengths and
+  /// positions of its characters.
+  text_run,
+  table,          ///< Rows in columns (ColumnListView).
+  tree_table,     ///< A table whose rows have subrows.
+  row,            ///< A row of a table, its cells its items.
+  cell,           ///< A cell of a row.
+  column_header,  ///< The title of a column, in the first row.
+  /// A number field with buttons that step it (a spinner).
+  spin_button,
+  color_well,     ///< A control that chooses a color; its value "#rrggbb".
+  toggle_button,  ///< A button that stays on or off; checked while on.
+  toggle_switch   ///< An on/off switch (Switch); checked while on.
 };
 
-/*! How a screen reader announces changes of a view (a live region). */
+/// How a screen reader announces changes of a view (a live region).
 enum class AccessibleLive : std::uint8_t {
-  off,      /*!< Not at all (the default). */
-  polite,   /*!< When the user is idle, e.g. a status line. */
-  assertive /*!< At once, interrupting, e.g. an error. */
+  off,       ///< Not at all (the default).
+  polite,    ///< When the user is idle, e.g. a status line.
+  assertive  ///< At once, interrupting, e.g. an error.
 };
 
-/*! A state of an accessible view. */
+/// A state of an accessible view.
 enum class AccessibleState : std::uint32_t {
-  disabled = 1u << 0,  /*!< It takes no input. */
-  focusable = 1u << 1, /*!< It can take the keyboard focus. */
-  focused = 1u << 2,   /*!< It has the keyboard focus (in the active window). */
-  checked = 1u << 3,   /*!< A check box or radio button that is on. */
-  mixed = 1u << 4,     /*!< A check box that is partly on. */
-  selected = 1u << 5,  /*!< A selected item. */
-  expanded = 1u << 6,  /*!< An item whose children show. */
-  collapsed = 1u << 7, /*!< An item whose children are hidden. */
-  read_only = 1u << 8, /*!< A text that cannot be edited. */
-  is_default = 1u << 9, /*!< The default button of its window. */
-  modal = 1u << 10      /*!< A window that blocks the others. */
+  disabled = 1u << 0,    ///< It takes no input.
+  focusable = 1u << 1,   ///< It can take the keyboard focus.
+  focused = 1u << 2,     ///< It has the keyboard focus (in the active window).
+  checked = 1u << 3,     ///< A check box or radio button that is on.
+  mixed = 1u << 4,       ///< A check box that is partly on.
+  selected = 1u << 5,    ///< A selected item.
+  expanded = 1u << 6,    ///< An item whose children show.
+  collapsed = 1u << 7,   ///< An item whose children are hidden.
+  read_only = 1u << 8,   ///< A text that cannot be edited.
+  is_default = 1u << 9,  ///< The default button of its window.
+  modal = 1u << 10       ///< A window that blocks the others.
 };
 LIBNGUI_FLAG_ENUM(AccessibleState)
 
-/*! A set of AccessibleState. */
+/// A set of AccessibleState.
 using AccessibleStates = Flags<AccessibleState>;
 
-/*! What assistive technology can ask an accessible view to do. */
+/// What assistive technology can ask an accessible view to do.
 enum class AccessibleAction : std::uint32_t {
-  click = 1u << 0,     /*!< Activate it, as Space does (Control::key_down()). */
-  focus = 1u << 1,     /*!< Give it the keyboard focus. */
-  increment = 1u << 2, /*!< Step its value up (sliders, scroll bars). */
-  decrement = 1u << 3, /*!< Step its value down. */
-  set_value = 1u << 4, /*!< Set its value: a text ("value") or a number
-                           ("number"). */
-  expand = 1u << 5,    /*!< Show an item's children (outline lists). */
-  collapse = 1u << 6,  /*!< Hide an item's children. */
+  click = 1u << 0,      ///< Activate it, as Space does (Control::key_down()).
+  focus = 1u << 1,      ///< Give it the keyboard focus.
+  increment = 1u << 2,  ///< Step its value up (sliders, scroll bars).
+  decrement = 1u << 3,  ///< Step its value down.
+  /// Set its value: a text ("value") or a number ("number").
+  set_value = 1u << 4,
+  expand = 1u << 5,    ///< Show an item's children (outline lists).
+  collapse = 1u << 6,  ///< Hide an item's children.
+  /// Select a text, or place the caret: "anchorItem", "anchorCharacter",
+  /// "focusItem", "focusCharacter" (int32), positions in the node's text runs.
   set_text_selection = 1u << 7,
-  /*!< Select a text, or place the caret: "anchorItem",
-       "anchorCharacter", "focusItem", "focusCharacter"
-       (int32), positions in the node's text runs. */
+  /// Replace the selected text by "value" (string), as typing does.
   replace_selected_text = 1u << 8
-  /*!< Replace the selected text by "value" (string), as
-       typing does. */
 };
 LIBNGUI_FLAG_ENUM(AccessibleAction)
 
-/*! A set of AccessibleAction. */
+/// A set of AccessibleAction.
 using AccessibleActions = Flags<AccessibleAction>;
 
-/*! A place in the text of a node: a character of one of its text runs. */
+/// A place in the text of a node: a character of one of its text runs.
 struct AccessibleTextPosition {
-  std::int32_t item = 0; /*!< The text run: its index among the node's
-                              items. */
+  /// The text run: its index among the node's items.
+  std::int32_t item = 0;
+  /// The character in the run; its number of characters at the end of the run.
   std::int32_t character = 0;
-  /*!< The character in the run; its number of
-       characters at the end of the run. */
 
+  /// Whether both are the same.
   bool operator==(const AccessibleTextPosition& other) const = default;
-  /*!< Whether both are the same. */
 };
 
-/*! The selection in the text of a node, or its caret (anchor and focus the
-    same). */
+/// The selection in the text of a node, or its caret (anchor and focus the
+/// same).
 struct AccessibleTextSelection {
-  AccessibleTextPosition anchor; /*!< Where the selection began. */
-  AccessibleTextPosition focus;  /*!< Where it ends, the caret. */
+  AccessibleTextPosition anchor;  ///< Where the selection began.
+  AccessibleTextPosition focus;   ///< Where it ends, the caret.
 
+  /// Whether both are the same.
   bool operator==(const AccessibleTextSelection& other) const = default;
-  /*!< Whether both are the same. */
 };
 
-/*! What a view tells assistive technology (View::get_accessible_info()). */
+/// What a view tells assistive technology (View::get_accessible_info()).
 struct AccessibleInfo {
+  /// What it is; none leaves it out.
   AccessibleRole role = AccessibleRole::none;
-  /*!< What it is; none leaves it out. */
-  std::string name; /*!< What it is called: a label or a title. */
+  std::string name;  ///< What it is called: a label or a title.
+  /// More about it, e.g. its tooltip.
   std::string description;
-  /*!< More about it, e.g. its tooltip. */
-  std::string value; /*!< Its value as text (a text field's text, a
-                          menu field's choice); never a password. */
+  /// Its value as text (a text field's text, a menu field's choice); never a
+  /// password.
+  std::string value;
+  /// Its value as a number (sliders, progress).
   std::optional<double> numeric_value;
-  /*!< Its value as a number (sliders, progress). */
-  std::optional<double> minimum; /*!< The smallest number. */
-  std::optional<double> maximum; /*!< The largest number. */
-  std::optional<double> step;    /*!< What increment() adds. */
-  AccessibleStates states;       /*!< Its states. */
-  AccessibleActions actions;     /*!< What it can be asked to do. */
-  std::int32_t level = 0;        /*!< Its depth in an outline, from 1; 0 if it
-                                      is in none. */
+  std::optional<double> minimum;  ///< The smallest number.
+  std::optional<double> maximum;  ///< The largest number.
+  std::optional<double> step;     ///< What increment() adds.
+  AccessibleStates states;        ///< Its states.
+  AccessibleActions actions;      ///< What it can be asked to do.
+  /// Its depth in an outline, from 1; 0 if it is in none.
+  std::int32_t level = 0;
+  /// A table's rows, its title row too.
   std::optional<std::int32_t> row_count;
-  /*!< A table's rows, its title row too. */
+  /// A table's columns.
   std::optional<std::int32_t> column_count;
-  /*!< A table's columns. */
+  /// A row's or cell's row, from 0 (the titles).
   std::optional<std::int32_t> row_index;
-  /*!< A row's or cell's row, from 0 (the titles). */
+  /// A cell's or column header's column, from 0.
   std::optional<std::int32_t> column_index;
-  /*!< A cell's or column header's column, from 0. */
+  /// Whether a screen reader announces its name when it changes or the node
+  /// comes.
   AccessibleLive live = AccessibleLive::off;
-  /*!< Whether a screen reader announces its name when
-       it changes or the node comes. */
+  /// A text's selection or caret, in its text runs.
   std::optional<AccessibleTextSelection> text_selection;
-  /*!< A text's selection or caret, in its text runs. */
+  /// A text run's characters (graphemes): their lengths in bytes of its value.
   std::vector<std::uint8_t> character_lengths;
-  /*!< A text run's characters (graphemes): their
-       lengths in bytes of its value. */
+  /// A text run's characters that begin a word (after the white space of the
+  /// one before).
   std::vector<std::uint8_t> word_starts;
-  /*!< A text run's characters that begin a word (after
-       the white space of the one before). */
+  /// Where its characters begin, from the run's left edge.
   std::vector<float> character_positions;
-  /*!< Where its characters begin, from the run's left
-       edge. */
+  /// How wide they are.
   std::vector<float> character_widths;
-  /*!< How wide they are. */
 
+  /// Whether all of it is the same.
   bool operator==(const AccessibleInfo& other) const = default;
-  /*!< Whether all of it is the same. */
 };
 
-/*! A part of a view that is no view of its own, for assistive technology:
-    a list item, a tab, a menu item, a row of a table and its cells
-    (View::get_accessible_items()). An item with the state Focused takes the
-    focus while its view has it (a table's focus row). */
+/// A part of a view that is no view of its own, for assistive technology: a
+/// list item, a tab, a menu item, a row of a table and its cells
+/// (View::get_accessible_items()). An item with the state Focused takes the
+/// focus while its view has it (a table's focus row).
 struct AccessibleItem {
-  AccessibleInfo info; /*!< What it is. */
-  gfx::Rect frame;     /*!< Where it is, in its view's coordinates. */
+  AccessibleInfo info;  ///< What it is.
+  gfx::Rect frame;      ///< Where it is, in its view's coordinates.
+  /// The earlier item it lies in (a row for its cells), or -1: the view.
   std::int32_t parent = -1;
-  /*!< The earlier item it lies in (a row for its
-       cells), or -1: the view. */
 
+  /// Whether all of it is the same.
   bool operator==(const AccessibleItem& other) const = default;
-  /*!< Whether all of it is the same. */
 };
 
-/*! A node of a window's accessibility tree. */
+/// A node of a window's accessibility tree.
 struct AccessibleNode {
-  std::uint64_t id = 0; /*!< Stable while the view lives: its token;
-                             for item i of a view, the view's token
-                             times 2^32 plus i + 1. */
-  AccessibleInfo info;  /*!< What it is. */
-  gfx::Rect bounds;     /*!< Where it is, in window coordinates
-                             (logical pixels). */
+  /// Stable while the view lives: its token; for item i of a view, the view's
+  /// token times 2^32 plus i + 1.
+  std::uint64_t id = 0;
+  AccessibleInfo info;  ///< What it is.
+  /// Where it is, in window coordinates (logical pixels).
+  gfx::Rect bounds;
+  /// Its children's ids, in order.
   std::vector<std::uint64_t> children;
-  /*!< Its children's ids, in order. */
 
+  /// Whether all of it is the same.
   bool operator==(const AccessibleNode& other) const = default;
-  /*!< Whether all of it is the same. */
 };
 
-/*! The accessibility tree of a window: its nodes, the window first. */
+/// The accessibility tree of a window: its nodes, the window first.
 struct LIBNGUI_EXPORT AccessibleTree {
+  /// All nodes, parents before their children.
   std::vector<AccessibleNode> nodes;
-  /*!< All nodes, parents before their children. */
-  std::uint64_t focus = 0; /*!< The node with the focus, the window's if no
-                                view has it. */
+  /// The node with the focus, the window's if no view has it.
+  std::uint64_t focus = 0;
 
+  /// The node \a id, nullptr if there is none.
   const AccessibleNode* find(std::uint64_t id) const;
-  /*!< The node \a id, nullptr if there is none. */
+  /// The first node called \a name, or nullptr.
   const AccessibleNode* find_by_name(std::string_view name) const;
-  /*!< The first node called \a name, or nullptr. */
+  /// A line per node, indented by depth: role, name, value, states and actions
+  /// (the accessibility snapshot). Stable across platforms.
   std::string text() const;
-  /*!< A line per node, indented by depth: role, name,
-       value, states and actions (the accessibility
-       snapshot). Stable across platforms. */
 
+  /// Whether nodes and focus are the same (a window passes a tree on only when
+  /// it changed).
   bool operator==(const AccessibleTree& other) const = default;
-  /*!< Whether nodes and focus are the same (a window
-       passes a tree on only when it changed). */
 };
 
-/*! The name of \a role in AccessibleTree::text(), e.g. "checkbox". */
+/// The name of \a role in AccessibleTree::text(), e.g. "checkbox".
 LIBNGUI_EXPORT
 std::string_view accessible_role_name(AccessibleRole role);
 

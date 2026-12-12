@@ -336,11 +336,9 @@ const View* details::ToolTipPopup::owner() const { return owner_; }
 
 bool details::ToolTipPopup::is_hidden() const { return hidden_; }
 
-/*! Tries to find the right frame to show the tool tip in, trying to use the
-    alignment that the tool tip specifies.
-    Makes sure the tool tip can be shown on screen in its entirety, ie. it will
-    resize the window if necessary.
-*/
+// Tries to find the right frame to show the tool tip in, trying to use the
+// alignment that the tool tip specifies. Makes sure the tool tip can be shown
+// on screen in its entirety, ie. it will resize the window if necessary.
 void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   where_ = screen_where;
   if (view_ == nullptr) {

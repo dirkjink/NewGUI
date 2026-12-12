@@ -27,131 +27,121 @@ class DisplayListBuilder;
 
 namespace ngui::gfx {
 
-/*! Records the drawing of one View into a DisplayList (specification 6).
-    The Canvas replaces the drawing calls of Haiku's BView: it has no drawing
-    state besides translation and clip, every operation gets its Paint.
-
-    - **State:** save() and restore() keep translation, clip and text turn
-      on a stack; translate() moves all following coordinates (no scaling or
-      rotation in the core profile). set_text_turn() turns the text drawn
-      after it by quarter turns (extended profile, specification 16).
-    - **Clip:** a Region in whole pixels, initially the rounded bounds.
-      clip_rect() intersects, clip_out_rect() subtracts; the rectangle is
-      translated first and then rounded with `floor(v + 0.5)`
-      (specification 7). While the clip is empty, drawing operations are
-      dropped.
-    - **Invalid input** (NaN or infinity, negative widths, invalid paints,
-      too few points, an empty span, an image handle 0 …) drops the
-      operation, deterministically on every backend (specification 6.2); in
-      debug builds with a warning on stderr. Operations on empty rectangles
-      have no effect and are dropped as well (specification 4.1).
-    - **Recording:** coordinates are stored translated, gradients included;
-      rounded rectangles are stored normalized (RRect::normalized()), so that
-      every backend draws the same radii.
-
-    Not thread-safe: a Canvas belongs to the thread that records, normally
-    the looper of its window.
-*/
+/// Records the drawing of one View into a DisplayList (specification 6). The
+/// Canvas replaces the drawing calls of Haiku's BView: it has no drawing state
+/// besides translation and clip, every operation gets its Paint.
+///
+/// - **State:** save() and restore() keep translation, clip and text turn
+///   on a stack; translate() moves all following coordinates (no scaling or
+///   rotation in the core profile). set_text_turn() turns the text drawn
+///   after it by quarter turns (extended profile, specification 16).
+/// - **Clip:** a Region in whole pixels, initially the rounded bounds.
+///   clip_rect() intersects, clip_out_rect() subtracts; the rectangle is
+///   translated first and then rounded with `floor(v + 0.5)`
+///   (specification 7). While the clip is empty, drawing operations are
+///   dropped.
+/// - **Invalid input** (NaN or infinity, negative widths, invalid paints,
+///   too few points, an empty span, an image handle 0 …) drops the
+///   operation, deterministically on every backend (specification 6.2); in
+///   debug builds with a warning on stderr. Operations on empty rectangles
+///   have no effect and are dropped as well (specification 4.1).
+/// - **Recording:** coordinates are stored translated, gradients included;
+///   rounded rectangles are stored normalized (RRect::normalized()), so that
+///   every backend draws the same radii.
+///
+/// Not thread-safe: a Canvas belongs to the thread that records, normally the
+/// looper of its window.
 class LIBNGUI_EXPORT Canvas {
  public:
+  /// A Canvas for a View with the given bounds; bounds that are not finite give
+  /// an empty Canvas.
   explicit Canvas(const Rect& bounds);
-  /*!< A Canvas for a View with the given bounds; bounds
-       that are not finite give an empty Canvas. */
   ~Canvas();
 
+  /// Not copyable.
   Canvas(const Canvas&) = delete;
-  /*!< Not copyable. */
+  /// Not copyable.
   Canvas& operator=(const Canvas&) = delete;
-  /*!< Not copyable. */
 
+  /// Pushes translation and clip.
   void save();
-  /*!< Pushes translation and clip. */
+  /// Pops translation and clip; without a matching save() a programming error
+  /// (an assertion in debug builds, ignored otherwise).
   void restore();
-  /*!< Pops translation and clip; without a matching save()
-       a programming error (an assertion in debug builds,
-       ignored otherwise). */
+  /// Moves all following coordinates by `(dx, dy)`.
   void translate(float dx, float dy);
-  /*!< Moves all following coordinates by `(dx, dy)`. */
 
+  /// Turns the glyph runs drawn after it by \a turn clockwise around \a pivot
+  /// (instead of an earlier turn; QuarterTurn::none for none), as Haiku's
+  /// SetTransform() turned the labels of side tabs. Other operations and the
+  /// clip are not turned.
   void set_text_turn(QuarterTurn turn, Point pivot);
-  /*!< Turns the glyph runs drawn after it by \a turn
-       clockwise around \a pivot (instead of an earlier
-       turn; QuarterTurn::none for none), as Haiku's
-       SetTransform() turned the labels of side tabs.
-       Other operations and the clip are not turned. */
 
+  /// `clip := clip ∩ round(rect)`.
   void clip_rect(const Rect& rect);
-  /*!< `clip := clip ∩ round(rect)`. */
+  /// `clip := clip \ round(rect)`.
   void clip_out_rect(const Rect& rect);
-  /*!< `clip := clip \ round(rect)`. */
+  /// `clip := clip ∩ rrect`: the region is cut to the
+  /// rectangle's rounded bounds, and drawing besides to
+  /// the rounded rectangle, anti-aliased where the backend
+  /// can (specification 7.1).
   void clip_rrect(const RRect& rrect);
-  /*!< `clip := clip ∩ rrect`: the region is cut to the
-       rectangle's rounded bounds, and drawing besides to
-       the rounded rectangle, anti-aliased where the backend
-       can (specification 7.1). */
 
+  /// Fills \a rect (rule A1).
   void fill_rect(const Rect& rect, const Paint& paint);
-  /*!< Fills \a rect (rule A1). */
+  /// Fills the rounded rectangle.
   void fill_rrect(const RRect& rrect, const Paint& paint);
-  /*!< Fills the rounded rectangle. */
+  /// Fills between \a outer and \a inner, which must lie inside \a outer.
   void fill_ring(const RRect& outer, const RRect& inner, const Paint& paint);
-  /*!< Fills between \a outer and \a inner, which must lie
-       inside \a outer. */
+  /// Fills the ellipse inscribed in \a rect.
   void fill_ellipse(const Rect& rect, const Paint& paint);
-  /*!< Fills the ellipse inscribed in \a rect. */
+  /// Fills a convex polygon of at least 3 points; debug builds warn about a
+  /// non-convex one.
   void fill_convex_polygon(std::span<const Point> points, const Paint& paint);
-  /*!< Fills a convex polygon of at least 3 points; debug
-       builds warn about a non-convex one. */
 
+  /// Extended profile (Caps::bezier_paths, Caps::concave_polygons): fills \a
+  /// path by its fill rule, every contour closed. A backend without them fills
+  /// Path::flatten(). Dropped if empty or not finite.
   void fill_path(const Path& path, const Paint& paint);
-  /*!< Extended profile (Caps::bezier_paths,
-       Caps::concave_polygons): fills \a path by its fill
-       rule, every contour closed. A backend without them
-       fills Path::flatten(). Dropped if empty or not
-       finite. */
 
+  /// Strokes inside \a rect, the outer edge flush with it.
   void stroke_rect(const Rect& rect, const Paint& paint);
-  /*!< Strokes inside \a rect, the outer edge flush with it. */
+  /// Strokes inside the rounded rectangle.
   void stroke_rrect(const RRect& rrect, const Paint& paint);
-  /*!< Strokes inside the rounded rectangle. */
+  /// Strokes at least 2 points, centered on the line.
   void stroke_polyline(std::span<const Point> points, bool closed,
                        const Paint& paint);
-  /*!< Strokes at least 2 points, centered on the line. */
+  /// Extended profile (Caps::bezier_paths): strokes \a path, centered on its
+  /// lines, with the paint's width, cap and join. A backend without it strokes
+  /// Path::flatten().
   void stroke_path(const Path& path, const Paint& paint);
-  /*!< Extended profile (Caps::bezier_paths): strokes
-       \a path, centered on its lines, with the paint's
-       width, cap and join. A backend without it strokes
-       Path::flatten(). */
+  /// Strokes an arc of the ellipse inscribed in \a oval; degrees, 0° at 3
+  /// o'clock, positive clockwise.
   void stroke_arc(const Rect& oval, float start_deg, float sweep_deg,
                   const Paint& paint);
-  /*!< Strokes an arc of the ellipse inscribed in \a oval;
-       degrees, 0° at 3 o'clock, positive clockwise. */
+  /// Independent lines, each with its color (rule A3).
   void draw_lines(std::span<const Line> lines, float width, Paint::Cap cap);
-  /*!< Independent lines, each with its color (rule A3). */
 
+  /// Draws the part \a src of \a image scaled to \a dst; \a alpha in `[0, 1]`.
   void draw_image(ImageHandle image, const Rect& src, const Rect& dst,
                   float alpha = 1.0f);
-  /*!< Draws the part \a src of \a image scaled to \a dst;
-       \a alpha in `[0, 1]`. */
+  /// Draws the shaped \a run at \a origin in the color of \a paint (a gradient
+  /// is ignored); copies the spans.
   void draw_glyph_run(const GlyphRun& run, Point origin, const Paint& paint);
-  /*!< Draws the shaped \a run at \a origin in the color of
-       \a paint (a gradient is ignored); copies the spans. */
+  /// Inserts \a child at \a offset under the current clip.
   void draw_list(const DisplayListRef& child, Point offset);
-  /*!< Inserts \a child at \a offset under the current clip. */
 
+  /// Whether draw_glyph_run() keeps the text and clusters of a run (default
+  /// true; specification 10).
   void set_record_glyph_text(bool record);
-  /*!< Whether draw_glyph_run() keeps the text and clusters of
-       a run (default true; specification 10). */
 
+  /// The recorded list; closes open save() calls. The Canvas records nothing
+  /// afterwards, and a second call returns nullptr.
   DisplayListRef finish();
-  /*!< The recorded list; closes open save() calls. The
-       Canvas records nothing afterwards, and a second call
-       returns nullptr. */
 
+  /// How many operations were dropped as invalid so far; operations on empty
+  /// rectangles or under an empty clip do not count.
   std::uint32_t discarded_operations() const;
-  /*!< How many operations were dropped as invalid so far;
-       operations on empty rectangles or under an empty clip
-       do not count. */
 
  private:
   struct LIBNGUI_EXPORT State {

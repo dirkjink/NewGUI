@@ -27,226 +27,212 @@ namespace ngui::widgets {
 
 class MenuItem;
 
-/*! How a menu arranges its items (Haiku's menu_layout). */
+/// How a menu arranges its items (Haiku's menu_layout).
 enum class MenuLayout : std::uint8_t {
-  in_row,    /*!< B_ITEMS_IN_ROW: side by side, as in a menu bar. */
-  in_column, /*!< B_ITEMS_IN_COLUMN: one below the other. */
-  in_matrix  /*!< B_ITEMS_IN_MATRIX: where they are put. */
+  in_row,     ///< B_ITEMS_IN_ROW: side by side, as in a menu bar.
+  in_column,  ///< B_ITEMS_IN_COLUMN: one below the other.
+  in_matrix   ///< B_ITEMS_IN_MATRIX: where they are put.
 };
 
-/*! A list of menu items (Haiku's BMenu): in a column, in a row or at
-    given frames; with check marks (one of them in radio mode), shortcuts,
-    triggers and submenus. It sizes itself to its items.
-
-    A submenu opens in a popup of the window its menu bar is in (W3b: popups
-    belong to the window); the menu bar tracks the mouse and the keyboard.
-    The shortcuts of its items work in that window while it is attached.
-
-    A menu may make its items when it opens (add_dynamic_item()) and may end
-    the tracking when it wants (set_tracking_hook()).
-
-    Differences to Haiku: the menu owns its items (add_item() takes them as
-    std::unique_ptr, remove_item() gives them back); no scripting. Sizes are
-    pixel counts, one more than Haiku's. No Track(): menus are tracked on
-    the window's thread by events, a pop-up menu with PopUpMenu::go()
-    (asynchronous), a menu bar's with MenuBar; Haiku's Track() served those
-    two. add_dynamic_item() never gets Abort (Haiku: when the mouse left the
-    item while the items were being added; NewGUI adds them in one go).
-*/
+/// A list of menu items (Haiku's BMenu): in a column, in a row or at given
+/// frames; with check marks (one of them in radio mode), shortcuts, triggers
+/// and submenus. It sizes itself to its items.
+///
+/// A submenu opens in a popup of the window its menu bar is in (W3b: popups
+/// belong to the window); the menu bar tracks the mouse and the keyboard. The
+/// shortcuts of its items work in that window while it is attached.
+///
+/// A menu may make its items when it opens (add_dynamic_item()) and may end the
+/// tracking when it wants (set_tracking_hook()).
+///
+/// Differences to Haiku: the menu owns its items (add_item() takes them as
+/// std::unique_ptr, remove_item() gives them back); no scripting. Sizes are
+/// pixel counts, one more than Haiku's. No Track(): menus are tracked on the
+/// window's thread by events, a pop-up menu with PopUpMenu::go()
+/// (asynchronous), a menu bar's with MenuBar; Haiku's Track() served those two.
+/// add_dynamic_item() never gets Abort (Haiku: when the mouse left the item
+/// while the items were being added; NewGUI adds them in one go).
 class LIBNGUI_EXPORT Menu : public View {
  public:
+  /// A menu named \a name (the label of its superitem).
   Menu(std::string_view name, MenuLayout layout = MenuLayout::in_column);
-  /*!< A menu named \a name (the label of its superitem). */
+  /// A matrix menu of \a width × \a height pixels.
   Menu(std::string_view name, float width, float height);
-  /*!< A matrix menu of \a width × \a height pixels. */
+  /// Destroys the menu and its items.
   ~Menu() override;
-  /*!< Destroys the menu and its items. */
 
+  /// Installs the items in the window and lays them out.
   void attached_to_window() override;
-  /*!< Installs the items in the window and lays them
-       out. */
+  /// Uninstalls the items.
   void detached_from_window() override;
-  /*!< Uninstalls the items. */
+  /// Background and items.
   void draw(look::DrawContext& context) override;
-  /*!< Background and items. */
 
+  /// The size of its items.
   gfx::Size min_size() override;
-  /*!< The size of its items. */
+  /// The size of its items.
   gfx::Size max_size() override;
-  /*!< The size of its items. */
+  /// The size of its items.
   gfx::Size preferred_size() override;
-  /*!< The size of its items. */
+  /// The size of its items.
   void get_preferred_size(float* width, float* height) override;
+  /// As BView's; the items are laid out anew in it, as Haiku's.
   void set_font(const text::Font& font,
                 text::FontModeFlags mode = text::font_all) override;
-  /*!< As BView's; the items are laid out anew in it, as
-       Haiku's. */
-  /*!< The size of its items. */
 
+  /// Adds \a item at the end (not in a matrix).
   bool add_item(std::unique_ptr<MenuItem> item);
-  /*!< Adds \a item at the end (not in a matrix). */
+  /// Adds \a item at \a index (not in a matrix).
   bool add_item(std::unique_ptr<MenuItem> item, std::int32_t index);
-  /*!< Adds \a item at \a index (not in a matrix). */
+  /// Adds \a item at \a frame (only in a matrix).
   bool add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame);
-  /*!< Adds \a item at \a frame (only in a matrix). */
+  /// Adds an item that opens \a submenu.
   bool add_item(std::unique_ptr<Menu> submenu);
-  /*!< Adds an item that opens \a submenu. */
+  /// Adds an item that opens \a submenu at \a index.
   bool add_item(std::unique_ptr<Menu> submenu, std::int32_t index);
-  /*!< Adds an item that opens \a submenu at \a index. */
+  /// Adds an item that opens \a submenu at \a frame.
   bool add_item(std::unique_ptr<Menu> submenu, gfx::Rect frame);
-  /*!< Adds an item that opens \a submenu at \a frame. */
+  /// Adds a separator at the end.
   bool add_separator_item();
-  /*!< Adds a separator at the end. */
+  /// Inserts \a items at \a index, in order (Haiku's AddList() of a BList);
+  /// false if one could not be added (it and the rest are destroyed).
   bool add_list(std::vector<std::unique_ptr<MenuItem>> items,
                 std::int32_t index);
-  /*!< Inserts \a items at \a index, in order (Haiku's
-       AddList() of a BList); false if one could not be
-       added (it and the rest are destroyed). */
+  /// Takes \a item out; nullptr if it is not here.
   std::unique_ptr<MenuItem> remove_item(MenuItem* item);
-  /*!< Takes \a item out; nullptr if it is not here. */
+  /// Takes item \a index out.
   std::unique_ptr<MenuItem> remove_item(std::int32_t index);
-  /*!< Takes item \a index out. */
+  /// Removes and destroys \a count items from \a index.
   bool remove_items(std::int32_t index, std::int32_t count);
-  /*!< Removes and destroys \a count items from
-       \a index. */
+  /// Takes the item of \a submenu out.
   std::unique_ptr<MenuItem> remove_item(Menu* submenu);
-  /*!< Takes the item of \a submenu out. */
 
+  /// The number of items.
   std::int32_t count_items() const;
-  /*!< The number of items. */
+  /// Item \a index, or nullptr.
   MenuItem* item_at(std::int32_t index) const;
-  /*!< Item \a index, or nullptr. */
+  /// The submenu of item \a index, or nullptr.
   Menu* submenu_at(std::int32_t index) const;
-  /*!< The submenu of item \a index, or nullptr. */
+  /// The index of \a item, or -1.
   std::int32_t index_of(const MenuItem* item) const;
-  /*!< The index of \a item, or -1. */
+  /// The index of the item of \a submenu, or -1.
   std::int32_t index_of(const Menu* submenu) const;
-  /*!< The index of the item of \a submenu, or -1. */
+  /// The item labeled \a label, also in submenus.
   MenuItem* find_item(std::string_view label) const;
-  /*!< The item labeled \a label, also in submenus. */
+  /// The item whose message is \a command, also in submenus.
   MenuItem* find_item(std::uint32_t command) const;
-  /*!< The item whose message is \a command, also in
-       submenus. */
 
+  /// Sends the messages of all items to \a handler.
   void set_target_for_items(const Handler* handler);
-  /*!< Sends the messages of all items to \a handler. */
+  /// Sends the messages of all items to \a messenger.
   void set_target_for_items(Messenger messenger);
-  /*!< Sends the messages of all items to \a messenger. */
 
+  /// Enables or disables the menu and its superitem.
   virtual void set_enabled(bool enable);
-  /*!< Enables or disables the menu and its superitem. */
+  /// At most one item is marked.
   virtual void set_radio_mode(bool on);
-  /*!< At most one item is marked. */
+  /// Whether the triggers are underlined.
   virtual void set_triggers_enabled(bool enable);
-  /*!< Whether the triggers are underlined. */
+  /// Labels wider than this are shortened; 0 for no limit.
   virtual void set_max_content_width(float width);
-  /*!< Labels wider than this are shortened; 0 for no
-       limit. */
 
+  /// The superitem shows the marked item's label (radio mode).
   void set_label_from_marked(bool on);
-  /*!< The superitem shows the marked item's label (radio
-       mode). */
+  /// Whether the superitem shows the marked label.
   bool is_label_from_marked() const;
-  /*!< Whether the superitem shows the marked label. */
+  /// Enabled, and so is its supermenu.
   bool is_enabled() const;
-  /*!< Enabled, and so is its supermenu. */
+  /// Whether at most one item is marked.
   bool is_radio_mode() const;
-  /*!< Whether at most one item is marked. */
+  /// Whether the triggers are underlined.
   bool are_triggers_enabled() const;
-  /*!< Whether the triggers are underlined. */
+  /// Always false, as Haiku's: a menu that stays open is not redrawn for it.
   bool is_redraw_after_sticky() const;
-  /*!< Always false, as Haiku's: a menu that stays open
-       is not redrawn for it. */
+  /// The widest label shown, or 0.
   float max_content_width() const;
-  /*!< The widest label shown, or 0. */
 
+  /// The first marked item, or nullptr.
   MenuItem* find_marked() const;
-  /*!< The first marked item, or nullptr. */
+  /// The index of the first marked item, or -1.
   std::int32_t find_marked_index() const;
-  /*!< The index of the first marked item, or -1. */
 
+  /// The menu of its superitem, or nullptr.
   Menu* supermenu() const;
-  /*!< The menu of its superitem, or nullptr. */
+  /// The item that opens it, or nullptr.
   MenuItem* superitem() const;
-  /*!< The item that opens it, or nullptr. */
 
+  /// The space around each item's content.
   void set_item_margins(float left, float top, float right, float bottom);
-  /*!< The space around each item's content. */
+  /// The space around each item's content.
   void get_item_margins(float* left, float* top, float* right,
                         float* bottom) const;
-  /*!< The space around each item's content. */
 
   using View::layout;
+  /// How the items are arranged.
   MenuLayout layout() const;
-  /*!< How the items are arranged. */
 
+  /// The menu background.
   virtual void draw_background(look::DrawContext& context);
-  /*!< The menu background. */
+  /// All items.
   void draw_items(look::DrawContext& context);
-  /*!< All items. */
 
-  /*! What add_dynamic_item() is asked to do (Haiku's add_state). */
+  /// What add_dynamic_item() is asked to do (Haiku's add_state).
   enum class AddState : std::uint8_t {
-    initial_add, /*!< B_INITIAL_ADD: the menu is about to open. */
-    processing,  /*!< B_PROCESSING: add more. */
-    abort        /*!< B_ABORT: stop adding (not sent by NewGUI, see the
-                      class). */
+    initial_add,  ///< B_INITIAL_ADD: the menu is about to open.
+    processing,   ///< B_PROCESSING: add more.
+    /// B_ABORT: stop adding (not sent by NewGUI, see the class).
+    abort
   };
 
+  /// Hook: called with initial_add before the menu opens (a menu bar: when it
+  /// is attached), then with Processing as long as it returns true; a menu adds
+  /// its items here. Nothing by default (false).
   virtual bool add_dynamic_item(AddState state);
-  /*!< Hook: called with initial_add before the menu opens
-       (a menu bar: when it is attached), then with
-       Processing as long as it returns true; a menu adds
-       its items here. Nothing by default (false). */
 
-  /*! Haiku's menu_tracking_hook: called while the menu tracks; true ends
-      the tracking (the state Haiku passed as void* goes into the
-      function). */
+  /// Haiku's menu_tracking_hook: called while the menu tracks; true ends the
+  /// tracking (the state Haiku passed as void* goes into the function).
   using TrackingHook = std::function<bool(Menu* menu)>;
 
+  /// While this menu is the deepest open one (a menu bar: none of its menus
+  /// open), \a hook is asked after every event and every 50 ms; true closes the
+  /// menus without choosing. An empty function removes it.
   void set_tracking_hook(TrackingHook hook);
-  /*!< While this menu is the deepest open one (a menu
-       bar: none of its menus open), \a hook is asked after
-       every event and every 50 ms; true closes the menus
-       without choosing. An empty function removes it. */
 
+  /// Where the menu's left top corner goes when it opens: beside its superitem
+  /// in a column, below it in a row.
   virtual gfx::Point screen_location();
-  /*!< Where the menu's left top corner goes when it opens:
-       beside its superitem in a column, below it in a row. */
 
+  /// Sorts the items, keeping equal ones in order.
   void sort_items(int (*compare)(const MenuItem*, const MenuItem*));
-  /*!< Sorts the items, keeping equal ones in order. */
+  /// Swaps two items.
   bool swap_items(std::int32_t index_a, std::int32_t index_b);
-  /*!< Swaps two items. */
+  /// Moves an item to another index.
   bool move_item(std::int32_t index_from, std::int32_t index_to);
-  /*!< Moves an item to another index. */
 
   // Accessibility
 
+  /// Role menu (an open one, called as the item it opened from; MenuBar's
+  /// menu_bar).
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Role menu (an open one, called as the item it opened
-       from; MenuBar's menu_bar). */
+  /// Its items: menu_item with the label as name, checked when marked, selected
+  /// when selected, expanded or collapsed with a submenu, disabled; separators
+  /// as splitter; click.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /*!< Its items: menu_item with the label as name, checked when
-       marked, selected when selected, expanded or collapsed
-       with a submenu, disabled; separators as splitter;
-       click. */
+  /// Click chooses the item of an open menu (a submenu opens), as Enter does.
   std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
-  /*!< Click chooses the item of an open menu (a submenu opens),
-       as Enter does. */
 
  protected:
+  /// For MenuBar: a menu at \a frame.
   Menu(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
        ViewFlags flags, MenuLayout layout, bool resize_to_fit);
-  /*!< For MenuBar: a menu at \a frame. */
 
+  /// Lays the items out anew before they are drawn.
   void layout_invalidated(bool descendants) override;
-  /*!< Lays the items out anew before they are drawn. */
+  /// Lays the items out if needed.
   void do_layout() override;
-  /*!< Lays the items out if needed. */
 
  private:
   friend class MenuItem;
