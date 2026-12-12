@@ -19,7 +19,7 @@ namespace ngui::test {
 
 // Asks a StackWindow to go behind another: the messenger "behind", none
 // for behind all; the reply has the bool "done".
-inline constexpr std::uint32_t kSendBehind = four_char_code("SBHD");
+inline constexpr std::uint32_t msg_send_behind = four_char_code("SBHD");
 
 class StackWindow : public Window {
  public:
@@ -27,11 +27,11 @@ class StackWindow : public Window {
       : Window(frame, title, WindowLook::titled) {}
 
   void message_received(Message* message) override {
-    if (message->what != kSendBehind) {
+    if (message->what != msg_send_behind) {
       Window::message_received(message);
       return;
     }
-    Message reply(kSendBehind);
+    Message reply(msg_send_behind);
     (void)reply.add_bool(
         "done",
         send_behind(message->get_messenger("behind", Messenger())).has_value());
@@ -41,8 +41,8 @@ class StackWindow : public Window {
 
 // Asks \a window, a StackWindow, to go behind \a behind (or all if it is
 // invalid); whether it did.
-inline bool AskSendBehind(const Messenger& window, const Messenger& behind) {
-  Message request(kSendBehind);
+inline bool ask_send_behind(const Messenger& window, const Messenger& behind) {
+  Message request(msg_send_behind);
   if (behind.is_valid()) {
     (void)request.add_messenger("behind", behind);
   }

@@ -46,14 +46,14 @@ using namespace ngui;
 using namespace ngui::gfx;
 using namespace ngui::test;
 
-std::string_view Text(std::span<const std::byte> bytes) {
+std::string_view text_event(std::span<const std::byte> bytes) {
   return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
 }
 
 // The gallery of the Haiku look with two lines of text in the bundled fonts
 // and a picture of 16 × 16 pixels below it, on white.
-DisplayListRef Gallery(const text::TextSystem& text, ImageHandle picture) {
-  const DisplayListRef controls = LookGallery(*look::create_haiku_look());
+DisplayListRef gallery(const text::TextSystem& text, ImageHandle picture) {
+  const DisplayListRef controls = look_gallery(*look::create_haiku_look());
   const Rect bounds = controls->bounds();
   Canvas canvas({0, 0, bounds.width(), bounds.height() + 60});
   canvas.fill_rect({0, 0, bounds.width(), bounds.height() + 60},
@@ -70,7 +70,7 @@ DisplayListRef Gallery(const text::TextSystem& text, ImageHandle picture) {
 }
 
 // 16 × 16 pixels in four colored quarters, registered.
-ImageHandle Picture() {
+ImageHandle make_picture() {
   std::vector<std::uint8_t> rgba(16 * 16 * 4);
   for (int y = 0; y < 16; y++) {
     for (int x = 0; x < 16; x++) {
@@ -101,13 +101,13 @@ TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
   // (specification 19.4).
   //
   // Given
-  if (!CanRaster() || !CanReadText()) {
+  if (!can_raster() || !can_read_text()) {
     GTEST_SKIP() << "no pdftoppm or pdftotext";
   }
   const auto text = text::FontTextSystem::create_bundled(12);
   ASSERT_TRUE(text.has_value());
-  const ImageHandle picture = Picture();
-  const DisplayListRef list = Gallery(**text, picture);
+  const ImageHandle picture = make_picture();
+  const DisplayListRef list = gallery(**text, picture);
   SkiaBackend cpu;
   for (const text::FontFile& font : (*text)->fonts()) {
     (void)cpu.add_font(font.id, font.data, font.face_index);
@@ -115,8 +115,8 @@ TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
 
   // When
   const auto pdf = export_pdf(*list, list->bounds(), {}, text->get());
-  const Image page = pdf.has_value() ? Raster(*pdf, 96) : Image{};
-  const std::string words = pdf.has_value() ? TextOf(*pdf) : std::string();
+  const Image page = pdf.has_value() ? raster(*pdf, 96) : Image{};
+  const std::string words = pdf.has_value() ? text_of(*pdf) : std::string();
   const auto reference = render_to_image(cpu, *list);
   ImageRegistry::get_default().release(picture);
 
@@ -175,12 +175,12 @@ TEST(PdfDocumentTest, PagesHaveTheirSizesAndPlaces) {
   // Then
   EXPECT_TRUE(bytes.starts_with("%PDF-"));
   EXPECT_NE(bytes.find("Three pages"), std::string::npos);
-  if (!CanRaster()) {
+  if (!can_raster()) {
     GTEST_SKIP() << "no pdftoppm";
   }
-  const Image letter = Raster(pdf, 72, 1);
-  const Image wide = Raster(pdf, 72, 2);
-  const Image small = Raster(pdf, 72, 3);
+  const Image letter = raster(pdf, 72, 1);
+  const Image wide = raster(pdf, 72, 2);
+  const Image small = raster(pdf, 72, 3);
   EXPECT_EQ(letter.width(), 612);
   EXPECT_EQ(letter.height(), 792);
   EXPECT_EQ(wide.width(), 300);
@@ -231,15 +231,15 @@ TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused) {
 
   // When
   const auto huge = document.draw(*list, list->bounds(), {0, 0}, 1e38f);
-  const auto nearMax = document.draw(*list, list->bounds(), {0, 0},
-                                     std::numeric_limits<float>::max() / 4);
+  const auto near_max = document.draw(*list, list->bounds(), {0, 0},
+                                      std::numeric_limits<float>::max() / 4);
   const auto plain = document.draw(*list, list->bounds(), {0, 0});
 
   // Then
   ASSERT_FALSE(huge.has_value());
   EXPECT_EQ(huge.error().code, ErrorCode::invalid_argument);
-  ASSERT_FALSE(nearMax.has_value());
-  EXPECT_EQ(nearMax.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(near_max.has_value());
+  EXPECT_EQ(near_max.error().code, ErrorCode::invalid_argument);
   EXPECT_TRUE(plain.has_value());
   EXPECT_TRUE(document.close().has_value());
 }
@@ -274,22 +274,22 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
     PdfDocument document(backend, empty);
     ASSERT_TRUE(document.close().has_value());
     EXPECT_TRUE(document.close().has_value());
-    const auto afterClose = document.begin_page({10, 10});
-    ASSERT_FALSE(afterClose.has_value());
-    EXPECT_EQ(afterClose.error().code, ErrorCode::invalid_argument);
+    const auto after_close = document.begin_page({10, 10});
+    ASSERT_FALSE(after_close.has_value());
+    EXPECT_EQ(after_close.error().code, ErrorCode::invalid_argument);
   }
   std::ostringstream unused(std::ios::binary);
   PdfDocument document(backend, unused);
-  const auto withoutPage = document.draw(*list, list->bounds(), {0, 0});
-  const auto zeroPage = document.begin_page({0, 10});
-  const auto hugePage = document.begin_page({10, pdf_max_page_size + 1});
+  const auto without_page = document.draw(*list, list->bounds(), {0, 0});
+  const auto zero_page = document.begin_page({0, 10});
+  const auto huge_page = document.begin_page({10, pdf_max_page_size + 1});
   ASSERT_TRUE(document.begin_page({10, 10}).has_value());
-  const auto emptyArea = document.draw(*list, {0, 0, 0, 10}, {0, 0});
-  const auto zeroScale = document.draw(*list, list->bounds(), {0, 0}, 0);
-  const auto emptyBounds = export_pdf(*list, {0, 0, 0, 0});
+  const auto empty_area = document.draw(*list, {0, 0, 0, 10}, {0, 0});
+  const auto zero_scale = document.draw(*list, list->bounds(), {0, 0}, 0);
+  const auto empty_bounds = export_pdf(*list, {0, 0, 0, 0});
   const auto infinite =
       export_pdf(*list, {0, 0, std::numeric_limits<float>::infinity(), 1});
-  const auto noScale = export_pdf(*list, list->bounds(), {.scale = 0});
+  const auto no_scale = export_pdf(*list, list->bounds(), {.scale = 0});
   PdfExportBackend exporter;
   const auto failed = exporter.write(*list, list->bounds(), broken, {});
 
@@ -297,15 +297,15 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
   ASSERT_TRUE(first.has_value()) << first.error().message;
   ASSERT_TRUE(second.has_value());
   EXPECT_EQ(*first, *second);
-  EXPECT_TRUE(Text(*first).starts_with("%PDF-"));
+  EXPECT_TRUE(text_event(*first).starts_with("%PDF-"));
   EXPECT_TRUE(empty.str().starts_with("%PDF-"));
   EXPECT_NE(empty.str().find("%%EOF"), std::string::npos);
   for (const auto* wrong :
-       {&withoutPage, &zeroPage, &hugePage, &emptyArea, &zeroScale}) {
+       {&without_page, &zero_page, &huge_page, &empty_area, &zero_scale}) {
     ASSERT_FALSE(wrong->has_value());
     EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
   }
-  for (const auto* wrong : {&emptyBounds, &infinite, &noScale}) {
+  for (const auto* wrong : {&empty_bounds, &infinite, &no_scale}) {
     ASSERT_FALSE(wrong->has_value());
     EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
   }

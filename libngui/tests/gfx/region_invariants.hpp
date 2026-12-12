@@ -31,17 +31,17 @@ namespace ngui::test {
 
     Returns false at the first violation.
 */
-inline bool IsCanonical(const gfx::Region& region) {
+inline bool is_canonical(const gfx::Region& region) {
   const std::int32_t count = region.count_rects();
   if (count == 0) {
     return region.frame() == gfx::IntRect{0, 0, 0, 0};
   }
 
   gfx::IntRect bounds = region.rect_at(0);
-  std::vector<gfx::IntRect> previousBand;
+  std::vector<gfx::IntRect> previous_band;
   std::vector<gfx::IntRect> band;
-  const auto sameSpans = [](const std::vector<gfx::IntRect>& a,
-                            const std::vector<gfx::IntRect>& b) {
+  const auto same_spans = [](const std::vector<gfx::IntRect>& a,
+                             const std::vector<gfx::IntRect>& b) {
     if (a.size() != b.size()) {
       return false;
     }
@@ -84,17 +84,17 @@ inline bool IsCanonical(const gfx::Region& region) {
       if (rect.y0 < band.back().y1) {
         return false;
       }
-      if (!previousBand.empty() && previousBand.back().y1 == band.back().y0 &&
-          sameSpans(previousBand, band)) {
+      if (!previous_band.empty() && previous_band.back().y1 == band.back().y0 &&
+          same_spans(previous_band, band)) {
         return false;
       }
-      previousBand = band;
+      previous_band = band;
     }
     band.clear();
     band.push_back(rect);
   }
-  if (!previousBand.empty() && previousBand.back().y1 == band.back().y0 &&
-      sameSpans(previousBand, band)) {
+  if (!previous_band.empty() && previous_band.back().y1 == band.back().y0 &&
+      same_spans(previous_band, band)) {
     return false;
   }
   return region.frame() == bounds;

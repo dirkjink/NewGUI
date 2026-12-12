@@ -30,33 +30,33 @@ class FakePortal {
   using Rgb = std::array<double, 3>;
 
   FakePortal(std::uint32_t scheme, std::optional<Rgb> accent = std::nullopt)
-      : fScheme(scheme), fAccent(accent) {
+      : scheme_(scheme), accent_(accent) {
     DBusError error;
     dbus_error_init(&error);
-    fConnection = dbus_bus_get_private(DBUS_BUS_SESSION, &error);
+    connection_ = dbus_bus_get_private(DBUS_BUS_SESSION, &error);
     dbus_error_free(&error);
-    if (fConnection == nullptr) {
+    if (connection_ == nullptr) {
       return;
     }
-    dbus_connection_set_exit_on_disconnect(fConnection, FALSE);
-    fOwner =
-        dbus_bus_request_name(fConnection, "org.freedesktop.portal.Desktop",
+    dbus_connection_set_exit_on_disconnect(connection_, FALSE);
+    owner_ =
+        dbus_bus_request_name(connection_, "org.freedesktop.portal.Desktop",
                               DBUS_NAME_FLAG_DO_NOT_QUEUE,
                               &error) == DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER;
     dbus_error_free(&error);
-    if (fOwner) {
-      fThread = std::thread([this] { _Serve(); });
+    if (owner_) {
+      thread_ = std::thread([this] { serve(); });
     }
   }
 
   ~FakePortal() {
-    fStop = true;
-    if (fThread.joinable()) {
-      fThread.join();
+    stop_ = true;
+    if (thread_.joinable()) {
+      thread_.join();
     }
-    if (fConnection != nullptr) {
-      dbus_connection_close(fConnection);
-      dbus_connection_unref(fConnection);
+    if (connection_ != nullptr) {
+      dbus_connection_close(connection_);
+      dbus_connection_unref(connection_);
     }
   }
 
@@ -64,69 +64,69 @@ class FakePortal {
   FakePortal& operator=(const FakePortal&) = delete;
 
   // Whether the test's portal owns the name (no real one runs).
-  bool IsOwner() const { return fOwner; }
+  bool is_owner() const { return owner_; }
 
   // The user switches the system to \a scheme: SettingChanged.
-  void SwitchScheme(std::uint32_t scheme) {
-    std::scoped_lock lock(fLock);
-    fScheme = scheme;
-    fPending.push_back(Change::Scheme);
+  void switch_scheme(std::uint32_t scheme) {
+    std::scoped_lock lock(lock_);
+    scheme_ = scheme;
+    pending_.push_back(Change::scheme);
   }
 
   // The user chooses \a accent, or none (-1 for each component, outside 0
   // to 1 as the portal says it): SettingChanged.
-  void SetAccent(std::optional<Rgb> accent) {
-    std::scoped_lock lock(fLock);
-    fAccent = accent;
-    fPending.push_back(Change::Accent);
+  void set_accent(std::optional<Rgb> accent) {
+    std::scoped_lock lock(lock_);
+    accent_ = accent;
+    pending_.push_back(Change::accent);
   }
 
   // Leaves the next \a count Reads of the accent color unanswered, as a
   // portal that hangs would: the caller's call times out.
-  void IgnoreAccentReads(int count) {
-    std::scoped_lock lock(fLock);
-    fIgnoredReads = count;
+  void ignore_accent_reads(int count) {
+    std::scoped_lock lock(lock_);
+    ignored_reads_ = count;
   }
 
   // How many Reads of the accent color came, answered or not.
-  int AccentReads() const { return fAccentReads; }
+  int accent_reads() const { return accent_reads_; }
 
  private:
-  static constexpr const char* kSettings = "org.freedesktop.portal.Settings";
+  static constexpr const char* settings = "org.freedesktop.portal.Settings";
 
-  enum class Change { Scheme, Accent };
+  enum class Change { scheme, accent };
 
-  void _Serve() {
-    while (!fStop) {
-      (void)dbus_connection_read_write(fConnection, 20);
-      while (DBusMessage* message = dbus_connection_pop_message(fConnection)) {
-        if (dbus_message_is_method_call(message, kSettings, "Read")) {
-          _Answer(message);
+  void serve() {
+    while (!stop_) {
+      (void)dbus_connection_read_write(connection_, 20);
+      while (DBusMessage* message = dbus_connection_pop_message(connection_)) {
+        if (dbus_message_is_method_call(message, settings, "Read")) {
+          answer(message);
         }
         dbus_message_unref(message);
       }
       std::deque<Change> pending;
       {
-        std::scoped_lock lock(fLock);
-        pending.swap(fPending);
+        std::scoped_lock lock(lock_);
+        pending.swap(pending_);
       }
       for (const Change change : pending) {
-        _Changed(change);
+        changed(change);
       }
     }
   }
 
   // A value of \a change in \a iter: u for the scheme, (ddd) for the accent.
-  void _AppendValue(DBusMessageIter* iter, Change change) {
-    std::scoped_lock lock(fLock);
+  void append_value(DBusMessageIter* iter, Change change) {
+    std::scoped_lock lock(lock_);
     DBusMessageIter value;
-    if (change == Change::Scheme) {
-      const dbus_uint32_t scheme = fScheme;
+    if (change == Change::scheme) {
+      const dbus_uint32_t scheme = scheme_;
       (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "u",
                                              &value);
       (void)dbus_message_iter_append_basic(&value, DBUS_TYPE_UINT32, &scheme);
     } else {
-      const Rgb rgb = fAccent.value_or(Rgb{-1, -1, -1});
+      const Rgb rgb = accent_.value_or(Rgb{-1, -1, -1});
       DBusMessageIter fields;
       (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "(ddd)",
                                              &value);
@@ -143,7 +143,7 @@ class FakePortal {
 
   // Read(namespace, key) answers the value in a variant in a variant; an
   // accent color nobody chose is not found, as a desktop without one says.
-  void _Answer(DBusMessage* call) {
+  void answer(DBusMessage* call) {
     const char* name = nullptr;
     const char* key = nullptr;
     DBusError error;
@@ -156,12 +156,12 @@ class FakePortal {
     const bool accent = read && std::strcmp(key, "accent-color") == 0;
     bool chosen = false;
     {
-      std::scoped_lock lock(fLock);
-      chosen = fAccent.has_value();
+      std::scoped_lock lock(lock_);
+      chosen = accent_.has_value();
       if (accent) {
-        ++fAccentReads;
-        if (fIgnoredReads > 0) {
-          fIgnoredReads--;
+        ++accent_reads_;
+        if (ignored_reads_ > 0) {
+          ignored_reads_--;
           return;
         }
       }
@@ -175,44 +175,44 @@ class FakePortal {
       dbus_message_iter_init_append(reply, &args);
       (void)dbus_message_iter_open_container(&args, DBUS_TYPE_VARIANT, "v",
                                              &outer);
-      _AppendValue(&outer, scheme ? Change::Scheme : Change::Accent);
+      append_value(&outer, scheme ? Change::scheme : Change::accent);
       (void)dbus_message_iter_close_container(&args, &outer);
     } else {
       reply =
           dbus_message_new_error(call, "org.freedesktop.portal.Error.NotFound",
                                  "Requested setting not found");
     }
-    (void)dbus_connection_send(fConnection, reply, nullptr);
+    (void)dbus_connection_send(connection_, reply, nullptr);
     dbus_message_unref(reply);
-    dbus_connection_flush(fConnection);
+    dbus_connection_flush(connection_);
   }
 
-  void _Changed(Change change) {
+  void changed(Change change) {
     DBusMessage* signal = dbus_message_new_signal(
-        "/org/freedesktop/portal/desktop", kSettings, "SettingChanged");
+        "/org/freedesktop/portal/desktop", settings, "SettingChanged");
     DBusMessageIter args;
     const char* name = "org.freedesktop.appearance";
     const char* key =
-        change == Change::Scheme ? "color-scheme" : "accent-color";
+        change == Change::scheme ? "color-scheme" : "accent-color";
     dbus_message_iter_init_append(signal, &args);
     (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING, &name);
     (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING, &key);
-    _AppendValue(&args, change);
-    (void)dbus_connection_send(fConnection, signal, nullptr);
+    append_value(&args, change);
+    (void)dbus_connection_send(connection_, signal, nullptr);
     dbus_message_unref(signal);
-    dbus_connection_flush(fConnection);
+    dbus_connection_flush(connection_);
   }
 
-  DBusConnection* fConnection = nullptr;
-  bool fOwner = false;
-  std::mutex fLock;
-  std::uint32_t fScheme;
-  std::optional<Rgb> fAccent;
-  std::deque<Change> fPending;
-  int fIgnoredReads = 0;
-  std::atomic<int> fAccentReads = 0;
-  std::atomic<bool> fStop = false;
-  std::thread fThread;
+  DBusConnection* connection_ = nullptr;
+  bool owner_ = false;
+  std::mutex lock_;
+  std::uint32_t scheme_;
+  std::optional<Rgb> accent_;
+  std::deque<Change> pending_;
+  int ignored_reads_ = 0;
+  std::atomic<int> accent_reads_ = 0;
+  std::atomic<bool> stop_ = false;
+  std::thread thread_;
 };
 
 }  // namespace ngui::test

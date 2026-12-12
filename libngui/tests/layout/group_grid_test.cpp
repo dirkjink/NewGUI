@@ -31,16 +31,17 @@ using namespace ngui;
 using namespace ngui::test;
 
 // A child view of \a min, at most \a max, added to \a layout.
-View* AddBox(layout::Layout* layout, gfx::Size min,
-             gfx::Size max = {layout::size_unlimited, layout::size_unlimited}) {
+View* add_box(layout::Layout* layout, gfx::Size min,
+              gfx::Size max = {layout::size_unlimited,
+                               layout::size_unlimited}) {
   View* view = layout->add_view(std::make_unique<View>("box"))->view();
   view->set_explicit_min_size(min);
   view->set_explicit_max_size(max);
   return view;
 }
 
-View* AddCell(layout::GridLayout* grid, gfx::Size min, std::int32_t column,
-              std::int32_t row, std::int32_t columns = 1) {
+View* add_cell(layout::GridLayout* grid, gfx::Size min, std::int32_t column,
+               std::int32_t row, std::int32_t columns = 1) {
   View* view =
       grid->add_view(std::make_unique<View>("cell"), column, row, columns)
           ->view();
@@ -82,22 +83,22 @@ TEST(GroupLayoutTest, ARowSharesItsWidthByWeight) {
   auto* group = static_cast<layout::GroupLayout*>(
       owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, 10.0f)));
-  View* a = AddBox(group, {40, 20});
-  View* b = AddBox(group, {60, 20}, {100, layout::size_unlimited});
+  View* a = add_box(group, {40, 20});
+  View* b = add_box(group, {60, 20}, {100, layout::size_unlimited});
 
   // When
   const gfx::Size min = owner.min_size();
   owner.layout(false);
-  const gfx::Rect aFrame = a->frame();
-  const gfx::Rect bFrame = b->frame();
+  const gfx::Rect a_frame = a->frame();
+  const gfx::Rect b_frame = b->frame();
   group->set_item_weight(0, 3);
   b->set_explicit_max_size({layout::size_unlimited, layout::size_unlimited});
   owner.layout(false);
 
   // Then
   EXPECT_EQ(min, (gfx::Size{110, 20}));
-  EXPECT_EQ(aFrame, (gfx::Rect{0, 0, 190, 50}));
-  EXPECT_EQ(bFrame, (gfx::Rect{200, 0, 300, 50}));
+  EXPECT_EQ(a_frame, (gfx::Rect{0, 0, 190, 50}));
+  EXPECT_EQ(b_frame, (gfx::Rect{200, 0, 300, 50}));
   EXPECT_EQ(group->item_weight(0), 3);
   EXPECT_EQ(a->frame(), (gfx::Rect{0, 0, 217, 50}));
   EXPECT_EQ(b->frame(), (gfx::Rect{227, 0, 300, 50}));
@@ -121,24 +122,24 @@ TEST(GroupLayoutTest, AColumnWithInsetsGlueAndHiddenItems) {
       owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::vertical, 5.0f)));
   group->set_insets(10);
-  View* top = AddBox(group, {0, 20}, {layout::size_unlimited, 20});
+  View* top = add_box(group, {0, 20}, {layout::size_unlimited, 20});
   (void)group->add_item(layout::SpaceLayoutItem::create_glue());
-  View* bottom = AddBox(group, {0, 30}, {layout::size_unlimited, 30});
+  View* bottom = add_box(group, {0, 30}, {layout::size_unlimited, 30});
 
   // When
   const gfx::Size min = owner.min_size();
   owner.layout(false);
-  const gfx::Rect topFrame = top->frame();
-  const gfx::Rect bottomFrame = bottom->frame();
+  const gfx::Rect top_frame = top->frame();
+  const gfx::Rect bottom_frame = bottom->frame();
   top->hide();
-  const gfx::Size minHidden = owner.min_size();
+  const gfx::Size min_hidden = owner.min_size();
   owner.layout(false);
 
   // Then
   EXPECT_EQ(min, (gfx::Size{20, 80}));
-  EXPECT_EQ(topFrame, (gfx::Rect{10, 10, 90, 30}));
-  EXPECT_EQ(bottomFrame, (gfx::Rect{10, 160, 90, 190}));
-  EXPECT_EQ(minHidden, (gfx::Size{20, 55}));
+  EXPECT_EQ(top_frame, (gfx::Rect{10, 10, 90, 30}));
+  EXPECT_EQ(bottom_frame, (gfx::Rect{10, 160, 90, 190}));
+  EXPECT_EQ(min_hidden, (gfx::Size{20, 55}));
   EXPECT_EQ(bottom->frame(), (gfx::Rect{10, 160, 90, 190}));
 }
 
@@ -161,8 +162,8 @@ TEST(GroupLayoutTest, SpacingConstantsFollowTheLookAndFont) {
   auto* group = static_cast<layout::GroupLayout*>(owner.set_layout(
       std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal)));
   group->set_insets(layout::use_window_insets);
-  (void)AddBox(group, {10, 10});
-  (void)AddBox(group, {10, 10});
+  (void)add_box(group, {10, 10});
+  (void)add_box(group, {10, 10});
   float left = 0;
   float bottom = 0;
 
@@ -221,30 +222,30 @@ TEST(GridLayoutTest, CellsAndSpansAreLaidOut) {
   View owner({0, 0, 200, 100}, "owner");
   auto* grid = static_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(5.0f, 5.0f)));
-  View* a = AddCell(grid, {40, 20}, 0, 0);
-  View* b = AddCell(grid, {60, 20}, 1, 0);
-  View* c = AddCell(grid, {150, 20}, 0, 1, 2);
-  layout::LayoutItem* cItem = grid->item_at(0, 1);
+  View* a = add_cell(grid, {40, 20}, 0, 0);
+  View* b = add_cell(grid, {60, 20}, 1, 0);
+  View* c = add_cell(grid, {150, 20}, 0, 1, 2);
+  layout::LayoutItem* c_item = grid->item_at(0, 1);
 
   // When
   const gfx::Size min = owner.min_size();
   owner.layout(false);
-  layout::LayoutItem* secondCellOfC = grid->item_at(1, 1);
+  layout::LayoutItem* second_cell_of_c = grid->item_at(1, 1);
   layout::LayoutItem* added =
       grid->add_item(layout::SpaceLayoutItem::create_glue());
-  const std::int32_t columnsAfterAdd = grid->count_columns();
-  std::unique_ptr<layout::LayoutItem> removed = grid->remove_item(cItem);
+  const std::int32_t columns_after_add = grid->count_columns();
+  std::unique_ptr<layout::LayoutItem> removed = grid->remove_item(c_item);
 
   // Then
   EXPECT_EQ(min, (gfx::Size{150, 45}));
   EXPECT_EQ(a->frame(), (gfx::Rect{0, 0, 97, 47}));
   EXPECT_EQ(b->frame(), (gfx::Rect{102, 0, 200, 47}));
   EXPECT_EQ(c->frame(), (gfx::Rect{0, 52, 200, 100}));
-  EXPECT_EQ(secondCellOfC, cItem);
-  EXPECT_EQ(cItem->view(), c);
+  EXPECT_EQ(second_cell_of_c, c_item);
+  EXPECT_EQ(c_item->view(), c);
   EXPECT_EQ(grid->item_at(2, 0), added);
-  EXPECT_EQ(columnsAfterAdd, 3);
-  EXPECT_EQ(removed.get(), cItem);
+  EXPECT_EQ(columns_after_add, 3);
+  EXPECT_EQ(removed.get(), c_item);
   EXPECT_EQ(grid->count_rows(), 1);
   EXPECT_EQ(grid->add_view(std::make_unique<View>("taken"), 0, 0), nullptr);
   EXPECT_EQ(grid->add_view(std::make_unique<View>("none"), 0, 3, 0), nullptr);
@@ -265,22 +266,22 @@ TEST(GridLayoutTest, ColumnLimitsAndEmptyColumns) {
   View owner({0, 0, 300, 50}, "owner");
   auto* grid = static_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(10.0f, 10.0f)));
-  View* a = AddCell(grid, {40, 20}, 0, 0);
-  View* b = AddCell(grid, {40, 20}, 2, 0);
+  View* a = add_cell(grid, {40, 20}, 0, 0);
+  View* b = add_cell(grid, {40, 20}, 2, 0);
   grid->set_min_column_width(0, 80);
 
   // When
   const gfx::Size min = owner.min_size();
   owner.layout(false);
-  const gfx::Rect aFrame = a->frame();
-  const gfx::Rect bFrame = b->frame();
+  const gfx::Rect a_frame = a->frame();
+  const gfx::Rect b_frame = b->frame();
   grid->set_max_column_width(2, 100);
   owner.layout(false);
 
   // Then
   EXPECT_EQ(min.w, 130);
-  EXPECT_EQ(aFrame, (gfx::Rect{0, 0, 145, 50}));
-  EXPECT_EQ(bFrame, (gfx::Rect{155, 0, 300, 50}));
+  EXPECT_EQ(a_frame, (gfx::Rect{0, 0, 145, 50}));
+  EXPECT_EQ(b_frame, (gfx::Rect{155, 0, 300, 50}));
   EXPECT_EQ(a->frame(), (gfx::Rect{0, 0, 190, 50}));
   EXPECT_EQ(b->frame(), (gfx::Rect{200, 0, 300, 50}));
   EXPECT_EQ(grid->min_column_width(0), 80);
@@ -301,20 +302,20 @@ TEST(GridLayoutTest, AlignedLayoutsShareTheirColumns) {
   // Given
   View first({0, 0, 300, 50}, "first");
   View second({0, 0, 300, 50}, "second");
-  auto* firstGrid = static_cast<layout::GridLayout*>(
+  auto* first_grid = static_cast<layout::GridLayout*>(
       first.set_layout(std::make_unique<layout::GridLayout>(0.0f, 0.0f)));
-  auto* secondGrid = static_cast<layout::GridLayout*>(
+  auto* second_grid = static_cast<layout::GridLayout*>(
       second.set_layout(std::make_unique<layout::GridLayout>(0.0f, 0.0f)));
-  View* wide = AddCell(firstGrid, {100, 10}, 0, 0);
+  View* wide = add_cell(first_grid, {100, 10}, 0, 0);
   wide->set_explicit_max_size({120, layout::size_unlimited});
-  (void)AddCell(firstGrid, {10, 10}, 1, 0);
-  View* narrow = AddCell(secondGrid, {30, 10}, 0, 0);
-  (void)AddCell(secondGrid, {10, 10}, 1, 0);
+  (void)add_cell(first_grid, {10, 10}, 1, 0);
+  View* narrow = add_cell(second_grid, {30, 10}, 0, 0);
+  (void)add_cell(second_grid, {10, 10}, 1, 0);
 
   // When
   second.layout(false);
   const gfx::Rect alone = narrow->frame();
-  secondGrid->align_layout_with(firstGrid, layout::Orientation::horizontal);
+  second_grid->align_layout_with(first_grid, layout::Orientation::horizontal);
   first.layout(false);
   second.layout(false);
 
@@ -378,13 +379,13 @@ TEST(GroupLayoutTest, HeightForWidthIsLaidOutWithTheWidth) {
   float at50 = 0;
 
   // When
-  const bool hasHeightForWidth = group->has_height_for_width();
+  const bool has_height_for_width = group->has_height_for_width();
   group->get_height_for_width(100, &at100, nullptr, nullptr);
   group->get_height_for_width(50, &at50, nullptr, nullptr);
   owner.layout(false);
 
   // Then
-  EXPECT_TRUE(hasHeightForWidth);
+  EXPECT_TRUE(has_height_for_width);
   EXPECT_EQ(at100, 20);
   EXPECT_EQ(at50, 40);
   EXPECT_EQ(item->area, (gfx::Rect{0, 140, 100, 160}));
@@ -409,28 +410,28 @@ TEST(GridLayoutTest, AnAlignedGridForgetsARemovedHeightForWidthItem) {
   // Given
   View first({0, 0, 300, 100}, "first");
   View second({0, 0, 300, 100}, "second");
-  auto* firstGrid = static_cast<layout::GridLayout*>(
+  auto* first_grid = static_cast<layout::GridLayout*>(
       first.set_layout(std::make_unique<layout::GridLayout>(0.0f, 0.0f)));
-  auto* secondGrid = static_cast<layout::GridLayout*>(
+  auto* second_grid = static_cast<layout::GridLayout*>(
       second.set_layout(std::make_unique<layout::GridLayout>(0.0f, 0.0f)));
-  (void)firstGrid->add_item(std::make_unique<WrapItem>(), 0, 0);
+  (void)first_grid->add_item(std::make_unique<WrapItem>(), 0, 0);
   layout::LayoutItem* wrap =
-      secondGrid->add_item(std::make_unique<WrapItem>(), 0, 0);
-  secondGrid->align_layout_with(firstGrid, layout::Orientation::vertical);
+      second_grid->add_item(std::make_unique<WrapItem>(), 0, 0);
+  second_grid->align_layout_with(first_grid, layout::Orientation::vertical);
   first.layout(false);
   second.layout(false);
   const bool before =
-      firstGrid->has_height_for_width() && secondGrid->has_height_for_width();
+      first_grid->has_height_for_width() && second_grid->has_height_for_width();
 
   // When
-  std::unique_ptr<layout::LayoutItem> removed = secondGrid->remove_item(wrap);
+  std::unique_ptr<layout::LayoutItem> removed = second_grid->remove_item(wrap);
   removed.reset();
   float min = -1;
   float max = -1;
   float preferred = -1;
-  firstGrid->get_height_for_width(300, &min, &max, &preferred);
-  const bool after =
-      firstGrid->has_height_for_width() && !secondGrid->has_height_for_width();
+  first_grid->get_height_for_width(300, &min, &max, &preferred);
+  const bool after = first_grid->has_height_for_width() &&
+                     !second_grid->has_height_for_width();
   first.layout(false);
   second.layout(false);
 
@@ -461,26 +462,26 @@ TEST(GridLayoutTest,
   // Given
   View first({0, 0, 300, 100}, "first");
   View second({0, 0, 300, 100}, "second");
-  auto* firstGrid = static_cast<layout::GridLayout*>(
+  auto* first_grid = static_cast<layout::GridLayout*>(
       first.set_layout(std::make_unique<layout::GridLayout>(0.0f, 0.0f)));
-  auto* secondGrid = static_cast<layout::GridLayout*>(
+  auto* second_grid = static_cast<layout::GridLayout*>(
       second.set_layout(std::make_unique<layout::GridLayout>(0.0f, 0.0f)));
-  (void)AddCell(firstGrid, {10, 10}, 0, 0);
-  (void)AddCell(firstGrid, {10, 10}, 1, 0);
+  (void)add_cell(first_grid, {10, 10}, 0, 0);
+  (void)add_cell(first_grid, {10, 10}, 1, 0);
   layout::LayoutItem* wrap =
-      secondGrid->add_item(std::make_unique<WrapItem>(), 0, 0);
-  View* box = AddCell(secondGrid, {10, 10}, 1, 0);
-  secondGrid->align_layout_with(firstGrid, layout::Orientation::horizontal);
+      second_grid->add_item(std::make_unique<WrapItem>(), 0, 0);
+  View* box = add_cell(second_grid, {10, 10}, 1, 0);
+  second_grid->align_layout_with(first_grid, layout::Orientation::horizontal);
   first.layout(false);
   second.layout(false);
-  const bool before = secondGrid->has_height_for_width();
+  const bool before = second_grid->has_height_for_width();
 
   // When
-  std::unique_ptr<layout::LayoutItem> removed = secondGrid->remove_item(wrap);
+  std::unique_ptr<layout::LayoutItem> removed = second_grid->remove_item(wrap);
   removed.reset();
   first.layout(false);
   second.layout(false);
-  const bool after = secondGrid->has_height_for_width();
+  const bool after = second_grid->has_height_for_width();
 
   // Then
   EXPECT_TRUE(before);
@@ -498,34 +499,34 @@ TEST(GroupLayoutTest, GroupAndGridViewsKeepTheirKindOfLayout) {
   // layout's type to group_layout() and grid_layout().
   //
   // Given
-  layout::GroupView groupView("group", layout::Orientation::vertical, 3);
-  layout::GridView gridView("grid", 4, 5);
-  layout::GroupLayout* firstGroup = groupView.group_layout();
-  ASSERT_NE(firstGroup, nullptr);
-  const layout::Orientation firstOrientation = firstGroup->orientation();
-  const float firstSpacing = firstGroup->spacing();
+  layout::GroupView group_view("group", layout::Orientation::vertical, 3);
+  layout::GridView grid_view("grid", 4, 5);
+  layout::GroupLayout* first_group = group_view.group_layout();
+  ASSERT_NE(first_group, nullptr);
+  const layout::Orientation first_orientation = first_group->orientation();
+  const float first_spacing = first_group->spacing();
 
   // When
-  layout::Layout* refusedGroup =
-      groupView.set_layout(std::make_unique<layout::GridLayout>());
-  layout::Layout* refusedGrid = gridView.set_layout(
+  layout::Layout* refused_group =
+      group_view.set_layout(std::make_unique<layout::GridLayout>());
+  layout::Layout* refused_grid = grid_view.set_layout(
       std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal));
-  layout::Layout* replaced = groupView.set_layout(
+  layout::Layout* replaced = group_view.set_layout(
       std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal));
 
   // Then
-  EXPECT_EQ(firstOrientation, layout::Orientation::vertical);
-  EXPECT_EQ(firstSpacing, 3);
-  EXPECT_EQ(refusedGroup, nullptr);
-  EXPECT_EQ(refusedGrid, nullptr);
-  EXPECT_EQ(replaced, groupView.group_layout());
-  EXPECT_EQ(groupView.group_layout()->orientation(),
+  EXPECT_EQ(first_orientation, layout::Orientation::vertical);
+  EXPECT_EQ(first_spacing, 3);
+  EXPECT_EQ(refused_group, nullptr);
+  EXPECT_EQ(refused_grid, nullptr);
+  EXPECT_EQ(replaced, group_view.group_layout());
+  EXPECT_EQ(group_view.group_layout()->orientation(),
             layout::Orientation::horizontal);
-  ASSERT_NE(gridView.grid_layout(), nullptr);
-  EXPECT_EQ(gridView.grid_layout()->horizontal_spacing(), 4);
-  EXPECT_EQ(gridView.grid_layout()->vertical_spacing(), 5);
-  EXPECT_EQ(groupView.view_color(), look::Palette::get_default().get(
-                                        look::ColorRole::panel_background));
+  ASSERT_NE(grid_view.grid_layout(), nullptr);
+  EXPECT_EQ(grid_view.grid_layout()->horizontal_spacing(), 4);
+  EXPECT_EQ(grid_view.grid_layout()->vertical_spacing(), 5);
+  EXPECT_EQ(group_view.view_color(), look::Palette::get_default().get(
+                                         look::ColorRole::panel_background));
 }
 
 TEST(GroupLayoutTest, AFrameHookThatRemovesAnItemLaysOutAnew) {
@@ -547,8 +548,8 @@ TEST(GroupLayoutTest, AFrameHookThatRemovesAnItemLaysOutAnew) {
   auto* remover = static_cast<RemovesOnResize*>(
       group->add_view(std::make_unique<RemovesOnResize>())->view());
   remover->set_explicit_min_size({40, 20});
-  View* second = AddBox(group, {40, 20});
-  View* third = AddBox(group, {40, 20});
+  View* second = add_box(group, {40, 20});
+  View* third = add_box(group, {40, 20});
   remover->layout = group;
   remover->victim = third;
 
@@ -578,26 +579,26 @@ TEST(GroupLayoutTest, SizesBeyondInt32CountAsUnlimited) {
   // minimum.
   //
   // Given
-  View groupOwner({0, 0, 300, 50}, "group");
+  View group_owner({0, 0, 300, 50}, "group");
   auto* group = static_cast<layout::GroupLayout*>(
-      groupOwner.set_layout(std::make_unique<layout::GroupLayout>(
+      group_owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, 10.0f)));
-  View* a = AddBox(group, {40, 20}, {FLT_MAX, FLT_MAX});
-  View* b = AddBox(group, {60, 20}, {100, layout::size_unlimited});
-  View gridOwner({0, 0, 300, 50}, "grid");
+  View* a = add_box(group, {40, 20}, {FLT_MAX, FLT_MAX});
+  View* b = add_box(group, {60, 20}, {100, layout::size_unlimited});
+  View grid_owner({0, 0, 300, 50}, "grid");
   auto* grid = static_cast<layout::GridLayout*>(
-      gridOwner.set_layout(std::make_unique<layout::GridLayout>(0.0f, 0.0f)));
+      grid_owner.set_layout(std::make_unique<layout::GridLayout>(0.0f, 0.0f)));
   grid->set_max_column_width(0, FLT_MAX);
-  View* first = AddCell(grid, {40, 20}, 0, 0);
-  View* second = AddCell(grid, {60, 20}, 1, 0);
+  View* first = add_cell(grid, {40, 20}, 0, 0);
+  View* second = add_cell(grid, {60, 20}, 1, 0);
   second->set_explicit_max_size({100, layout::size_unlimited});
-  View* spanning = AddCell(grid, {0, 20}, 0, 1, 2);
+  View* spanning = add_cell(grid, {0, 20}, 0, 1, 2);
   spanning->set_explicit_max_size(
       {std::numeric_limits<float>::quiet_NaN(), layout::size_unlimited});
 
   // When
-  groupOwner.layout(false);
-  gridOwner.layout(false);
+  group_owner.layout(false);
+  grid_owner.layout(false);
 
   // Then
   EXPECT_EQ(a->frame(), (gfx::Rect{0, 0, 190, 50}));
@@ -625,30 +626,30 @@ TEST(GroupLayoutTest, WeightsAndSpacingsOutsideTheirRangeAreLimited) {
   // Given
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const float infinity = std::numeric_limits<float>::infinity();
-  View groupOwner({0, 0, 300, 50}, "group");
+  View group_owner({0, 0, 300, 50}, "group");
   auto* group = static_cast<layout::GroupLayout*>(
-      groupOwner.set_layout(std::make_unique<layout::GroupLayout>(
+      group_owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, nan)));
-  View* a = AddBox(group, {40, 20});
-  View* b = AddBox(group, {40, 20});
-  View* c = AddBox(group, {40, 20});
+  View* a = add_box(group, {40, 20});
+  View* b = add_box(group, {40, 20});
+  View* c = add_box(group, {40, 20});
   group->set_item_weight(0, nan);
   group->set_item_weight(1, infinity);
   group->set_item_weight(2, -2);
-  View gridOwner({0, 0, 300, 50}, "grid");
+  View grid_owner({0, 0, 300, 50}, "grid");
   auto* grid = static_cast<layout::GridLayout*>(
-      gridOwner.set_layout(std::make_unique<layout::GridLayout>(nan, 0.0f)));
-  View* first = AddCell(grid, {40, 20}, 0, 0);
-  View* second = AddCell(grid, {40, 20}, 1, 0);
-  View* third = AddCell(grid, {40, 20}, 2, 0);
-  (void)AddCell(grid, {0, 20}, 0, 1, 3);
+      grid_owner.set_layout(std::make_unique<layout::GridLayout>(nan, 0.0f)));
+  View* first = add_cell(grid, {40, 20}, 0, 0);
+  View* second = add_cell(grid, {40, 20}, 1, 0);
+  View* third = add_cell(grid, {40, 20}, 2, 0);
+  (void)add_cell(grid, {0, 20}, 0, 1, 3);
   grid->set_column_weight(0, nan);
   grid->set_column_weight(1, infinity);
   grid->set_column_weight(2, -2);
 
   // When
-  groupOwner.layout(false);
-  gridOwner.layout(false);
+  group_owner.layout(false);
+  grid_owner.layout(false);
 
   // Then
   EXPECT_EQ(a->frame(), (gfx::Rect{0, 0, 40, 50}));

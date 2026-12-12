@@ -56,11 +56,11 @@ TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
   for (std::uint32_t i = 0; i < 100; i++) {
     ASSERT_TRUE(looper.send_message(i).has_value());
   }
-  ASSERT_TRUE(record->WaitFor(100));
+  ASSERT_TRUE(record->wait_for(100));
   quit_and_wait(looper);
 
   // Then
-  const std::vector<std::string> received = record->Received();
+  const std::vector<std::string> received = record->all_received();
   for (std::uint32_t i = 0; i < 100; i++) {
     EXPECT_EQ(received[i], "looper:" + std::to_string(i));
   }
@@ -69,7 +69,7 @@ TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
     EXPECT_EQ(thread, record->threads.front());
   }
   EXPECT_TRUE(record->destroyed);
-  EXPECT_EQ(record->destroyedOn, record->threads.front());
+  EXPECT_EQ(record->destroyed_on, record->threads.front());
   EXPECT_FALSE(looper.is_valid());
   EXPECT_EQ(looper.send_message(1).error().code, ErrorCode::not_found);
 }
@@ -92,7 +92,7 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
   RecordingLooper* looper = owned.get();
   RecordingHandler first("first", record);
   RecordingHandler second("second", record);
-  second.passOn = true;
+  second.pass_on = true;
   looper->add_handler(&first);
   looper->add_handler(&second);
   looper->set_preferred_handler(&first);
@@ -115,17 +115,17 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
   // When
   const Messenger to_looper = *Looper::run(std::move(owned));
   ASSERT_TRUE(to_preferred.send_message(1).has_value());
-  ASSERT_TRUE(record->WaitFor(3));
+  ASSERT_TRUE(record->wait_for(3));
   ASSERT_TRUE(to_looper.send_message(5).has_value());
-  ASSERT_TRUE(record->WaitFor(4));
+  ASSERT_TRUE(record->wait_for(4));
   ASSERT_TRUE(to_first.send_message(3).has_value());
   ASSERT_TRUE(to_second.send_message(4).has_value());
   ASSERT_TRUE(to_first.send_message(6).has_value());
-  ASSERT_TRUE(record->WaitFor(6));
+  ASSERT_TRUE(record->wait_for(6));
   quit_and_wait(to_looper);
 
   // Then
-  EXPECT_EQ(record->Received(),
+  EXPECT_EQ(record->all_received(),
             (std::vector<std::string>{"first:1", "second:2", "looper:2",
                                       "looper:5", "first:3", "first:6"}));
 }
@@ -143,7 +143,7 @@ TEST(LooperTest, QuitRequestedMayRefuse) {
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   int asked = 0;
-  owned->quitRequested = [&asked] { return ++asked > 1; };
+  owned->on_quit_requested = [&asked] { return ++asked > 1; };
   const Messenger looper = *Looper::run(std::move(owned));
   Message first;
   Message second;
@@ -189,13 +189,13 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   for (std::thread& thread : senders) {
     thread.join();
   }
-  ASSERT_TRUE(record->WaitFor(4000));
+  ASSERT_TRUE(record->wait_for(4000));
   quit_and_wait(looper);
 
   // Then
   std::vector<std::uint32_t> last(4, 0);
   std::vector<std::uint32_t> count(4, 0);
-  for (const std::string& entry : record->Received()) {
+  for (const std::string& entry : record->all_received()) {
     if (entry == "looper:" + std::to_string(msg_quit_requested)) {
       continue;
     }
@@ -218,7 +218,7 @@ int run_without_room_for_a_thread() {
   auto record = std::make_shared<LooperRecord>();
   auto looper = std::make_unique<RecordingLooper>(record);
   const Messenger before(looper.get());
-  if (!LimitAddressSpace(static_cast<std::size_t>(1024 * 1024))) {
+  if (!limit_address_space(static_cast<std::size_t>(1024 * 1024))) {
     return 2;
   }
   const std::expected<Messenger, Error> messenger =
@@ -227,7 +227,8 @@ int run_without_room_for_a_thread() {
       messenger.error().code != ErrorCode::out_of_memory) {
     return 3;
   }
-  if (!record->destroyed || record->destroyedOn != std::this_thread::get_id()) {
+  if (!record->destroyed ||
+      record->destroyed_on != std::this_thread::get_id()) {
     return 4;
   }
   if (!before.wait_for_looper_quit(1s).has_value()) {
@@ -248,7 +249,7 @@ TEST(LooperTest, RunWithoutAThreadFailsAndDestroysTheLooper) {
   // wait_for_looper_quit() wait for ever.
   //
   // Given
-  if (!CanLimitAddressSpace()) {
+  if (!can_limit_address_space()) {
     GTEST_SKIP() << "the address space cannot be limited here";
   }
   GTEST_FLAG_SET(death_test_style, "threadsafe");
@@ -274,7 +275,7 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   looper->action = [](Message&) { std::this_thread::sleep_for(300ms); };
   const Messenger messenger = *Looper::run(std::move(looper));
   ASSERT_TRUE(messenger.send_message(marker).has_value());
-  ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(marker), 1));
+  ASSERT_TRUE(record->wait_for_entry("looper:" + std::to_string(marker), 1));
 
   // When
   const std::vector<std::string> left =

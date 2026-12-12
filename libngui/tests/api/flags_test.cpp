@@ -14,21 +14,21 @@
 namespace test_flags {
 
 enum class State : std::uint32_t {
-  Focused = 1u << 0,
-  Clicked = 1u << 1,
-  Disabled = 1u << 2
+  focused = 1u << 0,
+  clicked = 1u << 1,
+  disabled = 1u << 2
 };
 NGUI_FLAG_ENUM(State)
 
 enum class Border : std::uint8_t {
-  Left = 1u << 0,
-  Right = 1u << 1,
-  Top = 1u << 2,
-  Bottom = 1u << 3
+  left = 1u << 0,
+  right = 1u << 1,
+  top = 1u << 2,
+  bottom = 1u << 3
 };
 NGUI_FLAG_ENUM(Border)
 
-enum class NotOptedIn : std::uint8_t { A = 1 };
+enum class NotOptedIn : std::uint8_t { a = 1 };
 
 }  // namespace test_flags
 
@@ -52,13 +52,13 @@ TEST(FlagsTest, CombineAndQuery) {
   // this way (specification 18.3, L5); it replaces Haiku's B_ constants.
   //
   // Given
-  constexpr StateFlags state = State::Focused | State::Clicked;
+  constexpr StateFlags state = State::focused | State::clicked;
 
   // When / Then
-  static_assert(state.has(State::Focused) && state.has(State::Clicked));
-  static_assert(!state.has(State::Disabled));
-  static_assert(state.has_any(State::Clicked | State::Disabled));
-  static_assert(!StateFlags().has_any(State::Focused));
+  static_assert(state.has(State::focused) && state.has(State::clicked));
+  static_assert(!state.has(State::disabled));
+  static_assert(state.has_any(State::clicked | State::disabled));
+  static_assert(!StateFlags().has_any(State::focused));
   static_assert(StateFlags().is_empty());
   static_assert(state.raw() == 0b011u);
   static_assert(StateFlags::from_raw(0b011u) == state);
@@ -71,23 +71,23 @@ TEST(FlagsTest, ModifyInPlace) {
   // a wrong mask would leave a control stuck in a state.
   //
   // Given
-  BorderFlags borders = Border::Left;
+  BorderFlags borders = Border::left;
 
   // When
-  borders.set(Border::Top).set(Border::Left, false);
-  borders |= Border::Bottom;
+  borders.set(Border::top).set(Border::left, false);
+  borders |= Border::bottom;
 
   // Then
-  EXPECT_EQ(borders, Border::Top | Border::Bottom);
-  borders ^= Border::Top | Border::Right;
-  EXPECT_EQ(borders, Border::Right | Border::Bottom);
-  borders &= Border::Right;
-  EXPECT_EQ(borders, BorderFlags(Border::Right));
-  borders.clear(Border::Right);
+  EXPECT_EQ(borders, Border::top | Border::bottom);
+  borders ^= Border::top | Border::right;
+  EXPECT_EQ(borders, Border::right | Border::bottom);
+  borders &= Border::right;
+  EXPECT_EQ(borders, BorderFlags(Border::right));
+  borders.clear(Border::right);
   EXPECT_TRUE(borders.is_empty());
-  EXPECT_EQ((~BorderFlags(Border::Left)).raw(), 0xfeu);
-  EXPECT_EQ((BorderFlags(Border::Left) & Border::Right).raw(), 0u);
-  EXPECT_EQ((BorderFlags(Border::Left) ^ Border::Left).raw(), 0u);
+  EXPECT_EQ((~BorderFlags(Border::left)).raw(), 0xfeu);
+  EXPECT_EQ((BorderFlags(Border::left) & Border::right).raw(), 0u);
+  EXPECT_EQ((BorderFlags(Border::left) ^ Border::left).raw(), 0u);
 }
 
 }  // namespace

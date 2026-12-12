@@ -39,16 +39,16 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kSelected = four_char_code("sel ");
-constexpr std::uint32_t kInvoked = four_char_code("inv ");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_selected = four_char_code("sel ");
+constexpr std::uint32_t msg_invoked = four_char_code("inv ");
 
 // With the fixed text system: rows of 13 + 4 pixels, titles of 13 + 6.
-constexpr float kRow = 17;
-constexpr float kTitles = 19;
+constexpr float row_height = 17;
+constexpr float titles_height = 19;
 
 // A row with the strings of fields 0, 1 ...
-std::unique_ptr<widgets::Row> MakeRow(
+std::unique_ptr<widgets::Row> make_row(
     std::initializer_list<std::string_view> strings) {
   auto row = std::make_unique<widgets::Row>();
   std::int32_t index = 0;
@@ -58,7 +58,7 @@ std::unique_ptr<widgets::Row> MakeRow(
   return row;
 }
 
-std::string NameOf(const widgets::Row* row, std::int32_t field = 0) {
+std::string name_of(const widgets::Row* row, std::int32_t field = 0) {
   if (row == nullptr) {
     return "-";
   }
@@ -73,16 +73,16 @@ std::vector<std::string> names(const widgets::ColumnListView& list,
   std::vector<std::string> names;
   names.reserve(static_cast<std::size_t>(list.count_rows(parent)));
   for (std::int32_t i = 0; i < list.count_rows(parent); i++) {
-    names.push_back(NameOf(list.row_at(i, parent)));
+    names.push_back(name_of(list.row_at(i, parent)));
   }
   return names;
 }
 
-std::string SelectedNames(const widgets::ColumnListView& list) {
+std::string selected_names(const widgets::ColumnListView& list) {
   std::string names;
   for (widgets::Row* row = list.current_selection(); row != nullptr;
        row = list.current_selection(row)) {
-    names += (names.empty() ? "" : ",") + NameOf(row);
+    names += (names.empty() ? "" : ",") + name_of(row);
   }
   return names;
 }
@@ -91,37 +91,37 @@ std::string SelectedNames(const widgets::ColumnListView& list) {
 // "Size" (60 pixels, field 1), in a window of 400 × 300.
 class ListFixture {
  public:
-  ListFixture() : fWindow({0, 0, 400, 300}, "columns") {
-    text::TextSystem::set_default(&fText);
+  ListFixture() : window_({0, 0, 400, 300}, "columns") {
+    text::TextSystem::set_default(&text_);
     auto list = std::make_unique<widgets::ColumnListView>(
         gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
         ViewFlag::navigable);
     list_ = static_cast<widgets::ColumnListView*>(
-        fWindow.add_child(std::move(list)));
+        window_.add_child(std::move(list)));
     auto name =
         std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f);
-    fName = name.get();
+    name_ = name.get();
     list_->add_column(std::move(name), 0);
     auto size =
         std::make_unique<widgets::StringColumn>("Size", 60.0f, 20.0f, 400.0f);
-    fSize = size.get();
+    size_ = size.get();
     list_->add_column(std::move(size), 1);
   }
 
   ~ListFixture() { text::TextSystem::set_default(nullptr); }
 
-  widgets::ColumnListView& List() { return *list_; }
+  widgets::ColumnListView& list() { return *list_; }
 
-  widgets::Column* Name() const { return fName; }
+  widgets::Column* name() const { return name_; }
 
-  widgets::Column* Size() const { return fSize; }
+  widgets::Column* size() const { return size_; }
 
  private:
-  test::FixedTextSystem fText;
-  Window fWindow;
+  test::FixedTextSystem text_;
+  Window window_;
   widgets::ColumnListView* list_ = nullptr;
-  widgets::Column* fName = nullptr;
-  widgets::Column* fSize = nullptr;
+  widgets::Column* name_ = nullptr;
+  widgets::Column* size_ = nullptr;
 };
 
 TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
@@ -142,86 +142,86 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   //
   // Given
   ListFixture fixture;
-  widgets::ColumnListView& list = fixture.List();
-  ASSERT_TRUE(list.add_row(MakeRow({"a", "10"})));
+  widgets::ColumnListView& list = fixture.list();
+  ASSERT_TRUE(list.add_row(make_row({"a", "10"})));
   widgets::Row* a = list.row_at(0);
-  ASSERT_TRUE(list.add_row(MakeRow({"a1", "1"}), a));
-  ASSERT_TRUE(list.add_row(MakeRow({"a2", "2"}), a));
-  ASSERT_TRUE(list.add_row(MakeRow({"b", "20"})));
+  ASSERT_TRUE(list.add_row(make_row({"a1", "1"}), a));
+  ASSERT_TRUE(list.add_row(make_row({"a2", "2"}), a));
+  ASSERT_TRUE(list.add_row(make_row({"b", "20"})));
   widgets::Row* a1 = list.row_at(0, a);
   widgets::Row* a2 = list.row_at(1, a);
   widgets::Row* b = list.row_at(1);
 
   // When
-  gfx::Rect collapsedB;
-  const bool collapsedA1Shown = list.get_row_rect(a1, nullptr);
-  (void)list.get_row_rect(b, &collapsedB);
+  gfx::Rect collapsed_b;
+  const bool collapsed_a1_shown = list.get_row_rect(a1, nullptr);
+  (void)list.get_row_rect(b, &collapsed_b);
   list.expand_or_collapse(a, true);
-  gfx::Rect expandedA1;
-  gfx::Rect expandedB;
-  (void)list.get_row_rect(a1, &expandedA1);
-  (void)list.get_row_rect(b, &expandedB);
+  gfx::Rect expanded_a1;
+  gfx::Rect expanded_b;
+  (void)list.get_row_rect(a1, &expanded_a1);
+  (void)list.get_row_rect(b, &expanded_b);
   widgets::Row* parent = nullptr;
-  bool parentVisible = false;
-  const bool hasParent = list.find_parent(a2, &parent, &parentVisible);
-  const bool topHasParent = list.find_parent(b, nullptr, nullptr);
-  widgets::Row* atY = list.row_at(gfx::Point{5, 2 * kRow + 1});
-  widgets::Row* belowRows = list.row_at(gfx::Point{5, 4 * kRow});
-  const std::int32_t indexOfA2 = list.index_of(a2);
-  const std::int32_t subrowsOfA = list.count_rows(a);
-  const gfx::Rect a1Name = list.get_field_rect(a1, fixture.Name());
-  const gfx::Rect a1Size = list.get_field_rect(a1, fixture.Size());
-  widgets::Column* atLatch = list.column_at(gfx::Point{10, 0});
-  widgets::Column* atSize = list.column_at(gfx::Point{120, 0});
-  list.move_column(fixture.Size(), 0);
-  const gfx::Rect movedA1Size = list.get_field_rect(a1, fixture.Size());
-  list.set_column_visible(fixture.Size(), false);
-  widgets::Column* afterHiding = list.column_at(gfx::Point{20, 0});
-  std::unique_ptr<widgets::Column> removedColumn =
-      list.remove_column(fixture.Name());
-  std::unique_ptr<widgets::Row> removedA = list.remove_row(a);
-  ASSERT_TRUE(list.add_row(MakeRow({"c", "30"})));
+  bool parent_visible = false;
+  const bool has_parent = list.find_parent(a2, &parent, &parent_visible);
+  const bool top_has_parent = list.find_parent(b, nullptr, nullptr);
+  widgets::Row* at_y = list.row_at(gfx::Point{5, 2 * row_height + 1});
+  widgets::Row* below_rows = list.row_at(gfx::Point{5, 4 * row_height});
+  const std::int32_t index_of_a2 = list.index_of(a2);
+  const std::int32_t subrows_of_a = list.count_rows(a);
+  const gfx::Rect a1_name = list.get_field_rect(a1, fixture.name());
+  const gfx::Rect a1_size = list.get_field_rect(a1, fixture.size());
+  widgets::Column* at_latch = list.column_at(gfx::Point{10, 0});
+  widgets::Column* at_size = list.column_at(gfx::Point{120, 0});
+  list.move_column(fixture.size(), 0);
+  const gfx::Rect moved_a1_size = list.get_field_rect(a1, fixture.size());
+  list.set_column_visible(fixture.size(), false);
+  widgets::Column* after_hiding = list.column_at(gfx::Point{20, 0});
+  std::unique_ptr<widgets::Column> removed_column =
+      list.remove_column(fixture.name());
+  std::unique_ptr<widgets::Row> removed_a = list.remove_row(a);
+  ASSERT_TRUE(list.add_row(make_row({"c", "30"})));
   const bool swapped = list.swap_rows(0, 1);
-  const std::vector<std::string> afterSwap = names(list);
-  ASSERT_TRUE(list.add_row(std::move(removedA), 0));
+  const std::vector<std::string> after_swap = names(list);
+  ASSERT_TRUE(list.add_row(std::move(removed_a), 0));
   widgets::Row* again = list.row_at(0);
-  const std::int32_t subrowsAgain = list.count_rows(again);
-  const bool swappedBelowItself = list.swap_rows(0, 0, nullptr, again);
-  const bool movedSubrow = list.swap_rows(1, 0, nullptr, again);
-  const std::vector<std::string> afterSubrowSwap = names(list, again);
-  const std::string againName = NameOf(again);
+  const std::int32_t subrows_again = list.count_rows(again);
+  const bool swapped_below_itself = list.swap_rows(0, 0, nullptr, again);
+  const bool moved_subrow = list.swap_rows(1, 0, nullptr, again);
+  const std::vector<std::string> after_subrow_swap = names(list, again);
+  const std::string again_name = name_of(again);
   list.clear();
 
   // Then
-  EXPECT_FALSE(collapsedA1Shown);
-  EXPECT_EQ(collapsedB.y0, kRow);
-  EXPECT_EQ(collapsedB.y1, 2 * kRow);
-  EXPECT_EQ(expandedA1.y0, kRow);
-  EXPECT_EQ(expandedB.y0, 3 * kRow);
-  EXPECT_EQ(atY, a2);
-  EXPECT_EQ(belowRows, nullptr);
-  EXPECT_EQ(indexOfA2, 1);
-  EXPECT_EQ(subrowsOfA, 2);
-  EXPECT_TRUE(hasParent);
+  EXPECT_FALSE(collapsed_a1_shown);
+  EXPECT_EQ(collapsed_b.y0, row_height);
+  EXPECT_EQ(collapsed_b.y1, 2 * row_height);
+  EXPECT_EQ(expanded_a1.y0, row_height);
+  EXPECT_EQ(expanded_b.y0, 3 * row_height);
+  EXPECT_EQ(at_y, a2);
+  EXPECT_EQ(below_rows, nullptr);
+  EXPECT_EQ(index_of_a2, 1);
+  EXPECT_EQ(subrows_of_a, 2);
+  EXPECT_TRUE(has_parent);
   EXPECT_EQ(parent, a);
-  EXPECT_TRUE(parentVisible);
-  EXPECT_FALSE(topHasParent);
-  EXPECT_EQ(a1Name, (gfx::Rect{30, kRow, 115, 2 * kRow}));
-  EXPECT_EQ(a1Size, (gfx::Rect{115, kRow, 175, 2 * kRow}));
-  EXPECT_EQ(atLatch, nullptr);
-  EXPECT_EQ(atSize, fixture.Size());
-  EXPECT_EQ(movedA1Size, (gfx::Rect{30, kRow, 75, 2 * kRow}));
-  EXPECT_EQ(afterHiding, fixture.Name());
-  ASSERT_NE(removedColumn, nullptr);
-  EXPECT_EQ(removedColumn->logical_field_num(), 0);
+  EXPECT_TRUE(parent_visible);
+  EXPECT_FALSE(top_has_parent);
+  EXPECT_EQ(a1_name, (gfx::Rect{30, row_height, 115, 2 * row_height}));
+  EXPECT_EQ(a1_size, (gfx::Rect{115, row_height, 175, 2 * row_height}));
+  EXPECT_EQ(at_latch, nullptr);
+  EXPECT_EQ(at_size, fixture.size());
+  EXPECT_EQ(moved_a1_size, (gfx::Rect{30, row_height, 75, 2 * row_height}));
+  EXPECT_EQ(after_hiding, fixture.name());
+  ASSERT_NE(removed_column, nullptr);
+  EXPECT_EQ(removed_column->logical_field_num(), 0);
   EXPECT_EQ(list.count_columns(), 1);
   EXPECT_TRUE(swapped);
-  EXPECT_EQ(afterSwap, (std::vector<std::string>{"c", "b"}));
-  EXPECT_EQ(againName, "a");
-  EXPECT_EQ(subrowsAgain, 2);
-  EXPECT_FALSE(swappedBelowItself);
-  EXPECT_TRUE(movedSubrow);
-  EXPECT_EQ(afterSubrowSwap, (std::vector<std::string>{"c", "a2"}));
+  EXPECT_EQ(after_swap, (std::vector<std::string>{"c", "b"}));
+  EXPECT_EQ(again_name, "a");
+  EXPECT_EQ(subrows_again, 2);
+  EXPECT_FALSE(swapped_below_itself);
+  EXPECT_TRUE(moved_subrow);
+  EXPECT_EQ(after_subrow_swap, (std::vector<std::string>{"c", "a2"}));
   EXPECT_EQ(list.count_rows(), 0);
 }
 
@@ -242,49 +242,49 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
   //
   // Given
   ListFixture fixture;
-  widgets::ColumnListView& list = fixture.List();
+  widgets::ColumnListView& list = fixture.list();
   const std::pair<const char*, const char*> rows[] = {
       {"b", "2"}, {"A", "3"}, {"c", "1"}, {"a", "1"}};
   for (const auto& [name, size] : rows) {
-    ASSERT_TRUE(list.add_row(MakeRow({name, size})));
+    ASSERT_TRUE(list.add_row(make_row({name, size})));
   }
   widgets::Row* b = list.row_at(0);
-  ASSERT_TRUE(list.add_row(MakeRow({"z", "0"}), b));
-  ASSERT_TRUE(list.add_row(MakeRow({"y", "0"}), b));
+  ASSERT_TRUE(list.add_row(make_row({"z", "0"}), b));
+  ASSERT_TRUE(list.add_row(make_row({"y", "0"}), b));
 
   // When
-  list.set_sort_column(fixture.Name(), false, true);
-  const std::vector<std::string> byName = names(list);
+  list.set_sort_column(fixture.name(), false, true);
+  const std::vector<std::string> by_name = names(list);
   const std::vector<std::string> subrows = names(list, b);
-  list.set_sort_column(fixture.Size(), false, false);
-  const std::vector<std::string> bySize = names(list);
-  list.set_sort_column(fixture.Name(), true, true);
-  const std::vector<std::string> bySizeAndName = names(list);
-  ASSERT_TRUE(list.add_row(MakeRow({"d", "2"}), 0));
-  ASSERT_TRUE(list.add_row(MakeRow({"e"})));
-  const std::vector<std::string> afterAdding = names(list);
+  list.set_sort_column(fixture.size(), false, false);
+  const std::vector<std::string> by_size = names(list);
+  list.set_sort_column(fixture.name(), true, true);
+  const std::vector<std::string> by_size_and_name = names(list);
+  ASSERT_TRUE(list.add_row(make_row({"d", "2"}), 0));
+  ASSERT_TRUE(list.add_row(make_row({"e"})));
+  const std::vector<std::string> after_adding = names(list);
   widgets::Row* a = list.row_at(3);
   a->set_field(std::make_unique<widgets::StringField>("f"), 0);
   list.update_row(a);
-  const std::vector<std::string> afterUpdate = names(list);
-  const std::int32_t sortColumns = list.count_sort_columns();
-  const bool sizeAscending = list.is_sort_ascending(list.sort_column_at(0));
+  const std::vector<std::string> after_update = names(list);
+  const std::int32_t sort_columns = list.count_sort_columns();
+  const bool size_ascending = list.is_sort_ascending(list.sort_column_at(0));
   list.clear_sort_columns();
-  ASSERT_TRUE(list.add_row(MakeRow({"g", "9"})));
+  ASSERT_TRUE(list.add_row(make_row({"g", "9"})));
   list.set_sorting_enabled(false);
-  ASSERT_TRUE(list.add_row(MakeRow({"h", "9"}), 0));
+  ASSERT_TRUE(list.add_row(make_row({"h", "9"}), 0));
 
   // Then
-  EXPECT_EQ(byName, (std::vector<std::string>{"A", "a", "b", "c"}));
+  EXPECT_EQ(by_name, (std::vector<std::string>{"A", "a", "b", "c"}));
   EXPECT_EQ(subrows, (std::vector<std::string>{"y", "z"}));
-  EXPECT_EQ(bySize, (std::vector<std::string>{"A", "b", "a", "c"}));
-  EXPECT_EQ(bySizeAndName, (std::vector<std::string>{"A", "b", "a", "c"}));
-  EXPECT_EQ(afterAdding,
+  EXPECT_EQ(by_size, (std::vector<std::string>{"A", "b", "a", "c"}));
+  EXPECT_EQ(by_size_and_name, (std::vector<std::string>{"A", "b", "a", "c"}));
+  EXPECT_EQ(after_adding,
             (std::vector<std::string>{"A", "b", "d", "a", "c", "e"}));
-  EXPECT_EQ(afterUpdate,
+  EXPECT_EQ(after_update,
             (std::vector<std::string>{"A", "b", "d", "c", "f", "e"}));
-  EXPECT_EQ(sortColumns, 2);
-  EXPECT_FALSE(sizeAscending);
+  EXPECT_EQ(sort_columns, 2);
+  EXPECT_FALSE(size_ascending);
   EXPECT_EQ(names(list),
             (std::vector<std::string>{"h", "A", "b", "d", "c", "f", "e", "g"}));
 }
@@ -297,14 +297,14 @@ class CountingList : public widgets::ColumnListView {
                                 follow_left_top, ViewFlags{}) {}
 
   void selection_changed() override {
-    fChanges++;
+    changes_++;
     widgets::ColumnListView::selection_changed();
   }
 
-  int Changes() const { return fChanges; }
+  int changes() const { return changes_; }
 
  private:
-  int fChanges = 0;
+  int changes_ = 0;
 };
 
 TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
@@ -332,10 +332,10 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
       std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
       0);
   for (const char* name : {"r0", "r1", "r2", "r3"}) {
-    ASSERT_TRUE(list.add_row(MakeRow({name})));
+    ASSERT_TRUE(list.add_row(make_row({name})));
   }
   widgets::Row* r1 = list.row_at(1);
-  ASSERT_TRUE(list.add_row(MakeRow({"r1a"}), r1));
+  ASSERT_TRUE(list.add_row(make_row({"r1a"}), r1));
   widgets::Row* r1a = list.row_at(0, r1);
   list.expand_or_collapse(r1, true);
 
@@ -344,38 +344,38 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   list.add_to_selection(list.row_at(3));
   list.add_to_selection(r1a);
   list.add_to_selection(list.row_at(3));
-  const std::string selected = SelectedNames(list);
-  const int changesAfterSelecting = list.Changes();
+  const std::string selected = selected_names(list);
+  const int changes_after_selecting = list.changes();
   list.expand_or_collapse(r1, false);
-  const std::string afterCollapse = SelectedNames(list);
+  const std::string after_collapse = selected_names(list);
   list.deselect(list.row_at(3));
   list.set_selection_mode(widgets::ListViewType::single_selection);
-  const std::string single = SelectedNames(list);
+  const std::string single = selected_names(list);
   list.add_to_selection(list.row_at(2));
-  const std::string replaced = SelectedNames(list);
+  const std::string replaced = selected_names(list);
   list.set_focus_row(list.row_at(2));
   std::unique_ptr<widgets::Row> removed = list.remove_row(list.row_at(2));
-  const std::string afterRemove = SelectedNames(list);
-  const std::string focusAfterRemove = NameOf(list.focus_row());
+  const std::string after_remove = selected_names(list);
+  const std::string focus_after_remove = name_of(list.focus_row());
   list.add_to_selection(r1a);
-  const std::string hidden = SelectedNames(list);
+  const std::string hidden = selected_names(list);
   list.add_to_selection(list.row_at(0));
-  const int changesBeforeClear = list.Changes();
+  const int changes_before_clear = list.changes();
   list.clear();
 
   // Then
   EXPECT_EQ(selected, "r0,r1a,r3");
-  EXPECT_EQ(changesAfterSelecting, 3);
-  EXPECT_EQ(afterCollapse, "r0,r3");
+  EXPECT_EQ(changes_after_selecting, 3);
+  EXPECT_EQ(after_collapse, "r0,r3");
   EXPECT_EQ(single, "r0");
   EXPECT_EQ(replaced, "r2");
   ASSERT_NE(removed, nullptr);
   EXPECT_FALSE(removed->is_selected());
-  EXPECT_EQ(afterRemove, "");
-  EXPECT_EQ(focusAfterRemove, "r3");
+  EXPECT_EQ(after_remove, "");
+  EXPECT_EQ(focus_after_remove, "r3");
   EXPECT_EQ(hidden, "");
-  EXPECT_EQ(changesBeforeClear, 8);
-  EXPECT_EQ(list.Changes(), 9);
+  EXPECT_EQ(changes_before_clear, 8);
+  EXPECT_EQ(list.changes(), 9);
   EXPECT_EQ(list.current_selection(), nullptr);
   EXPECT_EQ(list.focus_row(), nullptr);
   text::TextSystem::set_default(nullptr);
@@ -388,30 +388,30 @@ class RecordingList : public widgets::ColumnListView {
   RecordingList(gfx::Rect frame, std::vector<std::string>* records)
       : widgets::ColumnListView(frame, "list", follow_left_top,
                                 ViewFlag::navigable, BorderStyle::none, false),
-        fRecords(records) {}
+        records_(records) {}
 
   void selection_changed() override {
-    fRecords->push_back("s " + SelectedNames(*this));
+    records_->push_back("s " + selected_names(*this));
     widgets::ColumnListView::selection_changed();
   }
 
   void item_invoked() override {
-    fRecords->push_back("i " + SelectedNames(*this));
+    records_->push_back("i " + selected_names(*this));
     widgets::ColumnListView::item_invoked();
   }
 
   // Records "d <row> <selected> <x>,<y>"; drags all rows but "Row 5".
-  bool initiate_drag(gfx::Point where, bool wasSelected) override {
+  bool initiate_drag(gfx::Point where, bool was_selected) override {
     widgets::Row* row = row_at(where);
-    drags.push_back("d " + NameOf(row) + (wasSelected ? " 1 " : " 0 ") +
+    drags.push_back("d " + name_of(row) + (was_selected ? " 1 " : " 0 ") +
                     std::to_string(static_cast<int>(where.x)) + "," +
                     std::to_string(static_cast<int>(where.y)));
-    return NameOf(row) != "Row 5";
+    return name_of(row) != "Row 5";
   }
 
   // Records "m <row> <paths>", then lets the message go on.
   void message_dropped(Message* message, gfx::Point where) override {
-    std::string record = "m " + NameOf(row_at(where));
+    std::string record = "m " + name_of(row_at(where));
     for (std::int32_t i = 0; auto path = message->find_string("paths", i);
          i++) {
       record += " " + std::string(*path);
@@ -423,39 +423,39 @@ class RecordingList : public widgets::ColumnListView {
   std::vector<std::string> drags;
 
  private:
-  std::vector<std::string>* fRecords;
+  std::vector<std::string>* records_;
 };
 
 // A window with a RecordingList at 0, 0 of 300 × height (no border, no
 // horizontal scroll bar), multiple selection, the column Name, the rows
 // "Row 0" to "Row 5" and below Row 1 "Row 1a" and "Row 1b" (collapsed). It
-// counts the selection (kSelected) and invocation (kInvoked) messages and
-// answers kAsk with the records, the count, the names of the top level
+// counts the selection (msg_selected) and invocation (msg_invoked) messages and
+// answers msg_ask with the records, the count, the names of the top level
 // rows and the scroll offset.
 class ListWindow : public Window {
  public:
   explicit ListWindow(float height) : Window({0, 0, 400, 300}, "columns") {
     auto list = std::make_unique<RecordingList>(gfx::Rect{0, 0, 300, height},
-                                                &fRecords);
+                                                &records_);
     list->add_column(
         std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
         0);
     for (int i = 0; i < 6; i++) {
-      list->add_row(MakeRow({"Row " + std::to_string(i)}));
+      list->add_row(make_row({"Row " + std::to_string(i)}));
     }
     widgets::Row* row1 = list->row_at(1);
-    list->add_row(MakeRow({"Row 1a"}), row1);
-    list->add_row(MakeRow({"Row 1b"}), row1);
-    list->set_selection_message(std::make_unique<Message>(kSelected));
-    list->set_invocation_message(std::make_unique<Message>(kInvoked));
+    list->add_row(make_row({"Row 1a"}), row1);
+    list->add_row(make_row({"Row 1b"}), row1);
+    list->set_selection_message(std::make_unique<Message>(msg_selected));
+    list->set_invocation_message(std::make_unique<Message>(msg_invoked));
     recording_ = list.get();
     list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
     list_->make_focus(true);
   }
 
   void message_received(Message* message) override {
-    if (message->what == kSelected || message->what == kInvoked) {
-      fMessages++;
+    if (message->what == msg_selected || message->what == msg_invoked) {
+      messages_++;
       return;
     }
     if (message->what == msg_simple_data) {
@@ -464,15 +464,15 @@ class ListWindow : public Window {
           "w " + std::string(message->get_string("paths", "")));
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (const std::string& record : fRecords) {
+    Message reply(msg_ask);
+    for (const std::string& record : records_) {
       (void)reply.add_string("received", record);
     }
-    (void)reply.add_int32("messages", fMessages);
+    (void)reply.add_int32("messages", messages_);
     for (const std::string& name : names(*list_)) {
       (void)reply.add_string("name", name);
     }
@@ -486,8 +486,8 @@ class ListWindow : public Window {
  private:
   RecordingList* recording_ = nullptr;
   widgets::ColumnListView* list_ = nullptr;
-  std::vector<std::string> fRecords;
-  std::int32_t fMessages = 0;
+  std::vector<std::string> records_;
+  std::int32_t messages_ = 0;
 };
 
 // A running ListWindow, activated, with a ManualClock and the fixed text
@@ -495,79 +495,81 @@ class ListWindow : public Window {
 class RunningList {
  public:
   explicit RunningList(float height = 200) {
-    Clock::set_default(&fClock);
-    text::TextSystem::set_default(&fText);
-    fWindow = *Looper::run(std::make_unique<ListWindow>(height));
+    Clock::set_default(&clock_);
+    text::TextSystem::set_default(&text_);
+    window_ = *Looper::run(std::make_unique<ListWindow>(height));
     Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
-    EXPECT_TRUE(fWindow.send_message(activated).has_value());
+    EXPECT_TRUE(window_.send_message(activated).has_value());
   }
 
   ~RunningList() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
 
-  void Key(char byte, ModifierFlags modifiers = {}) {
+  void key(char byte, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
              ModifierFlags modifiers = {}) {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
   // A click at \a x into visible row \a row (-1: the titles).
-  void Click(std::int32_t row, ModifierFlags modifiers = {}, float x = 50) {
+  void click(std::int32_t row, ModifierFlags modifiers = {}, float x = 50) {
     const gfx::Point where = {
-        x, row < 0 ? kTitles / 2
-                   : kTitles + static_cast<float>(row) * kRow + kRow / 2};
-    Mouse(msg_mouse_down, where, 1, modifiers);
-    Mouse(msg_mouse_up, where, 0, modifiers);
+        x, row < 0 ? titles_height / 2
+                   : titles_height + static_cast<float>(row) * row_height +
+                         row_height / 2};
+    mouse(msg_mouse_down, where, 1, modifiers);
+    mouse(msg_mouse_up, where, 0, modifiers);
     // the window must have seen the click before the time moves on
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
-    fClock.advance(1s);
+    (void)window_.send_message(Message(msg_ask), &reply);
+    clock_.advance(1s);
   }
 
   // A press on visible row \a row, moved down by \a moves one after the
   // other with the button down, and released.
-  void Drag(std::int32_t row, std::initializer_list<float> moves) {
+  void drag(std::int32_t row, std::initializer_list<float> moves) {
     const gfx::Point where = {
-        50, kTitles + static_cast<float>(row) * kRow + kRow / 2};
-    Mouse(msg_mouse_down, where, 1);
+        50,
+        titles_height + static_cast<float>(row) * row_height + row_height / 2};
+    mouse(msg_mouse_down, where, 1);
     gfx::Point to = where;
     for (float move : moves) {
       to.y = where.y + move;
-      Mouse(msg_mouse_moved, to, 1);
+      mouse(msg_mouse_moved, to, 1);
     }
-    Mouse(msg_mouse_up, to, 0);
+    mouse(msg_mouse_up, to, 0);
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
-    fClock.advance(1s);
+    (void)window_.send_message(Message(msg_ask), &reply);
+    clock_.advance(1s);
   }
 
   // Files dropped from another application at \a where.
-  void DropFiles(gfx::Point where,
-                 std::initializer_list<std::string_view> paths) {
+  void drop_files(gfx::Point where,
+                  std::initializer_list<std::string_view> paths) {
     auto event = [this, where](std::uint32_t what, std::string_view path = {}) {
       Message message(what);
       (void)message.add_point("where", where);
       if (!path.empty()) {
         (void)message.add_string("path", path);
       }
-      EXPECT_TRUE(fWindow.send_message(message).has_value());
+      EXPECT_TRUE(window_.send_message(message).has_value());
     };
     event(msg_drop_begin);
     event(msg_drop_position);
@@ -578,9 +580,9 @@ class RunningList {
   }
 
   // The drag records of the list.
-  std::vector<std::string> Drags() {
+  std::vector<std::string> drags() {
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
     std::vector<std::string> drags;
     for (std::int32_t i = 0; auto drag = reply.find_string("drag", i); i++) {
       drags.emplace_back(*drag);
@@ -590,13 +592,13 @@ class RunningList {
 
   // The records so far, the top level names and the scroll offset; each
   // record must have sent its message.
-  std::vector<std::string> Received(std::vector<std::string>* names = nullptr,
+  std::vector<std::string> received(std::vector<std::string>* names = nullptr,
                                     float* scroll = nullptr) {
     // the list posts its messages to the window: the first answer may
     // come before them
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
-    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
     std::vector<std::string> received;
     for (std::int32_t i = 0; auto record = reply.find_string("received", i);
          i++) {
@@ -617,9 +619,9 @@ class RunningList {
   }
 
  private:
-  ManualClock fClock;
-  test::FixedTextSystem fText;
-  Messenger fWindow;
+  ManualClock clock_;
+  test::FixedTextSystem text_;
+  Messenger window_;
 };
 
 TEST(ColumnListViewTest, RowsAreChosenWithTheMouse) {
@@ -641,34 +643,35 @@ TEST(ColumnListViewTest, RowsAreChosenWithTheMouse) {
   RunningList list;
 
   // When
-  list.Click(0);
-  list.Click(2, Modifier::shift);
-  list.Click(1, Modifier::command);
-  list.Click(1, {}, 7);
-  list.Click(2);
-  list.Click(1, {}, 7);
-  const gfx::Point row3 = {50, kTitles + 3 * kRow + kRow / 2};
-  list.Mouse(msg_mouse_down, row3, 1);
-  list.Mouse(msg_mouse_up, row3, 0);
-  list.Mouse(msg_mouse_down, row3, 1);
-  list.Mouse(msg_mouse_up, row3, 0);
-  list.Click(7);
+  list.click(0);
+  list.click(2, Modifier::shift);
+  list.click(1, Modifier::command);
+  list.click(1, {}, 7);
+  list.click(2);
+  list.click(1, {}, 7);
+  const gfx::Point row3 = {50, titles_height + 3 * row_height + row_height / 2};
+  list.mouse(msg_mouse_down, row3, 1);
+  list.mouse(msg_mouse_up, row3, 0);
+  list.mouse(msg_mouse_down, row3, 1);
+  list.mouse(msg_mouse_up, row3, 0);
+  list.click(7);
   std::vector<std::string> ascending;
-  (void)list.Received(&ascending);
-  list.Click(-1);
-  std::vector<std::string> sortedOnce;
-  (void)list.Received(&sortedOnce);
-  list.Click(-1);
-  std::vector<std::string> sortedTwice;
-  const std::vector<std::string> received = list.Received(&sortedTwice);
+  (void)list.received(&ascending);
+  list.click(-1);
+  std::vector<std::string> sorted_once;
+  (void)list.received(&sorted_once);
+  list.click(-1);
+  std::vector<std::string> sorted_twice;
+  const std::vector<std::string> received = list.received(&sorted_twice);
 
   // Then
   EXPECT_EQ(received, (std::vector<std::string>{
                           "s Row 0", "s Row 0,Row 1,Row 2", "s Row 0,Row 2",
                           "s Row 1a", "s ", "s Row 3", "i Row 3", "s "}));
-  EXPECT_EQ(sortedOnce, ascending);
-  EXPECT_EQ(sortedTwice, (std::vector<std::string>{"Row 5", "Row 4", "Row 3",
-                                                   "Row 2", "Row 1", "Row 0"}));
+  EXPECT_EQ(sorted_once, ascending);
+  EXPECT_EQ(sorted_twice,
+            (std::vector<std::string>{"Row 5", "Row 4", "Row 3", "Row 2",
+                                      "Row 1", "Row 0"}));
 }
 
 TEST(ColumnListViewTest, RowsAreDraggedAndDroppedOn) {
@@ -691,28 +694,29 @@ TEST(ColumnListViewTest, RowsAreDraggedAndDroppedOn) {
   //
   // Given
   RunningList list;
-  list.Click(0);
-  list.Click(2, Modifier::command);
+  list.click(0);
+  list.click(2, Modifier::command);
 
   // When
-  list.Drag(2, {3, 12, 30});
-  list.Click(2);
-  list.Drag(4, {12});
-  list.Click(3);
-  list.Click(5, Modifier::command);
-  list.Drag(5, {-12});
-  list.DropFiles({50, kTitles + kRow + kRow / 2}, {"/home/a.zip"});
-  list.DropFiles({50, kTitles + 7 * kRow}, {"/home/b.zip"});
-  const std::vector<std::string> drags = list.Drags();
-  const std::vector<std::string> received = list.Received();
+  list.drag(2, {3, 12, 30});
+  list.click(2);
+  list.drag(4, {12});
+  list.click(3);
+  list.click(5, Modifier::command);
+  list.drag(5, {-12});
+  list.drop_files({50, titles_height + row_height + row_height / 2},
+                  {"/home/a.zip"});
+  list.drop_files({50, titles_height + 7 * row_height}, {"/home/b.zip"});
+  const std::vector<std::string> drags = list.drags();
+  const std::vector<std::string> received = list.received();
 
   // Then
   const std::string row2 =
-      std::to_string(static_cast<int>(2 * kRow + kRow / 2));
+      std::to_string(static_cast<int>(2 * row_height + row_height / 2));
   const std::string row4 =
-      std::to_string(static_cast<int>(4 * kRow + kRow / 2));
+      std::to_string(static_cast<int>(4 * row_height + row_height / 2));
   const std::string row5 =
-      std::to_string(static_cast<int>(5 * kRow + kRow / 2));
+      std::to_string(static_cast<int>(5 * row_height + row_height / 2));
   EXPECT_EQ(drags, (std::vector<std::string>{
                        "d Row 2 1 50," + row2, "d Row 4 1 50," + row4,
                        "d Row 5 1 50," + row5, "m Row 1 /home/a.zip",
@@ -737,31 +741,31 @@ TEST(ColumnListViewTest, RowsAreChosenWithTheKeys) {
   // Why it matters: A column list must be usable without a mouse.
   //
   // Given
-  RunningList list(kTitles + 4 * kRow);
+  RunningList list(titles_height + 4 * row_height);
 
   // When
-  list.Key(keys::down_arrow);
-  list.Key(keys::down_arrow, Modifier::shift);
-  list.Key(keys::end);
-  float atEnd = 0;
-  (void)list.Received(nullptr, &atEnd);
-  list.Key(keys::home);
-  float atHome = -1;
-  (void)list.Received(nullptr, &atHome);
-  list.Key(keys::down_arrow);
-  list.Key(keys::right_arrow);
-  list.Key(keys::right_arrow);
-  list.Key(keys::left_arrow);
-  list.Key(keys::left_arrow);
-  list.Key(keys::down_arrow, Modifier::control);
-  list.Key(keys::space);
-  list.Key(keys::enter);
-  list.Key(keys::page_down);
-  const std::vector<std::string> received = list.Received();
+  list.key(keys::down_arrow);
+  list.key(keys::down_arrow, Modifier::shift);
+  list.key(keys::end);
+  float at_end = 0;
+  (void)list.received(nullptr, &at_end);
+  list.key(keys::home);
+  float at_home = -1;
+  (void)list.received(nullptr, &at_home);
+  list.key(keys::down_arrow);
+  list.key(keys::right_arrow);
+  list.key(keys::right_arrow);
+  list.key(keys::left_arrow);
+  list.key(keys::left_arrow);
+  list.key(keys::down_arrow, Modifier::control);
+  list.key(keys::space);
+  list.key(keys::enter);
+  list.key(keys::page_down);
+  const std::vector<std::string> received = list.received();
 
   // Then
-  EXPECT_EQ(atEnd, 6 * kRow - 4 * kRow);
-  EXPECT_EQ(atHome, 0);
+  EXPECT_EQ(at_end, 6 * row_height - 4 * row_height);
+  EXPECT_EQ(at_home, 0);
   EXPECT_EQ(received, (std::vector<std::string>{
                           "s Row 0", "s Row 0,Row 1", "s Row 5", "s Row 0",
                           "s Row 1", "s Row 1a", "s Row 1", "s Row 1,Row 2",
@@ -793,39 +797,39 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
       std::make_unique<widgets::StringColumn>("Size", 200.0f, 20.0f, 400.0f),
       1);
   for (int i = 0; i < 10; i++) {
-    ASSERT_TRUE(list.add_row(MakeRow({"r" + std::to_string(i), "1"})));
+    ASSERT_TRUE(list.add_row(make_row({"r" + std::to_string(i), "1"})));
   }
   View* rows = list.scroll_view();
   View* titles = list.find_view("titles");
   ASSERT_NE(titles, nullptr);
 
   // When
-  float verticalMax = 0;
-  float horizontalMax = 0;
+  float vertical_max = 0;
+  float horizontal_max = 0;
   rows->scroll_bar(layout::Orientation::vertical)
-      ->get_range(nullptr, &verticalMax);
+      ->get_range(nullptr, &vertical_max);
   rows->scroll_bar(layout::Orientation::horizontal)
-      ->get_range(nullptr, &horizontalMax);
-  const float rowsHeight = rows->bounds().height();
-  const float rowsWidth = rows->bounds().width();
+      ->get_range(nullptr, &horizontal_max);
+  const float rows_height = rows->bounds().height();
+  const float rows_width = rows->bounds().width();
   rows->scroll_to({30, 20});
-  const float titlesLeft = titles->bounds().x0;
+  const float titles_left = titles->bounds().x0;
   std::vector<widgets::Row*> all;
   for (std::int32_t i = 1; i < list.count_rows(); i++) {
     all.push_back(list.row_at(i));
   }
   const std::vector<std::unique_ptr<widgets::Row>> removed =
       list.remove_rows(all);
-  float verticalAfter = -1;
+  float vertical_after = -1;
   rows->scroll_bar(layout::Orientation::vertical)
-      ->get_range(nullptr, &verticalAfter);
+      ->get_range(nullptr, &vertical_after);
 
   // Then
-  EXPECT_EQ(verticalMax, 10 * kRow - rowsHeight);
-  EXPECT_EQ(horizontalMax, 15 + 400 - rowsWidth);
-  EXPECT_EQ(titlesLeft, 30);
+  EXPECT_EQ(vertical_max, 10 * row_height - rows_height);
+  EXPECT_EQ(horizontal_max, 15 + 400 - rows_width);
+  EXPECT_EQ(titles_left, 30);
   EXPECT_EQ(removed.size(), 9u);
-  EXPECT_EQ(verticalAfter, 0);
+  EXPECT_EQ(vertical_after, 0);
   EXPECT_EQ(rows->bounds().y0, 0);
   text::TextSystem::set_default(nullptr);
 }
@@ -834,39 +838,39 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
 class EventColumn : public widgets::StringColumn {
  public:
   explicit EventColumn(std::vector<std::string>* events)
-      : widgets::StringColumn("Events", 100, 20, 400), fEvents(events) {
+      : widgets::StringColumn("Events", 100, 20, 400), events_(events) {
     set_wants_events(true);
   }
 
   void mouse_down(widgets::ColumnListView*, widgets::Row* row, widgets::Field*,
-                  gfx::Rect fieldRect, gfx::Point,
+                  gfx::Rect field_rect, gfx::Point,
                   std::int32_t buttons) override {
-    fEvents->push_back("down " + NameOf(row) + " " +
-                       std::to_string(fieldRect.x0) + " " +
+    events_->push_back("down " + name_of(row) + " " +
+                       std::to_string(field_rect.x0) + " " +
                        std::to_string(buttons));
   }
 
   void mouse_moved(widgets::ColumnListView*, widgets::Row* row, widgets::Field*,
                    gfx::Rect, gfx::Point point, std::int32_t buttons,
                    MouseTransit) override {
-    fEvents->push_back("moved " + NameOf(row) + " " +
+    events_->push_back("moved " + name_of(row) + " " +
                        std::to_string(int(point.x)) + " " +
                        std::to_string(buttons));
   }
 
   void mouse_up(widgets::ColumnListView*, widgets::Row* row,
                 widgets::Field*) override {
-    fEvents->push_back("up " + NameOf(row));
+    events_->push_back("up " + name_of(row));
   }
 
  private:
-  std::vector<std::string>* fEvents;
+  std::vector<std::string>* events_;
 };
 
 // A running window with a list at 0, 0 of 300 × 200 (no border) with the
 // columns Name and Events (which wants events, field 0) and the rows a and
-// b. kAsk is answered with the events and the selected row; kTrack enables
-// mouse tracking.
+// b. msg_ask is answered with the events and the selected row; msg_track
+// enables mouse tracking.
 class EventWindow : public Window {
  public:
   EventWindow() : Window({0, 0, 400, 300}, "columns") {
@@ -875,34 +879,34 @@ class EventWindow : public Window {
     list->add_column(
         std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
         0);
-    list->add_column(std::make_unique<EventColumn>(&fEvents), 0);
-    list->add_row(MakeRow({"a"}));
-    list->add_row(MakeRow({"b"}));
+    list->add_column(std::make_unique<EventColumn>(&events_), 0);
+    list->add_row(make_row({"a"}));
+    list->add_row(make_row({"b"}));
     list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
-    if (message->what == kTrack) {
+    if (message->what == msg_track) {
       list_->set_mouse_tracking_enabled(true);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (const std::string& event : fEvents) {
+    Message reply(msg_ask);
+    for (const std::string& event : events_) {
       (void)reply.add_string("event", event);
     }
-    (void)reply.add_string("selected", NameOf(list_->current_selection()));
+    (void)reply.add_string("selected", name_of(list_->current_selection()));
     (void)message->send_reply(reply);
   }
 
-  static constexpr std::uint32_t kTrack = four_char_code("trak");
+  static constexpr std::uint32_t msg_track = four_char_code("trak");
 
  private:
   widgets::ColumnListView* list_ = nullptr;
-  std::vector<std::string> fEvents;
+  std::vector<std::string> events_;
 };
 
 TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
@@ -925,22 +929,22 @@ TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
   // a point of the rows in window coordinates
   auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
-    (void)message.add_point("where", {where.x, kTitles + where.y});
+    (void)message.add_point("where", {where.x, titles_height + where.y});
     (void)message.add_int32("buttons", buttons);
     EXPECT_TRUE(window.send_message(message).has_value());
   };
 
   // When
-  send(msg_mouse_down, {150, kRow + 5}, 1);
-  send(msg_mouse_moved, {160, kRow + 5}, 1);
-  send(msg_mouse_up, {160, kRow + 5}, 0);
+  send(msg_mouse_down, {150, row_height + 5}, 1);
+  send(msg_mouse_moved, {160, row_height + 5}, 1);
+  send(msg_mouse_up, {160, row_height + 5}, 0);
   send(msg_mouse_moved, {170, 5}, 0);
-  EXPECT_TRUE(window.send_message(Message(EventWindow::kTrack)).has_value());
+  EXPECT_TRUE(window.send_message(Message(EventWindow::msg_track)).has_value());
   send(msg_mouse_moved, {171, 5}, 0);
   send(msg_mouse_down, {50, 5}, 1);
   send(msg_mouse_up, {50, 5}, 0);
   Message reply;
-  (void)window.send_message(Message(kAsk), &reply);
+  (void)window.send_message(Message(msg_ask), &reply);
   std::vector<std::string> events;
   for (std::int32_t i = 0; auto event = reply.find_string("event", i); i++) {
     events.emplace_back(*event);
@@ -973,7 +977,7 @@ class RemovingColumn : public widgets::StringColumn {
 
 // A running window with a multiple selection CountingList at 0, 0 of
 // 300 × 200 with the columns Name and Delete (a RemovingColumn) and the
-// rows a and b. kAsk is answered with the selection changes, the selected
+// rows a and b. msg_ask is answered with the selection changes, the selected
 // row and the rows.
 class RemovingWindow : public Window {
  public:
@@ -984,19 +988,19 @@ class RemovingWindow : public Window {
         std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
         0);
     list->add_column(std::make_unique<RemovingColumn>(), 0);
-    list->add_row(MakeRow({"a"}));
-    list->add_row(MakeRow({"b"}));
+    list->add_row(make_row({"a"}));
+    list->add_row(make_row({"b"}));
     list_ = static_cast<CountingList*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    (void)reply.add_int32("changes", list_->Changes());
-    (void)reply.add_string("selected", NameOf(list_->current_selection()));
+    Message reply(msg_ask);
+    (void)reply.add_int32("changes", list_->changes());
+    (void)reply.add_string("selected", name_of(list_->current_selection()));
     for (const std::string& name : names(*list_)) {
       (void)reply.add_string("row", name);
     }
@@ -1024,7 +1028,7 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   Messenger window = *Looper::run(std::make_unique<RemovingWindow>());
   auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
-    (void)message.add_point("where", {where.x, kTitles + where.y});
+    (void)message.add_point("where", {where.x, titles_height + where.y});
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32(
         "modifiers",
@@ -1033,35 +1037,35 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   };
 
   // When
-  send(msg_mouse_down, {150, kRow + 5}, 1);
-  send(msg_mouse_up, {150, kRow + 5}, 0);
-  Message afterClick;
-  (void)window.send_message(Message(kAsk), &afterClick);
+  send(msg_mouse_down, {150, row_height + 5}, 1);
+  send(msg_mouse_up, {150, row_height + 5}, 0);
+  Message after_click;
+  (void)window.send_message(Message(msg_ask), &after_click);
   Message down(msg_key_down);
   (void)down.add_string("bytes", std::string(1, keys::down_arrow));
   EXPECT_TRUE(window.send_message(down).has_value());
-  Message afterKey;
-  (void)window.send_message(Message(kAsk), &afterKey);
+  Message after_key;
+  (void)window.send_message(Message(msg_ask), &after_key);
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
   std::vector<std::string> rows;
-  for (std::int32_t i = 0; auto row = afterClick.find_string("row", i); i++) {
+  for (std::int32_t i = 0; auto row = after_click.find_string("row", i); i++) {
     rows.emplace_back(*row);
   }
   EXPECT_EQ(rows, std::vector<std::string>{"a"});
-  EXPECT_EQ(afterClick.get_int32("changes", -1), 0);
-  EXPECT_EQ(afterClick.get_string("selected", ""), "-");
-  EXPECT_EQ(afterKey.get_string("selected", ""), "a");
+  EXPECT_EQ(after_click.get_int32("changes", -1), 0);
+  EXPECT_EQ(after_click.get_string("selected", ""), "-");
+  EXPECT_EQ(after_key.get_string("selected", ""), "a");
   text::TextSystem::set_default(nullptr);
 }
 
 // A running window with a list at 0, 0 of 300 × 200 (no border, no
 // horizontal scroll bar) with the columns Name (100 pixels), Size (60) and
-// Kind (80), each at least 20 wide, and the rows b/10/x and a/1/y. kAsk is
+// Kind (80), each at least 20 wide, and the rows b/10/x and a/1/y. msg_ask is
 // answered with each column as "name width" (or "name hidden") in order,
-// the number of sort columns and the number of popups; kFlags sets the
+// the number of sort columns and the number of popups; msg_flags sets the
 // column flags.
 class TitleWindow : public Window {
  public:
@@ -1078,22 +1082,22 @@ class TitleWindow : public Window {
     list->add_column(
         std::make_unique<widgets::StringColumn>("Kind", 80.0f, 20.0f, 400.0f),
         2);
-    list->add_row(MakeRow({"b", "10", "x"}));
-    list->add_row(MakeRow({"a", "1", "y"}));
+    list->add_row(make_row({"b", "10", "x"}));
+    list->add_row(make_row({"a", "1", "y"}));
     list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
-    if (message->what == kFlags) {
+    if (message->what == msg_flags) {
       list_->set_column_flags(widgets::ColumnFlags::from_raw(
           static_cast<std::uint32_t>(message->get_int32("flags", 0))));
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
+    Message reply(msg_ask);
     for (std::int32_t i = 0; i < list_->count_columns(); i++) {
       const widgets::Column* column = list_->column_at(i);
       std::string name;
@@ -1109,7 +1113,7 @@ class TitleWindow : public Window {
     (void)message->send_reply(reply);
   }
 
-  static constexpr std::uint32_t kFlags = four_char_code("flgs");
+  static constexpr std::uint32_t msg_flags = four_char_code("flgs");
 
  private:
   widgets::ColumnListView* list_ = nullptr;
@@ -1119,52 +1123,52 @@ class TitleWindow : public Window {
 class RunningTitles {
  public:
   RunningTitles() {
-    Clock::set_default(&fClock);
-    text::TextSystem::set_default(&fText);
-    fWindow = *Looper::run(std::make_unique<TitleWindow>());
+    Clock::set_default(&clock_);
+    text::TextSystem::set_default(&text_);
+    window_ = *Looper::run(std::make_unique<TitleWindow>());
   }
 
   ~RunningTitles() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
   // Pressed at x on the titles, moved to \a to and released there.
-  void Drag(float x, gfx::Point to) {
-    Mouse(msg_mouse_down, {x, kTitles / 2}, 1);
-    Mouse(msg_mouse_moved, to, 1);
-    Mouse(msg_mouse_up, to, 0);
+  void drag(float x, gfx::Point to) {
+    mouse(msg_mouse_down, {x, titles_height / 2}, 1);
+    mouse(msg_mouse_moved, to, 1);
+    mouse(msg_mouse_up, to, 0);
     // the window must have seen the drag before the time moves on
-    (void)Columns();
-    fClock.advance(1s);
+    (void)columns();
+    clock_.advance(1s);
   }
 
-  void Key(char byte) {
+  void key(char byte) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void SetFlags(widgets::ColumnFlags flags) {
-    Message message(TitleWindow::kFlags);
+  void set_flags(widgets::ColumnFlags flags) {
+    Message message(TitleWindow::msg_flags);
     (void)message.add_int32("flags", static_cast<std::int32_t>(flags.raw()));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  std::vector<std::string> Columns(std::int32_t* sorted = nullptr,
+  std::vector<std::string> columns(std::int32_t* sorted = nullptr,
                                    std::int32_t* popups = nullptr) {
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
-    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
     std::vector<std::string> columns;
     for (std::int32_t i = 0; auto column = reply.find_string("column", i);
          i++) {
@@ -1180,9 +1184,9 @@ class RunningTitles {
   }
 
  private:
-  ManualClock fClock;
-  test::FixedTextSystem fText;
-  Messenger fWindow;
+  ManualClock clock_;
+  test::FixedTextSystem text_;
+  Messenger window_;
 };
 
 TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
@@ -1205,29 +1209,29 @@ TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
   RunningTitles titles;
 
   // When
-  titles.Drag(115, {145, kTitles / 2});
-  const std::vector<std::string> wider = titles.Columns();
-  titles.Drag(145, {0, kTitles / 2});
-  const std::vector<std::string> narrowest = titles.Columns();
-  titles.Drag(35, {125, kTitles / 2});
-  const float sizeEdge = 15 + 110 + 60;
-  titles.Mouse(msg_mouse_down, {sizeEdge, kTitles / 2}, 1);
-  titles.Mouse(msg_mouse_up, {sizeEdge, kTitles / 2}, 0);
-  titles.Mouse(msg_mouse_down, {sizeEdge, kTitles / 2}, 1);
-  titles.Mouse(msg_mouse_up, {sizeEdge, kTitles / 2}, 0);
-  const std::vector<std::string> fitted = titles.Columns();
+  titles.drag(115, {145, titles_height / 2});
+  const std::vector<std::string> wider = titles.columns();
+  titles.drag(145, {0, titles_height / 2});
+  const std::vector<std::string> narrowest = titles.columns();
+  titles.drag(35, {125, titles_height / 2});
+  const float size_edge = 15 + 110 + 60;
+  titles.mouse(msg_mouse_down, {size_edge, titles_height / 2}, 1);
+  titles.mouse(msg_mouse_up, {size_edge, titles_height / 2}, 0);
+  titles.mouse(msg_mouse_down, {size_edge, titles_height / 2}, 1);
+  titles.mouse(msg_mouse_up, {size_edge, titles_height / 2}, 0);
+  const std::vector<std::string> fitted = titles.columns();
   // Name 15–125, Size 125–169 (middle 147), Kind 169–249
-  titles.Drag(200, {150, kTitles / 2});
-  const std::vector<std::string> notPast = titles.Columns();
-  titles.Drag(200, {140, kTitles / 2});
-  std::int32_t sortedAfterMove = -1;
-  const std::vector<std::string> moved = titles.Columns(&sortedAfterMove);
+  titles.drag(200, {150, titles_height / 2});
+  const std::vector<std::string> not_past = titles.columns();
+  titles.drag(200, {140, titles_height / 2});
+  std::int32_t sorted_after_move = -1;
+  const std::vector<std::string> moved = titles.columns(&sorted_after_move);
   // Name 15–125, Kind 125–205, Size 205–249
-  titles.Drag(230, {230, 120});
-  const std::vector<std::string> hidden = titles.Columns();
-  titles.Drag(50, {50, kTitles / 2});
-  std::int32_t sortedAfterClick = -1;
-  (void)titles.Columns(&sortedAfterClick);
+  titles.drag(230, {230, 120});
+  const std::vector<std::string> hidden = titles.columns();
+  titles.drag(50, {50, titles_height / 2});
+  std::int32_t sorted_after_click = -1;
+  (void)titles.columns(&sorted_after_click);
 
   // Then
   EXPECT_EQ(wider,
@@ -1236,13 +1240,13 @@ TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
             (std::vector<std::string>{"Name 20", "Size 60", "Kind 80"}));
   EXPECT_EQ(fitted,
             (std::vector<std::string>{"Name 110", "Size 44", "Kind 80"}));
-  EXPECT_EQ(notPast, fitted);
+  EXPECT_EQ(not_past, fitted);
   EXPECT_EQ(moved,
             (std::vector<std::string>{"Name 110", "Kind 80", "Size 44"}));
-  EXPECT_EQ(sortedAfterMove, 0);
+  EXPECT_EQ(sorted_after_move, 0);
   EXPECT_EQ(hidden,
             (std::vector<std::string>{"Name 110", "Kind 80", "Size hidden"}));
-  EXPECT_EQ(sortedAfterClick, 1);
+  EXPECT_EQ(sorted_after_click, 1);
 }
 
 TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
@@ -1261,23 +1265,23 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
 
   // When
   auto choose = [&titles](std::int32_t* popups) {
-    titles.Mouse(msg_mouse_down, {50, kTitles / 2}, 2);
-    titles.Mouse(msg_mouse_up, {50, kTitles / 2}, 0);
-    (void)titles.Columns(nullptr, popups);
-    titles.Key(keys::down_arrow);
-    titles.Key(keys::enter);
-    return titles.Columns();
+    titles.mouse(msg_mouse_down, {50, titles_height / 2}, 2);
+    titles.mouse(msg_mouse_up, {50, titles_height / 2}, 0);
+    (void)titles.columns(nullptr, popups);
+    titles.key(keys::down_arrow);
+    titles.key(keys::enter);
+    return titles.columns();
   };
   std::int32_t opened = 0;
   const std::vector<std::string> hidden = choose(&opened);
   std::int32_t closed = -1;
-  (void)titles.Columns(nullptr, &closed);
+  (void)titles.columns(nullptr, &closed);
   const std::vector<std::string> shown = choose(nullptr);
-  titles.SetFlags(widgets::ColumnFlag::move | widgets::ColumnFlag::resize);
-  titles.Mouse(msg_mouse_down, {50, kTitles / 2}, 2);
-  titles.Mouse(msg_mouse_up, {50, kTitles / 2}, 0);
-  std::int32_t withoutFlag = -1;
-  (void)titles.Columns(nullptr, &withoutFlag);
+  titles.set_flags(widgets::ColumnFlag::move | widgets::ColumnFlag::resize);
+  titles.mouse(msg_mouse_down, {50, titles_height / 2}, 2);
+  titles.mouse(msg_mouse_up, {50, titles_height / 2}, 0);
+  std::int32_t without_flag = -1;
+  (void)titles.columns(nullptr, &without_flag);
 
   // Then
   EXPECT_EQ(opened, 1);
@@ -1286,7 +1290,7 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
             (std::vector<std::string>{"Name 100", "Size hidden", "Kind 80"}));
   EXPECT_EQ(shown,
             (std::vector<std::string>{"Name 100", "Size 60", "Kind 80"}));
-  EXPECT_EQ(withoutFlag, 0);
+  EXPECT_EQ(without_flag, 0);
 }
 
 TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
@@ -1310,29 +1314,29 @@ TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
   ListFixture first;
   auto kind =
       std::make_unique<widgets::StringColumn>("Kind", 80.0f, 20.0f, 400.0f);
-  widgets::Column* firstKind = kind.get();
-  first.List().add_column(std::move(kind), 2);
-  first.List().move_column(firstKind, 0);
-  firstKind->set_width(50);
-  first.List().set_column_visible(first.Size(), false);
-  first.List().set_sort_column(first.Name(), false, false);
+  widgets::Column* first_kind = kind.get();
+  first.list().add_column(std::move(kind), 2);
+  first.list().move_column(first_kind, 0);
+  first_kind->set_width(50);
+  first.list().set_column_visible(first.size(), false);
+  first.list().set_sort_column(first.name(), false, false);
   Message state;
 
   ListFixture second;
-  widgets::ColumnListView& list = second.List();
+  widgets::ColumnListView& list = second.list();
   list.add_column(
       std::make_unique<widgets::StringColumn>("Kind", 80.0f, 20.0f, 400.0f), 2);
   list.add_column(
       std::make_unique<widgets::StringColumn>("Other", 70.0f, 20.0f, 400.0f),
       7);
   list.set_sort_column(list.column_at(2), false, true);
-  ASSERT_TRUE(list.add_row(MakeRow({"a", "1", "z"})));
-  ASSERT_TRUE(list.add_row(MakeRow({"b", "22", "y"})));
+  ASSERT_TRUE(list.add_row(make_row({"a", "1", "z"})));
+  ASSERT_TRUE(list.add_row(make_row({"b", "22", "y"})));
   ASSERT_TRUE(
-      list.add_row(MakeRow({"abcdef", "333", "xxxxxx"}), list.row_at(0)));
+      list.add_row(make_row({"abcdef", "333", "xxxxxx"}), list.row_at(0)));
 
   // When
-  first.List().save_state(&state);
+  first.list().save_state(&state);
   list.load_state(state);
   std::vector<std::string> columns;
   for (std::int32_t i = 0; i < list.count_columns(); i++) {
@@ -1346,14 +1350,14 @@ TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
   }
   const std::vector<std::string> rows = names(list);
   const bool ascending = list.is_sort_ascending(list.sort_column_at(0));
-  list.set_column_visible(second.Size(), true);
+  list.set_column_visible(second.size(), true);
   list.resize_all_columns_to_preferred();
 
   // Then
   EXPECT_EQ(columns, (std::vector<std::string>{"Kind 50", "Name 100",
                                                "Size hidden", "Other 70"}));
   EXPECT_EQ(list.count_sort_columns(), 1);
-  EXPECT_EQ(list.sort_column_at(0), second.Name());
+  EXPECT_EQ(list.sort_column_at(0), second.name());
   EXPECT_FALSE(ascending);
   EXPECT_EQ(rows, (std::vector<std::string>{"b", "a"}));
   EXPECT_EQ(list.column_at(0)->width(), 6 * 7 + 16 + 15);
@@ -1364,11 +1368,11 @@ TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
 
 // A column list that records each call of draw_row_background() as "name
 // shown_index top bottom selected focused" into #calls; it fills the rows
-// that are not selected and have an odd shown index with #kStripe and
+// that are not selected and have an odd shown index with #stripe and
 // leaves the others to ColumnListView.
 class StripedList : public widgets::ColumnListView {
  public:
-  static constexpr gfx::Color kStripe{0, 1, 0, 1};
+  static constexpr gfx::Color stripe{0, 1, 0, 1};
 
   StripedList()
       : widgets::ColumnListView(gfx::Rect{0, 0, 300, 200}, "list",
@@ -1378,13 +1382,13 @@ class StripedList : public widgets::ColumnListView {
                            gfx::Rect frame, widgets::Row* row,
                            std::int32_t shown_index,
                            look::ControlStateFlags state) override {
-    calls.push_back(std::format("{} {} {} {} {} {}", NameOf(row), shown_index,
+    calls.push_back(std::format("{} {} {} {} {} {}", name_of(row), shown_index,
                                 frame.y0, frame.y1,
                                 state.has(look::ControlState::activated),
                                 state.has(look::ControlState::focused)));
     frames.push_back(frame);
     if (shown_index % 2 == 1 && !state.has(look::ControlState::activated)) {
-      context.canvas.fill_rect(frame, gfx::Paint{.color = kStripe});
+      context.canvas.fill_rect(frame, gfx::Paint{.color = stripe});
       return;
     }
     widgets::ColumnListView::draw_row_background(view, context, frame, row,
@@ -1396,7 +1400,7 @@ class StripedList : public widgets::ColumnListView {
 };
 
 // The rows of \a list recorded anew, as a dump.
-std::string RecordedRows(widgets::ColumnListView& list) {
+std::string recorded_rows(widgets::ColumnListView& list) {
   const test::FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
@@ -1406,7 +1410,7 @@ std::string RecordedRows(widgets::ColumnListView& list) {
 }
 
 // How often the dump \a dump fills \a rect with \a color.
-int Fills(const std::string& dump, const gfx::Rect& rect,
+int fills(const std::string& dump, const gfx::Rect& rect,
           const gfx::Color& color) {
   const std::string needle = std::format(
       "FillRect rect=[{} {} {} {}] color=({} {} {} {})", rect.x0, rect.y0,
@@ -1442,16 +1446,16 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   list->add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
       0);
-  auto a = MakeRow({"a"});
-  widgets::Row* aRow = a.get();
+  auto a = make_row({"a"});
+  widgets::Row* a_row = a.get();
   ASSERT_TRUE(list->add_row(std::move(a)));
-  ASSERT_TRUE(list->add_row(MakeRow({"a1"}), aRow));
-  list->expand_or_collapse(aRow, true);
-  auto b = MakeRow({"b"});
-  widgets::Row* bRow = b.get();
+  ASSERT_TRUE(list->add_row(make_row({"a1"}), a_row));
+  list->expand_or_collapse(a_row, true);
+  auto b = make_row({"b"});
+  widgets::Row* b_row = b.get();
   ASSERT_TRUE(list->add_row(std::move(b)));
-  ASSERT_TRUE(list->add_row(MakeRow({"c"})));
-  list->add_to_selection(bRow);
+  ASSERT_TRUE(list->add_row(make_row({"c"})));
+  list->add_to_selection(b_row);
   const gfx::Color red{1, 0, 0, 1};
   list->set_color(widgets::ColumnListViewColor::selection, red);
   Message activated(msg_window_activated);
@@ -1460,7 +1464,7 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   list->make_focus(true);
 
   // When
-  const std::string dump = RecordedRows(*list);
+  const std::string dump = recorded_rows(*list);
 
   // Then
   const gfx::Rect bounds = list->scroll_view()->bounds();
@@ -1469,11 +1473,11 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
                              "b 2 34 51 true true", "c 3 51 68 false true"}));
   ASSERT_EQ(list->frames.size(), 4u);
   EXPECT_EQ(list->frames[3], (gfx::Rect{bounds.x0, 51, bounds.x1, 68}));
-  EXPECT_EQ(Fills(dump, list->frames[1], StripedList::kStripe), 1) << dump;
-  EXPECT_EQ(Fills(dump, list->frames[3], StripedList::kStripe), 1) << dump;
-  EXPECT_EQ(Fills(dump, list->frames[2], red), 1) << dump;
-  EXPECT_EQ(Fills(dump, list->frames[0], StripedList::kStripe), 0) << dump;
-  EXPECT_EQ(Fills(dump, list->frames[2], StripedList::kStripe), 0) << dump;
+  EXPECT_EQ(fills(dump, list->frames[1], StripedList::stripe), 1) << dump;
+  EXPECT_EQ(fills(dump, list->frames[3], StripedList::stripe), 1) << dump;
+  EXPECT_EQ(fills(dump, list->frames[2], red), 1) << dump;
+  EXPECT_EQ(fills(dump, list->frames[0], StripedList::stripe), 0) << dump;
+  EXPECT_EQ(fills(dump, list->frames[2], StripedList::stripe), 0) << dump;
 
   text::TextSystem::set_default(nullptr);
 }
@@ -1500,34 +1504,34 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   list->add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
       0);
-  ASSERT_TRUE(list->add_row(MakeRow({"a"})));
-  auto b = MakeRow({"b"});
-  widgets::Row* bRow = b.get();
+  ASSERT_TRUE(list->add_row(make_row({"a"})));
+  auto b = make_row({"b"});
+  widgets::Row* b_row = b.get();
   ASSERT_TRUE(list->add_row(std::move(b)));
-  ASSERT_TRUE(list->add_row(MakeRow({"c"})));
-  list->add_to_selection(bRow);
+  ASSERT_TRUE(list->add_row(make_row({"c"})));
+  list->add_to_selection(b_row);
   const gfx::Color red{1, 0, 0, 1};
   const gfx::Color blue{0, 0, 1, 1};
   list->set_color(widgets::ColumnListViewColor::selection, red);
   list->set_color(widgets::ColumnListViewColor::non_focus_selection, blue);
   const gfx::Rect bounds = list->scroll_view()->bounds();
-  const gfx::Rect aRect{bounds.x0, 0, bounds.x1, kRow};
-  const gfx::Rect bRect{bounds.x0, kRow, bounds.x1, 2 * kRow};
+  const gfx::Rect a_rect{bounds.x0, 0, bounds.x1, row_height};
+  const gfx::Rect b_rect{bounds.x0, row_height, bounds.x1, 2 * row_height};
 
   // When
-  const std::string unfocused = RecordedRows(*list);
+  const std::string unfocused = recorded_rows(*list);
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   list->make_focus(true);
-  const std::string focused = RecordedRows(*list);
+  const std::string focused = recorded_rows(*list);
 
   // Then
-  EXPECT_EQ(Fills(unfocused, bRect, blue), 1) << unfocused;
-  EXPECT_EQ(Fills(unfocused, bRect, red), 0) << unfocused;
-  EXPECT_EQ(Fills(focused, bRect, red), 1) << focused;
-  EXPECT_EQ(Fills(focused, bRect, blue), 0) << focused;
-  EXPECT_EQ(Fills(focused, aRect, red) + Fills(focused, aRect, blue), 0)
+  EXPECT_EQ(fills(unfocused, b_rect, blue), 1) << unfocused;
+  EXPECT_EQ(fills(unfocused, b_rect, red), 0) << unfocused;
+  EXPECT_EQ(fills(focused, b_rect, red), 1) << focused;
+  EXPECT_EQ(fills(focused, b_rect, blue), 0) << focused;
+  EXPECT_EQ(fills(focused, a_rect, red) + fills(focused, a_rect, blue), 0)
       << focused;
 
   text::TextSystem::set_default(nullptr);

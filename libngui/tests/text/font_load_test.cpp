@@ -28,12 +28,12 @@ using ngui::test::FixedTextSystem;
 
 // tests/data/fonts/README.md: a Hebrew font none of the bundled ones is, and
 // a collection of two faces (0: Noto Sans CJK JP, 1: Noto Sans CJK KR).
-const std::string kHebrew =
+const std::string hebrew =
     std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansHebrew-Subset.ttf";
-const std::string kCollection =
+const std::string collection =
     std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
 
-std::vector<std::byte> ReadFile(const std::string& path) {
+std::vector<std::byte> read_file(const std::string& path) {
   std::ifstream file(path, std::ios::binary);
   std::vector<char> bytes((std::istreambuf_iterator<char>(file)),
                           std::istreambuf_iterator<char>());
@@ -43,12 +43,12 @@ std::vector<std::byte> ReadFile(const std::string& path) {
   return data;
 }
 
-bool HasFamily(std::string_view family) {
+bool has_family(std::string_view family) {
   const std::vector<std::string> families = text::Font::families();
   return std::ranges::find(families, family) != families.end();
 }
 
-bool HasFontFile(const text::TextSystem& text, gfx::FontId id) {
+bool has_font_file(const text::TextSystem& text, gfx::FontId id) {
   const std::vector<text::FontFile> files = text.fonts();
   return std::ranges::any_of(
       files, [id](const text::FontFile& file) { return file.id == id; });
@@ -75,23 +75,23 @@ TEST(FontLoadTest, AFontFileIsLoadedAndUnloaded) {
   font.set_size(20);
 
   // When
-  const auto loaded = font.load_font(kHebrew);
+  const auto loaded = font.load_font(hebrew);
   std::string family;
   std::string style;
   font.get_family_and_style(&family, &style);
   const text::Font other = font;
   const gfx::FontId id = font.spec().font;
-  const bool listed = HasFamily("Noto Sans Hebrew");
-  const bool fileListed = HasFontFile(*text, id);
+  const bool listed = has_family("Noto Sans Hebrew");
+  const bool file_listed = has_font_file(*text, id);
   const std::vector<bool> alef = font.get_has_glyphs("א", false);
   const auto unloaded = font.unload_font();
-  const bool listedAfter = HasFamily("Noto Sans Hebrew");
-  const bool fileListedAfter = HasFontFile(*text, id);
-  const gfx::FontId otherAfter = other.spec().font;
+  const bool listed_after = has_family("Noto Sans Hebrew");
+  const bool file_listed_after = has_font_file(*text, id);
+  const gfx::FontId other_after = other.spec().font;
   const auto again = font.unload_font();
   text::Font plain = text::Font::plain();
   plain.set_size(20);
-  const gfx::FontId plainId = text::Font::plain().spec().font;
+  const gfx::FontId plain_id = text::Font::plain().spec().font;
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -100,13 +100,13 @@ TEST(FontLoadTest, AFontFileIsLoadedAndUnloaded) {
   EXPECT_EQ(style, "Regular");
   EXPECT_EQ(font.size(), 20);
   EXPECT_TRUE(listed);
-  EXPECT_TRUE(fileListed);
+  EXPECT_TRUE(file_listed);
   EXPECT_EQ(alef, std::vector<bool>{true});
   ASSERT_TRUE(unloaded.has_value());
   EXPECT_TRUE(font == plain);
-  EXPECT_FALSE(listedAfter);
-  EXPECT_TRUE(fileListedAfter);
-  EXPECT_EQ(otherAfter, plainId);
+  EXPECT_FALSE(listed_after);
+  EXPECT_TRUE(file_listed_after);
+  EXPECT_EQ(other_after, plain_id);
   ASSERT_FALSE(again.has_value());
   EXPECT_EQ(again.error().code, ErrorCode::not_found);
 }
@@ -123,7 +123,7 @@ TEST(FontLoadTest, AFaceOfACollectionIsLoadedFromItsBytes) {
   // Given
   const auto text = std::move(*FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  std::vector<std::byte> data = ReadFile(kCollection);
+  std::vector<std::byte> data = read_file(collection);
   text::Font font;
 
   // When
@@ -168,22 +168,22 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
   text::Font font;
   font.set_size(15);
   text::Font loaded;
-  ASSERT_TRUE(loaded.load_font(kHebrew).has_value());
+  ASSERT_TRUE(loaded.load_font(hebrew).has_value());
   const std::vector<std::byte> garbage(256, std::byte{0x5a});
 
   // When
   const auto bundled = font.load_font(std::string(NGUI_BUNDLED_FONTS_DIR) +
                                       "/NotoSans-Regular.ttf");
-  const auto twice = font.load_font(kHebrew);
+  const auto twice = font.load_font(hebrew);
   const auto missing =
       font.load_font(std::string(NGUI_TEST_FONTS_DIR) + "/missing.ttf");
   const auto bytes = font.load_font(garbage);
-  const auto face = font.load_font(kCollection, 5);
+  const auto face = font.load_font(collection, 5);
   const auto unload = font.unload_font();
   const text::Font after = font;
   const FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  const auto unsupported = font.load_font(kHebrew);
+  const auto unsupported = font.load_font(hebrew);
   text::TextSystem::set_default(text.get());
   text::Font plain = text::Font::plain();
   plain.set_size(15);

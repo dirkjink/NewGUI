@@ -26,13 +26,13 @@ class RecordingIterator : public gfx::ShapeIterator {
   std::vector<std::string> calls;
 
   void iterate_move_to(gfx::Point point) override {
-    calls.push_back("M" + Text(point));
+    calls.push_back("M" + text(point));
   }
 
   void iterate_line_to(std::span<const gfx::Point> points) override {
     std::string call = "L";
     for (const gfx::Point& point : points) {
-      call += Text(point);
+      call += text(point);
     }
     calls.push_back(call);
   }
@@ -40,31 +40,31 @@ class RecordingIterator : public gfx::ShapeIterator {
   void iterate_bezier_to(std::span<const gfx::Point> points) override {
     std::string call = "C";
     for (const gfx::Point& point : points) {
-      call += Text(point);
+      call += text(point);
     }
     calls.push_back(call);
   }
 
   void iterate_close() override { calls.push_back("Z"); }
 
-  void iterate_arc_to(float rx, float ry, float angle, bool largeArc,
-                      bool counterClockWise, gfx::Point point) override {
+  void iterate_arc_to(float rx, float ry, float angle, bool large_arc,
+                      bool counter_clock_wise, gfx::Point point) override {
     calls.push_back("A" + std::to_string(static_cast<int>(rx)) + "," +
                     std::to_string(static_cast<int>(ry)) + "," +
                     std::to_string(static_cast<int>(angle)) +
-                    (largeArc ? ",large" : ",small") +
-                    (counterClockWise ? ",ccw" : ",cw") + Text(point));
+                    (large_arc ? ",large" : ",small") +
+                    (counter_clock_wise ? ",ccw" : ",cw") + text(point));
   }
 
  private:
-  static std::string Text(gfx::Point point) {
+  static std::string text(gfx::Point point) {
     return "(" + std::to_string(static_cast<int>(point.x)) + " " +
            std::to_string(static_cast<int>(point.y)) + ")";
   }
 };
 
 // The points of \a path flattened finely, all contours.
-std::vector<gfx::Point> Flattened(const gfx::Path& path) {
+std::vector<gfx::Point> flattened(const gfx::Path& path) {
   std::vector<gfx::Point> points;
   for (const gfx::Path::Polyline& line : path.flatten(0.01f)) {
     points.insert(points.end(), line.points.begin(), line.points.end());
@@ -126,9 +126,9 @@ TEST(ShapeTest, StepsAreGroupedAsInHaiku) {
   EXPECT_EQ(moved, shape);
   EXPECT_EQ(copy, gfx::Shape());
   EXPECT_NE(appended, shape);
-  RecordingIterator appendedCalls;
-  appendedCalls.iterate(appended);
-  EXPECT_EQ(appendedCalls.calls.size(), iterator.calls.size() + 1);
+  RecordingIterator appended_calls;
+  appended_calls.iterate(appended);
+  EXPECT_EQ(appended_calls.calls.size(), iterator.calls.size() + 1);
   shape.clear();
   EXPECT_EQ(shape, gfx::Shape());
   EXPECT_EQ(shape.current_position(), (gfx::Point{0, 0}));
@@ -192,8 +192,8 @@ TEST(ShapeTest, ArcsBecomeBezierCurves) {
     shape.arc_to(rx, ry, angle, large, ccw, to);
     return shape.to_path();
   };
-  const auto extremeY = [](const gfx::Path& path, bool lowest) {
-    const std::vector<gfx::Point> points = Flattened(path);
+  const auto extreme_y = [](const gfx::Path& path, bool lowest) {
+    const std::vector<gfx::Point> points = flattened(path);
     float y = points.front().y;
     for (const gfx::Point& point : points) {
       y = lowest ? std::min(y, point.y) : std::max(y, point.y);
@@ -206,7 +206,7 @@ TEST(ShapeTest, ArcsBecomeBezierCurves) {
   const gfx::Path counter = arc(10, 10, 0, false, true, {20, 0});
   const gfx::Path small = arc(20, 20, 0, false, true, {20, 0});
   const gfx::Path large = arc(20, 20, 0, true, true, {20, 0});
-  const gfx::Path tooSmall = arc(1, 1, 0, false, false, {20, 0});
+  const gfx::Path too_small = arc(1, 1, 0, false, false, {20, 0});
   const gfx::Path zero = arc(0, 5, 0, false, false, {20, 0});
   const gfx::Path same = arc(10, 10, 0, false, false, {0, 0});
   const gfx::Path turned =
@@ -218,25 +218,25 @@ TEST(ShapeTest, ArcsBecomeBezierCurves) {
   bounded.arc_to(500, 500, 0, false, false, {20, 0});
 
   // Then
-  EXPECT_NEAR(extremeY(clockwise, true), -10, 0.01f);
-  EXPECT_NEAR(extremeY(clockwise, false), 0, 0.01f);
-  EXPECT_NEAR(extremeY(counter, false), 10, 0.01f);
-  for (const gfx::Point& point : Flattened(clockwise)) {
+  EXPECT_NEAR(extreme_y(clockwise, true), -10, 0.01f);
+  EXPECT_NEAR(extreme_y(clockwise, false), 0, 0.01f);
+  EXPECT_NEAR(extreme_y(counter, false), 10, 0.01f);
+  for (const gfx::Point& point : flattened(clockwise)) {
     EXPECT_NEAR(std::hypot(point.x - 10, point.y), 10, 0.02f);
   }
-  EXPECT_NEAR(extremeY(small, false), 2.68f, 0.02f);
-  EXPECT_NEAR(extremeY(large, false), 37.32f, 0.02f);
-  EXPECT_NEAR(extremeY(tooSmall, true), -10, 0.01f);
+  EXPECT_NEAR(extreme_y(small, false), 2.68f, 0.02f);
+  EXPECT_NEAR(extreme_y(large, false), 37.32f, 0.02f);
+  EXPECT_NEAR(extreme_y(too_small, true), -10, 0.01f);
   EXPECT_EQ(
       std::vector<gfx::PathVerb>(zero.verbs().begin(), zero.verbs().end()),
       (std::vector<gfx::PathVerb>{gfx::PathVerb::move, gfx::PathVerb::line}));
   EXPECT_EQ(same.verbs().size(), 1u);
   float sideways = 0;
-  for (const gfx::Point& point : Flattened(turned)) {
+  for (const gfx::Point& point : flattened(turned)) {
     sideways = std::max(sideways, std::fabs(point.x));
   }
   EXPECT_NEAR(sideways, 5, 0.01f);
-  EXPECT_EQ(Flattened(turned).back(), (gfx::Point{0, 20}));
+  EXPECT_EQ(flattened(turned).back(), (gfx::Point{0, 20}));
   EXPECT_EQ(first.to_path().points().size(), 1u);
   EXPECT_EQ(first.to_path().points()[0], (gfx::Point{20, 0}));
   EXPECT_LT(bounded.bounds().height(), 10);

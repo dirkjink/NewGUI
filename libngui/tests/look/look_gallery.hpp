@@ -20,19 +20,19 @@ namespace ngui::test {
 // row of buttons (normal, default, pressed, disabled), check boxes and
 // radio buttons (off, on, partially on), a slider and a scroll bar, a menu
 // field, a text control and a group frame.
-inline gfx::DisplayListRef LookGallery(const look::ControlLook& look) {
-  const gfx::Color kPanel =
+inline gfx::DisplayListRef look_gallery(const look::ControlLook& look) {
+  const gfx::Color panel =
       look::Palette::get_default().get(look::ColorRole::panel_background);
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 240, 136});
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
-  canvas.fill_rect({0, 0, 240, 136}, {.color = kPanel});
+  canvas.fill_rect({0, 0, 240, 136}, {.color = panel});
 
   const auto button = [&](gfx::Rect rect, look::ControlStateFlags flags) {
-    look.draw_button_frame(context, rect, kPanel, kPanel, flags);
-    look.draw_button_background(context, rect, kPanel, flags);
+    look.draw_button_frame(context, rect, panel, panel, flags);
+    look.draw_button_background(context, rect, panel, flags);
   };
   button({8, 8, 58, 32}, {});
   button({64, 5, 120, 35}, look::ControlState::default_button);
@@ -46,55 +46,55 @@ inline gfx::DisplayListRef LookGallery(const look::ControlLook& look) {
   float x = 8;
   for (const look::ControlStateFlags flags : marks) {
     gfx::Rect box{x, 42, x + 14, 56};
-    look.draw_check_box(context, box, kPanel, flags);
+    look.draw_check_box(context, box, panel, flags);
     gfx::Rect radio{x + 20, 42, x + 34, 56};
-    look.draw_radio_button(context, radio, kPanel, flags);
+    look.draw_radio_button(context, radio, panel, flags);
     x += 44;
   }
   gfx::Rect focused{140, 42, 154, 56};
   look.draw_check_box(
-      context, focused, kPanel,
+      context, focused, panel,
       look::ControlState::activated | look::ControlState::focused);
 
   gfx::Rect bar{8, 70, 120, 76};
   look.draw_slider_bar(
-      context, bar, kPanel,
+      context, bar, panel,
       look::Palette::get_default().get(look::ColorRole::control_highlight),
-      look.slider_bar_color(look::Palette::get_default(), kPanel), 0.4f, {},
+      look.slider_bar_color(look::Palette::get_default(), panel), 0.4f, {},
       layout::Orientation::horizontal);
   gfx::Rect thumb{48, 64, 64, 82};
-  look.draw_slider_thumb(context, thumb, kPanel, {},
+  look.draw_slider_thumb(context, thumb, panel, {},
                          layout::Orientation::horizontal);
 
   gfx::Rect scroll{130, 66, 232, 80};
-  gfx::Rect scrollBorder = scroll;
-  look.draw_scroll_bar_border(context, scrollBorder, kPanel, {},
+  gfx::Rect scroll_border = scroll;
+  look.draw_scroll_bar_border(context, scroll_border, panel, {},
                               layout::Orientation::horizontal);
   gfx::Rect track{144, 67, 218, 79};
-  look.draw_scroll_bar_background(context, track, kPanel, {},
+  look.draw_scroll_bar_background(context, track, panel, {},
                                   layout::Orientation::horizontal);
   gfx::Rect knob{160, 67, 190, 79};
-  look.draw_scroll_bar_thumb(context, knob, kPanel, {},
+  look.draw_scroll_bar_thumb(context, knob, panel, {},
                              layout::Orientation::horizontal,
                              look::KnobStyle::lines);
   look.draw_scroll_bar_button(
-      context, {131, 67, 144, 79}, kPanel,
+      context, {131, 67, 144, 79}, panel,
       look::Palette::get_default().get(look::ColorRole::control_text), {},
       look::ArrowDirection::left, layout::Orientation::horizontal, false);
   look.draw_scroll_bar_button(
-      context, {218, 67, 231, 79}, kPanel,
+      context, {218, 67, 231, 79}, panel,
       look::Palette::get_default().get(look::ColorRole::control_text), {},
       look::ArrowDirection::right, layout::Orientation::horizontal, false);
 
-  gfx::Rect menuField{8, 92, 110, 114};
-  look.draw_menu_field_frame(context, menuField, kPanel, kPanel);
-  look.draw_menu_field_background(context, menuField, kPanel, true);
+  gfx::Rect menu_field{8, 92, 110, 114};
+  look.draw_menu_field_frame(context, menu_field, panel, panel);
+  look.draw_menu_field_background(context, menu_field, panel, true);
 
-  gfx::Rect textControl{118, 92, 232, 114};
-  look.draw_text_control_border(context, textControl, kPanel);
+  gfx::Rect text_control{118, 92, 232, 114};
+  look.draw_text_control_border(context, text_control, panel);
 
   gfx::Rect group{4, 120, 236, 132};
-  look.draw_group_frame(context, group, kPanel);
+  look.draw_group_frame(context, group, panel);
   return canvas.finish();
 }
 

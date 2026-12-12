@@ -13,7 +13,7 @@ namespace {
 using namespace ngui::test;
 
 // 10 × 10 white with \a count pixels of the first row changed by \a delta.
-Image WithChanges(int count, int delta) {
+Image with_changes(int count, int delta) {
   Image image(10, 10, {255, 255, 255, 255});
   for (int x = 0; x < count; x++) {
     const auto value = static_cast<std::uint8_t>(255 - delta);
@@ -34,37 +34,37 @@ TEST(ImageCompareTest, TolerancesAreThoseOfTheSpecification) {
   // 21.2; an off-by-one in a limit would let a wrong rendering pass.
   //
   // Given
-  const Image reference = WithChanges(0, 0);
+  const Image reference = with_changes(0, 0);
 
   // When / Then
   EXPECT_TRUE(compare_images(reference, reference, Tolerance::exact()).passed);
   EXPECT_FALSE(
-      compare_images(reference, WithChanges(1, 1), Tolerance::exact()).passed);
+      compare_images(reference, with_changes(1, 1), Tolerance::exact()).passed);
 
   EXPECT_TRUE(
-      compare_images(reference, WithChanges(1, 32), Tolerance::anti_aliased())
+      compare_images(reference, with_changes(1, 32), Tolerance::anti_aliased())
           .passed);
   EXPECT_FALSE(
-      compare_images(reference, WithChanges(1, 33), Tolerance::anti_aliased())
+      compare_images(reference, with_changes(1, 33), Tolerance::anti_aliased())
           .passed);
   EXPECT_FALSE(
-      compare_images(reference, WithChanges(2, 1), Tolerance::anti_aliased())
-          .passed);
-
-  EXPECT_TRUE(
-      compare_images(reference, WithChanges(10, 3), Tolerance::gradient())
-          .passed);
-  EXPECT_FALSE(
-      compare_images(reference, WithChanges(1, 4), Tolerance::gradient())
+      compare_images(reference, with_changes(2, 1), Tolerance::anti_aliased())
           .passed);
 
   EXPECT_TRUE(
-      compare_images(reference, WithChanges(3, 255), Tolerance::text()).passed);
+      compare_images(reference, with_changes(10, 3), Tolerance::gradient())
+          .passed);
   EXPECT_FALSE(
-      compare_images(reference, WithChanges(4, 1), Tolerance::text()).passed);
+      compare_images(reference, with_changes(1, 4), Tolerance::gradient())
+          .passed);
+
+  EXPECT_TRUE(compare_images(reference, with_changes(3, 255), Tolerance::text())
+                  .passed);
+  EXPECT_FALSE(
+      compare_images(reference, with_changes(4, 1), Tolerance::text()).passed);
 
   const ImageComparison comparison =
-      compare_images(reference, WithChanges(2, 33), Tolerance::anti_aliased());
+      compare_images(reference, with_changes(2, 33), Tolerance::anti_aliased());
   EXPECT_EQ(comparison.pixel_count, 100);
   EXPECT_EQ(comparison.differing_pixels, 2);
   EXPECT_EQ(comparison.max_channel_difference, 33);

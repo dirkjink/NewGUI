@@ -48,18 +48,18 @@ class PbufferContext {
  public:
   PbufferContext(int width, int height) {
     // Mesa's surfaceless platform needs no display server
-    const auto platformDisplay =
+    const auto platform_display =
         reinterpret_cast<PFNEGLGETPLATFORMDISPLAYEXTPROC>(
             eglGetProcAddress("eglGetPlatformDisplayEXT"));
-    if (platformDisplay != nullptr) {
-      fDisplay = platformDisplay(EGL_PLATFORM_SURFACELESS_MESA,
-                                 EGL_DEFAULT_DISPLAY, nullptr);
+    if (platform_display != nullptr) {
+      display_ = platform_display(EGL_PLATFORM_SURFACELESS_MESA,
+                                  EGL_DEFAULT_DISPLAY, nullptr);
     }
-    if (fDisplay == EGL_NO_DISPLAY) {
-      fDisplay = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if (display_ == EGL_NO_DISPLAY) {
+      display_ = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     }
-    if (fDisplay == EGL_NO_DISPLAY ||
-        eglInitialize(fDisplay, nullptr, nullptr) != EGL_TRUE ||
+    if (display_ == EGL_NO_DISPLAY ||
+        eglInitialize(display_, nullptr, nullptr) != EGL_TRUE ||
         eglBindAPI(EGL_OPENGL_API) != EGL_TRUE) {
       return;
     }
@@ -80,35 +80,35 @@ class PbufferContext {
                                  EGL_NONE};
     EGLConfig config = nullptr;
     EGLint count = 0;
-    if (eglChooseConfig(fDisplay, attributes, &config, 1, &count) != EGL_TRUE ||
+    if (eglChooseConfig(display_, attributes, &config, 1, &count) != EGL_TRUE ||
         count < 1) {
       return;
     }
     const EGLint size[] = {EGL_WIDTH, width, EGL_HEIGHT, height, EGL_NONE};
-    surface_ = eglCreatePbufferSurface(fDisplay, config, size);
-    fContext = eglCreateContext(fDisplay, config, EGL_NO_CONTEXT, nullptr);
-    valid_ = surface_ != EGL_NO_SURFACE && fContext != EGL_NO_CONTEXT &&
-             eglMakeCurrent(fDisplay, surface_, surface_, fContext) == EGL_TRUE;
+    surface_ = eglCreatePbufferSurface(display_, config, size);
+    context_ = eglCreateContext(display_, config, EGL_NO_CONTEXT, nullptr);
+    valid_ = surface_ != EGL_NO_SURFACE && context_ != EGL_NO_CONTEXT &&
+             eglMakeCurrent(display_, surface_, surface_, context_) == EGL_TRUE;
   }
 
   ~PbufferContext() {
-    if (fDisplay == EGL_NO_DISPLAY) {
+    if (display_ == EGL_NO_DISPLAY) {
       return;
     }
-    eglMakeCurrent(fDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    if (fContext != EGL_NO_CONTEXT) {
-      eglDestroyContext(fDisplay, fContext);
+    eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    if (context_ != EGL_NO_CONTEXT) {
+      eglDestroyContext(display_, context_);
     }
     if (surface_ != EGL_NO_SURFACE) {
-      eglDestroySurface(fDisplay, surface_);
+      eglDestroySurface(display_, surface_);
     }
-    eglTerminate(fDisplay);
+    eglTerminate(display_);
   }
 
   PbufferContext(const PbufferContext&) = delete;
   PbufferContext& operator=(const PbufferContext&) = delete;
 
-  bool Valid() const { return valid_; }
+  bool valid() const { return valid_; }
 
   // The window a backend sees: no native handles, the pbuffer's size and
   // eglGetProcAddress() for the functions of OpenGL.
@@ -125,79 +125,79 @@ class PbufferContext {
   }
 
  private:
-  EGLDisplay fDisplay = EGL_NO_DISPLAY;
+  EGLDisplay display_ = EGL_NO_DISPLAY;
   EGLSurface surface_ = EGL_NO_SURFACE;
-  EGLContext fContext = EGL_NO_CONTEXT;
+  EGLContext context_ = EGL_NO_CONTEXT;
   bool valid_ = false;
 };
 
 // What the default framebuffer of the current OpenGL context holds, read
 // with glReadPixels() past Skia, top row first: what a window would show.
-Image ReadFramebuffer(int width, int height) {
+Image read_framebuffer(int width, int height) {
   using ReadPixels = void (*)(int, int, int, int, unsigned, unsigned, void*);
   using Finish = void (*)();
   using BindFramebuffer = void (*)(unsigned, unsigned);
   using BindBuffer = void (*)(unsigned, unsigned);
   using PixelStore = void (*)(unsigned, int);
-  constexpr unsigned kRgba = 0x1908;             // GL_RGBA
-  constexpr unsigned kUnsignedByte = 0x1401;     // GL_UNSIGNED_BYTE
-  constexpr unsigned kFramebuffer = 0x8D40;      // GL_FRAMEBUFFER
-  constexpr unsigned kPixelPackBuffer = 0x88EB;  // GL_PIXEL_PACK_BUFFER
-  constexpr unsigned kPackRowLength = 0x0D02;    // GL_PACK_ROW_LENGTH
-  constexpr unsigned kPackAlignment = 0x0D05;    // GL_PACK_ALIGNMENT
+  constexpr unsigned rgba = 0x1908;               // GL_RGBA
+  constexpr unsigned unsigned_byte = 0x1401;      // GL_UNSIGNED_BYTE
+  constexpr unsigned framebuffer = 0x8D40;        // GL_FRAMEBUFFER
+  constexpr unsigned pixel_pack_buffer = 0x88EB;  // GL_PIXEL_PACK_BUFFER
+  constexpr unsigned pack_row_length = 0x0D02;    // GL_PACK_ROW_LENGTH
+  constexpr unsigned pack_alignment = 0x0D05;     // GL_PACK_ALIGNMENT
   const auto read =
       reinterpret_cast<ReadPixels>(eglGetProcAddress("glReadPixels"));
   const auto finish = reinterpret_cast<Finish>(eglGetProcAddress("glFinish"));
-  const auto bindFramebuffer =
+  const auto bind_framebuffer =
       reinterpret_cast<BindFramebuffer>(eglGetProcAddress("glBindFramebuffer"));
-  const auto bindBuffer =
+  const auto bind_buffer =
       reinterpret_cast<BindBuffer>(eglGetProcAddress("glBindBuffer"));
-  const auto pixelStore =
+  const auto pixel_store =
       reinterpret_cast<PixelStore>(eglGetProcAddress("glPixelStorei"));
-  if (read == nullptr || finish == nullptr || bindFramebuffer == nullptr ||
-      bindBuffer == nullptr || pixelStore == nullptr) {
+  if (read == nullptr || finish == nullptr || bind_framebuffer == nullptr ||
+      bind_buffer == nullptr || pixel_store == nullptr) {
     return {};
   }
   // the state Skia may have left
-  bindFramebuffer(kFramebuffer, 0);
-  bindBuffer(kPixelPackBuffer, 0);
-  pixelStore(kPackRowLength, 0);
-  pixelStore(kPackAlignment, 4);
+  bind_framebuffer(framebuffer, 0);
+  bind_buffer(pixel_pack_buffer, 0);
+  pixel_store(pack_row_length, 0);
+  pixel_store(pack_alignment, 4);
   finish();
   const auto stride = static_cast<std::size_t>(width) * 4;
-  std::vector<std::byte> bottomUp(stride * static_cast<std::size_t>(height));
-  read(0, 0, width, height, kRgba, kUnsignedByte, bottomUp.data());
-  std::vector<std::byte> topDown(bottomUp.size());
+  std::vector<std::byte> bottom_up(stride * static_cast<std::size_t>(height));
+  read(0, 0, width, height, rgba, unsigned_byte, bottom_up.data());
+  std::vector<std::byte> top_down(bottom_up.size());
   for (int y = 0; y < height; y++) {
-    std::copy_n(bottomUp.begin() +
+    std::copy_n(bottom_up.begin() +
                     static_cast<std::ptrdiff_t>(stride) * (height - 1 - y),
                 stride,
-                topDown.begin() + static_cast<std::ptrdiff_t>(stride) * y);
+                top_down.begin() + static_cast<std::ptrdiff_t>(stride) * y);
   }
   return Image::from_cpu_pixels({width, height, stride,
                                  gfx::extension::PixelFormat::rgba8_premul,
-                                 topDown});
+                                 top_down});
 }
 
 // \a list rendered by \a backend into its GPU surface \a surface: the
-// framebuffer as a window would show it; with \a readBack what the surface
+// framebuffer as a window would show it; with \a read_back what the surface
 // reads back.
-Image RenderOnGpu(SkiaBackend& backend, gfx::extension::Surface& surface,
-                  const DisplayList& list, Image* readBack = nullptr) {
+Image render_on_gpu(SkiaBackend& backend, gfx::extension::Surface& surface,
+                    const DisplayList& list, Image* read_back = nullptr) {
   backend.begin_frame(surface, {1, 1, 1, 1});
   backend.render(list, {-list.bounds().x0, -list.bounds().y0});
   backend.end_frame(surface);
-  if (readBack != nullptr) {
+  if (read_back != nullptr) {
     const std::optional<gfx::extension::CpuPixels> pixels = surface.pixels();
-    *readBack = pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
+    *read_back = pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
   }
   const Size device = surface.device_size();
-  return ReadFramebuffer(static_cast<int>(device.w),
-                         static_cast<int>(device.h));
+  return read_framebuffer(static_cast<int>(device.w),
+                          static_cast<int>(device.h));
 }
 
 TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
-  // What is tested: The gallery of controls (test::LookGallery(), 240 ×
+  // What is tested: The gallery of controls (test::look_gallery(), 240 ×
   // 136) in the BeOS, Haiku and flat looks, rendered by Skia on a GPU
   // surface over an OpenGL context of EGL (Mesa's llvmpipe in the CI) at
   // scale 1 and 2, its framebuffer read with glReadPixels() and through
@@ -218,7 +218,7 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
     const int width = static_cast<int>(240 * scale);
     const int height = static_cast<int>(136 * scale);
     const PbufferContext context(width, height);
-    if (!context.Valid()) {
+    if (!context.valid()) {
       GTEST_SKIP() << "no OpenGL context of EGL";
     }
     SkiaBackend backend;
@@ -235,14 +235,14 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
     for (const auto& look : {look::create_be_look(), look::create_haiku_look(),
                              look::create_flat_look()}) {
       // When
-      const DisplayListRef list = LookGallery(*look);
-      Image readBack;
-      const Image gpu = RenderOnGpu(backend, *surface, *list, &readBack);
+      const DisplayListRef list = look_gallery(*look);
+      Image read_back;
+      const Image gpu = render_on_gpu(backend, *surface, *list, &read_back);
       const auto reference = render_to_image(cpu, *list, scale);
 
       // Then
       ASSERT_TRUE(reference.has_value()) << reference.error().message;
-      EXPECT_TRUE(compare_images(gpu, readBack, Tolerance::exact()).passed)
+      EXPECT_TRUE(compare_images(gpu, read_back, Tolerance::exact()).passed)
           << look->info().id << " at scale " << scale;
       const RasterizerComparison alike = compare_rasterizers(*reference, gpu);
       EXPECT_TRUE(alike.passed) << look->info().id << " at scale " << scale
@@ -296,7 +296,7 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
     const int width = static_cast<int>(240 * scale);
     const int height = static_cast<int>(100 * scale);
     const PbufferContext context(width, height);
-    if (!context.Valid()) {
+    if (!context.valid()) {
       GTEST_SKIP() << "no OpenGL context of EGL";
     }
     SkiaBackend backend;
@@ -315,7 +315,7 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
     ASSERT_NE(surface, nullptr);
 
     // When
-    const Image gpu = RenderOnGpu(backend, *surface, *list);
+    const Image gpu = render_on_gpu(backend, *surface, *list);
     const auto reference = render_to_image(cpu, *list, scale);
 
     // Then
@@ -339,7 +339,7 @@ TEST(SkiaGpuTest, TheGpuBlendsInLinearLightToo) {
   //
   // Given
   const PbufferContext context(8, 8);
-  if (!context.Valid()) {
+  if (!context.valid()) {
     GTEST_SKIP() << "no OpenGL context of EGL";
   }
   SkiaBackend backend;
@@ -355,17 +355,17 @@ TEST(SkiaGpuTest, TheGpuBlendsInLinearLightToo) {
 
   // When
   backend.set_blending(gfx::extension::Blending::linear);
-  Image linearBack;
-  const Image linear = RenderOnGpu(backend, *surface, *list, &linearBack);
+  Image linear_back;
+  const Image linear = render_on_gpu(backend, *surface, *list, &linear_back);
   backend.set_blending(gfx::extension::Blending::encoded);
-  Image encodedBack;
-  const Image encoded = RenderOnGpu(backend, *surface, *list, &encodedBack);
+  Image encoded_back;
+  const Image encoded = render_on_gpu(backend, *surface, *list, &encoded_back);
 
   // Then
   EXPECT_NEAR(linear.at(4, 4).r, 188, 2);
-  EXPECT_NEAR(linearBack.at(4, 4).r, 188, 2);
+  EXPECT_NEAR(linear_back.at(4, 4).r, 188, 2);
   EXPECT_NEAR(encoded.at(4, 4).r, 128, 2);
-  EXPECT_NEAR(encodedBack.at(4, 4).r, 128, 2);
+  EXPECT_NEAR(encoded_back.at(4, 4).r, 128, 2);
   EXPECT_EQ(surface->kind(), gfx::extension::SurfaceKind::gpu);
 }
 

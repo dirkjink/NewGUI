@@ -30,23 +30,23 @@ using ngui::test::FixedTextSystem;
 class Drawing {
  public:
   Drawing()
-      : fCanvas({0, 0, 100, 40}),
-        fContext{fCanvas, caps_, look::Palette::get_default(), fText, 1} {}
+      : canvas_({0, 0, 100, 40}),
+        context_{canvas_, caps_, look::Palette::get_default(), text_, 1} {}
 
-  look::DrawContext& Context() { return fContext; }
+  look::DrawContext& context() { return context_; }
 
-  gfx::DisplayListRef Finish() { return fCanvas.finish(); }
+  gfx::DisplayListRef finish() { return canvas_.finish(); }
 
-  std::string Dump() { return gfx::dump_text(*fCanvas.finish()); }
+  std::string dump() { return gfx::dump_text(*canvas_.finish()); }
 
  private:
-  gfx::Canvas fCanvas;
+  gfx::Canvas canvas_;
   const gfx::extension::Caps caps_;
-  const FixedTextSystem fText;
-  look::DrawContext fContext;
+  const FixedTextSystem text_;
+  look::DrawContext context_;
 };
 
-const gfx::Color kPanel =
+const gfx::Color panel =
     look::Palette::get_default().get(look::ColorRole::panel_background);
 
 TEST(BeLookTest, InfoAndMetricsAreHaikus) {
@@ -128,11 +128,11 @@ TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
   gfx::Rect rect{0, 0, 100, 24};
 
   // When
-  look->draw_button_frame(drawing.Context(), rect, kPanel, kPanel);
+  look->draw_button_frame(drawing.context(), rect, panel, panel);
 
   // Then
   EXPECT_EQ(rect, (gfx::Rect{5, 4, 95, 20}));
-  EXPECT_LIST_SNAPSHOT(*drawing.Finish(), "ButtonFrame", {.look = "be"});
+  EXPECT_LIST_SNAPSHOT(*drawing.finish(), "ButtonFrame", {.look = "be"});
 }
 
 TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {
@@ -150,19 +150,19 @@ TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {
   const auto look = look::create_be_look();
   Drawing released;
   Drawing pressed;
-  gfx::Rect releasedRect{5, 4, 95, 20};
-  gfx::Rect pressedRect = releasedRect;
+  gfx::Rect released_rect{5, 4, 95, 20};
+  gfx::Rect pressed_rect = released_rect;
 
   // When
-  look->draw_button_background(released.Context(), releasedRect, kPanel);
-  look->draw_button_background(pressed.Context(), pressedRect, kPanel,
+  look->draw_button_background(released.context(), released_rect, panel);
+  look->draw_button_background(pressed.context(), pressed_rect, panel,
                                look::ControlState::activated);
 
   // Then
   const std::string fill =
       "FillRect rect=[5 4 95 20] color=(0.906 0.906 0.906 1)";
-  EXPECT_NE(released.Dump().find(fill), std::string::npos);
-  const std::string dump = pressed.Dump();
+  EXPECT_NE(released.dump().find(fill), std::string::npos);
+  const std::string dump = pressed.dump();
   EXPECT_NE(dump.find(fill), std::string::npos) << dump;
   EXPECT_NE(
       dump.find("FillRect rect=[2 1 98 23] color=(0.596 0.596 0.596 0.502)"),
@@ -190,26 +190,26 @@ TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
   const gfx::Rect rect{5, 4, 95, 20};
 
   // When
-  look->draw_label(enabled.Context(), "OK", rect, kPanel, {});
-  look->draw_label(disabled.Context(), "OK", rect, kPanel,
+  look->draw_label(enabled.context(), "OK", rect, panel, {});
+  look->draw_label(disabled.context(), "OK", rect, panel,
                    look::ControlState::disabled);
-  look->draw_label(focused.Context(), "OK", rect, kPanel,
+  look->draw_label(focused.context(), "OK", rect, panel,
                    look::ControlState::focused);
 
   // Then
-  const std::string enabledDump = enabled.Dump();
-  EXPECT_NE(enabledDump.find(
+  const std::string enabled_dump = enabled.dump();
+  EXPECT_NE(enabled_dump.find(
                 "DrawGlyphRun font=1 size=12 origin=(5 15) color=(0 0 0 1)"),
             std::string::npos)
-      << enabledDump;
-  const std::string disabledDump = disabled.Dump();
-  EXPECT_NE(disabledDump.find("origin=(5 15) color=(0.612 0.612 0.612 1)"),
+      << enabled_dump;
+  const std::string disabled_dump = disabled.dump();
+  EXPECT_NE(disabled_dump.find("origin=(5 15) color=(0.612 0.612 0.612 1)"),
             std::string::npos)
-      << disabledDump;
+      << disabled_dump;
   const gfx::Color navigation =
       look::Palette::get_default().get(look::ColorRole::keyboard_navigation);
   bool underlined = false;
-  const gfx::DisplayListRef list = focused.Finish();
+  const gfx::DisplayListRef list = focused.finish();
   for (const gfx::Op op : list->ops()) {
     if (op.code() != gfx::OpCode::draw_lines) {
       continue;
@@ -242,8 +242,8 @@ TEST(BeLookTest, EveryMethodDraws) {
       // When
       Drawing drawing;
       gfx::Rect rect{0, 0, 100, 40};
-      call.draw(drawing.Context(), rect, state);
-      const gfx::DisplayListRef list = drawing.Finish();
+      call.draw(drawing.context(), rect, state);
+      const gfx::DisplayListRef list = drawing.finish();
 
       // Then
       EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.raw();
@@ -271,13 +271,13 @@ TEST(BeLookTest, SliderBarColorDarkensThePanel) {
 
   // When / Then
   const gfx::Color expected = gfx::Color::from_rgba8(184, 184, 184, 255);
-  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
+  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), panel),
             expected);
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), {1, 0, 0, 1}),
             expected);
-  const gfx::Color expectedDarker = gfx::Color::from_rgba8(170, 170, 170, 255);
-  EXPECT_EQ(look->slider_bar_color(darker, kPanel), expectedDarker);
-  EXPECT_EQ(look->slider_bar_color(darker, {1, 0, 0, 1}), expectedDarker);
+  const gfx::Color expected_darker = gfx::Color::from_rgba8(170, 170, 170, 255);
+  EXPECT_EQ(look->slider_bar_color(darker, panel), expected_darker);
+  EXPECT_EQ(look->slider_bar_color(darker, {1, 0, 0, 1}), expected_darker);
 }
 
 TEST(BeLookTest, ScrollBarsGrowWithTheFont) {
@@ -291,12 +291,12 @@ TEST(BeLookTest, ScrollBarsGrowWithTheFont) {
   // Given
   class SizedText : public FixedTextSystem {
    public:
-    explicit SizedText(float size) : fSize(size) {}
+    explicit SizedText(float size) : size_(size) {}
 
-    float font_size(text::FontRole) const override { return fSize; }
+    float font_size(text::FontRole) const override { return size_; }
 
    private:
-    float fSize;
+    float size_;
   };
   const auto look = look::create_be_look();
 

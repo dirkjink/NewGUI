@@ -29,8 +29,8 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kDecline = four_char_code("DECL");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_decline = four_char_code("DECL");
 
 // A view that records the context menu requests and keys it gets; it
 // answers requests with \a answer.
@@ -40,55 +40,55 @@ class AskedView : public View {
             std::vector<std::string>& log)
       : View(frame, name, follow_left_top,
              ViewFlag::will_draw | ViewFlag::navigable),
-        fAnswer(answer),
-        fLog(log) {}
+        answer_(answer),
+        log_(log) {}
 
   bool context_menu_requested(gfx::Point where) override {
-    fLog.push_back(std::string(name()) + " asked at " +
+    log_.push_back(std::string(name()) + " asked at " +
                    std::to_string(std::lround(where.x)) + "," +
                    std::to_string(std::lround(where.y)));
-    return fAnswer;
+    return answer_;
   }
 
   void key_down(std::string_view bytes) override {
-    fLog.push_back(std::string(name()) + " key " +
+    log_.push_back(std::string(name()) + " key " +
                    std::to_string(bytes.size()));
   }
 
-  void SetAnswer(bool answer) { fAnswer = answer; }
+  void set_answer(bool answer) { answer_ = answer; }
 
  private:
-  bool fAnswer;
-  std::vector<std::string>& fLog;
+  bool answer_;
+  std::vector<std::string>& log_;
 };
 
 // A window with a view "parent" (200 × 100 at 10, 10) that shows context
 // menus, and in it a focused view "child" (40 × 20 at 20, 20) that does
-// not; kDecline makes the parent decline too; kAsk is answered with the
+// not; msg_decline makes the parent decline too; msg_ask is answered with the
 // log.
 class AskWindow : public Window {
  public:
   AskWindow() : Window({0, 0, 300, 200}, "asks") {
     auto parent = std::make_unique<AskedView>(gfx::Rect{10, 10, 210, 110},
-                                              "parent", true, fLog);
+                                              "parent", true, log_);
     parent_ = parent.get();
     View* child = parent->add_child(std::make_unique<AskedView>(
-        gfx::Rect{20, 20, 60, 40}, "child", false, fLog));
+        gfx::Rect{20, 20, 60, 40}, "child", false, log_));
     add_child(std::move(parent));
     child->make_focus(true);
   }
 
   void message_received(Message* message) override {
-    if (message->what == kDecline) {
-      parent_->SetAnswer(false);
+    if (message->what == msg_decline) {
+      parent_->set_answer(false);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (const std::string& entry : fLog) {
+    Message reply(msg_ask);
+    for (const std::string& entry : log_) {
       (void)reply.add_string("log", entry);
     }
     (void)message->send_reply(reply);
@@ -96,12 +96,12 @@ class AskWindow : public Window {
 
  private:
   AskedView* parent_ = nullptr;
-  std::vector<std::string> fLog;
+  std::vector<std::string> log_;
 };
 
 // A key with its code, bytes and modifiers sent to \a window.
-void SendKey(const Messenger& window, std::int32_t code, std::string_view bytes,
-             ModifierFlags modifiers = {}) {
+void send_key(const Messenger& window, std::int32_t code,
+              std::string_view bytes, ModifierFlags modifiers = {}) {
   Message message(msg_key_down);
   (void)message.add_int32("key", code);
   (void)message.add_string("bytes", bytes);
@@ -130,15 +130,15 @@ TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked) {
   const std::string function(1, keys::function_key);
 
   // When
-  SendKey(window, keys::menu_key_code, "");
-  SendKey(window, keys::f10_key_code, function, Modifier::shift);
-  SendKey(window, keys::f10_key_code, function);
-  SendKey(window, keys::f10_key_code, function,
-          Modifier::shift | Modifier::control);
-  EXPECT_TRUE(window.send_message(Message(kDecline)).has_value());
-  SendKey(window, keys::menu_key_code, "");
+  send_key(window, keys::menu_key_code, "");
+  send_key(window, keys::f10_key_code, function, Modifier::shift);
+  send_key(window, keys::f10_key_code, function);
+  send_key(window, keys::f10_key_code, function,
+           Modifier::shift | Modifier::control);
+  EXPECT_TRUE(window.send_message(Message(msg_decline)).has_value());
+  send_key(window, keys::menu_key_code, "");
   Message reply;
-  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
@@ -155,7 +155,7 @@ TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked) {
 }
 
 // A window with a focused text view (200 × 60 at 10, 10) holding "Hello",
-// the caret at its end; kAsk is answered with the open popups, the first
+// the caret at its end; msg_ask is answered with the open popups, the first
 // one's frame and the point below the caret on the screen.
 class TextWindow : public Window {
  public:
@@ -163,32 +163,32 @@ class TextWindow : public Window {
     auto text = std::make_unique<widgets::TextView>(
         gfx::Rect{10, 10, 210, 70}, "text", gfx::Rect{0, 0, 200, 60},
         follow_left_top, ViewFlag::will_draw | ViewFlag::navigable);
-    fText = text.get();
+    text_ = text.get();
     add_child(std::move(text));
-    fText->set_text("Hello");
-    fText->select(5, 5);
-    fText->make_focus(true);
+    text_->set_text("Hello");
+    text_->select(5, 5);
+    text_->make_focus(true);
   }
 
   void message_received(Message* message) override {
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
+    Message reply(msg_ask);
     (void)reply.add_int32("popups", count_popups());
     if (count_popups() > 0) {
       (void)reply.add_rect("popup", popup_at(0)->frame());
     }
     float height = 0;
-    const gfx::Point caret = fText->point_at(5, &height);
+    const gfx::Point caret = text_->point_at(5, &height);
     (void)reply.add_point(
-        "below", fText->convert_to_screen({caret.x, caret.y + height}));
+        "below", text_->convert_to_screen({caret.x, caret.y + height}));
     (void)message->send_reply(reply);
   }
 
  private:
-  widgets::TextView* fText = nullptr;
+  widgets::TextView* text_ = nullptr;
 };
 
 TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
@@ -205,10 +205,10 @@ TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
   const Messenger window = *Looper::run(std::make_unique<TextWindow>());
 
   // When
-  SendKey(window, keys::menu_key_code, "");
+  send_key(window, keys::menu_key_code, "");
   Message reply;
-  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
-  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
+  EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);

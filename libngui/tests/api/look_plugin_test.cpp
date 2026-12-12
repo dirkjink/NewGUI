@@ -29,16 +29,16 @@ using namespace ngui;
 
 // The file name extension of the test plugins: CMake's for MODULE libraries
 // (.so also on macOS).
-constexpr const char* kExtension = NGUI_TEST_LOOK_PLUGIN_SUFFIX;
+constexpr const char* extension = NGUI_TEST_LOOK_PLUGIN_SUFFIX;
 
 // A plugin of tests/plugin/test_look_plugin.cpp by its name.
-std::filesystem::path Plugin(const std::string& name) {
-  return std::filesystem::path(NGUI_TEST_LOOK_PLUGIN_DIR) / (name + kExtension);
+std::filesystem::path plugin(const std::string& name) {
+  return std::filesystem::path(NGUI_TEST_LOOK_PLUGIN_DIR) / (name + extension);
 }
 
 // The rectangle \a look leaves of [0, 100) × [0, 40) after
 // draw_button_frame() (the plugin's StubLook shrinks it by 1).
-gfx::Rect FrameLeft(const look::ControlLook& look) {
+gfx::Rect frame_left(const look::ControlLook& look) {
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::extension::Caps caps;
   const test::FixedTextSystem text;
@@ -75,8 +75,8 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   const look::LookPluginReport report =
       registry.load_plugins(NGUI_TEST_LOOK_PLUGIN_DIR);
   const auto look = registry.find("plugin-look", registry.backend_caps());
-  const auto missing = registry.load_plugin(Plugin("test_look_plugin_missing"));
-  const auto again = registry.load_plugin(Plugin("test_look_plugin"));
+  const auto missing = registry.load_plugin(plugin("test_look_plugin_missing"));
+  const auto again = registry.load_plugin(plugin("test_look_plugin"));
 
   // Then
   EXPECT_EQ(report.ids, (std::vector<std::string>{"plugin-look"}));
@@ -96,7 +96,7 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   EXPECT_TRUE(mentions(3, "is empty or taken")) << report.warnings[3];
   ASSERT_TRUE(look.has_value()) << look.error().message;
   EXPECT_EQ((*look)->info().display_name, "Plugin look");
-  EXPECT_EQ(FrameLeft(**look), (gfx::Rect{1, 1, 99, 39}));
+  EXPECT_EQ(frame_left(**look), (gfx::Rect{1, 1, 99, 39}));
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   ASSERT_FALSE(again.has_value());
@@ -117,13 +117,13 @@ TEST(LookPluginTest, ThePluginStaysLoadedWhileItsLookLives) {
   std::shared_ptr<const look::ControlLook> kept;
   {
     look::LookRegistry registry;
-    ASSERT_TRUE(registry.load_plugin(Plugin("test_look_plugin")).has_value());
+    ASSERT_TRUE(registry.load_plugin(plugin("test_look_plugin")).has_value());
     kept = *registry.find("plugin-look", registry.backend_caps());
   }
 
   // When
   const std::string id(kept->info().id);
-  const gfx::Rect left = FrameLeft(*kept);
+  const gfx::Rect left = frame_left(*kept);
   kept.reset();
 
   // Then
@@ -146,7 +146,7 @@ TEST(LookPluginTest, APluginsLookSuppliesItsOwnWindowFrame) {
   //
   // Given
   look::LookRegistry registry;
-  ASSERT_TRUE(registry.load_plugin(Plugin("test_look_plugin")).has_value());
+  ASSERT_TRUE(registry.load_plugin(plugin("test_look_plugin")).has_value());
   std::shared_ptr<const look::ControlLook> look =
       *registry.find("plugin-look", registry.backend_caps());
   const test::FixedTextSystem text;

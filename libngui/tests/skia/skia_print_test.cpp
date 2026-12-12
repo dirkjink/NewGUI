@@ -39,17 +39,17 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 
-std::string ReadFile(const std::filesystem::path& path) {
+std::string read_file(const std::filesystem::path& path) {
   std::ifstream in(path, std::ios::binary);
   return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-std::span<const std::byte> Bytes(const std::string& text) {
+std::span<const std::byte> bytes(const std::string& text) {
   return std::as_bytes(std::span(text));
 }
 
 // A square of 100 × 100 logical pixels, red with a blue right half.
-gfx::DisplayListRef Square() {
+gfx::DisplayListRef make_square() {
   gfx::Canvas canvas({0, 0, 100, 100});
   canvas.fill_rect({0, 0, 100, 100}, {.color = {1, 0, 0, 1}});
   canvas.fill_rect({50, 0, 100, 100}, {.color = {0, 0, 1, 1}});
@@ -68,7 +68,7 @@ class ScopedService {
 
 // A job "Squares" on US Letter: the square at the printable rectangle's
 // corner on page 1, at (100, 0) at 200 % on page 2.
-std::expected<void, Error> PrintSquares(const print::PrintSettings& base) {
+std::expected<void, Error> print_squares(const print::PrintSettings& base) {
   print::PrintJob job("Squares");
   print::PrintSettings settings = base;
   settings.paper = print::Paper::letter();
@@ -76,11 +76,11 @@ std::expected<void, Error> PrintSquares(const print::PrintSettings& base) {
   if (auto begun = job.begin_job(); !begun.has_value()) {
     return begun;
   }
-  (void)job.draw_list(Square(), {0, 0, 100, 100}, {0, 0});
+  (void)job.draw_list(make_square(), {0, 0, 100, 100}, {0, 0});
   job.spool_page();
   settings.scale = 200;
   job.set_settings(settings);
-  (void)job.draw_list(Square(), {0, 0, 100, 100}, {100, 0});
+  (void)job.draw_list(make_square(), {0, 0, 100, 100}, {100, 0});
   return job.commit_job();
 }
 
@@ -110,8 +110,8 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
 
   // When
   const std::vector<print::PrinterInfo> printers = service.printers();
-  const auto printed = PrintSquares(settings);
-  const std::string pdf = ReadFile(file);
+  const auto printed = print_squares(settings);
+  const std::string pdf = read_file(file);
 
   // Then
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
@@ -121,11 +121,11 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
   EXPECT_TRUE(printers[0].writes_file);
   EXPECT_TRUE(pdf.starts_with("%PDF-"));
   EXPECT_NE(pdf.find("Squares"), std::string::npos);
-  if (!CanRaster()) {
+  if (!can_raster()) {
     GTEST_SKIP() << "no pdftoppm";
   }
-  const Image first = Raster(Bytes(pdf), 72, 1);
-  const Image second = Raster(Bytes(pdf), 72, 2);
+  const Image first = raster(bytes(pdf), 72, 1);
+  const Image second = raster(bytes(pdf), 72, 2);
   EXPECT_EQ(first.width(), 612);
   EXPECT_EQ(first.height(), 792);
   EXPECT_EQ(second.width(), 612);
@@ -164,8 +164,8 @@ TEST(SkiaPrintTest, ThePdfFileNameIsUtf8) {
   settings.file = std::string(utf8.begin(), utf8.end());
 
   // When
-  const auto printed = PrintSquares(settings);
-  const std::string pdf = ReadFile(file);
+  const auto printed = print_squares(settings);
+  const std::string pdf = read_file(file);
   std::filesystem::remove(file);
 
   // Then
@@ -192,25 +192,26 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
       std::filesystem::path(testing::TempDir()) / "fakecups";
   std::filesystem::create_directories(directory);
   std::filesystem::remove(directory / "job.pdf");
-  const std::string directoryName = directory.string();
-  const ScopedEnvironment fakeDirectory("FAKE_CUPS_DIR", directoryName.c_str());
+  const std::string directory_name = directory.string();
+  const ScopedEnvironment fake_directory("FAKE_CUPS_DIR",
+                                         directory_name.c_str());
   print::SkiaPrintService service(nullptr,
                                   {.cups_library = NGUI_TEST_FAKE_CUPS});
   const ScopedService installed(&service);
   print::PrintSettings settings;
   settings.printer = "Lab/duplex";
   settings.copies = 3;
-  print::PrintSettings toFile;
-  toFile.printer = std::string(print::pdf_file_printer);
-  toFile.file = (directory / "file.pdf").string();
+  print::PrintSettings to_file;
+  to_file.printer = std::string(print::pdf_file_printer);
+  to_file.file = (directory / "file.pdf").string();
   print::PrintSettings broken;
   broken.printer = "Broken";
 
   // When
   const std::vector<print::PrinterInfo> printers = service.printers();
-  const auto printed = PrintSquares(settings);
-  const auto filed = PrintSquares(toFile);
-  const auto refused = PrintSquares(broken);
+  const auto printed = print_squares(settings);
+  const auto filed = print_squares(to_file);
+  const auto refused = print_squares(broken);
 
   // Then
   ASSERT_EQ(printers.size(), 5u);
@@ -222,11 +223,11 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   EXPECT_FALSE(printers[4].is_default);
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
   ASSERT_TRUE(filed.has_value()) << filed.error().message;
-  EXPECT_EQ(ReadFile(directory / "job.txt"),
+  EXPECT_EQ(read_file(directory / "job.txt"),
             "printer=Lab\ntitle=Squares\nformat=application/pdf\ncopies=3\n");
-  const std::string sent = ReadFile(directory / "job.pdf");
+  const std::string sent = read_file(directory / "job.pdf");
   EXPECT_TRUE(sent.starts_with("%PDF-"));
-  EXPECT_EQ(sent, ReadFile(directory / "file.pdf"));
+  EXPECT_EQ(sent, read_file(directory / "file.pdf"));
   ASSERT_FALSE(refused.has_value());
   EXPECT_EQ(refused.error().code, ErrorCode::io_error);
   EXPECT_NE(refused.error().message.find("the printer is broken"),
@@ -254,21 +255,21 @@ TEST(SkiaPrintTest, WithoutCupsThereIsOnlyThePdfPrinter) {
   const ScopedService installed(&service);
   print::PrintSettings office;
   office.printer = "Office";
-  print::PrintSettings noFile;
-  noFile.printer = std::string(print::pdf_file_printer);
+  print::PrintSettings no_file;
+  no_file.printer = std::string(print::pdf_file_printer);
 
   // When
   const std::vector<print::PrinterInfo> printers = service.printers();
-  const auto unknown = PrintSquares(office);
-  const auto withoutFile = PrintSquares(noFile);
+  const auto unknown = print_squares(office);
+  const auto without_file = print_squares(no_file);
 
   // Then
   ASSERT_EQ(printers.size(), 1u);
   EXPECT_TRUE(printers[0].is_default);
   ASSERT_FALSE(unknown.has_value());
   EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
-  ASSERT_FALSE(withoutFile.has_value());
-  EXPECT_EQ(withoutFile.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(without_file.has_value());
+  EXPECT_EQ(without_file.error().code, ErrorCode::invalid_argument);
 }
 
 TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
@@ -290,14 +291,14 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   print::SkiaPrintService service(text->get(), {.system_printers = false});
   gfx::Canvas canvas({0, 0, 240, 160});
   canvas.fill_rect({0, 0, 240, 160}, {.color = {0.9f, 0.9f, 0.9f, 1}});
-  canvas.draw_list(LookGallery(*look::create_haiku_look()), {0, 0});
+  canvas.draw_list(look_gallery(*look::create_haiku_look()), {0, 0});
   (*text)
       ->shape("Printed", text::FontRole::plain)
       .draw(canvas, {8, 150}, {.color = {0, 0, 0, 1}});
   const print::PrintPage page{
       {300, 200},
       {{canvas.finish(), {0, 0, 240, 160}, {0, 0}, 0.75f},
-       {Square(), {0, 0, 100, 100}, {200, 20}, 0.5f}}};
+       {make_square(), {0, 0, 100, 100}, {200, 20}, 0.5f}}};
   const std::filesystem::path file =
       std::filesystem::path(testing::TempDir()) / "page.pdf";
   print::PrintSettings settings;
@@ -308,8 +309,8 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   const auto small = service.render_page(page, 72);
   const auto screen = service.render_page(page, 96);
   const auto printed = service.print("Page", std::span(&page, 1), settings);
-  const auto noSize = service.render_page({{0, 200}, {}}, 72);
-  const auto noDpi = service.render_page(page, 0);
+  const auto no_size = service.render_page({{0, 200}, {}}, 72);
+  const auto no_dpi = service.render_page(page, 0);
 
   // Then
   ASSERT_TRUE(small.has_value()) << small.error().message;
@@ -324,14 +325,14 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   EXPECT_EQ(at72.at(251, 21), (Rgba8{255, 255, 255, 255}));
   EXPECT_EQ(at96.width(), 400);
   EXPECT_EQ(at96.height(), 267);
-  for (const auto* wrong : {&noSize, &noDpi}) {
+  for (const auto* wrong : {&no_size, &no_dpi}) {
     ASSERT_FALSE(wrong->has_value());
     EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
   }
-  if (!CanRaster()) {
+  if (!can_raster()) {
     GTEST_SKIP() << "no pdftoppm";
   }
-  const Image pdf = Raster(Bytes(ReadFile(file)), 96);
+  const Image pdf = raster(bytes(read_file(file)), 96);
   const RasterizerComparison alike = compare_rasterizers(pdf, at96);
   EXPECT_TRUE(alike.passed) << alike.describe();
 }
@@ -348,11 +349,11 @@ TEST(SkiaPrintTest, WindowsPrintsThroughGdi) {
   // Given
   print::SkiaPrintService service;
   const std::vector<print::PrinterInfo> printers = service.printers();
-  const bool hasPrinter =
+  const bool has_printer =
       std::ranges::any_of(printers, [](const print::PrinterInfo& printer) {
         return printer.name == "Microsoft Print to PDF";
       });
-  if (!hasPrinter) {
+  if (!has_printer) {
     GTEST_SKIP() << "no printer Microsoft Print to PDF";
   }
   const ScopedService installed(&service);
@@ -364,11 +365,11 @@ TEST(SkiaPrintTest, WindowsPrintsThroughGdi) {
   settings.file = file.string();
 
   // When
-  const auto printed = PrintSquares(settings);
+  const auto printed = print_squares(settings);
 
   // Then
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
-  EXPECT_TRUE(ReadFile(file).starts_with("%PDF-"));
+  EXPECT_TRUE(read_file(file).starts_with("%PDF-"));
 }
 
 }  // namespace

@@ -45,7 +45,7 @@ using ngui::test::FixedTextSystem;
 
 // The sizes of the glyph runs \a view records, as the dump writes them
 // ("size=12 ").
-std::string GlyphSizes(View& view, const text::TextSystem& text) {
+std::string glyph_sizes(View& view, const text::TextSystem& text) {
   const gfx::extension::Caps caps;
   const DrawEnvironment environment{caps, look::Palette::get_default(), text,
                                     1};
@@ -74,27 +74,27 @@ TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne) {
   text::TextSystem::set_default(&text);
   View view({0, 0, 100, 20}, "view", follow_left_top, ViewFlags());
   text::Font font;
-  text::FontHeight plainHeight;
-  text::FontHeight largeHeight;
+  text::FontHeight plain_height;
+  text::FontHeight large_height;
 
   // When
   view.get_font(&font);
-  const float plainWidth = view.string_width("abc");
-  view.get_font_height(&plainHeight);
+  const float plain_width = view.string_width("abc");
+  view.get_font_height(&plain_height);
   view.set_font_size(24);
   text::Font large;
   view.get_font(&large);
-  const float largeWidth = view.string_width("abc");
-  view.get_font_height(&largeHeight);
+  const float large_width = view.string_width("abc");
+  view.get_font_height(&large_height);
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(font, text::Font::plain());
-  EXPECT_EQ(plainWidth, text.string_width("abc", text::FontRole::plain));
-  EXPECT_EQ(plainHeight.ascent, text.height(text::FontRole::plain).ascent);
+  EXPECT_EQ(plain_width, text.string_width("abc", text::FontRole::plain));
+  EXPECT_EQ(plain_height.ascent, text.height(text::FontRole::plain).ascent);
   EXPECT_EQ(large.size(), 24);
-  EXPECT_FLOAT_EQ(largeWidth, 2 * plainWidth);
-  EXPECT_FLOAT_EQ(largeHeight.ascent, 2 * plainHeight.ascent);
+  EXPECT_FLOAT_EQ(large_width, 2 * plain_width);
+  EXPECT_FLOAT_EQ(large_height.ascent, 2 * plain_height.ascent);
 }
 
 TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
@@ -123,10 +123,10 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
     return gfx::Size{width, height};
   };
   gfx::Size before[4];
-  std::string sizesBefore[4];
+  std::string sizes_before[4];
   for (int i = 0; i < 4; i++) {
     before[i] = preferred(*views[i]);
-    sizesBefore[i] = GlyphSizes(*views[i], text);
+    sizes_before[i] = glyph_sizes(*views[i], text);
   }
 
   // When
@@ -134,16 +134,16 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
     view->set_font_size(24);
   }
   gfx::Size after[4];
-  std::string sizesAfter[4];
+  std::string sizes_after[4];
   for (int i = 0; i < 4; i++) {
     after[i] = preferred(*views[i]);
-    sizesAfter[i] = GlyphSizes(*views[i], text);
+    sizes_after[i] = glyph_sizes(*views[i], text);
   }
   text::Font other = text::Font::fixed();
   other.set_size(18);
   string.set_font(other, text::FontMode::size);
-  text::Font onlySize;
-  string.get_font(&onlySize);
+  text::Font only_size;
+  string.get_font(&only_size);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -151,11 +151,11 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
     SCOPED_TRACE(views[i]->name());
     EXPECT_GT(after[i].w, before[i].w);
     EXPECT_GT(after[i].h, before[i].h);
-    EXPECT_EQ(sizesBefore[i], "12 ");
-    EXPECT_EQ(sizesAfter[i], "24 ");
+    EXPECT_EQ(sizes_before[i], "12 ");
+    EXPECT_EQ(sizes_after[i], "24 ");
   }
-  EXPECT_EQ(onlySize.size(), 18);
-  EXPECT_FALSE(onlySize.is_fixed());
+  EXPECT_EQ(only_size.size(), 18);
+  EXPECT_FALSE(only_size.is_fixed());
 }
 
 TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
@@ -185,18 +185,18 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   View* views[] = {&status, &field, &slider, &spinner, &box, &separator};
   // the size the layout asks for (the spinner measures only there)
   const auto preferred = [](View& view) { return view.preferred_size(); };
-  text::Font boxFont;
-  box.get_font(&boxFont);
-  text::Font separatorFont;
-  separator.get_font(&separatorFont);
-  text::Font statusFont;
-  status.get_font(&statusFont);
+  text::Font box_font;
+  box.get_font(&box_font);
+  text::Font separator_font;
+  separator.get_font(&separator_font);
+  text::Font status_font;
+  status.get_font(&status_font);
   gfx::Size before[6];
   for (int i = 0; i < 6; i++) {
     before[i] = preferred(*views[i]);
   }
-  const std::string boxBefore = GlyphSizes(box, text);
-  const std::string separatorBefore = GlyphSizes(separator, text);
+  const std::string box_before = glyph_sizes(box, text);
+  const std::string separator_before = glyph_sizes(separator, text);
 
   // When
   for (View* view : views) {
@@ -206,22 +206,22 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   for (int i = 0; i < 6; i++) {
     after[i] = preferred(*views[i]);
   }
-  const std::string boxAfter = GlyphSizes(box, text);
-  const std::string separatorAfter = GlyphSizes(separator, text);
+  const std::string box_after = glyph_sizes(box, text);
+  const std::string separator_after = glyph_sizes(separator, text);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(boxFont, text::Font::bold());
-  EXPECT_EQ(separatorFont, text::Font::bold());
-  EXPECT_EQ(statusFont, text::Font::plain());
+  EXPECT_EQ(box_font, text::Font::bold());
+  EXPECT_EQ(separator_font, text::Font::bold());
+  EXPECT_EQ(status_font, text::Font::plain());
   for (int i = 0; i < 6; i++) {
     SCOPED_TRACE(views[i]->name());
     EXPECT_TRUE(after[i].w > before[i].w || after[i].h > before[i].h);
   }
-  EXPECT_EQ(boxBefore, "12 ");
-  EXPECT_EQ(boxAfter, "24 ");
-  EXPECT_EQ(separatorBefore, "12 ");
-  EXPECT_EQ(separatorAfter, "24 ");
+  EXPECT_EQ(box_before, "12 ");
+  EXPECT_EQ(box_after, "24 ");
+  EXPECT_EQ(separator_before, "12 ");
+  EXPECT_EQ(separator_after, "24 ");
 }
 
 TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
@@ -244,7 +244,7 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   widgets::Menu menu("menu");
   (void)menu.add_item(std::make_unique<widgets::MenuItem>("Open", nullptr));
   (void)menu.add_item(std::make_unique<widgets::MenuItem>("Save", nullptr));
-  const auto menuSize = [&menu] {
+  const auto menu_size = [&menu] {
     float width = 0;
     float height = 0;
     menu.get_preferred_size(&width, &height);
@@ -253,30 +253,30 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   // outside a window the list measures its items only when its font is
   // set; at the plain size first
   list.set_font_size(12);
-  const float itemBefore = list.item_at(0)->height();
-  const gfx::Size menuBefore = menuSize();
+  const float item_before = list.item_at(0)->height();
+  const gfx::Size menu_before = menu_size();
   menu.resize_to_preferred();
-  const std::string listGlyphsBefore = GlyphSizes(list, text);
-  const std::string menuGlyphsBefore = GlyphSizes(menu, text);
+  const std::string list_glyphs_before = glyph_sizes(list, text);
+  const std::string menu_glyphs_before = glyph_sizes(menu, text);
 
   // When
   list.set_font_size(24);
   menu.set_font_size(24);
-  const float itemAfter = list.item_at(0)->height();
-  const gfx::Size menuAfter = menuSize();
+  const float item_after = list.item_at(0)->height();
+  const gfx::Size menu_after = menu_size();
   menu.resize_to_preferred();
-  const std::string listGlyphsAfter = GlyphSizes(list, text);
-  const std::string menuGlyphsAfter = GlyphSizes(menu, text);
+  const std::string list_glyphs_after = glyph_sizes(list, text);
+  const std::string menu_glyphs_after = glyph_sizes(menu, text);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_GT(itemAfter, itemBefore);
-  EXPECT_GT(menuAfter.w, menuBefore.w);
-  EXPECT_GT(menuAfter.h, menuBefore.h);
-  EXPECT_EQ(listGlyphsBefore, "12 12 ");
-  EXPECT_EQ(listGlyphsAfter, "24 24 ");
-  EXPECT_EQ(menuGlyphsBefore, "12 12 ");
-  EXPECT_EQ(menuGlyphsAfter, "24 24 ");
+  EXPECT_GT(item_after, item_before);
+  EXPECT_GT(menu_after.w, menu_before.w);
+  EXPECT_GT(menu_after.h, menu_before.h);
+  EXPECT_EQ(list_glyphs_before, "12 12 ");
+  EXPECT_EQ(list_glyphs_after, "24 24 ");
+  EXPECT_EQ(menu_glyphs_before, "12 12 ");
+  EXPECT_EQ(menu_glyphs_after, "24 24 ");
 }
 
 TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
@@ -309,18 +309,18 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   text::Font large = text::Font::plain();
   large.set_size(24);
   list.resize_column_to_preferred(0);
-  const float widthPlain = name->width();
-  const std::string glyphsPlain = GlyphSizes(list, text);
-  const float heightPlain = list.preferred_size().h;
+  const float width_plain = name->width();
+  const std::string glyphs_plain = glyph_sizes(list, text);
+  const float height_plain = list.preferred_size().h;
 
   // When
   list.set_font(widgets::ColumnListViewFont::row, large);
   list.resize_column_to_preferred(0);
-  const float widthRow = name->width();
-  const std::string glyphsRow = GlyphSizes(list, text);
+  const float width_row = name->width();
+  const std::string glyphs_row = glyph_sizes(list, text);
   list.set_font(widgets::ColumnListViewFont::header, large);
-  const std::string glyphsBoth = GlyphSizes(list, text);
-  const float heightBoth = list.preferred_size().h;
+  const std::string glyphs_both = glyph_sizes(list, text);
+  const float height_both = list.preferred_size().h;
   text::Font row;
   text::Font header;
   list.get_font(widgets::ColumnListViewFont::row, &row);
@@ -328,11 +328,11 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(glyphsPlain, "12 12 12 ");
-  EXPECT_EQ(glyphsRow, "24 24 12 ");
-  EXPECT_EQ(glyphsBoth, "24 24 24 ");
-  EXPECT_GT(widthRow, widthPlain);
-  EXPECT_GT(heightBoth, heightPlain);
+  EXPECT_EQ(glyphs_plain, "12 12 12 ");
+  EXPECT_EQ(glyphs_row, "24 24 12 ");
+  EXPECT_EQ(glyphs_both, "24 24 24 ");
+  EXPECT_GT(width_row, width_plain);
+  EXPECT_GT(height_both, height_plain);
   EXPECT_EQ(row.size(), 24);
   EXPECT_EQ(header.size(), 24);
 }
@@ -361,26 +361,26 @@ TEST(ViewFontTest, ATextViewStartsInItsInitialFont) {
   // When
   styled.set_text("ab");
   plain.set_text("ab");
-  text::Font plainBefore;
-  plain.get_font_and_color(0, &plainBefore, nullptr);
+  text::Font plain_before;
+  plain.get_font_and_color(0, &plain_before, nullptr);
   text::Font bigger = text::Font::plain();
   bigger.set_size(30);
   plain.set_font(bigger);
-  text::Font styledFont;
-  gfx::Color styledColor{};
-  styled.get_font_and_color(0, &styledFont, &styledColor);
-  text::Font plainAfter;
-  plain.get_font_and_color(0, &plainAfter, nullptr);
-  const float styledLine = styled.line_height(0);
-  const float plainLine = plain.line_height(0);
+  text::Font styled_font;
+  gfx::Color styled_color{};
+  styled.get_font_and_color(0, &styled_font, &styled_color);
+  text::Font plain_after;
+  plain.get_font_and_color(0, &plain_after, nullptr);
+  const float styled_line = styled.line_height(0);
+  const float plain_line = plain.line_height(0);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_TRUE(styledFont == large);
-  EXPECT_EQ(styledColor, red);
-  EXPECT_GT(styledLine, plainLine);
-  EXPECT_TRUE(plainBefore == text::Font::plain());
-  EXPECT_TRUE(plainAfter == text::Font::plain());
+  EXPECT_TRUE(styled_font == large);
+  EXPECT_EQ(styled_color, red);
+  EXPECT_GT(styled_line, plain_line);
+  EXPECT_TRUE(plain_before == text::Font::plain());
+  EXPECT_TRUE(plain_after == text::Font::plain());
 }
 
 }  // namespace

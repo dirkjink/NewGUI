@@ -40,7 +40,7 @@ using namespace std::chrono_literals;
 
 // White, black at half opacity over it (left), a gradient from black to
 // white (right, its middle in the middle row): 20 × 11.
-DisplayListRef HalfBlackAndGradient() {
+DisplayListRef half_black_and_gradient() {
   const std::array<GradientStop, 2> gray = {
       {{0, {0, 0, 0, 1}}, {1, {1, 1, 1, 1}}}};
   Canvas canvas({0, 0, 20, 11});
@@ -61,7 +61,7 @@ Image draw(SkiaBackend& backend, gfx::extension::Surface& surface,
   return pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
 }
 
-bool Near(const Rgba8& pixel, int r, int g, int b, int a, int tolerance = 2) {
+bool near(const Rgba8& pixel, int r, int g, int b, int a, int tolerance = 2) {
   return std::abs(pixel.r - r) <= tolerance &&
          std::abs(pixel.g - g) <= tolerance &&
          std::abs(pixel.b - b) <= tolerance &&
@@ -80,7 +80,7 @@ TEST(SkiaBlendingTest, LinearLightAddsUpAsLightDoes) {
   // not the colors an application asks for (specification 24.1).
   //
   // Given
-  const DisplayListRef list = HalfBlackAndGradient();
+  const DisplayListRef list = half_black_and_gradient();
   Canvas opaque({0, 0, 2, 1});
   opaque.fill_rect({0, 0, 1, 1}, {.color = {0.5f, 0.5f, 0.5f, 1}});
   opaque.fill_rect({1, 0, 2, 1}, {.color = {1, 0, 0, 1}});
@@ -88,26 +88,26 @@ TEST(SkiaBlendingTest, LinearLightAddsUpAsLightDoes) {
   SkiaBackend backend;
 
   // When
-  const gfx::extension::SurfaceRef encodedSurface =
+  const gfx::extension::SurfaceRef encoded_surface =
       backend.create_offscreen_surface({20, 11}, 1);
-  const Image encoded = draw(backend, *encodedSurface, *list, {1, 1, 1, 1});
+  const Image encoded = draw(backend, *encoded_surface, *list, {1, 1, 1, 1});
   backend.set_blending(gfx::extension::Blending::linear);
-  const gfx::extension::SurfaceRef linearSurface =
+  const gfx::extension::SurfaceRef linear_surface =
       backend.create_offscreen_surface({20, 11}, 1);
-  const Image linear = draw(backend, *linearSurface, *list, {1, 1, 1, 1});
-  const gfx::extension::SurfaceRef colorSurface =
+  const Image linear = draw(backend, *linear_surface, *list, {1, 1, 1, 1});
+  const gfx::extension::SurfaceRef color_surface =
       backend.create_offscreen_surface({2, 1}, 1);
-  const Image linearColors =
-      draw(backend, *colorSurface, *colors, {1, 1, 1, 1});
+  const Image linear_colors =
+      draw(backend, *color_surface, *colors, {1, 1, 1, 1});
 
   // Then
   EXPECT_TRUE(backend.capabilities().linear_blending);
-  EXPECT_TRUE(Near(encoded.at(5, 5), 128, 128, 128, 255));
-  EXPECT_TRUE(Near(encoded.at(15, 5), 128, 128, 128, 255));
-  EXPECT_TRUE(Near(linear.at(5, 5), 188, 188, 188, 255));
-  EXPECT_TRUE(Near(linear.at(15, 5), 188, 188, 188, 255));
-  EXPECT_TRUE(Near(linearColors.at(0, 0), 128, 128, 128, 255, 1));
-  EXPECT_EQ(linearColors.at(1, 0), (Rgba8{255, 0, 0, 255}));
+  EXPECT_TRUE(near(encoded.at(5, 5), 128, 128, 128, 255));
+  EXPECT_TRUE(near(encoded.at(15, 5), 128, 128, 128, 255));
+  EXPECT_TRUE(near(linear.at(5, 5), 188, 188, 188, 255));
+  EXPECT_TRUE(near(linear.at(15, 5), 188, 188, 188, 255));
+  EXPECT_TRUE(near(linear_colors.at(0, 0), 128, 128, 128, 255, 1));
+  EXPECT_EQ(linear_colors.at(1, 0), (Rgba8{255, 0, 0, 255}));
 }
 
 TEST(SkiaBlendingTest, ThePresenterGetsItsFormat) {
@@ -157,7 +157,7 @@ TEST(SkiaBlendingTest, ASurfaceFollowsTheBlending) {
   // blending at run time must reach them at their next frame.
   //
   // Given
-  const DisplayListRef list = HalfBlackAndGradient();
+  const DisplayListRef list = half_black_and_gradient();
   SkiaBackend backend;
   const gfx::extension::SurfaceRef surface =
       backend.create_offscreen_surface({20, 11}, 1);
@@ -169,8 +169,8 @@ TEST(SkiaBlendingTest, ASurfaceFollowsTheBlending) {
   const Image encoded = draw(backend, *surface, *list, {1, 1, 1, 1});
 
   // Then
-  EXPECT_TRUE(Near(linear.at(5, 5), 188, 188, 188, 255));
-  EXPECT_TRUE(Near(encoded.at(5, 5), 128, 128, 128, 255));
+  EXPECT_TRUE(near(linear.at(5, 5), 188, 188, 188, 255));
+  EXPECT_TRUE(near(encoded.at(5, 5), 128, 128, 128, 255));
   EXPECT_EQ(surface->device_size(), (Size{20, 11}));
 }
 
@@ -196,7 +196,7 @@ class HalfBlackWindow : public Window {
 
 // The red of the window's last frame at (10, 10), as the headless platform
 // has it.
-std::optional<int> ShownRed(Driver& driver) {
+std::optional<int> shown_red(Driver& driver) {
   for (platform::HeadlessWindow* window : driver.platform().windows()) {
     const auto frame = window->last_frame();
     if (window->is_popup() || frame == nullptr) {
@@ -233,10 +233,10 @@ TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
 
   // When
   const gfx::extension::Blending started = Application::blending();
-  const std::optional<int> linear = ShownRed(driver);
+  const std::optional<int> linear = shown_red(driver);
   Application::set_blending(gfx::extension::Blending::encoded);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::optional<int> encoded = ShownRed(driver);
+  const std::optional<int> encoded = shown_red(driver);
 
   // Then
   EXPECT_EQ(started, gfx::extension::Blending::linear);

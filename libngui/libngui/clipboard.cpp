@@ -62,7 +62,7 @@ Clipboard::~Clipboard() {}
 const std::string& Clipboard::name() const { return name_; }
 
 std::uint32_t Clipboard::local_count() const {
-  // NewGUI: fCount is written under the store's lock, by any thread.
+  // NewGUI: count_ is written under the store's lock, by any thread.
   std::scoped_lock guard(store_->lock);
   return count_;
 }

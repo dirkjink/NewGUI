@@ -26,7 +26,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::text;
 
-const SourceFont* Find(const std::vector<SourceFont>& fonts,
+const SourceFont* find(const std::vector<SourceFont>& fonts,
                        std::string_view family, std::string_view style) {
   for (const SourceFont& font : fonts) {
     if (font.family == family && font.style == style) {
@@ -73,9 +73,9 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
       (*source)->fallback(U'\U0010FFFD', sans);
 
   // Then
-  const SourceFont* regular = Find(fonts, "Helvetica", "Regular");
-  const SourceFont* bold = Find(fonts, "Helvetica", "Bold");
-  const SourceFont* menlo = Find(fonts, "Menlo", "Regular");
+  const SourceFont* regular = find(fonts, "Helvetica", "Regular");
+  const SourceFont* bold = find(fonts, "Helvetica", "Bold");
+  const SourceFont* menlo = find(fonts, "Menlo", "Regular");
   ASSERT_NE(regular, nullptr);
   ASSERT_NE(bold, nullptr);
   ASSERT_NE(menlo, nullptr);

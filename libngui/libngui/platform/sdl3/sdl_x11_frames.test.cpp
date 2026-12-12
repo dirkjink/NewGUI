@@ -122,7 +122,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
     SDL_WindowFlags flags = 0;
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (flags == 0 && std::chrono::steady_clock::now() < deadline) {
-      flags = app.OnMain([] {
+      flags = app.on_main([] {
         SDL_Window* sdl = window_titled("Framed");
         return sdl != nullptr ? SDL_GetWindowFlags(sdl) : SDL_WindowFlags(0);
       });
@@ -140,7 +140,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   SDL_WindowFlags plain = 0;
   {
     RunningApp app;
-    if (app.Platform() == nullptr) {
+    if (app.platform() == nullptr) {
       Application::set_window_frames(WindowFrames::system);
       XCloseDisplay(display);
       GTEST_SKIP() << "no X11 video";
@@ -212,7 +212,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
   int width = 0;
   {
     RunningApp app;
-    if (app.Platform() == nullptr) {
+    if (app.platform() == nullptr) {
       Application::set_window_frames(WindowFrames::system);
       if (owner != 0) {
         XDestroyWindow(display, owner);
@@ -228,7 +228,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
     // When
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (input.size() < 2 && std::chrono::steady_clock::now() < deadline) {
-      const auto [xWindow, shaped, pixels] = app.OnMain([] {
+      const auto [xWindow, shaped, pixels] = app.on_main([] {
         SDL_Window* sdl = window_titled("Shaped");
         if (sdl == nullptr) {
           return std::tuple<::Window, bool, int>{0, true, 0};

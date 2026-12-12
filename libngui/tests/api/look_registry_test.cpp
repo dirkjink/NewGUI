@@ -28,19 +28,19 @@ class TestLook : public test::StubLook {
  public:
   TestLook(std::string_view id, look::ConformanceLevel level,
            gfx::extension::Caps needs = {})
-      : fId(id), fLevel(level), fNeeds(needs) {}
+      : id_(id), level_(level), needs_(needs) {}
 
   look::LookInfo info() const override {
-    return {fId, "Test", 1, fLevel, fNeeds};
+    return {id_, "Test", 1, level_, needs_};
   }
 
  private:
-  std::string_view fId;
-  look::ConformanceLevel fLevel;
-  gfx::extension::Caps fNeeds;
+  std::string_view id_;
+  look::ConformanceLevel level_;
+  gfx::extension::Caps needs_;
 };
 
-gfx::extension::Caps WithRadialGradients() {
+gfx::extension::Caps with_radial_gradients() {
   gfx::extension::Caps caps;
   caps.radial_gradient = true;
   return caps;
@@ -48,7 +48,7 @@ gfx::extension::Caps WithRadialGradients() {
 
 // A registry with "be", "plain" (C2) and "fancy" (Extended, radial
 // gradients), on a backend with the core profile only.
-void Fill(look::LookRegistry& registry) {
+void fill(look::LookRegistry& registry) {
   registry.add("be", look::create_be_look);
   registry.add("plain", [] {
     return std::make_shared<const TestLook>("plain",
@@ -56,7 +56,7 @@ void Fill(look::LookRegistry& registry) {
   });
   registry.add("fancy", [] {
     return std::make_shared<const TestLook>(
-        "fancy", look::ConformanceLevel::extended, WithRadialGradients());
+        "fancy", look::ConformanceLevel::extended, with_radial_gradients());
   });
 }
 
@@ -71,7 +71,7 @@ TEST(LookRegistryTest, CompatibilityFollowsRuleL9) {
   //
   // Given
   const gfx::extension::Caps core;
-  const gfx::extension::Caps radial = WithRadialGradients();
+  const gfx::extension::Caps radial = with_radial_gradients();
   gfx::extension::Caps broken;
   broken.core = false;
   const look::LookInfo c1 = {"a", "A", 1, look::ConformanceLevel::c1, {}};
@@ -123,7 +123,7 @@ TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
   //
   // Given
   look::LookRegistry registry;
-  Fill(registry);
+  fill(registry);
   int made = 0;
   registry.add("counted", [&made] {
     made++;
@@ -154,7 +154,7 @@ TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
   EXPECT_EQ(ids, (std::vector<std::string>{"be", "plain", "counted"}));
 
   // When / Then: with radial gradients.
-  registry.set_backend_caps(WithRadialGradients());
+  registry.set_backend_caps(with_radial_gradients());
   EXPECT_TRUE(registry.set_current("fancy").has_value());
   EXPECT_EQ(registry.current()->info().id, "fancy");
   EXPECT_EQ(registry.available().size(), 4u);
@@ -181,19 +181,19 @@ TEST(LookRegistryTest, StartFallsBackToTheBeOSLook) {
   //
   // Given
   look::LookRegistry registry;
-  Fill(registry);
+  fill(registry);
   look::LookRegistry empty;
 
   // When
-  const auto byDefault = registry.select_at_start("");
+  const auto by_default = registry.select_at_start("");
   const auto plain = registry.select_at_start("plain");
   const auto missing = registry.select_at_start("missing");
   const auto fancy = registry.select_at_start("fancy");
   const auto nothing = empty.select_at_start("plain");
 
   // Then
-  EXPECT_EQ(byDefault->id, "be");
-  EXPECT_TRUE(byDefault->warning.empty());
+  EXPECT_EQ(by_default->id, "be");
+  EXPECT_TRUE(by_default->warning.empty());
   EXPECT_EQ(plain->id, "plain");
   EXPECT_TRUE(plain->warning.empty());
   EXPECT_EQ(missing->id, "be");
@@ -235,7 +235,7 @@ TEST(LookRegistryTest, CurrentIsReadSafelyWhileItChanges) {
   //
   // Given
   look::LookRegistry registry;
-  Fill(registry);
+  fill(registry);
   ASSERT_TRUE(registry.set_current("be").has_value());
   std::atomic<bool> done = false;
   std::atomic<int> bad = 0;

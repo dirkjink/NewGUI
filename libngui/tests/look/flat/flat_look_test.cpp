@@ -30,8 +30,8 @@ using ngui::test::FixedTextSystem;
 
 // What \a draw records on a Canvas of 100 × 40 with the default palette and
 // the fixed metrics, as text, and the rectangle it leaves.
-std::string Recorded(const test::LookCall& call, look::ControlStateFlags state,
-                     gfx::Rect* left = nullptr) {
+std::string record_of(const test::LookCall& call, look::ControlStateFlags state,
+                      gfx::Rect* left = nullptr) {
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
@@ -45,32 +45,32 @@ std::string Recorded(const test::LookCall& call, look::ControlStateFlags state,
   return gfx::dump_text(*canvas.finish());
 }
 
-const gfx::Color kPanel =
+const gfx::Color panel =
     look::Palette::get_default().get(look::ColorRole::panel_background);
 
 // The drawing methods FlatControlLook overrides (FlatControlLook.h), by the
 // names of test::every_look_call() (draw_tabs draws the active tab).
-const std::set<std::string> kOverridden = {"DrawButtonFrame",
-                                           "DrawButtonBackground",
-                                           "DrawMenuBarBackground",
-                                           "DrawMenuFieldFrame",
-                                           "DrawMenuFieldBackground",
-                                           "DrawMenuBackground",
-                                           "DrawMenuItemBackground",
-                                           "DrawScrollBarBackground",
-                                           "DrawScrollViewFrame",
-                                           "DrawSliderBar",
-                                           "DrawSliderThumb",
-                                           "DrawTabs",
-                                           "DrawSplitter",
-                                           "DrawBorder",
-                                           "DrawRaisedBorder",
-                                           "DrawGroupFrame",
-                                           "DrawTextControlBorder",
-                                           "DrawButtonWithPopUpBackground",
-                                           "DrawScrollBarButton",
-                                           "DrawScrollBarThumb",
-                                           "DrawScrollBarBorder"};
+const std::set<std::string> overridden = {"DrawButtonFrame",
+                                          "DrawButtonBackground",
+                                          "DrawMenuBarBackground",
+                                          "DrawMenuFieldFrame",
+                                          "DrawMenuFieldBackground",
+                                          "DrawMenuBackground",
+                                          "DrawMenuItemBackground",
+                                          "DrawScrollBarBackground",
+                                          "DrawScrollViewFrame",
+                                          "DrawSliderBar",
+                                          "DrawSliderThumb",
+                                          "DrawTabs",
+                                          "DrawSplitter",
+                                          "DrawBorder",
+                                          "DrawRaisedBorder",
+                                          "DrawGroupFrame",
+                                          "DrawTextControlBorder",
+                                          "DrawButtonWithPopUpBackground",
+                                          "DrawScrollBarButton",
+                                          "DrawScrollBarThumb",
+                                          "DrawScrollBarBorder"};
 
 TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
   // What is tested: info(); the default registry; the label alignment and
@@ -156,24 +156,24 @@ TEST(FlatLookTest, OnlyTheOverriddenMethodsDrawDifferently) {
   // Given
   const auto flat = look::create_flat_look();
   const auto haiku = look::create_haiku_look();
-  const std::vector<test::LookCall> flatCalls = test::every_look_call(*flat);
-  const std::vector<test::LookCall> haikuCalls = test::every_look_call(*haiku);
-  ASSERT_EQ(flatCalls.size(), haikuCalls.size());
+  const std::vector<test::LookCall> flat_calls = test::every_look_call(*flat);
+  const std::vector<test::LookCall> haiku_calls = test::every_look_call(*haiku);
+  ASSERT_EQ(flat_calls.size(), haiku_calls.size());
 
   // When
   std::set<std::string> different;
   std::set<std::string> same;
-  for (std::size_t i = 0; i < flatCalls.size(); i++) {
+  for (std::size_t i = 0; i < flat_calls.size(); i++) {
     bool differs = false;
     for (const look::ControlStateFlags state : test::look_states()) {
-      differs = differs ||
-                Recorded(flatCalls[i], state) != Recorded(haikuCalls[i], state);
+      differs = differs || record_of(flat_calls[i], state) !=
+                               record_of(haiku_calls[i], state);
     }
-    (differs ? different : same).insert(flatCalls[i].name);
+    (differs ? different : same).insert(flat_calls[i].name);
   }
 
   // Then
-  EXPECT_EQ(different, kOverridden);
+  EXPECT_EQ(different, overridden);
   EXPECT_EQ(same, (std::set<std::string>{"DrawStatusBar", "DrawCheckBox",
                                          "DrawRadioButton", "DrawArrowShape",
                                          "DrawSliderTriangle",
@@ -195,7 +195,7 @@ TEST(FlatLookTest, EveryMethodDraws) {
     for (const look::ControlStateFlags state : test::look_states()) {
       // When
       gfx::Rect rect;
-      const std::string recorded = Recorded(call, state, &rect);
+      const std::string recorded = record_of(call, state, &rect);
 
       // Then
       EXPECT_FALSE(recorded.empty()) << call.name << " flags " << state.raw();
@@ -227,9 +227,9 @@ TEST(FlatLookTest, ButtonIsFlat) {
   gfx::Rect rect{0, 0, 100, 24};
 
   // When
-  look->draw_button_frame(context, rect, kPanel, kPanel);
+  look->draw_button_frame(context, rect, panel, panel);
   const gfx::Rect frame = rect;
-  look->draw_button_background(context, rect, kPanel);
+  look->draw_button_background(context, rect, panel);
   const gfx::DisplayListRef list = canvas.finish();
 
   // Then
@@ -250,11 +250,11 @@ TEST(FlatLookTest, SliderBarColorFollowsTheBase) {
   const auto look = look::create_flat_look();
 
   // When / Then
-  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
-            look::tint_color(kPanel, 1.05f));
+  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), panel),
+            look::tint_color(panel, 1.05f));
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(),
                                    gfx::Color::from_rgba8(40, 40, 40, 255)),
-            look::tint_color(kPanel, 0.95f));
+            look::tint_color(panel, 0.95f));
 }
 
 }  // namespace

@@ -26,7 +26,7 @@ namespace {
 using ngui::gfx::IntRect;
 using ngui::gfx::Point;
 using ngui::gfx::Region;
-using ngui::test::IsCanonical;
+using ngui::test::is_canonical;
 
 TEST(RegionTest, RectangleIsHalfOpen) {
   // What is tested: A region made from IntRect{0, 0, 10, 10}: its frame, its
@@ -48,7 +48,7 @@ TEST(RegionTest, RectangleIsHalfOpen) {
   EXPECT_TRUE(region.contains(9, 9));
   EXPECT_FALSE(region.contains(10, 0));
   EXPECT_FALSE(region.contains(0, 10));
-  EXPECT_TRUE(IsCanonical(region));
+  EXPECT_TRUE(is_canonical(region));
 }
 
 TEST(RegionTest, EmptyInputGivesEmptyRegion) {
@@ -121,7 +121,7 @@ TEST(RegionTest, ExcludeCutsAHoleInBands) {
   EXPECT_FALSE(region.contains(19, 19));
   EXPECT_TRUE(region.contains(9, 10));
   EXPECT_TRUE(region.contains(20, 19));
-  EXPECT_TRUE(IsCanonical(region));
+  EXPECT_TRUE(is_canonical(region));
 }
 
 TEST(RegionTest, IntersectionAndSymmetricDifference) {
@@ -146,7 +146,7 @@ TEST(RegionTest, IntersectionAndSymmetricDifference) {
   EXPECT_TRUE(difference.contains(0, 0));
   EXPECT_TRUE(difference.contains(14, 14));
   EXPECT_FALSE(difference.contains(7, 7));
-  EXPECT_TRUE(IsCanonical(difference));
+  EXPECT_TRUE(is_canonical(difference));
   EXPECT_TRUE(intersection.intersects(IntRect{9, 9, 20, 20}));
   EXPECT_FALSE(intersection.intersects(IntRect{10, 0, 20, 20}));
   EXPECT_FALSE(intersection.intersects(IntRect{6, 6, 6, 6}));
@@ -184,15 +184,14 @@ TEST(RegionTest, PointsBeyondInt32AreOutside) {
   // scrolled far enough asks for such points.
   //
   // Given
-  constexpr std::int32_t kMin = std::numeric_limits<std::int32_t>::min();
-  const Region region(IntRect{kMin, 0, kMin + 10, 10});
+  constexpr std::int32_t min = std::numeric_limits<std::int32_t>::min();
+  const Region region(IntRect{min, 0, min + 10, 10});
 
   // When / Then
   EXPECT_TRUE(region.contains(Point{-2147483648.0f, 0}));
   EXPECT_FALSE(region.contains(Point{3e9f, 0}));
   EXPECT_FALSE(region.contains(Point{-3e9f, 0}));
-  EXPECT_FALSE(
-      Region(IntRect{0, kMin, 10, kMin + 10}).contains(Point{0, 3e9f}));
+  EXPECT_FALSE(Region(IntRect{0, min, 10, min + 10}).contains(Point{0, 3e9f}));
 }
 
 TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
@@ -221,7 +220,7 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
     columns.include(IntRect{2 * i, 0, 2 * i + 1, 2000});
   }
   ASSERT_EQ(rows.count_rects(), 1000);
-  const auto limitAddressSpace = [] {
+  const auto limit_address_space = [] {
     std::ifstream statm("/proc/self/statm");
     unsigned long long pages = 0;
     statm >> pages;
@@ -229,9 +228,9 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
     if (pages == 0 || getrlimit(RLIMIT_AS, &limit) != 0) {
       return false;
     }
-    const auto pageSize =
+    const auto page_size =
         static_cast<unsigned long long>(sysconf(_SC_PAGESIZE));
-    limit.rlim_cur = static_cast<rlim_t>(pages * pageSize + (4u << 20));
+    limit.rlim_cur = static_cast<rlim_t>(pages * page_size + (4u << 20));
     if (limit.rlim_max != RLIM_INFINITY && limit.rlim_cur > limit.rlim_max) {
       return false;
     }
@@ -241,7 +240,7 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
   // When / Then
   EXPECT_EXIT(
       {
-        if (!limitAddressSpace()) {
+        if (!limit_address_space()) {
           std::_Exit(2);
         }
         rows.intersect_with(columns);

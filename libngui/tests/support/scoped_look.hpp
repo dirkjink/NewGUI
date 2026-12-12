@@ -19,20 +19,20 @@ namespace ngui::test {
 class ScopedLook {
  public:
   explicit ScopedLook(std::string_view id)
-      : fPrevious(std::string(
+      : previous_(std::string(
             look::LookRegistry::get_default().current()->info().id)) {
     (void)look::LookRegistry::get_default().set_current(id);
   }
 
   ~ScopedLook() {
-    (void)look::LookRegistry::get_default().set_current(fPrevious);
+    (void)look::LookRegistry::get_default().set_current(previous_);
   }
 
   ScopedLook(const ScopedLook&) = delete;
   ScopedLook& operator=(const ScopedLook&) = delete;
 
  private:
-  std::string fPrevious;
+  std::string previous_;
 };
 
 }  // namespace ngui::test

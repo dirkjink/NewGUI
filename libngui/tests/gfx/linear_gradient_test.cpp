@@ -23,11 +23,11 @@ using ngui::gfx::Point;
 static_assert(std::is_aggregate_v<LinearGradient>);
 static_assert(std::is_trivially_copyable_v<LinearGradient>);
 
-constexpr Color kBlack = {0, 0, 0, 1};
-constexpr Color kWhite = {1, 1, 1, 1};
+constexpr Color black = {0, 0, 0, 1};
+constexpr Color white = {1, 1, 1, 1};
 
-LinearGradient BlackToWhite() {
-  const std::array<GradientStop, 2> stops = {{{0, kBlack}, {1, kWhite}}};
+LinearGradient black_to_white() {
+  const std::array<GradientStop, 2> stops = {{{0, black}, {1, white}}};
   return *LinearGradient::create({0, 0}, {10, 0}, stops);
 }
 
@@ -41,11 +41,11 @@ TEST(LinearGradientTest, InterpolatesAlongTheAxis) {
   // for gradients is 3/255 per channel (21.2).
   //
   // Given
-  const LinearGradient gradient = BlackToWhite();
+  const LinearGradient gradient = black_to_white();
 
   // When / Then
-  EXPECT_EQ(gradient.color_at({0, 0}), kBlack);
-  EXPECT_EQ(gradient.color_at({10, 0}), kWhite);
+  EXPECT_EQ(gradient.color_at({0, 0}), black);
+  EXPECT_EQ(gradient.color_at({10, 0}), white);
   EXPECT_FLOAT_EQ(gradient.color_at({5, 0}).r, 0.5f);
   EXPECT_EQ(gradient.color_at({5, 100}), gradient.color_at({5, -100}));
 }
@@ -59,14 +59,14 @@ TEST(LinearGradientTest, ClampsBeyondTheEnds) {
   // specification 8; every backend must agree on them.
   //
   // Given
-  const LinearGradient gradient = BlackToWhite();
-  const std::array<GradientStop, 2> stops = {{{0, kBlack}, {1, kWhite}}};
+  const LinearGradient gradient = black_to_white();
+  const std::array<GradientStop, 2> stops = {{{0, black}, {1, white}}};
   const LinearGradient point = *LinearGradient::create({3, 3}, {3, 3}, stops);
 
   // When / Then
-  EXPECT_EQ(gradient.color_at({-50, 0}), kBlack);
-  EXPECT_EQ(gradient.color_at({50, 0}), kWhite);
-  EXPECT_EQ(point.color_at({0, 0}), kWhite);
+  EXPECT_EQ(gradient.color_at({-50, 0}), black);
+  EXPECT_EQ(gradient.color_at({50, 0}), white);
+  EXPECT_EQ(point.color_at({0, 0}), white);
 }
 
 TEST(LinearGradientTest, HardEdgesTakeTheLaterStop) {
@@ -81,16 +81,16 @@ TEST(LinearGradientTest, HardEdgesTakeTheLaterStop) {
   //
   // Given
   const Color red = {1, 0, 0, 1};
-  const std::array<GradientStop, 2> middle = {{{0.5f, kBlack}, {0.5f, red}}};
-  const std::array<GradientStop, 2> atEnd = {{{1, kBlack}, {1, red}}};
+  const std::array<GradientStop, 2> middle = {{{0.5f, black}, {0.5f, red}}};
+  const std::array<GradientStop, 2> at_end = {{{1, black}, {1, red}}};
   const LinearGradient edge = *LinearGradient::create({0, 0}, {10, 0}, middle);
-  const LinearGradient end = *LinearGradient::create({0, 0}, {2, 0}, atEnd);
+  const LinearGradient end = *LinearGradient::create({0, 0}, {2, 0}, at_end);
 
   // When / Then
-  EXPECT_EQ(edge.color_at({4.9f, 0}), kBlack);
+  EXPECT_EQ(edge.color_at({4.9f, 0}), black);
   EXPECT_EQ(edge.color_at({5, 0}), red);
   EXPECT_EQ(edge.color_at({5.1f, 0}), red);
-  EXPECT_EQ(end.color_at({1, 0}), kBlack);
+  EXPECT_EQ(end.color_at({1, 0}), black);
   EXPECT_EQ(end.color_at({4, 0}), red);
 }
 
@@ -105,13 +105,13 @@ TEST(LinearGradientTest, GlossyStopsFromHaiku) {
   //
   // Given
   const Color top = {0.9f, 0.9f, 0.9f, 1};
-  const Color edgeAbove = {0.8f, 0.8f, 0.8f, 1};
-  const Color edgeBelow = {0.6f, 0.6f, 0.6f, 1};
+  const Color edge_above = {0.8f, 0.8f, 0.8f, 1};
+  const Color edge_below = {0.6f, 0.6f, 0.6f, 1};
   const Color bottom = {0.7f, 0.7f, 0.7f, 1};
   const std::array<GradientStop, 4> stops = {
       {{haiku_gradient_offset(0), top},
-       {haiku_gradient_offset(132), edgeAbove},
-       {haiku_gradient_offset(136), edgeBelow},
+       {haiku_gradient_offset(132), edge_above},
+       {haiku_gradient_offset(136), edge_below},
        {haiku_gradient_offset(255), bottom}}};
 
   // When
@@ -135,29 +135,27 @@ TEST(LinearGradientTest, CreateRejectsInvalidStops) {
   //
   // Given
   const float nan = std::numeric_limits<float>::quiet_NaN();
-  const std::array<GradientStop, 1> one = {{{0, kBlack}}};
-  const std::array<GradientStop, 5> five = {{{0, kBlack},
-                                             {0.2f, kBlack},
-                                             {0.4f, kBlack},
-                                             {0.6f, kBlack},
-                                             {1, kBlack}}};
+  const std::array<GradientStop, 1> one = {{{0, black}}};
+  const std::array<GradientStop, 5> five = {
+      {{0, black}, {0.2f, black}, {0.4f, black}, {0.6f, black}, {1, black}}};
   const std::array<GradientStop, 2> descending = {
-      {{0.8f, kBlack}, {0.2f, kWhite}}};
-  const std::array<GradientStop, 2> outOfRange = {
-      {{0, kBlack}, {1.5f, kWhite}}};
-  const std::array<GradientStop, 2> nanOffset = {{{nan, kBlack}, {1, kWhite}}};
-  const std::array<GradientStop, 2> badColor = {
-      {{0, kBlack}, {1, {2, 0, 0, 1}}}};
-  const std::array<GradientStop, 2> good = {{{0, kBlack}, {1, kWhite}}};
+      {{0.8f, black}, {0.2f, white}}};
+  const std::array<GradientStop, 2> out_of_range = {
+      {{0, black}, {1.5f, white}}};
+  const std::array<GradientStop, 2> nan_offset = {{{nan, black}, {1, white}}};
+  const std::array<GradientStop, 2> bad_color = {
+      {{0, black}, {1, {2, 0, 0, 1}}}};
+  const std::array<GradientStop, 2> good = {{{0, black}, {1, white}}};
 
   // When / Then
-  for (const auto& result : {LinearGradient::create({0, 0}, {1, 0}, one),
-                             LinearGradient::create({0, 0}, {1, 0}, five),
-                             LinearGradient::create({0, 0}, {1, 0}, descending),
-                             LinearGradient::create({0, 0}, {1, 0}, outOfRange),
-                             LinearGradient::create({0, 0}, {1, 0}, nanOffset),
-                             LinearGradient::create({0, 0}, {1, 0}, badColor),
-                             LinearGradient::create({nan, 0}, {1, 0}, good)}) {
+  for (const auto& result :
+       {LinearGradient::create({0, 0}, {1, 0}, one),
+        LinearGradient::create({0, 0}, {1, 0}, five),
+        LinearGradient::create({0, 0}, {1, 0}, descending),
+        LinearGradient::create({0, 0}, {1, 0}, out_of_range),
+        LinearGradient::create({0, 0}, {1, 0}, nan_offset),
+        LinearGradient::create({0, 0}, {1, 0}, bad_color),
+        LinearGradient::create({nan, 0}, {1, 0}, good)}) {
     ASSERT_FALSE(result.has_value());
     EXPECT_EQ(result.error().code, ngui::ErrorCode::invalid_argument);
   }

@@ -27,7 +27,7 @@ namespace ngui::test {
 
 // Page \a page (from 1) of the PDF \a bytes rastered by pdftoppm at \a dpi;
 // an empty image without pdftoppm or if it fails.
-inline Image Raster(std::span<const std::byte> bytes, int dpi, int page = 1) {
+inline Image raster(std::span<const std::byte> bytes, int dpi, int page = 1) {
 #if defined(NGUI_TEST_PDFTOPPM)
   const std::filesystem::path directory = testing::TempDir();
   const std::string name =
@@ -58,7 +58,7 @@ inline Image Raster(std::span<const std::byte> bytes, int dpi, int page = 1) {
 }
 
 // The text of the PDF \a bytes as pdftotext reads it; empty without it.
-inline std::string TextOf(std::span<const std::byte> bytes) {
+inline std::string text_of(std::span<const std::byte> bytes) {
 #if defined(NGUI_TEST_PDFTOTEXT)
   const std::filesystem::path directory = testing::TempDir();
   const std::string name =
@@ -84,7 +84,7 @@ inline std::string TextOf(std::span<const std::byte> bytes) {
 #endif
 }
 
-inline bool CanRaster() {
+inline bool can_raster() {
 #if defined(NGUI_TEST_PDFTOPPM)
   return true;
 #else
@@ -92,7 +92,7 @@ inline bool CanRaster() {
 #endif
 }
 
-inline bool CanReadText() {
+inline bool can_read_text() {
 #if defined(NGUI_TEST_PDFTOTEXT)
   return true;
 #else

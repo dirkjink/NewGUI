@@ -22,7 +22,7 @@ using namespace ngui;
 using namespace ngui::platform;
 
 // 4 × 3 pixels, each (x, y, 10 * x + y, 255) in its byte order.
-std::vector<std::byte> Numbered(std::size_t stride) {
+std::vector<std::byte> numbered(std::size_t stride) {
   std::vector<std::byte> bytes(stride * 3, std::byte{0xee});
   for (std::size_t y = 0; y < 3; y++) {
     for (std::size_t x = 0; x < 4; x++) {
@@ -48,13 +48,13 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied) {
   // would write outside the window's buffer.
   //
   // Given
-  const std::vector<std::byte> sourceBytes = Numbered(20);
+  const std::vector<std::byte> source_bytes = numbered(20);
   const gfx::extension::CpuPixels source{
-      4, 3, 20, gfx::extension::PixelFormat::bgra8_premul, sourceBytes};
-  std::vector<std::byte> targetBytes(static_cast<std::size_t>(16 * 3),
-                                     std::byte{0});
+      4, 3, 20, gfx::extension::PixelFormat::bgra8_premul, source_bytes};
+  std::vector<std::byte> target_bytes(static_cast<std::size_t>(16 * 3),
+                                      std::byte{0});
   const PixelTarget target{4, 3, 16, gfx::extension::PixelFormat::rgba8_premul,
-                           targetBytes};
+                           target_bytes};
   const std::array<gfx::IntRect, 3> regions = {
       {{1, 0, 2, 1}, {2, 2, 9, 9}, {3, 1, 3, 2}}};
 
@@ -64,7 +64,7 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied) {
   // Then
   EXPECT_EQ(copied, 3);
   const auto at = [&](int x, int y) {
-    const std::byte* p = targetBytes.data() +
+    const std::byte* p = target_bytes.data() +
                          static_cast<std::ptrdiff_t>(y * 16) +
                          static_cast<std::ptrdiff_t>(x * 4);
     return std::array<int, 4>{static_cast<int>(p[0]), static_cast<int>(p[1]),
@@ -86,33 +86,33 @@ TEST(CpuPresenterTest, TooSmallBuffersAreRefused) {
   // resized the window meanwhile; a short buffer must not be overrun.
   //
   // Given
-  const std::vector<std::byte> sourceBytes = Numbered(16);
+  const std::vector<std::byte> source_bytes = numbered(16);
   const gfx::extension::CpuPixels source{
-      4, 3, 16, gfx::extension::PixelFormat::bgra8_premul, sourceBytes};
-  std::vector<std::byte> shortBytes(static_cast<std::size_t>(16 * 2));
-  std::vector<std::byte> targetBytes(static_cast<std::size_t>(16 * 3));
+      4, 3, 16, gfx::extension::PixelFormat::bgra8_premul, source_bytes};
+  std::vector<std::byte> short_bytes(static_cast<std::size_t>(16 * 2));
+  std::vector<std::byte> target_bytes(static_cast<std::size_t>(16 * 3));
   const std::array<gfx::IntRect, 1> all = {{{0, 0, 4, 3}}};
 
   // When / Then
   EXPECT_EQ(copy_pixels(source,
                         {4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
-                         shortBytes},
+                         short_bytes},
                         all),
             0);
-  const gfx::extension::CpuPixels shortSource{
+  const gfx::extension::CpuPixels short_source{
       4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
-      std::span(sourceBytes).first(30)};
-  EXPECT_EQ(copy_pixels(shortSource,
+      std::span(source_bytes).first(30)};
+  EXPECT_EQ(copy_pixels(short_source,
                         {4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
-                         targetBytes},
+                         target_bytes},
                         all),
             0);
   EXPECT_EQ(copy_pixels(source,
                         {4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
-                         targetBytes},
+                         target_bytes},
                         all),
             12);
-  EXPECT_EQ(targetBytes, sourceBytes);
+  EXPECT_EQ(target_bytes, source_bytes);
 }
 
 TEST(CpuPresenterTest, WindowSurfacesHaveTheWindowsDevicePixels) {

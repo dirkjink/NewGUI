@@ -28,7 +28,7 @@ namespace {
 
 using namespace ngui;
 
-constexpr const char* kUsage =
+constexpr const char* usage =
     "usage: ngui-hey [-s] [-o] <app> <verb> <specifier> [of <specifier>]*\n"
     "                [to <value>] [with name=<value> [and name=<value>]*]\n"
     "       ngui-hey -l\n"
@@ -52,7 +52,7 @@ constexpr const char* kUsage =
     "BApplication::EnableRemoteControl()\n"
     "or NGUI_REMOTE_CONTROL=1.\n";
 
-std::string Lower(std::string_view text) {
+std::string lower(std::string_view text) {
   std::string lower(text);
   std::ranges::transform(lower, lower.begin(), [](unsigned char c) {
     return static_cast<char>(std::tolower(c));
@@ -62,15 +62,15 @@ std::string Lower(std::string_view text) {
 
 // The applications \a name stands for: its process id, its signature, or
 // the end of its signature, ignoring case.
-std::vector<remote::Endpoint> Matching(
+std::vector<remote::Endpoint> matching(
     const std::vector<remote::Endpoint>& endpoints, std::string_view name) {
   std::vector<remote::Endpoint> matching;
   const bool digits = !name.empty() && std::ranges::all_of(name, [](char c) {
     return c >= '0' && c <= '9';
   });
-  const std::string wanted = Lower(name);
+  const std::string wanted = lower(name);
   for (const remote::Endpoint& endpoint : endpoints) {
-    const std::string signature = Lower(endpoint.signature);
+    const std::string signature = lower(endpoint.signature);
     if ((digits && std::to_string(endpoint.process) == name) ||
         signature == wanted || signature.ends_with(wanted)) {
       matching.push_back(endpoint);
@@ -79,7 +79,7 @@ std::vector<remote::Endpoint> Matching(
   return matching;
 }
 
-int Main(int argc, char** argv) {
+int run(int argc, char** argv) {
   bool silent = false;
   bool output = false;
   int at = 1;
@@ -96,15 +96,15 @@ int Main(int argc, char** argv) {
       }
       return EXIT_SUCCESS;
     } else if (option == "-h" || option == "--help") {
-      std::fputs(kUsage, stdout);
+      std::fputs(usage, stdout);
       return EXIT_SUCCESS;
     } else {
-      std::fputs(kUsage, stderr);
+      std::fputs(usage, stderr);
       return 2;
     }
   }
   if (argc - at < 2) {
-    std::fputs(kUsage, stderr);
+    std::fputs(usage, stderr);
     return 2;
   }
 
@@ -117,7 +117,7 @@ int Main(int argc, char** argv) {
     return 2;
   }
   const std::vector<remote::Endpoint> targets =
-      Matching(remote::list_applications(), argv[at]);
+      matching(remote::list_applications(), argv[at]);
   if (targets.empty()) {
     if (!silent) {
       std::fprintf(stderr,
@@ -159,4 +159,4 @@ int Main(int argc, char** argv) {
 
 }  // namespace ngui_hey_app
 
-int main(int argc, char** argv) { return ngui_hey_app::Main(argc, argv); }
+int main(int argc, char** argv) { return ngui_hey_app::run(argc, argv); }

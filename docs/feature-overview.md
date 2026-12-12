@@ -88,7 +88,7 @@ public:
                   WindowFlag::quit_on_window_close | WindowFlag::auto_update_size_limits)
     {
         auto label = std::make_unique<Label>("label", "Not clicked yet");
-        fLabel = label.get();
+        label_ = label.get();
         auto button = std::make_unique<Button>("Click me",
                                                 std::make_unique<Message>(msg_clicked));
 
@@ -103,15 +103,15 @@ public:
     void message_received(Message* message) override
     {
         if (message->what == msg_clicked) {
-            fLabel->SetText("Clicked: " + std::to_string(++fCount));
+            label_->set_text("Clicked: " + std::to_string(++count_));
             return;
         }
         Window::message_received(message);
     }
 
 private:
-    Label* fLabel = nullptr;
-    int fCount = 0;
+    Label* label_ = nullptr;
+    int count_ = 0;
 };
 
 class CounterApp : public Application {
@@ -582,7 +582,7 @@ Beyond that:
 - **Menu builder:** Like the layout, menus can be described clearly in code:
 
   ```cpp
-  layout::builder::Menu<>(menuBar)
+  layout::builder::Menu<>(menu_bar)
       .add_menu("File")
           .add_item("Open…", msg_open, 'O')
           .add_separator()

@@ -42,7 +42,7 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-gfx::Color Rgb(int red, int green, int blue) {
+gfx::Color rgb(int red, int green, int blue) {
   return gfx::Color::from_rgba8(static_cast<std::uint8_t>(red),
                                 static_cast<std::uint8_t>(green),
                                 static_cast<std::uint8_t>(blue), 255);
@@ -62,11 +62,11 @@ TEST(ColorSchemeTest, TheDarkColorsAreHaikus) {
   const look::Palette& dark = look::Palette::dark();
 
   // When / Then
-  EXPECT_EQ(dark.get(look::ColorRole::panel_background), Rgb(43, 43, 43));
-  EXPECT_EQ(dark.get(look::ColorRole::window_tab), Rgb(227, 73, 17));
-  EXPECT_EQ(dark.get(look::ColorRole::document_background), Rgb(0, 0, 0));
-  EXPECT_EQ(dark.get(look::ColorRole::document_text), Rgb(234, 234, 234));
-  EXPECT_EQ(dark.get(look::ColorRole::failure), Rgb(255, 40, 54));
+  EXPECT_EQ(dark.get(look::ColorRole::panel_background), rgb(43, 43, 43));
+  EXPECT_EQ(dark.get(look::ColorRole::window_tab), rgb(227, 73, 17));
+  EXPECT_EQ(dark.get(look::ColorRole::document_background), rgb(0, 0, 0));
+  EXPECT_EQ(dark.get(look::ColorRole::document_text), rgb(234, 234, 234));
+  EXPECT_EQ(dark.get(look::ColorRole::failure), rgb(255, 40, 54));
   EXPECT_TRUE(dark.is_dark());
   EXPECT_FALSE(look::Palette::get_default().is_dark());
 }
@@ -76,17 +76,17 @@ class ColorView : public View {
  public:
   ColorView(gfx::Rect frame, std::atomic<int>& updates)
       : View(frame, "color view", follow_all, ViewFlag::will_draw),
-        fUpdates(updates) {}
+        updates_(updates) {}
 
   void message_received(Message* message) override {
     if (message->what == msg_colors_updated) {
-      fUpdates++;
+      updates_++;
     }
     View::message_received(message);
   }
 
  private:
-  std::atomic<int>& fUpdates;
+  std::atomic<int>& updates_;
 };
 
 // The application on the headless platform with a window "Colors": a view
@@ -96,63 +96,63 @@ class ColorApp {
  public:
   explicit ColorApp(extension::SystemColorScheme system)
       : app_("application/x-vnd.ngui-color-scheme-test") {
-    text::TextSystem::set_default(&fText);
+    text::TextSystem::set_default(&text_);
     HeadlessPlatform::Options options;
     options.color_scheme = system;
     auto owned = std::make_unique<HeadlessPlatform>(options);
-    fPlatform = owned.get();
+    platform_ = owned.get();
     (void)app_.use_platform(std::move(owned));
-    fDriver = std::make_unique<Driver>(app_);
+    driver_ = std::make_unique<Driver>(app_);
     auto window = std::make_unique<Window>(gfx::Rect{100, 100, 300, 200},
                                            "Colors", WindowLook::titled);
     (void)window->use_backend(std::make_unique<PixelBackend>());
-    auto view = std::make_unique<ColorView>(gfx::Rect{0, 0, 200, 50}, fUpdates);
+    auto view = std::make_unique<ColorView>(gfx::Rect{0, 0, 200, 50}, updates_);
     view->set_view_color(look::ColorRole::panel_background, look::darken1_tint);
     auto child = std::make_unique<View>(gfx::Rect{0, 0, 20, 20}, "child",
                                         follow_left_top, ViewFlags());
-    View* childView = child.get();
+    View* child_view = child.get();
     view->add_child(std::move(child));
     view->add_child(std::make_unique<widgets::Label>("label", "Label"));
     window->add_child(std::move(view));
-    childView->adopt_parent_colors();
+    child_view->adopt_parent_colors();
     auto text = std::make_unique<widgets::TextView>(
         gfx::Rect{0, 50, 200, 100}, "text", gfx::Rect{0, 0, 200, 50});
     window->add_child(std::move(text));
     window->show();
-    fWindow = *Looper::run(std::move(window));
-    (void)fDriver->wait_for_idle();
+    window_ = *Looper::run(std::move(window));
+    (void)driver_->wait_for_idle();
   }
 
   ~ColorApp() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
-    fDriver.reset();
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
+    driver_.reset();
     text::TextSystem::set_default(nullptr);
   }
 
-  Driver& Drive() { return *fDriver; }
+  Driver& drive() { return *driver_; }
 
-  HeadlessPlatform& Platform() { return *fPlatform; }
+  HeadlessPlatform& platform() { return *platform_; }
 
-  int Updates() const { return fUpdates; }
+  int updates() const { return updates_; }
 
   // The background of the view \a name as the window would draw it now.
-  std::optional<gfx::Color> ViewColorOf(const char* name) {
-    (void)fDriver->wait_for_idle();
+  std::optional<gfx::Color> view_color_of(const char* name) {
+    (void)driver_->wait_for_idle();
     std::optional<gfx::Color> color;
-    (void)fDriver->window("Colors").find(name).run(
+    (void)driver_->window("Colors").find(name).run(
         [&color](View& view) { color = view.view_color(); });
     return color;
   }
 
  private:
-  TestEnvironment fEnvironment;
-  FixedTextSystem fText;
+  TestEnvironment environment_;
+  FixedTextSystem text_;
   Application app_;
-  HeadlessPlatform* fPlatform = nullptr;
-  std::unique_ptr<Driver> fDriver;
-  Messenger fWindow;
-  std::atomic<int> fUpdates = 0;
+  HeadlessPlatform* platform_ = nullptr;
+  std::unique_ptr<Driver> driver_;
+  Messenger window_;
+  std::atomic<int> updates_ = 0;
 };
 
 TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
@@ -176,27 +176,27 @@ TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
 
   // When
   look::Palette::set_current(dark);
-  const std::optional<gfx::Color> viewDark = app.ViewColorOf("color view");
-  const std::optional<gfx::Color> childDark = app.ViewColorOf("child");
-  const std::optional<gfx::Color> textDark = app.ViewColorOf("text");
-  const int afterDark = app.Updates();
+  const std::optional<gfx::Color> view_dark = app.view_color_of("color view");
+  const std::optional<gfx::Color> child_dark = app.view_color_of("child");
+  const std::optional<gfx::Color> text_dark = app.view_color_of("text");
+  const int after_dark = app.updates();
   look::Palette::set_current(light);
-  const std::optional<gfx::Color> viewLight = app.ViewColorOf("color view");
-  const std::optional<gfx::Color> textLight = app.ViewColorOf("text");
-  const int afterLight = app.Updates();
+  const std::optional<gfx::Color> view_light = app.view_color_of("color view");
+  const std::optional<gfx::Color> text_light = app.view_color_of("text");
+  const int after_light = app.updates();
 
   // Then
-  EXPECT_EQ(afterDark, 1);
-  EXPECT_EQ(afterLight, 2);
-  EXPECT_EQ(viewDark,
+  EXPECT_EQ(after_dark, 1);
+  EXPECT_EQ(after_light, 2);
+  EXPECT_EQ(view_dark,
             look::tint_color(dark.get(look::ColorRole::panel_background),
                              look::darken1_tint));
-  EXPECT_EQ(childDark, viewDark);
-  EXPECT_EQ(textDark, dark.get(look::ColorRole::document_background));
-  EXPECT_EQ(viewLight,
+  EXPECT_EQ(child_dark, view_dark);
+  EXPECT_EQ(text_dark, dark.get(look::ColorRole::document_background));
+  EXPECT_EQ(view_light,
             look::tint_color(light.get(look::ColorRole::panel_background),
                              look::darken1_tint));
-  EXPECT_EQ(textLight, light.get(look::ColorRole::document_background));
+  EXPECT_EQ(text_light, light.get(look::ColorRole::document_background));
 }
 
 TEST(ColorSchemeTest, ALabelFollowsItsParentsColors) {
@@ -217,15 +217,15 @@ TEST(ColorSchemeTest, ALabelFollowsItsParentsColors) {
 
   // When
   look::Palette::set_current(dark);
-  const std::optional<gfx::Color> labelDark = app.ViewColorOf("label");
+  const std::optional<gfx::Color> label_dark = app.view_color_of("label");
   look::Palette::set_current(light);
-  const std::optional<gfx::Color> labelLight = app.ViewColorOf("label");
+  const std::optional<gfx::Color> label_light = app.view_color_of("label");
 
   // Then
-  EXPECT_EQ(labelDark,
+  EXPECT_EQ(label_dark,
             look::tint_color(dark.get(look::ColorRole::panel_background),
                              look::darken1_tint));
-  EXPECT_EQ(labelLight,
+  EXPECT_EQ(label_light,
             look::tint_color(light.get(look::ColorRole::panel_background),
                              look::darken1_tint));
 }
@@ -247,24 +247,24 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
   // Given
   ColorApp app(extension::SystemColorScheme::dark);
   Application::set_color_scheme(ColorScheme::system);
-  (void)app.Drive().wait_for_idle();
-  const look::Palette atStart = look::Palette::current();
+  (void)app.drive().wait_for_idle();
+  const look::Palette at_start = look::Palette::current();
 
   // When
-  app.Platform().set_color_scheme(extension::SystemColorScheme::light);
+  app.platform().set_color_scheme(extension::SystemColorScheme::light);
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (look::Palette::current() != look::Palette::get_default() &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(5ms);
   }
-  (void)app.Drive().wait_for_idle();
+  (void)app.drive().wait_for_idle();
   const look::Palette switched = look::Palette::current();
-  const int updates = app.Updates();
+  const int updates = app.updates();
   Application::set_color_scheme(ColorScheme::dark);
   const look::Palette chosen = look::Palette::current();
 
   // Then
-  EXPECT_EQ(atStart, look::Palette::dark());
+  EXPECT_EQ(at_start, look::Palette::dark());
   EXPECT_EQ(switched, look::Palette::get_default());
   EXPECT_GE(updates, 1);
   EXPECT_EQ(chosen, look::Palette::dark());
@@ -286,14 +286,14 @@ TEST(ColorSchemeTest, TheAccentColorDerivesTheFocusColors) {
   const look::Palette& light = look::Palette::get_default();
 
   // When
-  const look::Palette accented = light.with_accent(Rgb(53, 132, 228));
+  const look::Palette accented = light.with_accent(rgb(53, 132, 228));
 
   // Then
-  EXPECT_EQ(accented.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
+  EXPECT_EQ(accented.get(look::ColorRole::status_bar), rgb(53, 132, 228));
   EXPECT_EQ(accented.get(look::ColorRole::control_highlight),
-            Rgb(96, 136, 184));
-  EXPECT_EQ(accented.get(look::ColorRole::control_mark), Rgb(37, 73, 116));
-  EXPECT_EQ(accented.get(look::ColorRole::keyboard_navigation), Rgb(0, 0, 185));
+            rgb(96, 136, 184));
+  EXPECT_EQ(accented.get(look::ColorRole::control_mark), rgb(37, 73, 116));
+  EXPECT_EQ(accented.get(look::ColorRole::keyboard_navigation), rgb(0, 0, 185));
   EXPECT_EQ(accented.get(look::ColorRole::window_tab),
             light.get(look::ColorRole::window_tab));
   EXPECT_EQ(accented.get(look::ColorRole::panel_background),
@@ -314,34 +314,34 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
   //
   // Given
   ColorApp app(extension::SystemColorScheme::dark);
-  app.Platform().set_accent_color(Rgb(53, 132, 228));
+  app.platform().set_accent_color(rgb(53, 132, 228));
   Application::set_color_scheme(ColorScheme::system);
-  (void)app.Drive().wait_for_idle();
+  (void)app.drive().wait_for_idle();
   const look::Palette blue = look::Palette::current();
-  const auto waitFor = [&app](const look::Palette& expected) {
+  const auto wait_for = [&app](const look::Palette& expected) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (look::Palette::current() != expected &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(5ms);
     }
-    (void)app.Drive().wait_for_idle();
+    (void)app.drive().wait_for_idle();
     return look::Palette::current();
   };
 
   // When
-  app.Platform().set_accent_color(Rgb(46, 194, 126));
+  app.platform().set_accent_color(rgb(46, 194, 126));
   const look::Palette green =
-      waitFor(look::Palette::dark().with_accent(Rgb(46, 194, 126)));
-  app.Platform().set_accent_color(std::nullopt);
-  const look::Palette none = waitFor(look::Palette::dark());
-  app.Platform().set_accent_color(Rgb(53, 132, 228));
-  (void)waitFor(look::Palette::dark().with_accent(Rgb(53, 132, 228)));
+      wait_for(look::Palette::dark().with_accent(rgb(46, 194, 126)));
+  app.platform().set_accent_color(std::nullopt);
+  const look::Palette none = wait_for(look::Palette::dark());
+  app.platform().set_accent_color(rgb(53, 132, 228));
+  (void)wait_for(look::Palette::dark().with_accent(rgb(53, 132, 228)));
   Application::set_color_scheme(ColorScheme::dark);
   const look::Palette chosen = look::Palette::current();
 
   // Then
-  EXPECT_EQ(blue, look::Palette::dark().with_accent(Rgb(53, 132, 228)));
-  EXPECT_EQ(green, look::Palette::dark().with_accent(Rgb(46, 194, 126)));
+  EXPECT_EQ(blue, look::Palette::dark().with_accent(rgb(53, 132, 228)));
+  EXPECT_EQ(green, look::Palette::dark().with_accent(rgb(46, 194, 126)));
   EXPECT_EQ(none, look::Palette::dark());
   EXPECT_EQ(chosen, look::Palette::dark());
 }
@@ -360,7 +360,7 @@ class ColoredLook : public StubLook {
     look::Palette colors =
         dark ? look::Palette::dark() : look::Palette::get_default();
     colors.set(look::ColorRole::panel_background,
-               dark ? Rgb(10, 20, 30) : Rgb(250, 240, 230));
+               dark ? rgb(10, 20, 30) : rgb(250, 240, 230));
     if (accent.has_value()) {
       colors.set(look::ColorRole::status_bar, *accent);
     }
@@ -387,41 +387,41 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
       "colored", [] { return std::make_shared<const ColoredLook>(); });
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
-  app.Platform().set_accent_color(Rgb(53, 132, 228));
+  app.platform().set_accent_color(rgb(53, 132, 228));
   Application::set_color_scheme(ColorScheme::system);
-  (void)app.Drive().wait_for_idle();
-  const int updatesBefore = app.Updates();
-  const auto waitFor = [&app](const auto& expected) {
+  (void)app.drive().wait_for_idle();
+  const int updates_before = app.updates();
+  const auto wait_for = [&app](const auto& expected) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (!expected(look::Palette::current()) &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(5ms);
     }
-    (void)app.Drive().wait_for_idle();
+    (void)app.drive().wait_for_idle();
     return look::Palette::current();
   };
 
   // When
   ASSERT_TRUE(
       look::LookRegistry::get_default().set_current("colored").has_value());
-  (void)app.Drive().wait_for_idle();
+  (void)app.drive().wait_for_idle();
   const look::Palette dark = look::Palette::current();
-  const int updates = app.Updates();
-  app.Platform().set_color_scheme(extension::SystemColorScheme::light);
-  const look::Palette light = waitFor([](const look::Palette& palette) {
-    return palette.get(look::ColorRole::panel_background) == Rgb(250, 240, 230);
+  const int updates = app.updates();
+  app.platform().set_color_scheme(extension::SystemColorScheme::light);
+  const look::Palette light = wait_for([](const look::Palette& palette) {
+    return palette.get(look::ColorRole::panel_background) == rgb(250, 240, 230);
   });
   ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
   const look::Palette haiku = look::Palette::current();
 
   // Then
-  EXPECT_EQ(dark.get(look::ColorRole::panel_background), Rgb(10, 20, 30));
-  EXPECT_EQ(dark.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
+  EXPECT_EQ(dark.get(look::ColorRole::panel_background), rgb(10, 20, 30));
+  EXPECT_EQ(dark.get(look::ColorRole::status_bar), rgb(53, 132, 228));
   EXPECT_TRUE(dark.is_dark());
-  EXPECT_GT(updates, updatesBefore);
-  EXPECT_EQ(light.get(look::ColorRole::panel_background), Rgb(250, 240, 230));
-  EXPECT_EQ(light.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
-  EXPECT_EQ(haiku, look::Palette::get_default().with_accent(Rgb(53, 132, 228)));
+  EXPECT_GT(updates, updates_before);
+  EXPECT_EQ(light.get(look::ColorRole::panel_background), rgb(250, 240, 230));
+  EXPECT_EQ(light.get(look::ColorRole::status_bar), rgb(53, 132, 228));
+  EXPECT_EQ(haiku, look::Palette::get_default().with_accent(rgb(53, 132, 228)));
 }
 
 TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
@@ -443,9 +443,9 @@ TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
       "colored", [] { return std::make_shared<const ColoredLook>(); });
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
-  app.Platform().set_accent_color(Rgb(53, 132, 228));
+  app.platform().set_accent_color(rgb(53, 132, 228));
   Application::set_color_scheme(ColorScheme::system);
-  (void)app.Drive().wait_for_idle();
+  (void)app.drive().wait_for_idle();
 
   // When
   Application::set_accent_color(AccentColor::look);
@@ -461,10 +461,10 @@ TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
   // Then
   EXPECT_EQ(chosen, AccentColor::look);
   EXPECT_EQ(haiku, look::Palette::dark());
-  EXPECT_EQ(own.get(look::ColorRole::panel_background), Rgb(10, 20, 30));
+  EXPECT_EQ(own.get(look::ColorRole::panel_background), rgb(10, 20, 30));
   EXPECT_EQ(own.get(look::ColorRole::status_bar),
             look::Palette::dark().get(look::ColorRole::status_bar));
-  EXPECT_EQ(accented.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
+  EXPECT_EQ(accented.get(look::ColorRole::status_bar), rgb(53, 132, 228));
   EXPECT_EQ(Application::accent_color(), AccentColor::system);
 }
 
@@ -481,11 +481,11 @@ TEST(ColorSchemeTest, TheEnvironmentChoosesWhoseAccent) {
   // Given
   const ScopedEnvironment variable("NGUI_ACCENT_COLOR", "look");
   ColorApp app(extension::SystemColorScheme::dark);
-  app.Platform().set_accent_color(Rgb(53, 132, 228));
+  app.platform().set_accent_color(rgb(53, 132, 228));
 
   // When
   Application::set_color_scheme(ColorScheme::system);
-  (void)app.Drive().wait_for_idle();
+  (void)app.drive().wait_for_idle();
   const AccentColor started = Application::accent_color();
   const look::Palette shown = look::Palette::current();
   Application::set_accent_color(AccentColor::system);
@@ -517,19 +517,19 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
       "colored", [] { return std::make_shared<const ColoredLook>(); });
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
-  app.Platform().set_accent_color(Rgb(53, 132, 228));
+  app.platform().set_accent_color(rgb(53, 132, 228));
   Application::set_color_scheme(ColorScheme::system);
-  (void)app.Drive().wait_for_idle();
-  const gfx::Color orange = Rgb(255, 128, 0);
+  (void)app.drive().wait_for_idle();
+  const gfx::Color orange = rgb(255, 128, 0);
 
   // When
   Application::set_accent_color(orange);
   const AccentColor whose = Application::accent_color();
   const gfx::Color custom = Application::custom_accent_color();
   const look::Palette own = look::Palette::current();
-  app.Platform().set_accent_color(Rgb(46, 194, 126));
-  (void)app.Drive().wait_for_idle();
-  const look::Palette afterSystem = look::Palette::current();
+  app.platform().set_accent_color(rgb(46, 194, 126));
+  (void)app.drive().wait_for_idle();
+  const look::Palette after_system = look::Palette::current();
   Application::set_color_scheme(ColorScheme::light);
   const look::Palette light = look::Palette::current();
   ASSERT_TRUE(
@@ -544,10 +544,10 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   EXPECT_EQ(whose, AccentColor::custom);
   EXPECT_EQ(custom, orange);
   EXPECT_EQ(own, look::Palette::dark().with_accent(orange));
-  EXPECT_EQ(afterSystem, look::Palette::dark().with_accent(orange));
+  EXPECT_EQ(after_system, look::Palette::dark().with_accent(orange));
   EXPECT_EQ(light, look::Palette::get_default().with_accent(orange));
   EXPECT_EQ(looks.get(look::ColorRole::status_bar), orange);
-  EXPECT_EQ(looks.get(look::ColorRole::panel_background), Rgb(250, 240, 230));
+  EXPECT_EQ(looks.get(look::ColorRole::panel_background), rgb(250, 240, 230));
   EXPECT_EQ(system, look::Palette::get_default());
 }
 
@@ -563,16 +563,16 @@ TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
   //   without changing the program; a malformed value must not take effect.
   //
   // Given / When
-  AccentColor fromColor;
+  AccentColor from_color;
   gfx::Color color;
   look::Palette shown;
   {
     const ScopedEnvironment variable("NGUI_ACCENT_COLOR", "#ff8000");
     ColorApp app(extension::SystemColorScheme::dark);
-    app.Platform().set_accent_color(Rgb(53, 132, 228));
+    app.platform().set_accent_color(rgb(53, 132, 228));
     Application::set_color_scheme(ColorScheme::system);
-    (void)app.Drive().wait_for_idle();
-    fromColor = Application::accent_color();
+    (void)app.drive().wait_for_idle();
+    from_color = Application::accent_color();
     color = Application::custom_accent_color();
     shown = look::Palette::current();
     Application::set_accent_color(AccentColor::system);
@@ -588,9 +588,9 @@ TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
   Application::set_accent_color(AccentColor::system);
 
   // Then
-  EXPECT_EQ(fromColor, AccentColor::custom);
-  EXPECT_EQ(color, Rgb(255, 128, 0));
-  EXPECT_EQ(shown, look::Palette::dark().with_accent(Rgb(255, 128, 0)));
+  EXPECT_EQ(from_color, AccentColor::custom);
+  EXPECT_EQ(color, rgb(255, 128, 0));
+  EXPECT_EQ(shown, look::Palette::dark().with_accent(rgb(255, 128, 0)));
   EXPECT_EQ(refused,
             (std::vector<AccentColor>{AccentColor::look, AccentColor::look}));
 }

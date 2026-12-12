@@ -73,8 +73,8 @@ TEST(PathTest, ContoursAreBuiltAsInSkia) {
   EXPECT_EQ(moved.bounds(), (Rect{10, -2, 24, 18}));
   EXPECT_TRUE(Path::is_valid_sequence(path.verbs(), path.points().size()));
   EXPECT_FALSE(Path::is_valid_sequence(path.verbs(), path.points().size() - 1));
-  const std::vector<PathVerb> startsWithLine = {V::line};
-  EXPECT_FALSE(Path::is_valid_sequence(startsWithLine, 1));
+  const std::vector<PathVerb> starts_with_line = {V::line};
+  EXPECT_FALSE(Path::is_valid_sequence(starts_with_line, 1));
   const std::vector<PathVerb> unknown = {V::move, static_cast<PathVerb>(7)};
   EXPECT_FALSE(Path::is_valid_sequence(unknown, 1));
   path.clear();
@@ -97,10 +97,10 @@ TEST(PathTest, FlatteningStaysWithinTheTolerance) {
   // (Caps::bezier_paths); it must look like the curve.
   //
   // Given
-  constexpr float kC = 55.22847f;
+  constexpr float c = 55.22847f;
   Path arc;
   arc.move_to({100, 0});
-  arc.cubic_to({100, kC}, {kC, 100}, {0, 100});
+  arc.cubic_to({100, c}, {c, 100}, {0, 100});
   Path triangle;
   triangle.move_to({0, 0});
   triangle.line_to({10, 0});
@@ -155,10 +155,10 @@ TEST(PathTest, TinyTolerancesGiveTheFinestCurves) {
   // coarsest curve, a single line.
   //
   // Given
-  constexpr float kC = 55.22847f;
+  constexpr float c = 55.22847f;
   Path arc;
   arc.move_to({100, 0});
-  arc.cubic_to({100, kC}, {kC, 100}, {0, 100});
+  arc.cubic_to({100, c}, {c, 100}, {0, 100});
   Path spread;
   spread.move_to({0, 0});
   spread.cubic_to({1e19f, -1e19f}, {-1e19f, 1e19f}, {1, 1});
@@ -223,14 +223,14 @@ TEST(PathTest, PathsAreRecordedSerializedAndDumped) {
   const std::string text = dump_text(*list);
   // A copy of the bytes with one byte of the first operation's payload
   // changed, deserialized.
-  const auto damaged = [&](std::size_t offsetInPayload, std::byte value) {
+  const auto damaged = [&](std::size_t offset_in_payload, std::byte value) {
     std::vector<std::byte> copy = bytes;
     // the payload in the serialized bytes, found by its content
     const std::span<const std::byte> payload = (*list->ops().begin()).payload();
     const auto found =
         std::search(copy.begin(), copy.end(), payload.begin(), payload.end());
     EXPECT_NE(found, copy.end());
-    *(found + static_cast<std::ptrdiff_t>(offsetInPayload)) = value;
+    *(found + static_cast<std::ptrdiff_t>(offset_in_payload)) = value;
     return DisplayList::deserialize(copy);
   };
 
@@ -258,13 +258,13 @@ TEST(PathTest, PathsAreRecordedSerializedAndDumped) {
       std::string::npos)
       << text;
   EXPECT_NE(text.find("StrokePath path=M(10 20)"), std::string::npos) << text;
-  const std::size_t verbsAt = sizeof(PathRecord);
-  const std::size_t ruleAt = sizeof(PaintRecord) + 8;
-  EXPECT_FALSE(damaged(verbsAt, std::byte{7}).has_value());
-  EXPECT_FALSE(damaged(verbsAt, std::byte{1}).has_value());
-  EXPECT_FALSE(damaged(ruleAt, std::byte{2}).has_value());
+  const std::size_t verbs_at = sizeof(PathRecord);
+  const std::size_t rule_at = sizeof(PaintRecord) + 8;
+  EXPECT_FALSE(damaged(verbs_at, std::byte{7}).has_value());
+  EXPECT_FALSE(damaged(verbs_at, std::byte{1}).has_value());
+  EXPECT_FALSE(damaged(rule_at, std::byte{2}).has_value());
   // 10 verbs: two bytes of padding after them
-  EXPECT_FALSE(damaged(verbsAt + 10, std::byte{1}).has_value());
+  EXPECT_FALSE(damaged(verbs_at + 10, std::byte{1}).has_value());
 }
 
 }  // namespace

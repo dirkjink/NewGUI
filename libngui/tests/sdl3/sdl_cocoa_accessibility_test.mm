@@ -41,32 +41,32 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kPressed = 0x70726573;  // 'pres'
+constexpr std::uint32_t msg_pressed = 0x70726573;  // 'pres'
 
 // A window "Accessible" with the button "Press me", counting its presses.
 class ButtonWindow : public Window {
  public:
   explicit ButtonWindow(std::atomic<int>& presses)
-      : Window({200, 200, 420, 300}, "Accessible", WindowLook::titled), fPresses(presses) {
+      : Window({200, 200, 420, 300}, "Accessible", WindowLook::titled), presses_(presses) {
     add_child(std::make_unique<widgets::Button>(gfx::Rect{20, 20, 200, 60}, "press", "Press me",
-                                                std::make_unique<Message>(kPressed)));
+                                                std::make_unique<Message>(msg_pressed)));
   }
 
   void message_received(Message* message) override {
-    if (message->what == kPressed) {
-      fPresses++;
+    if (message->what == msg_pressed) {
+      presses_++;
       return;
     }
     Window::message_received(message);
   }
 
  private:
-  std::atomic<int>& fPresses;
+  std::atomic<int>& presses_;
 };
 
 // The first element below \a element (depth first, at most \a depth levels)
 // that is a button named \a name.
-id FindButton(id element, NSString* name, int depth) {
+id find_button(id element, NSString* name, int depth) {
   if (depth < 0 || element == nil) {
     return nil;
   }
@@ -82,7 +82,7 @@ id FindButton(id element, NSString* name, int depth) {
     return nil;
   }
   for (id child in [element accessibilityChildren]) {
-    if (id found = FindButton(child, name, depth - 1)) {
+    if (id found = find_button(child, name, depth - 1)) {
       return found;
     }
   }
@@ -132,7 +132,7 @@ TEST(SdlCocoaAccessibilityTest, VoiceOverFindsAndPressesAButton) {
     window->show();
     (void)Looper::run(std::move(window));
     // on the main thread, as AppKit wants: until the tree is there
-    const auto onMain = [raw](std::function<void()> work) {
+    const auto on_main = [raw](std::function<void()> work) {
       std::promise<void> done;
       raw->run_on_main_thread([&work, &done] {
         work();
@@ -141,12 +141,12 @@ TEST(SdlCocoaAccessibilityTest, VoiceOverFindsAndPressesAButton) {
       done.get_future().wait();
     };
     while (!found && std::chrono::steady_clock::now() < deadline) {
-      onMain([&] {
+      on_main([&] {
         for (NSWindow* nsWindow in [NSApp windows]) {
           if (![[nsWindow title] isEqualToString:@"Accessible"]) {
             continue;
           }
-          if (id button = FindButton([nsWindow contentView], @"Press me", 8)) {
+          if (id button = find_button([nsWindow contentView], @"Press me", 8)) {
             found = true;
             pressed = [button accessibilityPerformPress];
           }

@@ -127,11 +127,11 @@ TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage) {
   CocoaNotifications::clicked("done");
   CocoaNotifications::clicked("mail");
   CocoaNotifications::clicked("unknown");
-  const bool clicked = record->WaitFor(1);
+  const bool clicked = record->wait_for(1);
 
   // Then
   ASSERT_TRUE(clicked);
-  EXPECT_EQ(record->Received(),
+  EXPECT_EQ(record->all_received(),
             (std::vector<std::string>{"looper:" + std::to_string(opened_message)}));
   (void)looper.send_message(msg_quit_requested);
 }
@@ -177,11 +177,11 @@ TEST(SdlCocoaNotificationsTest, ClicksAreForgottenOnceDeliveredOrOld) {
   CocoaNotifications::clicked("n255");
   CocoaNotifications::remember("last", last);
   CocoaNotifications::clicked("last");
-  const bool clicked = record->WaitFor(2);
+  const bool clicked = record->wait_for(2);
 
   // Then
   ASSERT_TRUE(clicked);
-  EXPECT_EQ(record->Received(),
+  EXPECT_EQ(record->all_received(),
             (std::vector<std::string>{"looper:" + std::to_string(other_message),
                                       "looper:" + std::to_string(last_message)}));
   (void)looper.send_message(msg_quit_requested);

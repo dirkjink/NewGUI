@@ -36,8 +36,8 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kOpen = 0x6f70656e;      // 'open'
-constexpr std::uint32_t kQuitItem = 0x71756974;  // 'quit'
+constexpr std::uint32_t msg_open = 0x6f70656e;       // 'open'
+constexpr std::uint32_t msg_quit_item = 0x71756974;  // 'quit'
 
 // A window "Menus" with the menu bar "bar": File (Open with Command+O, a
 // separator, the submenu Recent with "a.txt" marked, Quit disabled) and
@@ -47,14 +47,14 @@ class MenuWindow : public Window {
   MenuWindow(std::atomic<int>& opened, std::atomic<int>& beginnings,
              std::atomic<int>& endings)
       : Window({100, 100, 400, 300}, "Menus", WindowLook::titled),
-        fOpened(opened),
-        fBeginnings(beginnings),
-        fEndings(endings) {
+        opened_(opened),
+        beginnings_(beginnings),
+        endings_(endings) {
     auto bar =
         std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
     auto open = std::make_unique<widgets::MenuItem>(
-        "Open", std::make_unique<Message>(kOpen));
+        "Open", std::make_unique<Message>(msg_open));
     open->set_shortcut('O', {});
     file->add_item(std::move(open));
     file->add_item(std::make_unique<widgets::SeparatorItem>());
@@ -64,9 +64,9 @@ class MenuWindow : public Window {
     recent->add_item(std::move(a));
     file->add_item(std::move(recent));
     auto quit = std::make_unique<widgets::MenuItem>(
-        "Quit", std::make_unique<Message>(kQuitItem));
+        "Quit", std::make_unique<Message>(msg_quit_item));
     quit->set_enabled(false);
-    fQuit = quit.get();
+    quit_ = quit.get();
     file->add_item(std::move(quit));
     bar->add_item(std::move(file));
     auto edit = std::make_unique<widgets::Menu>("Edit");
@@ -78,29 +78,29 @@ class MenuWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kOpen) {
-      fOpened++;
+    if (message->what == msg_open) {
+      opened_++;
       return;
     }
     Window::message_received(message);
   }
 
   void menus_beginning() override {
-    fBeginnings++;
-    fQuit->set_enabled(true);
+    beginnings_++;
+    quit_->set_enabled(true);
   }
 
-  void menus_ended() override { fEndings++; }
+  void menus_ended() override { endings_++; }
 
  private:
-  std::atomic<int>& fOpened;
-  std::atomic<int>& fBeginnings;
-  std::atomic<int>& fEndings;
-  widgets::MenuItem* fQuit = nullptr;
+  std::atomic<int>& opened_;
+  std::atomic<int>& beginnings_;
+  std::atomic<int>& endings_;
+  widgets::MenuItem* quit_ = nullptr;
 };
 
 // The entry labeled \a label among \a items, or an empty one.
-extension::SystemMenuItem Entry(
+extension::SystemMenuItem entry(
     const std::vector<extension::SystemMenuItem>& items,
     const std::string& label) {
   for (const extension::SystemMenuItem& item : items) {
@@ -152,21 +152,21 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   // When
   const std::vector<extension::SystemMenuItem> menus =
       platform->system_menu_bar();
-  const bool barVisible = window.find("bar").is_visible();
+  const bool bar_visible = window.find("bar").is_visible();
   const extension::SystemMenuItem open =
-      Entry(Entry(menus, "File").items, "Open");
+      entry(entry(menus, "File").items, "Open");
   ASSERT_TRUE(platform->choose_system_menu_item(open.id).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<extension::SystemMenuItem> afterOpening =
+  const std::vector<extension::SystemMenuItem> after_opening =
       platform->system_menu_bar();
   ASSERT_TRUE(platform->choose_system_menu_item(4711).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const int openedOnce = opened;
+  const int opened_once = opened;
   (void)window.find("bar").run([](View& view) {
     static_cast<widgets::MenuBar&>(view).set_uses_system_menu_bar(false);
   });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const bool barBack = window.find("bar").is_visible();
+  const bool bar_back = window.find("bar").is_visible();
   const std::vector<extension::SystemMenuItem> without =
       platform->system_menu_bar();
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
@@ -189,16 +189,16 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   EXPECT_TRUE(file[2].items[0].marked);
   EXPECT_EQ(file[3].label, "Quit");
   EXPECT_FALSE(file[3].enabled);
-  const extension::SystemMenuItem undo = Entry(menus[1].items, "Undo");
+  const extension::SystemMenuItem undo = entry(menus[1].items, "Undo");
   EXPECT_EQ(undo.shortcut, static_cast<std::uint32_t>('Z'));
   EXPECT_TRUE(undo.modifiers.has(Modifier::shift));
-  EXPECT_FALSE(barVisible);
+  EXPECT_FALSE(bar_visible);
   EXPECT_NE(open.id, 0u);
-  EXPECT_EQ(openedOnce, 1);
+  EXPECT_EQ(opened_once, 1);
   EXPECT_EQ(beginnings, 2);
   EXPECT_EQ(endings, 2);
-  EXPECT_TRUE(Entry(Entry(afterOpening, "File").items, "Quit").enabled);
-  EXPECT_TRUE(barBack);
+  EXPECT_TRUE(entry(entry(after_opening, "File").items, "Quit").enabled);
+  EXPECT_TRUE(bar_back);
   EXPECT_TRUE(without.empty());
 }
 

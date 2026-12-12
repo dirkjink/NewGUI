@@ -29,7 +29,7 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 
 TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   // What is tested: With the fixed text system (7 px per byte, lines of
@@ -64,7 +64,7 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
       .add_text_control(std::move(name), 0, 0)
       .add_text_control(std::move(address), 0, 1);
   window.layout(false);
-  const auto fieldLeft = [](widgets::TextField* text_control) {
+  const auto field_left = [](widgets::TextField* text_control) {
     return text_control->frame().x0 + text_control->text_view()->frame().x0;
   };
 
@@ -76,8 +76,8 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   EXPECT_FALSE(control.flags().has(ViewFlag::navigable));
   EXPECT_TRUE(control.text_view()->flags().has(ViewFlag::navigable));
   EXPECT_EQ(lines.text(), "a b");
-  EXPECT_EQ(fieldLeft(first), fieldLeft(second));
-  EXPECT_EQ(fieldLeft(second), second->frame().x0 + second->divider() + 2);
+  EXPECT_EQ(field_left(first), field_left(second));
+  EXPECT_EQ(field_left(second), second->frame().x0 + second->divider() + 2);
   EXPECT_EQ(second->divider(), 7 * 8 + 6 + 1 + 5);
   text::TextSystem::set_default(nullptr);
 }
@@ -113,7 +113,7 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
 
 // A window with two text controls, "first" (message 1, modification
 // message 2) and "second"; the first's field has the focus. It records the
-// messages it gets and answers kAsk with them, the first's text and the
+// messages it gets and answers msg_ask with them, the first's text and the
 // name of the control whose field has the focus.
 class FormWindow : public Window {
  public:
@@ -122,26 +122,26 @@ class FormWindow : public Window {
         gfx::Rect{10, 10, 210, 30}, "first", "First:", "",
         std::make_unique<Message>(1));
     first->set_modification_message(std::make_unique<Message>(2));
-    fFirst = static_cast<widgets::TextField*>(add_child(std::move(first)));
+    first_ = static_cast<widgets::TextField*>(add_child(std::move(first)));
     add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 50, 210, 70}, "second", "Second:", "", nullptr));
-    fFirst->make_focus(true);
+    first_->make_focus(true);
   }
 
   void message_received(Message* message) override {
     if (message->what == 1 || message->what == 2) {
-      fReceived.push_back(static_cast<std::int32_t>(message->what));
+      received_.push_back(static_cast<std::int32_t>(message->what));
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (std::int32_t what : fReceived) {
+    Message reply(msg_ask);
+    for (std::int32_t what : received_) {
       (void)reply.add_int32("received", what);
     }
-    (void)reply.add_string("text", fFirst->text());
+    (void)reply.add_string("text", first_->text());
     View* focus = current_focus();
     (void)reply.add_string("focus",
                            focus != nullptr && focus->parent() != nullptr
@@ -151,8 +151,8 @@ class FormWindow : public Window {
   }
 
  private:
-  widgets::TextField* fFirst = nullptr;
-  std::vector<std::int32_t> fReceived;
+  widgets::TextField* first_ = nullptr;
+  std::vector<std::int32_t> received_;
 };
 
 TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
@@ -183,8 +183,8 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   };
   const auto ask = [&] {
     Message reply;
-    (void)window.send_message(Message(kAsk), &reply);
-    (void)window.send_message(Message(kAsk), &reply);
+    (void)window.send_message(Message(msg_ask), &reply);
+    (void)window.send_message(Message(msg_ask), &reply);
     return reply;
   };
   const auto received = [](const Message& reply) {

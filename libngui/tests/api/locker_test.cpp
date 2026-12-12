@@ -24,7 +24,7 @@ using namespace std::chrono_literals;
 
 // Runs \a body on another thread and waits for it.
 template <typename Body>
-void OnOtherThread(Body body) {
+void on_other_thread(Body body) {
   std::thread thread(body);
   thread.join();
 }
@@ -41,7 +41,7 @@ TEST(LockerTest, TheOwnerMayLockAgain) {
   //
   // Given
   Locker locker("test");
-  bool lockedElsewhere = true;
+  bool locked_elsewhere = true;
 
   // When / Then
   EXPECT_TRUE(locker.lock());
@@ -50,8 +50,8 @@ TEST(LockerTest, TheOwnerMayLockAgain) {
   EXPECT_EQ(locker.locking_thread(), std::this_thread::get_id());
   EXPECT_EQ(locker.count_locks(), 2);
   EXPECT_EQ(locker.count_lock_requests(), 1);
-  OnOtherThread([&] { lockedElsewhere = locker.is_locked(); });
-  EXPECT_FALSE(lockedElsewhere);
+  on_other_thread([&] { locked_elsewhere = locker.is_locked(); });
+  EXPECT_FALSE(locked_elsewhere);
   locker.unlock();
   EXPECT_EQ(locker.count_locks(), 1);
   locker.unlock();
@@ -82,7 +82,7 @@ TEST(LockerTest, TimeoutsEndTheWait) {
   std::chrono::steady_clock::duration waited{};
 
   // When
-  OnOtherThread([&] {
+  on_other_thread([&] {
     zero = locker.lock_with_timeout(0us).error().code;
     const auto start = std::chrono::steady_clock::now();
     twenty = locker.lock_with_timeout(20ms).error().code;
@@ -94,7 +94,7 @@ TEST(LockerTest, TimeoutsEndTheWait) {
   locker.unlock();
   locker.unlock();
   bool later = false;
-  OnOtherThread([&] {
+  on_other_thread([&] {
     later = locker.lock_with_timeout(0us).has_value();
     locker.unlock();
   });
@@ -134,13 +134,13 @@ TEST(LockerTest, WaitingThreadsAreCounted) {
     std::this_thread::yield();
   }
   const std::int32_t requests = locker.count_lock_requests();
-  const bool gotEarly = got;
+  const bool got_early = got;
   locker.unlock();
   waiter.join();
 
   // Then
   EXPECT_EQ(requests, 2);
-  EXPECT_FALSE(gotEarly);
+  EXPECT_FALSE(got_early);
   EXPECT_TRUE(got);
   EXPECT_EQ(locker.count_lock_requests(), 0);
 }

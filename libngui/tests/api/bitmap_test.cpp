@@ -18,15 +18,15 @@ namespace {
 using namespace ngui;
 
 // The bytes of \a bitmap's first row, its first \a count bytes.
-std::vector<std::uint8_t> FirstBytes(const gfx::Bitmap& bitmap,
-                                     std::size_t count) {
+std::vector<std::uint8_t> first_bytes(const gfx::Bitmap& bitmap,
+                                      std::size_t count) {
   const std::span<const std::uint8_t> bits = bitmap.bits();
   return {bits.begin(), bits.begin() + static_cast<std::ptrdiff_t>(count)};
 }
 
 // A one pixel B_RGBA32 bitmap holding \a b, \a g, \a r, \a a.
-gfx::Bitmap OnePixel(std::uint8_t b, std::uint8_t g, std::uint8_t r,
-                     std::uint8_t a) {
+gfx::Bitmap one_pixel(std::uint8_t b, std::uint8_t g, std::uint8_t r,
+                      std::uint8_t a) {
   gfx::Bitmap bitmap({0, 0, 1, 1}, gfx::ColorSpace::rgba32);
   const std::span<std::uint8_t> bits = bitmap.bits();
   bits[0] = b;
@@ -105,56 +105,56 @@ TEST(BitmapTest, ColorSpacesConvertAsHaikus) {
   // must give the same pixels as Haiku.
   //
   // Given
-  const gfx::Bitmap source = OnePixel(0x10, 0x80, 0xff, 0x40);
+  const gfx::Bitmap source = one_pixel(0x10, 0x80, 0xff, 0x40);
   const auto convert = [&](const gfx::Bitmap& from, gfx::ColorSpace space) {
     gfx::Bitmap to({0, 0, 1, 1}, space);
     EXPECT_TRUE(to.import_bits(from).has_value());
     return to;
   };
   const auto back = [&](const gfx::Bitmap& from) {
-    return FirstBytes(convert(from, gfx::ColorSpace::rgba32), 4);
+    return first_bytes(convert(from, gfx::ColorSpace::rgba32), 4);
   };
   using Bytes = std::vector<std::uint8_t>;
 
   // When
   const gfx::Bitmap rgb32 = convert(source, gfx::ColorSpace::rgb32);
-  const gfx::Bitmap rgba32Big = convert(source, gfx::ColorSpace::rgba32_big);
-  const gfx::Bitmap rgb32Big = convert(source, gfx::ColorSpace::rgb32_big);
+  const gfx::Bitmap rgba32_big = convert(source, gfx::ColorSpace::rgba32_big);
+  const gfx::Bitmap rgb32_big = convert(source, gfx::ColorSpace::rgb32_big);
   const gfx::Bitmap rgb24 = convert(source, gfx::ColorSpace::rgb24);
-  const gfx::Bitmap rgb24Big = convert(source, gfx::ColorSpace::rgb24_big);
+  const gfx::Bitmap rgb24_big = convert(source, gfx::ColorSpace::rgb24_big);
   const gfx::Bitmap rgb16 = convert(source, gfx::ColorSpace::rgb16);
-  const gfx::Bitmap rgb16Big = convert(source, gfx::ColorSpace::rgb16_big);
+  const gfx::Bitmap rgb16_big = convert(source, gfx::ColorSpace::rgb16_big);
   const gfx::Bitmap rgb15 = convert(source, gfx::ColorSpace::rgb15);
   const gfx::Bitmap rgba15 = convert(source, gfx::ColorSpace::rgba15);
-  const gfx::Bitmap rgba15Opaque =
-      convert(OnePixel(0x10, 0x80, 0xff, 0x80), gfx::ColorSpace::rgba15);
+  const gfx::Bitmap rgba15_opaque =
+      convert(one_pixel(0x10, 0x80, 0xff, 0x80), gfx::ColorSpace::rgba15);
   const gfx::Bitmap gray8 = convert(source, gfx::ColorSpace::gray8);
   const gfx::Bitmap gray1 = convert(source, gfx::ColorSpace::gray1);
   const gfx::Bitmap black =
-      convert(OnePixel(0, 0, 0, 0xff), gfx::ColorSpace::gray1);
+      convert(one_pixel(0, 0, 0, 0xff), gfx::ColorSpace::gray1);
 
   // Then
-  EXPECT_EQ(FirstBytes(rgb32, 4), (Bytes{0x10, 0x80, 0xff, 0xff}));
-  EXPECT_EQ(FirstBytes(rgba32Big, 4), (Bytes{0x40, 0xff, 0x80, 0x10}));
-  EXPECT_EQ(FirstBytes(rgb32Big, 4), (Bytes{0xff, 0xff, 0x80, 0x10}));
-  EXPECT_EQ(FirstBytes(rgb24, 3), (Bytes{0x10, 0x80, 0xff}));
-  EXPECT_EQ(FirstBytes(rgb24Big, 3), (Bytes{0xff, 0x80, 0x10}));
-  EXPECT_EQ(FirstBytes(rgb16, 2), (Bytes{0x02, 0xfc}));
-  EXPECT_EQ(FirstBytes(rgb16Big, 2), (Bytes{0xfc, 0x02}));
-  EXPECT_EQ(FirstBytes(rgb15, 2), (Bytes{0x02, 0x7e}));
-  EXPECT_EQ(FirstBytes(rgba15, 2), (Bytes{0x02, 0x7e}));
-  EXPECT_EQ(FirstBytes(rgba15Opaque, 2), (Bytes{0x02, 0xfe}));
-  EXPECT_EQ(FirstBytes(gray8, 1), (Bytes{153}));
-  EXPECT_EQ(FirstBytes(gray1, 1), (Bytes{0x00}));
-  EXPECT_EQ(FirstBytes(black, 1), (Bytes{0x80}));
+  EXPECT_EQ(first_bytes(rgb32, 4), (Bytes{0x10, 0x80, 0xff, 0xff}));
+  EXPECT_EQ(first_bytes(rgba32_big, 4), (Bytes{0x40, 0xff, 0x80, 0x10}));
+  EXPECT_EQ(first_bytes(rgb32_big, 4), (Bytes{0xff, 0xff, 0x80, 0x10}));
+  EXPECT_EQ(first_bytes(rgb24, 3), (Bytes{0x10, 0x80, 0xff}));
+  EXPECT_EQ(first_bytes(rgb24_big, 3), (Bytes{0xff, 0x80, 0x10}));
+  EXPECT_EQ(first_bytes(rgb16, 2), (Bytes{0x02, 0xfc}));
+  EXPECT_EQ(first_bytes(rgb16_big, 2), (Bytes{0xfc, 0x02}));
+  EXPECT_EQ(first_bytes(rgb15, 2), (Bytes{0x02, 0x7e}));
+  EXPECT_EQ(first_bytes(rgba15, 2), (Bytes{0x02, 0x7e}));
+  EXPECT_EQ(first_bytes(rgba15_opaque, 2), (Bytes{0x02, 0xfe}));
+  EXPECT_EQ(first_bytes(gray8, 1), (Bytes{153}));
+  EXPECT_EQ(first_bytes(gray1, 1), (Bytes{0x00}));
+  EXPECT_EQ(first_bytes(black, 1), (Bytes{0x80}));
 
   EXPECT_EQ(back(rgb32), (Bytes{0x10, 0x80, 0xff, 0xff}));
-  EXPECT_EQ(back(rgba32Big), (Bytes{0x10, 0x80, 0xff, 0x40}));
-  EXPECT_EQ(back(rgb24Big), (Bytes{0x10, 0x80, 0xff, 0xff}));
+  EXPECT_EQ(back(rgba32_big), (Bytes{0x10, 0x80, 0xff, 0x40}));
+  EXPECT_EQ(back(rgb24_big), (Bytes{0x10, 0x80, 0xff, 0xff}));
   EXPECT_EQ(back(rgb16), (Bytes{0x10, 0x80, 0xf8, 0xff}));
-  EXPECT_EQ(back(rgb16Big), (Bytes{0x10, 0x80, 0xf8, 0xff}));
+  EXPECT_EQ(back(rgb16_big), (Bytes{0x10, 0x80, 0xf8, 0xff}));
   EXPECT_EQ(back(rgba15), (Bytes{0x10, 0x80, 0xf8, 0x00}));
-  EXPECT_EQ(back(rgba15Opaque), (Bytes{0x10, 0x80, 0xf8, 0xff}));
+  EXPECT_EQ(back(rgba15_opaque), (Bytes{0x10, 0x80, 0xf8, 0xff}));
   EXPECT_EQ(back(gray8), (Bytes{153, 153, 153, 0xff}));
   EXPECT_EQ(back(gray1), (Bytes{0xff, 0xff, 0xff, 0xff}));
   EXPECT_EQ(back(black), (Bytes{0x00, 0x00, 0x00, 0xff}));
@@ -210,9 +210,9 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
   EXPECT_EQ(row(0), (Bytes{0, 0, 21, 22}));
   EXPECT_EQ(row(1), (Bytes{1, 2, 3, 4}));
   EXPECT_EQ(row(2), (Bytes{5, 6, 7, 8}));
-  const std::vector<std::uint8_t> shortData = {9, 9};
+  const std::vector<std::uint8_t> short_data = {9, 9};
   ASSERT_TRUE(
-      target.import_bits(shortData, 4, 0, gfx::ColorSpace::gray8).has_value());
+      target.import_bits(short_data, 4, 0, gfx::ColorSpace::gray8).has_value());
   EXPECT_EQ(row(0), (Bytes{9, 9, 21, 22}));
 
   const gfx::Bitmap other({0, 0, 3, 3}, gfx::ColorSpace::gray8);
@@ -281,7 +281,7 @@ TEST(BitmapTest, RowsFarPastTheDataImportNothing) {
 
   // Then
   EXPECT_TRUE(imported.has_value());
-  EXPECT_EQ(FirstBytes(target, 16), std::vector<std::uint8_t>(16, 0));
+  EXPECT_EQ(first_bytes(target, 16), std::vector<std::uint8_t>(16, 0));
 }
 
 TEST(BitmapTest, PixelCountsAreExactAwayFromTheOrigin) {

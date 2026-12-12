@@ -245,7 +245,7 @@ bool GridLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   return true;
 }
 
-void GridLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
+void GridLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   Dimensions item_dimensions;
   if (Dimensions* dimensions = dimensions_of(item)) {
     item_dimensions = *dimensions;

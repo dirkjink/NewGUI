@@ -39,7 +39,7 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-std::unique_ptr<widgets::MenuItem> Item(std::string_view label,
+std::unique_ptr<widgets::MenuItem> item(std::string_view label,
                                         std::uint32_t what) {
   return std::make_unique<widgets::MenuItem>(label,
                                              std::make_unique<Message>(what));
@@ -52,17 +52,17 @@ std::unique_ptr<widgets::MenuItem> Item(std::string_view label,
 class PopupMenuWindow : public Window {
  public:
   explicit PopupMenuWindow(std::atomic<std::uint32_t>& chosen)
-      : Window({100, 100, 500, 400}, "Popups"), fChosen(chosen) {
+      : Window({100, 100, 500, 400}, "Popups"), chosen_(chosen) {
     auto bar =
         std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
-    file->add_item(Item("New", 1));
+    file->add_item(item("New", 1));
     auto edit = std::make_unique<widgets::Menu>("Edit");
-    edit->add_item(Item("Cut", 2));
-    auto pasteAs = std::make_unique<widgets::Menu>("Paste as");
-    pasteAs->add_item(Item("Text", 3));
-    pasteAs->add_item(Item("HTML", 4));
-    edit->add_item(std::move(pasteAs));
+    edit->add_item(item("Cut", 2));
+    auto paste_as = std::make_unique<widgets::Menu>("Paste as");
+    paste_as->add_item(item("Text", 3));
+    paste_as->add_item(item("HTML", 4));
+    edit->add_item(std::move(paste_as));
     bar->add_item(std::move(file));
     bar->add_item(std::move(edit));
     add_child(std::move(bar));
@@ -70,17 +70,17 @@ class PopupMenuWindow : public Window {
 
   void message_received(Message* message) override {
     if (message->what >= 1 && message->what <= 4) {
-      fChosen = message->what;
+      chosen_ = message->what;
       return;
     }
     Window::message_received(message);
   }
 
  private:
-  std::atomic<std::uint32_t>& fChosen;
+  std::atomic<std::uint32_t>& chosen_;
 };
 
-Message Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
+Message mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
               bool exited = false) {
   Message message(what);
   (void)message.add_point("where", where);
@@ -96,8 +96,8 @@ Message Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
 }
 
 // The popups of \a window, in the order they opened
-std::vector<HeadlessWindow*> PopupsOf(Driver& driver,
-                                      const HeadlessWindow* window) {
+std::vector<HeadlessWindow*> popups_of(Driver& driver,
+                                       const HeadlessWindow* window) {
   std::vector<HeadlessWindow*> popups;
   for (HeadlessWindow* candidate : driver.platform().windows()) {
     if (candidate->is_popup() && candidate->parent() == window) {
@@ -108,7 +108,7 @@ std::vector<HeadlessWindow*> PopupsOf(Driver& driver,
 }
 
 // \a screen in the coordinates of \a popup
-gfx::Point In(const HeadlessWindow* popup, gfx::Point screen) {
+gfx::Point in(const HeadlessWindow* popup, gfx::Point screen) {
   const gfx::Rect frame = popup->frame();
   return {screen.x - frame.x0, screen.y - frame.y0};
 }
@@ -143,7 +143,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   ASSERT_NE(main, nullptr);
   // the middles of the title "Edit", of "Paste as" and of "HTML" on the
   // screen, once their menus are open
-  const auto middleOf = [&window](std::vector<std::string_view> path) {
+  const auto middle_of = [&window](std::vector<std::string_view> path) {
     gfx::Point middle{-1, -1};
     (void)window.find("bar").run([&](View& view) {
       widgets::Menu* menu = static_cast<widgets::Menu*>(&view);
@@ -165,45 +165,48 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   };
 
   // When
-  const gfx::Point edit = middleOf({"Edit"});
-  const gfx::Point inMain{edit.x - main->frame().x0, edit.y - main->frame().y0};
-  ASSERT_TRUE(main->send(Mouse(msg_mouse_moved, inMain, 0)).has_value());
-  ASSERT_TRUE(main->send(Mouse(msg_mouse_down, inMain, 1)).has_value());
-  ASSERT_TRUE(main->send(Mouse(msg_mouse_up, inMain, 0)).has_value());
+  const gfx::Point edit = middle_of({"Edit"});
+  const gfx::Point in_main{edit.x - main->frame().x0,
+                           edit.y - main->frame().y0};
+  ASSERT_TRUE(main->send(mouse(msg_mouse_moved, in_main, 0)).has_value());
+  ASSERT_TRUE(main->send(mouse(msg_mouse_down, in_main, 1)).has_value());
+  ASSERT_TRUE(main->send(mouse(msg_mouse_up, in_main, 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<HeadlessWindow*> opened = PopupsOf(driver, main);
+  const std::vector<HeadlessWindow*> opened = popups_of(driver, main);
   ASSERT_EQ(opened.size(), 1u);
-  HeadlessWindow* editMenu = opened[0];
-  const gfx::Point pasteAs = middleOf({"Edit", "Paste as"});
-  ASSERT_TRUE(editMenu->send(Mouse(msg_mouse_moved, In(editMenu, pasteAs), 0))
-                  .has_value());
+  HeadlessWindow* edit_menu = opened[0];
+  const gfx::Point paste_as = middle_of({"Edit", "Paste as"});
+  ASSERT_TRUE(
+      edit_menu->send(mouse(msg_mouse_moved, in(edit_menu, paste_as), 0))
+          .has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<HeadlessWindow*> withSubmenu = PopupsOf(driver, main);
-  ASSERT_EQ(withSubmenu.size(), 2u);
-  HeadlessWindow* submenu = withSubmenu[1];
+  const std::vector<HeadlessWindow*> with_submenu = popups_of(driver, main);
+  ASSERT_EQ(with_submenu.size(), 2u);
+  HeadlessWindow* submenu = with_submenu[1];
 
   ASSERT_TRUE(
-      editMenu->send(Mouse(msg_mouse_moved, {-1, -1}, 0, true)).has_value());
+      edit_menu->send(mouse(msg_mouse_moved, {-1, -1}, 0, true)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::size_t afterLeave = PopupsOf(driver, main).size();
-  const gfx::Point html = middleOf({"Edit", "Paste as", "HTML"});
-  const gfx::Point inSubmenu = In(submenu, html);
-  if (afterLeave == 2) {
+  const std::size_t after_leave = popups_of(driver, main).size();
+  const gfx::Point html = middle_of({"Edit", "Paste as", "HTML"});
+  const gfx::Point in_submenu = in(submenu, html);
+  if (after_leave == 2) {
     ASSERT_TRUE(
-        submenu->send(Mouse(msg_mouse_moved, inSubmenu, 0)).has_value());
-    ASSERT_TRUE(submenu->send(Mouse(msg_mouse_down, inSubmenu, 1)).has_value());
-    ASSERT_TRUE(submenu->send(Mouse(msg_mouse_up, inSubmenu, 0)).has_value());
+        submenu->send(mouse(msg_mouse_moved, in_submenu, 0)).has_value());
+    ASSERT_TRUE(
+        submenu->send(mouse(msg_mouse_down, in_submenu, 1)).has_value());
+    ASSERT_TRUE(submenu->send(mouse(msg_mouse_up, in_submenu, 0)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
   }
-  const std::size_t afterClick = PopupsOf(driver, main).size();
+  const std::size_t after_click = popups_of(driver, main).size();
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(afterLeave, 2u);
+  EXPECT_EQ(after_leave, 2u);
   EXPECT_EQ(chosen, 4u);
-  EXPECT_EQ(afterClick, 0u);
+  EXPECT_EQ(after_click, 0u);
 }
 
 }  // namespace

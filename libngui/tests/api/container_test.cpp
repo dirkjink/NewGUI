@@ -37,7 +37,7 @@ using namespace std::chrono_literals;
 
 // A view for a layout with explicit sizes: minimum 50 × 20, preferred
 // 80 × 30, maximum 200 × 100.
-std::unique_ptr<View> SizedChild() {
+std::unique_ptr<View> sized_child() {
   auto child = std::make_unique<View>("child");
   child->set_explicit_min_size({50, 20});
   child->set_explicit_preferred_size({80, 30});
@@ -62,9 +62,9 @@ TEST(BoxTest, SizesAddTheBorderAndTheLabel) {
   //
   // Given
   widgets::GroupBox fancy("fancy", ViewFlag::will_draw, BorderStyle::fancy,
-                          SizedChild());
+                          sized_child());
   widgets::GroupBox plain("plain", ViewFlag::will_draw, BorderStyle::plain,
-                          SizedChild());
+                          sized_child());
   widgets::GroupBox empty(BorderStyle::fancy);
 
   // When
@@ -102,36 +102,36 @@ TEST(BoxTest, LayoutPlacesTheChildAndTheLabelView) {
   Window window({0, 0, 300, 200}, "boxes");
   auto* box = static_cast<widgets::GroupBox*>(
       window.add_child(std::make_unique<widgets::GroupBox>("box")));
-  auto checkBox =
+  auto check_box =
       std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr);
-  const gfx::Size checkSize = checkBox->preferred_size();
-  box->set_label(std::move(checkBox));
-  View* child = box->add_child(SizedChild());
+  const gfx::Size check_size = check_box->preferred_size();
+  box->set_label(std::move(check_box));
+  View* child = box->add_child(sized_child());
   box->resize_to(100, 50);
-  const auto frameChild = [] {
+  const auto frame_child = [] {
     return std::make_unique<View>(gfx::Rect{20, 20, 60, 40}, "framed child",
                                   follow_left_top, ViewFlag::will_draw);
   };
-  auto* laidOut = static_cast<widgets::GroupBox*>(
+  auto* laid_out = static_cast<widgets::GroupBox*>(
       window.add_child(std::make_unique<widgets::GroupBox>("laid out")));
-  View* movedChild = laidOut->add_child(frameChild());
+  View* moved_child = laid_out->add_child(frame_child());
   auto* framed = static_cast<widgets::GroupBox*>(window.add_child(
       std::make_unique<widgets::GroupBox>(gfx::Rect{0, 60, 100, 110})));
-  View* keptChild = framed->add_child(frameChild());
+  View* kept_child = framed->add_child(frame_child());
 
   // When
   box->layout(true);
-  laidOut->layout(true);
+  laid_out->layout(true);
   framed->layout(true);
 
   // Then
-  EXPECT_EQ(checkSize.h, 19);
+  EXPECT_EQ(check_size.h, 19);
   EXPECT_EQ(box->label_view()->frame(),
-            (gfx::Rect{10, 0, 10 + checkSize.w, 19}));
+            (gfx::Rect{10, 0, 10 + check_size.w, 19}));
   EXPECT_EQ(box->inner_frame(), (gfx::Rect{3, 19, 97, 47}));
   EXPECT_EQ(child->frame(), (gfx::Rect{3, 19, 97, 47}));
-  EXPECT_EQ(movedChild->frame(), (gfx::Rect{3, 3, 43, 23}));
-  EXPECT_EQ(keptChild->frame(), (gfx::Rect{20, 20, 60, 40}));
+  EXPECT_EQ(moved_child->frame(), (gfx::Rect{3, 3, 43, 23}));
+  EXPECT_EQ(kept_child->frame(), (gfx::Rect{20, 20, 60, 40}));
 }
 
 TEST(BoxTest, TheLabelViewStaysOutOfTheLayout) {
@@ -147,16 +147,16 @@ TEST(BoxTest, TheLabelViewStaysOutOfTheLayout) {
   widgets::GroupBox box("box");
   box.set_label(
       std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
-  View* labelView = box.label_view();
+  View* label_view = box.label_view();
 
   // When
   box.set_layout(
       std::make_unique<layout::GroupLayout>(layout::Orientation::vertical));
-  box.add_child(SizedChild());
+  box.add_child(sized_child());
 
   // Then
   EXPECT_EQ(box.get_layout()->count_items(), 1);
-  EXPECT_EQ(box.child_at(0), labelView);
+  EXPECT_EQ(box.child_at(0), label_view);
   EXPECT_EQ(box.count_children(), 2);
   box.set_label("Text");
   EXPECT_EQ(box.label_view(), nullptr);
@@ -165,18 +165,18 @@ TEST(BoxTest, TheLabelViewStaysOutOfTheLayout) {
 
 // What the scroll tests ask a running window: the value of the scroll bar
 // "bar" and the top left corner of the bounds of the view "target".
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 
 class ScrollWindow : public Window {
  public:
   ScrollWindow() : Window({0, 0, 300, 200}, "scrolling") {}
 
   void message_received(Message* message) override {
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
+    Message reply(msg_ask);
     auto* bar = static_cast<widgets::ScrollBar*>(find_view("bar"));
     (void)reply.add_float("value", bar->value());
     (void)reply.add_point("scroll", {find_view("target")->bounds().x0,
@@ -185,7 +185,7 @@ class ScrollWindow : public Window {
   }
 };
 
-Message Event(std::uint32_t what, gfx::Point where, std::int32_t buttons = 0,
+Message event(std::uint32_t what, gfx::Point where, std::int32_t buttons = 0,
               ModifierFlags modifiers = {}) {
   Message message(what);
   (void)message.add_point("where", where);
@@ -195,18 +195,18 @@ Message Event(std::uint32_t what, gfx::Point where, std::int32_t buttons = 0,
   return message;
 }
 
-Message Wheel(float deltaY, ModifierFlags modifiers = {}) {
+Message wheel(float delta_y, ModifierFlags modifiers = {}) {
   Message message(msg_mouse_wheel_changed);
   (void)message.add_float("be:wheel_delta_x", 0);
-  (void)message.add_float("be:wheel_delta_y", deltaY);
+  (void)message.add_float("be:wheel_delta_y", delta_y);
   (void)message.add_int32("modifiers",
                           static_cast<std::int32_t>(modifiers.raw()));
   return message;
 }
 
-float AskValue(const Messenger& window) {
+float ask_value(const Messenger& window) {
   Message reply;
-  EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   return reply.get_float("value", -1);
 }
 
@@ -307,27 +307,27 @@ TEST(ScrollBarTest, ClicksAndDragsChangeTheValue) {
   };
 
   // When / Then
-  send(Event(msg_mouse_down, {7, 92}, 1));
-  send(Event(msg_mouse_up, {7, 92}));
-  EXPECT_FLOAT_EQ(AskValue(window), 1);
-  send(Event(msg_mouse_down, {7, 92}, 1, Modifier::shift));
-  send(Event(msg_mouse_up, {7, 92}));
-  EXPECT_FLOAT_EQ(AskValue(window), 11);
-  send(Event(msg_mouse_down, {7, 60}, 1));
-  send(Event(msg_mouse_up, {7, 60}));
-  EXPECT_FLOAT_EQ(AskValue(window), 21);
+  send(event(msg_mouse_down, {7, 92}, 1));
+  send(event(msg_mouse_up, {7, 92}));
+  EXPECT_FLOAT_EQ(ask_value(window), 1);
+  send(event(msg_mouse_down, {7, 92}, 1, Modifier::shift));
+  send(event(msg_mouse_up, {7, 92}));
+  EXPECT_FLOAT_EQ(ask_value(window), 11);
+  send(event(msg_mouse_down, {7, 60}, 1));
+  send(event(msg_mouse_up, {7, 60}));
+  EXPECT_FLOAT_EQ(ask_value(window), 21);
   for (int i = 0; i < 3; i++) {
-    send(Event(msg_mouse_down, {7, 5}, 1, Modifier::shift));
-    send(Event(msg_mouse_up, {7, 5}));
+    send(event(msg_mouse_down, {7, 5}, 1, Modifier::shift));
+    send(event(msg_mouse_up, {7, 5}));
   }
-  EXPECT_FLOAT_EQ(AskValue(window), 0);
-  send(Event(msg_mouse_down, {7, 20}, 1));
-  send(Event(msg_mouse_moved, {7, 34}, 1));
-  send(Event(msg_mouse_up, {7, 34}));
-  EXPECT_FLOAT_EQ(AskValue(window), 304);
-  send(Event(msg_mouse_down, {7, 26}, 2));
-  send(Event(msg_mouse_up, {7, 26}));
-  EXPECT_FLOAT_EQ(AskValue(window), 125);
+  EXPECT_FLOAT_EQ(ask_value(window), 0);
+  send(event(msg_mouse_down, {7, 20}, 1));
+  send(event(msg_mouse_moved, {7, 34}, 1));
+  send(event(msg_mouse_up, {7, 34}));
+  EXPECT_FLOAT_EQ(ask_value(window), 304);
+  send(event(msg_mouse_down, {7, 26}, 2));
+  send(event(msg_mouse_up, {7, 26}));
+  EXPECT_FLOAT_EQ(ask_value(window), 125);
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 }
@@ -361,19 +361,19 @@ TEST(ScrollBarTest, DoubleArrowsSitAtBothEnds) {
       gfx::Rect{0, 0, 200, 15}, "bar", target, 0.0f, 100.0f,
       layout::Orientation::horizontal));
   const Messenger window = *Looper::run(std::move(owned));
-  auto shortOwned = std::make_unique<ScrollWindow>();
-  View* shortTarget = shortOwned->add_child(
+  auto short_owned = std::make_unique<ScrollWindow>();
+  View* short_target = short_owned->add_child(
       std::make_unique<View>(gfx::Rect{0, 20, 90, 120}, "target",
                              follow_left_top, ViewFlag::will_draw));
-  shortOwned->add_child(std::make_unique<widgets::ScrollBar>(
-      gfx::Rect{0, 0, 90, 15}, "bar", shortTarget, 0.0f, 100.0f,
+  short_owned->add_child(std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{0, 0, 90, 15}, "bar", short_target, 0.0f, 100.0f,
       layout::Orientation::horizontal));
-  const Messenger shortWindow = *Looper::run(std::move(shortOwned));
+  const Messenger short_window = *Looper::run(std::move(short_owned));
   ASSERT_TRUE(widgets::set_scroll_bar_info(saved).has_value());
   const auto click = [](const Messenger& to, float x) {
-    EXPECT_TRUE(to.send_message(Event(msg_mouse_down, {x, 7}, 1)).has_value());
-    EXPECT_TRUE(to.send_message(Event(msg_mouse_up, {x, 7})).has_value());
-    return AskValue(to);
+    EXPECT_TRUE(to.send_message(event(msg_mouse_down, {x, 7}, 1)).has_value());
+    EXPECT_TRUE(to.send_message(event(msg_mouse_up, {x, 7})).has_value());
+    return ask_value(to);
   };
 
   // When
@@ -381,12 +381,12 @@ TEST(ScrollBarTest, DoubleArrowsSitAtBothEnds) {
   for (float x : {20.0f, 178.0f, 190.0f, 7.0f}) {
     values.push_back(click(window, x));
   }
-  const float paged = click(shortWindow, 66);
+  const float paged = click(short_window, 66);
 
   // Then
   EXPECT_EQ(values, (std::vector<float>{1, 0, 1, 0}));
   EXPECT_FLOAT_EQ(paged, 10);
-  for (const Messenger& running : {window, shortWindow}) {
+  for (const Messenger& running : {window, short_window}) {
     ASSERT_TRUE(running.send_message(msg_quit_requested).has_value());
     ASSERT_TRUE(running.wait_for_looper_quit(5s).has_value());
   }
@@ -416,23 +416,23 @@ TEST(ScrollBarTest, AHeldArrowRepeatsAfterTheDelay) {
 
   // When
   ASSERT_TRUE(
-      window.send_message(Event(msg_mouse_down, {7, 92}, 1)).has_value());
-  const float pressed = AskValue(window);
+      window.send_message(event(msg_mouse_down, {7, 92}, 1)).has_value());
+  const float pressed = ask_value(window);
   clock.advance(299ms);
-  const float beforeDelay = AskValue(window);
+  const float before_delay = ask_value(window);
   clock.advance(101ms);
-  const float held = AskValue(window);
-  ASSERT_TRUE(window.send_message(Event(msg_mouse_up, {7, 92})).has_value());
-  (void)AskValue(window);
+  const float held = ask_value(window);
+  ASSERT_TRUE(window.send_message(event(msg_mouse_up, {7, 92})).has_value());
+  (void)ask_value(window);
   clock.advance(100ms);
-  const float released = AskValue(window);
+  const float released = ask_value(window);
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   Clock::set_default(nullptr);
 
   // Then
   EXPECT_FLOAT_EQ(pressed, 1);
-  EXPECT_FLOAT_EQ(beforeDelay, 1);
+  EXPECT_FLOAT_EQ(before_delay, 1);
   EXPECT_FLOAT_EQ(held, 6);
   EXPECT_FLOAT_EQ(released, 6);
 }
@@ -465,18 +465,18 @@ TEST(ScrollBarTest, TheWheelScrollsTheViewUnderTheMouse) {
   };
 
   // When / Then
-  send(Event(msg_mouse_moved, {30, 10}));
-  send(Wheel(2));
-  EXPECT_FLOAT_EQ(AskValue(window), 6);
-  send(Wheel(2, Modifier::shift));
-  EXPECT_FLOAT_EQ(AskValue(window), 26);
-  send(Event(msg_mouse_moved, {80, 60}));
-  send(Wheel(2));
-  EXPECT_FLOAT_EQ(AskValue(window), 32);
-  send(Event(msg_mouse_moved, {7, 50}));
-  send(Wheel(2));
+  send(event(msg_mouse_moved, {30, 10}));
+  send(wheel(2));
+  EXPECT_FLOAT_EQ(ask_value(window), 6);
+  send(wheel(2, Modifier::shift));
+  EXPECT_FLOAT_EQ(ask_value(window), 26);
+  send(event(msg_mouse_moved, {80, 60}));
+  send(wheel(2));
+  EXPECT_FLOAT_EQ(ask_value(window), 32);
+  send(event(msg_mouse_moved, {7, 50}));
+  send(wheel(2));
   Message reply;
-  ASSERT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+  ASSERT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   EXPECT_FLOAT_EQ(reply.get_float("value", -1), 38);
   EXPECT_EQ(reply.get_point("scroll", {}), (gfx::Point{0, 38}));
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
@@ -535,7 +535,7 @@ TEST(ScrollViewTest, ANewBorderGivesTheFramesOfThatBorder) {
   // Given
   const BorderStyle styles[] = {BorderStyle::plain, BorderStyle::fancy,
                                 BorderStyle::none};
-  const std::pair<bool, bool> barSets[] = {
+  const std::pair<bool, bool> bar_sets[] = {
       {true, true}, {false, true}, {true, false}};
   const auto make = [](BorderStyle border, std::pair<bool, bool> bars) {
     auto target = std::make_unique<View>(gfx::Rect{0, 0, 200, 100}, "target",
@@ -556,7 +556,7 @@ TEST(ScrollViewTest, ANewBorderGivesTheFramesOfThatBorder) {
   };
 
   // When / Then
-  for (const std::pair<bool, bool>& bars : barSets) {
+  for (const std::pair<bool, bool>& bars : bar_sets) {
     for (BorderStyle from : styles) {
       for (BorderStyle to : styles) {
         std::unique_ptr<widgets::ScrollView> changed = make(from, bars);
@@ -587,7 +587,7 @@ TEST(ScrollViewTest, InALayoutItSetsUpItsBars) {
   //
   // Given
   Window window({0, 0, 300, 200}, "scrolling");
-  auto target = SizedChild();
+  auto target = sized_child();
   target->set_explicit_preferred_size({400, 300});
   target->set_explicit_max_size(
       {layout::size_unlimited, layout::size_unlimited});
@@ -624,7 +624,7 @@ TEST(ScrollViewTest, InALayoutItSetsUpItsBars) {
   EXPECT_FLOAT_EQ(small, 16);
   EXPECT_FLOAT_EQ(large, 99);
 
-  std::unique_ptr<View> old = scroll_view->set_target(SizedChild());
+  std::unique_ptr<View> old = scroll_view->set_target(sized_child());
   EXPECT_EQ(old.get(), first);
   EXPECT_EQ(scroll_view->child_at(0), scroll_view->target());
   EXPECT_EQ(scroll_view->target()->frame(), (gfx::Rect{2, 2, 184, 84}));
@@ -632,12 +632,12 @@ TEST(ScrollViewTest, InALayoutItSetsUpItsBars) {
   EXPECT_EQ(old->scroll_bar(layout::Orientation::vertical), nullptr);
 }
 
-// A pane for split views: minimum \a minWidth × 20, preferred
-// (\a minWidth + 50) × 30, unlimited maximum.
-std::unique_ptr<View> Pane(std::string_view name, float minWidth) {
+// A pane for split views: minimum \a min_width × 20, preferred
+// (\a min_width + 50) × 30, unlimited maximum.
+std::unique_ptr<View> pane(std::string_view name, float min_width) {
   auto pane = std::make_unique<View>(name);
-  pane->set_explicit_min_size({minWidth, 20});
-  pane->set_explicit_preferred_size({minWidth + 50, 30});
+  pane->set_explicit_min_size({min_width, 20});
+  pane->set_explicit_preferred_size({min_width + 50, 30});
   pane->set_explicit_max_size({layout::size_unlimited, layout::size_unlimited});
   return pane;
 }
@@ -659,11 +659,11 @@ TEST(SplitViewTest, ItemsShareTheRoomByWeight) {
   Window window({0, 0, 400, 200}, "split");
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  layout::LayoutItem* first = split->AddChild(Pane("a", 50), 1.0f);
-  layout::LayoutItem* second = split->AddChild(Pane("b", 30), 1.0f);
+  layout::LayoutItem* first = split->AddChild(pane("a", 50), 1.0f);
+  layout::LayoutItem* second = split->AddChild(pane("b", 30), 1.0f);
   layout::SplitView vertical(layout::Orientation::vertical);
-  vertical.AddChild(Pane("a", 50), 1.0f);
-  vertical.AddChild(Pane("b", 30), 1.0f);
+  vertical.AddChild(pane("a", 50), 1.0f);
+  vertical.AddChild(pane("b", 30), 1.0f);
 
   // When
   split->resize_to(300, 100);
@@ -704,8 +704,8 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   Window window({0, 0, 400, 200}, "split");
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  View* a = split->AddChild(Pane("a", 50), 1.0f)->view();
-  View* b = split->AddChild(Pane("b", 30), 1.0f)->view();
+  View* a = split->AddChild(pane("a", 50), 1.0f)->view();
+  View* b = split->AddChild(pane("b", 30), 1.0f)->view();
   split->resize_to(300, 100);
   split->layout(true);
 
@@ -714,8 +714,8 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   split->mouse_moved({180, 50}, MouseTransit::inside, nullptr);
   split->mouse_up({180, 50});
   split->layout(true);
-  const gfx::Rect aDragged = a->frame();
-  const gfx::Rect bDragged = b->frame();
+  const gfx::Rect a_dragged = a->frame();
+  const gfx::Rect b_dragged = b->frame();
   const float weight0 = split->item_weight(0);
   const float weight1 = split->item_weight(1);
   split->set_collapsible(0, false);
@@ -723,8 +723,8 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   split->mouse_moved({10, 50}, MouseTransit::inside, nullptr);
   split->mouse_up({10, 50});
   split->layout(true);
-  const gfx::Rect aRigid = a->frame();
-  const gfx::Rect bRigid = b->frame();
+  const gfx::Rect a_rigid = a->frame();
+  const gfx::Rect b_rigid = b->frame();
   split->set_collapsible(0, true);
   split->mouse_down({64, 50});
   split->mouse_moved({10, 50}, MouseTransit::inside, nullptr);
@@ -732,12 +732,12 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   split->layout(true);
 
   // Then
-  EXPECT_EQ(aDragged, (gfx::Rect{0, 0, 166, 100}));
-  EXPECT_EQ(bDragged, (gfx::Rect{194, 0, 300, 100}));
+  EXPECT_EQ(a_dragged, (gfx::Rect{0, 0, 166, 100}));
+  EXPECT_EQ(b_dragged, (gfx::Rect{194, 0, 300, 100}));
   EXPECT_FLOAT_EQ(weight0, 166);
   EXPECT_FLOAT_EQ(weight1, 106);
-  EXPECT_EQ(aRigid, (gfx::Rect{0, 0, 50, 100}));
-  EXPECT_EQ(bRigid, (gfx::Rect{78, 0, 300, 100}));
+  EXPECT_EQ(a_rigid, (gfx::Rect{0, 0, 50, 100}));
+  EXPECT_EQ(b_rigid, (gfx::Rect{78, 0, 300, 100}));
   EXPECT_TRUE(split->is_item_collapsed(0));
   EXPECT_TRUE(a->is_hidden());
   EXPECT_EQ(b->frame(), (gfx::Rect{17, 0, 300, 100}));
@@ -761,8 +761,8 @@ TEST(SplitViewTest, TheOtherPaneCollapsesAndMaximaHold) {
   Window window({0, 0, 400, 200}, "split");
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  View* a = split->AddChild(Pane("a", 50), 1.0f)->view();
-  View* b = split->AddChild(Pane("b", 30), 1.0f)->view();
+  View* a = split->AddChild(pane("a", 50), 1.0f)->view();
+  View* b = split->AddChild(pane("b", 30), 1.0f)->view();
   split->resize_to(300, 100);
   split->layout(true);
   const auto drag = [&](float from, float to) {
@@ -776,26 +776,26 @@ TEST(SplitViewTest, TheOtherPaneCollapsesAndMaximaHold) {
   drag(150, 298);
   const bool collapsed = split->is_item_collapsed(1);
   const bool hidden = b->is_hidden();
-  const gfx::Rect aAlone = a->frame();
+  const gfx::Rect a_alone = a->frame();
   // the splitter after the first pane's spacing (at 294 .. 300)
-  drag(aAlone.x1 + 11 + 3, 150);
-  const bool collapsedAgain = split->is_item_collapsed(1);
+  drag(a_alone.x1 + 11 + 3, 150);
+  const bool collapsed_again = split->is_item_collapsed(1);
   const bool shown = !b->is_hidden();
   a->set_explicit_max_size({100, layout::size_unlimited});
   split->layout(true);
   drag(a->frame().x1 + 14, 250);
-  const gfx::Rect aLimited = a->frame();
-  const gfx::Rect bRest = b->frame();
+  const gfx::Rect a_limited = a->frame();
+  const gfx::Rect b_rest = b->frame();
 
   // Then
   EXPECT_TRUE(collapsed);
   EXPECT_TRUE(hidden);
-  EXPECT_EQ(aAlone, (gfx::Rect{0, 0, 283, 100}));
-  EXPECT_FALSE(collapsedAgain);
+  EXPECT_EQ(a_alone, (gfx::Rect{0, 0, 283, 100}));
+  EXPECT_FALSE(collapsed_again);
   EXPECT_TRUE(shown);
   EXPECT_LT(a->frame().x1, b->frame().x0);
-  EXPECT_EQ(aLimited, (gfx::Rect{0, 0, 100, 100}));
-  EXPECT_EQ(bRest, (gfx::Rect{128, 0, 300, 100}));
+  EXPECT_EQ(a_limited, (gfx::Rect{0, 0, 100, 100}));
+  EXPECT_EQ(b_rest, (gfx::Rect{128, 0, 300, 100}));
 }
 
 TEST(SplitViewTest, SettersChangeTheSizes) {
@@ -812,8 +812,8 @@ TEST(SplitViewTest, SettersChangeTheSizes) {
   //
   // Given
   layout::SplitView split(layout::Orientation::horizontal);
-  View* a = split.AddChild(Pane("a", 50), 1.0f)->view();
-  (void)split.AddChild(Pane("b", 30), 1.0f);
+  View* a = split.AddChild(pane("a", 50), 1.0f)->view();
+  (void)split.AddChild(pane("b", 30), 1.0f);
 
   // When
   split.set_spacing(5);
@@ -875,8 +875,8 @@ TEST(SplitViewTest, AFrameHookThatRemovesAPaneLaysOutAnew) {
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
   auto* remover = static_cast<RemovingPane*>(
       split->AddChild(std::make_unique<RemovingPane>(), 1.0f)->view());
-  View* b = split->AddChild(Pane("b", 30), 1.0f)->view();
-  View* c = split->AddChild(Pane("c", 30), 1.0f)->view();
+  View* b = split->AddChild(pane("b", 30), 1.0f)->view();
+  View* c = split->AddChild(pane("c", 30), 1.0f)->view();
   remover->victim = c;
   split->resize_to(300, 100);
 
@@ -905,8 +905,8 @@ TEST(SplitViewTest, RemovingAPaneEndsTheDrag) {
   Window window({0, 0, 400, 200}, "split");
   auto* split = static_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  View* a = split->AddChild(Pane("a", 50), 1.0f)->view();
-  View* b = split->AddChild(Pane("b", 30), 1.0f)->view();
+  View* a = split->AddChild(pane("a", 50), 1.0f)->view();
+  View* b = split->AddChild(pane("b", 30), 1.0f)->view();
   split->resize_to(300, 100);
   split->layout(true);
 
@@ -945,13 +945,13 @@ TEST(SplitViewTest, TheBuilderNestsSplitViews) {
   layout::builder::Group<>(&window, layout::Orientation::vertical)
       .add_split(layout::Orientation::horizontal)
       .get_split_view(&split)
-      .add(Pane("list", 50))
+      .add(pane("list", 50))
       .add_group(layout::Orientation::vertical)
-      .add(Pane("details", 30))
+      .add(pane("details", 30))
       .end()
       .add_split(layout::Orientation::vertical, 0.0f)
       .get_split_view(&inner)
-      .add(Pane("preview", 20))
+      .add(pane("preview", 20))
       .end()
       .set_collapsible(0, false)
       .set_insets(5)
@@ -972,8 +972,8 @@ TEST(SplitViewTest, TheBuilderNestsSplitViews) {
 }
 
 // Whether \a actual is \a expected up to float rounding.
-::testing::AssertionResult RectNear(const gfx::Rect& actual,
-                                    const gfx::Rect& expected) {
+::testing::AssertionResult rect_near(const gfx::Rect& actual,
+                                     const gfx::Rect& expected) {
   const auto near = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
   if (near(actual.x0, expected.x0) && near(actual.y0, expected.y0) &&
       near(actual.x1, expected.x1) && near(actual.y1, expected.y1)) {
@@ -986,7 +986,7 @@ TEST(SplitViewTest, TheBuilderNestsSplitViews) {
 
 // A page for tab views named \a name: minimum \a min, preferred 50 more
 // in both directions, unlimited maximum.
-std::unique_ptr<View> Page(std::string_view name, gfx::Size min) {
+std::unique_ptr<View> page(std::string_view name, gfx::Size min) {
   auto page = std::make_unique<View>(name);
   page->set_explicit_min_size(min);
   page->set_explicit_preferred_size({min.w + 50, min.h + 30});
@@ -1015,15 +1015,15 @@ TEST(TabViewTest, GeometryIsHaikus) {
       window.add_child(std::make_unique<widgets::TabView>("tabs")));
 
   // When
-  tabs->add_tab(Page("General", {100, 50}));
-  tabs->add_tab(Page("Advanced", {80, 60}));
+  tabs->add_tab(page("General", {100, 50}));
+  tabs->add_tab(page("Advanced", {80, 60}));
   tabs->resize_to(300, 200);
   tabs->layout(true);
 
   // Then
   EXPECT_FLOAT_EQ(tabs->tab_height(), 20);
-  EXPECT_TRUE(RectNear(tabs->tab_frame(0), {11, 0, 89.6f, 21}));
-  EXPECT_TRUE(RectNear(tabs->tab_frame(1), {88.6f, 0, 167.2f, 21}));
+  EXPECT_TRUE(rect_near(tabs->tab_frame(0), {11, 0, 89.6f, 21}));
+  EXPECT_TRUE(rect_near(tabs->tab_frame(1), {88.6f, 0, 167.2f, 21}));
   EXPECT_EQ(tabs->tab_frame(2), gfx::Rect{});
   EXPECT_EQ(tabs->min_size(), (gfx::Size{106, 85}));
   EXPECT_EQ(tabs->preferred_size(), (gfx::Size{156, 115}));
@@ -1051,8 +1051,8 @@ TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
   Window window({0, 0, 400, 300}, "tabs");
   auto* tabs = static_cast<widgets::TabView*>(
       window.add_child(std::make_unique<widgets::TabView>("tabs")));
-  tabs->add_tab(Page("General", {100, 50}));
-  tabs->add_tab(Page("Advanced", {80, 60}));
+  tabs->add_tab(page("General", {100, 50}));
+  tabs->add_tab(page("Advanced", {80, 60}));
   tabs->resize_to(300, 200);
   tabs->layout(true);
   const float general = text::TextSystem::get_default().string_width(
@@ -1060,7 +1060,7 @@ TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
   const float advanced = text::TextSystem::get_default().string_width(
       "Advanced", text::FontRole::plain);
   // a tab from \a start to \a end along its side
-  const auto onSide = [](widgets::TabSide side, float start, float end) {
+  const auto on_side = [](widgets::TabSide side, float start, float end) {
     switch (side) {
       case widgets::TabSide::top:
         return gfx::Rect{start, 0, end + 1, 21};
@@ -1081,20 +1081,20 @@ TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
     tabs->set_tab_side(side);
     EXPECT_EQ(tabs->tab_side(), side);
     tabs->set_tab_width(ButtonWidth::as_usual);
-    EXPECT_TRUE(RectNear(tabs->tab_frame(0), onSide(side, 11, 111)));
-    EXPECT_TRUE(RectNear(tabs->tab_frame(1), onSide(side, 111, 211)));
+    EXPECT_TRUE(rect_near(tabs->tab_frame(0), on_side(side, 11, 111)));
+    EXPECT_TRUE(rect_near(tabs->tab_frame(1), on_side(side, 111, 211)));
     tabs->set_tab_width(ButtonWidth::from_label);
     EXPECT_EQ(tabs->tab_width(), ButtonWidth::from_label);
     EXPECT_TRUE(
-        RectNear(tabs->tab_frame(0), onSide(side, 11, 11 + general + 20)));
-    EXPECT_TRUE(RectNear(
+        rect_near(tabs->tab_frame(0), on_side(side, 11, 11 + general + 20)));
+    EXPECT_TRUE(rect_near(
         tabs->tab_frame(1),
-        onSide(side, 11 + general + 20, 11 + general + 20 + advanced + 20)));
+        on_side(side, 11 + general + 20, 11 + general + 20 + advanced + 20)));
     tabs->set_tab_width(ButtonWidth::from_widest);
     const float widest = std::max(general, advanced) + 20;
-    EXPECT_TRUE(RectNear(tabs->tab_frame(0), onSide(side, 11, 11 + widest)));
-    EXPECT_TRUE(RectNear(tabs->tab_frame(1),
-                         onSide(side, 11 + widest, 11 + 2 * widest)));
+    EXPECT_TRUE(rect_near(tabs->tab_frame(0), on_side(side, 11, 11 + widest)));
+    EXPECT_TRUE(rect_near(tabs->tab_frame(1),
+                          on_side(side, 11 + widest, 11 + 2 * widest)));
   }
   EXPECT_EQ(tabs->tab_frame(-1), gfx::Rect{});
 }
@@ -1115,8 +1115,8 @@ TEST(TabViewTest, ClicksAndKeysSelectPages) {
   Window window({0, 0, 400, 300}, "tabs");
   auto* tabs = static_cast<widgets::TabView*>(
       window.add_child(std::make_unique<widgets::TabView>("tabs")));
-  tabs->add_tab(Page("General", {100, 50}));
-  tabs->add_tab(Page("Advanced", {80, 60}));
+  tabs->add_tab(page("General", {100, 50}));
+  tabs->add_tab(page("Advanced", {80, 60}));
   View* first = tabs->view_for_tab(0);
   View* second = tabs->view_for_tab(1);
   tabs->resize_to(300, 200);
@@ -1139,7 +1139,7 @@ TEST(TabViewTest, ClicksAndKeysSelectPages) {
   tabs->key_down(" ");
   EXPECT_EQ(tabs->selection(), 0);
 
-  tabs->tab_at(1)->set_view(Page("Expert", {80, 60}));
+  tabs->tab_at(1)->set_view(page("Expert", {80, 60}));
   View* expert = tabs->view_for_tab(1);
   EXPECT_EQ(tabs->tab_at(1)->label(), "Expert");
   EXPECT_EQ(expert->parent(), tabs->container_view());

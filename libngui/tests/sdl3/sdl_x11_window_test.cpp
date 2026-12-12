@@ -62,7 +62,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
@@ -76,7 +76,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
   ::Window handle = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (handle == 0 && std::chrono::steady_clock::now() < deadline) {
-    handle = app.OnMain([] {
+    handle = app.on_main([] {
       ::Window found = 0;
       int count = 0;
       SDL_Window** windows = SDL_GetWindows(&count);
@@ -121,8 +121,8 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
 }
 
 // The X11 window of SDL titled \a title, 0 if there is none yet.
-::Window HandleOf(RunningApp& app, const char* title) {
-  return app.OnMain([title] {
+::Window handle_of(RunningApp& app, const char* title) {
+  return app.on_main([title] {
     ::Window found = 0;
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
@@ -141,7 +141,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
 
 // Whether \a lower is below \a upper among the root's children (XQueryTree
 // lists them from bottom to top).
-bool IsBelow(Display* display, ::Window lower, ::Window upper) {
+bool is_below(Display* display, ::Window lower, ::Window upper) {
   ::Window root = 0;
   ::Window parent = 0;
   ::Window* children = nullptr;
@@ -150,20 +150,20 @@ bool IsBelow(Display* display, ::Window lower, ::Window upper) {
                  &count) == 0) {
     return false;
   }
-  int lowerAt = -1;
-  int upperAt = -1;
+  int lower_at = -1;
+  int upper_at = -1;
   for (unsigned int i = 0; i < count; i++) {
     if (children[i] == lower) {
-      lowerAt = static_cast<int>(i);
+      lower_at = static_cast<int>(i);
     }
     if (children[i] == upper) {
-      upperAt = static_cast<int>(i);
+      upper_at = static_cast<int>(i);
     }
   }
   if (children != nullptr) {
     XFree(children);
   }
-  return lowerAt >= 0 && upperAt >= 0 && lowerAt < upperAt;
+  return lower_at >= 0 && upper_at >= 0 && lower_at < upper_at;
 }
 
 TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
@@ -184,40 +184,40 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
-  auto ownedOne =
+  auto owned_one =
       std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
-  ownedOne->show();
-  const Messenger one = *Looper::run(std::move(ownedOne));
-  auto ownedTwo =
+  owned_one->show();
+  const Messenger one = *Looper::run(std::move(owned_one));
+  auto owned_two =
       std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
-  ownedTwo->show();
-  const Messenger two = *Looper::run(std::move(ownedTwo));
-  ::Window oneHandle = 0;
-  ::Window twoHandle = 0;
+  owned_two->show();
+  const Messenger two = *Looper::run(std::move(owned_two));
+  ::Window one_handle = 0;
+  ::Window two_handle = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while ((oneHandle == 0 || twoHandle == 0) &&
+  while ((one_handle == 0 || two_handle == 0) &&
          std::chrono::steady_clock::now() < deadline) {
-    oneHandle = HandleOf(app, "One");
-    twoHandle = HandleOf(app, "Two");
+    one_handle = handle_of(app, "One");
+    two_handle = handle_of(app, "Two");
     std::this_thread::sleep_for(20ms);
   }
-  const auto waitUntilBelow = [&](::Window lower, ::Window upper) {
+  const auto wait_until_below = [&](::Window lower, ::Window upper) {
     const auto until = std::chrono::steady_clock::now() + 5s;
-    while (!IsBelow(display, lower, upper) &&
+    while (!is_below(display, lower, upper) &&
            std::chrono::steady_clock::now() < until) {
       std::this_thread::sleep_for(20ms);
     }
-    return IsBelow(display, lower, upper);
+    return is_below(display, lower, upper);
   };
   // When
-  const bool twoSent = AskSendBehind(two, one);
-  const bool twoBelow = waitUntilBelow(twoHandle, oneHandle);
-  const bool oneSent = AskSendBehind(one, Messenger());
-  const bool oneBelow = waitUntilBelow(oneHandle, twoHandle);
+  const bool two_sent = ask_send_behind(two, one);
+  const bool two_below = wait_until_below(two_handle, one_handle);
+  const bool one_sent = ask_send_behind(one, Messenger());
+  const bool one_below = wait_until_below(one_handle, two_handle);
   (void)one.send_message(msg_quit_requested);
   (void)one.wait_for_looper_quit(5s);
   (void)two.send_message(msg_quit_requested);
@@ -225,12 +225,12 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   XCloseDisplay(display);
 
   // Then
-  ASSERT_NE(oneHandle, 0u);
-  ASSERT_NE(twoHandle, 0u);
-  EXPECT_TRUE(twoSent);
-  EXPECT_TRUE(twoBelow);
-  EXPECT_TRUE(oneSent);
-  EXPECT_TRUE(oneBelow);
+  ASSERT_NE(one_handle, 0u);
+  ASSERT_NE(two_handle, 0u);
+  EXPECT_TRUE(two_sent);
+  EXPECT_TRUE(two_below);
+  EXPECT_TRUE(one_sent);
+  EXPECT_TRUE(one_below);
 }
 
 TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
@@ -249,7 +249,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
@@ -262,23 +262,23 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
   ::Window handle = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (handle == 0 && std::chrono::steady_clock::now() < deadline) {
-    handle = HandleOf(app, "Palette");
+    handle = handle_of(app, "Palette");
     if (handle == 0) {
       std::this_thread::sleep_for(20ms);
     }
   }
-  const Atom typeAtom = XInternAtom(display, "_NET_WM_WINDOW_TYPE", False);
+  const Atom type_atom = XInternAtom(display, "_NET_WM_WINDOW_TYPE", False);
   const Atom utility =
       XInternAtom(display, "_NET_WM_WINDOW_TYPE_UTILITY", False);
   Atom type = 0;
-  Atom actualType = 0;
+  Atom actual_type = 0;
   int format = 0;
   unsigned long count = 0;
   unsigned long after = 0;
   unsigned char* data = nullptr;
   if (handle != 0 &&
-      XGetWindowProperty(display, handle, typeAtom, 0, 1, False, XA_ATOM,
-                         &actualType, &format, &count, &after,
+      XGetWindowProperty(display, handle, type_atom, 0, 1, False, XA_ATOM,
+                         &actual_type, &format, &count, &after,
                          &data) == Success &&
       data != nullptr) {
     if (count > 0) {
@@ -309,7 +309,7 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
@@ -320,31 +320,31 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
   const Messenger window = *Looper::run(std::move(owned));
 
   // When
-  const Atom stateAtom = XInternAtom(display, "_NET_WM_STATE", False);
+  const Atom state_atom = XInternAtom(display, "_NET_WM_STATE", False);
   const Atom above = XInternAtom(display, "_NET_WM_STATE_ABOVE", False);
   ::Window handle = 0;
-  bool isAbove = false;
+  bool is_above = false;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (!isAbove && std::chrono::steady_clock::now() < deadline) {
+  while (!is_above && std::chrono::steady_clock::now() < deadline) {
     if (handle == 0) {
-      handle = HandleOf(app, "Above");
+      handle = handle_of(app, "Above");
     }
-    Atom actualType = 0;
+    Atom actual_type = 0;
     int format = 0;
     unsigned long count = 0;
     unsigned long after = 0;
     unsigned char* data = nullptr;
     if (handle != 0 &&
-        XGetWindowProperty(display, handle, stateAtom, 0, 16, False, XA_ATOM,
-                           &actualType, &format, &count, &after,
+        XGetWindowProperty(display, handle, state_atom, 0, 16, False, XA_ATOM,
+                           &actual_type, &format, &count, &after,
                            &data) == Success &&
         data != nullptr) {
       for (unsigned long i = 0; i < count; i++) {
-        isAbove = isAbove || reinterpret_cast<Atom*>(data)[i] == above;
+        is_above = is_above || reinterpret_cast<Atom*>(data)[i] == above;
       }
       XFree(data);
     }
-    if (!isAbove) {
+    if (!is_above) {
       std::this_thread::sleep_for(20ms);
     }
   }
@@ -354,7 +354,7 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
 
   // Then
   ASSERT_NE(handle, 0u);
-  EXPECT_TRUE(isAbove);
+  EXPECT_TRUE(is_above);
 }
 
 TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
@@ -377,14 +377,14 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
   XCloseDisplay(display);
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
   platform::extension::WindowSpec spec;
   spec.title = "Native";
   spec.frame = {10, 20, 110, 120};
   std::unique_ptr<platform::extension::PlatformWindow> window =
-      *app.Platform()->create_platform_window(spec);
+      *app.platform()->create_platform_window(spec);
   window->show();
   const auto side = static_cast<std::int32_t>(100 * window->scale());
   const std::vector<std::byte> pixels(static_cast<std::size_t>(side * side * 4),
@@ -399,7 +399,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
                     all)
           .has_value();
   // the frame is shown on the main thread, before this work
-  const auto shown = app.OnMain([] {
+  const auto shown = app.on_main([] {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
     SDL_Window* found = count > 0 ? windows[0] : nullptr;
@@ -436,7 +436,7 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
@@ -445,11 +445,11 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
   spec.frame = {10, 20, 110, 120};
 
   // When
-  app.Platform()->set_app_metadata({"Example", "1.2", "org.example.App"});
+  app.platform()->set_app_metadata({"Example", "1.2", "org.example.App"});
   std::unique_ptr<platform::extension::PlatformWindow> window =
-      *app.Platform()->create_platform_window(spec);
+      *app.platform()->create_platform_window(spec);
   window->show();
-  const auto handle = app.OnMain([] {
+  const auto handle = app.on_main([] {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
     SDL_Window* found = count > 0 ? windows[0] : nullptr;
@@ -463,7 +463,7 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
   const bool read =
       handle != 0 &&
       XGetClassHint(display, static_cast<::Window>(handle), &hint) != 0;
-  const std::string windowClass =
+  const std::string window_class =
       read && hint.res_class != nullptr ? hint.res_class : "";
   if (hint.res_name != nullptr) {
     XFree(hint.res_name);
@@ -472,12 +472,12 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
     XFree(hint.res_class);
   }
   window.reset();
-  app.Platform()->set_app_metadata({});
+  app.platform()->set_app_metadata({});
   XCloseDisplay(display);
 
   // Then
   EXPECT_TRUE(read);
-  EXPECT_EQ(windowClass, "org.example.App");
+  EXPECT_EQ(window_class, "org.example.App");
 }
 
 }  // namespace

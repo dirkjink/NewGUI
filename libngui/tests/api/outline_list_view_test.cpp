@@ -30,36 +30,36 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 
-std::string TextOf(const widgets::ListItem* item) {
-  const auto* stringItem = dynamic_cast<const widgets::StringItem*>(item);
-  return stringItem != nullptr ? stringItem->text() : "?";
+std::string text_of(const widgets::ListItem* item) {
+  const auto* string_item = dynamic_cast<const widgets::StringItem*>(item);
+  return string_item != nullptr ? string_item->text() : "?";
 }
 
 // The texts of the visible items.
-std::vector<std::string> Visible(const widgets::OutlineListView& list) {
+std::vector<std::string> visible(const widgets::OutlineListView& list) {
   std::vector<std::string> texts;
   texts.reserve(static_cast<std::size_t>(list.count_items()));
   for (std::int32_t i = 0; i < list.count_items(); i++) {
-    texts.push_back(TextOf(list.item_at(i)));
+    texts.push_back(text_of(list.item_at(i)));
   }
   return texts;
 }
 
 // The texts of all items.
-std::vector<std::string> Full(const widgets::OutlineListView& list) {
+std::vector<std::string> full(const widgets::OutlineListView& list) {
   std::vector<std::string> texts;
   texts.reserve(static_cast<std::size_t>(list.full_list_count_items()));
   for (std::int32_t i = 0; i < list.full_list_count_items(); i++) {
-    texts.push_back(TextOf(list.full_list_item_at(i)));
+    texts.push_back(text_of(list.full_list_item_at(i)));
   }
   return texts;
 }
 
 // Kits > (Support), Interface > (BView, Window), Storage; Apps: the
 // outline the tests begin with, Support added under Kits by add_under().
-void AddKits(widgets::OutlineListView& list) {
+void add_kits(widgets::OutlineListView& list) {
   list.add_item(std::make_unique<widgets::StringItem>("Kits"));
   list.add_item(std::make_unique<widgets::StringItem>("Interface", 1));
   list.add_item(std::make_unique<widgets::StringItem>("BView", 2));
@@ -94,22 +94,24 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
           gfx::Rect{0, 0, 150, 150}, "outline")));
 
   // When
-  AddKits(list);
+  add_kits(list);
   widgets::ListItem* kits = list.full_list_item_at(0);
   widgets::ListItem* interface = list.full_list_item_at(2);
-  const std::vector<std::string> all = Visible(list);
-  const std::uint32_t supportLevel = list.full_list_item_at(1)->outline_level();
-  widgets::ListItem* superOfBView = list.superitem(list.full_list_item_at(3));
+  const std::vector<std::string> all = visible(list);
+  const std::uint32_t support_level =
+      list.full_list_item_at(1)->outline_level();
+  widgets::ListItem* super_of_b_view =
+      list.superitem(list.full_list_item_at(3));
   const std::int32_t direct = list.count_items_under(kits, true);
   const std::int32_t under = list.count_items_under(kits, false);
   widgets::ListItem* second = list.item_under_at(kits, true, 1);
   list.collapse(interface);
-  const std::vector<std::string> interfaceCollapsed = Visible(list);
-  const gfx::Rect storageFrame = list.item_frame(3);
+  const std::vector<std::string> interface_collapsed = visible(list);
+  const gfx::Rect storage_frame = list.item_frame(3);
   list.collapse(kits);
-  const std::vector<std::string> kitsCollapsed = Visible(list);
+  const std::vector<std::string> kits_collapsed = visible(list);
   list.expand(kits);
-  const std::vector<std::string> expanded = Visible(list);
+  const std::vector<std::string> expanded = visible(list);
   const std::unique_ptr<widgets::ListItem> removed =
       list.remove_item(interface);
 
@@ -117,21 +119,21 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
   EXPECT_EQ(all,
             (std::vector<std::string>{"Kits", "Support", "Interface", "BView",
                                       "BWindow", "Storage", "Apps"}));
-  EXPECT_EQ(supportLevel, 1u);
-  EXPECT_EQ(superOfBView, interface);
+  EXPECT_EQ(support_level, 1u);
+  EXPECT_EQ(super_of_b_view, interface);
   EXPECT_EQ(direct, 3);
   EXPECT_EQ(under, 5);
   EXPECT_EQ(second, interface);
-  EXPECT_EQ(interfaceCollapsed,
+  EXPECT_EQ(interface_collapsed,
             (std::vector<std::string>{"Kits", "Support", "Interface", "Storage",
                                       "Apps"}));
-  EXPECT_EQ(storageFrame, (gfx::Rect{0, 3 * 17, 150, 4 * 17}));
-  EXPECT_EQ(kitsCollapsed, (std::vector<std::string>{"Kits", "Apps"}));
-  EXPECT_EQ(expanded, interfaceCollapsed);
+  EXPECT_EQ(storage_frame, (gfx::Rect{0, 3 * 17, 150, 4 * 17}));
+  EXPECT_EQ(kits_collapsed, (std::vector<std::string>{"Kits", "Apps"}));
+  EXPECT_EQ(expanded, interface_collapsed);
   EXPECT_EQ(removed.get(), interface);
-  EXPECT_EQ(Full(list),
+  EXPECT_EQ(full(list),
             (std::vector<std::string>{"Kits", "Support", "Storage", "Apps"}));
-  EXPECT_EQ(Visible(list), Full(list));
+  EXPECT_EQ(visible(list), full(list));
   EXPECT_EQ(list.count_items_under(kits, false), 2);
   text::TextSystem::set_default(nullptr);
 }
@@ -162,58 +164,59 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   auto& list = static_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
-  AddKits(list);
+  add_kits(list);
   widgets::ListItem* kits = list.full_list_item_at(0);
-  const auto walk = [&](bool oneLevelOnly, std::string_view stopAt) {
+  const auto walk = [&](bool one_level_only, std::string_view stop_at) {
     std::vector<std::string> visited;
-    widgets::ListItem* stopped =
-        list.each_item_under(kits, oneLevelOnly, [&](widgets::ListItem* item) {
-          visited.push_back(TextOf(item));
-          return TextOf(item) == stopAt ? item : nullptr;
+    widgets::ListItem* stopped = list.each_item_under(
+        kits, one_level_only, [&](widgets::ListItem* item) {
+          visited.push_back(text_of(item));
+          return text_of(item) == stop_at ? item : nullptr;
         });
-    return std::pair{visited, TextOf(stopped)};
+    return std::pair{visited, text_of(stopped)};
   };
 
   // When
-  const auto oneLevel = walk(true, "");
-  const auto allLevels = walk(false, "");
+  const auto one_level = walk(true, "");
+  const auto all_levels = walk(false, "");
   const auto stopped = walk(false, "BView");
-  std::vector<std::string> forEach;
+  std::vector<std::string> for_each;
   list.full_list_do_for_each([&](widgets::ListItem* item) {
-    forEach.push_back(TextOf(item));
-    return TextOf(item) == "Storage";
+    for_each.push_back(text_of(item));
+    return text_of(item) == "Storage";
   });
   list.collapse(list.full_list_item_at(2));
-  const std::int32_t fourthRow =
+  const std::int32_t fourth_row =
       list.full_list_index_of(gfx::Point{20, 3 * 17 + 8});
   float width = 0;
   float height = 0;
   list.get_preferred_size(&width, &height);
   const bool removed = list.remove_items(5, 2);
-  const std::vector<std::string> afterRemoving = Full(list);
-  const bool pastTheEnd = list.remove_items(9, 1);
+  const std::vector<std::string> after_removing = full(list);
+  const bool past_the_end = list.remove_items(9, 1);
   list.make_empty();
 
   // Then
-  EXPECT_EQ(oneLevel.first,
+  EXPECT_EQ(one_level.first,
             (std::vector<std::string>{"Support", "Interface", "Storage"}));
-  EXPECT_EQ(allLevels.first,
+  EXPECT_EQ(all_levels.first,
             (std::vector<std::string>{"Support", "Interface", "BView",
                                       "BWindow", "Storage"}));
-  EXPECT_EQ(allLevels.second, "?");
+  EXPECT_EQ(all_levels.second, "?");
   EXPECT_EQ(stopped.first,
             (std::vector<std::string>{"Support", "Interface", "BView"}));
   EXPECT_EQ(stopped.second, "BView");
-  EXPECT_EQ(forEach, (std::vector<std::string>{"Kits", "Support", "Interface",
-                                               "BView", "BWindow", "Storage"}));
-  EXPECT_EQ(fourthRow, 5);
+  EXPECT_EQ(for_each,
+            (std::vector<std::string>{"Kits", "Support", "Interface", "BView",
+                                      "BWindow", "Storage"}));
+  EXPECT_EQ(fourth_row, 5);
   EXPECT_FLOAT_EQ(width, 103);
   EXPECT_FLOAT_EQ(height, 5 * 17);
   EXPECT_TRUE(removed);
-  EXPECT_EQ(afterRemoving,
+  EXPECT_EQ(after_removing,
             (std::vector<std::string>{"Kits", "Support", "Interface", "BView",
                                       "BWindow"}));
-  EXPECT_FALSE(pastTheEnd);
+  EXPECT_FALSE(past_the_end);
   EXPECT_EQ(list.full_list_count_items(), 0);
   EXPECT_EQ(list.count_items(), 0);
   text::TextSystem::set_default(nullptr);
@@ -238,28 +241,28 @@ TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
   auto& list = static_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
-  AddKits(list);
+  add_kits(list);
   widgets::ListItem* kits = list.full_list_item_at(0);
 
   // When
   list.select(3);
-  const std::string selected = TextOf(list.item_at(list.current_selection()));
+  const std::string selected = text_of(list.item_at(list.current_selection()));
   list.collapse(kits);
-  const std::int32_t afterCollapse = list.current_selection();
-  const std::int32_t fullAfterCollapse = list.full_list_current_selection();
+  const std::int32_t after_collapse = list.current_selection();
+  const std::int32_t full_after_collapse = list.full_list_current_selection();
   list.expand(kits);
   (void)list.add_item(std::make_unique<widgets::StringItem>("Group", 1, false),
                       3);
 
   // Then
   EXPECT_EQ(selected, "BView");
-  EXPECT_EQ(afterCollapse, 0);
-  EXPECT_EQ(fullAfterCollapse, 0);
+  EXPECT_EQ(after_collapse, 0);
+  EXPECT_EQ(full_after_collapse, 0);
   EXPECT_FALSE(list.full_list_item_at(4)->is_selected());
-  EXPECT_EQ(Full(list),
+  EXPECT_EQ(full(list),
             (std::vector<std::string>{"Kits", "Support", "Interface", "Group",
                                       "BView", "BWindow", "Storage", "Apps"}));
-  EXPECT_EQ(Visible(list),
+  EXPECT_EQ(visible(list),
             (std::vector<std::string>{"Kits", "Support", "Interface", "Group",
                                       "Storage", "Apps"}));
   EXPECT_EQ(list.superitem(list.full_list_item_at(4)),
@@ -286,16 +289,16 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
   auto& list = static_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
-  AddKits(list);
+  add_kits(list);
 
   // When
   list.full_list_sort_items(
       [](const widgets::ListItem* a, const widgets::ListItem* b) {
-        return TextOf(a).compare(TextOf(b));
+        return text_of(a).compare(text_of(b));
       });
-  const std::vector<std::string> sorted = Full(list);
+  const std::vector<std::string> sorted = full(list);
   const bool swapped = list.swap_items(0, 1);
-  const bool notSiblings = list.swap_items(1, 2);
+  const bool not_siblings = list.swap_items(1, 2);
   const bool moved = list.move_item(0, 3);
 
   // Then
@@ -303,12 +306,12 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
             (std::vector<std::string>{"Apps", "Kits", "Interface", "BView",
                                       "BWindow", "Storage", "Support"}));
   EXPECT_TRUE(swapped);
-  EXPECT_FALSE(notSiblings);
+  EXPECT_FALSE(not_siblings);
   EXPECT_FALSE(moved);
-  EXPECT_EQ(Full(list),
+  EXPECT_EQ(full(list),
             (std::vector<std::string>{"Kits", "Interface", "BView", "BWindow",
                                       "Storage", "Support", "Apps"}));
-  EXPECT_EQ(Visible(list), Full(list));
+  EXPECT_EQ(visible(list), full(list));
   EXPECT_EQ(list.item_frame(6).y0, 6 * 17);
   text::TextSystem::set_default(nullptr);
 }
@@ -322,13 +325,13 @@ class RecordingOutline : public widgets::OutlineListView {
   void selection_changed() override {
     std::string seen;
     full_list_do_for_each([&](widgets::ListItem* item) {
-      seen += TextOf(item) + std::to_string(item->outline_level()) + " ";
+      seen += text_of(item) + std::to_string(item->outline_level()) + " ";
       return false;
     });
-    fSeen.push_back(seen);
+    seen_texts.push_back(seen);
   }
 
-  std::vector<std::string> fSeen;
+  std::vector<std::string> seen_texts;
 };
 
 TEST(OutlineListViewTest, RemovingASelectedItemKeepsTheFullListWhole) {
@@ -342,19 +345,19 @@ TEST(OutlineListViewTest, RemovingASelectedItemKeepsTheFullListWhole) {
   //
   // Given
   RecordingOutline list;
-  AddKits(list);
+  add_kits(list);
   list.select(0);
-  list.fSeen.clear();
+  list.seen_texts.clear();
 
   // When
   const std::unique_ptr<widgets::ListItem> removed =
       list.remove_item(list.full_list_item_at(0));
 
   // Then
-  EXPECT_EQ(list.fSeen, std::vector<std::string>{"Apps0 "});
-  EXPECT_EQ(TextOf(removed.get()), "Kits");
-  EXPECT_EQ(Full(list), std::vector<std::string>{"Apps"});
-  EXPECT_EQ(Visible(list), std::vector<std::string>{"Apps"});
+  EXPECT_EQ(list.seen_texts, std::vector<std::string>{"Apps0 "});
+  EXPECT_EQ(text_of(removed.get()), "Kits");
+  EXPECT_EQ(full(list), std::vector<std::string>{"Apps"});
+  EXPECT_EQ(visible(list), std::vector<std::string>{"Apps"});
 }
 
 // An outline whose selection_changed() runs a change once.
@@ -364,14 +367,15 @@ class ChangingOutline : public widgets::OutlineListView {
       : widgets::OutlineListView(gfx::Rect{0, 0, 150, 150}, "outline") {}
 
   void selection_changed() override {
-    std::function<void(widgets::OutlineListView&)> change = std::move(fChange);
-    fChange = nullptr;
+    std::function<void(widgets::OutlineListView&)> change =
+        std::move(pending_change);
+    pending_change = nullptr;
     if (change) {
       change(*this);
     }
   }
 
-  std::function<void(widgets::OutlineListView&)> fChange;
+  std::function<void(widgets::OutlineListView&)> pending_change;
 };
 
 TEST(OutlineListViewTest,
@@ -390,16 +394,18 @@ TEST(OutlineListViewTest,
   //
   // Given
   ChangingOutline emptying;
-  AddKits(emptying);
+  add_kits(emptying);
   emptying.select(3);
-  emptying.fChange = [](widgets::OutlineListView& list) { list.make_empty(); };
+  emptying.pending_change = [](widgets::OutlineListView& list) {
+    list.make_empty();
+  };
   ChangingOutline sorting;
-  AddKits(sorting);
+  add_kits(sorting);
   sorting.select(3);
-  sorting.fChange = [](widgets::OutlineListView& list) {
+  sorting.pending_change = [](widgets::OutlineListView& list) {
     list.full_list_sort_items(
         [](const widgets::ListItem* a, const widgets::ListItem* b) {
-          return TextOf(a).compare(TextOf(b));
+          return text_of(a).compare(text_of(b));
         });
   };
 
@@ -410,12 +416,12 @@ TEST(OutlineListViewTest,
       sorting.remove_item(sorting.full_list_item_at(0));
 
   // Then
-  EXPECT_EQ(TextOf(emptied.get()), "Kits");
-  EXPECT_TRUE(Full(emptying).empty());
-  EXPECT_TRUE(Visible(emptying).empty());
-  EXPECT_EQ(TextOf(sorted.get()), "Kits");
-  EXPECT_EQ(Full(sorting), std::vector<std::string>{"Apps"});
-  EXPECT_EQ(Visible(sorting), std::vector<std::string>{"Apps"});
+  EXPECT_EQ(text_of(emptied.get()), "Kits");
+  EXPECT_TRUE(full(emptying).empty());
+  EXPECT_TRUE(visible(emptying).empty());
+  EXPECT_EQ(text_of(sorted.get()), "Kits");
+  EXPECT_EQ(full(sorting), std::vector<std::string>{"Apps"});
+  EXPECT_EQ(visible(sorting), std::vector<std::string>{"Apps"});
 }
 
 TEST(OutlineListViewTest,
@@ -434,7 +440,7 @@ TEST(OutlineListViewTest,
     list.add_item(std::make_unique<widgets::StringItem>(text));
   }
   list.select(2);
-  list.fChange = [](widgets::OutlineListView& changed) {
+  list.pending_change = [](widgets::OutlineListView& changed) {
     (void)changed.remove_item(changed.full_list_item_at(0));
   };
 
@@ -443,9 +449,9 @@ TEST(OutlineListViewTest,
       list.replace_item(2, std::make_unique<widgets::StringItem>("x"));
 
   // Then
-  EXPECT_EQ(TextOf(old.get()), "c");
-  EXPECT_EQ(Full(list), (std::vector<std::string>{"b", "x", "d"}));
-  EXPECT_EQ(Visible(list), (std::vector<std::string>{"b", "x", "d"}));
+  EXPECT_EQ(text_of(old.get()), "c");
+  EXPECT_EQ(full(list), (std::vector<std::string>{"b", "x", "d"}));
+  EXPECT_EQ(visible(list), (std::vector<std::string>{"b", "x", "d"}));
 }
 
 TEST(OutlineListViewTest, NegativeCountsAndChangingWalksAreSafe) {
@@ -460,16 +466,16 @@ TEST(OutlineListViewTest, NegativeCountsAndChangingWalksAreSafe) {
   //
   // Given
   widgets::OutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
-  AddKits(list);
+  add_kits(list);
 
   // When
-  const bool minusOne = list.remove_items(0, -1);
+  const bool minus_one = list.remove_items(0, -1);
   const bool smallest =
       list.remove_items(0, std::numeric_limits<std::int32_t>::min());
   const std::int32_t count = list.full_list_count_items();
   std::vector<std::string> visited;
   list.full_list_do_for_each([&](widgets::ListItem* item) {
-    visited.push_back(TextOf(item));
+    visited.push_back(text_of(item));
     if (visited.size() == 1) {
       (void)list.remove_item(list.full_list_count_items() - 1);
     }
@@ -477,7 +483,7 @@ TEST(OutlineListViewTest, NegativeCountsAndChangingWalksAreSafe) {
   });
 
   // Then
-  EXPECT_FALSE(minusOne);
+  EXPECT_FALSE(minus_one);
   EXPECT_FALSE(smallest);
   EXPECT_EQ(count, 7);
   EXPECT_EQ(visited, (std::vector<std::string>{"Kits", "Support", "Interface",
@@ -485,7 +491,7 @@ TEST(OutlineListViewTest, NegativeCountsAndChangingWalksAreSafe) {
 }
 
 TEST(OutlineListViewTest, DeepOutlinesAreSorted) {
-  // What is tested: An outline of kDepth items, each collapsed and one
+  // What is tested: An outline of depth items, each collapsed and one
   // level below the one before, and a second item of level 0 before
   // them; sorted by text.
   // Success criteria: Sorting finishes and puts the chain (its top item
@@ -494,10 +500,10 @@ TEST(OutlineListViewTest, DeepOutlinesAreSorted) {
   // level and ran out of stack on deep outlines.
   //
   // Given
-  constexpr std::int32_t kDepth = 100000;
+  constexpr std::int32_t depth = 100000;
   widgets::OutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
   (void)list.add_item(std::make_unique<widgets::StringItem>("b"));
-  for (std::int32_t level = 0; level < kDepth; level++) {
+  for (std::int32_t level = 0; level < depth; level++) {
     (void)list.add_item(std::make_unique<widgets::StringItem>(
         level == 0 ? "a" : "x", static_cast<std::uint32_t>(level), false));
   }
@@ -505,43 +511,43 @@ TEST(OutlineListViewTest, DeepOutlinesAreSorted) {
   // When
   list.full_list_sort_items(
       [](const widgets::ListItem* a, const widgets::ListItem* b) {
-        return TextOf(a).compare(TextOf(b));
+        return text_of(a).compare(text_of(b));
       });
 
   // Then
-  ASSERT_EQ(list.full_list_count_items(), kDepth + 1);
-  EXPECT_EQ(TextOf(list.full_list_item_at(0)), "a");
-  EXPECT_EQ(list.full_list_item_at(kDepth - 1)->outline_level(),
-            static_cast<std::uint32_t>(kDepth - 1));
-  EXPECT_EQ(TextOf(list.full_list_item_at(kDepth)), "b");
-  EXPECT_EQ(Visible(list), (std::vector<std::string>{"a", "b"}));
+  ASSERT_EQ(list.full_list_count_items(), depth + 1);
+  EXPECT_EQ(text_of(list.full_list_item_at(0)), "a");
+  EXPECT_EQ(list.full_list_item_at(depth - 1)->outline_level(),
+            static_cast<std::uint32_t>(depth - 1));
+  EXPECT_EQ(text_of(list.full_list_item_at(depth)), "b");
+  EXPECT_EQ(visible(list), (std::vector<std::string>{"a", "b"}));
 }
 
 // A window with an outline of the first test, Interface collapsed. It
-// answers kAsk with the visible items and the selected one.
+// answers msg_ask with the visible items and the selected one.
 class OutlineWindow : public Window {
  public:
   OutlineWindow() : Window({0, 0, 200, 200}, "outline") {
     auto list = std::make_unique<widgets::OutlineListView>(
         gfx::Rect{0, 0, 150, 150}, "outline");
-    AddKits(*list);
+    add_kits(*list);
     list->collapse(list->full_list_item_at(2));
     list_ = static_cast<widgets::OutlineListView*>(add_child(std::move(list)));
     list_->make_focus(true);
   }
 
   void message_received(Message* message) override {
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (const std::string& text : Visible(*list_)) {
+    Message reply(msg_ask);
+    for (const std::string& text : visible(*list_)) {
       (void)reply.add_string("visible", text);
     }
     const std::int32_t selection = list_->current_selection();
     (void)reply.add_string(
-        "selected", selection >= 0 ? TextOf(list_->item_at(selection)) : "");
+        "selected", selection >= 0 ? text_of(list_->item_at(selection)) : "");
     (void)message->send_reply(reply);
   }
 
@@ -586,7 +592,7 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   };
   const auto ask = [&] {
     Message reply;
-    (void)window.send_message(Message(kAsk), &reply);
+    (void)window.send_message(Message(msg_ask), &reply);
     std::vector<std::string> visible;
     for (std::int32_t i = 0; auto text = reply.find_string("visible", i); i++) {
       visible.emplace_back(*text);

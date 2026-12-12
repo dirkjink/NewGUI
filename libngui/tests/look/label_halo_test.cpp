@@ -34,8 +34,8 @@ struct LabelRun {
 
 // The glyph runs \a look draws for the label "Desk" at (10, 20) on \a base
 // with \a flags (fixed text system), nested lists included.
-std::vector<LabelRun> RunsOf(const look::ControlLook& look, gfx::Color base,
-                             look::ControlStateFlags flags) {
+std::vector<LabelRun> runs_of(const look::ControlLook& look, gfx::Color base,
+                              look::ControlStateFlags flags) {
   const test::FixedTextSystem text;
   const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 100, 40});
@@ -79,11 +79,11 @@ TEST(LabelHaloTest, LabelsGetHaikusHalo) {
   const gfx::Color dark = gfx::Color::from_rgba8(20, 40, 90);
   const gfx::Color black = gfx::Color::from_rgba8(0, 0, 0);
   const gfx::Color white = gfx::Color::from_rgba8(255, 255, 255);
-  const auto withAlpha = [](gfx::Color color, int alpha) {
+  const auto with_alpha = [](gfx::Color color, int alpha) {
     color.a = static_cast<float>(alpha) / 255;
     return color;
   };
-  const auto expectColor = [](gfx::Color actual, gfx::Color expected) {
+  const auto expect_color = [](gfx::Color actual, gfx::Color expected) {
     EXPECT_NEAR(actual.r, expected.r, 1e-3f);
     EXPECT_NEAR(actual.g, expected.g, 1e-3f);
     EXPECT_NEAR(actual.b, expected.b, 1e-3f);
@@ -96,39 +96,39 @@ TEST(LabelHaloTest, LabelsGetHaikusHalo) {
 
     // When
     const std::vector<LabelRun> glow =
-        RunsOf(*look, light, look::ControlState::label_halo);
+        runs_of(*look, light, look::ControlState::label_halo);
     const std::vector<LabelRun> outline =
-        RunsOf(*look, dark, look::ControlState::label_halo);
-    const std::vector<LabelRun> ignored = RunsOf(
+        runs_of(*look, dark, look::ControlState::label_halo);
+    const std::vector<LabelRun> ignored = runs_of(
         *look, dark,
         look::ControlState::label_halo | look::ControlState::ignore_outline);
-    const std::vector<LabelRun> plain = RunsOf(*look, light, {});
+    const std::vector<LabelRun> plain = runs_of(*look, light, {});
 
     // Then
     ASSERT_EQ(glow.size(), 3u);
     EXPECT_EQ(glow[0].bold, 2.0f);
-    expectColor(glow[0].color, withAlpha(white, 30));
+    expect_color(glow[0].color, with_alpha(white, 30));
     EXPECT_EQ(glow[1].bold, 1.0f);
-    expectColor(glow[1].color, withAlpha(white, 65));
+    expect_color(glow[1].color, with_alpha(white, 65));
     EXPECT_EQ(glow[2].bold, 0.0f);
-    expectColor(glow[2].color, black);
+    expect_color(glow[2].color, black);
     EXPECT_EQ(glow[2].origin, glow[0].origin);
 
     ASSERT_EQ(outline.size(), 3u);
     EXPECT_EQ(outline[0].bold, 1.0f);
-    expectColor(outline[0].color, withAlpha(black, 30));
+    expect_color(outline[0].color, with_alpha(black, 30));
     EXPECT_EQ(outline[1].bold, 0.0f);
-    expectColor(outline[1].color, withAlpha(black, 200));
+    expect_color(outline[1].color, with_alpha(black, 200));
     EXPECT_EQ(outline[1].origin.x, outline[0].origin.x + 1);
     EXPECT_EQ(outline[1].origin.y, outline[0].origin.y + 1);
-    expectColor(outline[2].color, white);
+    expect_color(outline[2].color, white);
 
     ASSERT_EQ(ignored.size(), 1u);
     EXPECT_EQ(ignored[0].bold, 0.0f);
     ASSERT_EQ(plain.size(), 1u);
     EXPECT_EQ(plain[0].bold, 0.0f);
-    expectColor(plain[0].color,
-                look::Palette::get_default().get(look::ColorRole::panel_text));
+    expect_color(plain[0].color,
+                 look::Palette::get_default().get(look::ColorRole::panel_text));
   }
 }
 

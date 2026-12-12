@@ -18,15 +18,15 @@ namespace ngui::test {
 // msgid with "\x04", a plural msgid singular "\0" plural, its msgstr the
 // forms joined by "\0"; the header has the empty msgid), sorted as msgfmt
 // sorts them, in little or big endian.
-inline std::vector<std::byte> MoFile(
+inline std::vector<std::byte> mo_file(
     std::vector<std::pair<std::string, std::string>> entries,
-    bool bigEndian = false) {
+    bool big_endian = false) {
   std::ranges::sort(entries);
   const auto count = static_cast<std::uint32_t>(entries.size());
   std::vector<std::byte> file;
   const auto word = [&](std::uint32_t value) {
     for (int i = 0; i < 4; i++) {
-      const int shift = bigEndian ? 8 * (3 - i) : 8 * i;
+      const int shift = big_endian ? 8 * (3 - i) : 8 * i;
       file.push_back(static_cast<std::byte>((value >> shift) & 0xff));
     }
   };

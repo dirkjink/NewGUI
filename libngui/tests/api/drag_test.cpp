@@ -46,25 +46,25 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kDragged = 0x64726167;  // 'drag'
-constexpr std::uint32_t kAck = 0x61636b21;      // 'ack!'
+constexpr std::uint32_t msg_dragged = 0x64726167;  // 'drag'
+constexpr std::uint32_t msg_ack = 0x61636b21;      // 'ack!'
 
 // What the views of the test saw, from their windows' threads.
 struct Seen {
   std::mutex lock;
   std::vector<std::string> moves;  // "<view> <transit> <what>"
-  std::string droppedOn;
+  std::string dropped_on;
   std::string text;
-  bool wasDropped = false;
-  bool droppedFilterApplies = false;
-  bool programmedFilterApplies = true;
-  gfx::Point dropPoint;
-  gfx::Point dropOffset;
-  int popupsWhileDragging = 0;
+  bool was_dropped = false;
+  bool dropped_filter_applies = false;
+  bool programmed_filter_applies = true;
+  gfx::Point drop_point;
+  gfx::Point drop_offset;
+  int popups_while_dragging = 0;
   std::atomic<int> acks = 0;
 };
 
-const char* TransitName(MouseTransit transit) {
+const char* transit_name(MouseTransit transit) {
   switch (transit) {
     case MouseTransit::entered:
       return "entered";
@@ -77,78 +77,79 @@ const char* TransitName(MouseTransit transit) {
   }
 }
 
-// A view of 100 × 60 that starts a drag of kDragged ("text": its name) of
+// A view of 100 × 60 that starts a drag of msg_dragged ("text": its name) of
 // its top left 20 × 20 when pressed, and hears the replies.
 class SourceView : public View {
  public:
   SourceView(gfx::Rect frame, const std::string& name, Seen& seen)
-      : View(frame, name, follow_left_top, ViewFlag::will_draw), fSeen(seen) {
+      : View(frame, name, follow_left_top, ViewFlag::will_draw), seen_(seen) {
     set_view_color(gfx::Color{0.2f, 0.4f, 0.8f, 1});
   }
 
   void mouse_down(gfx::Point /* where*/) override {
-    Message message(kDragged);
+    Message message(msg_dragged);
     (void)message.add_string("text", name());
     drag_message(message, gfx::Rect{0, 0, 20, 20});
-    std::scoped_lock lock(fSeen.lock);
-    fSeen.popupsWhileDragging = window()->count_popups();
+    std::scoped_lock lock(seen_.lock);
+    seen_.popups_while_dragging = window()->count_popups();
   }
 
   void message_received(Message* message) override {
-    if (message->what == kAck) {
-      fSeen.acks++;
+    if (message->what == msg_ack) {
+      seen_.acks++;
       return;
     }
     View::message_received(message);
   }
 
  private:
-  Seen& fSeen;
+  Seen& seen_;
 };
 
 // A view that notes the drag passing and takes the drop, answering it.
 class TargetView : public View {
  public:
   TargetView(gfx::Rect frame, const std::string& name, Seen& seen)
-      : View(frame, name, follow_left_top, ViewFlag::will_draw), fSeen(seen) {}
+      : View(frame, name, follow_left_top, ViewFlag::will_draw), seen_(seen) {}
 
   void mouse_moved(gfx::Point /* where*/, MouseTransit transit,
                    const Message* dragged) override {
     if (dragged == nullptr) {
       return;
     }
-    std::scoped_lock lock(fSeen.lock);
-    fSeen.moves.push_back(std::string(name()) + " " + TransitName(transit) +
-                          " " + (dragged->what == kDragged ? "drag" : "other"));
+    std::scoped_lock lock(seen_.lock);
+    seen_.moves.push_back(std::string(name()) + " " + transit_name(transit) +
+                          " " +
+                          (dragged->what == msg_dragged ? "drag" : "other"));
   }
 
   void message_received(Message* message) override {
-    if (message->what != kDragged) {
+    if (message->what != msg_dragged) {
       View::message_received(message);
       return;
     }
     {
-      std::scoped_lock lock(fSeen.lock);
-      fSeen.droppedOn = name();
-      fSeen.text = message->get_string("text", "");
-      fSeen.wasDropped = message->was_dropped();
-      fSeen.droppedFilterApplies =
+      std::scoped_lock lock(seen_.lock);
+      seen_.dropped_on = name();
+      seen_.text = message->get_string("text", "");
+      seen_.was_dropped = message->was_dropped();
+      seen_.dropped_filter_applies =
           MessageFilter(MessageDelivery::dropped, MessageSource::any)
               .applies(*message);
-      fSeen.programmedFilterApplies =
+      seen_.programmed_filter_applies =
           MessageFilter(MessageDelivery::programmed, MessageSource::any)
               .applies(*message);
-      fSeen.dropPoint = message->drop_point(&fSeen.dropOffset);
+      seen_.drop_point = message->drop_point(&seen_.drop_offset);
     }
-    (void)message->send_reply(kAck);
+    (void)message->send_reply(msg_ack);
   }
 
  private:
-  Seen& fSeen;
+  Seen& seen_;
 };
 
 // A window titled \a title at \a frame on the pixel backend.
-std::unique_ptr<Window> MakeWindow(gfx::Rect frame, const char* title) {
+std::unique_ptr<Window> make_window(gfx::Rect frame, const char* title) {
   auto window = std::make_unique<Window>(frame, title, WindowLook::titled);
   (void)window->use_backend(std::make_unique<PixelBackend>());
   return window;
@@ -176,7 +177,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   Application app("application/x-vnd.ngui-drag-test");
   Driver driver(app);
   Seen seen;
-  auto owned = MakeWindow({100, 100, 400, 250}, "Drag");
+  auto owned = make_window({100, 100, 400, 250}, "Drag");
   owned->add_child(
       std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70}, "source", seen));
   owned->add_child(std::make_unique<TargetView>(gfx::Rect{150, 10, 250, 70},
@@ -189,33 +190,33 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   ASSERT_TRUE(
       driver.drag(driver.window("Drag"), {25, 28}, {170, 30}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  std::int32_t popupsAfter = -1;
+  std::int32_t popups_after = -1;
   (void)driver.window("Drag").find("source").run(
-      [&](View& view) { popupsAfter = view.window()->count_popups(); });
+      [&](View& view) { popups_after = view.window()->count_popups(); });
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(seen.popupsWhileDragging, 1);
-  EXPECT_EQ(popupsAfter, 0);
+  EXPECT_EQ(seen.popups_while_dragging, 1);
+  EXPECT_EQ(popups_after, 0);
   ASSERT_FALSE(seen.moves.empty());
   EXPECT_EQ(seen.moves.front(), "target entered drag");
   EXPECT_EQ(seen.moves.back(), "target exited drag");
-  EXPECT_EQ(seen.droppedOn, "target");
+  EXPECT_EQ(seen.dropped_on, "target");
   EXPECT_EQ(seen.text, "source");
-  EXPECT_TRUE(seen.wasDropped);
-  EXPECT_TRUE(seen.droppedFilterApplies);
-  EXPECT_FALSE(seen.programmedFilterApplies);
-  EXPECT_EQ(seen.dropPoint, (gfx::Point{270, 130}));
-  EXPECT_EQ(seen.dropOffset, (gfx::Point{15, 18}));
+  EXPECT_TRUE(seen.was_dropped);
+  EXPECT_TRUE(seen.dropped_filter_applies);
+  EXPECT_FALSE(seen.programmed_filter_applies);
+  EXPECT_EQ(seen.drop_point, (gfx::Point{270, 130}));
+  EXPECT_EQ(seen.drop_offset, (gfx::Point{15, 18}));
   EXPECT_EQ(seen.acks, 1);
 }
 
 TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
   // What is tested: The drag of AViewDragsAMessageToAnotherView, with a
   // filter for dropped messages on the target view that skips them.
-  // Success criteria: The filter sees the drop once, as kDragged; the
+  // Success criteria: The filter sees the drop once, as msg_dragged; the
   // target's message_received() does not get it, and the source gets no
   // acknowledgment.
   // Why it matters: The window gave drops straight to the view under the
@@ -230,8 +231,8 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
   Driver driver(app);
   Seen seen;
   std::atomic<int> filtered = 0;
-  std::atomic<std::uint32_t> filteredWhat = 0;
-  auto owned = MakeWindow({100, 100, 400, 250}, "Drag");
+  std::atomic<std::uint32_t> filtered_what = 0;
+  auto owned = make_window({100, 100, 400, 250}, "Drag");
   owned->add_child(
       std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70}, "source", seen));
   View* target = owned->add_child(std::make_unique<TargetView>(
@@ -240,7 +241,7 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
       MessageDelivery::dropped, MessageSource::any, std::nullopt,
       [&](Message* message, Handler**, MessageFilter*) {
         filtered++;
-        filteredWhat = message->what;
+        filtered_what = message->what;
         return FilterResult::skip;
       }));
   owned->show();
@@ -257,8 +258,8 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
 
   // Then
   EXPECT_EQ(filtered, 1);
-  EXPECT_EQ(filteredWhat, kDragged);
-  EXPECT_EQ(seen.droppedOn, "");
+  EXPECT_EQ(filtered_what, msg_dragged);
+  EXPECT_EQ(seen.dropped_on, "");
   EXPECT_EQ(seen.acks, 0);
 }
 
@@ -281,7 +282,7 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   Application app("application/x-vnd.ngui-drag-image-release-test");
   Driver driver(app);
   Seen seen;
-  auto owned = MakeWindow({100, 100, 400, 250}, "Drag");
+  auto owned = make_window({100, 100, 400, 250}, "Drag");
   owned->add_child(
       std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70}, "source", seen));
   owned->add_child(std::make_unique<TargetView>(gfx::Rect{150, 10, 250, 70},
@@ -317,49 +318,49 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   // offset of the press in the dragged rectangle)
   ASSERT_TRUE(image->send(mouse(msg_mouse_up, {15, 18}, 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  std::int32_t popupsAfter = -1;
+  std::int32_t popups_after = -1;
   (void)driver.window("Drag").find("source").run(
-      [&](View& view) { popupsAfter = view.window()->count_popups(); });
+      [&](View& view) { popups_after = view.window()->count_popups(); });
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(seen.droppedOn, "target");
-  EXPECT_EQ(popupsAfter, 0);
+  EXPECT_EQ(seen.dropped_on, "target");
+  EXPECT_EQ(popups_after, 0);
 }
 
 // A view that closes its window with quit() when a drag is dropped on it or,
-// if \a onExit, when a drag leaves it.
+// if \a on_exit, when a drag leaves it.
 class QuittingTargetView : public View {
  public:
-  QuittingTargetView(gfx::Rect frame, bool onExit, std::atomic<int>& quits)
+  QuittingTargetView(gfx::Rect frame, bool on_exit, std::atomic<int>& quits)
       : View(frame, "quitter", follow_left_top, ViewFlag::will_draw),
-        fOnExit(onExit),
-        fQuits(quits) {}
+        on_exit_(on_exit),
+        quits_(quits) {}
 
   void mouse_moved(gfx::Point /* where*/, MouseTransit transit,
                    const Message* dragged) override {
-    if (fOnExit && dragged != nullptr && transit == MouseTransit::exited) {
-      fQuits++;
+    if (on_exit_ && dragged != nullptr && transit == MouseTransit::exited) {
+      quits_++;
       window()->quit();
     }
   }
 
   void message_received(Message* message) override {
-    if (message->what != kDragged) {
+    if (message->what != msg_dragged) {
       View::message_received(message);
       return;
     }
-    if (!fOnExit) {
-      fQuits++;
+    if (!on_exit_) {
+      quits_++;
       window()->quit();
     }
   }
 
  private:
-  bool fOnExit;
-  std::atomic<int>& fQuits;
+  bool on_exit_;
+  std::atomic<int>& quits_;
 };
 
 TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
@@ -394,36 +395,36 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
   };
   std::vector<int> quits;
   std::vector<bool> ended;
-  for (const bool onExit : {false, true}) {
+  for (const bool on_exit : {false, true}) {
     Seen seen;
-    std::atomic<int> quitCount = 0;
-    auto owned = MakeWindow({100, 100, 400, 250}, "Quit");
+    std::atomic<int> quit_count = 0;
+    auto owned = make_window({100, 100, 400, 250}, "Quit");
     owned->add_child(std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70},
                                                   "source", seen));
     owned->add_child(std::make_unique<QuittingTargetView>(
-        gfx::Rect{150, 10, 250, 70}, onExit, quitCount));
+        gfx::Rect{150, 10, 250, 70}, on_exit, quit_count));
     owned->show();
     const Messenger window = *Looper::run(std::move(owned));
     ASSERT_TRUE(driver.wait_for_idle().has_value());
-    HeadlessWindow* platformWindow = driver.window("Quit").platform_window();
-    ASSERT_NE(platformWindow, nullptr);
+    HeadlessWindow* platform_window = driver.window("Quit").platform_window();
+    ASSERT_NE(platform_window, nullptr);
 
     // When: the last event quits the window; nothing is sent after it
     ASSERT_TRUE(
-        platformWindow->send(mouse(msg_mouse_down, {25, 28}, 1)).has_value());
+        platform_window->send(mouse(msg_mouse_down, {25, 28}, 1)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
-    ASSERT_TRUE(
-        platformWindow->send(mouse(msg_mouse_moved, {170, 30}, 1)).has_value());
+    ASSERT_TRUE(platform_window->send(mouse(msg_mouse_moved, {170, 30}, 1))
+                    .has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
-    if (onExit) {
-      ASSERT_TRUE(platformWindow->send(mouse(msg_mouse_moved, {350, 30}, 1))
+    if (on_exit) {
+      ASSERT_TRUE(platform_window->send(mouse(msg_mouse_moved, {350, 30}, 1))
                       .has_value());
     } else {
       ASSERT_TRUE(
-          platformWindow->send(mouse(msg_mouse_up, {170, 30}, 0)).has_value());
+          platform_window->send(mouse(msg_mouse_up, {170, 30}, 0)).has_value());
     }
     ended.push_back(window.wait_for_looper_quit(5s).has_value());
-    quits.push_back(quitCount);
+    quits.push_back(quit_count);
   }
   text::TextSystem::set_default(nullptr);
 
@@ -453,11 +454,11 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   Application app("application/x-vnd.ngui-drag-windows-test");
   Driver driver(app);
   Seen seen;
-  auto first = MakeWindow({100, 100, 400, 250}, "From");
+  auto first = make_window({100, 100, 400, 250}, "From");
   first->add_child(
       std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70}, "source", seen));
   first->show();
-  auto second = MakeWindow({450, 100, 650, 250}, "To");
+  auto second = make_window({450, 100, 650, 250}, "To");
   second->add_child(
       std::make_unique<TargetView>(gfx::Rect{20, 20, 120, 100}, "far", seen));
   second->show();
@@ -469,17 +470,17 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   ASSERT_TRUE(
       driver.drag(driver.window("From"), {20, 20}, {390, 50}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  std::string droppedOn;
-  gfx::Point dropPoint;
+  std::string dropped_on;
+  gfx::Point drop_point;
   std::vector<std::string> moves;
   {
     std::scoped_lock lock(seen.lock);
-    droppedOn = seen.droppedOn;
-    dropPoint = seen.dropPoint;
+    dropped_on = seen.dropped_on;
+    drop_point = seen.drop_point;
     moves = seen.moves;
-    seen.droppedOn.clear();
+    seen.dropped_on.clear();
   }
-  const int acksAfterFirst = seen.acks;
+  const int acks_after_first = seen.acks;
   ASSERT_TRUE(
       driver.drag(driver.window("From"), {20, 20}, {320, 400}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -490,26 +491,26 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(droppedOn, "far");
-  EXPECT_EQ(dropPoint, (gfx::Point{490, 150}));
+  EXPECT_EQ(dropped_on, "far");
+  EXPECT_EQ(drop_point, (gfx::Point{490, 150}));
   ASSERT_FALSE(moves.empty());
   EXPECT_EQ(moves.front(), "far entered drag");
-  EXPECT_EQ(acksAfterFirst, 1);
-  EXPECT_TRUE(seen.droppedOn.empty());
+  EXPECT_EQ(acks_after_first, 1);
+  EXPECT_TRUE(seen.dropped_on.empty());
   EXPECT_EQ(seen.acks, 1);
 }
 
-// A view that starts a drag of kDragged with "text/plain" ("hello", MIME)
+// A view that starts a drag of msg_dragged with "text/plain" ("hello", MIME)
 // and, if \a withFile, "paths" ("/tmp/a b.txt") when pressed.
 class MimeSourceView : public View {
  public:
-  MimeSourceView(gfx::Rect frame, bool& withData)
+  MimeSourceView(gfx::Rect frame, bool& with_data)
       : View(frame, "mime source", follow_left_top, ViewFlag::will_draw),
-        fWithData(withData) {}
+        with_data_(with_data) {}
 
   void mouse_down(gfx::Point /* where*/) override {
-    Message message(kDragged);
-    if (fWithData) {
+    Message message(msg_dragged);
+    if (with_data_) {
       const std::string_view hello = "hello";
       (void)message.add_data("text/plain", TypeCode::mime,
                              std::as_bytes(std::span(hello)));
@@ -519,10 +520,10 @@ class MimeSourceView : public View {
   }
 
  private:
-  bool& fWithData;
+  bool& with_data_;
 };
 
-std::string Text(const std::vector<std::byte>& bytes) {
+std::string text_event(const std::vector<std::byte>& bytes) {
   return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
 }
 
@@ -549,10 +550,10 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
                            HeadlessPlatform::Options{.system_drag = true}))
           .has_value());
   Driver driver(app);
-  bool withData = true;
-  auto owned = MakeWindow({100, 100, 300, 200}, "Out");
+  bool with_data = true;
+  auto owned = make_window({100, 100, 300, 200}, "Out");
   owned->add_child(
-      std::make_unique<MimeSourceView>(gfx::Rect{10, 10, 60, 60}, withData));
+      std::make_unique<MimeSourceView>(gfx::Rect{10, 10, 60, 60}, with_data));
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -567,7 +568,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   (void)ref.find("mime source").run([&](View& view) {
     popups = view.window()->count_popups();
   });
-  withData = false;
+  with_data = false;
   ASSERT_TRUE(driver.drag(ref, {20, 20}, {500, 500}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::size_t drags = ref.platform_window()->system_drags().size();
@@ -579,9 +580,9 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   ASSERT_EQ(first.size(), 1u);
   ASSERT_EQ(first[0].size(), 2u);
   EXPECT_EQ(first[0][0].type, "text/plain");
-  EXPECT_EQ(Text(first[0][0].data), "hello");
+  EXPECT_EQ(text_event(first[0][0].data), "hello");
   EXPECT_EQ(first[0][1].type, "text/uri-list");
-  EXPECT_EQ(Text(first[0][1].data), "file:///tmp/a%20b.txt\r\n");
+  EXPECT_EQ(text_event(first[0][1].data), "file:///tmp/a%20b.txt\r\n");
   EXPECT_EQ(popups, 0);
   EXPECT_EQ(drags, 1u);
 }
@@ -591,18 +592,18 @@ class DropView : public View {
  public:
   DropView(gfx::Rect frame, Message& dropped)
       : View(frame, "drop", follow_left_top, ViewFlag::will_draw),
-        fDropped(dropped) {}
+        dropped_(dropped) {}
 
   void message_received(Message* message) override {
     if (message->what == msg_simple_data || message->what == msg_mime_data) {
-      fDropped = *message;
+      dropped_ = *message;
       return;
     }
     View::message_received(message);
   }
 
  private:
-  Message& fDropped;
+  Message& dropped_;
 };
 
 TEST(DragTest, DataFromOtherApplicationsIsDropped) {
@@ -624,10 +625,10 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-drop-data-test");
   Driver driver(app);
-  Message withFiles;
-  Message imageOnly;
+  Message with_files;
+  Message image_only;
   Message dropped;
-  auto owned = MakeWindow({100, 100, 300, 200}, "In");
+  auto owned = make_window({100, 100, 300, 200}, "In");
   owned->add_child(
       std::make_unique<DropView>(gfx::Rect{0, 0, 200, 100}, dropped));
   owned->show();
@@ -660,34 +661,34 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   drop(true);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)driver.window("In").find("drop").run(
-      [&](View&) { withFiles = dropped; });
+      [&](View&) { with_files = dropped; });
   drop(false);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)driver.window("In").find("drop").run(
-      [&](View&) { imageOnly = dropped; });
+      [&](View&) { image_only = dropped; });
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(withFiles.what, msg_simple_data);
-  EXPECT_TRUE(withFiles.was_dropped());
-  EXPECT_EQ(withFiles.get_string("paths", ""), "C:/x y.txt");
-  EXPECT_EQ(withFiles.find_string("paths", 1).value_or(""), "/home/u/z");
-  EXPECT_TRUE(withFiles.has_data("image/png", TypeCode::mime));
-  EXPECT_EQ(imageOnly.what, msg_mime_data);
-  EXPECT_TRUE(imageOnly.was_dropped());
-  const auto image = imageOnly.find_data("image/png", TypeCode::mime);
+  EXPECT_EQ(with_files.what, msg_simple_data);
+  EXPECT_TRUE(with_files.was_dropped());
+  EXPECT_EQ(with_files.get_string("paths", ""), "C:/x y.txt");
+  EXPECT_EQ(with_files.find_string("paths", 1).value_or(""), "/home/u/z");
+  EXPECT_TRUE(with_files.has_data("image/png", TypeCode::mime));
+  EXPECT_EQ(image_only.what, msg_mime_data);
+  EXPECT_TRUE(image_only.was_dropped());
+  const auto image = image_only.find_data("image/png", TypeCode::mime);
   ASSERT_TRUE(image.has_value());
   EXPECT_EQ(image->size(), 4u);
-  EXPECT_FALSE(imageOnly.has_data("paths"));
+  EXPECT_FALSE(image_only.has_data("paths"));
 }
 
 // A window "Texts" with the text views "a" ("one two three") at (10, 10)
 // and "b" ("xyz") at (10, 60), each 200 × 30; their text begins 3 pixels
 // right and 1 down (the fixed text system: 7 pixels a byte).
-std::unique_ptr<Window> MakeTextWindow() {
-  auto window = MakeWindow({100, 100, 400, 250}, "Texts");
+std::unique_ptr<Window> make_text_window() {
+  auto window = make_window({100, 100, 400, 250}, "Texts");
   for (const auto& [name, top, content] :
        {std::tuple{"a", 10.0f, "one two three"},
         std::tuple{"b", 60.0f, "xyz"}}) {
@@ -700,7 +701,7 @@ std::unique_ptr<Window> MakeTextWindow() {
 }
 
 // The window point of byte \a offset of a text view at \a top.
-gfx::Point InText(std::int32_t offset, float top) {
+gfx::Point in_text(std::int32_t offset, float top) {
   return {13 + 7.0f * static_cast<float>(offset) + 2, top + 1 + 6};
 }
 
@@ -723,7 +724,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-text-drag-test");
   Driver driver(app);
-  auto owned = MakeTextWindow();
+  auto owned = make_text_window();
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -733,9 +734,9 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
     std::int32_t start = -1;
     std::int32_t end = -1;
     (void)ref.find(name).run([&](View& view) {
-      auto& textView = static_cast<widgets::TextView&>(view);
-      content = textView.text();
-      textView.get_selection(&start, &end);
+      auto& text_view = static_cast<widgets::TextView&>(view);
+      content = text_view.text();
+      text_view.get_selection(&start, &end);
     });
     return std::tuple{content, start, end};
   };
@@ -750,7 +751,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
 
   // When
   select(4, 7);
-  ASSERT_TRUE(driver.drag(ref, InText(5, 10), InText(14, 10)).has_value());
+  ASSERT_TRUE(driver.drag(ref, in_text(5, 10), in_text(14, 10)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto moved = state("a");
   (void)ref.find("a").run([](View& view) {
@@ -758,16 +759,16 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   });
   const auto undone = state("a");
   ASSERT_TRUE(driver.advance(1s).has_value());
-  ASSERT_TRUE(driver.drag(ref, InText(5, 10), InText(6, 10)).has_value());
+  ASSERT_TRUE(driver.drag(ref, in_text(5, 10), in_text(6, 10)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const auto ontoItself = state("a");
+  const auto onto_itself = state("a");
   select(4, 7);
-  ASSERT_TRUE(driver.drag(ref, InText(5, 10), InText(4, 60)).has_value());
+  ASSERT_TRUE(driver.drag(ref, in_text(5, 10), in_text(4, 60)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto source = state("a");
   const auto target = state("b");
   select(4, 7);
-  ASSERT_TRUE(driver.click_at(ref, InText(5, 10)).has_value());
+  ASSERT_TRUE(driver.click_at(ref, in_text(5, 10)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto clicked = state("a");
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
@@ -777,7 +778,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   // Then
   EXPECT_EQ(moved, (std::tuple{std::string("one  threetwo"), 10, 13}));
   EXPECT_EQ(undone, (std::tuple{std::string("one two three"), 4, 7}));
-  EXPECT_EQ(std::get<0>(ontoItself), "one two three");
+  EXPECT_EQ(std::get<0>(onto_itself), "one two three");
   EXPECT_EQ(std::get<0>(source), "one two three");
   EXPECT_EQ(std::get<0>(target), "xyztwo");
   EXPECT_EQ(clicked, (std::tuple{std::string("one two three"), 5, 5}));
@@ -799,7 +800,7 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-text-drag-filter-test");
   Driver driver(app);
-  auto owned = MakeTextWindow();
+  auto owned = make_text_window();
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -813,15 +814,15 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   };
   ASSERT_TRUE(driver.advance(1s).has_value());
   (void)ref.find("a").run([](View& view) {
-    auto& textView = static_cast<widgets::TextView&>(view);
-    textView.set_text("one two three four");
-    textView.disallow_char('w');
+    auto& text_view = static_cast<widgets::TextView&>(view);
+    text_view.set_text("one two three four");
+    text_view.disallow_char('w');
     view.make_focus();
-    textView.select(4, 7);
+    text_view.select(4, 7);
   });
 
   // When
-  ASSERT_TRUE(driver.drag(ref, InText(5, 10), InText(13, 10)).has_value());
+  ASSERT_TRUE(driver.drag(ref, in_text(5, 10), in_text(13, 10)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string moved = content();
   (void)ref.find("a").run([](View& view) {
@@ -856,7 +857,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
                            HeadlessPlatform::Options{.system_drag = true}))
           .has_value());
   Driver driver(app);
-  auto owned = MakeTextWindow();
+  auto owned = make_text_window();
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -867,7 +868,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   });
 
   // When
-  ASSERT_TRUE(driver.drag(ref, InText(5, 10), {600, 600}).has_value());
+  ASSERT_TRUE(driver.drag(ref, in_text(5, 10), {600, 600}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<std::vector<extension::DragItem>> drags =
       ref.platform_window()->system_drags();
@@ -886,7 +887,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   for (const extension::DragItem& item : drags[0]) {
     types.push_back(item.type);
     if (item.type == "text/plain") {
-      plain = Text(item.data);
+      plain = text_event(item.data);
     }
   }
   EXPECT_EQ(plain, "two");
@@ -895,32 +896,32 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   EXPECT_EQ(content, "one two three");
 }
 
-// A list that drags its items ("index" in a kDragged message) and, when
+// A list that drags its items ("index" in a msg_dragged message) and, when
 // one of its own drags is dropped on it, moves that item there; it counts
 // how often initiate_drag() was asked.
 class ReorderList : public widgets::ListView {
  public:
   ReorderList(gfx::Rect frame, std::string_view name, bool drags)
-      : widgets::ListView(frame, name), fDrags(drags) {
+      : widgets::ListView(frame, name), drags_(drags) {
     for (const char* label : {"A", "B", "C", "D"}) {
       (void)add_item(std::make_unique<widgets::StringItem>(label));
     }
   }
 
   bool initiate_drag(gfx::Point /* where*/, std::int32_t index,
-                     bool /* wasSelected*/) override {
-    fAsked++;
-    if (!fDrags) {
+                     bool /* was_selected*/) override {
+    asked_++;
+    if (!drags_) {
       return false;
     }
-    Message message(kDragged);
+    Message message(msg_dragged);
     (void)message.add_int32("index", index);
     drag_message(message, item_frame(index));
     return true;
   }
 
   void message_received(Message* message) override {
-    if (message->was_dropped() && message->what == kDragged) {
+    if (message->was_dropped() && message->what == msg_dragged) {
       const std::int32_t from = message->get_int32("index", -1);
       const std::int32_t to =
           index_of(convert_from_screen(message->drop_point()));
@@ -932,11 +933,11 @@ class ReorderList : public widgets::ListView {
     widgets::ListView::message_received(message);
   }
 
-  std::int32_t Asked() const { return fAsked; }
+  std::int32_t asked() const { return asked_; }
 
  private:
-  bool fDrags;
-  std::int32_t fAsked = 0;
+  bool drags_;
+  std::int32_t asked_ = 0;
 };
 
 // The labels of \a list in order, its selection and how often it was
@@ -947,7 +948,7 @@ struct ListState {
   std::int32_t asked = -1;
 };
 
-ListState StateOf(WindowRef& window, const char* name) {
+ListState state_of(WindowRef& window, const char* name) {
   ListState state;
   (void)window.find(name).run([&state](View& view) {
     auto& list = static_cast<ReorderList&>(view);
@@ -956,7 +957,7 @@ ListState StateOf(WindowRef& window, const char* name) {
           static_cast<widgets::StringItem*>(list.item_at(i))->text();
     }
     state.selected = list.current_selection();
-    state.asked = list.Asked();
+    state.asked = list.asked();
   });
   return state;
 }
@@ -981,7 +982,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-list-drag-test");
   Driver driver(app);
-  auto owned = MakeWindow({100, 100, 400, 250}, "Lists");
+  auto owned = make_window({100, 100, 400, 250}, "Lists");
   (void)owned->add_child(std::make_unique<ReorderList>(
       gfx::Rect{10, 10, 110, 110}, "drags", true));
   (void)owned->add_child(std::make_unique<ReorderList>(
@@ -1003,16 +1004,16 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   // When
   ASSERT_TRUE(driver.drag(ref, item(10, 1), item(10, 3)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const ListState dragged = StateOf(ref, "drags");
+  const ListState dragged = state_of(ref, "drags");
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(driver.drag(ref, item(150, 1), item(150, 3)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const ListState followed = StateOf(ref, "default");
+  const ListState followed = state_of(ref, "default");
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(driver.drag(ref, item(10, 0), {item(10, 0).x + 3, item(10, 0).y})
                   .has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const ListState near = StateOf(ref, "drags");
+  const ListState near = state_of(ref, "drags");
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);

@@ -26,18 +26,18 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK_");
-constexpr std::uint32_t kAnswer = four_char_code("ANSR");
+constexpr std::uint32_t msg_ask = four_char_code("ASK_");
+constexpr std::uint32_t msg_answer = four_char_code("ANSR");
 
 // A running looper whose message_received() runs \a action.
-Messenger RunLooper(const std::shared_ptr<LooperRecord>& record,
-                    std::function<void(Message&)> action) {
+Messenger run_looper(const std::shared_ptr<LooperRecord>& record,
+                     std::function<void(Message&)> action) {
   auto looper = std::make_unique<RecordingLooper>(record);
   looper->action = std::move(action);
   return *Looper::run(std::move(looper));
 }
 
-void QuitAndWait(const Messenger& messenger) {
+void quit_and_wait(const Messenger& messenger) {
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
 }
@@ -55,13 +55,13 @@ TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
   auto record = std::make_shared<LooperRecord>();
   bool delivered = false;
   bool waiting = false;
-  const Messenger looper = RunLooper(record, [&](Message& message) {
-    if (message.what != kAsk) {
+  const Messenger looper = run_looper(record, [&](Message& message) {
+    if (message.what != msg_ask) {
       return;
     }
     delivered = message.was_delivered();
     waiting = message.is_source_waiting();
-    Message answer(kAnswer);
+    Message answer(msg_answer);
     (void)answer.add_int32("value", 42);
     (void)message.send_reply(answer);
   });
@@ -69,13 +69,13 @@ TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
   Message ignored;
 
   // When
-  ASSERT_TRUE(looper.send_message(Message(kAsk), &reply).has_value());
+  ASSERT_TRUE(looper.send_message(Message(msg_ask), &reply).has_value());
   ASSERT_TRUE(looper.send_message(Message(four_char_code("IGNR")), &ignored)
                   .has_value());
-  QuitAndWait(looper);
+  quit_and_wait(looper);
 
   // Then
-  EXPECT_EQ(reply.what, kAnswer);
+  EXPECT_EQ(reply.what, msg_answer);
   EXPECT_EQ(reply.get_int32("value", 0), 42);
   EXPECT_TRUE(reply.is_reply());
   EXPECT_TRUE(delivered);
@@ -93,39 +93,39 @@ TEST(MessengerTest, RepliesCanGoToAnotherLooper) {
   // other without blocking (CONVENTION.md, section N2.4).
   //
   // Given
-  auto recordA = std::make_shared<LooperRecord>();
-  auto recordB = std::make_shared<LooperRecord>();
+  auto record_a = std::make_shared<LooperRecord>();
+  auto record_b = std::make_shared<LooperRecord>();
   std::promise<bool> replied;
-  const Messenger a = RunLooper(recordA, [&](Message& message) {
-    if (message.what == kAnswer) {
+  const Messenger a = run_looper(record_a, [&](Message& message) {
+    if (message.what == msg_answer) {
       replied.set_value(message.is_reply());
     }
   });
   bool waiting = true;
-  bool rightAddress = false;
+  bool right_address = false;
   ErrorCode second{};
-  const Messenger b = RunLooper(recordB, [&](Message& message) {
-    if (message.what != kAsk) {
+  const Messenger b = run_looper(record_b, [&](Message& message) {
+    if (message.what != msg_ask) {
       return;
     }
     waiting = message.is_source_waiting();
-    rightAddress = message.return_address() == a;
-    (void)message.send_reply(kAnswer);
-    second = message.send_reply(kAnswer).error().code;
+    right_address = message.return_address() == a;
+    (void)message.send_reply(msg_answer);
+    second = message.send_reply(msg_answer).error().code;
   });
 
   // When
-  ASSERT_TRUE(b.send_message(Message(kAsk), a).has_value());
+  ASSERT_TRUE(b.send_message(Message(msg_ask), a).has_value());
   auto future = replied.get_future();
   ASSERT_EQ(future.wait_for(5s), std::future_status::ready);
   // b first: its second answer must find a still running (else not_found)
-  QuitAndWait(b);
-  QuitAndWait(a);
+  quit_and_wait(b);
+  quit_and_wait(a);
 
   // Then
   EXPECT_TRUE(future.get());
   EXPECT_FALSE(waiting);
-  EXPECT_TRUE(rightAddress);
+  EXPECT_TRUE(right_address);
   EXPECT_EQ(second, ErrorCode::invalid_argument);
 }
 
@@ -147,7 +147,7 @@ TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
   std::shared_future<void> released = release.get_future().share();
   ErrorCode self{};
   Messenger looper;
-  looper = RunLooper(record, [&](Message& message) {
+  looper = run_looper(record, [&](Message& message) {
     if (message.what == 1) {
       released.wait();
     }
@@ -163,16 +163,17 @@ TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
   // When
   Message late;
   ASSERT_TRUE(looper.send_message(1).has_value());
-  const ErrorCode timedOut =
+  const ErrorCode timed_out =
       looper.send_message(Message(5), &late, 20ms).error().code;
-  const ErrorCode stillRunning = looper.wait_for_looper_quit(10ms).error().code;
+  const ErrorCode still_running =
+      looper.wait_for_looper_quit(10ms).error().code;
   ASSERT_TRUE(looper.send_message(2).has_value());
   ASSERT_TRUE(looper.send_message(4).has_value());
   Message dropped;
-  ErrorCode droppedResult{};
+  ErrorCode dropped_result{};
   std::thread waiter([&] {
     const auto sent = looper.send_message(Message(6), &dropped, 5s);
-    droppedResult = sent.has_value() ? ErrorCode{} : sent.error().code;
+    dropped_result = sent.has_value() ? ErrorCode{} : sent.error().code;
   });
   // Mostly the message is queued before the looper goes on; whether it
   // is depends on the scheduler, so both outcomes are accepted below.
@@ -182,13 +183,13 @@ TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
   ASSERT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 
   // Then
-  EXPECT_EQ(timedOut, ErrorCode::timed_out);
-  EXPECT_EQ(stillRunning, ErrorCode::timed_out);
+  EXPECT_EQ(timed_out, ErrorCode::timed_out);
+  EXPECT_EQ(still_running, ErrorCode::timed_out);
   EXPECT_EQ(self, ErrorCode::invalid_argument);
-  if (droppedResult == ErrorCode{}) {
+  if (dropped_result == ErrorCode{}) {
     EXPECT_EQ(dropped.what, msg_no_reply);
   } else {
-    EXPECT_EQ(droppedResult, ErrorCode::not_found);
+    EXPECT_EQ(dropped_result, ErrorCode::not_found);
   }
 }
 
@@ -205,39 +206,40 @@ TEST(MessengerTest, CopiesCarryNoDelivery) {
   // Given
   auto record = std::make_shared<LooperRecord>();
   std::unique_ptr<Message> kept;
-  bool copyDelivered = true;
-  ErrorCode copyReply{};
+  bool copy_delivered = true;
+  ErrorCode copy_reply{};
   auto owned = std::make_unique<RecordingLooper>(record);
-  RecordingLooper* looperObject = owned.get();
+  RecordingLooper* looper_object = owned.get();
   owned->action = [&](Message& message) {
-    if (message.what == kAsk) {
+    if (message.what == msg_ask) {
       // The copy is under test.
       // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
       const Message copy = message;
-      copyDelivered = copy.was_delivered();
+      copy_delivered = copy.was_delivered();
       Message writable = copy;
-      copyReply = writable.send_reply(kAnswer).error().code;
-      kept = looperObject->detach_current_message();
+      copy_reply = writable.send_reply(msg_answer).error().code;
+      kept = looper_object->detach_current_message();
     } else if (message.what == 2 && kept != nullptr) {
-      (void)kept->send_reply(kAnswer);
+      (void)kept->send_reply(msg_answer);
     }
   };
   const Messenger looper = *Looper::run(std::move(owned));
   Message reply;
 
   // When
-  std::thread asker([&] { (void)looper.send_message(Message(kAsk), &reply); });
-  ASSERT_TRUE(record->WaitFor(1));
+  std::thread asker(
+      [&] { (void)looper.send_message(Message(msg_ask), &reply); });
+  ASSERT_TRUE(record->wait_for(1));
   ASSERT_TRUE(looper.send_message(2).has_value());
   asker.join();
-  QuitAndWait(looper);
-  Message unsent(kAsk);
+  quit_and_wait(looper);
+  Message unsent(msg_ask);
 
   // Then
-  EXPECT_FALSE(copyDelivered);
-  EXPECT_EQ(copyReply, ErrorCode::not_found);
-  EXPECT_EQ(reply.what, kAnswer);
-  EXPECT_EQ(unsent.send_reply(kAnswer).error().code, ErrorCode::not_found);
+  EXPECT_FALSE(copy_delivered);
+  EXPECT_EQ(copy_reply, ErrorCode::not_found);
+  EXPECT_EQ(reply.what, msg_answer);
+  EXPECT_EQ(unsent.send_reply(msg_answer).error().code, ErrorCode::not_found);
   EXPECT_FALSE(unsent.was_delivered());
 }
 
@@ -255,22 +257,22 @@ TEST(MessengerTest, MessengersAreValues) {
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingHandler handler("handler", record);
   owned->add_handler(&handler);
-  const Messenger toHandler(&handler);
-  const Messenger toPreferred(nullptr, owned.get());
+  const Messenger to_handler(&handler);
+  const Messenger to_preferred(nullptr, owned.get());
   const Messenger looper = *Looper::run(std::move(owned));
-  const Handler freeHandler("free");
+  const Handler free_handler("free");
 
   // When / Then
   EXPECT_FALSE(Messenger().is_valid());
   EXPECT_EQ(Messenger().send_message(1).error().code, ErrorCode::not_found);
-  EXPECT_FALSE(Messenger(&freeHandler).is_valid());
-  EXPECT_TRUE(toHandler.is_valid());
-  EXPECT_TRUE(toHandler.is_target_local());
-  EXPECT_TRUE(toHandler == Messenger(toHandler));
-  EXPECT_FALSE(toHandler == looper);
-  EXPECT_FALSE(toPreferred == looper);
-  QuitAndWait(looper);
-  EXPECT_FALSE(toHandler.is_valid());
+  EXPECT_FALSE(Messenger(&free_handler).is_valid());
+  EXPECT_TRUE(to_handler.is_valid());
+  EXPECT_TRUE(to_handler.is_target_local());
+  EXPECT_TRUE(to_handler == Messenger(to_handler));
+  EXPECT_FALSE(to_handler == looper);
+  EXPECT_FALSE(to_preferred == looper);
+  quit_and_wait(looper);
+  EXPECT_FALSE(to_handler.is_valid());
 }
 
 TEST(MessengerTest, SetToRetargetsOrRefuses) {
@@ -290,40 +292,40 @@ TEST(MessengerTest, SetToRetargetsOrRefuses) {
   auto second = std::make_unique<RecordingLooper>(record);
   RecordingHandler handler("handler", record);
   first->add_handler(&handler);
-  const Handler freeHandler("free");
+  const Handler free_handler("free");
   Messenger messenger(nullptr, second.get());
 
   // When
-  const auto toHandler = messenger.set_to(&handler);
-  const bool handlerTargeted = messenger == Messenger(&handler);
-  const auto toPreferred = messenger.set_to(nullptr, second.get());
-  const bool preferredTargeted = messenger == Messenger(nullptr, second.get());
+  const auto to_handler = messenger.set_to(&handler);
+  const bool handler_targeted = messenger == Messenger(&handler);
+  const auto to_preferred = messenger.set_to(nullptr, second.get());
+  const bool preferred_targeted = messenger == Messenger(nullptr, second.get());
   const auto mismatched = messenger.set_to(&handler, second.get());
-  const bool validAfterMismatch = messenger.is_valid();
+  const bool valid_after_mismatch = messenger.is_valid();
   (void)messenger.set_to(&handler);
-  const auto free = messenger.set_to(&freeHandler);
-  const bool validAfterFree = messenger.is_valid();
+  const auto free = messenger.set_to(&free_handler);
+  const bool valid_after_free = messenger.is_valid();
   (void)messenger.set_to(&handler);
   const auto nothing = messenger.set_to(nullptr);
-  const Messenger firstLooper = *Looper::run(std::move(first));
-  const Messenger secondLooper = *Looper::run(std::move(second));
+  const Messenger first_looper = *Looper::run(std::move(first));
+  const Messenger second_looper = *Looper::run(std::move(second));
 
   // Then
-  EXPECT_TRUE(toHandler.has_value());
-  EXPECT_TRUE(handlerTargeted);
-  EXPECT_TRUE(toPreferred.has_value());
-  EXPECT_TRUE(preferredTargeted);
+  EXPECT_TRUE(to_handler.has_value());
+  EXPECT_TRUE(handler_targeted);
+  EXPECT_TRUE(to_preferred.has_value());
+  EXPECT_TRUE(preferred_targeted);
   ASSERT_FALSE(mismatched.has_value());
   EXPECT_EQ(mismatched.error().code, ErrorCode::invalid_argument);
-  EXPECT_FALSE(validAfterMismatch);
+  EXPECT_FALSE(valid_after_mismatch);
   ASSERT_FALSE(free.has_value());
   EXPECT_EQ(free.error().code, ErrorCode::invalid_argument);
-  EXPECT_FALSE(validAfterFree);
+  EXPECT_FALSE(valid_after_free);
   ASSERT_FALSE(nothing.has_value());
   EXPECT_EQ(nothing.error().code, ErrorCode::invalid_argument);
   EXPECT_FALSE(messenger.is_valid());
-  QuitAndWait(firstLooper);
-  QuitAndWait(secondLooper);
+  quit_and_wait(first_looper);
+  quit_and_wait(second_looper);
 }
 
 TEST(MessengerTest, RepliesKnowWhatTheyAnswer) {
@@ -338,22 +340,22 @@ TEST(MessengerTest, RepliesKnowWhatTheyAnswer) {
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
-  const Messenger looper = RunLooper(record, [&](Message& message) {
-    if (message.what == kAsk) {
-      (void)message.send_reply(Message(kAnswer));
+  const Messenger looper = run_looper(record, [&](Message& message) {
+    if (message.what == msg_ask) {
+      (void)message.send_reply(Message(msg_answer));
     }
   });
-  Message request(kAsk);
+  Message request(msg_ask);
   (void)request.add_string("question", "why");
   Message reply;
 
   // When
   ASSERT_TRUE(looper.send_message(request, &reply).has_value());
-  QuitAndWait(looper);
+  quit_and_wait(looper);
 
   // Then
   ASSERT_NE(reply.previous(), nullptr);
-  EXPECT_EQ(reply.previous()->what, kAsk);
+  EXPECT_EQ(reply.previous()->what, msg_ask);
   EXPECT_EQ(reply.previous()->get_string("question", ""), "why");
   EXPECT_EQ(reply.count_names(TypeCode::any), 0);
   EXPECT_EQ(request.previous(), nullptr);
@@ -374,14 +376,14 @@ TEST(MessengerTest, MessengersHashAsTheyCompare) {
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingHandler handler("handler", record);
   owned->add_handler(&handler);
-  const Messenger toHandler(&handler);
+  const Messenger to_handler(&handler);
   const Messenger looper = *Looper::run(std::move(owned));
 
   // When
-  std::unordered_set<Messenger> set = {looper, Messenger(looper), toHandler,
+  std::unordered_set<Messenger> set = {looper, Messenger(looper), to_handler,
                                        Messenger()};
   const std::size_t before = looper.hash_value();
-  QuitAndWait(looper);
+  quit_and_wait(looper);
   const std::size_t after = looper.hash_value();
 
   // Then
@@ -408,7 +410,7 @@ TEST(MessengerTest, ALooperKnowsWhetherMessagesWait) {
   auto owned = std::make_unique<RecordingLooper>(record);
   Looper* raw = owned.get();
   owned->action = [&](Message& message) {
-    if (message.what == kAsk) {
+    if (message.what == msg_ask) {
       entered.set_value();
       released.wait();
     }
@@ -416,17 +418,17 @@ TEST(MessengerTest, ALooperKnowsWhetherMessagesWait) {
   const Messenger looper = *Looper::run(std::move(owned));
 
   // When
-  ASSERT_TRUE(looper.send_message(kAsk).has_value());
+  ASSERT_TRUE(looper.send_message(msg_ask).has_value());
   entered.get_future().wait();
   const bool alone = raw->is_message_waiting();
-  ASSERT_TRUE(looper.send_message(kAnswer).has_value());
+  ASSERT_TRUE(looper.send_message(msg_answer).has_value());
   const bool second = raw->is_message_waiting();
   release.set_value();
   Message done;
   ASSERT_TRUE(
       looper.send_message(Message(four_char_code("DONE")), &done).has_value());
   const bool afterwards = raw->is_message_waiting();
-  QuitAndWait(looper);
+  quit_and_wait(looper);
 
   // Then
   EXPECT_FALSE(alone);

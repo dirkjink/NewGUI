@@ -33,7 +33,7 @@ constexpr std::uint32_t kWhat = four_char_code("TEST");
 
 // A message with one field of every flattenable type, the integers at
 // their limits, and a nested message.
-Message EveryType() {
+Message message_with_every_type() {
   Message nested(four_char_code("NEST"));
   (void)nested.add_string("inner", "ä");
 
@@ -192,7 +192,7 @@ TEST(MessageTest, NestedMessagesAndRawDataAreValues) {
   (void)inner.add_int32("x", 1);
   Message outer;
   (void)outer.add_message("inner", inner);
-  const auto ownType = static_cast<TypeCode>(four_char_code("MyTy"));
+  const auto own_type = static_cast<TypeCode>(four_char_code("MyTy"));
   const std::array<std::byte, 2> bytes = {std::byte{7}, std::byte{8}};
   const std::array<std::byte, 1> other = {std::byte{9}};
 
@@ -200,18 +200,18 @@ TEST(MessageTest, NestedMessagesAndRawDataAreValues) {
   (void)inner.replace_int32("x", 2);
   Message copy = outer;
   (void)copy.add_int32("extra", 1);
-  (void)outer.add_data("raw", ownType, bytes);
+  (void)outer.add_data("raw", own_type, bytes);
   (void)outer.add_int32("number", 1);
 
   // Then
   EXPECT_EQ(*outer.find_message("inner")->find_int32("x"), 1);
   EXPECT_EQ(outer.find_message("inner")->what, four_char_code("INNR"));
   EXPECT_FALSE(outer.has_data("extra"));
-  const auto found = outer.find_data("raw", ownType);
+  const auto found = outer.find_data("raw", own_type);
   ASSERT_TRUE(found.has_value());
   EXPECT_EQ(std::vector<std::byte>(found->begin(), found->end()),
             std::vector<std::byte>(bytes.begin(), bytes.end()));
-  EXPECT_TRUE(outer.replace_data("raw", ownType, 0, other).has_value());
+  EXPECT_TRUE(outer.replace_data("raw", own_type, 0, other).has_value());
   EXPECT_EQ(outer.find_data("raw", TypeCode::any)->size(), 1u);
   EXPECT_EQ(outer.add_data("n", TypeCode::int32, bytes).error().code,
             ErrorCode::bad_type);
@@ -233,13 +233,13 @@ TEST(MessageTest, FlatteningIsCanonical) {
   // makes them comparable and testable.
   //
   // Given
-  const Message message = EveryType();
+  const Message message = message_with_every_type();
   Message small(four_char_code("abcd"));
   (void)small.add_bool("b", true);
-  Message withPointer;
-  (void)withPointer.add_pointer("p", &small);
-  Message nestedPointer;
-  (void)nestedPointer.add_message("m", withPointer);
+  Message with_pointer;
+  (void)with_pointer.add_pointer("p", &small);
+  Message nested_pointer;
+  (void)nested_pointer.add_message("m", with_pointer);
 
   // When
   const auto bytes = message.flatten();
@@ -262,16 +262,16 @@ TEST(MessageTest, FlatteningIsCanonical) {
       'L', 'O', 'O', 'B',       // type 'BOOL', little-endian
       1,   0,   0,   0,         // one item
       1};                       // true
-  const auto smallBytes = *small.flatten();
+  const auto small_bytes = *small.flatten();
   std::vector<std::uint8_t> actual;
-  actual.reserve(smallBytes.size());
-  for (const std::byte byte : smallBytes) {
+  actual.reserve(small_bytes.size());
+  for (const std::byte byte : small_bytes) {
     actual.push_back(static_cast<std::uint8_t>(byte));
   }
   EXPECT_EQ(actual, expected);
 
-  EXPECT_EQ(withPointer.flatten().error().code, ErrorCode::not_supported);
-  EXPECT_EQ(nestedPointer.flatten().error().code, ErrorCode::not_supported);
+  EXPECT_EQ(with_pointer.flatten().error().code, ErrorCode::not_supported);
+  EXPECT_EQ(nested_pointer.flatten().error().code, ErrorCode::not_supported);
 }
 
 TEST(MessageTest, DamagedFlattenedDataIsRefused) {
@@ -285,7 +285,7 @@ TEST(MessageTest, DamagedFlattenedDataIsRefused) {
   // or forged data must neither crash nor allocate without bound.
   //
   // Given
-  const std::vector<std::byte> good = *EveryType().flatten();
+  const std::vector<std::byte> good = *message_with_every_type().flatten();
   Message target(four_char_code("KEEP"));
   (void)target.add_int32("kept", 1);
   const Message before = target;
@@ -427,9 +427,9 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   // coverage showed most of them untested).
   //
   // Given
-  Message nestedA(four_char_code("NSTA"));
-  (void)nestedA.add_int32("n", 1);
-  Message nestedB(four_char_code("NSTB"));
+  Message nested_a(four_char_code("NSTA"));
+  (void)nested_a.add_int32("n", 1);
+  Message nested_b(four_char_code("NSTB"));
   int pointee = 0;
 
   // When / Then
@@ -445,13 +445,13 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   CHECK_FAMILY(float, 0.5f, -1.25f);
   CHECK_FAMILY(double, 0.25, -2.5);
   CHECK_FAMILY(pointer, static_cast<const void*>(&pointee),
-               static_cast<const void*>(&nestedA));
+               static_cast<const void*>(&nested_a));
   CHECK_FAMILY(string, "one", "two");
   CHECK_FAMILY(point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
   CHECK_FAMILY(rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
   CHECK_FAMILY(size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
   CHECK_FAMILY(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 1, 0.5f}));
-  CHECK_FAMILY(message, nestedA, nestedB);
+  CHECK_FAMILY(message, nested_a, nested_b);
 
   CHECK_GET(bool, true, false);
   CHECK_GET(int8, std::int8_t{-8}, std::int8_t{0});
@@ -614,7 +614,7 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   (void)message.add_alignment("align",
                               {layout::HorizontalAlignment::use_full_width,
                                layout::VerticalAlignment::unset});
-  Message withMessenger(kWhat);
+  Message with_messenger(kWhat);
   const Messenger none;
 
   // When
@@ -625,16 +625,16 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   // count), the name (4 + 5), type and count (8)
   bad[13 + 4 + 5 + 8] = std::byte{9};
   const auto refused = Message::from_flattened(bad);
-  ASSERT_TRUE(withMessenger.add_messenger("reply", none).has_value());
-  const bool has = withMessenger.has_messenger("reply");
-  const Messenger found = withMessenger.get_messenger("reply", Messenger());
-  ASSERT_TRUE(withMessenger.replace_messenger("reply", none).has_value());
-  const auto flattened = withMessenger.flatten();
+  ASSERT_TRUE(with_messenger.add_messenger("reply", none).has_value());
+  const bool has = with_messenger.has_messenger("reply");
+  const Messenger found = with_messenger.get_messenger("reply", Messenger());
+  ASSERT_TRUE(with_messenger.replace_messenger("reply", none).has_value());
+  const auto flattened = with_messenger.flatten();
   std::vector<std::byte> forged = *message.flatten();
   // the field's type: 'ALGN' becomes 'MSNG' (little-endian)
-  const std::uint32_t messengerType = four_char_code("MSNG");
-  std::memcpy(forged.data() + 13 + 4 + 5, &messengerType, 4);
-  const auto forgedBack = Message::from_flattened(forged);
+  const std::uint32_t messenger_type = four_char_code("MSNG");
+  std::memcpy(forged.data() + 13 + 4 + 5, &messenger_type, 4);
+  const auto forged_back = Message::from_flattened(forged);
 
   // Then
   ASSERT_TRUE(back.has_value()) << back.error().message;
@@ -644,12 +644,12 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   EXPECT_EQ(refused.error().message, "an alignment out of range");
   EXPECT_TRUE(has);
   EXPECT_TRUE(found == none);
-  EXPECT_FALSE(withMessenger.has_alignment("reply"));
+  EXPECT_FALSE(with_messenger.has_alignment("reply"));
   ASSERT_FALSE(flattened.has_value());
   EXPECT_EQ(flattened.error().code, ErrorCode::not_supported);
-  ASSERT_FALSE(forgedBack.has_value());
-  EXPECT_EQ(forgedBack.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(forgedBack.error().message, "a field of type 'MSNG'");
+  ASSERT_FALSE(forged_back.has_value());
+  EXPECT_EQ(forged_back.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(forged_back.error().message, "a field of type 'MSNG'");
 }
 
 TEST(MessageTest, StringListsComparingAndAppending) {
@@ -677,10 +677,10 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   Message ba(2);
   (void)ba.add_string("b", "x");
   (void)ba.add_int32("a", 1);
-  Message outerAb(3);
-  (void)outerAb.add_message("inner", ab);
-  Message outerBa(3);
-  (void)outerBa.add_message("inner", ba);
+  Message outer_ab(3);
+  (void)outer_ab.add_message("inner", ab);
+  Message outer_ba(3);
+  (void)outer_ba.add_message("inner", ba);
   Message target(4);
   (void)target.add_int32("a", 0);
   Message clash(5);
@@ -690,7 +690,7 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   ASSERT_TRUE(list.add_strings("names", names).has_value());
   const auto strings = list.find_strings("names");
   (void)list.add_int32("number", 1);
-  const auto wrongType = list.find_strings("number");
+  const auto wrong_type = list.find_strings("number");
   ASSERT_TRUE(target.append(ab).has_value());
   Message doubled = ab;
   ASSERT_TRUE(doubled.append(doubled).has_value());
@@ -702,14 +702,14 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   // Then
   ASSERT_TRUE(strings.has_value());
   EXPECT_EQ(*strings, names);
-  ASSERT_FALSE(wrongType.has_value());
-  EXPECT_EQ(wrongType.error().code, ErrorCode::bad_type);
+  ASSERT_FALSE(wrong_type.has_value());
+  EXPECT_EQ(wrong_type.error().code, ErrorCode::bad_type);
   EXPECT_TRUE(ab.has_same_data(ba));
   EXPECT_FALSE(ab.has_same_data(ba, false));
   EXPECT_FALSE(ab == ba);
-  EXPECT_FALSE(outerAb.has_same_data(outerBa));
-  EXPECT_TRUE(outerAb.has_same_data(outerBa, true, true));
-  EXPECT_FALSE(outerAb.has_same_data(outerBa, false, true));
+  EXPECT_FALSE(outer_ab.has_same_data(outer_ba));
+  EXPECT_TRUE(outer_ab.has_same_data(outer_ba, true, true));
+  EXPECT_FALSE(outer_ab.has_same_data(outer_ba, false, true));
   EXPECT_EQ(target.find_int32("a", 0).value_or(-1), 0);
   EXPECT_EQ(target.find_int32("a", 1).value_or(-1), 1);
   EXPECT_EQ(target.get_string("b", ""), "x");
@@ -731,14 +731,14 @@ TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
   // system's with is_system(), and sizes buffers with flattened_size().
   //
   // Given
-  const Message everyType = EveryType();
-  Message withPointer(kWhat);
+  const Message every_type = message_with_every_type();
+  Message with_pointer(kWhat);
   int target = 0;
-  (void)withPointer.add_pointer("pointer", &target);
+  (void)with_pointer.add_pointer("pointer", &target);
 
   // When
-  const auto size = everyType.flattened_size();
-  const auto pointerSize = withPointer.flattened_size();
+  const auto size = every_type.flattened_size();
+  const auto pointer_size = with_pointer.flattened_size();
 
   // Then
   EXPECT_TRUE(Message(msg_quit_requested).is_system());
@@ -746,16 +746,16 @@ TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
   EXPECT_FALSE(Message(four_char_code("_qrq")).is_system());
   EXPECT_FALSE(Message(four_char_code("_QR1")).is_system());
   ASSERT_TRUE(size.has_value());
-  EXPECT_EQ(*size, everyType.flatten()->size());
-  ASSERT_FALSE(pointerSize.has_value());
-  EXPECT_EQ(pointerSize.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(*size, every_type.flatten()->size());
+  ASSERT_FALSE(pointer_size.has_value());
+  EXPECT_EQ(pointer_size.error().code, ErrorCode::not_supported);
 }
 
 // A flattened message of \a levels nested levels, each with one message
 // field whose item count claims all the bytes left (four per item, the
 // least an item of a message takes), but holds a single item; the
 // innermost message ends in \a padding bytes too many.
-std::vector<std::byte> NestedCountLies(int levels, std::size_t padding) {
+std::vector<std::byte> nested_count_lies(int levels, std::size_t padding) {
   // the length of each level: 30 bytes of its own and the level inside
   std::vector<std::uint32_t> lengths(static_cast<std::size_t>(levels) + 1);
   lengths.back() = static_cast<std::uint32_t>(13 + padding);
@@ -769,12 +769,12 @@ std::vector<std::byte> NestedCountLies(int levels, std::size_t padding) {
       data.push_back(static_cast<std::byte>((value >> shift) & 0xff));
     }
   };
-  const auto header = [&](std::uint32_t fieldCount) {
+  const auto header = [&](std::uint32_t field_count) {
     for (const char c : {'N', 'G', 'M', 'S', '\x01'}) {
       data.push_back(static_cast<std::byte>(c));
     }
     put(kWhat);
-    put(fieldCount);
+    put(field_count);
   };
   for (std::size_t level = 0; level < static_cast<std::size_t>(levels);
        level++) {
@@ -790,13 +790,13 @@ std::vector<std::byte> NestedCountLies(int levels, std::size_t padding) {
   return data;
 }
 
-// Reads NestedCountLies() of 60 levels and 4 MiB with the address space
+// Reads nested_count_lies() of 60 levels and 4 MiB with the address space
 // limited to 256 MiB more than the process maps; 0 if it is refused as bad
 // data without running out of memory.
-int ReadNestedCountLies() {
+int read_nested_count_lies() {
   const std::vector<std::byte> data =
-      NestedCountLies(60, static_cast<std::size_t>(4 * 1024 * 1024));
-  if (!test::LimitAddressSpace(static_cast<std::size_t>(256 * 1024 * 1024))) {
+      nested_count_lies(60, static_cast<std::size_t>(4 * 1024 * 1024));
+  if (!test::limit_address_space(static_cast<std::size_t>(256 * 1024 * 1024))) {
     return 2;
   }
   const auto message = Message::from_flattened(data);
@@ -818,19 +818,19 @@ TEST(MessageTest, ForgedItemCountsReserveLittle) {
   // ended the process.
   //
   // Given
-  if (!test::CanLimitAddressSpace()) {
+  if (!test::can_limit_address_space()) {
     GTEST_SKIP() << "the address space cannot be limited here";
   }
   GTEST_FLAG_SET(death_test_style, "threadsafe");
 
   // When / Then
-  EXPECT_EXIT(std::_Exit(ReadNestedCountLies()), ::testing::ExitedWithCode(0),
-              "");
+  EXPECT_EXIT(std::_Exit(read_nested_count_lies()),
+              ::testing::ExitedWithCode(0), "");
 }
 
 // A flattened message with \a count bool fields "f0000000", "f0000001",
-// ...; the last one repeats the first name if \a repeatFirst.
-std::vector<std::byte> ManyFields(std::uint32_t count, bool repeatFirst) {
+// ...; the last one repeats the first name if \a repeat_first.
+std::vector<std::byte> many_fields(std::uint32_t count, bool repeat_first) {
   std::vector<std::byte> data;
   const auto put = [&data](std::string_view bytes) {
     for (const char byte : bytes) {
@@ -846,7 +846,7 @@ std::vector<std::byte> ManyFields(std::uint32_t count, bool repeatFirst) {
   put32(four_char_code("MANY"));
   put32(count);
   for (std::uint32_t f = 0; f < count; f++) {
-    const std::uint32_t number = repeatFirst && f == count - 1 ? 0u : f;
+    const std::uint32_t number = repeat_first && f == count - 1 ? 0u : f;
     std::string name = std::to_string(number);
     // Readable test data.
     // NOLINTNEXTLINE(performance-inefficient-string-concatenation)
@@ -876,9 +876,9 @@ TEST(MessageTest, ManyFieldsUnflattenInLinearTime) {
   // configuration the CI builds.
   //
   // Given
-  constexpr std::uint32_t kFields = 200000;
-  const std::vector<std::byte> distinct = ManyFields(kFields, false);
-  const std::vector<std::byte> repeated = ManyFields(kFields, true);
+  constexpr std::uint32_t fields = 200000;
+  const std::vector<std::byte> distinct = many_fields(fields, false);
+  const std::vector<std::byte> repeated = many_fields(fields, true);
 
   // When
   const auto start = std::chrono::steady_clock::now();
@@ -890,7 +890,7 @@ TEST(MessageTest, ManyFieldsUnflattenInLinearTime) {
   // Then
   EXPECT_LT(took, std::chrono::seconds(30));
   ASSERT_TRUE(read.has_value());
-  EXPECT_EQ(read->count_names(), static_cast<std::int32_t>(kFields));
+  EXPECT_EQ(read->count_names(), static_cast<std::int32_t>(fields));
   EXPECT_TRUE(read->get_bool("f0199999", false));
   ASSERT_FALSE(refused.has_value());
   EXPECT_EQ(refused.error().code, ErrorCode::bad_data);

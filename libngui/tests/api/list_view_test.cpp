@@ -35,17 +35,17 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kSelected = four_char_code("sel ");
-constexpr std::uint32_t kInvoked = four_char_code("inv ");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_selected = four_char_code("sel ");
+constexpr std::uint32_t msg_invoked = four_char_code("inv ");
 
-std::string TextAt(const widgets::ListView& list, std::int32_t index) {
+std::string text_at(const widgets::ListView& list, std::int32_t index) {
   const auto* item =
       dynamic_cast<const widgets::StringItem*>(list.item_at(index));
   return item != nullptr ? item->text() : "?";
 }
 
-std::vector<std::int32_t> Selection(const widgets::ListView& list) {
+std::vector<std::int32_t> selection(const widgets::ListView& list) {
   std::vector<std::int32_t> selection;
   for (std::int32_t i = 0; list.current_selection(i) >= 0; i++) {
     selection.push_back(list.current_selection(i));
@@ -90,26 +90,26 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   const gfx::Rect second = list.item_frame(1);
   list.select(1);
   list.select(3, true);
-  const std::vector<std::int32_t> selected = Selection(list);
+  const std::vector<std::int32_t> selected = selection(list);
   const std::unique_ptr<widgets::ListItem> removed = list.remove_item(0);
-  const std::vector<std::int32_t> afterRemove = Selection(list);
+  const std::vector<std::int32_t> after_remove = selection(list);
   const bool moved = list.move_item(2, 0);
-  const std::vector<std::int32_t> afterMove = Selection(list);
+  const std::vector<std::int32_t> after_move = selection(list);
   const bool swapped = list.swap_items(0, 2);
-  const std::vector<std::int32_t> afterSwap = Selection(list);
-  const std::string swappedFirst = TextAt(list, 0);
+  const std::vector<std::int32_t> after_swap = selection(list);
+  const std::string swapped_first = text_at(list, 0);
   const std::unique_ptr<widgets::ListItem> replaced =
       list.replace_item(1, std::make_unique<widgets::StringItem>("uno"));
-  const std::vector<std::int32_t> afterReplace = Selection(list);
+  const std::vector<std::int32_t> after_replace = selection(list);
   list.sort_items([](const widgets::ListItem* a, const widgets::ListItem* b) {
     return std::strcmp(
         static_cast<const widgets::StringItem*>(a)->text().c_str(),
         static_cast<const widgets::StringItem*>(b)->text().c_str());
   });
-  const std::vector<std::string> sorted = {TextAt(list, 0), TextAt(list, 1),
-                                           TextAt(list, 2)};
-  const std::vector<std::int32_t> afterSort = Selection(list);
-  const bool removedSome = list.remove_items(1, 5);
+  const std::vector<std::string> sorted = {text_at(list, 0), text_at(list, 1),
+                                           text_at(list, 2)};
+  const std::vector<std::int32_t> after_sort = selection(list);
+  const bool removed_some = list.remove_items(1, 5);
   const std::int32_t left = list.count_items();
   list.make_empty();
 
@@ -121,18 +121,18 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   EXPECT_EQ(selected, (std::vector<std::int32_t>{1, 3}));
   ASSERT_NE(removed, nullptr);
   EXPECT_EQ(static_cast<widgets::StringItem&>(*removed).text(), "zero");
-  EXPECT_EQ(afterRemove, (std::vector<std::int32_t>{0, 2}));
+  EXPECT_EQ(after_remove, (std::vector<std::int32_t>{0, 2}));
   EXPECT_TRUE(moved);
-  EXPECT_EQ(afterMove, (std::vector<std::int32_t>{0, 1}));
+  EXPECT_EQ(after_move, (std::vector<std::int32_t>{0, 1}));
   EXPECT_TRUE(swapped);
-  EXPECT_EQ(swappedFirst, "two");
-  EXPECT_EQ(afterSwap, (std::vector<std::int32_t>{1, 2}));
+  EXPECT_EQ(swapped_first, "two");
+  EXPECT_EQ(after_swap, (std::vector<std::int32_t>{1, 2}));
   ASSERT_NE(replaced, nullptr);
   EXPECT_EQ(static_cast<widgets::StringItem&>(*replaced).text(), "one");
-  EXPECT_EQ(afterReplace, (std::vector<std::int32_t>{2}));
+  EXPECT_EQ(after_replace, (std::vector<std::int32_t>{2}));
   EXPECT_EQ(sorted, (std::vector<std::string>{"three", "two", "uno"}));
-  EXPECT_TRUE(afterSort.empty());
-  EXPECT_TRUE(removedSome);
+  EXPECT_TRUE(after_sort.empty());
+  EXPECT_TRUE(removed_some);
   EXPECT_EQ(left, 1);
   text::TextSystem::set_default(nullptr);
 }
@@ -172,46 +172,46 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
 
 // A window with a list of 100 × 50 (100 × 102 if item 2 is disabled, with
 // room for all) and six items "Item 0" to "Item 5" (item 2 disabled if
-// asked). It records the selection (kSelected) and
-// invocation (kInvoked) messages as "s" or "i" followed by the indices,
-// and answers kAsk with them and the list's scroll offset.
+// asked). It records the selection (msg_selected) and
+// invocation (msg_invoked) messages as "s" or "i" followed by the indices,
+// and answers msg_ask with them and the list's scroll offset.
 class ListWindow : public Window {
  public:
-  ListWindow(widgets::ListViewType type, bool disableItem2)
+  ListWindow(widgets::ListViewType type, bool disable_item2)
       : Window({0, 0, 200, 150}, "lists") {
-    const float height = disableItem2 ? 102.0f : 50.0f;
+    const float height = disable_item2 ? 102.0f : 50.0f;
     auto list = std::make_unique<widgets::ListView>(
         gfx::Rect{0, 0, 100, height}, "list", type);
     for (int i = 0; i < 6; i++) {
       auto item =
           std::make_unique<widgets::StringItem>("Item " + std::to_string(i));
-      if (disableItem2 && i == 2) {
+      if (disable_item2 && i == 2) {
         item->set_enabled(false);
       }
       list->add_item(std::move(item));
     }
-    list->set_selection_message(std::make_unique<Message>(kSelected));
-    list->set_invocation_message(std::make_unique<Message>(kInvoked));
+    list->set_selection_message(std::make_unique<Message>(msg_selected));
+    list->set_invocation_message(std::make_unique<Message>(msg_invoked));
     list_ = static_cast<widgets::ListView*>(add_child(std::move(list)));
     list_->make_focus(true);
   }
 
   void message_received(Message* message) override {
-    if (message->what == kSelected || message->what == kInvoked) {
-      std::string record = message->what == kSelected ? "s" : "i";
+    if (message->what == msg_selected || message->what == msg_invoked) {
+      std::string record = message->what == msg_selected ? "s" : "i";
       for (std::int32_t i = 0; auto index = message->find_int32("index", i);
            i++) {
         record += std::to_string(*index);
       }
-      fReceived.push_back(record);
+      received_.push_back(record);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (const std::string& record : fReceived) {
+    Message reply(msg_ask);
+    for (const std::string& record : received_) {
       (void)reply.add_string("received", record);
     }
     (void)reply.add_float("scroll", list_->bounds().y0);
@@ -220,60 +220,60 @@ class ListWindow : public Window {
 
  private:
   widgets::ListView* list_ = nullptr;
-  std::vector<std::string> fReceived;
+  std::vector<std::string> received_;
 };
 
 // A running ListWindow, activated, with a ManualClock and the fixed text
 // system for the duration of a test.
 class RunningList {
  public:
-  RunningList(widgets::ListViewType type, bool disableItem2 = false) {
-    Clock::set_default(&fClock);
-    text::TextSystem::set_default(&fText);
-    fWindow = *Looper::run(std::make_unique<ListWindow>(type, disableItem2));
+  RunningList(widgets::ListViewType type, bool disable_item2 = false) {
+    Clock::set_default(&clock_);
+    text::TextSystem::set_default(&text_);
+    window_ = *Looper::run(std::make_unique<ListWindow>(type, disable_item2));
     Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
-    EXPECT_TRUE(fWindow.send_message(activated).has_value());
+    EXPECT_TRUE(window_.send_message(activated).has_value());
   }
 
   ~RunningList() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
 
-  void Key(std::string_view bytes, ModifierFlags modifiers = {}) {
+  void key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Mouse(std::uint32_t what, std::int32_t item, std::int32_t buttons,
+  void mouse(std::uint32_t what, std::int32_t item, std::int32_t buttons,
              ModifierFlags modifiers = {}) {
     Message message(what);
     (void)message.add_point("where", {20, static_cast<float>(item) * 17 + 8});
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Click(std::int32_t item, ModifierFlags modifiers = {}) {
-    Mouse(msg_mouse_down, item, 1, modifiers);
-    Mouse(msg_mouse_up, item, 0, modifiers);
-    fClock.advance(1s);
+  void click(std::int32_t item, ModifierFlags modifiers = {}) {
+    mouse(msg_mouse_down, item, 1, modifiers);
+    mouse(msg_mouse_up, item, 0, modifiers);
+    clock_.advance(1s);
   }
 
   // The records so far, and the scroll offset.
-  std::vector<std::string> Received(float* scroll = nullptr) {
+  std::vector<std::string> received(float* scroll = nullptr) {
     // the list posts its messages to the window: the first answer may
     // come before them
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
-    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
     std::vector<std::string> received;
     for (std::int32_t i = 0; auto record = reply.find_string("received", i);
          i++) {
@@ -285,12 +285,12 @@ class RunningList {
     return received;
   }
 
-  ManualClock& Time() { return fClock; }
+  ManualClock& time() { return clock_; }
 
  private:
-  ManualClock fClock;
-  test::FixedTextSystem fText;
-  Messenger fWindow;
+  ManualClock clock_;
+  test::FixedTextSystem text_;
+  Messenger window_;
 };
 
 TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
@@ -311,25 +311,25 @@ TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
   RunningList list(widgets::ListViewType::single_selection);
 
   // When
-  list.Mouse(msg_mouse_down, 1, 1);
-  list.Mouse(msg_mouse_up, 1, 0);
-  list.Click(1);
-  const std::vector<std::string> clicked = list.Received();
-  list.Mouse(msg_mouse_down, 0, 1);
-  list.Mouse(msg_mouse_moved, 2, 1);
-  const std::vector<std::string> pressed = list.Received();
-  list.Mouse(msg_mouse_up, 2, 0);
-  const std::vector<std::string> released = list.Received();
-  list.Key(std::string(1, keys::down_arrow));
+  list.mouse(msg_mouse_down, 1, 1);
+  list.mouse(msg_mouse_up, 1, 0);
+  list.click(1);
+  const std::vector<std::string> clicked = list.received();
+  list.mouse(msg_mouse_down, 0, 1);
+  list.mouse(msg_mouse_moved, 2, 1);
+  const std::vector<std::string> pressed = list.received();
+  list.mouse(msg_mouse_up, 2, 0);
+  const std::vector<std::string> released = list.received();
+  list.key(std::string(1, keys::down_arrow));
   float down = -1;
-  const std::vector<std::string> keyed = list.Received(&down);
-  list.Key(std::string(1, keys::home));
+  const std::vector<std::string> keyed = list.received(&down);
+  list.key(std::string(1, keys::home));
   float home = -1;
-  (void)list.Received(&home);
-  list.Key(std::string(1, keys::end));
-  list.Key(std::string(1, keys::enter));
+  (void)list.received(&home);
+  list.key(std::string(1, keys::end));
+  list.key(std::string(1, keys::enter));
   float end = -1;
-  const std::vector<std::string> all = list.Received(&end);
+  const std::vector<std::string> all = list.received(&end);
 
   // Then
   EXPECT_EQ(clicked, (std::vector<std::string>{"s1", "i1"}));
@@ -358,17 +358,17 @@ TEST(ListViewTest, SeveralItemsAreSelectedWithShiftAndCommand) {
   RunningList list(widgets::ListViewType::multiple_selection, true);
 
   // When
-  list.Click(0);
-  list.Click(3, Modifier::shift);
-  list.Click(1, Modifier::command);
-  list.Click(2);
-  const std::vector<std::string> clicked = list.Received();
-  list.Key(std::string(1, keys::down_arrow));
-  list.Key(std::string(1, keys::down_arrow), Modifier::shift);
-  list.Key(std::string(1, keys::down_arrow), Modifier::shift);
-  list.Key(std::string(1, keys::up_arrow), Modifier::shift);
-  list.Key(std::string(1, keys::enter));
-  const std::vector<std::string> all = list.Received();
+  list.click(0);
+  list.click(3, Modifier::shift);
+  list.click(1, Modifier::command);
+  list.click(2);
+  const std::vector<std::string> clicked = list.received();
+  list.key(std::string(1, keys::down_arrow));
+  list.key(std::string(1, keys::down_arrow), Modifier::shift);
+  list.key(std::string(1, keys::down_arrow), Modifier::shift);
+  list.key(std::string(1, keys::up_arrow), Modifier::shift);
+  list.key(std::string(1, keys::enter));
+  const std::vector<std::string> all = list.received();
 
   // Then
   EXPECT_EQ(clicked, (std::vector<std::string>{"s0", "s013", "s03", "s"}));
@@ -395,28 +395,28 @@ TEST(ListViewTest, ShiftedKeysGrowAndShrinkTheSelection) {
   RunningList list(widgets::ListViewType::multiple_selection);
   const auto scrolled = [&] {
     float scroll = -1;
-    (void)list.Received(&scroll);
+    (void)list.received(&scroll);
     return scroll;
   };
 
   // When
-  list.Key(std::string(1, keys::page_down));
+  list.key(std::string(1, keys::page_down));
   const float page = scrolled();
-  list.Key(std::string(1, keys::page_down));
+  list.key(std::string(1, keys::page_down));
   const float last = scrolled();
-  list.Key(std::string(1, keys::page_up));
+  list.key(std::string(1, keys::page_up));
   const float back = scrolled();
-  list.Key(std::string(1, keys::page_up));
+  list.key(std::string(1, keys::page_up));
   const float top = scrolled();
-  list.Click(1);
-  list.Key(std::string(1, keys::down_arrow), Modifier::shift);
-  list.Key(std::string(1, keys::up_arrow), Modifier::shift);
-  list.Key(std::string(1, keys::up_arrow), Modifier::shift);
-  list.Key(std::string(1, keys::space));
-  list.Click(2);
-  list.Key(std::string(1, keys::home), Modifier::shift);
-  list.Key(std::string(1, keys::end), Modifier::shift);
-  const std::vector<std::string> all = list.Received();
+  list.click(1);
+  list.key(std::string(1, keys::down_arrow), Modifier::shift);
+  list.key(std::string(1, keys::up_arrow), Modifier::shift);
+  list.key(std::string(1, keys::up_arrow), Modifier::shift);
+  list.key(std::string(1, keys::space));
+  list.click(2);
+  list.key(std::string(1, keys::home), Modifier::shift);
+  list.key(std::string(1, keys::end), Modifier::shift);
+  const std::vector<std::string> all = list.received();
 
   // Then
   EXPECT_EQ(page, 50);
@@ -457,14 +457,14 @@ TEST(ListViewTest, AddedListsKeepTheSelection) {
   const bool after = view.add_list(items({"f"}));
   std::vector<std::unique_ptr<widgets::ListItem>> broken = items({"x"});
   broken.push_back(nullptr);
-  const bool withEmpty = view.add_list(std::move(broken));
-  const bool pastTheEnd = view.add_list(items({"y"}), 7);
+  const bool with_empty = view.add_list(std::move(broken));
+  const bool past_the_end = view.add_list(items({"y"}), 7);
 
   // Then
   EXPECT_TRUE(before);
   EXPECT_TRUE(after);
-  EXPECT_FALSE(withEmpty);
-  EXPECT_FALSE(pastTheEnd);
+  EXPECT_FALSE(with_empty);
+  EXPECT_FALSE(past_the_end);
   ASSERT_EQ(view.count_items(), 6);
   std::string order;
   for (std::int32_t i = 0; i < view.count_items(); i++) {
@@ -503,17 +503,17 @@ TEST(ListViewTest, ListsAddedAtTheSelectionKeepIt) {
 
   // When
   const bool added = view.add_list(items("x"), 1);
-  const std::vector<std::int32_t> afterAdding = Selection(view);
+  const std::vector<std::int32_t> after_adding = selection(view);
   view.deselect_all();
-  const bool stillSelected = view.is_item_selected(2);
+  const bool still_selected = view.is_item_selected(2);
   view.select(2);
   (void)view.add_list(items("y"), 2);
   view.make_empty();
 
   // Then
   EXPECT_TRUE(added);
-  EXPECT_EQ(afterAdding, std::vector<std::int32_t>{2});
-  EXPECT_FALSE(stillSelected);
+  EXPECT_EQ(after_adding, std::vector<std::int32_t>{2});
+  EXPECT_FALSE(still_selected);
   EXPECT_EQ(view.current_selection(), -1);
   EXPECT_EQ(view.current_selection(1), -1);
 }
@@ -531,22 +531,22 @@ class ChangingList : public widgets::ListView {
   }
 
   void selection_changed() override {
-    std::function<void(widgets::ListView&)> change = std::move(fChange);
-    fChange = nullptr;
+    std::function<void(widgets::ListView&)> change = std::move(pending_change);
+    pending_change = nullptr;
     if (change) {
       change(*this);
     }
   }
 
-  std::string Labels() const {
+  std::string labels() const {
     std::string labels;
     for (std::int32_t i = 0; i < count_items(); i++) {
-      labels += TextAt(*this, i);
+      labels += text_at(*this, i);
     }
     return labels;
   }
 
-  std::function<void(widgets::ListView&)> fChange;
+  std::function<void(widgets::ListView&)> pending_change;
 };
 
 TEST(ListViewTest, TheSelectionHookMayChangeTheList) {
@@ -569,22 +569,26 @@ TEST(ListViewTest, TheSelectionHookMayChangeTheList) {
   // Given
   ChangingList removing("abcd");
   removing.select(2);
-  removing.fChange = [](widgets::ListView& list) { (void)list.remove_item(0); };
+  removing.pending_change = [](widgets::ListView& list) {
+    (void)list.remove_item(0);
+  };
   ChangingList selecting("abcde");
   selecting.select(0);
-  selecting.fChange = [](widgets::ListView& list) { list.select(4, true); };
+  selecting.pending_change = [](widgets::ListView& list) {
+    list.select(4, true);
+  };
   ChangingList emptying("abc");
   emptying.select(0);
-  emptying.fChange = [](widgets::ListView& list) { list.make_empty(); };
+  emptying.pending_change = [](widgets::ListView& list) { list.make_empty(); };
   ChangingList swapping("abc");
   swapping.select(0);
-  swapping.fChange = [](widgets::ListView& list) { list.make_empty(); };
+  swapping.pending_change = [](widgets::ListView& list) { list.make_empty(); };
   ChangingList walked("abcd");
 
   // When
   const std::unique_ptr<widgets::ListItem> removed = removing.remove_item(2);
-  const bool removedTwo = selecting.remove_items(0, 2);
-  const bool removedFromEmpty = emptying.remove_items(1, 2);
+  const bool removed_two = selecting.remove_items(0, 2);
+  const bool removed_from_empty = emptying.remove_items(1, 2);
   const bool swapped = swapping.swap_items(0, 2);
   std::string visited;
   walked.do_for_each([&](widgets::ListItem* item) {
@@ -599,11 +603,11 @@ TEST(ListViewTest, TheSelectionHookMayChangeTheList) {
   // Then
   ASSERT_NE(removed, nullptr);
   EXPECT_EQ(static_cast<widgets::StringItem*>(removed.get())->text(), "c");
-  EXPECT_EQ(removing.Labels(), "bd");
-  EXPECT_TRUE(removedTwo);
-  EXPECT_EQ(selecting.Labels(), "cde");
-  EXPECT_EQ(Selection(selecting), std::vector<std::int32_t>{2});
-  EXPECT_TRUE(removedFromEmpty);
+  EXPECT_EQ(removing.labels(), "bd");
+  EXPECT_TRUE(removed_two);
+  EXPECT_EQ(selecting.labels(), "cde");
+  EXPECT_EQ(selection(selecting), std::vector<std::int32_t>{2});
+  EXPECT_TRUE(removed_from_empty);
   EXPECT_EQ(emptying.count_items(), 0);
   EXPECT_TRUE(swapped);
   EXPECT_EQ(swapping.count_items(), 0);
@@ -617,15 +621,16 @@ class SlotStringItem : public widgets::StringItem {
   using widgets::StringItem::StringItem;
 
   static void* operator new(std::size_t size) {
-    return test::OneSlot<SlotStringItem>::Allocate(size);
+    return test::OneSlot<SlotStringItem>::allocate(size);
   }
 
   static void operator delete(void* item) {
-    test::OneSlot<SlotStringItem>::Free(item);
+    test::OneSlot<SlotStringItem>::free(item);
   }
 };
 
-static_assert(sizeof(SlotStringItem) <= test::OneSlot<SlotStringItem>::kSize);
+static_assert(sizeof(SlotStringItem) <=
+              test::OneSlot<SlotStringItem>::slot_size);
 
 TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   // What is tested: remove_item() of the selected c in a b c d when
@@ -640,14 +645,14 @@ TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   // Given
   ChangingList list("abd");
   auto c = std::make_unique<SlotStringItem>("c");
-  const auto cAddress = reinterpret_cast<std::uintptr_t>(c.get());
+  const auto c_address = reinterpret_cast<std::uintptr_t>(c.get());
   (void)list.add_item(std::move(c), 2);
   list.select(2);
-  bool sameAddress = false;
-  list.fChange = [&](widgets::ListView& changed) {
+  bool same_address = false;
+  list.pending_change = [&](widgets::ListView& changed) {
     (void)changed.remove_item(2);
     auto x = std::make_unique<SlotStringItem>("x");
-    sameAddress = reinterpret_cast<std::uintptr_t>(x.get()) == cAddress;
+    same_address = reinterpret_cast<std::uintptr_t>(x.get()) == c_address;
     (void)changed.add_item(std::move(x), 0);
   };
 
@@ -655,9 +660,9 @@ TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   const std::unique_ptr<widgets::ListItem> removed = list.remove_item(2);
 
   // Then
-  EXPECT_TRUE(sameAddress);
+  EXPECT_TRUE(same_address);
   EXPECT_EQ(removed, nullptr);
-  EXPECT_EQ(list.Labels(), "xabd");
+  EXPECT_EQ(list.labels(), "xabd");
 }
 
 // A multiple selection list of the items a, b, c ... whose
@@ -674,13 +679,13 @@ class KeepingList : public widgets::ListView {
   }
 
   void selection_changed() override {
-    fCalls++;
+    calls++;
     if (current_selection() < 0 && count_items() > 0) {
       select(0);
     }
   }
 
-  int fCalls = 0;
+  int calls = 0;
 };
 
 TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
@@ -704,27 +709,28 @@ TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
   pair.select(0);
 
   // When
-  const std::unique_ptr<widgets::ListItem> removedSingle =
+  const std::unique_ptr<widgets::ListItem> removed_single =
       single.remove_item(0);
-  const std::unique_ptr<widgets::ListItem> removedFirst = pair.remove_item(0);
+  const std::unique_ptr<widgets::ListItem> removed_first = pair.remove_item(0);
 
   // Then
-  ASSERT_NE(removedSingle, nullptr);
-  EXPECT_FALSE(removedSingle->is_selected());
+  ASSERT_NE(removed_single, nullptr);
+  EXPECT_FALSE(removed_single->is_selected());
   EXPECT_EQ(single.count_items(), 0);
   EXPECT_EQ(single.current_selection(), -1);
   EXPECT_EQ(single.current_selection(1), -1);
-  ASSERT_NE(removedFirst, nullptr);
-  EXPECT_EQ(static_cast<widgets::StringItem*>(removedFirst.get())->text(), "a");
-  EXPECT_FALSE(removedFirst->is_selected());
+  ASSERT_NE(removed_first, nullptr);
+  EXPECT_EQ(static_cast<widgets::StringItem*>(removed_first.get())->text(),
+            "a");
+  EXPECT_FALSE(removed_first->is_selected());
   EXPECT_EQ(pair.count_items(), 1);
-  EXPECT_EQ(Selection(pair), std::vector<std::int32_t>{0});
+  EXPECT_EQ(selection(pair), std::vector<std::int32_t>{0});
   EXPECT_TRUE(pair.is_item_selected(0));
 }
 
 // A running window with a ChangingList a .. f, b .. e selected with the
 // anchor on b, whose selection_changed() removes all items after b. It
-// answers kAsk with the list's labels and its selection.
+// answers msg_ask with the list's labels and its selection.
 class ShrinkingWindow : public Window {
  public:
   ShrinkingWindow() : Window({0, 0, 200, 150}, "lists") {
@@ -733,19 +739,19 @@ class ShrinkingWindow : public Window {
     list_->make_focus(true);
     list_->select(2, 4);
     list_->select(1, true);
-    list_->fChange = [](widgets::ListView& changed) {
+    list_->pending_change = [](widgets::ListView& changed) {
       (void)changed.remove_items(2, 4);
     };
   }
 
   void message_received(Message* message) override {
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    (void)reply.add_string("labels", list_->Labels());
-    for (std::int32_t index : Selection(*list_)) {
+    Message reply(msg_ask);
+    (void)reply.add_string("labels", list_->labels());
+    for (std::int32_t index : selection(*list_)) {
       (void)reply.add_int32("selected", index);
     }
     (void)message->send_reply(reply);
@@ -781,23 +787,23 @@ TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   };
   const auto ask = [&window] {
     Message reply;
-    EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+    EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
     return reply;
   };
 
   // When
   key(keys::down_arrow);
-  const Message afterDown = ask();
+  const Message after_down = ask();
   key(keys::up_arrow);
   key(keys::down_arrow);
-  const Message afterMore = ask();
+  const Message after_more = ask();
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
 
   // Then
-  EXPECT_EQ(afterDown.get_string("labels", ""), "ab");
-  EXPECT_FALSE(afterDown.has_int32("selected"));
-  EXPECT_EQ(afterMore.get_string("labels", ""), "ab");
+  EXPECT_EQ(after_down.get_string("labels", ""), "ab");
+  EXPECT_FALSE(after_down.has_int32("selected"));
+  EXPECT_EQ(after_more.get_string("labels", ""), "ab");
 }
 
 TEST(ListViewTest, TheScrollBarCoversAllItems) {
@@ -833,17 +839,17 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   float min = -1;
   float max = -1;
   bar->get_range(&min, &max);
-  float smallStep = -1;
-  float largeStep = -1;
-  bar->get_steps(&smallStep, &largeStep);
+  float small_step = -1;
+  float large_step = -1;
+  bar->get_steps(&small_step, &large_step);
 
   // Then
   EXPECT_EQ(list.bounds().height(), 50);
   EXPECT_EQ(min, 0);
   EXPECT_EQ(max, 102 - 50);
   EXPECT_FLOAT_EQ(bar->proportion(), 50.0f / 102);
-  EXPECT_EQ(smallStep, 17);
-  EXPECT_EQ(largeStep, 50);
+  EXPECT_EQ(small_step, 17);
+  EXPECT_EQ(large_step, 50);
   EXPECT_TRUE(scroll.is_border_highlighted());
   text::TextSystem::set_default(nullptr);
 }

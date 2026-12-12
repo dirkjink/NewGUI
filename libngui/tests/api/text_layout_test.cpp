@@ -31,7 +31,7 @@ class TallBold : public FixedTextSystem {
 };
 
 // The [start, end) of each line.
-std::vector<std::pair<std::size_t, std::size_t>> Lines(
+std::vector<std::pair<std::size_t, std::size_t>> lines(
     const text::TextLayout& layout) {
   std::vector<std::pair<std::size_t, std::size_t>> lines;
   lines.reserve(static_cast<std::size_t>(layout.count_lines()));
@@ -69,15 +69,15 @@ TEST(TextLayoutTest, LinesWrapAsInHaikusTextView) {
                                 {.wrap = false});
 
   // Then
-  EXPECT_EQ(Lines(wrapped), (Ranges{{0, 6}, {6, 12}, {12, 15}}));
+  EXPECT_EQ(lines(wrapped), (Ranges{{0, 6}, {6, 12}, {12, 15}}));
   EXPECT_EQ(wrapped.line_at(1).top, 14);
   EXPECT_EQ(wrapped.line_at(2).top, 28);
   EXPECT_EQ(wrapped.height(), 42);
   EXPECT_EQ(wrapped.line_at(0).width, 42);
   EXPECT_EQ(wrapped.line_at(2).width, 21);
   EXPECT_EQ(wrapped.baseline(1), 14 + 9 + 1);
-  EXPECT_EQ(Lines(word), (Ranges{{0, 4}, {4, 8}, {8, 10}}));
-  EXPECT_EQ(Lines(breaks), (Ranges{{0, 3}, {3, 4}, {4, 7}, {7, 7}}));
+  EXPECT_EQ(lines(word), (Ranges{{0, 4}, {4, 8}, {8, 10}}));
+  EXPECT_EQ(lines(breaks), (Ranges{{0, 3}, {3, 4}, {4, 7}, {7, 7}}));
   EXPECT_EQ(breaks.line_at(0).width, 14);
   EXPECT_EQ(breaks.height(), 56);
 }
@@ -103,15 +103,15 @@ TEST(TextLayoutTest, PointsAndOffsetsAsInHaikusTextView) {
   const text::TextLayout breaks(text, "ab\n", text::FontRole::plain,
                                 {.wrap = false});
   float height = 0;
-  float lastHeight = 0;
+  float last_height = 0;
 
   // When
-  const gfx::Point afterH = layout.point_at(1, &height);
+  const gfx::Point after_h = layout.point_at(1, &height);
   const gfx::Point wrapped = layout.point_at(6);
-  const gfx::Point last = breaks.point_at(3, &lastHeight);
+  const gfx::Point last = breaks.point_at(3, &last_height);
 
   // Then
-  EXPECT_EQ(afterH, (gfx::Point{7, 0}));
+  EXPECT_EQ(after_h, (gfx::Point{7, 0}));
   EXPECT_EQ(height, 14);
   EXPECT_EQ(wrapped, (gfx::Point{0, 14}));
   EXPECT_EQ(layout.offset_at({10, 5}), 1u);
@@ -124,7 +124,7 @@ TEST(TextLayoutTest, PointsAndOffsetsAsInHaikusTextView) {
   EXPECT_EQ(breaks.offset_at({100, 5}), 2u);
   EXPECT_EQ(breaks.line_at_offset(3), 1);
   EXPECT_EQ(last, (gfx::Point{0, 14}));
-  EXPECT_EQ(lastHeight, 13);
+  EXPECT_EQ(last_height, 13);
 }
 
 TEST(TextLayoutTest, AlignmentTabsAndRoles) {
@@ -257,11 +257,11 @@ class CountingTextSystem : public FixedTextSystem {
  public:
   text::ShapedText shape(std::string_view text,
                          text::FontRole role) const override {
-    shapedBytes += text.size();
+    shaped_bytes += text.size();
     return FixedTextSystem::shape(text, role);
   }
 
-  mutable std::size_t shapedBytes = 0;
+  mutable std::size_t shaped_bytes = 0;
 };
 
 TEST(TextLayoutTest, AWordWiderThanManyLinesIsNotMeasuredWholeForEachLine) {
@@ -288,20 +288,20 @@ TEST(TextLayoutTest, AWordWiderThanManyLinesIsNotMeasuredWholeForEachLine) {
   EXPECT_EQ(layout.count_lines(), 715);
   EXPECT_EQ(layout.line_at(0).end, 28u);
   EXPECT_EQ(layout.line_at(714).start, 714u * 28u);
-  EXPECT_LT(text.shapedBytes, 20u * word.size());
+  EXPECT_LT(text.shaped_bytes, 20u * word.size());
 }
 
 // FixedTextSystem that counts the bytes of the paragraphs it orders.
 class OrderCountingTextSystem : public FixedTextSystem {
  public:
   std::vector<text::DirectionRun> visual_runs(
-      std::string_view paragraph, std::size_t lineStart,
-      std::size_t lineEnd) const override {
-    orderedBytes += paragraph.size();
-    return FixedTextSystem::visual_runs(paragraph, lineStart, lineEnd);
+      std::string_view paragraph, std::size_t line_start,
+      std::size_t line_end) const override {
+    ordered_bytes += paragraph.size();
+    return FixedTextSystem::visual_runs(paragraph, line_start, line_end);
   }
 
-  mutable std::size_t orderedBytes = 0;
+  mutable std::size_t ordered_bytes = 0;
 };
 
 TEST(TextLayoutTest, ALongLeftToRightParagraphIsOrderedOnce) {
@@ -332,7 +332,7 @@ TEST(TextLayoutTest, ALongLeftToRightParagraphIsOrderedOnce) {
   // Then
   EXPECT_EQ(layout.count_lines(), 200);
   EXPECT_EQ(layout.line_at(0).end, 25u);
-  EXPECT_LT(text.orderedBytes, 2u * paragraph.size());
+  EXPECT_LT(text.ordered_bytes, 2u * paragraph.size());
 }
 
 TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime) {

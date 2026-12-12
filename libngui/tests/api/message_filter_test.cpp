@@ -23,8 +23,8 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kMarker = 99;
-constexpr std::uint32_t kTick = 7;
+constexpr std::uint32_t msg_marker = 99;
+constexpr std::uint32_t msg_tick = 7;
 
 TEST(MessageFilterTest, FiltersSkipAndRedirect) {
   // What is tested: A looper with a common filter that skips command 1,
@@ -46,11 +46,11 @@ TEST(MessageFilterTest, FiltersSkipAndRedirect) {
   RecordingHandler b("b", record);
   looper->add_handler(&a);
   looper->add_handler(&b);
-  std::vector<std::uint32_t> seenByCommon;
+  std::vector<std::uint32_t> seen_by_common;
   MessageFilter* common =
       looper->add_common_filter(std::make_unique<MessageFilter>(
           std::nullopt, [&](Message* message, Handler**, MessageFilter*) {
-            seenByCommon.push_back(message->what);
+            seen_by_common.push_back(message->what);
             return message->what == 1 ? FilterResult::skip
                                       : FilterResult::dispatch;
           }));
@@ -59,32 +59,36 @@ TEST(MessageFilterTest, FiltersSkipAndRedirect) {
         *target = &b;
         return FilterResult::dispatch;
       }));
-  MessageFilter* skipOnB = b.add_filter(std::make_unique<MessageFilter>(
+  MessageFilter* skip_on_b = b.add_filter(std::make_unique<MessageFilter>(
       3u,
       [](Message*, Handler**, MessageFilter*) { return FilterResult::skip; }));
-  const Messenger toA(&a);
-  const Messenger toB(&b);
+  const Messenger to_a(&a);
+  const Messenger to_b(&b);
   EXPECT_EQ(common->looper(), looper);
-  EXPECT_EQ(skipOnB->looper(), looper);
-  EXPECT_EQ(b.filter_list(), (std::vector<MessageFilter*>{skipOnB}));
+  EXPECT_EQ(skip_on_b->looper(), looper);
+  EXPECT_EQ(b.filter_list(), (std::vector<MessageFilter*>{skip_on_b}));
 
   // When
   const Messenger messenger = *Looper::run(std::move(owned));
   for (const auto& [target, command] :
        std::vector<std::pair<Messenger, std::uint32_t>>{
-           {toA, 1}, {toA, 2}, {toB, 3}, {toA, 3}, {messenger, kMarker}}) {
+           {to_a, 1},
+           {to_a, 2},
+           {to_b, 3},
+           {to_a, 3},
+           {messenger, msg_marker}}) {
     ASSERT_TRUE(target.send_message(command).has_value());
   }
-  ASSERT_TRUE(record->WaitFor(3));
+  ASSERT_TRUE(record->wait_for(3));
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
 
   // Then
-  EXPECT_EQ(record->Received(),
+  EXPECT_EQ(record->all_received(),
             (std::vector<std::string>{"b:2", "a:3",
-                                      "looper:" + std::to_string(kMarker)}));
-  EXPECT_EQ(seenByCommon, (std::vector<std::uint32_t>{1, 2, 3, 3, kMarker,
-                                                      msg_quit_requested}));
+                                      "looper:" + std::to_string(msg_marker)}));
+  EXPECT_EQ(seen_by_common, (std::vector<std::uint32_t>{1, 2, 3, 3, msg_marker,
+                                                        msg_quit_requested}));
 }
 
 TEST(MessageFilterTest, FiltersMayChangeTheirListWhileTheyRun) {
@@ -102,27 +106,27 @@ TEST(MessageFilterTest, FiltersMayChangeTheirListWhileTheyRun) {
   // list under a running iteration was undefined behavior.
   //
   // Given
-  constexpr int kAdded = 100;
+  constexpr int added = 100;
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* looper = owned.get();
-  int oneShotCalls = 0;
-  int secondCalls = 0;
-  std::vector<int> addedCalls(kAdded, 0);
+  int one_shot_calls = 0;
+  int second_calls = 0;
+  std::vector<int> added_calls(added, 0);
   std::unique_ptr<MessageFilter> removed;
   const auto counter = [](int& calls) {
     return [&calls](Message* message, Handler**, MessageFilter*) {
-      if (message->what == kTick) {
+      if (message->what == msg_tick) {
         calls++;
       }
       return FilterResult::dispatch;
     };
   };
   looper->add_common_filter(std::make_unique<MessageFilter>(
-      kTick, [&](Message*, Handler**, MessageFilter* filter) {
-        oneShotCalls++;
+      msg_tick, [&](Message*, Handler**, MessageFilter* filter) {
+        one_shot_calls++;
         Looper* own = filter->looper();
-        for (int& calls : addedCalls) {
+        for (int& calls : added_calls) {
           own->add_common_filter(
               std::make_unique<MessageFilter>(std::nullopt, counter(calls)));
         }
@@ -131,26 +135,27 @@ TEST(MessageFilterTest, FiltersMayChangeTheirListWhileTheyRun) {
         return FilterResult::dispatch;
       }));
   looper->add_common_filter(
-      std::make_unique<MessageFilter>(std::nullopt, counter(secondCalls)));
+      std::make_unique<MessageFilter>(std::nullopt, counter(second_calls)));
 
   // When
   const Messenger messenger = *Looper::run(std::move(owned));
-  ASSERT_TRUE(messenger.send_message(kTick).has_value());
-  ASSERT_TRUE(messenger.send_message(kTick).has_value());
-  ASSERT_TRUE(messenger.send_message(kMarker).has_value());
-  ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(kMarker), 1));
+  ASSERT_TRUE(messenger.send_message(msg_tick).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_tick).has_value());
+  ASSERT_TRUE(messenger.send_message(msg_marker).has_value());
+  ASSERT_TRUE(
+      record->wait_for_entry("looper:" + std::to_string(msg_marker), 1));
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
 
   // Then
-  EXPECT_EQ(record->Received(),
-            (std::vector<std::string>{"looper:" + std::to_string(kTick),
-                                      "looper:" + std::to_string(kTick),
-                                      "looper:" + std::to_string(kMarker)}));
-  EXPECT_EQ(oneShotCalls, 1);
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{"looper:" + std::to_string(msg_tick),
+                                      "looper:" + std::to_string(msg_tick),
+                                      "looper:" + std::to_string(msg_marker)}));
+  EXPECT_EQ(one_shot_calls, 1);
   EXPECT_NE(removed, nullptr);
-  EXPECT_EQ(secondCalls, 1);
-  EXPECT_EQ(addedCalls, std::vector<int>(kAdded, 2));
+  EXPECT_EQ(second_calls, 1);
+  EXPECT_EQ(added_calls, std::vector<int>(added, 2));
 }
 
 TEST(MessageFilterTest, FiltersAreOwnedAndMatched) {

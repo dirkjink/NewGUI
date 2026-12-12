@@ -25,17 +25,17 @@ class CountingBackend : public DumpBackend {
  public:
   ImageHandle create_image(const extension::PixelData& pixels) override {
     created++;
-    lastWidth = pixels.width;
+    last_width = pixels.width;
     return 100 + created;
   }
   void release_image(ImageHandle image) override { released.push_back(image); }
 
   int created = 0;
-  std::int32_t lastWidth = 0;
+  std::int32_t last_width = 0;
   std::vector<ImageHandle> released;
 };
 
-std::vector<std::uint8_t> Pixels(std::size_t count) {
+std::vector<std::uint8_t> pixels(std::size_t count) {
   return std::vector<std::uint8_t>(count, 0x7f);
 }
 
@@ -50,7 +50,7 @@ TEST(ImageRegistryTest, PixelDataIsChecked) {
   // read.
   //
   // Given
-  const std::vector<std::uint8_t> bytes = Pixels(64);
+  const std::vector<std::uint8_t> bytes = pixels(64);
   ImageRegistry registry;
 
   // When / Then
@@ -79,7 +79,7 @@ TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {
   //
   // Given
   ImageRegistry registry;
-  const std::vector<std::uint8_t> bytes = Pixels(16);
+  const std::vector<std::uint8_t> bytes = pixels(16);
 
   // When
   const ImageHandle a = *registry.add({2, 2, 8, bytes});
@@ -113,7 +113,7 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
   //
   // Given
   ImageRegistry registry;
-  const std::vector<std::uint8_t> bytes = Pixels(36);
+  const std::vector<std::uint8_t> bytes = pixels(36);
   CountingBackend first;
   CountingBackend second;
   const ImageHandle image = *registry.add({3, 3, 12, bytes});
@@ -127,7 +127,7 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
   // Then
   EXPECT_EQ(a, again);
   EXPECT_EQ(first.created, 1);
-  EXPECT_EQ(first.lastWidth, 3);
+  EXPECT_EQ(first.last_width, 3);
   EXPECT_EQ(second.created, 1);
   EXPECT_EQ(first.released, (std::vector<ImageHandle>{a}));
   EXPECT_EQ(second.released, (std::vector<ImageHandle>{b}));
@@ -150,7 +150,7 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
   //
   // Given
   ImageRegistry& registry = ImageRegistry::get_default();
-  const std::vector<std::uint8_t> bytes = Pixels(16);
+  const std::vector<std::uint8_t> bytes = pixels(16);
   const ImageHandle image = *registry.add({2, 2, 8, bytes});
   Canvas canvas({0, 0, 10, 10});
   canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 4, 4});

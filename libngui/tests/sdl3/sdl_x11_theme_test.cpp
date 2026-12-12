@@ -32,7 +32,7 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // Waits until the application's colors are \a palette; false after 5 s.
-bool WaitForColors(const look::Palette& palette) {
+bool wait_for_colors(const look::Palette& palette) {
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (look::Palette::current() != palette &&
          std::chrono::steady_clock::now() < deadline) {
@@ -61,7 +61,7 @@ TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
     GTEST_SKIP() << "no session bus or no X server";
   }
   FakePortal portal(1);
-  if (!portal.IsOwner()) {
+  if (!portal.is_owner()) {
     GTEST_SKIP() << "a portal of the desktop runs";
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
@@ -69,22 +69,22 @@ TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
 
   // When
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  const bool dark = WaitForColors(look::Palette::dark());
-  const platform::extension::SystemColorScheme reportedDark =
-      app.Platform()->color_scheme();
-  portal.SwitchScheme(2);
-  const bool light = WaitForColors(look::Palette::get_default());
-  const platform::extension::SystemColorScheme reportedLight =
-      app.Platform()->color_scheme();
+  const bool dark = wait_for_colors(look::Palette::dark());
+  const platform::extension::SystemColorScheme reported_dark =
+      app.platform()->color_scheme();
+  portal.switch_scheme(2);
+  const bool light = wait_for_colors(look::Palette::get_default());
+  const platform::extension::SystemColorScheme reported_light =
+      app.platform()->color_scheme();
 
   // Then
   EXPECT_TRUE(dark);
-  EXPECT_EQ(reportedDark, platform::extension::SystemColorScheme::dark);
+  EXPECT_EQ(reported_dark, platform::extension::SystemColorScheme::dark);
   EXPECT_TRUE(light);
-  EXPECT_EQ(reportedLight, platform::extension::SystemColorScheme::light);
+  EXPECT_EQ(reported_light, platform::extension::SystemColorScheme::light);
 }
 
 TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {
@@ -105,7 +105,7 @@ TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {
     GTEST_SKIP() << "no session bus or no X server";
   }
   FakePortal portal(1, FakePortal::Rgb{53 / 255.0, 132 / 255.0, 228 / 255.0});
-  if (!portal.IsOwner()) {
+  if (!portal.is_owner()) {
     GTEST_SKIP() << "a portal of the desktop runs";
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
@@ -115,20 +115,21 @@ TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {
 
   // When
   RunningApp app;
-  if (app.Platform() == nullptr) {
+  if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  const bool withBlue = WaitForColors(look::Palette::dark().with_accent(blue));
-  portal.SetAccent(FakePortal::Rgb{46 / 255.0, 194 / 255.0, 126 / 255.0});
-  const bool withGreen =
-      WaitForColors(look::Palette::dark().with_accent(green));
-  portal.SetAccent(std::nullopt);
-  const bool withNone = WaitForColors(look::Palette::dark());
+  const bool with_blue =
+      wait_for_colors(look::Palette::dark().with_accent(blue));
+  portal.set_accent(FakePortal::Rgb{46 / 255.0, 194 / 255.0, 126 / 255.0});
+  const bool with_green =
+      wait_for_colors(look::Palette::dark().with_accent(green));
+  portal.set_accent(std::nullopt);
+  const bool with_none = wait_for_colors(look::Palette::dark());
 
   // Then
-  EXPECT_TRUE(withBlue);
-  EXPECT_TRUE(withGreen);
-  EXPECT_TRUE(withNone);
+  EXPECT_TRUE(with_blue);
+  EXPECT_TRUE(with_green);
+  EXPECT_TRUE(with_none);
 }
 
 }  // namespace

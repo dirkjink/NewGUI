@@ -24,7 +24,7 @@ namespace ngui_replay_app {
 
 namespace {
 
-void Usage(std::FILE* out) {
+void usage(std::FILE* out) {
   std::fputs(
       "usage: ngui-replay --dump <file>\n"
       "Prints the start and the events of a NewGUI recording "
@@ -36,18 +36,18 @@ void Usage(std::FILE* out) {
       out);
 }
 
-std::string Plural(std::size_t count, const char* one, const char* many) {
+std::string plural(std::size_t count, const char* one, const char* many) {
   return std::to_string(count) + " " + (count == 1 ? one : many);
 }
 
-int Main(int argc, char** argv) {
+int run(int argc, char** argv) {
   const std::string_view first = argc > 1 ? argv[1] : "";
   if (argc == 2 && (first == "-h" || first == "--help")) {
-    Usage(stdout);
+    usage(stdout);
     return 0;
   }
   if (argc != 3 || first != "--dump") {
-    Usage(stderr);
+    usage(stderr);
     return 2;
   }
   const auto recording = ngui::remote::Recording::load(argv[2]);
@@ -68,8 +68,8 @@ int Main(int argc, char** argv) {
               start.signature.c_str(), start.look.c_str(),
               languages.empty() ? "-" : languages.c_str());
   std::printf("%s at the start, %s:\n",
-              Plural(start.windows.size(), "window", "windows").c_str(),
-              Plural(recording->events.size(), "event", "events").c_str());
+              plural(start.windows.size(), "window", "windows").c_str(),
+              plural(recording->events.size(), "event", "events").c_str());
   for (std::size_t i = 0; i < start.windows.size(); i++) {
     std::printf("   window %s: \"%s\"\n", std::to_string(i).c_str(),
                 start.windows[i].title.c_str());
@@ -94,4 +94,4 @@ int Main(int argc, char** argv) {
 
 }  // namespace ngui_replay_app
 
-int main(int argc, char** argv) { return ngui_replay_app::Main(argc, argv); }
+int main(int argc, char** argv) { return ngui_replay_app::run(argc, argv); }

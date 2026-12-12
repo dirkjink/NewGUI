@@ -52,14 +52,14 @@ class RecordingService : public print::PrintService {
   }
 
   std::expected<void, Error> print(
-      std::string_view jobName, std::span<const print::PrintPage> pages,
+      std::string_view job_name, std::span<const print::PrintPage> pages,
       const print::PrintSettings& settings) override {
     if (settings.printer == "Lab") {
       return failure(ErrorCode::io_error, "the lab printer is jammed");
     }
-    name = std::string(jobName);
+    name = std::string(job_name);
     printed.assign(pages.begin(), pages.end());
-    lastSettings = settings;
+    last_settings = settings;
     return {};
   }
 
@@ -69,7 +69,7 @@ class RecordingService : public print::PrintService {
 
   std::string name;
   std::vector<print::PrintPage> printed;
-  print::PrintSettings lastSettings;
+  print::PrintSettings last_settings;
 };
 
 // Installs \a service as the default one while it lives.
@@ -82,7 +82,7 @@ class ScopedService {
   ~ScopedService() { print::PrintService::set_default(nullptr); }
 };
 
-gfx::DisplayListRef Square() {
+gfx::DisplayListRef make_square() {
   gfx::Canvas canvas({0, 0, 100, 50});
   canvas.fill_rect({0, 0, 100, 50}, {.color = {1, 0, 0, 1}});
   return canvas.finish();
@@ -112,7 +112,7 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
   settings.copies = 0;
   settings.scale = 0;
   job.set_settings(settings);
-  const gfx::DisplayListRef square = Square();
+  const gfx::DisplayListRef square = make_square();
 
   // When
   ASSERT_TRUE(job.begin_job().has_value());
@@ -142,7 +142,7 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
   EXPECT_EQ(spooled, 3);
   EXPECT_EQ(dpi, 1200);
   EXPECT_EQ(service.name, "Report");
-  EXPECT_EQ(service.lastSettings.copies, 1);
+  EXPECT_EQ(service.last_settings.copies, 1);
   ASSERT_EQ(service.printed.size(), 3u);
   const print::PrintPage& first = service.printed[0];
   EXPECT_EQ(first.size, (gfx::Size{612, 792}));
@@ -167,23 +167,23 @@ class PrintSpy : public View {
   PrintSpy(gfx::Rect frame, std::string_view name,
            std::shared_ptr<std::vector<std::string>> log)
       : View(frame, name, follow_left_top, ViewFlag::will_draw),
-        fLog(std::move(log)) {}
+        log_(std::move(log)) {}
 
   void draw(look::DrawContext&) override {
-    const std::scoped_lock lock(sLogLock);
-    fLog->push_back((is_printing() ? "P" : "S") + std::string(name()));
+    const std::scoped_lock lock(log_lock);
+    log_->push_back((is_printing() ? "P" : "S") + std::string(name()));
   }
 
-  static std::mutex sLogLock;
+  static std::mutex log_lock;
 
  private:
-  std::shared_ptr<std::vector<std::string>> fLog;
+  std::shared_ptr<std::vector<std::string>> log_;
 };
 
-std::mutex PrintSpy::sLogLock;
+std::mutex PrintSpy::log_lock;
 
 // A window of 120 × 80 with a view, on the pixel backend.
-Messenger OpenWindow() {
+Messenger open_window() {
   auto window = std::make_unique<Window>(gfx::Rect{50, 50, 170, 130}, "Print",
                                          WindowLook::titled);
   (void)window->use_backend(std::make_unique<PixelBackend>());
@@ -233,12 +233,12 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   (void)driver.window("Spy").find("outer").run([&](View& view) {
     before = view.is_printing();
     {
-      const std::scoped_lock lock(PrintSpy::sLogLock);
+      const std::scoped_lock lock(PrintSpy::log_lock);
       log->clear();
     }
     (void)job.draw_view(&view, view.bounds(), {0, 0});
     {
-      const std::scoped_lock lock(PrintSpy::sLogLock);
+      const std::scoped_lock lock(PrintSpy::log_lock);
       printed = *log;
       log->clear();
     }
@@ -247,7 +247,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::vector<std::string> redrawn;
   {
-    const std::scoped_lock lock(PrintSpy::sLogLock);
+    const std::scoped_lock lock(PrintSpy::log_lock);
     redrawn = *log;
   }
   (void)job.commit_job();
@@ -278,7 +278,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-print-test");
   Driver driver(app);
-  const Messenger window = OpenWindow();
+  const Messenger window = open_window();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   RecordingService service;
   const ScopedService installed(&service);
@@ -334,13 +334,13 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
   //
   // Given
   print::PrintJob job("Errors");
-  const gfx::DisplayListRef square = Square();
+  const gfx::DisplayListRef square = make_square();
   View loose({0, 0, 10, 10}, "loose", follow_left_top, ViewFlag::will_draw);
 
   // When / Then
-  const auto withoutService = job.begin_job();
-  ASSERT_FALSE(withoutService.has_value());
-  EXPECT_EQ(withoutService.error().code, ErrorCode::not_supported);
+  const auto without_service = job.begin_job();
+  ASSERT_FALSE(without_service.has_value());
+  EXPECT_EQ(without_service.error().code, ErrorCode::not_supported);
 
   RecordingService service;
   const ScopedService installed(&service);
@@ -357,10 +357,10 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
   ASSERT_FALSE(early.has_value());
   EXPECT_EQ(early.error().code, ErrorCode::invalid_argument);
   ASSERT_TRUE(job.begin_job().has_value());
-  const auto noWindow = job.draw_view(&loose, {0, 0, 10, 10}, {0, 0});
-  const auto noArea = job.draw_list(square, {0, 0, 0, 50}, {0, 0});
-  const auto noPages = job.commit_job();
-  for (const auto* wrong : {&early, &noWindow, &noArea, &noPages}) {
+  const auto no_window = job.draw_view(&loose, {0, 0, 10, 10}, {0, 0});
+  const auto no_area = job.draw_list(square, {0, 0, 0, 50}, {0, 0});
+  const auto no_pages = job.commit_job();
+  for (const auto* wrong : {&early, &no_window, &no_area, &no_pages}) {
     ASSERT_FALSE(wrong->has_value());
     EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
   }
@@ -398,7 +398,7 @@ void choose(const ViewRef& field, std::int32_t index) {
   });
 }
 
-void SetText(const ViewRef& control, const char* text) {
+void set_text(const ViewRef& control, const char* text) {
   (void)control.run([text](View& view) {
     static_cast<widgets::TextField&>(view).set_text(text);
   });
@@ -439,11 +439,11 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   const std::optional<std::int32_t> portrait = panel.find("portrait").value();
   choose(panel.find("paper"), 2);
   ASSERT_TRUE(driver.click(panel.find("landscape")).has_value());
-  SetText(panel.find("scale"), "150");
+  set_text(panel.find("scale"), "150");
   ASSERT_TRUE(driver.click(panel.find("ok")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const print::PrintSettings afterOk = job.settings();
-  const int acceptedAfterOk = accepted;
+  const print::PrintSettings after_ok = job.settings();
+  const int accepted_after_ok = accepted;
 
   (void)job.config_page(count);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -451,7 +451,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   choose(panel.find("paper"), 1);
   ASSERT_TRUE(driver.click(panel.find("cancel")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const print::Paper afterCancel = job.settings().paper;
+  const print::Paper after_cancel = job.settings().paper;
 
   const auto closing = job.config_page(count);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -466,11 +466,11 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
   EXPECT_TRUE(complete);
   EXPECT_EQ(portrait, widgets::control_on);
-  EXPECT_EQ(afterOk.paper, print::Paper::letter());
-  EXPECT_EQ(afterOk.orientation, print::PrintOrientation::landscape);
-  EXPECT_FLOAT_EQ(afterOk.scale, 150);
-  EXPECT_EQ(acceptedAfterOk, 1);
-  EXPECT_EQ(afterCancel, print::Paper::letter());
+  EXPECT_EQ(after_ok.paper, print::Paper::letter());
+  EXPECT_EQ(after_ok.orientation, print::PrintOrientation::landscape);
+  EXPECT_FLOAT_EQ(after_ok.scale, 150);
+  EXPECT_EQ(accepted_after_ok, 1);
+  EXPECT_EQ(after_cancel, print::Paper::letter());
   EXPECT_EQ(accepted, 1);
   EXPECT_EQ(declined, 2);
   EXPECT_TRUE(gone);
@@ -499,7 +499,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   Application app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
   print::PrintJob job("Panel");
-  const auto withoutService = job.config_job();
+  const auto without_service = job.config_job();
   RecordingService service;
   const ScopedService installed(&service);
   std::atomic<int> accepted = 0;
@@ -508,41 +508,41 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   const auto shown = job.config_job([&](bool ok) { accepted += ok ? 1 : 0; });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef panel = driver.window("Print");
-  std::string firstPrinter;
+  std::string first_printer;
   (void)panel.find("printer").run([&](View& view) {
     if (const widgets::MenuItem* marked =
             static_cast<widgets::MenuField&>(view).menu()->find_marked()) {
-      firstPrinter = marked->label();
+      first_printer = marked->label();
     }
   });
-  const bool fileAtFirst = panel.find("file").is_enabled();
-  const bool rangeAtFirst =
+  const bool file_at_first = panel.find("file").is_enabled();
+  const bool range_at_first =
       panel.find("from").is_enabled() || panel.find("to").is_enabled();
   choose(panel.find("printer"), 2);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const bool fileForPdf = panel.find("file").is_enabled();
-  SetText(panel.find("file"), "/tmp/out.pdf");
-  SetText(panel.find("copies"), "3");
+  const bool file_for_pdf = panel.find("file").is_enabled();
+  set_text(panel.find("file"), "/tmp/out.pdf");
+  set_text(panel.find("copies"), "3");
   ASSERT_TRUE(driver.click(panel.find("range")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const bool rangeEnabled =
+  const bool range_enabled =
       panel.find("from").is_enabled() && panel.find("to").is_enabled();
-  SetText(panel.find("from"), "2");
-  SetText(panel.find("to"), "4");
+  set_text(panel.find("from"), "2");
+  set_text(panel.find("to"), "4");
   ASSERT_TRUE(driver.click(panel.find("print")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings settings = job.settings();
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_FALSE(withoutService.has_value());
-  EXPECT_EQ(withoutService.error().code, ErrorCode::not_supported);
+  ASSERT_FALSE(without_service.has_value());
+  EXPECT_EQ(without_service.error().code, ErrorCode::not_supported);
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
-  EXPECT_EQ(firstPrinter, "Office");
-  EXPECT_FALSE(fileAtFirst);
-  EXPECT_FALSE(rangeAtFirst);
-  EXPECT_TRUE(fileForPdf);
-  EXPECT_TRUE(rangeEnabled);
+  EXPECT_EQ(first_printer, "Office");
+  EXPECT_FALSE(file_at_first);
+  EXPECT_FALSE(range_at_first);
+  EXPECT_TRUE(file_for_pdf);
+  EXPECT_TRUE(range_enabled);
   EXPECT_EQ(settings.printer, "PDF");
   EXPECT_EQ(settings.file, "/tmp/out.pdf");
   EXPECT_EQ(settings.copies, 3);
@@ -582,10 +582,10 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   WindowRef panel = driver.window("Print");
   choose(panel.find("printer"), 2);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  SetText(panel.find("file"), "/tmp/typed.pdf");
+  set_text(panel.find("file"), "/tmp/typed.pdf");
   choose(panel.find("printer"), 0);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const bool fileEnabled = panel.find("file").is_enabled();
+  const bool file_enabled = panel.find("file").is_enabled();
   ASSERT_TRUE(driver.click(panel.find("print")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings settings = job.settings();
@@ -593,7 +593,7 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
-  EXPECT_FALSE(fileEnabled);
+  EXPECT_FALSE(file_enabled);
   EXPECT_EQ(accepted, 1);
   EXPECT_EQ(settings.printer, "Office");
   EXPECT_EQ(settings.file, "");

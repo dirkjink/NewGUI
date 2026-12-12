@@ -26,7 +26,7 @@ namespace {
 
 using namespace ngui::gfx;
 
-const Paint kRed{.color = {1, 0, 0, 1}};
+const Paint red_color{.color = {1, 0, 0, 1}};
 
 TEST(ClipRRectTest, TheCanvasRecordsTheShapeWithTheRegion) {
   // What is tested: A canvas of 100 x 100, translated by (5, 5), clipped to
@@ -48,12 +48,12 @@ TEST(ClipRRectTest, TheCanvasRecordsTheShapeWithTheRegion) {
   canvas.save();
   canvas.translate(5, 5);
   canvas.clip_rrect({{0, 0, 40, 30}, Radii::uniform(8)});
-  canvas.fill_rect({0, 0, 100, 100}, kRed);
+  canvas.fill_rect({0, 0, 100, 100}, red_color);
   canvas.restore();
-  canvas.fill_rect({0, 0, 10, 10}, kRed);
+  canvas.fill_rect({0, 0, 10, 10}, red_color);
   canvas.save();
   canvas.clip_rrect({{20, 20, 20, 40}, Radii::uniform(4)});
-  canvas.fill_rect({0, 0, 100, 100}, kRed);
+  canvas.fill_rect({0, 0, 100, 100}, red_color);
   canvas.restore();
   const DisplayListRef list = canvas.finish();
 
@@ -74,15 +74,15 @@ TEST(ClipRRectTest, TheCanvasRecordsTheShapeWithTheRegion) {
 
 // A list of 100 x 100 with a red fill under the rounded clip (10, 10, 60,
 // 50) of radius 12.
-DisplayListRef RoundedList() {
+DisplayListRef rounded_list() {
   Canvas canvas({0, 0, 100, 100});
   canvas.clip_rrect({{10, 10, 60, 50}, Radii::uniform(12)});
-  canvas.fill_rect({0, 0, 100, 100}, kRed);
+  canvas.fill_rect({0, 0, 100, 100}, red_color);
   return canvas.finish();
 }
 
 TEST(ClipRRectTest, TheShapeIsSerializedDumpedAndExported) {
-  // What is tested: The list of RoundedList(): serialized and read back;
+  // What is tested: The list of rounded_list(): serialized and read back;
   //   its serialized form with the shape's radius made larger than half
   //   the rectangle (not normalized); its text dump; its SVG export.
   // Success criteria: The list reads back with the same shape and writes
@@ -94,7 +94,7 @@ TEST(ClipRRectTest, TheShapeIsSerializedDumpedAndExported) {
   //   survive each.
   //
   // Given
-  const DisplayListRef list = RoundedList();
+  const DisplayListRef list = rounded_list();
   std::vector<std::byte> bytes = list->serialize();
   std::vector<std::byte> damaged = bytes;
   // header 48, the clip's count 4 and rectangle 16, its shape count 4,

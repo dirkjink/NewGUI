@@ -13,7 +13,7 @@
 
 namespace {
 
-std::expected<int, ngui::Error> ParsePositive(int value) {
+std::expected<int, ngui::Error> parse_positive(int value) {
   if (value <= 0) {
     return ngui::failure(ngui::ErrorCode::invalid_argument, "not positive");
   }
@@ -29,8 +29,8 @@ TEST(ErrorTest, FailureBuildsTheUnexpectedValue) {
   // section N2.2); it replaces status_t and must stay this short to use.
   //
   // When
-  const auto good = ParsePositive(3);
-  const auto bad = ParsePositive(-3);
+  const auto good = parse_positive(3);
+  const auto bad = parse_positive(-3);
 
   // Then
   ASSERT_TRUE(good.has_value());

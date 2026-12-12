@@ -26,11 +26,11 @@ namespace {
 using namespace ngui;
 using namespace ngui::text;
 
-constexpr float kTolerance = 1e-3f;
+constexpr float tolerance = 1e-3f;
 
 // The test collection: face 0 (Noto Sans CJK JP) has 一 日 本 語, face 1
 // (Noto Sans CJK KR) 한 글; tests/data/fonts/README.md.
-const std::string kCollection =
+const std::string collection =
     std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
 
 // A font source over the test collection that records what it is asked:
@@ -40,41 +40,41 @@ const std::string kCollection =
 class TestSource : public FontSource {
  public:
   struct Request {
-    char32_t codePoint;
+    char32_t code_point;
     std::string family;
     std::string style;
   };
 
   explicit TestSource(std::shared_ptr<std::vector<Request>> requests)
-      : fRequests(std::move(requests)) {}
+      : requests_(std::move(requests)) {}
 
   std::optional<FontLocation> fallback(
-      char32_t codePoint, const text::FontFamilyStyle& like) const override {
+      char32_t code_point, const text::FontFamilyStyle& like) const override {
     {
-      std::scoped_lock lock(fLock);
-      fRequests->push_back({codePoint, like.family, like.style});
+      std::scoped_lock lock(lock_);
+      requests_->push_back({code_point, like.family, like.style});
     }
-    if (codePoint >= 0x4e00 && codePoint <= 0x9fff) {
-      return FontLocation{kCollection, 0};
+    if (code_point >= 0x4e00 && code_point <= 0x9fff) {
+      return FontLocation{collection, 0};
     }
-    if (codePoint >= 0xac00 && codePoint <= 0xd7af) {
-      return FontLocation{kCollection, 1};
+    if (code_point >= 0xac00 && code_point <= 0xd7af) {
+      return FontLocation{collection, 1};
     }
-    if (codePoint == 0x0e01) {
+    if (code_point == 0x0e01) {
       return FontLocation{std::string(NGUI_TEST_FONTS_DIR) + "/missing.ttf", 0};
     }
-    if (codePoint == 0x0e02) {
-      return FontLocation{kCollection, 7};
+    if (code_point == 0x0e02) {
+      return FontLocation{collection, 7};
     }
-    if (codePoint == 0x1f600) {
-      return FontLocation{kCollection, 0};
+    if (code_point == 0x1f600) {
+      return FontLocation{collection, 0};
     }
     return std::nullopt;
   }
 
  private:
-  mutable std::mutex fLock;
-  std::shared_ptr<std::vector<Request>> fRequests;
+  mutable std::mutex lock_;
+  std::shared_ptr<std::vector<Request>> requests_;
 };
 
 TEST(FontFallbackTest, CharactersComeFromTheOtherBundledFonts) {
@@ -111,9 +111,9 @@ TEST(FontFallbackTest, CharactersComeFromTheOtherBundledFonts) {
   EXPECT_EQ(shaped.font_of(1), 3u);
   EXPECT_NE(shaped.glyphs[1], 0u);
   EXPECT_EQ(shaped.clusters, (std::vector<std::uint32_t>{0, 1, 4}));
-  EXPECT_NEAR(shaped.positions[2].x - shaped.positions[1].x, 7.2f, kTolerance);
+  EXPECT_NEAR(shaped.positions[2].x - shaped.positions[1].x, 7.2f, tolerance);
   EXPECT_NEAR(text->string_width("a→b", text::FontRole::plain), shaped.advance,
-              kTolerance);
+              tolerance);
   ASSERT_EQ(runs.size(), 3u);
   EXPECT_EQ(runs[1].font, 3u);
   ASSERT_EQ(runs[1].glyphs.size(), 1u);
@@ -160,7 +160,7 @@ TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
       text->shape("a日本한X\U0001f600", text::FontRole::plain);
   const std::size_t asked = requests->size();
   (void)text->shape("a日本한X\U0001f600", text::FontRole::plain);
-  const std::size_t askedAgain = requests->size();
+  const std::size_t asked_again = requests->size();
   const text::ShapedText bold = text->shape("日", text::FontRole::bold);
   const std::string truncated = text->truncate(
       "一一一", 25, text::TruncationMode::end, text::FontRole::plain);
@@ -178,7 +178,7 @@ TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
   EXPECT_NE(shaped.glyphs[3], 0u);
   EXPECT_EQ(shaped.glyphs.back(), 0u);
   EXPECT_EQ(asked, 4u);
-  EXPECT_EQ(askedAgain, asked);
+  EXPECT_EQ(asked_again, asked);
   ASSERT_GE(requests->size(), 5u);
   EXPECT_EQ((*requests)[0].family, "Noto Sans");
   EXPECT_EQ((*requests)[0].style, "Regular");

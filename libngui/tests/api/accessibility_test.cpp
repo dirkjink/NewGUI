@@ -53,7 +53,7 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kSaved = four_char_code("SAVD");
+constexpr std::uint32_t msg_saved = four_char_code("SAVD");
 
 // A settings window with one of each kind of view: a box of options, a
 // slider, text fields, a status bar, a menu field, a list, a static text
@@ -67,7 +67,7 @@ class SettingsWindow : public Window {
     box->set_label("Options");
     auto save = std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 20, 200, 40}, "save", "Save automatically",
-        std::make_unique<Message>(kSaved));
+        std::make_unique<Message>(msg_saved));
     save->set_value(widgets::control_on);
     box->add_child(std::move(save));
     // a plain view (as layout containers are) is left out, its children
@@ -122,11 +122,11 @@ class SettingsWindow : public Window {
     add_child(std::move(hidden));
     auto ok = std::make_unique<widgets::Button>(
         gfx::Rect{300, 365, 390, 390}, "ok", "OK",
-        std::make_unique<Message>(kSaved));
+        std::make_unique<Message>(msg_saved));
     ok->set_tool_tip("Closes the window");
-    widgets::Button* okButton =
+    widgets::Button* ok_button =
         static_cast<widgets::Button*>(add_child(std::move(ok)));
-    set_default_button(okButton);
+    set_default_button(ok_button);
     auto off = std::make_unique<widgets::Button>(gfx::Rect{200, 365, 290, 390},
                                                  "off", "", nullptr);
     off->set_enabled(false);
@@ -134,15 +134,15 @@ class SettingsWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kSaved) {
-      fSaved++;
+    if (message->what == msg_saved) {
+      saved_++;
       return;
     }
     Window::message_received(message);
   }
 
  private:
-  int fSaved = 0;
+  int saved_ = 0;
 };
 
 // The application with a window of \a TestWindow (titled \a title),
@@ -152,34 +152,34 @@ class WindowApp {
  public:
   explicit WindowApp(std::string title)
       : app_("application/x-vnd.ngui-accessibility-test"),
-        fDriver(app_),
+        driver_(app_),
         title_(std::move(title)) {
-    text::TextSystem::set_default(&fText);
+    text::TextSystem::set_default(&text_);
     auto window = std::make_unique<TestWindow>();
     window->show();
-    fWindow = *Looper::run(std::move(window));
-    (void)fDriver.wait_for_idle();
+    window_ = *Looper::run(std::move(window));
+    (void)driver_.wait_for_idle();
   }
 
   ~WindowApp() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
-  Driver& Drive() { return fDriver; }
+  Driver& drive() { return driver_; }
 
-  WindowRef window() { return fDriver.window(title_); }
+  WindowRef window() { return driver_.window(title_); }
 
-  Messenger messenger() const { return fWindow; }
+  Messenger messenger() const { return window_; }
 
  private:
-  TestEnvironment fEnvironment;
-  FixedTextSystem fText;
+  TestEnvironment environment_;
+  FixedTextSystem text_;
   Application app_;
-  Driver fDriver;
+  Driver driver_;
   std::string title_;
-  Messenger fWindow;
+  Messenger window_;
 };
 
 // The settings window's application.
@@ -188,8 +188,8 @@ class SettingsApp : public WindowApp<SettingsWindow> {
   SettingsApp() : WindowApp("Settings") {}
 };
 
-std::uint64_t IdOf(const accessibility::AccessibleTree& tree,
-                   std::string_view name) {
+std::uint64_t id_of(const accessibility::AccessibleTree& tree,
+                    std::string_view name) {
   const accessibility::AccessibleNode* node = tree.find_by_name(name);
   return node != nullptr ? node->id : 0;
 }
@@ -279,14 +279,14 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
   //
   // Given
   SettingsApp app;
-  Driver& driver = app.Drive();
+  Driver& driver = app.drive();
   WindowRef window = app.window();
   const accessibility::AccessibleTree tree = window.accessible_tree();
-  const std::uint64_t save = IdOf(tree, "Save automatically");
-  const std::uint64_t volume = IdOf(tree, "Volume");
-  const std::uint64_t name = IdOf(tree, "Name:");
-  const std::uint64_t password = IdOf(tree, "Password:");
-  const std::uint64_t ok = IdOf(tree, "OK");
+  const std::uint64_t save = id_of(tree, "Save automatically");
+  const std::uint64_t volume = id_of(tree, "Volume");
+  const std::uint64_t name = id_of(tree, "Name:");
+  const std::uint64_t password = id_of(tree, "Password:");
+  const std::uint64_t ok = id_of(tree, "OK");
   Message eighty;
   (void)eighty.add_double("number", 80);
   Message grace;
@@ -305,7 +305,7 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
       window, save, accessibility::AccessibleAction::click);
   const auto stepped = driver.perform_accessible_action(
       window, volume, accessibility::AccessibleAction::increment);
-  const std::optional<std::int32_t> afterStep = window.find("volume").value();
+  const std::optional<std::int32_t> after_step = window.find("volume").value();
   const auto set = driver.perform_accessible_action(
       window, volume, accessibility::AccessibleAction::set_value, eighty);
   (void)driver.click_at(window, {395, 395});
@@ -319,37 +319,37 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
       window, off, accessibility::AccessibleAction::click);
   const auto unsupported = driver.perform_accessible_action(
       window, ok, accessibility::AccessibleAction::increment);
-  const auto noNumber = driver.perform_accessible_action(
+  const auto no_number = driver.perform_accessible_action(
       window, volume, accessibility::AccessibleAction::set_value);
   const auto missing = driver.perform_accessible_action(
       window, 999999, accessibility::AccessibleAction::click);
   const accessibility::AccessibleTree after = window.accessible_tree();
   const auto sizes = driver.perform_accessible_action(
-      window, IdOf(tree, "Size:"), accessibility::AccessibleAction::click);
+      window, id_of(tree, "Size:"), accessibility::AccessibleAction::click);
   const std::string menu = window.accessible_tree().text();
 
   // Then
   EXPECT_TRUE(clicked.has_value()) << clicked.error().message;
   EXPECT_EQ(window.find("save").value(), 0);
   EXPECT_TRUE(stepped.has_value());
-  EXPECT_EQ(afterStep, 35);
+  EXPECT_EQ(after_step, 35);
   EXPECT_TRUE(set.has_value());
   EXPECT_EQ(window.find("volume").value(), 80);
   EXPECT_TRUE(named.has_value());
   EXPECT_EQ(window.find("name").text(), "Grace");
   EXPECT_TRUE(focused.has_value());
   EXPECT_EQ(after.focus, name);
-  const accessibility::AccessibleNode* nameNode = after.find(name);
-  ASSERT_NE(nameNode, nullptr);
+  const accessibility::AccessibleNode* name_node = after.find(name);
+  ASSERT_NE(name_node, nullptr);
   EXPECT_TRUE(
-      nameNode->info.states.has(accessibility::AccessibleState::focused));
-  EXPECT_EQ(nameNode->info.value, "Grace");
+      name_node->info.states.has(accessibility::AccessibleState::focused));
+  EXPECT_EQ(name_node->info.value, "Grace");
   EXPECT_TRUE(secret.has_value());
   EXPECT_EQ(window.find("password").text(), "hunter2");
   EXPECT_EQ(after.text().find("hunter2"), std::string::npos);
   EXPECT_EQ(disabled.error().code, ErrorCode::not_supported);
   EXPECT_EQ(unsupported.error().code, ErrorCode::not_supported);
-  EXPECT_EQ(noNumber.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(no_number.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   EXPECT_TRUE(sizes.has_value()) << sizes.error().message;
   EXPECT_NE(menu.find("  menu \"Medium\"\n"
@@ -383,9 +383,9 @@ TEST(AccessibilityTest, TheLintWarnsOfControlsWithoutAName) {
 
   // When
   const std::vector<LintFinding> before = unnamed(lint(window));
-  LintOptions withoutCheck;
-  withoutCheck.accessible_names = false;
-  const std::vector<LintFinding> off = unnamed(lint(window, withoutCheck));
+  LintOptions without_check;
+  without_check.accessible_names = false;
+  const std::vector<LintFinding> off = unnamed(lint(window, without_check));
   (void)window.find("off").run(
       [](View& view) { view.set_accessible_name("Reset"); });
   const std::vector<LintFinding> after = unnamed(lint(window));
@@ -414,31 +414,31 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   //
   // Given
   SettingsApp app;
-  Driver& driver = app.Drive();
+  Driver& driver = app.drive();
   WindowRef window = app.window();
-  platform::HeadlessWindow* platformWindow = window.platform_window();
-  ASSERT_NE(platformWindow, nullptr);
+  platform::HeadlessWindow* platform_window = window.platform_window();
+  ASSERT_NE(platform_window, nullptr);
 
   // When
-  const std::size_t before = platformWindow->count_accessible_updates();
-  platformWindow->set_accessibility_active(true);
+  const std::size_t before = platform_window->count_accessible_updates();
+  platform_window->set_accessibility_active(true);
   (void)driver.wait_for_idle();
-  const std::size_t first = platformWindow->count_accessible_updates();
+  const std::size_t first = platform_window->count_accessible_updates();
   const std::optional<accessibility::AccessibleTree> initial =
-      platformWindow->last_accessible_tree();
+      platform_window->last_accessible_tree();
   const accessibility::AccessibleTree current = window.accessible_tree();
   (void)driver.click(window.find("save"));
   (void)driver.wait_for_idle();
-  const std::size_t clicked = platformWindow->count_accessible_updates();
-  const std::optional<accessibility::AccessibleTree> afterClick =
-      platformWindow->last_accessible_tree();
+  const std::size_t clicked = platform_window->count_accessible_updates();
+  const std::optional<accessibility::AccessibleTree> after_click =
+      platform_window->last_accessible_tree();
   (void)window.find("note").run([](View& view) { view.invalidate(); });
   (void)driver.wait_for_idle();
-  const std::size_t unchanged = platformWindow->count_accessible_updates();
-  platformWindow->set_accessibility_active(false);
+  const std::size_t unchanged = platform_window->count_accessible_updates();
+  platform_window->set_accessibility_active(false);
   (void)driver.click(window.find("save"));
   (void)driver.wait_for_idle();
-  const std::size_t stopped = platformWindow->count_accessible_updates();
+  const std::size_t stopped = platform_window->count_accessible_updates();
 
   // Then
   EXPECT_EQ(before, 0u);
@@ -448,11 +448,11 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
   EXPECT_EQ(initial->nodes, current.nodes);
   EXPECT_GT(clicked, first);
-  ASSERT_TRUE(afterClick.has_value());
+  ASSERT_TRUE(after_click.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTBEGIN(bugprone-unchecked-optional-access)
   const accessibility::AccessibleNode* save =
-      afterClick->find_by_name("Save automatically");
+      after_click->find_by_name("Save automatically");
   // NOLINTEND(bugprone-unchecked-optional-access)
   ASSERT_NE(save, nullptr);
   EXPECT_FALSE(save->info.states.has(accessibility::AccessibleState::checked));
@@ -460,12 +460,12 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   EXPECT_EQ(stopped, unchanged);
 }
 
-constexpr std::uint32_t kQuit = four_char_code("QUIT");
+constexpr std::uint32_t msg_quit = four_char_code("QUIT");
 
 // A window with a menu bar (File: Open, a separator, Quit; Edit: Copy), a
 // list of two fruits with Banana selected, an outline of Fruit (with
 // Apple under it) and Vegetables, and a tab view with General and
-// Advanced. It counts kQuit.
+// Advanced. It counts msg_quit.
 class ItemsWindow : public Window {
  public:
   ItemsWindow() : Window({100, 100, 500, 400}, "Items", WindowLook::titled) {
@@ -475,7 +475,7 @@ class ItemsWindow : public Window {
     (void)file->add_item(std::make_unique<widgets::MenuItem>("Open", nullptr));
     (void)file->add_item(std::make_unique<widgets::SeparatorItem>());
     (void)file->add_item(std::make_unique<widgets::MenuItem>(
-        "Quit", std::make_unique<Message>(kQuit)));
+        "Quit", std::make_unique<Message>(msg_quit)));
     (void)bar->add_item(std::make_unique<widgets::MenuItem>(std::move(file)));
     auto edit = std::make_unique<widgets::Menu>("Edit");
     (void)edit->add_item(std::make_unique<widgets::MenuItem>("Copy", nullptr));
@@ -507,14 +507,14 @@ class ItemsWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kQuit) {
-      fQuits++;
+    if (message->what == msg_quit) {
+      quits++;
       return;
     }
     Window::message_received(message);
   }
 
-  int fQuits = 0;
+  int quits = 0;
 };
 
 TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
@@ -537,7 +537,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
   //
   // Given
   WindowApp<ItemsWindow> app("Items");
-  Driver& driver = app.Drive();
+  Driver& driver = app.drive();
   WindowRef window = app.window();
   (void)driver.click_at(window, {395, 395});
   const accessibility::AccessibleTree tree = window.accessible_tree();
@@ -565,7 +565,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
       window, child(fruits, 0), accessibility::AccessibleAction::click);
   const auto collapsed = driver.perform_accessible_action(
       window, child(food, 0), accessibility::AccessibleAction::collapse);
-  const std::size_t whileCollapsed =
+  const std::size_t while_collapsed =
       window.accessible_tree().find(food->id)->children.size();
   const auto expanded = driver.perform_accessible_action(
       window, child(food, 0), accessibility::AccessibleAction::expand);
@@ -587,7 +587,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
   const accessibility::AccessibleTree after = window.accessible_tree();
   int quits = -1;
   (void)window.find("bar").run([&](View& view) {
-    quits = static_cast<ItemsWindow*>(view.window())->fQuits;
+    quits = static_cast<ItemsWindow*>(view.window())->quits;
   });
 
   // Then
@@ -611,7 +611,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
       << tree.text();
   EXPECT_TRUE(apple.has_value()) << apple.error().message;
   EXPECT_TRUE(collapsed.has_value());
-  EXPECT_EQ(whileCollapsed, 2u);
+  EXPECT_EQ(while_collapsed, 2u);
   EXPECT_TRUE(expanded.has_value());
   EXPECT_TRUE(advanced.has_value());
   EXPECT_TRUE(opened.has_value()) << opened.error().message;
@@ -628,9 +628,9 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
   EXPECT_EQ(quits, 1);
   EXPECT_EQ(after.text().find("  menu \"File\""), std::string::npos);
   const accessibility::AccessibleTree& final = after;
-  const accessibility::AccessibleNode* finalFruits =
+  const accessibility::AccessibleNode* final_fruits =
       final.find_by_name("Fruits");
-  ASSERT_NE(finalFruits, nullptr);
+  ASSERT_NE(final_fruits, nullptr);
   EXPECT_NE(final.text().find("    listitem \"Apple\" [selected] {click}\n"
                               "    listitem \"Banana\" {click}\n"),
             std::string::npos);
@@ -653,11 +653,11 @@ class TableWindow : public Window {
     list->set_accessible_name("Files");
     auto name =
         std::make_unique<widgets::StringColumn>("Name", 150.0f, 20.0f, 300.0f);
-    widgets::Column* nameColumn = name.get();
+    widgets::Column* name_column = name.get();
     list->add_column(std::move(name), 0);
     list->add_column(
         std::make_unique<widgets::SizeColumn>("Size", 80.0f, 20.0f, 300.0f), 1);
-    list->set_sort_column(nameColumn, false, true);
+    list->set_sort_column(name_column, false, true);
     auto documents = std::make_unique<widgets::Row>();
     documents->set_field(std::make_unique<widgets::StringField>("Documents"),
                          0);
@@ -695,7 +695,7 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
   //
   // Given
   WindowApp<TableWindow> app("Table");
-  Driver& driver = app.Drive();
+  Driver& driver = app.drive();
   WindowRef window = app.window();
   (void)driver.click_at(window, {395, 395});
   const accessibility::AccessibleTree tree = window.accessible_tree();
@@ -741,10 +741,10 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
   ASSERT_NE(titles, nullptr);
   const auto sorted = driver.perform_accessible_action(
       window, titles->children.back(), accessibility::AccessibleAction::click);
-  const accessibility::AccessibleTree bySize = window.accessible_tree();
+  const accessibility::AccessibleTree by_size = window.accessible_tree();
   // items are counted by their place: Documents moved
   const auto collapsed = driver.perform_accessible_action(
-      window, row(bySize, "Documents"),
+      window, row(by_size, "Documents"),
       accessibility::AccessibleAction::collapse);
   const accessibility::AccessibleTree after = window.accessible_tree();
   const auto unnamed = [&window] {
@@ -796,10 +796,10 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
       << table(focus);
   EXPECT_TRUE(sorted.has_value());
   EXPECT_NE(
-      table(bySize).find("    row level 1 row 1 [selected] {click, focus}\n"
-                         "      cell \"README\""),
+      table(by_size).find("    row level 1 row 1 [selected] {click, focus}\n"
+                          "      cell \"README\""),
       std::string::npos)
-      << table(bySize);
+      << table(by_size);
   EXPECT_TRUE(collapsed.has_value());
   EXPECT_NE(table(after).find(
                 "    row level 1 row 2 [focused, collapsed] {click, focus, "
@@ -831,17 +831,17 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
   //
   // Given
   SettingsApp app;
-  Driver& driver = app.Drive();
+  Driver& driver = app.drive();
   WindowRef window = app.window();
-  platform::HeadlessWindow* platformWindow = window.platform_window();
-  ASSERT_NE(platformWindow, nullptr);
-  platformWindow->set_accessibility_active(true);
+  platform::HeadlessWindow* platform_window = window.platform_window();
+  ASSERT_NE(platform_window, nullptr);
+  platform_window->set_accessibility_active(true);
   (void)window.find("note").run([](View& view) {
     view.set_live_region(accessibility::AccessibleLive::polite);
     view.invalidate();
   });
   (void)driver.wait_for_idle();
-  const std::size_t before = platformWindow->count_accessible_updates();
+  const std::size_t before = platform_window->count_accessible_updates();
   const auto announce = [&](const char* text,
                             accessibility::AccessibleLive live) {
     Message message(accessibility::announce);
@@ -857,29 +857,29 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
       [](View& view) { view.window()->announce("Saved"); });
   (void)driver.wait_for_idle();
   const accessibility::AccessibleTree first = window.accessible_tree();
-  const std::size_t afterFirst = platformWindow->count_accessible_updates();
+  const std::size_t after_first = platform_window->count_accessible_updates();
   const accessibility::AccessibleTree second =
       announce("Saved", accessibility::AccessibleLive::polite);
-  const std::size_t afterSecond = platformWindow->count_accessible_updates();
+  const std::size_t after_second = platform_window->count_accessible_updates();
   const accessibility::AccessibleTree third =
       announce("Disk full", accessibility::AccessibleLive::assertive);
   const accessibility::AccessibleTree cleared =
       announce("", accessibility::AccessibleLive::polite);
   // an action that draws nothing anew still passes the tree on
-  const std::size_t beforeSelect = platformWindow->count_accessible_updates();
+  const std::size_t before_select = platform_window->count_accessible_updates();
   Message caret;
   (void)caret.add_int32("anchorItem", 0);
   (void)caret.add_int32("anchorCharacter", 2);
   (void)caret.add_int32("focusItem", 0);
   (void)caret.add_int32("focusCharacter", 2);
   const auto moved = driver.perform_accessible_action(
-      window, IdOf(cleared, "Name:"),
+      window, id_of(cleared, "Name:"),
       accessibility::AccessibleAction::set_text_selection, caret);
   const std::optional<accessibility::AccessibleTree> pushed =
-      platformWindow->last_accessible_tree();
+      platform_window->last_accessible_tree();
 
   // Then
-  const std::uint64_t windowId = first.nodes.front().id;
+  const std::uint64_t window_id = first.nodes.front().id;
   const auto last = [](const accessibility::AccessibleTree& tree) {
     return tree.find(tree.nodes.front().children.back());
   };
@@ -887,20 +887,20 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
             std::string::npos)
       << first.text();
   ASSERT_NE(last(first), nullptr);
-  EXPECT_EQ(last(first)->id, (windowId << 32) | 1);
+  EXPECT_EQ(last(first)->id, (window_id << 32) | 1);
   EXPECT_EQ(last(first)->info.name, "Saved");
   EXPECT_EQ(last(first)->info.live, accessibility::AccessibleLive::polite);
-  EXPECT_GT(afterFirst, before);
+  EXPECT_GT(after_first, before);
   ASSERT_NE(last(second), nullptr);
-  EXPECT_EQ(last(second)->id, (windowId << 32) | 2);
+  EXPECT_EQ(last(second)->id, (window_id << 32) | 2);
   EXPECT_EQ(last(second)->info.name, "Saved");
-  EXPECT_GT(afterSecond, afterFirst);
+  EXPECT_GT(after_second, after_first);
   EXPECT_NE(third.text().find("  label \"Disk full\" live assertive\n"),
             std::string::npos);
   EXPECT_EQ(third.text().find("\"Saved\""), std::string::npos);
   EXPECT_EQ(cleared.text().find("Disk full"), std::string::npos);
   EXPECT_TRUE(moved.has_value()) << moved.error().message;
-  EXPECT_GT(platformWindow->count_accessible_updates(), beforeSelect);
+  EXPECT_GT(platform_window->count_accessible_updates(), before_select);
   ASSERT_TRUE(pushed.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
@@ -951,7 +951,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   //
   // Given
   WindowApp<TextWindow> app("Text");
-  Driver& driver = app.Drive();
+  Driver& driver = app.drive();
   WindowRef window = app.window();
   const auto set = [&](const char* text, std::int32_t from, std::int32_t to) {
     (void)window.find("editor").run([&](View& view) {
@@ -962,8 +962,8 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
     (void)driver.wait_for_idle();
     return window.accessible_tree();
   };
-  const auto runsOf = [](const accessibility::AccessibleTree& tree,
-                         std::string_view name) {
+  const auto runs_of = [](const accessibility::AccessibleTree& tree,
+                          std::string_view name) {
     std::vector<const accessibility::AccessibleNode*> runs;
     const accessibility::AccessibleNode* node = tree.find_by_name(name);
     if (node != nullptr) {
@@ -977,7 +977,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   // When
   const accessibility::AccessibleTree lines =
       set("Hello w\xC3\xB6rld\nSecond line", 7, 10);
-  const accessibility::AccessibleTree longLine =
+  const accessibility::AccessibleTree long_line =
       set(std::string(300, 'a').c_str(), 0, 0);
   const accessibility::AccessibleTree ended = set("end\n", 4, 4);
   (void)set("Hello w\xC3\xB6rld\nSecond line", 0, 0);
@@ -1003,11 +1003,11 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
       first);
   const std::string text = window.find("editor").text();
   std::int32_t caret = -1;
-  std::int32_t caretEnd = -1;
+  std::int32_t caret_end = -1;
   (void)window.find("editor").run([&](View& view) {
-    static_cast<widgets::TextView&>(view).get_selection(&caret, &caretEnd);
+    static_cast<widgets::TextView&>(view).get_selection(&caret, &caret_end);
   });
-  const auto readOnly = driver.perform_accessible_action(
+  const auto read_only = driver.perform_accessible_action(
       window, window.accessible_tree().find_by_name("Notes")->id,
       accessibility::AccessibleAction::replace_selected_text, first);
   Message past;
@@ -1027,7 +1027,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   EXPECT_EQ(node->info.text_selection,
             (accessibility::AccessibleTextSelection{{0, 7}, {0, 9}}));
   const std::vector<const accessibility::AccessibleNode*> runs =
-      runsOf(lines, "Editor");
+      runs_of(lines, "Editor");
   ASSERT_EQ(runs.size(), 2u);
   ASSERT_TRUE(runs[0] != nullptr && runs[1] != nullptr);
   EXPECT_EQ(runs[0]->info.role, accessibility::AccessibleRole::text_run);
@@ -1044,15 +1044,15 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   EXPECT_EQ(runs[1]->info.value, "Second line");
   EXPECT_EQ(runs[1]->info.word_starts, (std::vector<std::uint8_t>{0, 7}));
   EXPECT_GT(runs[1]->bounds.y0, runs[0]->bounds.y0);
-  const std::vector<const accessibility::AccessibleNode*> longRuns =
-      runsOf(longLine, "Editor");
-  ASSERT_EQ(longRuns.size(), 2u);
-  EXPECT_EQ(longRuns[0]->info.character_lengths.size(), 255u);
-  EXPECT_EQ(longRuns[1]->info.character_lengths.size(), 45u);
-  const std::vector<const accessibility::AccessibleNode*> endedRuns =
-      runsOf(ended, "Editor");
-  ASSERT_EQ(endedRuns.size(), 2u);
-  EXPECT_EQ(endedRuns[1]->info.value, "");
+  const std::vector<const accessibility::AccessibleNode*> long_runs =
+      runs_of(long_line, "Editor");
+  ASSERT_EQ(long_runs.size(), 2u);
+  EXPECT_EQ(long_runs[0]->info.character_lengths.size(), 255u);
+  EXPECT_EQ(long_runs[1]->info.character_lengths.size(), 45u);
+  const std::vector<const accessibility::AccessibleNode*> ended_runs =
+      runs_of(ended, "Editor");
+  ASSERT_EQ(ended_runs.size(), 2u);
+  EXPECT_EQ(ended_runs[1]->info.value, "");
   EXPECT_EQ(ended.find_by_name("Editor")->info.text_selection,
             (accessibility::AccessibleTextSelection{{1, 0}, {1, 0}}));
   EXPECT_TRUE(selected.has_value()) << selected.error().message;
@@ -1061,8 +1061,8 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   EXPECT_TRUE(replaced.has_value()) << replaced.error().message;
   EXPECT_EQ(text, "Hello w\xC3\xB6rld\nFirst line");
   EXPECT_EQ(caret, 18);
-  EXPECT_EQ(caretEnd, 18);
-  EXPECT_EQ(readOnly.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(caret_end, 18);
+  EXPECT_EQ(read_only.error().code, ErrorCode::not_supported);
   EXPECT_EQ(nowhere.error().code, ErrorCode::invalid_argument);
 }
 

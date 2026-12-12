@@ -48,15 +48,15 @@ class ClickView : public View {
  public:
   ClickView(gfx::Rect frame, std::shared_ptr<StateRecord> record)
       : View(frame, "content", follow_all, ViewFlags()),
-        fRecord(std::move(record)) {}
+        record_(std::move(record)) {}
 
   void mouse_down(gfx::Point) override {
-    std::scoped_lock lock(fRecord->lock);
-    fRecord->clicks.emplace_back(window()->title());
+    std::scoped_lock lock(record_->lock);
+    record_->clicks.emplace_back(window()->title());
   }
 
  private:
-  std::shared_ptr<StateRecord> fRecord;
+  std::shared_ptr<StateRecord> record_;
 };
 
 // A window that records its hooks minimize() and screen_changed().
@@ -66,40 +66,40 @@ class StateWindow : public Window {
               std::shared_ptr<StateRecord> record,
               WindowFeel feel = WindowFeel::normal)
       : Window(frame, title, WindowLook::titled, feel),
-        fRecord(std::move(record)) {
+        record_(std::move(record)) {
     (void)use_backend(std::make_unique<PixelBackend>());
-    add_child(std::make_unique<ClickView>(bounds(), fRecord));
+    add_child(std::make_unique<ClickView>(bounds(), record_));
   }
 
   void minimize(bool minimize) override {
     {
-      std::scoped_lock lock(fRecord->lock);
-      fRecord->minimized.push_back(minimize);
+      std::scoped_lock lock(record_->lock);
+      record_->minimized.push_back(minimize);
     }
     Window::minimize(minimize);
   }
 
-  void screen_changed(gfx::Rect screenFrame, float scale) override {
-    std::scoped_lock lock(fRecord->lock);
-    fRecord->screens.emplace_back(screenFrame, scale);
+  void screen_changed(gfx::Rect screen_frame, float scale) override {
+    std::scoped_lock lock(record_->lock);
+    record_->screens.emplace_back(screen_frame, scale);
   }
 
  private:
-  std::shared_ptr<StateRecord> fRecord;
+  std::shared_ptr<StateRecord> record_;
 };
 
 // Runs \a work with the window \a title on its thread and waits until idle.
 template <typename Work>
-void OnWindow(Driver& driver, const char* title, Work work) {
+void on_window(Driver& driver, const char* title, Work work) {
   (void)driver.window(title).find("content").run(
       [&work](View& view) { work(*view.window()); });
   (void)driver.wait_for_idle();
 }
 
 // A shown window \a title of \a record, running.
-Messenger ShowWindow(const char* title,
-                     const std::shared_ptr<StateRecord>& record,
-                     WindowFeel feel = WindowFeel::normal) {
+Messenger show_window(const char* title,
+                      const std::shared_ptr<StateRecord>& record,
+                      WindowFeel feel = WindowFeel::normal) {
   auto window = std::make_unique<StateWindow>(gfx::Rect{100, 100, 300, 200},
                                               title, record, feel);
   window->show();
@@ -130,23 +130,23 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const Messenger window = ShowWindow("Doc", record);
+  const Messenger window = show_window("Doc", record);
   (void)driver.wait_for_idle();
-  HeadlessWindow* platformWindow = driver.window("Doc").platform_window();
-  ASSERT_NE(platformWindow, nullptr);
+  HeadlessWindow* platform_window = driver.window("Doc").platform_window();
+  ASSERT_NE(platform_window, nullptr);
   bool minimized = false;
-  bool platformMinimized = false;
+  bool platform_minimized = false;
   bool back = true;
-  bool afterUser = false;
-  bool afterActivate = true;
+  bool after_user = false;
+  bool after_activate = true;
 
   // When
-  OnWindow(driver, "Doc", [&](Window& doc) {
+  on_window(driver, "Doc", [&](Window& doc) {
     doc.minimize(true);
     minimized = doc.is_minimized();
   });
-  platformMinimized = platformWindow->is_minimized();
-  OnWindow(driver, "Doc", [&](Window& doc) {
+  platform_minimized = platform_window->is_minimized();
+  on_window(driver, "Doc", [&](Window& doc) {
     doc.minimize(false);
     back = doc.is_minimized();
   });
@@ -156,16 +156,16 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   }
   Message user(msg_minimize);
   (void)user.add_bool("minimize", true);
-  ASSERT_TRUE(platformWindow->send(user).has_value());
+  ASSERT_TRUE(platform_window->send(user).has_value());
   (void)driver.wait_for_idle();
-  OnWindow(driver, "Doc", [&](Window& doc) {
-    afterUser = doc.is_minimized();
+  on_window(driver, "Doc", [&](Window& doc) {
+    after_user = doc.is_minimized();
     doc.activate();
-    afterActivate = doc.is_minimized();
+    after_activate = doc.is_minimized();
   });
-  Message notMinimized(msg_minimize);
-  (void)notMinimized.add_bool("minimize", false);
-  ASSERT_TRUE(platformWindow->send(notMinimized).has_value());
+  Message not_minimized(msg_minimize);
+  (void)not_minimized.add_bool("minimize", false);
+  ASSERT_TRUE(platform_window->send(not_minimized).has_value());
   (void)driver.wait_for_idle();
   std::vector<bool> hooks;
   {
@@ -173,28 +173,28 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     hooks = record->minimized;
   }
   quit(window);
-  const Messenger modal = ShowWindow("Modal", record, WindowFeel::modal_app);
+  const Messenger modal = show_window("Modal", record, WindowFeel::modal_app);
   (void)driver.wait_for_idle();
-  bool modalMinimized = true;
-  OnWindow(driver, "Modal", [&](Window& dialog) {
+  bool modal_minimized = true;
+  on_window(driver, "Modal", [&](Window& dialog) {
     dialog.minimize(true);
-    modalMinimized = dialog.is_minimized();
+    modal_minimized = dialog.is_minimized();
     dialog.hide();
     dialog.set_feel(WindowFeel::normal);
     dialog.minimize(true);
-    modalMinimized = modalMinimized || dialog.is_minimized();
+    modal_minimized = modal_minimized || dialog.is_minimized();
   });
   quit(modal);
 
   // Then
   EXPECT_TRUE(minimized);
-  EXPECT_TRUE(platformMinimized);
+  EXPECT_TRUE(platform_minimized);
   EXPECT_FALSE(back);
-  EXPECT_TRUE(afterUser);
-  EXPECT_FALSE(afterActivate);
+  EXPECT_TRUE(after_user);
+  EXPECT_FALSE(after_activate);
   // the user's minimizing, then activate() bringing it back
   EXPECT_EQ(hooks, (std::vector<bool>{true, false}));
-  EXPECT_FALSE(modalMinimized);
+  EXPECT_FALSE(modal_minimized);
 }
 
 TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {
@@ -211,44 +211,44 @@ TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const Messenger first = ShowWindow("First", record);
-  const Messenger second = ShowWindow("Second", record);
+  const Messenger first = show_window("First", record);
+  const Messenger second = show_window("Second", record);
   (void)driver.wait_for_idle();
   const auto front = [&driver](const char* title) {
-    bool isFront = false;
-    OnWindow(driver, title,
-             [&isFront](Window& window) { isFront = window.is_front(); });
-    return isFront;
+    bool is_front = false;
+    on_window(driver, title,
+              [&is_front](Window& window) { is_front = window.is_front(); });
+    return is_front;
   };
 
   // When
-  const bool firstAtStart = front("First");
-  const bool secondAtStart = front("Second");
-  OnWindow(driver, "First", [](Window& window) { window.activate(); });
-  const bool firstActivated = front("First");
-  const bool secondAfterActivation = front("Second");
-  OnWindow(driver, "First", [](Window& window) { window.minimize(true); });
-  const bool firstMinimized = front("First");
-  const bool secondAfterMinimizing = front("Second");
-  OnWindow(driver, "First", [](Window& window) {
+  const bool first_at_start = front("First");
+  const bool second_at_start = front("Second");
+  on_window(driver, "First", [](Window& window) { window.activate(); });
+  const bool first_activated = front("First");
+  const bool second_after_activation = front("Second");
+  on_window(driver, "First", [](Window& window) { window.minimize(true); });
+  const bool first_minimized = front("First");
+  const bool second_after_minimizing = front("Second");
+  on_window(driver, "First", [](Window& window) {
     window.minimize(false);
     window.hide();
   });
-  OnWindow(driver, "Second", [](Window& window) { window.hide(); });
-  const bool firstHidden = front("First");
-  const bool secondHidden = front("Second");
+  on_window(driver, "Second", [](Window& window) { window.hide(); });
+  const bool first_hidden = front("First");
+  const bool second_hidden = front("Second");
   quit(first);
   quit(second);
 
   // Then
-  EXPECT_FALSE(firstAtStart);
-  EXPECT_TRUE(secondAtStart);
-  EXPECT_TRUE(firstActivated);
-  EXPECT_FALSE(secondAfterActivation);
-  EXPECT_FALSE(firstMinimized);
-  EXPECT_TRUE(secondAfterMinimizing);
-  EXPECT_FALSE(firstHidden);
-  EXPECT_FALSE(secondHidden);
+  EXPECT_FALSE(first_at_start);
+  EXPECT_TRUE(second_at_start);
+  EXPECT_TRUE(first_activated);
+  EXPECT_FALSE(second_after_activation);
+  EXPECT_FALSE(first_minimized);
+  EXPECT_TRUE(second_after_minimizing);
+  EXPECT_FALSE(first_hidden);
+  EXPECT_FALSE(second_hidden);
 }
 
 TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
@@ -265,7 +265,7 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const Messenger window = ShowWindow("Doc", record);
+  const Messenger window = show_window("Doc", record);
   (void)driver.wait_for_idle();
 
   // When
@@ -305,14 +305,14 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const Messenger one = ShowWindow("One", record);
+  const Messenger one = show_window("One", record);
   (void)driver.wait_for_idle();
-  const Messenger two = ShowWindow("Two", record);
+  const Messenger two = show_window("Two", record);
   (void)driver.wait_for_idle();
-  const Messenger three = ShowWindow("Three", record);
+  const Messenger three = show_window("Three", record);
   (void)driver.wait_for_idle();
   auto looper = std::make_unique<Looper>("not a window");
-  const Messenger notWindow = *Looper::run(std::move(looper));
+  const Messenger not_window = *Looper::run(std::move(looper));
   const auto order = [&driver] {
     std::string titles;
     for (const HeadlessWindow* window : driver.platform().stacking_order()) {
@@ -321,53 +321,53 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
     return titles;
   };
   const auto front = [&driver](const char* title) {
-    bool isFront = false;
-    OnWindow(driver, title,
-             [&isFront](Window& window) { isFront = window.is_front(); });
-    return isFront;
+    bool is_front = false;
+    on_window(driver, title,
+              [&is_front](Window& window) { is_front = window.is_front(); });
+    return is_front;
   };
-  const std::string atStart = order();
+  const std::string at_start = order();
 
   // When
-  std::expected<void, Error> behindOne;
-  OnWindow(driver, "Three",
-           [&](Window& window) { behindOne = window.send_behind(one); });
-  const std::string afterBehindOne = order();
-  const bool twoInFront = front("Two");
-  std::expected<void, Error> behindAll;
-  OnWindow(driver, "Two", [&](Window& window) {
-    behindAll = window.send_behind(Messenger());
+  std::expected<void, Error> behind_one;
+  on_window(driver, "Three",
+            [&](Window& window) { behind_one = window.send_behind(one); });
+  const std::string after_behind_one = order();
+  const bool two_in_front = front("Two");
+  std::expected<void, Error> behind_all;
+  on_window(driver, "Two", [&](Window& window) {
+    behind_all = window.send_behind(Messenger());
   });
-  const std::string afterBehindAll = order();
-  const bool oneInFront = front("One");
-  const bool twoStillInFront = front("Two");
-  std::expected<void, Error> behindItself;
-  std::expected<void, Error> behindLooper;
-  OnWindow(driver, "One", [&](Window& window) {
-    behindItself = window.send_behind(one);
-    behindLooper = window.send_behind(notWindow);
+  const std::string after_behind_all = order();
+  const bool one_in_front = front("One");
+  const bool two_still_in_front = front("Two");
+  std::expected<void, Error> behind_itself;
+  std::expected<void, Error> behind_looper;
+  on_window(driver, "One", [&](Window& window) {
+    behind_itself = window.send_behind(one);
+    behind_looper = window.send_behind(not_window);
   });
-  const std::string afterRefused = order();
-  (void)notWindow.send_message(msg_quit_requested);
-  (void)notWindow.wait_for_looper_quit(5s);
+  const std::string after_refused = order();
+  (void)not_window.send_message(msg_quit_requested);
+  (void)not_window.wait_for_looper_quit(5s);
   quit(one);
   quit(two);
   quit(three);
 
   // Then
-  EXPECT_EQ(atStart, "Three Two One");
-  ASSERT_TRUE(behindOne.has_value()) << behindOne.error().message;
-  EXPECT_EQ(afterBehindOne, "Two One Three");
-  EXPECT_TRUE(twoInFront);
-  ASSERT_TRUE(behindAll.has_value()) << behindAll.error().message;
-  EXPECT_EQ(afterBehindAll, "One Three Two");
-  EXPECT_TRUE(oneInFront);
-  EXPECT_FALSE(twoStillInFront);
-  ASSERT_FALSE(behindItself.has_value());
-  EXPECT_EQ(behindItself.error().code, ErrorCode::invalid_argument);
-  ASSERT_FALSE(behindLooper.has_value());
-  EXPECT_EQ(behindLooper.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(afterRefused, "One Three Two");
+  EXPECT_EQ(at_start, "Three Two One");
+  ASSERT_TRUE(behind_one.has_value()) << behind_one.error().message;
+  EXPECT_EQ(after_behind_one, "Two One Three");
+  EXPECT_TRUE(two_in_front);
+  ASSERT_TRUE(behind_all.has_value()) << behind_all.error().message;
+  EXPECT_EQ(after_behind_all, "One Three Two");
+  EXPECT_TRUE(one_in_front);
+  EXPECT_FALSE(two_still_in_front);
+  ASSERT_FALSE(behind_itself.has_value());
+  EXPECT_EQ(behind_itself.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(behind_looper.has_value());
+  EXPECT_EQ(behind_looper.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(after_refused, "One Three Two");
 }
 
 TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
@@ -391,75 +391,75 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const Messenger doc = ShowWindow("Doc", record);
+  const Messenger doc = show_window("Doc", record);
   const Messenger palette =
-      ShowWindow("Palette", record, WindowFeel::floating_app);
+      show_window("Palette", record, WindowFeel::floating_app);
   (void)driver.wait_for_idle();
-  HeadlessWindow* docWindow = driver.window("Doc").platform_window();
-  HeadlessWindow* paletteWindow = driver.window("Palette").platform_window();
-  ASSERT_NE(docWindow, nullptr);
-  ASSERT_NE(paletteWindow, nullptr);
-  docWindow->activate();
+  HeadlessWindow* doc_window = driver.window("Doc").platform_window();
+  HeadlessWindow* palette_window = driver.window("Palette").platform_window();
+  ASSERT_NE(doc_window, nullptr);
+  ASSERT_NE(palette_window, nullptr);
+  doc_window->activate();
   (void)driver.wait_for_idle();
   const auto hidden = [&driver](const char* title) {
-    bool isHidden = true;
-    OnWindow(driver, title,
-             [&isHidden](Window& window) { isHidden = window.is_hidden(); });
-    return isHidden;
+    bool is_hidden = true;
+    on_window(driver, title,
+              [&is_hidden](Window& window) { is_hidden = window.is_hidden(); });
+    return is_hidden;
   };
   bool floats = false;
-  OnWindow(driver, "Palette",
-           [&floats](Window& window) { floats = window.is_floating(); });
+  on_window(driver, "Palette",
+            [&floats](Window& window) { floats = window.is_floating(); });
 
   // When
-  const bool onTop = paletteWindow->is_always_on_top();
-  const bool shownActive = paletteWindow->is_shown();
+  const bool on_top = palette_window->is_always_on_top();
+  const bool shown_active = palette_window->is_shown();
   driver.platform().deactivate_all();
   (void)driver.wait_for_idle();
-  const bool shownInactive = paletteWindow->is_shown();
-  const bool hiddenInactive = hidden("Palette");
-  docWindow->activate();
+  const bool shown_inactive = palette_window->is_shown();
+  const bool hidden_inactive = hidden("Palette");
+  doc_window->activate();
   (void)driver.wait_for_idle();
-  const bool shownAgain = paletteWindow->is_shown();
+  const bool shown_again = palette_window->is_shown();
   driver.platform().deactivate_all();
   (void)driver.wait_for_idle();
-  OnWindow(driver, "Palette", [](Window& window) { window.hide(); });
-  docWindow->activate();
+  on_window(driver, "Palette", [](Window& window) { window.hide(); });
+  doc_window->activate();
   (void)driver.wait_for_idle();
-  const bool hiddenByProgram = paletteWindow->is_shown();
+  const bool hidden_by_program = palette_window->is_shown();
   driver.platform().deactivate_all();
   (void)driver.wait_for_idle();
-  OnWindow(driver, "Palette", [](Window& window) { window.show(); });
-  const bool shownWhileInactive = paletteWindow->is_shown();
-  const Messenger all = ShowWindow("All", record, WindowFeel::floating_all);
+  on_window(driver, "Palette", [](Window& window) { window.show(); });
+  const bool shown_while_inactive = palette_window->is_shown();
+  const Messenger all = show_window("All", record, WindowFeel::floating_all);
   (void)driver.wait_for_idle();
-  const bool allShown = driver.window("All").platform_window()->is_shown();
-  docWindow->activate();
+  const bool all_shown = driver.window("All").platform_window()->is_shown();
+  doc_window->activate();
   (void)driver.wait_for_idle();
-  const bool shownWhenActive = paletteWindow->is_shown();
-  OnWindow(driver, "Palette",
-           [](Window& window) { window.set_feel(WindowFeel::normal); });
-  const bool onTopAsNormal = paletteWindow->is_always_on_top();
+  const bool shown_when_active = palette_window->is_shown();
+  on_window(driver, "Palette",
+            [](Window& window) { window.set_feel(WindowFeel::normal); });
+  const bool on_top_as_normal = palette_window->is_always_on_top();
   quit(all);
   quit(palette);
   quit(doc);
 
   // Then
   EXPECT_TRUE(floats);
-  EXPECT_TRUE(onTop);
-  EXPECT_TRUE(shownActive);
-  EXPECT_FALSE(shownInactive);
-  EXPECT_FALSE(hiddenInactive);
-  EXPECT_TRUE(shownAgain);
-  EXPECT_FALSE(hiddenByProgram);
-  EXPECT_FALSE(shownWhileInactive);
-  EXPECT_TRUE(allShown);
-  EXPECT_TRUE(shownWhenActive);
-  EXPECT_FALSE(onTopAsNormal);
+  EXPECT_TRUE(on_top);
+  EXPECT_TRUE(shown_active);
+  EXPECT_FALSE(shown_inactive);
+  EXPECT_FALSE(hidden_inactive);
+  EXPECT_TRUE(shown_again);
+  EXPECT_FALSE(hidden_by_program);
+  EXPECT_FALSE(shown_while_inactive);
+  EXPECT_TRUE(all_shown);
+  EXPECT_TRUE(shown_when_active);
+  EXPECT_FALSE(on_top_as_normal);
 }
 
 // A click at (50, 50) into the window \a title, as the platform sends it.
-void ClickInto(Driver& driver, const char* title) {
+void click_into(Driver& driver, const char* title) {
   HeadlessWindow* window = driver.window(title).platform_window();
   for (const std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
     Message message(what);
@@ -491,41 +491,41 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const Messenger a = ShowWindow("A", record);
-  const Messenger b = ShowWindow("B", record);
+  const Messenger a = show_window("A", record);
+  const Messenger b = show_window("B", record);
   const Messenger palette =
-      ShowWindow("Palette", record, WindowFeel::floating_app);
+      show_window("Palette", record, WindowFeel::floating_app);
   const Messenger dialog =
-      ShowWindow("Dialog", record, WindowFeel::modal_subset);
+      show_window("Dialog", record, WindowFeel::modal_subset);
   (void)driver.wait_for_idle();
   std::expected<void, Error> added;
-  std::expected<void, Error> normalSubset;
+  std::expected<void, Error> normal_subset;
   std::expected<void, Error> itself;
-  std::expected<void, Error> floatingMember;
-  std::expected<void, Error> notIn;
+  std::expected<void, Error> floating_member;
+  std::expected<void, Error> not_in;
 
   // When
-  OnWindow(driver, "Dialog", [&](Window& window) {
+  on_window(driver, "Dialog", [&](Window& window) {
     added = window.add_to_subset(a);
     itself = window.add_to_subset(dialog);
-    floatingMember = window.add_to_subset(palette);
-    notIn = window.remove_from_subset(b);
+    floating_member = window.add_to_subset(palette);
+    not_in = window.remove_from_subset(b);
   });
-  OnWindow(driver, "A",
-           [&](Window& window) { normalSubset = window.add_to_subset(b); });
-  ClickInto(driver, "A");
-  ClickInto(driver, "B");
+  on_window(driver, "A",
+            [&](Window& window) { normal_subset = window.add_to_subset(b); });
+  click_into(driver, "A");
+  click_into(driver, "B");
   std::vector<std::string> clicks;
   {
     std::scoped_lock lock(record->lock);
     clicks = record->clicks;
   }
-  const Messenger all = ShowWindow("All", record, WindowFeel::modal_all);
+  const Messenger all = show_window("All", record, WindowFeel::modal_all);
   (void)driver.wait_for_idle();
-  bool allModal = false;
-  OnWindow(driver, "All",
-           [&allModal](Window& window) { allModal = window.is_modal(); });
-  const bool allOnTop =
+  bool all_modal = false;
+  on_window(driver, "All",
+            [&all_modal](Window& window) { all_modal = window.is_modal(); });
+  const bool all_on_top =
       driver.window("All").platform_window()->is_always_on_top();
   quit(all);
   quit(dialog);
@@ -536,12 +536,12 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   // Then
   ASSERT_TRUE(added.has_value()) << added.error().message;
   EXPECT_EQ(clicks, std::vector<std::string>{"B"});
-  EXPECT_EQ(normalSubset.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(normal_subset.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(itself.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(floatingMember.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(notIn.error().code, ErrorCode::invalid_argument);
-  EXPECT_TRUE(allModal);
-  EXPECT_TRUE(allOnTop);
+  EXPECT_EQ(floating_member.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(not_in.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(all_modal);
+  EXPECT_TRUE(all_on_top);
 }
 
 TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
@@ -559,14 +559,14 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const Messenger a = ShowWindow("A", record);
-  const Messenger b = ShowWindow("B", record);
+  const Messenger a = show_window("A", record);
+  const Messenger b = show_window("B", record);
   const Messenger tools =
-      ShowWindow("Tools", record, WindowFeel::floating_subset);
+      show_window("Tools", record, WindowFeel::floating_subset);
   (void)driver.wait_for_idle();
-  HeadlessWindow* toolsWindow = driver.window("Tools").platform_window();
-  OnWindow(driver, "Tools",
-           [&a](Window& window) { (void)window.add_to_subset(a); });
+  HeadlessWindow* tools_window = driver.window("Tools").platform_window();
+  on_window(driver, "Tools",
+            [&a](Window& window) { (void)window.add_to_subset(a); });
   const auto activate = [&driver](const char* title) {
     driver.window(title).platform_window()->activate();
     (void)driver.wait_for_idle();
@@ -574,30 +574,30 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
 
   // When
   activate("A");
-  const bool withA = toolsWindow->is_shown();
+  const bool with_a = tools_window->is_shown();
   activate("B");
-  const bool withB = toolsWindow->is_shown();
-  bool hiddenWithB = true;
-  OnWindow(driver, "Tools", [&hiddenWithB](Window& window) {
-    hiddenWithB = window.is_hidden();
+  const bool with_b = tools_window->is_shown();
+  bool hidden_with_b = true;
+  on_window(driver, "Tools", [&hidden_with_b](Window& window) {
+    hidden_with_b = window.is_hidden();
   });
   activate("A");
-  const bool withAAgain = toolsWindow->is_shown();
-  OnWindow(driver, "Tools",
-           [&a](Window& window) { (void)window.remove_from_subset(a); });
-  const bool outOfSubset = toolsWindow->is_shown();
-  const bool onTop = toolsWindow->is_always_on_top();
+  const bool with_a_again = tools_window->is_shown();
+  on_window(driver, "Tools",
+            [&a](Window& window) { (void)window.remove_from_subset(a); });
+  const bool out_of_subset = tools_window->is_shown();
+  const bool on_top = tools_window->is_always_on_top();
   quit(tools);
   quit(b);
   quit(a);
 
   // Then
-  EXPECT_TRUE(withA);
-  EXPECT_FALSE(withB);
-  EXPECT_FALSE(hiddenWithB);
-  EXPECT_TRUE(withAAgain);
-  EXPECT_FALSE(outOfSubset);
-  EXPECT_TRUE(onTop);
+  EXPECT_TRUE(with_a);
+  EXPECT_FALSE(with_b);
+  EXPECT_FALSE(hidden_with_b);
+  EXPECT_TRUE(with_a_again);
+  EXPECT_FALSE(out_of_subset);
+  EXPECT_TRUE(on_top);
 }
 
 TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
@@ -617,9 +617,9 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
-  const Messenger a = ShowWindow("A", record);
+  const Messenger a = show_window("A", record);
   (void)driver.wait_for_idle();
-  OnWindow(driver, "A", [&record](Window& window) {
+  on_window(driver, "A", [&record](Window& window) {
     (void)window.open_popup(
         std::make_unique<ClickView>(gfx::Rect{120, 120, 200, 180}, record));
   });
@@ -631,7 +631,7 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
     }
   }
   ASSERT_NE(popup, nullptr);
-  const auto clickPopup = [&] {
+  const auto click_popup = [&] {
     for (const std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
       Message message(what);
       (void)message.add_point("where", {10, 10});
@@ -645,10 +645,10 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   };
 
   // When
-  clickPopup();
-  const Messenger dialog = ShowWindow("Dialog", record, WindowFeel::modal_app);
+  click_popup();
+  const Messenger dialog = show_window("Dialog", record, WindowFeel::modal_app);
   (void)driver.wait_for_idle();
-  clickPopup();
+  click_popup();
   std::vector<std::string> clicks;
   {
     std::scoped_lock lock(record->lock);

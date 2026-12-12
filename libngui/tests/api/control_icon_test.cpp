@@ -29,7 +29,7 @@ using namespace ngui::test;
 
 // An rgba32 bitmap of 8 × 8 pixels, transparent but for (2, 1) to (5, 4)
 // in blue 200, green 100, red 50, alpha 255.
-std::unique_ptr<gfx::Bitmap> Sample() {
+std::unique_ptr<gfx::Bitmap> make_sample() {
   auto bitmap = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, 8, 8},
                                               gfx::ColorSpace::rgba32);
   for (std::int32_t y = 1; y <= 4; y++) {
@@ -48,8 +48,8 @@ std::unique_ptr<gfx::Bitmap> Sample() {
 }
 
 // The bytes of pixel (\a x, \a y) of \a bitmap.
-std::array<std::uint8_t, 4> PixelOf(const gfx::Bitmap& bitmap, std::int32_t x,
-                                    std::int32_t y) {
+std::array<std::uint8_t, 4> pixel_of(const gfx::Bitmap& bitmap, std::int32_t x,
+                                     std::int32_t y) {
   const std::uint8_t* pixel =
       bitmap.bits().data() +
       static_cast<std::ptrdiff_t>(y * bitmap.bytes_per_row()) +
@@ -85,24 +85,24 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   //
   // Given
   PlainControl control;
-  const std::unique_ptr<gfx::Bitmap> sample = Sample();
+  const std::unique_ptr<gfx::Bitmap> sample = make_sample();
   gfx::Bitmap opaque({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
   gfx::Bitmap empty({0, 0, 4, 4}, gfx::ColorSpace::rgba32);
   gfx::Bitmap invalid({0, 0, -1, -1}, gfx::ColorSpace::rgba32);
 
   // When
   ASSERT_TRUE(control.set_icon(sample.get()).has_value());
-  const bool plainCopy =
+  const bool plain_copy =
       control.icon_bitmap(IconState::inactive) != nullptr &&
       control.icon_bitmap(IconState::inactive) != sample.get() &&
       control.icon_bitmap(IconState::inactive)->bounds() == sample->bounds();
-  const bool plainOnly =
+  const bool plain_only =
       control.icon_bitmap(IconState::active) == nullptr &&
       control.icon_bitmap(IconState::inactive, true) == nullptr;
   ASSERT_TRUE(control.set_icon(sample.get(), IconFlag::trim).has_value());
   const gfx::Rect trimmed = control.icon_bitmap(IconState::inactive)->bounds();
-  const auto trimmedCorner =
-      PixelOf(*control.icon_bitmap(IconState::inactive), 0, 0);
+  const auto trimmed_corner =
+      pixel_of(*control.icon_bitmap(IconState::inactive), 0, 0);
   ASSERT_TRUE(
       control.set_icon(sample.get(), IconFlag::trim_keep_aspect).has_value());
   const gfx::Rect kept = control.icon_bitmap(IconState::inactive)->bounds();
@@ -112,47 +112,47 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
                                       IconFlag::create_partially_active |
                                       IconFlag::create_disabled)
           .has_value());
-  const auto active = PixelOf(*control.icon_bitmap(IconState::active), 2, 1);
+  const auto active = pixel_of(*control.icon_bitmap(IconState::active), 2, 1);
   const auto disabled =
-      PixelOf(*control.icon_bitmap(IconState::inactive, true), 2, 1);
-  const auto disabledActive =
-      PixelOf(*control.icon_bitmap(IconState::active, true), 2, 1);
+      pixel_of(*control.icon_bitmap(IconState::inactive, true), 2, 1);
+  const auto disabled_active =
+      pixel_of(*control.icon_bitmap(IconState::active, true), 2, 1);
   const auto partial =
-      PixelOf(*control.icon_bitmap(IconState::partially_active), 2, 1);
-  const auto partialDisabled =
-      PixelOf(*control.icon_bitmap(IconState::partially_active, true), 2, 1);
-  const auto clear = PixelOf(*control.icon_bitmap(IconState::active), 0, 0);
+      pixel_of(*control.icon_bitmap(IconState::partially_active), 2, 1);
+  const auto partial_disabled =
+      pixel_of(*control.icon_bitmap(IconState::partially_active, true), 2, 1);
+  const auto clear = pixel_of(*control.icon_bitmap(IconState::active), 0, 0);
   ASSERT_TRUE(control.set_icon(nullptr).has_value());
   const bool removed = control.icon_bitmap(IconState::inactive) == nullptr;
   ASSERT_TRUE(control.set_icon(&opaque).has_value());
   const gfx::Bitmap* converted = control.icon_bitmap(IconState::inactive);
-  const auto invalidResult = control.set_icon(&invalid);
-  const auto emptyResult = control.set_icon(&empty, IconFlag::trim);
+  const auto invalid_result = control.set_icon(&invalid);
+  const auto empty_result = control.set_icon(&empty, IconFlag::trim);
   const bool kept2 = control.icon_bitmap(IconState::inactive) == converted;
   ASSERT_TRUE(control.set_icon_bitmap(sample.get(), IconState::active, true)
                   .has_value());
 
   // Then
-  EXPECT_TRUE(plainCopy);
-  EXPECT_TRUE(plainOnly);
+  EXPECT_TRUE(plain_copy);
+  EXPECT_TRUE(plain_only);
   EXPECT_EQ(trimmed, (gfx::Rect{0, 0, 4, 4}));
-  EXPECT_EQ(trimmedCorner, (std::array<std::uint8_t, 4>{200, 100, 50, 255}));
+  EXPECT_EQ(trimmed_corner, (std::array<std::uint8_t, 4>{200, 100, 50, 255}));
   EXPECT_EQ(kept, (gfx::Rect{0, 0, 6, 6}));
   EXPECT_EQ(active, (std::array<std::uint8_t, 4>{160, 80, 40, 255}));
   // gray (200 * 10 + 100 * 60 + 50 * 30) / 100 = 95; 95 + (c - 95) * 0.3
   EXPECT_EQ(disabled, (std::array<std::uint8_t, 4>{126, 96, 81, 76}));
-  EXPECT_EQ(disabledActive, (std::array<std::uint8_t, 4>{100, 76, 64, 76}));
+  EXPECT_EQ(disabled_active, (std::array<std::uint8_t, 4>{100, 76, 64, 76}));
   EXPECT_EQ(partial, active);
-  EXPECT_EQ(partialDisabled, disabledActive);
+  EXPECT_EQ(partial_disabled, disabled_active);
   EXPECT_EQ(clear[3], 0);
   EXPECT_TRUE(removed);
   ASSERT_NE(converted, nullptr);
   EXPECT_EQ(converted->color_space(), gfx::ColorSpace::rgba32);
-  EXPECT_EQ(PixelOf(*converted, 0, 0)[3], 255);
-  ASSERT_FALSE(invalidResult.has_value());
-  EXPECT_EQ(invalidResult.error().code, ErrorCode::invalid_argument);
-  ASSERT_FALSE(emptyResult.has_value());
-  EXPECT_EQ(emptyResult.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(pixel_of(*converted, 0, 0)[3], 255);
+  ASSERT_FALSE(invalid_result.has_value());
+  EXPECT_EQ(invalid_result.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(empty_result.has_value());
+  EXPECT_EQ(empty_result.error().code, ErrorCode::invalid_argument);
   EXPECT_TRUE(kept2);
   ASSERT_NE(control.icon_bitmap(IconState::active, true), nullptr);
   EXPECT_EQ(control.icon_bitmap(IconState::active, true)->bounds(),
@@ -185,22 +185,22 @@ TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn) {
   }
 
   // When
-  const auto trimmedResult = control.set_icon(&bitmap, IconFlag::trim);
+  const auto trimmed_result = control.set_icon(&bitmap, IconFlag::trim);
   const gfx::Bitmap* trimmed = control.icon_bitmap(IconState::inactive);
-  const gfx::Rect trimmedBounds =
+  const gfx::Rect trimmed_bounds =
       trimmed != nullptr ? trimmed->bounds() : gfx::Rect{0, 0, 0, 0};
-  const auto trimmedPixel = trimmed != nullptr ? PixelOf(*trimmed, 0, 9)
-                                               : std::array<std::uint8_t, 4>{};
-  const auto activeResult = control.set_icon(&bitmap, IconFlag::create_active);
+  const auto trimmed_pixel = trimmed != nullptr ? pixel_of(*trimmed, 0, 9)
+                                                : std::array<std::uint8_t, 4>{};
+  const auto active_result = control.set_icon(&bitmap, IconFlag::create_active);
   const gfx::Bitmap* active = control.icon_bitmap(IconState::active);
 
   // Then
-  ASSERT_TRUE(trimmedResult.has_value()) << trimmedResult.error().message;
-  EXPECT_EQ(trimmedBounds, (gfx::Rect{0, 0, 1, 10}));
-  EXPECT_EQ(trimmedPixel, (std::array<std::uint8_t, 4>{200, 100, 50, 255}));
-  ASSERT_TRUE(activeResult.has_value());
+  ASSERT_TRUE(trimmed_result.has_value()) << trimmed_result.error().message;
+  EXPECT_EQ(trimmed_bounds, (gfx::Rect{0, 0, 1, 10}));
+  EXPECT_EQ(trimmed_pixel, (std::array<std::uint8_t, 4>{200, 100, 50, 255}));
+  ASSERT_TRUE(active_result.has_value());
   ASSERT_NE(active, nullptr);
-  EXPECT_EQ(PixelOf(*active, 171, 9),
+  EXPECT_EQ(pixel_of(*active, 171, 9),
             (std::array<std::uint8_t, 4>{160, 80, 40, 255}));
 }
 
@@ -218,7 +218,7 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  const std::unique_ptr<gfx::Bitmap> icon = Sample();
+  const std::unique_ptr<gfx::Bitmap> icon = make_sample();
   widgets::Button button({0, 0, 80, 30}, "button", "Process everything",
                          nullptr);
   widgets::CheckBox check({0, 0, 80, 30}, "check", "OK", nullptr);

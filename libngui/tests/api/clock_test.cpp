@@ -76,12 +76,12 @@ TEST(ClockTest, SystemClockRunsActionsOnItsThread) {
   // Given
   SystemClock& clock = SystemClock::instance();
   std::promise<std::pair<Time, std::thread::id>> ran;
-  std::atomic<bool> cancelledRan = false;
+  std::atomic<bool> cancelled_ran = false;
   const Time start = clock.now();
 
   // When
   const Clock::TimerId canceled =
-      clock.schedule(start + Time(5ms), [&] { cancelledRan = true; });
+      clock.schedule(start + Time(5ms), [&] { cancelled_ran = true; });
   EXPECT_TRUE(clock.cancel(canceled));
   clock.schedule(start + Time(20ms), [&] {
     ran.set_value({clock.now(), std::this_thread::get_id()});
@@ -94,35 +94,35 @@ TEST(ClockTest, SystemClockRunsActionsOnItsThread) {
   // Then
   EXPECT_GE(when - start, Time(20ms));
   EXPECT_NE(thread, std::this_thread::get_id());
-  EXPECT_FALSE(cancelledRan);
+  EXPECT_FALSE(cancelled_ran);
 }
 
 #if !defined(_WIN32)
 // What a system clock with a timer at the end of Clock::Time's range did
 // in 500 ms.
 struct FarTimerOutcome {
-  bool nearRan;
-  bool farRan;
-  double processorSeconds;
+  bool near_ran;
+  bool far_ran;
+  double processor_seconds;
 };
 
 // Runs a system clock of its own with an action at Clock::Time::max() and
 // another 20 ms ahead, on a thread of its own, so that a clock that spins
 // and starves its callers cannot hang the test; the outcome is set before
 // the clock is destroyed.
-void RunAFarTimer(
+void run_a_far_timer(
     const std::shared_ptr<std::promise<FarTimerOutcome>>& outcome) {
-  std::atomic<bool> farRan = false;
-  std::promise<void> nearRan;
+  std::atomic<bool> far_ran = false;
+  std::promise<void> near_ran;
   SystemClock clock;
-  clock.schedule(Time::max(), [&] { farRan = true; });
+  clock.schedule(Time::max(), [&] { far_ran = true; });
   const std::clock_t start = std::clock();
-  clock.schedule(clock.now() + Time(20ms), [&] { nearRan.set_value(); });
-  const bool nearInTime =
-      nearRan.get_future().wait_for(5s) == std::future_status::ready;
+  clock.schedule(clock.now() + Time(20ms), [&] { near_ran.set_value(); });
+  const bool near_in_time =
+      near_ran.get_future().wait_for(5s) == std::future_status::ready;
   std::this_thread::sleep_for(500ms);
   outcome->set_value(
-      {nearInTime, farRan,
+      {near_in_time, far_ran,
        static_cast<double>(std::clock() - start) / CLOCKS_PER_SEC});
 }
 #endif
@@ -147,15 +147,15 @@ TEST(ClockTest, ATimerBeyondTheSteadyClocksRangeLetsTheClockSleep) {
   std::future<FarTimerOutcome> future = outcome->get_future();
 
   // When
-  std::thread(RunAFarTimer, outcome).detach();
+  std::thread(run_a_far_timer, outcome).detach();
 
   // Then
   ASSERT_EQ(future.wait_for(10s), std::future_status::ready)
       << "the clock's thread spins and starves its callers";
   const FarTimerOutcome result = future.get();
-  EXPECT_TRUE(result.nearRan);
-  EXPECT_FALSE(result.farRan);
-  EXPECT_LT(result.processorSeconds, 0.05);
+  EXPECT_TRUE(result.near_ran);
+  EXPECT_FALSE(result.far_ran);
+  EXPECT_LT(result.processor_seconds, 0.05);
 #endif
 }
 

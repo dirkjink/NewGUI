@@ -26,7 +26,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::text;
 
-const std::string kCollection =
+const std::string collection =
     std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
 const std::string spacing_mono =
     std::string(NGUI_BUNDLED_FONTS_DIR) + "/NotoSansMono-Regular.ttf";
@@ -37,35 +37,35 @@ const std::string spacing_mono =
 class TestConfig {
  public:
   TestConfig()
-      : fDirectory(
+      : directory_(
             std::filesystem::temp_directory_path() /
             ("ngui-fontconfig-" +
              std::to_string(::testing::UnitTest::GetInstance()->random_seed()) +
              "-" +
              ::testing::UnitTest::GetInstance()->current_test_info()->name())) {
-    std::filesystem::create_directories(fDirectory);
-    std::ofstream file(File());
-    file << "<?xml version=\"1.0\"?>\n"
-         << "<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n"
-         << "<fontconfig>\n"
-         << "  <dir>" << NGUI_TEST_FONTS_DIR << "</dir>\n"
-         << "  <dir>" << NGUI_BUNDLED_FONTS_DIR << "</dir>\n"
-         << "  <cachedir>" << (fDirectory / "cache").string() << "</cachedir>\n"
-         << "</fontconfig>\n";
+    std::filesystem::create_directories(directory_);
+    std::ofstream out(file());
+    out << "<?xml version=\"1.0\"?>\n"
+        << "<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n"
+        << "<fontconfig>\n"
+        << "  <dir>" << NGUI_TEST_FONTS_DIR << "</dir>\n"
+        << "  <dir>" << NGUI_BUNDLED_FONTS_DIR << "</dir>\n"
+        << "  <cachedir>" << (directory_ / "cache").string() << "</cachedir>\n"
+        << "</fontconfig>\n";
   }
 
   ~TestConfig() {
     std::error_code ignored;
-    std::filesystem::remove_all(fDirectory, ignored);
+    std::filesystem::remove_all(directory_, ignored);
   }
 
-  std::string File() const { return (fDirectory / "fonts.conf").string(); }
+  std::string file() const { return (directory_ / "fonts.conf").string(); }
 
  private:
-  std::filesystem::path fDirectory;
+  std::filesystem::path directory_;
 };
 
-const SourceFont* Find(const std::vector<SourceFont>& fonts,
+const SourceFont* find(const std::vector<SourceFont>& fonts,
                        std::string_view family, std::string_view style) {
   for (const SourceFont& font : fonts) {
     if (font.family == family && font.style == style) {
@@ -91,7 +91,7 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   //
   // Given
   const TestConfig config;
-  auto source = create_fontconfig_source(config.File());
+  auto source = create_fontconfig_source(config.file());
   if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
     GTEST_SKIP() << source.error().message;
   }
@@ -107,27 +107,27 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   const auto hangul = (*source)->fallback(U'한', sans);
   const auto thai = (*source)->fallback(U'ก', sans);
   const auto latin = (*source)->fallback(U'A', mono);
-  const auto missing = create_fontconfig_source(config.File() + ".missing");
+  const auto missing = create_fontconfig_source(config.file() + ".missing");
 
   // Then
-  const SourceFont* jp = Find(fonts, "Noto Sans CJK JP", "Regular");
-  const SourceFont* kr = Find(fonts, "Noto Sans CJK KR", "Regular");
-  const SourceFont* bold = Find(fonts, "Noto Sans", "Bold");
-  const SourceFont* fixed = Find(fonts, "Noto Sans Mono", "Regular");
+  const SourceFont* jp = find(fonts, "Noto Sans CJK JP", "Regular");
+  const SourceFont* kr = find(fonts, "Noto Sans CJK KR", "Regular");
+  const SourceFont* bold = find(fonts, "Noto Sans", "Bold");
+  const SourceFont* fixed = find(fonts, "Noto Sans Mono", "Regular");
   ASSERT_NE(jp, nullptr);
   ASSERT_NE(kr, nullptr);
   ASSERT_NE(bold, nullptr);
   ASSERT_NE(fixed, nullptr);
-  EXPECT_EQ(jp->location, (FontLocation{kCollection, 0}));
-  EXPECT_EQ(kr->location, (FontLocation{kCollection, 1}));
+  EXPECT_EQ(jp->location, (FontLocation{collection, 0}));
+  EXPECT_EQ(kr->location, (FontLocation{collection, 1}));
   EXPECT_TRUE(bold->face.has(text::FontFace::bold));
   EXPECT_TRUE(fixed->face.has(text::FontFace::regular));
   ASSERT_TRUE(han.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
-  EXPECT_EQ(*han, (FontLocation{kCollection, 0}));
+  EXPECT_EQ(*han, (FontLocation{collection, 0}));
   ASSERT_TRUE(hangul.has_value());
-  EXPECT_EQ(*hangul, (FontLocation{kCollection, 1}));
+  EXPECT_EQ(*hangul, (FontLocation{collection, 1}));
   EXPECT_FALSE(thai.has_value());
   ASSERT_TRUE(latin.has_value());
   EXPECT_EQ(latin->path, spacing_mono);
@@ -155,7 +155,7 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
   const TestConfig config;
-  auto source = create_fontconfig_source(config.File());
+  auto source = create_fontconfig_source(config.file());
   if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
     GTEST_SKIP() << source.error().message;
   }
@@ -168,7 +168,7 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
       text->style("Noto Sans CJK KR", "Regular");
   const std::optional<text::FontFamilyStyle> jp =
       text->style("Noto Sans CJK JP", "Regular");
-  const std::size_t fontsBefore = text->fonts().size();
+  const std::size_t fonts_before = text->fonts().size();
   const text::ShapedText hangul =
       text->shape("한", text::FontSpec{kr.value_or(styles[0]).font, 12});
   const text::ShapedText mixed = text->shape("a日", text::FontRole::plain);
@@ -184,20 +184,20 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   ASSERT_GE(styles.size(), 8u);
   EXPECT_EQ(styles[0].family, "Noto Sans");
   EXPECT_EQ(styles[2].family, "Noto Sans Mono");
-  int sansRegular = 0;
+  int sans_regular = 0;
   for (const text::FontFamilyStyle& style : styles) {
     if (style.family == "Noto Sans" && style.style == "Regular") {
-      sansRegular++;
+      sans_regular++;
     }
   }
-  EXPECT_EQ(sansRegular, 1);
+  EXPECT_EQ(sans_regular, 1);
   ASSERT_TRUE(kr.has_value());
   ASSERT_TRUE(jp.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
   EXPECT_GE(kr->font, 7u);
   EXPECT_NE(kr->font, jp->font);
-  EXPECT_EQ(fontsBefore, 6u);
+  EXPECT_EQ(fonts_before, 6u);
   EXPECT_EQ(hangul.font, kr->font);
   EXPECT_TRUE(hangul.font_runs.empty());
   ASSERT_EQ(hangul.glyphs.size(), 1u);

@@ -37,7 +37,7 @@ using namespace std::chrono_literals;
 
 // A label of 7 pixels per byte (FixedTextSystem) that cuts what does not
 // fit.
-std::unique_ptr<widgets::Label> Label(gfx::Rect frame, std::string_view name,
+std::unique_ptr<widgets::Label> label(gfx::Rect frame, std::string_view name,
                                       std::string_view text) {
   auto label = std::make_unique<widgets::Label>(frame, name, text);
   label->set_truncation(text::TruncationMode::end);
@@ -61,7 +61,7 @@ class BrokenWindow : public Window {
                                      follow_left_top, ViewFlag::will_draw));
     add_child(std::move(right));
     // "Truncated text" is 98 pixels in 50
-    add_child(Label({100, 50, 150, 70}, "cut", "Truncated text"));
+    add_child(label({100, 50, 150, 70}, "cut", "Truncated text"));
     // beyond the window's right edge
     add_child(std::make_unique<View>(gfx::Rect{280, 80, 320, 100}, "beyond",
                                      follow_left_top, ViewFlag::will_draw));
@@ -89,19 +89,19 @@ class CleanWindow : public Window {
     box->add_child(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
                                                      "ok", "OK", nullptr));
     // "Save" is 28 pixels; pseudo-localized it does not fit
-    box->add_child(Label({10, 45, 50, 65}, "label", B_TRANSLATE("Save")));
+    box->add_child(label({10, 45, 50, 65}, "label", B_TRANSLATE("Save")));
     add_child(std::move(box));
   }
 };
 
 template <typename Window>
-Messenger Open() {
+Messenger open() {
   auto window = std::make_unique<Window>();
   window->show();
   return *Looper::run(std::move(window));
 }
 
-std::vector<std::string> Findings(const LintReport& report, LintCheck check) {
+std::vector<std::string> findings(const LintReport& report, LintCheck check) {
   std::vector<std::string> paths;
   for (const LintFinding& finding : report.findings) {
     if (finding.check == check) {
@@ -132,7 +132,7 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-lint-test");
   Driver driver(app);
-  const Messenger window = Open<BrokenWindow>();
+  const Messenger window = open<BrokenWindow>();
   LintOptions options;
   options.exclude = {"ignored"};
 
@@ -143,16 +143,16 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(Findings(report, LintCheck::overlap),
+  EXPECT_EQ(findings(report, LintCheck::overlap),
             (std::vector<std::string>{"left"}))
       << report.text();
-  EXPECT_EQ(Findings(report, LintCheck::truncated),
+  EXPECT_EQ(findings(report, LintCheck::truncated),
             (std::vector<std::string>{"cut"}));
-  EXPECT_EQ(Findings(report, LintCheck::outside),
+  EXPECT_EQ(findings(report, LintCheck::outside),
             (std::vector<std::string>{"beyond"}));
-  EXPECT_EQ(Findings(report, LintCheck::below_minimum),
+  EXPECT_EQ(findings(report, LintCheck::below_minimum),
             (std::vector<std::string>{"small"}));
-  EXPECT_EQ(Findings(report, LintCheck::focus_order),
+  EXPECT_EQ(findings(report, LintCheck::focus_order),
             (std::vector<std::string>{"upper"}));
   EXPECT_EQ(report.count(LintSeverity::error), 4u);
   EXPECT_EQ(report.count(LintSeverity::warning), 1u);
@@ -178,7 +178,7 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-lint-clean-test");
   Driver driver(app);
-  const Messenger window = Open<CleanWindow>();
+  const Messenger window = open<CleanWindow>();
   WindowRef clean = driver.window("Clean");
 
   // When
@@ -215,16 +215,16 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const std::vector<LintConfiguration> matrix = default_lint_matrix();
-  const auto makeApplication = [] {
+  const auto make_application = [] {
     return std::make_unique<Application>(
         "application/x-vnd.ngui-lint-matrix-test");
   };
-  const auto openWindows = [](Driver&) { (void)Open<CleanWindow>(); };
+  const auto open_windows = [](Driver&) { (void)open<CleanWindow>(); };
 
   // When
-  const LintReport report = lint_matrix(matrix, makeApplication, openWindows);
+  const LintReport report = lint_matrix(matrix, make_application, open_windows);
   const text::TextSystem* after = &text::TextSystem::get_default();
-  const bool catalogBack =
+  const bool catalog_back =
       locale::LocaleRoster::get_default()->catalog() == nullptr;
   text::TextSystem::set_default(nullptr);
 
@@ -234,7 +234,7 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   EXPECT_EQ(report.findings[0].configuration, "pseudo");
   EXPECT_EQ(report.findings[0].path, "box/label");
   EXPECT_EQ(after, &text);
-  EXPECT_TRUE(catalogBack);
+  EXPECT_TRUE(catalog_back);
   EXPECT_EQ(matrix.size(), 4u);
 }
 

@@ -56,7 +56,7 @@ TEST(DbusAccentTest, ThePortalsAccentColorIsHeard) {
     GTEST_SKIP() << "no session bus";
   }
   FakePortal portal(2, FakePortal::Rgb{53 / 255.0, 132 / 255.0, 228 / 255.0});
-  if (!portal.IsOwner()) {
+  if (!portal.is_owner()) {
     GTEST_SKIP() << "a portal of the desktop runs";
   }
   std::atomic<int> changes = 0;
@@ -66,10 +66,10 @@ TEST(DbusAccentTest, ThePortalsAccentColorIsHeard) {
       platform::details::create_system_accent([&changes] { ++changes; });
   ASSERT_NE(accent, nullptr);
   const std::optional<gfx::Color> blue = accent->color();
-  portal.SetAccent(FakePortal::Rgb{46 / 255.0, 194 / 255.0, 126 / 255.0});
+  portal.set_accent(FakePortal::Rgb{46 / 255.0, 194 / 255.0, 126 / 255.0});
   const bool heard_green = wait_for_changes(changes, 1);
   const std::optional<gfx::Color> green = accent->color();
-  portal.SetAccent(std::nullopt);
+  portal.set_accent(std::nullopt);
   const bool heard_none = wait_for_changes(changes, 2);
   const std::optional<gfx::Color> none = accent->color();
 
@@ -94,7 +94,7 @@ TEST(DbusAccentTest, ADesktopWithoutAnAccentColorHasNone) {
     GTEST_SKIP() << "no session bus";
   }
   FakePortal portal(2);
-  if (!portal.IsOwner()) {
+  if (!portal.is_owner()) {
     GTEST_SKIP() << "a portal of the desktop runs";
   }
   std::atomic<int> changes = 0;
@@ -103,7 +103,7 @@ TEST(DbusAccentTest, ADesktopWithoutAnAccentColorHasNone) {
   const std::unique_ptr<platform::details::SystemAccent> accent =
       platform::details::create_system_accent([&changes] { ++changes; });
   ASSERT_NE(accent, nullptr);
-  portal.SwitchScheme(1);
+  portal.switch_scheme(1);
   std::this_thread::sleep_for(200ms);
 
   // Then
@@ -131,10 +131,10 @@ TEST(DbusAccentTest, AThreadAskingForTheAccentDoesNotWaitForAnother) {
     GTEST_SKIP() << "no session bus";
   }
   FakePortal portal(2, FakePortal::Rgb{53 / 255.0, 132 / 255.0, 228 / 255.0});
-  if (!portal.IsOwner()) {
+  if (!portal.is_owner()) {
     GTEST_SKIP() << "a portal of the desktop runs";
   }
-  portal.IgnoreAccentReads(1);
+  portal.ignore_accent_reads(1);
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "offscreen");
   auto created = platform::SdlPlatform::create();
   ASSERT_TRUE(created.has_value());
@@ -144,11 +144,11 @@ TEST(DbusAccentTest, AThreadAskingForTheAccentDoesNotWaitForAnother) {
   // When
   std::thread first([&platform] { (void)platform.accent_color(); });
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (portal.AccentReads() < 1 &&
+  while (portal.accent_reads() < 1 &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(5ms);
   }
-  const bool first_asked = portal.AccentReads() >= 1;
+  const bool first_asked = portal.accent_reads() >= 1;
   const std::optional<gfx::Color> asked = platform.accent_color();
   first.join();
   const std::optional<gfx::Color> kept = platform.accent_color();

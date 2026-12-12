@@ -57,13 +57,13 @@ class StackLayout : public layout::AbstractLayout {
     }
   }
 
-  bool item_added(layout::LayoutItem*, std::int32_t atIndex) override {
-    events.push_back("added " + std::to_string(atIndex));
+  bool item_added(layout::LayoutItem*, std::int32_t at_index) override {
+    events.push_back("added " + std::to_string(at_index));
     return true;
   }
 
-  void item_removed(layout::LayoutItem*, std::int32_t fromIndex) override {
-    events.push_back("removed " + std::to_string(fromIndex));
+  void item_removed(layout::LayoutItem*, std::int32_t from_index) override {
+    events.push_back("removed " + std::to_string(from_index));
   }
 
   void layout_invalidated(bool) override { invalidations++; }

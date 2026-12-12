@@ -38,16 +38,16 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kSetText = four_char_code("STXT");
-constexpr std::uint32_t kHide = four_char_code("HIDE");
-constexpr std::uint32_t kDeleteRange = four_char_code("DELR");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_set_text = four_char_code("STXT");
+constexpr std::uint32_t msg_hide = four_char_code("HIDE");
+constexpr std::uint32_t msg_delete_range = four_char_code("DELR");
 
 // A window with a text view of 200 × 100 at (10, 10), focused; its text
-// begins at (13, 11) in the window (insets 3 and 1). It answers kAsk with
+// begins at (13, 11) in the window (insets 3 and 1). It answers msg_ask with
 // the text, the selection and the number of lines, sets the text for
-// kSetText and deletes "from" to "to" for kDeleteRange (as application code
-// would).
+// msg_set_text and deletes "from" to "to" for msg_delete_range (as application
+// code would).
 class TextWindow : public Window {
  public:
   TextWindow() : Window({0, 0, 300, 200}, "text") {
@@ -58,15 +58,15 @@ class TextWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kSetText) {
+    if (message->what == msg_set_text) {
       view_->set_text(message->get_string("text", ""));
       return;
     }
-    if (message->what == kHide) {
+    if (message->what == msg_hide) {
       view_->hide_typing(message->get_bool("hide", true));
       return;
     }
-    if (message->what == kDeleteRange) {
+    if (message->what == msg_delete_range) {
       view_->erase(message->get_int32("from", 0), message->get_int32("to", 0));
       return;
     }
@@ -75,11 +75,11 @@ class TextWindow : public Window {
       view_->message_received(message);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
+    Message reply(msg_ask);
     std::int32_t start = 0;
     std::int32_t end = 0;
     view_->get_selection(&start, &end);
@@ -112,53 +112,53 @@ struct TextState {
 class RunningText {
  public:
   RunningText() {
-    text::TextSystem::set_default(&fText);
-    fWindow = *Looper::run(std::make_unique<TextWindow>());
+    text::TextSystem::set_default(&text_);
+    window_ = *Looper::run(std::make_unique<TextWindow>());
     Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
-    EXPECT_TRUE(fWindow.send_message(activated).has_value());
+    EXPECT_TRUE(window_.send_message(activated).has_value());
   }
 
   ~RunningText() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
-  void Key(std::string_view bytes, ModifierFlags modifiers = {}) {
+  void key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
   void type(std::string_view text) {
     for (char c : text) {
-      Key(std::string(1, c));
+      key(std::string(1, c));
     }
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
              ModifierFlags modifiers = {}) {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Click(gfx::Point where, ModifierFlags modifiers = {}) {
-    Mouse(msg_mouse_down, where, 1, modifiers);
-    Mouse(msg_mouse_up, where, 0, modifiers);
+  void click(gfx::Point where, ModifierFlags modifiers = {}) {
+    mouse(msg_mouse_down, where, 1, modifiers);
+    mouse(msg_mouse_up, where, 0, modifiers);
   }
 
   void send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.send_message(Message(what)).has_value());
+    EXPECT_TRUE(window_.send_message(Message(what)).has_value());
   }
 
-  void Compose(std::string_view text, bool confirmed = false) {
+  void compose(std::string_view text, bool confirmed = false) {
     Message message(msg_input_method_event);
     if (text.empty() && !confirmed) {
       (void)message.add_int32("be:opcode", input_method_stopped);
@@ -170,32 +170,32 @@ class RunningText {
       (void)message.add_int32("be:selection",
                               static_cast<std::int32_t>(text.size()));
     }
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Hide(bool hide) {
-    Message message(kHide);
+  void hide(bool hide) {
+    Message message(msg_hide);
     (void)message.add_bool("hide", hide);
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void DeleteRange(std::int32_t from, std::int32_t to) {
-    Message message(kDeleteRange);
+  void delete_range(std::int32_t from, std::int32_t to) {
+    Message message(msg_delete_range);
     (void)message.add_int32("from", from);
     (void)message.add_int32("to", to);
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void SetText(std::string_view text) {
-    Message message(kSetText);
+  void set_text(std::string_view text) {
+    Message message(msg_set_text);
     (void)message.add_string("text", text);
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  TextState Ask() {
+  TextState ask() {
     Message reply;
-    EXPECT_TRUE(fWindow.send_message(Message(kAsk), &reply).has_value());
-    EXPECT_TRUE(fWindow.send_message(Message(kAsk), &reply).has_value());
+    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
     return {std::string(reply.get_string("text", "?")),
             reply.get_int32("start", -1),
             reply.get_int32("end", -1),
@@ -206,13 +206,13 @@ class RunningText {
   }
 
  private:
-  test::FixedTextSystem fText;
-  Messenger fWindow;
+  test::FixedTextSystem text_;
+  Messenger window_;
 };
 
 // The window point in the middle of the byte \a offset of line \a line
 // (7 pixels per byte, 14 per line, text at (13, 11)).
-gfx::Point At(std::int32_t offset, std::int32_t line = 0) {
+gfx::Point at(std::int32_t offset, std::int32_t line = 0) {
   return {13 + 7.0f * static_cast<float>(offset) + 2,
           11 + 14.0f * static_cast<float>(line) + 5};
 }
@@ -236,48 +236,48 @@ TEST(TextViewTest, TheKeyboardEditsTheText) {
 
   // When / Then
   text.type("Hello world");
-  EXPECT_EQ(text.Ask().text, "Hello world");
+  EXPECT_EQ(text.ask().text, "Hello world");
   for (int i = 0; i < 5; i++) {
-    text.Key("\x1c");
+    text.key("\x1c");
   }
-  EXPECT_EQ(text.Ask().start, 6);
+  EXPECT_EQ(text.ask().start, 6);
   for (int i = 0; i < 5; i++) {
-    text.Key("\x1d", Modifier::shift);
+    text.key("\x1d", Modifier::shift);
   }
-  const TextState selected = text.Ask();
+  const TextState selected = text.ask();
   EXPECT_EQ(selected.start, 6);
   EXPECT_EQ(selected.end, 11);
   text.type("there");
-  EXPECT_EQ(text.Ask().text, "Hello there");
-  text.Key("\x1c", Modifier::command);
-  EXPECT_EQ(text.Ask().start, 6);
-  text.Key("\x08");
-  const TextState backspaced = text.Ask();
+  EXPECT_EQ(text.ask().text, "Hello there");
+  text.key("\x1c", Modifier::command);
+  EXPECT_EQ(text.ask().start, 6);
+  text.key("\x08");
+  const TextState backspaced = text.ask();
   EXPECT_EQ(backspaced.text, "Hellothere");
   EXPECT_EQ(backspaced.start, 5);
-  text.Key("\x04");
-  EXPECT_EQ(text.Ask().start, 10);
-  text.Key("\x01");
-  EXPECT_EQ(text.Ask().start, 0);
-  text.Key("\x04", Modifier::shift);
-  const TextState toEnd = text.Ask();
-  EXPECT_EQ(toEnd.start, 0);
-  EXPECT_EQ(toEnd.end, 10);
-  text.Key("\x1d");
-  text.Key("a", Modifier::command);
-  const TextState all = text.Ask();
+  text.key("\x04");
+  EXPECT_EQ(text.ask().start, 10);
+  text.key("\x01");
+  EXPECT_EQ(text.ask().start, 0);
+  text.key("\x04", Modifier::shift);
+  const TextState to_end = text.ask();
+  EXPECT_EQ(to_end.start, 0);
+  EXPECT_EQ(to_end.end, 10);
+  text.key("\x1d");
+  text.key("a", Modifier::command);
+  const TextState all = text.ask();
   EXPECT_EQ(all.start, 0);
   EXPECT_EQ(all.end, 10);
-  text.Key("\x7f");
-  EXPECT_EQ(text.Ask().text, "");
+  text.key("\x7f");
+  EXPECT_EQ(text.ask().text, "");
   text.type("ab");
-  text.Key("\n");
+  text.key("\n");
   text.type("cd");
-  const TextState twoLines = text.Ask();
-  EXPECT_EQ(twoLines.text, "ab\ncd");
-  EXPECT_EQ(twoLines.lines, 2);
-  text.Key("\x1e");
-  EXPECT_EQ(text.Ask().start, 2);
+  const TextState two_lines = text.ask();
+  EXPECT_EQ(two_lines.text, "ab\ncd");
+  EXPECT_EQ(two_lines.lines, 2);
+  text.key("\x1e");
+  EXPECT_EQ(text.ask().start, 2);
 }
 
 TEST(TextViewTest, TheMouseSelects) {
@@ -298,39 +298,39 @@ TEST(TextViewTest, TheMouseSelects) {
   Clock::set_default(&clock);
   {
     RunningText text;
-    text.SetText("one two three\nfour");
+    text.set_text("one two three\nfour");
 
     // When / Then
-    text.Click(At(5));
-    const TextState clicked = text.Ask();
+    text.click(at(5));
+    const TextState clicked = text.ask();
     EXPECT_EQ(clicked.start, 5);
     EXPECT_EQ(clicked.end, 5);
-    text.Click(At(5));
-    const TextState word = text.Ask();
+    text.click(at(5));
+    const TextState word = text.ask();
     EXPECT_EQ(word.start, 4);
     EXPECT_EQ(word.end, 7);
-    text.Click(At(5));
-    const TextState line = text.Ask();
+    text.click(at(5));
+    const TextState line = text.ask();
     EXPECT_EQ(line.start, 0);
     EXPECT_EQ(line.end, 14);
     clock.advance(1s);
-    text.Click(At(1));
-    EXPECT_EQ(text.Ask().end, 1);
+    text.click(at(1));
+    EXPECT_EQ(text.ask().end, 1);
     clock.advance(1s);
-    text.Click(At(2, 1), Modifier::shift);
-    const TextState extended = text.Ask();
+    text.click(at(2, 1), Modifier::shift);
+    const TextState extended = text.ask();
     EXPECT_EQ(extended.start, 1);
     EXPECT_EQ(extended.end, 16);
     clock.advance(1s);
     // a click in the selection ends it (a press there and a move would
     // drag it)
-    text.Click(At(1));
-    const TextState collapsed = text.Ask();
+    text.click(at(1));
+    const TextState collapsed = text.ask();
     clock.advance(1s);
-    text.Mouse(msg_mouse_down, At(1), 1);
-    text.Mouse(msg_mouse_moved, At(10), 1);
-    text.Mouse(msg_mouse_up, At(10), 0);
-    const TextState dragged = text.Ask();
+    text.mouse(msg_mouse_down, at(1), 1);
+    text.mouse(msg_mouse_moved, at(10), 1);
+    text.mouse(msg_mouse_up, at(10), 0);
+    const TextState dragged = text.ask();
     EXPECT_EQ(collapsed.start, 1);
     EXPECT_EQ(collapsed.end, 1);
     EXPECT_EQ(dragged.start, 1);
@@ -360,13 +360,13 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
 
   // When
   view.set_text("aaaa bbbb cccc dddd");
-  const std::int32_t wrappedLines = view.count_lines();
-  const gfx::Rect wrappedRect = view.text_rect();
+  const std::int32_t wrapped_lines = view.count_lines();
+  const gfx::Rect wrapped_rect = view.text_rect();
   const gfx::Point point = view.point_at(10);
   const std::int32_t hit = view.offset_at({point.x + 1, point.y + 1});
   view.set_word_wrap(false);
-  const std::int32_t unwrappedLines = view.count_lines();
-  const float unwrappedWidth = view.text_rect().width();
+  const std::int32_t unwrapped_lines = view.count_lines();
+  const float unwrapped_width = view.text_rect().width();
   view.set_text("abcdefgh");
   view.set_max_bytes(5);
   const std::string cut(view.text());
@@ -377,11 +377,11 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
   const gfx::Point end = view.point_at(5);
 
   // Then
-  EXPECT_EQ(wrappedRect, (gfx::Rect{3, 1, 97, wrappedRect.y1}));
-  EXPECT_GT(wrappedLines, 1);
+  EXPECT_EQ(wrapped_rect, (gfx::Rect{3, 1, 97, wrapped_rect.y1}));
+  EXPECT_GT(wrapped_lines, 1);
   EXPECT_EQ(hit, 10);
-  EXPECT_EQ(unwrappedLines, 1);
-  EXPECT_EQ(unwrappedWidth, 7 * 19);
+  EXPECT_EQ(unwrapped_lines, 1);
+  EXPECT_EQ(unwrapped_width, 7 * 19);
   EXPECT_EQ(cut, "abcde");
   EXPECT_EQ(full, "abcde");
   EXPECT_EQ(end.x, 97);
@@ -393,12 +393,12 @@ class OneBreakTextView : public widgets::TextView {
  public:
   explicit OneBreakTextView(std::int32_t only)
       : widgets::TextView({0, 0, 120, 50}, "view", {0, 0, 120, 50}),
-        fOnly(only) {}
+        only_(only) {}
 
-  bool can_end_line(std::int32_t offset) override { return offset == fOnly; }
+  bool can_end_line(std::int32_t offset) override { return offset == only_; }
 
  private:
-  std::int32_t fOnly;
+  std::int32_t only_;
 };
 
 TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
@@ -422,23 +422,23 @@ TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
   // When
   plain.set_text("aaaa bbbb cccc dddd");
   chosen.set_text("aaaa bbbb cccc dddd");
-  const std::int32_t plainSecond = plain.offset_at(1);
-  const std::int32_t chosenSecond = chosen.offset_at(1);
-  const bool atFive = plain.can_end_line(5);
-  const bool atTwo = plain.can_end_line(2);
+  const std::int32_t plain_second = plain.offset_at(1);
+  const std::int32_t chosen_second = chosen.offset_at(1);
+  const bool at_five = plain.can_end_line(5);
+  const bool at_two = plain.can_end_line(2);
 
   // Then
   EXPECT_EQ(plain.count_lines(), 2);
-  EXPECT_EQ(plainSecond, 15);
+  EXPECT_EQ(plain_second, 15);
   EXPECT_EQ(chosen.count_lines(), 2);
-  EXPECT_EQ(chosenSecond, 5);
-  EXPECT_TRUE(atFive);
-  EXPECT_FALSE(atTwo);
+  EXPECT_EQ(chosen_second, 5);
+  EXPECT_TRUE(at_five);
+  EXPECT_FALSE(at_two);
   text::TextSystem::set_default(nullptr);
 }
 
 // The "text/plain" of the system clipboard.
-std::string ClipboardText() {
+std::string clipboard_text() {
   Clipboard& clipboard = Clipboard::system();
   std::string text;
   if (clipboard.lock()) {
@@ -470,32 +470,32 @@ TEST(TextViewTest, TheClipboardAndUndo) {
 
   // When / Then
   for (int i = 0; i < 5; i++) {
-    text.Key("\x1c", Modifier::shift);
+    text.key("\x1c", Modifier::shift);
   }
-  text.Key("c", Modifier::command);
-  EXPECT_EQ(text.Ask().end, 11);
-  EXPECT_EQ(ClipboardText(), "world");
-  text.Key("\x1d");
-  text.Key("v", Modifier::command);
-  EXPECT_EQ(text.Ask().text, "Hello worldworld");
+  text.key("c", Modifier::command);
+  EXPECT_EQ(text.ask().end, 11);
+  EXPECT_EQ(clipboard_text(), "world");
+  text.key("\x1d");
+  text.key("v", Modifier::command);
+  EXPECT_EQ(text.ask().text, "Hello worldworld");
   text.send(msg_undo);
-  const TextState undone = text.Ask();
+  const TextState undone = text.ask();
   EXPECT_EQ(undone.text, "Hello world");
   EXPECT_EQ(undone.start, 11);
   text.send(msg_undo);
-  EXPECT_EQ(text.Ask().text, "Hello worldworld");
-  text.Key("a", Modifier::command);
-  text.Key("x", Modifier::command);
-  EXPECT_EQ(text.Ask().text, "");
-  EXPECT_EQ(ClipboardText(), "Hello worldworld");
+  EXPECT_EQ(text.ask().text, "Hello worldworld");
+  text.key("a", Modifier::command);
+  text.key("x", Modifier::command);
+  EXPECT_EQ(text.ask().text, "");
+  EXPECT_EQ(clipboard_text(), "Hello worldworld");
   text.send(msg_undo);
-  EXPECT_EQ(text.Ask().text, "Hello worldworld");
-  text.SetText("");
+  EXPECT_EQ(text.ask().text, "Hello worldworld");
+  text.set_text("");
   text.type("abc");
   text.send(msg_undo);
-  EXPECT_EQ(text.Ask().text, "");
+  EXPECT_EQ(text.ask().text, "");
   text.send(msg_undo);
-  EXPECT_EQ(text.Ask().text, "abc");
+  EXPECT_EQ(text.ask().text, "abc");
 }
 
 TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
@@ -521,28 +521,28 @@ TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
     for (int i = 0; i < 20; i++) {
       lines += "line " + std::to_string(i) + "\n";
     }
-    text.SetText(lines);
+    text.set_text(lines);
     const gfx::Point below{20, 110 + 30};
 
     // When
-    text.Mouse(msg_mouse_down, At(1), 1);
-    text.Mouse(msg_mouse_moved, below, 1);
-    const TextState moved = text.Ask();
+    text.mouse(msg_mouse_down, at(1), 1);
+    text.mouse(msg_mouse_moved, below, 1);
+    const TextState moved = text.ask();
     clock.advance(25ms);
-    const TextState once = text.Ask();
+    const TextState once = text.ask();
     clock.advance(25ms);
-    const TextState twice = text.Ask();
-    text.Mouse(msg_mouse_up, below, 0);
-    (void)text.Ask();
+    const TextState twice = text.ask();
+    text.mouse(msg_mouse_up, below, 0);
+    (void)text.ask();
     clock.advance(100ms);
-    const TextState released = text.Ask();
-    RunningText shortText;
-    shortText.SetText("short");
-    shortText.Mouse(msg_mouse_down, At(1), 1);
-    shortText.Mouse(msg_mouse_moved, below, 1);
+    const TextState released = text.ask();
+    RunningText short_text;
+    short_text.set_text("short");
+    short_text.mouse(msg_mouse_down, at(1), 1);
+    short_text.mouse(msg_mouse_moved, below, 1);
     clock.advance(100ms);
-    const TextState fits = shortText.Ask();
-    shortText.Mouse(msg_mouse_up, below, 0);
+    const TextState fits = short_text.ask();
+    short_text.mouse(msg_mouse_up, below, 0);
 
     // Then
     EXPECT_EQ(moved.top, 0);
@@ -576,29 +576,29 @@ TEST(TextViewTest, TheContextMenuEdits) {
   Clock::set_default(&clock);
   {
     RunningText text;
-    text.SetText("one two");
-    text.Click(At(5));
-    text.Click(At(5));
+    text.set_text("one two");
+    text.click(at(5));
+    text.click(at(5));
 
     // When
-    text.Mouse(msg_mouse_down, At(5), 2);
-    text.Mouse(msg_mouse_up, At(5), 0);
-    const TextState opened = text.Ask();
-    text.Key(std::string(1, keys::down_arrow));
-    text.Key(std::string(1, keys::enter));
-    const TextState cut = text.Ask();
-    const std::string clipped = ClipboardText();
+    text.mouse(msg_mouse_down, at(5), 2);
+    text.mouse(msg_mouse_up, at(5), 0);
+    const TextState opened = text.ask();
+    text.key(std::string(1, keys::down_arrow));
+    text.key(std::string(1, keys::enter));
+    const TextState cut = text.ask();
+    const std::string clipped = clipboard_text();
     clock.advance(1s);
-    text.Mouse(msg_mouse_down, At(2), 2);
-    text.Mouse(msg_mouse_up, At(2), 0);
-    text.Key(std::string(1, keys::enter));
-    const TextState undone = text.Ask();
+    text.mouse(msg_mouse_down, at(2), 2);
+    text.mouse(msg_mouse_up, at(2), 0);
+    text.key(std::string(1, keys::enter));
+    const TextState undone = text.ask();
     clock.advance(1s);
-    text.Mouse(msg_mouse_down, At(2), 2);
-    text.Mouse(msg_mouse_up, At(2), 0);
-    const TextState again = text.Ask();
-    text.Key(std::string(1, keys::escape));
-    const TextState escaped = text.Ask();
+    text.mouse(msg_mouse_down, at(2), 2);
+    text.mouse(msg_mouse_up, at(2), 0);
+    const TextState again = text.ask();
+    text.key(std::string(1, keys::escape));
+    const TextState escaped = text.ask();
 
     // Then
     EXPECT_EQ(opened.popups, 1);
@@ -640,9 +640,9 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
                                     follow_left_top, ViewFlags{});
   auto view = std::make_unique<widgets::TextView>(
       gfx::Rect{0, 0, 100, 30}, "text", gfx::Rect{0, 0, 100, 30}, follow_all);
-  View* boxView = owned->add_child(std::move(box));
-  auto* textView =
-      static_cast<widgets::TextView*>(boxView->add_child(std::move(view)));
+  View* box_view = owned->add_child(std::move(box));
+  auto* text_view =
+      static_cast<widgets::TextView*>(box_view->add_child(std::move(view)));
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -653,9 +653,9 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
     gfx::Rect frame;
     (void)ref.find("box").run([&](View& container) {
       if (alignment.has_value()) {
-        textView->set_alignment(*alignment);
+        text_view->set_alignment(*alignment);
       }
-      textView->set_text(content);
+      text_view->set_text(content);
       frame = container.frame();
     });
     return frame;
@@ -664,15 +664,15 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   // When
   bool wraps = true;
   (void)ref.find("box").run([&](View& container) {
-    textView->make_resizable(true, &container);
-    wraps = textView->does_word_wrap();
+    text_view->make_resizable(true, &container);
+    wraps = text_view->does_word_wrap();
   });
   const gfx::Rect three = set("abc");
   const gfx::Rect six = set("abcdef");
   const gfx::Rect centered =
       set("abcdefgh", layout::HorizontalAlignment::center);
   const gfx::Rect right = set("abcdefghij", layout::HorizontalAlignment::right);
-  (void)ref.find("box").run([&](View&) { textView->make_resizable(false); });
+  (void)ref.find("box").run([&](View&) { text_view->make_resizable(false); });
   const gfx::Rect fixed = set("abcdefghijkl");
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
@@ -713,32 +713,32 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     text.type("old");
 
     // When / Then
-    text.Hide(true);
-    const TextState hidden = text.Ask();
+    text.hide(true);
+    const TextState hidden = text.ask();
     EXPECT_TRUE(hidden.hidden);
     EXPECT_EQ(hidden.text, "");
     text.send(msg_undo);
-    EXPECT_EQ(text.Ask().text, "");
+    EXPECT_EQ(text.ask().text, "");
     text.type("ab cd\n");
-    const TextState typed = text.Ask();
+    const TextState typed = text.ask();
     EXPECT_EQ(typed.text, "ab cd\n");
     EXPECT_EQ(typed.lines, 1);
     clock.advance(1s);
-    text.Click({13 + 21 * 2 + 3, 16});
-    EXPECT_EQ(text.Ask().end, 2);
-    text.Click({13 + 21 * 2 + 3, 16});
-    const TextState word = text.Ask();
+    text.click({13 + 21 * 2 + 3, 16});
+    EXPECT_EQ(text.ask().end, 2);
+    text.click({13 + 21 * 2 + 3, 16});
+    const TextState word = text.ask();
     EXPECT_EQ(word.start, 0);
     EXPECT_EQ(word.end, 6);
-    const std::string before = ClipboardText();
-    text.Key("c", Modifier::command);
-    text.Key("x", Modifier::command);
-    EXPECT_EQ(ClipboardText(), before);
-    EXPECT_EQ(text.Ask().text, "ab cd\n");
-    text.Key("\x1f");
-    EXPECT_EQ(text.Ask().start, 6);
-    text.Hide(false);
-    const TextState shown = text.Ask();
+    const std::string before = clipboard_text();
+    text.key("c", Modifier::command);
+    text.key("x", Modifier::command);
+    EXPECT_EQ(clipboard_text(), before);
+    EXPECT_EQ(text.ask().text, "ab cd\n");
+    text.key("\x1f");
+    EXPECT_EQ(text.ask().start, 6);
+    text.hide(false);
+    const TextState shown = text.ask();
     EXPECT_FALSE(shown.hidden);
     EXPECT_EQ(shown.text, "ab cd\n");
     EXPECT_EQ(shown.lines, 2);
@@ -763,27 +763,27 @@ TEST(TextViewTest, InputMethodsComposeInline) {
   text.type("a");
 
   // When / Then
-  text.Compose("ni");
-  EXPECT_EQ(text.Ask().text, "ani");
-  text.Compose("nih");
-  const TextState composing = text.Ask();
+  text.compose("ni");
+  EXPECT_EQ(text.ask().text, "ani");
+  text.compose("nih");
+  const TextState composing = text.ask();
   EXPECT_EQ(composing.text, "anih");
   EXPECT_EQ(composing.start, 4);
-  text.Key("\x08");
-  EXPECT_EQ(text.Ask().text, "anih");
-  text.Compose("\xE6\x97\xA5\xE6\x9C\xAC", true);
-  const TextState confirmed = text.Ask();
+  text.key("\x08");
+  EXPECT_EQ(text.ask().text, "anih");
+  text.compose("\xE6\x97\xA5\xE6\x9C\xAC", true);
+  const TextState confirmed = text.ask();
   EXPECT_EQ(confirmed.text, "a\xE6\x97\xA5\xE6\x9C\xAC");
   EXPECT_EQ(confirmed.start, 7);
-  text.Compose("x");
-  EXPECT_EQ(text.Ask().text,
+  text.compose("x");
+  EXPECT_EQ(text.ask().text,
             "a\xE6\x97\xA5\xE6\x9C\xAC"
             "x");
-  text.Compose("");
-  EXPECT_EQ(text.Ask().text, "a\xE6\x97\xA5\xE6\x9C\xAC");
-  text.Compose("y");
-  text.Key("Y");
-  EXPECT_EQ(text.Ask().text,
+  text.compose("");
+  EXPECT_EQ(text.ask().text, "a\xE6\x97\xA5\xE6\x9C\xAC");
+  text.compose("y");
+  text.key("Y");
+  EXPECT_EQ(text.ask().text,
             "a\xE6\x97\xA5\xE6\x9C\xAC"
             "Y");
 }
@@ -805,18 +805,18 @@ TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
   RunningText text;
   text.type("hello world");
   for (int i = 0; i < 6; i++) {
-    text.Key(std::string_view("\x1c", 1));
+    text.key(std::string_view("\x1c", 1));
   }
-  text.Compose("ni");
-  const std::string composing = text.Ask().text;
+  text.compose("ni");
+  const std::string composing = text.ask().text;
 
   // When
-  text.DeleteRange(0, 2);
-  text.Compose("nih");
+  text.delete_range(0, 2);
+  text.compose("nih");
 
   // Then
   EXPECT_EQ(composing, "helloni world");
-  EXPECT_EQ(text.Ask().text, "lloninih world");
+  EXPECT_EQ(text.ask().text, "lloninih world");
 }
 
 TEST(TextViewTest, NavigationKeysMoveAndSelect) {
@@ -837,48 +837,48 @@ TEST(TextViewTest, NavigationKeysMoveAndSelect) {
   //
   // Given
   RunningText text;
-  text.SetText("one two three\nfour five\nsix\n");
+  text.set_text("one two three\nfour five\nsix\n");
   // asked after each key: a key that is a shortcut of the window reaches
   // the view as a message of its own, posted behind the keys already
   // waiting (as in Haiku)
   const auto caret = [&text] {
-    const TextState state = text.Ask();
+    const TextState state = text.ask();
     return std::pair{state.start, state.end};
   };
   using Range = std::pair<std::int32_t, std::int32_t>;
 
   // When / Then
-  text.Key("\x04", Modifier::command);  // End
+  text.key("\x04", Modifier::command);  // End
   EXPECT_EQ(caret(), (Range{28, 28}));
-  text.Key("\x01", Modifier::command);  // Home
+  text.key("\x01", Modifier::command);  // Home
   EXPECT_EQ(caret(), (Range{0, 0}));
-  text.Key("\x04");
+  text.key("\x04");
   EXPECT_EQ(caret(), (Range{13, 13}));
-  text.Key("\x01", Modifier::shift);
+  text.key("\x01", Modifier::shift);
   EXPECT_EQ(caret(), (Range{0, 13}));
-  text.Key("\x1d");
-  text.Key("\x1f");  // Down from column 13 of line 0
+  text.key("\x1d");
+  text.key("\x1f");  // Down from column 13 of line 0
   EXPECT_EQ(caret(), (Range{23, 23}));
-  text.Key("\x1f", Modifier::shift);
+  text.key("\x1f", Modifier::shift);
   EXPECT_EQ(caret(), (Range{23, 27}));
-  text.Key("\x01", Modifier::command);
+  text.key("\x01", Modifier::command);
   EXPECT_EQ(caret(), (Range{0, 0}));
-  text.Key("\x1d", Modifier::option);
+  text.key("\x1d", Modifier::option);
   EXPECT_EQ(caret(), (Range{3, 3}));
-  text.Key("\x1d", Modifier::option);
+  text.key("\x1d", Modifier::option);
   EXPECT_EQ(caret(), (Range{7, 7}));
-  text.Key("\x1d", Modifier::option | Modifier::shift);
+  text.key("\x1d", Modifier::option | Modifier::shift);
   EXPECT_EQ(caret(), (Range{7, 13}));
-  text.Key("\x1c", Modifier::option);
+  text.key("\x1c", Modifier::option);
   EXPECT_EQ(caret(), (Range{7, 7}));
-  text.Key("\x1c", Modifier::option);
+  text.key("\x1c", Modifier::option);
   EXPECT_EQ(caret(), (Range{4, 4}));
-  text.Key("\x1d", Modifier::command);
+  text.key("\x1d", Modifier::command);
   EXPECT_EQ(caret(), (Range{7, 7}));
-  text.Key("\x1c", Modifier::command);
+  text.key("\x1c", Modifier::command);
   EXPECT_EQ(caret(), (Range{4, 4}));
-  text.Key("\x08", Modifier::option);  // Backspace
-  EXPECT_EQ(text.Ask().text, "two three\nfour five\nsix\n");
+  text.key("\x08", Modifier::option);  // Backspace
+  EXPECT_EQ(text.ask().text, "two three\nfour five\nsix\n");
 }
 
 TEST(TextViewTest, PageKeysGoByTheViewsHeight) {
@@ -897,31 +897,32 @@ TEST(TextViewTest, PageKeysGoByTheViewsHeight) {
   for (int i = 0; i < 30; i++) {
     lines += "line " + std::to_string(i) + "\n";
   }
-  text.SetText(lines);
-  const auto lineOf = [&](std::int32_t offset) {
+  text.set_text(lines);
+  const auto line_of = [&](std::int32_t offset) {
     return static_cast<std::int32_t>(
         std::count(lines.begin(), lines.begin() + offset, '\n'));
   };
 
   // When
-  text.Key("\x0c");  // Page Down
-  const TextState down = text.Ask();
-  text.Key("\x0c", Modifier::shift);
-  const TextState selected = text.Ask();
-  text.Key("\x0b");  // Page Up
-  const TextState up = text.Ask();
-  text.Key("\x0c");
-  const TextState again = text.Ask();
-  text.Key("\x0b", Modifier::shift);
-  text.Key("\x0b", Modifier::shift);
-  const TextState turned = text.Ask();
+  text.key("\x0c");  // Page Down
+  const TextState down = text.ask();
+  text.key("\x0c", Modifier::shift);
+  const TextState selected = text.ask();
+  text.key("\x0b");  // Page Up
+  const TextState up = text.ask();
+  text.key("\x0c");
+  const TextState again = text.ask();
+  text.key("\x0b", Modifier::shift);
+  text.key("\x0b", Modifier::shift);
+  const TextState turned = text.ask();
 
   // Then
   EXPECT_EQ(down.start, down.end);
-  EXPECT_GE(lineOf(down.start), 6);
-  EXPECT_LE(lineOf(down.start), 7);
+  EXPECT_GE(line_of(down.start), 6);
+  EXPECT_LE(line_of(down.start), 7);
   EXPECT_EQ(selected.start, down.start);
-  EXPECT_EQ(lineOf(selected.end) - lineOf(selected.start), lineOf(down.start));
+  EXPECT_EQ(line_of(selected.end) - line_of(selected.start),
+            line_of(down.start));
   EXPECT_EQ(up.start, up.end);
   EXPECT_LT(up.start, selected.end);
   EXPECT_EQ(turned.start, 0);
@@ -956,13 +957,13 @@ TEST(TextViewTest, SizesForTheLayout) {
   float right = 0;
   float bottom = 0;
   view.get_insets(&left, &top, &right, &bottom);
-  const gfx::Rect textRect = view.text_rect();
+  const gfx::Rect text_rect = view.text_rect();
   view.set_text("a\tb");
   view.set_tab_width(40);
   const float tabbed = view.point_at(2).x - view.point_at(0).x;
   view.set_text("aaaa bbbb cccc dddd");
   view.make_editable(false);
-  const bool heightForWidth = view.has_height_for_width();
+  const bool height_for_width = view.has_height_for_width();
   float narrow = 0;
   float wide = 0;
   view.get_height_for_width(50, nullptr, nullptr, &narrow);
@@ -977,11 +978,11 @@ TEST(TextViewTest, SizesForTheLayout) {
   EXPECT_EQ(top, 6);
   EXPECT_EQ(right, 7);
   EXPECT_EQ(bottom, 8);
-  EXPECT_EQ(textRect.x0, 5);
-  EXPECT_EQ(textRect.y0, 6);
-  EXPECT_EQ(textRect.x1, 200 - 7);
+  EXPECT_EQ(text_rect.x0, 5);
+  EXPECT_EQ(text_rect.y0, 6);
+  EXPECT_EQ(text_rect.x1, 200 - 7);
   EXPECT_EQ(tabbed, 40);
-  EXPECT_TRUE(heightForWidth);
+  EXPECT_TRUE(height_for_width);
   EXPECT_EQ(wide, 14 + 6 + 8);
   EXPECT_GT(narrow, wide);
   EXPECT_EQ(std::fmod(narrow - 14, 14), 0);
@@ -1049,31 +1050,31 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   over.key_down("\xf0\x9f\x98\x80");
   std::vector<accessibility::AccessibleItem> runs;
   over.get_accessible_text(&runs, nullptr);
-  std::int32_t overStart = -1;
-  std::int32_t overEnd = -1;
-  over.get_selection(&overStart, &overEnd);
+  std::int32_t over_start = -1;
+  std::int32_t over_end = -1;
+  over.get_selection(&over_start, &over_end);
   typed.key_down("x");
-  const widgets::UndoState typedUndo = typed.undo_state(nullptr);
+  const widgets::UndoState typed_undo = typed.undo_state(nullptr);
   typed.undo(&clipboard);
   pasted.paste(&clipboard);
-  const std::string afterPaste(pasted.text());
-  std::int32_t pastedStart = -1;
-  std::int32_t pastedEnd = -1;
-  pasted.get_selection(&pastedStart, &pastedEnd);
+  const std::string after_paste(pasted.text());
+  std::int32_t pasted_start = -1;
+  std::int32_t pasted_end = -1;
+  pasted.get_selection(&pasted_start, &pasted_end);
   pasted.undo(&clipboard);
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(over.text(), "abcd");
-  EXPECT_EQ(overStart, 1);
-  EXPECT_EQ(overEnd, 3);
+  EXPECT_EQ(over_start, 1);
+  EXPECT_EQ(over_end, 3);
   ASSERT_EQ(runs.size(), 1u);
   EXPECT_EQ(runs[0].info.value, "abcd");
-  EXPECT_EQ(typedUndo, widgets::UndoState::unavailable);
+  EXPECT_EQ(typed_undo, widgets::UndoState::unavailable);
   EXPECT_EQ(typed.text(), "abcdefghij");
-  EXPECT_EQ(afterPaste, "abcdefghij");
-  EXPECT_EQ(pastedStart, 0);
-  EXPECT_EQ(pastedEnd, 2);
+  EXPECT_EQ(after_paste, "abcdefghij");
+  EXPECT_EQ(pasted_start, 0);
+  EXPECT_EQ(pasted_end, 2);
   EXPECT_EQ(pasted.text(), "abcdefghij");
 }
 
@@ -1095,7 +1096,7 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  const auto valueOf = [](std::string_view text) {
+  const auto value_of = [](std::string_view text) {
     Message data;
     (void)data.add_string("value", text);
     return data;
@@ -1113,40 +1114,41 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   replaced.select(1, 3);
 
   // When
-  const auto setResult = set.perform_accessible_action(
-      accessibility::AccessibleAction::set_value, valueOf("abcdefgh"));
-  const std::string setText(set.text());
-  std::int32_t setStart = -1;
-  std::int32_t setEnd = -1;
-  set.get_selection(&setStart, &setEnd);
+  const auto set_result = set.perform_accessible_action(
+      accessibility::AccessibleAction::set_value, value_of("abcdefgh"));
+  const std::string set_text(set.text());
+  std::int32_t set_start = -1;
+  std::int32_t set_end = -1;
+  set.get_selection(&set_start, &set_end);
   set.undo(nullptr);
-  const auto wideResult = wide.perform_accessible_action(
-      accessibility::AccessibleAction::set_value, valueOf("abcd\xC3\xA9"));
-  const auto filteredResult = filtered.perform_accessible_action(
-      accessibility::AccessibleAction::replace_selected_text, valueOf("axb"));
-  const auto replacedResult = replaced.perform_accessible_action(
-      accessibility::AccessibleAction::replace_selected_text, valueOf("12345"));
-  const std::string replacedText(replaced.text());
-  std::int32_t replacedStart = -1;
-  std::int32_t replacedEnd = -1;
-  replaced.get_selection(&replacedStart, &replacedEnd);
+  const auto wide_result = wide.perform_accessible_action(
+      accessibility::AccessibleAction::set_value, value_of("abcd\xC3\xA9"));
+  const auto filtered_result = filtered.perform_accessible_action(
+      accessibility::AccessibleAction::replace_selected_text, value_of("axb"));
+  const auto replaced_result = replaced.perform_accessible_action(
+      accessibility::AccessibleAction::replace_selected_text,
+      value_of("12345"));
+  const std::string replaced_text(replaced.text());
+  std::int32_t replaced_start = -1;
+  std::int32_t replaced_end = -1;
+  replaced.get_selection(&replaced_start, &replaced_end);
   replaced.undo(nullptr);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_TRUE(setResult.has_value());
-  EXPECT_EQ(setText, "abcde");
-  EXPECT_EQ(setStart, 5);
-  EXPECT_EQ(setEnd, 5);
+  EXPECT_TRUE(set_result.has_value());
+  EXPECT_EQ(set_text, "abcde");
+  EXPECT_EQ(set_start, 5);
+  EXPECT_EQ(set_end, 5);
   EXPECT_EQ(set.text(), "12");
-  EXPECT_TRUE(wideResult.has_value());
+  EXPECT_TRUE(wide_result.has_value());
   EXPECT_EQ(wide.text(), "abcd");
-  EXPECT_TRUE(filteredResult.has_value());
+  EXPECT_TRUE(filtered_result.has_value());
   EXPECT_EQ(filtered.text(), "ab");
-  EXPECT_TRUE(replacedResult.has_value());
-  EXPECT_EQ(replacedText, "h1234lo");
-  EXPECT_EQ(replacedStart, 5);
-  EXPECT_EQ(replacedEnd, 5);
+  EXPECT_TRUE(replaced_result.has_value());
+  EXPECT_EQ(replaced_text, "h1234lo");
+  EXPECT_EQ(replaced_start, 5);
+  EXPECT_EQ(replaced_end, 5);
   EXPECT_EQ(replaced.text(), "hello");
 }
 
@@ -1223,21 +1225,21 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
   Clock::set_default(&clock);
   {
     RunningText text;
-    text.SetText("one two three");
-    text.Click(At(5));
-    text.Click(At(5));
-    const TextState selected = text.Ask();
+    text.set_text("one two three");
+    text.click(at(5));
+    text.click(at(5));
+    const TextState selected = text.ask();
     clock.advance(1s);
 
     // When
-    text.Mouse(msg_mouse_down, At(5), 1);
-    text.SetText("x");
+    text.mouse(msg_mouse_down, at(5), 1);
+    text.set_text("x");
     // the press handled (its ping runner made) before the clock goes on
-    (void)text.Ask();
+    (void)text.ask();
     clock.advance(25ms);
-    const TextState pinged = text.Ask();
-    text.Mouse(msg_mouse_up, At(5), 0);
-    const TextState released = text.Ask();
+    const TextState pinged = text.ask();
+    text.mouse(msg_mouse_up, at(5), 0);
+    const TextState released = text.ask();
 
     // Then
     EXPECT_EQ(selected.start, 4);

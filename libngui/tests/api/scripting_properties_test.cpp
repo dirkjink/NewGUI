@@ -36,10 +36,10 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // What the list sends when it is invoked.
-constexpr std::uint32_t kInvoked = four_char_code("INVK");
+constexpr std::uint32_t msg_invoked = four_char_code("INVK");
 
 // The window "Settings": a box "box" with a check box "check", a text
-// control "name", a list "list" of four items, which sends kInvoked to
+// control "name", a list "list" of four items, which sends msg_invoked to
 // the window when invoked, and a password field "password" with "secret".
 class SettingsWindow : public Window {
  public:
@@ -57,7 +57,7 @@ class SettingsWindow : public Window {
     for (const char* item : {"One", "Two", "Three", "Four"}) {
       list->add_item(std::make_unique<widgets::StringItem>(item));
     }
-    list->set_invocation_message(std::make_unique<Message>(kInvoked));
+    list->set_invocation_message(std::make_unique<Message>(msg_invoked));
     box->add_child(std::move(list));
     auto password = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 172, 250, 188}, "password", "Password:", "", nullptr);
@@ -78,7 +78,7 @@ struct Target {
   std::int32_t index = -1;
 };
 
-Message Script(std::uint32_t command, std::vector<Target> path) {
+Message script(std::uint32_t command, std::vector<Target> path) {
   Message message(command);
   for (auto target = path.begin(); target != path.end(); ++target) {
     if (!target->name.empty()) {
@@ -96,49 +96,49 @@ class Session {
  public:
   Session()
       : app_("application/x-vnd.ngui-scripting-test"),
-        fDriver(app_),
-        fAppMessenger(&app_) {
-    text::TextSystem::set_default(&fText);
+        driver_(app_),
+        app_messenger_(&app_) {
+    text::TextSystem::set_default(&text_);
     auto window = std::make_unique<SettingsWindow>();
     window->show();
-    fWindow = *Looper::run(std::move(window));
-    (void)fDriver.wait_for_idle();
+    window_ = *Looper::run(std::move(window));
+    (void)driver_.wait_for_idle();
   }
 
   ~Session() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
   // \a message to the application, the reply.
-  Message Ask(const Message& message) {
+  Message ask(const Message& message) {
     Message reply;
-    EXPECT_TRUE(fAppMessenger.send_message(message, &reply, 5s).has_value());
+    EXPECT_TRUE(app_messenger_.send_message(message, &reply, 5s).has_value());
     return reply;
   }
 
-  Message Get(std::vector<Target> path) {
-    return Ask(Script(msg_get_property, std::move(path)));
+  Message get(std::vector<Target> path) {
+    return ask(script(msg_get_property, std::move(path)));
   }
 
   template <typename Add>
-  Message Set(std::vector<Target> path, Add add) {
-    Message message = Script(msg_set_property, std::move(path));
+  Message set(std::vector<Target> path, Add add) {
+    Message message = script(msg_set_property, std::move(path));
     add(message);
-    return Ask(message);
+    return ask(message);
   }
 
  private:
-  TestEnvironment fEnvironment;
-  FixedTextSystem fText;
+  TestEnvironment environment_;
+  FixedTextSystem text_;
   Application app_;
-  Driver fDriver;
-  Messenger fAppMessenger;
-  Messenger fWindow;
+  Driver driver_;
+  Messenger app_messenger_;
+  Messenger window_;
 };
 
-const Target kSettings{"Window", "Settings"};
+const Target settings{"Window", "Settings"};
 
 TEST(ScriptingPropertiesTest, TheApplicationAndItsWindowsAnswer) {
   // What is tested: Scripting messages to the application: its "Name"
@@ -160,36 +160,38 @@ TEST(ScriptingPropertiesTest, TheApplicationAndItsWindowsAnswer) {
   Session session;
 
   // When
-  const Message name = session.Get({{"Name"}});
-  const Message count = session.Ask(Script(msg_count_properties, {{"Window"}}));
-  const Message byIndex = session.Get({{"Title"}, {"Window", {}, 0}});
-  const Message frame = session.Get({{"Frame"}, kSettings});
+  const Message name = session.get({{"Name"}});
+  const Message count = session.ask(script(msg_count_properties, {{"Window"}}));
+  const Message by_index = session.get({{"Title"}, {"Window", {}, 0}});
+  const Message frame = session.get({{"Frame"}, settings});
   const Message retitled =
-      session.Set({{"Title"}, kSettings}, [](Message& message) {
+      session.set({{"Title"}, settings}, [](Message& message) {
         (void)message.add_string("data", "Preferences");
       });
-  const Message byNewName = session.Get({{"Title"}, {"Window", "Preferences"}});
-  const Message views = session.Ask(
-      Script(msg_count_properties, {{"View"}, {"Window", "Preferences"}}));
-  const Message topView =
-      session.Get({{"Name"}, {"View", {}, 0}, {"Window", "Preferences"}});
-  const Message hidden = session.Get({{"Hidden"}, {"Window", "Preferences"}});
-  const Message missing = session.Get({{"Title"}, {"Window", "Missing"}});
-  const Message outOfRange = session.Get({{"Title"}, {"Window", {}, 5}});
+  const Message by_new_name =
+      session.get({{"Title"}, {"Window", "Preferences"}});
+  const Message views = session.ask(
+      script(msg_count_properties, {{"View"}, {"Window", "Preferences"}}));
+  const Message top_view =
+      session.get({{"Name"}, {"View", {}, 0}, {"Window", "Preferences"}});
+  const Message hidden = session.get({{"Hidden"}, {"Window", "Preferences"}});
+  const Message missing = session.get({{"Title"}, {"Window", "Missing"}});
+  const Message out_of_range = session.get({{"Title"}, {"Window", {}, 5}});
 
   // Then
   EXPECT_EQ(name.get_string("result", ""),
             "application/x-vnd.ngui-scripting-test");
   EXPECT_EQ(count.get_int32("result", 0), 1);
-  EXPECT_EQ(byIndex.get_string("result", ""), "Settings");
+  EXPECT_EQ(by_index.get_string("result", ""), "Settings");
   EXPECT_EQ(frame.get_rect("result", {}), (gfx::Rect{100, 100, 400, 300}));
   EXPECT_TRUE(scripting_result(retitled).has_value()) << retitled.to_string();
-  EXPECT_EQ(byNewName.get_string("result", ""), "Preferences");
+  EXPECT_EQ(by_new_name.get_string("result", ""), "Preferences");
   EXPECT_EQ(views.get_int32("result", 0), 1);
-  EXPECT_EQ(topView.get_string("result", ""), "box");
+  EXPECT_EQ(top_view.get_string("result", ""), "box");
   EXPECT_FALSE(hidden.get_bool("result", true));
   EXPECT_EQ(scripting_result(missing).error().code, ErrorCode::not_found);
-  EXPECT_EQ(scripting_result(outOfRange).error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(scripting_result(out_of_range).error().code,
+            ErrorCode::out_of_range);
 }
 
 TEST(ScriptingPropertiesTest, ControlsAnswerTheirProperties) {
@@ -216,26 +218,25 @@ TEST(ScriptingPropertiesTest, ControlsAnswerTheirProperties) {
   const Target name{"View", "name"};
 
   // When
-  const Message off = session.Get({{"Value"}, check, kSettings});
-  (void)session.Set({{"Value"}, check, kSettings}, [](Message& message) {
+  const Message off = session.get({{"Value"}, check, settings});
+  (void)session.set({{"Value"}, check, settings}, [](Message& message) {
     (void)message.add_int32("data", 1);
   });
-  const Message on = session.Get({{"Value"}, check, kSettings});
-  const Message label = session.Get({{"Label"}, check, kSettings});
-  (void)session.Set({{"Enabled"}, check, kSettings}, [](Message& message) {
+  const Message on = session.get({{"Value"}, check, settings});
+  const Message label = session.get({{"Label"}, check, settings});
+  (void)session.set({{"Enabled"}, check, settings}, [](Message& message) {
     (void)message.add_bool("data", false);
   });
-  const Message enabled = session.Get({{"Enabled"}, check, kSettings});
-  const Message text = session.Get({{"Text"}, name, kSettings});
-  (void)session.Set({{"Value"}, name, kSettings}, [](Message& message) {
+  const Message enabled = session.get({{"Enabled"}, check, settings});
+  const Message text = session.get({{"Text"}, name, settings});
+  (void)session.set({{"Value"}, name, settings}, [](Message& message) {
     (void)message.add_string("data", "NewGUI");
   });
-  const Message changed = session.Get({{"Text"}, name, kSettings});
-  const Message absent =
-      session.Get({{"Value"}, {"View", "absent"}, kSettings});
-  const char* const britishColor = "Colour";  // codespell:ignore colour
-  const Message british = session.Get({{britishColor}, check, kSettings});
-  const Message suites = session.Get({{"Suites"}, name, kSettings});
+  const Message changed = session.get({{"Text"}, name, settings});
+  const Message absent = session.get({{"Value"}, {"View", "absent"}, settings});
+  const char* const british_color = "Colour";  // codespell:ignore colour
+  const Message british = session.get({{british_color}, check, settings});
+  const Message suites = session.get({{"Suites"}, name, settings});
 
   // Then
   EXPECT_EQ(off.get_int32("result", -1), 0);
@@ -269,12 +270,12 @@ TEST(ScriptingPropertiesTest, HiddenTextCannotBeReadByScript) {
   const Target password{"View", "password"};
 
   // When
-  const Message text = session.Get({{"Text"}, password, kSettings});
-  const Message value = session.Get({{"Value"}, password, kSettings});
-  const Message set = session.Set(
-      {{"Value"}, password, kSettings},
+  const Message text = session.get({{"Text"}, password, settings});
+  const Message value = session.get({{"Value"}, password, settings});
+  const Message set = session.set(
+      {{"Value"}, password, settings},
       [](Message& message) { (void)message.add_string("data", "new"); });
-  const Message after = session.Get({{"Text"}, password, kSettings});
+  const Message after = session.get({{"Text"}, password, settings});
 
   // Then
   ASSERT_FALSE(scripting_result(text).has_value());
@@ -303,7 +304,7 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript) {
   Session session;
   const Target list{"View", "list"};
   const auto selection = [&] {
-    const Message reply = session.Get({{"Selection"}, list, kSettings});
+    const Message reply = session.get({{"Selection"}, list, settings});
     std::vector<std::int32_t> indices;
     for (std::int32_t i = 0; reply.has_int32("result", i); i++) {
       indices.push_back(*reply.find_int32("result", i));
@@ -316,32 +317,32 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript) {
 
   // When
   const Message items =
-      session.Ask(Script(msg_count_properties, {{"Item"}, list, kSettings}));
-  (void)session.Set({{"Selection", {}, 1}, list, kSettings}, select(true));
-  (void)session.Set({{"Selection", {}, 3}, list, kSettings}, select(true));
+      session.ask(script(msg_count_properties, {{"Item"}, list, settings}));
+  (void)session.set({{"Selection", {}, 1}, list, settings}, select(true));
+  (void)session.set({{"Selection", {}, 3}, list, settings}, select(true));
   const std::vector<std::int32_t> both = selection();
-  const Message count = session.Ask(
-      Script(msg_count_properties, {{"Selection"}, list, kSettings}));
-  (void)session.Set({{"Selection", {}, 1}, list, kSettings}, select(false));
+  const Message count = session.ask(
+      script(msg_count_properties, {{"Selection"}, list, settings}));
+  (void)session.set({{"Selection", {}, 1}, list, settings}, select(false));
   const std::vector<std::int32_t> third = selection();
-  const Message executed = session.Ask(
-      Script(msg_execute_property, {{"Item", {}, 2}, list, kSettings}));
+  const Message executed = session.ask(
+      script(msg_execute_property, {{"Item", {}, 2}, list, settings}));
   const std::vector<std::int32_t> second = selection();
   Message range(msg_set_property);
   (void)range.add_specifier("Selection", 0, 2);
   (void)range.add_specifier("View", "list");
   (void)range.add_specifier("Window", "Settings");
   (void)range.add_bool("data", true);
-  const Message ranged = session.Ask(range);
+  const Message ranged = session.ask(range);
   const std::vector<std::int32_t> first = selection();
-  const Message beyond = session.Ask(
-      Script(msg_execute_property, {{"Item", {}, 7}, list, kSettings}));
-  Message tooLong(msg_execute_property);
-  (void)tooLong.add_specifier("Item", 1,
-                              std::numeric_limits<std::int32_t>::max());
-  (void)tooLong.add_specifier("View", "list");
-  (void)tooLong.add_specifier("Window", "Settings");
-  const Message overflowing = session.Ask(tooLong);
+  const Message beyond = session.ask(
+      script(msg_execute_property, {{"Item", {}, 7}, list, settings}));
+  Message too_long(msg_execute_property);
+  (void)too_long.add_specifier("Item", 1,
+                               std::numeric_limits<std::int32_t>::max());
+  (void)too_long.add_specifier("View", "list");
+  (void)too_long.add_specifier("Window", "Settings");
+  const Message overflowing = session.ask(too_long);
 
   // Then
   EXPECT_EQ(items.get_int32("result", 0), 4);

@@ -65,7 +65,7 @@ TEST(WindowDecoratorTest, ItKeepsTheWindowsStateAndReportsEachChangeOnce) {
     decorator.set_pressed(Region::zoom_button, true);
     decorator.set_hover(Region::zoom_button);
   }
-  const std::vector<Change> changes = decorator.Changes();
+  const std::vector<Change> changes = decorator.changes();
   decorator.set_content_size({-5, 30});
 
   // Then
@@ -104,16 +104,16 @@ TEST(WindowDecoratorTest, OneButtonIsHeldAtATime) {
   // When
   decorator.set_pressed(Region::close_button, true);
   decorator.set_pressed(Region::zoom_button, true);
-  const bool closeAfterZoom = decorator.is_pressed(Region::close_button);
-  const std::size_t changes = decorator.Changes().size();
+  const bool close_after_zoom = decorator.is_pressed(Region::close_button);
+  const std::size_t changes = decorator.changes().size();
   decorator.set_pressed(Region::close_button, false);
-  const bool zoomKept = decorator.is_pressed(Region::zoom_button);
-  const std::size_t unchanged = decorator.Changes().size();
+  const bool zoom_kept = decorator.is_pressed(Region::zoom_button);
+  const std::size_t unchanged = decorator.changes().size();
   decorator.set_pressed(Region::zoom_button, false);
 
   // Then
-  EXPECT_FALSE(closeAfterZoom);
-  EXPECT_TRUE(zoomKept);
+  EXPECT_FALSE(close_after_zoom);
+  EXPECT_TRUE(zoom_kept);
   EXPECT_EQ(unchanged, changes);
   EXPECT_FALSE(decorator.is_pressed(Region::zoom_button));
   EXPECT_FALSE(decorator.is_pressed(Region::none));

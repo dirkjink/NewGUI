@@ -320,7 +320,7 @@ std::expected<void, Error> ColumnListView::invoke(const Message* message) {
 void ColumnListView::item_invoked() { (void)invoke(); }
 
 bool ColumnListView::initiate_drag(gfx::Point /* where*/,
-                                   bool /* wasSelected*/) {
+                                   bool /* was_selected*/) {
   return false;
 }
 

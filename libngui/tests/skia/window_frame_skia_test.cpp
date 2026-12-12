@@ -38,7 +38,7 @@ using namespace std::chrono_literals;
 
 // What \a window shows, its frame with it (a snapshot renders the views
 // only).
-Image Shown(const WindowRef& window) {
+Image shown_image(const WindowRef& window) {
   const auto shown = window.capture_frame();
   return shown.has_value() ? Image::from_bitmap(*shown) : Image();
 }
@@ -87,45 +87,45 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
 
   // When / Then
   EXPECT_IMAGE_SNAPSHOT(
-      Shown(window), "Active",
+      shown_image(window), "Active",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 
   // the close button pressed (the mouse stays on it)
-  platform::HeadlessWindow* platformWindow = window.platform_window();
-  const gfx::Point offset = platformWindow->frame_layout().content_offset;
+  platform::HeadlessWindow* platform_window = window.platform_window();
+  const gfx::Point offset = platform_window->frame_layout().content_offset;
   Message down(msg_mouse_down);
   (void)down.add_point("where", {offset.x + 5, offset.y - 12});
   (void)down.add_int32("buttons", 1);
   (void)down.add_int32("clicks", 1);
-  (void)platformWindow->send(down);
+  (void)platform_window->send(down);
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   EXPECT_IMAGE_SNAPSHOT(
-      Shown(window), "Pressed",
+      shown_image(window), "Pressed",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
   Message up(msg_mouse_moved);
   (void)up.add_point("where", {offset.x + 100, offset.y + 60});
   (void)up.add_int32("buttons", 1);
-  (void)platformWindow->send(up);
+  (void)platform_window->send(up);
   Message released(msg_mouse_up);
   (void)released.add_point("where", {offset.x + 100, offset.y + 60});
   (void)released.add_int32("buttons", 0);
-  (void)platformWindow->send(released);
+  (void)platform_window->send(released);
 
   // another window takes the focus
   auto other = std::make_unique<Window>(gfx::Rect{500, 500, 600, 560}, "Other",
                                         WindowLook::titled);
   other->show();
-  const Messenger otherWindow = *Looper::run(std::move(other));
+  const Messenger other_window = *Looper::run(std::move(other));
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   driver->window("Other").platform_window()->activate();
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   EXPECT_IMAGE_SNAPSHOT(
-      Shown(window), "Inactive",
+      shown_image(window), "Inactive",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 
-  (void)otherWindow.send_message(msg_quit_requested);
+  (void)other_window.send_message(msg_quit_requested);
   (void)framed.send_message(msg_quit_requested);
-  (void)otherWindow.wait_for_looper_quit(5s);
+  (void)other_window.wait_for_looper_quit(5s);
   (void)framed.wait_for_looper_quit(5s);
   driver.reset();
   Application::set_window_frames(WindowFrames::system);
@@ -165,23 +165,23 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
 
     // When / Then
     EXPECT_IMAGE_SNAPSHOT(
-        Shown(window), "Active",
+        shown_image(window), "Active",
         {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
     auto other = std::make_unique<Window>(gfx::Rect{500, 500, 600, 560},
                                           "Other", WindowLook::titled);
     other->show();
-    const Messenger otherWindow = *Looper::run(std::move(other));
+    const Messenger other_window = *Looper::run(std::move(other));
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     driver->window("Other").platform_window()->activate();
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     EXPECT_IMAGE_SNAPSHOT(
-        Shown(window), "Inactive",
+        shown_image(window), "Inactive",
         {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
-    (void)otherWindow.send_message(msg_quit_requested);
+    (void)other_window.send_message(msg_quit_requested);
     (void)framed.send_message(msg_quit_requested);
-    (void)otherWindow.wait_for_looper_quit(5s);
+    (void)other_window.wait_for_looper_quit(5s);
     (void)framed.wait_for_looper_quit(5s);
     driver.reset();
   }
@@ -229,7 +229,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
 
       // When / Then
       EXPECT_IMAGE_SNAPSHOT(
-          Shown(window), name,
+          shown_image(window), name,
           {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
       (void)framed.send_message(msg_quit_requested);

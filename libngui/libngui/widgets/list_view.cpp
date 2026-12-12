@@ -12,7 +12,7 @@
  * - Selection and invocation messages go through invoke() (Haiku:
  *   InvokeNotify()); the view is redrawn whole.
  * - The click time is the Clock's, 500 ms (Haiku: get_click_speed()).
- * - Sizes are pixel counts; an item's frame is half-open, its Bottom() is
+ * - Sizes are pixel counts; an item's frame is half-open, its bottom() is
  *   Haiku's inclusive one. The vertical scroll range is all items' height
  *   less the view's (Haiku: one less), and fixup_scroll_bar() does not
  *   scroll by itself (the scroll bar's range keeps its value in it).

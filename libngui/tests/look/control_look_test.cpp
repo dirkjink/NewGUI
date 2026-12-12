@@ -63,7 +63,7 @@ TEST(ControlLookTest, FramesShrinkTheRectangle) {
 
   // Then
   EXPECT_EQ(rect, (gfx::Rect{1, 1, 99, 29}));
-  EXPECT_EQ(stub.Calls(), (std::vector<std::string>{"DrawButtonFrame",
+  EXPECT_EQ(stub.calls(), (std::vector<std::string>{"DrawButtonFrame",
                                                     "DrawButtonBackground"}));
 }
 
@@ -91,7 +91,7 @@ TEST(ControlLookTest, NonVirtualHelpersForward) {
       text, look::FrameType::button, look::BackgroundType::button, {});
 
   // Then
-  EXPECT_EQ(stub.Calls(), (std::vector<std::string>{"DrawLabel"}));
+  EXPECT_EQ(stub.calls(), (std::vector<std::string>{"DrawLabel"}));
   EXPECT_EQ(insets, (look::Insets{2, 4, 6, 8}));
   EXPECT_EQ(look.info().id, "stub");
   EXPECT_EQ(look.default_item_spacing(text), 5);

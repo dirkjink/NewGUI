@@ -206,6 +206,9 @@ def core_part(rel):
 
 
 def area_files(area):
+    if area == 'rest':
+        # the code of no area: tests, test support and the programs
+        return lambda rel: rel.startswith('@')
     if area == 'core':
         return lambda rel: ('/' not in rel or rel.startswith('private/') and rel.count('/') == 1) \
             and core_part(rel)
@@ -234,7 +237,7 @@ def moved_namespace(ns, area, rel=''):
     private/ declares is in its details (rule 3 of CONVENTION.md 5), what
     its extension/ declares in its extension. rel is the file."""
     parts = ns.split('::') if ns else []
-    if not parts or parts[0] != 'ngui':
+    if not parts or parts[0] != 'ngui' or area == 'rest':
         return ns
     rest = parts[1:]
     if rest[:1] == ['compat'] and area != 'compat':
@@ -394,7 +397,7 @@ def main():
         rename_namespaces(sys.argv[1])
         return
     ap = argparse.ArgumentParser()
-    ap.add_argument('area')
+    ap.add_argument('area', help='an area below libngui/libngui/, core, or rest (the code of no area)')
     ap.add_argument('fixes')
     ap.add_argument('out')
     ap.add_argument('--table', default='docs/naming/api-names.json')
@@ -405,6 +408,15 @@ def main():
     overrides = json.load(open(args.overrides)) if os.path.exists(args.overrides) else {}
     top = os.getcwd() + '/'
     in_area = area_files(args.area)
+
+    def area_path(path):
+        """What in_area takes: the path below ROOT, or '@' and the path in
+        the checkout for code outside the library (area rest)."""
+        if path.startswith(top + ROOT):
+            return path[len(top + ROOT):]
+        if path.startswith(top) and not re.search(r'/(?:build|vcpkg[^/]*)/', path[len(top) - 1:]):
+            return '@' + path[len(top):]
+        return None
 
     table = json.load(open(args.table))
     by_old = {}
@@ -448,7 +460,7 @@ def main():
     for d in fixes:
         m = d['DiagnosticMessage']
         path = m['FilePath']
-        if not path.startswith(top + ROOT):
+        if not path.startswith(top + ROOT) and not (args.area == 'rest' and area_path(path)):
             continue
         mm = msg.match(m['Message'])
         if not mm:
@@ -544,7 +556,7 @@ def main():
                 problems.append(f"friend {e['qual']}: no declaration found")
                 continue
         path, offset, ns = home(e)
-        if not in_area(path[len(top + ROOT):]):
+        if not in_area(area_path(path) or ''):
             continue
         kind, old, qual = e['kind'], e['old'], e['qual']
         rows = by_old.get(qual or '', [])
@@ -615,7 +627,7 @@ def main():
         for n in names:
             if n.endswith(('.hpp', '.cpp', '.mm', '.h', '.inc')):
                 f = top + os.path.normpath(os.path.join(dirpath, n))
-                rel = f[len(top + ROOT):] if f.startswith(top + ROOT) else None
+                rel = area_path(f)
                 near = bool(rel is not None and in_area(rel) or uses_area.search(text(f)))
                 for m in TOKEN.finditer(text(f)):
                     if m.group('word'):
@@ -672,7 +684,7 @@ def main():
                 continue
             start, end, repl = off, off + length, new
             if ns_scope and target != ns:
-                rel = path[len(top + ROOT):] if path.startswith(top + ROOT) else None
+                rel = area_path(path)
                 here = None
                 if rel is not None and in_area(rel):
                     here = moved_namespace(namespace_of(scopes(path, off)), args.area, rel)

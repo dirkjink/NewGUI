@@ -209,9 +209,9 @@ NGUI_FUZZ_TARGET(Region) {
     }
 
     // Then
-    NGUI_FUZZ_CHECK(ngui::test::IsCanonical(a));
+    NGUI_FUZZ_CHECK(ngui::test::is_canonical(a));
     // NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
-    NGUI_FUZZ_CHECK(ngui::test::IsCanonical(b));
+    NGUI_FUZZ_CHECK(ngui::test::is_canonical(b));
     NGUI_FUZZ_CHECK(matches(a, model_a));
     NGUI_FUZZ_CHECK(matches(b, model_b));
     NGUI_FUZZ_CHECK(a.intersects(rect) ==

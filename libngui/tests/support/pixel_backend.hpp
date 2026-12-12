@@ -20,7 +20,7 @@ namespace ngui::test {
 // A backend whose surfaces have pixel buffers but which draws nothing, so
 // that a window's frames reach its platform window's presenter without
 // Skia. Counts the lists it renders and records the fonts added to it in
-// #addedFonts, if set (read it once the window has quit).
+// #added_fonts, if set (read it once the window has quit).
 class PixelBackend : public gfx::extension::Backend {
  public:
   class PixelSurface : public gfx::extension::Surface {
@@ -28,7 +28,7 @@ class PixelBackend : public gfx::extension::Backend {
     PixelSurface(gfx::Size device, float scale)
         : device_{std::round(device.w), std::round(device.h)},
           scale_(scale),
-          fBytes(static_cast<std::size_t>(device_.w * device_.h * 4)) {}
+          bytes_(static_cast<std::size_t>(device_.w * device_.h * 4)) {}
 
     gfx::Size device_size() const override { return device_; }
 
@@ -43,13 +43,13 @@ class PixelBackend : public gfx::extension::Backend {
       const auto height = static_cast<std::int32_t>(device_.h);
       return gfx::extension::CpuPixels{
           width, height, static_cast<std::size_t>(width) * 4,
-          gfx::extension::PixelFormat::bgra8_premul, fBytes};
+          gfx::extension::PixelFormat::bgra8_premul, bytes_};
     }
 
    private:
     gfx::Size device_;
     float scale_;
-    std::vector<std::byte> fBytes;
+    std::vector<std::byte> bytes_;
   };
 
   gfx::extension::Caps capabilities() const override { return {}; }
@@ -83,8 +83,8 @@ class PixelBackend : public gfx::extension::Backend {
   void render(const gfx::DisplayList&, gfx::Point) override {
     renders++;
     // font 0 marks a frame among the added fonts
-    if (addedFonts != nullptr && markRenders) {
-      addedFonts->push_back(0);
+    if (added_fonts != nullptr && mark_renders) {
+      added_fonts->push_back(0);
     }
   }
 
@@ -92,15 +92,15 @@ class PixelBackend : public gfx::extension::Backend {
 
   bool add_font(gfx::FontId font, std::span<const std::byte>,
                 std::uint32_t = 0) override {
-    if (addedFonts != nullptr) {
-      addedFonts->push_back(font);
+    if (added_fonts != nullptr) {
+      added_fonts->push_back(font);
     }
     return true;
   }
 
   std::atomic<int> renders = 0;
-  std::shared_ptr<std::vector<gfx::FontId>> addedFonts;
-  bool markRenders = false;
+  std::shared_ptr<std::vector<gfx::FontId>> added_fonts;
+  bool mark_renders = false;
 };
 
 }  // namespace ngui::test

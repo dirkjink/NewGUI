@@ -119,12 +119,12 @@ TEST(RectTest, UnionIgnoresEmptyOperands) {
   // Given
   constexpr Rect a = {0, 0, 10, 10};
   constexpr Rect b = {20, 5, 30, 8};
-  constexpr Rect emptyFarAway = {-100, -100, -200, -200};
+  constexpr Rect empty_far_away = {-100, -100, -200, -200};
 
   // When / Then
   static_assert((a | b) == Rect{0, 0, 30, 10});
-  static_assert((a | emptyFarAway) == a);
-  static_assert((emptyFarAway | a) == a);
+  static_assert((a | empty_far_away) == a);
+  static_assert((empty_far_away | a) == a);
 }
 
 TEST(RectTest, OffsetAndInsetKeepHaikuMeaning) {

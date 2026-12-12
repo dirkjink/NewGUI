@@ -24,7 +24,7 @@
 
 namespace {
 
-sk_sp<SkSurface> RedSquare() {
+sk_sp<SkSurface> red_square() {
   sk_sp<SkSurface> surface =
       SkSurfaces::Raster(SkImageInfo::MakeN32Premul(16, 16));
   if (!surface) {
@@ -50,7 +50,7 @@ TEST(SkiaSmokeTest, RasterSurfaceFillsHalfOpen) {
   // rectangles through without converting their edges.
   //
   // When
-  const sk_sp<SkSurface> surface = RedSquare();
+  const sk_sp<SkSurface> surface = red_square();
 
   // Then
   ASSERT_TRUE(surface);
@@ -72,7 +72,7 @@ TEST(SkiaSmokeTest, EncodesPng) {
   // the port is built with the feature png for exactly this.
   //
   // Given
-  const sk_sp<SkSurface> surface = RedSquare();
+  const sk_sp<SkSurface> surface = red_square();
   ASSERT_TRUE(surface);
   SkPixmap pixels;
   ASSERT_TRUE(surface->peekPixels(&pixels));

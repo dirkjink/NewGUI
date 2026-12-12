@@ -155,8 +155,8 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
   const bool showing = panel.is_showing();
   ASSERT_TRUE(panel.show().has_value());
   const std::vector<platform::extension::FileDialogSpec> dialogs =
-      app.platform().Dialogs();
-  ASSERT_TRUE(app.platform().AnswerDialog(
+      app.platform().dialogs();
+  ASSERT_TRUE(app.platform().answer_dialog(
       0, std::vector<std::string>{"/home/a.png", "/home/b ä.jpg"}));
   const std::vector<Message> received = app.received().wait_for(2);
 
@@ -204,18 +204,18 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
 
   // When
   ASSERT_TRUE(panel.show().has_value());
-  ASSERT_TRUE(app.platform().AnswerDialog(
+  ASSERT_TRUE(app.platform().answer_dialog(
       0, std::vector<std::string>{"/tmp/x/sub/out.txt"}));
   (void)app.received().wait_for(2);
   ASSERT_TRUE(panel.show().has_value());
-  ASSERT_TRUE(app.platform().AnswerDialog(1, std::vector<std::string>{}));
+  ASSERT_TRUE(app.platform().answer_dialog(1, std::vector<std::string>{}));
   (void)app.received().wait_for(3);
   ASSERT_TRUE(panel.show().has_value());
-  ASSERT_TRUE(app.platform().AnswerDialog(
+  ASSERT_TRUE(app.platform().answer_dialog(
       2, failure(ErrorCode::io_error, "no portal")));
   const std::vector<Message> received = app.received().wait_for(4);
   const std::vector<platform::extension::FileDialogSpec> dialogs =
-      app.platform().Dialogs();
+      app.platform().dialogs();
 
   // Then
   ASSERT_EQ(dialogs.size(), 3u);
@@ -262,15 +262,15 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
     results.push_back(panel.show());
     showing.push_back(panel.is_showing());
   }
-  const std::size_t dialogs_for_refused = app.platform().Dialogs().size();
+  const std::size_t dialogs_for_refused = app.platform().dialogs().size();
   widgets::FilePanel panel(widgets::FilePanelMode::save, app.target());
   panel.add_filter("Archives", "tar.gz;7z");
   panel.add_filter("Everything", "*");
   panel.add_filter("Odd", "x-y_1");
   const auto shown = panel.show();
   const std::vector<platform::extension::FileDialogSpec> dialogs =
-      app.platform().Dialogs();
-  ASSERT_TRUE(app.platform().AnswerDialog(0, std::vector<std::string>{}));
+      app.platform().dialogs();
+  ASSERT_TRUE(app.platform().answer_dialog(0, std::vector<std::string>{}));
 
   // Then
   for (std::size_t i = 0; i < refused.size(); i++) {
@@ -339,10 +339,10 @@ TEST(FilePanelTest, ASaveNameThatIsNoUtf8IsLeftOutOnWindows) {
 
   // When
   ASSERT_TRUE(panel.show().has_value());
-  ASSERT_TRUE(app.platform().AnswerDialog(0, std::vector<std::string>{}));
+  ASSERT_TRUE(app.platform().answer_dialog(0, std::vector<std::string>{}));
   (void)app.received().wait_for(1);
   const std::vector<platform::extension::FileDialogSpec> dialogs =
-      app.platform().Dialogs();
+      app.platform().dialogs();
 
   // Then
   ASSERT_EQ(dialogs.size(), 1u);
@@ -381,16 +381,16 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   ASSERT_TRUE(hidden.show().has_value());
   hidden.hide();
   ASSERT_TRUE(
-      app->platform().AnswerDialog(1, std::vector<std::string>{"/hidden"}));
+      app->platform().answer_dialog(1, std::vector<std::string>{"/hidden"}));
   ASSERT_TRUE(destroyed->show().has_value());
   destroyed.reset();
   ASSERT_TRUE(
-      app->platform().AnswerDialog(2, std::vector<std::string>{"/kept"}));
+      app->platform().answer_dialog(2, std::vector<std::string>{"/kept"}));
   const std::vector<Message> received = app->received().wait_for(2);
   Message reply;
   ASSERT_TRUE(window.send_message(Message(show_panel), &reply).has_value());
   const std::vector<platform::extension::FileDialogSpec> dialogs =
-      app->platform().Dialogs();
+      app->platform().dialogs();
   const std::vector<test::FakeWindow*> windows = app->platform().windows();
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
