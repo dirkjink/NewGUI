@@ -70,7 +70,7 @@ TEST(CompatSkiaTest, VerticalGradientRowsAreHaikus) {
         << "row " << row;
   }
   EXPECT_EQ(HaikuChannel(255, 0, 0, 10), 230);
-  EXPECT_EQ(rendered.at(2, 9), blue);
+  EXPECT_EQ(rendered.at(2, 9), opaque_blue);
 }
 
 }  // namespace

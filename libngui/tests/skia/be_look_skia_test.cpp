@@ -55,7 +55,7 @@ TEST(BeLookSkiaTest, ButtonPixelsAreHaikus) {
   const Rendered rendered(button_event({}), {100, 24});
 
   // Then
-  EXPECT_EQ(rendered.at(0, 10), white);
+  EXPECT_EQ(rendered.at(0, 10), opaque_white);
   EXPECT_EQ(rendered.at(1, 0), gray(216));
   EXPECT_EQ(rendered.at(1, 10), gray(96));
   EXPECT_EQ(rendered.at(50, 0), gray(96));

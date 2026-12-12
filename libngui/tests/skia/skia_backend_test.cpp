@@ -52,14 +52,14 @@ TEST(SkiaBackendTest, RectanglesFollowRuleA1) {
   const Rendered scaled(list, {15, 15}, 1.5f);
 
   // Then
-  EXPECT_EQ(plain.at(1, 1), red);
-  EXPECT_EQ(plain.at(2, 2), red);
-  EXPECT_EQ(plain.at(3, 3), white);
-  EXPECT_EQ(plain.at(0, 0), white);
-  EXPECT_EQ(scaled.at(1, 1), white);
-  EXPECT_EQ(scaled.at(2, 2), red);
-  EXPECT_EQ(scaled.at(4, 4), red);
-  EXPECT_EQ(scaled.at(5, 5), white);
+  EXPECT_EQ(plain.at(1, 1), opaque_red);
+  EXPECT_EQ(plain.at(2, 2), opaque_red);
+  EXPECT_EQ(plain.at(3, 3), opaque_white);
+  EXPECT_EQ(plain.at(0, 0), opaque_white);
+  EXPECT_EQ(scaled.at(1, 1), opaque_white);
+  EXPECT_EQ(scaled.at(2, 2), opaque_red);
+  EXPECT_EQ(scaled.at(4, 4), opaque_red);
+  EXPECT_EQ(scaled.at(5, 5), opaque_white);
 }
 
 TEST(SkiaBackendTest, FramesLieInsideTheRectangle) {
@@ -81,14 +81,14 @@ TEST(SkiaBackendTest, FramesLieInsideTheRectangle) {
   const Rendered rendered(list, {20, 10});
 
   // Then
-  EXPECT_EQ(rendered.at(0, 0), red);
-  EXPECT_EQ(rendered.at(9, 5), red);
-  EXPECT_EQ(rendered.at(5, 9), red);
-  EXPECT_EQ(rendered.at(1, 1), white);
-  EXPECT_EQ(rendered.at(8, 8), white);
-  EXPECT_EQ(rendered.at(11, 1), blue);
-  EXPECT_EQ(rendered.at(12, 2), white);
-  EXPECT_EQ(rendered.at(18, 8), blue);
+  EXPECT_EQ(rendered.at(0, 0), opaque_red);
+  EXPECT_EQ(rendered.at(9, 5), opaque_red);
+  EXPECT_EQ(rendered.at(5, 9), opaque_red);
+  EXPECT_EQ(rendered.at(1, 1), opaque_white);
+  EXPECT_EQ(rendered.at(8, 8), opaque_white);
+  EXPECT_EQ(rendered.at(11, 1), opaque_blue);
+  EXPECT_EQ(rendered.at(12, 2), opaque_white);
+  EXPECT_EQ(rendered.at(18, 8), opaque_blue);
 }
 
 TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
@@ -114,13 +114,13 @@ TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
   const Rendered rendered(list, {10, 10});
 
   // Then
-  EXPECT_EQ(rendered.at(3, 2), red);
-  EXPECT_EQ(rendered.at(5, 2), red);
-  EXPECT_EQ(rendered.at(3, 1), white);
-  EXPECT_EQ(rendered.at(3, 3), white);
-  EXPECT_EQ(rendered.at(2, 5), blue);
-  EXPECT_EQ(rendered.at(6, 5), blue);
-  EXPECT_EQ(rendered.at(7, 5), white);
+  EXPECT_EQ(rendered.at(3, 2), opaque_red);
+  EXPECT_EQ(rendered.at(5, 2), opaque_red);
+  EXPECT_EQ(rendered.at(3, 1), opaque_white);
+  EXPECT_EQ(rendered.at(3, 3), opaque_white);
+  EXPECT_EQ(rendered.at(2, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(6, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(7, 5), opaque_white);
 }
 
 TEST(SkiaBackendTest, ClipRegionsAreRespected) {
@@ -149,14 +149,14 @@ TEST(SkiaBackendTest, ClipRegionsAreRespected) {
   const Rendered rendered(list, {30, 10});
 
   // Then
-  EXPECT_EQ(rendered.at(3, 3), red);
-  EXPECT_EQ(rendered.at(4, 4), white);
-  EXPECT_EQ(rendered.at(5, 5), white);
-  EXPECT_EQ(rendered.at(6, 6), red);
-  EXPECT_EQ(rendered.at(11, 5), white);
-  EXPECT_EQ(rendered.at(12, 5), blue);
-  EXPECT_EQ(rendered.at(15, 5), blue);
-  EXPECT_EQ(rendered.at(16, 5), white);
+  EXPECT_EQ(rendered.at(3, 3), opaque_red);
+  EXPECT_EQ(rendered.at(4, 4), opaque_white);
+  EXPECT_EQ(rendered.at(5, 5), opaque_white);
+  EXPECT_EQ(rendered.at(6, 6), opaque_red);
+  EXPECT_EQ(rendered.at(11, 5), opaque_white);
+  EXPECT_EQ(rendered.at(12, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(15, 5), opaque_blue);
+  EXPECT_EQ(rendered.at(16, 5), opaque_white);
 }
 
 TEST(SkiaBackendTest, GradientsInterpolateWithoutPremultiplying) {
@@ -213,15 +213,15 @@ TEST(SkiaBackendTest, ShapesAreAntialiased) {
     for (int x = 0; x < 20; x++) {
       const Rgba left = rendered.at(x, y);
       const Rgba right = rendered.at(20 + x, y);
-      blended_with_aa |= left != red && left != white;
-      blended_without_aa |= right != red && right != white;
+      blended_with_aa |= left != opaque_red && left != opaque_white;
+      blended_without_aa |= right != opaque_red && right != opaque_white;
     }
   }
 
   // Then
-  EXPECT_EQ(rendered.at(10, 10), red);
-  EXPECT_EQ(rendered.at(0, 0), white);
-  EXPECT_EQ(rendered.at(30, 10), red);
+  EXPECT_EQ(rendered.at(10, 10), opaque_red);
+  EXPECT_EQ(rendered.at(0, 0), opaque_white);
+  EXPECT_EQ(rendered.at(30, 10), opaque_red);
   EXPECT_TRUE(blended_with_aa);
   EXPECT_FALSE(blended_without_aa);
 }
@@ -269,13 +269,13 @@ TEST(SkiaBackendTest, PathsAreDrawnNatively) {
   const Rendered rendered(list, {80, 60});
 
   // Then
-  EXPECT_EQ(rendered.at(20, 20), red);
-  EXPECT_EQ(rendered.at(20, 8), red);
-  EXPECT_EQ(rendered.at(60, 20), white);
-  EXPECT_EQ(rendered.at(60, 8), red);
-  EXPECT_EQ(rendered.at(40, 50), red);
-  EXPECT_EQ(rendered.at(40, 55), white);
-  EXPECT_EQ(rendered.at(40, 45), white);
+  EXPECT_EQ(rendered.at(20, 20), opaque_red);
+  EXPECT_EQ(rendered.at(20, 8), opaque_red);
+  EXPECT_EQ(rendered.at(60, 20), opaque_white);
+  EXPECT_EQ(rendered.at(60, 8), opaque_red);
+  EXPECT_EQ(rendered.at(40, 50), opaque_red);
+  EXPECT_EQ(rendered.at(40, 55), opaque_white);
+  EXPECT_EQ(rendered.at(40, 45), opaque_white);
 }
 
 TEST(SkiaBackendTest, ShapesAndPolygonsAreDrawn) {
@@ -306,12 +306,12 @@ TEST(SkiaBackendTest, ShapesAndPolygonsAreDrawn) {
   const Rendered rendered(list, {70, 35});
 
   // Then
-  EXPECT_EQ(rendered.at(15, 15), red);
-  EXPECT_EQ(rendered.at(15, 6), red);
-  EXPECT_EQ(rendered.at(6, 6), white);
-  EXPECT_EQ(rendered.at(44, 10), red);
-  EXPECT_EQ(rendered.at(60, 25), red);
-  EXPECT_EQ(rendered.at(60, 10), white);
+  EXPECT_EQ(rendered.at(15, 15), opaque_red);
+  EXPECT_EQ(rendered.at(15, 6), opaque_red);
+  EXPECT_EQ(rendered.at(6, 6), opaque_white);
+  EXPECT_EQ(rendered.at(44, 10), opaque_red);
+  EXPECT_EQ(rendered.at(60, 25), opaque_red);
+  EXPECT_EQ(rendered.at(60, 10), opaque_white);
 }
 
 TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
@@ -340,9 +340,9 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
     const Rendered rendered(list, {10, 4});
 
     // Then
-    EXPECT_EQ(rendered.at(0, 0), red);
+    EXPECT_EQ(rendered.at(0, 0), opaque_red);
     EXPECT_EQ(rendered.at(1, 0), (Rgba{0, 255, 0, 255}));
-    EXPECT_EQ(rendered.at(0, 1), blue);
+    EXPECT_EQ(rendered.at(0, 1), opaque_blue);
     EXPECT_EQ(rendered.at(1, 1), (Rgba{0, 0, 0, 255}));
     EXPECT_TRUE(near(rendered.at(4, 0), {255, 128, 128, 255}, 1));
   }
@@ -447,16 +447,16 @@ TEST(SkiaBackendTest, ARoundedClipIsAntialiased) {
   const Rendered scaled(list, {80, 80}, 2);
 
   // Then
-  EXPECT_EQ(plain.at(0, 0), white);
-  EXPECT_EQ(plain.at(20, 20), red);
+  EXPECT_EQ(plain.at(0, 0), opaque_white);
+  EXPECT_EQ(plain.at(20, 20), opaque_red);
   bool between = false;
   for (int i = 0; i < 12; i++) {
     const Rgba pixel = plain.at(i, i);
     between = between || (pixel.g > 10 && pixel.g < 245);
   }
   EXPECT_TRUE(between);
-  EXPECT_EQ(scaled.at(4, 4), white);
-  EXPECT_EQ(scaled.at(40, 40), red);
+  EXPECT_EQ(scaled.at(4, 4), opaque_white);
+  EXPECT_EQ(scaled.at(40, 40), opaque_red);
 }
 
 }  // namespace

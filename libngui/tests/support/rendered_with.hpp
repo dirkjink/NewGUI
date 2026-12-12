@@ -39,9 +39,9 @@ inline void PrintTo(const Rgba& c, std::ostream* out) {
   *out << "(" << c.r << " " << c.g << " " << c.b << " " << c.a << ")";
 }
 
-inline constexpr Rgba white = {255, 255, 255, 255};
-inline constexpr Rgba red = {255, 0, 0, 255};
-inline constexpr Rgba blue = {0, 0, 255, 255};
+inline constexpr Rgba opaque_white = {255, 255, 255, 255};
+inline constexpr Rgba opaque_red = {255, 0, 0, 255};
+inline constexpr Rgba opaque_blue = {0, 0, 255, 255};
 
 // Renders a list with a fresh \a BackendT into a new offscreen surface on
 // white and keeps it for reading pixels; \a fonts are added to the backend
