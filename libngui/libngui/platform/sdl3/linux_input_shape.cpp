@@ -13,13 +13,13 @@
 
 #include <dlfcn.h>
 
-#ifdef NGUI_WITH_WAYLAND_INPUT_SHAPE
+#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
 #include <wayland-client-core.h>
 #endif
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
-#ifdef NGUI_WITH_X11_INPUT_SHAPE
+#ifdef LIBNGUI_WITH_X11_INPUT_SHAPE
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/shape.h>
@@ -57,7 +57,7 @@ WholeRect to_whole(const gfx::Rect& rect) {
 
 }  // namespace
 
-#ifdef NGUI_WITH_WAYLAND_INPUT_SHAPE
+#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
 
 namespace {
 
@@ -242,9 +242,9 @@ bool set_input_shape_wayland(void* display, void* surface,
   return true;
 }
 
-#endif  // NGUI_WITH_WAYLAND_INPUT_SHAPE
+#endif  // LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
 
-#ifdef NGUI_WITH_X11_INPUT_SHAPE
+#ifdef LIBNGUI_WITH_X11_INPUT_SHAPE
 
 namespace {
 
@@ -320,6 +320,6 @@ bool set_input_shape_x11(void* display, std::uint64_t window,
   return true;
 }
 
-#endif  // NGUI_WITH_X11_INPUT_SHAPE
+#endif  // LIBNGUI_WITH_X11_INPUT_SHAPE
 
 }  // namespace ngui::platform::details

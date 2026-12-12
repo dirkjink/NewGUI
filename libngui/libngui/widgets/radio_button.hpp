@@ -24,7 +24,7 @@ namespace ngui::widgets {
     special cases of GroupBox come with GroupBox (W1). Sizes are pixel counts,
    one more than Haiku's.
 */
-class NGUI_EXPORT RadioButton : public Control {
+class LIBNGUI_EXPORT RadioButton : public Control {
  public:
   RadioButton(gfx::Rect frame, std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,

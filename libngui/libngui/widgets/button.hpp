@@ -26,7 +26,7 @@ namespace ngui::widgets {
     come with gfx::Bitmap (W7). Sizes are pixel counts, one more than Haiku's
     sizes.
 */
-class NGUI_EXPORT Button : public Control {
+class LIBNGUI_EXPORT Button : public Control {
  public:
   /*! How the button behaves. */
   enum class Behavior : std::uint8_t {

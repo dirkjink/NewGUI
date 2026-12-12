@@ -15,8 +15,6 @@
  */
 #pragma once
 
-#include <libngui/support_defs.hpp>
-
 namespace ngui::compat {
 
 class BRect;

@@ -11,7 +11,6 @@
 #include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui {
 class View;
@@ -38,7 +37,7 @@ namespace ngui::widgets {
     high color); update() gets the text system and the list's font. No
     archiving.
 */
-class NGUI_EXPORT ListItem {
+class LIBNGUI_EXPORT ListItem {
  public:
   explicit ListItem(std::uint32_t outline_level = 0, bool expanded = true);
   /*!< An item at \a outline_level. */

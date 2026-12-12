@@ -90,7 +90,7 @@ TEST(CatalogTest, ItReadsWhatMsgfmtWrites) {
   // NewGUI's tests (module G7).
   //
   // Given
-  const auto catalog = locale::Catalog::load(NGUI_TEST_CATALOG);
+  const auto catalog = locale::Catalog::load(LIBNGUI_TEST_CATALOG);
 
   // When / Then
   ASSERT_TRUE(catalog.has_value()) << catalog.error().message;
@@ -351,12 +351,12 @@ TEST(CatalogTest, PseudoLocalizationLengthensAndKeepsPlaceholders) {
 TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   // What is tested: The languages of environment variables; a roster
   // with the preferred language "de-DE" loading the domain "demo" from a
-  // directory with de/LC_MESSAGES/demo.mo; B_TRANSLATE() and
-  // B_TRANSLATE_PLURAL() with it; then "x-pseudo", "en_US" and "ja".
+  // directory with de/LC_MESSAGES/demo.mo; LIBNGUI_TRANSLATE() and
+  // LIBNGUI_TRANSLATE_PLURAL() with it; then "x-pseudo", "en_US" and "ja".
   // Success criteria: NGUI_LANGUAGE wins; LANGUAGE counts unless the
   // locale is "C"; "de_DE.UTF-8@euro" becomes de_DE, then de. "de-DE"
-  // finds the "de" catalog; B_TRANSLATE() translates in this file's
-  // context or without one, B_TRANSLATE_PLURAL() by German forms.
+  // finds the "de" catalog; LIBNGUI_TRANSLATE() translates in this file's
+  // context or without one, LIBNGUI_TRANSLATE_PLURAL() by German forms.
   // "x-pseudo" gives the pseudo catalog, "en_US" none without an error
   // (the texts are English), "ja" none and not_found.
   // Why it matters: The user's language decides the catalog, as gettext
@@ -397,11 +397,11 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   roster->set_preferred_languages({"de-DE"});
   const std::vector<std::string> preferred = roster->preferred_languages();
   const auto german = roster->load_catalog("demo", directories);
-  const std::string quit = B_TRANSLATE("Quit");
-  const std::string reset = B_TRANSLATE("Reset");
-  const std::string other = B_TRANSLATE_CONTEXT("Quit", "Elsewhere");
-  const std::string files = B_TRANSLATE_PLURAL("%d file", "%d files", 3);
-  const std::string marked = B_TRANSLATE_MARK("Reset");
+  const std::string quit = LIBNGUI_TRANSLATE("Quit");
+  const std::string reset = LIBNGUI_TRANSLATE("Reset");
+  const std::string other = LIBNGUI_TRANSLATE_CONTEXT("Quit", "Elsewhere");
+  const std::string files = LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", 3);
+  const std::string marked = LIBNGUI_TRANSLATE_MARK("Reset");
   roster->set_preferred_languages({"x-pseudo"});
   const auto pseudo = roster->load_catalog("demo", directories);
   const std::string pseudo_language = roster->catalog()->language();
@@ -410,7 +410,7 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   const bool english_has_none = roster->catalog() == nullptr;
   roster->set_preferred_languages({"ja"});
   const auto japanese = roster->load_catalog("demo", directories);
-  const std::string untranslated = B_TRANSLATE("Quit");
+  const std::string untranslated = LIBNGUI_TRANSLATE("Quit");
   roster->set_preferred_languages({});
   roster->set_catalog(nullptr);
   std::error_code ignored;

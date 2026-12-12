@@ -22,7 +22,7 @@ namespace ngui::widgets {
     Differences to Haiku: the mouse is always followed asynchronously; no
     icons (W7); sizes are pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT CheckBox : public Control {
+class LIBNGUI_EXPORT CheckBox : public Control {
  public:
   CheckBox(gfx::Rect frame, std::string_view name, std::string_view label,
            std::unique_ptr<Message> message,

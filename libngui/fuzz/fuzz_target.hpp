@@ -11,7 +11,7 @@
 namespace ngui::test {
 
 /*! The body of a fuzz target: receives one input and checks the invariants
-    of the code under test with NGUI_FUZZ_CHECK.
+    of the code under test with LIBNGUI_FUZZ_CHECK.
 */
 using FuzzFunction = void (*)(std::span<const std::uint8_t> data);
 
@@ -35,14 +35,14 @@ void fuzz_check_failed(const char* expression, const char* file, int line);
     The target file is <Name>.fuzz.cpp next to the code it tests
     (CONVENTION.md, section N6).
 */
-#define NGUI_FUZZ_TARGET(Name)                                    \
+#define LIBNGUI_FUZZ_TARGET(Name)                                 \
   static void NguiFuzz##Name(std::span<const std::uint8_t> data); \
   static const ::ngui::test::FuzzTargetRegistration               \
       kNguiFuzzRegistration##Name(#Name, &NguiFuzz##Name);        \
   static void NguiFuzz##Name(std::span<const std::uint8_t> data)
 
 /*! Checks an invariant inside a fuzz target. */
-#define NGUI_FUZZ_CHECK(condition)                                     \
+#define LIBNGUI_FUZZ_CHECK(condition)                                  \
   do {                                                                 \
     if (!(condition))                                                  \
       ::ngui::test::fuzz_check_failed(#condition, __FILE__, __LINE__); \

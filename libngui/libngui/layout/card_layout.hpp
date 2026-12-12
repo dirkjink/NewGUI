@@ -15,7 +15,7 @@ namespace ngui::layout {
     CardLayout): the pages of a wizard or of tabs. Its sizes are those of
     all items together, so that switching pages does not resize the
     window. The first item added is shown. */
-class NGUI_EXPORT CardLayout : public AbstractLayout {
+class LIBNGUI_EXPORT CardLayout : public AbstractLayout {
  public:
   CardLayout();
   ~CardLayout() override;

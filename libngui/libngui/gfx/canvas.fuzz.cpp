@@ -123,7 +123,7 @@ bool within_bounds(const DisplayList& list) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Canvas) {
+LIBNGUI_FUZZ_TARGET(Canvas) {
   // What is tested: Arbitrary sequences of Canvas calls (state, clip and
   // every drawing operation, paths and text turns of the extended profile
   // included) with
@@ -332,10 +332,10 @@ NGUI_FUZZ_TARGET(Canvas) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  NGUI_FUZZ_CHECK(list != nullptr);
-  NGUI_FUZZ_CHECK(within_bounds(*list));
+  LIBNGUI_FUZZ_CHECK(list != nullptr);
+  LIBNGUI_FUZZ_CHECK(within_bounds(*list));
   const std::vector<std::byte> bytes = list->serialize();
   const auto restored = DisplayList::deserialize(bytes);
-  NGUI_FUZZ_CHECK(restored.has_value());
-  NGUI_FUZZ_CHECK(restored.has_value() && (*restored)->serialize() == bytes);
+  LIBNGUI_FUZZ_CHECK(restored.has_value());
+  LIBNGUI_FUZZ_CHECK(restored.has_value() && (*restored)->serialize() == bytes);
 }

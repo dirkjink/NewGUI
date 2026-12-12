@@ -12,7 +12,6 @@
 
 #include <libngui/export.hpp>
 #include <libngui/layout/layout_item.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui::layout {
 
@@ -35,7 +34,7 @@ class LayoutContext;
 
     Layout happens on the thread of the window of the target view.
 */
-class NGUI_EXPORT Layout : public LayoutItem {
+class LIBNGUI_EXPORT Layout : public LayoutItem {
  public:
   Layout();
   ~Layout() override;

@@ -63,7 +63,7 @@ enum class MenuBarBorder : std::uint8_t {
     hands it all mouse events and the keys while it runs. Enter, Space and
     triggers open an item's submenu instead of closing the menus.
 */
-class NGUI_EXPORT MenuBar : public Menu {
+class LIBNGUI_EXPORT MenuBar : public Menu {
  public:
   MenuBar(gfx::Rect frame, std::string_view name,
           ResizingMode resizing_mode = {HorizontalFollow::left_right,

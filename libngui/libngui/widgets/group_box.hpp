@@ -28,7 +28,7 @@ namespace ngui::widgets {
     back at the end, so it still counted for the layout's size). Sizes are
     pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT GroupBox : public View {
+class LIBNGUI_EXPORT GroupBox : public View {
  public:
   GroupBox(gfx::Rect frame, std::string_view name = {},
            ResizingMode resizing_mode = follow_left_top,

@@ -25,7 +25,7 @@ namespace ngui::layout {
     they are kept as given and resolved whenever sizes are computed
     (LayoutUtils::compose_spacing()). Sizes are pixel counts.
 */
-class NGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
+class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
  public:
   TwoDimensionalLayout();
   ~TwoDimensionalLayout() override;

@@ -72,7 +72,7 @@ void check_owners(const MenuBar& bar) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(MenuBar) {
+LIBNGUI_FUZZ_TARGET(MenuBar) {
   // What is tested: A menu bar in a window, changed by arbitrary bytes
   // taken in pairs: an operation and its argument, which adds items (with
   // a submenu or without), removes, moves, swaps, sorts, relabels,

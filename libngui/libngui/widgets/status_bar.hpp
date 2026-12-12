@@ -27,7 +27,7 @@ namespace ngui::widgets {
     the view color stays unset and the text and the bar use the parent's
     view color as background. Sizes are pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT StatusBar : public View {
+class LIBNGUI_EXPORT StatusBar : public View {
  public:
   StatusBar(gfx::Rect frame, std::string_view name, std::string_view label = {},
             std::string_view trailing_label = {});

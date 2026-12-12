@@ -132,7 +132,8 @@ TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
 
   // Then
   EXPECT_EQ(rect, (gfx::Rect{5, 4, 95, 20}));
-  EXPECT_LIST_SNAPSHOT(*drawing.finish(), "ButtonFrame", {.look = "be"});
+  LIBNGUI_EXPECT_LIST_SNAPSHOT(*drawing.finish(), "ButtonFrame",
+                               {.look = "be"});
 }
 
 TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {

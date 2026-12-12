@@ -15,8 +15,6 @@
 
 #include <memory>
 
-#include <libngui/support_defs.hpp>
-
 namespace ngui::layout::details {
 
 // The result of Layouter::layout(): where each element lies along one axis.

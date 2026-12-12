@@ -49,7 +49,7 @@ struct SourceFont {
     DirectWrite, CoreText) and, in tests, over fixed files. Thread-safe: several
     window threads shape at once.
 */
-class NGUI_TEXT_EXPORT FontSource {
+class LIBNGUI_TEXT_EXPORT FontSource {
  public:
   virtual ~FontSource() = default;
 
@@ -66,7 +66,7 @@ class NGUI_TEXT_EXPORT FontSource {
 /*! The font source of this system: DirectWrite under Windows, CoreText
     under macOS, fontconfig under Linux and other Unix systems (if its
     library is there), else none (nullptr). */
-NGUI_TEXT_EXPORT
+LIBNGUI_TEXT_EXPORT
 std::unique_ptr<FontSource> system_font_source();
 
 /*! A FontSource over fontconfig (Linux and other Unix systems except
@@ -82,7 +82,7 @@ std::unique_ptr<FontSource> system_font_source();
     preferences and aliases included) and takes the first TrueType or CFF
     font that has the character. list() lists those fonts. A variable font
     stands for its default instance. */
-NGUI_TEXT_EXPORT
+LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     std::string_view config_file = {});
 
@@ -96,7 +96,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     collection, without the faces DirectWrite only simulates (an emboldened
     or slanted regular face) and fonts that are not local files. A variable
     font stands for its default instance. */
-NGUI_TEXT_EXPORT
+LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source();
 
 /*! A FontSource over CoreText (macOS), with the system's fonts.
@@ -116,7 +116,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source();
      without the system's own (their family starts with "."). The face of a
      collection (.ttc) is found by its PostScript name. A variable font stands
     for its default instance. */
-NGUI_TEXT_EXPORT
+LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_core_text_source();
 
 }  // namespace ngui::text

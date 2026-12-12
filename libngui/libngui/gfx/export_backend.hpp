@@ -18,7 +18,7 @@
 namespace ngui::gfx {
 
 /*! How an export backend writes a DisplayList (specification 19.2). */
-struct NGUI_EXPORT ExportOptions {
+struct LIBNGUI_EXPORT ExportOptions {
   /*! How glyph runs are written. */
   enum class TextMode : std::uint8_t {
     paths, /*!< The outlines of the glyphs: looks the same everywhere. */
@@ -40,7 +40,7 @@ struct NGUI_EXPORT ExportOptions {
     (specification 19.2): the same lists as the render backends, under the
     same rules (R1 to R3), with the whole core profile.
 */
-class NGUI_EXPORT ExportBackend {
+class LIBNGUI_EXPORT ExportBackend {
  public:
   virtual ~ExportBackend() = default;
 

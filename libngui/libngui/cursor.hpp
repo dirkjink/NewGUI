@@ -71,7 +71,7 @@ enum class StandardCursor : std::uint8_t {
     color space). The R5 cursor data (68 bytes) is taken as a span. New in
     NewGUI: cursors drawn from SVG (from_svg()), with the hot spot in the SVG.
 */
-class NGUI_EXPORT Cursor {
+class LIBNGUI_EXPORT Cursor {
  public:
   Cursor(StandardCursor id);
   /*!< A system cursor. */

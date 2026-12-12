@@ -17,7 +17,7 @@ namespace ngui::gfx {
 
 /*! A surface of the DumpBackend: it keeps the text of the last frame
     instead of pixels. */
-class NGUI_EXPORT DumpSurface : public extension::Surface {
+class LIBNGUI_EXPORT DumpSurface : public extension::Surface {
  public:
   DumpSurface(Size device, float scale);
   /*!< A surface of \a device pixels at \a scale. */
@@ -49,7 +49,7 @@ class NGUI_EXPORT DumpSurface : public extension::Surface {
     after a `render` line with its offset. For snapshot tests without a GPU
     and for debugging; selectable as "dump" in BackendRegistry.
 */
-class NGUI_EXPORT DumpBackend : public extension::Backend {
+class LIBNGUI_EXPORT DumpBackend : public extension::Backend {
  public:
   DumpBackend() = default;
   /*!< A backend without surfaces. */

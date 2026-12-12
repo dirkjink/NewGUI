@@ -28,7 +28,7 @@ namespace ngui::look {
     levels of 21.4 describe how far a backend is tested, not what it
     reports. Level Extended needs every capability set in
     LookInfo::extended_caps. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 bool is_compatible(const LookInfo& info, const gfx::extension::Caps& caps);
 
 /*! The result of LookRegistry::select_at_start(). */
@@ -56,7 +56,7 @@ struct LookPluginReport {
     every window (msg_look_changed, 18.5, module M17b), and a window without a
     look of its own (Window::set_control_look()) lays out and draws anew.
 */
-class NGUI_EXPORT LookRegistry {
+class LIBNGUI_EXPORT LookRegistry {
  public:
   /*! Makes a new look. */
   using Factory = std::function<std::shared_ptr<const ControlLook>()>;
@@ -127,7 +127,7 @@ class NGUI_EXPORT LookRegistry {
   std::expected<std::string, Error> load_plugin(
       const std::filesystem::path& file);
   /*!< Loads the look plugin \a file (18.6, made with
-       NGUI_LOOK_PLUGIN(); `dlopen`, under Windows
+       LIBNGUI_LOOK_PLUGIN(); `dlopen`, under Windows
        `LoadLibrary`), makes its look and registers it;
        gives its id. The plugin stays loaded while its look
        lives. Fails with not_found if the file cannot be
@@ -144,7 +144,7 @@ class NGUI_EXPORT LookRegistry {
        subdirectories. */
 
  private:
-  struct NGUI_EXPORT Entry {
+  struct LIBNGUI_EXPORT Entry {
     std::string id;
     Factory factory;
     std::shared_ptr<const ControlLook> look;

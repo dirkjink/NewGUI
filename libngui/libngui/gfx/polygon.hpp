@@ -25,7 +25,7 @@ namespace ngui::gfx {
     to (Haiku divided by zero); points() gives the points (Haiku: only
     BView could).
 */
-class NGUI_EXPORT Polygon {
+class LIBNGUI_EXPORT Polygon {
  public:
   Polygon() = default;
   /*!< No points. */

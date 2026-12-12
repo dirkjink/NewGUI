@@ -16,7 +16,6 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/abstract_layout.hpp>
-#include <libngui/support_defs.hpp>
 
 #include <libngui/layout/private/layouter.hpp>
 

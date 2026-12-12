@@ -28,7 +28,7 @@ namespace ngui::gfx {
     StrokeArc oval=[0 0 20 20] start=0 sweep=270 color=(0 0 0 1) width=1 …
     \endcode
 */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::string dump_text(const DisplayList& list);
 
 /*! The DisplayList \a list as deterministic JSON (specification 15): an
@@ -38,7 +38,7 @@ std::string dump_text(const DisplayList& list);
     nested deeper than dump_text() writes. Numbers are rounded like in
     dump_text(); text is valid UTF-8 (invalid bytes become U+FFFD).
 */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::string dump_json(const DisplayList& list);
 
 }  // namespace ngui::gfx

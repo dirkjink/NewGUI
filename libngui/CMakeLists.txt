@@ -142,15 +142,15 @@ set_target_properties(libngui PROPERTIES
     # Look plugins link libngui statically (specification 18.6), so it is
     # position independent; they are loaded with dlopen() (CMAKE_DL_LIBS).
     POSITION_INDEPENDENT_CODE ON
-    # Only what is marked NGUI_EXPORT leaves a shared library, on Linux and
+    # Only what is marked LIBNGUI_EXPORT leaves a shared library, on Linux and
     # macOS as with a Windows DLL: a missing mark shows on every platform,
     # not only in the Windows build (ADR-131).
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON)
-# NGUI_EXPORT in <libngui/export.hpp>; static builds define
-# NGUI_STATIC_DEFINE for everyone who links them, the macro is then empty.
+# LIBNGUI_EXPORT in <libngui/export.hpp>; static builds define
+# LIBNGUI_STATIC_DEFINE for everyone who links them, the macro is then empty.
 generate_export_header(libngui
-    BASE_NAME ngui
+    BASE_NAME libngui
     EXPORT_FILE_NAME "${PROJECT_BINARY_DIR}/libngui/export.hpp")
 
 # All file sets are created here, in the package root, with explicit base
@@ -408,7 +408,6 @@ target_sources(libngui
         libngui/widgets/status_bar.hpp
         libngui/widgets/string_item.hpp
         libngui/widgets/label.hpp
-        libngui/support_defs.hpp
         libngui/widgets/switch.hpp
         libngui/widgets/tab_view.hpp
         libngui/widgets/text_field.hpp
@@ -557,7 +556,7 @@ target_sources(libngui
         libngui/test/private/report.hpp)
 ngui_configure_target(libngui)
 if(NOT BUILD_SHARED_LIBS)
-    target_compile_definitions(libngui PUBLIC NGUI_STATIC_DEFINE)
+    target_compile_definitions(libngui PUBLIC LIBNGUI_STATIC_DEFINE)
 endif()
 target_link_libraries(libngui PRIVATE ${CMAKE_DL_LIBS})
 # remote control over AF_UNIX sockets (Winsock); its token from the
@@ -571,7 +570,7 @@ list(APPEND libngui_installed_targets libngui)
 #                     SOURCES ... HEADERS ...): one of the optional libraries
 # next to the core, linked PUBLIC to ngui::ngui: target libngui_<name>, file
 # libngui_<name>, imported as ngui::<export name>. With EXPORT_HEADER its
-# macro NGUI_<NAME>_EXPORT is in <libngui/<file name>>, as NGUI_EXPORT for
+# macro NGUI_<NAME>_EXPORT is in <libngui/<file name>>, as LIBNGUI_EXPORT for
 # the core; without it the library is always static (a library with main()
 # cannot be a DLL).
 function(libngui_add_library name export_name)
@@ -599,7 +598,7 @@ function(libngui_add_library name export_name)
         string(TOUPPER "${name}" upperName)
         set(exportHeader "${PROJECT_BINARY_DIR}/libngui/${arg_EXPORT_HEADER}")
         generate_export_header(libngui_${name}
-            BASE_NAME ngui_${name}
+            BASE_NAME libngui_${name}
             EXPORT_FILE_NAME "${exportHeader}")
         target_sources(libngui_${name}
             PUBLIC FILE_SET generated TYPE HEADERS
@@ -607,7 +606,7 @@ function(libngui_add_library name export_name)
             FILES "${exportHeader}")
         get_target_property(type libngui_${name} TYPE)
         if(type STREQUAL "STATIC_LIBRARY")
-            target_compile_definitions(libngui_${name} PUBLIC NGUI_${upperName}_STATIC_DEFINE)
+            target_compile_definitions(libngui_${name} PUBLIC LIBNGUI_${upperName}_STATIC_DEFINE)
         endif()
     endif()
     target_link_libraries(libngui_${name} PUBLIC ngui::ngui)
@@ -784,11 +783,11 @@ if(LIBNGUI_WITH_SDL3)
     # ... and on X11 (XDND); Xlib's headers only, the library comes with
     # dlopen() as SDL loads it.
     if(UNIX AND NOT APPLE)
-        find_path(NGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
-        if(NGUI_XLIB_INCLUDE_DIR)
+        find_path(LIBNGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
+        if(LIBNGUI_XLIB_INCLUDE_DIR)
             target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/x11_drag_drop.cpp)
-            target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE "${NGUI_XLIB_INCLUDE_DIR}")
-            target_compile_definitions(libngui_sdl3_exposed PRIVATE NGUI_WITH_X11_DND=1)
+            target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE "${LIBNGUI_XLIB_INCLUDE_DIR}")
+            target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_DND=1)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
     endif()
@@ -796,22 +795,22 @@ if(LIBNGUI_WITH_SDL3)
     # and X11: the headers of libwayland-client and of the X Shape extension
     # only, the libraries come with dlopen() as SDL loads them.
     if(UNIX AND NOT APPLE)
-        find_path(NGUI_WAYLAND_INCLUDE_DIR wayland-client-core.h)
-        find_path(NGUI_XSHAPE_INCLUDE_DIR X11/extensions/shape.h)
-        if(NGUI_WAYLAND_INCLUDE_DIR OR (NGUI_XSHAPE_INCLUDE_DIR AND NGUI_XLIB_INCLUDE_DIR))
+        find_path(LIBNGUI_WAYLAND_INCLUDE_DIR wayland-client-core.h)
+        find_path(LIBNGUI_XSHAPE_INCLUDE_DIR X11/extensions/shape.h)
+        if(LIBNGUI_WAYLAND_INCLUDE_DIR OR (LIBNGUI_XSHAPE_INCLUDE_DIR AND LIBNGUI_XLIB_INCLUDE_DIR))
             target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/linux_input_shape.cpp)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
-        if(NGUI_WAYLAND_INCLUDE_DIR)
+        if(LIBNGUI_WAYLAND_INCLUDE_DIR)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
-                "${NGUI_WAYLAND_INCLUDE_DIR}")
+                "${LIBNGUI_WAYLAND_INCLUDE_DIR}")
             target_compile_definitions(libngui_sdl3_exposed PRIVATE
-                NGUI_WITH_WAYLAND_INPUT_SHAPE=1)
+                LIBNGUI_WITH_WAYLAND_INPUT_SHAPE=1)
         endif()
-        if(NGUI_XSHAPE_INCLUDE_DIR AND NGUI_XLIB_INCLUDE_DIR)
+        if(LIBNGUI_XSHAPE_INCLUDE_DIR AND LIBNGUI_XLIB_INCLUDE_DIR)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
-                "${NGUI_XSHAPE_INCLUDE_DIR}" "${NGUI_XLIB_INCLUDE_DIR}")
-            target_compile_definitions(libngui_sdl3_exposed PRIVATE NGUI_WITH_X11_INPUT_SHAPE=1)
+                "${LIBNGUI_XSHAPE_INCLUDE_DIR}" "${LIBNGUI_XLIB_INCLUDE_DIR}")
+            target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_INPUT_SHAPE=1)
         endif()
     endif()
     # The desktop's notifications on Linux (module P5) and its accent color
@@ -824,7 +823,7 @@ if(LIBNGUI_WITH_SDL3)
                 libngui/platform/sdl3/dbus_notifications.cpp libngui/platform/sdl3/dbus_accent.cpp)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
                 "$<TARGET_PROPERTY:dbus-1,INTERFACE_INCLUDE_DIRECTORIES>")
-            target_compile_definitions(libngui_sdl3_exposed PRIVATE NGUI_WITH_DBUS_NOTIFICATIONS=1)
+            target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_DBUS_NOTIFICATIONS=1)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
     endif()
@@ -849,7 +848,7 @@ if(LIBNGUI_WITH_SDL3)
         find_package(unofficial-accesskit-c CONFIG REQUIRED)
         target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/accesskit_bridge.cpp)
         target_link_libraries(libngui_sdl3_exposed PRIVATE unofficial::accesskit-c::accesskit)
-        target_compile_definitions(libngui_sdl3_exposed PRIVATE NGUI_WITH_ACCESSKIT=1)
+        target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
     endif()
     ngui_configure_target(libngui_sdl3_exposed)
 
@@ -1005,12 +1004,12 @@ function(libngui_test_setup target)
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/tests")
     target_compile_definitions(${target}
         PRIVATE
-            NGUI_TEST_FONTS_DIR="${PROJECT_SOURCE_DIR}/tests/data/fonts"
-            NGUI_BUNDLED_FONTS_DIR="${PROJECT_SOURCE_DIR}/data/fonts"
-            NGUI_HAIKU_ICONS_DIR="${PROJECT_SOURCE_DIR}/data/icons/haiku/svg"
-            NGUI_TEST_CATALOG="${PROJECT_SOURCE_DIR}/tests/data/catalogs/de.mo"
-            "$<$<TARGET_EXISTS:ngui_hey>:NGUI_TEST_HEY=\"$<TARGET_FILE:ngui_hey>\">"
-            "$<$<TARGET_EXISTS:ngui_replay>:NGUI_TEST_REPLAY=\"$<TARGET_FILE:ngui_replay>\">")
+            LIBNGUI_TEST_FONTS_DIR="${PROJECT_SOURCE_DIR}/tests/data/fonts"
+            LIBNGUI_BUNDLED_FONTS_DIR="${PROJECT_SOURCE_DIR}/data/fonts"
+            LIBNGUI_HAIKU_ICONS_DIR="${PROJECT_SOURCE_DIR}/data/icons/haiku/svg"
+            LIBNGUI_TEST_CATALOG="${PROJECT_SOURCE_DIR}/tests/data/catalogs/de.mo"
+            "$<$<TARGET_EXISTS:ngui_hey>:LIBNGUI_TEST_HEY=\"$<TARGET_FILE:ngui_hey>\">"
+            "$<$<TARGET_EXISTS:ngui_replay>:LIBNGUI_TEST_REPLAY=\"$<TARGET_FILE:ngui_replay>\">")
     # The optional libraries, where they are built.
     foreach(library IN ITEMS text svg skia)
         if(TARGET ngui::${library})
@@ -1101,7 +1100,7 @@ if(LIBNGUI_WITH_SDL3)
             ENVIRONMENT ${libngui_sdl3_test_environment})
         if(TARGET libngui.platform.sdl3.accesskit_bridge.test)
             target_compile_definitions(libngui.platform.sdl3.accesskit_bridge.test
-                PRIVATE NGUI_WITH_ACCESSKIT=1)
+                PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
         endif()
     endif()
     # Drag & drop (module P4), notifications (module P5) and the accent color
@@ -1117,7 +1116,7 @@ if(LIBNGUI_WITH_SDL3)
     # skipped without one.
     if(UNIX AND NOT APPLE)
         find_package(X11)
-        if(X11_FOUND AND X11_Xext_FOUND AND NGUI_XLIB_INCLUDE_DIR)
+        if(X11_FOUND AND X11_Xext_FOUND AND LIBNGUI_XLIB_INCLUDE_DIR)
             libngui_add_unit_test(libngui/platform/sdl3/sdl_x11_frames.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries} X11::X11 X11::Xext
                 ENVIRONMENT ${libngui_sdl3_test_environment}
@@ -1150,8 +1149,8 @@ endif()
 
 # --- Fuzz targets -------------------------------------------------------------------
 # A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines its
-# body with NGUI_FUZZ_TARGET (fuzz/fuzz_target.hpp) and checks the invariants
-# of the code under test with NGUI_FUZZ_CHECK (CONVENTION.md, section N6).
+# body with LIBNGUI_FUZZ_TARGET (fuzz/fuzz_target.hpp) and checks the invariants
+# of the code under test with LIBNGUI_FUZZ_CHECK (CONVENTION.md, section N6).
 # fuzz/libfuzzer_main.cpp turns it into libFuzzer's entry point
 # LLVMFuzzerTestOneInput. It is built one of two ways:
 # - regression, in every test run and with any compiler: linked with

@@ -28,7 +28,7 @@ class FuzzControl : public ngui::widgets::Control {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(ControlIcon) {
+LIBNGUI_FUZZ_TARGET(ControlIcon) {
   // What is tested: set_icon() of a control with a bitmap of 0 to 40 ×
   // 0 to 40 pixels in any color space (no space and invalid sizes
   // included), its pixels from the input, and arbitrary flags (trimmed,

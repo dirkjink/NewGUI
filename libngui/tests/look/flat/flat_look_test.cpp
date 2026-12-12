@@ -235,7 +235,7 @@ TEST(FlatLookTest, ButtonIsFlat) {
   // Then
   EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
   EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
-  EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "flat"});
+  LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "flat"});
 }
 
 TEST(FlatLookTest, SliderBarColorFollowsTheBase) {

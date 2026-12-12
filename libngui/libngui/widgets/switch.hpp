@@ -19,7 +19,7 @@ namespace ngui::widgets {
     (ControlLook::draw_switch(), specification 18.14) at the look's size
     (ControlLook::switch_size()), the label after it.
 */
-class NGUI_EXPORT Switch : public Control {
+class LIBNGUI_EXPORT Switch : public Control {
  public:
   Switch(gfx::Rect frame, std::string_view name, std::string_view label,
          std::unique_ptr<Message> message,

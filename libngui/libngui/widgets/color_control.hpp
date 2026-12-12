@@ -32,7 +32,7 @@ enum class ColorControlLayout : std::uint8_t {
 
 /*! The 256 colors of Haiku's system palette (B_CMAP8, system_palette),
     as 8-bit components. */
-struct NGUI_EXPORT SystemPalette {
+struct LIBNGUI_EXPORT SystemPalette {
   /*! The color of \a index. */
   static gfx::Color color_for_index(std::uint8_t index);
   /*! The index of the palette color nearest to \a color, as Haiku's
@@ -64,7 +64,7 @@ struct NGUI_EXPORT SystemPalette {
     passed them on); sizes are pixel counts, one more than Haiku's. No
     archiving.
 */
-class NGUI_EXPORT ColorControl : public Control {
+class LIBNGUI_EXPORT ColorControl : public Control {
  public:
   ColorControl(gfx::Point left_top, ColorControlLayout layout, float cell_size,
                std::string_view name,

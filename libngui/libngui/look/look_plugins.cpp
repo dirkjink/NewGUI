@@ -5,7 +5,7 @@
  */
 
 // Looks as plugins (specification 18.6, module M17c): a shared library made
-// with NGUI_LOOK_PLUGIN(), loaded with dlopen() or LoadLibrary(), checked
+// with LIBNGUI_LOOK_PLUGIN(), loaded with dlopen() or LoadLibrary(), checked
 // (build key, interface version, L12) and registered; it stays loaded while
 // its look lives.
 
@@ -135,8 +135,9 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
   const auto build_key =
       (*library)->symbol<BuildKeyFunction>("ngui_look_plugin_build_key");
   if (create == nullptr || destroy == nullptr || build_key == nullptr) {
-    return failure(ErrorCode::invalid_argument,
-                   file.string() + " is no look plugin (NGUI_LOOK_PLUGIN())");
+    return failure(
+        ErrorCode::invalid_argument,
+        file.string() + " is no look plugin (LIBNGUI_LOOK_PLUGIN())");
   }
 
   const char* theirs = build_key();

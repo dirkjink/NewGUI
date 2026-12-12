@@ -37,7 +37,7 @@ namespace ngui::gfx {
     and height the bounds times the scale (E2); colors are `#rrggbb` with
     a separate opacity (E3).
 */
-class NGUI_EXPORT SvgExportBackend final : public ExportBackend {
+class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
  public:
   explicit SvgExportBackend(const text::TextSystem* text = nullptr);
   /*!< Glyphs from \a text (outlines, family names);
@@ -56,7 +56,7 @@ class NGUI_EXPORT SvgExportBackend final : public ExportBackend {
 
 /*! \a list as an SVG document of \a bounds, through SvgExportBackend with
     \a text (TextSystem::get_default() if nullptr). */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::expected<std::string, Error> export_svg(
     const DisplayList& list, const Rect& bounds,
     const ExportOptions& options = {}, const text::TextSystem* text = nullptr);

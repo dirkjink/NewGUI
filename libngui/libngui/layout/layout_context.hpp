@@ -16,7 +16,7 @@ class LayoutContext;
 
 /*! Learns when a layout pass ends (Haiku's BLayoutContextListener); layouts
     use it to drop what they computed for one pass. */
-class NGUI_EXPORT LayoutContextListener {
+class LIBNGUI_EXPORT LayoutContextListener {
  public:
   LayoutContextListener();
   virtual ~LayoutContextListener();
@@ -29,7 +29,7 @@ class NGUI_EXPORT LayoutContextListener {
 
 /*! One layout pass (Haiku's BLayoutContext): made by View::layout(), given
     to every view and layout laid out in it, destroyed at its end. */
-class NGUI_EXPORT LayoutContext {
+class LIBNGUI_EXPORT LayoutContext {
  public:
   LayoutContext();
   LayoutContext(const LayoutContext&) = delete;

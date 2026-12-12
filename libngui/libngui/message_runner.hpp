@@ -27,7 +27,7 @@ namespace ngui {
     start_sending() returns nothing to keep, the runner then lives until its
     count is reached or the target is gone.
 */
-class NGUI_EXPORT MessageRunner {
+class LIBNGUI_EXPORT MessageRunner {
  public:
   MessageRunner(Messenger target, const Message& message, Clock::Time interval,
                 std::int32_t count = -1, Messenger reply_to = {},

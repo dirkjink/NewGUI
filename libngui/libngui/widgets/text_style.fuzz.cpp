@@ -15,7 +15,7 @@
 #include <libngui/text/font.hpp>
 #include <libngui/widgets/text_view.hpp>
 
-NGUI_FUZZ_TARGET(TextStyle) {
+LIBNGUI_FUZZ_TARGET(TextStyle) {
   // What is tested: A stylable text view (not in a window), changed by
   // arbitrary bytes taken in triples: an operation and two arguments,
   // which insert and delete text, style ranges and the caret
@@ -124,13 +124,13 @@ NGUI_FUZZ_TARGET(TextStyle) {
     // Then
     const std::int32_t text_length = view.text_length();
     const ngui::widgets::TextRunArray runs = view.run_array(0, text_length);
-    NGUI_FUZZ_CHECK(!runs.empty());
-    NGUI_FUZZ_CHECK(runs.front().offset == 0);
+    LIBNGUI_FUZZ_CHECK(!runs.empty());
+    LIBNGUI_FUZZ_CHECK(runs.front().offset == 0);
     for (std::size_t r = 1; r < runs.size(); r++) {
-      NGUI_FUZZ_CHECK(runs[r].offset > runs[r - 1].offset);
-      NGUI_FUZZ_CHECK(runs[r].offset < text_length);
-      NGUI_FUZZ_CHECK(!(runs[r].font == runs[r - 1].font &&
-                        runs[r].color == runs[r - 1].color));
+      LIBNGUI_FUZZ_CHECK(runs[r].offset > runs[r - 1].offset);
+      LIBNGUI_FUZZ_CHECK(runs[r].offset < text_length);
+      LIBNGUI_FUZZ_CHECK(!(runs[r].font == runs[r - 1].font &&
+                           runs[r].color == runs[r - 1].color));
     }
   }
 }

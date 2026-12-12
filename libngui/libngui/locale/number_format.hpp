@@ -33,7 +33,7 @@ namespace ngui::locale {
     formats.
     Immutable and thread-safe.
 */
-class NGUI_EXPORT NumberFormat {
+class LIBNGUI_EXPORT NumberFormat {
  public:
   NumberFormat();
   /*!< The user's locale. */

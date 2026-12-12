@@ -27,9 +27,9 @@ using namespace ngui;
 using namespace ngui::text;
 
 const std::string collection =
-    std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
+    std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
 const std::string spacing_mono =
-    std::string(NGUI_BUNDLED_FONTS_DIR) + "/NotoSansMono-Regular.ttf";
+    std::string(LIBNGUI_BUNDLED_FONTS_DIR) + "/NotoSansMono-Regular.ttf";
 
 // A fontconfig configuration that knows only the test collection and the
 // bundled Noto fonts, so that the tests do not depend on the machine's
@@ -48,8 +48,8 @@ class TestConfig {
     out << "<?xml version=\"1.0\"?>\n"
         << "<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n"
         << "<fontconfig>\n"
-        << "  <dir>" << NGUI_TEST_FONTS_DIR << "</dir>\n"
-        << "  <dir>" << NGUI_BUNDLED_FONTS_DIR << "</dir>\n"
+        << "  <dir>" << LIBNGUI_TEST_FONTS_DIR << "</dir>\n"
+        << "  <dir>" << LIBNGUI_BUNDLED_FONTS_DIR << "</dir>\n"
         << "  <cachedir>" << (directory_ / "cache").string() << "</cachedir>\n"
         << "</fontconfig>\n";
   }

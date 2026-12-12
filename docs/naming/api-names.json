@@ -99,7 +99,7 @@
   "libngui/StatusBar.hpp": "libngui/widgets/status_bar.hpp",
   "libngui/StringItem.hpp": "libngui/widgets/string_item.hpp",
   "libngui/StringView.hpp": "libngui/widgets/label.hpp",
-  "libngui/SupportDefs.hpp": "libngui/support_defs.hpp",
+  "libngui/SupportDefs.hpp": null,
   "libngui/Switch.hpp": "libngui/widgets/switch.hpp",
   "libngui/TabView.hpp": "libngui/widgets/tab_view.hpp",
   "libngui/TextControl.hpp": "libngui/widgets/text_field.hpp",

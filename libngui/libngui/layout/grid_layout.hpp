@@ -24,7 +24,7 @@ namespace ngui::layout {
     for the cells after the first of a spanning item (Haiku gave a
     placeholder pointer there); weights and limits of columns and rows
     invalidate the layout when they are set. */
-class NGUI_EXPORT GridLayout : public TwoDimensionalLayout {
+class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
  public:
   GridLayout(float horizontal = use_default_spacing,
              float vertical = use_default_spacing);

@@ -74,7 +74,7 @@ struct PdfOptions {
 
     Not thread-safe; the backend must not render elsewhere meanwhile.
 */
-class NGUI_SKIA_EXPORT PdfDocument {
+class LIBNGUI_SKIA_EXPORT PdfDocument {
  public:
   PdfDocument(SkiaBackend& backend, std::ostream& out,
               const PdfOptions& options = {});
@@ -127,7 +127,7 @@ class NGUI_SKIA_EXPORT PdfDocument {
     embedded fonts, images always embedded. Draws with a SkiaBackend of its
     own; it needs no window.
 */
-class NGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
+class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
  public:
   explicit PdfExportBackend(const text::TextSystem* text = nullptr,
                             const PdfOptions& options = {});
@@ -156,7 +156,7 @@ class NGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
 
 /*! \a list as a PDF document of one page over \a bounds, through
     PdfExportBackend with \a text (TextSystem::get_default() if nullptr). */
-NGUI_SKIA_EXPORT
+LIBNGUI_SKIA_EXPORT
 std::expected<std::vector<std::byte>, Error> export_pdf(
     const DisplayList& list, const Rect& bounds,
     const ExportOptions& options = {}, const text::TextSystem* text = nullptr,

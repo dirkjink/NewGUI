@@ -14,7 +14,7 @@
 #include <libngui/gfx/icon_utils.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 
-NGUI_FUZZ_TARGET(SvgCursor) {
+LIBNGUI_FUZZ_TARGET(SvgCursor) {
   // What is tested: Arbitrary bytes as the SVG of a cursor, drawn by
   // Cursor::from_svg() with the lunasvg renderer at a scale of 0.25 to 4
   // as the first byte says; the renderer's circle_center() of the same
@@ -42,22 +42,22 @@ NGUI_FUZZ_TARGET(SvgCursor) {
   const std::expected<Cursor, Error> cursor = Cursor::from_svg(svg, scale);
   if (cursor.has_value()) {
     const platform::extension::CursorImage* image = cursor->shape().image.get();
-    NGUI_FUZZ_CHECK(image != nullptr);
-    NGUI_FUZZ_CHECK(
+    LIBNGUI_FUZZ_CHECK(image != nullptr);
+    LIBNGUI_FUZZ_CHECK(
         image->width >= 1 && image->height >= 1 &&
         image->width <= static_cast<std::int32_t>(Cursor::svg_max_size) &&
         image->height <= static_cast<std::int32_t>(Cursor::svg_max_size));
-    NGUI_FUZZ_CHECK(image->rgba.size() ==
-                    static_cast<std::size_t>(image->width) *
-                        static_cast<std::size_t>(image->height) * 4);
-    NGUI_FUZZ_CHECK(image->hotspot.x >= 0 && image->hotspot.y >= 0 &&
-                    image->hotspot.x < static_cast<float>(image->width) &&
-                    image->hotspot.y < static_cast<float>(image->height) &&
-                    image->hotspot.x == std::floor(image->hotspot.x) &&
-                    image->hotspot.y == std::floor(image->hotspot.y));
+    LIBNGUI_FUZZ_CHECK(image->rgba.size() ==
+                       static_cast<std::size_t>(image->width) *
+                           static_cast<std::size_t>(image->height) * 4);
+    LIBNGUI_FUZZ_CHECK(image->hotspot.x >= 0 && image->hotspot.y >= 0 &&
+                       image->hotspot.x < static_cast<float>(image->width) &&
+                       image->hotspot.y < static_cast<float>(image->height) &&
+                       image->hotspot.x == std::floor(image->hotspot.x) &&
+                       image->hotspot.y == std::floor(image->hotspot.y));
   } else {
-    NGUI_FUZZ_CHECK(cursor.error().code == ErrorCode::invalid_argument ||
-                    cursor.error().code == ErrorCode::bad_data);
+    LIBNGUI_FUZZ_CHECK(cursor.error().code == ErrorCode::invalid_argument ||
+                       cursor.error().code == ErrorCode::bad_data);
   }
 
   const float side = static_cast<float>(1 + data[0] % 64);
@@ -65,10 +65,10 @@ NGUI_FUZZ_TARGET(SvgCursor) {
       renderer.circle_center(svg, Cursor::svg_hotspot_id, {side, side});
   if (center.has_value()) {
     if (center->has_value()) {
-      NGUI_FUZZ_CHECK(std::isfinite((*center)->x) &&
-                      std::isfinite((*center)->y));
+      LIBNGUI_FUZZ_CHECK(std::isfinite((*center)->x) &&
+                         std::isfinite((*center)->y));
     }
   } else {
-    NGUI_FUZZ_CHECK(center.error().code == ErrorCode::bad_data);
+    LIBNGUI_FUZZ_CHECK(center.error().code == ErrorCode::bad_data);
   }
 }

@@ -11,7 +11,7 @@
 
 #include <libngui/locale/private/number_grouping.hpp>
 
-NGUI_FUZZ_TARGET(NumberGrouping) {
+LIBNGUI_FUZZ_TARGET(NumberGrouping) {
   // What is tested: localize_number() with a grouping from the bytes (up
   // to the first byte 0xff, as C's lconv::grouping, any sizes, 0 and
   // CHAR_MAX), the separators "_" and "'", and a number made of the
@@ -58,8 +58,8 @@ NGUI_FUZZ_TARGET(NumberGrouping) {
       back.push_back(c == '\'' ? '.' : c);
     }
   }
-  NGUI_FUZZ_CHECK(back == number);
-  NGUI_FUZZ_CHECK(!localized.starts_with('_') && !localized.ends_with('_'));
-  NGUI_FUZZ_CHECK(localized.find("-_") == std::string::npos);
-  NGUI_FUZZ_CHECK(localized.find("_'") == std::string::npos);
+  LIBNGUI_FUZZ_CHECK(back == number);
+  LIBNGUI_FUZZ_CHECK(!localized.starts_with('_') && !localized.ends_with('_'));
+  LIBNGUI_FUZZ_CHECK(localized.find("-_") == std::string::npos);
+  LIBNGUI_FUZZ_CHECK(localized.find("_'") == std::string::npos);
 }

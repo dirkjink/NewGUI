@@ -20,7 +20,7 @@ namespace ngui::gfx {
     An aggregate and trivially copyable, as the DisplayList requires
     (specification 5): `Color{r, g, b, a}`.
 */
-struct NGUI_EXPORT Color {
+struct LIBNGUI_EXPORT Color {
   float r; /*!< Red. */
   float g; /*!< Green. */
   float b; /*!< Blue. */

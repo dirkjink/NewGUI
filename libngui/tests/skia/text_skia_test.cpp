@@ -69,7 +69,7 @@
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/widgets/tool_tip.hpp>
-#if NGUI_TEST_WITH_SVG
+#if LIBNGUI_TEST_WITH_SVG
 #include <libngui/gfx/icon_utils.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 #endif
@@ -177,7 +177,7 @@ class CollectionSource : public text::FontSource {
   std::optional<text::FontLocation> fallback(
       char32_t code_point, const text::FontFamilyStyle&) const override {
     const std::string path =
-        std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
+        std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
     if (code_point >= 0x4e00 && code_point <= 0x9fff) {
       return text::FontLocation{path, 0};
     }
@@ -244,7 +244,7 @@ class RightToLeftSource : public text::FontSource {
  public:
   std::optional<text::FontLocation> fallback(
       char32_t code_point, const text::FontFamilyStyle&) const override {
-    const std::string directory(NGUI_TEST_FONTS_DIR);
+    const std::string directory(LIBNGUI_TEST_FONTS_DIR);
     if (code_point >= 0x0590 && code_point <= 0x05ff) {
       return text::FontLocation{directory + "/NotoSansHebrew-Subset.ttf", 0};
     }
@@ -294,7 +294,7 @@ TEST(TextSkiaTest, RightToLeftTextMatchesItsSnapshot) {
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
         *image, "RightToLeft",
         {.backend = "skia", .scale = scale, .tolerance = Tolerance::text()});
   }
@@ -377,12 +377,12 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image,
-                            pressed ? "LabeledButtonPressed" : "LabeledButton",
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+          *image, pressed ? "LabeledButtonPressed" : "LabeledButton",
+          {.look = "be",
+           .backend = "skia",
+           .scale = scale,
+           .tolerance = Tolerance::text()});
     }
   }
 }
@@ -434,11 +434,11 @@ TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, std::string("Button") + state,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("Button") + state,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
 }
@@ -500,11 +500,11 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, std::string(kind) + state,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string(kind) + state,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -578,11 +578,11 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, std::string("Slider") + kind,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("Slider") + kind,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -625,11 +625,11 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, name,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, name,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -680,11 +680,11 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, std::string("Box") + kind,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("Box") + kind,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -757,11 +757,11 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, std::string("ScrollView") + kind,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("ScrollView") + kind,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -808,11 +808,11 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, std::string("SplitView") + kind,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("SplitView") + kind,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -877,11 +877,11 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, std::string("TabView") + kind,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("TabView") + kind,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -946,11 +946,11 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, std::string("Menu") + kind,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("Menu") + kind,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -994,11 +994,11 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "MenuBarOverflow",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "MenuBarOverflow",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -1042,11 +1042,11 @@ TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
     }
     const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "LabelHalo",
-                          {.look = "haiku",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "LabelHalo",
+                                  {.look = "haiku",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
 }
 
@@ -1108,11 +1108,11 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, name,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, name,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   mouse(msg_mouse_up, {290, 190});
@@ -1179,11 +1179,11 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, names[i],
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, names[i],
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   Message up(msg_mouse_up);
@@ -1244,11 +1244,11 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
     }
     const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "MenuFieldForm",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "MenuFieldForm",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -1331,11 +1331,11 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, "SeparatorsAndOptions",
-                            {.look = look,
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "SeparatorsAndOptions",
+                                    {.look = look,
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -1409,11 +1409,11 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, "Spinners",
-                            {.look = look,
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Spinners",
+                                    {.look = look,
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -1510,11 +1510,11 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, "ControlIcons",
-                            {.look = look,
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ControlIcons",
+                                    {.look = look,
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -1585,11 +1585,11 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
     }
     const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "ViewFonts",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ViewFonts",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -1656,11 +1656,11 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
         }
         const auto image = render_to_image(backend, *list, scale);
         ASSERT_TRUE(image.has_value()) << image.error().message;
-        EXPECT_IMAGE_SNAPSHOT(*image, name,
-                              {.look = look,
-                               .backend = "skia",
-                               .scale = scale,
-                               .tolerance = Tolerance::text()});
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, name,
+                                      {.look = look,
+                                       .backend = "skia",
+                                       .scale = scale,
+                                       .tolerance = Tolerance::text()});
       }
     }
   }
@@ -1729,11 +1729,11 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, "ChannelSliders",
-                            {.look = look,
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ChannelSliders",
+                                    {.look = look,
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -1836,8 +1836,9 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
     SkiaBackend backend;
     const auto rendered = render_to_image(backend, *list, scale);
     ASSERT_TRUE(rendered.has_value()) << rendered.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*rendered, "PictureButtons",
-                          {.look = "be", .backend = "skia", .scale = scale});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+        *rendered, "PictureButtons",
+        {.look = "be", .backend = "skia", .scale = scale});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -1885,11 +1886,11 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, name,
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, name,
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   };
 
@@ -2022,11 +2023,11 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
     }
     const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "TextViewStyled",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "TextViewStyled",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -2046,7 +2047,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
   // from Haiku's constants.
   //
   // Given
-#if NGUI_TEST_WITH_SVG
+#if LIBNGUI_TEST_WITH_SVG
   const svg::LunaSvgRenderer icons;
   gfx::VectorIconRenderer::set_default(&icons);
 #else
@@ -2098,11 +2099,11 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
     }
     const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "Alert",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Alert",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   Message key(msg_key_down);
   (void)key.add_string("bytes", "\n");
@@ -2145,11 +2146,11 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
     }
     const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "ToolTip",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ToolTip",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -2210,11 +2211,11 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      EXPECT_IMAGE_SNAPSHOT(*image, names[i],
-                            {.look = "be",
-                             .backend = "skia",
-                             .scale = scale,
-                             .tolerance = Tolerance::text()});
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, names[i],
+                                    {.look = "be",
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
   }
   text::TextSystem::set_default(nullptr);
@@ -2266,11 +2267,11 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "ListView",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ListView",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -2324,11 +2325,11 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "OutlineListView",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "OutlineListView",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -2402,11 +2403,11 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "ColumnListView",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ColumnListView",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -2487,11 +2488,11 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "ColumnTypes",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ColumnTypes",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -2578,11 +2579,11 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
     }
     const auto image = render_to_image(backend, *recorded, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_IMAGE_SNAPSHOT(*image, "MenuPopupScrolling",
-                          {.look = "be",
-                           .backend = "skia",
-                           .scale = scale,
-                           .tolerance = Tolerance::text()});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "MenuPopupScrolling",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }

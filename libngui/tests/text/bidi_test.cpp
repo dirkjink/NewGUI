@@ -47,7 +47,7 @@ class RightToLeftSource : public FontSource {
  public:
   std::optional<FontLocation> fallback(
       char32_t code_point, const text::FontFamilyStyle&) const override {
-    const std::string directory(NGUI_TEST_FONTS_DIR);
+    const std::string directory(LIBNGUI_TEST_FONTS_DIR);
     if (code_point >= 0x0590 && code_point <= 0x05ff) {
       return FontLocation{directory + "/NotoSansHebrew-Subset.ttf", 0};
     }

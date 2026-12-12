@@ -13,7 +13,7 @@ namespace ngui::widgets {
 
 /*! A line between groups of menu items (Haiku's BSeparatorItem); it can
     never be enabled or chosen. */
-class NGUI_EXPORT SeparatorItem : public MenuItem {
+class LIBNGUI_EXPORT SeparatorItem : public MenuItem {
  public:
   SeparatorItem();
   /*!< A separator. */

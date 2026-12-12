@@ -112,8 +112,9 @@ TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_EQ(image->width(), static_cast<int>(100 * scale));
-    EXPECT_IMAGE_SNAPSHOT(*image, "PressedButton",
-                          {.look = "be", .backend = "skia", .scale = scale});
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+        *image, "PressedButton",
+        {.look = "be", .backend = "skia", .scale = scale});
   }
 }
 

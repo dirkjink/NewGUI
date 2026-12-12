@@ -13,7 +13,7 @@
 #include <libngui/gfx/icon_utils.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 
-NGUI_FUZZ_TARGET(VectorIcon) {
+LIBNGUI_FUZZ_TARGET(VectorIcon) {
   // What is tested: Arbitrary bytes as an SVG icon, drawn with the lunasvg
   // renderer by IconUtils::get_vector_icon() into a bitmap of 1 to 64 × 1
   // to 64 pixels in B_RGBA32 or another color space, as the first three
@@ -42,17 +42,18 @@ NGUI_FUZZ_TARGET(VectorIcon) {
                          ? ngui::gfx::ColorSpace::rgba32
                          : static_cast<ngui::gfx::ColorSpace>(1 + data[2] % 14);
   ngui::gfx::Bitmap bitmap({0, 0, width, height}, space);
-  NGUI_FUZZ_CHECK(bitmap.is_valid());
+  LIBNGUI_FUZZ_CHECK(bitmap.is_valid());
 
   const auto result =
       ngui::gfx::IconUtils::get_vector_icon(data.subspan(3), &bitmap);
-  NGUI_FUZZ_CHECK(result.has_value() ||
-                  result.error().code == ngui::ErrorCode::bad_data);
+  LIBNGUI_FUZZ_CHECK(result.has_value() ||
+                     result.error().code == ngui::ErrorCode::bad_data);
   if (result.has_value() && space == ngui::gfx::ColorSpace::rgba32) {
     const std::span<const std::uint8_t> bits = bitmap.bits();
     for (std::size_t i = 0; i + 3 < bits.size(); i += 4) {
       if (bits[i + 3] == 0) {
-        NGUI_FUZZ_CHECK(bits[i] == 0 && bits[i + 1] == 0 && bits[i + 2] == 0);
+        LIBNGUI_FUZZ_CHECK(bits[i] == 0 && bits[i + 1] == 0 &&
+                           bits[i + 2] == 0);
       }
     }
   }

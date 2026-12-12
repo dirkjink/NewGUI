@@ -6,8 +6,8 @@
 
 // PDF documents made with Skia (specification 19.4). What a document shows
 // is checked with poppler's pdftoppm (rastered) and pdftotext (its text),
-// where the build found them (NGUI_TEST_PDFTOPPM, NGUI_TEST_PDFTOTEXT; the
-// Linux CI installs poppler-utils); without them those tests are skipped.
+// where the build found them (LIBNGUI_TEST_PDFTOPPM, LIBNGUI_TEST_PDFTOTEXT;
+// the Linux CI installs poppler-utils); without them those tests are skipped.
 
 #include <libngui/gfx/pdf_document.hpp>
 

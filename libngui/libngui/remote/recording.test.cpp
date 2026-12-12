@@ -737,7 +737,7 @@ TEST(RecordingTest, ASavedRecordingIsPrivate) {
 }
 #endif
 
-#ifdef NGUI_TEST_REPLAY
+#ifdef LIBNGUI_TEST_REPLAY
 // What ngui-replay prints for \a arguments, and its exit status.
 struct ToolRun {
   std::string output;
@@ -746,7 +746,7 @@ struct ToolRun {
 
 ToolRun run_replay(const std::string& arguments) {
   const std::string command =
-      std::string("\"") + NGUI_TEST_REPLAY + "\" " + arguments;
+      std::string("\"") + LIBNGUI_TEST_REPLAY + "\" " + arguments;
 #ifdef _WIN32
   // cmd /c drops the first and the last quote of a command with more than
   // two: quoted once more, the tool's and the file's quotes stay

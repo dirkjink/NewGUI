@@ -107,7 +107,7 @@ enum class UndoState : std::uint8_t {
     MIME fields, module P4); a drag that may be dropped shows a caret
     where it would go. make_resizable() fits a container to the text.
 */
-class NGUI_EXPORT TextView : public View {
+class LIBNGUI_EXPORT TextView : public View {
  public:
   TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
            ResizingMode resizing_mode = follow_left_top,

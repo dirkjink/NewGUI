@@ -23,7 +23,7 @@ namespace ngui::widgets {
     Sizes are pixel counts, one more than Haiku's; the text is measured and
     drawn with the plain font of the text system.
 */
-class NGUI_EXPORT Label : public View {
+class LIBNGUI_EXPORT Label : public View {
  public:
   Label(gfx::Rect frame, std::string_view name, std::string_view text,
         ResizingMode resizing_mode = follow_left_top,

@@ -14,7 +14,7 @@
 
 namespace ngui::platform::details {
 
-#ifdef NGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_X11_DND
 // Puts the X11 window \a window right below \a sibling, or below all with 0,
 // as ICCCM asks (XReconfigureWMWindow: through the window manager if there
 // is one). False without Xlib.

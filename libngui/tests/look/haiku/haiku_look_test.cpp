@@ -165,7 +165,7 @@ TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
   EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
   EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
   EXPECT_GT(gradient_fills(*list), 0u);
-  EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "haiku"});
+  LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "haiku"});
 }
 
 TEST(HaikuLookTest, EveryMethodDraws) {

@@ -26,7 +26,7 @@ class ColorControl;
     specification 18.19) at the look's size (ControlLook::color_well_size()) in
     one of three styles.
 */
-class NGUI_EXPORT ColorWell : public Control {
+class LIBNGUI_EXPORT ColorWell : public Control {
  public:
   ColorWell(gfx::Rect frame, std::string_view name,
             std::unique_ptr<Message> message,

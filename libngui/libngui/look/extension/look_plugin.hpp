@@ -16,9 +16,9 @@
 
 /*! Marks a function a look plugin exports with C linkage. */
 #if defined(_WIN32)
-#define NGUI_LOOK_PLUGIN_EXPORT extern "C" __declspec(dllexport)
+#define LIBNGUI_LOOK_PLUGIN_EXPORT extern "C" __declspec(dllexport)
 #else
-#define NGUI_LOOK_PLUGIN_EXPORT \
+#define LIBNGUI_LOOK_PLUGIN_EXPORT \
   extern "C" __attribute__((visibility("default")))
 #endif
 
@@ -72,7 +72,7 @@ inline std::string look_plugin_build_key() {
 
     \code
     ngui::look::ControlLook* CreateMyLook() { return new MyLook(); }
-    NGUI_LOOK_PLUGIN(CreateMyLook)
+    LIBNGUI_LOOK_PLUGIN(CreateMyLook)
     \endcode
 
     - `ngui_create_control_look(interfaceVersion)` makes the look, or gives
@@ -88,23 +88,23 @@ inline std::string look_plugin_build_key() {
     toolkit's global objects (TextSystem::get_default(), Palette::get_default(),
     images of BBitmap) are other ones in the plugin.
 */
-#define NGUI_LOOK_PLUGIN(create)                                               \
-  NGUI_LOOK_PLUGIN_EXPORT ::ngui::look::ControlLook* ngui_create_control_look( \
-      std::uint32_t interfaceVersion) {                                        \
-    if (interfaceVersion != ::ngui::look::ControlLook::interface_version)      \
-      return nullptr;                                                          \
-    try {                                                                      \
-      return (create)();                                                       \
-    } catch (...) {                                                            \
-      return nullptr;                                                          \
-    }                                                                          \
-  }                                                                            \
-  NGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(                      \
-      ::ngui::look::ControlLook* look) {                                       \
-    delete look;                                                               \
-  }                                                                            \
-  NGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {           \
-    static const std::string key =                                             \
-        ::ngui::look::extension::look_plugin_build_key();                      \
-    return key.c_str();                                                        \
+#define LIBNGUI_LOOK_PLUGIN(create)                                       \
+  LIBNGUI_LOOK_PLUGIN_EXPORT ::ngui::look::ControlLook*                   \
+  ngui_create_control_look(std::uint32_t interfaceVersion) {              \
+    if (interfaceVersion != ::ngui::look::ControlLook::interface_version) \
+      return nullptr;                                                     \
+    try {                                                                 \
+      return (create)();                                                  \
+    } catch (...) {                                                       \
+      return nullptr;                                                     \
+    }                                                                     \
+  }                                                                       \
+  LIBNGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(              \
+      ::ngui::look::ControlLook* look) {                                  \
+    delete look;                                                          \
+  }                                                                       \
+  LIBNGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {   \
+    static const std::string key =                                        \
+        ::ngui::look::extension::look_plugin_build_key();                 \
+    return key.c_str();                                                   \
   }

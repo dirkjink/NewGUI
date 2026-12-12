@@ -13,7 +13,7 @@
 
 #include <libngui/remote/private/local_socket.hpp>
 
-NGUI_FUZZ_TARGET(RemoteFrame) {
+LIBNGUI_FUZZ_TARGET(RemoteFrame) {
   // What is tested: decode_frame() of arbitrary bytes, as a remote control
   // client may send them, and for a frame that decodes, the message
   // encoded and decoded again.
@@ -35,7 +35,7 @@ NGUI_FUZZ_TARGET(RemoteFrame) {
   const auto frame = ngui::remote::details::encode_frame(*message);
 
   // Then
-  NGUI_FUZZ_CHECK(frame.has_value());
+  LIBNGUI_FUZZ_CHECK(frame.has_value());
   const auto again = ngui::remote::details::decode_frame(*frame);
-  NGUI_FUZZ_CHECK(again.has_value() && *again == *message);
+  LIBNGUI_FUZZ_CHECK(again.has_value() && *again == *message);
 }

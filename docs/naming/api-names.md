@@ -212,7 +212,7 @@ Names the rules cannot give: keyword clashes, Haiku names that read badly withou
 | `<libngui/StatusBar.hpp>` | `<libngui/widgets/status_bar.hpp>` |
 | `<libngui/StringItem.hpp>` | `<libngui/widgets/string_item.hpp>` |
 | `<libngui/StringView.hpp>` | `<libngui/widgets/label.hpp>` |
-| `<libngui/SupportDefs.hpp>` | `<libngui/support_defs.hpp>` |
+| `<libngui/SupportDefs.hpp>` | *(removed)*: `min_c` and `max_c` are `std::min` and `std::max` |
 | `<libngui/Switch.hpp>` | `<libngui/widgets/switch.hpp>` |
 | `<libngui/TabView.hpp>` | `<libngui/widgets/tab_view.hpp>` |
 | `<libngui/TextControl.hpp>` | `<libngui/widgets/text_field.hpp>` |

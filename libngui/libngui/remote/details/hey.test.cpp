@@ -246,7 +246,7 @@ TEST(HeyTest, RepliesArePrintedAsHeyDoes) {
   EXPECT_EQ(indices, "1\n3\n");
 }
 
-#ifdef NGUI_TEST_HEY
+#ifdef LIBNGUI_TEST_HEY
 // What ngui-hey prints for \a arguments, and its exit status.
 struct HeyRun {
   std::string output;
@@ -255,7 +255,7 @@ struct HeyRun {
 
 HeyRun run_hey(const std::string& arguments) {
   const std::string command =
-      std::string("\"") + NGUI_TEST_HEY + "\" " + arguments;
+      std::string("\"") + LIBNGUI_TEST_HEY + "\" " + arguments;
 #ifdef _WIN32
   FILE* pipe = _popen(command.c_str(), "r");
 #else

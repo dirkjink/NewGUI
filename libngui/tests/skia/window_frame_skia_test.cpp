@@ -86,7 +86,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   ASSERT_TRUE(driver->wait_for_idle().has_value());
 
   // When / Then
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       shown_image(window), "Active",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 
@@ -99,7 +99,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   (void)down.add_int32("clicks", 1);
   (void)platform_window->send(down);
   ASSERT_TRUE(driver->wait_for_idle().has_value());
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       shown_image(window), "Pressed",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
   Message up(msg_mouse_moved);
@@ -119,7 +119,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   driver->window("Other").platform_window()->activate();
   ASSERT_TRUE(driver->wait_for_idle().has_value());
-  EXPECT_IMAGE_SNAPSHOT(
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
       shown_image(window), "Inactive",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 
@@ -164,7 +164,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     ASSERT_TRUE(driver->wait_for_idle().has_value());
 
     // When / Then
-    EXPECT_IMAGE_SNAPSHOT(
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
         shown_image(window), "Active",
         {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
@@ -175,7 +175,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     driver->window("Other").platform_window()->activate();
     ASSERT_TRUE(driver->wait_for_idle().has_value());
-    EXPECT_IMAGE_SNAPSHOT(
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
         shown_image(window), "Inactive",
         {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
@@ -228,7 +228,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
       ASSERT_TRUE(driver->wait_for_idle().has_value());
 
       // When / Then
-      EXPECT_IMAGE_SNAPSHOT(
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
           shown_image(window), name,
           {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 

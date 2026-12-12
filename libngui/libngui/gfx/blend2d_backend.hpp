@@ -20,7 +20,7 @@ namespace ngui::gfx {
     backend that proves the canvas layer is exchangeable (conformance level
     C1×, 21.4); renders DisplayLists with Blend2D into PRGB32 images
     (premultiplied, blending in the encoded space, 4.3). Part of the library
-    ngui_blend2d, built with NGUI_WITH_BLEND2D; this header includes no
+    ngui_blend2d, built with LIBNGUI_WITH_BLEND2D; this header includes no
     Blend2D header.
 
     - **A1:** axis-parallel rectangles, rectangle frames and axis-parallel
@@ -42,7 +42,7 @@ namespace ngui::gfx {
     Window surfaces are CPU images of the window's size; the CPU presenter
     of the platform layer shows them (specification 12).
 */
-class NGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
+class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
  public:
   Blend2DBackend();
   /*!< A backend without surfaces, images or fonts. */

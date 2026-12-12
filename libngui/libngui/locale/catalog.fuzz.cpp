@@ -12,7 +12,7 @@
 
 #include <libngui/locale/catalog.hpp>
 
-NGUI_FUZZ_TARGET(Catalog) {
+LIBNGUI_FUZZ_TARGET(Catalog) {
   // What is tested: Catalog::from_data() of arbitrary bytes, then
   // get_string() and get_plural_string() of a few texts, in a few contexts
   // and for counts from the bytes, on the catalogs that load.
@@ -34,7 +34,7 @@ NGUI_FUZZ_TARGET(Catalog) {
   for (const char* text : texts) {
     for (const char* context : contexts) {
       const char* translated = (*catalog)->get_string(text, context);
-      NGUI_FUZZ_CHECK(translated != nullptr);
+      LIBNGUI_FUZZ_CHECK(translated != nullptr);
       (void)std::strlen(translated);
     }
   }
@@ -43,7 +43,7 @@ NGUI_FUZZ_TARGET(Catalog) {
   for (const std::uint64_t count : counts) {
     const char* form =
         (*catalog)->get_plural_string("%d file", "%d files", count, "Menu");
-    NGUI_FUZZ_CHECK(form != nullptr);
+    LIBNGUI_FUZZ_CHECK(form != nullptr);
     (void)std::strlen(form);
   }
 }

@@ -121,8 +121,8 @@ TEST(SdlHiddenTest, AnApplicationThatCallsSdlDoesNotLink) {
   // hidden, it cannot do so by accident.
   //
   // Given
-  const std::string command = std::string("LC_ALL=C \"") + NGUI_TEST_CMAKE +
-                              "\" --build \"" + NGUI_TEST_BUILD_DIR +
+  const std::string command = std::string("LC_ALL=C \"") + LIBNGUI_TEST_CMAKE +
+                              "\" --build \"" + LIBNGUI_TEST_BUILD_DIR +
                               "\" --target ngui_sdl3_probe";
 
   // When

@@ -47,7 +47,7 @@ float maximum(float minimum, int byte) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(GridLayout) {
+LIBNGUI_FUZZ_TARGET(GridLayout) {
   // What is tested: A grid layout with spacings 0 to 7 in a view, filled
   // from the input with views at cells of up to 6 × 6 spanning up to 3
   // columns and rows, with minimum and maximum sizes, and column limits
@@ -107,13 +107,13 @@ NGUI_FUZZ_TARGET(GridLayout) {
     const bool fits = size.w >= min.w && size.h >= min.h;
     for (std::size_t i = 0; i < views.size(); i++) {
       const gfx::Rect frame = views[i]->frame();
-      NGUI_FUZZ_CHECK(frame.width() >= 0 && frame.height() >= 0);
+      LIBNGUI_FUZZ_CHECK(frame.width() >= 0 && frame.height() >= 0);
       if (fits) {
-        NGUI_FUZZ_CHECK(frame.x0 >= 0 && frame.y0 >= 0);
-        NGUI_FUZZ_CHECK(frame.x1 <= size.w && frame.y1 <= size.h);
+        LIBNGUI_FUZZ_CHECK(frame.x0 >= 0 && frame.y0 >= 0);
+        LIBNGUI_FUZZ_CHECK(frame.x1 <= size.w && frame.y1 <= size.h);
       }
       for (std::size_t k = 0; k < i; k++) {
-        NGUI_FUZZ_CHECK(!overlap(frame, views[k]->frame()));
+        LIBNGUI_FUZZ_CHECK(!overlap(frame, views[k]->frame()));
       }
     }
   }

@@ -53,7 +53,7 @@ enum class FontFace : std::uint16_t {
   light = 0x0100,      /*!< B_LIGHT_FACE */
   heavy = 0x0200       /*!< B_HEAVY_FACE */
 };
-NGUI_FLAG_ENUM(FontFace)
+LIBNGUI_FLAG_ENUM(FontFace)
 
 /*! A set of FontFace. */
 using FontFaceFlags = Flags<FontFace>;
@@ -111,7 +111,7 @@ enum class TextBoundary : std::uint8_t {
   word = 1u << 3            /*!< A word, or the run between two words, begins or
                                  ends here (UAX #29). */
 };
-NGUI_FLAG_ENUM(TextBoundary)
+LIBNGUI_FLAG_ENUM(TextBoundary)
 
 /*! A set of TextBoundary. */
 using TextBoundaryFlags = Flags<TextBoundary>;
@@ -172,7 +172,7 @@ struct ShapedFontRun {
     draws them. Characters the font asked for does not have come in the
     fonts of a fallback (module X1). The glyphs are in visual order, left to
     right; in right-to-left parts (module X3) the clusters decrease. */
-struct NGUI_EXPORT ShapedText {
+struct LIBNGUI_EXPORT ShapedText {
   gfx::FontId font = 0; /*!< The font asked for; the glyphs are in it
                              unless #font_runs says otherwise. */
   float size_px = 0;    /*!< Font size in logical pixels. */
@@ -214,7 +214,7 @@ struct NGUI_EXPORT ShapedText {
     HarfBuzz) and, for deterministic tests, by a test implementation with
     fixed metrics. Thread-safe: several window threads use it at once.
 */
-class NGUI_EXPORT TextSystem {
+class LIBNGUI_EXPORT TextSystem {
  public:
   virtual ~TextSystem() = default;
 

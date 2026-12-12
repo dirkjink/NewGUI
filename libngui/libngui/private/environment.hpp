@@ -17,7 +17,7 @@ namespace ngui::details {
 /*! The environment variable \a name, nullopt if it is not set. MSVC
     deprecates std::getenv() (C4996) in favor of _dupenv_s(), which copies
     the value; so does this. Exported for the SDL3 platform. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::optional<std::string> environment_variable(const char* name);
 
 /*! The opaque color \a text names as "#rrggbb" (hex digits in either case),

@@ -56,7 +56,7 @@ int compare_keys(const ngui::widgets::ListItem* a,
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(OutlineListView) {
+LIBNGUI_FUZZ_TARGET(OutlineListView) {
   // What is tested: An outline list view of 100 × 60 in a window,
   // changed by arbitrary bytes taken in pairs: an operation and its
   // argument, which adds items at levels 0 to 3 (at the end, anywhere,
@@ -183,7 +183,7 @@ NGUI_FUZZ_TARGET(OutlineListView) {
       if (visible) {
         expected.push_back(item);
       } else {
-        NGUI_FUZZ_CHECK(!item->is_selected());
+        LIBNGUI_FUZZ_CHECK(!item->is_selected());
       }
     }
     std::vector<const ngui::widgets::ListItem*> shown;
@@ -194,19 +194,19 @@ NGUI_FUZZ_TARGET(OutlineListView) {
         selected.push_back(j);
       }
     }
-    NGUI_FUZZ_CHECK(shown == expected);
+    LIBNGUI_FUZZ_CHECK(shown == expected);
 
     std::vector<std::int32_t> reported;
     for (std::int32_t j = 0;
          list.current_selection(j) >= 0 && j <= list.count_items(); j++) {
       reported.push_back(list.current_selection(j));
     }
-    NGUI_FUZZ_CHECK(reported == selected);
+    LIBNGUI_FUZZ_CHECK(reported == selected);
 
     float top = 0;
     for (std::int32_t j = 0; j < list.count_items(); j++) {
       const ngui::gfx::Rect frame = list.item_frame(j);
-      NGUI_FUZZ_CHECK(frame.y0 == top);
+      LIBNGUI_FUZZ_CHECK(frame.y0 == top);
       top += std::ceil(list.item_at(j)->height());
     }
   }

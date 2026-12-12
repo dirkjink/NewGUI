@@ -53,7 +53,7 @@ enum class ColumnFlag : std::uint32_t {
   remove = 1u << 3  /*!< B_ALLOW_COLUMN_REMOVE: a title dragged off the titles
                          hides its column. */
 };
-NGUI_FLAG_ENUM(ColumnFlag)
+LIBNGUI_FLAG_ENUM(ColumnFlag)
 
 /*! A set of ColumnFlag. */
 using ColumnFlags = Flags<ColumnFlag>;
@@ -92,7 +92,7 @@ inline constexpr std::size_t column_list_view_color_count = 12;
     logical field index, a column draws and compares the fields of its
     index. Derived classes hold the data; StringField (ColumnTypes.h) a
     string. */
-class NGUI_EXPORT Field {
+class LIBNGUI_EXPORT Field {
  public:
   Field();
   /*!< An empty field. */
@@ -107,7 +107,7 @@ class NGUI_EXPORT Field {
     std::unique_ptr) and its subrows; the default height follows the font
     (Haiku: 16 pixels); has_latch() is true when the row has subrows.
 */
-class NGUI_EXPORT Row {
+class LIBNGUI_EXPORT Row {
  public:
   Row();
   /*!< A row as high as a line of the plain font and 4
@@ -166,7 +166,7 @@ class NGUI_EXPORT Row {
     color to draw text in; get_column_name() fills a std::string. New:
     get_field_text() for screen readers.
 */
-class NGUI_EXPORT Column {
+class LIBNGUI_EXPORT Column {
  public:
   Column(float width, float min_width, float max_width,
          layout::HorizontalAlignment alignment =
@@ -317,7 +317,7 @@ class NGUI_EXPORT Column {
     - New: draw_row_background() draws the background of each row, so that a
       subclass can color rows by their data or let them alternate.
 */
-class NGUI_EXPORT ColumnListView : public View, public Invoker {
+class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
  public:
   ColumnListView(gfx::Rect frame, std::string_view name,
                  ResizingMode resizing_mode, ViewFlags flags,

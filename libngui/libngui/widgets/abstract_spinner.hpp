@@ -47,7 +47,7 @@ enum class SpinnerButtonStyle : std::uint8_t {
    "Divider" but answers only Control's; the "Message" property is left out (a
    message is no scripting value here). No archiving.
 */
-class NGUI_EXPORT AbstractSpinner : public Control {
+class LIBNGUI_EXPORT AbstractSpinner : public Control {
  public:
   AbstractSpinner(gfx::Rect frame, std::string_view name,
                   std::string_view label, std::unique_ptr<Message> message,

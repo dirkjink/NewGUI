@@ -11,7 +11,7 @@
 
 #include <libngui/locale/private/plural_forms.hpp>
 
-NGUI_FUZZ_TARGET(PluralForms) {
+LIBNGUI_FUZZ_TARGET(PluralForms) {
   // What is tested: PluralForms::parse() of arbitrary bytes as a
   // "Plural-Forms" value, then form_for() for counts 0 to 200 and some
   // large ones.
@@ -30,12 +30,12 @@ NGUI_FUZZ_TARGET(PluralForms) {
   if (!rule.has_value()) {
     return;
   }
-  NGUI_FUZZ_CHECK(rule->count() >= 1 && rule->count() <= 16);
+  LIBNGUI_FUZZ_CHECK(rule->count() >= 1 && rule->count() <= 16);
   for (std::uint64_t n = 0; n <= 200; n++) {
-    NGUI_FUZZ_CHECK(rule->form_for(n) < rule->count());
+    LIBNGUI_FUZZ_CHECK(rule->form_for(n) < rule->count());
   }
   for (const std::uint64_t n :
        {UINT64_MAX, UINT64_MAX / 2 + 1, std::uint64_t{1} << 32}) {
-    NGUI_FUZZ_CHECK(rule->form_for(n) < rule->count());
+    LIBNGUI_FUZZ_CHECK(rule->form_for(n) < rule->count());
   }
 }

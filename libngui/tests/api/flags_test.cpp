@@ -18,7 +18,7 @@ enum class State : std::uint32_t {
   clicked = 1u << 1,
   disabled = 1u << 2
 };
-NGUI_FLAG_ENUM(State)
+LIBNGUI_FLAG_ENUM(State)
 
 enum class Border : std::uint8_t {
   left = 1u << 0,
@@ -26,7 +26,7 @@ enum class Border : std::uint8_t {
   top = 1u << 2,
   bottom = 1u << 3
 };
-NGUI_FLAG_ENUM(Border)
+LIBNGUI_FLAG_ENUM(Border)
 
 enum class NotOptedIn : std::uint8_t { a = 1 };
 

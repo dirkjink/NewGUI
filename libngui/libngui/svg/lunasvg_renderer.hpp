@@ -41,7 +41,7 @@ namespace ngui::svg {
     ngui::VectorIconRenderer::set_default(&icons);
     \endcode
 */
-class NGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
+class LIBNGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
  public:
   std::expected<void, Error> render(std::span<const std::uint8_t> icon,
                                     gfx::Bitmap& result) const override;

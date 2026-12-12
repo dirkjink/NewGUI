@@ -12,7 +12,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui {
 class View;
@@ -84,7 +83,7 @@ class LayoutItem;
     or subtracts 1 when it combines sizes; NewGUI's layout engine is ported
     without these corrections, everything else follows Haiku.
 */
-class NGUI_EXPORT LayoutUtils {
+class LIBNGUI_EXPORT LayoutUtils {
  public:
   static std::int32_t add_sizes_int32(std::int32_t a, std::int32_t b);
   /*!< \a a + \a b, at most size_unlimited. */

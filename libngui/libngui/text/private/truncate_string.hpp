@@ -23,7 +23,7 @@ namespace ngui::text::details {
 // the advance of each code point of \a string, in units of \a font_size, as
 // Haiku's BFont::GetEscapements(); \a ellipsis_width is the width of "…".
 // Too few escapements leave \a string as it is.
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::string truncate_string(std::string_view string, TruncationMode mode,
                             float width, std::span<const float> escapements,
                             float font_size, float ellipsis_width);

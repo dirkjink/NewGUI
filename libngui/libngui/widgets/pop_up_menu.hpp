@@ -56,7 +56,7 @@ struct PopUpOptions {
     menu opened with go() back to its supermenu when the mouse left it,
     which ended go() at once.
 */
-class NGUI_EXPORT PopUpMenu : public Menu {
+class LIBNGUI_EXPORT PopUpMenu : public Menu {
  public:
   /*! How go() tracks the menu. */
   using GoOptions = PopUpOptions;

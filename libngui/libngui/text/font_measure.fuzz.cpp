@@ -41,7 +41,7 @@ bool is_finite(const ngui::gfx::Rect& rect) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(FontMeasure) {
+LIBNGUI_FUZZ_TARGET(FontMeasure) {
   // What is tested: The measuring of BFont (escapements with and without
   // a delta, edges, bounding boxes as glyphs, as a string and for the
   // string, glyph shapes, has-glyphs with and without fallbacks) with the
@@ -87,17 +87,18 @@ NGUI_FUZZ_TARGET(FontMeasure) {
 
   // Then
   const std::size_t count = count_characters(text);
-  NGUI_FUZZ_CHECK(escapements.size() == count && spaced.size() == count);
-  NGUI_FUZZ_CHECK(edges.size() == count && glyphs.size() == count);
-  NGUI_FUZZ_CHECK(string.size() == count && shapes.size() == count);
-  NGUI_FUZZ_CHECK(has.size() == count && has_here.size() == count);
-  NGUI_FUZZ_CHECK(whole.size() == 1 && is_finite(whole[0]));
+  LIBNGUI_FUZZ_CHECK(escapements.size() == count && spaced.size() == count);
+  LIBNGUI_FUZZ_CHECK(edges.size() == count && glyphs.size() == count);
+  LIBNGUI_FUZZ_CHECK(string.size() == count && shapes.size() == count);
+  LIBNGUI_FUZZ_CHECK(has.size() == count && has_here.size() == count);
+  LIBNGUI_FUZZ_CHECK(whole.size() == 1 && is_finite(whole[0]));
   for (std::size_t i = 0; i < count; i++) {
-    NGUI_FUZZ_CHECK(std::isfinite(escapements[i]) && std::isfinite(spaced[i]));
-    NGUI_FUZZ_CHECK(std::isfinite(edges[i].left) &&
-                    std::isfinite(edges[i].right));
-    NGUI_FUZZ_CHECK(is_finite(glyphs[i]) && is_finite(string[i]));
-    NGUI_FUZZ_CHECK(shapes[i] != nullptr);
-    NGUI_FUZZ_CHECK(!has_here[i] || has[i]);
+    LIBNGUI_FUZZ_CHECK(std::isfinite(escapements[i]) &&
+                       std::isfinite(spaced[i]));
+    LIBNGUI_FUZZ_CHECK(std::isfinite(edges[i].left) &&
+                       std::isfinite(edges[i].right));
+    LIBNGUI_FUZZ_CHECK(is_finite(glyphs[i]) && is_finite(string[i]));
+    LIBNGUI_FUZZ_CHECK(shapes[i] != nullptr);
+    LIBNGUI_FUZZ_CHECK(!has_here[i] || has[i]);
   }
 }

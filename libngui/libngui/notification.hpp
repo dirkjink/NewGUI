@@ -47,7 +47,7 @@ enum class NotificationType : std::uint8_t {
     with a vector icon renderer) where Haiku shows the application's icon.
     Strings are UTF-8.
 */
-class NGUI_EXPORT Notification {
+class LIBNGUI_EXPORT Notification {
  public:
   explicit Notification(NotificationType type);
   /*!< An empty notification of \a type, from the

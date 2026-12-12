@@ -84,11 +84,10 @@ SOFTWARE.
 #include <libngui/gfx/private/region_support.hpp>
 
 #include <stdlib.h>
+#include <algorithm>
 #include <new>
 
 using std::nothrow;
-
-#include <libngui/support_defs.hpp>
 
 namespace ngui::gfx {
 
@@ -414,8 +413,8 @@ int Region::Support::mi_intersect_o(Region* p_reg, ClippingRect* r1,
   p_next_rect = &p_reg->data_[p_reg->count_];
 
   while ((r1 != r1_end) && (r2 != r2_end)) {
-    left = max_c(r1->left, r2->left);
-    right = min_c(r1->right, r2->right);
+    left = std::max(r1->left, r2->left);
+    right = std::min(r1->right, r2->right);
 
     /*
      * If there's any overlap between the two rectangles, add that
@@ -594,7 +593,7 @@ TopRects(
 	{
 	    MEMCHECK(newReg, rects_, FirstRect);
             ADDRECTNOX(newReg,rects_, tempRects->left, tempRects->top,
-		       tempRects->right, min_c(tempRects->bottom, reg2->bounds_.top));
+		       tempRects->right, std::min(tempRects->bottom, reg2->bounds_.top));
             tempRects++;
 	}
     }
@@ -606,7 +605,7 @@ TopRects(
         {
             MEMCHECK(newReg, rects_, FirstRect);
             ADDRECTNOX(newReg, rects_, tempRects->left,tempRects->top,
-		       tempRects->right, min_c(tempRects->bottom, reg1->bounds_.top));
+		       tempRects->right, std::min(tempRects->bottom, reg1->bounds_.top));
             tempRects++;
 	}
     }
@@ -834,7 +833,7 @@ void Region::Support::mi_region_op(
    * have to worry about using too much memory. I hope to be able to
    * nuke the realloc() at the end of this function eventually.
    */
-  if (!new_reg->set_size(max_c(reg1->count_, reg2->count_) * 2)) {
+  if (!new_reg->set_size(std::max(reg1->count_, reg2->count_) * 2)) {
     return;
   }
 
@@ -897,8 +896,8 @@ void Region::Support::mi_region_op(
      * the other, this entire loop will be passed through n times.
      */
     if (r1->top < r2->top) {
-      top = max_c(r1->top, ybot);
-      bot = min_c(r1->bottom, r2->top);
+      top = std::max(r1->top, ybot);
+      bot = std::min(r1->bottom, r2->top);
 
       if ((top != bot) && (non_overlap1_func != NULL)) {
         (*non_overlap1_func)(new_reg, r1, r1_band_end, top, bot);
@@ -910,8 +909,8 @@ void Region::Support::mi_region_op(
 
       ytop = r2->top;
     } else if (r2->top < r1->top) {
-      top = max_c(r2->top, ybot);
-      bot = min_c(r2->bottom, r1->top);
+      top = std::max(r2->top, ybot);
+      bot = std::min(r2->bottom, r1->top);
 
       if ((top != bot) && (non_overlap2_func != NULL)) {
         (*non_overlap2_func)(new_reg, r2, r2_band_end, top, bot);
@@ -940,7 +939,7 @@ void Region::Support::mi_region_op(
      * Now see if we've hit an intersecting band. The two bands only
      * intersect if ybot > ytop
      */
-    ybot = min_c(r1->bottom, r2->bottom);
+    ybot = std::min(r1->bottom, r2->bottom);
     cur_band = new_reg->count_;
     if (ybot > ytop) {
       (*overlap_func)(new_reg, r1, r1_band_end, r2, r2_band_end, ytop, ybot);
@@ -977,7 +976,7 @@ void Region::Support::mi_region_op(
         while ((r1_band_end < r1_end) && (r1_band_end->top == r1->top)) {
           r1_band_end++;
         }
-        (*non_overlap1_func)(new_reg, r1, r1_band_end, max_c(r1->top, ybot),
+        (*non_overlap1_func)(new_reg, r1, r1_band_end, std::max(r1->top, ybot),
                              r1->bottom);
         // NewGUI: MEMCHECK could not grow the region and left it empty
         if (new_reg->data_ == NULL) {
@@ -992,7 +991,7 @@ void Region::Support::mi_region_op(
       while ((r2_band_end < r2_end) && (r2_band_end->top == r2->top)) {
         r2_band_end++;
       }
-      (*non_overlap2_func)(new_reg, r2, r2_band_end, max_c(r2->top, ybot),
+      (*non_overlap2_func)(new_reg, r2, r2_band_end, std::max(r2->top, ybot),
                            r2->bottom);
       // NewGUI: MEMCHECK could not grow the region and left it empty
       if (new_reg->data_ == NULL) {
@@ -1206,10 +1205,11 @@ int Region::Support::x_union_region(const Region* reg1,
     return 0;
   }
 
-  new_reg->bounds_.left = min_c(reg1->bounds_.left, reg2->bounds_.left);
-  new_reg->bounds_.top = min_c(reg1->bounds_.top, reg2->bounds_.top);
-  new_reg->bounds_.right = max_c(reg1->bounds_.right, reg2->bounds_.right);
-  new_reg->bounds_.bottom = max_c(reg1->bounds_.bottom, reg2->bounds_.bottom);
+  new_reg->bounds_.left = std::min(reg1->bounds_.left, reg2->bounds_.left);
+  new_reg->bounds_.top = std::min(reg1->bounds_.top, reg2->bounds_.top);
+  new_reg->bounds_.right = std::max(reg1->bounds_.right, reg2->bounds_.right);
+  new_reg->bounds_.bottom =
+      std::max(reg1->bounds_.bottom, reg2->bounds_.bottom);
 
   return 1;
 }

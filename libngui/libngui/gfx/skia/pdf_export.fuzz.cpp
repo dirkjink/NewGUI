@@ -14,7 +14,7 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/pdf_document.hpp>
 
-NGUI_FUZZ_TARGET(PdfExport) {
+LIBNGUI_FUZZ_TARGET(PdfExport) {
   // What is tested: The PDF export (through Skia) of every list
   // deserialize() accepts from arbitrary bytes, over the list's bounds, at
   // scale 1 or at a scale from the first byte.
@@ -44,15 +44,15 @@ NGUI_FUZZ_TARGET(PdfExport) {
   // Then
   if (!first.has_value()) {
     const float points = ngui::gfx::pdf_points_per_pixel * scale;
-    NGUI_FUZZ_CHECK(!bounds.is_finite() ||
-                    bounds.width() * points > ngui::gfx::pdf_max_page_size ||
-                    bounds.height() * points > ngui::gfx::pdf_max_page_size);
+    LIBNGUI_FUZZ_CHECK(!bounds.is_finite() ||
+                       bounds.width() * points > ngui::gfx::pdf_max_page_size ||
+                       bounds.height() * points > ngui::gfx::pdf_max_page_size);
     return;
   }
-  NGUI_FUZZ_CHECK(second.has_value() && *first == *second);
+  LIBNGUI_FUZZ_CHECK(second.has_value() && *first == *second);
   const std::string_view pdf(reinterpret_cast<const char*>(first->data()),
                              first->size());
-  NGUI_FUZZ_CHECK(pdf.starts_with("%PDF-"));
-  NGUI_FUZZ_CHECK(pdf.find("%%EOF", pdf.size() > 16 ? pdf.size() - 16 : 0) !=
-                  std::string_view::npos);
+  LIBNGUI_FUZZ_CHECK(pdf.starts_with("%PDF-"));
+  LIBNGUI_FUZZ_CHECK(pdf.find("%%EOF", pdf.size() > 16 ? pdf.size() - 16 : 0) !=
+                     std::string_view::npos);
 }

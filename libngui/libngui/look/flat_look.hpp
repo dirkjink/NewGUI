@@ -24,7 +24,7 @@ namespace ngui::look {
     - A slider's bar is filled left of the thumb with the left fill color,
       as in the Haiku look (Haiku's flat look swaps the two colors).
 */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::shared_ptr<const ControlLook> create_flat_look();
 
 }  // namespace ngui::look

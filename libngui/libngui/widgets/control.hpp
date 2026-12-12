@@ -40,7 +40,7 @@ inline constexpr std::int32_t control_partially_on =
     Not ported (yet): the notices to watchers, and the field "be:sender" of
     the invocation message (Message has no messenger fields).
 */
-class NGUI_EXPORT Control : public View, public Invoker {
+class LIBNGUI_EXPORT Control : public View, public Invoker {
  public:
   Control(gfx::Rect frame, std::string_view name, std::string_view label,
           std::unique_ptr<Message> message, ResizingMode resizing_mode,

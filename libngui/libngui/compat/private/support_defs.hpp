@@ -11,8 +11,6 @@
 
 #include <cstdint>
 
-#include <libngui/support_defs.hpp>
-
 namespace ngui::compat {
 
 using int8 = std::int8_t;     /*!< Haiku's int8. */

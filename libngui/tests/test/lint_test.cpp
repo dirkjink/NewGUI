@@ -89,7 +89,7 @@ class CleanWindow : public Window {
     box->add_child(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
                                                      "ok", "OK", nullptr));
     // "Save" is 28 pixels; pseudo-localized it does not fit
-    box->add_child(label({10, 45, 50, 65}, "label", B_TRANSLATE("Save")));
+    box->add_child(label({10, 45, 50, 65}, "label", LIBNGUI_TRANSLATE("Save")));
     add_child(std::move(box));
   }
 };
@@ -186,14 +186,14 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   const std::string layout = layout_text(clean);
 
   // Then
-  EXPECT_LINT_CLEAN(report);
+  LIBNGUI_EXPECT_LINT_CLEAN(report);
   EXPECT_TRUE(report.findings.empty()) << report.text();
   EXPECT_EQ(layout,
             "BWindow \"Clean\" (0, 0, 200, 100)\n"
             "  GroupBox \"box\" (10, 10, 190, 90)\n"
             "    Button \"ok\" (10, 10, 90, 35)\n"
             "    Label \"label\" (10, 45, 50, 65)\n");
-  EXPECT_LAYOUT_SNAPSHOT(clean, "Clean");
+  LIBNGUI_EXPECT_LAYOUT_SNAPSHOT(clean, "Clean");
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);

@@ -115,7 +115,7 @@ struct AppInfo {
     - The cursor functions are static (there is no be_app to call them on):
       any thread may call them, and they act on the process's cursor.
 */
-class NGUI_EXPORT Application : public Looper {
+class LIBNGUI_EXPORT Application : public Looper {
  public:
   /*! The default pulse rate of Haiku: 0.5 s. */
   static constexpr Clock::Time default_pulse_rate = Clock::Time(500000);
@@ -401,7 +401,7 @@ class NGUI_EXPORT Application : public Looper {
 
 /*! The messenger of the application, from any thread: Haiku's
     be_app_messenger. Invalid when there is no application or it has quit. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 Messenger app_messenger();
 
 }  // namespace ngui

@@ -43,7 +43,7 @@ enum class PictureButtonBehavior : std::uint8_t {
     gives the size of the larger enabled picture (Haiku: the control's
     size); a constructor for layouts. No archiving.
 */
-class NGUI_EXPORT PictureButton : public Control {
+class LIBNGUI_EXPORT PictureButton : public Control {
  public:
   PictureButton(
       gfx::Rect frame, std::string_view name, const gfx::Picture& off,

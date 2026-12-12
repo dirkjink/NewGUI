@@ -42,7 +42,7 @@
 // Text dragged from another application drops into the notes; files
 // dropped on the window are listed in an alert. File > Open
 // shows the system's file dialog (FilePanel). The texts are translated
-// (B_TRANSLATE(), a German catalog comes with it; NGUI_LANGUAGE=x-pseudo
+// (LIBNGUI_TRANSLATE(), a German catalog comes with it; NGUI_LANGUAGE=x-pseudo
 // pseudo-localizes them).
 
 #include <array>
@@ -298,7 +298,8 @@ class IconSheet : public View {
 // commands of the menus, which sends them to the window.
 class CounterLabel : public widgets::Label {
  public:
-  CounterLabel() : widgets::Label("label", B_TRANSLATE("Not clicked yet")) {
+  CounterLabel()
+      : widgets::Label("label", LIBNGUI_TRANSLATE("Not clicked yet")) {
     // screen readers announce the count as it changes
     set_live_region(accessibility::AccessibleLive::polite);
   }
@@ -310,9 +311,9 @@ class CounterLabel : public widgets::Label {
     }
     auto menu = std::make_unique<widgets::PopUpMenu>("context", false, false);
     menu->add_item(std::make_unique<widgets::MenuItem>(
-        B_TRANSLATE("Reset"), std::make_unique<Message>(msg_reset)));
+        LIBNGUI_TRANSLATE("Reset"), std::make_unique<Message>(msg_reset)));
     menu->add_item(std::make_unique<widgets::MenuItem>(
-        B_TRANSLATE("About"), std::make_unique<Message>(msg_about)));
+        LIBNGUI_TRANSLATE("About"), std::make_unique<Message>(msg_about)));
     (void)widgets::PopUpMenu::go(std::move(menu), convert_to_screen(where),
                                  {.auto_invoke = true});
   }
@@ -329,27 +330,29 @@ class CounterWindow : public Window {
     auto label = std::make_unique<CounterLabel>();
     label_ = label.get();
     auto button = std::make_unique<widgets::Button>(
-        B_TRANSLATE("Click me"), std::make_unique<Message>(msg_clicked));
+        LIBNGUI_TRANSLATE("Click me"), std::make_unique<Message>(msg_clicked));
     widgets::Button* click_me = button.get();
     // Tooltips show when the mouse rests over a view (W6b).
     button->set_tool_tip(
-        B_TRANSLATE("Counts the clicks.\nEnter clicks it too."));
+        LIBNGUI_TRANSLATE("Counts the clicks.\nEnter clicks it too."));
     auto slider = std::make_unique<widgets::Slider>(
-        "slider", B_TRANSLATE("Value"), std::make_unique<Message>(msg_progress),
-        0, 100, layout::Orientation::horizontal);
+        "slider", LIBNGUI_TRANSLATE("Value"),
+        std::make_unique<Message>(msg_progress), 0, 100,
+        layout::Orientation::horizontal);
     slider->set_modification_message(std::make_unique<Message>(msg_progress));
     slider->set_limit_labels("0 %", "100 %");
     slider->set_hash_marks(HashMarkLocation::bottom_or_right);
     slider->set_hash_mark_count(11);
-    slider->set_tool_tip(B_TRANSLATE("Drag the thumb or use the arrow keys"));
+    slider->set_tool_tip(
+        LIBNGUI_TRANSLATE("Drag the thumb or use the arrow keys"));
     slider_ = slider.get();
     // Where the slider's hash marks are, chosen in a menu field.
     auto marks = std::make_unique<widgets::PopUpMenu>("marks");
     const std::pair<const char*, HashMarkLocation> locations[] = {
-        {B_TRANSLATE("None"), HashMarkLocation::none},
-        {B_TRANSLATE("Top"), HashMarkLocation::top_or_left},
-        {B_TRANSLATE("Bottom"), HashMarkLocation::bottom_or_right},
-        {B_TRANSLATE("Both"), HashMarkLocation::both}};
+        {LIBNGUI_TRANSLATE("None"), HashMarkLocation::none},
+        {LIBNGUI_TRANSLATE("Top"), HashMarkLocation::top_or_left},
+        {LIBNGUI_TRANSLATE("Bottom"), HashMarkLocation::bottom_or_right},
+        {LIBNGUI_TRANSLATE("Both"), HashMarkLocation::both}};
     for (const auto& [name, location] : locations) {
       auto message = std::make_unique<Message>(msg_hash_marks);
       (void)message->add_int32("where", static_cast<std::int32_t>(location));
@@ -358,35 +361,39 @@ class CounterWindow : public Window {
     }
     marks->item_at(2)->set_marked(true);
     auto marks_field = std::make_unique<widgets::MenuField>(
-        "marks", B_TRANSLATE("Hash marks:"), std::move(marks));
-    marks_field->set_tool_tip(B_TRANSLATE("Where the slider draws its marks"));
+        "marks", LIBNGUI_TRANSLATE("Hash marks:"), std::move(marks));
+    marks_field->set_tool_tip(
+        LIBNGUI_TRANSLATE("Where the slider draws its marks"));
     // the slider's thumb, an option pop-up: its value is the chosen
     // option's (ThumbStyle)
     // the slider's value as a number to step or type, a Spinner
     auto exact = std::make_unique<widgets::Spinner>(
-        "exact", B_TRANSLATE("Exact value:"),
+        "exact", LIBNGUI_TRANSLATE("Exact value:"),
         std::make_unique<Message>(msg_exact));
     exact->set_range(0, 100);
     exact_ = exact.get();
     auto thumb = std::make_unique<widgets::OptionPopUp>(
-        "thumb", B_TRANSLATE("Thumb:"), std::make_unique<Message>(msg_thumb));
+        "thumb", LIBNGUI_TRANSLATE("Thumb:"),
+        std::make_unique<Message>(msg_thumb));
     (void)thumb->add_option(
-        B_TRANSLATE("Block"),
+        LIBNGUI_TRANSLATE("Block"),
         static_cast<std::int32_t>(widgets::ThumbStyle::block));
     (void)thumb->add_option(
-        B_TRANSLATE("Triangle"),
+        LIBNGUI_TRANSLATE("Triangle"),
         static_cast<std::int32_t>(widgets::ThumbStyle::triangle));
     auto name = std::make_unique<widgets::TextField>(
-        "name", B_TRANSLATE("Name:"), "", std::make_unique<Message>(msg_name));
-    name->set_tool_tip(B_TRANSLATE("Enter sends the name"));
+        "name", LIBNGUI_TRANSLATE("Name:"), "",
+        std::make_unique<Message>(msg_name));
+    name->set_tool_tip(LIBNGUI_TRANSLATE("Enter sends the name"));
     name_ = name.get();
     // a password field: its text view hides typing (bullets)
     auto password = std::make_unique<widgets::TextField>(
-        "password", B_TRANSLATE("Password:"), "", nullptr);
+        "password", LIBNGUI_TRANSLATE("Password:"), "", nullptr);
     password->text_view()->hide_typing(true);
-    password->set_tool_tip(B_TRANSLATE("Shown as bullets; cannot be copied"));
+    password->set_tool_tip(
+        LIBNGUI_TRANSLATE("Shown as bullets; cannot be copied"));
     auto status = std::make_unique<widgets::StatusBar>(
-        "status", B_TRANSLATE("Progress: "), " %");
+        "status", LIBNGUI_TRANSLATE("Progress: "), " %");
     status->set_to(0, {}, "0");
     status_ = status.get();
 
@@ -399,12 +406,12 @@ class CounterWindow : public Window {
         .add(std::move(exact))
         .add(std::move(marks_field))
         .add(std::move(thumb))
-        .add(std::make_unique<widgets::Separator>(B_TRANSLATE("Account")))
+        .add(std::make_unique<widgets::Separator>(LIBNGUI_TRANSLATE("Account")))
         .add(std::move(name))
         .add(std::move(password))
         .add(std::move(status));
     auto box = std::make_unique<widgets::GroupBox>("progress box");
-    box->set_label(B_TRANSLATE("Progress"));
+    box->set_label(LIBNGUI_TRANSLATE("Progress"));
     box->add_child(std::move(progress));
 
     // A list of options, longer than the room for it: the scroll view
@@ -432,7 +439,7 @@ class CounterWindow : public Window {
         .add(std::move(scroll_view), 1.0f);
     auto tabs = std::make_unique<widgets::TabView>("tabs");
     tabs->add_tab(std::move(split));
-    tabs->tab_at(0)->set_label(B_TRANSLATE("Panels"));
+    tabs->tab_at(0)->set_label(LIBNGUI_TRANSLATE("Panels"));
     // A page to type notes on: a text view that scrolls, styled by the
     // Text menu.
     auto notes = std::make_unique<widgets::TextView>("notes");
@@ -450,7 +457,7 @@ class CounterWindow : public Window {
     auto notes_scroll = std::make_unique<widgets::ScrollView>(
         "notes scroll", std::move(notes), ViewFlags{}, false, true);
     tabs->add_tab(std::move(notes_scroll));
-    tabs->tab_at(1)->set_label(B_TRANSLATE("Notes"));
+    tabs->tab_at(1)->set_label(LIBNGUI_TRANSLATE("Notes"));
     // A page with a list: a double click or Enter names the item in the
     // label; an item dragged to another place moves there.
     auto kits = std::make_unique<KitList>("kits");
@@ -491,9 +498,9 @@ class CounterWindow : public Window {
         .add(std::move(kits_scroll), 1.0f)
         .add(std::move(classes_scroll), 1.0f);
     tabs->add_tab(std::move(lists));
-    tabs->tab_at(2)->set_label(B_TRANSLATE("Lists"));
+    tabs->tab_at(2)->set_label(LIBNGUI_TRANSLATE("Lists"));
     tabs->add_tab(make_files());
-    tabs->tab_at(3)->set_label(B_TRANSLATE("Files"));
+    tabs->tab_at(3)->set_label(LIBNGUI_TRANSLATE("Files"));
     // scrolled sideways rather than widening the window
     auto icons_scroll = std::make_unique<widgets::ScrollView>(
         "icons scroll", std::make_unique<IconSheet>(), ViewFlags{}, true,
@@ -503,9 +510,9 @@ class CounterWindow : public Window {
     icons_scroll->set_explicit_max_size(
         {layout::size_unlimited, layout::size_unlimited});
     tabs->add_tab(std::move(icons_scroll));
-    tabs->tab_at(4)->set_label(B_TRANSLATE("Icons"));
+    tabs->tab_at(4)->set_label(LIBNGUI_TRANSLATE("Icons"));
     tabs->add_tab(make_colors());
-    tabs->tab_at(5)->set_label(B_TRANSLATE("Colors"));
+    tabs->tab_at(5)->set_label(LIBNGUI_TRANSLATE("Colors"));
     // A string view is no larger than its text; as a page it takes the
     // tab view's room, or the window could not become wider (a card
     // layout is no wider than its narrowest page).
@@ -517,7 +524,7 @@ class CounterWindow : public Window {
 
     // The menus. The look menu has every look the backend can draw;
     // choosing one switches all windows at once.
-    auto looks = std::make_unique<widgets::Menu>(B_TRANSLATE("Look"));
+    auto looks = std::make_unique<widgets::Menu>(LIBNGUI_TRANSLATE("Look"));
     looks->set_radio_mode(true);
     const std::string current(
         look::LookRegistry::get_default().current()->info().id);
@@ -531,9 +538,10 @@ class CounterWindow : public Window {
       looks->add_item(std::move(item));
     }
     // blending in linear light, for all windows (specification 24.1)
-    auto options_menu = std::make_unique<widgets::Menu>(B_TRANSLATE("Options"));
+    auto options_menu =
+        std::make_unique<widgets::Menu>(LIBNGUI_TRANSLATE("Options"));
     auto blending = std::make_unique<widgets::MenuItem>(
-        B_TRANSLATE("Linear blending"),
+        LIBNGUI_TRANSLATE("Linear blending"),
         std::make_unique<Message>(msg_blending));
     blending->set_marked(Application::blending() ==
                          gfx::extension::Blending::linear);
@@ -541,31 +549,32 @@ class CounterWindow : public Window {
     options_menu->add_item(std::move(blending));
     auto menu_bar = std::make_unique<widgets::MenuBar>("menu bar");
     layout::builder::Menu<>(menu_bar.get())
-        .add_menu(B_TRANSLATE("File"))
-        .add_item(B_TRANSLATE("Open\u2026"), msg_open, 'O')
-        .add_item(B_TRANSLATE("Reset"), msg_reset, 'R')
+        .add_menu(LIBNGUI_TRANSLATE("File"))
+        .add_item(LIBNGUI_TRANSLATE("Open\u2026"), msg_open, 'O')
+        .add_item(LIBNGUI_TRANSLATE("Reset"), msg_reset, 'R')
         .add_separator()
-        .add_item(B_TRANSLATE("Quit"), msg_quit_requested, 'Q')
+        .add_item(LIBNGUI_TRANSLATE("Quit"), msg_quit_requested, 'Q')
         .end()
-        .add_menu(B_TRANSLATE("Text"))
-        .add_item(B_TRANSLATE("Plain"), msg_style_plain, 'P')
-        .add_item(B_TRANSLATE("Bold"), msg_style_bold, 'B')
-        .add_item(B_TRANSLATE("Large"), msg_style_large, 'L')
-        .add_item(B_TRANSLATE("Red"), msg_style_red)
+        .add_menu(LIBNGUI_TRANSLATE("Text"))
+        .add_item(LIBNGUI_TRANSLATE("Plain"), msg_style_plain, 'P')
+        .add_item(LIBNGUI_TRANSLATE("Bold"), msg_style_bold, 'B')
+        .add_item(LIBNGUI_TRANSLATE("Large"), msg_style_large, 'L')
+        .add_item(LIBNGUI_TRANSLATE("Red"), msg_style_red)
         .end()
         .add_menu(std::move(looks))
         .end()
         .add_menu(std::move(options_menu))
         .end()
-        .add_menu(B_TRANSLATE("Notify"))
-        .add_item(B_TRANSLATE("Information"),
+        .add_menu(LIBNGUI_TRANSLATE("Notify"))
+        .add_item(LIBNGUI_TRANSLATE("Information"),
                   notify_message(NotificationType::information))
-        .add_item(B_TRANSLATE("Important"),
+        .add_item(LIBNGUI_TRANSLATE("Important"),
                   notify_message(NotificationType::important))
-        .add_item(B_TRANSLATE("Error"), notify_message(NotificationType::error))
+        .add_item(LIBNGUI_TRANSLATE("Error"),
+                  notify_message(NotificationType::error))
         .end()
-        .add_menu(B_TRANSLATE("Help"))
-        .add_item(B_TRANSLATE("About"), msg_about)
+        .add_menu(LIBNGUI_TRANSLATE("Help"))
+        .add_item(LIBNGUI_TRANSLATE("About"), msg_about)
         .end();
     tabs_ = tabs.get();
 
@@ -617,7 +626,7 @@ class CounterWindow : public Window {
                     static_cast<unsigned>(std::lround(color.r * 255)),
                     static_cast<unsigned>(std::lround(color.g * 255)),
                     static_cast<unsigned>(std::lround(color.b * 255)));
-      label_->set_text(B_TRANSLATE("Color: ") + std::string(hex));
+      label_->set_text(LIBNGUI_TRANSLATE("Color: ") + std::string(hex));
       return;
     }
     if (message->what == msg_mixer) {
@@ -626,13 +635,13 @@ class CounterWindow : public Window {
            auto value = message->find_int32("be:channel_value", i); i++) {
         values += (i > 0 ? ", " : "") + std::to_string(*value);
       }
-      label_->set_text(B_TRANSLATE("Mixer: ") + values);
+      label_->set_text(LIBNGUI_TRANSLATE("Mixer: ") + values);
       return;
     }
     if (message->what == msg_mute) {
       label_->set_text(message->get_int32("be:value", 0) == widgets::control_on
-                           ? B_TRANSLATE("Muted")
-                           : B_TRANSLATE("Sound on"));
+                           ? LIBNGUI_TRANSLATE("Muted")
+                           : LIBNGUI_TRANSLATE("Sound on"));
       return;
     }
     if (message->what == msg_palette_mode) {
@@ -647,8 +656,8 @@ class CounterWindow : public Window {
     }
     if (message->what == msg_name) {
       const std::string name(name_->text());
-      label_->set_text(name.empty() ? B_TRANSLATE("Not clicked yet")
-                                    : B_TRANSLATE("Hello, ") + name);
+      label_->set_text(name.empty() ? LIBNGUI_TRANSLATE("Not clicked yet")
+                                    : LIBNGUI_TRANSLATE("Hello, ") + name);
       return;
     }
     if (message->what == msg_chosen &&
@@ -658,7 +667,7 @@ class CounterWindow : public Window {
       if (const widgets::Row* row = files_->current_selection()) {
         if (const auto* name =
                 dynamic_cast<const widgets::StringField*>(row->get_field(0))) {
-          label_->set_text(B_TRANSLATE("Chosen: ") + name->string());
+          label_->set_text(LIBNGUI_TRANSLATE("Chosen: ") + name->string());
         }
       }
       return;
@@ -673,7 +682,7 @@ class CounterWindow : public Window {
       const auto* item = dynamic_cast<const widgets::StringItem*>(
           source->item_at(message->get_int32("index", -1)));
       if (item != nullptr) {
-        label_->set_text(B_TRANSLATE("Chosen: ") + item->text());
+        label_->set_text(LIBNGUI_TRANSLATE("Chosen: ") + item->text());
       }
       return;
     }
@@ -691,8 +700,9 @@ class CounterWindow : public Window {
       // asks first: "Cancel" (Escape) or "Reset" (Enter); the answer
       // comes back as msg_reset_answered with "which"
       auto alert = std::make_unique<widgets::Alert>(
-          B_TRANSLATE("Reset"), B_TRANSLATE("Reset the click counter?"),
-          B_TRANSLATE("Cancel"), B_TRANSLATE("Reset"), "",
+          LIBNGUI_TRANSLATE("Reset"),
+          LIBNGUI_TRANSLATE("Reset the click counter?"),
+          LIBNGUI_TRANSLATE("Cancel"), LIBNGUI_TRANSLATE("Reset"), "",
           ButtonWidth::as_usual, widgets::AlertType::warning);
       alert->set_shortcut(0, keys::escape);
       (void)widgets::Alert::go(
@@ -704,7 +714,7 @@ class CounterWindow : public Window {
     if (message->what == msg_reset_answered) {
       if (message->get_int32("which", 0) == 1) {
         clicks_ = 0;
-        label_->set_text(B_TRANSLATE("Not clicked yet"));
+        label_->set_text(LIBNGUI_TRANSLATE("Not clicked yet"));
       }
       return;
     }
@@ -719,27 +729,28 @@ class CounterWindow : public Window {
       if (open_panel_ == nullptr) {
         open_panel_ = std::make_unique<widgets::FilePanel>(
             widgets::FilePanelMode::open, Messenger(this));
-        open_panel_->set_title(B_TRANSLATE("Open files"));
-        open_panel_->add_filter(B_TRANSLATE("Text"), "txt;md");
-        open_panel_->add_filter(B_TRANSLATE("All files"), "*");
+        open_panel_->set_title(LIBNGUI_TRANSLATE("Open files"));
+        open_panel_->add_filter(LIBNGUI_TRANSLATE("Text"), "txt;md");
+        open_panel_->add_filter(LIBNGUI_TRANSLATE("All files"), "*");
       }
       if (auto shown = open_panel_->show(); !shown.has_value()) {
         (void)widgets::Alert::go(
-            std::make_unique<widgets::Alert>(
-                B_TRANSLATE("Open"), shown.error().message, B_TRANSLATE("OK")),
+            std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Open"),
+                                             shown.error().message,
+                                             LIBNGUI_TRANSLATE("OK")),
             [](std::int32_t) {});
       }
       return;
     }
     if (message->what == msg_refs_received) {
-      std::string text = B_TRANSLATE("Chosen:");
+      std::string text = LIBNGUI_TRANSLATE("Chosen:");
       for (std::int32_t i = 0; auto path = message->find_string("paths", i);
            i++) {
         text += "\n" + std::string(*path);
       }
       (void)widgets::Alert::go(
-          std::make_unique<widgets::Alert>(B_TRANSLATE("Open"), text,
-                                           B_TRANSLATE("OK")),
+          std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Open"), text,
+                                           LIBNGUI_TRANSLATE("OK")),
           [](std::int32_t) {});
       return;
     }
@@ -749,14 +760,14 @@ class CounterWindow : public Window {
     if (message->was_dropped() && message->what == msg_simple_data) {
       // files dragged from the file manager onto a view that does not
       // take them (text goes into the notes)
-      std::string text = B_TRANSLATE("Dropped:");
+      std::string text = LIBNGUI_TRANSLATE("Dropped:");
       for (std::int32_t i = 0; auto path = message->find_string("paths", i);
            i++) {
         text += "\n" + std::string(*path);
       }
       (void)widgets::Alert::go(
-          std::make_unique<widgets::Alert>(B_TRANSLATE("Drop"), text,
-                                           B_TRANSLATE("OK")),
+          std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Drop"), text,
+                                           LIBNGUI_TRANSLATE("OK")),
           [](std::int32_t) {});
       return;
     }
@@ -783,9 +794,9 @@ class CounterWindow : public Window {
           static_cast<NotificationType>(message->get_int32("type", 0));
       Notification notification(type);
       notification.set_group("NewGUI");
-      notification.set_title(B_TRANSLATE("NewGUI demo"));
+      notification.set_title(LIBNGUI_TRANSLATE("NewGUI demo"));
       notification.set_content(
-          B_TRANSLATE("A notification with Haiku's icon of its type."));
+          LIBNGUI_TRANSLATE("A notification with Haiku's icon of its type."));
       if (const auto sent = notification.send(); !sent.has_value()) {
         std::fprintf(stderr, "%s\n", sent.error().message.c_str());
       }
@@ -798,7 +809,7 @@ class CounterWindow : public Window {
       // with today's date and a number as the user's locale writes them
       const std::time_t now = std::time(nullptr);
       const std::string text =
-          std::string(B_TRANSLATE(
+          std::string(LIBNGUI_TRANSLATE(
               "NewGUI\n\nHaiku's Interface Kit on SDL3 and Skia.")) +
           "\n\n" +
           locale::DateFormat().format(now, locale::DateFormatStyle::long_form) +
@@ -807,8 +818,8 @@ class CounterWindow : public Window {
                                       locale::TimeFormatStyle::short_form) +
           "\n" + locale::NumberFormat().format(1234567.89, 2);
       (void)widgets::Alert::go(
-          std::make_unique<widgets::Alert>(B_TRANSLATE("About"), text,
-                                           B_TRANSLATE("OK")),
+          std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("About"), text,
+                                           LIBNGUI_TRANSLATE("OK")),
           [](std::int32_t) {});
       return;
     }
@@ -818,8 +829,8 @@ class CounterWindow : public Window {
     }
     clicks_++;
     // "Clicked %d times" in the forms of the language
-    std::string text =
-        B_TRANSLATE_PLURAL("Clicked %d time", "Clicked %d times", clicks_);
+    std::string text = LIBNGUI_TRANSLATE_PLURAL("Clicked %d time",
+                                                "Clicked %d times", clicks_);
     if (const std::size_t at = text.find("%d"); at != std::string::npos) {
       text.replace(at, 2, std::to_string(clicks_));
     }
@@ -859,14 +870,14 @@ class CounterWindow : public Window {
     palette_ = static_cast<widgets::CheckBox*>(
         page->add_child(std::make_unique<widgets::CheckBox>(
             gfx::Rect{10, below, 300, below + 20}, "palette",
-            B_TRANSLATE("Haiku's 256-color palette"),
+            LIBNGUI_TRANSLATE("Haiku's 256-color palette"),
             std::make_unique<Message>(msg_palette_mode))));
     // a mixer of three channels (ChannelSlider): the primary button
     // moves them together, the secondary one alone
     const float mixer_top = below + 30;
     auto mixer = std::make_unique<widgets::ChannelSlider>(
         gfx::Rect{10, mixer_top, 260, mixer_top + 80}, "mixer",
-        B_TRANSLATE("Mixer"), std::make_unique<Message>(msg_mixer), 3);
+        LIBNGUI_TRANSLATE("Mixer"), std::make_unique<Message>(msg_mixer), 3);
     mixer->set_limit_labels("0", "100");
     for (std::int32_t channel = 0; channel < 3; channel++) {
       (void)mixer->set_value_for(channel, 25 * (channel + 1));
@@ -889,7 +900,7 @@ class CounterWindow : public Window {
              gfx::Color::from_rgba8(255, 120, 100)),
         std::make_unique<Message>(msg_mute),
         widgets::PictureButtonBehavior::two_state);
-    mute->set_accessible_name(B_TRANSLATE("Mute"));
+    mute->set_accessible_name(LIBNGUI_TRANSLATE("Mute"));
     (void)page->add_child(std::move(mute));
     // color wells in their three styles: a click opens a picker
     const look::ColorWellStyle styles[] = {look::ColorWellStyle::standard,
@@ -902,7 +913,7 @@ class CounterWindow : public Window {
           gfx::Rect{330, top, 410, top + 28}, names[index],
           std::make_unique<Message>(msg_well), styles[index]);
       well->set_color(gfx::Color::from_rgba8(51, 102, 152));
-      well->set_accessible_name(B_TRANSLATE("Color"));
+      well->set_accessible_name(LIBNGUI_TRANSLATE("Color"));
       (void)page->add_child(std::move(well));
     }
     return page;
@@ -911,17 +922,17 @@ class CounterWindow : public Window {
   std::unique_ptr<View> make_files() {
     auto files = std::make_unique<widgets::ColumnListView>(
         "files", ViewFlag::navigable, BorderStyle::plain);
-    files->set_accessible_name(B_TRANSLATE("Files"));
-    auto name = std::make_unique<IconNameColumn>(B_TRANSLATE("Name"), 200.0f,
-                                                 80.0f, 420.0f);
+    files->set_accessible_name(LIBNGUI_TRANSLATE("Files"));
+    auto name = std::make_unique<IconNameColumn>(LIBNGUI_TRANSLATE("Name"),
+                                                 200.0f, 80.0f, 420.0f);
     widgets::Column* name_column = name.get();
     files->add_column(std::move(name), 0);
     files->add_column(std::make_unique<widgets::SizeColumn>(
-                          B_TRANSLATE("Size"), 90.0f, 50.0f, 200.0f,
+                          LIBNGUI_TRANSLATE("Size"), 90.0f, 50.0f, 200.0f,
                           layout::HorizontalAlignment::right),
                       1);
     files->add_column(std::make_unique<widgets::DateColumn>(
-                          B_TRANSLATE("Modified"), 170.0f, 60.0f, 400.0f),
+                          LIBNGUI_TRANSLATE("Modified"), 170.0f, 60.0f, 400.0f),
                       2);
     files->set_sort_column(name_column, false, true);
 
@@ -974,7 +985,7 @@ class CounterWindow : public Window {
     files->expand_or_collapse(files->row_at(0), true);
 
     std::string count_text =
-        B_TRANSLATE_PLURAL("%d file", "%d files", file_count);
+        LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", file_count);
     if (const std::size_t at = count_text.find("%d"); at != std::string::npos) {
       count_text.replace(at, 2, std::to_string(file_count));
     }

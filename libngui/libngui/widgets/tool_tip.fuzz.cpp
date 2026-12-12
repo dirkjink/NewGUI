@@ -65,7 +65,7 @@ float size_from(std::uint16_t value) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(ToolTip) {
+LIBNGUI_FUZZ_TARGET(ToolTip) {
   // What is tested: A tooltip of a view in a window without a platform
   // (one screen of 65536 × 65536): its content sized, aligned (every
   // horizontal and vertical alignment), at a distance from the mouse and
@@ -101,19 +101,19 @@ NGUI_FUZZ_TARGET(ToolTip) {
   view->set_tool_tip(tip);
 
   const auto check = [&] {
-    NGUI_FUZZ_CHECK(window.count_popups() <= 1);
+    LIBNGUI_FUZZ_CHECK(window.count_popups() <= 1);
     if (window.count_popups() == 0) {
       return;
     }
     const gfx::Rect frame = window.popup_at(0)->frame();
-    NGUI_FUZZ_CHECK(std::isfinite(frame.x0) && std::isfinite(frame.y0) &&
-                    std::isfinite(frame.x1) && std::isfinite(frame.y1));
+    LIBNGUI_FUZZ_CHECK(std::isfinite(frame.x0) && std::isfinite(frame.y0) &&
+                       std::isfinite(frame.x1) && std::isfinite(frame.y1));
     // the content, inside the border
     const gfx::Rect content{frame.x0 + 1, frame.y0 + 1, frame.x1 - 1,
                             frame.y1 - 1};
-    NGUI_FUZZ_CHECK(content.x1 >= content.x0 && content.y1 >= content.y0);
-    NGUI_FUZZ_CHECK(content.x0 >= 2 && content.y0 >= 2);
-    NGUI_FUZZ_CHECK(content.x1 <= 65534 && content.y1 <= 65534);
+    LIBNGUI_FUZZ_CHECK(content.x1 >= content.x0 && content.y1 >= content.y0);
+    LIBNGUI_FUZZ_CHECK(content.x0 >= 2 && content.y0 >= 2);
+    LIBNGUI_FUZZ_CHECK(content.x1 <= 65534 && content.y1 <= 65534);
   };
 
   while (!bytes.at_end()) {

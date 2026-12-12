@@ -17,7 +17,7 @@ namespace ngui::layout {
 
 /*! A view with a CardLayout (Haiku's BCardView), in the panel background
     color. Only card layouts can be set. */
-class NGUI_EXPORT CardView : public View {
+class LIBNGUI_EXPORT CardView : public View {
  public:
   CardView(std::string_view name = "");
   /*!< A card view called \a name. */

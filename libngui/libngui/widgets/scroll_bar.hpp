@@ -15,7 +15,6 @@
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/support_defs.hpp>
 #include <libngui/view.hpp>
 
 namespace ngui::widgets {
@@ -30,7 +29,7 @@ enum class ScrollBarStyle : std::uint8_t {
 
 /*! How scroll bars look and behave, for all of them (Haiku's
     scroll_bar_info). Haiku's defaults. */
-struct NGUI_EXPORT ScrollBarInfo {
+struct LIBNGUI_EXPORT ScrollBarInfo {
   bool proportional = true;
   /*!< The thumb shows the visible part. */
   bool double_arrows = false;
@@ -48,13 +47,13 @@ struct NGUI_EXPORT ScrollBarInfo {
 
 /*! The settings of scroll bars made from now on (Haiku's
     get_scroll_bar_info()). Thread-safe. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 ScrollBarInfo get_scroll_bar_info();
 
 /*! Changes the settings of scroll bars made from now on (Haiku's
     set_scroll_bar_info()); invalid_argument if min_knob_size is not within
     9 .. 50. Thread-safe. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info);
 
 /*! A scroll bar (Haiku's BScrollBar): a value from a minimum to a maximum,
@@ -70,7 +69,7 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info);
     passed on to its parents as well. Sizes are pixel counts, one more than
     Haiku's.
 */
-class NGUI_EXPORT ScrollBar : public View {
+class LIBNGUI_EXPORT ScrollBar : public View {
  public:
   ScrollBar(gfx::Rect frame, std::string_view name, View* target, float min,
             float max, layout::Orientation direction);

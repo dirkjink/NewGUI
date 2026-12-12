@@ -16,12 +16,12 @@ namespace ngui::details {
     and what the window does; read once. For finding out on a desktop why a
     frame does not move or resize a window. Exported, like frame_trace(), for
     the SDL3 platform. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 bool frame_trace_on();
 
 /*! Writes \a line to stderr after "ngui frame: ", if the trace is on; from
     any thread. */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 void frame_trace(std::string_view line);
 
 }  // namespace ngui::details

@@ -12,7 +12,7 @@
 
 #include <libngui/remote/private/recorder.hpp>
 
-NGUI_FUZZ_TARGET(Recording) {
+LIBNGUI_FUZZ_TARGET(Recording) {
   // What is tested: Recording::read() of arbitrary bytes; of what it
   // reads, write() and read() again, and mask_typing() of each event, once
   // and twice.
@@ -27,26 +27,26 @@ NGUI_FUZZ_TARGET(Recording) {
 
   // Then
   if (!recording.has_value()) {
-    NGUI_FUZZ_CHECK(recording.error().code == ngui::ErrorCode::bad_data);
+    LIBNGUI_FUZZ_CHECK(recording.error().code == ngui::ErrorCode::bad_data);
     return;
   }
   const auto bytes = recording->write();
-  NGUI_FUZZ_CHECK(bytes.has_value());
+  LIBNGUI_FUZZ_CHECK(bytes.has_value());
   if (!bytes.has_value()) {
     return;
   }
   const auto again = ngui::remote::Recording::read(*bytes);
-  NGUI_FUZZ_CHECK(again.has_value());
+  LIBNGUI_FUZZ_CHECK(again.has_value());
   if (!again.has_value()) {
     return;
   }
-  NGUI_FUZZ_CHECK(again->events.size() == recording->events.size());
-  NGUI_FUZZ_CHECK(again->start.windows.size() ==
-                  recording->start.windows.size());
+  LIBNGUI_FUZZ_CHECK(again->events.size() == recording->events.size());
+  LIBNGUI_FUZZ_CHECK(again->start.windows.size() ==
+                     recording->start.windows.size());
   for (const ngui::remote::RecordedEvent& event : recording->events) {
     const ngui::Message once =
         ngui::remote::details::mask_typing(event.message);
     const ngui::Message twice = ngui::remote::details::mask_typing(once);
-    NGUI_FUZZ_CHECK(once.flatten() == twice.flatten());
+    LIBNGUI_FUZZ_CHECK(once.flatten() == twice.flatten());
   }
 }

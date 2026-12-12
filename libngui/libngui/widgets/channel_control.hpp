@@ -40,7 +40,7 @@ namespace ngui::widgets {
     "MaxLimitLabel", "MinLimitLabel") are answered; Haiku only listed them.
     No archiving and no InvokeNotifyChannel() (no notices to watchers).
 */
-class NGUI_EXPORT ChannelControl : public Control {
+class LIBNGUI_EXPORT ChannelControl : public Control {
  public:
   ChannelControl(gfx::Rect frame, std::string_view name, std::string_view label,
                  std::unique_ptr<Message> model, std::int32_t channel_count = 1,

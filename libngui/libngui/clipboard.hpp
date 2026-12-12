@@ -16,7 +16,6 @@
 #include <libngui/export.hpp>
 #include <libngui/locker.hpp>
 #include <libngui/message.hpp>
-#include <libngui/support_defs.hpp>
 
 namespace ngui {
 
@@ -34,7 +33,7 @@ namespace ngui {
     Differences to Haiku: no watching (StartWatching(), B_CLIPBOARD_CHANGED)
     and no DataSource(); the counts count the commits of this process.
 */
-class NGUI_EXPORT Clipboard {
+class LIBNGUI_EXPORT Clipboard {
  public:
   explicit Clipboard(std::string_view name);
   /*!< The clipboard \a name ("system" is the system's). */

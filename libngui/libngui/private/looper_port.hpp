@@ -61,10 +61,10 @@ class LooperPort {
   // A new port, known to states() while it lives.
   static std::shared_ptr<LooperPort> create();
   // The open ports, of loopers running or about to.
-  NGUI_EXPORT static std::vector<State> states();
+  LIBNGUI_EXPORT static std::vector<State> states();
   // Grows with every message pushed and every one dispatched: unchanged
   // over a look at all states(), nothing happened in between.
-  NGUI_EXPORT static std::uint64_t activity();
+  LIBNGUI_EXPORT static std::uint64_t activity();
 
   // A number no other port of the process has; it stays when the port
   // closes (Messenger::hash_value()).
@@ -261,7 +261,7 @@ bool wait_serving_work(std::condition_variable& condition, Lock& lock,
 // \a timeout; not_found if the looper is gone (or goes first), timed_out if
 // it is busy for longer. For the test kit, whose queries read views on
 // their window's thread.
-NGUI_EXPORT
+LIBNGUI_EXPORT
 std::expected<void, Error> run_on_looper(const Messenger& looper,
                                          std::function<void(Looper&)> work,
                                          std::chrono::microseconds timeout);

@@ -40,7 +40,7 @@ class WindowRef;
     the application's (FontTextSystem::create_bundled() gives the same
     metrics everywhere). Restores the defaults when it goes; one at a time.
 */
-class NGUI_TESTKIT_EXPORT TestEnvironment {
+class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
  public:
   TestEnvironment();
   /*!< Sets the clock, the language and Haiku's light
@@ -63,7 +63,7 @@ class NGUI_TESTKIT_EXPORT TestEnvironment {
     window's thread, so every question runs there; a view that is gone
     since gives nothing (std::nullopt, false, empty). Copyable.
 */
-class NGUI_TESTKIT_EXPORT ViewRef {
+class LIBNGUI_TESTKIT_EXPORT ViewRef {
  public:
   ViewRef() = default;
   /*!< Refers to nothing. */
@@ -113,7 +113,7 @@ class NGUI_TESTKIT_EXPORT ViewRef {
 /*! A window of the application under test, on the headless platform.
     Copyable; a window that closed answers with nothing.
 */
-class NGUI_TESTKIT_EXPORT WindowRef {
+class LIBNGUI_TESTKIT_EXPORT WindowRef {
  public:
   WindowRef() = default;
   /*!< Refers to nothing. */
@@ -183,7 +183,7 @@ class NGUI_TESTKIT_EXPORT WindowRef {
     The input methods return at once; wait_for_idle() waits for what they
     cause. Use from one thread.
 */
-class NGUI_TESTKIT_EXPORT Driver {
+class LIBNGUI_TESTKIT_EXPORT Driver {
  public:
   /*! The longest wait_for_idle() waits by default. */
   static constexpr std::chrono::milliseconds default_timeout{5000};

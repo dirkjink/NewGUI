@@ -173,7 +173,7 @@ TEST(SkiaPrintTest, ThePdfFileNameIsUtf8) {
   EXPECT_TRUE(pdf.starts_with("%PDF-"));
 }
 
-#if defined(NGUI_TEST_FAKE_CUPS)
+#if defined(LIBNGUI_TEST_FAKE_CUPS)
 TEST(SkiaPrintTest, CupsGetsTheDocument) {
   // What is tested: A service with a stand-in for libcups (destinations
   // Office as default with a description, Lab, Lab/duplex, Broken); the job
@@ -196,7 +196,7 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   const ScopedEnvironment fake_directory("FAKE_CUPS_DIR",
                                          directory_name.c_str());
   print::SkiaPrintService service(nullptr,
-                                  {.cups_library = NGUI_TEST_FAKE_CUPS});
+                                  {.cups_library = LIBNGUI_TEST_FAKE_CUPS});
   const ScopedService installed(&service);
   print::PrintSettings settings;
   settings.printer = "Lab/duplex";

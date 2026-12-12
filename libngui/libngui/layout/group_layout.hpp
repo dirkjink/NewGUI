@@ -20,7 +20,7 @@ namespace ngui::layout {
 
     NewGUI: weights are kept by the layout (Haiku: in the items' layout
     data); add_view() and add_item() take ownership as in Layout. */
-class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
+class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
  public:
   GroupLayout(layout::Orientation orientation,
               float spacing = use_default_spacing);

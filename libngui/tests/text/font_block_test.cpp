@@ -22,7 +22,7 @@ using namespace ngui::text;
 // tests/data/fonts/README.md: only the Hebrew letters
 // א ב ג ו ל ם ע ש (U+05D0-05D2, U+05D5, U+05DC, U+05DD, U+05E2, U+05E9).
 const std::string hebrew =
-    std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansHebrew-Subset.ttf";
+    std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansHebrew-Subset.ttf";
 
 TEST(FontBlockTest, TheBundledFontHasTheLatinGreekAndCyrillicBlocks) {
   // What is tested: blocks() and includes_block() of the plain font of the

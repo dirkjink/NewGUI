@@ -28,7 +28,7 @@ inline constexpr const char* version_string = "@PROJECT_VERSION@";
 /*!	Returns the version of the library the program is linked against.
 	It differs from version_string if headers and library do not match.
 */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 const char* library_version_string();
 
 

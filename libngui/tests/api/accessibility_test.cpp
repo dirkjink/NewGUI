@@ -1067,8 +1067,8 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
 }
 
 TEST(AccessibilityTest, TheTreeMatchesItsSnapshot) {
-  // What is tested: EXPECT_ACCESSIBILITY_SNAPSHOT of the settings window.
-  // Success criteria: It matches its reference text (backend "a11y").
+  // What is tested: LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT of the settings
+  // window. Success criteria: It matches its reference text (backend "a11y").
   // Why it matters: Applications pin what screen readers get as they pin
   // layouts.
   //
@@ -1076,7 +1076,7 @@ TEST(AccessibilityTest, TheTreeMatchesItsSnapshot) {
   SettingsApp app;
 
   // When / Then
-  EXPECT_ACCESSIBILITY_SNAPSHOT(app.window(), "AccessibilitySettings");
+  LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT(app.window(), "AccessibilitySettings");
 }
 
 TEST(AccessibilityTest, EveryRoleHasAName) {

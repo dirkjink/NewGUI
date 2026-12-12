@@ -30,7 +30,7 @@ class Bitmap;
     (NewGUI). ngui_svg brings one for SVG (svg::LunaSvgRenderer); an
     application installs it with set_default(), like the text system.
 */
-class NGUI_EXPORT VectorIconRenderer {
+class LIBNGUI_EXPORT VectorIconRenderer {
  public:
   virtual ~VectorIconRenderer() = default;
   /*!< Default. */
@@ -79,7 +79,7 @@ class NGUI_EXPORT VectorIconRenderer {
     (set_system_icon_directory()), where an application installs the contents of
     data/icons/haiku/svg/.
 */
-class NGUI_EXPORT IconUtils {
+class LIBNGUI_EXPORT IconUtils {
  public:
   static std::expected<void, Error> get_vector_icon(
       std::span<const std::uint8_t> icon, Bitmap* result);

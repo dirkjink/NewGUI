@@ -52,7 +52,7 @@ std::unique_ptr<FuzzItem> make_item(std::uint8_t byte) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(ListView) {
+LIBNGUI_FUZZ_TARGET(ListView) {
   // What is tested: A list view of 100 × 60 in a window, changed by
   // arbitrary bytes taken in pairs: an operation and its argument, which
   // adds items one by one and in lists, removes, moves, swaps, replaces,
@@ -182,17 +182,17 @@ NGUI_FUZZ_TARGET(ListView) {
          list.current_selection(j) >= 0 && j <= list.count_items(); j++) {
       reported.push_back(list.current_selection(j));
     }
-    NGUI_FUZZ_CHECK(reported == selected);
+    LIBNGUI_FUZZ_CHECK(reported == selected);
 
     float top = 0;
     for (std::int32_t j = 0; j < list.count_items(); j++) {
       const ngui::gfx::Rect frame = list.item_frame(j);
       const float height = std::ceil(list.item_at(j)->height());
-      NGUI_FUZZ_CHECK(frame.y0 == top);
-      NGUI_FUZZ_CHECK(frame.y1 == top + height);
+      LIBNGUI_FUZZ_CHECK(frame.y0 == top);
+      LIBNGUI_FUZZ_CHECK(frame.y1 == top + height);
       if (height > 0) {
-        NGUI_FUZZ_CHECK(list.index_of(ngui::gfx::Point{5, top + height / 2}) ==
-                        j);
+        LIBNGUI_FUZZ_CHECK(
+            list.index_of(ngui::gfx::Point{5, top + height / 2}) == j);
       }
       top += height;
     }

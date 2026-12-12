@@ -12,7 +12,7 @@
 
 #include <libngui/svg/media_queries.hpp>
 
-NGUI_FUZZ_TARGET(MediaQueries) {
+LIBNGUI_FUZZ_TARGET(MediaQueries) {
   // What is tested: Arbitrary bytes as the text of an SVG, its media
   // queries resolved (svg::resolve_media_queries()) for a width of 0 to 255
   // pixels, as the first byte says.
@@ -32,7 +32,7 @@ NGUI_FUZZ_TARGET(MediaQueries) {
 
   const std::string resolved = ngui::svg::resolve_media_queries(text, width);
 
-  NGUI_FUZZ_CHECK(resolved.size() <= text.size());
+  LIBNGUI_FUZZ_CHECK(resolved.size() <= text.size());
   std::string lower(text);
   for (char& c : lower) {
     if (c >= 'A' && c <= 'Z') {
@@ -40,6 +40,6 @@ NGUI_FUZZ_TARGET(MediaQueries) {
     }
   }
   if (lower.find("@media") == std::string::npos) {
-    NGUI_FUZZ_CHECK(resolved == text);
+    LIBNGUI_FUZZ_CHECK(resolved == text);
   }
 }

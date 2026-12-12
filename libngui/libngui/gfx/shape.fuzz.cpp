@@ -70,7 +70,7 @@ class CountingIterator : public gfx::ShapeIterator {
     points += line.size();
   }
   void iterate_bezier_to(std::span<const gfx::Point> curves) override {
-    NGUI_FUZZ_CHECK(curves.size() % 3 == 0);
+    LIBNGUI_FUZZ_CHECK(curves.size() % 3 == 0);
     points += curves.size();
   }
   void iterate_arc_to(float, float, float, bool, bool, gfx::Point) override {
@@ -80,7 +80,7 @@ class CountingIterator : public gfx::ShapeIterator {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Shape) {
+LIBNGUI_FUZZ_TARGET(Shape) {
   // What is tested: A gfx::Shape built from arbitrary steps (move_to, line_to,
   // bezier_to, arc_to with any radii, angle and flags, Close), with small
   // coordinates or with any float values (NaN and infinity included) as
@@ -137,15 +137,15 @@ NGUI_FUZZ_TARGET(Shape) {
   CountingIterator counter;
   counter.iterate(shape);
   const gfx::Path path = shape.to_path();
-  NGUI_FUZZ_CHECK(
+  LIBNGUI_FUZZ_CHECK(
       gfx::Path::is_valid_sequence(path.verbs(), path.points().size()));
   (void)shape.bounds();
   if (!wild) {
-    NGUI_FUZZ_CHECK(path.is_finite());
+    LIBNGUI_FUZZ_CHECK(path.is_finite());
     // every step but an arc gives at most one verb plus a Move, an arc
     // at most four curves plus a Move and a line; each step can be
     // followed by one Close (gfx::Shape drops a second one)
-    NGUI_FUZZ_CHECK(path.verbs().size() <=
-                    static_cast<std::size_t>(3 * others + 8 * arcs + 64));
+    LIBNGUI_FUZZ_CHECK(path.verbs().size() <=
+                       static_cast<std::size_t>(3 * others + 8 * arcs + 64));
   }
 }

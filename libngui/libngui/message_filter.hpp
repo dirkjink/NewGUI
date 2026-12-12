@@ -55,7 +55,7 @@ enum class MessageSource : std::uint8_t {
     remove_filter() or Looper::remove_common_filter() go destroys itself and
     its hook; it must then return without touching either.
 */
-class NGUI_EXPORT MessageFilter {
+class LIBNGUI_EXPORT MessageFilter {
  public:
   /*! The hook form of filter(). */
   using Hook = std::function<FilterResult(Message* message, Handler** target,

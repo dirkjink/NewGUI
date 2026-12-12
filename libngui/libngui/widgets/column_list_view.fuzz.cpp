@@ -56,7 +56,7 @@ void collect(const ngui::widgets::ColumnListView& list,
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(ColumnListView) {
+LIBNGUI_FUZZ_TARGET(ColumnListView) {
   // What is tested: A column list view of 200 × 120 with two string
   // columns in a window, changed by arbitrary bytes taken in pairs: an
   // operation and its argument, which adds rows (at the end, anywhere,
@@ -217,21 +217,21 @@ NGUI_FUZZ_TARGET(ColumnListView) {
     float top = 0;
     for (const Shown& shown : rows) {
       ngui::gfx::Rect rect;
-      NGUI_FUZZ_CHECK(list.get_row_rect(shown.row, &rect) == shown.visible);
+      LIBNGUI_FUZZ_CHECK(list.get_row_rect(shown.row, &rect) == shown.visible);
       ngui::widgets::Row* parent = nullptr;
       const bool has_parent = list.find_parent(shown.row, &parent, nullptr);
-      NGUI_FUZZ_CHECK(has_parent == (shown.parent != nullptr));
-      NGUI_FUZZ_CHECK(parent == shown.parent);
-      NGUI_FUZZ_CHECK(list.row_at(list.index_of(shown.row), shown.parent) ==
-                      shown.row);
+      LIBNGUI_FUZZ_CHECK(has_parent == (shown.parent != nullptr));
+      LIBNGUI_FUZZ_CHECK(parent == shown.parent);
+      LIBNGUI_FUZZ_CHECK(list.row_at(list.index_of(shown.row), shown.parent) ==
+                         shown.row);
       if (!shown.visible) {
-        NGUI_FUZZ_CHECK(!shown.row->is_selected());
-        NGUI_FUZZ_CHECK(list.focus_row() != shown.row);
+        LIBNGUI_FUZZ_CHECK(!shown.row->is_selected());
+        LIBNGUI_FUZZ_CHECK(list.focus_row() != shown.row);
         continue;
       }
-      NGUI_FUZZ_CHECK(rect.y0 == top);
+      LIBNGUI_FUZZ_CHECK(rect.y0 == top);
       if (shown.row->height() > 0) {
-        NGUI_FUZZ_CHECK(list.row_at(ngui::gfx::Point{1, top}) == shown.row);
+        LIBNGUI_FUZZ_CHECK(list.row_at(ngui::gfx::Point{1, top}) == shown.row);
       }
       top += shown.row->height();
       if (shown.row->is_selected()) {
@@ -245,10 +245,10 @@ NGUI_FUZZ_TARGET(ColumnListView) {
          row = list.current_selection(row)) {
       reported.push_back(row);
     }
-    NGUI_FUZZ_CHECK(reported == selected);
+    LIBNGUI_FUZZ_CHECK(reported == selected);
     if (list.selection_mode() ==
         ngui::widgets::ListViewType::single_selection) {
-      NGUI_FUZZ_CHECK(selected.size() <= 1);
+      LIBNGUI_FUZZ_CHECK(selected.size() <= 1);
     }
   }
 }

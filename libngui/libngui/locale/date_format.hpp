@@ -43,7 +43,7 @@ enum class TimeFormatStyle : std::uint8_t {
     long styles (Windows has no others); no parsing, no time zones but the
     local one and UTC. Immutable and thread-safe.
 */
-class NGUI_EXPORT DateFormat {
+class LIBNGUI_EXPORT DateFormat {
  public:
   DateFormat();
   /*!< The user's locale. */
@@ -64,7 +64,7 @@ class NGUI_EXPORT DateFormat {
 /*! Times written as a locale writes them (Haiku's BTimeFormat): the C
     library's T_FMT (Short without its seconds), under Windows
     GetTimeFormatEx(). As DateFormat otherwise ("C": "21:05:09"). */
-class NGUI_EXPORT TimeFormat {
+class LIBNGUI_EXPORT TimeFormat {
  public:
   TimeFormat();
   /*!< The user's locale. */

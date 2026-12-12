@@ -11,13 +11,13 @@
 namespace ngui {
 
 /*! An enumeration Flags accepts: an unsigned `enum class` that opted in
-    with NGUI_FLAG_ENUM(). The opt-in is found by argument-dependent lookup,
+    with LIBNGUI_FLAG_ENUM(). The opt-in is found by argument-dependent lookup,
     so it works for enumerations in any namespace. */
 template <typename E>
 concept flag_enum =
     std::is_enum_v<E> && std::is_unsigned_v<std::underlying_type_t<E>> &&
     requires(E flag) {
-      { NguiIsFlagEnum(flag) } -> std::same_as<bool>;
+      { ngui_is_flag_enum(flag) } -> std::same_as<bool>;
     };
 
 /*! A type-safe set of bit flags over the enumeration \a E. Replaces Haiku's
@@ -173,15 +173,15 @@ constexpr Flags<E>& Flags<E>::operator^=(Flags other) {
         focused = 1u << 0,
         clicked = 1u << 1
     };
-    NGUI_FLAG_ENUM(ControlState)
+    LIBNGUI_FLAG_ENUM(ControlState)
 
     using ControlStateFlags = ngui::Flags<ControlState>;
     \endcode
 */
 // NOLINTBEGIN(bugprone-macro-parentheses): E is a type in a declaration
-#define NGUI_FLAG_ENUM(E)                                            \
-  [[maybe_unused]] constexpr bool NguiIsFlagEnum(E) { return true; } \
-  constexpr ::ngui::Flags<E> operator|(E first, E second) {          \
-    return ::ngui::Flags<E>(first) | ::ngui::Flags<E>(second);       \
+#define LIBNGUI_FLAG_ENUM(E)                                            \
+  [[maybe_unused]] constexpr bool ngui_is_flag_enum(E) { return true; } \
+  constexpr ::ngui::Flags<E> operator|(E first, E second) {             \
+    return ::ngui::Flags<E>(first) | ::ngui::Flags<E>(second);          \
   }
 // NOLINTEND(bugprone-macro-parentheses)

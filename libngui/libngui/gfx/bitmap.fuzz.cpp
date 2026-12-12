@@ -43,7 +43,7 @@ gfx::ColorSpace space_from(std::uint8_t byte) {
 
 }  // namespace
 
-NGUI_FUZZ_TARGET(Bitmap) {
+LIBNGUI_FUZZ_TARGET(Bitmap) {
   // What is tested: A bitmap of 1 to 64 × 1 to 32 pixels in any color
   // space, with rows of any length the bytes give, filled with a pattern;
   // then imports: from raw data of any length, row length, offset and color
@@ -92,7 +92,7 @@ NGUI_FUZZ_TARGET(Bitmap) {
           raw_space != gfx::ColorSpace::no_color_space &&
           (raw_bpr > 0 || raw_bpr == gfx::any_bytes_per_row) && offset >= 0 &&
           static_cast<std::size_t>(offset) <= bitmap.bits_length();
-      NGUI_FUZZ_CHECK(result.has_value() == valid);
+      LIBNGUI_FUZZ_CHECK(result.has_value() == valid);
     } else {
       // a part of another bitmap
       const gfx::ColorSpace other_space = space_from(bytes.next());
@@ -112,7 +112,7 @@ NGUI_FUZZ_TARGET(Bitmap) {
                                              bitmap.bits().end());
       const auto result = bitmap.import_bits(other, {from_x, from_y},
                                              {to_x, to_y}, {size_w, size_h});
-      NGUI_FUZZ_CHECK(result.has_value() == other.is_valid());
+      LIBNGUI_FUZZ_CHECK(result.has_value() == other.is_valid());
       // the rows the target rectangle (moved by a source outside) cannot
       // reach keep their bytes
       const float top = to_y - std::min(from_y, 0.0f);
@@ -126,7 +126,7 @@ NGUI_FUZZ_TARGET(Bitmap) {
         }
         const std::int32_t offset = row * bitmap.bytes_per_row();
         const auto start = static_cast<std::size_t>(offset);
-        NGUI_FUZZ_CHECK(std::equal(
+        LIBNGUI_FUZZ_CHECK(std::equal(
             after.begin() + static_cast<std::ptrdiff_t>(start),
             after.begin() +
                 static_cast<std::ptrdiff_t>(
@@ -135,5 +135,5 @@ NGUI_FUZZ_TARGET(Bitmap) {
       }
     }
   }
-  NGUI_FUZZ_CHECK(bitmap.image() != 0);
+  LIBNGUI_FUZZ_CHECK(bitmap.image() != 0);
 }

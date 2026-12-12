@@ -25,7 +25,7 @@ namespace ngui::svg {
     a query it does not know. A rule without its closing brace takes the rest
     of the text, as CSS reads it.
 */
-NGUI_SVG_EXPORT
+LIBNGUI_SVG_EXPORT
 std::string resolve_media_queries(std::string_view svg, float width);
 
 }  // namespace ngui::svg

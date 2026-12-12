@@ -16,7 +16,7 @@
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 
-NGUI_FUZZ_TARGET(PartialFrame) {
+LIBNGUI_FUZZ_TARGET(PartialFrame) {
   // What is tested: A Skia surface of 1 to 64 × 1 to 64 device pixels at
   // scale 1 to 4 (the first two bytes), drawn all red, then a partial frame
   // whose damage are the rectangles of the other bytes (four floats each,
@@ -46,7 +46,7 @@ NGUI_FUZZ_TARGET(PartialFrame) {
   ngui::gfx::SkiaBackend backend;
   const ngui::gfx::extension::SurfaceRef surface =
       backend.create_offscreen_surface({side * scale, side * scale}, scale);
-  NGUI_FUZZ_CHECK(surface != nullptr);
+  LIBNGUI_FUZZ_CHECK(surface != nullptr);
 
   // When
   backend.begin_frame(*surface, {1, 1, 1, 1});
@@ -59,7 +59,7 @@ NGUI_FUZZ_TARGET(PartialFrame) {
       surface->pixels();
 
   // Then
-  NGUI_FUZZ_CHECK(pixels.has_value());
+  LIBNGUI_FUZZ_CHECK(pixels.has_value());
   bool finite = !damage.empty();
   float x0 = INFINITY;
   float y0 = INFINITY;
@@ -93,7 +93,7 @@ NGUI_FUZZ_TARGET(PartialFrame) {
             at(0) == 255 && at(2) == 0) ||
            (pixels->format == ngui::gfx::extension::PixelFormat::bgra8_premul &&
             at(2) == 255 && at(0) == 0));
-      NGUI_FUZZ_CHECK(red_pixel);
+      LIBNGUI_FUZZ_CHECK(red_pixel);
     }
   }
 }

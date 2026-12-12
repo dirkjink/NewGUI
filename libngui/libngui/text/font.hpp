@@ -44,7 +44,7 @@ enum class FontMode : std::uint32_t {
   flags = 0x0080,            /*!< B_FONT_FLAGS */
   false_bold_width = 0x0100  /*!< B_FONT_FALSE_BOLD_WIDTH */
 };
-NGUI_FLAG_ENUM(FontMode)
+LIBNGUI_FLAG_ENUM(FontMode)
 
 /*! A set of FontMode. */
 using FontModeFlags = Flags<FontMode>;
@@ -114,7 +114,7 @@ enum class FontMetricMode : std::uint8_t {
     application), and unload_font() leaves the file loaded until the process
     ends, so that text already drawn in it stays valid.
 */
-class NGUI_EXPORT Font {
+class LIBNGUI_EXPORT Font {
  public:
   Font();
   /*!< The plain font (be_plain_font). */

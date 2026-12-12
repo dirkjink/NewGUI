@@ -71,7 +71,7 @@ inline constexpr std::size_t color_role_count =
     it is drawn in. current() is what the application shows; a change sends
     msg_colors_updated (B_COLORS_UPDATED) to every window.
 */
-class NGUI_EXPORT Palette {
+class LIBNGUI_EXPORT Palette {
  public:
   static const Palette& get_default();
   /*!< Haiku's default light colors. */
@@ -134,7 +134,7 @@ inline constexpr float disabled_mark_tint =
     tint_color(): on 8-bit components, truncated, alpha unchanged. The 8-bit
     steps are what makes the ported looks pixel-identical to Haiku.
 */
-NGUI_EXPORT
+LIBNGUI_EXPORT
 gfx::Color tint_color(const gfx::Color& color, float tint);
 
 }  // namespace ngui::look
