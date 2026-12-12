@@ -1403,7 +1403,7 @@ TEST(WindowFramesTest, TheFrameShowsWhatTheMouseIsOver) {
   const LookFrames frames;
   const StubFrame look;
   FramedApp app;
-  const auto drawn = []() { return StubDecorator::LastDrawnHover().load(); };
+  const auto drawn = []() { return StubDecorator::last_drawn_hover().load(); };
 
   // When
   app.mouse(msg_mouse_moved, {12, -12}, 0);

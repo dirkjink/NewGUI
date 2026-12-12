@@ -28,7 +28,7 @@ using namespace ngui::test;
 
 // The RGBA bytes of the system icon \a name at 64 × 64, as send() hands an
 // icon on.
-std::vector<std::uint8_t> RgbaOf(std::string_view name) {
+std::vector<std::uint8_t> rgba_of(std::string_view name) {
   gfx::Bitmap icon({0, 0, 64, 64}, gfx::ColorSpace::rgba32);
   if (!gfx::IconUtils::get_system_icon(name, &icon).has_value()) {
     return {};
@@ -67,8 +67,8 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   const svg::LunaSvgRenderer renderer;
   gfx::VectorIconRenderer::set_default(&renderer);
   gfx::Bitmap own({0, 0, 2, 1}, gfx::ColorSpace::rgba32);
-  Notification withOwn(NotificationType::error);
-  ASSERT_TRUE(withOwn.set_icon(&own).has_value());
+  Notification with_own(NotificationType::error);
+  ASSERT_TRUE(with_own.set_icon(&own).has_value());
   const Notification information(NotificationType::information);
 
   // When
@@ -77,19 +77,19 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
         NotificationType::important, NotificationType::error}) {
     ASSERT_TRUE(Notification(type).send().has_value());
   }
-  ASSERT_TRUE(withOwn.send().has_value());
+  ASSERT_TRUE(with_own.send().has_value());
   gfx::VectorIconRenderer::set_default(nullptr);
-  const auto withoutRenderer = information.send();
+  const auto without_renderer = information.send();
   const std::vector<extension::NotificationSpec> shown =
       platform->notifications();
 
   // Then
-  ASSERT_TRUE(withoutRenderer.has_value());
+  ASSERT_TRUE(without_renderer.has_value());
   ASSERT_EQ(shown.size(), 6u);
   gfx::VectorIconRenderer::set_default(&renderer);
-  const std::vector<std::uint8_t> notice = RgbaOf("Notify_Notice");
-  const std::vector<std::uint8_t> achtung = RgbaOf("Notify_Achtung");
-  const std::vector<std::uint8_t> danger = RgbaOf("Notify_Danger");
+  const std::vector<std::uint8_t> notice = rgba_of("Notify_Notice");
+  const std::vector<std::uint8_t> achtung = rgba_of("Notify_Achtung");
+  const std::vector<std::uint8_t> danger = rgba_of("Notify_Danger");
   gfx::VectorIconRenderer::set_default(nullptr);
   ASSERT_FALSE(notice.empty());
   EXPECT_EQ(shown[0].icon_width, 64);

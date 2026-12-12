@@ -171,7 +171,7 @@ bool CardLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   return true;
 }
 
-void CardLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
+void CardLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   min_max_valid_ = false;
 
   if (visible_item_ == item) {

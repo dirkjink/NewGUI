@@ -34,10 +34,10 @@ using namespace ngui;
 using namespace ngui::test;
 
 // the surface of SurfaceLook; in eight bits, as a palette keeps it
-const gfx::Color kSurface = gfx::Color::from_rgba8(51, 102, 204, 255);
+const gfx::Color surface = gfx::Color::from_rgba8(51, 102, 204, 255);
 
 // A look that fills groups: the stub (frame insets 1, 2, 3, 4), with the
-// surface kSurface.
+// surface surface.
 class SurfaceLook : public StubLook {
  public:
   look::LookInfo info() const override {
@@ -46,12 +46,12 @@ class SurfaceLook : public StubLook {
 
   std::optional<gfx::Color> group_background(
       const look::Palette&) const override {
-    return kSurface;
+    return surface;
   }
 };
 
 // \a window in SurfaceLook.
-void UseSurfaceLook(Window& window) {
+void use_surface_look(Window& window) {
   static const bool registered = look::LookRegistry::get_default().add(
       "surface", [] { return std::make_shared<const SurfaceLook>(); });
   (void)registered;
@@ -93,7 +93,7 @@ struct BoxInWindow {
 
 TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   // What is tested: A fancy box in a window with a look that fills groups
-  // (kSurface): a check box as its label view, a group view in it with a
+  // (surface): a check box as its label view, a group view in it with a
   // check box and a plain view of the default white; their view colors,
   // the box's top border and inner frame, what the box records, and the
   // group view recorded alone (View::record()).
@@ -111,7 +111,7 @@ TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   //
   // Given
   Window window({0, 0, 300, 200}, "surface");
-  UseSurfaceLook(window);
+  use_surface_look(window);
   const BoxInWindow in(window);
   const gfx::Color panel =
       look::Palette::current().get(look::ColorRole::panel_background);
@@ -126,9 +126,9 @@ TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   const auto exported = in.group->record();
 
   // Then
-  const float labelHeight = in.box->label_view()->preferred_size().h;
-  EXPECT_EQ(in.group->view_color(), kSurface);
-  EXPECT_EQ(in.option->view_color(), kSurface);
+  const float label_height = in.box->label_view()->preferred_size().h;
+  EXPECT_EQ(in.group->view_color(), surface);
+  EXPECT_EQ(in.option->view_color(), surface);
   EXPECT_EQ(in.box->label_view()->view_color(), panel);
   EXPECT_EQ(in.box->view_color(), panel);
   EXPECT_EQ(in.fixed->view_color(), (gfx::Color{1, 1, 1, 1}));
@@ -136,8 +136,8 @@ TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   ASSERT_TRUE(exported.has_value()) << exported.error().message;
   EXPECT_EQ(count(gfx::dump_text(**exported), "color=(0.2 0.4 0.8 1)"), 3)
       << gfx::dump_text(**exported);
-  EXPECT_EQ(in.box->top_border_offset(), labelHeight);
-  EXPECT_EQ(in.box->inner_frame(), (gfx::Rect{1, labelHeight + 2, 197, 96}));
+  EXPECT_EQ(in.box->top_border_offset(), label_height);
+  EXPECT_EQ(in.box->inner_frame(), (gfx::Rect{1, label_height + 2, 197, 96}));
 }
 
 TEST(GroupSurfaceTest, HaikusLooksKeepTheirBoxes) {
@@ -161,12 +161,12 @@ TEST(GroupSurfaceTest, HaikusLooksKeepTheirBoxes) {
   // Then
   const gfx::Color panel =
       look::Palette::current().get(look::ColorRole::panel_background);
-  const float labelHeight = in.box->label_view()->preferred_size().h;
+  const float label_height = in.box->label_view()->preferred_size().h;
   EXPECT_EQ(in.group->view_color(), panel);
   EXPECT_EQ(in.option->view_color(), panel);
   EXPECT_EQ(in.fixed->view_color(), (gfx::Color{1, 1, 1, 1}));
-  EXPECT_EQ(in.box->top_border_offset(), (labelHeight - 1) / 2);
-  EXPECT_EQ(in.box->inner_frame(), (gfx::Rect{3, labelHeight, 197, 97}));
+  EXPECT_EQ(in.box->top_border_offset(), (label_height - 1) / 2);
+  EXPECT_EQ(in.box->inner_frame(), (gfx::Rect{3, label_height, 197, 97}));
 }
 
 TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
@@ -181,7 +181,7 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   //
   // Given
   Window window({0, 0, 300, 200}, "tabs");
-  UseSurfaceLook(window);
+  use_surface_look(window);
   auto* tabs = static_cast<widgets::TabView*>(
       window.add_child(std::make_unique<widgets::TabView>("tabs")));
   tabs->add_tab(std::make_unique<layout::GroupView>("page"));
@@ -195,8 +195,8 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   const DrawEnvironment environment{caps, palette, text, 1};
   (void)tabs->record_tree(environment);
   const bool recorded = page->is_valid();
-  const gfx::Color onFancy = page->view_color().value_or(gfx::Color{});
-  const gfx::Color containerOnFancy =
+  const gfx::Color on_fancy = page->view_color().value_or(gfx::Color{});
+  const gfx::Color container_on_fancy =
       tabs->container_view()->view_color().value_or(gfx::Color{});
 
   // When
@@ -205,8 +205,8 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   // Then
   const gfx::Color panel = palette.get(look::ColorRole::panel_background);
   EXPECT_TRUE(recorded);
-  EXPECT_EQ(onFancy, kSurface);
-  EXPECT_EQ(containerOnFancy, kSurface);
+  EXPECT_EQ(on_fancy, surface);
+  EXPECT_EQ(container_on_fancy, surface);
   EXPECT_FALSE(page->is_valid());
   EXPECT_EQ(page->view_color(), panel);
   EXPECT_EQ(tabs->container_view()->view_color(), panel);

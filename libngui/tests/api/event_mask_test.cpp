@@ -41,54 +41,54 @@ struct Heard {
   std::mutex lock;
   std::vector<std::string> events;
 
-  void Add(std::string event) {
+  void add(std::string event) {
     std::scoped_lock guard(lock);
     events.push_back(std::move(event));
   }
 
-  std::vector<std::string> Take() {
+  std::vector<std::string> take() {
     std::scoped_lock guard(lock);
     return std::exchange(events, {});
   }
 };
 
-std::string At(gfx::Point point) {
+std::string at(gfx::Point point) {
   return std::to_string(static_cast<int>(point.x)) + "," +
          std::to_string(static_cast<int>(point.y));
 }
 
 // A view that notes its mouse and key events and counts its draw() calls;
-// with \a pressKeys it asks for the keys while pressed
+// with \a press_keys it asks for the keys while pressed
 // (set_mouse_event_mask(Keyboard)); it ignores all its messages.
 class HearingView : public View {
  public:
   HearingView(gfx::Rect frame, const char* name, Heard& heard,
-              bool pressKeys = false)
+              bool press_keys = false)
       : View(frame, name, follow_left_top,
              ViewFlag::will_draw | ViewFlag::navigable),
-        fHeard(heard),
-        fPressKeys(pressKeys) {}
+        heard_(heard),
+        press_keys_(press_keys) {}
 
   void mouse_down(gfx::Point where) override {
-    fHeard.Add(std::string(name()) + " down " + At(where));
-    if (fPressKeys) {
+    heard_.add(std::string(name()) + " down " + at(where));
+    if (press_keys_) {
       set_mouse_event_mask(EventMask::keyboard);
     }
   }
 
   void mouse_up(gfx::Point where) override {
-    fHeard.Add(std::string(name()) + " up " + At(where));
+    heard_.add(std::string(name()) + " up " + at(where));
   }
 
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message*) override {
-    fHeard.Add(std::string(name()) +
+    heard_.add(std::string(name()) +
                (transit == MouseTransit::outside ? " outside " : " moved ") +
-               At(where));
+               at(where));
   }
 
   void key_down(std::string_view bytes) override {
-    fHeard.Add(std::string(name()) + " key " + std::string(bytes));
+    heard_.add(std::string(name()) + " key " + std::string(bytes));
   }
 
   void key_up(std::string_view) override {}
@@ -102,8 +102,8 @@ class HearingView : public View {
   int draws = 0;
 
  private:
-  Heard& fHeard;
-  bool fPressKeys;
+  Heard& heard_;
+  bool press_keys_;
 };
 
 // The application on the headless platform with a window "Events" of
@@ -111,57 +111,57 @@ class HearingView : public View {
 // "presser" between them (asking for the keys while pressed).
 class EventApp {
  public:
-  EventApp() : app_("application/x-vnd.ngui-event-mask-test"), fDriver(app_) {
+  EventApp() : app_("application/x-vnd.ngui-event-mask-test"), driver_(app_) {
     auto window = std::make_unique<Window>(gfx::Rect{100, 100, 400, 200},
                                            "Events", WindowLook::titled);
     (void)window->use_backend(std::make_unique<PixelBackend>());
     window->add_child(std::make_unique<HearingView>(gfx::Rect{0, 0, 100, 100},
-                                                    "left", fHeard));
+                                                    "left", heard_));
     window->add_child(std::make_unique<HearingView>(gfx::Rect{100, 0, 200, 100},
-                                                    "presser", fHeard, true));
+                                                    "presser", heard_, true));
     window->add_child(std::make_unique<HearingView>(gfx::Rect{200, 0, 300, 100},
-                                                    "right", fHeard));
+                                                    "right", heard_));
     window->show();
-    fWindow = *Looper::run(std::move(window));
-    (void)fDriver.wait_for_idle();
-    fDriver.window("Events").platform_window()->activate();
-    (void)fDriver.wait_for_idle();
-    (void)fHeard.Take();
+    window_ = *Looper::run(std::move(window));
+    (void)driver_.wait_for_idle();
+    driver_.window("Events").platform_window()->activate();
+    (void)driver_.wait_for_idle();
+    (void)heard_.take();
   }
 
   ~EventApp() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
   }
 
-  Driver& Drive() { return fDriver; }
+  Driver& drive() { return driver_; }
 
-  Heard& Events() { return fHeard; }
+  Heard& events() { return heard_; }
 
   // Runs \a work with the view \a name on the window's thread.
   template <typename Work>
-  void OnView(const char* name, Work work) {
-    (void)fDriver.window("Events").find(name).run(
+  void on_view(const char* name, Work work) {
+    (void)driver_.window("Events").find(name).run(
         [&work](View& view) { work(view); });
-    (void)fDriver.wait_for_idle();
+    (void)driver_.wait_for_idle();
   }
 
   // A mouse event at \a where in the window, as the platform sends it.
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
     if (what == msg_mouse_down) {
       (void)message.add_int32("clicks", 1);
     }
-    (void)fDriver.window("Events").platform_window()->send(message);
-    (void)fDriver.wait_for_idle();
+    (void)driver_.window("Events").platform_window()->send(message);
+    (void)driver_.wait_for_idle();
   }
 
   // The window's last frame as text.
-  std::string Frame() {
+  std::string frame() {
     std::string text;
-    OnView("left", [&text](View& view) {
+    on_view("left", [&text](View& view) {
       view.window()->update_if_needed();
       if (view.window()->display_list() != nullptr) {
         text = gfx::dump_text(*view.window()->display_list());
@@ -171,11 +171,11 @@ class EventApp {
   }
 
  private:
-  TestEnvironment fEnvironment;
+  TestEnvironment environment_;
   Application app_;
-  Driver fDriver;
-  Messenger fWindow;
-  Heard fHeard;
+  Driver driver_;
+  Messenger window_;
+  Heard heard_;
 };
 
 TEST(EventMaskTest, ListenersHearTheMouseEverywhere) {
@@ -191,20 +191,20 @@ TEST(EventMaskTest, ListenersHearTheMouseEverywhere) {
   // Given
   EventApp app;
   EventMaskFlags mask;
-  app.OnView("left", [&mask](View& view) {
+  app.on_view("left", [&mask](View& view) {
     view.set_event_mask(EventMask::pointer);
     mask = view.event_mask();
   });
 
   // When
-  app.Mouse(msg_mouse_down, {250, 50}, 1);
-  app.Mouse(msg_mouse_moved, {260, 40}, 1);
-  app.Mouse(msg_mouse_up, {260, 40}, 0);
-  const std::vector<std::string> listened = app.Events().Take();
-  app.OnView("left", [](View& view) { view.set_event_mask({}); });
-  app.Mouse(msg_mouse_down, {250, 50}, 1);
-  app.Mouse(msg_mouse_up, {250, 50}, 0);
-  const std::vector<std::string> alone = app.Events().Take();
+  app.mouse(msg_mouse_down, {250, 50}, 1);
+  app.mouse(msg_mouse_moved, {260, 40}, 1);
+  app.mouse(msg_mouse_up, {260, 40}, 0);
+  const std::vector<std::string> listened = app.events().take();
+  app.on_view("left", [](View& view) { view.set_event_mask({}); });
+  app.mouse(msg_mouse_down, {250, 50}, 1);
+  app.mouse(msg_mouse_up, {250, 50}, 0);
+  const std::vector<std::string> alone = app.events().take();
 
   // Then
   EXPECT_EQ(mask, EventMaskFlags(EventMask::pointer));
@@ -227,21 +227,21 @@ TEST(EventMaskTest, ListenersHearTheKeysBesidesTheFocus) {
   //
   // Given
   EventApp app;
-  app.OnView("right", [](View& view) { view.make_focus(); });
-  app.OnView("left",
-             [](View& view) { view.set_event_mask(EventMask::keyboard); });
+  app.on_view("right", [](View& view) { view.make_focus(); });
+  app.on_view("left",
+              [](View& view) { view.set_event_mask(EventMask::keyboard); });
 
   // When
-  (void)app.Drive().key('a');
-  (void)app.Drive().wait_for_idle();
-  const std::vector<std::string> first = app.Events().Take();
-  app.Mouse(msg_mouse_down, {150, 50}, 1);
-  (void)app.Drive().key('b');
-  (void)app.Drive().wait_for_idle();
-  app.Mouse(msg_mouse_up, {150, 50}, 0);
-  (void)app.Drive().key('c');
-  (void)app.Drive().wait_for_idle();
-  const std::vector<std::string> pressed = app.Events().Take();
+  (void)app.drive().key('a');
+  (void)app.drive().wait_for_idle();
+  const std::vector<std::string> first = app.events().take();
+  app.mouse(msg_mouse_down, {150, 50}, 1);
+  (void)app.drive().key('b');
+  (void)app.drive().wait_for_idle();
+  app.mouse(msg_mouse_up, {150, 50}, 0);
+  (void)app.drive().key('c');
+  (void)app.drive().wait_for_idle();
+  const std::vector<std::string> pressed = app.events().take();
 
   // Then
   EXPECT_EQ(first, (std::vector<std::string>{"right key a", "left key a"}));
@@ -265,12 +265,12 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   EventApp app;
   gfx::Point location;
   std::uint32_t buttons = 0;
-  int drawsBefore = 0;
-  int drawsAt50 = 0;
-  int drawsAt110 = 0;
+  int draws_before = 0;
+  int draws_at50 = 0;
+  int draws_at110 = 0;
   const auto draws = [&app] {
     int count = 0;
-    app.OnView("left", [&count](View& view) {
+    app.on_view("left", [&count](View& view) {
       view.window()->update_if_needed();
       count = static_cast<HearingView&>(view).draws;
     });
@@ -278,21 +278,21 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   };
 
   // When
-  app.Mouse(msg_mouse_down, {250, 50}, 1);
-  app.OnView("left", [&](View& view) { view.get_mouse(&location, &buttons); });
-  app.Mouse(msg_mouse_up, {250, 50}, 0);
-  drawsBefore = draws();
-  app.OnView("left", [](View& view) { view.delayed_invalidate(100ms); });
-  (void)app.Drive().advance(50ms);
-  drawsAt50 = draws();
-  (void)app.Drive().advance(60ms);
-  drawsAt110 = draws();
+  app.mouse(msg_mouse_down, {250, 50}, 1);
+  app.on_view("left", [&](View& view) { view.get_mouse(&location, &buttons); });
+  app.mouse(msg_mouse_up, {250, 50}, 0);
+  draws_before = draws();
+  app.on_view("left", [](View& view) { view.delayed_invalidate(100ms); });
+  (void)app.drive().advance(50ms);
+  draws_at50 = draws();
+  (void)app.drive().advance(60ms);
+  draws_at110 = draws();
 
   // Then
   EXPECT_EQ(location, (gfx::Point{250, 50}));
   EXPECT_EQ(buttons, 1u);
-  EXPECT_EQ(drawsAt50, drawsBefore);
-  EXPECT_EQ(drawsAt110, drawsBefore + 1);
+  EXPECT_EQ(draws_at50, draws_before);
+  EXPECT_EQ(draws_at110, draws_before + 1);
 }
 
 TEST(EventMaskTest, ARectangleFollowsTheMouse) {
@@ -308,26 +308,26 @@ TEST(EventMaskTest, ARectangleFollowsTheMouse) {
   //
   // Given
   EventApp app;
-  const auto hasEdge = [&app](const std::string& rect) {
-    return app.Frame().find("FillRect rect=" + rect) != std::string::npos;
+  const auto has_edge = [&app](const std::string& rect) {
+    return app.frame().find("FillRect rect=" + rect) != std::string::npos;
   };
 
   // When
-  app.Mouse(msg_mouse_moved, {20, 20}, 0);
-  app.OnView("left",
-             [](View& view) { view.begin_rect_tracking({10, 10, 30, 30}); });
-  app.Mouse(msg_mouse_moved, {25, 27}, 0);
-  const bool moved = hasEdge("[15 17 35 18]");
-  app.OnView("left", [](View& view) {
+  app.mouse(msg_mouse_moved, {20, 20}, 0);
+  app.on_view("left",
+              [](View& view) { view.begin_rect_tracking({10, 10, 30, 30}); });
+  app.mouse(msg_mouse_moved, {25, 27}, 0);
+  const bool moved = has_edge("[15 17 35 18]");
+  app.on_view("left", [](View& view) {
     view.begin_rect_tracking({10, 10, 10, 10}, RectTracking::corner);
   });
-  app.Mouse(msg_mouse_moved, {40, 50}, 0);
-  const bool band = hasEdge("[10 10 40 11]");
-  app.OnView("left", [](View& view) { view.end_rect_tracking(); });
-  const bool after = hasEdge("[10 10 40 11]");
+  app.mouse(msg_mouse_moved, {40, 50}, 0);
+  const bool band = has_edge("[10 10 40 11]");
+  app.on_view("left", [](View& view) { view.end_rect_tracking(); });
+  const bool after = has_edge("[10 10 40 11]");
 
   // Then
-  EXPECT_TRUE(moved) << app.Frame();
+  EXPECT_TRUE(moved) << app.frame();
   EXPECT_TRUE(band);
   EXPECT_FALSE(after);
 }

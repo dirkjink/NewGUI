@@ -17,7 +17,7 @@ using ngui::look::ColorRole;
 using ngui::look::Palette;
 using ngui::look::tint_color;
 
-std::uint8_t Byte(float value) {
+std::uint8_t byte(float value) {
   // Values in [0, 1], as in the library.
   // NOLINTNEXTLINE(bugprone-incorrect-roundings)
   return static_cast<std::uint8_t>(value * 255.0f + 0.5f);
@@ -67,16 +67,16 @@ TEST(PaletteTest, TintColorMatchesHaiku) {
   const Color gray = Color::from_rgba8(216, 216, 216);
 
   // When / Then
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::lighten_max_tint).r), 255);
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::lighten2_tint).r), 239);
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::lighten1_tint).r), 231);
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::no_tint).r), 216);
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken1_tint).r), 184);
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken2_tint).r), 152);
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken3_tint).r), 128);
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken4_tint).r), 96);
-  EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken_max_tint).r), 0);
-  EXPECT_EQ(Byte(tint_color(Color::from_rgba8(216, 100, 0, 128),
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::lighten_max_tint).r), 255);
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::lighten2_tint).r), 239);
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::lighten1_tint).r), 231);
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::no_tint).r), 216);
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::darken1_tint).r), 184);
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::darken2_tint).r), 152);
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::darken3_tint).r), 128);
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::darken4_tint).r), 96);
+  EXPECT_EQ(byte(tint_color(gray, ngui::look::darken_max_tint).r), 0);
+  EXPECT_EQ(byte(tint_color(Color::from_rgba8(216, 100, 0, 128),
                             ngui::look::darken1_tint)
                      .a),
             128);

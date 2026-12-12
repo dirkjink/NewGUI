@@ -20,7 +20,7 @@
 
 namespace {
 
-ngui::test::FuzzFunction sTarget = nullptr;
+ngui::test::FuzzFunction target = nullptr;
 
 }  // namespace
 
@@ -28,15 +28,15 @@ namespace ngui::test {
 
 FuzzTargetRegistration::FuzzTargetRegistration(const char* name,
                                                FuzzFunction function) {
-  if (sTarget != nullptr) {
+  if (target != nullptr) {
     std::fprintf(stderr, "fuzz target %s: only one target per executable\n",
                  name);
     std::abort();
   }
-  sTarget = function;
+  target = function;
 }
 
-void FuzzCheckFailed(const char* expression, const char* file, int line) {
+void fuzz_check_failed(const char* expression, const char* file, int line) {
   std::fprintf(stderr, "%s:%d: fuzz invariant failed: %s\n", file, line,
                expression);
   std::abort();
@@ -46,6 +46,6 @@ void FuzzCheckFailed(const char* expression, const char* file, int line) {
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
                                       std::size_t size) {
-  sTarget(std::span<const std::uint8_t>(data, size));
+  target(std::span<const std::uint8_t>(data, size));
   return 0;
 }

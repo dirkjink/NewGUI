@@ -39,50 +39,50 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kStepped = four_char_code("STPD");
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t msg_stepped = four_char_code("STPD");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 
 // A window with the spinner "count" ("Count:", 0 to 5) at (10, 10), 200 ×
-// 24, focused, sending kStepped to the window, which keeps the values it
-// sends; kAsk is answered with the value, the text, how many it sent and
+// 24, focused, sending msg_stepped to the window, which keeps the values it
+// sends; msg_ask is answered with the value, the text, how many it sent and
 // whether the buttons work.
 class SpinnerWindow : public Window {
  public:
   SpinnerWindow() : Window({0, 0, 300, 100}, "spin") {
     auto spinner = std::make_unique<widgets::Spinner>(
         gfx::Rect{10, 10, 210, 34}, "count",
-        "Count:", std::make_unique<Message>(kStepped));
+        "Count:", std::make_unique<Message>(msg_stepped));
     spinner->set_range(0, 5);
-    fSpinner = static_cast<widgets::Spinner*>(add_child(std::move(spinner)));
-    fSpinner->make_focus(true);
+    spinner_ = static_cast<widgets::Spinner*>(add_child(std::move(spinner)));
+    spinner_->make_focus(true);
   }
 
   void message_received(Message* message) override {
-    if (message->what == kStepped) {
-      fSent.push_back(message->get_int32("be:value", -1));
+    if (message->what == msg_stepped) {
+      sent_.push_back(message->get_int32("be:value", -1));
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       if (message->what == four_char_code("STYL")) {
-        fSpinner->set_button_style(static_cast<widgets::SpinnerButtonStyle>(
+        spinner_->set_button_style(static_cast<widgets::SpinnerButtonStyle>(
             message->get_int32("style", 0)));
         return;
       }
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    (void)reply.add_int32("value", fSpinner->value());
-    (void)reply.add_string("text", fSpinner->text_view()->text());
-    (void)reply.add_int32("sent", static_cast<std::int32_t>(fSent.size()));
-    (void)reply.add_bool("up", fSpinner->is_increment_enabled());
-    (void)reply.add_bool("down", fSpinner->is_decrement_enabled());
+    Message reply(msg_ask);
+    (void)reply.add_int32("value", spinner_->value());
+    (void)reply.add_string("text", spinner_->text_view()->text());
+    (void)reply.add_int32("sent", static_cast<std::int32_t>(sent_.size()));
+    (void)reply.add_bool("up", spinner_->is_increment_enabled());
+    (void)reply.add_bool("down", spinner_->is_decrement_enabled());
     (void)message->send_reply(reply);
   }
 
  private:
-  widgets::Spinner* fSpinner = nullptr;
-  std::vector<std::int32_t> fSent;
+  widgets::Spinner* spinner_ = nullptr;
+  std::vector<std::int32_t> sent_;
 };
 
 struct SpinState {
@@ -97,44 +97,44 @@ struct SpinState {
 class RunningSpinner {
  public:
   RunningSpinner() {
-    text::TextSystem::set_default(&fText);
-    fWindow = *Looper::run(std::make_unique<SpinnerWindow>());
+    text::TextSystem::set_default(&text_);
+    window_ = *Looper::run(std::make_unique<SpinnerWindow>());
     Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
-    EXPECT_TRUE(fWindow.send_message(activated).has_value());
+    EXPECT_TRUE(window_.send_message(activated).has_value());
   }
 
   ~RunningSpinner() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
-  void Key(std::string_view bytes, ModifierFlags modifiers = {}) {
+  void key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Style(widgets::SpinnerButtonStyle style) {
+  void style(widgets::SpinnerButtonStyle style) {
     Message message(four_char_code("STYL"));
     (void)message.add_int32("style", static_cast<std::int32_t>(style));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  SpinState Ask() {
+  SpinState ask() {
     Message reply;
-    EXPECT_TRUE(fWindow.send_message(Message(kAsk), &reply).has_value());
-    EXPECT_TRUE(fWindow.send_message(Message(kAsk), &reply).has_value());
+    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
     return {reply.get_int32("value", -1),
             std::string(reply.get_string("text", "?")),
             reply.get_int32("sent", -1), reply.get_bool("up", false),
@@ -142,15 +142,15 @@ class RunningSpinner {
   }
 
  private:
-  FixedTextSystem fText;
-  Messenger fWindow;
+  FixedTextSystem text_;
+  Messenger window_;
 };
 
 // The spinner "count" of 200 × 24 at (10, 10): its text field ends 3
 // pixels before the decrement button, each button as wide as the field is
 // high (20), 2 pixels from the right.
-constexpr gfx::Point kIncrement{10 + 188, 10 + 12};
-constexpr gfx::Point kDecrement{10 + 168, 10 + 12};
+constexpr gfx::Point increment_point{10 + 188, 10 + 12};
+constexpr gfx::Point decrement_point{10 + 168, 10 + 12};
 
 TEST(SpinnerTest, ValuesStayInTheirRange) {
   // What is tested: A spinner from 0 to 5 outside a window: values 7, 4,
@@ -166,22 +166,22 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count",
-                           "Count:", std::make_unique<Message>(kStepped));
+                           "Count:", std::make_unique<Message>(msg_stepped));
   spinner.set_range(0, 5);
 
   // When
   spinner.set_value(7);
   const std::string seven(spinner.text_view()->text());
-  const bool upAtMax = spinner.is_increment_enabled();
-  const bool downAtMax = spinner.is_decrement_enabled();
+  const bool up_at_max = spinner.is_increment_enabled();
+  const bool down_at_max = spinner.is_decrement_enabled();
   spinner.increment();
-  const std::int32_t afterIncrement = spinner.value();
+  const std::int32_t after_increment = spinner.value();
   spinner.set_value(4);
-  const bool upAtFour = spinner.is_increment_enabled();
+  const bool up_at_four = spinner.is_increment_enabled();
   spinner.set_value(-2);
   const std::int32_t clipped = spinner.value();
   spinner.decrement();
-  const std::int32_t afterDecrement = spinner.value();
+  const std::int32_t after_decrement = spinner.value();
   spinner.text_view()->set_text("3");
   spinner.set_value_from_text();
   const std::int32_t three = spinner.value();
@@ -192,12 +192,12 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
 
   // Then
   EXPECT_EQ(seven, "5");
-  EXPECT_FALSE(upAtMax);
-  EXPECT_TRUE(downAtMax);
-  EXPECT_EQ(afterIncrement, 5);
-  EXPECT_TRUE(upAtFour);
+  EXPECT_FALSE(up_at_max);
+  EXPECT_TRUE(down_at_max);
+  EXPECT_EQ(after_increment, 5);
+  EXPECT_TRUE(up_at_four);
   EXPECT_EQ(clipped, 0);
-  EXPECT_EQ(afterDecrement, 0);
+  EXPECT_EQ(after_decrement, 0);
   EXPECT_EQ(three, 3);
   EXPECT_EQ(none, 0);
   EXPECT_EQ(spinner.min_value(), 0);
@@ -230,19 +230,19 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
 
   // When
   const std::int32_t nines = take(std::string(25, '9'));
-  const std::int32_t minusNines = take("-" + std::string(25, '9'));
+  const std::int32_t minus_nines = take("-" + std::string(25, '9'));
   const std::int32_t plus = take(" +12");
   const std::int32_t trailing = take("-7x");
-  const std::int32_t twoSigns = take("+-3");
+  const std::int32_t two_signs = take("+-3");
   const std::int32_t beyond = take("2147483648");
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(nines, std::numeric_limits<std::int32_t>::max());
-  EXPECT_EQ(minusNines, std::numeric_limits<std::int32_t>::min());
+  EXPECT_EQ(minus_nines, std::numeric_limits<std::int32_t>::min());
   EXPECT_EQ(plus, 12);
   EXPECT_EQ(trailing, -7);
-  EXPECT_EQ(twoSigns, 0);
+  EXPECT_EQ(two_signs, 0);
   EXPECT_EQ(beyond, std::numeric_limits<std::int32_t>::max());
 }
 
@@ -263,36 +263,36 @@ TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {
   RunningSpinner spinner;
 
   // When
-  spinner.Key(std::string(1, keys::up_arrow));
-  const SpinState once = spinner.Ask();
-  spinner.Key(std::string(1, keys::up_arrow));
-  spinner.Key(std::string(1, keys::down_arrow));
-  const SpinState back = spinner.Ask();
+  spinner.key(std::string(1, keys::up_arrow));
+  const SpinState once = spinner.ask();
+  spinner.key(std::string(1, keys::up_arrow));
+  spinner.key(std::string(1, keys::down_arrow));
+  const SpinState back = spinner.ask();
   // the "1" replaced: Backspace after it
-  spinner.Key(std::string(1, keys::end));
-  spinner.Key(std::string(1, keys::backspace));
-  spinner.Key("4");
-  spinner.Key(std::string(1, keys::enter));
-  const SpinState typed = spinner.Ask();
-  spinner.Style(widgets::SpinnerButtonStyle::horizontal_arrows);
-  spinner.Key(std::string(1, keys::up_arrow));
-  const SpinState caretOnly = spinner.Ask();
-  spinner.Key(std::string(1, keys::left_arrow), Modifier::control);
-  const SpinState left = spinner.Ask();
-  spinner.Key(std::string(1, keys::right_arrow), Modifier::control);
-  const SpinState right = spinner.Ask();
-  spinner.Style(widgets::SpinnerButtonStyle::plus_minus);
-  spinner.Key(std::string(1, keys::end));
-  spinner.Key(std::string(1, keys::backspace));
-  spinner.Key("9");
-  spinner.Key(std::string(1, keys::enter));
-  const SpinState clipped = spinner.Ask();
+  spinner.key(std::string(1, keys::end));
+  spinner.key(std::string(1, keys::backspace));
+  spinner.key("4");
+  spinner.key(std::string(1, keys::enter));
+  const SpinState typed = spinner.ask();
+  spinner.style(widgets::SpinnerButtonStyle::horizontal_arrows);
+  spinner.key(std::string(1, keys::up_arrow));
+  const SpinState caret_only = spinner.ask();
+  spinner.key(std::string(1, keys::left_arrow), Modifier::control);
+  const SpinState left = spinner.ask();
+  spinner.key(std::string(1, keys::right_arrow), Modifier::control);
+  const SpinState right = spinner.ask();
+  spinner.style(widgets::SpinnerButtonStyle::plus_minus);
+  spinner.key(std::string(1, keys::end));
+  spinner.key(std::string(1, keys::backspace));
+  spinner.key("9");
+  spinner.key(std::string(1, keys::enter));
+  const SpinState clipped = spinner.ask();
 
   // Then
   EXPECT_EQ(once.value, 1);
   EXPECT_EQ(back.value, 1);
   EXPECT_EQ(typed.value, 4);
-  EXPECT_EQ(caretOnly.value, 4);
+  EXPECT_EQ(caret_only.value, 4);
   EXPECT_EQ(left.value, 3);
   EXPECT_EQ(right.value, 4);
   EXPECT_EQ(clipped.value, 5);
@@ -317,24 +317,24 @@ TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed) {
     RunningSpinner spinner;
 
     // When
-    spinner.Mouse(msg_mouse_down, kIncrement, 1);
-    const SpinState pressed = spinner.Ask();
+    spinner.mouse(msg_mouse_down, increment_point, 1);
+    const SpinState pressed = spinner.ask();
     clock.advance(200ms);
-    const SpinState once = spinner.Ask();
+    const SpinState once = spinner.ask();
     clock.advance(200ms);
-    const SpinState twice = spinner.Ask();
-    spinner.Mouse(msg_mouse_up, kIncrement, 0);
-    (void)spinner.Ask();
+    const SpinState twice = spinner.ask();
+    spinner.mouse(msg_mouse_up, increment_point, 0);
+    (void)spinner.ask();
     clock.advance(400ms);
-    const SpinState released = spinner.Ask();
-    spinner.Key(std::string(1, keys::down_arrow));
-    spinner.Key(std::string(1, keys::down_arrow));
-    spinner.Mouse(msg_mouse_down, kDecrement, 1);
+    const SpinState released = spinner.ask();
+    spinner.key(std::string(1, keys::down_arrow));
+    spinner.key(std::string(1, keys::down_arrow));
+    spinner.mouse(msg_mouse_down, decrement_point, 1);
     clock.advance(200ms);
-    (void)spinner.Ask();
+    (void)spinner.ask();
     clock.advance(200ms);
-    const SpinState down = spinner.Ask();
-    spinner.Mouse(msg_mouse_up, kDecrement, 0);
+    const SpinState down = spinner.ask();
+    spinner.mouse(msg_mouse_up, decrement_point, 0);
 
     // Then
     EXPECT_EQ(pressed.value, 1);
@@ -374,7 +374,7 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   const gfx::Rect decrement = labeled.find_view("decrement")->frame();
   const gfx::Rect increment = labeled.find_view("increment")->frame();
   const gfx::Size min = labeled.min_size();
-  const gfx::Size bareMin = bare.min_size();
+  const gfx::Size bare_min = bare.min_size();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -384,8 +384,8 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   EXPECT_EQ(decrement, (gfx::Rect{158, 0, 178, 24}));
   EXPECT_EQ(increment, (gfx::Rect{178, 0, 198, 24}));
   EXPECT_EQ(field.x1, decrement.x0 - 3);
-  EXPECT_EQ(bareMin, (gfx::Size{35 + 2 * 19 + 1, 19}));
-  EXPECT_EQ(min.w, bareMin.w + std::ceil(42 + spacing));
+  EXPECT_EQ(bare_min, (gfx::Size{35 + 2 * 19 + 1, 19}));
+  EXPECT_EQ(min.w, bare_min.w + std::ceil(42 + spacing));
   EXPECT_EQ(min.h, 19);
 }
 
@@ -411,7 +411,7 @@ TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
   spinner.set_step(0.25);
   spinner.increment();
   const double stepped = spinner.value();
-  const std::string steppedText(spinner.text_view()->text());
+  const std::string stepped_text(spinner.text_view()->text());
   spinner.set_range(0, 2);
   spinner.set_value(5.0);
   const std::string top(spinner.text_view()->text());
@@ -421,7 +421,7 @@ TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
   spinner.text_view()->set_text("abc");
   spinner.set_value_from_text();
   const double kept = spinner.value();
-  const std::string keptText(spinner.text_view()->text());
+  const std::string kept_text(spinner.text_view()->text());
   spinner.text_view()->set_text("-3");
   spinner.set_value_from_text();
   const double negative = spinner.value();
@@ -433,11 +433,11 @@ TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
   // Then
   EXPECT_EQ(half, "1.50");
   EXPECT_DOUBLE_EQ(stepped, 1.75);
-  EXPECT_EQ(steppedText, "1.75");
+  EXPECT_EQ(stepped_text, "1.75");
   EXPECT_EQ(top, "2.00");
   EXPECT_DOUBLE_EQ(rounded, 1.23);
   EXPECT_DOUBLE_EQ(kept, 1.23);
-  EXPECT_EQ(keptText, "1.23");
+  EXPECT_EQ(kept_text, "1.23");
   EXPECT_DOUBLE_EQ(negative, 0);
   EXPECT_EQ(coarse, "1.3");
 }
@@ -471,13 +471,13 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
       accessibility::AccessibleAction::increment, Message());
   const auto down = spinner.perform_accessible_action(
       accessibility::AccessibleAction::decrement, Message());
-  const std::int32_t afterDown = spinner.value();
+  const std::int32_t after_down = spinner.value();
   Message two;
   (void)two.add_string("value", "2");
   const auto set = spinner.perform_accessible_action(
       accessibility::AccessibleAction::set_value, two);
-  const std::int32_t afterSet = spinner.value();
-  const auto noValue = spinner.perform_accessible_action(
+  const std::int32_t after_set = spinner.value();
+  const auto no_value = spinner.perform_accessible_action(
       accessibility::AccessibleAction::set_value, Message());
   spinner.set_enabled(false);
   accessibility::AccessibleInfo disabled;
@@ -502,11 +502,11 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   ASSERT_FALSE(past.has_value());
   EXPECT_EQ(past.error().code, ErrorCode::out_of_range);
   EXPECT_TRUE(down.has_value());
-  EXPECT_EQ(afterDown, 4);
+  EXPECT_EQ(after_down, 4);
   EXPECT_TRUE(set.has_value());
-  EXPECT_EQ(afterSet, 2);
-  ASSERT_FALSE(noValue.has_value());
-  EXPECT_EQ(noValue.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(after_set, 2);
+  ASSERT_FALSE(no_value.has_value());
+  EXPECT_EQ(no_value.error().code, ErrorCode::invalid_argument);
   EXPECT_FALSE(
       disabled.actions.has(accessibility::AccessibleAction::increment));
   EXPECT_TRUE(disabled.actions.has(accessibility::AccessibleAction::focus));
@@ -530,7 +530,7 @@ class ScriptedWindow : public Window {
 };
 
 // \a command for \a property of the view \a view of the window "Spinners".
-Message Script(std::uint32_t command, std::string_view property,
+Message script(std::uint32_t command, std::string_view property,
                std::string_view view) {
   Message message(command);
   (void)message.add_specifier(property);
@@ -570,30 +570,30 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   };
   const auto set = [&ask](std::string_view property, std::string_view view,
                           auto add) {
-    Message message = Script(msg_set_property, property, view);
+    Message message = script(msg_set_property, property, view);
     add(message);
     return ask(message);
   };
 
   // When
-  const Message value = ask(Script(msg_get_property, "Value", "count"));
-  const Message max = ask(Script(msg_get_property, "MaxValue", "count"));
+  const Message value = ask(script(msg_get_property, "Value", "count"));
+  const Message max = ask(script(msg_get_property, "MaxValue", "count"));
   (void)set("MaxValue", "count",
             [](Message& m) { (void)m.add_int32("data", 2); });
-  const Message clipped = ask(Script(msg_get_property, "Value", "count"));
+  const Message clipped = ask(script(msg_get_property, "Value", "count"));
   (void)set("ButtonStyle", "count",
             [](Message& m) { (void)m.add_int32("data", 1); });
-  const Message style = ask(Script(msg_get_property, "ButtonStyle", "count"));
-  const Message divider = ask(Script(msg_get_property, "Divider", "count"));
-  const Message badStyle = set(
+  const Message style = ask(script(msg_get_property, "ButtonStyle", "count"));
+  const Message divider = ask(script(msg_get_property, "Divider", "count"));
+  const Message bad_style = set(
       "ButtonStyle", "count", [](Message& m) { (void)m.add_int32("data", 7); });
   (void)set("Precision", "zoom",
             [](Message& m) { (void)m.add_int32("data", 1); });
   (void)set("Value", "zoom",
             [](Message& m) { (void)m.add_double("data", 2.25); });
-  const Message precision = ask(Script(msg_get_property, "Precision", "zoom"));
-  const Message decimal = ask(Script(msg_get_property, "Value", "zoom"));
-  const Message suites = ask(Script(msg_get_property, "Suites", "zoom"));
+  const Message precision = ask(script(msg_get_property, "Precision", "zoom"));
+  const Message decimal = ask(script(msg_get_property, "Value", "zoom"));
+  const Message suites = ask(script(msg_get_property, "Suites", "zoom"));
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
@@ -604,7 +604,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   EXPECT_EQ(clipped.get_int32("result", -1), 2);
   EXPECT_EQ(style.get_int32("result", -1), 1);
   EXPECT_TRUE(divider.find_float("result").has_value());
-  EXPECT_EQ(scripting_result(badStyle).error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(scripting_result(bad_style).error().code, ErrorCode::out_of_range);
   EXPECT_EQ(precision.get_int32("result", -1), 1);
   EXPECT_DOUBLE_EQ(decimal.get_double("result", -1), 2.25);
   std::vector<std::string> names;

@@ -30,8 +30,8 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kUndoText = four_char_code("UNDT");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_undo_text = four_char_code("UNDT");
 
 // A view that records the drag transits it sees and the messages dropped on
 // it, as text.
@@ -39,7 +39,7 @@ class DropTarget : public View {
  public:
   DropTarget(gfx::Rect frame, std::string_view name,
              std::vector<std::string>& log)
-      : View(frame, name, ResizingMode{}, ViewFlags{}), fLog(log) {}
+      : View(frame, name, ResizingMode{}, ViewFlags{}), log_(log) {}
 
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag) override {
@@ -47,7 +47,7 @@ class DropTarget : public View {
       return;
     }
     const char* names[] = {"entered", "inside", "exited", "outside"};
-    fLog.push_back(std::string(name()) + " " +
+    log_.push_back(std::string(name()) + " " +
                    names[static_cast<int>(transit)] + " " +
                    std::to_string(static_cast<int>(where.x)) + "," +
                    std::to_string(static_cast<int>(where.y)) +
@@ -67,21 +67,21 @@ class DropTarget : public View {
       if (looper()->current_message() != message) {
         entry += " (not current)";
       }
-      fLog.push_back(entry);
+      log_.push_back(entry);
       return;
     }
     View::message_received(message);
   }
 
  private:
-  std::vector<std::string>& fLog;
+  std::vector<std::string>& log_;
 };
 
 // A window at (100, 50) with "target" at (10, 10, 60, 60), "other" at (70,
 // 10, 120, 60), an editable text view "editable" at (10, 80, 110, 120) with
 // "Hello", and a read-only one "label" at (130, 80, 230, 120). Drops nobody
-// takes are logged by the window. kAsk answers with the log and the texts;
-// kUndoText undoes in the editable text view. \a filtered adds a common
+// takes are logged by the window. msg_ask answers with the log and the texts;
+// msg_undo_text undoes in the editable text view. \a filtered adds a common
 // filter for dropped messages that logs their target, and one on "other"
 // that skips them.
 class DropWindow : public Window {
@@ -89,20 +89,20 @@ class DropWindow : public Window {
   explicit DropWindow(bool filtered = false)
       : Window({100, 50, 400, 250}, "drops") {
     add_child(std::make_unique<DropTarget>(gfx::Rect{10, 10, 60, 60}, "target",
-                                           fLog));
+                                           log_));
     View* other = add_child(std::make_unique<DropTarget>(
-        gfx::Rect{70, 10, 120, 60}, "other", fLog));
+        gfx::Rect{70, 10, 120, 60}, "other", log_));
     if (filtered) {
       add_common_filter(std::make_unique<MessageFilter>(
           MessageDelivery::dropped, MessageSource::any, std::nullopt,
           [this](Message*, Handler** target, MessageFilter*) {
-            fLog.push_back("filter for " + (*target)->name());
+            log_.push_back("filter for " + (*target)->name());
             return FilterResult::dispatch;
           }));
       other->add_filter(std::make_unique<MessageFilter>(
           MessageDelivery::dropped, MessageSource::any, std::nullopt,
           [this](Message*, Handler**, MessageFilter*) {
-            fLog.push_back("other skips");
+            log_.push_back("other skips");
             return FilterResult::skip;
           }));
     }
@@ -114,36 +114,36 @@ class DropWindow : public Window {
     auto label = std::make_unique<widgets::TextView>(
         gfx::Rect{130, 80, 230, 120}, "label", gfx::Rect{0, 0, 100, 40});
     label->make_editable(false);
-    fLabel = static_cast<widgets::TextView*>(add_child(std::move(label)));
+    label_ = static_cast<widgets::TextView*>(add_child(std::move(label)));
   }
 
   void message_received(Message* message) override {
     if (message->was_dropped()) {
-      fLog.push_back(std::string("window dropped ") +
+      log_.push_back(std::string("window dropped ") +
                      (message->what == msg_mime_data ? "text" : "data"));
       return;
     }
-    if (message->what == kUndoText) {
+    if (message->what == msg_undo_text) {
       editable_->undo(nullptr);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (const std::string& entry : fLog) {
+    Message reply(msg_ask);
+    for (const std::string& entry : log_) {
       (void)reply.add_string("log", entry);
     }
     (void)reply.add_string("editable", std::string(editable_->text()));
-    (void)reply.add_string("label", std::string(fLabel->text()));
+    (void)reply.add_string("label", std::string(label_->text()));
     (void)message->send_reply(reply);
   }
 
  private:
-  std::vector<std::string> fLog;
+  std::vector<std::string> log_;
   widgets::TextView* editable_ = nullptr;
-  widgets::TextView* fLabel = nullptr;
+  widgets::TextView* label_ = nullptr;
 };
 
 // What a DropWindow answers.
@@ -157,33 +157,33 @@ struct DropState {
 class RunningDrops {
  public:
   explicit RunningDrops(bool filtered = false) {
-    text::TextSystem::set_default(&fText);
-    fWindow = *Looper::run(std::make_unique<DropWindow>(filtered));
+    text::TextSystem::set_default(&text_);
+    window_ = *Looper::run(std::make_unique<DropWindow>(filtered));
   }
 
   ~RunningDrops() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
-  void Event(std::uint32_t what, gfx::Point where, std::string_view field = {},
+  void event(std::uint32_t what, gfx::Point where, std::string_view field = {},
              std::string_view value = {}) {
     Message message(what);
     (void)message.add_point("where", where);
     if (!field.empty()) {
       (void)message.add_string(field, value);
     }
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
   void send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.send_message(what).has_value());
+    EXPECT_TRUE(window_.send_message(what).has_value());
   }
 
-  DropState Ask() {
+  DropState ask() {
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
     DropState state;
     for (std::int32_t i = 0; auto entry = reply.find_string("log", i); i++) {
       state.log.emplace_back(*entry);
@@ -194,8 +194,8 @@ class RunningDrops {
   }
 
  private:
-  test::FixedTextSystem fText;
-  Messenger fWindow;
+  test::FixedTextSystem text_;
+  Messenger window_;
 };
 
 TEST(DropTest, FilesGoToTheViewUnderTheDropPoint) {
@@ -217,21 +217,21 @@ TEST(DropTest, FilesGoToTheViewUnderTheDropPoint) {
   RunningDrops drops;
 
   // When
-  drops.Event(msg_drop_begin, {0, 0});
-  drops.Event(msg_drop_position, {20, 20});
-  drops.Event(msg_drop_position, {25, 20});
-  drops.Event(msg_drop_position, {80, 20});
-  drops.Event(msg_drop_position, {30, 40});
-  drops.Event(msg_drop_file, {30, 40}, "path", "/home/a.txt");
-  drops.Event(msg_drop_file, {30, 40}, "path", "/home/b c.png");
-  drops.Event(msg_drop_complete, {30, 40});
-  drops.Event(msg_drop_begin, {0, 0});
-  drops.Event(msg_drop_file, {250, 20}, "path", "/home/a.txt");
-  drops.Event(msg_drop_complete, {250, 20});
-  drops.Event(msg_drop_begin, {0, 0});
-  drops.Event(msg_drop_position, {20, 20});
-  drops.Event(msg_drop_complete, {20, 20});
-  const DropState state = drops.Ask();
+  drops.event(msg_drop_begin, {0, 0});
+  drops.event(msg_drop_position, {20, 20});
+  drops.event(msg_drop_position, {25, 20});
+  drops.event(msg_drop_position, {80, 20});
+  drops.event(msg_drop_position, {30, 40});
+  drops.event(msg_drop_file, {30, 40}, "path", "/home/a.txt");
+  drops.event(msg_drop_file, {30, 40}, "path", "/home/b c.png");
+  drops.event(msg_drop_complete, {30, 40});
+  drops.event(msg_drop_begin, {0, 0});
+  drops.event(msg_drop_file, {250, 20}, "path", "/home/a.txt");
+  drops.event(msg_drop_complete, {250, 20});
+  drops.event(msg_drop_begin, {0, 0});
+  drops.event(msg_drop_position, {20, 20});
+  drops.event(msg_drop_complete, {20, 20});
+  const DropState state = drops.ask();
 
   // Then
   EXPECT_EQ(state.log,
@@ -261,16 +261,16 @@ TEST(DropTest, TextIsDroppedIntoEditableTextViews) {
   RunningDrops drops;
 
   // When
-  drops.Event(msg_drop_begin, {0, 0});
-  drops.Event(msg_drop_text, {108, 85}, "text", " world");
-  drops.Event(msg_drop_complete, {108, 85});
-  const DropState dropped = drops.Ask();
-  drops.send(kUndoText);
-  const DropState undone = drops.Ask();
-  drops.Event(msg_drop_begin, {0, 0});
-  drops.Event(msg_drop_text, {150, 85}, "text", " world");
-  drops.Event(msg_drop_complete, {150, 85});
-  const DropState refused = drops.Ask();
+  drops.event(msg_drop_begin, {0, 0});
+  drops.event(msg_drop_text, {108, 85}, "text", " world");
+  drops.event(msg_drop_complete, {108, 85});
+  const DropState dropped = drops.ask();
+  drops.send(msg_undo_text);
+  const DropState undone = drops.ask();
+  drops.event(msg_drop_begin, {0, 0});
+  drops.event(msg_drop_text, {150, 85}, "text", " world");
+  drops.event(msg_drop_complete, {150, 85});
+  const DropState refused = drops.ask();
 
   // Then
   EXPECT_EQ(dropped.editable, "Hello world");
@@ -300,11 +300,11 @@ TEST(DropTest, DropsPassTheFilters) {
   // When
   for (const gfx::Point where :
        {gfx::Point{30, 40}, gfx::Point{80, 20}, gfx::Point{250, 20}}) {
-    drops.Event(msg_drop_begin, {0, 0});
-    drops.Event(msg_drop_file, where, "path", "/home/a.txt");
-    drops.Event(msg_drop_complete, where);
+    drops.event(msg_drop_begin, {0, 0});
+    drops.event(msg_drop_file, where, "path", "/home/a.txt");
+    drops.event(msg_drop_complete, where);
   }
-  const DropState state = drops.Ask();
+  const DropState state = drops.ask();
 
   // Then
   EXPECT_EQ(state.log,

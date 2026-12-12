@@ -26,9 +26,9 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 
-DisplayListRef Gallery() { return LookGallery(*look::create_haiku_look()); }
+DisplayListRef gallery() { return look_gallery(*look::create_haiku_look()); }
 
-Rgba Gray(int value) { return {value, value, value, 255}; }
+Rgba gray(int value) { return {value, value, value, 255}; }
 
 TEST(HaikuLookSkiaTest, ButtonEdgesAreHaikus) {
   // What is tested: The normal button of the gallery ([8, 58) × [8, 32))
@@ -42,12 +42,12 @@ TEST(HaikuLookSkiaTest, ButtonEdgesAreHaikus) {
   // gradient must run the right way.
   //
   // When
-  const Rendered rendered(Gallery(), {240, 136});
+  const Rendered rendered(gallery(), {240, 136});
 
   // Then
-  EXPECT_EQ(rendered.At(9, 20), Gray(140));
-  const Rgba top = rendered.At(33, 11);
-  const Rgba bottom = rendered.At(33, 28);
+  EXPECT_EQ(rendered.at(9, 20), gray(140));
+  const Rgba top = rendered.at(33, 11);
+  const Rgba bottom = rendered.at(33, 28);
   EXPECT_GT(top.r, bottom.r);
   EXPECT_EQ(top.r, top.b);
   EXPECT_EQ(bottom.r, bottom.b);
@@ -64,7 +64,7 @@ TEST(HaikuLookSkiaTest, GalleryMatchesItsSnapshot) {
   // the port, the compatibility layer or the backend.
   //
   // Given
-  const DisplayListRef list = Gallery();
+  const DisplayListRef list = gallery();
 
   for (const float scale : {1.0f, 2.0f}) {
     // When

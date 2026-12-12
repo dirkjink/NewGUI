@@ -17,14 +17,14 @@ namespace {
 
 using namespace ngui::gfx;
 
-constexpr Color kRed = {1, 0, 0, 1};
-constexpr float kNan = std::numeric_limits<float>::quiet_NaN();
+constexpr Color red_color = {1, 0, 0, 1};
+constexpr float nan = std::numeric_limits<float>::quiet_NaN();
 
-std::vector<Op> Operations(const DisplayList& list) {
+std::vector<Op> operations(const DisplayList& list) {
   return {list.ops().begin(), list.ops().end()};
 }
 
-std::vector<IntRect> ClipOf(const DisplayList& list, const Op& op) {
+std::vector<IntRect> clip_of(const DisplayList& list, const Op& op) {
   const std::span<const IntRect> rects = list.clip(op.clip_index());
   return {rects.begin(), rects.end()};
 }
@@ -54,7 +54,7 @@ TEST(CanvasTest, TranslationIsAppliedAndRestored) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  const std::vector<Op> ops = Operations(*list);
+  const std::vector<Op> ops = operations(*list);
   ASSERT_EQ(ops.size(), 4u);
   EXPECT_EQ(ops[0].as<RectRecord>().rect, (Rect{10, 20, 15, 25}));
   EXPECT_EQ(ops[1].as<RectRecord>().rect, (Rect{11, 21, 16, 26}));
@@ -82,10 +82,10 @@ TEST(CanvasTest, ClipIsRoundedAfterTranslation) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  const std::vector<Op> ops = Operations(*list);
+  const std::vector<Op> ops = operations(*list);
   ASSERT_EQ(ops.size(), 1u);
   EXPECT_EQ(
-      ClipOf(*list, ops[0]),
+      clip_of(*list, ops[0]),
       (std::vector<IntRect>{
           {1, 0, 40, 10}, {1, 10, 10, 20}, {20, 10, 40, 20}, {1, 20, 40, 40}}));
 }
@@ -112,12 +112,12 @@ TEST(CanvasTest, ClipsAreSharedUntilTheyChange) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  const std::vector<Op> ops = Operations(*list);
+  const std::vector<Op> ops = operations(*list);
   ASSERT_EQ(ops.size(), 4u);
   EXPECT_EQ(ops[0].clip_index(), ops[1].clip_index());
   EXPECT_NE(ops[1].clip_index(), ops[2].clip_index());
-  EXPECT_EQ(ClipOf(*list, ops[2]), (std::vector<IntRect>{{0, 0, 50, 50}}));
-  EXPECT_EQ(ClipOf(*list, ops[3]), (std::vector<IntRect>{{0, 0, 100, 100}}));
+  EXPECT_EQ(clip_of(*list, ops[2]), (std::vector<IntRect>{{0, 0, 50, 50}}));
+  EXPECT_EQ(clip_of(*list, ops[3]), (std::vector<IntRect>{{0, 0, 100, 100}}));
 }
 
 TEST(CanvasTest, EmptyClipDropsDrawingUntilRestore) {
@@ -164,30 +164,30 @@ TEST(CanvasTest, InvalidInputIsDropped) {
   const std::array<std::uint32_t, 1> glyph = {1};
 
   // When
-  canvas.fill_rect({0, 0, kNan, 1}, Paint{});
+  canvas.fill_rect({0, 0, nan, 1}, Paint{});
   canvas.fill_rect({0, 0, 1, 1}, bad);
-  canvas.fill_rrect({{0, 0, 10, 10}, {kNan, 0, 0, 0}}, Paint{});
-  canvas.fill_ring({{0, 0, 10, 10}, {}}, {{1, 1, kNan, 9}, {}}, Paint{});
+  canvas.fill_rrect({{0, 0, 10, 10}, {nan, 0, 0, 0}}, Paint{});
+  canvas.fill_ring({{0, 0, 10, 10}, {}}, {{1, 1, nan, 9}, {}}, Paint{});
   canvas.fill_ellipse({0, 0, 10, 10}, Paint{.stroke_width = -1});
   canvas.fill_convex_polygon(two, Paint{});
-  canvas.stroke_rect({kNan, 0, 1, 1}, Paint{});
+  canvas.stroke_rect({nan, 0, 1, 1}, Paint{});
   canvas.stroke_rrect({{0, 0, 10, 10}, {}}, bad);
   canvas.stroke_polyline(one, false, Paint{});
-  canvas.stroke_arc({0, 0, 10, 10}, kNan, 90, Paint{});
+  canvas.stroke_arc({0, 0, 10, 10}, nan, 90, Paint{});
   canvas.draw_lines({}, 1, Paint::Cap::butt);
   canvas.draw_image(0, {0, 0, 1, 1}, {0, 0, 1, 1});
   canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, 1, 1}, 1.5f);
   canvas.draw_glyph_run({1, 12, {}, {}, {}, {}}, {0, 0}, Paint{});
   canvas.draw_glyph_run({1, 12, glyph, {}, {}, {}}, {0, 0}, Paint{});
   canvas.draw_list(nullptr, {0, 0});
-  canvas.translate(kNan, 0);
+  canvas.translate(nan, 0);
   canvas.fill_rect({0, 0, 1, 1}, Paint{});
   const DisplayListRef list = canvas.finish();
 
   // Then
   EXPECT_EQ(canvas.discarded_operations(), 17u);
   ASSERT_EQ(list->op_count(), 1u);
-  EXPECT_EQ(Operations(*list)[0].as<RectRecord>().rect, (Rect{0, 0, 1, 1}));
+  EXPECT_EQ(operations(*list)[0].as<RectRecord>().rect, (Rect{0, 0, 1, 1}));
 }
 
 TEST(CanvasTest, EmptyRectanglesHaveNoEffect) {
@@ -225,7 +225,8 @@ TEST(CanvasTest, GradientsAndRadiiAreRecordedReadyToDraw) {
   //
   // Given
   Canvas canvas({0, 0, 100, 100});
-  const std::array<GradientStop, 2> stops = {{{0, kRed}, {1, {0, 0, 1, 1}}}};
+  const std::array<GradientStop, 2> stops = {
+      {{0, red_color}, {1, {0, 0, 1, 1}}}};
   const Paint gradient = {.gradient =
                               *LinearGradient::create({0, 0}, {0, 10}, stops)};
 
@@ -236,7 +237,7 @@ TEST(CanvasTest, GradientsAndRadiiAreRecordedReadyToDraw) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  const std::vector<Op> ops = Operations(*list);
+  const std::vector<Op> ops = operations(*list);
   ASSERT_EQ(ops.size(), 2u);
   const Paint recorded = ops[0].as<RectRecord>().paint.to_paint();
   ASSERT_TRUE(recorded.gradient.has_value());
@@ -266,19 +267,19 @@ TEST(CanvasTest, GlyphRunsAreCopied) {
 
   // When
   canvas.translate(1, 2);
-  canvas.draw_glyph_run(run, {10, 20}, Paint{.color = kRed});
+  canvas.draw_glyph_run(run, {10, 20}, Paint{.color = red_color});
   glyphs[0] = 99;
   canvas.set_record_glyph_text(false);
-  canvas.draw_glyph_run(run, {10, 20}, Paint{.color = kRed});
+  canvas.draw_glyph_run(run, {10, 20}, Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // Then
-  const std::vector<Op> ops = Operations(*list);
+  const std::vector<Op> ops = operations(*list);
   ASSERT_EQ(ops.size(), 2u);
   EXPECT_EQ(ops[0].glyphs()[0], 10u);
   EXPECT_EQ(ops[0].clusters().size(), 2u);
   EXPECT_EQ(ops[0].as<GlyphRunRecord>().origin, (Point{11, 22}));
-  EXPECT_EQ(ops[0].as<GlyphRunRecord>().color, kRed);
+  EXPECT_EQ(ops[0].as<GlyphRunRecord>().color, red_color);
   EXPECT_EQ(ops[1].glyphs()[0], 99u);
   EXPECT_TRUE(ops[1].text().empty());
   EXPECT_TRUE(ops[1].clusters().empty());
@@ -304,7 +305,7 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
   const std::array<Point, 1> position = {Point{0, 0}};
   const GlyphRun run = {1, 12, glyph, position, {}, {}};
   const auto draw = [&] {
-    canvas.draw_glyph_run(run, {30, 20}, Paint{.color = kRed});
+    canvas.draw_glyph_run(run, {30, 20}, Paint{.color = red_color});
   };
 
   // When
@@ -315,7 +316,7 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
     canvas.set_text_turn(turn, {20, 20});
     draw();
   }
-  canvas.fill_rect({0, 0, 5, 5}, Paint{.color = kRed});
+  canvas.fill_rect({0, 0, 5, 5}, Paint{.color = red_color});
   canvas.save();
   canvas.set_text_turn(QuarterTurn::none, {0, 0});
   canvas.restore();
@@ -324,11 +325,11 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
                        {std::numeric_limits<float>::infinity(), 0});
   draw();
   canvas.set_text_turn(QuarterTurn::clockwise, {-3e38f, 0});
-  canvas.draw_glyph_run(run, {3e38f, 0}, Paint{.color = kRed});
+  canvas.draw_glyph_run(run, {3e38f, 0}, Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // Then
-  const std::vector<Op> ops = Operations(*list);
+  const std::vector<Op> ops = operations(*list);
   ASSERT_EQ(ops.size(), 7u);
   const std::array<Point, 4> origins = {Point{31, 22}, Point{21, 32},
                                         Point{11, 22}, Point{21, 12}};
@@ -355,9 +356,9 @@ TEST(CanvasTest, NestedListsAndFinish) {
   // (specification 11.4); finish() closes open Saves implicitly (6.1).
   //
   // Given
-  Canvas childCanvas({0, 0, 10, 10});
-  childCanvas.fill_rect({0, 0, 10, 10}, Paint{});
-  const DisplayListRef child = childCanvas.finish();
+  Canvas child_canvas({0, 0, 10, 10});
+  child_canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  const DisplayListRef child = child_canvas.finish();
   Canvas canvas({0, 0, 100, 100});
 
   // When
@@ -371,7 +372,7 @@ TEST(CanvasTest, NestedListsAndFinish) {
   ASSERT_NE(list, nullptr);
   ASSERT_EQ(list->children().size(), 1u);
   EXPECT_EQ(list->children()[0], child);
-  EXPECT_EQ(Operations(*list)[0].as<ListRecord>().offset, (Point{35, 45}));
+  EXPECT_EQ(operations(*list)[0].as<ListRecord>().offset, (Point{35, 45}));
   EXPECT_EQ(canvas.finish(), nullptr);
   EXPECT_EQ(list->op_count(), 1u);
 }
@@ -388,11 +389,11 @@ TEST(CanvasTest, RecordedListsDeserialize) {
   // Given
   Canvas canvas({0, 0, 100, 100});
   const std::array<Point, 3> triangle = {{{0, 0}, {10, 0}, {5, 8}}};
-  const std::array<Line, 1> lines = {{{{0, 0}, {10, 0}, kRed}}};
+  const std::array<Line, 1> lines = {{{{0, 0}, {10, 0}, red_color}}};
   const std::array<std::uint32_t, 1> glyph = {1};
   const std::array<Point, 1> position = {{{0, 0}}};
-  Canvas childCanvas({0, 0, 5, 5});
-  const DisplayListRef child = childCanvas.finish();
+  Canvas child_canvas({0, 0, 5, 5});
+  const DisplayListRef child = child_canvas.finish();
 
   // When
   canvas.fill_rect({0, 0, 10, 10}, Paint{});

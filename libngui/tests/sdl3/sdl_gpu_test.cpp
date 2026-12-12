@@ -52,7 +52,7 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // The pixels \a window shows, as an Image.
-Image Shown(extension::PlatformWindow& window) {
+Image shown_image(extension::PlatformWindow& window) {
   const auto shown = window.read_shown_frame();
   if (!shown.has_value()) {
     return {};
@@ -78,12 +78,12 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   // Given
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   RunningApp app;
-  ASSERT_NE(app.Platform(), nullptr);
-  app.Platform()->set_gpu_rendering(true);
+  ASSERT_NE(app.platform(), nullptr);
+  app.platform()->set_gpu_rendering(true);
   extension::WindowSpec spec;
   spec.title = "gpu";
   spec.frame = {10, 20, 250, 156};
-  auto created = app.Platform()->create_platform_window(spec);
+  auto created = app.platform()->create_platform_window(spec);
   ASSERT_TRUE(created.has_value()) << created.error().message;
   std::unique_ptr<extension::PlatformWindow> window = std::move(*created);
   if (!window->draws_lists()) {
@@ -95,9 +95,9 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   for (const auto& look :
        {look::create_haiku_look(), look::create_flat_look()}) {
     // When
-    const gfx::DisplayListRef gallery = LookGallery(*look);
+    const gfx::DisplayListRef gallery = look_gallery(*look);
     ASSERT_TRUE(window->present_list(gallery, {1, 1, 1, 1}).has_value());
-    const Image shown = Shown(*window);
+    const Image shown = shown_image(*window);
     const auto reference = render_to_image(cpu, *gallery, window->scale());
 
     // Then
@@ -127,13 +127,13 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   const ScopedEnvironment egl("SDL_EGL_LIBRARY", "/nonexistent/libEGL.so");
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   RunningApp app;
-  ASSERT_NE(app.Platform(), nullptr);
+  ASSERT_NE(app.platform(), nullptr);
   extension::WindowSpec spec;
   spec.title = "cpu";
   spec.frame = {10, 20, 40, 30};
 
   // When
-  auto created = app.Platform()->create_platform_window(spec);
+  auto created = app.platform()->create_platform_window(spec);
   ASSERT_TRUE(created.has_value()) << created.error().message;
   std::unique_ptr<extension::PlatformWindow> window = std::move(*created);
   window->show();
@@ -144,7 +144,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   const auto list = window->present_list(nullptr, {1, 1, 1, 1});
 
   // Then
-  EXPECT_TRUE(app.Platform()->gpu_rendering());
+  EXPECT_TRUE(app.platform()->gpu_rendering());
   EXPECT_FALSE(window->draws_lists());
   EXPECT_TRUE(presented.has_value());
   ASSERT_FALSE(list.has_value());
@@ -185,12 +185,12 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   // Given
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   RunningApp app;
-  ASSERT_NE(app.Platform(), nullptr);
-  app.Platform()->set_gpu_rendering(true);
+  ASSERT_NE(app.platform(), nullptr);
+  app.platform()->set_gpu_rendering(true);
   {
     extension::WindowSpec probe;
     probe.frame = {0, 0, 10, 10};
-    auto created = app.Platform()->create_platform_window(probe);
+    auto created = app.platform()->create_platform_window(probe);
     ASSERT_TRUE(created.has_value()) << created.error().message;
     if (!(*created)->draws_lists()) {
       GTEST_SKIP() << "no OpenGL for the offscreen driver";
@@ -214,11 +214,11 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
   ASSERT_TRUE(drawn.has_value()) << drawn.error().message;
-  const Image onScreen = Image::from_bitmap(*shown);
+  const Image on_screen = Image::from_bitmap(*shown);
   const Image rendered = Image::from_bitmap(*drawn);
-  EXPECT_EQ(onScreen.width(), rendered.width());
-  EXPECT_EQ(onScreen.height(), rendered.height());
-  const RasterizerComparison alike = compare_rasterizers(rendered, onScreen);
+  EXPECT_EQ(on_screen.width(), rendered.width());
+  EXPECT_EQ(on_screen.height(), rendered.height());
+  const RasterizerComparison alike = compare_rasterizers(rendered, on_screen);
   EXPECT_TRUE(alike.passed) << alike.describe();
 }
 
@@ -226,7 +226,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
 // RunningApp's destructor would wait for the application's thread for
 // ever. Each test runs in a process of its own (gtest_discover_tests), so
 // only this test fails.
-[[noreturn]] void FailDeadlocked(const char* what) {
+[[noreturn]] void fail_deadlocked(const char* what) {
   std::fprintf(stderr, "FAILED: deadlock: %s\n", what);
   std::fflush(stderr);
   std::_Exit(1);
@@ -245,12 +245,12 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   // Given
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   RunningApp app;
-  ASSERT_NE(app.Platform(), nullptr);
-  app.Platform()->set_gpu_rendering(true);
+  ASSERT_NE(app.platform(), nullptr);
+  app.platform()->set_gpu_rendering(true);
   {
     extension::WindowSpec probe;
     probe.frame = {0, 0, 10, 10};
-    auto created = app.Platform()->create_platform_window(probe);
+    auto created = app.platform()->create_platform_window(probe);
     ASSERT_TRUE(created.has_value()) << created.error().message;
     if (!(*created)->draws_lists()) {
       GTEST_SKIP() << "no OpenGL for the offscreen driver";
@@ -267,13 +267,13 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
 
   // When
-  std::promise<std::expected<gfx::Bitmap, Error>> onMain;
-  auto captured = onMain.get_future();
-  app.Platform()->run_on_main_thread([&onMain, window] {
-    onMain.set_value(Window::capture_frame(window).get());
+  std::promise<std::expected<gfx::Bitmap, Error>> on_main;
+  auto captured = on_main.get_future();
+  app.platform()->run_on_main_thread([&on_main, window] {
+    on_main.set_value(Window::capture_frame(window).get());
   });
   if (captured.wait_for(5s) != std::future_status::ready) {
-    FailDeadlocked("the main thread waits for the frame of a GPU window");
+    fail_deadlocked("the main thread waits for the frame of a GPU window");
   }
   const auto frame = captured.get();
   (void)window.send_message(msg_quit_requested);

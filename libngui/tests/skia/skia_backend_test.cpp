@@ -30,7 +30,7 @@ namespace {
 using namespace ngui::gfx;
 using namespace ngui::test;
 
-const Paint kRedPaint = {.color = {1, 0, 0, 1}};
+const Paint red_paint = {.color = {1, 0, 0, 1}};
 
 TEST(SkiaBackendTest, RectanglesFollowRuleA1) {
   // What is tested: fill_rect at scale 1 and at scale 1.5, with fractional
@@ -44,7 +44,7 @@ TEST(SkiaBackendTest, RectanglesFollowRuleA1) {
   //
   // Given
   Canvas canvas({0, 0, 10, 10});
-  canvas.fill_rect({1, 1, 3, 3}, kRedPaint);
+  canvas.fill_rect({1, 1, 3, 3}, red_paint);
   const DisplayListRef list = canvas.finish();
 
   // When
@@ -52,14 +52,14 @@ TEST(SkiaBackendTest, RectanglesFollowRuleA1) {
   const Rendered scaled(list, {15, 15}, 1.5f);
 
   // Then
-  EXPECT_EQ(plain.At(1, 1), kRed);
-  EXPECT_EQ(plain.At(2, 2), kRed);
-  EXPECT_EQ(plain.At(3, 3), kWhite);
-  EXPECT_EQ(plain.At(0, 0), kWhite);
-  EXPECT_EQ(scaled.At(1, 1), kWhite);
-  EXPECT_EQ(scaled.At(2, 2), kRed);
-  EXPECT_EQ(scaled.At(4, 4), kRed);
-  EXPECT_EQ(scaled.At(5, 5), kWhite);
+  EXPECT_EQ(plain.at(1, 1), red);
+  EXPECT_EQ(plain.at(2, 2), red);
+  EXPECT_EQ(plain.at(3, 3), white);
+  EXPECT_EQ(plain.at(0, 0), white);
+  EXPECT_EQ(scaled.at(1, 1), white);
+  EXPECT_EQ(scaled.at(2, 2), red);
+  EXPECT_EQ(scaled.at(4, 4), red);
+  EXPECT_EQ(scaled.at(5, 5), white);
 }
 
 TEST(SkiaBackendTest, FramesLieInsideTheRectangle) {
@@ -72,7 +72,7 @@ TEST(SkiaBackendTest, FramesLieInsideTheRectangle) {
   //
   // Given
   Canvas canvas({0, 0, 20, 10});
-  canvas.stroke_rect({0, 0, 10, 10}, kRedPaint);
+  canvas.stroke_rect({0, 0, 10, 10}, red_paint);
   canvas.stroke_rect({10, 0, 20, 10},
                      {.color = {0, 0, 1, 1}, .stroke_width = 2});
   const DisplayListRef list = canvas.finish();
@@ -81,14 +81,14 @@ TEST(SkiaBackendTest, FramesLieInsideTheRectangle) {
   const Rendered rendered(list, {20, 10});
 
   // Then
-  EXPECT_EQ(rendered.At(0, 0), kRed);
-  EXPECT_EQ(rendered.At(9, 5), kRed);
-  EXPECT_EQ(rendered.At(5, 9), kRed);
-  EXPECT_EQ(rendered.At(1, 1), kWhite);
-  EXPECT_EQ(rendered.At(8, 8), kWhite);
-  EXPECT_EQ(rendered.At(11, 1), kBlue);
-  EXPECT_EQ(rendered.At(12, 2), kWhite);
-  EXPECT_EQ(rendered.At(18, 8), kBlue);
+  EXPECT_EQ(rendered.at(0, 0), red);
+  EXPECT_EQ(rendered.at(9, 5), red);
+  EXPECT_EQ(rendered.at(5, 9), red);
+  EXPECT_EQ(rendered.at(1, 1), white);
+  EXPECT_EQ(rendered.at(8, 8), white);
+  EXPECT_EQ(rendered.at(11, 1), blue);
+  EXPECT_EQ(rendered.at(12, 2), white);
+  EXPECT_EQ(rendered.at(18, 8), blue);
 }
 
 TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
@@ -114,13 +114,13 @@ TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
   const Rendered rendered(list, {10, 10});
 
   // Then
-  EXPECT_EQ(rendered.At(3, 2), kRed);
-  EXPECT_EQ(rendered.At(5, 2), kRed);
-  EXPECT_EQ(rendered.At(3, 1), kWhite);
-  EXPECT_EQ(rendered.At(3, 3), kWhite);
-  EXPECT_EQ(rendered.At(2, 5), kBlue);
-  EXPECT_EQ(rendered.At(6, 5), kBlue);
-  EXPECT_EQ(rendered.At(7, 5), kWhite);
+  EXPECT_EQ(rendered.at(3, 2), red);
+  EXPECT_EQ(rendered.at(5, 2), red);
+  EXPECT_EQ(rendered.at(3, 1), white);
+  EXPECT_EQ(rendered.at(3, 3), white);
+  EXPECT_EQ(rendered.at(2, 5), blue);
+  EXPECT_EQ(rendered.at(6, 5), blue);
+  EXPECT_EQ(rendered.at(7, 5), white);
 }
 
 TEST(SkiaBackendTest, ClipRegionsAreRespected) {
@@ -135,28 +135,28 @@ TEST(SkiaBackendTest, ClipRegionsAreRespected) {
   // Given
   Canvas child({0, 0, 10, 10});
   child.fill_rect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
-  const DisplayListRef childList = child.finish();
+  const DisplayListRef child_list = child.finish();
   Canvas canvas({0, 0, 30, 10});
   canvas.save();
   canvas.clip_out_rect({4, 4, 6, 6});
-  canvas.fill_rect({0, 0, 10, 10}, kRedPaint);
+  canvas.fill_rect({0, 0, 10, 10}, red_paint);
   canvas.restore();
   canvas.clip_rect({12, 0, 16, 10});
-  canvas.draw_list(childList, {10, 0});
+  canvas.draw_list(child_list, {10, 0});
   const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {30, 10});
 
   // Then
-  EXPECT_EQ(rendered.At(3, 3), kRed);
-  EXPECT_EQ(rendered.At(4, 4), kWhite);
-  EXPECT_EQ(rendered.At(5, 5), kWhite);
-  EXPECT_EQ(rendered.At(6, 6), kRed);
-  EXPECT_EQ(rendered.At(11, 5), kWhite);
-  EXPECT_EQ(rendered.At(12, 5), kBlue);
-  EXPECT_EQ(rendered.At(15, 5), kBlue);
-  EXPECT_EQ(rendered.At(16, 5), kWhite);
+  EXPECT_EQ(rendered.at(3, 3), red);
+  EXPECT_EQ(rendered.at(4, 4), white);
+  EXPECT_EQ(rendered.at(5, 5), white);
+  EXPECT_EQ(rendered.at(6, 6), red);
+  EXPECT_EQ(rendered.at(11, 5), white);
+  EXPECT_EQ(rendered.at(12, 5), blue);
+  EXPECT_EQ(rendered.at(15, 5), blue);
+  EXPECT_EQ(rendered.at(16, 5), white);
 }
 
 TEST(SkiaBackendTest, GradientsInterpolateWithoutPremultiplying) {
@@ -185,10 +185,10 @@ TEST(SkiaBackendTest, GradientsInterpolateWithoutPremultiplying) {
   const Rendered rendered(list, {20, 11});
 
   // Then
-  EXPECT_TRUE(Near(rendered.At(5, 5), {128, 128, 128, 255}, 3))
-      << ::testing::PrintToString(rendered.At(5, 5));
-  EXPECT_TRUE(Near(rendered.At(15, 5), {191, 128, 191, 255}, 3))
-      << ::testing::PrintToString(rendered.At(15, 5));
+  EXPECT_TRUE(near(rendered.at(5, 5), {128, 128, 128, 255}, 3))
+      << ::testing::PrintToString(rendered.at(5, 5));
+  EXPECT_TRUE(near(rendered.at(15, 5), {191, 128, 191, 255}, 3))
+      << ::testing::PrintToString(rendered.at(15, 5));
 }
 
 TEST(SkiaBackendTest, ShapesAreAntialiased) {
@@ -200,30 +200,30 @@ TEST(SkiaBackendTest, ShapesAreAntialiased) {
   //
   // Given
   Canvas canvas({0, 0, 40, 20});
-  canvas.fill_ellipse({0, 0, 20, 20}, kRedPaint);
+  canvas.fill_ellipse({0, 0, 20, 20}, red_paint);
   canvas.fill_ellipse({20, 0, 40, 20},
                       {.color = {1, 0, 0, 1}, .antialias = false});
   const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {40, 20});
-  bool blendedWithAa = false;
-  bool blendedWithoutAa = false;
+  bool blended_with_aa = false;
+  bool blended_without_aa = false;
   for (int y = 0; y < 20; y++) {
     for (int x = 0; x < 20; x++) {
-      const Rgba left = rendered.At(x, y);
-      const Rgba right = rendered.At(20 + x, y);
-      blendedWithAa |= left != kRed && left != kWhite;
-      blendedWithoutAa |= right != kRed && right != kWhite;
+      const Rgba left = rendered.at(x, y);
+      const Rgba right = rendered.at(20 + x, y);
+      blended_with_aa |= left != red && left != white;
+      blended_without_aa |= right != red && right != white;
     }
   }
 
   // Then
-  EXPECT_EQ(rendered.At(10, 10), kRed);
-  EXPECT_EQ(rendered.At(0, 0), kWhite);
-  EXPECT_EQ(rendered.At(30, 10), kRed);
-  EXPECT_TRUE(blendedWithAa);
-  EXPECT_FALSE(blendedWithoutAa);
+  EXPECT_EQ(rendered.at(10, 10), red);
+  EXPECT_EQ(rendered.at(0, 0), white);
+  EXPECT_EQ(rendered.at(30, 10), red);
+  EXPECT_TRUE(blended_with_aa);
+  EXPECT_FALSE(blended_without_aa);
 }
 
 TEST(SkiaBackendTest, PathsAreDrawnNatively) {
@@ -262,20 +262,20 @@ TEST(SkiaBackendTest, PathsAreDrawnNatively) {
   Canvas canvas({0, 0, 80, 60});
 
   // When
-  canvas.fill_path(star(20, FillRule::non_zero), kRedPaint);
-  canvas.fill_path(star(60, FillRule::even_odd), kRedPaint);
+  canvas.fill_path(star(20, FillRule::non_zero), red_paint);
+  canvas.fill_path(star(60, FillRule::even_odd), red_paint);
   canvas.stroke_path(curve, {.color = {1, 0, 0, 1}, .stroke_width = 3});
   const DisplayListRef list = canvas.finish();
   const Rendered rendered(list, {80, 60});
 
   // Then
-  EXPECT_EQ(rendered.At(20, 20), kRed);
-  EXPECT_EQ(rendered.At(20, 8), kRed);
-  EXPECT_EQ(rendered.At(60, 20), kWhite);
-  EXPECT_EQ(rendered.At(60, 8), kRed);
-  EXPECT_EQ(rendered.At(40, 50), kRed);
-  EXPECT_EQ(rendered.At(40, 55), kWhite);
-  EXPECT_EQ(rendered.At(40, 45), kWhite);
+  EXPECT_EQ(rendered.at(20, 20), red);
+  EXPECT_EQ(rendered.at(20, 8), red);
+  EXPECT_EQ(rendered.at(60, 20), white);
+  EXPECT_EQ(rendered.at(60, 8), red);
+  EXPECT_EQ(rendered.at(40, 50), red);
+  EXPECT_EQ(rendered.at(40, 55), white);
+  EXPECT_EQ(rendered.at(40, 45), white);
 }
 
 TEST(SkiaBackendTest, ShapesAndPolygonsAreDrawn) {
@@ -300,18 +300,18 @@ TEST(SkiaBackendTest, ShapesAndPolygonsAreDrawn) {
   Canvas canvas({0, 0, 70, 35});
 
   // When
-  canvas.fill_path(circle.to_path(), kRedPaint);
-  canvas.fill_path(l.to_path(), kRedPaint);
+  canvas.fill_path(circle.to_path(), red_paint);
+  canvas.fill_path(l.to_path(), red_paint);
   const DisplayListRef list = canvas.finish();
   const Rendered rendered(list, {70, 35});
 
   // Then
-  EXPECT_EQ(rendered.At(15, 15), kRed);
-  EXPECT_EQ(rendered.At(15, 6), kRed);
-  EXPECT_EQ(rendered.At(6, 6), kWhite);
-  EXPECT_EQ(rendered.At(44, 10), kRed);
-  EXPECT_EQ(rendered.At(60, 25), kRed);
-  EXPECT_EQ(rendered.At(60, 10), kWhite);
+  EXPECT_EQ(rendered.at(15, 15), red);
+  EXPECT_EQ(rendered.at(15, 6), red);
+  EXPECT_EQ(rendered.at(6, 6), white);
+  EXPECT_EQ(rendered.at(44, 10), red);
+  EXPECT_EQ(rendered.at(60, 25), red);
+  EXPECT_EQ(rendered.at(60, 10), white);
 }
 
 TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
@@ -340,11 +340,11 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
     const Rendered rendered(list, {10, 4});
 
     // Then
-    EXPECT_EQ(rendered.At(0, 0), kRed);
-    EXPECT_EQ(rendered.At(1, 0), (Rgba{0, 255, 0, 255}));
-    EXPECT_EQ(rendered.At(0, 1), kBlue);
-    EXPECT_EQ(rendered.At(1, 1), (Rgba{0, 0, 0, 255}));
-    EXPECT_TRUE(Near(rendered.At(4, 0), {255, 128, 128, 255}, 1));
+    EXPECT_EQ(rendered.at(0, 0), red);
+    EXPECT_EQ(rendered.at(1, 0), (Rgba{0, 255, 0, 255}));
+    EXPECT_EQ(rendered.at(0, 1), blue);
+    EXPECT_EQ(rendered.at(1, 1), (Rgba{0, 0, 0, 255}));
+    EXPECT_TRUE(near(rendered.at(4, 0), {255, 128, 128, 255}, 1));
   }
   list.reset();
   EXPECT_EQ(registry.reference_count(image), 0u);
@@ -447,16 +447,16 @@ TEST(SkiaBackendTest, ARoundedClipIsAntialiased) {
   const Rendered scaled(list, {80, 80}, 2);
 
   // Then
-  EXPECT_EQ(plain.At(0, 0), kWhite);
-  EXPECT_EQ(plain.At(20, 20), kRed);
+  EXPECT_EQ(plain.at(0, 0), white);
+  EXPECT_EQ(plain.at(20, 20), red);
   bool between = false;
   for (int i = 0; i < 12; i++) {
-    const Rgba pixel = plain.At(i, i);
+    const Rgba pixel = plain.at(i, i);
     between = between || (pixel.g > 10 && pixel.g < 245);
   }
   EXPECT_TRUE(between);
-  EXPECT_EQ(scaled.At(4, 4), kWhite);
-  EXPECT_EQ(scaled.At(40, 40), kRed);
+  EXPECT_EQ(scaled.at(4, 4), white);
+  EXPECT_EQ(scaled.at(40, 40), red);
 }
 
 }  // namespace

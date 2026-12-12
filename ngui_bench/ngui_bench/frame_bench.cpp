@@ -70,8 +70,8 @@ namespace {
 using namespace ngui;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kInvalidateAll = four_char_code("BAll");
-constexpr std::uint32_t kToggle = four_char_code("BTgl");
+constexpr std::uint32_t msg_invalidate_all = four_char_code("BAll");
+constexpr std::uint32_t msg_toggle = four_char_code("BTgl");
 
 // The device sizes measured.
 struct DeviceSize {
@@ -79,10 +79,10 @@ struct DeviceSize {
   int height;
 };
 
-constexpr DeviceSize kSizes[] = {{640, 480}, {1920, 1080}, {3840, 2160}};
-constexpr float kScales[] = {1, 2};
+constexpr DeviceSize sizes[] = {{640, 480}, {1920, 1080}, {3840, 2160}};
+constexpr float scales[] = {1, 2};
 
-constexpr const char* kParagraph =
+constexpr const char* paragraph =
     "The Interface Kit draws views into windows; "
     "each view records what it draws once and keeps the list until it is "
     "invalidated. A window rasters the lists of its views into its surface "
@@ -99,25 +99,25 @@ class TypicalWindow : public Window {
 
     auto form =
         std::make_unique<layout::GroupView>(layout::Orientation::vertical);
-    layout::builder::Group<> formBuilder(form.get());
-    formBuilder.set_insets(layout::use_half_item_insets);
-    formBuilder.add(std::make_unique<widgets::TextField>(
+    layout::builder::Group<> form_builder(form.get());
+    form_builder.set_insets(layout::use_half_item_insets);
+    form_builder.add(std::make_unique<widgets::TextField>(
         "name", "Name:", "Haiku", nullptr));
-    formBuilder.add(std::make_unique<widgets::TextField>(
+    form_builder.add(std::make_unique<widgets::TextField>(
         "place", "Place:", "Earth", nullptr));
     auto check = std::make_unique<widgets::CheckBox>(
         "check", "Save automatically", nullptr);
-    fCheck = check.get();
-    formBuilder.add(std::move(check));
-    auto popUp = std::make_unique<widgets::PopUpMenu>("size");
+    check_ = check.get();
+    form_builder.add(std::move(check));
+    auto pop_up = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
-      popUp->add_item(std::make_unique<widgets::MenuItem>(
+      pop_up->add_item(std::make_unique<widgets::MenuItem>(
           label, std::make_unique<Message>(2)));
     }
-    popUp->item_at(1)->set_marked(true);
-    formBuilder.add(std::make_unique<widgets::MenuField>(
-        "size", "Size:", std::move(popUp)));
-    formBuilder.add_group(layout::Orientation::horizontal)
+    pop_up->item_at(1)->set_marked(true);
+    form_builder.add(std::make_unique<widgets::MenuField>(
+        "size", "Size:", std::move(pop_up)));
+    form_builder.add_group(layout::Orientation::horizontal)
         .add_glue()
         .add(std::make_unique<widgets::Button>("cancel", "Cancel", nullptr))
         .add(std::make_unique<widgets::Button>("ok", "OK", nullptr))
@@ -131,21 +131,21 @@ class TypicalWindow : public Window {
       list->add_item(
           std::make_unique<widgets::StringItem>("Item " + std::to_string(i)));
     }
-    auto listScroll = std::make_unique<widgets::ScrollView>(
+    auto list_scroll = std::make_unique<widgets::ScrollView>(
         "list scroll", std::move(list), ViewFlags{}, false, true);
     auto text = std::make_unique<widgets::TextView>("text");
     std::string content;
     for (int i = 0; i < 60; i++) {
-      content += kParagraph + std::string(i % 4 == 3 ? "\n" : "");
+      content += paragraph + std::string(i % 4 == 3 ? "\n" : "");
     }
     text->set_text(content);
-    auto textScroll = std::make_unique<widgets::ScrollView>(
+    auto text_scroll = std::make_unique<widgets::ScrollView>(
         "text scroll", std::move(text), ViewFlags{}, false, true);
     auto split =
         std::make_unique<layout::SplitView>(layout::Orientation::horizontal);
     layout::builder::Split<>(split.get())
-        .add(std::move(listScroll), 1.0f)
-        .add(std::move(textScroll), 2.0f);
+        .add(std::move(list_scroll), 1.0f)
+        .add(std::move(text_scroll), 2.0f);
 
     layout::builder::Group<>(this, layout::Orientation::vertical)
         .set_insets(layout::use_window_insets)
@@ -158,15 +158,15 @@ class TypicalWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kInvalidateAll) {
+    if (message->what == msg_invalidate_all) {
       // every view records anew, from the window's top view down (its
       // children's parent), so the whole window is drawn
       View* top = child_at(0) != nullptr ? child_at(0)->parent() : nullptr;
-      _InvalidateAll(top != nullptr ? top : child_at(0));
+      invalidate_all(top != nullptr ? top : child_at(0));
       return;
     }
-    if (message->what == kToggle) {
-      fCheck->set_value(fCheck->value() == widgets::control_on
+    if (message->what == msg_toggle) {
+      check_->set_value(check_->value() == widgets::control_on
                             ? widgets::control_off
                             : widgets::control_on);
       return;
@@ -175,17 +175,17 @@ class TypicalWindow : public Window {
   }
 
  private:
-  static void _InvalidateAll(View* view) {
+  static void invalidate_all(View* view) {
     if (view == nullptr) {
       return;
     }
     view->invalidate();
     for (std::int32_t i = 0; i < view->count_children(); i++) {
-      _InvalidateAll(view->child_at(i));
+      invalidate_all(view->child_at(i));
     }
   }
 
-  widgets::CheckBox* fCheck = nullptr;
+  widgets::CheckBox* check_ = nullptr;
 };
 
 // An application on the headless platform at \a scale with a typical window
@@ -199,26 +199,26 @@ class Scene {
                       static_cast<float>(size.height) / scale};
     (void)app_.use_platform(
         std::make_unique<platform::HeadlessPlatform>(options));
-    fDriver = std::make_unique<test::Driver>(app_);
+    driver_ = std::make_unique<test::Driver>(app_);
     auto window = std::make_unique<TypicalWindow>(
         gfx::Size{static_cast<float>(size.width) / scale,
                   static_cast<float>(size.height) / scale});
     window->show();
-    fWindow = *Looper::run(std::move(window));
-    (void)fDriver->wait_for_idle();
+    window_ = *Looper::run(std::move(window));
+    (void)driver_->wait_for_idle();
   }
 
   ~Scene() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
-    fDriver.reset();
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
+    driver_.reset();
   }
 
   Scene(const Scene&) = delete;
   Scene& operator=(const Scene&) = delete;
 
-  platform::HeadlessWindow* PlatformWindow() const {
-    for (platform::HeadlessWindow* window : fDriver->platform().windows()) {
+  platform::HeadlessWindow* platform_window() const {
+    for (platform::HeadlessWindow* window : driver_->platform().windows()) {
       if (!window->is_popup()) {
         return window;
       }
@@ -229,32 +229,32 @@ class Scene {
   // Sends \a what and waits until the window presented a new frame; the
   // time from sending to the frame.
   std::chrono::duration<double> frame(std::uint32_t what) const {
-    const platform::HeadlessWindow* window = PlatformWindow();
+    const platform::HeadlessWindow* window = platform_window();
     const std::size_t before = window->count_frames();
     const auto start = std::chrono::steady_clock::now();
-    (void)fWindow.send_message(what);
+    (void)window_.send_message(what);
     while (window->count_frames() == before) {
       std::this_thread::yield();
     }
     return std::chrono::steady_clock::now() - start;
   }
 
-  const Messenger& window() const { return fWindow; }
+  const Messenger& window() const { return window_; }
 
  private:
   Application app_;
-  std::unique_ptr<test::Driver> fDriver;
-  Messenger fWindow;
+  std::unique_ptr<test::Driver> driver_;
+  Messenger window_;
 };
 
-std::string Name(const char* kind, DeviceSize size, float scale) {
+std::string name(const char* kind, DeviceSize size, float scale) {
   return std::string(kind) + "/" + std::to_string(size.width) + "x" +
          std::to_string(size.height) + "@" +
          std::to_string(static_cast<int>(scale));
 }
 
-void FrameBenchmark(benchmark::State& state, std::uint32_t what,
-                    DeviceSize size, float scale) {
+void frame_benchmark(benchmark::State& state, std::uint32_t what,
+                     DeviceSize size, float scale) {
   const Scene scene(size, scale);
   for (auto _ : state) {
     state.SetIterationTime(scene.frame(what).count());
@@ -263,8 +263,8 @@ void FrameBenchmark(benchmark::State& state, std::uint32_t what,
 }
 
 template <typename Backend>
-void RasterBenchmark(benchmark::State& state, DeviceSize size, float scale,
-                     gfx::extension::Blending blending) {
+void raster_benchmark(benchmark::State& state, DeviceSize size, float scale,
+                      gfx::extension::Blending blending) {
   const Scene scene(size, scale);
   const auto recorded = Window::record(scene.window()).get();
   if (!recorded.has_value()) {
@@ -287,7 +287,7 @@ void RasterBenchmark(benchmark::State& state, DeviceSize size, float scale,
   state.counters["pixels"] = static_cast<double>(size.width) * size.height;
 }
 
-void PresentBenchmark(benchmark::State& state, DeviceSize size, float scale) {
+void present_benchmark(benchmark::State& state, DeviceSize size, float scale) {
   const Scene scene(size, scale);
   gfx::SkiaBackend backend;
   const gfx::extension::SurfaceRef surface = backend.create_offscreen_surface(
@@ -296,61 +296,61 @@ void PresentBenchmark(benchmark::State& state, DeviceSize size, float scale) {
   backend.end_frame(*surface);
   const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
   const std::vector<gfx::IntRect> areas = {{0, 0, size.width, size.height}};
-  platform::HeadlessWindow* window = scene.PlatformWindow();
+  platform::HeadlessWindow* window = scene.platform_window();
   for (auto _ : state) {
     benchmark::DoNotOptimize(window->present(*pixels, areas));
   }
   state.counters["pixels"] = static_cast<double>(size.width) * size.height;
 }
 
-void RegisterAll() {
-  for (const DeviceSize size : kSizes) {
-    for (const float scale : kScales) {
-      benchmark::RegisterBenchmark(Name("Frame/Full", size, scale),
+void register_all() {
+  for (const DeviceSize size : sizes) {
+    for (const float scale : scales) {
+      benchmark::RegisterBenchmark(name("Frame/Full", size, scale),
                                    [=](benchmark::State& state) {
-                                     FrameBenchmark(state, kInvalidateAll, size,
-                                                    scale);
+                                     frame_benchmark(state, msg_invalidate_all,
+                                                     size, scale);
                                    })
           ->UseManualTime()
           ->Unit(benchmark::kMillisecond)
           ->Iterations(20);
-      benchmark::RegisterBenchmark(Name("Frame/Small", size, scale),
+      benchmark::RegisterBenchmark(name("Frame/Small", size, scale),
                                    [=](benchmark::State& state) {
-                                     FrameBenchmark(state, kToggle, size,
-                                                    scale);
+                                     frame_benchmark(state, msg_toggle, size,
+                                                     scale);
                                    })
           ->UseManualTime()
           ->Unit(benchmark::kMillisecond)
           ->Iterations(20);
-      benchmark::RegisterBenchmark(Name("Raster/Skia", size, scale),
+      benchmark::RegisterBenchmark(name("Raster/Skia", size, scale),
                                    [=](benchmark::State& state) {
-                                     RasterBenchmark<gfx::SkiaBackend>(
+                                     raster_benchmark<gfx::SkiaBackend>(
                                          state, size, scale,
                                          gfx::extension::Blending::encoded);
                                    })
           ->Unit(benchmark::kMillisecond)
           ->Iterations(20);
-      benchmark::RegisterBenchmark(Name("Raster/SkiaLinear", size, scale),
+      benchmark::RegisterBenchmark(name("Raster/SkiaLinear", size, scale),
                                    [=](benchmark::State& state) {
-                                     RasterBenchmark<gfx::SkiaBackend>(
+                                     raster_benchmark<gfx::SkiaBackend>(
                                          state, size, scale,
                                          gfx::extension::Blending::linear);
                                    })
           ->Unit(benchmark::kMillisecond)
           ->Iterations(20);
 #ifdef NGUI_BENCH_WITH_BLEND2D
-      benchmark::RegisterBenchmark(Name("Raster/Blend2D", size, scale),
+      benchmark::RegisterBenchmark(name("Raster/Blend2D", size, scale),
                                    [=](benchmark::State& state) {
-                                     RasterBenchmark<gfx::Blend2DBackend>(
+                                     raster_benchmark<gfx::Blend2DBackend>(
                                          state, size, scale,
                                          gfx::extension::Blending::encoded);
                                    })
           ->Unit(benchmark::kMillisecond)
           ->Iterations(20);
 #endif
-      benchmark::RegisterBenchmark(Name("Present", size, scale),
+      benchmark::RegisterBenchmark(name("Present", size, scale),
                                    [=](benchmark::State& state) {
-                                     PresentBenchmark(state, size, scale);
+                                     present_benchmark(state, size, scale);
                                    })
           ->Unit(benchmark::kMillisecond)
           ->Iterations(50);
@@ -358,7 +358,7 @@ void RegisterAll() {
   }
 }
 
-int Main(int argc, char** argv) {
+int run(int argc, char** argv) {
   gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   auto text = text::FontTextSystem::create_bundled();
   if (!text.has_value()) {
@@ -366,8 +366,8 @@ int Main(int argc, char** argv) {
     return 1;
   }
   text::TextSystem::set_default(text->get());
-  RegisterAll();
-  RegisterClipBenchmarks();
+  register_all();
+  register_clip_benchmarks();
   benchmark::Initialize(&argc, argv);
   if (benchmark::ReportUnrecognizedArguments(argc, argv)) {
     return 1;
@@ -382,4 +382,4 @@ int Main(int argc, char** argv) {
 
 }  // namespace ngui_bench_app
 
-int main(int argc, char** argv) { return ngui_bench_app::Main(argc, argv); }
+int main(int argc, char** argv) { return ngui_bench_app::run(argc, argv); }

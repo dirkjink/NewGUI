@@ -37,14 +37,14 @@ class PluginLook : public ngui::test::StubLook {
 };
 
 #if NGUI_TEST_PLUGIN_VARIANT != 1 && NGUI_TEST_PLUGIN_VARIANT != 3
-ngui::look::ControlLook* CreatePluginLook() { return new PluginLook(); }
+ngui::look::ControlLook* create_plugin_look() { return new PluginLook(); }
 #endif
 
 }  // namespace
 
 #if NGUI_TEST_PLUGIN_VARIANT == 0 || NGUI_TEST_PLUGIN_VARIANT == 4
 
-NGUI_LOOK_PLUGIN(CreatePluginLook)
+NGUI_LOOK_PLUGIN(create_plugin_look)
 
 #elif NGUI_TEST_PLUGIN_VARIANT == 1
 
@@ -68,7 +68,7 @@ NGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {
 
 NGUI_LOOK_PLUGIN_EXPORT ngui::look::ControlLook* ngui_create_control_look(
     std::uint32_t /* interfaceVersion*/) {
-  return CreatePluginLook();
+  return create_plugin_look();
 }
 
 NGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(

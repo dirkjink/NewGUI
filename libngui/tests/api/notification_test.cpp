@@ -33,15 +33,15 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kOpenMail = 0x6f6d616c;  // 'omal'
+constexpr std::uint32_t msg_open_mail = 0x6f6d616c;  // 'omal'
 
-// An application that counts the kOpenMail it gets.
+// An application that counts the msg_open_mail it gets.
 class MailApp : public Application {
  public:
   MailApp() : Application("application/x-vnd.example-mail") {}
 
   void message_received(Message* message) override {
-    if (message->what == kOpenMail) {
+    if (message->what == msg_open_mail) {
       if (message->get_string("mailbox", "") == "inbox") {
         clicks++;
       }
@@ -86,7 +86,7 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
   const float under = notification.progress();
   notification.set_progress(std::nanf(""));
   const float nan = notification.progress();
-  const bool iconSet = notification.set_icon(&icon).has_value();
+  const bool icon_set = notification.set_icon(&icon).has_value();
   const Notification copy(notification);
   notification.set_icon(nullptr).value();
   const auto refused = notification.set_icon(&invalid);
@@ -103,7 +103,7 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
   EXPECT_FLOAT_EQ(over, 1);
   EXPECT_FLOAT_EQ(under, 0);
   EXPECT_FLOAT_EQ(nan, 0);
-  EXPECT_TRUE(iconSet);
+  EXPECT_TRUE(icon_set);
   ASSERT_NE(copy.icon(), nullptr);
   EXPECT_NE(copy.icon(), &icon);
   EXPECT_EQ(copy.title(), "New mail");
@@ -115,7 +115,7 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
 TEST(NotificationTest, SendHandsItToThePlatform) {
   // What is tested: The application "application/x-vnd.example-mail" on
   // the headless platform; an Important notification with group, title,
-  // content, a click message (kOpenMail with "mailbox" "inbox") and a 2 × 1
+  // content, a click message (msg_open_mail with "mailbox" "inbox") and a 2 × 1
   // icon in B_RGB32 (red, then half blue) sent for 5 s; an Information
   // notification without anything more sent with the default time.
   // Success criteria: The platform shows two: the first of kind Important
@@ -142,7 +142,7 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   mail.set_group("Mail");
   mail.set_title("New mail");
   mail.set_content("From Ada");
-  Message open(kOpenMail);
+  Message open(msg_open_mail);
   (void)open.add_string("mailbox", "inbox");
   mail.set_on_click_message(open);
   ASSERT_TRUE(mail.set_icon(&icon).has_value());
@@ -151,13 +151,13 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
 
   // When
   const auto sent = mail.send(5s);
-  const auto sentPlain = plain.send();
+  const auto sent_plain = plain.send();
   const std::vector<extension::NotificationSpec> shown =
       platform->notifications();
 
   // Then
   ASSERT_TRUE(sent.has_value()) << sent.error().message;
-  ASSERT_TRUE(sentPlain.has_value());
+  ASSERT_TRUE(sent_plain.has_value());
   ASSERT_EQ(shown.size(), 2u);
   EXPECT_EQ(shown[0].kind, extension::NotificationSpec::Kind::important);
   EXPECT_EQ(shown[0].application, "example-mail");
@@ -169,7 +169,7 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   ASSERT_TRUE(shown[0].on_click.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-  EXPECT_EQ(shown[0].on_click->what, kOpenMail);
+  EXPECT_EQ(shown[0].on_click->what, msg_open_mail);
   EXPECT_EQ(shown[0].icon_width, 2);
   EXPECT_EQ(shown[0].icon_height, 1);
   EXPECT_EQ(shown[0].icon,
@@ -188,7 +188,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   // (click_notification()).
   // Success criteria: The platform shows two notifications: the second
   // sending took the place of the first (progress 0.75). The click on it
-  // gives the application kOpenMail with "mailbox" "inbox" once; the
+  // gives the application msg_open_mail with "mailbox" "inbox" once; the
   // click on the one without a click message fails with invalid_argument.
   // Why it matters: A progress is one notification that changes, and a
   // click must reach the application (module P5), as Haiku's notifications
@@ -203,7 +203,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   Driver driver(app);
   Notification progress(NotificationType::progress);
   progress.set_message_id("fetch");
-  Message open(kOpenMail);
+  Message open(msg_open_mail);
   (void)open.add_string("mailbox", "inbox");
   progress.set_on_click_message(open);
   Notification plain(NotificationType::information);

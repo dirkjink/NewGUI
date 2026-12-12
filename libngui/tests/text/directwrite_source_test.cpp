@@ -30,7 +30,7 @@ using namespace ngui::text;
 
 // Whether \a path names the file \a name, in any case (Windows' file
 // names).
-bool EndsWith(std::string path, std::string_view name) {
+bool ends_with(std::string path, std::string_view name) {
   std::ranges::transform(path, path.begin(), [](unsigned char c) {
     return static_cast<char>(std::tolower(c));
   });
@@ -38,7 +38,7 @@ bool EndsWith(std::string path, std::string_view name) {
          path.ends_with(std::string("/") + std::string(name));
 }
 
-const SourceFont* Find(const std::vector<SourceFont>& fonts,
+const SourceFont* find(const std::vector<SourceFont>& fonts,
                        std::string_view family, std::string_view style) {
   for (const SourceFont& font : fonts) {
     if (font.family == family && font.style == style) {
@@ -76,13 +76,13 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   const std::optional<FontLocation> han = (*source)->fallback(U'日', sans);
 
   // Then
-  const SourceFont* regular = Find(fonts, "Arial", "Regular");
-  const SourceFont* bold = Find(fonts, "Arial", "Bold");
-  const SourceFont* courier = Find(fonts, "Courier New", "Regular");
+  const SourceFont* regular = find(fonts, "Arial", "Regular");
+  const SourceFont* bold = find(fonts, "Arial", "Bold");
+  const SourceFont* courier = find(fonts, "Courier New", "Regular");
   ASSERT_NE(regular, nullptr);
   ASSERT_NE(bold, nullptr);
   ASSERT_NE(courier, nullptr);
-  EXPECT_TRUE(EndsWith(regular->location.path, "arial.ttf"))
+  EXPECT_TRUE(ends_with(regular->location.path, "arial.ttf"))
       << regular->location.path;
   EXPECT_EQ(regular->location.face_index, 0u);
   EXPECT_TRUE(bold->face.has(text::FontFace::bold));
@@ -95,7 +95,7 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   ASSERT_TRUE(latin.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
-  EXPECT_TRUE(EndsWith(latin->path, "arial.ttf")) << latin->path;
+  EXPECT_TRUE(ends_with(latin->path, "arial.ttf")) << latin->path;
   ASSERT_TRUE(han.has_value());
   EXPECT_FALSE(han->path.empty());
   // NOLINTEND(bugprone-unchecked-optional-access)

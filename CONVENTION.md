@@ -60,7 +60,7 @@ template's.
 | clang-tidy (section 10, Appendix B) *(until converted)* | `bugprone-*` and `performance-*` only, with the exclusions and the Haiku naming options in `.clang-tidy` | the other check groups follow with the names, as in Beezer |
 | The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks, which are in that namespace too, keep Haiku's names; the naming check leaves them out, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Xlib's types `Window` and `Cursor` have the names of `ngui::Window` and `ngui::Cursor`; the API reference page "NewGUI and the platform's headers" says how to write them |
-| Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::Main()` | section 5, rule 5 |
+| Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | section 5, rule 5 |
 
 ### N2. API rules
 

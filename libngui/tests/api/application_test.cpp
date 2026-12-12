@@ -30,9 +30,9 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kStopPulse = four_char_code("STOP");
-constexpr std::uint32_t kStopApp = four_char_code("QUIT");
-constexpr std::uint32_t kMarker = four_char_code("MARK");
+constexpr std::uint32_t msg_stop_pulse = four_char_code("STOP");
+constexpr std::uint32_t msg_stop_app = four_char_code("QUIT");
+constexpr std::uint32_t msg_marker = four_char_code("MARK");
 
 // An application that records its hooks.
 class TestApp : public Application {
@@ -40,45 +40,45 @@ class TestApp : public Application {
   TestApp(std::shared_ptr<LooperRecord> record, int argc = 0,
           char** argv = nullptr)
       : Application("application/x-vnd.ngui-test", argc, argv),
-        fRecord(std::move(record)) {}
+        record_(std::move(record)) {}
 
   void argv_received(std::span<const std::string> arguments) override {
     std::string joined;
     for (const std::string& argument : arguments) {
       joined += argument + ",";
     }
-    fRecord->Add("argv:" + joined);
+    record_->add("argv:" + joined);
   }
 
   void ready_to_run() override {
-    fRecord->Add(std::string("ready:") +
+    record_->add(std::string("ready:") +
                  (is_launching() ? "launching" : "launched"));
   }
 
-  void pulse() override { fRecord->Add("pulse"); }
+  void pulse() override { record_->add("pulse"); }
 
-  void about_requested() override { fRecord->Add("about"); }
+  void about_requested() override { record_->add("about"); }
 
   bool quit_requested() override {
-    fRecord->Add("quit?");
+    record_->add("quit?");
     // The windows have their say as well, as in Haiku.
-    return allowQuit && Application::quit_requested();
+    return allow_quit && Application::quit_requested();
   }
 
   void message_received(Message* message) override {
-    if (message->what == kStopPulse) {
+    if (message->what == msg_stop_pulse) {
       set_pulse_rate(Clock::Time::zero());
     }
-    if (message->what == kStopApp) {
+    if (message->what == msg_stop_app) {
       quit();
     }
-    fRecord->Add("message:" + std::to_string(message->what));
+    record_->add("message:" + std::to_string(message->what));
   }
 
-  std::atomic<bool> allowQuit = true;
+  std::atomic<bool> allow_quit = true;
 
  private:
-  std::shared_ptr<LooperRecord> fRecord;
+  std::shared_ptr<LooperRecord> record_;
 };
 
 TEST(ApplicationTest, RunsOnTheCallingThreadUntilItQuits) {
@@ -101,38 +101,38 @@ TEST(ApplicationTest, RunsOnTheCallingThreadUntilItQuits) {
   std::vector<char*> argv = {program.data(), first.data(), second.data(),
                              nullptr};
   auto app = std::make_unique<TestApp>(record, 3, argv.data());
-  app->allowQuit = false;
+  app->allow_quit = false;
   app->set_pulse_rate(Clock::Time::zero());
   ASSERT_TRUE(app->init_check().has_value());
   EXPECT_TRUE(app_messenger().is_valid());
   int result = -1;
-  std::thread::id mainThread;
+  std::thread::id main_thread;
 
   // When
   std::thread runner([&] {
-    mainThread = std::this_thread::get_id();
+    main_thread = std::this_thread::get_id();
     result = app->run();
   });
-  ASSERT_TRUE(record->WaitFor(2));
+  ASSERT_TRUE(record->wait_for(2));
   Message reply;
   ASSERT_TRUE(app_messenger()
                   .send_message(Message(msg_quit_requested), &reply)
                   .has_value());
   const bool refused = !reply.get_bool("result", true);
   ASSERT_TRUE(app_messenger().send_message(msg_about_requested).has_value());
-  ASSERT_TRUE(record->WaitForEntry("about", 1));
-  app->allowQuit = true;
+  ASSERT_TRUE(record->wait_for_entry("about", 1));
+  app->allow_quit = true;
   ASSERT_TRUE(app_messenger().send_message(msg_quit_requested).has_value());
   runner.join();
   const Messenger during = app_messenger();
   app.reset();
 
   // Then
-  EXPECT_EQ(record->Received(),
+  EXPECT_EQ(record->all_received(),
             (std::vector<std::string>{"argv:--one,two,", "ready:launching",
                                       "quit?", "about", "quit?"}));
   for (const std::thread::id thread : record->threads) {
-    EXPECT_EQ(thread, mainThread);
+    EXPECT_EQ(thread, main_thread);
   }
   EXPECT_TRUE(refused);
   EXPECT_EQ(result, 0);
@@ -153,21 +153,21 @@ TEST(ApplicationTest, ThereIsOneApplicationWithAProperSignature) {
   // Given
   auto record = std::make_shared<LooperRecord>();
   auto first = std::make_unique<TestApp>(record);
-  const Messenger firstMessenger = app_messenger();
+  const Messenger first_messenger = app_messenger();
 
   // When / Then
   {
     TestApp second(record);
     EXPECT_EQ(second.init_check().error().code, ErrorCode::invalid_argument);
     EXPECT_EQ(second.run(), 1);
-    EXPECT_TRUE(app_messenger() == firstMessenger);
+    EXPECT_TRUE(app_messenger() == first_messenger);
   }
   first.reset();
   {
-    Application badlySigned("text/plain");
-    EXPECT_EQ(badlySigned.init_check().error().code,
+    Application badly_signed("text/plain");
+    EXPECT_EQ(badly_signed.init_check().error().code,
               ErrorCode::invalid_argument);
-    EXPECT_EQ(badlySigned.run(), 1);
+    EXPECT_EQ(badly_signed.run(), 1);
   }
   Application third("application/x-vnd.ngui-third");
   EXPECT_TRUE(third.init_check().has_value());
@@ -192,12 +192,12 @@ TEST(ApplicationTest, PulseFollowsTheClock) {
   app.set_pulse_rate(Clock::Time(100ms));
   EXPECT_EQ(app.pulse_rate(), Clock::Time(100ms));
   std::thread runner([&] { (void)app.run(); });
-  ASSERT_TRUE(record->WaitForEntry("ready:launching", 1));
+  ASSERT_TRUE(record->wait_for_entry("ready:launching", 1));
   const auto marked = [&](std::size_t times) {
-    EXPECT_TRUE(app_messenger().send_message(kMarker).has_value());
+    EXPECT_TRUE(app_messenger().send_message(msg_marker).has_value());
     EXPECT_TRUE(
-        record->WaitForEntry("message:" + std::to_string(kMarker), times));
-    const std::vector<std::string> received = record->Received();
+        record->wait_for_entry("message:" + std::to_string(msg_marker), times));
+    const std::vector<std::string> received = record->all_received();
     return std::count(received.begin(), received.end(), "pulse");
   };
   // The pulse runner is made after ready_to_run(); the marker makes sure
@@ -207,7 +207,7 @@ TEST(ApplicationTest, PulseFollowsTheClock) {
   // When / Then
   clock.advance(250ms);
   EXPECT_EQ(marked(2), 2);
-  ASSERT_TRUE(app_messenger().send_message(kStopPulse).has_value());
+  ASSERT_TRUE(app_messenger().send_message(msg_stop_pulse).has_value());
   EXPECT_EQ(marked(3), 2);
   clock.advance(1000ms);
   EXPECT_EQ(marked(4), 2);
@@ -222,17 +222,17 @@ class StubbornWindow : public Window {
   StubbornWindow(std::string_view title, std::shared_ptr<LooperRecord> record,
                  int refusals)
       : Window(gfx::Rect{0, 0, 10, 10}, title),
-        fRecord(std::move(record)),
-        fRefusals(refusals) {}
+        record_(std::move(record)),
+        refusals_(refusals) {}
 
   bool quit_requested() override {
-    fRecord->Add(title() + " asked");
-    return fRefusals-- <= 0;
+    record_->add(title() + " asked");
+    return refusals_-- <= 0;
   }
 
  private:
-  std::shared_ptr<LooperRecord> fRecord;
-  int fRefusals;
+  std::shared_ptr<LooperRecord> record_;
+  int refusals_;
 };
 
 TEST(ApplicationTest, QuittingAsksTheWindows) {
@@ -260,33 +260,33 @@ TEST(ApplicationTest, QuittingAsksTheWindows) {
       *Looper::run(std::make_unique<StubbornWindow>("third", record, 100));
   EXPECT_EQ(app.count_windows(), 3);
   std::thread runner([&] { (void)app.run(); });
-  ASSERT_TRUE(record->WaitForEntry("ready:launching", 1));
+  ASSERT_TRUE(record->wait_for_entry("ready:launching", 1));
 
   // When
-  Message firstReply;
+  Message first_reply;
   ASSERT_TRUE(app_messenger()
-                  .send_message(Message(msg_quit_requested), &firstReply)
+                  .send_message(Message(msg_quit_requested), &first_reply)
                   .has_value());
-  const bool firstGone = first.wait_for_looper_quit(5s).has_value();
-  Message secondReply;
+  const bool first_gone = first.wait_for_looper_quit(5s).has_value();
+  Message second_reply;
   ASSERT_TRUE(app_messenger()
-                  .send_message(Message(msg_quit_requested), &secondReply)
+                  .send_message(Message(msg_quit_requested), &second_reply)
                   .has_value());
-  const bool secondGone = second.wait_for_looper_quit(5s).has_value();
-  const bool thirdStayed = third.is_valid();
-  ASSERT_TRUE(app_messenger().send_message(kStopApp).has_value());
+  const bool second_gone = second.wait_for_looper_quit(5s).has_value();
+  const bool third_stayed = third.is_valid();
+  ASSERT_TRUE(app_messenger().send_message(msg_stop_app).has_value());
   runner.join();
 
   // Then
-  EXPECT_FALSE(firstReply.get_bool("result", true));
-  EXPECT_FALSE(secondReply.get_bool("result", true));
-  EXPECT_TRUE(firstGone);
-  EXPECT_TRUE(secondGone);
-  EXPECT_TRUE(thirdStayed);
+  EXPECT_FALSE(first_reply.get_bool("result", true));
+  EXPECT_FALSE(second_reply.get_bool("result", true));
+  EXPECT_TRUE(first_gone);
+  EXPECT_TRUE(second_gone);
+  EXPECT_TRUE(third_stayed);
   EXPECT_FALSE(third.is_valid());
   EXPECT_EQ(app.count_windows(), 0);
   std::vector<std::string> asked;
-  for (const std::string& entry : record->Received()) {
+  for (const std::string& entry : record->all_received()) {
     if (entry.ends_with(" asked")) {
       asked.push_back(entry);
     }
@@ -319,7 +319,7 @@ TEST(ApplicationTest, AWindowThatNeverRanDoesNotHoldUpTheQuit) {
     (void)app->run();
     ended.set_value();
   });
-  ASSERT_TRUE(record->WaitForEntry("ready:launching", 1));
+  ASSERT_TRUE(record->wait_for_entry("ready:launching", 1));
 
   // When
   Message reply;
@@ -327,11 +327,11 @@ TEST(ApplicationTest, AWindowThatNeverRanDoesNotHoldUpTheQuit) {
       app_messenger()
           .send_message(Message(msg_quit_requested), &reply, 5s)
           .has_value();
-  const bool runEnded =
+  const bool run_ended =
       ended.get_future().wait_for(5s) == std::future_status::ready;
   // without the fix: the panel's end lets the application go on, so that
   // the test does not hang
-  if (!runEnded) {
+  if (!run_ended) {
     panel.reset();
   }
   runner.join();
@@ -342,8 +342,8 @@ TEST(ApplicationTest, AWindowThatNeverRanDoesNotHoldUpTheQuit) {
   EXPECT_TRUE(answered)
       << "the application waited for the window that never ran";
   EXPECT_TRUE(reply.get_bool("result", false));
-  EXPECT_TRUE(runEnded) << "Run() waited for the window that never ran";
-  const std::vector<std::string> received = record->Received();
+  EXPECT_TRUE(run_ended) << "Run() waited for the window that never ran";
+  const std::vector<std::string> received = record->all_received();
   EXPECT_EQ(std::ranges::count(received, std::string("panel asked")), 0);
 }
 
@@ -375,19 +375,19 @@ TEST(ApplicationTest, TheEnvironmentChoosesTheCommandKey) {
 }
 
 // How many threads have destroyed their LateFarewell.
-std::atomic<int> sFarewells = 0;
+std::atomic<int> farewell_count = 0;
 
 // A thread_local object whose destructor takes its time, as a thread's
-// cleanup may: it counts in sFarewells only after a pause.
+// cleanup may: it counts in farewell_count only after a pause.
 struct LateFarewell {
   ~LateFarewell() {
     std::this_thread::sleep_for(200ms);
-    sFarewells++;
+    farewell_count++;
   }
 };
 
 // Gives the calling thread its LateFarewell.
-void SayLateFarewell() {
+void say_late_farewell() {
   thread_local LateFarewell farewell;
   (void)farewell;
 }
@@ -405,35 +405,36 @@ TEST(ApplicationTest, ItsEndWaitsForTheThreadsOfLoopers) {
   // unloads look plugins. In Haiku the loopers end with the team.
   //
   // Given
-  sFarewells = 0;
+  farewell_count = 0;
   auto record = std::make_shared<LooperRecord>();
   auto app = std::make_unique<TestApp>(record);
   app->set_pulse_rate(Clock::Time::zero());
-  auto quitLooper = std::make_unique<RecordingLooper>(record);
-  quitLooper->action = [](Message&) { SayLateFarewell(); };
-  auto leftLooper = std::make_unique<RecordingLooper>(record);
-  leftLooper->action = [](Message&) { SayLateFarewell(); };
-  const Messenger quit = *Looper::run(std::move(quitLooper));
-  const Messenger left = *Looper::run(std::move(leftLooper));
-  ASSERT_TRUE(quit.send_message(kMarker).has_value());
-  ASSERT_TRUE(left.send_message(kMarker).has_value());
-  ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(kMarker), 2));
+  auto quit_looper = std::make_unique<RecordingLooper>(record);
+  quit_looper->action = [](Message&) { say_late_farewell(); };
+  auto left_looper = std::make_unique<RecordingLooper>(record);
+  left_looper->action = [](Message&) { say_late_farewell(); };
+  const Messenger quit = *Looper::run(std::move(quit_looper));
+  const Messenger left = *Looper::run(std::move(left_looper));
+  ASSERT_TRUE(quit.send_message(msg_marker).has_value());
+  ASSERT_TRUE(left.send_message(msg_marker).has_value());
+  ASSERT_TRUE(
+      record->wait_for_entry("looper:" + std::to_string(msg_marker), 2));
   std::thread runner([&] { (void)app->run(); });
-  ASSERT_TRUE(record->WaitForEntry("ready:launching", 1));
+  ASSERT_TRUE(record->wait_for_entry("ready:launching", 1));
 
   // When
   ASSERT_TRUE(quit.send_message(msg_quit_requested).has_value());
-  const bool quitGone = quit.wait_for_looper_quit(5s).has_value();
-  ASSERT_TRUE(app_messenger().send_message(kStopApp).has_value());
+  const bool quit_gone = quit.wait_for_looper_quit(5s).has_value();
+  ASSERT_TRUE(app_messenger().send_message(msg_stop_app).has_value());
   runner.join();
-  const int farewells = sFarewells;
-  const bool leftRuns = left.is_valid();
+  const int farewells = farewell_count;
+  const bool left_runs = left.is_valid();
   app.reset();
 
   // Then
-  EXPECT_TRUE(quitGone);
+  EXPECT_TRUE(quit_gone);
   EXPECT_EQ(farewells, 2);
-  EXPECT_FALSE(leftRuns);
+  EXPECT_FALSE(left_runs);
 }
 
 TEST(ApplicationTest, TheAppMetadataGoesToThePlatform) {
@@ -482,7 +483,7 @@ TEST(ApplicationTest, TheAppMetadataGoesToThePlatform) {
                          : std::optional<ErrorCode>(result.error().code));
   }
   const platform::extension::AppMetadata kept = headless->app_metadata();
-  const std::string keptInApp = app.app_metadata().version;
+  const std::string kept_in_app = app.app_metadata().version;
   const auto empty = app.set_app_metadata("Example", "", "");
 
   // Then
@@ -500,7 +501,7 @@ TEST(ApplicationTest, TheAppMetadataGoesToThePlatform) {
   }
   EXPECT_EQ(kept.version, "1.3");
   EXPECT_EQ(kept.id, "org.example.App-2_b");
-  EXPECT_EQ(keptInApp, "1.3");
+  EXPECT_EQ(kept_in_app, "1.3");
   EXPECT_TRUE(empty.has_value());
   EXPECT_EQ(headless->app_metadata().id, "");
 }

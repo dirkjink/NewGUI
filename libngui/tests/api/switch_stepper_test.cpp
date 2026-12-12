@@ -45,13 +45,13 @@ struct Seen {
   std::vector<look::ControlStateFlags> switches;
   std::vector<std::pair<look::ArrowDirection, gfx::Rect>> stepper;
   std::vector<gfx::Rect> boxes;
-  std::vector<gfx::Rect> textFields;
+  std::vector<gfx::Rect> text_fields;
 };
-Seen gSeen;
+Seen seen;
 
 // A look with a switch of 40 x 20, a stepper, boxes 14 on a side, a
 // slider thumb of 20 x 16 (14 x 20 upright) and text fields whose text lies
-// 6 in from the sides and 5 from top and bottom; it records into gSeen.
+// 6 in from the sides and 5 from top and bottom; it records into seen.
 class SizingLook : public StubLook {
  public:
   look::LookInfo info() const override {
@@ -73,7 +73,7 @@ class SizingLook : public StubLook {
 
   void draw_switch(look::DrawContext&, gfx::Rect&, const gfx::Color&,
                    look::ControlStateFlags flags) const override {
-    gSeen.switches.push_back(flags);
+    seen.switches.push_back(flags);
   }
 
   bool has_stepper() const override { return true; }
@@ -85,23 +85,23 @@ class SizingLook : public StubLook {
   void draw_text_control_border(look::DrawContext&, gfx::Rect& rect,
                                 const gfx::Color&, look::ControlStateFlags,
                                 look::BorderFlags) const override {
-    gSeen.textFields.push_back(rect);
+    seen.text_fields.push_back(rect);
   }
 
   void draw_stepper_button(look::DrawContext&, gfx::Rect& rect,
                            const gfx::Color&, look::ControlStateFlags,
                            look::ArrowDirection direction) const override {
-    gSeen.stepper.emplace_back(direction, rect);
+    seen.stepper.emplace_back(direction, rect);
   }
 
   void draw_check_box(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
                       look::ControlStateFlags) const override {
-    gSeen.boxes.push_back(rect);
+    seen.boxes.push_back(rect);
   }
 
   void draw_radio_button(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
                          look::ControlStateFlags) const override {
-    gSeen.boxes.push_back(rect);
+    seen.boxes.push_back(rect);
   }
 
   std::optional<gfx::Size> slider_thumb_size(
@@ -112,7 +112,7 @@ class SizingLook : public StubLook {
 };
 
 // \a window in the look "sizing".
-void UseSizingLook(Window& window) {
+void use_sizing_look(Window& window) {
   static const bool registered = look::LookRegistry::get_default().add(
       "sizing", [] { return std::make_shared<const SizingLook>(); });
   (void)registered;
@@ -120,7 +120,7 @@ void UseSizingLook(Window& window) {
 }
 
 // \a view recorded with the current palette.
-void Record(View& view) {
+void record(View& view) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
@@ -143,29 +143,29 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   //
   // Given
   Window window({0, 0, 300, 100}, "switch");
-  UseSizingLook(window);
+  use_sizing_look(window);
   auto* toggle = static_cast<widgets::Switch*>(window.add_child(
       std::make_unique<widgets::Switch>("wifi", "Wi-Fi", nullptr)));
-  gSeen = {};
+  seen = {};
 
   // When
   const gfx::Size preferred = toggle->preferred_size();
   toggle->resize_to(preferred.w, preferred.h);
   const std::int32_t initial = toggle->value();
-  Record(*toggle);
+  record(*toggle);
   toggle->key_down(" ");
-  const std::int32_t afterSpace = toggle->value();
+  const std::int32_t after_space = toggle->value();
   toggle->invalidate();
-  Record(*toggle);
+  record(*toggle);
   toggle->key_down("\n");
-  const std::int32_t afterEnter = toggle->value();
+  const std::int32_t after_enter = toggle->value();
   toggle->mouse_down({5, 5});
   toggle->mouse_up({5, 5});
-  const std::int32_t afterClick = toggle->value();
+  const std::int32_t after_click = toggle->value();
   toggle->mouse_down({5, 5});
   toggle->mouse_moved({500, 5}, MouseTransit::exited, nullptr);
   toggle->mouse_up({500, 5});
-  const std::int32_t afterOutside = toggle->value();
+  const std::int32_t after_outside = toggle->value();
   toggle->set_value(7);
   accessibility::AccessibleInfo info;
   toggle->get_accessible_info(&info);
@@ -174,14 +174,14 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   EXPECT_EQ(preferred.h, 20);
   EXPECT_GT(preferred.w, 40 + 5);
   EXPECT_EQ(initial, widgets::control_off);
-  EXPECT_EQ(afterSpace, widgets::control_on);
-  EXPECT_EQ(afterEnter, widgets::control_off);
-  EXPECT_EQ(afterClick, widgets::control_on);
-  EXPECT_EQ(afterOutside, widgets::control_on);
+  EXPECT_EQ(after_space, widgets::control_on);
+  EXPECT_EQ(after_enter, widgets::control_off);
+  EXPECT_EQ(after_click, widgets::control_on);
+  EXPECT_EQ(after_outside, widgets::control_on);
   EXPECT_EQ(toggle->value(), widgets::control_on);
-  ASSERT_EQ(gSeen.switches.size(), 2u);
-  EXPECT_FALSE(gSeen.switches[0].has(look::ControlState::activated));
-  EXPECT_TRUE(gSeen.switches[1].has(look::ControlState::activated));
+  ASSERT_EQ(seen.switches.size(), 2u);
+  EXPECT_FALSE(seen.switches[0].has(look::ControlState::activated));
+  EXPECT_TRUE(seen.switches[1].has(look::ControlState::activated));
   EXPECT_EQ(info.role, accessibility::AccessibleRole::toggle_switch);
   EXPECT_TRUE(info.states.has(accessibility::AccessibleState::checked));
   EXPECT_EQ(accessibility::accessible_role_name(
@@ -211,7 +211,7 @@ TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {
   const gfx::Size size = look.switch_size(text);
 
   // Then
-  EXPECT_EQ(look.Calls(),
+  EXPECT_EQ(look.calls(),
             (std::vector<std::string>{"DrawSliderBar", "DrawSliderThumb"}));
   const text::FontHeight height = text.height(text::FontRole::plain);
   EXPECT_EQ(size.h, std::ceil(height.ascent + height.descent) + 2);
@@ -231,15 +231,15 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
   //
   // Given
   Window window({0, 0, 300, 100}, "stepper");
-  UseSizingLook(window);
+  use_sizing_look(window);
   auto spinner = std::make_unique<widgets::Spinner>(gfx::Rect{0, 0, 200, 24},
                                                     "spinner", "", nullptr);
-  gSeen = {};
+  seen = {};
 
   // When
   auto* added =
       static_cast<widgets::Spinner*>(window.add_child(std::move(spinner)));
-  Record(*added);
+  record(*added);
 
   // Then
   const View* increment = added->find_view("increment");
@@ -254,11 +254,11 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
   EXPECT_EQ(up.y0, 0);
   EXPECT_EQ(down.y1, 24);
   EXPECT_EQ(up.x1, 198);
-  ASSERT_EQ(gSeen.stepper.size(), 2u);
-  EXPECT_TRUE((gSeen.stepper[0].first == look::ArrowDirection::up &&
-               gSeen.stepper[1].first == look::ArrowDirection::down) ||
-              (gSeen.stepper[0].first == look::ArrowDirection::down &&
-               gSeen.stepper[1].first == look::ArrowDirection::up));
+  ASSERT_EQ(seen.stepper.size(), 2u);
+  EXPECT_TRUE((seen.stepper[0].first == look::ArrowDirection::up &&
+               seen.stepper[1].first == look::ArrowDirection::down) ||
+              (seen.stepper[0].first == look::ArrowDirection::down &&
+               seen.stepper[1].first == look::ArrowDirection::up));
 }
 
 TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
@@ -275,19 +275,19 @@ TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
   //
   // Given
   Window window({0, 0, 300, 100}, "margin");
-  UseSizingLook(window);
+  use_sizing_look(window);
   auto spinner = std::make_unique<widgets::Spinner>(gfx::Rect{0, 0, 200, 24},
                                                     "spinner", "", nullptr);
-  gSeen = {};
+  seen = {};
 
   // When
   auto* added =
       static_cast<widgets::Spinner*>(window.add_child(std::move(spinner)));
-  Record(*added);
+  record(*added);
 
   // Then
-  ASSERT_EQ(gSeen.textFields.size(), 1u);
-  EXPECT_EQ(gSeen.textFields[0], (gfx::Rect{0, 0, 177, 24}));
+  ASSERT_EQ(seen.text_fields.size(), 1u);
+  EXPECT_EQ(seen.text_fields[0], (gfx::Rect{0, 0, 177, 24}));
   EXPECT_EQ(added->text_view()->frame(), (gfx::Rect{6, 5, 171, 19}));
   const View* increment = added->find_view("increment");
   ASSERT_NE(increment, nullptr);
@@ -308,7 +308,7 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
   //
   // Given
   Window window({0, 0, 400, 300}, "sizes");
-  UseSizingLook(window);
+  use_sizing_look(window);
   auto* check = window.add_child(std::make_unique<widgets::CheckBox>(
       gfx::Rect{0, 0, 100, 24}, "check", "Check", nullptr));
   auto* radio = window.add_child(std::make_unique<widgets::RadioButton>(
@@ -320,34 +320,34 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
       window.add_child(std::make_unique<widgets::Slider>(
           gfx::Rect{210, 0, 250, 200}, "upright", "", nullptr, 0, 10)));
   upright->set_orientation(layout::Orientation::vertical);
-  gSeen = {};
+  seen = {};
 
   // When
-  Record(*check);
-  Record(*radio);
+  record(*check);
+  record(*radio);
   slider->set_value(0);
-  const gfx::Rect atMinimum = slider->thumb_frame();
+  const gfx::Rect at_minimum = slider->thumb_frame();
   slider->set_value(10);
-  const gfx::Rect atMaximum = slider->thumb_frame();
+  const gfx::Rect at_maximum = slider->thumb_frame();
   const gfx::Rect bar = slider->bar_frame();
-  const gfx::Rect uprightThumb = upright->thumb_frame();
-  const gfx::Rect uprightBar = upright->bar_frame();
+  const gfx::Rect upright_thumb = upright->thumb_frame();
+  const gfx::Rect upright_bar = upright->bar_frame();
 
   // Then
-  ASSERT_EQ(gSeen.boxes.size(), 2u);
-  for (const gfx::Rect& box : gSeen.boxes) {
+  ASSERT_EQ(seen.boxes.size(), 2u);
+  for (const gfx::Rect& box : seen.boxes) {
     EXPECT_EQ(box.width(), 14);
     EXPECT_EQ(box.height(), 14);
   }
-  EXPECT_EQ(atMinimum.width(), 20);
-  EXPECT_EQ(atMinimum.height(), 16);
-  EXPECT_GE(atMinimum.x0, 0);
-  EXPECT_LE(atMaximum.x1, 200);
-  EXPECT_NEAR((atMinimum.y0 + atMinimum.y1) / 2, (bar.y0 + bar.y1) / 2, 0.5f);
-  EXPECT_EQ(uprightThumb.width(), 16);
-  EXPECT_EQ(uprightThumb.height(), 20);
-  EXPECT_NEAR((uprightThumb.x0 + uprightThumb.x1) / 2,
-              (uprightBar.x0 + uprightBar.x1) / 2, 0.5f);
+  EXPECT_EQ(at_minimum.width(), 20);
+  EXPECT_EQ(at_minimum.height(), 16);
+  EXPECT_GE(at_minimum.x0, 0);
+  EXPECT_LE(at_maximum.x1, 200);
+  EXPECT_NEAR((at_minimum.y0 + at_minimum.y1) / 2, (bar.y0 + bar.y1) / 2, 0.5f);
+  EXPECT_EQ(upright_thumb.width(), 16);
+  EXPECT_EQ(upright_thumb.height(), 20);
+  EXPECT_NEAR((upright_thumb.x0 + upright_thumb.x1) / 2,
+              (upright_bar.x0 + upright_bar.x1) / 2, 0.5f);
 }
 
 }  // namespace

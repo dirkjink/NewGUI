@@ -42,7 +42,7 @@ using namespace ngui::gfx;
 using namespace ngui::test;
 
 // \a list rendered by Skia (first) and by Blend2D (second) at \a scale.
-std::pair<Image, Image> RenderBoth(
+std::pair<Image, Image> render_both(
     const DisplayList& list, float scale,
     const std::vector<text::FontFile>& fonts = {}) {
   SkiaBackend skia;
@@ -59,9 +59,9 @@ std::pair<Image, Image> RenderBoth(
   return {std::move(*reference), std::move(*actual)};
 }
 
-ImageComparison Compare(const DisplayList& list, float scale,
+ImageComparison compare(const DisplayList& list, float scale,
                         const Tolerance& tolerance) {
-  const auto [reference, actual] = RenderBoth(list, scale);
+  const auto [reference, actual] = render_both(list, scale);
   return compare_images(reference, actual, tolerance);
 }
 
@@ -107,7 +107,7 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
   for (const float scale : {1.0f, 1.5f, 2.0f}) {
     // When
     const ImageComparison comparison =
-        Compare(*list, scale, Tolerance::exact());
+        compare(*list, scale, Tolerance::exact());
 
     // Then
     EXPECT_TRUE(comparison.passed)
@@ -118,8 +118,8 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
 // Every drawing method of \a look in every state, recorded on 100 × 40 and
 // rendered by both backends: pixel for pixel the same, except the methods
 // in \a antialiased, which must look alike.
-void ExpectLookAlike(const look::ControlLook& look,
-                     const std::set<std::string>& antialiased) {
+void expect_look_alike(const look::ControlLook& look,
+                       const std::set<std::string>& antialiased) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   for (const LookCall& call : every_look_call(look)) {
@@ -131,7 +131,7 @@ void ExpectLookAlike(const look::ControlLook& look,
       gfx::Rect rect{0, 0, 100, 40};
       call.draw(context, rect, state);
       const DisplayListRef list = canvas.finish();
-      const auto [reference, actual] = RenderBoth(*list, 1);
+      const auto [reference, actual] = render_both(*list, 1);
       if (!antialiased.contains(call.name)) {
         const ImageComparison comparison =
             compare_images(reference, actual, Tolerance::exact());
@@ -158,9 +158,9 @@ TEST(CrossBackendTest, TheBeOSLookLooksTheSame) {
   // antialiased edges are where two rasterizers may differ.
   //
   // When / Then
-  ExpectLookAlike(*look::create_be_look(),
-                  {"DrawArrowShape", "DrawCheckBox", "DrawRadioButton",
-                   "DrawSliderTriangle", "DrawScrollBarButton"});
+  expect_look_alike(*look::create_be_look(),
+                    {"DrawArrowShape", "DrawCheckBox", "DrawRadioButton",
+                     "DrawSliderTriangle", "DrawScrollBarButton"});
 }
 
 TEST(CrossBackendTest, TheHaikuLookLooksTheSame) {
@@ -174,7 +174,7 @@ TEST(CrossBackendTest, TheHaikuLookLooksTheSame) {
   // backend beyond its rasterizer.
   //
   // When / Then
-  ExpectLookAlike(
+  expect_look_alike(
       *look::create_haiku_look(),
       {"DrawArrowShape", "DrawButtonBackground", "DrawButtonFrame",
        "DrawButtonWithPopUpBackground", "DrawCheckBox", "DrawMenuBarBackground",
@@ -196,7 +196,7 @@ TEST(CrossBackendTest, TheFlatLookLooksTheSame) {
   // the look that derives from the Haiku look.
   //
   // When / Then
-  ExpectLookAlike(
+  expect_look_alike(
       *look::create_flat_look(),
       {"DrawArrowShape", "DrawButtonBackground", "DrawButtonFrame",
        "DrawButtonWithPopUpBackground", "DrawCheckBox", "DrawMenuBarBackground",
@@ -232,7 +232,7 @@ TEST(CrossBackendTest, TextLooksTheSame) {
   const DisplayListRef list = canvas.finish();
 
   // When
-  const auto [reference, actual] = RenderBoth(*list, 1, (*text)->fonts());
+  const auto [reference, actual] = render_both(*list, 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison alike = compare_rasterizers(reference, actual);
@@ -287,9 +287,9 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame) {
   };
 
   // When
-  const auto [reference, actual] = RenderBoth(*all, 1, (*text)->fonts());
+  const auto [reference, actual] = render_both(*all, 1, (*text)->fonts());
   const auto [skiaTurned, blend2dTurned] =
-      RenderBoth(*clockwise, 1, (*text)->fonts());
+      render_both(*clockwise, 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison alike = compare_rasterizers(reference, actual);
@@ -338,9 +338,9 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
 
   // When
   const auto [skiaPlain, blend2dPlain] =
-      RenderBoth(*drawn(0), 1, (*text)->fonts());
+      render_both(*drawn(0), 1, (*text)->fonts());
   const auto [skiaBold, blend2dBold] =
-      RenderBoth(*drawn(0.75f), 1, (*text)->fonts());
+      render_both(*drawn(0.75f), 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison plain =
@@ -360,8 +360,8 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
 // Two frames on one surface of \a BackendT at \a scale: the first all red,
 // the second only \a damage anew, its list all blue; the pixels read.
 template <typename BackendT>
-Image PartialFrame(float scale, std::span<const Rect> damage,
-                   bool linearBetween = false) {
+Image partial_frame(float scale, std::span<const Rect> damage,
+                    bool linear_between = false) {
   Canvas red({0, 0, 10, 10});
   red.fill_rect({0, 0, 10, 10}, {.color = {1, 0, 0, 1}});
   Canvas blue({0, 0, 10, 10});
@@ -372,7 +372,7 @@ Image PartialFrame(float scale, std::span<const Rect> damage,
   backend.begin_frame(*surface, {1, 1, 1, 1});
   backend.render(*red.finish(), {0, 0});
   backend.end_frame(*surface);
-  if (linearBetween) {
+  if (linear_between) {
     backend.set_blending(gfx::extension::Blending::linear);
   }
   backend.begin_partial_frame(*surface, {1, 1, 1, 1}, damage);
@@ -400,33 +400,33 @@ TEST(CrossBackendTest, PartialFramesKeepTheRest) {
   const std::array<Rect, 1> damage = {Rect{2, 2, 5, 4}};
   const std::array<Rect, 1> fractional = {Rect{1.25f, 1.25f, 2.5f, 2.5f}};
   const std::array<Rect, 1> infinite = {Rect{0, 0, INFINITY, 10}};
-  constexpr Rgba8 kBlue{0, 0, 255, 255};
-  constexpr Rgba8 kRedPixel{255, 0, 0, 255};
+  constexpr Rgba8 blue{0, 0, 255, 255};
+  constexpr Rgba8 red_pixel{255, 0, 0, 255};
 
   // When
-  const Image skia = PartialFrame<SkiaBackend>(1, damage);
-  const Image blend2d = PartialFrame<Blend2DBackend>(1, damage);
-  const Image skiaScaled = PartialFrame<SkiaBackend>(2, fractional);
-  const Image blend2dScaled = PartialFrame<Blend2DBackend>(2, fractional);
-  const Image adapted = PartialFrame<SkiaBackend>(1, damage, true);
-  const Image all = PartialFrame<SkiaBackend>(1, infinite);
+  const Image skia = partial_frame<SkiaBackend>(1, damage);
+  const Image blend2d = partial_frame<Blend2DBackend>(1, damage);
+  const Image skia_scaled = partial_frame<SkiaBackend>(2, fractional);
+  const Image blend2d_scaled = partial_frame<Blend2DBackend>(2, fractional);
+  const Image adapted = partial_frame<SkiaBackend>(1, damage, true);
+  const Image all = partial_frame<SkiaBackend>(1, infinite);
 
   // Then
   for (const Image* image : {&skia, &blend2d}) {
-    EXPECT_EQ(image->at(2, 2), kBlue);
-    EXPECT_EQ(image->at(4, 3), kBlue);
-    EXPECT_EQ(image->at(5, 3), kRedPixel);
-    EXPECT_EQ(image->at(2, 4), kRedPixel);
-    EXPECT_EQ(image->at(1, 1), kRedPixel);
+    EXPECT_EQ(image->at(2, 2), blue);
+    EXPECT_EQ(image->at(4, 3), blue);
+    EXPECT_EQ(image->at(5, 3), red_pixel);
+    EXPECT_EQ(image->at(2, 4), red_pixel);
+    EXPECT_EQ(image->at(1, 1), red_pixel);
   }
-  for (const Image* image : {&skiaScaled, &blend2dScaled}) {
-    EXPECT_EQ(image->at(2, 2), kBlue);
-    EXPECT_EQ(image->at(4, 4), kBlue);
-    EXPECT_EQ(image->at(5, 5), kRedPixel);
-    EXPECT_EQ(image->at(1, 1), kRedPixel);
+  for (const Image* image : {&skia_scaled, &blend2d_scaled}) {
+    EXPECT_EQ(image->at(2, 2), blue);
+    EXPECT_EQ(image->at(4, 4), blue);
+    EXPECT_EQ(image->at(5, 5), red_pixel);
+    EXPECT_EQ(image->at(1, 1), red_pixel);
   }
-  EXPECT_EQ(adapted.at(8, 8), kBlue);
-  EXPECT_EQ(all.at(8, 8), kBlue);
+  EXPECT_EQ(adapted.at(8, 8), blue);
+  EXPECT_EQ(all.at(8, 8), blue);
 }
 
 }  // namespace

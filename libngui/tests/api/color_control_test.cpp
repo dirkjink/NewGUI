@@ -33,57 +33,57 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kPicked = four_char_code("PICK");
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kPalette = four_char_code("PALT");
+constexpr std::uint32_t msg_picked = four_char_code("PICK");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_palette = four_char_code("PALT");
 
 // The packed value of red, green and blue.
-constexpr std::int32_t Packed(std::uint32_t red, std::uint32_t green,
-                              std::uint32_t blue) {
+constexpr std::int32_t packed_color(std::uint32_t red, std::uint32_t green,
+                                    std::uint32_t blue) {
   return static_cast<std::int32_t>((red << 24) | (green << 16) | (blue << 8));
 }
 
 // A window with the color control "color" (32 × 8 cells of 8 pixels) at
-// (10, 10), focused, sending kPicked to the window, which counts them;
-// kAsk is answered with the value, the three texts and the count; kPalette
-// switches the palette mode.
+// (10, 10), focused, sending msg_picked to the window, which counts them;
+// msg_ask is answered with the value, the three texts and the count;
+// msg_palette switches the palette mode.
 class ColorWindow : public Window {
  public:
   ColorWindow() : Window({0, 0, 500, 200}, "color") {
-    fControl = static_cast<widgets::ColorControl*>(
+    control_ = static_cast<widgets::ColorControl*>(
         add_child(std::make_unique<widgets::ColorControl>(
             gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
-            "color", std::make_unique<Message>(kPicked))));
-    fControl->make_focus(true);
+            "color", std::make_unique<Message>(msg_picked))));
+    control_->make_focus(true);
   }
 
   void message_received(Message* message) override {
-    if (message->what == kPicked) {
-      fPicked++;
+    if (message->what == msg_picked) {
+      picked_++;
       return;
     }
-    if (message->what == kPalette) {
-      fControl->set_palette_mode(message->get_bool("on", true));
+    if (message->what == msg_palette) {
+      control_->set_palette_mode(message->get_bool("on", true));
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    (void)reply.add_int32("value", fControl->value());
+    Message reply(msg_ask);
+    (void)reply.add_int32("value", control_->value());
     for (const char* name : {"_red", "_green", "_blue"}) {
       (void)reply.add_string(
           "texts",
-          static_cast<widgets::TextField*>(fControl->find_view(name))->text());
+          static_cast<widgets::TextField*>(control_->find_view(name))->text());
     }
-    (void)reply.add_int32("picked", fPicked);
+    (void)reply.add_int32("picked", picked_);
     (void)message->send_reply(reply);
   }
 
  private:
-  widgets::ColorControl* fControl = nullptr;
-  std::int32_t fPicked = 0;
+  widgets::ColorControl* control_ = nullptr;
+  std::int32_t picked_ = 0;
 };
 
 struct ColorState {
@@ -96,41 +96,41 @@ struct ColorState {
 class RunningColor {
  public:
   RunningColor() {
-    text::TextSystem::set_default(&fText);
-    fWindow = *Looper::run(std::make_unique<ColorWindow>());
+    text::TextSystem::set_default(&text_);
+    window_ = *Looper::run(std::make_unique<ColorWindow>());
     Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
-    EXPECT_TRUE(fWindow.send_message(activated).has_value());
+    EXPECT_TRUE(window_.send_message(activated).has_value());
   }
 
   ~RunningColor() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
 
   void send(const Message& message) {
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Key(std::string_view bytes, std::int32_t repeats = 0) {
+  void key(std::string_view bytes, std::int32_t repeats = 0) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("be:key_repeat", repeats);
     send(message);
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
     send(message);
   }
 
-  ColorState Ask() {
+  ColorState ask() {
     Message reply;
-    EXPECT_TRUE(fWindow.send_message(Message(kAsk), &reply).has_value());
-    EXPECT_TRUE(fWindow.send_message(Message(kAsk), &reply).has_value());
+    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
     ColorState state{
         reply.get_int32("value", -1), {}, reply.get_int32("picked", -1)};
     for (std::int32_t i = 0; auto text = reply.find_string("texts", i); i++) {
@@ -140,14 +140,14 @@ class RunningColor {
   }
 
  private:
-  FixedTextSystem fText;
-  Messenger fWindow;
+  FixedTextSystem text_;
+  Messenger window_;
 };
 
 // In the window: the control's palette frame begins at (12, 12) and is
 // 257 wide; each ramp is 16 high: gray from y 12, red from 28, green from
 // 44, blue from 60.
-constexpr float kLeft = 12;
+constexpr float left = 12;
 
 TEST(ColorControlTest, TheValueIsThePackedColor) {
   // What is tested: A color control outside a window: the color (200,
@@ -167,8 +167,8 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   // When
   control.set_value(gfx::Color::from_rgba8(200, 100, 50));
   const std::int32_t packed = control.value();
-  const gfx::Color asColor = control.value_as_color();
-  control.set_value(Packed(1, 2, 3));
+  const gfx::Color as_color = control.value_as_color();
+  control.set_value(packed_color(1, 2, 3));
   std::vector<std::string> texts;
   for (const char* name : {"_red", "_green", "_blue"}) {
     texts.emplace_back(
@@ -177,8 +177,8 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(packed, Packed(200, 100, 50));
-  EXPECT_EQ(asColor, gfx::Color::from_rgba8(200, 100, 50));
+  EXPECT_EQ(packed, packed_color(200, 100, 50));
+  EXPECT_EQ(as_color, gfx::Color::from_rgba8(200, 100, 50));
   EXPECT_EQ(texts, (std::vector<std::string>{"1", "2", "3"}));
 }
 
@@ -203,8 +203,8 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
 
   // When
   const gfx::Rect bounds = control.bounds();
-  const gfx::Rect redFrame = red->frame();
-  const float fieldWidth = red->bounds().width();
+  const gfx::Rect red_frame = red->frame();
+  const float field_width = red->bounds().width();
   control.set_layout(widgets::ColorControlLayout::cells16x16);
   const gfx::Rect square = control.bounds();
   control.set_cell_size(2);
@@ -216,10 +216,10 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(bounds.width(), 261 - 1 + 6 + fieldWidth);
-  EXPECT_EQ(redFrame.x0, 266);
+  EXPECT_EQ(bounds.width(), 261 - 1 + 6 + field_width);
+  EXPECT_EQ(red_frame.x0, 266);
   EXPECT_GE(bounds.height(), 68);
-  EXPECT_EQ(square.width(), 133 - 1 + 6 + fieldWidth);
+  EXPECT_EQ(square.width(), 133 - 1 + 6 + field_width);
   EXPECT_EQ(square.height(), 132);
   EXPECT_EQ(minimum, 6);
   EXPECT_EQ(control.layout(), widgets::ColorControlLayout::cells32x8);
@@ -242,23 +242,23 @@ TEST(ColorControlTest, TheMouseSetsAComponent) {
   RunningColor control;
 
   // When
-  control.Mouse(msg_mouse_down, {kLeft + 128, 36}, 1);
-  const ColorState pressed = control.Ask();
-  control.Mouse(msg_mouse_moved, {kLeft, 36}, 1);
-  control.Mouse(msg_mouse_moved, {kLeft - 20, 36}, 1);
-  const ColorState dragged = control.Ask();
-  control.Mouse(msg_mouse_up, {kLeft - 20, 36}, 0);
-  control.Mouse(msg_mouse_down, {kLeft + 256, 20}, 1);
-  control.Mouse(msg_mouse_up, {kLeft + 256, 20}, 0);
-  const ColorState gray = control.Ask();
-  control.Mouse(msg_mouse_moved, {kLeft + 10, 36}, 0);
-  const ColorState hovered = control.Ask();
+  control.mouse(msg_mouse_down, {left + 128, 36}, 1);
+  const ColorState pressed = control.ask();
+  control.mouse(msg_mouse_moved, {left, 36}, 1);
+  control.mouse(msg_mouse_moved, {left - 20, 36}, 1);
+  const ColorState dragged = control.ask();
+  control.mouse(msg_mouse_up, {left - 20, 36}, 0);
+  control.mouse(msg_mouse_down, {left + 256, 20}, 1);
+  control.mouse(msg_mouse_up, {left + 256, 20}, 0);
+  const ColorState gray = control.ask();
+  control.mouse(msg_mouse_moved, {left + 10, 36}, 0);
+  const ColorState hovered = control.ask();
 
   // Then
-  EXPECT_EQ(pressed.value, Packed(127, 0, 0));
+  EXPECT_EQ(pressed.value, packed_color(127, 0, 0));
   EXPECT_EQ(pressed.texts.at(0), "127");
-  EXPECT_EQ(dragged.value, Packed(0, 0, 0));
-  EXPECT_EQ(gray.value, Packed(255, 255, 255));
+  EXPECT_EQ(dragged.value, packed_color(0, 0, 0));
+  EXPECT_EQ(gray.value, packed_color(255, 255, 255));
   EXPECT_EQ(hovered.value, gray.value);
   EXPECT_EQ(hovered.picked, gray.picked);
   EXPECT_EQ(gray.picked, 4);
@@ -277,26 +277,26 @@ TEST(ColorControlTest, KeysStepTheFocusedRamp) {
   RunningColor control;
 
   // When
-  control.Key(std::string(1, keys::right_arrow));
-  const ColorState red = control.Ask();
-  control.Key(std::string(1, keys::down_arrow));
-  control.Key(std::string(1, keys::right_arrow));
-  control.Key(std::string(1, keys::right_arrow));
-  const ColorState green = control.Ask();
-  control.Key(std::string(1, keys::up_arrow));
-  control.Key(std::string(1, keys::up_arrow));
-  control.Key(std::string(1, keys::left_arrow));
-  const ColorState stays = control.Ask();
-  control.Key(std::string(1, keys::right_arrow), 5);
-  const ColorState faster = control.Ask();
-  control.Key(" ");
-  const ColorState space = control.Ask();
+  control.key(std::string(1, keys::right_arrow));
+  const ColorState red = control.ask();
+  control.key(std::string(1, keys::down_arrow));
+  control.key(std::string(1, keys::right_arrow));
+  control.key(std::string(1, keys::right_arrow));
+  const ColorState green = control.ask();
+  control.key(std::string(1, keys::up_arrow));
+  control.key(std::string(1, keys::up_arrow));
+  control.key(std::string(1, keys::left_arrow));
+  const ColorState stays = control.ask();
+  control.key(std::string(1, keys::right_arrow), 5);
+  const ColorState faster = control.ask();
+  control.key(" ");
+  const ColorState space = control.ask();
 
   // Then
-  EXPECT_EQ(red.value, Packed(1, 0, 0));
-  EXPECT_EQ(green.value, Packed(1, 2, 0));
-  EXPECT_EQ(stays.value, Packed(1, 2, 0));
-  EXPECT_EQ(faster.value, Packed(1, 2, 5));
+  EXPECT_EQ(red.value, packed_color(1, 0, 0));
+  EXPECT_EQ(green.value, packed_color(1, 2, 0));
+  EXPECT_EQ(stays.value, packed_color(1, 2, 0));
+  EXPECT_EQ(faster.value, packed_color(1, 2, 5));
   EXPECT_EQ(space.value, faster.value);
 }
 
@@ -323,12 +323,12 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   Message entered(*green->message());
   control.message_received(&entered);
   const std::int32_t value = control.value();
-  const std::string blueText(blue->text());
+  const std::string blue_text(blue->text());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(value, Packed(0, 200, 255));
-  EXPECT_EQ(blueText, "255");
+  EXPECT_EQ(value, packed_color(0, 200, 255));
+  EXPECT_EQ(blue_text, "255");
 }
 
 TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
@@ -346,9 +346,9 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
   //
   // Given
   RunningColor control;
-  Message on(kPalette);
+  Message on(msg_palette);
   (void)on.add_bool("on", true);
-  Message off(kPalette);
+  Message off(msg_palette);
   (void)off.add_bool("on", false);
 
   // When
@@ -362,13 +362,13 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
       widgets::SystemPalette::index_for_color(
           gfx::Color::from_rgba8(100, 150, 200)));
   control.send(on);
-  control.Mouse(msg_mouse_down, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 1);
-  control.Mouse(msg_mouse_up, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 0);
-  const ColorState clicked = control.Ask();
-  control.Key(std::string(1, keys::right_arrow));
-  const ColorState keys = control.Ask();
+  control.mouse(msg_mouse_down, {left + 3 * 8 + 4, left + 8 + 4}, 1);
+  control.mouse(msg_mouse_up, {left + 3 * 8 + 4, left + 8 + 4}, 0);
+  const ColorState clicked = control.ask();
+  control.key(std::string(1, keys::right_arrow));
+  const ColorState keys = control.ask();
   control.send(off);
-  const ColorState ramps = control.Ask();
+  const ColorState ramps = control.ask();
 
   // Then
   EXPECT_EQ(black, 0);
@@ -376,7 +376,7 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
   EXPECT_EQ(white, 31);
   EXPECT_LT(std::abs(nearest.r - 100.0f / 255), 0.1f);
   EXPECT_LT(std::abs(nearest.b - 200.0f / 255), 0.1f);
-  EXPECT_EQ(clicked.value, Packed(0, 0, 179));
+  EXPECT_EQ(clicked.value, packed_color(0, 0, 179));
   EXPECT_EQ(clicked.texts, (std::vector<std::string>{"0", "0", "179"}));
   EXPECT_EQ(clicked.picked, 1);
   EXPECT_EQ(keys.value, clicked.value);
@@ -395,23 +395,23 @@ TEST(ColorControlTest, ThePalettesRightBorderIsTheLastColumn) {
   //
   // Given
   RunningColor control;
-  Message on(kPalette);
+  Message on(msg_palette);
   (void)on.add_bool("on", true);
   control.send(on);
   const auto click = [&control](gfx::Point where) {
-    control.Mouse(msg_mouse_down, where, 1);
-    control.Mouse(msg_mouse_up, where, 0);
-    return control.Ask();
+    control.mouse(msg_mouse_down, where, 1);
+    control.mouse(msg_mouse_up, where, 0);
+    return control.ask();
   };
 
   // When
-  const ColorState border = click({kLeft + 32 * 8, kLeft + 8 + 4});
-  const ColorState lastCell = click({kLeft + 31 * 8 + 4, kLeft + 8 + 4});
-  const ColorState nextRow = click({kLeft + 4, kLeft + 2 * 8 + 4});
+  const ColorState border = click({left + 32 * 8, left + 8 + 4});
+  const ColorState last_cell = click({left + 31 * 8 + 4, left + 8 + 4});
+  const ColorState next_row = click({left + 4, left + 2 * 8 + 4});
 
   // Then
-  EXPECT_EQ(border.value, lastCell.value);
-  EXPECT_NE(lastCell.value, nextRow.value);
+  EXPECT_EQ(border.value, last_cell.value);
+  EXPECT_NE(last_cell.value, next_row.value);
 }
 
 TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
@@ -438,7 +438,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   (void)hex.add_string("value", "#102030");
   const auto set = control.perform_accessible_action(
       accessibility::AccessibleAction::set_value, hex);
-  const std::int32_t afterSet = control.value();
+  const std::int32_t after_set = control.value();
   Message word;
   (void)word.add_string("value", "red");
   const auto bad = control.perform_accessible_action(
@@ -454,7 +454,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   EXPECT_TRUE(info.actions.has(accessibility::AccessibleAction::set_value));
   EXPECT_TRUE(info.actions.has(accessibility::AccessibleAction::focus));
   EXPECT_TRUE(set.has_value());
-  EXPECT_EQ(afterSet, Packed(0x10, 0x20, 0x30));
+  EXPECT_EQ(after_set, packed_color(0x10, 0x20, 0x30));
   ASSERT_FALSE(bad.has_value());
   EXPECT_EQ(bad.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(disabled.error().code, ErrorCode::not_supported);
@@ -475,7 +475,7 @@ class Swatch : public View {
 };
 
 // The color control's value, read on its window's thread.
-std::int32_t ValueOf(WindowRef& window) {
+std::int32_t value_of(WindowRef& window) {
   std::int32_t value = -1;
   (void)window.find("color").run([&value](View& view) {
     value = static_cast<widgets::ColorControl&>(view).value();
@@ -511,22 +511,22 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   // When
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::int32_t dropped = ValueOf(ref);
+  const std::int32_t dropped = value_of(ref);
   (void)ref.find("color").run([](View& view) {
-    static_cast<widgets::ColorControl&>(view).set_value(Packed(1, 2, 3));
+    static_cast<widgets::ColorControl&>(view).set_value(packed_color(1, 2, 3));
     static_cast<widgets::ColorControl&>(view).set_enabled(false);
   });
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::int32_t disabled = ValueOf(ref);
+  const std::int32_t disabled = value_of(ref);
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(dropped, Packed(40, 80, 120));
-  EXPECT_EQ(disabled, Packed(1, 2, 3));
+  EXPECT_EQ(dropped, packed_color(40, 80, 120));
+  EXPECT_EQ(disabled, packed_color(1, 2, 3));
 }
 
 }  // namespace

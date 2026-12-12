@@ -23,7 +23,7 @@ using namespace ngui::test;
 
 // A button of 100 × 24 in the BeOS look, frame and background, rendered
 // with Skia at scale 1 on white.
-DisplayListRef Button(look::ControlStateFlags flags) {
+DisplayListRef button_event(look::ControlStateFlags flags) {
   const auto look = look::create_be_look();
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
@@ -38,7 +38,7 @@ DisplayListRef Button(look::ControlStateFlags flags) {
   return canvas.finish();
 }
 
-Rgba Gray(int value) { return {value, value, value, 255}; }
+Rgba gray(int value) { return {value, value, value, 255}; }
 
 TEST(BeLookSkiaTest, ButtonPixelsAreHaikus) {
   // What is tested: A released BeOS button rendered by the Skia backend,
@@ -52,21 +52,21 @@ TEST(BeLookSkiaTest, ButtonPixelsAreHaikus) {
   // (specification 21, conformance level C1).
   //
   // When
-  const Rendered rendered(Button({}), {100, 24});
+  const Rendered rendered(button_event({}), {100, 24});
 
   // Then
-  EXPECT_EQ(rendered.At(0, 10), kWhite);
-  EXPECT_EQ(rendered.At(1, 0), Gray(216));
-  EXPECT_EQ(rendered.At(1, 10), Gray(96));
-  EXPECT_EQ(rendered.At(50, 0), Gray(96));
-  EXPECT_EQ(rendered.At(2, 10), Gray(232));
-  EXPECT_EQ(rendered.At(50, 1), Gray(232));
-  EXPECT_EQ(rendered.At(3, 10), Gray(255));
-  EXPECT_EQ(rendered.At(98, 10), Gray(96));
-  EXPECT_EQ(rendered.At(97, 10), Gray(152));
-  EXPECT_EQ(rendered.At(96, 10), Gray(216));
-  EXPECT_EQ(rendered.At(50, 23), Gray(96));
-  EXPECT_EQ(rendered.At(50, 10), Gray(231));
+  EXPECT_EQ(rendered.at(0, 10), white);
+  EXPECT_EQ(rendered.at(1, 0), gray(216));
+  EXPECT_EQ(rendered.at(1, 10), gray(96));
+  EXPECT_EQ(rendered.at(50, 0), gray(96));
+  EXPECT_EQ(rendered.at(2, 10), gray(232));
+  EXPECT_EQ(rendered.at(50, 1), gray(232));
+  EXPECT_EQ(rendered.at(3, 10), gray(255));
+  EXPECT_EQ(rendered.at(98, 10), gray(96));
+  EXPECT_EQ(rendered.at(97, 10), gray(152));
+  EXPECT_EQ(rendered.at(96, 10), gray(216));
+  EXPECT_EQ(rendered.at(50, 23), gray(96));
+  EXPECT_EQ(rendered.at(50, 10), gray(231));
 }
 
 TEST(BeLookSkiaTest, PressedButtonIsDarkened) {
@@ -78,14 +78,15 @@ TEST(BeLookSkiaTest, PressedButtonIsDarkened) {
   // look pressed and stay inside the button.
   //
   // When
-  const Rendered rendered(Button(look::ControlState::activated), {100, 24});
+  const Rendered rendered(button_event(look::ControlState::activated),
+                          {100, 24});
 
   // Then
-  EXPECT_TRUE(Near(rendered.At(50, 10), Gray(191), 1))
-      << ::testing::PrintToString(rendered.At(50, 10));
-  EXPECT_TRUE(Near(rendered.At(2, 10), Gray(192), 1))
-      << ::testing::PrintToString(rendered.At(2, 10));
-  EXPECT_EQ(rendered.At(1, 10), Gray(96));
+  EXPECT_TRUE(near(rendered.at(50, 10), gray(191), 1))
+      << ::testing::PrintToString(rendered.at(50, 10));
+  EXPECT_TRUE(near(rendered.at(2, 10), gray(192), 1))
+      << ::testing::PrintToString(rendered.at(2, 10));
+  EXPECT_EQ(rendered.at(1, 10), gray(96));
 }
 
 TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
@@ -101,7 +102,7 @@ TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
   // comparison.
   //
   // Given
-  const DisplayListRef list = Button(look::ControlState::activated);
+  const DisplayListRef list = button_event(look::ControlState::activated);
 
   for (const float scale : {1.0f, 2.0f}) {
     // When

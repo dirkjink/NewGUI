@@ -599,7 +599,7 @@ class NGUI_EXPORT Window : public Looper {
   virtual void screen_changed(gfx::Rect screen_frame, float scale);
   /*!< Its screen changed (msg_screen_changed): it moved to
        another one, or the screen's size or scale changed;
-       \a screenFrame on the desktop, \a scale device pixels
+       \a screen_frame on the desktop, \a scale device pixels
        per logical pixel (Haiku: a color space). Nothing by
        default. */
   virtual void menus_beginning();

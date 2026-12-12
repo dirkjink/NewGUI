@@ -32,9 +32,9 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-constexpr std::uint32_t kChanged = four_char_code("CHNG");
-constexpr std::uint32_t kModified = four_char_code("MODF");
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
+constexpr std::uint32_t msg_changed = four_char_code("CHNG");
+constexpr std::uint32_t msg_modified = four_char_code("MODF");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 
 TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   // What is tested: Sliders of three channels outside a window: the
@@ -75,14 +75,14 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   const std::int32_t read = slider.get_value(all, 0);
   const auto current = slider.set_current_channel(1);
   const std::int32_t value = slider.value();
-  const auto noChannel = slider.set_current_channel(3);
+  const auto no_channel = slider.set_current_channel(3);
   const auto five = slider.set_channel_count(5);
   const std::int32_t added = slider.value_for(4);
-  const auto tooMany = slider.set_channel_count(40);
+  const auto too_many = slider.set_channel_count(40);
   slider.set_limit_labels_for(4, "low", "high");
-  std::int32_t firstMin = -1;
-  std::int32_t firstMax = -1;
-  (void)slider.get_limits(&firstMin, &firstMax);
+  std::int32_t first_min = -1;
+  std::int32_t first_max = -1;
+  (void)slider.get_limits(&first_min, &first_max);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -97,16 +97,16 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   EXPECT_EQ(all, (std::array<std::int32_t, 3>{70, 70, 20}));
   EXPECT_TRUE(current.has_value());
   EXPECT_EQ(value, 70);
-  EXPECT_EQ(noChannel.error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(no_channel.error().code, ErrorCode::out_of_range);
   EXPECT_TRUE(five.has_value());
   EXPECT_EQ(slider.count_channels(), 5);
   EXPECT_EQ(added, 0);
-  EXPECT_EQ(tooMany.error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(too_many.error().code, ErrorCode::out_of_range);
   EXPECT_EQ(slider.min_limit_label_for(4), "low");
   EXPECT_EQ(slider.max_limit_label_for(4), "high");
   EXPECT_EQ(slider.min_limit_label_for(3), "");
-  EXPECT_EQ(firstMin, 0);
-  EXPECT_EQ(firstMax, 100);
+  EXPECT_EQ(first_min, 0);
+  EXPECT_EQ(first_max, 100);
   EXPECT_EQ(slider.max_channel_count(), 32);
   EXPECT_FALSE(slider.supports_individual_limits());
 }
@@ -133,12 +133,12 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   tall.set_limit_labels("min", "max");
 
   // When
-  float wideWidth = 0;
-  float wideHeight = 0;
-  wide.get_preferred_size(&wideWidth, &wideHeight);
-  float tallWidth = 0;
-  float tallHeight = 0;
-  tall.get_preferred_size(&tallWidth, &tallHeight);
+  float wide_width = 0;
+  float wide_height = 0;
+  wide.get_preferred_size(&wide_width, &wide_height);
+  float tall_width = 0;
+  float tall_height = 0;
+  tall.get_preferred_size(&tall_width, &tall_height);
   const gfx::Rect first = wide.thumb_frame_for(0);
   const gfx::Rect second = wide.thumb_frame_for(1);
   const float range = wide.thumb_range_for(0);
@@ -147,10 +147,10 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   // Then
   EXPECT_EQ(wide.orientation(), layout::Orientation::horizontal);
   EXPECT_EQ(tall.orientation(), layout::Orientation::vertical);
-  EXPECT_EQ(wideWidth, 64 + 6 + 1);
-  EXPECT_EQ(wideHeight, 33 + 26 + 6 + 1);
-  EXPECT_EQ(tallWidth, 33 + 6 + 1);
-  EXPECT_EQ(tallHeight, 39 + 6 + 147 + 1);
+  EXPECT_EQ(wide_width, 64 + 6 + 1);
+  EXPECT_EQ(wide_height, 33 + 26 + 6 + 1);
+  EXPECT_EQ(tall_width, 33 + 6 + 1);
+  EXPECT_EQ(tall_height, 39 + 6 + 147 + 1);
   EXPECT_EQ(first.width(), 15);
   EXPECT_EQ(first.height(), 12);
   EXPECT_EQ(second.y0 - first.y0, 11);
@@ -158,48 +158,49 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
 }
 
 // A window with horizontal sliders "mix" of three channels at (10, 10),
-// 200 × 70, sending kChanged to the window and kModified while dragging;
-// the window keeps the messages and answers kAsk with the values.
+// 200 × 70, sending msg_changed to the window and msg_modified while dragging;
+// the window keeps the messages and answers msg_ask with the values.
 class MixWindow : public Window {
  public:
   MixWindow() : Window({0, 0, 300, 150}, "mix") {
     auto slider = std::make_unique<widgets::ChannelSlider>(
         gfx::Rect{10, 10, 210, 80}, "mix", "Mix",
-        std::make_unique<Message>(kChanged), 3);
-    fSlider =
+        std::make_unique<Message>(msg_changed), 3);
+    slider_ =
         static_cast<widgets::ChannelSlider*>(add_child(std::move(slider)));
   }
 
   void message_received(Message* message) override {
-    if (message->what == kChanged || message->what == kModified) {
-      std::scoped_lock guard(fLock);
-      fMessages.push_back(*message);
+    if (message->what == msg_changed || message->what == msg_modified) {
+      std::scoped_lock guard(lock_);
+      messages_.push_back(*message);
       return;
     }
     if (message->what == four_char_code("MODS")) {
-      fSlider->set_modification_message(std::make_unique<Message>(kModified));
+      slider_->set_modification_message(
+          std::make_unique<Message>(msg_modified));
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
-    for (std::int32_t i = 0; i < fSlider->count_channels(); i++) {
-      (void)reply.add_int32("value", fSlider->value_for(i));
+    Message reply(msg_ask);
+    for (std::int32_t i = 0; i < slider_->count_channels(); i++) {
+      (void)reply.add_int32("value", slider_->value_for(i));
     }
     (void)message->send_reply(reply);
   }
 
-  std::vector<Message> Messages() {
-    std::scoped_lock guard(fLock);
-    return fMessages;
+  std::vector<Message> messages() {
+    std::scoped_lock guard(lock_);
+    return messages_;
   }
 
  private:
-  widgets::ChannelSlider* fSlider = nullptr;
-  std::mutex fLock;
-  std::vector<Message> fMessages;
+  widgets::ChannelSlider* slider_ = nullptr;
+  std::mutex lock_;
+  std::vector<Message> messages_;
 };
 
 TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
@@ -231,8 +232,8 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   };
   const auto values = [&window] {
     Message reply;
-    EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
-    EXPECT_TRUE(window.send_message(Message(kAsk), &reply).has_value());
+    EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
     std::vector<std::int32_t> result;
     for (std::int32_t i = 0; auto value = reply.find_int32("value", i); i++) {
       result.push_back(*value);
@@ -241,24 +242,24 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   };
   // in the window: the slider at (10, 10); its lanes 11 apart from y 20
   // (70 − 34 − 3 − 13), each 12 high
-  const float laneOne = 10 + 20 + 11 + 6;
-  const float laneTwo = 10 + 20 + 22 + 6;
+  const float lane_one = 10 + 20 + 11 + 6;
+  const float lane_two = 10 + 20 + 22 + 6;
 
   // When
-  mouse(msg_mouse_down, {10 + 10.5f + 89.5f, laneOne}, 1);
-  mouse(msg_mouse_up, {10 + 10.5f + 89.5f, laneOne}, 0);
+  mouse(msg_mouse_down, {10 + 10.5f + 89.5f, lane_one}, 1);
+  mouse(msg_mouse_up, {10 + 10.5f + 89.5f, lane_one}, 0);
   const std::vector<std::int32_t> together = values();
-  mouse(msg_mouse_down, {10 + 10.5f + 44.75f, laneTwo}, 2);
+  mouse(msg_mouse_down, {10 + 10.5f + 44.75f, lane_two}, 2);
   const std::vector<std::int32_t> quarter = values();
-  mouse(msg_mouse_moved, {0, laneTwo}, 2);
-  mouse(msg_mouse_up, {0, laneTwo}, 0);
+  mouse(msg_mouse_moved, {0, lane_two}, 2);
+  mouse(msg_mouse_up, {0, lane_two}, 0);
   const std::vector<std::int32_t> alone = values();
   EXPECT_TRUE(window.send_message(Message(four_char_code("MODS"))).has_value());
-  mouse(msg_mouse_down, {10 + 10.5f + 179, laneOne}, 1);
-  mouse(msg_mouse_moved, {10 + 10.5f, laneOne}, 1);
-  mouse(msg_mouse_up, {10 + 10.5f, laneOne}, 0);
+  mouse(msg_mouse_down, {10 + 10.5f + 179, lane_one}, 1);
+  mouse(msg_mouse_moved, {10 + 10.5f, lane_one}, 1);
+  mouse(msg_mouse_up, {10 + 10.5f, lane_one}, 0);
   (void)values();
-  const std::vector<Message> messages = mix->Messages();
+  const std::vector<Message> messages = mix->messages();
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
@@ -268,7 +269,7 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   EXPECT_EQ(quarter, (std::vector<std::int32_t>{50, 50, 25}));
   EXPECT_EQ(alone, (std::vector<std::int32_t>{50, 50, 0}));
   ASSERT_GE(messages.size(), 2u);
-  EXPECT_EQ(messages[0].what, kChanged);
+  EXPECT_EQ(messages[0].what, msg_changed);
   EXPECT_EQ(messages[0].get_int32("be:current_channel", -1), 1);
   for (std::int32_t i = 0; i < 3; i++) {
     EXPECT_EQ(messages[0].find_int32("be:channel_value", i).value_or(-1), 50);
@@ -278,9 +279,9 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   EXPECT_FALSE(messages[1].find_bool("be:channel_changed", 0).value_or(true));
   EXPECT_TRUE(messages[1].find_bool("be:channel_changed", 2).value_or(false));
   ASSERT_EQ(messages.size(), 5u);
-  EXPECT_EQ(messages[2].what, kModified);
-  EXPECT_EQ(messages[3].what, kModified);
-  EXPECT_EQ(messages[4].what, kChanged);
+  EXPECT_EQ(messages[2].what, msg_modified);
+  EXPECT_EQ(messages[3].what, msg_modified);
+  EXPECT_EQ(messages[4].what, msg_changed);
   EXPECT_EQ(messages[4].find_int32("be:channel_value", 0).value_or(-1), 0);
 }
 
@@ -299,15 +300,15 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
-  const float laneTwo = 20 + 22 + 6;
+  const float lane_two = 20 + 22 + 6;
 
   // When
-  slider.mouse_down({10.5f + 89.5f, laneTwo});
+  slider.mouse_down({10.5f + 89.5f, lane_two});
   const std::int32_t pressed = slider.value_for(0);
   const auto reduced = slider.set_channel_count(1);
-  slider.mouse_moved({10.5f, laneTwo}, MouseTransit::inside, nullptr);
+  slider.mouse_moved({10.5f, lane_two}, MouseTransit::inside, nullptr);
   const std::int32_t moved = slider.value_for(0);
-  slider.mouse_up({10.5f, laneTwo});
+  slider.mouse_up({10.5f, lane_two});
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -332,22 +333,22 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   // the step around.
   //
   // Given
-  constexpr std::int32_t kMin = std::numeric_limits<std::int32_t>::min();
-  constexpr std::int32_t kMax = std::numeric_limits<std::int32_t>::max();
+  constexpr std::int32_t min = std::numeric_limits<std::int32_t>::min();
+  constexpr std::int32_t max = std::numeric_limits<std::int32_t>::max();
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
-  const float laneZero = 20 + 6;
+  const float lane_zero = 20 + 6;
 
   // When
-  const auto limited = slider.set_limits(kMin, kMax);
+  const auto limited = slider.set_limits(min, max);
   const float delta = slider.thumb_delta_for(0);
-  slider.mouse_down({10.5f + 179, laneZero});
-  const std::int32_t atRight = slider.value_for(0);
-  slider.mouse_moved({10.5f + 89.5f, laneZero}, MouseTransit::inside, nullptr);
+  slider.mouse_down({10.5f + 179, lane_zero});
+  const std::int32_t at_right = slider.value_for(0);
+  slider.mouse_moved({10.5f + 89.5f, lane_zero}, MouseTransit::inside, nullptr);
   const std::int32_t halfway = slider.value_for(0);
-  slider.mouse_up({10.5f + 89.5f, laneZero});
-  (void)slider.set_value_for(1, kMax);
+  slider.mouse_up({10.5f + 89.5f, lane_zero});
+  (void)slider.set_value_for(1, max);
   const auto stepped = slider.perform_accessible_item_action(
       1, accessibility::AccessibleAction::increment, Message());
   text::TextSystem::set_default(nullptr);
@@ -355,10 +356,10 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   // Then
   EXPECT_TRUE(limited.has_value());
   EXPECT_FLOAT_EQ(delta, slider.thumb_range_for(0) / 2);
-  EXPECT_EQ(atRight, kMax);
+  EXPECT_EQ(at_right, max);
   EXPECT_EQ(halfway, 0);
   EXPECT_TRUE(stepped.has_value());
-  EXPECT_EQ(slider.value_for(1), kMax);
+  EXPECT_EQ(slider.value_for(1), max);
 }
 
 TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
@@ -427,8 +428,8 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   const auto missing = loose.perform_accessible_item_action(
       5, accessibility::AccessibleAction::increment, Message());
   loose.set_enabled(false);
-  std::vector<accessibility::AccessibleItem> disabledItems;
-  loose.get_accessible_items(&disabledItems);
+  std::vector<accessibility::AccessibleItem> disabled_items;
+  loose.get_accessible_items(&disabled_items);
   const auto refused = loose.perform_accessible_item_action(
       0, accessibility::AccessibleAction::increment, Message());
   text::TextSystem::set_default(nullptr);
@@ -453,7 +454,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   EXPECT_EQ(loose.value_for(0), 40);
   EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   EXPECT_EQ(refused.error().code, ErrorCode::not_supported);
-  EXPECT_FALSE(disabledItems.at(0).info.actions.has(
+  EXPECT_FALSE(disabled_items.at(0).info.actions.has(
       accessibility::AccessibleAction::increment));
 }
 

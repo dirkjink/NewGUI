@@ -62,7 +62,7 @@ TEST(CompatSkiaTest, VerticalGradientRowsAreHaikus) {
 
   // Then
   for (int row = 0; row < 10; row++) {
-    const Rgba pixel = rendered.At(2, row);
+    const Rgba pixel = rendered.at(2, row);
     EXPECT_LE(std::abs(pixel.r - HaikuChannel(255, 0, row, 10)), 1)
         << "row " << row;
     EXPECT_EQ(pixel.g, 0) << "row " << row;
@@ -70,7 +70,7 @@ TEST(CompatSkiaTest, VerticalGradientRowsAreHaikus) {
         << "row " << row;
   }
   EXPECT_EQ(HaikuChannel(255, 0, 0, 10), 230);
-  EXPECT_EQ(rendered.At(2, 9), kBlue);
+  EXPECT_EQ(rendered.at(2, 9), blue);
 }
 
 }  // namespace

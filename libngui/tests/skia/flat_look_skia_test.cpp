@@ -63,14 +63,14 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
   const auto greenish = [](Rgba pixel) {
     return pixel.g > 150 && pixel.r < 100;
   };
-  EXPECT_TRUE(reddish(rendered.At(30, 13)));
-  EXPECT_TRUE(greenish(rendered.At(90, 13)));
-  EXPECT_TRUE(reddish(rendered.At(133, 90)));
-  EXPECT_TRUE(greenish(rendered.At(133, 30)));
+  EXPECT_TRUE(reddish(rendered.at(30, 13)));
+  EXPECT_TRUE(greenish(rendered.at(90, 13)));
+  EXPECT_TRUE(reddish(rendered.at(133, 90)));
+  EXPECT_TRUE(greenish(rendered.at(133, 30)));
 }
 
 TEST(FlatLookSkiaTest, GalleryMatchesItsSnapshot) {
-  // What is tested: The gallery of controls (test::LookGallery()) in the
+  // What is tested: The gallery of controls (test::look_gallery()) in the
   // flat look rendered by Skia at scale 1 and 2 against
   // FlatLookSkiaTest_Gallery.flat.skia.{1,2}x.png.
   // Success criteria: Equal within the anti-aliasing tolerance (21.2):
@@ -83,7 +83,7 @@ TEST(FlatLookSkiaTest, GalleryMatchesItsSnapshot) {
   // layer or the backend.
   //
   // Given
-  const gfx::DisplayListRef list = LookGallery(*look::create_flat_look());
+  const gfx::DisplayListRef list = look_gallery(*look::create_flat_look());
 
   for (const float scale : {1.0f, 2.0f}) {
     // When

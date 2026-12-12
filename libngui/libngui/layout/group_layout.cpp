@@ -111,7 +111,7 @@ bool GroupLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   return true;
 }
 
-void GroupLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
+void GroupLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   std::erase_if(weights_,
                 [item](const auto& entry) { return entry.first == item; });
 }

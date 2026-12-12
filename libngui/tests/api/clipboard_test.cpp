@@ -18,11 +18,11 @@ namespace {
 
 using namespace ngui;
 
-std::span<const std::byte> Bytes(std::string_view text) {
+std::span<const std::byte> bytes(std::string_view text) {
   return std::as_bytes(std::span(text.data(), text.size()));
 }
 
-std::string Text(const Message& message) {
+std::string text_event(const Message& message) {
   auto data = message.find_data("text/plain", TypeCode::mime);
   return data.has_value()
              ? std::string(reinterpret_cast<const char*>(data->data()),
@@ -52,26 +52,26 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
   ASSERT_TRUE(first.lock());
   ASSERT_TRUE(first.clear().has_value());
   ASSERT_TRUE(first.data()
-                  ->add_data("text/plain", TypeCode::mime, Bytes("one"))
+                  ->add_data("text/plain", TypeCode::mime, bytes("one"))
                   .has_value());
   ASSERT_TRUE(first.commit().has_value());
-  const std::uint32_t countAfterFirst = first.system_count();
+  const std::uint32_t count_after_first = first.system_count();
   first.unlock();
 
   ASSERT_TRUE(second.lock());
-  EXPECT_EQ(Text(*second.data()), "one");
-  EXPECT_EQ(second.local_count(), countAfterFirst);
+  EXPECT_EQ(text_event(*second.data()), "one");
+  EXPECT_EQ(second.local_count(), count_after_first);
   ASSERT_TRUE(first.lock());
   ASSERT_TRUE(second.clear().has_value());
   ASSERT_TRUE(second.data()
-                  ->add_data("text/plain", TypeCode::mime, Bytes("two"))
+                  ->add_data("text/plain", TypeCode::mime, bytes("two"))
                   .has_value());
   ASSERT_TRUE(second.commit().has_value());
   second.unlock();
-  EXPECT_EQ(second.system_count(), countAfterFirst + 1);
+  EXPECT_EQ(second.system_count(), count_after_first + 1);
   EXPECT_FALSE(first.commit(true).has_value());
   ASSERT_TRUE(first.revert().has_value());
-  EXPECT_EQ(Text(*first.data()), "two");
+  EXPECT_EQ(text_event(*first.data()), "two");
   first.unlock();
 
   EXPECT_EQ(first.data(), nullptr);
@@ -109,7 +109,7 @@ TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
       }
       (void)clipboard.clear();
       (void)clipboard.data()->add_data("text/plain", TypeCode::mime,
-                                       Bytes("x"));
+                                       bytes("x"));
       (void)clipboard.commit();
       clipboard.unlock();
     }

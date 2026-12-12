@@ -27,42 +27,42 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 using Time = Clock::Time;
 
-constexpr std::uint32_t kTick = 7;
-constexpr std::uint32_t kMarker = 99;
+constexpr std::uint32_t msg_tick = 7;
+constexpr std::uint32_t msg_marker = 99;
 
 // A looper recording what it receives, with helpers to count the ticks
 // once everything sent so far has arrived.
 class Target {
  public:
   Target()
-      : fRecord(std::make_shared<LooperRecord>()),
-        fMessenger(*Looper::run(std::make_unique<RecordingLooper>(fRecord))) {}
+      : record_(std::make_shared<LooperRecord>()),
+        messenger_(*Looper::run(std::make_unique<RecordingLooper>(record_))) {}
 
   ~Target() {
-    (void)fMessenger.send_message(msg_quit_requested);
-    (void)fMessenger.wait_for_looper_quit(5s);
+    (void)messenger_.send_message(msg_quit_requested);
+    (void)messenger_.wait_for_looper_quit(5s);
   }
 
-  const Messenger& messenger() const { return fMessenger; }
+  const Messenger& messenger() const { return messenger_; }
 
   // The ticks received; the marker sent behind them makes sure that
   // every tick sent before has arrived (the queue keeps its order).
-  int Ticks() {
-    fMarkers++;
-    EXPECT_TRUE(fMessenger.send_message(kMarker).has_value());
-    EXPECT_TRUE(
-        fRecord->WaitForEntry("looper:" + std::to_string(kMarker), fMarkers));
+  int ticks() {
+    markers_++;
+    EXPECT_TRUE(messenger_.send_message(msg_marker).has_value());
+    EXPECT_TRUE(record_->wait_for_entry("looper:" + std::to_string(msg_marker),
+                                        markers_));
     int ticks = 0;
-    for (const std::string& entry : fRecord->Received()) {
-      ticks += entry == "looper:" + std::to_string(kTick) ? 1 : 0;
+    for (const std::string& entry : record_->all_received()) {
+      ticks += entry == "looper:" + std::to_string(msg_tick) ? 1 : 0;
     }
     return ticks;
   }
 
  private:
-  std::shared_ptr<LooperRecord> fRecord;
-  Messenger fMessenger;
-  std::size_t fMarkers = 0;
+  std::shared_ptr<LooperRecord> record_;
+  Messenger messenger_;
+  std::size_t markers_ = 0;
 };
 
 // A clock whose due actions the test takes out and runs itself, as
@@ -73,15 +73,15 @@ class HeldClock final : public Clock {
   Time now() const override { return Time::zero(); }
 
   TimerId schedule(Time when, std::function<void()> action) override {
-    fTimers.emplace(++fLast, std::make_pair(when, std::move(action)));
-    return fLast;
+    timers_.emplace(++last_, std::make_pair(when, std::move(action)));
+    return last_;
   }
 
-  bool cancel(TimerId timer) override { return fTimers.erase(timer) > 0; }
+  bool cancel(TimerId timer) override { return timers_.erase(timer) > 0; }
 
   std::optional<Time> next_timer() const override {
     std::optional<Time> next;
-    for (const auto& entry : fTimers) {
+    for (const auto& entry : timers_) {
       if (!next.has_value() || entry.second.first < *next) {
         next = entry.second.first;
       }
@@ -90,17 +90,17 @@ class HeldClock final : public Clock {
   }
 
   // Removes the action scheduled first and gives it, unrun.
-  std::function<void()> Take() {
-    std::function<void()> action = std::move(fTimers.begin()->second.second);
-    fTimers.erase(fTimers.begin());
+  std::function<void()> take() {
+    std::function<void()> action = std::move(timers_.begin()->second.second);
+    timers_.erase(timers_.begin());
     return action;
   }
 
-  std::size_t Pending() const { return fTimers.size(); }
+  std::size_t pending() const { return timers_.size(); }
 
  private:
-  std::map<TimerId, std::pair<Time, std::function<void()>>> fTimers;
-  TimerId fLast = 0;
+  std::map<TimerId, std::pair<Time, std::function<void()>>> timers_;
+  TimerId last_ = 0;
 };
 
 TEST(MessageRunnerTest, SendsEveryIntervalUntilItsCount) {
@@ -115,21 +115,21 @@ TEST(MessageRunnerTest, SendsEveryIntervalUntilItsCount) {
   // Given
   ManualClock clock;
   Target target;
-  MessageRunner runner(target.messenger(), Message(kTick), Time(100ms), 3, {},
-                       &clock);
+  MessageRunner runner(target.messenger(), Message(msg_tick), Time(100ms), 3,
+                       {}, &clock);
   ASSERT_TRUE(runner.init_check().has_value());
 
   // When / Then
   clock.advance(99ms);
-  EXPECT_EQ(target.Ticks(), 0);
+  EXPECT_EQ(target.ticks(), 0);
   clock.advance(1ms);
-  EXPECT_EQ(target.Ticks(), 1);
+  EXPECT_EQ(target.ticks(), 1);
   EXPECT_EQ(runner.count(), 2);
   clock.advance(250ms);
-  EXPECT_EQ(target.Ticks(), 3);
+  EXPECT_EQ(target.ticks(), 3);
   EXPECT_EQ(runner.count(), 0);
   clock.advance(1000ms);
-  EXPECT_EQ(target.Ticks(), 3);
+  EXPECT_EQ(target.ticks(), 3);
   EXPECT_EQ(clock.next_timer(), std::nullopt);
 }
 
@@ -146,28 +146,29 @@ TEST(MessageRunnerTest, DestructionAndChangesTakeEffect) {
   // Given
   ManualClock clock;
   Target target;
-  auto runner = std::make_unique<MessageRunner>(
-      target.messenger(), Message(kTick), Time(100ms), -1, Messenger(), &clock);
+  auto runner =
+      std::make_unique<MessageRunner>(target.messenger(), Message(msg_tick),
+                                      Time(100ms), -1, Messenger(), &clock);
 
   // When / Then
   clock.advance(250ms);
-  EXPECT_EQ(target.Ticks(), 2);
+  EXPECT_EQ(target.ticks(), 2);
   ASSERT_TRUE(runner->set_interval(Time(50ms)).has_value());
   EXPECT_EQ(runner->interval(), Time(50ms));
   clock.advance(100ms);
-  EXPECT_EQ(target.Ticks(), 4);
+  EXPECT_EQ(target.ticks(), 4);
   ASSERT_TRUE(runner->set_count(1).has_value());
   clock.advance(200ms);
-  EXPECT_EQ(target.Ticks(), 5);
+  EXPECT_EQ(target.ticks(), 5);
   ASSERT_TRUE(runner->set_count(-1).has_value());
   clock.advance(50ms);
-  EXPECT_EQ(target.Ticks(), 6);
+  EXPECT_EQ(target.ticks(), 6);
   runner.reset();
   clock.advance(500ms);
-  EXPECT_EQ(target.Ticks(), 6);
+  EXPECT_EQ(target.ticks(), 6);
 
   auto gone = std::make_unique<Target>();
-  MessageRunner orphan(gone->messenger(), Message(kTick), Time(10ms), -1, {},
+  MessageRunner orphan(gone->messenger(), Message(msg_tick), Time(10ms), -1, {},
                        &clock);
   gone.reset();
   clock.advance(10ms);
@@ -189,36 +190,36 @@ TEST(MessageRunnerTest, InvalidRunnersAndStartSending) {
   Target target;
 
   // When / Then
-  EXPECT_EQ(
-      MessageRunner(target.messenger(), Message(kTick), Time(0), -1, {}, &clock)
-          .init_check()
-          .error()
-          .code,
-      ErrorCode::invalid_argument);
-  EXPECT_EQ(MessageRunner(target.messenger(), Message(kTick), Time(10ms), 0, {},
-                          &clock)
+  EXPECT_EQ(MessageRunner(target.messenger(), Message(msg_tick), Time(0), -1,
+                          {}, &clock)
+                .init_check()
+                .error()
+                .code,
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(MessageRunner(target.messenger(), Message(msg_tick), Time(10ms), 0,
+                          {}, &clock)
                 .init_check()
                 .error()
                 .code,
             ErrorCode::invalid_argument);
   EXPECT_EQ(
-      MessageRunner(Messenger(), Message(kTick), Time(10ms), -1, {}, &clock)
+      MessageRunner(Messenger(), Message(msg_tick), Time(10ms), -1, {}, &clock)
           .init_check()
           .error()
           .code,
       ErrorCode::invalid_argument);
   EXPECT_EQ(clock.next_timer(), std::nullopt);
 
-  ASSERT_TRUE(MessageRunner::start_sending(target.messenger(), Message(kTick),
-                                           Time(10ms), 2, &clock)
+  ASSERT_TRUE(MessageRunner::start_sending(
+                  target.messenger(), Message(msg_tick), Time(10ms), 2, &clock)
                   .has_value());
-  EXPECT_EQ(MessageRunner::start_sending(target.messenger(), Message(kTick),
+  EXPECT_EQ(MessageRunner::start_sending(target.messenger(), Message(msg_tick),
                                          Time(10ms), -1, &clock)
                 .error()
                 .code,
             ErrorCode::invalid_argument);
   clock.advance(100ms);
-  EXPECT_EQ(target.Ticks(), 2);
+  EXPECT_EQ(target.ticks(), 2);
   EXPECT_EQ(clock.next_timer(), std::nullopt);
 }
 
@@ -236,8 +237,8 @@ TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes) {
   // Given
   ManualClock clock(Time(1ms));
   Target target;
-  MessageRunner runner(target.messenger(), Message(kTick), Time::max(), 3, {},
-                       &clock);
+  MessageRunner runner(target.messenger(), Message(msg_tick), Time::max(), 3,
+                       {}, &clock);
   ASSERT_TRUE(runner.init_check().has_value());
 
   // When
@@ -245,7 +246,7 @@ TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes) {
 
   // Then
   EXPECT_EQ(clock.next_timer(), Time::max());
-  EXPECT_EQ(target.Ticks(), 0);
+  EXPECT_EQ(target.ticks(), 0);
   EXPECT_EQ(runner.count(), 3);
 }
 
@@ -262,30 +263,30 @@ TEST(MessageRunnerTest, AChangeWhileItFiresKeepsOneChain) {
   // pulse after set_pulse_rate()).
   //
   // Given
-  HeldClock intervalClock;
-  HeldClock countClock;
+  HeldClock interval_clock;
+  HeldClock count_clock;
   Target target;
-  MessageRunner interval(target.messenger(), Message(kTick), Time(100ms), -1,
-                         {}, &intervalClock);
-  MessageRunner count(target.messenger(), Message(kTick), Time(100ms), -1, {},
-                      &countClock);
-  ASSERT_EQ(intervalClock.Pending(), 1u);
-  ASSERT_EQ(countClock.Pending(), 1u);
+  MessageRunner interval(target.messenger(), Message(msg_tick), Time(100ms), -1,
+                         {}, &interval_clock);
+  MessageRunner count(target.messenger(), Message(msg_tick), Time(100ms), -1,
+                      {}, &count_clock);
+  ASSERT_EQ(interval_clock.pending(), 1u);
+  ASSERT_EQ(count_clock.pending(), 1u);
 
   // When
-  const std::function<void()> lateInterval = intervalClock.Take();
+  const std::function<void()> late_interval = interval_clock.take();
   ASSERT_TRUE(interval.set_interval(Time(50ms)).has_value());
-  lateInterval();
-  const std::function<void()> lateCount = countClock.Take();
+  late_interval();
+  const std::function<void()> late_count = count_clock.take();
   ASSERT_TRUE(count.set_count(0).has_value());
   ASSERT_TRUE(count.set_count(-1).has_value());
-  lateCount();
+  late_count();
 
   // Then
-  EXPECT_EQ(intervalClock.Pending(), 1u);
-  EXPECT_EQ(countClock.Pending(), 1u);
-  EXPECT_EQ(intervalClock.next_timer(), Time(50ms));
-  EXPECT_EQ(target.Ticks(), 0);
+  EXPECT_EQ(interval_clock.pending(), 1u);
+  EXPECT_EQ(count_clock.pending(), 1u);
+  EXPECT_EQ(interval_clock.next_timer(), Time(50ms));
+  EXPECT_EQ(target.ticks(), 0);
   EXPECT_EQ(interval.count(), -1);
   EXPECT_EQ(count.count(), -1);
 }

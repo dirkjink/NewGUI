@@ -36,38 +36,38 @@ using namespace std::chrono_literals;
 using test::FakePlatform;
 using test::PixelBackend;
 
-constexpr std::uint32_t kAsk = four_char_code("ASK ");
-constexpr std::uint32_t kDetach = four_char_code("DTCH");
-constexpr std::uint32_t kRemoveTip = four_char_code("RMTP");
-constexpr std::uint32_t kCloseAll = four_char_code("CLAL");
+constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_detach = four_char_code("DTCH");
+constexpr std::uint32_t msg_remove_tip = four_char_code("RMTP");
+constexpr std::uint32_t msg_close_all = four_char_code("CLAL");
 
 // A view with a tooltip for each half: "Left" and "Right".
 class HalvesView : public View {
  public:
   HalvesView()
       : View({10, 160, 110, 190}, "halves", {}, {}),
-        fLeft(std::make_shared<widgets::TextToolTip>("Left")),
-        fRight(std::make_shared<widgets::TextToolTip>("Right")) {}
+        left_(std::make_shared<widgets::TextToolTip>("Left")),
+        right_(std::make_shared<widgets::TextToolTip>("Right")) {}
 
   bool get_tool_tip_at(gfx::Point point,
                        std::shared_ptr<widgets::ToolTip>* tip) override {
-    *tip = point.x < bounds().width() / 2 ? fLeft : fRight;
+    *tip = point.x < bounds().width() / 2 ? left_ : right_;
     return true;
   }
 
  private:
-  std::shared_ptr<widgets::ToolTip> fLeft;
-  std::shared_ptr<widgets::ToolTip> fRight;
+  std::shared_ptr<widgets::ToolTip> left_;
+  std::shared_ptr<widgets::ToolTip> right_;
 };
 
 // A window at (100, 100) on the screen with views at y 10 ("tipped", the
 // tooltip "Hello"), 60 ("plain", none, with a child without one), 110
 // ("sticky", a sticky "Follow"), 160 (HalvesView) and 210 ("Parent", with
 // a child without one), each 100 × 30 at x 10, and "Corner" in the bottom
-// right corner. It answers kAsk with its popups and the tooltip's frame
-// and text; kDetach removes the tipped view, kRemoveTip the sticky view's
-// tooltip; kCloseAll asks close_popup() for every popup and answers how
-// many it gave back.
+// right corner. It answers msg_ask with its popups and the tooltip's frame
+// and text; msg_detach removes the tipped view, msg_remove_tip the sticky
+// view's tooltip; msg_close_all asks close_popup() for every popup and answers
+// how many it gave back.
 class TipWindow : public Window {
  public:
   explicit TipWindow(gfx::Rect frame) : Window(frame, "tips") {
@@ -98,15 +98,15 @@ class TipWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == kDetach) {
-      fDetached = remove_child(find_view("tipped"));
+    if (message->what == msg_detach) {
+      detached_ = remove_child(find_view("tipped"));
       return;
     }
-    if (message->what == kRemoveTip) {
+    if (message->what == msg_remove_tip) {
       find_view("sticky")->set_tool_tip(std::shared_ptr<widgets::ToolTip>());
       return;
     }
-    if (message->what == kCloseAll) {
+    if (message->what == msg_close_all) {
       std::int32_t given = 0;
       for (std::int32_t i = count_popups() - 1; i >= 0; i--) {
         std::unique_ptr<View> closed = close_popup(popup_at(i));
@@ -117,16 +117,16 @@ class TipWindow : public Window {
           closed_.push_back(std::move(closed));
         }
       }
-      Message reply(kCloseAll);
+      Message reply(msg_close_all);
       (void)reply.add_int32("given", given);
       (void)message->send_reply(reply);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       Window::message_received(message);
       return;
     }
-    Message reply(kAsk);
+    Message reply(msg_ask);
     (void)reply.add_int32("popups", count_popups());
     for (std::int32_t i = 0; i < count_popups(); i++) {
       View* popup = popup_at(i);
@@ -143,7 +143,7 @@ class TipWindow : public Window {
   }
 
  private:
-  std::unique_ptr<View> fDetached;
+  std::unique_ptr<View> detached_;
   std::vector<std::unique_ptr<View>> closed_;
 };
 
@@ -152,7 +152,7 @@ struct TipState {
   std::int32_t popups = -1;
   gfx::Rect frame;
   std::string text;
-  gfx::Rect textFrame;
+  gfx::Rect text_frame;
 };
 
 // A running application on the fake platform (a screen of 800 × 600) with
@@ -161,13 +161,13 @@ class RunningTips {
  public:
   explicit RunningTips(gfx::Rect frame = {100, 100, 500, 400})
       : app_("application/x-vnd.ngui-tool-tip-test") {
-    Clock::set_default(&fClock);
-    text::TextSystem::set_default(&fText);
+    Clock::set_default(&clock_);
+    text::TextSystem::set_default(&text_);
     app_.set_pulse_rate(Clock::Time::zero());
     auto platform = std::make_unique<FakePlatform>();
-    fPlatform = platform.get();
+    platform_ = platform.get();
     EXPECT_TRUE(app_.use_platform(std::move(platform)).has_value());
-    fRunner = std::thread([this] { (void)app_.run(); });
+    runner_ = std::thread([this] { (void)app_.run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
@@ -177,83 +177,83 @@ class RunningTips {
     EXPECT_TRUE(
         window->use_backend(std::make_unique<PixelBackend>()).has_value());
     window->show();
-    fWindow = *Looper::run(std::move(window));
+    window_ = *Looper::run(std::move(window));
   }
 
   ~RunningTips() {
-    (void)fWindow.send_message(msg_quit_requested);
-    (void)fWindow.wait_for_looper_quit(5s);
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
     (void)app_messenger().send_message(msg_quit_requested);
-    fRunner.join();
+    runner_.join();
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
 
   // The mouse moved to \a where in the window's content area.
-  void Move(gfx::Point where, bool exited = false) {
+  void move(gfx::Point where, bool exited = false) {
     Message message(msg_mouse_moved);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", 0);
     if (exited) {
       (void)message.add_bool("be:exited", true);
     }
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
-  void Key(char byte) {
+  void key(char byte) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
-    EXPECT_TRUE(fWindow.send_message(message).has_value());
+    EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
   void send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.send_message(what).has_value());
+    EXPECT_TRUE(window_.send_message(what).has_value());
   }
 
   // The popups close_popup() gave back when asked for each one.
-  std::int32_t CloseAll() {
+  std::int32_t close_all() {
     Message reply;
     EXPECT_TRUE(
-        fWindow.send_message(Message(kCloseAll), &reply, 5s).has_value());
+        window_.send_message(Message(msg_close_all), &reply, 5s).has_value());
     return reply.get_int32("given", -1);
   }
 
   // Time passes, after the window handled what was sent to it; what the
   // time ran has been handled when this returns.
   void wait(Clock::Time duration) {
-    (void)Ask();
-    fClock.advance(duration);
-    (void)Ask();
+    (void)ask();
+    clock_.advance(duration);
+    (void)ask();
   }
 
-  TipState Ask() {
+  TipState ask() {
     // Twice: the first answer may come before the messages the window
     // posted to itself.
     Message reply;
-    (void)fWindow.send_message(Message(kAsk), &reply);
-    (void)fWindow.send_message(Message(kAsk), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)window_.send_message(Message(msg_ask), &reply);
     TipState state;
     state.popups = reply.get_int32("popups", -1);
     state.frame = reply.get_rect("frame", {});
     state.text = reply.get_string("text", "");
-    state.textFrame = reply.get_rect("textFrame", {});
+    state.text_frame = reply.get_rect("textFrame", {});
     return state;
   }
 
   // Whether the last window made on the platform is a tooltip popup.
-  bool LastIsToolTip() {
-    const std::vector<test::FakeWindow*> windows = fPlatform->windows();
+  bool last_is_tool_tip() {
+    const std::vector<test::FakeWindow*> windows = platform_->windows();
     return !windows.empty() && windows.back()->is_popup() &&
-           windows.back()->IsToolTip();
+           windows.back()->is_tool_tip();
   }
 
  private:
-  ManualClock fClock;
-  test::FixedTextSystem fText;
+  ManualClock clock_;
+  test::FixedTextSystem text_;
   Application app_;
-  FakePlatform* fPlatform = nullptr;
-  std::thread fRunner;
-  Messenger fWindow;
+  FakePlatform* platform_ = nullptr;
+  std::thread runner_;
+  Messenger window_;
 };
 
 TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
@@ -274,11 +274,11 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   widgets::TextToolTip tip("Hello");
-  widgets::TextToolTip twoLines("One\nTwo");
+  widgets::TextToolTip two_lines("One\nTwo");
   View view({0, 0, 10, 10}, "view", ResizingMode{}, ViewFlags{});
   widgets::ToolTipManager* manager = widgets::ToolTipManager::manager();
-  const Clock::Time showDelay = manager->show_delay();
-  const Clock::Time hideDelay = manager->hide_delay();
+  const Clock::Time show_delay = manager->show_delay();
+  const Clock::Time hide_delay = manager->hide_delay();
 
   // When
   tip.set_text("Changed");
@@ -288,15 +288,15 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   const std::shared_ptr<widgets::ToolTip> second = view.tool_tip();
   view.set_tool_tip("");
   manager->set_show_delay(1ms);
-  const Clock::Time shortestShow = manager->show_delay();
+  const Clock::Time shortest_show = manager->show_delay();
   manager->set_show_delay(5s);
-  const Clock::Time longestShow = manager->show_delay();
+  const Clock::Time longest_show = manager->show_delay();
   manager->set_hide_delay(-1ms);
-  const Clock::Time shortestHide = manager->hide_delay();
+  const Clock::Time shortest_hide = manager->hide_delay();
   manager->set_hide_delay(1s);
-  const Clock::Time longestHide = manager->hide_delay();
-  manager->set_show_delay(showDelay);
-  manager->set_hide_delay(hideDelay);
+  const Clock::Time longest_hide = manager->hide_delay();
+  manager->set_show_delay(show_delay);
+  manager->set_hide_delay(hide_delay);
 
   // Then
   EXPECT_EQ(tip.alignment(),
@@ -309,18 +309,18 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   EXPECT_FALSE(text->is_editable());
   EXPECT_FALSE(text->does_word_wrap());
   EXPECT_EQ(text->bounds().x0, 0);
-  EXPECT_EQ(twoLines.view()->bounds().x0, 0);
-  EXPECT_EQ(twoLines.view()->bounds().y0, 0);
+  EXPECT_EQ(two_lines.view()->bounds().x0, 0);
+  EXPECT_EQ(two_lines.view()->bounds().y0, 0);
   EXPECT_EQ(tip.text(), "Changed");
   EXPECT_EQ(first, second);
   EXPECT_EQ(static_cast<widgets::TextToolTip*>(second.get())->text(), "Second");
   EXPECT_EQ(view.tool_tip(), nullptr);
-  EXPECT_EQ(showDelay, 750ms);
-  EXPECT_EQ(hideDelay, 50ms);
-  EXPECT_EQ(shortestShow, 10ms);
-  EXPECT_EQ(longestShow, 3s);
-  EXPECT_EQ(shortestHide, 0ms);
-  EXPECT_EQ(longestHide, 500ms);
+  EXPECT_EQ(show_delay, 750ms);
+  EXPECT_EQ(hide_delay, 50ms);
+  EXPECT_EQ(shortest_show, 10ms);
+  EXPECT_EQ(longest_show, 3s);
+  EXPECT_EQ(shortest_hide, 0ms);
+  EXPECT_EQ(longest_hide, 500ms);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -344,29 +344,29 @@ TEST(ToolTipTest, ARestingMouseShowsTheTip) {
   RunningTips tips;
 
   // When
-  tips.Move({70, 70});
+  tips.move({70, 70});
   tips.wait(750ms);
-  const TipState none = tips.Ask();
-  tips.Move({20, 20});
+  const TipState none = tips.ask();
+  tips.move({20, 20});
   tips.wait(749ms);
-  const TipState early = tips.Ask();
+  const TipState early = tips.ask();
   tips.wait(1ms);
-  const TipState shown = tips.Ask();
-  const bool tooltipWindow = tips.LastIsToolTip();
+  const TipState shown = tips.ask();
+  const bool tooltip_window = tips.last_is_tool_tip();
 
   // Then
   EXPECT_EQ(none.popups, 0);
   EXPECT_EQ(early.popups, 0);
   ASSERT_EQ(shown.popups, 1);
   EXPECT_EQ(shown.text, "Hello");
-  EXPECT_TRUE(tooltipWindow);
+  EXPECT_TRUE(tooltip_window);
   EXPECT_EQ(shown.frame.x0, 139);
   EXPECT_EQ(shown.frame.y0, 139);
-  EXPECT_EQ(shown.textFrame.x0, 7);
-  EXPECT_EQ(shown.textFrame.y0, 8);
-  EXPECT_EQ(shown.frame.width(), shown.textFrame.width() + 14);
-  EXPECT_EQ(shown.frame.height(), shown.textFrame.height() + 2 + 14);
-  EXPECT_GE(shown.textFrame.width(), 35);
+  EXPECT_EQ(shown.text_frame.x0, 7);
+  EXPECT_EQ(shown.text_frame.y0, 8);
+  EXPECT_EQ(shown.frame.width(), shown.text_frame.width() + 14);
+  EXPECT_EQ(shown.frame.height(), shown.text_frame.height() + 2 + 14);
+  EXPECT_GE(shown.text_frame.width(), 35);
 }
 
 TEST(ToolTipTest, MovesAndKeysHideTheTip) {
@@ -382,28 +382,28 @@ TEST(ToolTipTest, MovesAndKeysHideTheTip) {
   //
   // Given
   RunningTips tips;
-  tips.Move({20, 20});
+  tips.move({20, 20});
   tips.wait(750ms);
 
   // When
-  tips.Move({21, 20});
+  tips.move({21, 20});
   tips.wait(49ms);
-  const TipState moved = tips.Ask();
+  const TipState moved = tips.ask();
   tips.wait(1ms);
-  const TipState gone = tips.Ask();
+  const TipState gone = tips.ask();
   tips.wait(750ms);
-  const TipState again = tips.Ask();
-  tips.Key('a');
+  const TipState again = tips.ask();
+  tips.key('a');
   tips.wait(50ms);
-  const TipState keyed = tips.Ask();
+  const TipState keyed = tips.ask();
   widgets::ToolTipManager::manager()->set_show_delay(10ms);
   widgets::ToolTipManager::manager()->set_hide_delay(500ms);
-  tips.Move({22, 20});
+  tips.move({22, 20});
   tips.wait(10ms);
-  tips.Move({23, 20});
+  tips.move({23, 20});
   tips.wait(10ms);
   tips.wait(499ms);
-  const TipState kept = tips.Ask();
+  const TipState kept = tips.ask();
   widgets::ToolTipManager::manager()->set_show_delay(750ms);
   widgets::ToolTipManager::manager()->set_hide_delay(50ms);
 
@@ -426,16 +426,16 @@ TEST(ToolTipTest, TheTipsPopupClosesOnlyWithTheTip) {
   //
   // Given
   RunningTips tips;
-  tips.Move({20, 20});
+  tips.move({20, 20});
   tips.wait(750ms);
-  const TipState shown = tips.Ask();
+  const TipState shown = tips.ask();
 
   // When
-  const std::int32_t given = tips.CloseAll();
-  const TipState after = tips.Ask();
-  tips.Move({20, 20});
+  const std::int32_t given = tips.close_all();
+  const TipState after = tips.ask();
+  tips.move({20, 20});
   tips.wait(750ms);
-  const TipState again = tips.Ask();
+  const TipState again = tips.ask();
 
   // Then
   EXPECT_EQ(shown.popups, 1);
@@ -460,29 +460,29 @@ TEST(ToolTipTest, AStickyTipFollowsUntilTheMouseLeaves) {
   //
   // Given
   RunningTips tips;
-  tips.Move({20, 120});
+  tips.move({20, 120});
   tips.wait(750ms);
-  const TipState shown = tips.Ask();
+  const TipState shown = tips.ask();
 
   // When
-  tips.Move({30, 125});
-  tips.Key('a');
+  tips.move({30, 125});
+  tips.key('a');
   tips.wait(50ms);
-  const TipState followed = tips.Ask();
-  tips.Move({20, 150});
+  const TipState followed = tips.ask();
+  tips.move({20, 150});
   tips.wait(50ms);
-  const TipState left = tips.Ask();
-  tips.Move({20, 120});
+  const TipState left = tips.ask();
+  tips.move({20, 120});
   tips.wait(750ms);
-  tips.Move({500, 120}, true);
+  tips.move({500, 120}, true);
   tips.wait(50ms);
-  const TipState outside = tips.Ask();
-  tips.Move({20, 120});
+  const TipState outside = tips.ask();
+  tips.move({20, 120});
   tips.wait(750ms);
-  const TipState shownAgain = tips.Ask();
-  tips.send(kRemoveTip);
+  const TipState shown_again = tips.ask();
+  tips.send(msg_remove_tip);
   tips.wait(50ms);
-  const TipState removed = tips.Ask();
+  const TipState removed = tips.ask();
 
   // Then
   ASSERT_EQ(shown.popups, 1);
@@ -492,7 +492,7 @@ TEST(ToolTipTest, AStickyTipFollowsUntilTheMouseLeaves) {
   EXPECT_EQ(followed.frame.y0, shown.frame.y0 + 5);
   EXPECT_EQ(left.popups, 0);
   EXPECT_EQ(outside.popups, 0);
-  EXPECT_EQ(shownAgain.popups, 1);
+  EXPECT_EQ(shown_again.popups, 1);
   EXPECT_EQ(removed.popups, 0);
 }
 
@@ -514,23 +514,23 @@ TEST(ToolTipTest, TipsComeFromTheViewUnderTheMouse) {
   RunningTips tips;
 
   // When
-  tips.Move({20, 70});
+  tips.move({20, 70});
   tips.wait(750ms);
-  const TipState none = tips.Ask();
-  tips.Move({20, 220});
+  const TipState none = tips.ask();
+  tips.move({20, 220});
   tips.wait(750ms);
-  const TipState parent = tips.Ask();
-  tips.Move({20, 170});
+  const TipState parent = tips.ask();
+  tips.move({20, 170});
   tips.wait(750ms);
-  const TipState left = tips.Ask();
-  tips.Move({100, 170});
+  const TipState left = tips.ask();
+  tips.move({100, 170});
   tips.wait(750ms);
-  const TipState right = tips.Ask();
-  tips.Move({20, 20});
+  const TipState right = tips.ask();
+  tips.move({20, 20});
   tips.wait(750ms);
-  const TipState hello = tips.Ask();
-  tips.send(kDetach);
-  const TipState detached = tips.Ask();
+  const TipState hello = tips.ask();
+  tips.send(msg_detach);
+  const TipState detached = tips.ask();
 
   // Then
   EXPECT_EQ(none.popups, 0);
@@ -559,9 +559,9 @@ TEST(ToolTipTest, AtTheScreensEdgeTheTipGoesToTheOtherSide) {
   RunningTips tips({500, 400, 800, 600});
 
   // When
-  tips.Move({290, 190});
+  tips.move({290, 190});
   tips.wait(750ms);
-  const TipState shown = tips.Ask();
+  const TipState shown = tips.ask();
 
   // Then
   ASSERT_EQ(shown.popups, 1);
