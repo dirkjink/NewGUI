@@ -194,7 +194,7 @@ class DataObject final : public IDataObject {
     return E_NOTIMPL;
   }
 
-  HRESULT STDMETHODCALLTYPE set_data(FORMATETC*, STGMEDIUM*, BOOL) override {
+  HRESULT STDMETHODCALLTYPE SetData(FORMATETC*, STGMEDIUM*, BOOL) override {
     return E_NOTIMPL;
   }
 

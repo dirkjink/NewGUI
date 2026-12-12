@@ -126,7 +126,7 @@ std::string english_name(IDWriteLocalizedStrings* names) {
     return {};
   }
   std::wstring name(length + 1, L'\0');
-  if (FAILED(names->get_string(index, name.data(), length + 1))) {
+  if (FAILED(names->GetString(index, name.data(), length + 1))) {
     return {};
   }
   name.resize(length);
