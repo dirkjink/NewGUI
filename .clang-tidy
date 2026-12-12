@@ -2,23 +2,18 @@
 # Checks from clang-tidy versions newer than the minimum in docs/TOOLSET.md that
 # contradict this convention are excluded by name: IDEs bundle newer
 # clang-tidy versions than CI.
-# The checks until the switch of ADR-134 (CONVENTION.md, section N1):
-# bugprone-* and performance-*, without style checks; the template's naming
-# rules and its other check groups follow with the switch (ported code keeps
-# Haiku's names until then, section N3: add_vectors(), FLAG_DEFAULT). Left
-# out:
-# - bugprone-easily-swappable-parameters: Haiku's signatures (BRect's four
-#   floats, AddChild(view, before)) are the API.
-# - bugprone-reserved-identifier: _PrivateMethod() is the naming rule of
-#   CONVENTION.md, section N3.
-# - performance-enum-size: the flag types are uint32 as in Haiku and travel
-#   in BMessages; a smaller type would change the API and the ABI.
+# The template's check groups come in stages, one pull request each, as in
+# Beezer (ADR-134, CONVENTION.md, section N1): so far bugprone-*,
+# performance-* and readability-identifier-naming. Left out:
+# - bugprone-easily-swappable-parameters: off in the template as well.
+# - performance-enum-size: the flag types are std::uint32_t as in Haiku and
+#   travel in Messages; a smaller type would change the API and the ABI.
 Checks: >
   -*,
   bugprone-*,
   performance-*,
+  readability-identifier-naming,
   -bugprone-easily-swappable-parameters,
-  -bugprone-reserved-identifier,
   -performance-enum-size
 WarningsAsErrors: '*'
 # P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in
@@ -28,62 +23,36 @@ WarningsAsErrors: '*'
 # as the preset tidy does; run by hand from the source root it ignores the
 # filter and reports no header at all (clang-tidy 20).
 HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
-# Names follow the Haiku style of CONVENTION.md, section N3, until the
-# switch (readability-identifier-naming is not yet among the Checks): types
-# and functions in UpperCamelCase, private methods _UpperCamelCase, locals and parameters
-# lowerCamelCase, members, statics, globals and constants with the prefixes
-# f, s, g and k. Haiku's own lower_case types (int32, rgb_color, status_t)
-# stay for ported code (CONVENTION.md, section N3), so do Haiku's private methods
-# without the underscore (BListItem::SetTop()), its namespace
-# BLayoutBuilder: ported code keeps the
-# original's names (section N3). Methods with the underscore that
-# are protected or public are the toolkit's own (BView::_OwnFont()); the
-# names of the standard's protocols (begin/end for range-for, lock/unlock
-# for std::lock_guard) stay what the standard requires.
+# Names as CONVENTION.md, section 5, and the template's Appendix B ask. The
+# compatibility layer and the 1:1 ports of Haiku's ControlLooks keep Haiku's
+# names (CONVENTION.md, section N3): their files turn the check off with
+# NOLINTBEGIN, so do the few names that C libraries or the standard dictate.
 CheckOptions:
   # A std::expected may be discarded, as Haiku discards a status_t
-  # (message.AddString(...)): the API leaves it to the caller and does not
+  # (message.add_string(...)): the API leaves it to the caller and does not
   # declare [[nodiscard]]. The standard functions whose result is the point
   # (std::remove, empty(), ...) stay checked; (void) discards on purpose.
   bugprone-unused-return-value.CheckedReturnTypes: '::std::error_code;::std::error_condition;::std::errc'
   bugprone-unused-return-value.AllowCastToVoid: true
   readability-identifier-naming.NamespaceCase: lower_case
-  readability-identifier-naming.NamespaceIgnoredRegexp: '^BLayoutBuilder$'
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
-  readability-identifier-naming.StructIgnoredRegexp: '^[a-z][a-z0-9_]*$'
   readability-identifier-naming.UnionCase: CamelCase
   readability-identifier-naming.EnumCase: CamelCase
   readability-identifier-naming.TypeAliasCase: CamelCase
-  readability-identifier-naming.TypeAliasIgnoredRegexp: '^([a-z][a-z0-9_]*|[a-z_]+_t)$'
   readability-identifier-naming.TypedefCase: CamelCase
-  readability-identifier-naming.TypedefIgnoredRegexp: '^([a-z][a-z0-9_]*|[a-z_]+_t)$'
   readability-identifier-naming.TypeTemplateParameterCase: CamelCase
-  readability-identifier-naming.ConceptCase: CamelCase
-  readability-identifier-naming.FunctionCase: CamelCase
-  readability-identifier-naming.MethodCase: CamelCase
-  readability-identifier-naming.MethodIgnoredRegexp: '^(_[A-Z][A-Za-z0-9]*|begin|end|lock|try_lock|unlock)$'
-  readability-identifier-naming.PrivateMethodCase: CamelCase
-  readability-identifier-naming.PrivateMethodPrefix: _
-  readability-identifier-naming.PrivateMethodIgnoredRegexp: '^[A-Z][A-Za-z0-9]*$'
-  readability-identifier-naming.VariableCase: camelBack
-  readability-identifier-naming.ParameterCase: camelBack
-  readability-identifier-naming.ParameterIgnoredRegexp: '^_[a-z][A-Za-z0-9]*$'
-  readability-identifier-naming.PublicMemberCase: camelBack
-  readability-identifier-naming.PrivateMemberCase: CamelCase
-  readability-identifier-naming.PrivateMemberPrefix: f
-  readability-identifier-naming.ProtectedMemberCase: CamelCase
-  readability-identifier-naming.ProtectedMemberPrefix: f
-  readability-identifier-naming.ClassMemberCase: CamelCase
-  readability-identifier-naming.ClassMemberPrefix: s
-  readability-identifier-naming.StaticVariableCase: CamelCase
-  readability-identifier-naming.StaticVariablePrefix: s
-  readability-identifier-naming.GlobalVariableCase: CamelCase
-  readability-identifier-naming.GlobalVariablePrefix: g
-  readability-identifier-naming.ConstexprVariableCase: CamelCase
-  readability-identifier-naming.ConstexprVariablePrefix: k
-  readability-identifier-naming.GlobalConstantCase: CamelCase
-  readability-identifier-naming.GlobalConstantPrefix: k
-  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.ConceptCase: lower_case
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.PublicMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: _
+  readability-identifier-naming.ProtectedMemberCase: lower_case
+  readability-identifier-naming.ProtectedMemberSuffix: _
+  readability-identifier-naming.EnumConstantCase: lower_case
+  readability-identifier-naming.ConstexprVariableCase: lower_case
   readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
 ...

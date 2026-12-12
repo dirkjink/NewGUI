@@ -9,6 +9,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 #include <cstdint>
 
 namespace ngui::compat {
@@ -23,3 +26,5 @@ using int64 = std::int64_t;   /*!< Haiku's int64. */
 using uint64 = std::uint64_t; /*!< Haiku's uint64. */
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

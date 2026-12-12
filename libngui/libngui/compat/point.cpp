@@ -13,6 +13,9 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 #include <libngui/compat/private/point.hpp>
 
 #include <algorithm>
@@ -65,3 +68,5 @@ bool BPoint::operator==(const BPoint& other) const {
 }
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

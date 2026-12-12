@@ -29,6 +29,7 @@ struct Placed {
   bool operator==(const Placed& other) const = default;
 };
 
+// NOLINTNEXTLINE(readability-identifier-naming): GoogleTest's name
 void PrintTo(const Placed& placed, std::ostream* out) {
   *out << "{" << placed.location << ", " << placed.size << "}";
 }

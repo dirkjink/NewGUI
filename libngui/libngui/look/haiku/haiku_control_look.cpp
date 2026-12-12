@@ -28,6 +28,9 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
 
 #include <algorithm>
@@ -3790,3 +3793,5 @@ bool HaikuControlLook::_RadioButtonAndCheckBoxMarkColor(const rgb_color& base,
 }
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

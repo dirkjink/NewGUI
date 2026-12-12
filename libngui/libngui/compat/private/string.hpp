@@ -5,6 +5,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 // Haiku's BString as far as the ported looks use it: a std::string with
 // String(); BFont::TruncateString() takes it as std::string*.
 
@@ -20,3 +23,5 @@ class BString : public std::string {
 };
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

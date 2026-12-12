@@ -255,10 +255,12 @@ class LIBNGUI_EXPORT DisplayList {
   /*! A forward iterator over the operations. */
   class LIBNGUI_EXPORT Iterator {
    public:
+    // NOLINTBEGIN(readability-identifier-naming): std::iterator_traits
     using iterator_category =
         std::forward_iterator_tag;          /*!< Forward iterator. */
     using value_type = Op;                  /*!< Yields Op. */
     using difference_type = std::ptrdiff_t; /*!< Distance type. */
+    // NOLINTEND(readability-identifier-naming)
 
     Iterator() = default;
     /*!< The end of any list. */

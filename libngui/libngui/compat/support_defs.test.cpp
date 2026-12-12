@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 #include <libngui/compat/private/support_defs.hpp>
 
 #include <cstdint>
@@ -35,3 +38,5 @@ TEST(SupportDefsTest, AliasesMatchFixedWidthTypes) {
 }
 
 }  // namespace
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

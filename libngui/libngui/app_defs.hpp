@@ -12,8 +12,8 @@
 namespace ngui {
 
 // The system commands of Message::what (Haiku's AppDefs.h), with the codes
-// of Haiku. Constants with k prefix (CONVENTION.md, section N3) rather than an
-// enum class, since `what` also holds the commands of applications.
+// of Haiku. Constants with the prefix msg_ (ADR-134) rather than an enum
+// class, since `what` also holds the commands of applications.
 
 /*! Asks a looper to quit; it does if quit_requested() agrees
     (B_QUIT_REQUESTED). */

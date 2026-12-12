@@ -758,7 +758,7 @@ class Split : public Base<ParentBuilder> {
   /*!< Adds \a view. */
   ThisBuilder& add(std::unique_ptr<View> view, float weight) {
     if (view_ != nullptr) {
-      view_->AddChild(std::move(view), weight);
+      view_->add_child(std::move(view), weight);
     }
     return *this;
   }
@@ -769,7 +769,7 @@ class Split : public Base<ParentBuilder> {
   /*!< Adds \a item. */
   ThisBuilder& add(std::unique_ptr<LayoutItem> item, float weight) {
     if (view_ != nullptr) {
-      view_->AddChild(std::move(item), weight);
+      view_->add_child(std::move(item), weight);
     }
     return *this;
   }
@@ -786,7 +786,7 @@ class Split : public Base<ParentBuilder> {
                          float weight = 1.0f) {
     GroupView* view = group_view.get();
     if (view_ == nullptr ||
-        view_->AddChild(std::move(group_view), weight) == nullptr) {
+        view_->add_child(std::move(group_view), weight) == nullptr) {
       view = nullptr;
     }
     GroupBuilder builder(view);
@@ -797,7 +797,7 @@ class Split : public Base<ParentBuilder> {
   GroupBuilder add_group(std::unique_ptr<GroupLayout> group_layout,
                          float weight = 1.0f) {
     GroupBuilder builder(static_cast<GroupLayout*>(
-        view_ != nullptr ? view_->AddChild(std::move(group_layout), weight)
+        view_ != nullptr ? view_->add_child(std::move(group_layout), weight)
                          : nullptr));
     builder.set_parent(this);
     return builder;
@@ -814,7 +814,7 @@ class Split : public Base<ParentBuilder> {
                        float weight = 1.0f) {
     GridView* view = grid_view.get();
     if (view_ == nullptr ||
-        view_->AddChild(std::move(grid_view), weight) == nullptr) {
+        view_->add_child(std::move(grid_view), weight) == nullptr) {
       view = nullptr;
     }
     GridBuilder builder(view);
@@ -825,7 +825,7 @@ class Split : public Base<ParentBuilder> {
   GridBuilder add_grid(std::unique_ptr<GridLayout> grid_layout,
                        float weight = 1.0f) {
     GridBuilder builder(static_cast<GridLayout*>(
-        view_ != nullptr ? view_->AddChild(std::move(grid_layout), weight)
+        view_ != nullptr ? view_->add_child(std::move(grid_layout), weight)
                          : nullptr));
     builder.set_parent(this);
     return builder;
@@ -842,7 +842,7 @@ class Split : public Base<ParentBuilder> {
                          float weight = 1.0f) {
     SplitView* view = split_view.get();
     if (view_ == nullptr ||
-        view_->AddChild(std::move(split_view), weight) == nullptr) {
+        view_->add_child(std::move(split_view), weight) == nullptr) {
       view = nullptr;
     }
     SplitBuilder builder(view);
@@ -858,7 +858,7 @@ class Split : public Base<ParentBuilder> {
   CardBuilder add_cards(std::unique_ptr<CardLayout> card_layout,
                         float weight = 1.0f) {
     CardBuilder builder(static_cast<CardLayout*>(
-        view_ != nullptr ? view_->AddChild(std::move(card_layout), weight)
+        view_ != nullptr ? view_->add_child(std::move(card_layout), weight)
                          : nullptr));
     builder.set_parent(this);
     return builder;
@@ -868,7 +868,7 @@ class Split : public Base<ParentBuilder> {
                         float weight = 1.0f) {
     CardView* view = card_view.get();
     if (view_ == nullptr ||
-        view_->AddChild(std::move(card_view), weight) == nullptr) {
+        view_->add_child(std::move(card_view), weight) == nullptr) {
       view = nullptr;
     }
     CardBuilder builder(view);

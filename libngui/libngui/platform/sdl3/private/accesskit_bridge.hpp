@@ -23,12 +23,14 @@
 #include <libngui/messenger.hpp>
 
 // AccessKit's types, declared only: its header brings windows.h, whose
-// macros (CreateWindow, send_message) would break the platform's code.
+// macros (CreateWindow, SendMessage) would break the platform's code.
+// NOLINTBEGIN(readability-identifier-naming): AccessKit's C names
 struct accesskit_action_request;
 struct accesskit_tree_update;
 struct accesskit_macos_subclassing_adapter;
 struct accesskit_unix_adapter;
 struct accesskit_windows_subclassing_adapter;
+// NOLINTEND(readability-identifier-naming)
 
 namespace ngui::platform::details {
 

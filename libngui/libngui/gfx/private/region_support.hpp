@@ -55,8 +55,7 @@ SOFTWARE.
 
 ************************************************************************/
 
-#ifndef __REGION_SUPPORT_H
-#define __REGION_SUPPORT_H
+#pragma once
 
 #include <libngui/gfx/region.hpp>
 
@@ -104,25 +103,17 @@ class Region::Support {
   static int mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
                                 ClippingRect* r_end, int top, int bottom);
 
-  typedef int (*overlapProcp)(Region* p_reg, ClippingRect* r1,
+  using OverlapProc = int (*)(Region* p_reg, ClippingRect* r1,
                               ClippingRect* r1_end, ClippingRect* r2,
                               ClippingRect* r2_end, int top, int bottom);
 
-  typedef int (*nonOverlapProcp)(Region* p_reg, ClippingRect* r,
+  using NonOverlapProc = int (*)(Region* p_reg, ClippingRect* r,
                                  ClippingRect* r_end, int top, int bottom);
 
-  static void mi_region_op(
-      Region* new_reg, const Region* reg1, const Region* reg2,
-      int (*overlap_func)(Region* p_reg, ClippingRect* r1, ClippingRect* r1_end,
-                          ClippingRect* r2, ClippingRect* r2_end, int top,
-                          int bottom),
-      int (*non_overlap1_func)(Region* p_reg, ClippingRect* r,
-                               ClippingRect* r_end, int top, int bottom),
-
-      int (*non_overlap2_func)(Region* p_reg, ClippingRect* r,
-                               ClippingRect* r_end, int top, int bottom));
+  static void mi_region_op(Region* new_reg, const Region* reg1,
+                           const Region* reg2, OverlapProc overlap_func,
+                           NonOverlapProc non_overlap1_func,
+                           NonOverlapProc non_overlap2_func);
 };
 
 }  // namespace ngui::gfx
-
-#endif  // __REGION_SUPPORT_H

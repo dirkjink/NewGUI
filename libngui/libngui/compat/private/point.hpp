@@ -15,6 +15,9 @@
  */
 #pragma once
 
+// Haiku's names (CONVENTION.md, section N3).
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+
 namespace ngui::compat {
 
 class BRect;
@@ -58,3 +61,5 @@ inline void BPoint::Set(float newX, float newY) {
 }
 
 }  // namespace ngui::compat
+
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)

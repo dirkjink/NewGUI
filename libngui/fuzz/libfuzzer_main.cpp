@@ -44,6 +44,7 @@ void fuzz_check_failed(const char* expression, const char* file, int line) {
 
 }  // namespace ngui::test
 
+// NOLINTNEXTLINE(readability-identifier-naming): libFuzzer's name
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
                                       std::size_t size) {
   target(std::span<const std::uint8_t>(data, size));
