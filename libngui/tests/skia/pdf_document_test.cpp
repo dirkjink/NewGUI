@@ -71,7 +71,7 @@ DisplayListRef gallery(const text::TextSystem& text, ImageHandle picture) {
 
 // 16 × 16 pixels in four colored quarters, registered.
 ImageHandle make_picture() {
-  std::vector<std::uint8_t> rgba(16 * 16 * 4);
+  std::vector<std::uint8_t> rgba(std::size_t{16} * 16 * 4);
   for (int y = 0; y < 16; y++) {
     for (int x = 0; x < 16; x++) {
       std::uint8_t* p = rgba.data() + static_cast<std::size_t>(y * 16 + x) * 4;

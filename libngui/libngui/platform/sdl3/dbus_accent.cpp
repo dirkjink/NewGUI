@@ -98,8 +98,10 @@ class DbusAccent final : public SystemAccent {
     }
     DBusMessageIter args;
     dbus_.iter_init_append(call, &args);
-    (void)dbus_.append_basic(&args, DBUS_TYPE_STRING, &appearance_namespace);
-    (void)dbus_.append_basic(&args, DBUS_TYPE_STRING, &accent_key);
+    (void)dbus_.append_basic(&args, DBUS_TYPE_STRING,
+                             static_cast<const void*>(&appearance_namespace));
+    (void)dbus_.append_basic(&args, DBUS_TYPE_STRING,
+                             static_cast<const void*>(&accent_key));
     DBusError error;
     dbus_.error_init(&error);
     DBusMessage* reply = dbus_.send_with_reply_and_block(
@@ -144,7 +146,7 @@ class DbusAccent final : public SystemAccent {
       if (dbus_.iter_arg_type(&args) != DBUS_TYPE_STRING) {
         return;
       }
-      dbus_.iter_get_basic(&args, &text);
+      dbus_.iter_get_basic(&args, static_cast<void*>(&text));
       (void)dbus_.iter_next(&args);
     }
     if (std::strcmp(strings[0], appearance_namespace) != 0 ||

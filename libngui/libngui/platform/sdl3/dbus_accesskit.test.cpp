@@ -96,7 +96,8 @@ class FakeAccessibilityBus {
     DBusMessageIter variant;
     (void)dbus_message_iter_open_container(dict, DBUS_TYPE_DICT_ENTRY, nullptr,
                                            &entry);
-    (void)dbus_message_iter_append_basic(&entry, DBUS_TYPE_STRING, &name);
+    (void)dbus_message_iter_append_basic(&entry, DBUS_TYPE_STRING,
+                                         static_cast<const void*>(&name));
     (void)dbus_message_iter_open_container(&entry, DBUS_TYPE_VARIANT, "b",
                                            &variant);
     (void)dbus_message_iter_append_basic(&variant, DBUS_TYPE_BOOLEAN, &value);
@@ -141,7 +142,8 @@ class FakeAccessibilityBus {
       const char* address = std::getenv("DBUS_SESSION_BUS_ADDRESS");
       reply = dbus_message_new_method_return(call);
       dbus_message_iter_init_append(reply, &args);
-      (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING, &address);
+      (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING,
+                                           static_cast<const void*>(&address));
     } else if (dbus_message_is_method_call(call, "org.a11y.atspi.Socket",
                                            "Embed")) {
       // the desktop's root, as the registry answers
@@ -152,9 +154,10 @@ class FakeAccessibilityBus {
       dbus_message_iter_init_append(reply, &args);
       (void)dbus_message_iter_open_container(&args, DBUS_TYPE_STRUCT, nullptr,
                                              &fields);
-      (void)dbus_message_iter_append_basic(&fields, DBUS_TYPE_STRING, &name);
+      (void)dbus_message_iter_append_basic(&fields, DBUS_TYPE_STRING,
+                                           static_cast<const void*>(&name));
       (void)dbus_message_iter_append_basic(&fields, DBUS_TYPE_OBJECT_PATH,
-                                           &path);
+                                           static_cast<const void*>(&path));
       (void)dbus_message_iter_close_container(&args, &fields);
     } else {
       reply =

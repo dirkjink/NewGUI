@@ -276,7 +276,7 @@ float Transform::device(float logical, float shift) const {
 // takes coordinates up to about 2^29. NaN, which std::clamp() passes on,
 // becomes 0.
 int device_int(float device) {
-  constexpr float limit = 1 << 29;
+  constexpr auto limit = static_cast<float>(1 << 29);
   if (std::isnan(device)) {
     return 0;
   }
@@ -827,7 +827,8 @@ extension::SurfaceRef SkiaBackend::create_window_surface(
     }
     extension::NativeWindow::GlProcAddress lookup = window.gl_proc_address;
     const sk_sp<const GrGLInterface> gl = GrGLMakeAssembledInterface(
-        &lookup, [](void* context, const char name[]) -> GrGLFuncPtr {
+        static_cast<void*>(&lookup),
+        [](void* context, const char name[]) -> GrGLFuncPtr {
           return (*static_cast<extension::NativeWindow::GlProcAddress*>(
               context))(name);
         });

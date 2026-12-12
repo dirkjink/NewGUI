@@ -112,7 +112,7 @@ struct Transform {
 // A device coordinate as an int, as in the Skia backend: lists may hold any
 // finite number; clamped to 2^29, NaN 0.
 int device_int(float device) {
-  constexpr float limit = 1 << 29;
+  constexpr auto limit = static_cast<float>(1 << 29);
   if (std::isnan(device)) {
     return 0;
   }
@@ -726,11 +726,10 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       }
       break;
     }
+    // draw_list is drawn by render_list(), once within all its clip's
+    // rectangles; unknown opcodes are skipped (specification 12)
     case OpCode::draw_list:
-      // drawn by render_list(), once within all its clip's rectangles
-      break;
     default:
-      // unknown opcodes are skipped (specification 12)
       break;
   }
 }

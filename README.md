@@ -58,7 +58,7 @@ cmake --workflow --preset ci
 | `shared-msvc` | Release | `libngui` as DLLs on Windows, functional tests, warnings as errors |
 | `ci`, `ci-msvc` | Release | warnings as errors, without absolute paths in the objects (`ci`) |
 | `multi` | Debug and Release | Ninja Multi-Config in one build directory |
-| `tidy` | Debug | clang-tidy on every compiled file (CMake 3.30+) |
+| `tidy` | Debug | clang-tidy on every compiled file, with all backends of Linux, the demo and the benchmarks (CMake 3.30+) |
 | `asan` | Debug | AddressSanitizer and UndefinedBehaviorSanitizer |
 | `docs` | Debug | coverage with all backends, SDL3 and AccessKit, JUnit output of the tests, API reference (needs GCC or Clang, Doxygen 1.9.8+, on Linux the headers for X11 and Wayland) |
 | `fuzz`, `fuzz-skia` | RelWithDebInfo | libFuzzer programs with ASan and UBSan (needs Clang: `CC=clang CXX=clang++`), `fuzz-skia` for the targets that draw with Skia |

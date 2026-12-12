@@ -157,13 +157,19 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
   const Image image = Image::from_bitmap(*snapshot);
   EXPECT_EQ(Image::from_bitmap(*shown), image);
-  ASSERT_TRUE(ok.has_value());
+  if (!ok.has_value()) {
+    FAIL() << "ok has no value";
+  }
   ASSERT_TRUE(button_shot.has_value());
   EXPECT_TRUE(is_part_of(Image::from_bitmap(*button_shot), image,
                          static_cast<std::int32_t>(ok->x0),
                          static_cast<std::int32_t>(ok->y0)));
-  ASSERT_TRUE(box_frame.has_value());
-  ASSERT_TRUE(box_shot.has_value() && box_shot->has_value());
+  if (!box_frame.has_value()) {
+    FAIL() << "box_frame has no value";
+  }
+  if (!box_shot.has_value() || !box_shot->has_value()) {
+    FAIL() << "box_shot has no value";
+  }
   EXPECT_TRUE(is_part_of(Image::from_bitmap(**box_shot), image,
                          static_cast<std::int32_t>(box_frame->x0),
                          static_cast<std::int32_t>(box_frame->y0)));

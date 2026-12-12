@@ -90,7 +90,8 @@ struct DbusNotifications::Impl {
 
   void append_string(DBusMessageIter* iter, const std::string& text) {
     const char* value = text.c_str();
-    (void)dbus.append_basic(iter, DBUS_TYPE_STRING, &value);
+    (void)dbus.append_basic(iter, DBUS_TYPE_STRING,
+                            static_cast<const void*>(&value));
   }
 
   // One entry of the hints, a{sv}, with a value of \a signature.
@@ -100,7 +101,8 @@ struct DbusNotifications::Impl {
     DBusMessageIter entry;
     DBusMessageIter variant;
     (void)dbus.open_container(hints, DBUS_TYPE_DICT_ENTRY, nullptr, &entry);
-    (void)dbus.append_basic(&entry, DBUS_TYPE_STRING, &name);
+    (void)dbus.append_basic(&entry, DBUS_TYPE_STRING,
+                            static_cast<const void*>(&name));
     (void)dbus.open_container(&entry, DBUS_TYPE_VARIANT, signature, &variant);
     fill(&variant);
     (void)dbus.close_container(&entry, &variant);
@@ -182,7 +184,8 @@ struct DbusNotifications::Impl {
             DBusMessageIter bytes;
             (void)dbus.open_container(&image, DBUS_TYPE_ARRAY, "y", &bytes);
             const unsigned char* data = spec.icon.data();
-            (void)dbus.append_fixed_array(&bytes, DBUS_TYPE_BYTE, &data,
+            (void)dbus.append_fixed_array(&bytes, DBUS_TYPE_BYTE,
+                                          static_cast<const void*>(&data),
                                           static_cast<int>(spec.icon.size()));
             (void)dbus.close_container(&image, &bytes);
             (void)dbus.close_container(value, &image);

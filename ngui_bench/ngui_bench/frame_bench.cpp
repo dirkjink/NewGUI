@@ -295,6 +295,10 @@ void present_benchmark(benchmark::State& state, DeviceSize size, float scale) {
   backend.begin_frame(*surface, {1, 1, 1, 1});
   backend.end_frame(*surface);
   const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
+  if (!pixels.has_value()) {
+    state.SkipWithError("the surface has no pixels");
+    return;
+  }
   const std::vector<gfx::IntRect> areas = {{0, 0, size.width, size.height}};
   platform::HeadlessWindow* window = scene.platform_window();
   for (auto _ : state) {

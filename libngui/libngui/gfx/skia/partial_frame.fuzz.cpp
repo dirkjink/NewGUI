@@ -60,6 +60,9 @@ LIBNGUI_FUZZ_TARGET(PartialFrame) {
 
   // Then
   LIBNGUI_FUZZ_CHECK(pixels.has_value());
+  if (!pixels.has_value()) {
+    return;
+  }
   bool finite = !damage.empty();
   float x0 = INFINITY;
   float y0 = INFINITY;

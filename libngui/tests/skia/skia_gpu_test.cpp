@@ -270,15 +270,15 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
   // take.
   //
   const auto text = std::move(*ngui::text::FontTextSystem::create_bundled());
-  std::vector<std::uint8_t> ramp(32 * 32 * 4);
-  for (std::size_t i = 0; i < 32 * 32; i++) {
+  std::vector<std::uint8_t> ramp(std::size_t{32} * 32 * 4);
+  for (std::size_t i = 0; i < std::size_t{32} * 32; i++) {
     ramp[i * 4] = static_cast<std::uint8_t>(i % 32 * 8);
     ramp[i * 4 + 1] = static_cast<std::uint8_t>(i / 32 * 8);
     ramp[i * 4 + 2] = 128;
     ramp[i * 4 + 3] = 255;
   }
   ImageRegistry& registry = ImageRegistry::get_default();
-  const ImageHandle image = *registry.add({32, 32, 32 * 4, ramp});
+  const ImageHandle image = *registry.add({32, 32, std::size_t{32} * 4, ramp});
   Canvas canvas({0, 0, 240, 100});
   canvas.fill_rect({0, 0, 240, 100}, {.color = {1, 1, 1, 1}});
   text->shape("Haiku's Interface Kit on the GPU", text::FontRole::plain)

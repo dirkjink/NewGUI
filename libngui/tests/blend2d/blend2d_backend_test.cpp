@@ -420,9 +420,12 @@ TEST(Blend2DBackendTest, SurfacesAndRegistration) {
   ASSERT_NE(surface, nullptr);
   EXPECT_EQ(surface->device_size(), (Size{12, 8}));
   EXPECT_EQ(surface->scale(), 1.0f);
-  ASSERT_TRUE(surface->pixels().has_value());
-  EXPECT_EQ(surface->pixels()->width, 12);
-  EXPECT_GE(surface->pixels()->stride, 48u);
+  const auto surface_pixels = surface->pixels();
+  if (!surface_pixels.has_value()) {
+    FAIL() << "the surface has no pixels";
+  }
+  EXPECT_EQ(surface_pixels->width, 12);
+  EXPECT_GE(surface_pixels->stride, 48u);
   EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
   EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
   EXPECT_TRUE(Blend2DBackend::add_to_registry(registry));
@@ -482,6 +485,7 @@ std::optional<std::vector<Rgba>> row_within(std::chrono::seconds limit,
   std::thread([row, list, device, y] {
     const Rendered pixels(list, device);
     std::vector<Rgba> result;
+    result.reserve(static_cast<std::size_t>(device.w));
     for (int x = 0; x < static_cast<int>(device.w); x++) {
       result.push_back(pixels.at(x, y));
     }
@@ -518,8 +522,9 @@ TEST(Blend2DBackendTest, NestedClipsAreAppliedOnce) {
   const auto row = row_within(std::chrono::seconds(10), list, {10, 10}, 5);
 
   // Then
-  ASSERT_TRUE(row.has_value())
-      << "the nested lists did not render within 10 seconds";
+  if (!row.has_value()) {
+    FAIL() << "the nested lists did not render within 10 seconds";
+  }
   for (int x = 0; x < 10; x++) {
     EXPECT_EQ((*row)[static_cast<std::size_t>(x)],
               x == 4 || x == 5 ? opaque_white : opaque_red)
@@ -553,10 +558,12 @@ TEST(Blend2DBackendTest, FarReachingRoundedClipsVisitTheSurfaceOnly) {
       row_within(std::chrono::seconds(10), clipped(1e30f), {10, 10}, 5);
 
   // Then
-  ASSERT_TRUE(far.has_value())
-      << "the clip of 1e9 did not render within 10 seconds";
-  ASSERT_TRUE(farther.has_value())
-      << "the clip of 1e30 did not render within 10 seconds";
+  if (!far.has_value()) {
+    FAIL() << "the clip of 1e9 did not render within 10 seconds";
+  }
+  if (!farther.has_value()) {
+    FAIL() << "the clip of 1e30 did not render within 10 seconds";
+  }
   EXPECT_EQ(*far, std::vector<Rgba>(10, opaque_red));
   EXPECT_EQ(*farther, std::vector<Rgba>(10, opaque_red));
 }

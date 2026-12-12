@@ -89,7 +89,7 @@ SDL_Window* window_titled(const char* title) {
       found = windows[i];
     }
   }
-  SDL_free(windows);
+  SDL_free(static_cast<void*>(windows));
   return found;
 }
 

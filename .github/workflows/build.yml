@@ -245,12 +245,15 @@ jobs:
   # docs/TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer
   # (docs/TOOLSET.md); the runner image's CMake is printed first. Xlib's
   # headers for ngui_platform_macro_check (ADR-129), as in the job "linux".
+  # "tidy" builds all backends of Linux, the demo and the benchmarks, so that
+  # clang-tidy sees all code a Linux build compiles: it shares the job
+  # "skia"'s headers and vcpkg cache (Skia is built once) and takes longer.
   presets:
     name: Preset ${{ matrix.preset }} (gcc-13)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: ${{ matrix.preset == 'tidy' && 120 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -273,12 +276,20 @@ jobs:
           clang-tidy-20 --version
 
       - name: Install Xlib's headers
+        if: matrix.preset != 'tidy'
         run: .github/scripts/apt-install.sh libx11-dev
+
+      # As in the job "skia": SDL3 and Skia's OpenGL backend build against
+      # the window system's development headers, the XDND tests against
+      # XTest's and XFixes'.
+      - name: Install the window system headers
+        if: matrix.preset == 'tidy'
+        run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libxtst-dev libxfixes-dev
 
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
-          cache-key: ${{ matrix.preset }}-gcc-13
+          cache-key: ${{ matrix.preset == 'tidy' && 'skia' || matrix.preset }}-gcc-13
 
       - name: Configure, build and test
         env:

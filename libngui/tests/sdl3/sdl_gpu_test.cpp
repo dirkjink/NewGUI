@@ -137,7 +137,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   ASSERT_TRUE(created.has_value()) << created.error().message;
   std::unique_ptr<extension::PlatformWindow> window = std::move(*created);
   window->show();
-  std::vector<std::byte> pixels(30 * 10 * 4, std::byte{255});
+  std::vector<std::byte> pixels(std::size_t{30} * 10 * 4, std::byte{255});
   const std::array<gfx::IntRect, 1> all = {{{0, 0, 30, 10}}};
   const auto presented = window->present(
       {30, 10, 120, gfx::extension::PixelFormat::bgra8_premul, pixels}, all);
