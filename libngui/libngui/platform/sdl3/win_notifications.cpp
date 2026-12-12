@@ -107,7 +107,7 @@ icon_of(const extension::NotificationSpec& spec) {
   // the alpha of the colors decides; the mask only has to be there
   HBITMAP mask = CreateBitmap(spec.icon_width, spec.icon_height, 1, 1, nullptr);
   ICONINFO info{};
-  info.icon_ = TRUE;
+  info.fIcon = TRUE;
   info.hbmColor = color;
   info.hbmMask = mask;
   HICON icon = CreateIconIndirect(&info);
