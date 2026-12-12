@@ -164,7 +164,7 @@ class NGUI_EXPORT Looper : public Handler {
        The caller keeps the object. */
   void dispatch_nested(std::unique_ptr<Message> message, Handler* target);
   /*!< Delivers \a message, made while another message is
-       dispatched (BWindow's drops), at once as if it came
+       dispatched (Window's drops), at once as if it came
        from the queue: through the common filters and those
        of \a target, then dispatch_message(). Meanwhile it is
        current_message(); on the looper's thread. */

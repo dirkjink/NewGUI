@@ -53,12 +53,12 @@ void ListItem::set_height(float height) { height_ = height; }
 
 void ListItem::set_width(float width) { width_ = width; }
 
-void ListItem::update(BView* owner, const text::TextSystem& text,
+void ListItem::update(View* owner, const text::TextSystem& text,
                       const text::Font* font) {
-  const text::FontHeight fh = detail::ViewText::Height(font, text);
-  set_width(owner->Bounds().width());
+  const text::FontHeight fh = ngui::details::ViewText::height(font, text);
+  set_width(owner->bounds().width());
   // NewGUI (18.17): as high as the look makes the row
-  set_height(owner->Look().list_row_height(
+  set_height(owner->look().list_row_height(
       std::ceil(fh.ascent + fh.descent + fh.leading)));
 }
 

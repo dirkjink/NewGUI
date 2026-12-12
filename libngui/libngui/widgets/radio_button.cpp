@@ -34,39 +34,39 @@ namespace ngui::widgets {
 RadioButton::RadioButton(gfx::Rect frame, std::string_view name,
                          std::string_view label,
                          std::unique_ptr<Message> message,
-                         BResizingMode resizing_mode, BViewFlags flags)
+                         ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode,
-              flags | BViewFlag::FrameEvents) {
+              flags | ViewFlag::frame_events) {
   // Resize to minimum height if needed for BeOS compatibility
   float min_height;
-  GetPreferredSize(nullptr, &min_height);
-  if (Bounds().height() < min_height) {
-    ResizeTo(Bounds().width(), min_height);
+  get_preferred_size(nullptr, &min_height);
+  if (bounds().height() < min_height) {
+    resize_to(bounds().width(), min_height);
   }
 }
 
 RadioButton::RadioButton(std::string_view name, std::string_view label,
-                         std::unique_ptr<Message> message, BViewFlags flags)
-    : Control(name, label, std::move(message), flags | BViewFlag::FrameEvents) {
+                         std::unique_ptr<Message> message, ViewFlags flags)
+    : Control(name, label, std::move(message), flags | ViewFlag::frame_events) {
 }
 
 RadioButton::RadioButton(std::string_view label,
                          std::unique_ptr<Message> message)
-    : Control("", label, std::move(message),
-              BViewFlag::WillDraw | BViewFlag::Navigable |
-                  BViewFlag::FrameEvents) {}
+    : Control(
+          "", label, std::move(message),
+          ViewFlag::will_draw | ViewFlag::navigable | ViewFlag::frame_events) {}
 
 RadioButton::~RadioButton() {}
 
-void RadioButton::Draw(look::DrawContext& context) {
-  const gfx::Color base = ViewColor().value_or(
+void RadioButton::draw(look::DrawContext& context) {
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
 
   // its size depends on the text height
   const text::FontHeight font_height =
-      detail::ViewText::Height(_OwnFont(), context.text);
+      ngui::details::ViewText::height(own_font(), context.text);
 
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
   if (outlined_) {
     flags |= look::ControlState::clicked;
@@ -77,17 +77,17 @@ void RadioButton::Draw(look::DrawContext& context) {
   look.draw_radio_button(context, rect, base, flags);
 
   // Haiku: knobRect.right + 1 + spacing, with an inclusive right
-  gfx::Rect label_rect = Bounds();
+  gfx::Rect label_rect = bounds();
   label_rect.x0 = knob_rect.x1 + look.default_label_spacing(context.text);
 
-  const gfx::Bitmap* icon = icon_bitmap(BIconState::Inactive, !is_enabled());
-  const BAlignment alignment{BHorizontalAlignment::Left,
-                             BVerticalAlignment::Middle};
+  const gfx::Bitmap* icon = icon_bitmap(IconState::inactive, !is_enabled());
+  const layout::Alignment alignment{layout::HorizontalAlignment::left,
+                                    layout::VerticalAlignment::middle};
   look.draw_label(context, label(), icon != nullptr ? icon->image() : 0,
                   label_rect, base, flags, alignment);
 }
 
-void RadioButton::MouseDown(gfx::Point /* where*/) {
+void RadioButton::mouse_down(gfx::Point /* where*/) {
   if (!is_enabled()) {
     return;
   }
@@ -95,16 +95,16 @@ void RadioButton::MouseDown(gfx::Point /* where*/) {
   outlined_ = true;
 
   // NewGUI: always as with B_ASYNCHRONOUS_CONTROLS
-  Invalidate();
+  invalidate();
   set_tracking(true);
-  SetMouseEventMask(BEventMask::Pointer);
+  set_mouse_event_mask(EventMask::pointer);
 }
 
-void RadioButton::KeyDown(std::string_view bytes) {
+void RadioButton::key_down(std::string_view bytes) {
   // TODO: Add selecting the next button functionality (navigating radio
   // buttons with the cursor keys)!
   if (bytes.size() == 1 &&
-      (bytes[0] == keys::kEnter || bytes[0] == keys::kSpace)) {
+      (bytes[0] == keys::enter || bytes[0] == keys::space)) {
     // override B_RETURN, which Control would use to toggle the value
     // but we don't allow setting the control to "off", only "on"
     if (is_enabled() && !value()) {
@@ -112,14 +112,14 @@ void RadioButton::KeyDown(std::string_view bytes) {
       (void)invoke();
     }
   } else {
-    Control::KeyDown(bytes);
+    Control::key_down(bytes);
   }
 }
 
 void RadioButton::set_value(std::int32_t value) {
   if (value != this->value()) {
     Control::set_value_no_update(value);
-    Invalidate();
+    invalidate();
   }
 
   if (value == 0) {
@@ -128,13 +128,13 @@ void RadioButton::set_value(std::int32_t value) {
 
   // turn off the other radio buttons among the siblings
   // (NewGUI: the GroupBox cases come with GroupBox)
-  BView* parent = Parent();
-  BView* child = nullptr;
+  View* parent = this->parent();
+  View* child = nullptr;
 
   if (parent != nullptr) {
-    child = parent->ChildAt(0);
-  } else if (Window() != nullptr) {
-    child = Window()->ChildAt(0);
+    child = parent->child_at(0);
+  } else if (window() != nullptr) {
+    child = window()->child_at(0);
   }
 
   while (child != nullptr) {
@@ -143,14 +143,14 @@ void RadioButton::set_value(std::int32_t value) {
       radio->set_value(control_off);
     }
 
-    child = child->NextSibling();
+    child = child->next_sibling();
   }
 }
 
-void RadioButton::GetPreferredSize(float* width, float* height) {
+void RadioButton::get_preferred_size(float* width, float* height) {
   const text::TextSystem& text = text::TextSystem::get_default();
   const text::FontHeight font_height =
-      detail::ViewText::Height(_OwnFont(), text);
+      ngui::details::ViewText::height(own_font(), text);
 
   // Haiku: rect.right + rect.left and rect.bottom + rect.top of its
   // inclusive knob frame
@@ -158,18 +158,18 @@ void RadioButton::GetPreferredSize(float* width, float* height) {
   float preferred_width = (rect.x1 - 1) + rect.x0;
   float preferred_height = (rect.y1 - 1) + rect.y0;
 
-  const gfx::Bitmap* icon = icon_bitmap(BIconState::Inactive);
+  const gfx::Bitmap* icon = icon_bitmap(IconState::inactive);
   if (icon != nullptr) {
     preferred_width +=
-        Look().default_label_spacing(text) + icon->bounds().width();
+        look().default_label_spacing(text) + icon->bounds().width();
     // Haiku: the icon's inclusive preferred_height
     preferred_height = std::max(preferred_height, icon->bounds().height() - 1);
   }
 
   if (!label().empty()) {
     preferred_width +=
-        Look().default_label_spacing(text) +
-        std::ceil(detail::ViewText::Width(_OwnFont(), text, label()));
+        look().default_label_spacing(text) +
+        std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
     preferred_height =
         std::max(preferred_height,
                  std::ceil(6.0f + font_height.ascent + font_height.descent));
@@ -185,12 +185,12 @@ void RadioButton::GetPreferredSize(float* width, float* height) {
   }
 }
 
-void RadioButton::MouseUp(gfx::Point where) {
+void RadioButton::mouse_up(gfx::Point where) {
   if (!is_tracking()) {
     return;
   }
 
-  outlined_ = Bounds().contains(where);
+  outlined_ = bounds().contains(where);
   if (outlined_) {
     outlined_ = false;
     if (value() != control_on) {
@@ -198,48 +198,49 @@ void RadioButton::MouseUp(gfx::Point where) {
       (void)invoke();
     }
   }
-  Invalidate();
+  invalidate();
 
   set_tracking(false);
 }
 
-void RadioButton::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                             const Message* /* dragMessage*/) {
+void RadioButton::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
+                              const Message* /* dragged*/) {
   if (!is_tracking()) {
     return;
   }
 
-  bool inside = Bounds().contains(where);
+  bool inside = bounds().contains(where);
 
   if (outlined_ != inside) {
     outlined_ = inside;
-    Invalidate();
+    invalidate();
   }
 }
 
-void RadioButton::FrameResized(float new_width, float new_height) {
-  Invalidate();
-  Control::FrameResized(new_width, new_height);
+void RadioButton::frame_resized(float new_width, float new_height) {
+  invalidate();
+  Control::frame_resized(new_width, new_height);
 }
 
-gfx::Size RadioButton::MaxSize() {
+gfx::Size RadioButton::max_size() {
   float width, height;
-  GetPreferredSize(&width, &height);
+  get_preferred_size(&width, &height);
 
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+  return layout::LayoutUtils::compose_size(explicit_max_size(),
                                            gfx::Size{width, height});
 }
 
-BAlignment RadioButton::LayoutAlignment() {
+layout::Alignment RadioButton::layout_alignment() {
   // NewGUI: vertically centered (Haiku: unset, see radio_button.hpp)
   return layout::LayoutUtils::compose_alignment(
-      ExplicitAlignment(),
-      BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
+      explicit_alignment(),
+      layout::Alignment{layout::HorizontalAlignment::left,
+                        layout::VerticalAlignment::middle});
 }
 
 gfx::Rect RadioButton::knob_frame() const {
-  return knob_frame(
-      detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default()));
+  return knob_frame(ngui::details::ViewText::height(
+      own_font(), text::TextSystem::get_default()));
 }
 
 gfx::Rect RadioButton::knob_frame(const text::FontHeight& font_height) const {
@@ -247,11 +248,11 @@ gfx::Rect RadioButton::knob_frame(const text::FontHeight& font_height) const {
   // for the focus ring (18.14); Haiku's size mirrors the room (left and
   // top) to the right and bottom
   const look::Insets room =
-      Look().mark_focus_insets(text::TextSystem::get_default());
+      look().mark_focus_insets(text::TextSystem::get_default());
   const float left =
       std::isfinite(room.left) ? std::max(0.0f, room.left) : 0.0f;
   const float top = std::isfinite(room.top) ? std::max(2.0f, room.top) : 2.0f;
-  if (const std::optional<float> side = Look().control_height(
+  if (const std::optional<float> side = look().control_height(
           look::ControlKind::radio_button, text::TextSystem::get_default())) {
     return {left, top, left + *side, top + *side};
   }
@@ -263,8 +264,9 @@ gfx::Rect RadioButton::knob_frame(const text::FontHeight& font_height) const {
 
 // #pragma mark - accessibility
 
-void RadioButton::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  Control::GetAccessibleInfo(info);
+void RadioButton::get_accessible_info(
+    accessibility::AccessibleInfo* info) const {
+  Control::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -275,8 +277,8 @@ void RadioButton::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> RadioButton::set_icon(const gfx::Bitmap* bitmap,
-                                                 BIconFlags flags) {
-  return Control::set_icon(bitmap, flags | BIconFlag::CreateDisabled);
+                                                 IconFlags flags) {
+  return Control::set_icon(bitmap, flags | IconFlag::create_disabled);
 }
 
 }  // namespace ngui::widgets

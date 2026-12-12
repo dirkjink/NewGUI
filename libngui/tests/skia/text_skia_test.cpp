@@ -326,7 +326,7 @@ TEST(TextSkiaTest, TwiceTheScaleIsTwiceTheText) {
 }
 
 // A BeOS button of 100 × 24 labeled "Click me", drawn as Haiku's
-// BButton::Draw(): frame, background, then the label centered in the whole
+// BButton::draw(): frame, background, then the label centered in the whole
 // button in the control text color.
 DisplayListRef LabeledButton(const text::TextSystem& text,
                              look::ControlStateFlags flags) {
@@ -342,10 +342,10 @@ DisplayListRef LabeledButton(const text::TextSystem& text,
   gfx::Rect rect{0, 0, 100, 24};
   look->draw_button_frame(context, rect, base, background, flags);
   look->draw_button_background(context, rect, base, flags);
-  look->draw_label(
-      context, "Click me", 0, rect, base, flags,
-      BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle},
-      &textColor);
+  look->draw_label(context, "Click me", 0, rect, base, flags,
+                   layout::Alignment{layout::HorizontalAlignment::center,
+                                     layout::VerticalAlignment::middle},
+                   &textColor);
   return canvas.finish();
 }
 
@@ -387,7 +387,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
   }
 }
 
-// A Button "Cancel" of 100 × 30 in \a state drawn by itself (Draw()), as
+// A Button "Cancel" of 100 × 30 in \a state drawn by itself (draw()), as
 // in a window, with the bundled font.
 DisplayListRef ButtonIn(const text::TextSystem& text, const char* state) {
   widgets::Button button({0, 0, 100, 30}, "button", "Cancel", nullptr);
@@ -398,18 +398,18 @@ DisplayListRef ButtonIn(const text::TextSystem& text, const char* state) {
   } else if (std::string_view(state) == "Pressed") {
     button.set_value(widgets::control_on);
   }
-  button.ResizeTo(100, 30);
-  button.MoveTo({0, 0});
+  button.resize_to(100, 30);
+  button.move_to({0, 0});
   const gfx::extension::Caps caps;
   Canvas canvas({0, 0, 100, 30});
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
-  button.Draw(context);
+  button.draw(context);
   return canvas.finish();
 }
 
 TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
-  // What is tested: Button::Draw() of a button "Cancel" of 100 × 30 as
+  // What is tested: Button::draw() of a button "Cancel" of 100 × 30 as
   // an ordinary, a default, a disabled and a pressed button, rendered by
   // Skia at scale 1 and 2 against TextSkiaTest_Button<State>.be.skia.*.
   // Success criteria: Within the text tolerance of 21.2: the BeOS frame
@@ -465,13 +465,13 @@ DisplayListRef ChoiceIn(const text::TextSystem& text, std::string_view kind,
   Canvas canvas({0, 0, 120, 24});
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
-  control->Draw(context);
+  control->draw(context);
   return canvas.finish();
 }
 
 TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
-  // What is tested: CheckBox::Draw() off, on, partially on and disabled,
-  // and RadioButton::Draw() off and on, labeled "Option", 120 × 24, with
+  // What is tested: CheckBox::draw() off, on, partially on and disabled,
+  // and RadioButton::draw() off and on, labeled "Option", 120 × 24, with
   // the bundled font as the default text system; rendered by Skia at
   // scale 1 and 2 against TextSkiaTest_<Kind><State>.be.skia.*.
   // Success criteria: Within the text tolerance of 21.2: the BeOS box or
@@ -517,40 +517,40 @@ DisplayListRef SliderIn(const text::TextSystem& text, std::string_view kind,
   std::unique_ptr<widgets::Slider> slider;
   if (kind == "Vertical") {
     slider = std::make_unique<widgets::Slider>("s", "Vol", nullptr, 0, 100,
-                                               BOrientation::Vertical);
+                                               layout::Orientation::vertical);
     slider->set_value(25);
-    size = {slider->PreferredSize().w, 120};
+    size = {slider->preferred_size().w, 120};
   } else if (kind == "Triangle") {
     slider = std::make_unique<widgets::Slider>("s", "Balance", nullptr, 0, 100,
-                                               BOrientation::Horizontal,
+                                               layout::Orientation::horizontal,
                                                widgets::ThumbStyle::triangle);
     const gfx::Color fill =
         look::Palette::get_default().get(look::ColorRole::keyboard_navigation);
     slider->use_fill_color(true, &fill);
     slider->set_value(70);
-    size = {200, slider->PreferredSize().h};
+    size = {200, slider->preferred_size().h};
   } else {
     slider = std::make_unique<widgets::Slider>("s", "Volume", nullptr, 0, 100,
-                                               BOrientation::Horizontal);
+                                               layout::Orientation::horizontal);
     slider->set_limit_labels("Low", "High");
-    slider->set_hash_marks(BHashMarkLocation::Both);
+    slider->set_hash_marks(HashMarkLocation::both);
     slider->set_hash_mark_count(5);
     slider->set_value(30);
-    size = {200, slider->PreferredSize().h};
+    size = {200, slider->preferred_size().h};
   }
-  slider->ResizeTo(size.w, size.h);
+  slider->resize_to(size.w, size.h);
   slider->set_value(slider->value() + 1);
   slider->set_value(slider->value() - 1);
   const gfx::extension::Caps caps;
   Canvas canvas({0, 0, size.w, size.h});
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
-  slider->Draw(context);
+  slider->draw(context);
   return canvas.finish();
 }
 
 TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
-  // What is tested: Slider::Draw() of a horizontal slider with label,
+  // What is tested: Slider::draw() of a horizontal slider with label,
   // limit labels and hash marks on both sides at 30; of a triangle thumb
   // with a fill color at 70; of a vertical slider at 25; with the bundled
   // font as the default text system, rendered by Skia at scale 1 and 2
@@ -589,7 +589,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
 }
 
 TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
-  // What is tested: StatusBar::Draw() at 30 of 100 with label, text,
+  // What is tested: StatusBar::draw() at 30 of 100 with label, text,
   // trailing text and trailing label, 200 wide ("StatusBar") and 120 wide
   // so that the texts are shortened ("StatusBarTruncated"); with the
   // bundled font, rendered by Skia at scale 1 and 2.
@@ -605,13 +605,13 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
   for (const float width : {200.0f, 120.0f}) {
     widgets::StatusBar bar("bar", "Copying: ", " of 10");
     bar.set_to(30, "file.txt", "3");
-    const gfx::Size size{width, bar.PreferredSize().h};
-    bar.ResizeTo(size.w, size.h);
+    const gfx::Size size{width, bar.preferred_size().h};
+    bar.resize_to(size.w, size.h);
     const gfx::extension::Caps caps;
     Canvas canvas({0, 0, size.w, size.h});
     look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
                               1};
-    bar.Draw(context);
+    bar.draw(context);
     const DisplayListRef list = canvas.finish();
     const std::string name = width > 150 ? "StatusBar" : "StatusBarTruncated";
 
@@ -636,7 +636,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
 }
 
 TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
-  // What is tested: GroupBox::Draw() of a fancy box 140 × 60 with the label
+  // What is tested: GroupBox::draw() of a fancy box 140 × 60 with the label
   // "Options" ("BoxFancy"), a plain box 140 × 60 ("BoxPlain") and a fancy
   // box 140 × 2, a horizontal separator ("BoxSeparator"), each on its
   // view color; with the bundled font, rendered by Skia at scale 1 and 2.
@@ -653,21 +653,21 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
   for (const char* kind : {"Fancy", "Plain", "Separator"}) {
     const std::string_view name = kind;
     widgets::GroupBox box(
-        name, BViewFlag::WillDraw,
-        name == "Plain" ? BBorderStyle::Plain : BBorderStyle::Fancy);
+        name, ViewFlag::will_draw,
+        name == "Plain" ? BorderStyle::plain : BorderStyle::fancy);
     if (name == "Fancy") {
       box.set_label("Options");
     }
     const gfx::Size size{140, name == "Separator" ? 2.0f : 60.0f};
-    box.ResizeTo(size.w, size.h);
+    box.resize_to(size.w, size.h);
     const gfx::extension::Caps caps;
     Canvas canvas({0, 0, size.w, size.h});
     look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
                               1};
     // the view color, as the window fills it
     canvas.fill_rect({0, 0, size.w, size.h},
-                     gfx::Paint{.color = *box.ViewColor()});
-    box.Draw(context);
+                     gfx::Paint{.color = *box.view_color()});
+    box.draw(context);
     const DisplayListRef list = canvas.finish();
 
     for (const float scale : {1.0f, 2.0f}) {
@@ -691,25 +691,25 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
 }
 
 // \a view and its children as the window records them (BView::
-// RecordTree()): the view color, Draw() in its bounds, then each child
+// record_tree()): the view color, draw() in its bounds, then each child
 // clipped to its frame, scrolled by its bounds' origin.
-DisplayListRef RecordTree(BView& view, const text::TextSystem& text) {
-  const gfx::Rect bounds = view.Bounds();
+DisplayListRef record_tree(View& view, const text::TextSystem& text) {
+  const gfx::Rect bounds = view.bounds();
   const gfx::extension::Caps caps;
   Canvas canvas(bounds);
-  if (view.ViewColor().has_value()) {
-    canvas.fill_rect(bounds, gfx::Paint{.color = *view.ViewColor()});
+  if (view.view_color().has_value()) {
+    canvas.fill_rect(bounds, gfx::Paint{.color = *view.view_color()});
   }
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
-  view.Draw(context);
-  for (std::int32_t i = 0; i < view.CountChildren(); i++) {
-    BView* child = view.ChildAt(i);
-    const gfx::Rect frame = child->Frame();
-    const gfx::Rect childBounds = child->Bounds();
+  view.draw(context);
+  for (std::int32_t i = 0; i < view.count_children(); i++) {
+    View* child = view.child_at(i);
+    const gfx::Rect frame = child->frame();
+    const gfx::Rect childBounds = child->bounds();
     canvas.save();
     canvas.clip_rect(frame);
-    canvas.draw_list(RecordTree(*child, text),
+    canvas.draw_list(record_tree(*child, text),
                      {frame.x0 - childBounds.x0, frame.y0 - childBounds.y0});
     canvas.restore();
   }
@@ -734,21 +734,21 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
 
   for (const char* kind : {"", "Plain"}) {
     const bool plain = std::string_view(kind) == "Plain";
-    widgets::ScrollView scrollView(
+    widgets::ScrollView scroll_view(
         "scroll",
-        std::make_unique<BView>(gfx::Rect{0, 0, 120, 80}, "target",
-                                kFollowLeftTop, BViewFlag::WillDraw),
-        kFollowLeftTop, {}, true, !plain,
-        plain ? BBorderStyle::Plain : BBorderStyle::Fancy);
-    scrollView.target()->SetViewColor(gfx::Color::from_rgba8(255, 255, 255));
+        std::make_unique<View>(gfx::Rect{0, 0, 120, 80}, "target",
+                               follow_left_top, ViewFlag::will_draw),
+        follow_left_top, {}, true, !plain,
+        plain ? BorderStyle::plain : BorderStyle::fancy);
+    scroll_view.target()->set_view_color(gfx::Color::from_rgba8(255, 255, 255));
     if (!plain) {
       widgets::ScrollBar* vertical =
-          scrollView.ScrollBar(BOrientation::Vertical);
+          scroll_view.scroll_bar(layout::Orientation::vertical);
       vertical->set_proportion(0.3f);
       vertical->set_value(300);
     }
-    scrollView.MoveTo({0, 0});
-    const DisplayListRef list = RecordTree(scrollView, *text);
+    scroll_view.move_to({0, 0});
+    const DisplayListRef list = record_tree(scroll_view, *text);
 
     for (const float scale : {1.0f, 2.0f}) {
       // When
@@ -784,21 +784,22 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
 
   for (const char* kind : {"", "Vertical"}) {
     const bool vertical = std::string_view(kind) == "Vertical";
-    BWindow window({0, 0, 300, 200}, "split");
+    Window window({0, 0, 300, 200}, "split");
     auto* split = static_cast<layout::SplitView*>(
-        window.AddChild(std::make_unique<layout::SplitView>(
-            vertical ? BOrientation::Vertical : BOrientation::Horizontal)));
+        window.add_child(std::make_unique<layout::SplitView>(
+            vertical ? layout::Orientation::vertical
+                     : layout::Orientation::horizontal)));
     for (const char* name : {"first", "second"}) {
-      auto pane = std::make_unique<BView>(name);
-      pane->SetViewColor(gfx::Color::from_rgba8(255, 255, 255));
+      auto pane = std::make_unique<View>(name);
+      pane->set_view_color(gfx::Color::from_rgba8(255, 255, 255));
       split->AddChild(std::move(pane), 1.0f);
     }
-    split->ResizeTo(vertical ? 80.0f : 160.0f, vertical ? 100.0f : 60.0f);
-    split->Layout(true);
+    split->resize_to(vertical ? 80.0f : 160.0f, vertical ? 100.0f : 60.0f);
+    split->layout(true);
     if (vertical) {
-      split->MouseDown({40, 50});
+      split->mouse_down({40, 50});
     }
-    const DisplayListRef list = RecordTree(*split, *text);
+    const DisplayListRef list = record_tree(*split, *text);
 
     for (const float scale : {1.0f, 2.0f}) {
       // When
@@ -841,30 +842,30 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
     const bool bottom = std::string_view(kind) == "Bottom";
     const bool left = std::string_view(kind) == "Left";
     const bool side = left || std::string_view(kind) == "Right";
-    BWindow window({0, 0, 400, 300}, "tabs");
+    Window window({0, 0, 400, 300}, "tabs");
     auto* tabs = static_cast<widgets::TabView*>(
-        window.AddChild(std::make_unique<widgets::TabView>(
-            "tabs", bottom || side ? BButtonWidth::FromLabel
-                                   : BButtonWidth::FromWidest)));
+        window.add_child(std::make_unique<widgets::TabView>(
+            "tabs", bottom || side ? ButtonWidth::from_label
+                                   : ButtonWidth::from_widest)));
     if (bottom) {
       tabs->set_tab_side(widgets::TabSide::bottom);
-      tabs->set_border(BBorderStyle::Plain);
+      tabs->set_border(BorderStyle::plain);
     }
     if (side) {
       tabs->set_tab_side(left ? widgets::TabSide::left
                               : widgets::TabSide::right);
     }
     for (const char* name : {"General", "Advanced", "About"}) {
-      tabs->add_tab(std::make_unique<BView>(name));
+      tabs->add_tab(std::make_unique<View>(name));
     }
     tabs->select(bottom ? 0 : 1);
     if (side) {
-      tabs->ResizeTo(160, 260);
+      tabs->resize_to(160, 260);
     } else {
-      tabs->ResizeTo(260, 110);
+      tabs->resize_to(260, 110);
     }
-    tabs->Layout(true);
-    const DisplayListRef list = RecordTree(*tabs, *text);
+    tabs->layout(true);
+    const DisplayListRef list = record_tree(*tabs, *text);
 
     for (const float scale : {1.0f, 2.0f}) {
       // When
@@ -905,7 +906,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   const auto item = [](std::string_view label, std::uint32_t shortcut = 0,
-                       BModifierFlags modifiers = {}) {
+                       ModifierFlags modifiers = {}) {
     return std::make_unique<widgets::MenuItem>(
         label, std::make_unique<Message>(1), shortcut, modifiers);
   };
@@ -920,9 +921,8 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
       menu.add_item(item("Help"));
       menu.set_triggers_enabled(true);
     } else {
-      menu.add_item(item("New", 'N', BModifier::Command));
-      menu.add_item(
-          item("Save as", 'S', BModifier::Command | BModifier::Shift));
+      menu.add_item(item("New", 'N', Modifier::command));
+      menu.add_item(item("Save as", 'S', Modifier::command | Modifier::shift));
       menu.add_item(item("Autosave"));
       menu.item_at(2)->set_marked(true);
       menu.add_item(item("Revert"));
@@ -931,10 +931,10 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
       auto recent = std::make_unique<widgets::Menu>("Recent");
       recent->add_item(item("a.txt"));
       menu.add_item(std::move(recent));
-      menu.add_item(item("Quit", 'Q', BModifier::Command));
+      menu.add_item(item("Quit", 'Q', Modifier::command));
     }
-    menu.Layout(true);
-    const DisplayListRef list = RecordTree(menu, *text);
+    menu.layout(true);
+    const DisplayListRef list = record_tree(menu, *text);
 
     for (const float scale : {1.0f, 2.0f}) {
       // When
@@ -970,17 +970,17 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 400, 100}, "menus");
+  Window window({0, 0, 400, 100}, "menus");
   auto* bar = static_cast<widgets::MenuBar*>(
-      window.AddChild(std::make_unique<widgets::MenuBar>("bar")));
+      window.add_child(std::make_unique<widgets::MenuBar>("bar")));
   for (const char* name : {"File", "Edit", "View", "Help"}) {
     auto menu = std::make_unique<widgets::Menu>(name);
     menu->add_item(std::make_unique<widgets::MenuItem>(
         "Item", std::make_unique<Message>(1)));
     bar->add_item(std::move(menu));
   }
-  bar->ResizeTo(150, 20);
-  const DisplayListRef list = RecordTree(*bar, *text);
+  bar->resize_to(150, 20);
+  const DisplayListRef list = record_tree(*bar, *text);
   ASSERT_NE(bar->overflow_item(), nullptr);
   EXPECT_EQ(bar->overflow_item()->submenu()->count_items(), 1);
 
@@ -1069,8 +1069,8 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
     return std::make_unique<widgets::MenuItem>(label,
                                                std::make_unique<Message>(1));
   };
-  BWindow window({0, 0, 300, 200}, "menus");
-  auto* bar = static_cast<widgets::MenuBar*>(window.AddChild(
+  Window window({0, 0, 300, 200}, "menus");
+  auto* bar = static_cast<widgets::MenuBar*>(window.add_child(
       std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar")));
   auto file = std::make_unique<widgets::Menu>("File");
   file->add_item(item("New"));
@@ -1081,7 +1081,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
   file->add_item(item("Quit"));
   bar->add_item(std::move(file));
   bar->add_item(std::make_unique<widgets::Menu>("Edit"));
-  window.Layout(false);
+  window.layout(false);
   const auto mouse = [&](std::uint32_t what, gfx::Point where) {
     Message message(what);
     (void)message.add_point("where", where);
@@ -1091,12 +1091,12 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
 
   // When
   mouse(msg_mouse_down, {10, 8});
-  const gfx::Point recentOnScreen = bar->submenu_at(0)->ConvertToScreen(
+  const gfx::Point recentOnScreen = bar->submenu_at(0)->convert_to_screen(
       {20, bar->submenu_at(0)->item_at(2)->frame().y0 + 5});
   mouse(msg_mouse_moved, recentOnScreen);
-  ASSERT_EQ(window.CountPopups(), 2);
-  const DisplayListRef barList = RecordTree(*bar, *text);
-  const DisplayListRef popupList = RecordTree(*window.PopupAt(0), *text);
+  ASSERT_EQ(window.count_popups(), 2);
+  const DisplayListRef barList = record_tree(*bar, *text);
+  const DisplayListRef popupList = record_tree(*window.popup_at(0), *text);
 
   // Then
   for (const auto& [name, list] :
@@ -1144,17 +1144,17 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
     popUp->item_at(1)->set_marked(true);
     return popUp;
   };
-  BWindow window({0, 0, 300, 200}, "fields");
+  Window window({0, 0, 300, 200}, "fields");
   std::array<widgets::MenuField*, 3> fields{};
   for (std::size_t i = 0; i < fields.size(); i++) {
     const float top = 10 + 40 * static_cast<float>(i);
-    fields[i] = static_cast<widgets::MenuField*>(window.AddChild(
+    fields[i] = static_cast<widgets::MenuField*>(window.add_child(
         std::make_unique<widgets::MenuField>(gfx::Rect{10, top, 190, top + 24},
                                              "field", "Size:", menu(), true)));
     fields[i]->set_divider(40);
   }
   fields[1]->set_enabled(false);
-  window.Layout(false);
+  window.layout(false);
   Message down(msg_mouse_down);
   (void)down.add_point("where", gfx::Point{120, 100});
   (void)down.add_int32("buttons", 1);
@@ -1165,12 +1165,12 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   const std::array<const char*, 3> names = {"MenuField", "MenuFieldDisabled",
                                             "MenuFieldOpen"};
   for (std::size_t i = 0; i < fields.size(); i++) {
-    const gfx::Rect bounds = fields[i]->Bounds();
+    const gfx::Rect bounds = fields[i]->bounds();
     Canvas canvas({0, 0, bounds.width(), bounds.height()});
     canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                      gfx::Paint{.color = look::Palette::get_default().get(
                                     look::ColorRole::panel_background)});
-    canvas.draw_list(RecordTree(*fields[i], *text), {0, 0});
+    canvas.draw_list(record_tree(*fields[i], *text), {0, 0});
     const DisplayListRef list = canvas.finish();
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
@@ -1218,9 +1218,9 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
     popUp->item_at(marked)->set_marked(true);
     return popUp;
   };
-  BWindow window({0, 0, 300, 100}, "form");
-  BView& form = *window.AddChild(std::make_unique<BView>(
-      gfx::Rect{0, 0, 240, 60}, "form", kFollowLeftTop, BViewFlag::WillDraw));
+  Window window({0, 0, 300, 100}, "form");
+  View& form = *window.add_child(std::make_unique<View>(
+      gfx::Rect{0, 0, 240, 60}, "form", follow_left_top, ViewFlag::will_draw));
   layout::builder::Grid<>(&form, 5, 5)
       .set_insets(5)
       .add_menu_field(
@@ -1231,10 +1231,10 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
                           "orientation",
                           "Orientation:", menu({"Portrait", "Landscape"}, 0)),
                       0, 1);
-  form.Layout(false);
+  form.layout(false);
 
   // When
-  const DisplayListRef list = RecordTree(form, *text);
+  const DisplayListRef list = record_tree(form, *text);
 
   // Then
   for (const float scale : {1.0f, 2.0f}) {
@@ -1276,24 +1276,25 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
 
   for (const char* look : {"be", "haiku", "flat"}) {
     const test::ScopedLook scoped(look);
-    BWindow window({0, 0, 300, 150}, "separators");
-    BView& form = *window.AddChild(
-        std::make_unique<BView>(gfx::Rect{0, 0, 260, 110}, "form",
-                                kFollowLeftTop, BViewFlag::WillDraw));
-    form.SetViewColor(
+    Window window({0, 0, 300, 150}, "separators");
+    View& form = *window.add_child(
+        std::make_unique<View>(gfx::Rect{0, 0, 260, 110}, "form",
+                               follow_left_top, ViewFlag::will_draw));
+    form.set_view_color(
         look::Palette::get_default().get(look::ColorRole::panel_background));
     // at \a frame, as high (horizontal) or wide (vertical) as it prefers
-    const auto add = [&form](std::unique_ptr<BView> view, gfx::Rect frame) {
-      const gfx::Size preferred = view->PreferredSize();
+    const auto add = [&form](std::unique_ptr<View> view, gfx::Rect frame) {
+      const gfx::Size preferred = view->preferred_size();
       const bool horizontal = frame.width() > frame.height();
-      view->MoveTo({frame.x0, frame.y0});
-      view->ResizeTo(horizontal ? frame.width() : preferred.w,
-                     horizontal ? preferred.h : frame.height());
-      return form.AddChild(std::move(view));
+      view->move_to({frame.x0, frame.y0});
+      view->resize_to(horizontal ? frame.width() : preferred.w,
+                      horizontal ? preferred.h : frame.height());
+      return form.add_child(std::move(view));
     };
     (void)add(std::make_unique<widgets::Separator>("Options"), {10, 4, 250, 5});
-    (void)add(std::make_unique<widgets::Separator>(BOrientation::Horizontal),
-              {10, 25, 210, 26});
+    (void)add(
+        std::make_unique<widgets::Separator>(layout::Orientation::horizontal),
+        {10, 25, 210, 26});
     auto popUp = std::make_unique<widgets::OptionPopUp>(
         gfx::Rect{10, 32, 200, 56}, "size", "Size:", nullptr);
     for (const auto& [name, value] :
@@ -1302,23 +1303,24 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
       (void)popUp->add_option(name, value);
     }
     popUp->set_value(2);
-    (void)form.AddChild(std::move(popUp));
-    (void)add(
-        std::make_unique<widgets::Separator>(
-            "Left", BOrientation::Horizontal, BBorderStyle::Plain,
-            BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle}),
-        {10, 64, 200, 65});
-    (void)add(std::make_unique<widgets::Separator>("V", BOrientation::Vertical),
+    (void)form.add_child(std::move(popUp));
+    (void)add(std::make_unique<widgets::Separator>(
+                  "Left", layout::Orientation::horizontal, BorderStyle::plain,
+                  layout::Alignment{layout::HorizontalAlignment::left,
+                                    layout::VerticalAlignment::middle}),
+              {10, 64, 200, 65});
+    (void)add(std::make_unique<widgets::Separator>(
+                  "V", layout::Orientation::vertical),
               {215, 30, 245, 106});
-    form.Layout(false);
+    form.layout(false);
 
     // When
-    const gfx::Rect bounds = form.Bounds();
+    const gfx::Rect bounds = form.bounds();
     Canvas canvas({0, 0, bounds.width(), bounds.height()});
     canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                      gfx::Paint{.color = look::Palette::get_default().get(
                                     look::ColorRole::panel_background)});
-    canvas.draw_list(RecordTree(form, *text), {0, 0});
+    canvas.draw_list(record_tree(form, *text), {0, 0});
     const DisplayListRef list = canvas.finish();
 
     // Then
@@ -1361,11 +1363,11 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
 
   for (const char* look : {"be", "haiku", "flat"}) {
     const test::ScopedLook scoped(look);
-    BWindow window({0, 0, 300, 200}, "spinners");
-    BView& form = *window.AddChild(
-        std::make_unique<BView>(gfx::Rect{0, 0, 260, 155}, "form",
-                                kFollowLeftTop, BViewFlag::WillDraw));
-    form.SetViewColor(
+    Window window({0, 0, 300, 200}, "spinners");
+    View& form = *window.add_child(
+        std::make_unique<View>(gfx::Rect{0, 0, 260, 155}, "form",
+                               follow_left_top, ViewFlag::will_draw));
+    form.set_view_color(
         look::Palette::get_default().get(look::ColorRole::panel_background));
     const auto spinner = [&form](const char* label, float top,
                                  std::int32_t value,
@@ -1375,7 +1377,7 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
       made->set_range(0, 10);
       made->set_value(value);
       made->set_button_style(style);
-      return static_cast<widgets::Spinner*>(form.AddChild(std::move(made)));
+      return static_cast<widgets::Spinner*>(form.add_child(std::move(made)));
     };
     (void)spinner("Count:", 5, 3, widgets::SpinnerButtonStyle::plus_minus);
     (void)spinner("Vertical:", 35, 7,
@@ -1387,16 +1389,16 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
     auto zoom = std::make_unique<widgets::DecimalSpinner>(
         gfx::Rect{10, 125, 250, 149}, "Zoom:", "Zoom:", nullptr);
     zoom->set_value(1.5);
-    (void)form.AddChild(std::move(zoom));
-    form.Layout(false);
+    (void)form.add_child(std::move(zoom));
+    form.layout(false);
 
     // When
-    const gfx::Rect bounds = form.Bounds();
+    const gfx::Rect bounds = form.bounds();
     Canvas canvas({0, 0, bounds.width(), bounds.height()});
     canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                      gfx::Paint{.color = look::Palette::get_default().get(
                                     look::ColorRole::panel_background)});
-    canvas.draw_list(RecordTree(form, *text), {0, 0});
+    canvas.draw_list(record_tree(form, *text), {0, 0});
     const DisplayListRef list = canvas.finish();
 
     // Then
@@ -1460,15 +1462,15 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
 
   for (const char* look : {"be", "haiku", "flat"}) {
     const test::ScopedLook scoped(look);
-    BWindow window({0, 0, 320, 160}, "icons");
-    BView& form = *window.AddChild(
-        std::make_unique<BView>(gfx::Rect{0, 0, 300, 120}, "form",
-                                kFollowLeftTop, BViewFlag::WillDraw));
-    form.SetViewColor(
+    Window window({0, 0, 320, 160}, "icons");
+    View& form = *window.add_child(
+        std::make_unique<View>(gfx::Rect{0, 0, 300, 120}, "form",
+                               follow_left_top, ViewFlag::will_draw));
+    form.set_view_color(
         look::Palette::get_default().get(look::ColorRole::panel_background));
     const auto add = [&form, &icon](std::unique_ptr<widgets::Control> control) {
       widgets::Control* added =
-          static_cast<widgets::Control*>(form.AddChild(std::move(control)));
+          static_cast<widgets::Control*>(form.add_child(std::move(control)));
       EXPECT_TRUE(added->set_icon(icon.get()).has_value());
       return added;
     };
@@ -1489,15 +1491,15 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
     add(std::make_unique<widgets::RadioButton>(gfx::Rect{170, 50, 290, 70},
                                                "shuffle", "Shuffle", nullptr))
         ->set_enabled(false);
-    form.Layout(false);
+    form.layout(false);
 
     // When
-    const gfx::Rect bounds = form.Bounds();
+    const gfx::Rect bounds = form.bounds();
     Canvas canvas({0, 0, bounds.width(), bounds.height()});
     canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                      gfx::Paint{.color = look::Palette::get_default().get(
                                     look::ColorRole::panel_background)});
-    canvas.draw_list(RecordTree(form, *text), {0, 0});
+    canvas.draw_list(record_tree(form, *text), {0, 0});
     const DisplayListRef list = canvas.finish();
 
     // Then
@@ -1528,15 +1530,15 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   // inside a button grown to fit it, the check box's label in the plain
   // font as before.
   // Why it matters: Haiku's views draw their text and their controls'
-  // labels in the view's font (BView::SetFont()); the look's draw_label()
+  // labels in the view's font (View::set_font()); the look's draw_label()
   // takes it from the DrawContext.
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   const test::ScopedLook scoped("be");
-  BView form({0, 0, 300, 120}, "form", kFollowLeftTop, BViewFlag::WillDraw);
-  form.SetViewColor(
+  View form({0, 0, 300, 120}, "form", follow_left_top, ViewFlag::will_draw);
+  form.set_view_color(
       look::Palette::get_default().get(look::ColorRole::panel_background));
   text::Font mono;
   ASSERT_TRUE(
@@ -1546,33 +1548,33 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   ASSERT_TRUE(bold.set_family_and_style("Noto Sans", "Bold").has_value());
   bold.set_size(16);
   auto* string = static_cast<widgets::Label*>(
-      form.AddChild(std::make_unique<widgets::Label>(gfx::Rect{5, 5, 6, 6},
-                                                     "string", "Mono 18")));
-  string->SetFont(mono);
+      form.add_child(std::make_unique<widgets::Label>(gfx::Rect{5, 5, 6, 6},
+                                                      "string", "Mono 18")));
+  string->set_font(mono);
   auto* button = static_cast<widgets::Button*>(
-      form.AddChild(std::make_unique<widgets::Button>(
+      form.add_child(std::make_unique<widgets::Button>(
           gfx::Rect{5, 35, 6, 36}, "button", "Bold 16", nullptr)));
-  button->SetFont(bold);
+  button->set_font(bold);
   auto* check = static_cast<widgets::CheckBox*>(
-      form.AddChild(std::make_unique<widgets::CheckBox>(
+      form.add_child(std::make_unique<widgets::CheckBox>(
           gfx::Rect{5, 80, 6, 81}, "check", "Plain", nullptr)));
-  for (BView* view : {static_cast<BView*>(string), static_cast<BView*>(button),
-                      static_cast<BView*>(check)}) {
-    view->ResizeToPreferred();
+  for (View* view : {static_cast<View*>(string), static_cast<View*>(button),
+                     static_cast<View*>(check)}) {
+    view->resize_to_preferred();
   }
 
   // When
-  const gfx::Rect bounds = form.Bounds();
+  const gfx::Rect bounds = form.bounds();
   Canvas canvas({0, 0, bounds.width(), bounds.height()});
   canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                    gfx::Paint{.color = look::Palette::get_default().get(
                                   look::ColorRole::panel_background)});
-  // recorded as a window does (BView::RecordTree()), which gives each view
+  // recorded as a window does (View::record_tree()), which gives each view
   // its font
   const gfx::extension::Caps caps;
   const DrawEnvironment environment{caps, look::Palette::get_default(), *text,
                                     1};
-  canvas.draw_list(form.RecordTree(environment), {0, 0});
+  canvas.draw_list(form.record_tree(environment), {0, 0});
   const DisplayListRef list = canvas.finish();
 
   // Then
@@ -1617,14 +1619,14 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
     const test::ScopedLook scoped(look);
     for (const char* name :
          {"ColorRamps", "ColorRampsDisabled", "ColorPalette"}) {
-      BWindow window({0, 0, 500, 200}, "colors");
-      BView& form = *window.AddChild(
-          std::make_unique<BView>(gfx::Rect{0, 0, 400, 80}, "form",
-                                  kFollowLeftTop, BViewFlag::WillDraw));
-      form.SetViewColor(
+      Window window({0, 0, 500, 200}, "colors");
+      View& form = *window.add_child(
+          std::make_unique<View>(gfx::Rect{0, 0, 400, 80}, "form",
+                                 follow_left_top, ViewFlag::will_draw));
+      form.set_view_color(
           look::Palette::get_default().get(look::ColorRole::panel_background));
       auto* control = static_cast<widgets::ColorControl*>(
-          form.AddChild(std::make_unique<widgets::ColorControl>(
+          form.add_child(std::make_unique<widgets::ColorControl>(
               gfx::Point{5, 5}, widgets::ColorControlLayout::cells32x8, 8.0f,
               "color")));
       control->set_value(gfx::Color::from_rgba8(200, 100, 50));
@@ -1635,15 +1637,15 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
         control->set_palette_mode(true);
         control->set_value(widgets::SystemPalette::color_for_index(35));
       }
-      form.Layout(false);
+      form.layout(false);
 
       // When
-      const gfx::Rect bounds = form.Bounds();
+      const gfx::Rect bounds = form.bounds();
       Canvas canvas({0, 0, bounds.width(), bounds.height()});
       canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                        gfx::Paint{.color = look::Palette::get_default().get(
                                       look::ColorRole::panel_background)});
-      canvas.draw_list(RecordTree(form, *text), {0, 0});
+      canvas.draw_list(record_tree(form, *text), {0, 0});
       const DisplayListRef list = canvas.finish();
 
       // Then
@@ -1686,14 +1688,14 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
 
   for (const char* look : {"be", "haiku", "flat"}) {
     const test::ScopedLook scoped(look);
-    BWindow window({0, 0, 400, 300}, "channels");
-    BView& form = *window.AddChild(
-        std::make_unique<BView>(gfx::Rect{0, 0, 310, 225}, "form",
-                                kFollowLeftTop, BViewFlag::WillDraw));
-    form.SetViewColor(
+    Window window({0, 0, 400, 300}, "channels");
+    View& form = *window.add_child(
+        std::make_unique<View>(gfx::Rect{0, 0, 310, 225}, "form",
+                               follow_left_top, ViewFlag::will_draw));
+    form.set_view_color(
         look::Palette::get_default().get(look::ColorRole::panel_background));
     auto* balance = static_cast<widgets::ChannelSlider*>(
-        form.AddChild(std::make_unique<widgets::ChannelSlider>(
+        form.add_child(std::make_unique<widgets::ChannelSlider>(
             gfx::Rect{5, 5, 205, 80}, "balance", "Balance", nullptr, 3)));
     balance->set_limit_labels("L", "R");
     for (const auto& [channel, value] :
@@ -1701,22 +1703,22 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
       (void)balance->set_value_for(channel, value);
     }
     auto* volume = static_cast<widgets::ChannelSlider*>(
-        form.AddChild(std::make_unique<widgets::ChannelSlider>(
+        form.add_child(std::make_unique<widgets::ChannelSlider>(
             gfx::Rect{220, 5, 300, 215}, "volume", "Volume", nullptr, 4)));
     volume->set_limit_labels("min", "max");
     for (const auto& [channel, value] : {std::pair{0, 0}, std::pair{1, 30},
                                          std::pair{2, 60}, std::pair{3, 100}}) {
       (void)volume->set_value_for(channel, value);
     }
-    form.Layout(false);
+    form.layout(false);
 
     // When
-    const gfx::Rect bounds = form.Bounds();
+    const gfx::Rect bounds = form.bounds();
     Canvas canvas({0, 0, bounds.width(), bounds.height()});
     canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                      gfx::Paint{.color = look::Palette::get_default().get(
                                     look::ColorRole::panel_background)});
-    canvas.draw_list(RecordTree(form, *text), {0, 0});
+    canvas.draw_list(record_tree(form, *text), {0, 0});
     const DisplayListRef list = canvas.finish();
 
     // Then
@@ -1790,16 +1792,16 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   }
   const gfx::Picture image(bitmap);
 
-  BWindow window({0, 0, 300, 100}, "pictures");
-  BView& form = *window.AddChild(std::make_unique<BView>(
-      gfx::Rect{0, 0, 250, 42}, "form", kFollowLeftTop, BViewFlag::WillDraw));
-  form.SetViewColor(
+  Window window({0, 0, 300, 100}, "pictures");
+  View& form = *window.add_child(std::make_unique<View>(
+      gfx::Rect{0, 0, 250, 42}, "form", follow_left_top, ViewFlag::will_draw));
+  form.set_view_color(
       look::Palette::get_default().get(look::ColorRole::panel_background));
   const auto add = [&form](float x, const gfx::Picture& offPicture,
                            const gfx::Picture& onPicture,
                            widgets::PictureButtonBehavior behavior) {
     auto* button = static_cast<widgets::PictureButton*>(
-        form.AddChild(std::make_unique<widgets::PictureButton>(
+        form.add_child(std::make_unique<widgets::PictureButton>(
             gfx::Rect{x, 5, x + 32, 37}, "lamp", offPicture, onPicture, nullptr,
             behavior)));
     return button;
@@ -1821,12 +1823,12 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   (void)add(210, image, image, widgets::PictureButtonBehavior::one_state);
 
   // When
-  const gfx::Rect bounds = form.Bounds();
+  const gfx::Rect bounds = form.bounds();
   Canvas canvas({0, 0, bounds.width(), bounds.height()});
   canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                    gfx::Paint{.color = look::Palette::get_default().get(
                                   look::ColorRole::panel_background)});
-  canvas.draw_list(RecordTree(form, *text), {0, 0});
+  canvas.draw_list(record_tree(form, *text), {0, 0});
   const DisplayListRef list = canvas.finish();
 
   // Then
@@ -1864,18 +1866,18 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 300, 200}, "text");
+  Window window({0, 0, 300, 200}, "text");
   auto* view = static_cast<widgets::TextView*>(
-      window.AddChild(std::make_unique<widgets::TextView>(
+      window.add_child(std::make_unique<widgets::TextView>(
           gfx::Rect{0, 0, 160, 60}, "view", gfx::Rect{0, 0, 160, 60})));
   view->set_text("The quick brown fox jumps over the lazy dog");
-  view->MakeFocus(true);
+  view->make_focus(true);
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
 
   const auto snapshot = [&](const char* name) {
-    const DisplayListRef list = RecordTree(*view, *text);
+    const DisplayListRef list = record_tree(*view, *text);
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -1907,7 +1909,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   Message stop(msg_input_method_event);
   (void)stop.add_int32("be:opcode", input_method_stopped);
   view->message_received(&stop);
-  view->MakeFocus(false);
+  view->make_focus(false);
   view->make_editable(false);
   snapshot("TextViewReadOnly");
   text::TextSystem::set_default(nullptr);
@@ -1927,13 +1929,13 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 300, 200}, "text");
+  Window window({0, 0, 300, 200}, "text");
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   const auto field = [&](const char* name) {
     return static_cast<widgets::TextView*>(
-        window.AddChild(std::make_unique<widgets::TextView>(
+        window.add_child(std::make_unique<widgets::TextView>(
             gfx::Rect{0, 0, 160, 24}, name, gfx::Rect{0, 0, 160, 24})));
   };
   widgets::TextView* hidden = field("hidden");
@@ -1948,9 +1950,9 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
 
   const auto render = [&](widgets::TextView& view, std::int32_t caret,
                           float scale) {
-    view.MakeFocus(true);
+    view.make_focus(true);
     view.select(caret, caret);
-    const DisplayListRef list = RecordTree(view, *text);
+    const DisplayListRef list = record_tree(view, *text);
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
       EXPECT_TRUE(backend.add_font(font.id, font.data));
@@ -1988,9 +1990,9 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 300, 200}, "text");
+  Window window({0, 0, 300, 200}, "text");
   auto* view = static_cast<widgets::TextView*>(
-      window.AddChild(std::make_unique<widgets::TextView>(
+      window.add_child(std::make_unique<widgets::TextView>(
           gfx::Rect{0, 0, 200, 70}, "view", gfx::Rect{0, 0, 200, 70})));
   view->set_stylable(true);
   view->set_text("Plain, bold, big and red text that wraps");
@@ -2003,14 +2005,14 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   view->set_font_and_color(13, 16, &big, text::FontMode::size);
   view->set_font_and_color(21, 24, nullptr, text::FontModeFlags{}, &red);
   view->set_font_and_color(25, 29, &mono);
-  view->MakeFocus(true);
+  view->make_focus(true);
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   view->select(17, 24);
 
   // When
-  const DisplayListRef list = RecordTree(*view, *text);
+  const DisplayListRef list = record_tree(*view, *text);
 
   // Then
   for (const float scale : {1.0f, 2.0f}) {
@@ -2059,7 +2061,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
         : widgets::Alert(
               "Alert",
               "Save changes to the document \"Untitled\" before closing?",
-              "Cancel", "Don't save", "Save", BButtonWidth::AsUsual,
+              "Cancel", "Don't save", "Save", ButtonWidth::as_usual,
               widgets::ButtonSpacing::offset, widgets::AlertType::warning),
           fText(textSystem) {}
 
@@ -2068,8 +2070,8 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
         widgets::Alert::message_received(message);
         return;
       }
-      Layout(false);
-      recorded = RecordTree(*RootView(), fText);
+      layout(false);
+      recorded = record_tree(*root_view(), fText);
       (void)message->send_reply(Message(msg_reply));
     }
 
@@ -2123,17 +2125,17 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({100, 100, 400, 300}, "tips");
-  BView* view = window.AddChild(std::make_unique<BView>(
-      gfx::Rect{10, 10, 110, 40}, "view", BResizingMode{}, BViewFlags{}));
-  view->SetToolTip("Counts the clicks.\nEnter clicks it too.");
+  Window window({100, 100, 400, 300}, "tips");
+  View* view = window.add_child(std::make_unique<View>(
+      gfx::Rect{10, 10, 110, 40}, "view", ResizingMode{}, ViewFlags{}));
+  view->set_tool_tip("Counts the clicks.\nEnter clicks it too.");
 
   // When
-  view->ShowToolTip(view->ToolTip());
-  ASSERT_EQ(window.CountPopups(), 1);
-  BView* popup = window.PopupAt(0);
-  popup->Layout(true);
-  const DisplayListRef list = RecordTree(*popup, *text);
+  view->show_tool_tip(view->tool_tip());
+  ASSERT_EQ(window.count_popups(), 1);
+  View* popup = window.popup_at(0);
+  popup->layout(true);
+  const DisplayListRef list = record_tree(*popup, *text);
 
   // Then
   for (const float scale : {1.0f, 2.0f}) {
@@ -2171,19 +2173,19 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 300, 200}, "controls");
+  Window window({0, 0, 300, 200}, "controls");
   std::array<widgets::TextField*, 4> controls{};
   for (std::size_t i = 0; i < controls.size(); i++) {
     const float top = 10 + 40 * static_cast<float>(i);
     controls[i] = static_cast<widgets::TextField*>(
-        window.AddChild(std::make_unique<widgets::TextField>(
+        window.add_child(std::make_unique<widgets::TextField>(
             gfx::Rect{10, top, 210, top + 24}, "control", "Name:", "Haiku",
             nullptr)));
     controls[i]->set_divider(50);
   }
   controls[2]->set_enabled(false);
   controls[3]->mark_as_invalid(true);
-  controls[1]->MakeFocus(true);
+  controls[1]->make_focus(true);
   controls[1]->text_view()->select(5, 5);
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
@@ -2194,12 +2196,12 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
                                             "TextControlDisabled",
                                             "TextControlInvalid"};
   for (std::size_t i = 0; i < controls.size(); i++) {
-    const gfx::Rect bounds = controls[i]->Bounds();
+    const gfx::Rect bounds = controls[i]->bounds();
     Canvas canvas({0, 0, bounds.width(), bounds.height()});
     canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                      gfx::Paint{.color = look::Palette::get_default().get(
                                     look::ColorRole::panel_background)});
-    canvas.draw_list(RecordTree(*controls[i], *text), {0, 0});
+    canvas.draw_list(record_tree(*controls[i], *text), {0, 0});
     const DisplayListRef list = canvas.finish();
     for (const float scale : {1.0f, 2.0f}) {
       SkiaBackend backend;
@@ -2234,13 +2236,13 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 300, 200}, "lists");
+  Window window({0, 0, 300, 200}, "lists");
   auto owned =
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 140, 80}, "list");
   widgets::ListView& list = *owned;
-  auto& scrollView = static_cast<widgets::ScrollView&>(
-      *window.AddChild(std::make_unique<widgets::ScrollView>(
-          "scroll", std::move(owned), kFollowLeftTop, BViewFlags{}, false,
+  auto& scroll_view = static_cast<widgets::ScrollView&>(
+      *window.add_child(std::make_unique<widgets::ScrollView>(
+          "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
           true)));
   for (const char* name : {"Tracker", "Deskbar", "Terminal", "StyledEdit",
                            "Icon-O-Matic", "People"}) {
@@ -2251,8 +2253,8 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
-  scrollView.MoveTo({0, 0});
-  const DisplayListRef recorded = RecordTree(scrollView, *text);
+  scroll_view.move_to({0, 0});
+  const DisplayListRef recorded = record_tree(scroll_view, *text);
 
   for (const float scale : {1.0f, 2.0f}) {
     // When
@@ -2276,13 +2278,13 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
 TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   // What is tested: An outline list view of 160 × 120 in a scroll view
   // with a vertical bar, in an active window: Kits (expanded) with
-  // Interface (expanded, with BView and BWindow) and Storage (collapsed,
-  // with BFile), then Apps; BWindow selected; with the bundled font,
+  // Interface (expanded, with BView and Window) and Storage (collapsed,
+  // with BFile), then Apps; Window selected; with the bundled font,
   // rendered by Skia at scale 1 and 2 ("OutlineListView").
   // Success criteria: Within the text tolerance of 21.2: each level
   // indented by the item spacing; a latch pointing down left of Kits and
   // Interface, one pointing right left of Storage, none for the other
-  // items, whose text still leaves room for it; BWindow on the selection
+  // items, whose text still leaves room for it; Window on the selection
   // background from its text on; BFile hidden.
   // Why it matters: The latch, the indentation and the items are drawn
   // together; all must fit.
@@ -2290,13 +2292,13 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 300, 200}, "lists");
+  Window window({0, 0, 300, 200}, "lists");
   auto owned = std::make_unique<widgets::OutlineListView>(
       gfx::Rect{0, 0, 160, 120}, "outline");
   widgets::OutlineListView& list = *owned;
-  auto& scrollView = static_cast<widgets::ScrollView&>(
-      *window.AddChild(std::make_unique<widgets::ScrollView>(
-          "scroll", std::move(owned), kFollowLeftTop, BViewFlags{}, false,
+  auto& scroll_view = static_cast<widgets::ScrollView&>(
+      *window.add_child(std::make_unique<widgets::ScrollView>(
+          "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
           true)));
   const std::pair<const char*, std::uint32_t> items[] = {
       {"Kits", 0},    {"Interface", 1}, {"BView", 2}, {"BWindow", 2},
@@ -2309,8 +2311,8 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
-  scrollView.MoveTo({0, 0});
-  const DisplayListRef recorded = RecordTree(scrollView, *text);
+  scroll_view.move_to({0, 0});
+  const DisplayListRef recorded = record_tree(scroll_view, *text);
 
   for (const float scale : {1.0f, 2.0f}) {
     // When
@@ -2351,18 +2353,18 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 300, 200}, "columns");
+  Window window({0, 0, 300, 200}, "columns");
   auto& list = static_cast<widgets::ColumnListView&>(
-      *window.AddChild(std::make_unique<widgets::ColumnListView>(
-          gfx::Rect{0, 0, 260, 140}, "list", kFollowLeftTop,
-          BViewFlag::Navigable, BBorderStyle::Plain)));
+      *window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 260, 140}, "list", follow_left_top,
+          ViewFlag::navigable, BorderStyle::plain)));
   auto name =
       std::make_unique<widgets::StringColumn>("Name", 130.0f, 40.0f, 300.0f);
   widgets::Column* nameColumn = name.get();
   list.add_column(std::move(name), 0);
   list.add_column(std::make_unique<widgets::StringColumn>(
                       "Size", 70.0f, 40.0f, 300.0f, text::TruncationMode::end,
-                      BHorizontalAlignment::Right),
+                      layout::HorizontalAlignment::right),
                   1);
   auto row = [](const char* rowName, const char* size) {
     auto made = std::make_unique<widgets::Row>();
@@ -2384,11 +2386,11 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   list.expand_or_collapse(documents, true);
   widgets::Row* notes = list.row_at(1, documents);
   list.set_focus_row(notes, true);
-  list.MakeFocus(true);
+  list.make_focus(true);
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
-  const DisplayListRef recorded = RecordTree(list, *text);
+  const DisplayListRef recorded = record_tree(list, *text);
 
   for (const float scale : {1.0f, 2.0f}) {
     // When
@@ -2427,24 +2429,24 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  BWindow window({0, 0, 400, 200}, "columns");
+  Window window({0, 0, 400, 200}, "columns");
   auto& list = static_cast<widgets::ColumnListView&>(
-      *window.AddChild(std::make_unique<widgets::ColumnListView>(
-          gfx::Rect{0, 0, 300, 100}, "list", kFollowLeftTop, BViewFlags{},
-          BBorderStyle::None, false)));
+      *window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 300, 100}, "list", follow_left_top, ViewFlags{},
+          BorderStyle::none, false)));
   list.add_column(
-      std::make_unique<widgets::IntegerColumn>("Count", 60.0f, 20.0f, 300.0f,
-                                               BHorizontalAlignment::Right),
+      std::make_unique<widgets::IntegerColumn>(
+          "Count", 60.0f, 20.0f, 300.0f, layout::HorizontalAlignment::right),
       0);
   list.add_column(
       std::make_unique<widgets::SizeColumn>("Size", 90.0f, 20.0f, 300.0f,
-                                            BHorizontalAlignment::Right),
+                                            layout::HorizontalAlignment::right),
       1);
   list.add_column(
       std::make_unique<widgets::GraphColumn>("Done", 80.0f, 20.0f, 300.0f), 2);
   list.add_column(
-      std::make_unique<widgets::BitmapColumn>("Icon", 40.0f, 20.0f, 300.0f,
-                                              BHorizontalAlignment::Center),
+      std::make_unique<widgets::BitmapColumn>(
+          "Icon", 40.0f, 20.0f, 300.0f, layout::HorizontalAlignment::center),
       3);
   auto square = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 12},
                                               gfx::ColorSpace::rgba32);
@@ -2473,7 +2475,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
-  const DisplayListRef recorded = RecordTree(list, *text);
+  const DisplayListRef recorded = record_tree(list, *text);
 
   for (const float scale : {1.0f, 2.0f}) {
     // When
@@ -2524,10 +2526,10 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   ASSERT_NE(platform::extension::current(), nullptr);
 
   // A view that opens the long menu where the mouse is pressed.
-  class OpeningView : public BView {
+  class OpeningView : public View {
    public:
     OpeningView()
-        : BView({0, 0, 300, 160}, "opening", {}, {}),
+        : View({0, 0, 300, 160}, "opening", {}, {}),
           fMenu(std::make_unique<widgets::PopUpMenu>("long", false, false)) {
       for (int i = 0; i < 20; i++) {
         fMenu->add_item(std::make_unique<widgets::MenuItem>(
@@ -2535,8 +2537,8 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
       }
     }
 
-    void MouseDown(gfx::Point where) override {
-      (void)fMenu->go(ConvertToScreen(where), {.keep_open = true});
+    void mouse_down(gfx::Point where) override {
+      (void)fMenu->go(convert_to_screen(where), {.keep_open = true});
     }
 
    private:
@@ -2545,8 +2547,8 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
 
   DisplayListRef recorded;
   {
-    BWindow window({0, 0, 300, 160}, "menus");
-    window.AddChild(std::make_unique<OpeningView>());
+    Window window({0, 0, 300, 160}, "menus");
+    window.add_child(std::make_unique<OpeningView>());
     const auto mouse = [&](std::uint32_t what, gfx::Point where,
                            std::int32_t buttons) {
       Message message(what);
@@ -2559,10 +2561,10 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
     mouse(msg_mouse_down, {40, 20}, 1);
     mouse(msg_mouse_up, {40, 20}, 0);
     mouse(msg_mouse_moved, {60, 155}, 0);
-    ASSERT_EQ(window.CountPopups(), 1);
-    recorded = RecordTree(*window.PopupAt(0), *text);
+    ASSERT_EQ(window.count_popups(), 1);
+    recorded = record_tree(*window.popup_at(0), *text);
     Message escape(msg_key_down);
-    (void)escape.add_string("bytes", std::string(1, keys::kEscape));
+    (void)escape.add_string("bytes", std::string(1, keys::escape));
     window.dispatch_message(&escape, &window);
   }
   (void)app_messenger().send_message(msg_quit_requested);

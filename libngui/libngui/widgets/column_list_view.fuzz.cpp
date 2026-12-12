@@ -79,11 +79,11 @@ NGUI_FUZZ_TARGET(ColumnListView) {
   // lost, drawn wrongly or used after they were freed.
   //
   // Given
-  ngui::BWindow window({0, 0, 300, 200}, "fuzz");
+  ngui::Window window({0, 0, 300, 200}, "fuzz");
   auto& list = static_cast<ngui::widgets::ColumnListView&>(
-      *window.AddChild(std::make_unique<ngui::widgets::ColumnListView>(
-          ngui::gfx::Rect{0, 0, 200, 120}, "list", ngui::kFollowLeftTop,
-          ngui::BViewFlags{})));
+      *window.add_child(std::make_unique<ngui::widgets::ColumnListView>(
+          ngui::gfx::Rect{0, 0, 200, 120}, "list", ngui::follow_left_top,
+          ngui::ViewFlags{})));
   list.add_column(
       std::make_unique<ngui::widgets::StringColumn>("A", 60.0f, 10.0f, 200.0f),
       0);
@@ -158,12 +158,12 @@ NGUI_FUZZ_TARGET(ColumnListView) {
         }
         break;
       case 10: {
-        const char keys[] = {ngui::keys::kUpArrow,   ngui::keys::kDownArrow,
-                             ngui::keys::kLeftArrow, ngui::keys::kRightArrow,
-                             ngui::keys::kHome,      ngui::keys::kEnd,
-                             ngui::keys::kPageUp,    ngui::keys::kPageDown,
-                             ngui::keys::kSpace};
-        list.KeyDown(std::string(1, keys[arg % sizeof(keys)]));
+        const char keys[] = {ngui::keys::up_arrow,   ngui::keys::down_arrow,
+                             ngui::keys::left_arrow, ngui::keys::right_arrow,
+                             ngui::keys::home,       ngui::keys::end,
+                             ngui::keys::page_up,    ngui::keys::page_down,
+                             ngui::keys::space};
+        list.key_down(std::string(1, keys[arg % sizeof(keys)]));
         break;
       }
       case 11:
@@ -203,7 +203,7 @@ NGUI_FUZZ_TARGET(ColumnListView) {
         if (arg == 0) {
           list.clear();
         } else {
-          list.ScrollTo(some);
+          list.scroll_to(some);
         }
         break;
       default:

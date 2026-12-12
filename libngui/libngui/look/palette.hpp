@@ -67,7 +67,7 @@ inline constexpr std::size_t color_role_count =
 /*! The system colors a look and self-drawing views take their colors from
     (specification 18.1, L3), the counterpart of Haiku's ui_color(). A value
     type: a look gets the palette through its DrawContext, a view the colors
-    of its UI colors (BView::SetViewUIColor()) from the palette of the frame
+    of its UI colors (View::set_view_color()) from the palette of the frame
     it is drawn in. current() is what the application shows; a change sends
     msg_colors_updated (B_COLORS_UPDATED) to every window.
 */

@@ -25,14 +25,14 @@ class FakeWindow : public platform::extension::PlatformWindow {
  public:
   FakeWindow(const platform::extension::WindowSpec& spec, float scale)
       : fFrame(spec.frame),
-        fScale(scale),
+        scale_(scale),
         fTarget(spec.target),
-        fParent(spec.parent),
+        parent_(spec.parent),
         fPopup(spec.popup),
         fToolTip(spec.tooltip) {}
 
   // The window a popup belongs to (WindowSpec::parent).
-  platform::extension::PlatformWindow* Parent() const { return fParent; }
+  platform::extension::PlatformWindow* parent() const { return parent_; }
 
   // Whether it was made as a popup.
   bool is_popup() const { return fPopup; }
@@ -80,13 +80,13 @@ class FakeWindow : public platform::extension::PlatformWindow {
     return fFrame;
   }
 
-  float scale() const override { return fScale; }
+  float scale() const override { return scale_; }
 
   gfx::extension::NativeWindow native() const override {
     std::scoped_lock lock(fLock);
     gfx::extension::NativeWindow native;
     native.size = {fFrame.width(), fFrame.height()};
-    native.scale = fScale;
+    native.scale = scale_;
     return native;
   }
 
@@ -146,9 +146,9 @@ class FakeWindow : public platform::extension::PlatformWindow {
   gfx::Rect fFrame;
   gfx::Size fMinSize = {0, 0};
   gfx::Size fMaxSize = {0, 0};
-  float fScale;
+  float scale_;
   Messenger fTarget;
-  platform::extension::PlatformWindow* fParent = nullptr;
+  platform::extension::PlatformWindow* parent_ = nullptr;
   bool fPopup = false;
   bool fToolTip = false;
   bool shown_ = false;

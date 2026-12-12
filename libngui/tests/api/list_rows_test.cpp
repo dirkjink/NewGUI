@@ -168,7 +168,7 @@ class EdgeItem : public widgets::StringItem {
  public:
   using widgets::StringItem::StringItem;
 
-  void draw_item(BView* owner, look::DrawContext& context, gfx::Rect frame,
+  void draw_item(View* owner, look::DrawContext& context, gfx::Rect frame,
                  const gfx::Color& textColor, bool complete) override {
     left = frame.x0;
     widgets::StringItem::draw_item(owner, context, frame, textColor, complete);
@@ -191,7 +191,7 @@ struct TitleBackground {
 };
 struct Separator {
   gfx::Rect rect;
-  BOrientation orientation;
+  layout::Orientation orientation;
 };
 struct Indicator {
   gfx::Rect rect;
@@ -234,9 +234,9 @@ class MetricsLook : public StubLook {
     gTitleBackgrounds.push_back({rect, flags});
   }
 
-  void draw_column_title_separator(look::DrawContext&, gfx::Rect rect,
-                                   const gfx::Color&, const gfx::Color&,
-                                   BOrientation orientation) const override {
+  void draw_column_title_separator(
+      look::DrawContext&, gfx::Rect rect, const gfx::Color&, const gfx::Color&,
+      layout::Orientation orientation) const override {
     gSeparators.push_back({rect, orientation});
   }
 
@@ -258,7 +258,7 @@ class FaceColumn : public widgets::StringColumn {
  public:
   using widgets::StringColumn::StringColumn;
 
-  void draw_title(BView* owner, look::DrawContext& context, gfx::Rect rect,
+  void draw_title(View* owner, look::DrawContext& context, gfx::Rect rect,
                   const gfx::Color& textColor) override {
     bold = context.font != nullptr &&
            context.font->face().has(text::FontFace::bold);
@@ -270,37 +270,37 @@ class FaceColumn : public widgets::StringColumn {
 
 // \a window in the look \a id, made by \a make.
 template <typename Look>
-void UseLook(BWindow& window, const char* id) {
+void UseLook(Window& window, const char* id) {
   (void)look::LookRegistry::get_default().add(
       id, [] { return std::make_shared<const Look>(); });
-  ASSERT_TRUE(window.SetControlLook(id).has_value());
+  ASSERT_TRUE(window.set_control_look(id).has_value());
 }
 
 // \a window in the look "rows".
-void UseRowsLook(BWindow& window) {
+void UseRowsLook(Window& window) {
   static const bool registered = look::LookRegistry::get_default().add(
       "rows", [] { return std::make_shared<const RowsLook>(); });
   (void)registered;
-  ASSERT_TRUE(window.SetControlLook("rows").has_value());
+  ASSERT_TRUE(window.set_control_look("rows").has_value());
 }
 
 // \a window activated, as the platform tells it.
-void Activate(BWindow& window) {
+void activate(Window& window) {
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
 }
 
 // \a view recorded anew, as a dump.
-std::string Recorded(BView& view) {
+std::string Recorded(View& view) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  view.Invalidate();
+  view.invalidate();
   gRows.clear();
   gLatches.clear();
   gTextColors.clear();
-  return gfx::dump_text(*view.RecordTree({caps, palette, text, 1}));
+  return gfx::dump_text(*view.record_tree({caps, palette, text, 1}));
 }
 
 TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
@@ -320,9 +320,9 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 300, 200}, "list");
+  Window window({0, 0, 300, 200}, "list");
   UseRowsLook(window);
-  auto* list = static_cast<widgets::ListView*>(window.AddChild(
+  auto* list = static_cast<widgets::ListView*>(window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
   for (const char* name : {"a", "b", "c"}) {
     (void)list->add_item(std::make_unique<widgets::StringItem>(name));
@@ -334,8 +334,8 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   const std::string unfocused = Recorded(*list);
   const std::vector<Row> rows = gRows;
   const std::vector<look::ControlStateFlags> colors = gTextColors;
-  Activate(window);
-  list->MakeFocus(true);
+  activate(window);
+  list->make_focus(true);
   const std::string focused = Recorded(*list);
 
   // Then
@@ -380,15 +380,15 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 300, 300}, "sidebar");
+  Window window({0, 0, 300, 300}, "sidebar");
   UseLook<SidebarLook>(window, "sidebar");
-  auto* list = static_cast<widgets::ListView*>(window.AddChild(
+  auto* list = static_cast<widgets::ListView*>(window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
   for (const char* name : {"a", "b"}) {
     (void)list->add_item(std::make_unique<widgets::StringItem>(name));
   }
   (void)list->select(1);
-  auto* outline = static_cast<Outline*>(window.AddChild(
+  auto* outline = static_cast<Outline*>(window.add_child(
       std::make_unique<Outline>(gfx::Rect{0, 150, 200, 250}, "outline")));
   auto o = std::make_unique<widgets::StringItem>("o");
   widgets::ListItem* oItem = o.get();
@@ -507,9 +507,9 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 300, 200}, "layout");
+  Window window({0, 0, 300, 200}, "layout");
   UseLook<LayoutLook>(window, "layout");
-  auto* list = static_cast<Outline*>(window.AddChild(
+  auto* list = static_cast<Outline*>(window.add_child(
       std::make_unique<Outline>(gfx::Rect{0, 0, 200, 100}, "outline")));
   auto a = std::make_unique<EdgeItem>("a");
   EdgeItem* aItem = a.get();
@@ -528,7 +528,7 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   const std::vector<Latch> latches = gLatches;
   const std::vector<look::ListKind> kinds = gLayoutKinds;
   const gfx::Rect latch = list->latch_rect(aRow, 0);
-  list->MouseDown({25, aRow.y0 + 8});
+  list->mouse_down({25, aRow.y0 + 8});
   const bool collapsed = !aItem->is_expanded();
   list->set_sidebar(true);
   gLayoutKinds.clear();
@@ -594,9 +594,9 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 300, 200}, "outline");
+  Window window({0, 0, 300, 200}, "outline");
   UseRowsLook(window);
-  auto* list = static_cast<Outline*>(window.AddChild(
+  auto* list = static_cast<Outline*>(window.add_child(
       std::make_unique<Outline>(gfx::Rect{0, 0, 200, 100}, "outline")));
   auto a = std::make_unique<widgets::StringItem>("a");
   widgets::ListItem* aItem = a.get();
@@ -641,12 +641,12 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 400, 300}, "columns");
+  Window window({0, 0, 400, 300}, "columns");
   UseRowsLook(window);
   auto* list = static_cast<widgets::ColumnListView*>(
-      window.AddChild(std::make_unique<widgets::ColumnListView>(
-          gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
-          BViewFlag::Navigable)));
+      window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
+          ViewFlag::navigable)));
   list->add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
       0);
@@ -669,8 +669,8 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   const std::vector<Row> rows = gRows;
   const std::vector<Latch> latches = gLatches;
   const std::vector<look::ControlStateFlags> colors = gTextColors;
-  Activate(window);
-  list->MakeFocus(true);
+  activate(window);
+  list->make_focus(true);
   (void)Recorded(*list);
 
   // Then
@@ -703,10 +703,10 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 400, 300}, "joined");
+  Window window({0, 0, 400, 300}, "joined");
   UseRowsLook(window);
   auto* list = static_cast<widgets::ListView*>(
-      window.AddChild(std::make_unique<widgets::ListView>(
+      window.add_child(std::make_unique<widgets::ListView>(
           gfx::Rect{0, 0, 200, 100}, "list",
           widgets::ListViewType::multiple_selection)));
   for (const char* name : {"a", "b", "c", "d"}) {
@@ -714,9 +714,9 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   }
   list->select(1, 2);
   auto* columns = static_cast<widgets::ColumnListView*>(
-      window.AddChild(std::make_unique<widgets::ColumnListView>(
-          gfx::Rect{0, 100, 300, 280}, "columns", kFollowLeftTop,
-          BViewFlag::Navigable)));
+      window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 100, 300, 280}, "columns", follow_left_top,
+          ViewFlag::navigable)));
   columns->add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
       0);
@@ -855,12 +855,12 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 400, 300}, "metrics");
+  Window window({0, 0, 400, 300}, "metrics");
   UseLook<MetricsLook>(window, "metrics");
-  auto* list = static_cast<widgets::ListView*>(window.AddChild(
+  auto* list = static_cast<widgets::ListView*>(window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
   auto* outline = static_cast<widgets::OutlineListView*>(
-      window.AddChild(std::make_unique<widgets::OutlineListView>(
+      window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 100, 200, 200}, "outline")));
   gInsetKinds.clear();
 
@@ -906,14 +906,14 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const auto dividers = [](bool leaveOut) {
-    BWindow window({0, 0, 400, 300}, "rows");
+    Window window({0, 0, 400, 300}, "rows");
     if (leaveOut) {
       UseLook<NoDividersLook>(window, "no-dividers");
     }
     auto* list = static_cast<widgets::ColumnListView*>(
-        window.AddChild(std::make_unique<widgets::ColumnListView>(
-            gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
-            BViewFlag::Navigable)));
+        window.add_child(std::make_unique<widgets::ColumnListView>(
+            gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
+            ViewFlag::navigable)));
     list->add_column(
         std::make_unique<widgets::StringColumn>("Name", 100.0f, 20.0f, 400.0f),
         0);
@@ -961,12 +961,12 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BWindow window({0, 0, 400, 300}, "titles");
+  Window window({0, 0, 400, 300}, "titles");
   UseLook<MetricsLook>(window, "metrics");
   auto* list = static_cast<widgets::ColumnListView*>(
-      window.AddChild(std::make_unique<widgets::ColumnListView>(
-          gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
-          BViewFlag::Navigable)));
+      window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
+          ViewFlag::navigable)));
   auto nameColumn = std::make_unique<FaceColumn>("Name", 100.0f, 20.0f, 400.0f);
   FaceColumn* name = nameColumn.get();
   auto sizeColumn = std::make_unique<FaceColumn>("Size", 80.0f, 20.0f, 400.0f);
@@ -984,7 +984,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   auto b = row("b");
   widgets::Row* bRow = b.get();
   ASSERT_TRUE(list->add_row(std::move(b)));
-  BView* titles = list->FindView("titles");
+  View* titles = list->find_view("titles");
   ASSERT_NE(titles, nullptr);
 
   // When
@@ -998,15 +998,15 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   // Then
   EXPECT_EQ(bRect.y0, 30.0f);
   EXPECT_EQ(bRect.height(), 30.0f);
-  EXPECT_EQ(titles->Bounds().height(), 40.0f);
+  EXPECT_EQ(titles->bounds().height(), 40.0f);
   ASSERT_EQ(gTitleBackgrounds.size(), 1u);
-  EXPECT_EQ(gTitleBackgrounds[0].rect, titles->Bounds());
+  EXPECT_EQ(gTitleBackgrounds[0].rect, titles->bounds());
   EXPECT_EQ(gTitleBackgrounds[0].flags, look::ControlStateFlags{});
   ASSERT_EQ(gSeparators.size(), 3u);
-  EXPECT_EQ(gSeparators[0].orientation, BOrientation::Vertical);
-  EXPECT_EQ(gSeparators[1].orientation, BOrientation::Vertical);
-  EXPECT_EQ(gSeparators[2].orientation, BOrientation::Horizontal);
-  EXPECT_EQ(gSeparators[2].rect, titles->Bounds());
+  EXPECT_EQ(gSeparators[0].orientation, layout::Orientation::vertical);
+  EXPECT_EQ(gSeparators[1].orientation, layout::Orientation::vertical);
+  EXPECT_EQ(gSeparators[2].orientation, layout::Orientation::horizontal);
+  EXPECT_EQ(gSeparators[2].rect, titles->bounds());
   ASSERT_EQ(gIndicators.size(), 1u);
   EXPECT_TRUE(gIndicators[0].ascending);
   EXPECT_TRUE(gIndicators[0].primary);
@@ -1065,7 +1065,7 @@ TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
           context, rect, base, flags);
     });
   };
-  const auto separator = [&](BOrientation orientation) {
+  const auto separator = [&](layout::Orientation orientation) {
     return dump([&](look::DrawContext& context) {
       look.draw_column_title_separator(context, title, line, light,
                                        orientation);
@@ -1101,8 +1101,8 @@ TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
   EXPECT_EQ(background({}), button({}));
   EXPECT_EQ(background(look::ControlState::clicked),
             button(look::ControlState::clicked));
-  EXPECT_EQ(separator(BOrientation::Vertical), haikusVertical);
-  EXPECT_EQ(separator(BOrientation::Horizontal), haikusHorizontal);
+  EXPECT_EQ(separator(layout::Orientation::vertical), haikusVertical);
+  EXPECT_EQ(separator(layout::Orientation::horizontal), haikusHorizontal);
   EXPECT_EQ(look.sort_indicator_frame(title), (gfx::Rect{89, 6, 96, 13}));
   EXPECT_TRUE(look.sort_indicator_frame({0, 0, 15, 20}).is_empty());
   EXPECT_FALSE(look.sort_indicator_frame({0, 0, 16, 20}).is_empty());

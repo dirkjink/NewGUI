@@ -44,12 +44,12 @@ Image Shown(const WindowRef& window) {
 }
 
 // A window "Frames" of 240 × 120 with a button, drawn by Skia.
-class FramedWindow : public BWindow {
+class FramedWindow : public Window {
  public:
-  explicit FramedWindow(BWindowLook look = BWindowLook::Titled)
-      : BWindow({100, 100, 340, 220}, "Frames", look) {
-    (void)UseBackend(std::make_unique<gfx::SkiaBackend>());
-    AddChild(std::make_unique<widgets::Button>(
+  explicit FramedWindow(WindowLook look = WindowLook::titled)
+      : Window({100, 100, 340, 220}, "Frames", look) {
+    (void)use_backend(std::make_unique<gfx::SkiaBackend>());
+    add_child(std::make_unique<widgets::Button>(
         gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<Message>(1)));
   }
 };
@@ -78,7 +78,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   Application app("application/x-vnd.ngui-window-frame-skia-test");
   auto driver = std::make_unique<Driver>(app);
   auto owned = std::make_unique<FramedWindow>();
-  owned->Show();
+  owned->show();
   const Messenger framed = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   WindowRef window = driver->window("Frames");
@@ -112,9 +112,9 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   (void)platformWindow->send(released);
 
   // another window takes the focus
-  auto other = std::make_unique<BWindow>(gfx::Rect{500, 500, 600, 560}, "Other",
-                                         BWindowLook::Titled);
-  other->Show();
+  auto other = std::make_unique<Window>(gfx::Rect{500, 500, 600, 560}, "Other",
+                                        WindowLook::titled);
+  other->show();
   const Messenger otherWindow = *Looper::run(std::move(other));
   ASSERT_TRUE(driver->wait_for_idle().has_value());
   driver->window("Other").platform_window()->activate();
@@ -156,7 +156,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     Application app("application/x-vnd.ngui-window-frame-skia-test");
     auto driver = std::make_unique<Driver>(app);
     auto owned = std::make_unique<FramedWindow>();
-    owned->Show();
+    owned->show();
     const Messenger framed = *Looper::run(std::move(owned));
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     WindowRef window = driver->window("Frames");
@@ -168,9 +168,9 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
         Shown(window), "Active",
         {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
-    auto other = std::make_unique<BWindow>(gfx::Rect{500, 500, 600, 560},
-                                           "Other", BWindowLook::Titled);
-    other->Show();
+    auto other = std::make_unique<Window>(gfx::Rect{500, 500, 600, 560},
+                                          "Other", WindowLook::titled);
+    other->show();
     const Messenger otherWindow = *Looper::run(std::move(other));
     ASSERT_TRUE(driver->wait_for_idle().has_value());
     driver->window("Other").platform_window()->activate();
@@ -214,13 +214,13 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   for (const char* look : {"be", "haiku", "flat"}) {
     (void)look::LookRegistry::get_default().set_current(look);
     for (const auto& [windowLook, name] :
-         {std::pair{BWindowLook::Floating, "Floating"},
-          std::pair{BWindowLook::Modal, "Modal"},
-          std::pair{BWindowLook::Document, "Document"}}) {
+         {std::pair{WindowLook::floating, "Floating"},
+          std::pair{WindowLook::modal, "Modal"},
+          std::pair{WindowLook::document, "Document"}}) {
       Application app("application/x-vnd.ngui-window-frame-skia-test");
       auto driver = std::make_unique<Driver>(app);
       auto owned = std::make_unique<FramedWindow>(windowLook);
-      owned->Show();
+      owned->show();
       const Messenger framed = *Looper::run(std::move(owned));
       ASSERT_TRUE(driver->wait_for_idle().has_value());
       WindowRef window = driver->window("Frames");

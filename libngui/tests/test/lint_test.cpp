@@ -45,59 +45,59 @@ std::unique_ptr<widgets::Label> Label(gfx::Rect frame, std::string_view name,
 }
 
 // A window with one fault of each kind, one excluded and one hidden.
-class BrokenWindow : public BWindow {
+class BrokenWindow : public Window {
  public:
-  BrokenWindow() : BWindow({0, 0, 300, 200}, "Broken", BWindowLook::Titled) {
+  BrokenWindow() : Window({0, 0, 300, 200}, "Broken", WindowLook::titled) {
     // Tab goes to "lower" first, though "upper" reads first
-    AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 120, 90, 145},
-                                               "lower", "Lower", nullptr));
-    AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
-                                               "upper", "Upper", nullptr));
+    add_child(std::make_unique<widgets::Button>(gfx::Rect{10, 120, 90, 145},
+                                                "lower", "Lower", nullptr));
+    add_child(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
+                                                "upper", "Upper", nullptr));
     // "left" and "right" overlap; "right" is made first, so it usually
     // lies at the lower address, but "left" is the earlier child
-    auto right = std::make_unique<BView>(gfx::Rect{150, 10, 200, 40}, "right",
-                                         kFollowLeftTop, BViewFlag::WillDraw);
-    AddChild(std::make_unique<BView>(gfx::Rect{100, 10, 160, 40}, "left",
-                                     kFollowLeftTop, BViewFlag::WillDraw));
-    AddChild(std::move(right));
+    auto right = std::make_unique<View>(gfx::Rect{150, 10, 200, 40}, "right",
+                                        follow_left_top, ViewFlag::will_draw);
+    add_child(std::make_unique<View>(gfx::Rect{100, 10, 160, 40}, "left",
+                                     follow_left_top, ViewFlag::will_draw));
+    add_child(std::move(right));
     // "Truncated text" is 98 pixels in 50
-    AddChild(Label({100, 50, 150, 70}, "cut", "Truncated text"));
+    add_child(Label({100, 50, 150, 70}, "cut", "Truncated text"));
     // beyond the window's right edge
-    AddChild(std::make_unique<BView>(gfx::Rect{280, 80, 320, 100}, "beyond",
-                                     kFollowLeftTop, BViewFlag::WillDraw));
+    add_child(std::make_unique<View>(gfx::Rect{280, 80, 320, 100}, "beyond",
+                                     follow_left_top, ViewFlag::will_draw));
     // smaller than its minimum
-    auto small = std::make_unique<BView>(gfx::Rect{100, 150, 120, 160}, "small",
-                                         kFollowLeftTop, BViewFlag::WillDraw);
-    small->SetExplicitMinSize({40, 20});
-    AddChild(std::move(small));
+    auto small = std::make_unique<View>(gfx::Rect{100, 150, 120, 160}, "small",
+                                        follow_left_top, ViewFlag::will_draw);
+    small->set_explicit_min_size({40, 20});
+    add_child(std::move(small));
     // overlaps "left", but is excluded; another overlaps it, but hidden
-    AddChild(std::make_unique<BView>(gfx::Rect{110, 20, 130, 30}, "ignored",
-                                     kFollowLeftTop, BViewFlag::WillDraw));
-    auto hidden = std::make_unique<BView>(gfx::Rect{100, 10, 200, 40}, "hidden",
-                                          kFollowLeftTop, BViewFlag::WillDraw);
-    hidden->Hide();
-    AddChild(std::move(hidden));
+    add_child(std::make_unique<View>(gfx::Rect{110, 20, 130, 30}, "ignored",
+                                     follow_left_top, ViewFlag::will_draw));
+    auto hidden = std::make_unique<View>(gfx::Rect{100, 10, 200, 40}, "hidden",
+                                         follow_left_top, ViewFlag::will_draw);
+    hidden->hide();
+    add_child(std::move(hidden));
   }
 };
 
 // A window without faults: a box with a button and a label that fits.
-class CleanWindow : public BWindow {
+class CleanWindow : public Window {
  public:
-  CleanWindow() : BWindow({0, 0, 200, 100}, "Clean", BWindowLook::Titled) {
+  CleanWindow() : Window({0, 0, 200, 100}, "Clean", WindowLook::titled) {
     auto box =
         std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 190, 90}, "box");
-    box->AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
-                                                    "ok", "OK", nullptr));
+    box->add_child(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
+                                                     "ok", "OK", nullptr));
     // "Save" is 28 pixels; pseudo-localized it does not fit
-    box->AddChild(Label({10, 45, 50, 65}, "label", B_TRANSLATE("Save")));
-    AddChild(std::move(box));
+    box->add_child(Label({10, 45, 50, 65}, "label", B_TRANSLATE("Save")));
+    add_child(std::move(box));
   }
 };
 
 template <typename Window>
 Messenger Open() {
   auto window = std::make_unique<Window>();
-  window->Show();
+  window->show();
   return *Looper::run(std::move(window));
 }
 

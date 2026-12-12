@@ -61,28 +61,30 @@ inline gfx::DisplayListRef LookGallery(const look::ControlLook& look) {
       context, bar, kPanel,
       look::Palette::get_default().get(look::ColorRole::control_highlight),
       look.slider_bar_color(look::Palette::get_default(), kPanel), 0.4f, {},
-      BOrientation::Horizontal);
+      layout::Orientation::horizontal);
   gfx::Rect thumb{48, 64, 64, 82};
-  look.draw_slider_thumb(context, thumb, kPanel, {}, BOrientation::Horizontal);
+  look.draw_slider_thumb(context, thumb, kPanel, {},
+                         layout::Orientation::horizontal);
 
   gfx::Rect scroll{130, 66, 232, 80};
   gfx::Rect scrollBorder = scroll;
   look.draw_scroll_bar_border(context, scrollBorder, kPanel, {},
-                              BOrientation::Horizontal);
+                              layout::Orientation::horizontal);
   gfx::Rect track{144, 67, 218, 79};
   look.draw_scroll_bar_background(context, track, kPanel, {},
-                                  BOrientation::Horizontal);
+                                  layout::Orientation::horizontal);
   gfx::Rect knob{160, 67, 190, 79};
   look.draw_scroll_bar_thumb(context, knob, kPanel, {},
-                             BOrientation::Horizontal, look::KnobStyle::lines);
+                             layout::Orientation::horizontal,
+                             look::KnobStyle::lines);
   look.draw_scroll_bar_button(
       context, {131, 67, 144, 79}, kPanel,
       look::Palette::get_default().get(look::ColorRole::control_text), {},
-      look::ArrowDirection::left, BOrientation::Horizontal, false);
+      look::ArrowDirection::left, layout::Orientation::horizontal, false);
   look.draw_scroll_bar_button(
       context, {218, 67, 231, 79}, kPanel,
       look::Palette::get_default().get(look::ColorRole::control_text), {},
-      look::ArrowDirection::right, BOrientation::Horizontal, false);
+      look::ArrowDirection::right, layout::Orientation::horizontal, false);
 
   gfx::Rect menuField{8, 92, 110, 114};
   look.draw_menu_field_frame(context, menuField, kPanel, kPanel);

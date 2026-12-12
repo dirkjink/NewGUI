@@ -35,12 +35,12 @@ enum class MenuBarBorder : std::uint8_t {
     the window becoming inactive closes them.
 
     Keyboard: Command+Escape opens the first menu of the window's key menu
-    bar (the last one attached, see BWindow::SetKeyMenuBar()). The arrow
+    bar (the last one attached, see Window::set_key_menu_bar()). The arrow
     keys move through the items and menus, Enter or Space chooses, a
     trigger chooses its item if triggers are enabled. In sticky mode the
     bar takes the focus and gives it back when the menus close. The
     shortcuts of the items work while the menus are closed (see
-    BWindow::AddShortcut()).
+    Window::add_shortcut()).
 
     On a platform with a menu bar of the system (macOS, module P3) the
     window's key menu bar is shown there while the window is in front, and
@@ -54,7 +54,7 @@ enum class MenuBarBorder : std::uint8_t {
     menu, its submenu's superitem() is the item standing in for it there.
     That menu is the bar's own: read it, but change the bar's items instead
     (see overflow_item()). Removing an item of the bar while that menu is in
-    use closes the open menus first; MenusEnded() may then change or destroy
+    use closes the open menus first; menus_ended() may then change or destroy
     the bar, and remove_item() gives back nullptr if the item is gone. In a
     layout the bar may be as narrow as its first item and "»".
 
@@ -66,34 +66,34 @@ enum class MenuBarBorder : std::uint8_t {
 class NGUI_EXPORT MenuBar : public Menu {
  public:
   MenuBar(gfx::Rect frame, std::string_view name,
-          BResizingMode resizing_mode = {BHorizontalFollow::LeftRight,
-                                         BVerticalFollow::Top},
+          ResizingMode resizing_mode = {HorizontalFollow::left_right,
+                                        VerticalFollow::top},
           MenuLayout layout = MenuLayout::in_row, bool resize_to_fit = true);
   /*!< A menu bar at \a frame. */
   MenuBar(std::string_view name, MenuLayout layout = MenuLayout::in_row,
-          BViewFlags flags = {});
+          ViewFlags flags = {});
   /*!< A menu bar for a layout. */
   ~MenuBar() override;
   /*!< Closes its menus and destroys it. */
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Becomes the window's key menu bar. */
-  void DetachedFromWindow() override;
+  void detached_from_window() override;
   /*!< Closes its menus; is no longer the key menu bar.
-       The window's MenusEnded() then comes with the next
+       The window's menus_ended() then comes with the next
        message (it may remove the bar, which is being
        detached). */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< Border, background and items. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Starts tracking the menus. */
 
-  void FrameResized(float width, float height) override;
+  void frame_resized(float width, float height) override;
   /*!< Lays the items out anew (which fit). */
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< NewGUI: a row as narrow as its first item and
        "»". */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< Unlimited width. */
 
   virtual void set_border(MenuBarBorder border);
@@ -124,9 +124,9 @@ class NGUI_EXPORT MenuBar : public Menu {
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role menu_bar; its items as Menu's. */
-  std::expected<void, Error> PerformAccessibleItemAction(
+  std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
   /*!< Click opens the item's menu, as the keyboard does; while
@@ -135,10 +135,10 @@ class NGUI_EXPORT MenuBar : public Menu {
  private:
   friend class Menu;
   friend class details::MenuTracker;
-  friend class ngui::BWindow;
+  friend class ngui::Window;
   friend class MenuField;
 
-  void _InitData();
+  void init_data();
   std::int32_t visible_count() const;
   bool has_overflow() const;
   void update_overflow();

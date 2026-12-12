@@ -46,7 +46,7 @@ TEST(WindowDecoratorTest, ItKeepsTheWindowsStateAndReportsEachChangeOnce) {
   // Given
   const FixedTextSystem text;
   StubDecorator decorator(text);
-  const bool initial = decorator.window_look() == BWindowLook::Titled &&
+  const bool initial = decorator.window_look() == WindowLook::titled &&
                        decorator.is_closable() && decorator.is_zoomable() &&
                        decorator.is_minimizable() && decorator.is_resizable() &&
                        decorator.title().empty() && !decorator.is_focus() &&
@@ -56,9 +56,9 @@ TEST(WindowDecoratorTest, ItKeepsTheWindowsStateAndReportsEachChangeOnce) {
 
   // When
   for (int twice = 0; twice < 2; twice++) {
-    decorator.set_window_look(BWindowLook::Floating);
-    decorator.set_flags(BWindowFlag::NotMinimizable |
-                        BWindowFlag::NotResizable);
+    decorator.set_window_look(WindowLook::floating);
+    decorator.set_flags(WindowFlag::not_minimizable |
+                        WindowFlag::not_resizable);
     decorator.set_title("Frame");
     decorator.set_focus(true);
     decorator.set_content_size({200, 100});
@@ -74,7 +74,7 @@ TEST(WindowDecoratorTest, ItKeepsTheWindowsStateAndReportsEachChangeOnce) {
                                           Change::title, Change::focus,
                                           Change::content_size, Change::pressed,
                                           Change::hover}));
-  EXPECT_EQ(decorator.window_look(), BWindowLook::Floating);
+  EXPECT_EQ(decorator.window_look(), WindowLook::floating);
   EXPECT_TRUE(decorator.is_closable());
   EXPECT_TRUE(decorator.is_zoomable());
   EXPECT_FALSE(decorator.is_minimizable());

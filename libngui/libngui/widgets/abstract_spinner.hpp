@@ -41,8 +41,8 @@ enum class SpinnerButtonStyle : std::uint8_t {
     Differences to Haiku: the text view, the buttons and the layout items
     are owned (create_label_layout_item() and create_text_view_layout_item()
    hand them over once, as TextField's); Navigable given to the constructor goes
-   to the text field (BView::SetFlags() is no hook: Haiku moved it there in
-   SetFlags() as well); sizes are pixel counts, one more than Haiku's. The
+   to the text field (View::set_flags() is no hook: Haiku moved it there in
+   set_flags() as well); sizes are pixel counts, one more than Haiku's. The
    scripting properties are implemented: Haiku lists "Align", "button_style" and
    "Divider" but answers only Control's; the "Message" property is left out (a
    message is no scripting value here). No archiving.
@@ -51,14 +51,12 @@ class NGUI_EXPORT AbstractSpinner : public Control {
  public:
   AbstractSpinner(gfx::Rect frame, std::string_view name,
                   std::string_view label, std::unique_ptr<Message> message,
-                  BResizingMode resizing_mode = kFollowLeftTop,
-                  BViewFlags flags = BViewFlag::WillDraw |
-                                     BViewFlag::Navigable);
+                  ResizingMode resizing_mode = follow_left_top,
+                  ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A spinner at \a frame that sends \a message. */
   AbstractSpinner(std::string_view name, std::string_view label,
                   std::unique_ptr<Message> message,
-                  BViewFlags flags = BViewFlag::WillDraw |
-                                     BViewFlag::Navigable);
+                  ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A spinner for a layout. */
   ~AbstractSpinner() override;
 
@@ -69,11 +67,11 @@ class NGUI_EXPORT AbstractSpinner : public Control {
                              std::string_view property) override;
   /*!< Itself for "Align", "button_style" and "Divider". */
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Sets the text and the buttons from the value. */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The label and the frame of the text field. */
-  void FrameResized(float width, float height) override;
+  void frame_resized(float width, float height) override;
   virtual void value_changed();
   /*!< Hook: the value changed (by a step or the text). */
   void message_received(Message* message) override;
@@ -85,16 +83,16 @@ class NGUI_EXPORT AbstractSpinner : public Control {
   virtual void increment() = 0;
   /*!< One step up. */
 
-  void MakeFocus(bool focus = true) override;
+  void make_focus(bool focus = true) override;
   /*!< Focuses the text field. */
-  void ResizeToPreferred() override;
+  void resize_to_preferred() override;
   /*!< Also puts the divider after the label. */
-  void WindowActivated(bool active) override;
+  void window_activated(bool active) override;
   /*!< Draws the focus anew. */
 
-  BHorizontalAlignment alignment() const;
+  layout::HorizontalAlignment alignment() const;
   /*!< How the label is aligned left of the divider. */
-  virtual void set_alignment(BHorizontalAlignment align);
+  virtual void set_alignment(layout::HorizontalAlignment align);
   /*!< Aligns the label. */
   SpinnerButtonStyle button_style() const;
   /*!< What the buttons show. */
@@ -122,14 +120,14 @@ class NGUI_EXPORT AbstractSpinner : public Control {
   virtual void set_increment_enabled(bool enable);
   /*!< Enables or disables the up button. */
 
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< Label, spacing and a field for "99999" with its two
        buttons. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< Unlimited in width. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< The minimum size. */
-  BAlignment LayoutAlignment() override;
+  layout::Alignment layout_alignment() override;
   /*!< Left, vertically centered. */
 
   std::unique_ptr<layout::LayoutItem> create_label_layout_item();
@@ -143,19 +141,19 @@ class NGUI_EXPORT AbstractSpinner : public Control {
   /*!< The text field. */
 
   // Accessibility
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role spin_button, its label as name, its text as
        value; increment, decrement and set_value while
        enabled. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /*!< Increment and Decrement step as the buttons do (if
        enabled); SetValue ("value") takes it as the text
        would be taken; Focus focuses the text field. */
 
  protected:
-  void LayoutInvalidated(bool descendants) override;
-  void DoLayout() override;
+  void layout_invalidated(bool descendants) override;
+  void do_layout() override;
 
  private:
   class Button;
@@ -186,7 +184,7 @@ class NGUI_EXPORT AbstractSpinner : public Control {
   void update_text_view_colors(bool enable);
   void validate_layout_data();
 
-  BHorizontalAlignment alignment_ = BHorizontalAlignment::Left;
+  layout::HorizontalAlignment alignment_ = layout::HorizontalAlignment::left;
   SpinnerButtonStyle button_style_ = SpinnerButtonStyle::plus_minus;
   float divider_ = 0;
   LayoutData layout_data_;

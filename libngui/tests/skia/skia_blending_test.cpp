@@ -52,7 +52,7 @@ DisplayListRef HalfBlackAndGradient() {
 
 // \a list drawn by \a backend into \a surface on \a clear, its pixels read
 // as the CPU presenter reads them.
-Image Draw(SkiaBackend& backend, gfx::extension::Surface& surface,
+Image draw(SkiaBackend& backend, gfx::extension::Surface& surface,
            const DisplayList& list, const Color& clear) {
   backend.begin_frame(surface, clear);
   backend.render(list, {0, 0});
@@ -90,15 +90,15 @@ TEST(SkiaBlendingTest, LinearLightAddsUpAsLightDoes) {
   // When
   const gfx::extension::SurfaceRef encodedSurface =
       backend.create_offscreen_surface({20, 11}, 1);
-  const Image encoded = Draw(backend, *encodedSurface, *list, {1, 1, 1, 1});
+  const Image encoded = draw(backend, *encodedSurface, *list, {1, 1, 1, 1});
   backend.set_blending(gfx::extension::Blending::linear);
   const gfx::extension::SurfaceRef linearSurface =
       backend.create_offscreen_surface({20, 11}, 1);
-  const Image linear = Draw(backend, *linearSurface, *list, {1, 1, 1, 1});
+  const Image linear = draw(backend, *linearSurface, *list, {1, 1, 1, 1});
   const gfx::extension::SurfaceRef colorSurface =
       backend.create_offscreen_surface({2, 1}, 1);
   const Image linearColors =
-      Draw(backend, *colorSurface, *colors, {1, 1, 1, 1});
+      draw(backend, *colorSurface, *colors, {1, 1, 1, 1});
 
   // Then
   EXPECT_TRUE(backend.capabilities().linear_blending);
@@ -164,9 +164,9 @@ TEST(SkiaBlendingTest, ASurfaceFollowsTheBlending) {
 
   // When
   backend.set_blending(gfx::extension::Blending::linear);
-  const Image linear = Draw(backend, *surface, *list, {1, 1, 1, 1});
+  const Image linear = draw(backend, *surface, *list, {1, 1, 1, 1});
   backend.set_blending(gfx::extension::Blending::encoded);
-  const Image encoded = Draw(backend, *surface, *list, {1, 1, 1, 1});
+  const Image encoded = draw(backend, *surface, *list, {1, 1, 1, 1});
 
   // Then
   EXPECT_TRUE(Near(linear.at(5, 5), 188, 188, 188, 255));
@@ -175,23 +175,22 @@ TEST(SkiaBlendingTest, ASurfaceFollowsTheBlending) {
 }
 
 // A view of white with black at half opacity over its left half.
-class HalfBlackView : public BView {
+class HalfBlackView : public View {
  public:
   HalfBlackView()
-      : BView({0, 0, 40, 20}, "half", kFollowLeftTop, BViewFlag::WillDraw) {}
+      : View({0, 0, 40, 20}, "half", follow_left_top, ViewFlag::will_draw) {}
 
-  void Draw(look::DrawContext& context) override {
+  void draw(look::DrawContext& context) override {
     context.canvas.fill_rect({0, 0, 40, 20}, {.color = {1, 1, 1, 1}});
     context.canvas.fill_rect({0, 0, 20, 20}, {.color = {0, 0, 0, 0.5f}});
   }
 };
 
-class HalfBlackWindow : public BWindow {
+class HalfBlackWindow : public Window {
  public:
-  HalfBlackWindow()
-      : BWindow({100, 100, 140, 120}, "Half", BWindowLook::Titled) {
-    (void)UseBackend(std::make_unique<SkiaBackend>());
-    AddChild(std::make_unique<HalfBlackView>());
+  HalfBlackWindow() : Window({100, 100, 140, 120}, "Half", WindowLook::titled) {
+    (void)use_backend(std::make_unique<SkiaBackend>());
+    add_child(std::make_unique<HalfBlackView>());
   }
 };
 
@@ -228,7 +227,7 @@ TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
   Application app("application/x-vnd.ngui-blending-test");
   Driver driver(app);
   auto window = std::make_unique<HalfBlackWindow>();
-  window->Show();
+  window->show();
   const Messenger shown = *Looper::run(std::move(window));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 

@@ -56,26 +56,26 @@ class RenderedWith {
   Rgba At(int x, int y) const;
 
  private:
-  BackendT fBackend;
-  gfx::extension::SurfaceRef fSurface;
+  BackendT backend_;
+  gfx::extension::SurfaceRef surface_;
 };
 
 template <typename BackendT>
 RenderedWith<BackendT>::RenderedWith(const DisplayListRef& list, Size device,
                                      float scale, Point offset,
                                      std::span<const text::FontFile> fonts)
-    : fSurface(fBackend.create_offscreen_surface(device, scale)) {
+    : surface_(backend_.create_offscreen_surface(device, scale)) {
   for (const text::FontFile& font : fonts) {
-    (void)fBackend.add_font(font.id, font.data, font.face_index);
+    (void)backend_.add_font(font.id, font.data, font.face_index);
   }
-  fBackend.begin_frame(*fSurface, {1, 1, 1, 1});
-  fBackend.render(*list, offset);
-  fBackend.end_frame(*fSurface);
+  backend_.begin_frame(*surface_, {1, 1, 1, 1});
+  backend_.render(*list, offset);
+  backend_.end_frame(*surface_);
 }
 
 template <typename BackendT>
 Rgba RenderedWith<BackendT>::At(int x, int y) const {
-  const gfx::extension::CpuPixels pixels = *fSurface->pixels();
+  const gfx::extension::CpuPixels pixels = *surface_->pixels();
   const std::byte* p = pixels.bytes.data() +
                        static_cast<std::size_t>(y) * pixels.stride +
                        static_cast<std::size_t>(x) * 4;

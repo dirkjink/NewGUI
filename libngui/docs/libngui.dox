@@ -24,19 +24,19 @@
 	\page platform_headers NewGUI and the platform's headers
 
 	A program may include the window system's headers, \<windows.h\> or
-	\<X11/Xlib.h\>, before or after NewGUI's. Apart from the name below, their
-	macros do not break NewGUI's headers: no other public name of NewGUI is
-	such a macro, and the build compiles every public header after those
-	headers (ADR-129). The names of \<windows.h\> (SendMessage, PostMessage,
-	DispatchMessage ...) no longer meet NewGUI's, which are send_message(),
-	post_message() and dispatch_message() now.
+	\<X11/Xlib.h\>, before or after NewGUI's. Their macros do not break
+	NewGUI's headers: no public name of NewGUI is such a macro, and the build
+	compiles every public header after those headers (ADR-129). The names of
+	\<windows.h\> (SendMessage, PostMessage, DispatchMessage ...) no longer
+	meet NewGUI's, which are send_message(), post_message() and
+	dispatch_message() now.
 
-	\section platform_headers_x11 X11: a name still in the way
+	\section platform_headers_x11 X11: two types of the same name
 
-	Until the names of NewGUI are switched over, one of them is an X11 macro:
-	the value \c None of several enumerations (BBorderStyle::None ...). A file
-	that includes \<X11/Xlib.h\> includes it after NewGUI and does not use
-	this name after it, or \c \#undef \c None before including NewGUI.
+	X11 declares the types \c Window and \c Cursor in the global namespace,
+	NewGUI the classes ngui::Window and ngui::Cursor. A file that includes
+	\<X11/Xlib.h\> and says \c using \c namespace \c ngui writes
+	\c \::Window for X11's and ngui::Window for NewGUI's.
 */
 
 
@@ -125,10 +125,10 @@
 	Haiku's BLayoutBuilder:
 
 	\code
-	layout::builder::Group<>(window, BOrientation::Vertical)
+	layout::builder::Group<>(window, layout::Orientation::vertical)
 		.set_insets(layout::use_window_insets)
 		.add(std::move(label))
-		.add_group(BOrientation::Horizontal)
+		.add_group(layout::Orientation::horizontal)
 			.add_glue()
 			.add(std::move(cancel))
 			.add(std::move(ok))
@@ -174,5 +174,5 @@
 /*!
 	\namespace ngui::keys
 	\brief The bytes of keys that type no text (Haiku's B_BACKSPACE, B_ENTER
-	...), as KeyDown() gets them.
+	...), as key_down() gets them.
 */

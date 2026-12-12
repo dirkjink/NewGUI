@@ -102,11 +102,11 @@ class TemporaryDirectory {
 
 // The window "Settings" with a check box "check".
 Messenger open_settings() {
-  auto window = std::make_unique<BWindow>(gfx::Rect{0, 0, 200, 100}, "Settings",
-                                          BWindowLook::Titled);
-  window->AddChild(std::make_unique<widgets::CheckBox>(
+  auto window = std::make_unique<Window>(gfx::Rect{0, 0, 200, 100}, "Settings",
+                                         WindowLook::titled);
+  window->add_child(std::make_unique<widgets::CheckBox>(
       gfx::Rect{10, 10, 190, 30}, "check", "Save", nullptr));
-  window->Show();
+  window->show();
   return *Looper::run(std::move(window));
 }
 

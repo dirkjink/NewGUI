@@ -51,9 +51,9 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
 
   // When
   look->draw_slider_bar(context, {10, 10, 110, 16}, panel, red, green, 0.5f, {},
-                        BOrientation::Horizontal);
+                        layout::Orientation::horizontal);
   look->draw_slider_bar(context, {130, 10, 136, 110}, panel, red, green, 0.5f,
-                        {}, BOrientation::Vertical);
+                        {}, layout::Orientation::vertical);
   const Rendered rendered(canvas.finish(), {140, 120});
 
   // Then

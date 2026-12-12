@@ -77,7 +77,7 @@ class RecordingLook : public StubLook {
 
   void draw_label(look::DrawContext&, std::string_view label, gfx::Rect,
                   const gfx::Color&, look::ControlStateFlags flags,
-                  const BAlignment&, const gfx::Color*) const override {
+                  const layout::Alignment&, const gfx::Color*) const override {
     gSeen.labels.emplace_back(std::string(label), flags);
   }
 };
@@ -97,7 +97,7 @@ class CenteredLook : public RecordingLook {
 
 // A tab view of 300 × 150 with the tabs "One", "Two" and "Three", the
 // second selected, in \a window drawn by the look \a id, recorded.
-widgets::TabView* RecordedTabs(BWindow& window, std::string_view id) {
+widgets::TabView* RecordedTabs(Window& window, std::string_view id) {
   static const bool registered =
       look::LookRegistry::get_default().add(
           "recording tabs",
@@ -106,13 +106,13 @@ widgets::TabView* RecordedTabs(BWindow& window, std::string_view id) {
         return std::make_shared<const CenteredLook>();
       });
   (void)registered;
-  EXPECT_TRUE(window.SetControlLook(id).has_value());
-  auto* tabs = static_cast<widgets::TabView*>(window.AddChild(
+  EXPECT_TRUE(window.set_control_look(id).has_value());
+  auto* tabs = static_cast<widgets::TabView*>(window.add_child(
       std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
   for (const char* label : {"One", "Two", "Three"}) {
     auto tab = std::make_unique<widgets::Tab>();
     tab->set_label(label);
-    tabs->add_tab(std::make_unique<BView>(label, BViewFlag::WillDraw),
+    tabs->add_tab(std::make_unique<View>(label, ViewFlag::will_draw),
                   std::move(tab));
   }
   tabs->select(1);
@@ -121,7 +121,7 @@ widgets::TabView* RecordedTabs(BWindow& window, std::string_view id) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  (void)tabs->RecordTree({caps, palette, text, 1});
+  (void)tabs->record_tree({caps, palette, text, 1});
   return tabs;
 }
 
@@ -149,7 +149,7 @@ TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
   //   ControlState::is_control as before.
   //
   // Given
-  BWindow window({0, 0, 320, 200}, "tabs");
+  Window window({0, 0, 320, 200}, "tabs");
 
   // When
   const widgets::TabView* tabs = RecordedTabs(window, "recording tabs");
@@ -180,7 +180,7 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
   //   on the top edge of the box; drawn after the box they lie over it.
   //
   // Given
-  BWindow window({0, 0, 320, 200}, "tabs");
+  Window window({0, 0, 320, 200}, "tabs");
 
   // When
   const widgets::TabView* tabs = RecordedTabs(window, "centered tabs");

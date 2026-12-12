@@ -115,9 +115,9 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   Application::set_window_frames(WindowFrames::look);
   const auto flags_of = [](RunningApp& app) -> SDL_WindowFlags {
-    auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
-                                           "Framed", BWindowLook::Titled);
-    owned->Show();
+    auto owned = std::make_unique<ngui::Window>(gfx::Rect{100, 100, 300, 200},
+                                                "Framed", WindowLook::titled);
+    owned->show();
     const Messenger window = *Looper::run(std::move(owned));
     SDL_WindowFlags flags = 0;
     const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -149,8 +149,8 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   }
   const std::string name =
       "_NET_WM_CM_S" + std::to_string(DefaultScreen(display));
-  const Window owner = XCreateSimpleWindow(display, DefaultRootWindow(display),
-                                           0, 0, 1, 1, 0, 0, 0);
+  const ::Window owner = XCreateSimpleWindow(
+      display, DefaultRootWindow(display), 0, 0, 1, 1, 0, 0, 0);
   (void)XSetSelectionOwner(display, XInternAtom(display, name.c_str(), False),
                            owner, CurrentTime);
   (void)XSync(display, False);
@@ -199,7 +199,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
   const std::string name =
       "_NET_WM_CM_S" + std::to_string(DefaultScreen(display));
   const Atom selection = XInternAtom(display, name.c_str(), False);
-  Window owner = 0;
+  ::Window owner = 0;
   if (XGetSelectionOwner(display, selection) == None) {
     owner = XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0, 1, 1,
                                 0, 0, 0);
@@ -220,9 +220,9 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
       XCloseDisplay(display);
       GTEST_SKIP() << "no X11 video";
     }
-    auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
-                                           "Shaped", BWindowLook::Titled);
-    owned->Show();
+    auto owned = std::make_unique<ngui::Window>(gfx::Rect{100, 100, 300, 200},
+                                                "Shaped", WindowLook::titled);
+    owned->show();
     const Messenger window = *Looper::run(std::move(owned));
 
     // When
@@ -231,13 +231,13 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
       const auto [xWindow, shaped, pixels] = app.OnMain([] {
         SDL_Window* sdl = window_titled("Shaped");
         if (sdl == nullptr) {
-          return std::tuple<Window, bool, int>{0, true, 0};
+          return std::tuple<::Window, bool, int>{0, true, 0};
         }
         const SDL_PropertiesID properties = SDL_GetWindowProperties(sdl);
         int w = 0;
         (void)SDL_GetWindowSizeInPixels(sdl, &w, nullptr);
-        return std::tuple<Window, bool, int>{
-            static_cast<Window>(SDL_GetNumberProperty(
+        return std::tuple<::Window, bool, int>{
+            static_cast<::Window>(SDL_GetNumberProperty(
                 properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)),
             SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_SHAPE_POINTER,
                                    nullptr) != nullptr,

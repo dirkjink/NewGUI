@@ -111,8 +111,8 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
               haiku->default_label_spacing(*metrics));
     EXPECT_EQ(flat->default_item_spacing(*metrics),
               haiku->default_item_spacing(*metrics));
-    for (const BOrientation orientation :
-         {BOrientation::Horizontal, BOrientation::Vertical}) {
+    for (const layout::Orientation orientation :
+         {layout::Orientation::horizontal, layout::Orientation::vertical}) {
       EXPECT_EQ(flat->scroll_bar_width(*metrics, orientation),
                 haiku->scroll_bar_width(*metrics, orientation));
     }

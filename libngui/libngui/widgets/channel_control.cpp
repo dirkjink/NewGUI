@@ -61,7 +61,7 @@ ChannelControl::ChannelControl(gfx::Rect frame, std::string_view name,
                                std::string_view label,
                                std::unique_ptr<Message> model,
                                std::int32_t channel_count,
-                               BResizingMode resizing_mode, BViewFlags flags)
+                               ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(model), resizing_mode, flags),
       channel_min_(static_cast<std::size_t>(std::max(channel_count, 0)), 0),
       channel_max_(static_cast<std::size_t>(std::max(channel_count, 0)), 100),
@@ -70,7 +70,7 @@ ChannelControl::ChannelControl(gfx::Rect frame, std::string_view name,
 
 ChannelControl::ChannelControl(std::string_view name, std::string_view label,
                                std::unique_ptr<Message> model,
-                               std::int32_t channel_count, BViewFlags flags)
+                               std::int32_t channel_count, ViewFlags flags)
     : Control(name, label, std::move(model), flags),
       channel_min_(static_cast<std::size_t>(std::max(channel_count, 0)), 0),
       channel_max_(static_cast<std::size_t>(std::max(channel_count, 0)), 100),
@@ -416,7 +416,7 @@ void ChannelControl::set_limit_labels(std::string_view min_label,
   min_label_ = min_label;
   max_label_ = max_label;
 
-  Invalidate();
+  invalidate();
 }
 
 const std::string& ChannelControl::min_limit_label() const {

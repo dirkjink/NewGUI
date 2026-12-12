@@ -28,13 +28,13 @@ class NGUI_EXPORT RadioButton : public Control {
  public:
   RadioButton(gfx::Rect frame, std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,
-              BResizingMode resizing_mode = kFollowLeftTop,
-              BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+              ResizingMode resizing_mode = follow_left_top,
+              ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A radio button at \a frame, at least as high as
        it needs. */
   RadioButton(std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,
-              BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+              ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A radio button for a layout. */
   RadioButton(std::string_view label,
               std::unique_ptr<Message> message = nullptr);
@@ -42,39 +42,39 @@ class NGUI_EXPORT RadioButton : public Control {
   ~RadioButton() override;
   /*!< Destroys the radio button. */
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The knob and the label by the look. */
 
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Outlines the knob and follows the mouse. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Turns it on if released inside. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Outlined while the mouse is inside. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Enter and space turn it on. */
-  void FrameResized(float new_width, float new_height) override;
+  void frame_resized(float new_width, float new_height) override;
   /*!< Draws it anew. */
 
   void set_value(std::int32_t value) override;
   /*!< Sets the value; on turns off its siblings. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The knob, the label spacing and the label. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< The preferred size unless set explicitly. */
-  BAlignment LayoutAlignment() override;
+  layout::Alignment layout_alignment() override;
   /*!< Left, vertically centered. */
 
   // Accessibility
 
   std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
-                                      BIconFlags flags = {}) override;
+                                      IconFlags flags = {}) override;
   /*!< As Control's, with disabled ones made
        too (as in Haiku). */
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role radio_button, checked when on. */
 
  private:

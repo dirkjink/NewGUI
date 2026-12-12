@@ -54,7 +54,7 @@ enum class MenuLayout : std::uint8_t {
     two. add_dynamic_item() never gets Abort (Haiku: when the mouse left the
     item while the items were being added; NewGUI adds them in one go).
 */
-class NGUI_EXPORT Menu : public BView {
+class NGUI_EXPORT Menu : public View {
  public:
   Menu(std::string_view name, MenuLayout layout = MenuLayout::in_column);
   /*!< A menu named \a name (the label of its superitem). */
@@ -63,23 +63,23 @@ class NGUI_EXPORT Menu : public BView {
   ~Menu() override;
   /*!< Destroys the menu and its items. */
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Installs the items in the window and lays them
        out. */
-  void DetachedFromWindow() override;
+  void detached_from_window() override;
   /*!< Uninstalls the items. */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< Background and items. */
 
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< The size of its items. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< The size of its items. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< The size of its items. */
-  void GetPreferredSize(float* width, float* height) override;
-  void SetFont(const text::Font& font,
-               text::FontModeFlags mode = text::font_all) override;
+  void get_preferred_size(float* width, float* height) override;
+  void set_font(const text::Font& font,
+                text::FontModeFlags mode = text::font_all) override;
   /*!< As BView's; the items are laid out anew in it, as
        Haiku's. */
   /*!< The size of its items. */
@@ -177,8 +177,8 @@ class NGUI_EXPORT Menu : public BView {
                         float* bottom) const;
   /*!< The space around each item's content. */
 
-  using BView::Layout;
-  MenuLayout Layout() const;
+  using View::layout;
+  MenuLayout layout() const;
   /*!< How the items are arranged. */
 
   virtual void draw_background(look::DrawContext& context);
@@ -224,29 +224,29 @@ class NGUI_EXPORT Menu : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role menu (an open one, called as the item it opened
        from; MenuBar's menu_bar). */
-  void GetAccessibleItems(
+  void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its items: menu_item with the label as name, checked when
        marked, selected when selected, expanded or collapsed
        with a submenu, disabled; separators as splitter;
        click. */
-  std::expected<void, Error> PerformAccessibleItemAction(
+  std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
   /*!< Click chooses the item of an open menu (a submenu opens),
        as Enter does. */
 
  protected:
-  Menu(gfx::Rect frame, std::string_view name, BResizingMode resizing_mode,
-       BViewFlags flags, MenuLayout layout, bool resize_to_fit);
+  Menu(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
+       ViewFlags flags, MenuLayout layout, bool resize_to_fit);
   /*!< For MenuBar: a menu at \a frame. */
 
-  void LayoutInvalidated(bool descendants) override;
+  void layout_invalidated(bool descendants) override;
   /*!< Lays the items out anew before they are drawn. */
-  void DoLayout() override;
+  void do_layout() override;
   /*!< Lays the items out if needed. */
 
  private:
@@ -272,22 +272,22 @@ class NGUI_EXPORT Menu : public BView {
   void compute_matrix_layout(gfx::Rect& frame);
   void cache_font_info();
   void item_marked(MenuItem* item);
-  void install(BWindow* target);
+  void install(Window* target);
   void uninstall();
   void calc_triggers();
 
-  bool show_menu(bool select_first_item = false, BWindow* window = nullptr);
+  bool show_menu(bool select_first_item = false, Window* window = nullptr);
   void hide_menu();
   bool is_shown() const;
   void select_item(MenuItem* item, bool show_submenu = true,
                    bool select_first_item = false);
   MenuItem* hit_test_items(gfx::Point where) const;
   gfx::Rect calc_frame(gfx::Point where, bool* scroll_on = nullptr);
-  BWindow* root_window() const;
+  Window* root_window() const;
 
   std::vector<std::unique_ptr<MenuItem>> items_;
   MenuItem* selected_ = nullptr;
-  BView* popup_ = nullptr;
+  View* popup_ = nullptr;
   bool standalone_ = false;
   TrackingHook tracking_hook_;
   // shown without a superitem, lent by its owner
@@ -305,7 +305,7 @@ class NGUI_EXPORT Menu : public BView {
   float max_content_width_ = 0.0f;
   gfx::Size preferred_ = {layout::size_unset, layout::size_unset};
   // Haiku's size (pixels - 1)
-  BResizingMode last_resizing_mode_;
+  ResizingMode last_resizing_mode_;
   bool resize_to_fit_ = true;
   bool use_cached_menu_layout_ = false;
   bool enabled_ = true;

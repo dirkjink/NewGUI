@@ -26,45 +26,45 @@ class NGUI_EXPORT CheckBox : public Control {
  public:
   CheckBox(gfx::Rect frame, std::string_view name, std::string_view label,
            std::unique_ptr<Message> message,
-           BResizingMode resizing_mode = kFollowLeftTop,
-           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+           ResizingMode resizing_mode = follow_left_top,
+           ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A check box at \a frame, at least as high as the
        font needs. */
   CheckBox(std::string_view name, std::string_view label,
            std::unique_ptr<Message> message,
-           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+           ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A check box for a layout. */
   CheckBox(std::string_view label, std::unique_ptr<Message> message = nullptr);
   /*!< A check box for a layout, without a name. */
   ~CheckBox() override;
   /*!< Destroys the check box. */
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The box and the label by the look. */
 
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Enter and space move to the next state. */
   void message_received(Message* message) override;
   /*!< NewGUI: when the look changes, a check box made with
        a frame takes the height its constructor gives it
        with the new look's font (specification 18.7). */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Outlines the box and follows the mouse. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Moves to the next state if released inside. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Outlined while the mouse is inside. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The box, the label spacing and the label. */
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< The preferred size unless set explicitly. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< The preferred size unless set explicitly. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< The box, the label spacing and the label. */
-  BAlignment LayoutAlignment() override;
+  layout::Alignment layout_alignment() override;
   /*!< Left, vertically centered. */
 
   void set_value(std::int32_t value) override;
@@ -79,15 +79,15 @@ class NGUI_EXPORT CheckBox : public Control {
   // Accessibility
 
   std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
-                                      BIconFlags flags = {}) override;
+                                      IconFlags flags = {}) override;
   /*!< As Control's, with disabled ones made
        too (as in Haiku). */
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role check_box, checked when on, mixed when partly on. */
 
  protected:
-  void LayoutInvalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants = false) override;
   /*!< Drops the cached preferred size. */
 
  private:

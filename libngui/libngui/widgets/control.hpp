@@ -40,26 +40,26 @@ inline constexpr std::int32_t control_partially_on =
     Not ported (yet): the notices to watchers, and the field "be:sender" of
     the invocation message (Message has no messenger fields).
 */
-class NGUI_EXPORT Control : public BView, public Invoker {
+class NGUI_EXPORT Control : public View, public Invoker {
  public:
   Control(gfx::Rect frame, std::string_view name, std::string_view label,
-          std::unique_ptr<Message> message, BResizingMode resizing_mode,
-          BViewFlags flags);
+          std::unique_ptr<Message> message, ResizingMode resizing_mode,
+          ViewFlags flags);
   /*!< A control at \a frame that sends \a message. */
   Control(std::string_view name, std::string_view label,
-          std::unique_ptr<Message> message, BViewFlags flags);
+          std::unique_ptr<Message> message, ViewFlags flags);
   /*!< A control for a layout. */
   ~Control() override;
   /*!< Destroys the control and its message. */
 
-  void WindowActivated(bool active) override;
+  void window_activated(bool active) override;
   /*!< Draws the focus anew. */
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Makes the window the target if none is set. */
 
-  void MakeFocus(bool focus = true) override;
+  void make_focus(bool focus = true) override;
   /*!< Draws the focus anew. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Enter and space toggle the value and invoke. */
 
   virtual void set_label(std::string_view label);
@@ -92,31 +92,31 @@ class NGUI_EXPORT Control : public BView, public Invoker {
   /*!< "suite/vnd.Be-control" and BView's. */
 
   virtual std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
-                                              BIconFlags flags = {});
+                                              IconFlags flags = {});
   /*!< Haiku's SetIcon(): a copy of \a bitmap as the icon
        (nullptr: none), prepared by \a flags (trimmed, with
        derived active and disabled bitmaps); converted to
        rgba32. invalid_argument for an invalid bitmap. */
   std::expected<void, Error> set_icon_bitmap(const gfx::Bitmap* bitmap,
-                                             BIconState which,
+                                             IconState which,
                                              bool disabled = false);
   /*!< One of the icon's bitmaps: a copy of \a bitmap,
        converted to rgba32 (nullptr: none). */
-  const gfx::Bitmap* icon_bitmap(BIconState which, bool disabled = false) const;
+  const gfx::Bitmap* icon_bitmap(IconState which, bool disabled = false) const;
   /*!< One of the icon's bitmaps, nullptr if there is
        none. */
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Its label as name, disabled, click while enabled. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
-  /*!< Click as Space does (KeyDown()), while enabled. */
+  /*!< Click as Space does (key_down()), while enabled. */
 
  protected:
   bool is_focus_changing() const;
-  /*!< Inside MakeFocus(). */
+  /*!< Inside make_focus(). */
   bool is_tracking() const;
   /*!< Whether it follows the mouse. */
   void set_tracking(bool state);

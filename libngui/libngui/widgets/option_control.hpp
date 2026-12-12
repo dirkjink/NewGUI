@@ -35,12 +35,12 @@ class NGUI_EXPORT OptionControl : public Control {
  public:
   OptionControl(gfx::Rect frame, std::string_view name, std::string_view label,
                 std::unique_ptr<Message> message,
-                BResizingMode resizing_mode = kFollowLeftTop,
-                BViewFlags flags = BViewFlag::WillDraw);
+                ResizingMode resizing_mode = follow_left_top,
+                ViewFlags flags = ViewFlag::will_draw);
   /*!< A control at \a frame that sends \a message. */
   OptionControl(std::string_view name, std::string_view label,
                 std::unique_ptr<Message> message,
-                BViewFlags flags = BViewFlag::WillDraw);
+                ViewFlags flags = ViewFlag::will_draw);
   /*!< A control for a layout. */
   ~OptionControl() override;
 

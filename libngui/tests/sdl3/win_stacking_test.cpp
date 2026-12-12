@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// BWindow::SendBehind() with SDL's Win32 windows: the windows' Z order as
+// Window::send_behind() with SDL's Win32 windows: the windows' Z order as
 // Windows keeps it.
 
 #include <chrono>
@@ -70,7 +70,7 @@ bool IsBehind(HWND lower, HWND upper) {
 TEST(WinStackingTest, WindowsGoBehindOthers) {
   // What is tested: SDL's Win32 driver; two shown windows; the second
   // sent behind the first, then the first sent behind all.
-  // Success criteria: SendBehind() succeeds both times; in Windows' Z
+  // Success criteria: send_behind() succeeds both times; in Windows' Z
   // order the second is then behind the first, and after that the first
   // behind the second.
   // Why it matters: SDL cannot restack windows; NewGUI restacks them with
@@ -84,11 +84,11 @@ TEST(WinStackingTest, WindowsGoBehindOthers) {
   }
   auto ownedOne =
       std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
-  ownedOne->Show();
+  ownedOne->show();
   const Messenger one = *Looper::run(std::move(ownedOne));
   auto ownedTwo =
       std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
-  ownedTwo->Show();
+  ownedTwo->show();
   const Messenger two = *Looper::run(std::move(ownedTwo));
   HWND oneHandle = nullptr;
   HWND twoHandle = nullptr;

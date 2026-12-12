@@ -22,8 +22,8 @@ class FuzzControl : public ngui::widgets::Control {
  public:
   FuzzControl()
       : ngui::widgets::Control(ngui::gfx::Rect{0, 0, 10, 10}, "fuzz", "",
-                               nullptr, ngui::kFollowLeftTop,
-                               ngui::BViewFlag::WillDraw) {}
+                               nullptr, ngui::follow_left_top,
+                               ngui::ViewFlag::will_draw) {}
 };
 
 }  // namespace
@@ -46,7 +46,7 @@ NGUI_FUZZ_TARGET(ControlIcon) {
   const auto width = static_cast<float>(data[0] % 41);
   const auto height = static_cast<float>(data[1] % 41);
   const auto space = static_cast<ngui::gfx::ColorSpace>(data[2] % 15);
-  const auto flags = ngui::BIconFlags::from_raw(
+  const auto flags = ngui::IconFlags::from_raw(
       static_cast<std::uint32_t>(data[3] & 0x1f) << 8);
   ngui::gfx::Bitmap bitmap({0, 0, width, height}, space);
   if (bitmap.is_valid() && !bitmap.bits().empty()) {
@@ -60,7 +60,7 @@ NGUI_FUZZ_TARGET(ControlIcon) {
 
   // Then
   const ngui::gfx::Bitmap* inactive =
-      control.icon_bitmap(ngui::BIconState::Inactive);
+      control.icon_bitmap(ngui::IconState::inactive);
   if (!set.has_value()) {
     if (inactive != nullptr) {
       std::abort();
@@ -71,8 +71,8 @@ NGUI_FUZZ_TARGET(ControlIcon) {
       inactive->bounds().height() > height) {
     std::abort();
   }
-  for (const auto state : {ngui::BIconState::Inactive, ngui::BIconState::Active,
-                           ngui::BIconState::PartiallyActive}) {
+  for (const auto state : {ngui::IconState::inactive, ngui::IconState::active,
+                           ngui::IconState::partially_active}) {
     for (const bool disabled : {false, true}) {
       const ngui::gfx::Bitmap* made = control.icon_bitmap(state, disabled);
       if (made != nullptr &&

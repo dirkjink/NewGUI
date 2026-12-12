@@ -52,7 +52,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
   // Skipped without an X server.
   // Why it matters: SDL writes 0 for the side without limit when the
   // other has one; window managers take it as 0, and GNOME's Mutter kept
-  // such windows at their minimum height: neither the mouse nor Zoom()
+  // such windows at their minimum height: neither the mouse nor zoom()
   // could make them taller.
   //
   // Given
@@ -66,24 +66,24 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
-  auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 350, 250},
-                                         "Limited", BWindowLook::Titled);
-  owned->SetSizeLimits(200, 300, 100, layout::size_unlimited);
-  owned->Show();
+  auto owned = std::make_unique<ngui::Window>(gfx::Rect{100, 100, 350, 250},
+                                              "Limited", WindowLook::titled);
+  owned->set_size_limits(200, 300, 100, layout::size_unlimited);
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
 
   // When
-  Window handle = 0;
+  ::Window handle = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (handle == 0 && std::chrono::steady_clock::now() < deadline) {
     handle = app.OnMain([] {
-      Window found = 0;
+      ::Window found = 0;
       int count = 0;
       SDL_Window** windows = SDL_GetWindows(&count);
       for (int i = 0; windows != nullptr && i < count; i++) {
         const char* title = SDL_GetWindowTitle(windows[i]);
         if (title != nullptr && std::strcmp(title, "Limited") == 0) {
-          found = static_cast<Window>(
+          found = static_cast<::Window>(
               SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
@@ -121,15 +121,15 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
 }
 
 // The X11 window of SDL titled \a title, 0 if there is none yet.
-Window HandleOf(RunningApp& app, const char* title) {
+::Window HandleOf(RunningApp& app, const char* title) {
   return app.OnMain([title] {
-    Window found = 0;
+    ::Window found = 0;
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
     for (int i = 0; windows != nullptr && i < count; i++) {
       const char* own = SDL_GetWindowTitle(windows[i]);
       if (own != nullptr && std::strcmp(own, title) == 0) {
-        found = static_cast<Window>(
+        found = static_cast<::Window>(
             SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
                                   SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
       }
@@ -141,10 +141,10 @@ Window HandleOf(RunningApp& app, const char* title) {
 
 // Whether \a lower is below \a upper among the root's children (XQueryTree
 // lists them from bottom to top).
-bool IsBelow(Display* display, Window lower, Window upper) {
-  Window root = 0;
-  Window parent = 0;
-  Window* children = nullptr;
+bool IsBelow(Display* display, ::Window lower, ::Window upper) {
+  ::Window root = 0;
+  ::Window parent = 0;
+  ::Window* children = nullptr;
   unsigned int count = 0;
   if (XQueryTree(display, DefaultRootWindow(display), &root, &parent, &children,
                  &count) == 0) {
@@ -170,7 +170,7 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   // What is tested: SDL's X11 driver without a window manager (Xvfb); two
   // shown windows; the second sent behind the first, then the first sent
   // behind all.
-  // Success criteria: SendBehind() succeeds both times; among the root's
+  // Success criteria: send_behind() succeeds both times; among the root's
   // children the second is then below the first, and after that the
   // first below the second. Skipped without an X server.
   // Why it matters: SDL cannot restack windows; NewGUI restacks them
@@ -190,14 +190,14 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   }
   auto ownedOne =
       std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
-  ownedOne->Show();
+  ownedOne->show();
   const Messenger one = *Looper::run(std::move(ownedOne));
   auto ownedTwo =
       std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
-  ownedTwo->Show();
+  ownedTwo->show();
   const Messenger two = *Looper::run(std::move(ownedTwo));
-  Window oneHandle = 0;
-  Window twoHandle = 0;
+  ::Window oneHandle = 0;
+  ::Window twoHandle = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while ((oneHandle == 0 || twoHandle == 0) &&
          std::chrono::steady_clock::now() < deadline) {
@@ -205,7 +205,7 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
     twoHandle = HandleOf(app, "Two");
     std::this_thread::sleep_for(20ms);
   }
-  const auto waitUntilBelow = [&](Window lower, Window upper) {
+  const auto waitUntilBelow = [&](::Window lower, ::Window upper) {
     const auto until = std::chrono::steady_clock::now() + 5s;
     while (!IsBelow(display, lower, upper) &&
            std::chrono::steady_clock::now() < until) {
@@ -238,7 +238,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
   // Floating and the window system's frame; its _NET_WM_WINDOW_TYPE.
   // Skipped without an X server.
   // Success criteria: The type is _NET_WM_WINDOW_TYPE_UTILITY.
-  // Why it matters: Window managers give palettes (Haiku's
+  // Why it matters: ::Window managers give palettes (Haiku's
   // B_FLOATING_WINDOW_LOOK) a smaller frame and keep them out of the task
   // bar when they know the type.
   //
@@ -253,13 +253,13 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
-  auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
-                                         "Palette", BWindowLook::Floating);
-  owned->Show();
+  auto owned = std::make_unique<ngui::Window>(gfx::Rect{100, 100, 300, 200},
+                                              "Palette", WindowLook::floating);
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
 
   // When
-  Window handle = 0;
+  ::Window handle = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (handle == 0 && std::chrono::steady_clock::now() < deadline) {
     handle = HandleOf(app, "Palette");
@@ -296,7 +296,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
 }
 
 TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
-  // What is tested: SDL's X11 driver; a window with the feel FloatingAll;
+  // What is tested: SDL's X11 driver; a window with the feel floating_all;
   // its _NET_WM_STATE. Skipped without an X server.
   // Success criteria: The state holds _NET_WM_STATE_ABOVE.
   // Why it matters: The window manager keeps floating windows
@@ -313,16 +313,16 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
-  auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200}, "Above",
-                                         BWindowLook::Floating,
-                                         BWindowFeel::FloatingAll);
-  owned->Show();
+  auto owned = std::make_unique<ngui::Window>(gfx::Rect{100, 100, 300, 200},
+                                              "Above", WindowLook::floating,
+                                              WindowFeel::floating_all);
+  owned->show();
   const Messenger window = *Looper::run(std::move(owned));
 
   // When
   const Atom stateAtom = XInternAtom(display, "_NET_WM_STATE", False);
   const Atom above = XInternAtom(display, "_NET_WM_STATE_ABOVE", False);
-  Window handle = 0;
+  ::Window handle = 0;
   bool isAbove = false;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (!isAbove && std::chrono::steady_clock::now() < deadline) {
@@ -462,7 +462,7 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
   XClassHint hint{};
   const bool read =
       handle != 0 &&
-      XGetClassHint(display, static_cast<Window>(handle), &hint) != 0;
+      XGetClassHint(display, static_cast<::Window>(handle), &hint) != 0;
   const std::string windowClass =
       read && hint.res_class != nullptr ? hint.res_class : "";
   if (hint.res_name != nullptr) {

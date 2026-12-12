@@ -57,7 +57,7 @@ std::vector<std::string> Full(const widgets::OutlineListView& list) {
   return texts;
 }
 
-// Kits > (Support), Interface > (BView, BWindow), Storage; Apps: the
+// Kits > (Support), Interface > (BView, Window), Storage; Apps: the
 // outline the tests begin with, Support added under Kits by add_under().
 void AddKits(widgets::OutlineListView& list) {
   list.add_item(std::make_unique<widgets::StringItem>("Kits"));
@@ -73,7 +73,7 @@ void AddKits(widgets::OutlineListView& list) {
 TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
   // What is tested: With the fixed text system (items of 17 pixels): an
   // outline of seven items in a window: Kits with Support (added under it
-  // by add_under()), Interface (with BView and BWindow) and Storage; Apps.
+  // by add_under()), Interface (with BView and Window) and Storage; Apps.
   // Then Interface collapsed, Kits collapsed and expanded again, and
   // Interface removed.
   // Success criteria: add_under() makes Support the first subitem of Kits,
@@ -88,9 +88,9 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 200, 200}, "outline");
+  Window window({0, 0, 200, 200}, "outline");
   auto& list = static_cast<widgets::OutlineListView&>(
-      *window.AddChild(std::make_unique<widgets::OutlineListView>(
+      *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
 
   // When
@@ -144,7 +144,7 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   // Interface collapsed; the preferred size; remove_items() of two items
   // from Storage, and past the end; make_empty().
   // Success criteria: One level deep visits Support, Interface, Storage;
-  // all levels adds BView and BWindow; the walk returns the item the
+  // all levels adds BView and Window; the walk returns the item the
   // function returns. full_list_do_for_each() stops after the item it
   // accepts. The fourth row is Storage, index 5 in the full list. The
   // preferred width is the widest item plus the font size (12) and the
@@ -158,9 +158,9 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 200, 200}, "outline");
+  Window window({0, 0, 200, 200}, "outline");
   auto& list = static_cast<widgets::OutlineListView&>(
-      *window.AddChild(std::make_unique<widgets::OutlineListView>(
+      *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
   AddKits(list);
   widgets::ListItem* kits = list.full_list_item_at(0);
@@ -188,7 +188,7 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
       list.full_list_index_of(gfx::Point{20, 3 * 17 + 8});
   float width = 0;
   float height = 0;
-  list.GetPreferredSize(&width, &height);
+  list.get_preferred_size(&width, &height);
   const bool removed = list.remove_items(5, 2);
   const std::vector<std::string> afterRemoving = Full(list);
   const bool pastTheEnd = list.remove_items(9, 1);
@@ -227,16 +227,16 @@ TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
   // Success criteria: A selected subitem that is hidden passes its
   // selection to the collapsed item: Kits is selected. An item inserted
   // before deeper items becomes their superitem: inserted collapsed
-  // before BView, it hides BView and BWindow.
+  // before BView, it hides BView and Window.
   // Why it matters: The selection never stays on an item that cannot be
   // seen, and the outline follows the levels wherever items are added.
   //
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 200, 200}, "outline");
+  Window window({0, 0, 200, 200}, "outline");
   auto& list = static_cast<widgets::OutlineListView&>(
-      *window.AddChild(std::make_unique<widgets::OutlineListView>(
+      *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
   AddKits(list);
   widgets::ListItem* kits = list.full_list_item_at(0);
@@ -273,7 +273,7 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
   // not siblings); then move_item().
   // Success criteria: Sorting orders the items of each level among
   // themselves, each with its subitems: Apps before Kits, under Kits
-  // Interface, Storage, Support, under Interface BView before BWindow.
+  // Interface, Storage, Support, under Interface BView before Window.
   // Swapping moves each item with its subitems, in the full list and
   // among the visible items; items under different superitems are not
   // swapped, nor are items moved.
@@ -282,9 +282,9 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 200, 200}, "outline");
+  Window window({0, 0, 200, 200}, "outline");
   auto& list = static_cast<widgets::OutlineListView&>(
-      *window.AddChild(std::make_unique<widgets::OutlineListView>(
+      *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
   AddKits(list);
 
@@ -519,34 +519,34 @@ TEST(OutlineListViewTest, DeepOutlinesAreSorted) {
 
 // A window with an outline of the first test, Interface collapsed. It
 // answers kAsk with the visible items and the selected one.
-class OutlineWindow : public BWindow {
+class OutlineWindow : public Window {
  public:
-  OutlineWindow() : BWindow({0, 0, 200, 200}, "outline") {
+  OutlineWindow() : Window({0, 0, 200, 200}, "outline") {
     auto list = std::make_unique<widgets::OutlineListView>(
         gfx::Rect{0, 0, 150, 150}, "outline");
     AddKits(*list);
     list->collapse(list->full_list_item_at(2));
-    fList = static_cast<widgets::OutlineListView*>(AddChild(std::move(list)));
-    fList->MakeFocus(true);
+    list_ = static_cast<widgets::OutlineListView*>(add_child(std::move(list)));
+    list_->make_focus(true);
   }
 
   void message_received(Message* message) override {
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
-    for (const std::string& text : Visible(*fList)) {
+    for (const std::string& text : Visible(*list_)) {
       (void)reply.add_string("visible", text);
     }
-    const std::int32_t selection = fList->current_selection();
+    const std::int32_t selection = list_->current_selection();
     (void)reply.add_string(
-        "selected", selection >= 0 ? TextOf(fList->item_at(selection)) : "");
+        "selected", selection >= 0 ? TextOf(list_->item_at(selection)) : "");
     (void)message->send_reply(reply);
   }
 
  private:
-  widgets::OutlineListView* fList = nullptr;
+  widgets::OutlineListView* list_ = nullptr;
 };
 
 TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
@@ -570,7 +570,7 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   (void)activated.add_bool("active", true);
   (void)window.send_message(activated);
   widgets::OutlineListView probe("probe");
-  const float indent = probe.Look().default_item_spacing(fixed);
+  const float indent = probe.look().default_item_spacing(fixed);
   const auto click = [&](float x, std::int32_t item) {
     for (std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
       Message message(what);
@@ -600,13 +600,13 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   const auto latched = ask();
   click(indent + 40, 2);
   const auto selected = ask();
-  key(keys::kLeftArrow);
+  key(keys::left_arrow);
   const auto collapsed = ask();
-  key(keys::kLeftArrow);
+  key(keys::left_arrow);
   const auto up = ask();
-  key(keys::kRightArrow);
+  key(keys::right_arrow);
   const auto down = ask();
-  key(keys::kRightArrow);
+  key(keys::right_arrow);
   const auto leaf = ask();
 
   // Then

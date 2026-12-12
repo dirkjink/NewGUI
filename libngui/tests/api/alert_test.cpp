@@ -47,14 +47,14 @@ class AskableAlert : public widgets::Alert {
       return;
     }
     Message reply(kAsk);
-    (void)reply.add_rect("frame", Frame());
+    (void)reply.add_rect("frame", frame());
     for (std::int32_t i = 0; i < count_buttons(); i++) {
       widgets::Button* button = button_at(i);
-      const gfx::Point origin = button->ConvertToWindow(gfx::Point{0, 0});
+      const gfx::Point origin = button->convert_to_window(gfx::Point{0, 0});
       (void)reply.add_rect(
-          "button", {origin.x, origin.y, origin.x + button->Bounds().width(),
-                     origin.y + button->Bounds().height()});
-      if (DefaultButton() == button) {
+          "button", {origin.x, origin.y, origin.x + button->bounds().width(),
+                     origin.y + button->bounds().height()});
+      if (default_button() == button) {
         (void)reply.add_int32("default", i);
       }
     }
@@ -112,7 +112,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   const float factor = 12.0f / 11.0f;
-  const auto go = [](BButtonWidth width, widgets::ButtonSpacing spacing) {
+  const auto go = [](ButtonWidth width, widgets::ButtonSpacing spacing) {
     auto alert = std::make_unique<AskableAlert>(
         "Title", "Something happened.", "Cancel", "OK", "", width, spacing,
         widgets::AlertType::warning);
@@ -121,13 +121,13 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
 
   // When
   const Messenger usual =
-      go(BButtonWidth::AsUsual, widgets::ButtonSpacing::even);
+      go(ButtonWidth::as_usual, widgets::ButtonSpacing::even);
   const AlertState usualState = Ask(usual);
   const Messenger widest =
-      go(BButtonWidth::FromWidest, widgets::ButtonSpacing::even);
+      go(ButtonWidth::from_widest, widgets::ButtonSpacing::even);
   const AlertState widestState = Ask(widest);
   const Messenger offset =
-      go(BButtonWidth::FromLabel, widgets::ButtonSpacing::offset);
+      go(ButtonWidth::from_label, widgets::ButtonSpacing::offset);
   const AlertState offsetState = Ask(offset);
   const auto empty = widgets::Alert::go(std::make_unique<widgets::Alert>(),
                                         [](std::int32_t) {});
@@ -208,7 +208,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   const auto alert = [] {
     auto made =
         std::make_unique<widgets::Alert>("Title", "Sure?", "Cancel", "OK");
-    made->set_shortcut(0, keys::kEscape);
+    made->set_shortcut(0, keys::escape);
     return made;
   };
   std::mutex lock;
@@ -218,7 +218,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   const Messenger first = *widgets::Alert::go(
       alert(),
       std::make_unique<Invoker>(std::make_unique<Message>(kAnswered), looper));
-  Key(first, std::string(1, keys::kEscape));
+  Key(first, std::string(1, keys::escape));
   const bool firstQuit = first.wait_for_looper_quit(5s).has_value();
   const Messenger second = *widgets::Alert::go(
       alert(),
@@ -254,13 +254,13 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
 }
 
 // A view that counts the mouse buttons pressed on it.
-class ClickView : public BView {
+class ClickView : public View {
  public:
   explicit ClickView(std::shared_ptr<std::atomic<int>> clicks)
-      : BView({0, 0, 200, 100}, "clicks", kFollowAll, {}),
+      : View({0, 0, 200, 100}, "clicks", follow_all, {}),
         fClicks(std::move(clicks)) {}
 
-  void MouseDown(gfx::Point) override { (*fClicks)++; }
+  void mouse_down(gfx::Point) override { (*fClicks)++; }
 
  private:
   std::shared_ptr<std::atomic<int>> fClicks;
@@ -271,19 +271,19 @@ class ClickView : public BView {
 constexpr std::uint32_t kShowModal = four_char_code("SHOW");
 constexpr std::uint32_t kHideModal = four_char_code("HIDE");
 
-class ModalWindow : public BWindow {
+class ModalWindow : public Window {
  public:
   ModalWindow()
-      : BWindow({0, 0, 50, 50}, "modal", BWindowLook::Bordered,
-                BWindowFeel::ModalApp) {}
+      : Window({0, 0, 50, 50}, "modal", WindowLook::bordered,
+               WindowFeel::modal_app) {}
 
   void message_received(Message* message) override {
     if (message->what == kShowModal) {
-      Show();
+      show();
     } else if (message->what == kHideModal) {
-      Hide();
+      hide();
     } else {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     (void)message->send_reply(Message(msg_reply));
@@ -292,7 +292,7 @@ class ModalWindow : public BWindow {
 
 TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   // What is tested: A running window with a view that counts clicks; a
-  // click; a window with BWindowFeel::ModalApp shown, a click on the
+  // click; a window with WindowFeel::modal_app shown, a click on the
   // first; the modal window hidden, a click.
   // Success criteria: While the modal window is shown, the other window
   // gets no click; before and after, it does.
@@ -301,8 +301,8 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   //
   // Given
   auto clicks = std::make_shared<std::atomic<int>>(0);
-  auto owned = std::make_unique<BWindow>(gfx::Rect{0, 0, 200, 100}, "normal");
-  owned->AddChild(std::make_unique<ClickView>(clicks));
+  auto owned = std::make_unique<Window>(gfx::Rect{0, 0, 200, 100}, "normal");
+  owned->add_child(std::make_unique<ClickView>(clicks));
   const Messenger normal = *Looper::run(std::move(owned));
   const Messenger modal = *Looper::run(std::make_unique<ModalWindow>());
   const auto click = [&] {

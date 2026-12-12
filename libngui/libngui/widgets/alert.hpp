@@ -61,28 +61,28 @@ enum class ButtonSpacing : std::uint8_t {
     thread. The type icons are NewGUI's own SVG icons, drawn by the
     VectorIconRenderer (none without one) and anew for the window's scale.
     No sound, no archiving and scripting. The alert is modal to the
-    application (BWindowFeel::ModalApp).
+    application (WindowFeel::modal_app).
 */
-class NGUI_EXPORT Alert : public BWindow {
+class NGUI_EXPORT Alert : public Window {
  public:
   Alert();
   /*!< An empty info alert, buttons as wide as the widest. */
   Alert(std::string_view title, std::string_view text, std::string_view button1,
         std::string_view button2 = {}, std::string_view button3 = {},
-        BButtonWidth width = BButtonWidth::AsUsual,
+        ButtonWidth width = ButtonWidth::as_usual,
         AlertType type = AlertType::info);
   /*!< An alert with \a text and the buttons that have a
        label. */
   Alert(std::string_view title, std::string_view text, std::string_view button1,
-        std::string_view button2, std::string_view button3, BButtonWidth width,
+        std::string_view button2, std::string_view button3, ButtonWidth width,
         ButtonSpacing spacing, AlertType type = AlertType::info);
   /*!< The same with the buttons' \a spacing. */
   ~Alert() override;
   /*!< Destroys it. */
 
-  AlertType Type() const;
+  AlertType type() const;
   /*!< What it is about. */
-  void SetType(AlertType type);
+  void set_type(AlertType type);
   /*!< What it is about; its icon, unless set_icon() gave
        one. */
   void set_icon(std::unique_ptr<gfx::Bitmap> bitmap);
@@ -97,11 +97,11 @@ class NGUI_EXPORT Alert : public BWindow {
   /*!< Its text. */
   void set_button_spacing(ButtonSpacing spacing);
   /*!< How its buttons are spaced (before go()). */
-  void set_button_width(BButtonWidth width);
+  void set_button_width(ButtonWidth width);
   /*!< How wide its buttons are (before go()). */
   void set_shortcut(std::int32_t button_index, char key);
   /*!< \a key presses button \a button_index, e.g.
-       keys::kEscape for "Cancel". */
+       keys::escape for "Cancel". */
   char shortcut(std::int32_t button_index) const;
   /*!< The key of a button, 0 if none. */
 
@@ -134,7 +134,7 @@ class NGUI_EXPORT Alert : public BWindow {
   /*!< Where an alert of that size goes on the screen:
        centered, a quarter down. */
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role alert, its text as description. */
 
  private:
@@ -142,7 +142,7 @@ class NGUI_EXPORT Alert : public BWindow {
 
   void init(std::string_view text, std::string_view button1,
             std::string_view button2, std::string_view button3,
-            BButtonWidth width, ButtonSpacing spacing, AlertType type);
+            ButtonWidth width, ButtonSpacing spacing, AlertType type);
   Button* create_button(std::int32_t which, std::string_view label);
   void create_type_icon();
   void prepare(const gfx::Rect* parent_frame);
@@ -150,14 +150,14 @@ class NGUI_EXPORT Alert : public BWindow {
   static std::expected<Messenger, Error> show_alert(
       std::unique_ptr<Alert> alert);
 
-  BView* icon_view_ = nullptr;
+  View* icon_view_ = nullptr;
   TextView* text_view_ = nullptr;
   layout::GroupLayout* button_layout_ = nullptr;
   std::vector<Button*> buttons_;
   std::vector<char> keys_;
   AlertType type_ = AlertType::info;
   ButtonSpacing button_spacing_ = ButtonSpacing::even;
-  BButtonWidth button_width_ = BButtonWidth::AsUsual;
+  ButtonWidth button_width_ = ButtonWidth::as_usual;
   std::unique_ptr<Invoker> invoker_;
   std::function<void(std::int32_t)> done_;
   bool reported_ = false;

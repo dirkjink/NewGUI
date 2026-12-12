@@ -42,47 +42,47 @@ class NGUI_EXPORT Slider : public Control {
   Slider(gfx::Rect frame, std::string_view name, std::string_view label,
          std::unique_ptr<Message> message, std::int32_t min_value,
          std::int32_t max_value, ThumbStyle thumb_type = ThumbStyle::block,
-         BResizingMode resizing_mode = kFollowLeftTop,
-         BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
-                            BViewFlag::FrameEvents);
+         ResizingMode resizing_mode = follow_left_top,
+         ViewFlags flags = ViewFlag::navigable | ViewFlag::will_draw |
+                           ViewFlag::frame_events);
   /*!< A horizontal slider at \a frame from \a min_value
        to \a max_value. */
   Slider(gfx::Rect frame, std::string_view name, std::string_view label,
          std::unique_ptr<Message> message, std::int32_t min_value,
-         std::int32_t max_value, BOrientation posture,
+         std::int32_t max_value, layout::Orientation posture,
          ThumbStyle thumb_type = ThumbStyle::block,
-         BResizingMode resizing_mode = kFollowLeftTop,
-         BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
-                            BViewFlag::FrameEvents);
+         ResizingMode resizing_mode = follow_left_top,
+         ViewFlags flags = ViewFlag::navigable | ViewFlag::will_draw |
+                           ViewFlag::frame_events);
   /*!< A slider at \a frame in \a posture. */
   Slider(std::string_view name, std::string_view label,
          std::unique_ptr<Message> message, std::int32_t min_value,
-         std::int32_t max_value, BOrientation posture,
+         std::int32_t max_value, layout::Orientation posture,
          ThumbStyle thumb_type = ThumbStyle::block,
-         BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
-                            BViewFlag::FrameEvents);
+         ViewFlags flags = ViewFlag::navigable | ViewFlag::will_draw |
+                           ViewFlag::frame_events);
   /*!< A slider for a layout. */
   ~Slider() override;
   /*!< Destroys the slider and its messages. */
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Takes the panel colors, its preferred size and
        checks its value. */
-  void FrameResized(float width, float height) override;
+  void frame_resized(float width, float height) override;
   /*!< Draws it anew. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Arrows, Home and End move the value. */
-  void KeyUp(std::string_view bytes) override;
+  void key_up(std::string_view bytes) override;
   /*!< Sends the message after a key moved the value. */
   void message_received(Message* message) override;
   /*!< NewGUI: msg_colors_updated gives the default bar the
        application's new colors; then as Control's. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Moves the thumb there and follows the mouse. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Sends the message if the value changed. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Moves the thumb while following the mouse. */
 
   void set_label(std::string_view label) override;
@@ -108,7 +108,7 @@ class NGUI_EXPORT Slider : public Control {
   virtual void set_limits(std::int32_t minimum, std::int32_t maximum);
   /*!< Sets the limits (ignored if minimum > maximum). */
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< draw_slider(). */
   virtual void draw_slider(look::DrawContext& context);
   /*!< Bar, hash marks, thumb, focus mark and text. */
@@ -135,7 +135,7 @@ class NGUI_EXPORT Slider : public Control {
   virtual gfx::Rect thumb_frame() const;
   /*!< Where the thumb is. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The preferred size, never smaller than its current
        length (as Haiku's, for compatibility). */
 
@@ -159,9 +159,9 @@ class NGUI_EXPORT Slider : public Control {
   /*!< The number of hash marks. */
   std::int32_t hash_mark_count() const;
   /*!< The number of hash marks. */
-  virtual void set_hash_marks(BHashMarkLocation where);
+  virtual void set_hash_marks(HashMarkLocation where);
   /*!< On which sides the hash marks are. */
-  BHashMarkLocation hash_marks() const;
+  HashMarkLocation hash_marks() const;
   /*!< On which sides the hash marks are. */
 
   virtual void set_style(ThumbStyle style);
@@ -179,9 +179,9 @@ class NGUI_EXPORT Slider : public Control {
   /*!< Whether a fill color is used; stores it in
        \a color. */
 
-  BOrientation orientation() const;
+  layout::Orientation orientation() const;
   /*!< Horizontal or vertical. */
-  virtual void set_orientation(BOrientation orientation);
+  virtual void set_orientation(layout::Orientation orientation);
   /*!< Makes it horizontal or vertical. */
 
   float bar_thickness() const;
@@ -192,27 +192,27 @@ class NGUI_EXPORT Slider : public Control {
   virtual float max_update_text_width();
   /*!< The width of update_text() at the maximum. */
 
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< Room for the bar, the labels and the texts. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< Unlimited along the bar. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< At least 101 along the bar. */
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role slider: the value with its limits, the key
        increment as step, update_text() as text;
        increment, decrement and set_value instead of
        click. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /*!< Increment and Decrement as the arrow keys do, SetValue
        ("number") as set_value() and invoke(). */
 
  protected:
-  void LayoutInvalidated(bool descendants) override;
+  void layout_invalidated(bool descendants) override;
   /*!< Drops the cached minimum size. */
 
  private:
@@ -249,14 +249,14 @@ class NGUI_EXPORT Slider : public Control {
   std::int32_t key_increment_value_ = 1;
 
   std::int32_t hash_mark_count_ = 0;
-  BHashMarkLocation hash_marks_ = BHashMarkLocation::None;
+  HashMarkLocation hash_marks_ = HashMarkLocation::none;
 
   ThumbStyle style_;
 
   gfx::Point location_ = {0, 0};
   gfx::Point initial_location_ = {0, 0};
 
-  BOrientation orientation_;
+  layout::Orientation orientation_;
   float bar_thickness_ = 6.0f;
 
   gfx::Size min_size_ = {-1, -1};

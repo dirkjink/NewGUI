@@ -22,7 +22,7 @@ namespace ngui::layout {
 class NGUI_EXPORT SpaceLayoutItem : public LayoutItem {
  public:
   SpaceLayoutItem(gfx::Size min_size, gfx::Size max_size,
-                  gfx::Size preferred_size, BAlignment alignment);
+                  gfx::Size preferred_size, layout::Alignment alignment);
   /*!< A space with these sizes and alignment. */
   ~SpaceLayoutItem() override;
   /*!< Destroys the item. */
@@ -42,7 +42,7 @@ class NGUI_EXPORT SpaceLayoutItem : public LayoutItem {
   /*!< The maximum given. */
   gfx::Size preferred_size() override;
   /*!< The preferred size given. */
-  BAlignment alignment() override;
+  layout::Alignment alignment() override;
   /*!< The alignment given. */
 
   void set_explicit_min_size(gfx::Size size) override;
@@ -51,7 +51,7 @@ class NGUI_EXPORT SpaceLayoutItem : public LayoutItem {
   /*!< Replaces the set parts of the maximum. */
   void set_explicit_preferred_size(gfx::Size size) override;
   /*!< Replaces the set parts of the preferred size. */
-  void set_explicit_alignment(BAlignment alignment) override;
+  void set_explicit_alignment(layout::Alignment alignment) override;
   /*!< Replaces the set parts of the alignment. */
 
   bool is_visible() override;
@@ -69,7 +69,7 @@ class NGUI_EXPORT SpaceLayoutItem : public LayoutItem {
   gfx::Size min_size_;
   gfx::Size max_size_;
   gfx::Size preferred_size_;
-  BAlignment alignment_;
+  layout::Alignment alignment_;
   bool visible_ = true;
 };
 

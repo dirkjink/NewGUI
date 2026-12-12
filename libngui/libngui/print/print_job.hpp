@@ -24,8 +24,8 @@
 #include <libngui/support_defs.hpp>
 
 namespace ngui {
-class BView;
-class BWindow;
+class View;
+class Window;
 }  // namespace ngui
 
 namespace ngui::print {
@@ -193,7 +193,7 @@ class NGUI_EXPORT PrintJob {
   /*!< Starts the job without pages. not_supported without
        a print service, not_found if it has no printer of
        the settings' name. */
-  std::expected<void, Error> draw_view(BView* view, gfx::Rect rect,
+  std::expected<void, Error> draw_view(View* view, gfx::Rect rect,
                                        gfx::Point where);
   /*!< Draws \a rect of \a view (its coordinates) and its
        children on the current page, the top left corner
@@ -242,7 +242,7 @@ class NGUI_EXPORT PrintJob {
   struct Data;
 
   static std::expected<Messenger, Error> show_panel(
-      std::unique_ptr<BWindow> panel);
+      std::unique_ptr<Window> panel);
 
   std::unique_ptr<Data> data_;
 };

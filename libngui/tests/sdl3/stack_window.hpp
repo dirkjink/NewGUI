@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// A window of the stacking tests (BWindow::SendBehind()) that goes behind
+// A window of the stacking tests (Window::send_behind()) that goes behind
 // another when asked, on its own thread.
 
 #include <chrono>
@@ -21,20 +21,20 @@ namespace ngui::test {
 // for behind all; the reply has the bool "done".
 inline constexpr std::uint32_t kSendBehind = four_char_code("SBHD");
 
-class StackWindow : public BWindow {
+class StackWindow : public Window {
  public:
   StackWindow(gfx::Rect frame, const char* title)
-      : BWindow(frame, title, BWindowLook::Titled) {}
+      : Window(frame, title, WindowLook::titled) {}
 
   void message_received(Message* message) override {
     if (message->what != kSendBehind) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kSendBehind);
     (void)reply.add_bool(
         "done",
-        SendBehind(message->get_messenger("behind", Messenger())).has_value());
+        send_behind(message->get_messenger("behind", Messenger())).has_value());
     (void)message->send_reply(reply);
   }
 };

@@ -103,34 +103,34 @@ enum class SpinnerDirection : std::uint8_t { increment, decrement };
 // #pragma mark - Button
 
 // Haiku's SpinnerButton.
-class AbstractSpinner::Button : public BView {
+class AbstractSpinner::Button : public View {
  public:
   Button(gfx::Rect frame, std::string_view name, SpinnerDirection direction)
-      : BView(frame, name,
-              BResizingMode{BHorizontalFollow::Right, BVerticalFollow::Top},
-              BViewFlag::WillDraw),
+      : View(frame, name,
+             ResizingMode{HorizontalFollow::right, VerticalFollow::top},
+             ViewFlag::will_draw),
         spinner_direction_(direction) {}
 
-  void AttachedToWindow() override {
-    parent_ = static_cast<AbstractSpinner*>(Parent());
+  void attached_to_window() override {
+    parent_ = static_cast<AbstractSpinner*>(parent());
     adopt_system_colors();
-    BView::AttachedToWindow();
+    View::attached_to_window();
   }
 
-  void DetachedFromWindow() override {
+  void detached_from_window() override {
     parent_ = nullptr;
     repeater_.reset();
-    BView::DetachedFromWindow();
+    View::detached_from_window();
   }
 
-  void Draw(look::DrawContext& context) override {
-    gfx::Rect rect(Bounds());
+  void draw(look::DrawContext& context) override {
+    gfx::Rect rect(bounds());
     if (rect.is_empty()) {
       return;
     }
 
     // NewGUI: a look's stepper, up above down (18.14)
-    const look::ControlLook& stepper_look = Look();
+    const look::ControlLook& stepper_look = look();
     if (stepper_look.has_stepper()) {
       look::ControlStateFlags flags = look::ControlState::is_control;
       if (is_mouse_down_) {
@@ -139,7 +139,7 @@ class AbstractSpinner::Button : public BView {
       if (!is_enabled_) {
         flags |= look::ControlState::disabled;
       }
-      const gfx::Color base = ViewColor().value_or(
+      const gfx::Color base = view_color().value_or(
           context.palette.get(look::ColorRole::control_background));
       stepper_look.draw_stepper_button(
           context, rect, base, flags,
@@ -167,7 +167,7 @@ class AbstractSpinner::Button : public BView {
       bg_tint = look::no_tint;
     }
 
-    const gfx::Color bg_color = ViewColor().value_or(
+    const gfx::Color bg_color = view_color().value_or(
         context.palette.get(look::ColorRole::control_background));
     if (bg_color.r + bg_color.g + bg_color.b <= 128.0f / 255 * 3) {
       // if dark background make the tint lighter
@@ -195,7 +195,7 @@ class AbstractSpinner::Button : public BView {
     flags |= look::ControlState::is_control;
 
     // draw the button
-    const look::ControlLook& look = Look();
+    const look::ControlLook& look = this->look();
     look.draw_button_frame(context, rect,
                            look::tint_color(bg_color, frame_tint), bg_color,
                            flags, borders);
@@ -262,58 +262,58 @@ class AbstractSpinner::Button : public BView {
   }
 
   void adopt_system_colors() {
-    SetViewUIColor(look::ColorRole::control_background);
+    set_view_color(look::ColorRole::control_background);
   }
 
-  void MouseDown(gfx::Point where) override {
+  void mouse_down(gfx::Point where) override {
     if (is_enabled_ && parent_ != nullptr) {
       is_mouse_down_ = true;
       spinner_direction_ == SpinnerDirection::increment ? parent_->increment()
                                                         : parent_->decrement();
-      Invalidate();
-      SetMouseEventMask(BEventMask::Pointer);
+      invalidate();
+      set_mouse_event_mask(EventMask::pointer);
       repeater_ = std::make_unique<MessageRunner>(
           Messenger(this), Message(msg_repeat), repeat_rate);
     }
 
-    BView::MouseDown(where);
+    View::mouse_down(where);
   }
 
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* message) override {
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* message) override {
     switch (transit) {
-      case BMouseTransit::Entered:
-      case BMouseTransit::Inside: {
+      case MouseTransit::entered:
+      case MouseTransit::inside: {
         // NewGUI: the buttons of the message being handled (Haiku:
-        // GetMouse())
+        // get_mouse())
         std::int32_t buttons = 0;
-        if (Window() != nullptr && Window()->current_message() != nullptr) {
-          buttons = Window()->current_message()->get_int32("buttons", 0);
+        if (window() != nullptr && window()->current_message() != nullptr) {
+          buttons = window()->current_message()->get_int32("buttons", 0);
         }
-        const bool over = Bounds().contains(where) && buttons == 0;
+        const bool over = bounds().contains(where) && buttons == 0;
         if (over != is_mouse_over_) {
           is_mouse_over_ = over;
-          Invalidate();
+          invalidate();
         }
         break;
       }
 
-      case BMouseTransit::Exited:
-      case BMouseTransit::Outside:
+      case MouseTransit::exited:
+      case MouseTransit::outside:
         is_mouse_over_ = false;
-        MouseUp({Bounds().x0, Bounds().y0});
+        mouse_up({bounds().x0, bounds().y0});
         break;
     }
 
-    BView::MouseMoved(where, transit, message);
+    View::mouse_moved(where, transit, message);
   }
 
-  void MouseUp(gfx::Point where) override {
+  void mouse_up(gfx::Point where) override {
     is_mouse_down_ = false;
     repeater_.reset();
-    Invalidate();
+    invalidate();
 
-    BView::MouseUp(where);
+    View::mouse_up(where);
   }
 
   void message_received(Message* message) override {
@@ -329,7 +329,7 @@ class AbstractSpinner::Button : public BView {
       }
 
       default:
-        BView::message_received(message);
+        View::message_received(message);
     }
   }
 
@@ -337,9 +337,9 @@ class AbstractSpinner::Button : public BView {
 
   void set_enabled(bool enable) { is_enabled_ = enable; }
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override {
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override {
     // NewGUI: the spinner offers the steps; its buttons are not exposed
-    BView::GetAccessibleInfo(info);
+    View::get_accessible_info(info);
     if (info != nullptr) {
       info->role = accessibility::AccessibleRole::none;
     }
@@ -360,91 +360,91 @@ class AbstractSpinner::Button : public BView {
 class AbstractSpinner::Field : public TextView {
  public:
   Field(gfx::Rect rect, gfx::Rect text_rect)
-      : TextView(rect, "textview", text_rect, kFollowAll,
-                 BViewFlag::WillDraw | BViewFlag::Navigable) {
+      : TextView(rect, "textview", text_rect, follow_all,
+                 ViewFlag::will_draw | ViewFlag::navigable) {
     make_resizable(true);
   }
 
-  void AttachedToWindow() override {
-    parent_ = static_cast<AbstractSpinner*>(Parent());
-    TextView::AttachedToWindow();
+  void attached_to_window() override {
+    parent_ = static_cast<AbstractSpinner*>(parent());
+    TextView::attached_to_window();
   }
 
-  void DetachedFromWindow() override {
+  void detached_from_window() override {
     parent_ = nullptr;
-    TextView::DetachedFromWindow();
+    TextView::detached_from_window();
   }
 
-  void KeyDown(std::string_view bytes) override {
+  void key_down(std::string_view bytes) override {
     if (parent_ == nullptr || bytes.empty()) {
-      TextView::KeyDown(bytes);
+      TextView::key_down(bytes);
       return;
     }
 
     // NewGUI: the modifiers of the message being handled (Haiku:
     // modifiers())
     std::int32_t modifiers = 0;
-    if (Window() != nullptr && Window()->current_message() != nullptr) {
-      modifiers = Window()->current_message()->get_int32("modifiers", 0);
+    if (window() != nullptr && window()->current_message() != nullptr) {
+      modifiers = window()->current_message()->get_int32("modifiers", 0);
     }
     const bool control =
-        BModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
-            .has(BModifier::Control);
+        ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
+            .has(Modifier::control);
 
     switch (bytes[0]) {
-      case keys::kEnter:
-      case keys::kSpace:
+      case keys::enter:
+      case keys::space:
         parent_->set_value_from_text();
         break;
 
-      case keys::kTab:
-        parent_->KeyDown(bytes);
+      case keys::tab:
+        parent_->key_down(bytes);
         break;
 
-      case keys::kLeftArrow:
+      case keys::left_arrow:
         if (parent_->button_style() == SpinnerButtonStyle::horizontal_arrows &&
             control) {
           // need to hold down control, otherwise can't move cursor
           parent_->decrement();
         } else {
-          TextView::KeyDown(bytes);
+          TextView::key_down(bytes);
         }
         break;
 
-      case keys::kUpArrow:
+      case keys::up_arrow:
         if (parent_->button_style() != SpinnerButtonStyle::horizontal_arrows) {
           parent_->increment();
         } else {
-          TextView::KeyDown(bytes);
+          TextView::key_down(bytes);
         }
         break;
 
-      case keys::kRightArrow:
+      case keys::right_arrow:
         if (parent_->button_style() == SpinnerButtonStyle::horizontal_arrows &&
             control) {
           // need to hold down control, otherwise can't move cursor
           parent_->increment();
         } else {
-          TextView::KeyDown(bytes);
+          TextView::key_down(bytes);
         }
         break;
 
-      case keys::kDownArrow:
+      case keys::down_arrow:
         if (parent_->button_style() != SpinnerButtonStyle::horizontal_arrows) {
           parent_->decrement();
         } else {
-          TextView::KeyDown(bytes);
+          TextView::key_down(bytes);
         }
         break;
 
       default:
-        TextView::KeyDown(bytes);
+        TextView::key_down(bytes);
         break;
     }
   }
 
-  void MakeFocus(bool focus = true) override {
-    TextView::MakeFocus(focus);
+  void make_focus(bool focus = true) override {
+    TextView::make_focus(focus);
 
     if (parent_ == nullptr) {
       return;
@@ -457,12 +457,12 @@ class AbstractSpinner::Field : public TextView {
     }
 
     // NewGUI: the frame with the focus is the spinner's
-    parent_->Invalidate();
+    parent_->invalidate();
   }
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override {
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override {
     // NewGUI: the spinner is the node, with the text as its value
-    TextView::GetAccessibleInfo(info);
+    TextView::get_accessible_info(info);
     if (info != nullptr) {
       info->role = accessibility::AccessibleRole::none;
     }
@@ -486,13 +486,13 @@ class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
   }
 
   gfx::Rect frame_in_parent() const {
-    const gfx::Rect parent = parent_->Frame();
+    const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
   }
 
   bool is_visible() override {
-    return parent_ != nullptr && !parent_->IsHidden();
+    return parent_ != nullptr && !parent_->is_hidden();
   }
 
   void set_visible(bool /* visible*/) override {}
@@ -506,7 +506,7 @@ class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  BView* view() override { return view_; }
+  View* view() override { return view_; }
 
   gfx::Size base_min_size() override {
     if (parent_ == nullptr) {
@@ -521,7 +521,7 @@ class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
 
     // NewGUI: a pixel count
     return {parent_->layout_data_.label_width +
-                parent_->Look().default_label_spacing(
+                parent_->look().default_label_spacing(
                     text::TextSystem::get_default()) +
                 1,
             parent_->layout_data_.label_height};
@@ -531,16 +531,16 @@ class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
 
   gfx::Size base_preferred_size() override { return base_min_size(); }
 
-  BAlignment base_alignment() override {
-    return {BHorizontalAlignment::UseFullWidth,
-            BVerticalAlignment::UseFullHeight};
+  layout::Alignment base_alignment() override {
+    return {layout::HorizontalAlignment::use_full_width,
+            layout::VerticalAlignment::use_full_height};
   }
 
   void parent_gone() { parent_ = nullptr; }
 
  private:
   AbstractSpinner* parent_;
-  BView* view_;
+  View* view_;
   gfx::Rect frame_ = no_frame;
 };
 
@@ -560,13 +560,13 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
   }
 
   gfx::Rect frame_in_parent() const {
-    const gfx::Rect parent = parent_->Frame();
+    const gfx::Rect parent = parent_->frame();
     return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
             frame_.y1 - parent.y0};
   }
 
   bool is_visible() override {
-    return parent_ != nullptr && !parent_->IsHidden();
+    return parent_ != nullptr && !parent_->is_hidden();
   }
 
   void set_visible(bool /* visible*/) override {}
@@ -580,7 +580,7 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
     }
   }
 
-  BView* view() override { return view_; }
+  View* view() override { return view_; }
 
   gfx::Size base_min_size() override {
     if (parent_ == nullptr) {
@@ -597,16 +597,16 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
 
   gfx::Size base_preferred_size() override { return base_min_size(); }
 
-  BAlignment base_alignment() override {
-    return {BHorizontalAlignment::UseFullWidth,
-            BVerticalAlignment::UseFullHeight};
+  layout::Alignment base_alignment() override {
+    return {layout::HorizontalAlignment::use_full_width,
+            layout::VerticalAlignment::use_full_height};
   }
 
   void parent_gone() { parent_ = nullptr; }
 
  private:
   AbstractSpinner* parent_;
-  BView* view_;
+  View* view_;
   gfx::Rect frame_ = no_frame;
 };
 
@@ -615,17 +615,17 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
 AbstractSpinner::AbstractSpinner(gfx::Rect frame, std::string_view name,
                                  std::string_view label,
                                  std::unique_ptr<Message> message,
-                                 BResizingMode resizing_mode, BViewFlags flags)
+                                 ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode,
-              flags | BViewFlag::WillDraw | BViewFlag::FrameEvents) {
+              flags | ViewFlag::will_draw | ViewFlag::frame_events) {
   init_object();
 }
 
 AbstractSpinner::AbstractSpinner(std::string_view name, std::string_view label,
                                  std::unique_ptr<Message> message,
-                                 BViewFlags flags)
+                                 ViewFlags flags)
     : Control(name, label, std::move(message),
-              flags | BViewFlag::WillDraw | BViewFlag::FrameEvents) {
+              flags | ViewFlag::will_draw | ViewFlag::frame_events) {
   init_object();
 }
 
@@ -669,31 +669,31 @@ Handler* AbstractSpinner::resolve_specifier(Message* message,
   return Control::resolve_specifier(message, index, specifier, form, property);
 }
 
-void AbstractSpinner::AttachedToWindow() {
-  // NewGUI: Control::AttachedToWindow() targets the window
-  AdoptParentColors();
+void AbstractSpinner::attached_to_window() {
+  // NewGUI: Control::attached_to_window() targets the window
+  adopt_parent_colors();
 
   update_text_view_colors(is_enabled());
   text_view_->make_editable(is_enabled());
 
-  Control::AttachedToWindow();
+  Control::attached_to_window();
 
   // NewGUI: the window's look may have a stepper (18.14, L18)
-  InvalidateLayout();
+  invalidate_layout();
   layout_text_view();
 }
 
-void AbstractSpinner::Draw(look::DrawContext& context) {
+void AbstractSpinner::draw(look::DrawContext& context) {
   draw_label(context);
   draw_text_view(context);
   // NewGUI: the buttons draw themselves
 }
 
-void AbstractSpinner::FrameResized(float width, float height) {
-  Control::FrameResized(width, height);
+void AbstractSpinner::frame_resized(float width, float height) {
+  Control::frame_resized(width, height);
 
   // NewGUI: views are redrawn whole (Haiku invalidated the borders)
-  Invalidate();
+  invalidate();
 }
 
 void AbstractSpinner::value_changed() {
@@ -718,7 +718,7 @@ void AbstractSpinner::message_received(Message* message) {
           result =
               reply.add_int32("result", static_cast<std::int32_t>(alignment_));
         } else if (const auto align = message->find_int32("data")) {
-          set_alignment(static_cast<BHorizontalAlignment>(*align));
+          set_alignment(static_cast<layout::HorizontalAlignment>(*align));
           result = std::expected<void, Error>();
         }
       } else if (specifier->property == "ButtonStyle") {
@@ -753,15 +753,16 @@ void AbstractSpinner::message_received(Message* message) {
   Control::message_received(message);
 }
 
-void AbstractSpinner::MakeFocus(bool focus) { text_view_->MakeFocus(focus); }
+void AbstractSpinner::make_focus(bool focus) { text_view_->make_focus(focus); }
 
-void AbstractSpinner::ResizeToPreferred() {
-  Control::ResizeToPreferred();
+void AbstractSpinner::resize_to_preferred() {
+  Control::resize_to_preferred();
 
   if (!label().empty()) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    divider_ = std::ceil(detail::ViewText::Width(_OwnFont(), text, label())) +
-               Look().default_label_spacing(text);
+    divider_ =
+        std::ceil(ngui::details::ViewText::width(own_font(), text, label())) +
+        look().default_label_spacing(text);
   } else {
     divider_ = 0.0f;
   }
@@ -769,18 +770,20 @@ void AbstractSpinner::ResizeToPreferred() {
   layout_text_view();
 }
 
-void AbstractSpinner::WindowActivated(bool active) {
-  Control::WindowActivated(active);
+void AbstractSpinner::window_activated(bool active) {
+  Control::window_activated(active);
   // NewGUI: views are redrawn whole
-  Invalidate();
+  invalidate();
 }
 
-BHorizontalAlignment AbstractSpinner::alignment() const { return alignment_; }
+layout::HorizontalAlignment AbstractSpinner::alignment() const {
+  return alignment_;
+}
 
-void AbstractSpinner::set_alignment(BHorizontalAlignment align) {
+void AbstractSpinner::set_alignment(layout::HorizontalAlignment align) {
   alignment_ = align;
   // NewGUI: drawn anew (Haiku waited for the next drawing)
-  Invalidate();
+  invalidate();
 }
 
 SpinnerButtonStyle AbstractSpinner::button_style() const {
@@ -790,8 +793,8 @@ SpinnerButtonStyle AbstractSpinner::button_style() const {
 void AbstractSpinner::set_button_style(SpinnerButtonStyle button_style) {
   button_style_ = button_style;
   // NewGUI: the buttons drawn anew (Haiku waited for the next drawing)
-  increment_->Invalidate();
-  decrement_->Invalidate();
+  increment_->invalidate();
+  decrement_->invalidate();
 }
 
 float AbstractSpinner::divider() const { return divider_; }
@@ -806,13 +809,13 @@ void AbstractSpinner::set_divider(float position) {
 
   divider_ = position;
 
-  if (Flags().has(BViewFlag::SupportsLayout)) {
+  if (flags().has(ViewFlag::supports_layout)) {
     // We should never get here, since layout support means, we also
     // layout the divider, and don't use this method at all.
-    Relayout();
+    relayout();
   } else {
     layout_text_view();
-    Invalidate();
+    invalidate();
   }
 }
 
@@ -824,26 +827,26 @@ void AbstractSpinner::set_enabled(bool enable) {
   Control::set_enabled(enable);
 
   text_view_->make_editable(enable);
-  BViewFlags flags = text_view_->Flags();
+  ViewFlags flags = text_view_->flags();
   if (enable) {
-    flags |= BViewFlag::Navigable;
+    flags |= ViewFlag::navigable;
   } else {
-    flags = BViewFlags::from_raw(flags.raw() &
-                                 ~BViewFlags(BViewFlag::Navigable).raw());
+    flags = ViewFlags::from_raw(flags.raw() &
+                                ~ViewFlags(ViewFlag::navigable).raw());
   }
-  text_view_->SetFlags(flags);
+  text_view_->set_flags(flags);
 
   update_text_view_colors(enable);
-  text_view_->Invalidate();
+  text_view_->invalidate();
 
   layout_text_view();
-  Invalidate();
+  invalidate();
 }
 
 void AbstractSpinner::set_label(std::string_view label) {
   Control::set_label(label);
-  // NewGUI: no UpdateIfNeeded(); the layout data follows the label
-  InvalidateLayout();
+  // NewGUI: no update_if_needed(); the layout data follows the label
+  invalidate_layout();
 }
 
 bool AbstractSpinner::is_decrement_enabled() const {
@@ -856,7 +859,7 @@ void AbstractSpinner::set_decrement_enabled(bool enable) {
   }
 
   decrement_->set_enabled(enable);
-  decrement_->Invalidate();
+  decrement_->invalidate();
 }
 
 bool AbstractSpinner::is_increment_enabled() const {
@@ -869,34 +872,35 @@ void AbstractSpinner::set_increment_enabled(bool enable) {
   }
 
   increment_->set_enabled(enable);
-  increment_->Invalidate();
+  increment_->invalidate();
 }
 
-gfx::Size AbstractSpinner::MinSize() {
+gfx::Size AbstractSpinner::min_size() {
   validate_layout_data();
-  return layout::LayoutUtils::compose_size(ExplicitMinSize(), layout_data_.min);
+  return layout::LayoutUtils::compose_size(explicit_min_size(),
+                                           layout_data_.min);
 }
 
-gfx::Size AbstractSpinner::MaxSize() {
+gfx::Size AbstractSpinner::max_size() {
   validate_layout_data();
 
   gfx::Size max = layout_data_.min;
   max.w = layout::size_unlimited;
 
-  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), max);
+  return layout::LayoutUtils::compose_size(explicit_max_size(), max);
 }
 
-gfx::Size AbstractSpinner::PreferredSize() {
+gfx::Size AbstractSpinner::preferred_size() {
   validate_layout_data();
-  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+  return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            layout_data_.min);
 }
 
-BAlignment AbstractSpinner::LayoutAlignment() {
+layout::Alignment AbstractSpinner::layout_alignment() {
   validate_layout_data();
   return layout::LayoutUtils::compose_alignment(
-      ExplicitAlignment(),
-      {BHorizontalAlignment::Left, BVerticalAlignment::Middle});
+      explicit_alignment(),
+      {layout::HorizontalAlignment::left, layout::VerticalAlignment::middle});
 }
 
 std::unique_ptr<layout::LayoutItem>
@@ -925,9 +929,9 @@ TextView* AbstractSpinner::text_view() const { return text_view_; }
 
 // #pragma mark - accessibility
 
-void AbstractSpinner::GetAccessibleInfo(
+void AbstractSpinner::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
-  Control::GetAccessibleInfo(info);
+  Control::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -946,11 +950,11 @@ void AbstractSpinner::GetAccessibleInfo(
   }
 }
 
-std::expected<void, Error> AbstractSpinner::PerformAccessibleAction(
+std::expected<void, Error> AbstractSpinner::perform_accessible_action(
     accessibility::AccessibleAction action, const Message& data) {
   switch (action) {
     case accessibility::AccessibleAction::focus:
-      MakeFocus(true);
+      make_focus(true);
       return {};
 
     case accessibility::AccessibleAction::increment:
@@ -959,7 +963,7 @@ std::expected<void, Error> AbstractSpinner::PerformAccessibleAction(
       break;
 
     default:
-      return Control::PerformAccessibleAction(action, data);
+      return Control::perform_accessible_action(action, data);
   }
 
   if (!is_enabled()) {
@@ -989,13 +993,13 @@ std::expected<void, Error> AbstractSpinner::PerformAccessibleAction(
 
 // #pragma mark - protected/private
 
-void AbstractSpinner::DoLayout() {
-  if (!Flags().has(BViewFlag::SupportsLayout)) {
+void AbstractSpinner::do_layout() {
+  if (!flags().has(ViewFlag::supports_layout)) {
     return;
   }
 
-  if (GetLayout() != nullptr) {
-    Control::DoLayout();
+  if (get_layout() != nullptr) {
+    Control::do_layout();
     return;
   }
 
@@ -1010,17 +1014,17 @@ void AbstractSpinner::DoLayout() {
               layout_data_.label_layout_item->frame().x0;
   } else if (layout_data_.label_width > 0) {
     divider = layout_data_.label_width +
-              Look().default_label_spacing(text::TextSystem::get_default());
+              look().default_label_spacing(text::TextSystem::get_default());
   }
   divider_ = divider;
 
   layout_text_view();
 
   // NewGUI: views are redrawn whole
-  Invalidate();
+  invalidate();
 }
 
-void AbstractSpinner::LayoutInvalidated(bool /* descendants*/) {
+void AbstractSpinner::layout_invalidated(bool /* descendants*/) {
   layout_data_.valid = false;
 }
 
@@ -1034,11 +1038,11 @@ void AbstractSpinner::draw_label(look::DrawContext& context) {
   // horizontal position
   float x;
   switch (alignment_) {
-    case BHorizontalAlignment::Right:
+    case layout::HorizontalAlignment::right:
       x = divider_ - layout_data_.label_width - 3.0f;
       break;
 
-    case BHorizontalAlignment::Center:
+    case layout::HorizontalAlignment::center:
       x = divider_ - std::round(layout_data_.label_width / 2.0f);
       break;
 
@@ -1049,8 +1053,8 @@ void AbstractSpinner::draw_label(look::DrawContext& context) {
 
   // vertical position
   const text::FontHeight font_height =
-      detail::ViewText::Height(context.font, context.text);
-  const gfx::Rect rect = Bounds();
+      ngui::details::ViewText::height(context.font, context.text);
+  const gfx::Rect rect = bounds();
   const float y =
       rect.y0 +
       std::round((rect.height() - font_height.ascent - font_height.descent) /
@@ -1061,44 +1065,44 @@ void AbstractSpinner::draw_label(look::DrawContext& context) {
   if (!is_enabled()) {
     flags |= look::ControlState::disabled;
   }
-  const gfx::Color base = ViewColor().value_or(
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color high_color =
       context.palette.get(look::ColorRole::panel_text);
-  Look().draw_label(context, label(), base, flags, {x, y}, &high_color);
+  look().draw_label(context, label(), base, flags, {x, y}, &high_color);
 }
 
 void AbstractSpinner::draw_text_view(look::DrawContext& context) {
-  const gfx::Rect frame = text_view_->Frame();
-  const look::Insets margin = margin_of(Look());
+  const gfx::Rect frame = text_view_->frame();
+  const look::Insets margin = margin_of(look());
   gfx::Rect rect = {frame.x0 - margin.left, frame.y0 - margin.top,
                     frame.x1 + margin.right, frame.y1 + margin.bottom};
   if (rect.is_empty()) {
     return;
   }
 
-  const gfx::Color base = ViewColor().value_or(
+  const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   look::ControlStateFlags flags;
   if (!is_enabled()) {
     flags |= look::ControlState::disabled;
   }
 
-  if (text_view_->IsFocus() && Window() != nullptr && Window()->IsActive()) {
+  if (text_view_->is_focus() && window() != nullptr && window()->is_active()) {
     flags |= look::ControlState::focused;
   }
 
-  Look().draw_text_control_border(context, rect, base, flags);
+  look().draw_text_control_border(context, rect, base, flags);
 }
 
 void AbstractSpinner::init_object() {
-  alignment_ = BHorizontalAlignment::Left;
+  alignment_ = layout::HorizontalAlignment::left;
   button_style_ = SpinnerButtonStyle::plus_minus;
 
   if (!label().empty()) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    divider_ = detail::ViewText::Width(_OwnFont(), text, label()) +
-               Look().default_label_spacing(text);
+    divider_ = ngui::details::ViewText::width(own_font(), text, label()) +
+               look().default_label_spacing(text);
   } else {
     divider_ = 0.0f;
   }
@@ -1107,7 +1111,7 @@ void AbstractSpinner::init_object() {
   Control::set_value(0);
 
   // NewGUI: the same geometry as layout_text_view(), in pixel counts
-  gfx::Rect rect(Bounds());
+  gfx::Rect rect(bounds());
   rect.x0 = divider_;
   gfx::Rect text_frame;
   gfx::Rect decrement_frame;
@@ -1116,16 +1120,16 @@ void AbstractSpinner::init_object() {
   const gfx::Rect text_rect = {0, 0, text_frame.width(),
                                std::max(text_frame.height(), 0.0f)};
   text_view_ = static_cast<Field*>(
-      AddChild(std::make_unique<Field>(text_frame, text_rect)));
+      add_child(std::make_unique<Field>(text_frame, text_rect)));
 
-  decrement_ = static_cast<Button*>(AddChild(std::make_unique<Button>(
+  decrement_ = static_cast<Button*>(add_child(std::make_unique<Button>(
       decrement_frame, "decrement", SpinnerDirection::decrement)));
-  increment_ = static_cast<Button*>(AddChild(std::make_unique<Button>(
+  increment_ = static_cast<Button*>(add_child(std::make_unique<Button>(
       increment_frame, "increment", SpinnerDirection::increment)));
 
-  if (Flags().has(BViewFlag::Navigable)) {
-    Control::SetFlags(BViewFlags::from_raw(
-        Flags().raw() & ~BViewFlags(BViewFlag::Navigable).raw()));
+  if (flags().has(ViewFlag::navigable)) {
+    Control::set_flags(ViewFlags::from_raw(
+        flags().raw() & ~ViewFlags(ViewFlag::navigable).raw()));
   }
 }
 
@@ -1134,7 +1138,7 @@ void AbstractSpinner::layout_text_view() {
   if (layout_data_.text_view_layout_item != nullptr) {
     rect = layout_data_.text_view_layout_item->frame_in_parent();
   } else {
-    rect = Bounds();
+    rect = bounds();
     rect.x0 = divider_;
   }
 
@@ -1144,15 +1148,15 @@ void AbstractSpinner::layout_text_view() {
   geometry(rect, text_frame, decrement_frame, increment_frame);
   const float height = std::max(text_frame.height(), 0.0f);
 
-  text_view_->MoveTo({text_frame.x0, text_frame.y0});
-  text_view_->ResizeTo(text_frame.width(), height);
+  text_view_->move_to({text_frame.x0, text_frame.y0});
+  text_view_->resize_to(text_frame.width(), height);
   text_view_->set_text_rect({0, 0, text_frame.width(), height});
 
-  decrement_->MoveTo({decrement_frame.x0, decrement_frame.y0});
-  decrement_->ResizeTo(decrement_frame.width(), decrement_frame.height());
+  decrement_->move_to({decrement_frame.x0, decrement_frame.y0});
+  decrement_->resize_to(decrement_frame.width(), decrement_frame.height());
 
-  increment_->MoveTo({increment_frame.x0, increment_frame.y0});
-  increment_->ResizeTo(increment_frame.width(), increment_frame.height());
+  increment_->move_to({increment_frame.x0, increment_frame.y0});
+  increment_->resize_to(increment_frame.width(), increment_frame.height());
 }
 
 // The text view's and the buttons' frames in \a rect, the spinner without
@@ -1169,13 +1173,13 @@ void AbstractSpinner::geometry(const gfx::Rect& rect, gfx::Rect& text_frame,
                                gfx::Rect& increment_frame) const {
   const float width = std::max(rect.height() - 2 * frame_margin, 0.0f);
   const float right = rect.x1 - frame_margin;
-  const float buttons = Look().has_stepper() ? 1.0f : 2.0f;
+  const float buttons = look().has_stepper() ? 1.0f : 2.0f;
   const float field_right = std::max(rect.x0, right - buttons * width - 1);
-  const look::Insets margin = margin_of(Look());
+  const look::Insets margin = margin_of(look());
   text_frame = {rect.x0 + margin.left, rect.y0 + margin.top,
                 std::max(rect.x0 + margin.left, field_right - margin.right),
                 std::max(rect.y0 + margin.top, rect.y1 - margin.bottom)};
-  if (Look().has_stepper()) {
+  if (look().has_stepper()) {
     const float middle = std::floor((rect.y0 + rect.y1) / 2);
     increment_frame = {right - width, rect.y0, right, middle};
     decrement_frame = {right - width, middle, right, rect.y1};
@@ -1205,16 +1209,16 @@ void AbstractSpinner::update_frame() {
                            std::min(text_view_frame.y0, label_frame.y0),
                            std::max(text_view_frame.x1, label_frame.x1),
                            std::max(text_view_frame.y1, label_frame.y1)};
-  MoveTo({frame.x0, frame.y0});
-  const gfx::Rect old_bounds = Bounds();
-  ResizeTo(frame.width(), frame.height());
-  const gfx::Rect new_bounds = Bounds();
+  move_to({frame.x0, frame.y0});
+  const gfx::Rect old_bounds = bounds();
+  resize_to(frame.width(), frame.height());
+  const gfx::Rect new_bounds = bounds();
 
-  // If the size changes, ResizeTo() will trigger a relayout, otherwise
+  // If the size changes, resize_to() will trigger a relayout, otherwise
   // we need to do that explicitly.
   if (new_bounds.width() == old_bounds.width() &&
       new_bounds.height() == old_bounds.height()) {
-    Relayout();
+    relayout();
   }
 }
 
@@ -1225,15 +1229,15 @@ void AbstractSpinner::update_text_view_colors(bool enable) {
   gfx::Color view_color = palette.get(look::ColorRole::document_background);
 
   if (!enable) {
-    const gfx::Color panel =
-        ViewColor().value_or(palette.get(look::ColorRole::panel_background));
+    const gfx::Color panel = this->view_color().value_or(
+        palette.get(look::ColorRole::panel_background));
     view_color = compat::ToColor(compat::disable_color(
         compat::ToRgbColor(panel), compat::ToRgbColor(view_color)));
     text_color = compat::ToColor(compat::disable_color(
         compat::ToRgbColor(text_color), compat::ToRgbColor(panel)));
   }
 
-  text_view_->SetViewColor(view_color);
+  text_view_->set_view_color(view_color);
   text_view_->set_text_color(text_color);
 }
 
@@ -1245,9 +1249,9 @@ void AbstractSpinner::validate_layout_data() {
   const text::TextSystem& text = text::TextSystem::get_default();
   if (!label().empty()) {
     const text::FontHeight font_height =
-        detail::ViewText::Height(_OwnFont(), text);
+        ngui::details::ViewText::height(own_font(), text);
     layout_data_.label_width =
-        detail::ViewText::Width(_OwnFont(), text, label());
+        ngui::details::ViewText::width(own_font(), text, label());
     // NewGUI: a pixel count
     layout_data_.label_height =
         std::ceil(font_height.ascent + font_height.descent +
@@ -1261,27 +1265,27 @@ void AbstractSpinner::validate_layout_data() {
   float divider = 0;
   if (layout_data_.label_width > 0) {
     divider = std::ceil(layout_data_.label_width +
-                        Look().default_label_spacing(text));
+                        look().default_label_spacing(text));
   }
 
-  if (!Flags().has(BViewFlag::SupportsLayout)) {
+  if (!flags().has(ViewFlag::supports_layout)) {
     divider = std::max(divider, divider_);
   }
 
   const float min_text_width =
-      detail::ViewText::Width(_OwnFont(), text, "99999");
+      ngui::details::ViewText::width(own_font(), text, "99999");
 
   // NewGUI: pixel counts, one more than Haiku's; the field's frame as a
   // text control's, with the look's margin and height (18.13)
-  const look::Insets margin = margin_of(Look());
+  const look::Insets margin = margin_of(look());
   float text_view_height =
       std::ceil(text_view_->line_height(0)) + margin.top + margin.bottom + 1;
   if (const std::optional<float> height =
-          Look().control_height(look::ControlKind::text_control, text)) {
+          look().control_height(look::ControlKind::text_control, text)) {
     text_view_height = *height;
   }
   // NewGUI: a look's stepper takes one button's width (18.14)
-  const float buttons = Look().has_stepper() ? 1.0f : 2.0f;
+  const float buttons = look().has_stepper() ? 1.0f : 2.0f;
   const float text_view_width = min_text_width + margin.left + margin.right -
                                 2 * frame_margin + text_view_height * buttons +
                                 1;
@@ -1301,7 +1305,7 @@ void AbstractSpinner::validate_layout_data() {
   layout_data_.min = min;
   layout_data_.valid = true;
 
-  ResetLayoutInvalidation();
+  reset_layout_invalidation();
 }
 
 }  // namespace ngui::widgets

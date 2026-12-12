@@ -15,78 +15,80 @@
 
 namespace ngui::layout::details {
 
-ViewLayoutItem::ViewLayoutItem(BView* view)
+ViewLayoutItem::ViewLayoutItem(View* view)
     : view_(view), ancestors_visible_(true) {}
 
 ViewLayoutItem::~ViewLayoutItem() {}
 
-gfx::Size ViewLayoutItem::min_size() { return view_->MinSize(); }
+gfx::Size ViewLayoutItem::min_size() { return view_->min_size(); }
 
-gfx::Size ViewLayoutItem::max_size() { return view_->MaxSize(); }
+gfx::Size ViewLayoutItem::max_size() { return view_->max_size(); }
 
-gfx::Size ViewLayoutItem::preferred_size() { return view_->PreferredSize(); }
+gfx::Size ViewLayoutItem::preferred_size() { return view_->preferred_size(); }
 
-BAlignment ViewLayoutItem::alignment() { return view_->LayoutAlignment(); }
+layout::Alignment ViewLayoutItem::alignment() {
+  return view_->layout_alignment();
+}
 
 void ViewLayoutItem::set_explicit_min_size(gfx::Size size) {
-  view_->SetExplicitMinSize(size);
+  view_->set_explicit_min_size(size);
 }
 
 void ViewLayoutItem::set_explicit_max_size(gfx::Size size) {
-  view_->SetExplicitMaxSize(size);
+  view_->set_explicit_max_size(size);
 }
 
 void ViewLayoutItem::set_explicit_preferred_size(gfx::Size size) {
-  view_->SetExplicitPreferredSize(size);
+  view_->set_explicit_preferred_size(size);
 }
 
-void ViewLayoutItem::set_explicit_alignment(BAlignment alignment) {
-  view_->SetExplicitAlignment(alignment);
+void ViewLayoutItem::set_explicit_alignment(layout::Alignment alignment) {
+  view_->set_explicit_alignment(alignment);
 }
 
 bool ViewLayoutItem::is_visible() {
-  int show_level = view_->fHideLevel;
+  int show_level = view_->hide_level_;
   return show_level - (ancestors_visible_ ? 0 : 1) <= 0;
 }
 
 void ViewLayoutItem::set_visible(bool visible) {
   if (visible != is_visible()) {
     if (visible) {
-      view_->Show();
+      view_->show();
     } else {
-      view_->Hide();
+      view_->hide();
     }
   }
 }
 
-gfx::Rect ViewLayoutItem::frame() { return view_->Frame(); }
+gfx::Rect ViewLayoutItem::frame() { return view_->frame(); }
 
 void ViewLayoutItem::set_frame(gfx::Rect frame) {
-  view_->MoveTo(frame.left_top());
-  view_->ResizeTo(frame.width(), frame.height());
+  view_->move_to(frame.left_top());
+  view_->resize_to(frame.width(), frame.height());
 }
 
 bool ViewLayoutItem::has_height_for_width() {
-  return view_->HasHeightForWidth();
+  return view_->has_height_for_width();
 }
 
 void ViewLayoutItem::get_height_for_width(float width, float* min, float* max,
                                           float* preferred) {
-  view_->GetHeightForWidth(width, min, max, preferred);
+  view_->get_height_for_width(width, min, max, preferred);
 }
 
-BView* ViewLayoutItem::view() { return view_; }
+View* ViewLayoutItem::view() { return view_; }
 
 void ViewLayoutItem::relayout(bool immediate) {
   if (immediate) {
-    view_->Layout(false);
+    view_->layout(false);
   } else {
-    view_->Relayout();
+    view_->relayout();
   }
 }
 
 void ViewLayoutItem::layout_invalidated(bool children) {
-  view_->InvalidateLayout(children);
+  view_->invalidate_layout(children);
 }
 
 void ViewLayoutItem::ancestor_visibility_changed(bool shown) {
@@ -96,10 +98,10 @@ void ViewLayoutItem::ancestor_visibility_changed(bool shown) {
 
   ancestors_visible_ = shown;
   if (shown) {
-    view_->Show();
+    view_->show();
   }
   if (!shown) {
-    view_->Hide();
+    view_->hide();
   }
 }
 

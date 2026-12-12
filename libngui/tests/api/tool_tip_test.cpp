@@ -42,16 +42,16 @@ constexpr std::uint32_t kRemoveTip = four_char_code("RMTP");
 constexpr std::uint32_t kCloseAll = four_char_code("CLAL");
 
 // A view with a tooltip for each half: "Left" and "Right".
-class HalvesView : public BView {
+class HalvesView : public View {
  public:
   HalvesView()
-      : BView({10, 160, 110, 190}, "halves", {}, {}),
+      : View({10, 160, 110, 190}, "halves", {}, {}),
         fLeft(std::make_shared<widgets::TextToolTip>("Left")),
         fRight(std::make_shared<widgets::TextToolTip>("Right")) {}
 
-  bool GetToolTipAt(gfx::Point point,
-                    std::shared_ptr<widgets::ToolTip>* tip) override {
-    *tip = point.x < Bounds().width() / 2 ? fLeft : fRight;
+  bool get_tool_tip_at(gfx::Point point,
+                       std::shared_ptr<widgets::ToolTip>* tip) override {
+    *tip = point.x < bounds().width() / 2 ? fLeft : fRight;
     return true;
   }
 
@@ -66,50 +66,50 @@ class HalvesView : public BView {
 // a child without one), each 100 × 30 at x 10, and "Corner" in the bottom
 // right corner. It answers kAsk with its popups and the tooltip's frame
 // and text; kDetach removes the tipped view, kRemoveTip the sticky view's
-// tooltip; kCloseAll asks ClosePopup() for every popup and answers how
+// tooltip; kCloseAll asks close_popup() for every popup and answers how
 // many it gave back.
-class TipWindow : public BWindow {
+class TipWindow : public Window {
  public:
-  explicit TipWindow(gfx::Rect frame) : BWindow(frame, "tips") {
-    BView* tipped = AddChild(std::make_unique<BView>(
-        gfx::Rect{10, 10, 110, 40}, "tipped", BResizingMode{}, BViewFlags{}));
-    tipped->SetToolTip("Hello");
-    BView* plain = AddChild(std::make_unique<BView>(
-        gfx::Rect{10, 60, 110, 90}, "plain", BResizingMode{}, BViewFlags{}));
-    plain->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 50, 30}, "child",
-                                            BResizingMode{}, BViewFlags{}));
+  explicit TipWindow(gfx::Rect frame) : Window(frame, "tips") {
+    View* tipped = add_child(std::make_unique<View>(
+        gfx::Rect{10, 10, 110, 40}, "tipped", ResizingMode{}, ViewFlags{}));
+    tipped->set_tool_tip("Hello");
+    View* plain = add_child(std::make_unique<View>(
+        gfx::Rect{10, 60, 110, 90}, "plain", ResizingMode{}, ViewFlags{}));
+    plain->add_child(std::make_unique<View>(gfx::Rect{0, 0, 50, 30}, "child",
+                                            ResizingMode{}, ViewFlags{}));
     auto sticky = std::make_shared<widgets::TextToolTip>("Follow");
     sticky->set_sticky(true);
-    AddChild(std::make_unique<BView>(gfx::Rect{10, 110, 110, 140}, "sticky",
-                                     BResizingMode{}, BViewFlags{}))
-        ->SetToolTip(sticky);
-    AddChild(std::make_unique<HalvesView>());
-    BView* parent = AddChild(std::make_unique<BView>(
-        gfx::Rect{10, 210, 110, 240}, "parent", BResizingMode{}, BViewFlags{}));
-    parent->SetToolTip("Parent");
-    parent->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 50, 30}, "inner",
-                                             BResizingMode{}, BViewFlags{}));
+    add_child(std::make_unique<View>(gfx::Rect{10, 110, 110, 140}, "sticky",
+                                     ResizingMode{}, ViewFlags{}))
+        ->set_tool_tip(sticky);
+    add_child(std::make_unique<HalvesView>());
+    View* parent = add_child(std::make_unique<View>(
+        gfx::Rect{10, 210, 110, 240}, "parent", ResizingMode{}, ViewFlags{}));
+    parent->set_tool_tip("Parent");
+    parent->add_child(std::make_unique<View>(gfx::Rect{0, 0, 50, 30}, "inner",
+                                             ResizingMode{}, ViewFlags{}));
     // a view in the bottom right corner, for the screen's edges
-    AddChild(std::make_unique<BView>(
-                 gfx::Rect{frame.width() - 100, frame.height() - 30,
-                           frame.width(), frame.height()},
-                 "corner", BResizingMode{}, BViewFlags{}))
-        ->SetToolTip("Corner");
+    add_child(std::make_unique<View>(
+                  gfx::Rect{frame.width() - 100, frame.height() - 30,
+                            frame.width(), frame.height()},
+                  "corner", ResizingMode{}, ViewFlags{}))
+        ->set_tool_tip("Corner");
   }
 
   void message_received(Message* message) override {
     if (message->what == kDetach) {
-      fDetached = RemoveChild(FindView("tipped"));
+      fDetached = remove_child(find_view("tipped"));
       return;
     }
     if (message->what == kRemoveTip) {
-      FindView("sticky")->SetToolTip(std::shared_ptr<widgets::ToolTip>());
+      find_view("sticky")->set_tool_tip(std::shared_ptr<widgets::ToolTip>());
       return;
     }
     if (message->what == kCloseAll) {
       std::int32_t given = 0;
-      for (std::int32_t i = CountPopups() - 1; i >= 0; i--) {
-        std::unique_ptr<BView> closed = ClosePopup(PopupAt(i));
+      for (std::int32_t i = count_popups() - 1; i >= 0; i--) {
+        std::unique_ptr<View> closed = close_popup(popup_at(i));
         if (closed != nullptr) {
           given++;
           // kept, so that a wrong answer shows as one, not as a
@@ -123,28 +123,28 @@ class TipWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
-    (void)reply.add_int32("popups", CountPopups());
-    for (std::int32_t i = 0; i < CountPopups(); i++) {
-      BView* popup = PopupAt(i);
+    (void)reply.add_int32("popups", count_popups());
+    for (std::int32_t i = 0; i < count_popups(); i++) {
+      View* popup = popup_at(i);
       if (popup->name() != "tool tip") {
         continue;
       }
-      (void)reply.add_rect("frame", popup->Frame());
-      if (auto* text = dynamic_cast<widgets::TextView*>(popup->ChildAt(0))) {
+      (void)reply.add_rect("frame", popup->frame());
+      if (auto* text = dynamic_cast<widgets::TextView*>(popup->child_at(0))) {
         (void)reply.add_string("text", std::string(text->text()));
-        (void)reply.add_rect("textFrame", text->Frame());
+        (void)reply.add_rect("textFrame", text->frame());
       }
     }
     (void)message->send_reply(reply);
   }
 
  private:
-  std::unique_ptr<BView> fDetached;
-  std::vector<std::unique_ptr<BView>> closed_;
+  std::unique_ptr<View> fDetached;
+  std::vector<std::unique_ptr<View>> closed_;
 };
 
 // What a TipWindow answers.
@@ -175,8 +175,8 @@ class RunningTips {
     }
     auto window = std::make_unique<TipWindow>(frame);
     EXPECT_TRUE(
-        window->UseBackend(std::make_unique<PixelBackend>()).has_value());
-    window->Show();
+        window->use_backend(std::make_unique<PixelBackend>()).has_value());
+    window->show();
     fWindow = *Looper::run(std::move(window));
   }
 
@@ -210,7 +210,7 @@ class RunningTips {
     EXPECT_TRUE(fWindow.send_message(what).has_value());
   }
 
-  // The popups ClosePopup() gave back when asked for each one.
+  // The popups close_popup() gave back when asked for each one.
   std::int32_t CloseAll() {
     Message reply;
     EXPECT_TRUE(
@@ -275,18 +275,18 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   text::TextSystem::set_default(&fixed);
   widgets::TextToolTip tip("Hello");
   widgets::TextToolTip twoLines("One\nTwo");
-  BView view({0, 0, 10, 10}, "view", BResizingMode{}, BViewFlags{});
+  View view({0, 0, 10, 10}, "view", ResizingMode{}, ViewFlags{});
   widgets::ToolTipManager* manager = widgets::ToolTipManager::manager();
   const Clock::Time showDelay = manager->show_delay();
   const Clock::Time hideDelay = manager->hide_delay();
 
   // When
   tip.set_text("Changed");
-  view.SetToolTip("First");
-  const std::shared_ptr<widgets::ToolTip> first = view.ToolTip();
-  view.SetToolTip("Second");
-  const std::shared_ptr<widgets::ToolTip> second = view.ToolTip();
-  view.SetToolTip("");
+  view.set_tool_tip("First");
+  const std::shared_ptr<widgets::ToolTip> first = view.tool_tip();
+  view.set_tool_tip("Second");
+  const std::shared_ptr<widgets::ToolTip> second = view.tool_tip();
+  view.set_tool_tip("");
   manager->set_show_delay(1ms);
   const Clock::Time shortestShow = manager->show_delay();
   manager->set_show_delay(5s);
@@ -299,21 +299,22 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   manager->set_hide_delay(hideDelay);
 
   // Then
-  EXPECT_EQ(tip.alignment(), (BAlignment{BHorizontalAlignment::Right,
-                                         BVerticalAlignment::Bottom}));
+  EXPECT_EQ(tip.alignment(),
+            (layout::Alignment{layout::HorizontalAlignment::right,
+                               layout::VerticalAlignment::bottom}));
   EXPECT_EQ(tip.mouse_relative_location(), (gfx::Point{20, 20}));
   EXPECT_FALSE(tip.is_sticky());
   auto* text = dynamic_cast<widgets::TextView*>(tip.view());
   ASSERT_NE(text, nullptr);
   EXPECT_FALSE(text->is_editable());
   EXPECT_FALSE(text->does_word_wrap());
-  EXPECT_EQ(text->Bounds().x0, 0);
-  EXPECT_EQ(twoLines.view()->Bounds().x0, 0);
-  EXPECT_EQ(twoLines.view()->Bounds().y0, 0);
+  EXPECT_EQ(text->bounds().x0, 0);
+  EXPECT_EQ(twoLines.view()->bounds().x0, 0);
+  EXPECT_EQ(twoLines.view()->bounds().y0, 0);
   EXPECT_EQ(tip.text(), "Changed");
   EXPECT_EQ(first, second);
   EXPECT_EQ(static_cast<widgets::TextToolTip*>(second.get())->text(), "Second");
-  EXPECT_EQ(view.ToolTip(), nullptr);
+  EXPECT_EQ(view.tool_tip(), nullptr);
   EXPECT_EQ(showDelay, 750ms);
   EXPECT_EQ(hideDelay, 50ms);
   EXPECT_EQ(shortestShow, 10ms);
@@ -417,8 +418,8 @@ TEST(ToolTipTest, MovesAndKeysHideTheTip) {
 
 TEST(ToolTipTest, TheTipsPopupClosesOnlyWithTheTip) {
   // What is tested: The tooltip of the view at (10, 10) shown; the window
-  // asks ClosePopup() for every popup; the mouse rests on the view again.
-  // Success criteria: ClosePopup() gives no popup back: the tip stays
+  // asks close_popup() for every popup; the mouse rests on the view again.
+  // Success criteria: close_popup() gives no popup back: the tip stays
   // shown, and shown again after the rest, with "Hello".
   // Why it matters: The tooltip keeps a pointer to its popup; closed by
   // the application, the next rest on the view used freed memory.
@@ -498,7 +499,7 @@ TEST(ToolTipTest, AStickyTipFollowsUntilTheMouseLeaves) {
 TEST(ToolTipTest, TipsComeFromTheViewUnderTheMouse) {
   // What is tested: The mouse resting over a child without a tooltip in a
   // view without one, and in a view with "Parent"; over the left and then
-  // the right half of a view whose GetToolTipAt() gives "Left" and
+  // the right half of a view whose get_tool_tip_at() gives "Left" and
   // "Right"; over the view with "Hello", which is then removed from the
   // window.
   // Success criteria: Without any tooltip nothing shows; a child without
@@ -507,7 +508,7 @@ TEST(ToolTipTest, TipsComeFromTheViewUnderTheMouse) {
   // resting there shows "Right". A tip closes at once when its view
   // leaves the window.
   // Why it matters: Lists and other views with items give a tooltip per
-  // item (GetToolTipAt()); a tip must not outlive its view.
+  // item (get_tool_tip_at()); a tip must not outlive its view.
   //
   // Given
   RunningTips tips;

@@ -47,19 +47,19 @@ gfx::Rect half_open(const BRect& rect) {
 }
 
 // The window's look as Haiku's window_look
-Decorator::Look decorator_look(BWindowLook look) {
+Decorator::Look decorator_look(WindowLook look) {
   switch (look) {
-    case BWindowLook::Titled:
+    case WindowLook::titled:
       return Decorator::Look::titled;
-    case BWindowLook::Bordered:
+    case WindowLook::bordered:
       return Decorator::Look::bordered;
-    case BWindowLook::NoBorder:
+    case WindowLook::no_border:
       return Decorator::Look::no_border;
-    case BWindowLook::Document:
+    case WindowLook::document:
       return Decorator::Look::document;
-    case BWindowLook::Modal:
+    case WindowLook::modal:
       return Decorator::Look::modal;
-    case BWindowLook::Floating:
+    case WindowLook::floating:
       return Decorator::Look::floating;
   }
   return Decorator::Look::titled;
@@ -110,7 +110,7 @@ void Decorator::state_changed(Change change) {
       break;
     case Change::focus:
       tab_.is_focused = is_focus();
-      // TabDecorator::_SetFocus()
+      // TabDecorator::set_focus()
       tab_.button_focus = is_focus();
       break;
     case Change::content_size: {
@@ -272,7 +272,7 @@ float Decorator::border_width() const {
 
 float Decorator::tab_height() const {
   // the rows above the border (the tab's last one lies on it), as Haiku's
-  // BWindow::_GetDecoratorSize()
+  // Window::_GetDecoratorSize()
   return title_bar_rect_.IsValid() ? title_bar_rect_.Height() : 0.0f;
 }
 
@@ -340,7 +340,7 @@ void Decorator::draw(DrawContext& context) {
   update_colors(context.palette);
   compat::CompatView view(context);
   view.SetFont(&font_);
-  // TabDecorator::Draw(): the frame, then the tab
+  // TabDecorator::draw(): the frame, then the tab
   draw_frame(view, border_rect_);
   if (title_bar_rect_.IsValid()) {
     draw_tab(view, &tab_, title_bar_rect_);

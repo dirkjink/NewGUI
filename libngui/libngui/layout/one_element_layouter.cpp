@@ -53,13 +53,13 @@ void OneElementLayouter::set_weight(std::int32_t /* element*/,
   // not needed
 }
 
-// MinSize
+// min_size
 float OneElementLayouter::min_size() { return min_; }
 
-// MaxSize
+// max_size
 float OneElementLayouter::max_size() { return max_; }
 
-// PreferredSize
+// preferred_size
 float OneElementLayouter::preferred_size() { return preferred_; }
 
 // create_layout_info

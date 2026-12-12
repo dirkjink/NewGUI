@@ -165,25 +165,25 @@ class RoundLook : public StubLook {
 
 // A window "Round" of 200 × 100 with a menu bar "File" (an item "New"),
 // rendering with a RecordingBackend.
-class RoundWindow : public BWindow {
+class RoundWindow : public Window {
  public:
   explicit RoundWindow(std::shared_ptr<Rendered> rendered)
-      : BWindow({100, 100, 300, 200}, "Round"), fRendered(rendered) {
-    (void)UseBackend(std::make_unique<RecordingBackend>(std::move(rendered)));
+      : Window({100, 100, 300, 200}, "Round"), fRendered(rendered) {
+    (void)use_backend(std::make_unique<RecordingBackend>(std::move(rendered)));
     auto bar =
         std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 200, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
     (void)file->add_item(std::make_unique<widgets::MenuItem>(
         "New", std::make_unique<Message>(1)));
     (void)bar->add_item(std::move(file));
-    AddChild(std::move(bar));
+    add_child(std::move(bar));
   }
 
   void message_received(Message* message) override {
     if (message->what == 1) {
       fRendered->invoked = true;
     } else {
-      BWindow::message_received(message);
+      Window::message_received(message);
     }
   }
 
@@ -198,7 +198,7 @@ class RoundApp {
   explicit RoundApp(
       bool shadow = false, const char* look = nullptr, bool materials = false,
       extension::SystemColorScheme scheme = extension::SystemColorScheme::light)
-      : fLook((_Register(), look != nullptr ? look
+      : look_((_Register(), look != nullptr ? look
                             : shadow        ? "round-shadow"
                                             : "round")),
         app_("application/x-vnd.ngui-rounded-frames-test") {
@@ -210,7 +210,7 @@ class RoundApp {
     (void)app_.use_platform(std::make_unique<HeadlessPlatform>(options));
     fDriver = std::make_unique<Driver>(app_);
     auto window = std::make_unique<RoundWindow>(rendered);
-    window->Show();
+    window->show();
     fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
@@ -241,7 +241,7 @@ class RoundApp {
     return registered;
   }
 
-  ScopedLook fLook;
+  ScopedLook look_;
   FixedTextSystem fText;
   Application app_;
   std::unique_ptr<Driver> fDriver;

@@ -59,34 +59,34 @@ using namespace std::chrono_literals;
 
 // A login form: a name, a password, a card number marked private, a check
 // box and a menu field of sizes.
-class LoginWindow : public BWindow {
+class LoginWindow : public Window {
  public:
-  LoginWindow() : BWindow({100, 100, 400, 300}, "Login", BWindowLook::Titled) {
-    AddChild(std::make_unique<widgets::TextField>(
+  LoginWindow() : Window({100, 100, 400, 300}, "Login", WindowLook::titled) {
+    add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 10, 290, 30}, "name", "Name:", "", nullptr));
     auto password = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 40, 290, 60}, "password", "Password:", "", nullptr);
     password->text_view()->hide_typing(true);
-    AddChild(std::move(password));
+    add_child(std::move(password));
     auto card = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 70, 290, 90}, "card", "Card:", "", nullptr);
-    card->SetInputPrivate(true);
-    AddChild(std::move(card));
-    AddChild(std::make_unique<widgets::CheckBox>(
+    card->set_input_private(true);
+    add_child(std::move(card));
+    add_child(std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 100, 200, 120}, "remember", "Remember me", nullptr));
     auto sizes = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* size : {"Small", "Medium", "Large"}) {
       sizes->add_item(std::make_unique<widgets::MenuItem>(size, nullptr));
     }
     sizes->item_at(0)->set_marked(true);
-    AddChild(std::make_unique<widgets::MenuField>(
+    add_child(std::make_unique<widgets::MenuField>(
         gfx::Rect{10, 130, 210, 154}, "size", "Size:", std::move(sizes), true));
   }
 };
 
 Messenger open_login() {
   auto window = std::make_unique<LoginWindow>();
-  window->Show();
+  window->show();
   return *Looper::run(std::move(window));
 }
 
@@ -129,7 +129,7 @@ void fill_in(Driver& driver) {
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(
       driver.type(window.find("password"), "s3cr\xC3\xABt").has_value());
-  ASSERT_TRUE(driver.key(keys::kBackspace).has_value());
+  ASSERT_TRUE(driver.key(keys::backspace).has_value());
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(driver.type(window.find("card"), "4242").has_value());
   ASSERT_TRUE(driver.click(window.find("remember")).has_value());
@@ -514,8 +514,7 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   // not the characters (rule T5).
   //
   // Given
-  const auto key_of = [](std::string_view bytes,
-                         BModifierFlags modifiers = {}) {
+  const auto key_of = [](std::string_view bytes, ModifierFlags modifiers = {}) {
     Message key(msg_key_down);
     (void)key.add_int32("key", 38);
     (void)key.add_int32("modifiers",
@@ -534,7 +533,7 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   const Message accented = remote::details::mask_typing(key_of("\xC3\xA9"));
   const Message backspace = remote::details::mask_typing(key_of("\x08"));
   const Message select_all =
-      remote::details::mask_typing(key_of("a", BModifier::Command));
+      remote::details::mask_typing(key_of("a", Modifier::command));
   const Message space = remote::details::mask_typing(key_of(" "));
   const Message composed = remote::details::mask_typing(compose);
 

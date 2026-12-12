@@ -47,7 +47,7 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates) {
   // off, the focus on the check box; and make_placeholder_update().
   // Success criteria: In AccessKit's own description of the update: the
   // window is the root with its children, scaled by 2; each node has its
-  // role (the default button DefaultButton), label, bounds and actions;
+  // role (the default button default_button), label, bounds and actions;
   // the check box is toggled True, the radio button and the toggle button
   // (a Button) False; the slider has
   // its numbers (AccessKit orders the actions itself); the password

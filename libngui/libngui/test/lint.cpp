@@ -40,7 +40,7 @@ using namespace std::chrono_literals;
 constexpr float slack = 0.5f;
 
 // The class of \a view without namespaces, the same with every compiler.
-std::string class_name(const BView& view) {
+std::string class_name(const View& view) {
   std::string name = typeid(view).name();
 #if defined(__GNUC__) || defined(__clang__)
   int status = 0;
@@ -76,12 +76,12 @@ std::string rect_text(const gfx::Rect& rect) {
 
 // A view the lint looks at.
 struct Entry {
-  BView* view;
+  View* view;
   std::string path;
   gfx::Rect in_window;
 };
 
-bool excluded(const BView& view, const std::string& path,
+bool excluded(const View& view, const std::string& path,
               const LintOptions& options) {
   return std::ranges::any_of(options.exclude, [&](const std::string& excluded) {
     return excluded == view.name() || excluded == path;
@@ -89,14 +89,14 @@ bool excluded(const BView& view, const std::string& path,
 }
 
 // The visible views below \\a view (or the window's top views), depth first.
-void collect(BView* view, const std::string& path, const LintOptions& options,
+void collect(View* view, const std::string& path, const LintOptions& options,
              std::vector<Entry>* entries) {
-  if (view->IsHidden() || excluded(*view, path, options)) {
+  if (view->is_hidden() || excluded(*view, path, options)) {
     return;
   }
-  entries->push_back({view, path, view->ConvertToWindow(view->Bounds())});
-  for (std::int32_t i = 0; i < view->CountChildren(); i++) {
-    BView* child = view->ChildAt(i);
+  entries->push_back({view, path, view->convert_to_window(view->bounds())});
+  for (std::int32_t i = 0; i < view->count_children(); i++) {
+    View* child = view->child_at(i);
     collect(child, path + "/" + child->name(), options, entries);
   }
 }
@@ -143,13 +143,13 @@ bool needs_name(const accessibility::AccessibleInfo& info) {
 }
 
 // The checks of one window, on its thread.
-std::vector<LintFinding> lint_window(BWindow& window,
+std::vector<LintFinding> lint_window(Window& window,
                                      const LintOptions& options) {
-  window.UpdateIfNeeded();
-  const std::string title(window.Title());
+  window.update_if_needed();
+  const std::string title(window.title());
   std::vector<Entry> entries;
-  for (std::int32_t i = 0; i < window.CountChildren(); i++) {
-    BView* top = window.ChildAt(i);
+  for (std::int32_t i = 0; i < window.count_children(); i++) {
+    View* top = window.child_at(i);
     collect(top, top->name(), options, &entries);
   }
   std::vector<LintFinding> findings;
@@ -157,7 +157,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
                        const std::string& path, std::string message) {
     findings.push_back({check, severity, {}, title, path, std::move(message)});
   };
-  const auto path_of = [&](const BView* view) -> const std::string* {
+  const auto path_of = [&](const View* view) -> const std::string* {
     for (const Entry& entry : entries) {
       if (entry.view == view) {
         return &entry.path;
@@ -168,7 +168,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
 
   // texts cut to fit first: such a view is also below its minimum, for
   // the same reason, which is not reported twice
-  std::set<const BView*> truncated;
+  std::set<const View*> truncated;
   // texts cut to fit: each view drawn anew, its children's lists kept,
   // so that a report belongs to the view that drew
   const gfx::extension::Caps caps;
@@ -185,31 +185,31 @@ std::vector<LintFinding> lint_window(BWindow& window,
                     std::string(shown) + "\"");
           }
         });
-    entry.view->Invalidate();
-    (void)entry.view->RecordTree(environment);
+    entry.view->invalidate();
+    (void)entry.view->record_tree(environment);
     text::TextSystem::set_truncation_observer(nullptr);
   }
   // the window's next frame records them in its own environment again
   for (const Entry& entry : entries) {
-    entry.view->Invalidate();
+    entry.view->invalidate();
   }
 
-  const gfx::Rect window_bounds = window.Bounds();
+  const gfx::Rect window_bounds = window.bounds();
   for (const Entry& entry : entries) {
-    BView* view = entry.view;
-    const gfx::Rect frame = view->Frame();
+    View* view = entry.view;
+    const gfx::Rect frame = view->frame();
     // beyond the parent or the window
     const gfx::Rect outer =
-        view->Parent() != nullptr ? view->Parent()->Bounds() : window_bounds;
+        view->parent() != nullptr ? view->parent()->bounds() : window_bounds;
     if (frame.x0 < outer.x0 - slack || frame.y0 < outer.y0 - slack ||
         frame.x1 > outer.x1 + slack || frame.y1 > outer.y1 + slack) {
       add(LintCheck::outside, LintSeverity::error, entry.path,
           "its frame " + rect_text(frame) + " reaches beyond " +
-              (view->Parent() != nullptr ? "its parent " : "the window ") +
+              (view->parent() != nullptr ? "its parent " : "the window ") +
               rect_text(outer));
     }
     // smaller than its minimum
-    const gfx::Size minimum = view->MinSize();
+    const gfx::Size minimum = view->min_size();
     if (!truncated.contains(view) && (frame.width() + slack < minimum.w ||
                                       frame.height() + slack < minimum.h)) {
       add(LintCheck::below_minimum, LintSeverity::error, entry.path,
@@ -219,27 +219,27 @@ std::vector<LintFinding> lint_window(BWindow& window,
     // overlapping visible siblings, each pair once: reported at the
     // earlier child, compared with the later ones (in child order, not
     // by address, so that the report is the same on every platform)
-    const auto children = [&](const BView* parent) {
-      std::vector<BView*> list;
+    const auto children = [&](const View* parent) {
+      std::vector<View*> list;
       if (parent == nullptr) {
-        for (std::int32_t i = 0; i < window.CountChildren(); i++) {
-          list.push_back(window.ChildAt(i));
+        for (std::int32_t i = 0; i < window.count_children(); i++) {
+          list.push_back(window.child_at(i));
         }
       } else {
-        for (std::int32_t i = 0; i < parent->CountChildren(); i++) {
-          list.push_back(parent->ChildAt(i));
+        for (std::int32_t i = 0; i < parent->count_children(); i++) {
+          list.push_back(parent->child_at(i));
         }
       }
       return list;
     };
     bool later = false;
-    for (BView* sibling : children(view->Parent())) {
+    for (View* sibling : children(view->parent())) {
       if (!later) {
         later = sibling == view;
         continue;
       }
       const std::string* sibling_path = path_of(sibling);
-      if (sibling_path != nullptr && overlap(frame, sibling->Frame())) {
+      if (sibling_path != nullptr && overlap(frame, sibling->frame())) {
         add(LintCheck::overlap, LintSeverity::error, entry.path,
             "it overlaps " + *sibling_path);
       }
@@ -250,7 +250,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
   if (options.focus_order) {
     const Entry* previous = nullptr;
     for (const Entry& entry : entries) {
-      if (!entry.view->Flags().has(BViewFlag::Navigable)) {
+      if (!entry.view->flags().has(ViewFlag::navigable)) {
         continue;
       }
       if (previous != nullptr &&
@@ -267,7 +267,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
   if (options.accessible_names) {
     for (const Entry& entry : entries) {
       accessibility::AccessibleInfo info;
-      entry.view->GetAccessibleInfo(&info);
+      entry.view->get_accessible_info(&info);
       if (needs_name(info) && info.name.empty()) {
         add(LintCheck::unnamed, LintSeverity::warning, entry.path,
             "a " + std::string(accessibility::accessible_role_name(info.role)) +
@@ -279,16 +279,16 @@ std::vector<LintFinding> lint_window(BWindow& window,
   return findings;
 }
 
-void layout_lines(const BView& view, int depth, std::ostringstream& out) {
+void layout_lines(const View& view, int depth, std::ostringstream& out) {
   out << std::string(static_cast<std::size_t>(depth) * 2, ' ')
       << class_name(view) << " \"" << view.name() << "\" "
-      << rect_text(view.Frame());
-  if (view.IsHidden()) {
+      << rect_text(view.frame());
+  if (view.is_hidden()) {
     out << " hidden";
   }
   out << "\n";
-  for (std::int32_t i = 0; i < view.CountChildren(); i++) {
-    layout_lines(*view.ChildAt(i), depth + 1, out);
+  for (std::int32_t i = 0; i < view.count_children(); i++) {
+    layout_lines(*view.child_at(i), depth + 1, out);
   }
 }
 
@@ -342,7 +342,7 @@ LintReport lint(const WindowRef& window, const LintOptions& options) {
   (void)ngui::details::run_on_looper(
       platform_window->target(),
       [&](Looper& looper) {
-        if (auto* target = dynamic_cast<BWindow*>(&looper)) {
+        if (auto* target = dynamic_cast<Window*>(&looper)) {
           report.findings = lint_window(*target, options);
         }
       },
@@ -359,15 +359,15 @@ std::string layout_text(const WindowRef& window) {
   (void)ngui::details::run_on_looper(
       platform_window->target(),
       [&](Looper& looper) {
-        auto* target = dynamic_cast<BWindow*>(&looper);
+        auto* target = dynamic_cast<Window*>(&looper);
         if (target == nullptr) {
           return;
         }
-        target->UpdateIfNeeded();
-        out << "BWindow \"" << target->Title() << "\" "
-            << rect_text(target->Bounds()) << "\n";
-        for (std::int32_t i = 0; i < target->CountChildren(); i++) {
-          layout_lines(*target->ChildAt(i), 1, out);
+        target->update_if_needed();
+        out << "BWindow \"" << target->title() << "\" "
+            << rect_text(target->bounds()) << "\n";
+        for (std::int32_t i = 0; i < target->count_children(); i++) {
+          layout_lines(*target->child_at(i), 1, out);
         }
       },
       30s);

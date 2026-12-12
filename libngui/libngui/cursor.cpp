@@ -40,7 +40,7 @@ Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
     valid_ = false;
     return;
   }
-  // the pixel counts: Bounds().Width() can lose a pixel away from 0, 0
+  // the pixel counts: bounds().width() can lose a pixel away from 0, 0
   const std::int32_t width = bitmap.pixel_width();
   const std::int32_t height = bitmap.pixel_height();
   // the pixels as B_RGBA32 (B, G, R, A), then as R, G, B, A

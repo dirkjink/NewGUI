@@ -25,10 +25,10 @@ class FuzzItem : public ngui::widgets::ListItem {
  public:
   FuzzItem(float height, std::uint8_t key) : key_(key), fixed_height_(height) {}
 
-  void draw_item(ngui::BView*, ngui::look::DrawContext&, ngui::gfx::Rect,
+  void draw_item(ngui::View*, ngui::look::DrawContext&, ngui::gfx::Rect,
                  const ngui::gfx::Color&, bool) override {}
 
-  void update(ngui::BView*, const ngui::text::TextSystem&,
+  void update(ngui::View*, const ngui::text::TextSystem&,
               const ngui::text::Font*) override {
     set_height(fixed_height_);
   }
@@ -69,9 +69,9 @@ NGUI_FUZZ_TARGET(ListView) {
   // or items are read out of range.
   //
   // Given
-  ngui::BWindow window({0, 0, 200, 100}, "fuzz");
+  ngui::Window window({0, 0, 200, 100}, "fuzz");
   auto& list = static_cast<ngui::widgets::ListView&>(
-      *window.AddChild(std::make_unique<ngui::widgets::ListView>(
+      *window.add_child(std::make_unique<ngui::widgets::ListView>(
           ngui::gfx::Rect{0, 0, 100, 60}, "list",
           ngui::widgets::ListViewType::multiple_selection)));
 
@@ -143,10 +143,10 @@ NGUI_FUZZ_TARGET(ListView) {
                              : ngui::widgets::ListViewType::multiple_selection);
         break;
       case 12: {
-        const char keys[] = {ngui::keys::kUpArrow, ngui::keys::kDownArrow,
-                             ngui::keys::kHome,    ngui::keys::kEnd,
-                             ngui::keys::kPageUp,  ngui::keys::kPageDown};
-        list.KeyDown(std::string(1, keys[arg % sizeof(keys)]));
+        const char keys[] = {ngui::keys::up_arrow, ngui::keys::down_arrow,
+                             ngui::keys::home,     ngui::keys::end,
+                             ngui::keys::page_up,  ngui::keys::page_down};
+        list.key_down(std::string(1, keys[arg % sizeof(keys)]));
         break;
       }
       case 13:
@@ -160,7 +160,7 @@ NGUI_FUZZ_TARGET(ListView) {
         if (arg == 0) {
           list.make_empty();
         } else {
-          list.ScrollTo(index);
+          list.scroll_to(index);
         }
         break;
       case 15:

@@ -131,15 +131,15 @@ inline std::uint32_t to_haiku(KnobStyle knob_style) {
   return compat::BControlLook::B_KNOB_NONE;
 }
 
-inline compat::hash_mark_location to_haiku(BHashMarkLocation location) {
+inline compat::hash_mark_location to_haiku(HashMarkLocation location) {
   switch (location) {
-    case BHashMarkLocation::None:
+    case HashMarkLocation::none:
       return compat::B_HASH_MARKS_NONE;
-    case BHashMarkLocation::TopOrLeft:
+    case HashMarkLocation::top_or_left:
       return compat::B_HASH_MARKS_TOP;
-    case BHashMarkLocation::BottomOrRight:
+    case HashMarkLocation::bottom_or_right:
       return compat::B_HASH_MARKS_BOTTOM;
-    case BHashMarkLocation::Both:
+    case HashMarkLocation::both:
       return compat::B_HASH_MARKS_BOTH;
   }
   return compat::B_HASH_MARKS_NONE;
@@ -238,7 +238,7 @@ class PortedLook final : public ControlLook {
 
   LookInfo info() const override { return info_; }
 
-  BAlignment default_label_alignment() const override {
+  layout::Alignment default_label_alignment() const override {
     return Look(no_text(), Palette::get_default()).DefaultLabelAlignment();
   }
 
@@ -289,7 +289,7 @@ class PortedLook final : public ControlLook {
   void draw_button_background(DrawContext& context, gfx::Rect& rect,
                               const gfx::Color& base, ControlStateFlags flags,
                               BorderFlags borders,
-                              BOrientation orientation) const override {
+                              layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawButtonBackground(view, r, update_all, to_rgb(base),
                                 to_haiku(flags), to_haiku(borders),
@@ -300,7 +300,7 @@ class PortedLook final : public ControlLook {
   void draw_button_background(DrawContext& context, gfx::Rect& rect,
                               float radius, const gfx::Color& base,
                               ControlStateFlags flags, BorderFlags borders,
-                              BOrientation orientation) const override {
+                              layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawButtonBackground(view, r, update_all, radius, to_rgb(base),
                                 to_haiku(flags), to_haiku(borders),
@@ -313,7 +313,7 @@ class PortedLook final : public ControlLook {
                               float left_bottom_radius,
                               float right_bottom_radius, const gfx::Color& base,
                               ControlStateFlags flags, BorderFlags borders,
-                              BOrientation orientation) const override {
+                              layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawButtonBackground(
           view, r, update_all, left_top_radius, right_top_radius,
@@ -457,10 +457,10 @@ class PortedLook final : public ControlLook {
     });
   }
 
-  void draw_scroll_bar_background(DrawContext& context, gfx::Rect& rect1,
-                                  gfx::Rect& rect2, const gfx::Color& base,
-                                  ControlStateFlags flags,
-                                  BOrientation orientation) const override {
+  void draw_scroll_bar_background(
+      DrawContext& context, gfx::Rect& rect1, gfx::Rect& rect2,
+      const gfx::Color& base, ControlStateFlags flags,
+      layout::Orientation orientation) const override {
     BRect haiku_rect1 = to_brect(rect1);
     BRect haiku_rect2 = to_brect(rect2);
     {
@@ -473,10 +473,9 @@ class PortedLook final : public ControlLook {
     rect2 = compat::FromBRect(haiku_rect2);
   }
 
-  void draw_scroll_bar_background(DrawContext& context, gfx::Rect& rect,
-                                  const gfx::Color& base,
-                                  ControlStateFlags flags,
-                                  BOrientation orientation) const override {
+  void draw_scroll_bar_background(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      ControlStateFlags flags, layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawScrollBarBackground(view, r, update_all, to_rgb(base),
                                    to_haiku(flags), orientation);
@@ -486,7 +485,7 @@ class PortedLook final : public ControlLook {
   void draw_scroll_view_frame(DrawContext& context, gfx::Rect& rect,
                               gfx::Rect vertical_scroll_bar_frame,
                               gfx::Rect horizontal_scroll_bar_frame,
-                              const gfx::Color& base, BBorderStyle border_style,
+                              const gfx::Color& base, BorderStyle border_style,
                               ControlStateFlags flags,
                               BorderFlags borders) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
@@ -516,7 +515,7 @@ class PortedLook final : public ControlLook {
                        const gfx::Color& base, gfx::Color left_fill_color,
                        gfx::Color right_fill_color, float slider_scale,
                        ControlStateFlags flags,
-                       BOrientation orientation) const override {
+                       layout::Orientation orientation) const override {
     Port<Look> port(context);
     port.look.DrawSliderBar(&port.view, to_brect(rect), update_all,
                             to_rgb(base), to_rgb(left_fill_color),
@@ -527,7 +526,7 @@ class PortedLook final : public ControlLook {
   void draw_slider_bar(DrawContext& context, gfx::Rect rect,
                        const gfx::Color& base, gfx::Color fill_color,
                        ControlStateFlags flags,
-                       BOrientation orientation) const override {
+                       layout::Orientation orientation) const override {
     Port<Look> port(context);
     port.look.DrawSliderBar(&port.view, to_brect(rect), update_all,
                             to_rgb(base), to_rgb(fill_color), to_haiku(flags),
@@ -536,7 +535,7 @@ class PortedLook final : public ControlLook {
 
   void draw_slider_thumb(DrawContext& context, gfx::Rect& rect,
                          const gfx::Color& base, ControlStateFlags flags,
-                         BOrientation orientation) const override {
+                         layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawSliderThumb(view, r, update_all, to_rgb(base), to_haiku(flags),
                            orientation);
@@ -545,7 +544,7 @@ class PortedLook final : public ControlLook {
 
   void draw_slider_triangle(DrawContext& context, gfx::Rect& rect,
                             const gfx::Color& base, ControlStateFlags flags,
-                            BOrientation orientation) const override {
+                            layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawSliderTriangle(view, r, update_all, to_rgb(base),
                               to_haiku(flags), orientation);
@@ -555,7 +554,7 @@ class PortedLook final : public ControlLook {
   void draw_slider_triangle(DrawContext& context, gfx::Rect& rect,
                             const gfx::Color& base, const gfx::Color& fill,
                             ControlStateFlags flags,
-                            BOrientation orientation) const override {
+                            layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawSliderTriangle(view, r, update_all, to_rgb(base), to_rgb(fill),
                               to_haiku(flags), orientation);
@@ -564,9 +563,9 @@ class PortedLook final : public ControlLook {
 
   void draw_slider_hash_marks(DrawContext& context, gfx::Rect& rect,
                               const gfx::Color& base, std::int32_t count,
-                              BHashMarkLocation location,
+                              HashMarkLocation location,
                               ControlStateFlags flags,
-                              BOrientation orientation) const override {
+                              layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawSliderHashMarks(view, r, update_all, to_rgb(base), count,
                                to_haiku(location), to_haiku(flags),
@@ -599,7 +598,7 @@ class PortedLook final : public ControlLook {
   }
 
   void draw_splitter(DrawContext& context, gfx::Rect& rect,
-                     const gfx::Color& base, BOrientation orientation,
+                     const gfx::Color& base, layout::Orientation orientation,
                      ControlStateFlags flags,
                      BorderFlags borders) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
@@ -609,7 +608,7 @@ class PortedLook final : public ControlLook {
   }
 
   void draw_border(DrawContext& context, gfx::Rect& rect,
-                   const gfx::Color& base, BBorderStyle border_style,
+                   const gfx::Color& base, BorderStyle border_style,
                    ControlStateFlags flags,
                    BorderFlags borders) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
@@ -653,7 +652,7 @@ class PortedLook final : public ControlLook {
 
   void draw_label(DrawContext& context, std::string_view label, gfx::Rect rect,
                   const gfx::Color& base, ControlStateFlags flags,
-                  const BAlignment& alignment,
+                  const layout::Alignment& alignment,
                   const gfx::Color* text_color) const override {
     const Label text(label);
     const TextColor color(text_color);
@@ -677,7 +676,7 @@ class PortedLook final : public ControlLook {
 
   void draw_label(DrawContext& context, std::string_view label,
                   gfx::ImageHandle icon, gfx::Rect rect, const gfx::Color& base,
-                  ControlStateFlags flags, const BAlignment& alignment,
+                  ControlStateFlags flags, const layout::Alignment& alignment,
                   const gfx::Color* text_color) const override {
     const Label text(label);
     const TextColor color(text_color);
@@ -711,7 +710,7 @@ class PortedLook final : public ControlLook {
   void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags, BorderFlags borders,
-      BOrientation orientation) const override {
+      layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawButtonWithPopUpBackground(view, r, update_all, to_rgb(base),
                                          to_haiku(flags), to_haiku(borders),
@@ -722,7 +721,7 @@ class PortedLook final : public ControlLook {
   void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, float radius,
       const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
-      BOrientation orientation) const override {
+      layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawButtonWithPopUpBackground(view, r, update_all, radius,
                                          to_rgb(base), to_haiku(flags),
@@ -735,7 +734,7 @@ class PortedLook final : public ControlLook {
       float right_top_radius, float left_bottom_radius,
       float right_bottom_radius, const gfx::Color& base,
       ControlStateFlags flags, BorderFlags borders,
-      BOrientation orientation) const override {
+      layout::Orientation orientation) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawButtonWithPopUpBackground(
           view, r, update_all, left_top_radius, right_top_radius,
@@ -746,7 +745,7 @@ class PortedLook final : public ControlLook {
 
   void draw_tab_frame(DrawContext& context, gfx::Rect& rect,
                       const gfx::Color& base, ControlStateFlags flags,
-                      BorderFlags borders, BBorderStyle border_style,
+                      BorderFlags borders, BorderStyle border_style,
                       Border side) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawTabFrame(view, r, update_all, to_rgb(base), to_haiku(flags),
@@ -757,7 +756,7 @@ class PortedLook final : public ControlLook {
   void draw_scroll_bar_button(DrawContext& context, gfx::Rect rect,
                               const gfx::Color& base, const gfx::Color& text,
                               ControlStateFlags flags, ArrowDirection direction,
-                              BOrientation orientation,
+                              layout::Orientation orientation,
                               bool down) const override {
     Port<Look> port(context);
     port.look.DrawScrollBarButton(
@@ -768,7 +767,7 @@ class PortedLook final : public ControlLook {
 
   void draw_scroll_bar_thumb(DrawContext& context, gfx::Rect& rect,
                              const gfx::Color& base, ControlStateFlags flags,
-                             BOrientation orientation,
+                             layout::Orientation orientation,
                              KnobStyle knob_style) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawScrollBarThumb(view, r, update_all, to_rgb(base),
@@ -779,14 +778,14 @@ class PortedLook final : public ControlLook {
 
   void draw_scroll_bar_border(DrawContext& context, gfx::Rect rect,
                               const gfx::Color& base, ControlStateFlags flags,
-                              BOrientation orientation) const override {
+                              layout::Orientation orientation) const override {
     Port<Look> port(context);
     port.look.DrawScrollBarBorder(&port.view, to_brect(rect), update_all,
                                   to_rgb(base), to_haiku(flags), orientation);
   }
 
   float scroll_bar_width(const text::TextSystem& text,
-                         BOrientation) const override {
+                         layout::Orientation) const override {
     // Haiku's BControlLook::GetScrollBarWidth():
     // max(ComposeSpacing(B_USE_CORNER_SPACING), 14) with
     // ComposeSpacing(B_USE_CORNER_SPACING) = ceilf(default_item_spacing()

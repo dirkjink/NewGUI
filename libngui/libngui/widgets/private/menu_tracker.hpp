@@ -8,7 +8,7 @@
 
 // The tracking of a menu bar's menus (W3b2) or of a stand-alone pop-up
 // menu (W3c): Haiku's BMenuBar::_Track(), BMenu::_Track() and
-// BMenu::KeyDown(), driven by the window's events instead of polling the
+// BMenu::key_down(), driven by the window's events instead of polling the
 // mouse in a thread of their own. Internal.
 
 #include <cstdint>
@@ -26,7 +26,7 @@
 #include <libngui/widgets/private/menu_private.hpp>
 
 namespace ngui {
-class BView;
+class View;
 }  // namespace ngui
 
 namespace ngui::widgets {
@@ -55,8 +55,7 @@ class MenuTracker : public MenuTracking {
   // Shows the stand-alone root in a popup of \a window and tracks
   // it (Haiku's BPopUpMenu::_StartTrack()); \a done gets the
   // chosen item or nullptr. False if it cannot be shown.
-  bool start_pop_up(BWindow* window, bool sticky,
-                    const gfx::Rect* click_to_open,
+  bool start_pop_up(Window* window, bool sticky, const gfx::Rect* click_to_open,
                     std::optional<gfx::Point> screen, std::uint32_t buttons,
                     bool auto_invoke,
                     std::function<void(widgets::MenuItem*)> done);
@@ -64,9 +63,9 @@ class MenuTracker : public MenuTracking {
   void poll_hook() override;
   void track_wheel(float delta_y, bool shift) override;
   // Ends the tracking; the hooks it calls last (done,
-  // MenusEnded()) may destroy this tracker. With \a ended_later,
-  // MenusEnded() comes with a message after the current one (the
-  // bar is being detached; MenusEnded() may remove it).
+  // menus_ended()) may destroy this tracker. With \a ended_later,
+  // menus_ended() comes with a message after the current one (the
+  // bar is being detached; menus_ended() may remove it).
   void stop(widgets::MenuItem* chosen, bool ended_later = false);
 
   void track_mouse(std::uint32_t what, gfx::Point screen,
@@ -74,7 +73,7 @@ class MenuTracker : public MenuTracking {
   bool track_key(std::uint32_t what, std::string_view bytes) override;
   void cancel_tracking() override;
   void choose(widgets::MenuItem* item) override;
-  void view_detached(BView* view) override;
+  void view_detached(View* view) override;
 
  private:
   // What Haiku's _Track() of each menu keeps on its stack.
@@ -109,7 +108,7 @@ class MenuTracker : public MenuTracking {
   static MenuFrame* frame_of(const widgets::Menu* menu);
   void invalidate_field();
 
-  void begin(BWindow* window, bool sticky, const gfx::Rect* special_rect,
+  void begin(Window* window, bool sticky, const gfx::Rect* special_rect,
              std::optional<gfx::Point> screen, std::uint32_t buttons);
 
   widgets::Menu* root_;
@@ -120,7 +119,7 @@ class MenuTracker : public MenuTracking {
   // set by begin(): the bar makes its tracker in
   // MenuBar's constructor, before it is a
   // MenuFieldBar
-  BWindow* window_ = nullptr;
+  Window* window_ = nullptr;
   bool tracking_ = false;
   bool auto_invoke_ = true;
   std::function<void(widgets::MenuItem*)> done_;
@@ -135,7 +134,7 @@ class MenuTracker : public MenuTracking {
   bool key_navigation_ = false;
   // Haiku's fPrevFocusToken: the focus view before the bar stole
   // the focus
-  BView* prev_focus_ = nullptr;
+  View* prev_focus_ = nullptr;
   bool focus_stolen_ = false;
   std::uint32_t buttons_ = 0;
   std::optional<gfx::Rect> extra_rect_;

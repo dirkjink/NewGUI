@@ -169,7 +169,8 @@ class NGUI_EXPORT Row {
 class NGUI_EXPORT Column {
  public:
   Column(float width, float min_width, float max_width,
-         BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+         layout::HorizontalAlignment alignment =
+             layout::HorizontalAlignment::left);
   /*!< A column of \a width pixels, kept between
        \a min_width and \a max_width. */
   Column(const Column&) = delete;
@@ -186,12 +187,11 @@ class NGUI_EXPORT Column {
   float max_width() const;
   /*!< The largest width. */
 
-  virtual void draw_title(BView* owner, look::DrawContext& context,
+  virtual void draw_title(View* owner, look::DrawContext& context,
                           gfx::Rect rect, const gfx::Color& text_color);
   /*!< Hook: draws the title in \a rect; draws nothing. */
-  virtual void draw_field(Field* field, BView* owner,
-                          look::DrawContext& context, gfx::Rect rect,
-                          const gfx::Color& text_color);
+  virtual void draw_field(Field* field, View* owner, look::DrawContext& context,
+                          gfx::Rect rect, const gfx::Color& text_color);
   /*!< Hook: draws \a field in \a rect, clipped to it;
        draws nothing. */
   virtual int compare_fields(Field* field1, Field* field2);
@@ -200,7 +200,7 @@ class NGUI_EXPORT Column {
 
   virtual void mouse_moved(ColumnListView* parent, Row* row, Field* field,
                            gfx::Rect field_rect, gfx::Point point,
-                           std::int32_t buttons, BMouseTransit transit);
+                           std::int32_t buttons, MouseTransit transit);
   /*!< Hook for wants_events(): the mouse moved over
        \a field, or pressed on it. */
   virtual void mouse_down(ColumnListView* parent, Row* row, Field* field,
@@ -209,7 +209,7 @@ class NGUI_EXPORT Column {
   /*!< Hook for wants_events(): pressed on \a field. */
   virtual void mouse_up(ColumnListView* parent, Row* row, Field* field);
   /*!< Hook for wants_events(): released after
-       MouseDown(). */
+       mouse_down(). */
 
   virtual void get_column_name(std::string* into) const;
   /*!< Hook: its name, as in the menu of columns; empty
@@ -217,7 +217,7 @@ class NGUI_EXPORT Column {
   virtual void get_field_text(Field* field, std::string* into) const;
   /*!< Hook: \a field as text, for assistive technology
        (the name of its cell); empty. */
-  virtual float get_preferred_width(Field* field, BView* parent) const;
+  virtual float get_preferred_width(Field* field, View* parent) const;
   /*!< Hook: how wide the column wants to be for
        \a field, or for its title if \a field is
        nullptr; its width. */
@@ -234,9 +234,9 @@ class NGUI_EXPORT Column {
   /*!< Whether its title is drawn. */
   void set_show_heading(bool show);
   /*!< Whether its title is drawn (default yes). */
-  BHorizontalAlignment alignment() const;
+  layout::HorizontalAlignment alignment() const;
   /*!< How fields and title are aligned. */
-  void set_alignment(BHorizontalAlignment alignment);
+  void set_alignment(layout::HorizontalAlignment alignment);
   /*!< How fields and title are aligned. */
   std::int32_t logical_field_num() const;
   /*!< The logical field index it shows, -1 before
@@ -257,7 +257,7 @@ class NGUI_EXPORT Column {
   float max_width_;
   std::int32_t field_id_ = -1;
   ColumnListView* list_ = nullptr;
-  BHorizontalAlignment alignment_;
+  layout::HorizontalAlignment alignment_;
   bool visible_ = true;
   bool sort_ascending_ = true;
   bool wants_events_ = false;
@@ -317,15 +317,15 @@ class NGUI_EXPORT Column {
     - New: draw_row_background() draws the background of each row, so that a
       subclass can color rows by their data or let them alternate.
 */
-class NGUI_EXPORT ColumnListView : public BView, public Invoker {
+class NGUI_EXPORT ColumnListView : public View, public Invoker {
  public:
   ColumnListView(gfx::Rect frame, std::string_view name,
-                 BResizingMode resizing_mode, BViewFlags flags,
-                 BBorderStyle border = BBorderStyle::None,
+                 ResizingMode resizing_mode, ViewFlags flags,
+                 BorderStyle border = BorderStyle::none,
                  bool show_horizontal_scroll_bar = true);
   /*!< A list at \a frame. */
-  ColumnListView(std::string_view name, BViewFlags flags,
-                 BBorderStyle border = BBorderStyle::None,
+  ColumnListView(std::string_view name, ViewFlags flags,
+                 BorderStyle border = BorderStyle::none,
                  bool show_horizontal_scroll_bar = true);
   /*!< A list for a layout. */
   ~ColumnListView() override;
@@ -350,13 +350,13 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
        moved more than 5 pixels away with the button
        down; \a was_selected: the row is selected. A list
        that drags its rows starts the drag here
-       (DragMessage() of scroll_view()) and returns true;
+       (drag_message() of scroll_view()) and returns true;
        the selection then stays as it is. Nothing by
        default (false), as in Haiku. */
   virtual void message_dropped(Message* message, gfx::Point where);
   /*!< Hook: \a message was dropped on the rows at
        \a where (in the coordinates of the rows, as
-       row_at()): rows dragged with DragMessage(), or files
+       row_at()): rows dragged with drag_message(), or files
        (msg_simple_data with "paths") and data from other
        applications. By default it goes on to
        message_received(). */
@@ -373,7 +373,7 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
   /*!< Makes \a row the focus row, a visible row of the
        list; selects it alone with \a select. */
   void set_mouse_tracking_enabled(bool enabled);
-  /*!< Whether columns that want events get MouseMoved()
+  /*!< Whether columns that want events get mouse_moved()
        also without a pressed button. */
 
   // Selection
@@ -426,10 +426,10 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
 
   // Status view
 
-  void add_status_view(std::unique_ptr<BView> view);
+  void add_status_view(std::unique_ptr<View> view);
   /*!< Puts \a view left of the horizontal scroll bar, as
        wide as its frame; replaces one there. */
-  std::unique_ptr<BView> remove_status_view();
+  std::unique_ptr<View> remove_status_view();
   /*!< Takes the status view out and gives it back. */
 
   // Columns
@@ -512,24 +512,24 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
   /*!< Destroys all rows. */
   void invalidate_row(Row* row);
   /*!< Redraws \a row. */
-  using BView::ScrollTo;
-  void ScrollTo(const Row* row);
+  using View::scroll_to;
+  void scroll_to(const Row* row);
   /*!< Scrolls the rows so that \a row is visible. */
 
   // Appearance
 
-  void SetFont(const text::Font& font,
-               text::FontModeFlags mode = text::font_all) override;
+  void set_font(const text::Font& font,
+                text::FontModeFlags mode = text::font_all) override;
   /*!< The font of the rows and of the titles (Haiku:
        deprecated, but kept). */
-  void SetFont(ColumnListViewFont which, const text::Font& font,
-               text::FontModeFlags mode = text::font_all);
+  void set_font(ColumnListViewFont which, const text::Font& font,
+                text::FontModeFlags mode = text::font_all);
   /*!< The font of the rows or of the titles; the titles'
        height follows theirs (Haiku: the plain font's,
        and row heights stay as set, as Haiku's). */
-  void GetFont(ColumnListViewFont which, text::Font* font) const;
+  void get_font(ColumnListViewFont which, text::Font* font) const;
   /*!< The font of the rows or of the titles. */
-  using BView::GetFont;
+  using View::get_font;
   void set_color(ColumnListViewColor which, gfx::Color color);
   /*!< Sets a color instead of the palette's. */
   void reset_colors();
@@ -550,13 +550,13 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
        indentation (default 15; 0: no latches). */
   float latch_width() const;
   /*!< The width of the latch area. */
-  virtual void draw_latch(BView* view, look::DrawContext& context,
+  virtual void draw_latch(View* view, look::DrawContext& context,
                           gfx::Rect frame, LatchType type, Row* row);
   /*!< Hook: draws the latch of \a row in \a frame, the
        look's (ControlLook::draw_disclosure(), 18.17), by
        default an arrow pointing right (closed) or down
        (open). */
-  virtual void draw_row_background(BView* view, look::DrawContext& context,
+  virtual void draw_row_background(View* view, look::DrawContext& context,
                                    gfx::Rect frame, Row* row,
                                    std::int32_t shown_index,
                                    look::ControlStateFlags state);
@@ -588,54 +588,54 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
   /*!< Puts the columns named in \a state (by logical
        field index) first, in its order, with its widths
        and visibility, and sorts as it says. */
-  BView* scroll_view() const;
+  View* scroll_view() const;
   /*!< The view the rows are drawn in. */
   void refresh();
   /*!< Sorts all rows anew and redraws. */
 
   // BView
 
-  void MakeFocus(bool focus = true) override;
+  void make_focus(bool focus = true) override;
   /*!< Highlights the border and the selection. */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The border. */
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< The window is the target if none is set. */
-  void AllAttached() override;
+  void all_attached() override;
   /*!< Lays the rows out once the scroll bars know
        the window's look (18.15). */
   void message_received(Message* message) override;
   /*!< msg_look_changed lays the rows out anew: under the
        scroll bars if the look lays them over the
        content (18.15). */
-  void WindowActivated(bool active) override;
-  void FrameResized(float new_width, float new_height) override;
-  void KeyDown(std::string_view bytes) override;
+  void window_activated(bool active) override;
+  void frame_resized(float new_width, float new_height) override;
+  void key_down(std::string_view bytes) override;
   /*!< Moves the focus row, selects and invokes. */
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< The titles, a row and the scroll bars (those
        beside the rows, 18.15). */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< The visible columns, the titles and eight rows. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< Unlimited. */
-  void DoLayout() override;
+  void do_layout() override;
   /*!< Places titles, rows, scroll bars and status view. */
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role table (tree_table if a row has subrows), with
        the number of rows (the titles' row too) and of
        visible columns. */
-  void GetAccessibleItems(
+  void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< A Row of ColumnHeaders (the column names), then a
        Row for each shown row (Selected, Expanded or
        Collapsed, Focused for the focus row; its level in
        a tree_table) with a Cell for each visible column
        (Column::get_field_text()). */
-  std::expected<void, Error> PerformAccessibleItemAction(
+  std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
   /*!< On a column header, Click sorts as a click on the
@@ -658,7 +658,7 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
     float height;  // the look's (list_row_height())
   };
 
-  void init(BBorderStyle border, bool show_horizontal_scroll_bar);
+  void init(BorderStyle border, bool show_horizontal_scroll_bar);
   void layout_children();
   bool bars_overlay() const;
   float bottom_row_height() const;
@@ -687,7 +687,7 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
   void sort_all();
   std::int32_t insert_index(const std::vector<std::unique_ptr<Row>>& rows,
                             const Row* row, std::int32_t index) const;
-  void _Attach(Row* row, Row* parent);
+  void attach(Row* row, Row* parent);
   std::unique_ptr<Row> take_row(Row* row, bool* selection_changed);
   bool deselect_hidden();
   bool deselect_subtree(Row* row, bool include_self);
@@ -697,12 +697,12 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
   bool select_only(Row* row);
   bool select_range(Row* from, Row* to, bool extend);
   void notify_selection();
-  void click_row(Row* row, BModifierFlags modifiers);
-  void move_focus(std::int32_t visible_index, BModifierFlags modifiers);
-  void title_clicked(Column* column, BModifierFlags modifiers);
+  void click_row(Row* row, ModifierFlags modifiers);
+  void move_focus(std::int32_t visible_index, ModifierFlags modifiers);
+  void title_clicked(Column* column, ModifierFlags modifiers);
   std::int32_t index_of_column(const Column* column) const;
   std::int32_t count_visible_columns() const;
-  BModifierFlags modifiers() const;
+  ModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<Column>> columns_;
   std::vector<Column*> sort_columns_;
@@ -714,12 +714,12 @@ class NGUI_EXPORT ColumnListView : public BView, public Invoker {
   details::ColumnRowView* row_view_ = nullptr;
   widgets::ScrollBar* horizontal_scroll_bar_ = nullptr;
   widgets::ScrollBar* vertical_scroll_bar_ = nullptr;
-  BView* status_view_ = nullptr;
+  View* status_view_ = nullptr;
   Row* focus_row_ = nullptr;
   Row* anchor_row_ = nullptr;
   std::unique_ptr<Message> selection_message_;
   ListViewType selection_mode_ = ListViewType::multiple_selection;
-  BBorderStyle border_style_ = BBorderStyle::None;
+  BorderStyle border_style_ = BorderStyle::none;
   float latch_width_ = 15.0f;
   bool sorting_enabled_ = true;
   ColumnFlags column_flags_ = ColumnFlag::move | ColumnFlag::resize |

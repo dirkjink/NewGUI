@@ -16,113 +16,123 @@ namespace ngui {
 // same meaning, as enum class (CONVENTION.md, section N2.5); in the
 // port phase with the B prefix, without it after the switch (section 6).
 
+namespace layout {
+
 /*! Horizontal or vertical (Haiku's orientation). */
-enum class BOrientation : std::uint8_t {
-  Horizontal, /*!< B_HORIZONTAL */
-  Vertical    /*!< B_VERTICAL */
+enum class Orientation : std::uint8_t {
+  horizontal, /*!< B_HORIZONTAL */
+  vertical    /*!< B_VERTICAL */
 };
+
+}  // namespace layout
 
 /*! The border of a view (Haiku's border_style). */
-enum class BBorderStyle : std::uint8_t {
-  Plain, /*!< B_PLAIN_BORDER */
-  Fancy, /*!< B_FANCY_BORDER */
-  None   /*!< B_NO_BORDER */
+enum class BorderStyle : std::uint8_t {
+  plain, /*!< B_PLAIN_BORDER */
+  fancy, /*!< B_FANCY_BORDER */
+  none   /*!< B_NO_BORDER */
 };
 
+namespace layout {
+
 /*! Horizontal alignment (Haiku's alignment). */
-enum class BHorizontalAlignment : std::int8_t {
-  Left,        /*!< B_ALIGN_LEFT */
-  Right,       /*!< B_ALIGN_RIGHT */
-  Center,      /*!< B_ALIGN_CENTER */
-  Unset,       /*!< B_ALIGN_HORIZONTAL_UNSET */
-  UseFullWidth /*!< B_ALIGN_USE_FULL_WIDTH */
+enum class HorizontalAlignment : std::int8_t {
+  left,          /*!< B_ALIGN_LEFT */
+  right,         /*!< B_ALIGN_RIGHT */
+  center,        /*!< B_ALIGN_CENTER */
+  unset,         /*!< B_ALIGN_HORIZONTAL_UNSET */
+  use_full_width /*!< B_ALIGN_USE_FULL_WIDTH */
 };
 
 /*! Vertical alignment (Haiku's vertical_alignment). */
-enum class BVerticalAlignment : std::int8_t {
-  Top,          /*!< B_ALIGN_TOP */
-  Middle,       /*!< B_ALIGN_MIDDLE */
-  Bottom,       /*!< B_ALIGN_BOTTOM */
-  Unset,        /*!< B_ALIGN_VERTICAL_UNSET */
-  UseFullHeight /*!< B_ALIGN_USE_FULL_HEIGHT */
+enum class VerticalAlignment : std::int8_t {
+  top,            /*!< B_ALIGN_TOP */
+  middle,         /*!< B_ALIGN_MIDDLE */
+  bottom,         /*!< B_ALIGN_BOTTOM */
+  unset,          /*!< B_ALIGN_VERTICAL_UNSET */
+  use_full_height /*!< B_ALIGN_USE_FULL_HEIGHT */
 };
+
+}  // namespace layout
 
 // The bytes of keys that type no text (documented in docs/api/ngui.dox).
 namespace keys {
-inline constexpr char kBackspace = 0x08;   /*!< B_BACKSPACE */
-inline constexpr char kTab = 0x09;         /*!< B_TAB */
-inline constexpr char kEnter = 0x0a;       /*!< B_ENTER, B_RETURN */
-inline constexpr char kSpace = 0x20;       /*!< B_SPACE */
-inline constexpr char kEscape = 0x1b;      /*!< B_ESCAPE */
-inline constexpr char kLeftArrow = 0x1c;   /*!< B_LEFT_ARROW */
-inline constexpr char kRightArrow = 0x1d;  /*!< B_RIGHT_ARROW */
-inline constexpr char kUpArrow = 0x1e;     /*!< B_UP_ARROW */
-inline constexpr char kDownArrow = 0x1f;   /*!< B_DOWN_ARROW */
-inline constexpr char kInsert = 0x05;      /*!< B_INSERT */
-inline constexpr char kDelete = 0x7f;      /*!< B_DELETE */
-inline constexpr char kHome = 0x01;        /*!< B_HOME */
-inline constexpr char kEnd = 0x04;         /*!< B_END */
-inline constexpr char kPageUp = 0x0b;      /*!< B_PAGE_UP */
-inline constexpr char kPageDown = 0x0c;    /*!< B_PAGE_DOWN */
-inline constexpr char kFunctionKey = 0x10; /*!< B_FUNCTION_KEY: F1 to F12 */
+inline constexpr char backspace = 0x08;    /*!< B_BACKSPACE */
+inline constexpr char tab = 0x09;          /*!< B_TAB */
+inline constexpr char enter = 0x0a;        /*!< B_ENTER, B_RETURN */
+inline constexpr char space = 0x20;        /*!< B_SPACE */
+inline constexpr char escape = 0x1b;       /*!< B_ESCAPE */
+inline constexpr char left_arrow = 0x1c;   /*!< B_LEFT_ARROW */
+inline constexpr char right_arrow = 0x1d;  /*!< B_RIGHT_ARROW */
+inline constexpr char up_arrow = 0x1e;     /*!< B_UP_ARROW */
+inline constexpr char down_arrow = 0x1f;   /*!< B_DOWN_ARROW */
+inline constexpr char insert = 0x05;       /*!< B_INSERT */
+inline constexpr char del = 0x7f;          /*!< B_DELETE */
+inline constexpr char home = 0x01;         /*!< B_HOME */
+inline constexpr char end = 0x04;          /*!< B_END */
+inline constexpr char page_up = 0x0b;      /*!< B_PAGE_UP */
+inline constexpr char page_down = 0x0c;    /*!< B_PAGE_DOWN */
+inline constexpr char function_key = 0x10; /*!< B_FUNCTION_KEY: F1 to F12 */
 
 // NewGUI: the key codes in the "key" field of key events are the keys'
 // USB HID usage IDs (keyboard page), as SDL's scancodes; independent of
 // the keyboard layout.
-inline constexpr std::int32_t kF10KeyCode = 0x43;  /*!< F10 */
-inline constexpr std::int32_t kMenuKeyCode = 0x65; /*!< The Menu (Application)
+inline constexpr std::int32_t f10_key_code = 0x43;  /*!< F10 */
+inline constexpr std::int32_t menu_key_code = 0x65; /*!< The Menu (Application)
                                                         key of PC keyboards. */
 }  // namespace keys
 
+namespace layout {
+
 /*! Horizontal and vertical alignment together, like Haiku's BAlignment. */
-struct NGUI_EXPORT BAlignment {
-  BHorizontalAlignment horizontal = BHorizontalAlignment::Unset;
+struct NGUI_EXPORT Alignment {
+  layout::HorizontalAlignment horizontal = layout::HorizontalAlignment::unset;
   /*!< Horizontal part. */
-  BVerticalAlignment vertical = BVerticalAlignment::Unset;
+  layout::VerticalAlignment vertical = layout::VerticalAlignment::unset;
   /*!< Vertical part. */
 
-  constexpr BHorizontalAlignment Horizontal() const { return horizontal; }
-  /*!< The horizontal part. */
-  constexpr BVerticalAlignment Vertical() const { return vertical; }
-  /*!< The vertical part. */
-  constexpr void SetHorizontal(BHorizontalAlignment value) {
+  constexpr void set_horizontal(layout::HorizontalAlignment value) {
     horizontal = value;
   }
   /*!< Sets the horizontal part. */
-  constexpr void SetVertical(BVerticalAlignment value) { vertical = value; }
+  constexpr void set_vertical(layout::VerticalAlignment value) {
+    vertical = value;
+  }
   /*!< Sets the vertical part. */
-  constexpr bool IsHorizontalSet() const {
-    return horizontal != BHorizontalAlignment::Unset;
+  constexpr bool is_horizontal_set() const {
+    return horizontal != layout::HorizontalAlignment::unset;
   }
   /*!< Whether the horizontal part is set. */
-  constexpr bool IsVerticalSet() const {
-    return vertical != BVerticalAlignment::Unset;
+  constexpr bool is_vertical_set() const {
+    return vertical != layout::VerticalAlignment::unset;
   }
   /*!< Whether the vertical part is set. */
-  float RelativeHorizontal() const;
+  float relative_horizontal() const;
   /*!< 0 left, 1 right, 0.5 center; -1 unset, -2 full
        width (Haiku's values of the enum). */
-  float RelativeVertical() const;
+  float relative_vertical() const;
   /*!< 0 top, 1 bottom, 0.5 middle; -1 unset, -2 full
        height. */
 
-  constexpr bool operator==(const BAlignment& other) const = default;
+  constexpr bool operator==(const layout::Alignment& other) const = default;
   /*!< Both parts equal. */
 };
 
+}  // namespace layout
+
 /*! How wide the tabs of a tab view are (Haiku's button_width). */
-enum class BButtonWidth : std::uint8_t {
-  AsUsual,    /*!< B_WIDTH_AS_USUAL: a fixed width. */
-  FromWidest, /*!< B_WIDTH_FROM_WIDEST: all as wide as the widest label. */
-  FromLabel   /*!< B_WIDTH_FROM_LABEL: each as wide as its label. */
+enum class ButtonWidth : std::uint8_t {
+  as_usual,    /*!< B_WIDTH_AS_USUAL: a fixed width. */
+  from_widest, /*!< B_WIDTH_FROM_WIDEST: all as wide as the widest label. */
+  from_label   /*!< B_WIDTH_FROM_LABEL: each as wide as its label. */
 };
 
 /*! Where a slider draws its hash marks (Haiku's hash_mark_location). */
-enum class BHashMarkLocation : std::uint8_t {
-  None = 0,          /*!< B_HASH_MARKS_NONE */
-  TopOrLeft = 1,     /*!< B_HASH_MARKS_TOP, B_HASH_MARKS_LEFT */
-  BottomOrRight = 2, /*!< B_HASH_MARKS_BOTTOM, B_HASH_MARKS_RIGHT */
-  Both = 3           /*!< B_HASH_MARKS_BOTH */
+enum class HashMarkLocation : std::uint8_t {
+  none = 0,            /*!< B_HASH_MARKS_NONE */
+  top_or_left = 1,     /*!< B_HASH_MARKS_TOP, B_HASH_MARKS_LEFT */
+  bottom_or_right = 2, /*!< B_HASH_MARKS_BOTTOM, B_HASH_MARKS_RIGHT */
+  both = 3             /*!< B_HASH_MARKS_BOTH */
 };
 
 /*! The modifier keys in the "modifiers" field of mouse and key events
@@ -130,47 +140,48 @@ enum class BHashMarkLocation : std::uint8_t {
     (Haiku's default), Ctrl is Control and the Windows or Super key is Option;
      Application::set_command_key() swaps Alt and Ctrl, so that Ctrl is Command.
      On Mac keyboards Cmd is Command, Option is Option and Ctrl is Control. */
-enum class BModifier : std::uint32_t {
-  Shift = 1u << 0,      /*!< B_SHIFT_KEY */
-  Command = 1u << 1,    /*!< B_COMMAND_KEY: Alt, or Cmd on a Mac. */
-  Control = 1u << 2,    /*!< B_CONTROL_KEY: Ctrl. */
-  CapsLock = 1u << 3,   /*!< B_CAPS_LOCK */
-  ScrollLock = 1u << 4, /*!< B_SCROLL_LOCK */
-  NumLock = 1u << 5,    /*!< B_NUM_LOCK */
-  Option = 1u << 6, /*!< B_OPTION_KEY: Windows or Super key, Option on a Mac. */
-  NoCommand = 1u << 30 /*!< B_NO_COMMAND_KEY: only for shortcuts (BWindow::
-                            AddShortcut(), MenuItem), which otherwise always
+enum class Modifier : std::uint32_t {
+  shift = 1u << 0,       /*!< B_SHIFT_KEY */
+  command = 1u << 1,     /*!< B_COMMAND_KEY: Alt, or Cmd on a Mac. */
+  control = 1u << 2,     /*!< B_CONTROL_KEY: Ctrl. */
+  caps_lock = 1u << 3,   /*!< B_CAPS_LOCK */
+  scroll_lock = 1u << 4, /*!< B_SCROLL_LOCK */
+  num_lock = 1u << 5,    /*!< B_NUM_LOCK */
+  option = 1u << 6, /*!< B_OPTION_KEY: Windows or Super key, Option on a Mac. */
+  no_command = 1u << 30 /*!< B_NO_COMMAND_KEY: only for shortcuts (Window::
+                            add_shortcut(), MenuItem), which otherwise always
                             need Command. */
 };
-NGUI_FLAG_ENUM(BModifier)
+NGUI_FLAG_ENUM(Modifier)
 
 /*! Which of a control's icon bitmaps (Haiku's B_INACTIVE_ICON_BITMAP ...;
     B_DISABLED_ICON_BITMAP is the extra argument of Control::icon_bitmap()). */
-enum class BIconState : std::uint8_t {
-  Inactive = 0,       /*!< B_INACTIVE_ICON_BITMAP: off, as drawn normally. */
-  Active = 1,         /*!< B_ACTIVE_ICON_BITMAP: on or pressed. */
-  PartiallyActive = 2 /*!< B_PARTIALLY_ACTIVATE_ICON_BITMAP */
+enum class IconState : std::uint8_t {
+  inactive = 0,        /*!< B_INACTIVE_ICON_BITMAP: off, as drawn normally. */
+  active = 1,          /*!< B_ACTIVE_ICON_BITMAP: on or pressed. */
+  partially_active = 2 /*!< B_PARTIALLY_ACTIVATE_ICON_BITMAP */
 };
 
 /*! How Control::set_icon() prepares a control's icon (Haiku's flags of
     set_icon()). */
-enum class BIconFlag : std::uint32_t {
-  Trim = 0x0100,           /*!< B_TRIM_ICON_BITMAP: cut to the not fully
-                                transparent part (the icon may get smaller). */
-  TrimKeepAspect = 0x0200, /*!< B_TRIM_ICON_BITMAP_KEEP_ASPECT: so, but by the
+enum class IconFlag : std::uint32_t {
+  trim = 0x0100,             /*!< B_TRIM_ICON_BITMAP: cut to the not fully
+                                  transparent part (the icon may get smaller). */
+  trim_keep_aspect = 0x0200, /*!< B_TRIM_ICON_BITMAP_KEEP_ASPECT: so, but by the
                                 same margin on every side. */
-  CreateActive = 0x0400,   /*!< B_CREATE_ACTIVE_ICON_BITMAP: a darker one when
-                                on. */
-  CreatePartiallyActive = 0x0800, /*!< B_CREATE_PARTIALLY_ACTIVE_ICON_BITMAP */
-  CreateDisabled = 0x1000 /*!< B_CREATE_DISABLED_ICON_BITMAPS: paler ones while
+  create_active = 0x0400,    /*!< B_CREATE_ACTIVE_ICON_BITMAP: a darker one when
+                                 on. */
+  create_partially_active =
+      0x0800,              /*!< B_CREATE_PARTIALLY_ACTIVE_ICON_BITMAP */
+  create_disabled = 0x1000 /*!< B_CREATE_DISABLED_ICON_BITMAPS: paler ones while
                                disabled. */
 };
-NGUI_FLAG_ENUM(BIconFlag)
+NGUI_FLAG_ENUM(IconFlag)
 
-/*! A set of BIconFlag values. */
-using BIconFlags = Flags<BIconFlag>;
+/*! A set of IconFlag values. */
+using IconFlags = Flags<IconFlag>;
 
-/*! A set of BModifier keys. */
-using BModifierFlags = Flags<BModifier>;
+/*! A set of Modifier keys. */
+using ModifierFlags = Flags<Modifier>;
 
 }  // namespace ngui

@@ -44,20 +44,20 @@ class NGUI_EXPORT ChannelControl : public Control {
  public:
   ChannelControl(gfx::Rect frame, std::string_view name, std::string_view label,
                  std::unique_ptr<Message> model, std::int32_t channel_count = 1,
-                 BResizingMode resizing_mode = kFollowLeftTop,
-                 BViewFlags flags = BViewFlag::WillDraw);
+                 ResizingMode resizing_mode = follow_left_top,
+                 ViewFlags flags = ViewFlag::will_draw);
   /*!< A control at \a frame with \a channel_count
        channels that sends \a model. */
   ChannelControl(std::string_view name, std::string_view label,
                  std::unique_ptr<Message> model, std::int32_t channel_count = 1,
-                 BViewFlags flags = BViewFlag::WillDraw);
+                 ViewFlags flags = ViewFlag::will_draw);
   /*!< A control for a layout. */
   ~ChannelControl() override;
 
-  void Draw(look::DrawContext& context) override = 0;
-  void MouseDown(gfx::Point where) override = 0;
-  void KeyDown(std::string_view bytes) override = 0;
-  void GetPreferredSize(float* width, float* height) override = 0;
+  void draw(look::DrawContext& context) override = 0;
+  void mouse_down(gfx::Point where) override = 0;
+  void key_down(std::string_view bytes) override = 0;
+  void get_preferred_size(float* width, float* height) override = 0;
 
   void message_received(Message* message) override;
   /*!< Scripting of its properties; otherwise as

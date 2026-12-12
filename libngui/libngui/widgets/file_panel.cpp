@@ -141,8 +141,8 @@ std::expected<void, Error> FilePanel::show() {
   spec.many = mode_ == FilePanelMode::open && multiple_;
   // Haiku's modal panel: modal to the window whose thread shows it
   if (modal_) {
-    if (BWindow* window = BWindow::_DispatchingWindow()) {
-      spec.parent = window->fPlatformWindow.get();
+    if (Window* window = Window::dispatching_window()) {
+      spec.parent = window->platform_window_.get();
     }
   }
 

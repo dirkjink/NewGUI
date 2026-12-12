@@ -137,7 +137,7 @@ struct NativeWindow;
 
     Fonts: add_font() gives the backend the font file behind a FontId, the
     same file the text subsystem shapes with (13.4); a glyph run in a font
-    the backend does not know is skipped. BWindow adds the fonts of
+    the backend does not know is skipped. Window adds the fonts of
     TextSystem::get_default() before its first frame, and those the text system
     loads later (a fallback) before the frame that uses them.
 

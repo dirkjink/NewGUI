@@ -27,14 +27,14 @@ namespace ngui::layout {
     than half its minimum collapses. The weights of the items follow their
     sizes after each drag.
 
-    Differences to Haiku: children are owned (AddChild() takes them as
+    Differences to Haiku: children are owned (add_child() takes them as
     std::unique_ptr); the mouse cursor does not change over a splitter yet
     (no cursors); insets and spacing may be spacing constants, resolved
     when they are used. Sizes are pixel counts.
 */
-class NGUI_EXPORT SplitView : public BView {
+class NGUI_EXPORT SplitView : public View {
  public:
-  SplitView(BOrientation orientation = BOrientation::Horizontal,
+  SplitView(layout::Orientation orientation = layout::Orientation::horizontal,
             float spacing = use_default_spacing);
   /*!< A row (Horizontal) or a column (Vertical) for a
        layout. */
@@ -56,9 +56,9 @@ class NGUI_EXPORT SplitView : public BView {
   void set_spacing(float spacing);
   /*!< Sets the spacing (pixels or a spacing constant). */
 
-  BOrientation orientation() const;
+  layout::Orientation orientation() const;
   /*!< Row or column. */
-  void set_orientation(BOrientation orientation);
+  void set_orientation(layout::Orientation orientation);
   /*!< Makes it a row or a column. */
 
   float splitter_size() const;
@@ -92,10 +92,10 @@ class NGUI_EXPORT SplitView : public BView {
   void set_item_collapsed(std::int32_t index, bool collapsed);
   /*!< Collapses or shows item \a index. */
 
-  using BView::AddChild;
-  LayoutItem* AddChild(std::unique_ptr<BView> child, float weight);
+  using View::add_child;
+  LayoutItem* AddChild(std::unique_ptr<View> child, float weight);
   /*!< Adds \a child at the end with \a weight. */
-  LayoutItem* AddChild(std::int32_t index, std::unique_ptr<BView> child,
+  LayoutItem* AddChild(std::int32_t index, std::unique_ptr<View> child,
                        float weight);
   /*!< Adds \a child at \a index with \a weight. */
   LayoutItem* AddChild(std::unique_ptr<LayoutItem> child, float weight);
@@ -104,24 +104,24 @@ class NGUI_EXPORT SplitView : public BView {
                        float weight);
   /*!< Adds \a child at \a index with \a weight. */
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Takes its parent's view color. */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The splitters, the dragged one pressed. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Starts dragging the splitter under the mouse. */
-  void MouseUp(gfx::Point where) override;
+  void mouse_up(gfx::Point where) override;
   /*!< Ends dragging and lays the items out anew. */
-  void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const Message* drag_message) override;
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* drag_message) override;
   /*!< Drags the splitter. */
 
-  layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout) override;
+  layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /*!< Not allowed: returns nullptr. */
 
  protected:
   virtual void draw_splitter(look::DrawContext& context, gfx::Rect frame,
-                             BOrientation orientation, bool pressed);
+                             layout::Orientation orientation, bool pressed);
   /*!< Hook: draws one splitter in \a frame. */
 
  private:

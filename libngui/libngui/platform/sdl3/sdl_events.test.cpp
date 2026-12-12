@@ -27,17 +27,17 @@ constexpr SDL_WindowID window_id = 7;
 // Super key) Command and Option, on Mac keyboards (Option, Cmd) Option and
 // Command.
 #ifdef __APPLE__
-constexpr BModifier alt_modifier = BModifier::Option;
-constexpr BModifier gui_modifier = BModifier::Command;
+constexpr Modifier alt_modifier = Modifier::option;
+constexpr Modifier gui_modifier = Modifier::command;
 #else
-constexpr BModifier alt_modifier = BModifier::Command;
-constexpr BModifier gui_modifier = BModifier::Option;
+constexpr Modifier alt_modifier = Modifier::command;
+constexpr Modifier gui_modifier = Modifier::option;
 #endif
 
 TranslationContext make_context() {
   TranslationContext context;
   context.when = Clock::Time(1234);
-  context.modifiers = BModifierFlags(BModifier::Shift).raw();
+  context.modifiers = ModifierFlags(Modifier::shift).raw();
   context.scale = [](SDL_WindowID) { return 2.0f; };
   return context;
 }
@@ -243,14 +243,13 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
   ASSERT_EQ(messages.size(), 4u);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "n");
   EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(alt_modifier).raw()));
+            static_cast<std::int32_t>(ModifierFlags(alt_modifier).raw()));
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "w");
-  EXPECT_EQ(
-      messages[1].message.get_int32("modifiers", 0),
-      static_cast<std::int32_t>(BModifierFlags(BModifier::Control).raw()));
+  EXPECT_EQ(messages[1].message.get_int32("modifiers", 0),
+            static_cast<std::int32_t>(ModifierFlags(Modifier::control).raw()));
   EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "k");
   EXPECT_EQ(messages[2].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(gui_modifier).raw()));
+            static_cast<std::int32_t>(ModifierFlags(gui_modifier).raw()));
   EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "");
 }
 
@@ -336,13 +335,13 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   EXPECT_TRUE(messages[4].message.get_bool("be:exited", false));
   EXPECT_EQ(messages[5].message.what, msg_quit_requested);
 
-  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), BModifierFlags(alt_modifier).raw());
+  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), ModifierFlags(alt_modifier).raw());
   EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL),
-            BModifierFlags(BModifier::Control).raw());
-  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), BModifierFlags(gui_modifier).raw());
+            ModifierFlags(Modifier::control).raw());
+  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), ModifierFlags(gui_modifier).raw());
   EXPECT_EQ(
       modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
-      (BModifier::CapsLock | BModifier::NumLock | BModifier::ScrollLock).raw());
+      (Modifier::caps_lock | Modifier::num_lock | Modifier::scroll_lock).raw());
   EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
 }
 
@@ -351,7 +350,7 @@ TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
   // brought back maximized.
   // Success criteria: Each becomes msg_minimize for the window, with
   // "minimize" true for minimized and false for restored and maximized.
-  // Why it matters: BWindow::Minimize() is the hook of the user
+  // Why it matters: Window::minimize() is the hook of the user
   // minimizing a window (Haiku's B_MINIMIZE); a window brought back
   // maximized comes without a restore.
   //
@@ -501,22 +500,22 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
 
   // Then
 #ifdef __APPLE__
-  const BModifier from_ctrl = BModifier::Control;
-  const BModifier from_alt = alt_modifier;
+  const Modifier from_ctrl = Modifier::control;
+  const Modifier from_alt = alt_modifier;
 #else
-  const BModifier from_ctrl = BModifier::Command;
-  const BModifier from_alt = BModifier::Control;
+  const Modifier from_ctrl = Modifier::command;
+  const Modifier from_alt = Modifier::control;
 #endif
   ASSERT_EQ(messages.size(), 2u);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "c");
   EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(from_ctrl).raw()));
+            static_cast<std::int32_t>(ModifierFlags(from_ctrl).raw()));
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "c");
   EXPECT_EQ(messages[1].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(BModifierFlags(from_alt).raw()));
-  EXPECT_EQ(ctrl, BModifierFlags(from_ctrl).raw());
-  EXPECT_EQ(alt, BModifierFlags(from_alt).raw());
-  EXPECT_EQ(super, BModifierFlags(gui_modifier).raw());
+            static_cast<std::int32_t>(ModifierFlags(from_alt).raw()));
+  EXPECT_EQ(ctrl, ModifierFlags(from_ctrl).raw());
+  EXPECT_EQ(alt, ModifierFlags(from_alt).raw());
+  EXPECT_EQ(super, ModifierFlags(gui_modifier).raw());
 }
 
 }  // namespace

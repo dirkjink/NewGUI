@@ -82,9 +82,9 @@ gfx::Size CardLayout::base_preferred_size() {
   return preferred_;
 }
 
-BAlignment CardLayout::base_alignment() {
-  return {BHorizontalAlignment::UseFullWidth,
-          BVerticalAlignment::UseFullHeight};
+layout::Alignment CardLayout::base_alignment() {
+  return {layout::HorizontalAlignment::use_full_width,
+          layout::VerticalAlignment::use_full_height};
 }
 
 bool CardLayout::has_height_for_width() {

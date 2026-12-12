@@ -54,7 +54,7 @@ class NGUI_TESTKIT_EXPORT Image {
        RGBA and unpremultiplied. */
   static Image from_bitmap(const gfx::Bitmap& bitmap);
   /*!< A copy of \a bitmap's pixels in RGBA, e.g. of a
-       BWindow::Snapshot(); empty for an invalid bitmap. */
+       Window::snapshot(); empty for an invalid bitmap. */
 
   std::int32_t width() const;
   /*!< Width in pixels. */

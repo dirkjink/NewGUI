@@ -27,10 +27,10 @@ namespace {
 // the others. By scancode, since these keys do not depend on the layout.
 std::string_view control_bytes(SDL_Scancode scancode) {
   static constexpr char bytes[] = {
-      keys::kEnter,     keys::kTab,        keys::kBackspace,  keys::kEscape,
-      keys::kLeftArrow, keys::kRightArrow, keys::kUpArrow,    keys::kDownArrow,
-      keys::kInsert,    keys::kDelete,     keys::kHome,       keys::kEnd,
-      keys::kPageUp,    keys::kPageDown,   keys::kFunctionKey};
+      keys::enter,      keys::tab,         keys::backspace,   keys::escape,
+      keys::left_arrow, keys::right_arrow, keys::up_arrow,    keys::down_arrow,
+      keys::insert,     keys::del,         keys::home,        keys::end,
+      keys::page_up,    keys::page_down,   keys::function_key};
   const auto byte = [](int index) {
     return std::string_view(&bytes[index], 1);
   };
@@ -141,27 +141,27 @@ std::uint32_t modifiers_of(SDL_Keymod modifiers) {
       static_cast<SDL_Keymod>(ctrl_is_command ? SDL_KMOD_ALT : SDL_KMOD_CTRL);
   const auto option = static_cast<SDL_Keymod>(SDL_KMOD_GUI);
 #endif
-  BModifierFlags flags;
+  ModifierFlags flags;
   if ((modifiers & SDL_KMOD_SHIFT) != 0) {
-    flags.set(BModifier::Shift);
+    flags.set(Modifier::shift);
   }
   if ((modifiers & command) != 0) {
-    flags.set(BModifier::Command);
+    flags.set(Modifier::command);
   }
   if ((modifiers & control) != 0) {
-    flags.set(BModifier::Control);
+    flags.set(Modifier::control);
   }
   if ((modifiers & option) != 0) {
-    flags.set(BModifier::Option);
+    flags.set(Modifier::option);
   }
   if ((modifiers & SDL_KMOD_CAPS) != 0) {
-    flags.set(BModifier::CapsLock);
+    flags.set(Modifier::caps_lock);
   }
   if ((modifiers & SDL_KMOD_NUM) != 0) {
-    flags.set(BModifier::NumLock);
+    flags.set(Modifier::num_lock);
   }
   if ((modifiers & SDL_KMOD_SCROLL) != 0) {
-    flags.set(BModifier::ScrollLock);
+    flags.set(Modifier::scroll_lock);
   }
   return flags.raw();
 }

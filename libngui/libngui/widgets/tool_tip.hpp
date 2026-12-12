@@ -16,7 +16,7 @@
 #include <libngui/interface_defs.hpp>
 
 namespace ngui {
-class BView;
+class View;
 }  // namespace ngui
 
 namespace ngui::widgets::details {
@@ -28,8 +28,8 @@ namespace ngui::widgets {
 class TextView;
 
 /*! A tooltip: a view shown near the mouse when it rests over a view
-    (Haiku's BToolTip). BView::SetToolTip() gives a view one;
-    BWindow shows it in a popup of the window after
+    (Haiku's BToolTip). View::set_tool_tip() gives a view one;
+    Window shows it in a popup of the window after
     ToolTipManager::show_delay() and hides it when the mouse moves or a key
     is pressed.
 
@@ -41,7 +41,7 @@ class TextView;
 */
 class NGUI_EXPORT ToolTip {
  public:
-  explicit ToolTip(std::unique_ptr<BView> view);
+  explicit ToolTip(std::unique_ptr<View> view);
   /*!< A tooltip showing \a view, which it owns: below
        and right of the mouse (alignment Right, Bottom),
        at the big spacing from it, not sticky. */
@@ -51,7 +51,7 @@ class NGUI_EXPORT ToolTip {
   ToolTip(const widgets::ToolTip&) = delete;
   widgets::ToolTip& operator=(const widgets::ToolTip&) = delete;
 
-  BView* view() const;
+  View* view() const;
   /*!< The content view; while shown, a child of the
        popup. */
 
@@ -66,11 +66,11 @@ class NGUI_EXPORT ToolTip {
        directions. */
   gfx::Point mouse_relative_location() const;
   /*!< The distance from the mouse. */
-  void set_alignment(BAlignment alignment);
+  void set_alignment(layout::Alignment alignment);
   /*!< Which side of the mouse it prefers: Left, Center
        or Right; Top, Middle or Bottom. Where it does not
        fit on the screen, it goes to the other side. */
-  BAlignment alignment() const;
+  layout::Alignment alignment() const;
   /*!< The preferred side. */
 
   virtual void attached_to_window();
@@ -86,13 +86,13 @@ class NGUI_EXPORT ToolTip {
  private:
   friend class details::ToolTipPopup;
 
-  std::unique_ptr<BView> owned_view_;
+  std::unique_ptr<View> owned_view_;
   // while not shown
-  BView* view_;
+  View* view_;
   details::ToolTipPopup* shown_in_ = nullptr;
   gfx::Point relative_location_;
-  BAlignment alignment_ = {BHorizontalAlignment::Right,
-                           BVerticalAlignment::Bottom};
+  layout::Alignment alignment_ = {layout::HorizontalAlignment::right,
+                                  layout::VerticalAlignment::bottom};
   bool is_sticky_ = false;
 };
 
@@ -127,7 +127,7 @@ class NGUI_EXPORT ToolTipManager {
   /*!< The manager of the application. */
 
   void show_tip(std::shared_ptr<widgets::ToolTip> tip, gfx::Point where,
-                const BView* owner);
+                const View* owner);
   /*!< Shows \a tip for \a owner at \a where on the
        screen, in a popup of \a owner's window; from that
        window's thread. A tip already shown for the same

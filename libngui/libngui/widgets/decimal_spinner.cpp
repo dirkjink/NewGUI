@@ -74,17 +74,17 @@ double round_to(double value, std::uint32_t n) {
 DecimalSpinner::DecimalSpinner(gfx::Rect frame, std::string_view name,
                                std::string_view label,
                                std::unique_ptr<Message> message,
-                               BResizingMode resizing_mode, BViewFlags flags)
+                               ResizingMode resizing_mode, ViewFlags flags)
     : AbstractSpinner(frame, name, label, std::move(message), resizing_mode,
                       flags) {
-  _InitObject();
+  init_object();
 }
 
 DecimalSpinner::DecimalSpinner(std::string_view name, std::string_view label,
                                std::unique_ptr<Message> message,
-                               BViewFlags flags)
+                               ViewFlags flags)
     : AbstractSpinner(name, label, std::move(message), flags) {
-  _InitObject();
+  init_object();
 }
 
 DecimalSpinner::~DecimalSpinner() = default;
@@ -173,10 +173,10 @@ void DecimalSpinner::message_received(Message* message) {
   AbstractSpinner::message_received(message);
 }
 
-void DecimalSpinner::AttachedToWindow() {
+void DecimalSpinner::attached_to_window() {
   set_value(value_);
 
-  AbstractSpinner::AttachedToWindow();
+  AbstractSpinner::attached_to_window();
 }
 
 void DecimalSpinner::decrement() { set_value(value() - step()); }
@@ -267,7 +267,7 @@ void DecimalSpinner::set_value(double value) {
   value_changed();
 
   (void)invoke();
-  Invalidate();
+  invalidate();
 }
 
 void DecimalSpinner::set_value_from_text() {
@@ -282,9 +282,9 @@ void DecimalSpinner::set_value_from_text() {
 
 // #pragma mark - accessibility
 
-void DecimalSpinner::GetAccessibleInfo(
+void DecimalSpinner::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
-  AbstractSpinner::GetAccessibleInfo(info);
+  AbstractSpinner::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -296,14 +296,14 @@ void DecimalSpinner::GetAccessibleInfo(
 
 // #pragma mark - private
 
-void DecimalSpinner::_InitObject() {
+void DecimalSpinner::init_object() {
   min_value_ = 0.0;
   max_value_ = 100.0;
   precision_ = 2;
   step_ = 1.0;
   value_ = 0.0;
 
-  text_view()->set_alignment(BHorizontalAlignment::Right);
+  text_view()->set_alignment(layout::HorizontalAlignment::right);
 
   for (std::uint32_t c = 0; c <= 42; c++) {
     text_view()->disallow_char(c);

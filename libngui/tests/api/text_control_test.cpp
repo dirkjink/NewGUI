@@ -51,7 +51,7 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   text::TextSystem::set_default(&fixed);
   widgets::TextField control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
   widgets::TextField lines({0, 0, 200, 30}, "lines", "", "a\nb", nullptr);
-  BWindow window({0, 0, 300, 100}, "form");
+  Window window({0, 0, 300, 100}, "form");
   auto name =
       std::make_unique<widgets::TextField>("name", "Name:", "", nullptr);
   auto address =
@@ -63,28 +63,28 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   layout::builder::Grid<>(&window, 5, 5)
       .add_text_control(std::move(name), 0, 0)
       .add_text_control(std::move(address), 0, 1);
-  window.Layout(false);
+  window.layout(false);
   const auto fieldLeft = [](widgets::TextField* text_control) {
-    return text_control->Frame().x0 + text_control->text_view()->Frame().x0;
+    return text_control->frame().x0 + text_control->text_view()->frame().x0;
   };
 
   // Then
-  EXPECT_EQ(control.Bounds().height(), 20);
+  EXPECT_EQ(control.bounds().height(), 20);
   EXPECT_EQ(control.divider(), 99);
-  EXPECT_EQ(control.text_view()->Frame(), (gfx::Rect{101, 2, 198, 18}));
+  EXPECT_EQ(control.text_view()->frame(), (gfx::Rect{101, 2, 198, 18}));
   EXPECT_EQ(control.text(), "abc");
-  EXPECT_FALSE(control.Flags().has(BViewFlag::Navigable));
-  EXPECT_TRUE(control.text_view()->Flags().has(BViewFlag::Navigable));
+  EXPECT_FALSE(control.flags().has(ViewFlag::navigable));
+  EXPECT_TRUE(control.text_view()->flags().has(ViewFlag::navigable));
   EXPECT_EQ(lines.text(), "a b");
   EXPECT_EQ(fieldLeft(first), fieldLeft(second));
-  EXPECT_EQ(fieldLeft(second), second->Frame().x0 + second->divider() + 2);
+  EXPECT_EQ(fieldLeft(second), second->frame().x0 + second->divider() + 2);
   EXPECT_EQ(second->divider(), 7 * 8 + 6 + 1 + 5);
   text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   // What is tested: SetValue "Gxracey" from assistive technology
-  // (PerformAccessibleAction()) on a text control with "abc" whose text
+  // (perform_accessible_action()) on a text control with "abc" whose text
   // view has set_max_bytes(4) and disallow_char('x').
   // Success criteria: The text is "Grac": the "x" dropped, the rest cut
   // to 4 bytes.
@@ -102,7 +102,7 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   (void)data.add_string("value", "Gxracey");
 
   // When
-  const auto result = control.PerformAccessibleAction(
+  const auto result = control.perform_accessible_action(
       accessibility::AccessibleAction::set_value, data);
   text::TextSystem::set_default(nullptr);
 
@@ -115,17 +115,17 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
 // message 2) and "second"; the first's field has the focus. It records the
 // messages it gets and answers kAsk with them, the first's text and the
 // name of the control whose field has the focus.
-class FormWindow : public BWindow {
+class FormWindow : public Window {
  public:
-  FormWindow() : BWindow({0, 0, 300, 200}, "form") {
+  FormWindow() : Window({0, 0, 300, 200}, "form") {
     auto first = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 10, 210, 30}, "first", "First:", "",
         std::make_unique<Message>(1));
     first->set_modification_message(std::make_unique<Message>(2));
-    fFirst = static_cast<widgets::TextField*>(AddChild(std::move(first)));
-    AddChild(std::make_unique<widgets::TextField>(
+    fFirst = static_cast<widgets::TextField*>(add_child(std::move(first)));
+    add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 50, 210, 70}, "second", "Second:", "", nullptr));
-    fFirst->MakeFocus(true);
+    fFirst->make_focus(true);
   }
 
   void message_received(Message* message) override {
@@ -134,7 +134,7 @@ class FormWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
@@ -142,10 +142,10 @@ class FormWindow : public BWindow {
       (void)reply.add_int32("received", what);
     }
     (void)reply.add_string("text", fFirst->text());
-    BView* focus = CurrentFocus();
+    View* focus = current_focus();
     (void)reply.add_string("focus",
-                           focus != nullptr && focus->Parent() != nullptr
-                               ? focus->Parent()->name()
+                           focus != nullptr && focus->parent() != nullptr
+                               ? focus->parent()->name()
                                : "");
     (void)message->send_reply(reply);
   }
@@ -174,7 +174,7 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   (void)window.send_message(activated);
-  const auto key = [&](std::string_view bytes, BModifierFlags modifiers = {}) {
+  const auto key = [&](std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
@@ -206,7 +206,7 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   key("c");
   key("\t");
   const Message tabbed = ask();
-  key("\t", BModifier::Shift);
+  key("\t", Modifier::shift);
   key("\t");
   const Message left = ask();
 

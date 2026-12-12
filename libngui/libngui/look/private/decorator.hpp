@@ -105,7 +105,7 @@ class Decorator : public WindowDecorator {
 
  protected:
   // WindowDecorator: the window's state into Haiku's fields, as Haiku's
-  // setters (SetLook(), SetFlags(), SetTitle() ...) take it
+  // setters (set_look(), set_flags(), set_title() ...) take it
   void state_changed(Change change) override;
 
   // TabDecorator's colors of a component, by these indices.

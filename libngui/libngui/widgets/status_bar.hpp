@@ -27,7 +27,7 @@ namespace ngui::widgets {
     the view color stays unset and the text and the bar use the parent's
     view color as background. Sizes are pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT StatusBar : public BView {
+class NGUI_EXPORT StatusBar : public View {
  public:
   StatusBar(gfx::Rect frame, std::string_view name, std::string_view label = {},
             std::string_view trailing_label = {});
@@ -39,11 +39,11 @@ class NGUI_EXPORT StatusBar : public BView {
   ~StatusBar() override;
   /*!< Destroys the status bar. */
 
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Takes its preferred height. */
-  void FrameResized(float width, float height) override;
+  void frame_resized(float width, float height) override;
   /*!< Draws it anew. */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The texts, shortened to fit, and the bar. */
   void message_received(Message* message) override;
   /*!< msg_update_status_bar and msg_reset_status_bar. */
@@ -93,18 +93,18 @@ class NGUI_EXPORT StatusBar : public BView {
   const std::string& trailing_label() const;
   /*!< The label on the right. */
 
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< Room for all texts and the bar. */
-  gfx::Size MinSize() override;
+  gfx::Size min_size() override;
   /*!< The preferred size. */
-  gfx::Size MaxSize() override;
+  gfx::Size max_size() override;
   /*!< Unlimited width, the preferred height. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
   /*!< Room for all texts and the bar. */
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role progress_indicator: its label as name, its text
        as value, the value from 0 to max_value(). */
 

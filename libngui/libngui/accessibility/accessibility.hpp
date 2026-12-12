@@ -19,14 +19,14 @@
 /*! \file
     Accessibility (toolkit scope 11.3): what assistive technology such as a
     screen reader learns of a window. Each view says what it is
-    (BView::GetAccessibleInfo()): a role, a name, a value, its states and the
+    (View::get_accessible_info()): a role, a name, a value, its states and the
     actions it takes; the window makes a tree of them
-    (BWindow::GetAccessibleTree(), test::WindowRef::AccessibleTree()). Views
+    (Window::get_accessible_tree(), test::WindowRef::AccessibleTree()). Views
     whose role is none (layout containers, the text view inside a text
     control) are left out, their children are not. A platform passes the
     tree to the system's accessibility interface and the actions back to the
     window as accessible_action, which the view does
-    (BView::PerformAccessibleAction()) on the window's thread.
+    (View::perform_accessible_action()) on the window's thread.
 
     Haiku has no accessibility; the roles and actions follow AccessKit's,
     which maps them to AT-SPI, UI Automation and NSAccessibility.
@@ -42,7 +42,7 @@ inline constexpr std::uint32_t accessible_action = four_char_code("_ACA");
 
 /*! To a window (from any thread through its messenger): announce "text"
     (string) to assistive technology, "live" (int32) an AccessibleLive, as
-    BWindow::Announce() does. */
+    Window::announce() does. */
 inline constexpr std::uint32_t announce = four_char_code("_ANN");
 
 /*! From a platform to a window: assistive technology began to listen, the
@@ -127,7 +127,7 @@ using AccessibleStates = Flags<AccessibleState>;
 
 /*! What assistive technology can ask an accessible view to do. */
 enum class AccessibleAction : std::uint32_t {
-  click = 1u << 0,     /*!< Activate it, as Space does (Control::KeyDown()). */
+  click = 1u << 0,     /*!< Activate it, as Space does (Control::key_down()). */
   focus = 1u << 1,     /*!< Give it the keyboard focus. */
   increment = 1u << 2, /*!< Step its value up (sliders, scroll bars). */
   decrement = 1u << 3, /*!< Step its value down. */
@@ -170,7 +170,7 @@ struct AccessibleTextSelection {
   /*!< Whether both are the same. */
 };
 
-/*! What a view tells assistive technology (BView::GetAccessibleInfo()). */
+/*! What a view tells assistive technology (View::get_accessible_info()). */
 struct AccessibleInfo {
   AccessibleRole role = AccessibleRole::none;
   /*!< What it is; none leaves it out. */
@@ -219,7 +219,7 @@ struct AccessibleInfo {
 
 /*! A part of a view that is no view of its own, for assistive technology:
     a list item, a tab, a menu item, a row of a table and its cells
-    (BView::GetAccessibleItems()). An item with the state Focused takes the
+    (View::get_accessible_items()). An item with the state Focused takes the
     focus while its view has it (a table's focus row). */
 struct AccessibleItem {
   AccessibleInfo info; /*!< What it is. */

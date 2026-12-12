@@ -28,7 +28,7 @@ enum class LintCheck : std::uint8_t {
   outside,       /*!< A view reaches beyond its parent or the window. */
   focus_order,   /*!< Tab goes against the reading order. */
   unnamed        /*!< A control has no name for assistive technology (its
-                      label is empty and BView::SetAccessibleName() not set). */
+                      label is empty and View::set_accessible_name() not set). */
 };
 
 /*! How bad a finding is. */

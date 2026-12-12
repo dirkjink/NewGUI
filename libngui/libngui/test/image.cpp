@@ -112,7 +112,7 @@ Image Image::from_bitmap(const gfx::Bitmap& bitmap) {
   if (!bitmap.is_valid()) {
     return Image();
   }
-  // the pixel counts: Bounds().Width() can lose a pixel away from 0, 0
+  // the pixel counts: bounds().width() can lose a pixel away from 0, 0
   Image image(bitmap.pixel_width(), bitmap.pixel_height());
   if (image.is_empty()) {
     return image;

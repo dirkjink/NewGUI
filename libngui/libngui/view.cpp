@@ -36,129 +36,129 @@ namespace {
 
 // Haiku moves a centered side by half the change in whole pixels
 // (int32 x / 2, rounding towards zero).
-float Half(float delta) { return std::trunc(delta / 2); }
+float half(float delta) { return std::trunc(delta / 2); }
 
 }  // namespace
 
-BView::BView(gfx::Rect frame, std::string_view name, BResizingMode resizingMode,
-             BViewFlags flags)
+View::View(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
+           ViewFlags flags)
     : Handler(name),
-      fFrame(frame),
-      fResizingMode(resizingMode),
-      fFlags(flags),
-      fViewColor(gfx::Color{1, 1, 1, 1}) {}
+      frame_(frame),
+      resizing_mode_(resizing_mode),
+      flags_(flags),
+      view_color_(gfx::Color{1, 1, 1, 1}) {}
 
-BView::BView(std::string_view name, BViewFlags flags)
-    : BView({0, 0, 0, 0}, name, kFollowLeftTop,
-            flags | BViewFlag::SupportsLayout) {}
+View::View(std::string_view name, ViewFlags flags)
+    : View({0, 0, 0, 0}, name, follow_left_top,
+           flags | ViewFlag::supports_layout) {}
 
-BView::~BView() {
-  assert(fParent == nullptr &&
+View::~View() {
+  assert(parent_ == nullptr &&
          "BView destroyed while in a parent; RemoveChild() it first");
   // The scroll bars no longer scroll it.
-  if (fVerScroller != nullptr) {
-    fVerScroller->set_target(static_cast<BView*>(nullptr));
+  if (ver_scroller_ != nullptr) {
+    ver_scroller_->set_target(static_cast<View*>(nullptr));
   }
-  if (fHorScroller != nullptr) {
-    fHorScroller->set_target(static_cast<BView*>(nullptr));
+  if (hor_scroller_ != nullptr) {
+    hor_scroller_->set_target(static_cast<View*>(nullptr));
   }
   // The layout goes first: its items refer to the children.
-  _DropLayout();
-  for (std::unique_ptr<BView>& child : fChildren) {
-    child->fParent = nullptr;
+  drop_layout();
+  for (std::unique_ptr<View>& child : children_) {
+    child->parent_ = nullptr;
   }
 }
 
-BView* BView::AddChild(std::unique_ptr<BView> child, BView* before) {
-  BView* added = _AddChild(std::move(child), before);
-  if (added != nullptr && fLayout) {
-    (void)fLayout->add_view(added);
+View* View::add_child(std::unique_ptr<View> child, View* before) {
+  View* added = attach_child(std::move(child), before);
+  if (added != nullptr && layout_) {
+    (void)layout_->add_view(added);
   }
   return added;
 }
 
-layout::LayoutItem* BView::AddChild(std::unique_ptr<layout::LayoutItem> child) {
-  if (!fLayout) {
+layout::LayoutItem* View::add_child(std::unique_ptr<layout::LayoutItem> child) {
+  if (!layout_) {
     return nullptr;
   }
-  return fLayout->add_item(std::move(child));
+  return layout_->add_item(std::move(child));
 }
 
-BView* BView::_AddChild(std::unique_ptr<BView> child, BView* before) {
+View* View::attach_child(std::unique_ptr<View> child, View* before) {
   if (child == nullptr) {
     return nullptr;
   }
-  auto position = fChildren.end();
+  auto position = children_.end();
   if (before != nullptr) {
-    position = std::find_if(fChildren.begin(), fChildren.end(),
-                            [before](const std::unique_ptr<BView>& candidate) {
+    position = std::find_if(children_.begin(), children_.end(),
+                            [before](const std::unique_ptr<View>& candidate) {
                               return candidate.get() == before;
                             });
-    if (position == fChildren.end()) {
+    if (position == children_.end()) {
       return nullptr;
     }
   }
-  BView* added = child.get();
-  added->fParent = this;
-  fChildren.insert(position, std::move(child));
-  if (fWindow != nullptr) {
-    added->_Attach(fWindow);
-    _Damage(ConvertToParent(added->Frame()));
+  View* added = child.get();
+  added->parent_ = this;
+  children_.insert(position, std::move(child));
+  if (window_ != nullptr) {
+    added->attach(window_);
+    damage(convert_to_parent(added->frame()));
   }
-  InvalidateLayout();
+  invalidate_layout();
   return added;
 }
 
-std::unique_ptr<BView> BView::RemoveChild(BView* child) {
-  const auto isChild = [child](const std::unique_ptr<BView>& candidate) {
+std::unique_ptr<View> View::remove_child(View* child) {
+  const auto is_child = [child](const std::unique_ptr<View>& candidate) {
     return candidate.get() == child;
   };
-  if (std::find_if(fChildren.begin(), fChildren.end(), isChild) ==
-      fChildren.end()) {
+  if (std::find_if(children_.begin(), children_.end(), is_child) ==
+      children_.end()) {
     return nullptr;
   }
   // As Haiku: detached while still a child, so that the hooks see the
   // tree whole; they may change the children, so it is looked up anew.
-  if (fWindow != nullptr && child->fWindow != nullptr) {
-    _Damage(ConvertToParent(child->Frame()));
-    child->_Detach();
+  if (window_ != nullptr && child->window_ != nullptr) {
+    damage(convert_to_parent(child->frame()));
+    child->detach();
   }
-  const auto found = std::find_if(fChildren.begin(), fChildren.end(), isChild);
-  if (found == fChildren.end()) {
+  const auto found = std::find_if(children_.begin(), children_.end(), is_child);
+  if (found == children_.end()) {
     return nullptr;
   }
-  std::unique_ptr<BView> removed = std::move(*found);
-  fChildren.erase(found);
-  removed->fParent = nullptr;
+  std::unique_ptr<View> removed = std::move(*found);
+  children_.erase(found);
+  removed->parent_ = nullptr;
   // Without a parent, the removal of its last item does not take the view
   // out once more (Layout::remove_item()).
-  removed->_RemoveLayoutItemsFromLayout();
-  InvalidateLayout();
+  removed->remove_layout_items_from_layout();
+  invalidate_layout();
   return removed;
 }
 
-std::unique_ptr<BView> BView::RemoveSelf() {
-  return fParent != nullptr ? fParent->RemoveChild(this) : nullptr;
+std::unique_ptr<View> View::remove_self() {
+  return parent_ != nullptr ? parent_->remove_child(this) : nullptr;
 }
 
-BView* BView::Parent() const { return fParent; }
+View* View::parent() const { return parent_; }
 
-std::int32_t BView::CountChildren() const {
-  return static_cast<std::int32_t>(fChildren.size());
+std::int32_t View::count_children() const {
+  return static_cast<std::int32_t>(children_.size());
 }
 
-BView* BView::ChildAt(std::int32_t index) const {
-  if (index < 0 || static_cast<std::size_t>(index) >= fChildren.size()) {
+View* View::child_at(std::int32_t index) const {
+  if (index < 0 || static_cast<std::size_t>(index) >= children_.size()) {
     return nullptr;
   }
-  return fChildren[static_cast<std::size_t>(index)].get();
+  return children_[static_cast<std::size_t>(index)].get();
 }
 
-BView* BView::NextSibling() const {
-  if (fParent == nullptr) {
+View* View::next_sibling() const {
+  if (parent_ == nullptr) {
     return nullptr;
   }
-  const std::vector<std::unique_ptr<BView>>& siblings = fParent->fChildren;
+  const std::vector<std::unique_ptr<View>>& siblings = parent_->children_;
   for (std::size_t i = 0; i + 1 < siblings.size(); i++) {
     if (siblings[i].get() == this) {
       return siblings[i + 1].get();
@@ -167,11 +167,11 @@ BView* BView::NextSibling() const {
   return nullptr;
 }
 
-BView* BView::PreviousSibling() const {
-  if (fParent == nullptr) {
+View* View::previous_sibling() const {
+  if (parent_ == nullptr) {
     return nullptr;
   }
-  const std::vector<std::unique_ptr<BView>>& siblings = fParent->fChildren;
+  const std::vector<std::unique_ptr<View>>& siblings = parent_->children_;
   for (std::size_t i = 1; i < siblings.size(); i++) {
     if (siblings[i].get() == this) {
       return siblings[i - 1].get();
@@ -180,106 +180,106 @@ BView* BView::PreviousSibling() const {
   return nullptr;
 }
 
-BView* BView::FindView(std::string_view name) const {
+View* View::find_view(std::string_view name) const {
   if (this->name() == name) {
-    return const_cast<BView*>(this);
+    return const_cast<View*>(this);
   }
-  for (const std::unique_ptr<BView>& child : fChildren) {
-    if (BView* found = child->FindView(name)) {
+  for (const std::unique_ptr<View>& child : children_) {
+    if (View* found = child->find_view(name)) {
       return found;
     }
   }
   return nullptr;
 }
 
-BWindow* BView::Window() const { return fWindow; }
+Window* View::window() const { return window_; }
 
-gfx::Rect BView::Frame() const { return fFrame; }
+gfx::Rect View::frame() const { return frame_; }
 
-gfx::Rect BView::Bounds() const {
-  return {fScroll.x, fScroll.y, fScroll.x + fFrame.width(),
-          fScroll.y + fFrame.height()};
+gfx::Rect View::bounds() const {
+  return {scroll_.x, scroll_.y, scroll_.x + frame_.width(),
+          scroll_.y + frame_.height()};
 }
 
-void BView::MoveBy(float dx, float dy) {
+void View::move_by(float dx, float dy) {
   if (dx == 0 && dy == 0) {
     return;
   }
-  _Damage(fFrame);
-  fFrame = {fFrame.x0 + dx, fFrame.y0 + dy, fFrame.x1 + dx, fFrame.y1 + dy};
-  _Damage(fFrame);
+  damage(frame_);
+  frame_ = {frame_.x0 + dx, frame_.y0 + dy, frame_.x1 + dx, frame_.y1 + dy};
+  damage(frame_);
   // A popup's root moves its popup.
-  if (_IsSurfaceRoot()) {
-    fWindow->_RootFrameChanged(this);
+  if (is_surface_root()) {
+    window_->root_frame_changed(this);
   }
-  if (fFlags.has(BViewFlag::FrameEvents)) {
-    FrameMoved({fFrame.x0, fFrame.y0});
+  if (flags_.has(ViewFlag::frame_events)) {
+    frame_moved({frame_.x0, frame_.y0});
   }
 }
 
-void BView::MoveTo(gfx::Point where) {
-  MoveBy(where.x - fFrame.x0, where.y - fFrame.y0);
+void View::move_to(gfx::Point where) {
+  move_by(where.x - frame_.x0, where.y - frame_.y0);
 }
 
-void BView::ResizeBy(float dw, float dh) {
+void View::resize_by(float dw, float dh) {
   if (dw == 0 && dh == 0) {
     return;
   }
-  _Damage(fFrame);
-  fFrame = {fFrame.x0, fFrame.y0, fFrame.x1 + dw, fFrame.y1 + dh};
+  damage(frame_);
+  frame_ = {frame_.x0, frame_.y0, frame_.x1 + dw, frame_.y1 + dh};
   // the view bitmap follows its rule (Haiku's resize_frame())
-  if (fViewBitmap != nullptr) {
-    fBitmapDestination = _Followed(fBitmapDestination, fBitmapFollow, dw, dh);
+  if (view_bitmap_ != nullptr) {
+    bitmap_destination_ = followed(bitmap_destination_, bitmap_follow_, dw, dh);
   }
   // A popup's root resizes its popup.
-  if (_IsSurfaceRoot()) {
-    fWindow->_RootFrameChanged(this);
+  if (is_surface_root()) {
+    window_->root_frame_changed(this);
   }
   // The list covers the whole view; a new size needs a new one.
-  Invalidate();
+  invalidate();
   // layout the children (Haiku's _ResizeBy(): a view that supports layout
   // is laid out, in a window only; the others follow their modes)
-  if (fFlags.has(BViewFlag::SupportsLayout)) {
-    if (fWindow != nullptr) {
-      Relayout();
+  if (flags_.has(ViewFlag::supports_layout)) {
+    if (window_ != nullptr) {
+      relayout();
     }
   } else {
     // NewGUI: a copy, since the frame hooks may change the children;
     // each one still there follows once, those added meanwhile were
     // placed for the new size (finding 13 of the defect analysis of
     // 2026-12-06)
-    std::vector<BView*> children;
-    children.reserve(fChildren.size());
-    for (const std::unique_ptr<BView>& child : fChildren) {
+    std::vector<View*> children;
+    children.reserve(children_.size());
+    for (const std::unique_ptr<View>& child : children_) {
       children.push_back(child.get());
     }
     for (std::size_t i = 0; i < children.size(); i++) {
-      BView* const child = children[i];
+      View* const child = children[i];
       const bool here =
-          (i < fChildren.size() && fChildren[i].get() == child) ||
-          std::ranges::any_of(fChildren,
-                              [child](const std::unique_ptr<BView>& other) {
+          (i < children_.size() && children_[i].get() == child) ||
+          std::ranges::any_of(children_,
+                              [child](const std::unique_ptr<View>& other) {
                                 return other.get() == child;
                               });
       if (here) {
-        child->_ParentResized(dw, dh);
+        child->parent_resized(dw, dh);
       }
     }
   }
-  if (fFlags.has(BViewFlag::FrameEvents)) {
-    FrameResized(fFrame.width(), fFrame.height());
+  if (flags_.has(ViewFlag::frame_events)) {
+    frame_resized(frame_.width(), frame_.height());
   }
 }
 
-void BView::ResizeTo(float width, float height) {
-  ResizeBy(width - fFrame.width(), height - fFrame.height());
+void View::resize_to(float width, float height) {
+  resize_by(width - frame_.width(), height - frame_.height());
 }
 
-void BView::ScrollBy(float dx, float dy) {
-  ScrollTo({fScroll.x + dx, fScroll.y + dy});
+void View::scroll_by(float dx, float dy) {
+  scroll_to({scroll_.x + dx, scroll_.y + dy});
 }
 
-void BView::ScrollTo(gfx::Point where) {
+void View::scroll_to(gfx::Point where) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
 
   // scrolling by fractional values is not supported
@@ -287,14 +287,14 @@ void BView::ScrollTo(gfx::Point where) {
   where.y = std::round(where.y);
 
   // no reason to process this further if no scroll is intended.
-  if (where.x == fScroll.x && where.y == fScroll.y) {
+  if (where.x == scroll_.x && where.y == scroll_.y) {
     return;
   }
 
   // make sure scrolling is within valid bounds
-  if (fHorScroller) {
+  if (hor_scroller_) {
     float min, max;
-    fHorScroller->get_range(&min, &max);
+    hor_scroller_->get_range(&min, &max);
 
     if (where.x < min) {
       where.x = min;
@@ -302,9 +302,9 @@ void BView::ScrollTo(gfx::Point where) {
       where.x = max;
     }
   }
-  if (fVerScroller) {
+  if (ver_scroller_) {
     float min, max;
-    fVerScroller->get_range(&min, &max);
+    ver_scroller_->get_range(&min, &max);
 
     if (where.y < min) {
       where.y = min;
@@ -313,39 +313,39 @@ void BView::ScrollTo(gfx::Point where) {
     }
   }
 
-  float xDiff = where.x - fScroll.x;
-  float yDiff = where.y - fScroll.y;
-  if (xDiff == 0 && yDiff == 0) {
+  float x_diff = where.x - scroll_.x;
+  float y_diff = where.y - scroll_.y;
+  if (x_diff == 0 && y_diff == 0) {
     return;
   }
 
   // NewGUI: the view is recorded anew instead of the app_server
   // scrolling its pixels (CopyBits).
-  fScroll = where;
-  Invalidate();
+  scroll_ = where;
+  invalidate();
 
   // then set the new values of the scrollbars
-  if (fHorScroller && xDiff != 0.0f) {
-    fHorScroller->set_value(fScroll.x);
+  if (hor_scroller_ && x_diff != 0.0f) {
+    hor_scroller_->set_value(scroll_.x);
   }
-  if (fVerScroller && yDiff != 0.0f) {
-    fVerScroller->set_value(fScroll.y);
+  if (ver_scroller_ && y_diff != 0.0f) {
+    ver_scroller_->set_value(scroll_.y);
   }
 }
 
-widgets::ScrollBar* BView::ScrollBar(BOrientation direction) const {
+widgets::ScrollBar* View::scroll_bar(layout::Orientation direction) const {
   switch (direction) {
-    case BOrientation::Vertical:
-      return fVerScroller;
+    case layout::Orientation::vertical:
+      return ver_scroller_;
 
-    case BOrientation::Horizontal:
-      return fHorScroller;
+    case layout::Orientation::horizontal:
+      return hor_scroller_;
   }
 
   return nullptr;
 }
 
-void BView::TargetedByScrollView(widgets::ScrollView* /* scrollView*/) {
+void View::targeted_by_scroll_view(widgets::ScrollView* /* scroll_view*/) {
   // hook method
 }
 
@@ -354,7 +354,7 @@ namespace {
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69),
 // sViewPropInfo without "Shelf" and with "Name" (specification 20.7); the
 // indices are those of BView::message_received().
-const std::vector<PropertyInfoEntry> kViewProperties = {
+const std::vector<PropertyInfoEntry> view_properties = {
     {"Frame",
      {msg_get_property, msg_set_property},
      {direct_specifier},
@@ -389,13 +389,13 @@ const std::vector<PropertyInfoEntry> kViewProperties = {
 
 }  // namespace
 
-void BView::message_received(Message* message) {
+void View::message_received(Message* message) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
   if (message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     const std::int32_t match =
         specifier.has_value()
-            ? PropertyInfo(kViewProperties)
+            ? PropertyInfo(view_properties)
                   .find_match(*message, specifier->index, specifier->form,
                               specifier->property)
             : -1;
@@ -404,24 +404,24 @@ void BView::message_received(Message* message) {
       Message reply(msg_reply);
       std::expected<void, Error> result;
       if (match == 0 && get) {
-        result = reply.add_rect("result", Frame());
+        result = reply.add_rect("result", frame());
       } else if (match == 0) {
         const auto frame = message->find_rect("data");
         if (frame.has_value()) {
-          MoveTo({frame->x0, frame->y0});
-          ResizeTo(frame->width(), frame->height());
+          move_to({frame->x0, frame->y0});
+          resize_to(frame->width(), frame->height());
         }
         result = frame.has_value() ? std::expected<void, Error>()
                                    : std::unexpected(frame.error());
       } else if (match == 1 && get) {
-        result = reply.add_bool("result", IsHidden());
+        result = reply.add_bool("result", is_hidden());
       } else if (match == 1) {
         const auto hide = message->find_bool("data");
         if (hide.has_value()) {
           if (*hide) {
-            Hide();
+            this->hide();
           } else {
-            Show();
+            show();
           }
         }
         result = hide.has_value() ? std::expected<void, Error>()
@@ -429,7 +429,7 @@ void BView::message_received(Message* message) {
       } else if (match == 2) {
         result = reply.add_string("result", name());
       } else {
-        result = reply.add_int32("result", CountChildren());
+        result = reply.add_int32("result", count_children());
       }
       details::send_scripting_reply(*message, std::move(reply), result);
       return;
@@ -439,7 +439,7 @@ void BView::message_received(Message* message) {
   // the application's colors changed: drawn anew in them (Haiku's view
   // takes its UI colors anew here)
   if (message->what == msg_colors_updated) {
-    Invalidate();
+    invalidate();
     return;
   }
   // the look changed: the window lays out and draws anew already
@@ -449,8 +449,8 @@ void BView::message_received(Message* message) {
 
   if (message->what == msg_mouse_idle) {
     std::shared_ptr<widgets::ToolTip> tip;
-    if (GetToolTipAt(message->get_point("where", {0, 0}), &tip)) {
-      ShowToolTip(tip);
+    if (get_tool_tip_at(message->get_point("where", {0, 0}), &tip)) {
+      show_tool_tip(tip);
     } else {
       Handler::message_received(message);
     }
@@ -462,273 +462,273 @@ void BView::message_received(Message* message) {
     return;
   }
 
-  widgets::ScrollBar* horizontal = ScrollBar(BOrientation::Horizontal);
-  widgets::ScrollBar* vertical = ScrollBar(BOrientation::Vertical);
+  widgets::ScrollBar* horizontal = scroll_bar(layout::Orientation::horizontal);
+  widgets::ScrollBar* vertical = scroll_bar(layout::Orientation::vertical);
   if (horizontal == nullptr && vertical == nullptr) {
     // Pass the message to the next handler
     Handler::message_received(message);
     return;
   }
 
-  float deltaX = 0.0f;
-  float deltaY = 0.0f;
+  float delta_x = 0.0f;
+  float delta_y = 0.0f;
 
   if (horizontal != nullptr) {
-    deltaX = message->get_float("be:wheel_delta_x", 0.0f);
+    delta_x = message->get_float("be:wheel_delta_x", 0.0f);
   }
 
   if (vertical != nullptr) {
-    deltaY = message->get_float("be:wheel_delta_y", 0.0f);
+    delta_y = message->get_float("be:wheel_delta_y", 0.0f);
   }
 
-  if (deltaX == 0.0f && deltaY == 0.0f) {
+  if (delta_x == 0.0f && delta_y == 0.0f) {
     return;
   }
 
-  const auto modifiers = BModifierFlags::from_raw(
+  const auto modifiers = ModifierFlags::from_raw(
       static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
-  if (modifiers.has(BModifier::Control)) {
+  if (modifiers.has(Modifier::control)) {
     std::swap(horizontal, vertical);
   }
 
-  if (horizontal != nullptr && deltaX != 0.0f) {
-    (void)ScrollWithMouseWheelDelta(horizontal, deltaX);
+  if (horizontal != nullptr && delta_x != 0.0f) {
+    (void)scroll_with_mouse_wheel_delta(horizontal, delta_x);
   }
 
-  if (vertical != nullptr && deltaY != 0.0f) {
-    (void)ScrollWithMouseWheelDelta(vertical, deltaY);
+  if (vertical != nullptr && delta_y != 0.0f) {
+    (void)scroll_with_mouse_wheel_delta(vertical, delta_y);
   }
 }
 
-bool BView::ScrollWithMouseWheelDelta(widgets::ScrollBar* scrollBar,
-                                      float delta) {
+bool View::scroll_with_mouse_wheel_delta(widgets::ScrollBar* scroll_bar,
+                                         float delta) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
-  if (scrollBar == nullptr || delta == 0.0f) {
+  if (scroll_bar == nullptr || delta == 0.0f) {
     return false;
   }
 
-  float smallStep;
-  float largeStep;
-  scrollBar->get_steps(&smallStep, &largeStep);
+  float small_step;
+  float large_step;
+  scroll_bar->get_steps(&small_step, &large_step);
 
   // pressing the shift key scrolls faster (following the pseudo-standard set
   // by other desktop environments).
   // NewGUI: the modifiers of the current message instead of modifiers()
   const Message* current =
-      Window() != nullptr ? Window()->current_message() : nullptr;
-  const auto modifiers = BModifierFlags::from_raw(static_cast<std::uint32_t>(
+      window() != nullptr ? window()->current_message() : nullptr;
+  const auto modifiers = ModifierFlags::from_raw(static_cast<std::uint32_t>(
       current != nullptr ? current->get_int32("modifiers", 0) : 0));
-  if (modifiers.has(BModifier::Shift)) {
-    delta *= largeStep;
+  if (modifiers.has(Modifier::shift)) {
+    delta *= large_step;
   } else {
-    delta *= smallStep * 3;
+    delta *= small_step * 3;
   }
 
-  scrollBar->set_value(scrollBar->value() + delta);
+  scroll_bar->set_value(scroll_bar->value() + delta);
 
   return true;
 }
 
-gfx::Point BView::ConvertToParent(gfx::Point point) const {
-  return {point.x - fScroll.x + fFrame.x0, point.y - fScroll.y + fFrame.y0};
+gfx::Point View::convert_to_parent(gfx::Point point) const {
+  return {point.x - scroll_.x + frame_.x0, point.y - scroll_.y + frame_.y0};
 }
 
-gfx::Point BView::ConvertFromParent(gfx::Point point) const {
-  return {point.x - fFrame.x0 + fScroll.x, point.y - fFrame.y0 + fScroll.y};
+gfx::Point View::convert_from_parent(gfx::Point point) const {
+  return {point.x - frame_.x0 + scroll_.x, point.y - frame_.y0 + scroll_.y};
 }
 
-gfx::Rect BView::ConvertToParent(const gfx::Rect& rect) const {
-  const gfx::Point a = ConvertToParent(gfx::Point{rect.x0, rect.y0});
-  const gfx::Point b = ConvertToParent(gfx::Point{rect.x1, rect.y1});
+gfx::Rect View::convert_to_parent(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_to_parent(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_to_parent(gfx::Point{rect.x1, rect.y1});
   return {a.x, a.y, b.x, b.y};
 }
 
-gfx::Rect BView::ConvertFromParent(const gfx::Rect& rect) const {
-  const gfx::Point a = ConvertFromParent(gfx::Point{rect.x0, rect.y0});
-  const gfx::Point b = ConvertFromParent(gfx::Point{rect.x1, rect.y1});
+gfx::Rect View::convert_from_parent(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_from_parent(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_from_parent(gfx::Point{rect.x1, rect.y1});
   return {a.x, a.y, b.x, b.y};
 }
 
-gfx::Point BView::ConvertToWindow(gfx::Point point) const {
+gfx::Point View::convert_to_window(gfx::Point point) const {
   // Up to the root view of its surface: the window's content area, whose
   // root is at (0, 0), or a popup, whose root's frame is on the screen.
-  for (const BView* view = this; view != nullptr; view = view->fParent) {
-    point = view->ConvertToParent(point);
-    if (view->_IsSurfaceRoot()) {
-      point = {point.x - view->fFrame.x0, point.y - view->fFrame.y0};
+  for (const View* view = this; view != nullptr; view = view->parent_) {
+    point = view->convert_to_parent(point);
+    if (view->is_surface_root()) {
+      point = {point.x - view->frame_.x0, point.y - view->frame_.y0};
     }
   }
   return point;
 }
 
-gfx::Point BView::ConvertFromWindow(gfx::Point point) const {
-  if (fParent != nullptr) {
-    point = fParent->ConvertFromWindow(point);
-  } else if (_IsSurfaceRoot()) {
-    point = {point.x + fFrame.x0, point.y + fFrame.y0};
+gfx::Point View::convert_from_window(gfx::Point point) const {
+  if (parent_ != nullptr) {
+    point = parent_->convert_from_window(point);
+  } else if (is_surface_root()) {
+    point = {point.x + frame_.x0, point.y + frame_.y0};
   }
-  return ConvertFromParent(point);
+  return convert_from_parent(point);
 }
 
-gfx::Rect BView::ConvertToWindow(const gfx::Rect& rect) const {
-  const gfx::Point a = ConvertToWindow(gfx::Point{rect.x0, rect.y0});
-  const gfx::Point b = ConvertToWindow(gfx::Point{rect.x1, rect.y1});
+gfx::Rect View::convert_to_window(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_to_window(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_to_window(gfx::Point{rect.x1, rect.y1});
   return {a.x, a.y, b.x, b.y};
 }
 
-gfx::Point BView::ConvertToScreen(gfx::Point point) const {
-  const gfx::Point inWindow = ConvertToWindow(point);
-  if (fWindow == nullptr) {
-    return inWindow;
+gfx::Point View::convert_to_screen(gfx::Point point) const {
+  const gfx::Point in_window = convert_to_window(point);
+  if (window_ == nullptr) {
+    return in_window;
   }
-  const gfx::Point origin = fWindow->_SurfaceOrigin(_Root());
-  return {inWindow.x + origin.x, inWindow.y + origin.y};
+  const gfx::Point origin = window_->surface_origin(root());
+  return {in_window.x + origin.x, in_window.y + origin.y};
 }
 
-gfx::Point BView::ConvertFromScreen(gfx::Point point) const {
-  if (fWindow != nullptr) {
-    const gfx::Point origin = fWindow->_SurfaceOrigin(_Root());
+gfx::Point View::convert_from_screen(gfx::Point point) const {
+  if (window_ != nullptr) {
+    const gfx::Point origin = window_->surface_origin(root());
     point = {point.x - origin.x, point.y - origin.y};
   }
-  return ConvertFromWindow(point);
+  return convert_from_window(point);
 }
 
-BResizingMode BView::ResizingMode() const { return fResizingMode; }
+ResizingMode View::resizing_mode() const { return resizing_mode_; }
 
-void BView::SetResizingMode(BResizingMode mode) { fResizingMode = mode; }
+void View::set_resizing_mode(ResizingMode mode) { resizing_mode_ = mode; }
 
-BViewFlags BView::Flags() const { return fFlags; }
+ViewFlags View::flags() const { return flags_; }
 
-void BView::SetFlags(BViewFlags flags) {
-  if (flags.has(BViewFlag::WillDraw) != fFlags.has(BViewFlag::WillDraw) ||
-      flags.has(BViewFlag::DrawOnChildren) !=
-          fFlags.has(BViewFlag::DrawOnChildren)) {
-    Invalidate();
+void View::set_flags(ViewFlags flags) {
+  if (flags.has(ViewFlag::will_draw) != flags_.has(ViewFlag::will_draw) ||
+      flags.has(ViewFlag::draw_on_children) !=
+          flags_.has(ViewFlag::draw_on_children)) {
+    invalidate();
   }
   const bool pulse =
-      flags.has(BViewFlag::PulseNeeded) && !fFlags.has(BViewFlag::PulseNeeded);
-  fFlags = flags;
+      flags.has(ViewFlag::pulse_needed) && !flags_.has(ViewFlag::pulse_needed);
+  flags_ = flags;
   // as Haiku's: the window's pulse starts for it
-  if (pulse && fWindow != nullptr) {
-    fWindow->_NeedPulse();
+  if (pulse && window_ != nullptr) {
+    window_->need_pulse();
   }
 }
 
-void BView::_ParentResized(float dw, float dh) {
+void View::parent_resized(float dw, float dh) {
   // As Haiku's BView::_ParentResizedBy(): each side follows its rule.
-  const gfx::Rect frame = _Followed(fFrame, fResizingMode, dw, dh);
-  MoveTo({frame.x0, frame.y0});
-  ResizeTo(frame.width(), frame.height());
+  const gfx::Rect frame = followed(frame_, resizing_mode_, dw, dh);
+  move_to({frame.x0, frame.y0});
+  resize_to(frame.width(), frame.height());
 }
 
-gfx::Rect BView::_Followed(gfx::Rect frame, BResizingMode mode, float dw,
-                           float dh) {
+gfx::Rect View::followed(gfx::Rect frame, ResizingMode mode, float dw,
+                         float dh) {
   switch (mode.horizontal) {
-    case BHorizontalFollow::Left:
+    case HorizontalFollow::left:
       break;
-    case BHorizontalFollow::Right:
+    case HorizontalFollow::right:
       frame.x0 += dw;
       frame.x1 += dw;
       break;
-    case BHorizontalFollow::LeftRight:
+    case HorizontalFollow::left_right:
       frame.x1 += dw;
       break;
-    case BHorizontalFollow::Center:
-      frame.x0 += Half(dw);
-      frame.x1 += Half(dw);
+    case HorizontalFollow::center:
+      frame.x0 += half(dw);
+      frame.x1 += half(dw);
       break;
   }
   switch (mode.vertical) {
-    case BVerticalFollow::Top:
+    case VerticalFollow::top:
       break;
-    case BVerticalFollow::Bottom:
+    case VerticalFollow::bottom:
       frame.y0 += dh;
       frame.y1 += dh;
       break;
-    case BVerticalFollow::TopBottom:
+    case VerticalFollow::top_bottom:
       frame.y1 += dh;
       break;
-    case BVerticalFollow::Center:
-      frame.y0 += Half(dh);
-      frame.y1 += Half(dh);
+    case VerticalFollow::center:
+      frame.y0 += half(dh);
+      frame.y1 += half(dh);
       break;
   }
   return frame;
 }
 
-void BView::Show() {
-  if (fHideLevel > 0) {
-    fHideLevel--;
-    _Damage(fFrame);
-    if (fHideLevel == 0) {
-      _InvalidateParentLayout();
+void View::show() {
+  if (hide_level_ > 0) {
+    hide_level_--;
+    damage(frame_);
+    if (hide_level_ == 0) {
+      invalidate_parent_layout();
     }
   }
 }
 
-void BView::Hide() {
-  fHideLevel++;
-  _Damage(fFrame);
-  if (fHideLevel == 1) {
-    _InvalidateParentLayout();
+void View::hide() {
+  hide_level_++;
+  damage(frame_);
+  if (hide_level_ == 1) {
+    invalidate_parent_layout();
   }
 }
 
-bool BView::IsHidden() const {
-  for (const BView* view = this; view != nullptr; view = view->fParent) {
-    if (view->fHideLevel > 0) {
+bool View::is_hidden() const {
+  for (const View* view = this; view != nullptr; view = view->parent_) {
+    if (view->hide_level_ > 0) {
       return true;
     }
   }
   return false;
 }
 
-bool BView::IsPrinting() const {
-  return fWindow != nullptr && fWindow->fPrinting;
+bool View::is_printing() const {
+  return window_ != nullptr && window_->printing_;
 }
 
-void BView::Draw(look::DrawContext&) {}
+void View::draw(look::DrawContext&) {}
 
-void BView::DrawAfterChildren(look::DrawContext&) {}
+void View::draw_after_children(look::DrawContext&) {}
 
-void BView::Invalidate() {
-  fList.reset();
-  fListAfterChildren.reset();
-  _Damage(fFrame);
+void View::invalidate() {
+  list_.reset();
+  list_after_children_.reset();
+  damage(frame_);
 }
 
-void BView::_Damage(const gfx::Rect& rect) {
+void View::damage(const gfx::Rect& rect) {
   // \a rect is in the parent's coordinates; the window collects the
   // areas of the next frame in those of the view's surface.
-  if (fWindow == nullptr) {
+  if (window_ == nullptr) {
     return;
   }
-  if (fParent != nullptr) {
-    fWindow->_AddDirty(_Root(), fParent->ConvertToWindow(rect));
+  if (parent_ != nullptr) {
+    window_->add_dirty(root(), parent_->convert_to_window(rect));
   } else {
     // the root: its frame is the surface, from its origin
-    fWindow->_AddDirty(this, {rect.x0 - fFrame.x0, rect.y0 - fFrame.y0,
-                              rect.x1 - fFrame.x0, rect.y1 - fFrame.y0});
+    window_->add_dirty(this, {rect.x0 - frame_.x0, rect.y0 - frame_.y0,
+                              rect.x1 - frame_.x0, rect.y1 - frame_.y0});
   }
 }
 
-const BView* BView::_Root() const {
-  const BView* view = this;
-  while (view->fParent != nullptr) {
-    view = view->fParent;
+const View* View::root() const {
+  const View* view = this;
+  while (view->parent_ != nullptr) {
+    view = view->parent_;
   }
   return view;
 }
 
-bool BView::_IsSurfaceRoot() const {
+bool View::is_surface_root() const {
   // The root of the window's content area or of one of its popups.
-  return fParent == nullptr && fWindow != nullptr;
+  return parent_ == nullptr && window_ != nullptr;
 }
 
-bool BView::IsValid() const { return fList != nullptr; }
+bool View::is_valid() const { return list_ != nullptr; }
 
 // The font of \a role (be_plain_font, be_bold_font, be_fixed_font).
-static text::Font RoleFont(text::FontRole role) {
+static text::Font role_font(text::FontRole role) {
   switch (role) {
     case text::FontRole::bold:
       return text::Font::bold();
@@ -739,10 +739,10 @@ static text::Font RoleFont(text::FontRole role) {
   }
 }
 
-void BView::SetFont(const text::Font& font, text::FontModeFlags mode) {
+void View::set_font(const text::Font& font, text::FontModeFlags mode) {
   // Haiku's SetFont(): the parts \a mode names; NewGUI's fonts have the
   // family and style, the face, the size, the spacing and false bold
-  text::Font changed = fFont.value_or(RoleFont(fFontRole));
+  text::Font changed = font_.value_or(role_font(font_role_));
   if (mode.has(text::FontMode::family_and_style)) {
     std::string family;
     std::string style;
@@ -761,365 +761,367 @@ void BView::SetFont(const text::Font& font, text::FontModeFlags mode) {
   if (mode.has(text::FontMode::false_bold_width)) {
     changed.set_false_bold_width(font.false_bold_width());
   }
-  if (fFont.has_value() && *fFont == changed) {
+  if (font_.has_value() && *font_ == changed) {
     return;
   }
-  fFont = std::move(changed);
+  font_ = std::move(changed);
   // the text's size changes the view's (Haiku relayouts on the next
   // frame too); a view whose sizes were never asked for through the
   // layout drops what it measured all the same
-  if (fMinMaxValid) {
-    InvalidateLayout();
+  if (min_max_valid_) {
+    invalidate_layout();
   } else {
-    LayoutInvalidated(false);
+    layout_invalidated(false);
   }
-  Invalidate();
+  invalidate();
 }
 
-const text::Font* BView::_OwnFont() const {
-  return fFont.has_value() ? &*fFont : nullptr;
+const text::Font* View::own_font() const {
+  return font_.has_value() ? &*font_ : nullptr;
 }
 
-void BView::_SetFontRole(text::FontRole role) { fFontRole = role; }
+void View::set_font_role(text::FontRole role) { font_role_ = role; }
 
-text::FontRole BView::_FontRole() const { return fFontRole; }
+text::FontRole View::font_role() const { return font_role_; }
 
-void BView::GetFont(text::Font* font) const {
+void View::get_font(text::Font* font) const {
   if (font != nullptr) {
-    *font = fFont.value_or(RoleFont(fFontRole));
+    *font = font_.value_or(role_font(font_role_));
   }
 }
 
-void BView::SetFontSize(float size) {
+void View::set_font_size(float size) {
   text::Font font;
   font.set_size(size);
-  SetFont(font, text::FontMode::size);
+  set_font(font, text::FontMode::size);
 }
 
-void BView::GetFontHeight(text::FontHeight* height) const {
+void View::get_font_height(text::FontHeight* height) const {
   if (height == nullptr) {
     return;
   }
   // without a font of its own the plain role, as the look measures
   const text::TextSystem& text = text::TextSystem::get_default();
   *height =
-      fFont.has_value() ? text.height(fFont->spec()) : text.height(fFontRole);
+      font_.has_value() ? text.height(font_->spec()) : text.height(font_role_);
 }
 
-float BView::StringWidth(std::string_view string) const {
+float View::string_width(std::string_view string) const {
   const text::TextSystem& text = text::TextSystem::get_default();
-  return fFont.has_value() ? text.string_width(string, fFont->spec())
-                           : text.string_width(string, fFontRole);
+  return font_.has_value() ? text.string_width(string, font_->spec())
+                           : text.string_width(string, font_role_);
 }
 
-void BView::SetViewColor(std::optional<gfx::Color> color) {
-  if (color != fViewColor || fViewUIColor.has_value()) {
-    Invalidate();
+void View::set_view_color(std::optional<gfx::Color> color) {
+  if (color != view_color_ || view_ui_color_.has_value()) {
+    invalidate();
   }
-  fViewColor = color;
-  fViewUIColor.reset();
-  fColorsSet = true;
+  view_color_ = color;
+  view_ui_color_.reset();
+  colors_set_ = true;
 }
 
-std::optional<gfx::Color> BView::ViewColor() const {
-  if (fViewUIColor.has_value()) {
+std::optional<gfx::Color> View::view_color() const {
+  if (view_ui_color_.has_value()) {
     // in the colors of the frame being drawn, on the surface of its group
-    return look::tint_color(_Palette().get(*fViewUIColor), fViewUITint);
+    return look::tint_color(palette().get(*view_ui_color_), view_ui_tint_);
   }
-  return fViewColor;
+  return view_color_;
 }
 
-void BView::SetViewUIColor(look::ColorRole which, float tint) {
-  if (fViewUIColor != which || fViewUITint != tint) {
-    Invalidate();
+void View::set_view_color(look::ColorRole which, float tint) {
+  if (view_ui_color_ != which || view_ui_tint_ != tint) {
+    invalidate();
   }
-  fViewUIColor = which;
-  fViewUITint = tint;
-  fViewColor.reset();
-  fColorsSet = true;
+  view_ui_color_ = which;
+  view_ui_tint_ = tint;
+  view_color_.reset();
+  colors_set_ = true;
 }
 
-std::optional<look::ColorRole> BView::ViewUIColor(float* tint) const {
+std::optional<look::ColorRole> View::view_color_role(float* tint) const {
   if (tint != nullptr) {
-    *tint = fViewUITint;
+    *tint = view_ui_tint_;
   }
-  return fViewUIColor;
+  return view_ui_color_;
 }
 
-void BView::AdoptParentColors() { AdoptViewColors(Parent()); }
+void View::adopt_parent_colors() { adopt_view_colors(parent()); }
 
-void BView::AdoptViewColors(const BView* view) {
+void View::adopt_view_colors(const View* view) {
   if (view == nullptr) {
     return;
   }
   float tint = look::no_tint;
-  if (const std::optional<look::ColorRole> which = view->ViewUIColor(&tint)) {
-    SetViewUIColor(*which, tint);
+  if (const std::optional<look::ColorRole> which =
+          view->view_color_role(&tint)) {
+    set_view_color(*which, tint);
   } else {
-    SetViewColor(view->ViewColor());
+    set_view_color(view->view_color());
   }
 }
 
-bool BView::HasDefaultColors() const { return !fColorsSet; }
+bool View::has_default_colors() const { return !colors_set_; }
 
-bool BView::HasSystemColors() const {
-  return fViewUIColor == look::ColorRole::panel_background &&
-         fViewUITint == look::no_tint;
+bool View::has_system_colors() const {
+  return view_ui_color_ == look::ColorRole::panel_background &&
+         view_ui_tint_ == look::no_tint;
 }
 
-gfx::Point BView::LeftTop() const {
-  const gfx::Rect bounds = Bounds();
+gfx::Point View::left_top() const {
+  const gfx::Rect bounds = this->bounds();
   return {bounds.x0, bounds.y0};
 }
 
-void BView::SetViewBitmap(const gfx::Bitmap& bitmap, gfx::Rect source,
-                          gfx::Rect destination, BResizingMode follow,
-                          BViewBitmapTiling tiling) {
-  fViewBitmap = std::make_shared<const gfx::Bitmap>(bitmap);
-  fBitmapSource = source;
-  fBitmapDestination = destination;
-  fBitmapFollow = follow;
-  fBitmapTiling = tiling;
-  Invalidate();
+void View::set_view_bitmap(const gfx::Bitmap& bitmap, gfx::Rect source,
+                           gfx::Rect destination, ResizingMode follow,
+                           ViewBitmapTiling tiling) {
+  view_bitmap_ = std::make_shared<const gfx::Bitmap>(bitmap);
+  bitmap_source_ = source;
+  bitmap_destination_ = destination;
+  bitmap_follow_ = follow;
+  bitmap_tiling_ = tiling;
+  invalidate();
 }
 
-void BView::SetViewBitmap(const gfx::Bitmap& bitmap, BResizingMode follow,
-                          BViewBitmapTiling tiling) {
+void View::set_view_bitmap(const gfx::Bitmap& bitmap, ResizingMode follow,
+                           ViewBitmapTiling tiling) {
   const gfx::Rect bounds = bitmap.bounds();
-  const gfx::Rect at = Bounds();
-  SetViewBitmap(bitmap, bounds,
-                {at.x0, at.y0, at.x0 + bounds.width(), at.y0 + bounds.height()},
-                follow, tiling);
+  const gfx::Rect at = this->bounds();
+  set_view_bitmap(
+      bitmap, bounds,
+      {at.x0, at.y0, at.x0 + bounds.width(), at.y0 + bounds.height()}, follow,
+      tiling);
 }
 
-void BView::ClearViewBitmap() {
-  if (fViewBitmap == nullptr) {
+void View::clear_view_bitmap() {
+  if (view_bitmap_ == nullptr) {
     return;
   }
-  fViewBitmap.reset();
-  Invalidate();
+  view_bitmap_.reset();
+  invalidate();
 }
 
-void BView::_DrawViewBitmap(gfx::Canvas& canvas) const {
-  // Haiku's app_server (View::Draw()): the destination moved to the
+void View::draw_view_bitmap(gfx::Canvas& canvas) const {
+  // Haiku's app_server (View::draw()): the destination moved to the
   // view's left or top edge, then repeated across it
-  gfx::Rect tile = fBitmapDestination;
+  gfx::Rect tile = bitmap_destination_;
   const float width = tile.width();
   const float height = tile.height();
-  if (fViewBitmap == nullptr || width <= 0 || height <= 0 ||
-      fBitmapSource.width() <= 0 || fBitmapSource.height() <= 0) {
+  if (view_bitmap_ == nullptr || width <= 0 || height <= 0 ||
+      bitmap_source_.width() <= 0 || bitmap_source_.height() <= 0) {
     return;
   }
-  const gfx::Rect bounds = Bounds();
-  const bool acrossX = fBitmapTiling == BViewBitmapTiling::Horizontal ||
-                       fBitmapTiling == BViewBitmapTiling::Both;
-  const bool acrossY = fBitmapTiling == BViewBitmapTiling::Vertical ||
-                       fBitmapTiling == BViewBitmapTiling::Both;
+  const gfx::Rect bounds = this->bounds();
+  const bool across_x = bitmap_tiling_ == ViewBitmapTiling::horizontal ||
+                        bitmap_tiling_ == ViewBitmapTiling::both;
+  const bool across_y = bitmap_tiling_ == ViewBitmapTiling::vertical ||
+                        bitmap_tiling_ == ViewBitmapTiling::both;
   // the first tile at the left or top edge: tile.x0 <= bounds.x0 < tile.x1
-  if (acrossX) {
+  if (across_x) {
     const float steps = std::floor((bounds.x0 - tile.x0) / width);
     tile = {tile.x0 + steps * width, tile.y0, tile.x1 + steps * width, tile.y1};
   }
-  if (acrossY) {
+  if (across_y) {
     const float steps = std::floor((bounds.y0 - tile.y0) / height);
     tile = {tile.x0, tile.y0 + steps * height, tile.x1,
             tile.y1 + steps * height};
   }
-  constexpr int kMaxTiles = 65536;
+  constexpr int max_tiles = 65536;
   int tiles = 0;
   canvas.save();
   canvas.clip_rect(bounds);
-  for (float y = tile.y0; tiles < kMaxTiles; y += height) {
-    for (float x = tile.x0; tiles < kMaxTiles; x += width) {
-      canvas.draw_image(fViewBitmap->image(), fBitmapSource,
+  for (float y = tile.y0; tiles < max_tiles; y += height) {
+    for (float x = tile.x0; tiles < max_tiles; x += width) {
+      canvas.draw_image(view_bitmap_->image(), bitmap_source_,
                         {x, y, x + width, y + height});
       tiles++;
-      if (!acrossX || x + width >= bounds.x1) {
+      if (!across_x || x + width >= bounds.x1) {
         break;
       }
     }
-    if (!acrossY || y + height >= bounds.y1) {
+    if (!across_y || y + height >= bounds.y1) {
       break;
     }
   }
   canvas.restore();
 }
 
-gfx::DisplayListRef BView::_RecordOwn(const DrawEnvironment& environment) {
-  gfx::Canvas canvas(Bounds());
-  if (fViewUIColor.has_value()) {
-    canvas.fill_rect(
-        Bounds(),
-        gfx::Paint{.color = look::tint_color(
-                       environment.palette.get(*fViewUIColor), fViewUITint)});
-  } else if (fViewColor.has_value()) {
-    canvas.fill_rect(Bounds(), gfx::Paint{.color = *fViewColor});
+gfx::DisplayListRef View::record_own(const DrawEnvironment& environment) {
+  gfx::Canvas canvas(bounds());
+  if (view_ui_color_.has_value()) {
+    canvas.fill_rect(bounds(),
+                     gfx::Paint{.color = look::tint_color(
+                                    environment.palette.get(*view_ui_color_),
+                                    view_ui_tint_)});
+  } else if (view_color_.has_value()) {
+    canvas.fill_rect(bounds(), gfx::Paint{.color = *view_color_});
   }
-  // Haiku's view bitmap: over the background, under Draw()
-  _DrawViewBitmap(canvas);
-  if (fFlags.has(BViewFlag::WillDraw)) {
+  // Haiku's view bitmap: over the background, under draw()
+  draw_view_bitmap(canvas);
+  if (flags_.has(ViewFlag::will_draw)) {
     look::DrawContext context{canvas,
                               environment.caps,
                               environment.palette,
                               environment.text,
                               environment.scale,
-                              fFont.has_value() ? &*fFont : nullptr,
+                              font_.has_value() ? &*font_ : nullptr,
                               environment.materials};
-    Draw(context);
+    draw(context);
   }
   return canvas.finish();
 }
 
-std::optional<gfx::Color> BView::_ChildSurface(
-    const BView& /* child*/, const look::Palette& /* palette*/) const {
+std::optional<gfx::Color> View::child_surface(
+    const View& /* child*/, const look::Palette& /* palette*/) const {
   return std::nullopt;
 }
 
-look::Palette BView::_Palette() const {
-  if (fParent == nullptr) {
-    return Window() != nullptr ? Window()->_FramePalette()
+look::Palette View::palette() const {
+  if (parent_ == nullptr) {
+    return window() != nullptr ? window()->frame_palette()
                                : look::Palette::current();
   }
-  look::Palette palette = fParent->_Palette();
+  look::Palette palette = parent_->palette();
   if (const std::optional<gfx::Color> surface =
-          fParent->_ChildSurface(*this, palette)) {
+          parent_->child_surface(*this, palette)) {
     palette.set(look::ColorRole::panel_background, *surface);
   }
   return palette;
 }
 
-gfx::DisplayListRef BView::_RecordChildrenOver(
+gfx::DisplayListRef View::record_children_over(
     const DrawEnvironment& environment) {
-  gfx::Canvas canvas(Bounds());
+  gfx::Canvas canvas(bounds());
   look::DrawContext context{canvas,
                             environment.caps,
                             environment.palette,
                             environment.text,
                             environment.scale,
-                            fFont.has_value() ? &*fFont : nullptr,
+                            font_.has_value() ? &*font_ : nullptr,
                             environment.materials};
-  DrawAfterChildren(context);
+  draw_after_children(context);
   return canvas.finish();
 }
 
-std::expected<gfx::Bitmap, Error> BView::Snapshot(
-    const BSnapshotOptions& options) {
-  if (Window() == nullptr) {
+std::expected<gfx::Bitmap, Error> View::snapshot(
+    const SnapshotOptions& options) {
+  if (window() == nullptr) {
     return failure(ErrorCode::invalid_argument, "the view has no window");
   }
-  return Window()->_Snapshot(options, this);
+  return window()->take_snapshot(options, this);
 }
 
-std::expected<gfx::DisplayListRef, Error> BView::Record(
-    const BSnapshotOptions& options) {
-  if (Window() == nullptr) {
+std::expected<gfx::DisplayListRef, Error> View::record(
+    const SnapshotOptions& options) {
+  if (window() == nullptr) {
     return failure(ErrorCode::invalid_argument, "the view has no window");
   }
-  return Window()->_RecordForExport(options, this);
+  return window()->record_for_export(options, this);
 }
 
-void BView::DragMessage(const Message& message, gfx::Rect dragRect,
-                        Handler* replyTo) {
-  BWindow* window = Window();
+void View::drag_message(const Message& message, gfx::Rect drag_rect,
+                        Handler* reply_to) {
+  Window* window = this->window();
   if (window == nullptr) {
     return;
   }
   // NewGUI: the part of the view itself under the mouse, at scale 1
   std::unique_ptr<gfx::Bitmap> image;
-  BSnapshotOptions options;
-  options.area = dragRect;
+  SnapshotOptions options;
+  options.area = drag_rect;
   options.scale = 1;
-  if (auto shot = Snapshot(options); shot.has_value()) {
+  if (auto shot = snapshot(options); shot.has_value()) {
     image = std::make_unique<gfx::Bitmap>(std::move(*shot));
   }
-  const gfx::Point corner = ConvertToScreen({dragRect.x0, dragRect.y0});
-  const gfx::Point mouse = window->fLastMouse.value_or(corner);
-  DragMessage(message, std::move(image),
-              {mouse.x - corner.x, mouse.y - corner.y}, replyTo);
+  const gfx::Point corner = convert_to_screen({drag_rect.x0, drag_rect.y0});
+  const gfx::Point mouse = window->last_mouse_.value_or(corner);
+  drag_message(message, std::move(image),
+               {mouse.x - corner.x, mouse.y - corner.y}, reply_to);
 }
 
-void BView::DragMessage(const Message& message,
+void View::drag_message(const Message& message,
                         std::unique_ptr<gfx::Bitmap> image, gfx::Point offset,
-                        Handler* replyTo) {
-  BWindow* window = Window();
+                        Handler* reply_to) {
+  Window* window = this->window();
   if (window == nullptr) {
     return;
   }
-  Handler* replies = replyTo != nullptr ? replyTo : this;
-  window->_StartDrag(message, std::move(image), offset,
+  Handler* replies = reply_to != nullptr ? reply_to : this;
+  window->start_drag(message, std::move(image), offset,
                      Messenger(replies, window));
 }
 
-gfx::DisplayListRef BView::RecordTree(const DrawEnvironment& environment) {
-  if (fList == nullptr) {
-    fList = _RecordOwn(environment);
+gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
+  if (list_ == nullptr) {
+    list_ = record_own(environment);
   }
-  if (fChildren.empty() && !fFlags.has(BViewFlag::DrawOnChildren)) {
-    return fList;
+  if (children_.empty() && !flags_.has(ViewFlag::draw_on_children)) {
+    return list_;
   }
 
   // Put together for every frame; only references are copied (11.4).
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = this->bounds();
   gfx::Canvas canvas(bounds);
-  canvas.draw_list(fList, {0, 0});
-  for (const std::unique_ptr<BView>& child : fChildren) {
-    if (child->fHideLevel > 0) {
+  canvas.draw_list(list_, {0, 0});
+  for (const std::unique_ptr<View>& child : children_) {
+    if (child->hide_level_ > 0) {
       continue;
     }
-    const gfx::Rect frame = child->Frame();
-    const gfx::Rect childBounds = child->Bounds();
+    const gfx::Rect frame = child->frame();
+    const gfx::Rect child_bounds = child->bounds();
     // a group's child on its surface (18.11)
     gfx::DisplayListRef list;
     if (const std::optional<gfx::Color> surface =
-            _ChildSurface(*child, environment.palette)) {
+            child_surface(*child, environment.palette)) {
       look::Palette inside = environment.palette;
       inside.set(look::ColorRole::panel_background, *surface);
-      list = child->RecordTree({environment.caps, inside, environment.text,
-                                environment.scale, environment.materials});
+      list = child->record_tree({environment.caps, inside, environment.text,
+                                 environment.scale, environment.materials});
     } else {
-      list = child->RecordTree(environment);
+      list = child->record_tree(environment);
     }
     canvas.save();
     canvas.clip_rect(frame);
     canvas.draw_list(list,
-                     {frame.x0 - childBounds.x0, frame.y0 - childBounds.y0});
+                     {frame.x0 - child_bounds.x0, frame.y0 - child_bounds.y0});
     canvas.restore();
   }
-  if (fFlags.has(BViewFlag::DrawOnChildren)) {
-    if (fListAfterChildren == nullptr) {
-      fListAfterChildren = _RecordChildrenOver(environment);
+  if (flags_.has(ViewFlag::draw_on_children)) {
+    if (list_after_children_ == nullptr) {
+      list_after_children_ = record_children_over(environment);
     }
-    canvas.draw_list(fListAfterChildren, {0, 0});
+    canvas.draw_list(list_after_children_, {0, 0});
   }
   return canvas.finish();
 }
 
-void BView::MakeFocus(bool focus) {
+void View::make_focus(bool focus) {
   // As Haiku's BView::MakeFocus().
-  if (fWindow == nullptr) {
+  if (window_ == nullptr) {
     return;
   }
 
-  BView* focusView = fWindow->CurrentFocus();
+  View* focus_view = window_->current_focus();
   if (focus) {
     // Unfocus a previous focus view
-    if (focusView != nullptr && focusView != this) {
-      focusView->MakeFocus(false);
+    if (focus_view != nullptr && focus_view != this) {
+      focus_view->make_focus(false);
     }
 
     // if we want to make this view the current focus view
-    fWindow->_SetFocus(this);
+    window_->set_focus(this);
   } else {
     // we want to unfocus this view, but only if it actually has focus
-    if (focusView == this) {
-      fWindow->_SetFocus(nullptr);
+    if (focus_view == this) {
+      window_->set_focus(nullptr);
     }
   }
 }
 
-const look::ControlLook& BView::Look() const {
-  if (fWindow != nullptr) {
-    return fWindow->Look();
+const look::ControlLook& View::look() const {
+  if (window_ != nullptr) {
+    return window_->look();
   }
 
   // Outside a window the reference stays valid until the next call on this
@@ -1129,39 +1131,39 @@ const look::ControlLook& BView::Look() const {
   return *current;
 }
 
-bool BView::IsFocus() const {
-  return fWindow != nullptr && fWindow->CurrentFocus() == this;
+bool View::is_focus() const {
+  return window_ != nullptr && window_->current_focus() == this;
 }
 
-void BView::SetMouseEventMask(BEventMaskFlags mask) {
-  if (fWindow == nullptr) {
+void View::set_mouse_event_mask(EventMaskFlags mask) {
+  if (window_ == nullptr) {
     return;
   }
-  if (mask.has(BEventMask::Pointer)) {
-    fWindow->_SetMouseCapture(this);
+  if (mask.has(EventMask::pointer)) {
+    window_->set_mouse_capture(this);
   }
-  if (mask.has(BEventMask::Keyboard)) {
-    fWindow->_SetKeyCapture(this);
-  }
-}
-
-void BView::SetEventMask(BEventMaskFlags mask) {
-  fEventMask = mask;
-  if (fWindow != nullptr) {
-    fWindow->_SetEventMask(this, mask);
+  if (mask.has(EventMask::keyboard)) {
+    window_->set_key_capture(this);
   }
 }
 
-BEventMaskFlags BView::EventMask() const { return fEventMask; }
+void View::set_event_mask(EventMaskFlags mask) {
+  event_mask_ = mask;
+  if (window_ != nullptr) {
+    window_->set_event_mask(this, mask);
+  }
+}
 
-void BView::GetMouse(gfx::Point* location, std::uint32_t* buttons) const {
+EventMaskFlags View::event_mask() const { return event_mask_; }
+
+void View::get_mouse(gfx::Point* location, std::uint32_t* buttons) const {
   gfx::Point where = {0, 0};
   std::uint32_t pressed = 0;
-  if (fWindow != nullptr) {
-    if (fWindow->fLastMouse.has_value()) {
-      where = ConvertFromScreen(*fWindow->fLastMouse);
+  if (window_ != nullptr) {
+    if (window_->last_mouse_.has_value()) {
+      where = convert_from_screen(*window_->last_mouse_);
     }
-    pressed = fWindow->fButtons;
+    pressed = window_->buttons_;
   }
   if (location != nullptr) {
     *location = where;
@@ -1171,257 +1173,259 @@ void BView::GetMouse(gfx::Point* location, std::uint32_t* buttons) const {
   }
 }
 
-void BView::DelayedInvalidate(Clock::Time delay) {
-  if (fWindow == nullptr) {
+void View::delayed_invalidate(Clock::Time delay) {
+  if (window_ == nullptr) {
     return;
   }
   // the window takes it before the view's message_received(), as Haiku's
   // app_server does it
   (void)MessageRunner::start_sending(
-      Messenger(this), Message(detail::kDelayedInvalidate), delay, 1);
+      Messenger(this), Message(details::delayed_invalidate), delay, 1);
 }
 
-void BView::BeginRectTracking(gfx::Rect startRect, BRectTracking style) {
-  if (fWindow != nullptr) {
-    fWindow->_BeginRectTracking(ConvertToWindow(startRect), style);
+void View::begin_rect_tracking(gfx::Rect start_rect, RectTracking style) {
+  if (window_ != nullptr) {
+    window_->begin_rect_tracking(convert_to_window(start_rect), style);
   }
 }
 
-void BView::EndRectTracking() {
-  if (fWindow != nullptr) {
-    fWindow->_EndRectTracking();
+void View::end_rect_tracking() {
+  if (window_ != nullptr) {
+    window_->end_rect_tracking();
   }
 }
 
-void BView::AttachedToWindow() {}
+void View::attached_to_window() {}
 
-void BView::AllAttached() {}
+void View::all_attached() {}
 
-void BView::DetachedFromWindow() {}
+void View::detached_from_window() {}
 
-void BView::AllDetached() {}
+void View::all_detached() {}
 
-void BView::MouseDown(gfx::Point) {}
+void View::mouse_down(gfx::Point) {}
 
-void BView::MouseUp(gfx::Point) {}
+void View::mouse_up(gfx::Point) {}
 
-void BView::MouseMoved(gfx::Point, BMouseTransit, const Message*) {}
+void View::mouse_moved(gfx::Point, MouseTransit, const Message*) {}
 
-void BView::KeyDown(std::string_view) {
+void View::key_down(std::string_view) {
   // As Haiku's: a view that does not use the key lets Tab move the focus.
-  if (fWindow != nullptr) {
-    fWindow->_KeyboardNavigation();
+  if (window_ != nullptr) {
+    window_->keyboard_navigation();
   }
 }
 
-void BView::KeyUp(std::string_view) {}
+void View::key_up(std::string_view) {}
 
-bool BView::ContextMenuRequested(gfx::Point) { return false; }
+bool View::context_menu_requested(gfx::Point) { return false; }
 
-void BView::WindowActivated(bool) {}
+void View::window_activated(bool) {}
 
-void BView::Pulse() {}
+void View::pulse() {}
 
-void BView::FrameMoved(gfx::Point) {}
+void View::frame_moved(gfx::Point) {}
 
-void BView::FrameResized(float, float) {}
+void View::frame_resized(float, float) {}
 
-void BView::_Attach(BWindow* window) {
-  // As Haiku: AttachedToWindow() before the children, AllAttached()
+void View::attach(Window* window) {
+  // As Haiku: attached_to_window() before the children, all_attached()
   // after them.
-  fWindow = window;
+  window_ = window;
   window->add_handler(this);
   // As in Haiku, the next handler of a view is its parent.
-  if (fParent != nullptr) {
-    set_next_handler(fParent);
+  if (parent_ != nullptr) {
+    set_next_handler(parent_);
   }
-  AttachedToWindow();
-  if (fFlags.has(BViewFlag::PulseNeeded)) {
-    window->_NeedPulse();
+  attached_to_window();
+  if (flags_.has(ViewFlag::pulse_needed)) {
+    window->need_pulse();
   }
-  if (!fEventMask.is_empty()) {
-    window->_SetEventMask(this, fEventMask);
+  if (!event_mask_.is_empty()) {
+    window->set_event_mask(this, event_mask_);
   }
-  // Children added in AttachedToWindow() are attached already (Haiku's
+  // Children added in attached_to_window() are attached already (Haiku's
   // fAttached); by index, since a hook may add more.
-  for (std::size_t i = 0; i < fChildren.size(); i++) {
-    BView* child = fChildren[i].get();
-    if (child->fWindow == nullptr) {
-      child->_Attach(window);
+  for (std::size_t i = 0; i < children_.size(); i++) {
+    View* child = children_[i].get();
+    if (child->window_ == nullptr) {
+      child->attach(window);
     }
   }
-  AllAttached();
+  all_attached();
 }
 
-void BView::_Detach() {
-  DetachedFromWindow();
+void View::detach() {
+  detached_from_window();
   // by index, since a hook may change the children; one removed in a hook
   // is detached already. NewGUI: a hook that removes an earlier sibling
   // moves the rest forward; the walk then starts over, past the children
   // detached already (finding 12 of the defect analysis of 2026-12-06).
   std::size_t i = 0;
-  while (i < fChildren.size()) {
-    BView* child = fChildren[i].get();
-    if (child->fWindow == nullptr) {
+  while (i < children_.size()) {
+    View* child = children_[i].get();
+    if (child->window_ == nullptr) {
       i++;
       continue;
     }
-    child->_Detach();
-    if (i < fChildren.size() && fChildren[i].get() == child) {
+    child->detach();
+    if (i < children_.size() && children_[i].get() == child) {
       i++;
     } else {
       i = 0;
     }
   }
-  AllDetached();
-  fWindow->_ViewDetached(this);
-  fWindow->remove_handler(this);
-  fWindow = nullptr;
+  all_detached();
+  window_->view_detached(this);
+  window_->remove_handler(this);
+  window_ = nullptr;
 }
 
 // #pragma mark - Cursor
 
-void BView::SetViewCursor(const Cursor& cursor) {
+void View::set_view_cursor(const Cursor& cursor) {
   if (!cursor.init_check().has_value()) {
     return;
   }
-  if (fCursor != nullptr && *fCursor == cursor) {
+  if (cursor_ != nullptr && *cursor_ == cursor) {
     return;
   }
-  fCursor = std::make_unique<Cursor>(cursor);
+  cursor_ = std::make_unique<Cursor>(cursor);
   // shown at once if the mouse is over this view (Haiku's
   // AS_SET_VIEW_CURSOR)
-  if (fWindow != nullptr) {
-    fWindow->_ViewCursorChanged(this);
+  if (window_ != nullptr) {
+    window_->view_cursor_changed(this);
   }
 }
 
-void BView::ClearViewCursor() {
-  if (fCursor == nullptr) {
+void View::clear_view_cursor() {
+  if (cursor_ == nullptr) {
     return;
   }
-  fCursor.reset();
-  if (fWindow != nullptr) {
-    fWindow->_ViewCursorChanged(this);
+  cursor_.reset();
+  if (window_ != nullptr) {
+    window_->view_cursor_changed(this);
   }
 }
 
-const Cursor* BView::ViewCursor() const { return fCursor.get(); }
+const Cursor* View::view_cursor() const { return cursor_.get(); }
 
 // #pragma mark - Tooltips
 //
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
 
-void BView::SetToolTip(std::string_view text) {
+void View::set_tool_tip(std::string_view text) {
   if (text.empty()) {
-    SetToolTip(std::shared_ptr<widgets::ToolTip>());
+    set_tool_tip(std::shared_ptr<widgets::ToolTip>());
     return;
   }
 
-  if (auto* textTip = dynamic_cast<widgets::TextToolTip*>(fToolTip.get())) {
-    textTip->set_text(text);
+  if (auto* text_tip = dynamic_cast<widgets::TextToolTip*>(tool_tip_.get())) {
+    text_tip->set_text(text);
   } else {
-    SetToolTip(std::make_shared<widgets::TextToolTip>(text));
+    set_tool_tip(std::make_shared<widgets::TextToolTip>(text));
   }
 }
 
-void BView::SetToolTip(std::shared_ptr<widgets::ToolTip> tip) {
-  if (fToolTip == tip) {
+void View::set_tool_tip(std::shared_ptr<widgets::ToolTip> tip) {
+  if (tool_tip_ == tip) {
     return;
   } else if (tip == nullptr) {
-    HideToolTip();
+    hide_tool_tip();
   }
 
-  fToolTip = std::move(tip);
+  tool_tip_ = std::move(tip);
 }
 
-std::shared_ptr<widgets::ToolTip> BView::ToolTip() const { return fToolTip; }
+std::shared_ptr<widgets::ToolTip> View::tool_tip() const { return tool_tip_; }
 
-void BView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+void View::get_accessible_info(accessibility::AccessibleInfo* info) const {
   if (info == nullptr) {
     return;
   }
-  info->name = fAccessibleName;
-  info->description = fAccessibleDescription;
-  info->live = fLiveRegion;
+  info->name = accessible_name_;
+  info->description = accessible_description_;
+  info->live = live_region_;
   if (info->description.empty()) {
     if (const auto* tip =
-            dynamic_cast<const widgets::TextToolTip*>(fToolTip.get())) {
+            dynamic_cast<const widgets::TextToolTip*>(tool_tip_.get())) {
       info->description = tip->text();
     }
   }
-  if (Flags().has(BViewFlag::Navigable)) {
+  if (flags().has(ViewFlag::navigable)) {
     info->states |= accessibility::AccessibleState::focusable;
     info->actions |= accessibility::AccessibleAction::focus;
   }
 }
 
-std::expected<void, Error> BView::PerformAccessibleAction(
+std::expected<void, Error> View::perform_accessible_action(
     accessibility::AccessibleAction action, const Message& /* data*/) {
   if (action == accessibility::AccessibleAction::focus &&
-      Flags().has(BViewFlag::Navigable)) {
-    MakeFocus(true);
+      flags().has(ViewFlag::navigable)) {
+    make_focus(true);
     return {};
   }
   return failure(ErrorCode::not_supported,
                  "the view does not take this action");
 }
 
-void BView::GetAccessibleItems(
+void View::get_accessible_items(
     std::vector<accessibility::AccessibleItem>* /* items*/) const {}
 
-std::expected<void, Error> BView::PerformAccessibleItemAction(
+std::expected<void, Error> View::perform_accessible_item_action(
     std::int32_t /* index*/, accessibility::AccessibleAction /* action*/,
     const Message& /* data*/) {
   return failure(ErrorCode::not_supported, "the view has no items");
 }
 
-void BView::SetLiveRegion(accessibility::AccessibleLive live) {
-  fLiveRegion = live;
+void View::set_live_region(accessibility::AccessibleLive live) {
+  live_region_ = live;
 }
 
-accessibility::AccessibleLive BView::LiveRegion() const { return fLiveRegion; }
+accessibility::AccessibleLive View::live_region() const { return live_region_; }
 
-void BView::SetAccessibleName(std::string_view name) { fAccessibleName = name; }
-
-const std::string& BView::AccessibleName() const { return fAccessibleName; }
-
-void BView::SetAccessibleDescription(std::string_view description) {
-  fAccessibleDescription = description;
+void View::set_accessible_name(std::string_view name) {
+  accessible_name_ = name;
 }
 
-const std::string& BView::AccessibleDescription() const {
-  return fAccessibleDescription;
+const std::string& View::accessible_name() const { return accessible_name_; }
+
+void View::set_accessible_description(std::string_view description) {
+  accessible_description_ = description;
 }
 
-void BView::SetInputPrivate(bool isPrivate) { fInputPrivate = isPrivate; }
+const std::string& View::accessible_description() const {
+  return accessible_description_;
+}
 
-bool BView::IsInputPrivate() const { return fInputPrivate; }
+void View::set_input_private(bool is_private) { input_private_ = is_private; }
 
-void BView::ShowToolTip(std::shared_ptr<widgets::ToolTip> tip) {
-  if (tip == nullptr || fWindow == nullptr) {
+bool View::is_input_private() const { return input_private_; }
+
+void View::show_tool_tip(std::shared_ptr<widgets::ToolTip> tip) {
+  if (tip == nullptr || window_ == nullptr) {
     return;
   }
 
   // NewGUI: where the window saw the mouse last (Haiku's GetMouse())
   const gfx::Point where =
-      fWindow->fLastMouse.value_or(ConvertToScreen(gfx::Point{0, 0}));
+      window_->last_mouse_.value_or(convert_to_screen(gfx::Point{0, 0}));
   widgets::ToolTipManager::manager()->show_tip(std::move(tip), where, this);
 }
 
-void BView::HideToolTip() {
-  // NewGUI: only the tip shown for this view, also one of GetToolTipAt()
+void View::hide_tool_tip() {
+  // NewGUI: only the tip shown for this view, also one of get_tool_tip_at()
   // (Haiku: "TODO: Only hide if ours is the tooltip that's showing!")
-  if (fWindow != nullptr && fWindow->fToolTip != nullptr &&
-      fWindow->fToolTip->owner() == this) {
-    fWindow->fToolTip->hide();
+  if (window_ != nullptr && window_->tool_tip_ != nullptr &&
+      window_->tool_tip_->owner() == this) {
+    window_->tool_tip_->hide();
   }
 }
 
-bool BView::GetToolTipAt(gfx::Point /* point*/,
-                         std::shared_ptr<widgets::ToolTip>* tip) {
-  *tip = fToolTip;
-  return fToolTip != nullptr;
+bool View::get_tool_tip_at(gfx::Point /* point*/,
+                           std::shared_ptr<widgets::ToolTip>* tip) {
+  *tip = tool_tip_;
+  return tool_tip_ != nullptr;
 }
 
 // #pragma mark - Layout Functions
@@ -1432,313 +1436,315 @@ bool BView::GetToolTipAt(gfx::Point /* point*/,
 // its window to lay out before the next frame instead of posting
 // B_LAYOUT_WINDOW.
 
-layout::Layout* BView::SetLayout(std::unique_ptr<layout::Layout> layout) {
-  fFlags |= BViewFlag::SupportsLayout;
+layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
+  flags_ |= ViewFlag::supports_layout;
 
   // unset and delete the old layout
-  _DropLayout();
+  drop_layout();
 
-  fLayout = std::move(layout);
+  layout_ = std::move(layout);
 
-  if (fLayout) {
-    fLayout->set_owner(this);
+  if (layout_) {
+    layout_->set_owner(this);
 
     // add all children
-    for (const std::unique_ptr<BView>& child : fChildren) {
-      (void)fLayout->add_view(child.get());
+    for (const std::unique_ptr<View>& child : children_) {
+      (void)layout_->add_view(child.get());
     }
   }
 
-  InvalidateLayout();
-  return fLayout.get();
+  invalidate_layout();
+  return layout_.get();
 }
 
-layout::Layout* BView::GetLayout() const { return fLayout.get(); }
+layout::Layout* View::get_layout() const { return layout_.get(); }
 
-gfx::Size BView::MinSize() {
+gfx::Size View::min_size() {
   // TODO: make sure this works correctly when some methods are overridden
   float width;
   float height;
-  GetPreferredSize(&width, &height);
+  get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(
-      fMinSize, (fLayout ? fLayout->min_size() : gfx::Size{width, height}));
+      min_size_, (layout_ ? layout_->min_size() : gfx::Size{width, height}));
 }
 
-gfx::Size BView::MaxSize() {
+gfx::Size View::max_size() {
   return layout::LayoutUtils::compose_size(
-      fMaxSize,
-      (fLayout ? fLayout->max_size()
+      max_size_,
+      (layout_ ? layout_->max_size()
                : gfx::Size{layout::size_unlimited, layout::size_unlimited}));
 }
 
-gfx::Size BView::PreferredSize() {
+gfx::Size View::preferred_size() {
   // TODO: make sure this works correctly when some methods are overridden
   float width;
   float height;
-  GetPreferredSize(&width, &height);
+  get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(
-      fPreferredSize,
-      (fLayout ? fLayout->preferred_size() : gfx::Size{width, height}));
+      preferred_size_,
+      (layout_ ? layout_->preferred_size() : gfx::Size{width, height}));
 }
 
-BAlignment BView::LayoutAlignment() {
+layout::Alignment View::layout_alignment() {
   return layout::LayoutUtils::compose_alignment(
-      fAlignment, (fLayout ? fLayout->alignment()
-                           : BAlignment{BHorizontalAlignment::Center,
-                                        BVerticalAlignment::Middle}));
+      alignment_,
+      (layout_ ? layout_->alignment()
+               : layout::Alignment{layout::HorizontalAlignment::center,
+                                   layout::VerticalAlignment::middle}));
 }
 
-void BView::GetPreferredSize(float* width, float* height) {
+void View::get_preferred_size(float* width, float* height) {
   if (width != nullptr) {
-    *width = Bounds().width();
+    *width = bounds().width();
   }
   if (height != nullptr) {
-    *height = Bounds().height();
+    *height = bounds().height();
   }
 }
 
-void BView::ResizeToPreferred() {
+void View::resize_to_preferred() {
   float width;
   float height;
-  GetPreferredSize(&width, &height);
+  get_preferred_size(&width, &height);
 
-  ResizeTo(width, height);
+  resize_to(width, height);
 }
 
-void BView::SetExplicitMinSize(gfx::Size size) {
-  fMinSize = size;
-  InvalidateLayout();
+void View::set_explicit_min_size(gfx::Size size) {
+  min_size_ = size;
+  invalidate_layout();
 }
 
-void BView::SetExplicitMaxSize(gfx::Size size) {
-  fMaxSize = size;
-  InvalidateLayout();
+void View::set_explicit_max_size(gfx::Size size) {
+  max_size_ = size;
+  invalidate_layout();
 }
 
-void BView::SetExplicitPreferredSize(gfx::Size size) {
-  fPreferredSize = size;
-  InvalidateLayout();
+void View::set_explicit_preferred_size(gfx::Size size) {
+  preferred_size_ = size;
+  invalidate_layout();
 }
 
-void BView::SetExplicitSize(gfx::Size size) {
-  fMinSize = size;
-  fMaxSize = size;
-  fPreferredSize = size;
-  InvalidateLayout();
+void View::set_explicit_size(gfx::Size size) {
+  min_size_ = size;
+  max_size_ = size;
+  preferred_size_ = size;
+  invalidate_layout();
 }
 
-void BView::SetExplicitAlignment(BAlignment alignment) {
-  fAlignment = alignment;
-  InvalidateLayout();
+void View::set_explicit_alignment(layout::Alignment alignment) {
+  alignment_ = alignment;
+  invalidate_layout();
 }
 
-gfx::Size BView::ExplicitMinSize() const { return fMinSize; }
+gfx::Size View::explicit_min_size() const { return min_size_; }
 
-gfx::Size BView::ExplicitMaxSize() const { return fMaxSize; }
+gfx::Size View::explicit_max_size() const { return max_size_; }
 
-gfx::Size BView::ExplicitPreferredSize() const { return fPreferredSize; }
+gfx::Size View::explicit_preferred_size() const { return preferred_size_; }
 
-BAlignment BView::ExplicitAlignment() const { return fAlignment; }
+layout::Alignment View::explicit_alignment() const { return alignment_; }
 
-bool BView::HasHeightForWidth() {
-  return fLayout ? fLayout->has_height_for_width() : false;
+bool View::has_height_for_width() {
+  return layout_ ? layout_->has_height_for_width() : false;
 }
 
-void BView::GetHeightForWidth(float width, float* min, float* max,
-                              float* preferred) {
-  if (fLayout) {
-    fLayout->get_height_for_width(width, min, max, preferred);
+void View::get_height_for_width(float width, float* min, float* max,
+                                float* preferred) {
+  if (layout_) {
+    layout_->get_height_for_width(width, min, max, preferred);
   }
 }
 
-void BView::InvalidateLayout(bool descendants) {
-  if (!fMinMaxValid || fLayoutInProgress || fLayoutInvalidationDisabled > 0) {
+void View::invalidate_layout(bool descendants) {
+  if (!min_max_valid_ || layout_in_progress_ ||
+      layout_invalidation_disabled_ > 0) {
     return;
   }
 
-  fLayoutValid = false;
-  fMinMaxValid = false;
-  LayoutInvalidated(descendants);
+  layout_valid_ = false;
+  min_max_valid_ = false;
+  layout_invalidated(descendants);
 
   if (descendants) {
-    for (const std::unique_ptr<BView>& child : fChildren) {
-      child->InvalidateLayout(descendants);
+    for (const std::unique_ptr<View>& child : children_) {
+      child->invalidate_layout(descendants);
     }
   }
 
-  if (fLayout) {
-    fLayout->invalidate_layout(descendants);
+  if (layout_) {
+    layout_->invalidate_layout(descendants);
   } else {
-    _InvalidateParentLayout();
+    invalidate_parent_layout();
   }
 
-  if (fParent == nullptr && fWindow != nullptr) {
-    fWindow->_LayoutInvalidated();
-  }
-}
-
-void BView::EnableLayoutInvalidation() {
-  if (fLayoutInvalidationDisabled > 0) {
-    fLayoutInvalidationDisabled--;
+  if (parent_ == nullptr && window_ != nullptr) {
+    window_->layout_invalidated();
   }
 }
 
-void BView::DisableLayoutInvalidation() { fLayoutInvalidationDisabled++; }
-
-bool BView::IsLayoutInvalidationDisabled() const {
-  return fLayoutInvalidationDisabled > 0;
+void View::enable_layout_invalidation() {
+  if (layout_invalidation_disabled_ > 0) {
+    layout_invalidation_disabled_--;
+  }
 }
 
-bool BView::IsLayoutValid() const { return fLayoutValid; }
+void View::disable_layout_invalidation() { layout_invalidation_disabled_++; }
 
-void BView::ResetLayoutInvalidation() { fMinMaxValid = true; }
+bool View::is_layout_invalidation_disabled() const {
+  return layout_invalidation_disabled_ > 0;
+}
 
-layout::LayoutContext* BView::LayoutContext() const { return fLayoutContext; }
+bool View::is_layout_valid() const { return layout_valid_; }
 
-void BView::Layout(bool force) {
+void View::reset_layout_invalidation() { min_max_valid_ = true; }
+
+layout::LayoutContext* View::layout_context() const { return layout_context_; }
+
+void View::layout(bool force) {
   layout::LayoutContext context;
-  _Layout(force, &context);
+  layout_tree(force, &context);
 }
 
-void BView::Relayout() {
-  if (fLayoutValid && !fLayoutInProgress) {
-    fNeedsRelayout = true;
-    if (fLayout) {
-      fLayout->require_layout();
+void View::relayout() {
+  if (layout_valid_ && !layout_in_progress_) {
+    needs_relayout_ = true;
+    if (layout_) {
+      layout_->require_layout();
     }
 
-    // Layout() is recursive, that is if the parent view is currently laid
+    // layout() is recursive, that is if the parent view is currently laid
     // out, we don't call layout() on this view, but wait for the parent's
-    // Layout() to do that for us.
-    if (!fParent || !fParent->fLayoutInProgress) {
-      Layout(false);
+    // layout() to do that for us.
+    if (!parent_ || !parent_->layout_in_progress_) {
+      layout(false);
     }
   }
 }
 
-void BView::LayoutInvalidated(bool /* descendants*/) {
+void View::layout_invalidated(bool /* descendants*/) {
   // hook method
 }
 
-void BView::DoLayout() {
-  if (fLayout) {
-    fLayout->layout_within_context(false, LayoutContext());
+void View::do_layout() {
+  if (layout_) {
+    layout_->layout_within_context(false, layout_context());
   }
 }
 
-void BView::LayoutChanged() {
+void View::layout_changed() {
   // hook method
 }
 
-void BView::_Layout(bool force, layout::LayoutContext* context) {
-  if (fNeedsRelayout || !fLayoutValid || force) {
-    fLayoutValid = false;
+void View::layout_tree(bool force, layout::LayoutContext* context) {
+  if (needs_relayout_ || !layout_valid_ || force) {
+    layout_valid_ = false;
 
-    if (fLayoutInProgress) {
+    if (layout_in_progress_) {
       return;
     }
 
-    layout::LayoutContext* oldContext = fLayoutContext;
-    fLayoutContext = context;
+    layout::LayoutContext* old_context = layout_context_;
+    layout_context_ = context;
 
-    fLayoutInProgress = true;
-    DoLayout();
-    fLayoutInProgress = false;
+    layout_in_progress_ = true;
+    do_layout();
+    layout_in_progress_ = false;
 
-    fLayoutValid = true;
-    fMinMaxValid = true;
-    fNeedsRelayout = false;
+    layout_valid_ = true;
+    min_max_valid_ = true;
+    needs_relayout_ = false;
 
     // layout children
-    for (const std::unique_ptr<BView>& child : fChildren) {
-      if (child->fHideLevel <= 0) {
-        child->_Layout(force, context);
+    for (const std::unique_ptr<View>& child : children_) {
+      if (child->hide_level_ <= 0) {
+        child->layout_tree(force, context);
       }
     }
 
-    LayoutChanged();
+    layout_changed();
 
-    fLayoutContext = oldContext;
+    layout_context_ = old_context;
 
     // invalidate the drawn content, if requested
-    if (fFlags.has(BViewFlag::InvalidateAfterLayout)) {
-      Invalidate();
+    if (flags_.has(ViewFlag::invalidate_after_layout)) {
+      invalidate();
     }
   }
 }
 
-void BView::_InvalidateParentLayout() {
-  if (!fParent) {
+void View::invalidate_parent_layout() {
+  if (!parent_) {
     return;
   }
 
-  layout::Layout* layout = fLayout.get();
-  layout::Layout* layoutParent = layout ? layout->layout() : nullptr;
-  if (layoutParent) {
-    layoutParent->invalidate_layout();
-  } else if (!fLayoutItems.empty()) {
+  layout::Layout* layout = layout_.get();
+  layout::Layout* layout_parent = layout ? layout->layout() : nullptr;
+  if (layout_parent) {
+    layout_parent->invalidate_layout();
+  } else if (!layout_items_.empty()) {
     // NewGUI: a copy, since invalidation may not change the list, but
     // should not depend on that.
-    const std::vector<layout::LayoutItem*> items = fLayoutItems;
+    const std::vector<layout::LayoutItem*> items = layout_items_;
     for (layout::LayoutItem* item : items) {
       item->layout()->invalidate_layout();
     }
   } else {
-    fParent->InvalidateLayout();
+    parent_->invalidate_layout();
   }
 }
 
-bool BView::_WillLayout() const {
-  if (fLayoutInProgress) {
+bool View::will_layout() const {
+  if (layout_in_progress_) {
     return false;
   }
-  if (fNeedsRelayout || !fLayoutValid || !fMinMaxValid) {
+  if (needs_relayout_ || !layout_valid_ || !min_max_valid_) {
     return true;
   }
   return false;
 }
 
-void BView::_RemoveLayoutItemsFromLayout() {
+void View::remove_layout_items_from_layout() {
   // Removes the items from their layouts and destroys them.
-  while (!fLayoutItems.empty()) {
-    layout::LayoutItem* item = fLayoutItems.back();
+  while (!layout_items_.empty()) {
+    layout::LayoutItem* item = layout_items_.back();
     std::unique_ptr<layout::LayoutItem> removed = item->remove_self();
     if (!removed) {
       // not in a layout: cannot be registered, but do not loop
-      std::erase(fLayoutItems, item);
+      std::erase(layout_items_, item);
     }
   }
 }
 
-void BView::_RegisterLayoutItem(layout::LayoutItem* item) {
-  fLayoutItems.push_back(item);
+void View::register_layout_item(layout::LayoutItem* item) {
+  layout_items_.push_back(item);
 }
 
-void BView::_DeregisterLayoutItem(layout::LayoutItem* item) {
-  std::erase(fLayoutItems, item);
+void View::deregister_layout_item(layout::LayoutItem* item) {
+  std::erase(layout_items_, item);
 }
 
-int BView::_HideLevel() const { return fHideLevel; }
+int View::hide_level() const { return hide_level_; }
 
-void BView::_DropLayout() {
-  if (fLayout) {
+void View::drop_layout() {
+  if (layout_) {
     // The layout's last invalidation must not reach the view, which may
-    // be in its destructor; SetLayout() invalidates afterwards anyway.
-    DisableLayoutInvalidation();
-    fLayout->set_owner(nullptr);
-    fLayout.reset();
-    EnableLayoutInvalidation();
+    // be in its destructor; set_layout() invalidates afterwards anyway.
+    disable_layout_invalidation();
+    layout_->set_owner(nullptr);
+    layout_.reset();
+    enable_layout_invalidation();
   }
 }
 
-Handler* BView::resolve_specifier(Message* message, std::int32_t index,
-                                  const Message& specifier, std::uint32_t form,
-                                  std::string_view property) {
+Handler* View::resolve_specifier(Message* message, std::int32_t index,
+                                 const Message& specifier, std::uint32_t form,
+                                 std::string_view property) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
   const std::int32_t match =
-      PropertyInfo(kViewProperties).find_match(*message, index, form, property);
+      PropertyInfo(view_properties).find_match(*message, index, form, property);
   if (match >= 0 && match <= 3) {
     return this;
   }
@@ -1746,11 +1752,12 @@ Handler* BView::resolve_specifier(Message* message, std::int32_t index,
     return Handler::resolve_specifier(message, index, specifier, form,
                                       property);
   }
-  BView* child = nullptr;
+  View* child = nullptr;
   if (form == name_specifier) {
-    child = FindView(specifier.get_string("name", ""));
+    child = find_view(specifier.get_string("name", ""));
   } else {
-    child = ChildAt(details::specified_index(specifier, form, CountChildren()));
+    child =
+        child_at(details::specified_index(specifier, form, count_children()));
   }
   if (child == nullptr) {
     reply_scripting_error(
@@ -1766,7 +1773,7 @@ Handler* BView::resolve_specifier(Message* message, std::int32_t index,
   return child;
 }
 
-std::expected<void, Error> BView::get_supported_suites(Message* data) {
+std::expected<void, Error> View::get_supported_suites(Message* data) {
   if (data == nullptr) {
     return failure(ErrorCode::invalid_argument, "no message for the suites");
   }
@@ -1774,7 +1781,7 @@ std::expected<void, Error> BView::get_supported_suites(Message* data) {
     return added;
   }
   if (auto added = data->add_message(
-          "messages", PropertyInfo(kViewProperties).to_message());
+          "messages", PropertyInfo(view_properties).to_message());
       !added) {
     return added;
   }

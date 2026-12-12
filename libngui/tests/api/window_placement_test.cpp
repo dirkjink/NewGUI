@@ -37,14 +37,14 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-// A view that counts its Pulse() calls.
-class PulseView : public BView {
+// A view that counts its pulse() calls.
+class PulseView : public View {
  public:
-  PulseView(gfx::Rect frame, std::string_view name, BViewFlags flags,
+  PulseView(gfx::Rect frame, std::string_view name, ViewFlags flags,
             std::atomic<int>& pulses)
-      : BView(frame, name, kFollowLeftTop, flags), fPulses(pulses) {}
+      : View(frame, name, follow_left_top, flags), fPulses(pulses) {}
 
-  void Pulse() override { fPulses++; }
+  void pulse() override { fPulses++; }
 
  private:
   std::atomic<int>& fPulses;
@@ -52,7 +52,7 @@ class PulseView : public BView {
 
 // The application on the headless platform, a screen of 1920 × 1080 whose
 // top 30 pixels are a panel, and the window "Place" at 100, 100 of
-// 200 × 100 with a view "pulsing" (BViewFlag::PulseNeeded) and a view
+// 200 × 100 with a view "pulsing" (ViewFlag::pulse_needed) and a view
 // "still" without it.
 class PlaceApp {
  public:
@@ -61,16 +61,16 @@ class PlaceApp {
     options.usable = {0, 30, 1920, 1080};
     (void)app_.use_platform(std::make_unique<HeadlessPlatform>(options));
     fDriver = std::make_unique<Driver>(app_);
-    auto window = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
-                                            "Place", BWindowLook::Titled);
-    (void)window->UseBackend(std::make_unique<PixelBackend>());
-    window->AddChild(std::make_unique<PulseView>(
+    auto window = std::make_unique<Window>(gfx::Rect{100, 100, 300, 200},
+                                           "Place", WindowLook::titled);
+    (void)window->use_backend(std::make_unique<PixelBackend>());
+    window->add_child(std::make_unique<PulseView>(
         gfx::Rect{0, 0, 100, 100}, "pulsing",
-        BViewFlag::WillDraw | BViewFlag::PulseNeeded, fPulses));
-    window->AddChild(std::make_unique<PulseView>(gfx::Rect{100, 0, 200, 100},
-                                                 "still", BViewFlag::WillDraw,
-                                                 fStillPulses));
-    window->Show();
+        ViewFlag::will_draw | ViewFlag::pulse_needed, fPulses));
+    window->add_child(std::make_unique<PulseView>(gfx::Rect{100, 0, 200, 100},
+                                                  "still", ViewFlag::will_draw,
+                                                  fStillPulses));
+    window->show();
     fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
@@ -87,7 +87,7 @@ class PlaceApp {
   template <typename Work>
   void OnWindow(Work work) {
     (void)fDriver->window("Place").find("pulsing").run(
-        [&work](BView& view) { work(*view.Window()); });
+        [&work](View& view) { work(*view.window()); });
     (void)fDriver->wait_for_idle();
   }
 
@@ -105,10 +105,10 @@ class PlaceApp {
 };
 
 TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
-  // What is tested: A window of 200 × 100 at 100, 100: MoveBy(10, 20);
-  // ResizeBy(50, -10); ResizeBy() beyond its size limits; CenterIn() a
-  // rectangle of odd width; CenterOnScreen() with a panel on top;
-  // ConvertToScreen() and ConvertFromScreen() of a point and a rectangle.
+  // What is tested: A window of 200 × 100 at 100, 100: move_by(10, 20);
+  // resize_by(50, -10); resize_by() beyond its size limits; center_in() a
+  // rectangle of odd width; center_on_screen() with a panel on top;
+  // convert_to_screen() and convert_from_screen() of a point and a rectangle.
   // Success criteria: The frame moves to 110, 120, grows to 250 × 90 and
   // stops at the limits (300 × 120); it is centered on whole pixels
   // (half a pixel rounded) in the rectangle and in the part of the screen
@@ -131,23 +131,23 @@ TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
   gfx::Rect rectFromScreen;
 
   // When
-  app.OnWindow([&](BWindow& window) {
-    window.MoveBy(10, 20);
-    moved = window.Frame();
-    window.ResizeBy(50, -10);
-    grown = window.Frame();
-    window.SetSizeLimits(10, 300, 10, 120);
-    window.ResizeBy(500, 500);
-    limited = window.Frame();
-    window.ResizeTo(250, 90);
-    window.CenterIn({0, 0, 1001, 500});
-    inRect = window.Frame();
-    window.CenterOnScreen();
-    onScreen = window.Frame();
-    toScreen = window.ConvertToScreen(gfx::Point{5, 6});
-    fromScreen = window.ConvertFromScreen(toScreen);
-    rectToScreen = window.ConvertToScreen(gfx::Rect{1, 2, 3, 4});
-    rectFromScreen = window.ConvertFromScreen(rectToScreen);
+  app.OnWindow([&](Window& window) {
+    window.move_by(10, 20);
+    moved = window.frame();
+    window.resize_by(50, -10);
+    grown = window.frame();
+    window.set_size_limits(10, 300, 10, 120);
+    window.resize_by(500, 500);
+    limited = window.frame();
+    window.resize_to(250, 90);
+    window.center_in({0, 0, 1001, 500});
+    inRect = window.frame();
+    window.center_on_screen();
+    onScreen = window.frame();
+    toScreen = window.convert_to_screen(gfx::Point{5, 6});
+    fromScreen = window.convert_from_screen(toScreen);
+    rectToScreen = window.convert_to_screen(gfx::Rect{1, 2, 3, 4});
+    rectFromScreen = window.convert_from_screen(rectToScreen);
   });
   const gfx::Rect platformFrame = app.Drive().window("Place").frame();
 
@@ -167,8 +167,8 @@ TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
 }
 
 TEST(WindowPlacementTest, TheFeelTellsModalAndFloating) {
-  // What is tested: IsModal() and IsFloating() of a normal window, then
-  // of the same window made modal (SetFeel()).
+  // What is tested: is_modal() and is_floating() of a normal window, then
+  // of the same window made modal (set_feel()).
   // Success criteria: It is modal only with the modal feel; it never
   // floats (there are no floating feels).
   // Why it matters: Haiku's code asks so instead of comparing feels.
@@ -181,13 +181,13 @@ TEST(WindowPlacementTest, TheFeelTellsModalAndFloating) {
   bool modalFloating = true;
 
   // When
-  app.OnWindow([&](BWindow& window) {
-    normalModal = window.IsModal();
-    normalFloating = window.IsFloating();
-    window.SetFeel(BWindowFeel::ModalApp);
-    modalModal = window.IsModal();
-    modalFloating = window.IsFloating();
-    window.SetFeel(BWindowFeel::Normal);
+  app.OnWindow([&](Window& window) {
+    normalModal = window.is_modal();
+    normalFloating = window.is_floating();
+    window.set_feel(WindowFeel::modal_app);
+    modalModal = window.is_modal();
+    modalFloating = window.is_floating();
+    window.set_feel(WindowFeel::normal);
   });
 
   // Then
@@ -198,12 +198,12 @@ TEST(WindowPlacementTest, TheFeelTellsModalAndFloating) {
 }
 
 TEST(WindowPlacementTest, UpdatesWaitWhileDisabled) {
-  // What is tested: A view invalidated after DisableUpdates(), the
-  // window waited for; another invalidation; then EnableUpdates(), and
+  // What is tested: A view invalidated after disable_updates(), the
+  // window waited for; another invalidation; then enable_updates(), and
   // once more without a change.
   // Success criteria: No frame is drawn while updates are disabled; one
-  // frame (for both changes) follows EnableUpdates(); a second
-  // EnableUpdates() draws nothing.
+  // frame (for both changes) follows enable_updates(); a second
+  // enable_updates() draws nothing.
   // Why it matters: Haiku's code disables updates around many changes so
   // that they show at once instead of frame by frame.
   //
@@ -215,22 +215,22 @@ TEST(WindowPlacementTest, UpdatesWaitWhileDisabled) {
   std::uint64_t afterSecond = 0;
 
   // When
-  app.OnWindow([&](BWindow& window) {
-    before = window.FrameCount();
-    window.DisableUpdates();
-    window.FindView("pulsing")->Invalidate();
+  app.OnWindow([&](Window& window) {
+    before = window.frame_count();
+    window.disable_updates();
+    window.find_view("pulsing")->invalidate();
   });
   app.OnWindow(
-      [&](BWindow& window) { window.FindView("still")->Invalidate(); });
-  app.OnWindow([&](BWindow& window) {
-    whileDisabled = window.FrameCount();
-    window.EnableUpdates();
+      [&](Window& window) { window.find_view("still")->invalidate(); });
+  app.OnWindow([&](Window& window) {
+    whileDisabled = window.frame_count();
+    window.enable_updates();
   });
-  app.OnWindow([&](BWindow& window) {
-    afterEnabled = window.FrameCount();
-    window.EnableUpdates();
+  app.OnWindow([&](Window& window) {
+    afterEnabled = window.frame_count();
+    window.enable_updates();
   });
-  app.OnWindow([&](BWindow& window) { afterSecond = window.FrameCount(); });
+  app.OnWindow([&](Window& window) { afterSecond = window.frame_count(); });
 
   // Then
   EXPECT_GT(before, 0u);
@@ -240,13 +240,13 @@ TEST(WindowPlacementTest, UpdatesWaitWhileDisabled) {
 }
 
 TEST(WindowPlacementTest, ViewTransactionsHoldTheFramesBack) {
-  // What is tested: BeginViewTransaction(), a view invalidated and the
-  // window waited for, another invalidation, EndViewTransaction(); then
-  // NeedsUpdate() of a window right after an invalidation and after its
-  // frame. Flush() and Sync() in between.
-  // Success criteria: InViewTransaction() is true between the two; no
-  // frame is drawn during the transaction, while NeedsUpdate() is true;
-  // one frame follows its end. NeedsUpdate() is true right after an
+  // What is tested: begin_view_transaction(), a view invalidated and the
+  // window waited for, another invalidation, end_view_transaction(); then
+  // needs_update() of a window right after an invalidation and after its
+  // frame. flush() and sync() in between.
+  // Success criteria: in_view_transaction() is true between the two; no
+  // frame is drawn during the transaction, while needs_update() is true;
+  // one frame follows its end. needs_update() is true right after an
   // invalidation and false once the frame is drawn.
   // Why it matters: Haiku's code groups changes to several views in a
   // transaction so that they show together.
@@ -263,28 +263,28 @@ TEST(WindowPlacementTest, ViewTransactionsHoldTheFramesBack) {
   bool needsAfterFrame = true;
 
   // When
-  app.OnWindow([&](BWindow& window) {
-    before = window.FrameCount();
-    window.BeginViewTransaction();
-    window.FindView("pulsing")->Invalidate();
-    window.Flush();
+  app.OnWindow([&](Window& window) {
+    before = window.frame_count();
+    window.begin_view_transaction();
+    window.find_view("pulsing")->invalidate();
+    window.flush();
   });
-  app.OnWindow([&](BWindow& window) {
-    window.FindView("still")->Invalidate();
-    window.Sync();
-    inside = window.InViewTransaction();
-    needsDuring = window.NeedsUpdate();
-    during = window.FrameCount();
-    window.EndViewTransaction();
-    outside = window.InViewTransaction();
+  app.OnWindow([&](Window& window) {
+    window.find_view("still")->invalidate();
+    window.sync();
+    inside = window.in_view_transaction();
+    needsDuring = window.needs_update();
+    during = window.frame_count();
+    window.end_view_transaction();
+    outside = window.in_view_transaction();
   });
-  app.OnWindow([&](BWindow& window) {
-    after = window.FrameCount();
-    window.FindView("pulsing")->Invalidate();
-    needsAfterInvalidate = window.NeedsUpdate();
+  app.OnWindow([&](Window& window) {
+    after = window.frame_count();
+    window.find_view("pulsing")->invalidate();
+    needsAfterInvalidate = window.needs_update();
   });
   app.OnWindow(
-      [&](BWindow& window) { needsAfterFrame = window.NeedsUpdate(); });
+      [&](Window& window) { needsAfterFrame = window.needs_update(); });
 
   // Then
   EXPECT_TRUE(inside);
@@ -297,17 +297,17 @@ TEST(WindowPlacementTest, ViewTransactionsHoldTheFramesBack) {
 }
 
 TEST(WindowPlacementTest, MoveOnScreenBringsTheWindowBack) {
-  // What is tested: MoveOnScreen() of the window of 200 × 100 (frame of
+  // What is tested: move_on_screen() of the window of 200 × 100 (frame of
   // the window system unknown: a border of 5 around it, as Haiku's
   // fallback) on a screen of 1920 × 1080 with a panel of 30 on top: partly
-  // off at the right; partly off with MoveIfPartiallyOffscreen; wholly
+  // off at the right; partly off with move_if_partially_offscreen; wholly
   // off with it; larger than the screen with it; larger with
-  // DoNotResizeToFit and MoveIfPartiallyOffscreen.
+  // do_not_resize_to_fit and move_if_partially_offscreen.
   // Success criteria: Partly off without the flag, it is centered below
   // the panel; with the flag, moved just so far that its frame ends at the
   // right edge; wholly off, centered; too large, shrunk to the screen
   // without the panel (frame included) and placed at its left top; with
-  // DoNotResizeToFit it keeps its size and goes to that corner too.
+  // do_not_resize_to_fit it keeps its size and goes to that corner too.
   // Why it matters: Haiku's programs call MoveOnScreen() after restoring a
   // saved position that may lie on a screen that is gone.
   //
@@ -318,27 +318,28 @@ TEST(WindowPlacementTest, MoveOnScreenBringsTheWindowBack) {
   gfx::Rect away;
   gfx::Rect shrunk;
   gfx::Rect kept;
-  const BMoveOnScreenFlags partly = BMoveOnScreenFlag::MoveIfPartiallyOffscreen;
+  const MoveOnScreenFlags partly =
+      MoveOnScreenFlag::move_if_partially_offscreen;
 
   // When
-  app.OnWindow([&](BWindow& window) {
-    window.MoveTo({1800, 500});
-    window.MoveOnScreen();
-    centered = window.Frame();
-    window.MoveTo({1800, 500});
-    window.MoveOnScreen(partly);
-    moved = window.Frame();
-    window.MoveTo({5000, 5000});
-    window.MoveOnScreen(partly);
-    away = window.Frame();
-    window.MoveTo({0, 40});
-    window.ResizeTo(3000, 2000);
-    window.MoveOnScreen(partly);
-    shrunk = window.Frame();
-    window.ResizeTo(3000, 2000);
-    window.MoveTo({100, 100});
-    window.MoveOnScreen(partly | BMoveOnScreenFlag::DoNotResizeToFit);
-    kept = window.Frame();
+  app.OnWindow([&](Window& window) {
+    window.move_to({1800, 500});
+    window.move_on_screen();
+    centered = window.frame();
+    window.move_to({1800, 500});
+    window.move_on_screen(partly);
+    moved = window.frame();
+    window.move_to({5000, 5000});
+    window.move_on_screen(partly);
+    away = window.frame();
+    window.move_to({0, 40});
+    window.resize_to(3000, 2000);
+    window.move_on_screen(partly);
+    shrunk = window.frame();
+    window.resize_to(3000, 2000);
+    window.move_to({100, 100});
+    window.move_on_screen(partly | MoveOnScreenFlag::do_not_resize_to_fit);
+    kept = window.frame();
   });
 
   // Then
@@ -355,11 +356,11 @@ TEST(WindowPlacementTest, MoveOnScreenBringsTheWindowBack) {
 }
 
 TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
-  // What is tested: DecoratorFrame() of the titled window, the window
-  // made Bordered and NoBorder (in the window system's frame, whose size
+  // What is tested: decorator_frame() of the titled window, the window
+  // made Bordered and no_border (in the window system's frame, whose size
   // the headless platform does not tell); the decorator settings;
-  // IsOffscreenWindow(); SetWindowAlignment() valid and with an offset not
-  // below its step, and GetWindowAlignment().
+  // is_offscreen_window(); set_window_alignment() valid and with an offset not
+  // below its step, and get_window_alignment().
   // Success criteria: The frame is the content with a border of 5, 1 and
   // none, as Haiku's fallback; the decorator settings are not_supported;
   // the window is no offscreen window; the alignment is kept as set and a
@@ -377,26 +378,26 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   bool offscreen = true;
   std::expected<void, Error> aligned;
   std::expected<void, Error> wrong;
-  BWindowAlignmentInfo initial;
-  BWindowAlignmentInfo alignment;
+  WindowAlignmentInfo initial;
+  WindowAlignmentInfo alignment;
 
   // When
-  app.OnWindow([&](BWindow& window) {
-    titled = window.DecoratorFrame();
-    window.SetLook(BWindowLook::Bordered);
-    bordered = window.DecoratorFrame();
-    window.SetLook(BWindowLook::NoBorder);
-    none = window.DecoratorFrame();
+  app.OnWindow([&](Window& window) {
+    titled = window.decorator_frame();
+    window.set_look(WindowLook::bordered);
+    bordered = window.decorator_frame();
+    window.set_look(WindowLook::no_border);
+    none = window.decorator_frame();
     Message settings;
     (void)settings.add_float("tab location", 20);
-    setSettings = window.SetDecoratorSettings(settings);
-    getSettings = window.GetDecoratorSettings(&settings);
-    offscreen = window.IsOffscreenWindow();
-    initial = window.GetWindowAlignment();
+    setSettings = window.set_decorator_settings(settings);
+    getSettings = window.get_decorator_settings(&settings);
+    offscreen = window.is_offscreen_window();
+    initial = window.get_window_alignment();
     aligned =
-        window.SetWindowAlignment(BWindowAlignment::Pixel, 8, 2, 4, 0, 16);
-    wrong = window.SetWindowAlignment(BWindowAlignment::Byte, 8, 8);
-    alignment = window.GetWindowAlignment();
+        window.set_window_alignment(WindowAlignment::pixel, 8, 2, 4, 0, 16);
+    wrong = window.set_window_alignment(WindowAlignment::byte, 8, 8);
+    alignment = window.get_window_alignment();
   });
 
   // Then
@@ -408,54 +409,54 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   ASSERT_FALSE(getSettings.has_value());
   EXPECT_EQ(getSettings.error().code, ErrorCode::not_supported);
   EXPECT_FALSE(offscreen);
-  EXPECT_EQ(initial, BWindowAlignmentInfo{});
+  EXPECT_EQ(initial, WindowAlignmentInfo{});
   EXPECT_TRUE(aligned.has_value());
   ASSERT_FALSE(wrong.has_value());
   EXPECT_EQ(wrong.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(alignment, (BWindowAlignmentInfo{BWindowAlignment::Pixel, 8, 2, 4,
-                                             0, 16, 0, 0, 0}));
+  EXPECT_EQ(alignment, (WindowAlignmentInfo{WindowAlignment::pixel, 8, 2, 4, 0,
+                                            16, 0, 0, 0}));
 }
 
 TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {
   // What is tested: The window's pulse with the default rate over two
   // half seconds; at 100 ms over three tenths; after the view gave up
-  // BViewFlag::PulseNeeded; after it took it back; SetPulseRate(0).
+  // ViewFlag::pulse_needed; after it took it back; set_pulse_rate(0).
   // Success criteria: Only the view with the flag pulses: once per
   // 500 ms, then per 100 ms; without the flag nothing; with it again it
   // pulses again; at rate 0 nothing.
-  // Why it matters: Haiku's views animate with Pulse() (B_PULSE_NEEDED);
+  // Why it matters: Haiku's views animate with pulse() (B_PULSE_NEEDED);
   // a window without such views must not wake up for nothing.
   //
   // Given
   PlaceApp app;
   Clock::Time defaultRate{};
-  app.OnWindow([&](BWindow& window) { defaultRate = window.PulseRate(); });
+  app.OnWindow([&](Window& window) { defaultRate = window.pulse_rate(); });
 
   // When
   (void)app.Drive().advance(500ms);
   (void)app.Drive().advance(500ms);
   const int atDefault = app.Pulses();
-  app.OnWindow([](BWindow& window) { window.SetPulseRate(100ms); });
+  app.OnWindow([](Window& window) { window.set_pulse_rate(100ms); });
   for (int i = 0; i < 3; i++) {
     (void)app.Drive().advance(100ms);
   }
   const int atTenth = app.Pulses() - atDefault;
-  app.OnWindow([](BWindow& window) {
-    BView* view = window.FindView("pulsing");
-    view->SetFlags(view->Flags() & ~BViewFlags(BViewFlag::PulseNeeded));
+  app.OnWindow([](Window& window) {
+    View* view = window.find_view("pulsing");
+    view->set_flags(view->flags() & ~ViewFlags(ViewFlag::pulse_needed));
   });
   for (int i = 0; i < 3; i++) {
     (void)app.Drive().advance(100ms);
   }
   const int withoutFlag = app.Pulses() - atDefault - atTenth;
-  app.OnWindow([](BWindow& window) {
-    BView* view = window.FindView("pulsing");
-    view->SetFlags(view->Flags() | BViewFlag::PulseNeeded);
+  app.OnWindow([](Window& window) {
+    View* view = window.find_view("pulsing");
+    view->set_flags(view->flags() | ViewFlag::pulse_needed);
   });
   (void)app.Drive().advance(100ms);
   const int flagAgain = app.Pulses() - atDefault - atTenth - withoutFlag;
   app.OnWindow(
-      [](BWindow& window) { window.SetPulseRate(Clock::Time::zero()); });
+      [](Window& window) { window.set_pulse_rate(Clock::Time::zero()); });
   const int beforeStopped = app.Pulses();
   (void)app.Drive().advance(1s);
   const int stopped = app.Pulses() - beforeStopped;
@@ -470,7 +471,7 @@ TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {
   EXPECT_EQ(app.StillPulses(), 0);
 }
 
-// A text view that counts its Pulse() calls.
+// A text view that counts its pulse() calls.
 class PulseTextView : public widgets::TextView {
  public:
   explicit PulseTextView(std::atomic<int>& pulses)
@@ -478,7 +479,7 @@ class PulseTextView : public widgets::TextView {
                           gfx::Rect{0, 0, 200, 100}),
         fPulses(pulses) {}
 
-  void Pulse() override { fPulses++; }
+  void pulse() override { fPulses++; }
 
  private:
   std::atomic<int>& fPulses;
@@ -486,13 +487,13 @@ class PulseTextView : public widgets::TextView {
 
 TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   // What is tested: The default flags of a text view; a window with a
-  // text view whose Pulse() counts, over two seconds; the same after it
-  // took BViewFlag::PulseNeeded.
-  // Success criteria: The flags are WillDraw without PulseNeeded; the
+  // text view whose pulse() counts, over two seconds; the same after it
+  // took ViewFlag::pulse_needed.
+  // Success criteria: The flags are will_draw without pulse_needed; the
   // window sends no pulse; with the flag the view pulses every 500 ms.
   // Why it matters: The caret blinks on a timer of its own; with Haiku's
   // B_PULSE_NEEDED every window with a text field woke up twice a second
-  // for nothing. A subclass that wants Pulse() still gets it.
+  // for nothing. A subclass that wants pulse() still gets it.
   //
   // Given
   TestEnvironment environment;
@@ -501,23 +502,23 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   Application app("application/x-vnd.ngui-window-placement-test");
   Driver driver(app);
   std::atomic<int> pulses = 0;
-  auto window = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200}, "Text",
-                                          BWindowLook::Titled);
-  (void)window->UseBackend(std::make_unique<PixelBackend>());
-  window->AddChild(std::make_unique<PulseTextView>(pulses));
-  window->Show();
+  auto window = std::make_unique<Window>(gfx::Rect{100, 100, 300, 200}, "Text",
+                                         WindowLook::titled);
+  (void)window->use_backend(std::make_unique<PixelBackend>());
+  window->add_child(std::make_unique<PulseTextView>(pulses));
+  window->show();
   const Messenger messenger = *Looper::run(std::move(window));
   (void)driver.wait_for_idle();
-  BViewFlags flags;
+  ViewFlags flags;
 
   // When
   (void)driver.window("Text").find("text").run(
-      [&flags](BView& view) { flags = view.Flags(); });
+      [&flags](View& view) { flags = view.flags(); });
   (void)driver.advance(1s);
   (void)driver.advance(1s);
   const int withoutFlag = pulses;
-  (void)driver.window("Text").find("text").run([](BView& view) {
-    view.SetFlags(view.Flags() | BViewFlag::PulseNeeded);
+  (void)driver.window("Text").find("text").run([](View& view) {
+    view.set_flags(view.flags() | ViewFlag::pulse_needed);
   });
   (void)driver.wait_for_idle();
   (void)driver.advance(500ms);
@@ -528,13 +529,13 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(flags, BViewFlags(BViewFlag::WillDraw));
+  EXPECT_EQ(flags, ViewFlags(ViewFlag::will_draw));
   EXPECT_EQ(withoutFlag, 0);
   EXPECT_EQ(withFlag, 2);
 }
 
 TEST(WindowPlacementTest, TheWindowKnowsTheViewTheMouseWasLastOver) {
-  // What is tested: LastMouseMovedView() before the mouse came, after a
+  // What is tested: last_mouse_moved_view() before the mouse came, after a
   // click in the view "pulsing", after one in "still", and after "still"
   // was removed.
   // Success criteria: nullptr, then "pulsing", then "still", then nullptr
@@ -548,27 +549,27 @@ TEST(WindowPlacementTest, TheWindowKnowsTheViewTheMouseWasLastOver) {
   std::string afterFirst;
   std::string afterSecond;
   bool noneAfterRemoval = false;
-  app.OnWindow([&](BWindow& window) {
-    noneAtFirst = window.LastMouseMovedView() == nullptr;
+  app.OnWindow([&](Window& window) {
+    noneAtFirst = window.last_mouse_moved_view() == nullptr;
   });
 
   // When
   ASSERT_TRUE(
       app.Drive().click_at(app.Drive().window("Place"), {50, 50}).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  app.OnWindow([&](BWindow& window) {
-    const BView* view = window.LastMouseMovedView();
+  app.OnWindow([&](Window& window) {
+    const View* view = window.last_mouse_moved_view();
     afterFirst = view != nullptr ? view->name() : "none";
   });
   ASSERT_TRUE(
       app.Drive().click_at(app.Drive().window("Place"), {150, 50}).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  app.OnWindow([&](BWindow& window) {
-    const BView* view = window.LastMouseMovedView();
+  app.OnWindow([&](Window& window) {
+    const View* view = window.last_mouse_moved_view();
     afterSecond = view != nullptr ? view->name() : "none";
-    std::unique_ptr<BView> removed =
-        window.RemoveChild(window.FindView("still"));
-    noneAfterRemoval = window.LastMouseMovedView() == nullptr;
+    std::unique_ptr<View> removed =
+        window.remove_child(window.find_view("still"));
+    noneAfterRemoval = window.last_mouse_moved_view() == nullptr;
   });
 
   // Then

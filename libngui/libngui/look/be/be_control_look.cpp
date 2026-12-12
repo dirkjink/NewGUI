@@ -55,8 +55,8 @@ BeControlLook::BeControlLook(const text::TextSystem& text,
 
 BeControlLook::~BeControlLook() {}
 
-BAlignment BeControlLook::DefaultLabelAlignment() const {
-  return BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_CENTER);
+layout::Alignment BeControlLook::DefaultLabelAlignment() const {
+  return layout::Alignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_CENTER);
 }
 
 float BeControlLook::DefaultLabelSpacing() const {
@@ -2101,7 +2101,7 @@ void BeControlLook::DrawLabel(BView* view, const char* label, BRect rect,
 
 void BeControlLook::DrawLabel(BView* view, const char* label, BRect rect,
                               const BRect& updateRect, const rgb_color& base,
-                              uint32 flags, const BAlignment& alignment,
+                              uint32 flags, const layout::Alignment& alignment,
                               const rgb_color* textColor) {
   DrawLabel(view, label, NULL, rect, updateRect, base, flags, alignment,
             textColor);
@@ -2212,7 +2212,7 @@ void BeControlLook::DrawLabel(BView* view, const char* label,
 void BeControlLook::DrawLabel(BView* view, const char* label,
                               const BBitmap* icon, BRect rect,
                               const BRect& updateRect, const rgb_color& base,
-                              uint32 flags, const BAlignment& alignment,
+                              uint32 flags, const layout::Alignment& alignment,
                               const rgb_color* textColor) {
   if (!ShouldDraw(view, rect, updateRect)) {
     return;

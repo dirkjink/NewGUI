@@ -24,8 +24,8 @@ namespace {
 using namespace ngui;
 
 TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
-  // What is tested: The accessors of BAlignment on an unset alignment, on
-  // (Right, Middle), after SetHorizontal(Center) and SetVertical(Unset),
+  // What is tested: The accessors of Alignment on an unset alignment, on
+  // (Right, Middle), after set_horizontal(Center) and set_vertical(Unset),
   // and the relative values of every part.
   // Success criteria: Unset parts are reported as not set; the getters
   // give the parts; the relative values are 0, 1 and 0.5 for the sides
@@ -34,41 +34,44 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
   // Why it matters: Ported layout code uses Haiku's BAlignment methods.
   //
   // Given
-  BAlignment unset;
-  BAlignment set{BHorizontalAlignment::Right, BVerticalAlignment::Middle};
-  BAlignment changed = set;
+  layout::Alignment unset;
+  layout::Alignment set{layout::HorizontalAlignment::right,
+                        layout::VerticalAlignment::middle};
+  layout::Alignment changed = set;
 
   // When
-  changed.SetHorizontal(BHorizontalAlignment::Center);
-  changed.SetVertical(BVerticalAlignment::Unset);
+  changed.set_horizontal(layout::HorizontalAlignment::center);
+  changed.set_vertical(layout::VerticalAlignment::unset);
 
   // Then
-  EXPECT_FALSE(unset.IsHorizontalSet());
-  EXPECT_FALSE(unset.IsVerticalSet());
-  EXPECT_TRUE(set.IsHorizontalSet());
-  EXPECT_TRUE(set.IsVerticalSet());
-  EXPECT_EQ(set.Horizontal(), BHorizontalAlignment::Right);
-  EXPECT_EQ(set.Vertical(), BVerticalAlignment::Middle);
-  EXPECT_EQ(changed.Horizontal(), BHorizontalAlignment::Center);
-  EXPECT_FALSE(changed.IsVerticalSet());
+  EXPECT_FALSE(unset.is_horizontal_set());
+  EXPECT_FALSE(unset.is_vertical_set());
+  EXPECT_TRUE(set.is_horizontal_set());
+  EXPECT_TRUE(set.is_vertical_set());
+  EXPECT_EQ(set.horizontal, layout::HorizontalAlignment::right);
+  EXPECT_EQ(set.vertical, layout::VerticalAlignment::middle);
+  EXPECT_EQ(changed.horizontal, layout::HorizontalAlignment::center);
+  EXPECT_FALSE(changed.is_vertical_set());
   for (const auto& [horizontal, expected] :
-       {std::pair{BHorizontalAlignment::Left, 0.0f},
-        std::pair{BHorizontalAlignment::Right, 1.0f},
-        std::pair{BHorizontalAlignment::Center, 0.5f},
-        std::pair{BHorizontalAlignment::Unset, -1.0f},
-        std::pair{BHorizontalAlignment::UseFullWidth, -2.0f}}) {
-    const BAlignment alignment{horizontal, BVerticalAlignment::Unset};
-    EXPECT_EQ(alignment.RelativeHorizontal(), expected);
+       {std::pair{layout::HorizontalAlignment::left, 0.0f},
+        std::pair{layout::HorizontalAlignment::right, 1.0f},
+        std::pair{layout::HorizontalAlignment::center, 0.5f},
+        std::pair{layout::HorizontalAlignment::unset, -1.0f},
+        std::pair{layout::HorizontalAlignment::use_full_width, -2.0f}}) {
+    const layout::Alignment alignment{horizontal,
+                                      layout::VerticalAlignment::unset};
+    EXPECT_EQ(alignment.relative_horizontal(), expected);
     EXPECT_EQ(layout::LayoutUtils::relative_horizontal(alignment), expected);
   }
   for (const auto& [vertical, expected] :
-       {std::pair{BVerticalAlignment::Top, 0.0f},
-        std::pair{BVerticalAlignment::Bottom, 1.0f},
-        std::pair{BVerticalAlignment::Middle, 0.5f},
-        std::pair{BVerticalAlignment::Unset, -1.0f},
-        std::pair{BVerticalAlignment::UseFullHeight, -2.0f}}) {
-    const BAlignment alignment{BHorizontalAlignment::Unset, vertical};
-    EXPECT_EQ(alignment.RelativeVertical(), expected);
+       {std::pair{layout::VerticalAlignment::top, 0.0f},
+        std::pair{layout::VerticalAlignment::bottom, 1.0f},
+        std::pair{layout::VerticalAlignment::middle, 0.5f},
+        std::pair{layout::VerticalAlignment::unset, -1.0f},
+        std::pair{layout::VerticalAlignment::use_full_height, -2.0f}}) {
+    const layout::Alignment alignment{layout::HorizontalAlignment::unset,
+                                      vertical};
+    EXPECT_EQ(alignment.relative_vertical(), expected);
     EXPECT_EQ(layout::LayoutUtils::relative_vertical(alignment), expected);
   }
 }
@@ -89,7 +92,7 @@ TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
   // Given
   layout::GroupView group("group");
   group.group_layout()->add_view(
-      std::make_unique<BView>("child", BViewFlag::WillDraw));
+      std::make_unique<View>("child", ViewFlag::will_draw));
   layout::LayoutItem* glue =
       group.group_layout()->add_item(layout::SpaceLayoutItem::create_glue());
 
@@ -97,7 +100,7 @@ TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
   const std::string tree = layout::LayoutUtils::get_layout_tree_dump(&group);
   const std::string item = layout::LayoutUtils::get_layout_tree_dump(glue);
   const std::string none =
-      layout::LayoutUtils::get_layout_tree_dump(static_cast<BView*>(nullptr));
+      layout::LayoutUtils::get_layout_tree_dump(static_cast<View*>(nullptr));
 
   // Then
   // the pointers (std::format: "0x" and hex digits) as "P"
@@ -127,7 +130,7 @@ TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
       << dump;
   EXPECT_TRUE(has(")\n  min:   (")) << dump;
   EXPECT_TRUE(has("\n  [layout P (ngui::layout::GroupLayout)]\n")) << dump;
-  EXPECT_TRUE(has("\n    ---\n    view P (ngui::BView child):\n      frame: ("))
+  EXPECT_TRUE(has("\n    ---\n    view P (ngui::View child):\n      frame: ("))
       << dump;
   EXPECT_TRUE(has(
       "\n    ---\n    item P (ngui::layout::SpaceLayoutItem):\n      frame: ("))

@@ -72,7 +72,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 200, 100}, "lists");
+  Window window({0, 0, 200, 100}, "lists");
   auto owned = std::make_unique<widgets::ListView>(
       gfx::Rect{0, 0, 100, 50}, "list",
       widgets::ListViewType::multiple_selection);
@@ -81,12 +81,12 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   list.add_item(std::make_unique<widgets::StringItem>("two"));
 
   // When
-  window.AddChild(std::move(owned));
+  window.add_child(std::move(owned));
   list.add_item(std::make_unique<widgets::StringItem>("one"), 1);
   list.add_item(std::make_unique<widgets::StringItem>("three"));
   float width = 0;
   float height = 0;
-  list.GetPreferredSize(&width, &height);
+  list.get_preferred_size(&width, &height);
   const gfx::Rect second = list.item_frame(1);
   list.select(1);
   list.select(3, true);
@@ -116,7 +116,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   // Then
   EXPECT_EQ(second, (gfx::Rect{0, 17, 100, 34}));
   EXPECT_EQ(list.is_empty(), true);
-  EXPECT_EQ(width, 7 * 5 + list.Look().default_label_spacing(fixed));
+  EXPECT_EQ(width, 7 * 5 + list.look().default_label_spacing(fixed));
   EXPECT_EQ(height, 4 * 17);
   EXPECT_EQ(selected, (std::vector<std::int32_t>{1, 3}));
   ASSERT_NE(removed, nullptr);
@@ -149,8 +149,8 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 200, 100}, "lists");
-  widgets::ListView& list = static_cast<widgets::ListView&>(*window.AddChild(
+  Window window({0, 0, 200, 100}, "lists");
+  widgets::ListView& list = static_cast<widgets::ListView&>(*window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list")));
   for (const char* text : {"a", "b", "c"}) {
     list.add_item(std::make_unique<widgets::StringItem>(text));
@@ -175,10 +175,10 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
 // asked). It records the selection (kSelected) and
 // invocation (kInvoked) messages as "s" or "i" followed by the indices,
 // and answers kAsk with them and the list's scroll offset.
-class ListWindow : public BWindow {
+class ListWindow : public Window {
  public:
   ListWindow(widgets::ListViewType type, bool disableItem2)
-      : BWindow({0, 0, 200, 150}, "lists") {
+      : Window({0, 0, 200, 150}, "lists") {
     const float height = disableItem2 ? 102.0f : 50.0f;
     auto list = std::make_unique<widgets::ListView>(
         gfx::Rect{0, 0, 100, height}, "list", type);
@@ -192,8 +192,8 @@ class ListWindow : public BWindow {
     }
     list->set_selection_message(std::make_unique<Message>(kSelected));
     list->set_invocation_message(std::make_unique<Message>(kInvoked));
-    fList = static_cast<widgets::ListView*>(AddChild(std::move(list)));
-    fList->MakeFocus(true);
+    list_ = static_cast<widgets::ListView*>(add_child(std::move(list)));
+    list_->make_focus(true);
   }
 
   void message_received(Message* message) override {
@@ -207,19 +207,19 @@ class ListWindow : public BWindow {
       return;
     }
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
     for (const std::string& record : fReceived) {
       (void)reply.add_string("received", record);
     }
-    (void)reply.add_float("scroll", fList->Bounds().y0);
+    (void)reply.add_float("scroll", list_->bounds().y0);
     (void)message->send_reply(reply);
   }
 
  private:
-  widgets::ListView* fList = nullptr;
+  widgets::ListView* list_ = nullptr;
   std::vector<std::string> fReceived;
 };
 
@@ -243,7 +243,7 @@ class RunningList {
     Clock::set_default(nullptr);
   }
 
-  void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
+  void Key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
     (void)message.add_int32("modifiers",
@@ -252,7 +252,7 @@ class RunningList {
   }
 
   void Mouse(std::uint32_t what, std::int32_t item, std::int32_t buttons,
-             BModifierFlags modifiers = {}) {
+             ModifierFlags modifiers = {}) {
     Message message(what);
     (void)message.add_point("where", {20, static_cast<float>(item) * 17 + 8});
     (void)message.add_int32("buttons", buttons);
@@ -261,7 +261,7 @@ class RunningList {
     EXPECT_TRUE(fWindow.send_message(message).has_value());
   }
 
-  void Click(std::int32_t item, BModifierFlags modifiers = {}) {
+  void Click(std::int32_t item, ModifierFlags modifiers = {}) {
     Mouse(msg_mouse_down, item, 1, modifiers);
     Mouse(msg_mouse_up, item, 0, modifiers);
     fClock.advance(1s);
@@ -320,14 +320,14 @@ TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
   const std::vector<std::string> pressed = list.Received();
   list.Mouse(msg_mouse_up, 2, 0);
   const std::vector<std::string> released = list.Received();
-  list.Key(std::string(1, keys::kDownArrow));
+  list.Key(std::string(1, keys::down_arrow));
   float down = -1;
   const std::vector<std::string> keyed = list.Received(&down);
-  list.Key(std::string(1, keys::kHome));
+  list.Key(std::string(1, keys::home));
   float home = -1;
   (void)list.Received(&home);
-  list.Key(std::string(1, keys::kEnd));
-  list.Key(std::string(1, keys::kEnter));
+  list.Key(std::string(1, keys::end));
+  list.Key(std::string(1, keys::enter));
   float end = -1;
   const std::vector<std::string> all = list.Received(&end);
 
@@ -359,15 +359,15 @@ TEST(ListViewTest, SeveralItemsAreSelectedWithShiftAndCommand) {
 
   // When
   list.Click(0);
-  list.Click(3, BModifier::Shift);
-  list.Click(1, BModifier::Command);
+  list.Click(3, Modifier::shift);
+  list.Click(1, Modifier::command);
   list.Click(2);
   const std::vector<std::string> clicked = list.Received();
-  list.Key(std::string(1, keys::kDownArrow));
-  list.Key(std::string(1, keys::kDownArrow), BModifier::Shift);
-  list.Key(std::string(1, keys::kDownArrow), BModifier::Shift);
-  list.Key(std::string(1, keys::kUpArrow), BModifier::Shift);
-  list.Key(std::string(1, keys::kEnter));
+  list.Key(std::string(1, keys::down_arrow));
+  list.Key(std::string(1, keys::down_arrow), Modifier::shift);
+  list.Key(std::string(1, keys::down_arrow), Modifier::shift);
+  list.Key(std::string(1, keys::up_arrow), Modifier::shift);
+  list.Key(std::string(1, keys::enter));
   const std::vector<std::string> all = list.Received();
 
   // Then
@@ -400,22 +400,22 @@ TEST(ListViewTest, ShiftedKeysGrowAndShrinkTheSelection) {
   };
 
   // When
-  list.Key(std::string(1, keys::kPageDown));
+  list.Key(std::string(1, keys::page_down));
   const float page = scrolled();
-  list.Key(std::string(1, keys::kPageDown));
+  list.Key(std::string(1, keys::page_down));
   const float last = scrolled();
-  list.Key(std::string(1, keys::kPageUp));
+  list.Key(std::string(1, keys::page_up));
   const float back = scrolled();
-  list.Key(std::string(1, keys::kPageUp));
+  list.Key(std::string(1, keys::page_up));
   const float top = scrolled();
   list.Click(1);
-  list.Key(std::string(1, keys::kDownArrow), BModifier::Shift);
-  list.Key(std::string(1, keys::kUpArrow), BModifier::Shift);
-  list.Key(std::string(1, keys::kUpArrow), BModifier::Shift);
-  list.Key(std::string(1, keys::kSpace));
+  list.Key(std::string(1, keys::down_arrow), Modifier::shift);
+  list.Key(std::string(1, keys::up_arrow), Modifier::shift);
+  list.Key(std::string(1, keys::up_arrow), Modifier::shift);
+  list.Key(std::string(1, keys::space));
   list.Click(2);
-  list.Key(std::string(1, keys::kHome), BModifier::Shift);
-  list.Key(std::string(1, keys::kEnd), BModifier::Shift);
+  list.Key(std::string(1, keys::home), Modifier::shift);
+  list.Key(std::string(1, keys::end), Modifier::shift);
   const std::vector<std::string> all = list.Received();
 
   // Then
@@ -725,34 +725,34 @@ TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
 // A running window with a ChangingList a .. f, b .. e selected with the
 // anchor on b, whose selection_changed() removes all items after b. It
 // answers kAsk with the list's labels and its selection.
-class ShrinkingWindow : public BWindow {
+class ShrinkingWindow : public Window {
  public:
-  ShrinkingWindow() : BWindow({0, 0, 200, 150}, "lists") {
-    fList = static_cast<ChangingList*>(
-        AddChild(std::make_unique<ChangingList>("abcdef")));
-    fList->MakeFocus(true);
-    fList->select(2, 4);
-    fList->select(1, true);
-    fList->fChange = [](widgets::ListView& changed) {
+  ShrinkingWindow() : Window({0, 0, 200, 150}, "lists") {
+    list_ = static_cast<ChangingList*>(
+        add_child(std::make_unique<ChangingList>("abcdef")));
+    list_->make_focus(true);
+    list_->select(2, 4);
+    list_->select(1, true);
+    list_->fChange = [](widgets::ListView& changed) {
       (void)changed.remove_items(2, 4);
     };
   }
 
   void message_received(Message* message) override {
     if (message->what != kAsk) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(kAsk);
-    (void)reply.add_string("labels", fList->Labels());
-    for (std::int32_t index : Selection(*fList)) {
+    (void)reply.add_string("labels", list_->Labels());
+    for (std::int32_t index : Selection(*list_)) {
       (void)reply.add_int32("selected", index);
     }
     (void)message->send_reply(reply);
   }
 
  private:
-  ChangingList* fList = nullptr;
+  ChangingList* list_ = nullptr;
 };
 
 TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
@@ -776,7 +776,7 @@ TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
     (void)message.add_string("bytes", std::string(1, byte));
     (void)message.add_int32(
         "modifiers",
-        static_cast<std::int32_t>(BModifierFlags(BModifier::Shift).raw()));
+        static_cast<std::int32_t>(ModifierFlags(Modifier::shift).raw()));
     EXPECT_TRUE(window.send_message(message).has_value());
   };
   const auto ask = [&window] {
@@ -786,10 +786,10 @@ TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   };
 
   // When
-  key(keys::kDownArrow);
+  key(keys::down_arrow);
   const Message afterDown = ask();
-  key(keys::kUpArrow);
-  key(keys::kDownArrow);
+  key(keys::up_arrow);
+  key(keys::down_arrow);
   const Message afterMore = ask();
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
@@ -813,13 +813,13 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BWindow window({0, 0, 200, 100}, "lists");
+  Window window({0, 0, 200, 100}, "lists");
   auto owned =
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list");
   widgets::ListView& list = *owned;
   auto& scroll = static_cast<widgets::ScrollView&>(
-      *window.AddChild(std::make_unique<widgets::ScrollView>(
-          "scroll", std::move(owned), kFollowLeftTop, BViewFlags{}, false,
+      *window.add_child(std::make_unique<widgets::ScrollView>(
+          "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
           true)));
 
   // When
@@ -827,8 +827,8 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
     list.add_item(
         std::make_unique<widgets::StringItem>("Item " + std::to_string(i)));
   }
-  list.MakeFocus(true);
-  widgets::ScrollBar* bar = scroll.ScrollBar(BOrientation::Vertical);
+  list.make_focus(true);
+  widgets::ScrollBar* bar = scroll.scroll_bar(layout::Orientation::vertical);
   ASSERT_NE(bar, nullptr);
   float min = -1;
   float max = -1;
@@ -838,7 +838,7 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   bar->get_steps(&smallStep, &largeStep);
 
   // Then
-  EXPECT_EQ(list.Bounds().height(), 50);
+  EXPECT_EQ(list.bounds().height(), 50);
   EXPECT_EQ(min, 0);
   EXPECT_EQ(max, 102 - 50);
   EXPECT_FLOAT_EQ(bar->proportion(), 50.0f / 102);

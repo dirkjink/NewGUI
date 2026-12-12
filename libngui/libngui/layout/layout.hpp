@@ -22,7 +22,7 @@ class LayoutContext;
     Layout. Subclasses compute the sizes in LayoutItem's methods and place
     the items in do_layout().
 
-    The view a layout belongs to is its owner (BView::SetLayout()); a layout
+    The view a layout belongs to is its owner (View::set_layout()); a layout
     without owner can be an item of another layout (nested). Either way the
     views of its items are children of its target view: the owner, or the
     target of the layout it is nested in. A nested layout must be added to
@@ -42,26 +42,26 @@ class NGUI_EXPORT Layout : public LayoutItem {
   /*!< Destroys its items; views stay children of the
        target. */
 
-  BView* owner() const;
+  View* owner() const;
   /*!< The view whose layout this is, or nullptr. */
-  BView* target_view() const;
+  View* target_view() const;
   /*!< The view the items' views are children of. */
-  BView* view() override;
+  View* view() override;
   /*!< The owner. */
 
   // methods dealing with items
 
-  LayoutItem* add_view(std::unique_ptr<BView> child);
+  LayoutItem* add_view(std::unique_ptr<View> child);
   /*!< Makes \a child a child of the target view and adds
        an item for it; returns the item, nullptr if there
        is no target. */
-  LayoutItem* add_view(std::int32_t index, std::unique_ptr<BView> child);
+  LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child);
   /*!< The same at \a index (at the end if out of
        range). */
-  LayoutItem* add_view(BView* child);
+  LayoutItem* add_view(View* child);
   /*!< Adds an item for \a child, which must be a child of
        the target view already; nullptr otherwise. */
-  LayoutItem* add_view(std::int32_t index, BView* child);
+  LayoutItem* add_view(std::int32_t index, View* child);
   /*!< The same at \a index. */
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item);
   /*!< Adds \a item at the end; returns it, nullptr if
@@ -72,7 +72,7 @@ class NGUI_EXPORT Layout : public LayoutItem {
   /*!< The same at \a index (at the end if out of
        range). */
 
-  std::unique_ptr<BView> remove_view(BView* child);
+  std::unique_ptr<View> remove_view(View* child);
   /*!< Removes all items of \a child and takes it out of
        the target view; nullptr if it has no item here. */
   std::unique_ptr<LayoutItem> remove_item(LayoutItem* item);
@@ -88,7 +88,7 @@ class NGUI_EXPORT Layout : public LayoutItem {
   /*!< The number of items. */
   std::int32_t index_of_item(const LayoutItem* item) const;
   /*!< The index of \a item, or -1. */
-  std::int32_t index_of_view(BView* child) const;
+  std::int32_t index_of_view(View* child) const;
   /*!< The index of the first item of \a child, or -1. */
 
   bool ancestors_visible() const;
@@ -120,11 +120,11 @@ class NGUI_EXPORT Layout : public LayoutItem {
   /*!< The layout pass running, or nullptr. */
 
  protected:
-  static std::unique_ptr<LayoutItem> item_for_view(std::unique_ptr<BView> view);
+  static std::unique_ptr<LayoutItem> item_for_view(std::unique_ptr<View> view);
   /*!< The item add_view() makes for a new view: added
        with add_item(), the view becomes a child of the
        target; destroyed unadded, it destroys the view. */
-  static std::unique_ptr<LayoutItem> item_for_view(BView* view);
+  static std::unique_ptr<LayoutItem> item_for_view(View* view);
   /*!< The item add_view() makes for a child of the
        target. */
 
@@ -137,7 +137,7 @@ class NGUI_EXPORT Layout : public LayoutItem {
   /*!< The sizes must be computed again. */
   virtual void do_layout() = 0;
   /*!< Places the items in layout_area(). */
-  virtual void owner_changed(BView* was);
+  virtual void owner_changed(View* was);
   /*!< The owner changed from \a was to owner(). */
 
   // LayoutItem hook methods
@@ -156,10 +156,10 @@ class NGUI_EXPORT Layout : public LayoutItem {
   /*!< The sizes are computed. */
 
  private:
-  friend class ngui::BView;
+  friend class ngui::View;
 
-  void set_owner(BView* owner);
-  void set_target(BView* target);
+  void set_owner(View* owner);
+  void set_target(View* target);
 
   void layout_within_context(bool force, LayoutContext* context);
 
@@ -167,8 +167,8 @@ class NGUI_EXPORT Layout : public LayoutItem {
   bool ancestors_visible_;
   std::int32_t invalidation_disabled_;
   LayoutContext* context_;
-  BView* owner_;
-  BView* target_;
+  View* owner_;
+  View* target_;
   std::vector<std::unique_ptr<LayoutItem>> items_;
   std::vector<Layout*> nested_layouts_;
 };

@@ -40,19 +40,19 @@ using namespace std::chrono_literals;
 
 // A form drawn by Skia: a box with a button, a checked check box, a text
 // field with text, and a menu field with a pop-up menu.
-class FormWindow : public BWindow {
+class FormWindow : public Window {
  public:
-  FormWindow() : BWindow({100, 100, 340, 260}, "Form", BWindowLook::Titled) {
-    (void)UseBackend(std::make_unique<gfx::SkiaBackend>());
+  FormWindow() : Window({100, 100, 340, 260}, "Form", WindowLook::titled) {
+    (void)use_backend(std::make_unique<gfx::SkiaBackend>());
     auto box =
         std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 230, 150}, "box");
-    box->AddChild(std::make_unique<widgets::Button>(
+    box->add_child(std::make_unique<widgets::Button>(
         gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<Message>(1)));
     auto check = std::make_unique<widgets::CheckBox>(
         gfx::Rect{10, 45, 200, 65}, "check", "Save automatically", nullptr);
     check->set_value(widgets::control_on);
-    box->AddChild(std::move(check));
-    box->AddChild(std::make_unique<widgets::TextField>(
+    box->add_child(std::move(check));
+    box->add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 75, 210, 100}, "name", "Name:", "Haiku", nullptr));
     auto popUp = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
@@ -63,8 +63,8 @@ class FormWindow : public BWindow {
     auto field = std::make_unique<widgets::MenuField>(
         gfx::Rect{10, 108, 200, 132}, "size", "Size:", std::move(popUp), true);
     field->set_divider(40);
-    box->AddChild(std::move(field));
-    AddChild(std::move(box));
+    box->add_child(std::move(field));
+    add_child(std::move(box));
   }
 };
 
@@ -79,7 +79,7 @@ class FormApp {
     text::TextSystem::set_default(fText.get());
     fDriver = std::make_unique<Driver>(app_);
     auto window = std::make_unique<FormWindow>();
-    window->Show();
+    window->show();
     fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
@@ -93,7 +93,7 @@ class FormApp {
 
   Driver& Drive() { return *fDriver; }
 
-  WindowRef Window() { return fDriver->window("Form"); }
+  WindowRef window() { return fDriver->window("Form"); }
 
  private:
   TestEnvironment fEnvironment;
@@ -121,8 +121,8 @@ bool IsPartOf(const Image& part, const Image& whole, std::int32_t left,
 
 TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   // What is tested: A form drawn by Skia: the frame it shows
-  // (CaptureFrame()) and its snapshot; a snapshot of the OK button's area;
-  // the box's own snapshot (BView::Snapshot()); a snapshot at scale 2; the
+  // (capture_frame()) and its snapshot; a snapshot of the OK button's area;
+  // the box's own snapshot (View::snapshot()); a snapshot at scale 2; the
   // snapshot as a PNG; the window against its reference snapshot
   // (EXPECT_IMAGE_SNAPSHOT with the window).
   // Success criteria: The snapshot is the frame shown, pixel for pixel
@@ -135,19 +135,19 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   //
   // Given
   FormApp app;
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // When
   const auto shown = window.capture_frame();
   const auto snapshot = window.snapshot();
   const std::optional<gfx::Rect> ok = window.find("ok").frame();
   const std::optional<gfx::Rect> boxFrame = window.find("box").frame();
-  BSnapshotOptions button;
+  ngui::SnapshotOptions button;
   button.area = ok;
   const auto buttonShot = window.snapshot(button);
   std::optional<std::expected<gfx::Bitmap, Error>> boxShot;
-  (void)window.find("box").run([&](BView& box) { boxShot = box.Snapshot(); });
-  BSnapshotOptions twice;
+  (void)window.find("box").run([&](View& box) { boxShot = box.snapshot(); });
+  ngui::SnapshotOptions twice;
   twice.scale = 2;
   const auto doubled = window.snapshot(twice);
   ASSERT_TRUE(snapshot.has_value()) << snapshot.error().message;
@@ -206,7 +206,7 @@ TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
   FormApp app;
 
   // When
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // Then
   EXPECT_IMAGE_SNAPSHOT(
@@ -231,7 +231,7 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   // When
   Application::set_color_scheme(ColorScheme::dark);
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // Then
   EXPECT_IMAGE_SNAPSHOT(
@@ -256,7 +256,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   // When
   Application::set_blending(gfx::extension::Blending::linear);
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // Then
   EXPECT_IMAGE_SNAPSHOT(
@@ -277,7 +277,7 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
   //
   // Given
   FormApp app;
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   const auto shown = [&app]() -> Image {
     for (platform::HeadlessWindow* platformWindow :
          app.Drive().platform().windows()) {
@@ -327,7 +327,7 @@ TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
   FormApp app;
 
   // When
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // Then
   EXPECT_IMAGE_SNAPSHOT(
@@ -349,7 +349,7 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   // Given
   const CurrentLook be("be");
   FormApp app;
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   const auto before = window.snapshot();
 
   // When
@@ -383,7 +383,7 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
   //
   // Given
   FormApp app;
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   ASSERT_TRUE(app.Drive().click(window.find("size")).has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   gfx::Rect menu{0, 0, 0, 0};
@@ -396,8 +396,8 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
 
   // When
   const auto without = window.snapshot();
-  BSnapshotOptions popups;
-  popups.includePopups = true;
+  ngui::SnapshotOptions popups;
+  popups.include_popups = true;
   const auto with = window.snapshot(popups);
 
   // Then

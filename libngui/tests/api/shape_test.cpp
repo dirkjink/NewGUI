@@ -179,7 +179,7 @@ TEST(ShapeTest, ArcsBecomeBezierCurves) {
   // (y +37.3 against y −2.7). The too small radius is scaled up to a half
   // circle; radius 0 is a straight line; an arc to its own start adds
   // nothing. The turned ellipse bulges 5 sideways. A first arc only moves
-  // to its end. Bounds() covers the curve's control points, not the arc's
+  // to its end. bounds() covers the curve's control points, not the arc's
   // radii (Haiku counted them as points).
   // Why it matters: Haiku's shapes keep arcs as parameters; they must
   // look the same when drawn as Bézier curves.

@@ -15,7 +15,7 @@
 #include <libngui/support_defs.hpp>
 
 namespace ngui {
-class BView;
+class View;
 namespace look {
 class ControlLook;
 }
@@ -110,28 +110,28 @@ class NGUI_EXPORT LayoutUtils {
   /*!< Whether \a size is not size_unset (BSize::IsWidthSet()). */
   static gfx::Size compose_size(gfx::Size size, gfx::Size layout_size);
   /*!< \a size, with its unset parts from \a layout_size. */
-  static BAlignment compose_alignment(BAlignment alignment,
-                                      BAlignment layout_alignment);
+  static layout::Alignment compose_alignment(
+      layout::Alignment alignment, layout::Alignment layout_alignment);
   /*!< \a alignment, with its unset parts from
        \a layout_alignment. */
-  static float relative_horizontal(BAlignment alignment);
-  /*!< BAlignment::RelativeHorizontal(): 0 left, 1 right,
+  static float relative_horizontal(layout::Alignment alignment);
+  /*!< Alignment::relative_horizontal(): 0 left, 1 right,
        0.5 center; -1 unset, -2 full width. */
-  static float relative_vertical(BAlignment alignment);
-  /*!< BAlignment::RelativeVertical(): 0 top, 1 bottom,
+  static float relative_vertical(layout::Alignment alignment);
+  /*!< Alignment::relative_vertical(): 0 top, 1 bottom,
        0.5 middle; -1 unset, -2 full height. */
 
   static gfx::Rect align_in_frame(gfx::Rect frame, gfx::Size max_size,
-                                  BAlignment alignment);
+                                  layout::Alignment alignment);
   /*!< \a frame reduced to \a max_size where it is larger
        and the alignment does not use the full extent,
        placed by \a alignment. */
-  static void align_in_frame(BView* view, gfx::Rect frame);
+  static void align_in_frame(View* view, gfx::Rect frame);
   /*!< Moves and resizes \a view into \a frame by its
        maximum size and alignment, height for width
        included. */
   static gfx::Rect align_on_rect(gfx::Rect rect, gfx::Size size,
-                                 BAlignment alignment);
+                                 layout::Alignment alignment);
   /*!< A rectangle of \a size placed on \a rect by
        \a alignment; it may be larger than \a rect. */
   static float compose_spacing(float spacing);
@@ -145,7 +145,7 @@ class NGUI_EXPORT LayoutUtils {
        \a look for \a text, as Haiku's
        BControlLook::ComposeSpacing(); other values stay. */
 
-  static std::string get_layout_tree_dump(BView* view);
+  static std::string get_layout_tree_dump(View* view);
   /*!< For debugging: \a view and its descendants, or its
        layout's items, with class, name, frame and minimum,
        maximum and preferred size, one level indented by

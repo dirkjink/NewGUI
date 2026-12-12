@@ -157,7 +157,7 @@ TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   // first row is opaque red.
   // Success criteria: The image is 172 × 2 and has the red pixel at
   // (171, 0).
-  // Why it matters: Bounds().Width() is 171.99976 in float; the width
+  // Why it matters: bounds().width() is 171.99976 in float; the width
   // truncated from it lost the last column of a snapshot.
   //
   // Given

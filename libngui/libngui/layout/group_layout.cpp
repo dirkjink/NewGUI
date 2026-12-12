@@ -23,7 +23,7 @@
 
 namespace ngui::layout {
 
-GroupLayout::GroupLayout(BOrientation orientation, float spacing)
+GroupLayout::GroupLayout(layout::Orientation orientation, float spacing)
     : TwoDimensionalLayout(), orientation_(orientation) {
   h_spacing_ = spacing;
   v_spacing_ = spacing;
@@ -43,9 +43,9 @@ void GroupLayout::set_spacing(float spacing) {
   }
 }
 
-BOrientation GroupLayout::orientation() const { return orientation_; }
+layout::Orientation GroupLayout::orientation() const { return orientation_; }
 
-void GroupLayout::set_orientation(BOrientation orientation) {
+void GroupLayout::set_orientation(layout::Orientation orientation) {
   if (orientation != orientation_) {
     orientation_ = orientation;
 
@@ -76,12 +76,12 @@ void GroupLayout::set_item_weight(std::int32_t index, float weight) {
   invalidate_layout();
 }
 
-LayoutItem* GroupLayout::add_view(std::unique_ptr<BView> child, float weight) {
+LayoutItem* GroupLayout::add_view(std::unique_ptr<View> child, float weight) {
   return add_view(-1, std::move(child), weight);
 }
 
 LayoutItem* GroupLayout::add_view(std::int32_t index,
-                                  std::unique_ptr<BView> child, float weight) {
+                                  std::unique_ptr<View> child, float weight) {
   LayoutItem* item = add_view(index, std::move(child));
   if (item != nullptr) {
     set_item_weight(index_of_item(item), weight);
@@ -116,7 +116,7 @@ void GroupLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
                 [item](const auto& entry) { return entry.first == item; });
 }
 
-void GroupLayout::prepare_items(BOrientation /* orientation*/) {
+void GroupLayout::prepare_items(layout::Orientation /* orientation*/) {
   // filter the visible items
   visible_items_.clear();
   std::int32_t item_count = count_items();
@@ -129,19 +129,19 @@ void GroupLayout::prepare_items(BOrientation /* orientation*/) {
 }
 
 std::int32_t GroupLayout::internal_count_columns() {
-  return (orientation_ == BOrientation::Horizontal
+  return (orientation_ == layout::Orientation::horizontal
               ? (std::int32_t)visible_items_.size()
               : 1);
 }
 
 std::int32_t GroupLayout::internal_count_rows() {
-  return (orientation_ == BOrientation::Vertical
+  return (orientation_ == layout::Orientation::vertical
               ? (std::int32_t)visible_items_.size()
               : 1);
 }
 
 void GroupLayout::get_column_row_constraints(
-    BOrientation /* orientation*/, std::int32_t index,
+    layout::Orientation /* orientation*/, std::int32_t index,
     ColumnRowConstraints* constraints) {
   constraints->min = 0;
   constraints->max = size_unlimited;
@@ -160,7 +160,7 @@ void GroupLayout::get_item_dimensions(LayoutItem* item,
   }
   std::int32_t index = (std::int32_t)(found - visible_items_.begin());
 
-  if (orientation_ == BOrientation::Horizontal) {
+  if (orientation_ == layout::Orientation::horizontal) {
     dimensions->x = index;
     dimensions->y = 0;
     dimensions->width = 1;

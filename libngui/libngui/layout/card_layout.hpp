@@ -37,7 +37,7 @@ class NGUI_EXPORT CardLayout : public AbstractLayout {
   /*!< The smallest maximum, at least the minimum. */
   gfx::Size base_preferred_size() override;
   /*!< The largest preferred size, within the limits. */
-  BAlignment base_alignment() override;
+  layout::Alignment base_alignment() override;
   /*!< Full width and height. */
 
   bool has_height_for_width() override;

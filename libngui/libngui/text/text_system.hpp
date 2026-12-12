@@ -149,7 +149,7 @@ struct CodePointRange {
 
 /*! A font file of a text system, for the backends that draw its glyph runs:
     a backend makes its own font from the same file (specification 13.4,
-    Backend::add_font()). BWindow hands the fonts of TextSystem::get_default()
+    Backend::add_font()). Window hands the fonts of TextSystem::get_default()
    to its backend before the first frame. */
 struct FontFile {
   gfx::FontId id; /*!< The font of the glyph runs. */

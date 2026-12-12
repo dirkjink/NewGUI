@@ -42,12 +42,12 @@ class NGUI_EXPORT TextField : public Control {
  public:
   TextField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::string_view text, std::unique_ptr<Message> message,
-            BResizingMode resizing_mode = kFollowLeftTop,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+            ResizingMode resizing_mode = follow_left_top,
+            ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A text control at \a frame, as high as it needs. */
   TextField(std::string_view name, std::string_view label,
             std::string_view text, std::unique_ptr<Message> message,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+            ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A text control for a layout. */
   TextField(std::string_view label, std::string_view text,
             std::unique_ptr<Message> message);
@@ -72,27 +72,27 @@ class NGUI_EXPORT TextField : public Control {
   Message* modification_message() const;
   /*!< The modification message, or nullptr. */
 
-  virtual void set_alignment(BHorizontalAlignment label,
-                             BHorizontalAlignment text);
+  virtual void set_alignment(layout::HorizontalAlignment label,
+                             layout::HorizontalAlignment text);
   /*!< How the label and the text are aligned. */
-  void get_alignment(BHorizontalAlignment* label,
-                     BHorizontalAlignment* text) const;
+  void get_alignment(layout::HorizontalAlignment* label,
+                     layout::HorizontalAlignment* text) const;
   /*!< The alignments; pointers may be nullptr. */
   virtual void set_divider(float position);
   /*!< Where the field begins (without layout). */
   float divider() const;
   /*!< Where the field begins. */
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< The label and the field's frame. */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Focuses the field. */
-  void AttachedToWindow() override;
-  void MakeFocus(bool focus = true) override;
+  void attached_to_window() override;
+  void make_focus(bool focus = true) override;
   /*!< Focuses the field and selects its text. */
   void set_enabled(bool enable) override;
   /*!< Enables or disables the field too. */
-  void WindowActivated(bool active) override;
+  void window_activated(bool active) override;
   void message_received(Message* message) override;
   /*!< Scripting: gets and sets the text as "Value"
        (Haiku) or "Text"; otherwise as Control's. */
@@ -103,13 +103,13 @@ class NGUI_EXPORT TextField : public Control {
   std::expected<void, Error> get_supported_suites(Message* data) override;
   /*!< "suite/vnd.Be-text-control" and Control's. */
 
-  void GetPreferredSize(float* width, float* height) override;
-  void ResizeToPreferred() override;
-  gfx::Size MinSize() override;
-  gfx::Size MaxSize() override;
+  void get_preferred_size(float* width, float* height) override;
+  void resize_to_preferred() override;
+  gfx::Size min_size() override;
+  gfx::Size max_size() override;
   /*!< Unlimited width. */
-  gfx::Size PreferredSize() override;
-  BAlignment LayoutAlignment() override;
+  gfx::Size preferred_size() override;
+  layout::Alignment layout_alignment() override;
   /*!< Left, vertically centered. */
 
   std::unique_ptr<layout::LayoutItem> create_label_layout_item();
@@ -121,16 +121,16 @@ class NGUI_EXPORT TextField : public Control {
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role text_input, password_input if its text view hides
        typing; its label as name, its text as value (never
        a password), its text view's selection; read_only
        if it cannot be edited; focus, click, set_value,
        set_text_selection and replace_selected_text. */
-  void GetAccessibleItems(
+  void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its text view's text runs. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /*!< focus and click make its text view the focus; set_value
        ("value") sets the text as its text view's set_value
@@ -138,8 +138,8 @@ class NGUI_EXPORT TextField : public Control {
        it; the text actions as its text view's. */
 
  protected:
-  void LayoutInvalidated(bool descendants) override;
-  void DoLayout() override;
+  void layout_invalidated(bool descendants) override;
+  void do_layout() override;
 
  private:
   friend class details::TextInput;
@@ -158,7 +158,7 @@ class NGUI_EXPORT TextField : public Control {
   };
 
   void update_text_view_colors(bool enable);
-  void _InitData(std::string_view label);
+  void init_data(std::string_view label);
   void init_text(std::string_view initial_text);
   void validate_layout();
   void layout_text_view();
@@ -168,7 +168,7 @@ class NGUI_EXPORT TextField : public Control {
 
   details::TextInput* text_ = nullptr;
   std::unique_ptr<Message> modification_message_;
-  BHorizontalAlignment label_align_ = BHorizontalAlignment::Left;
+  layout::HorizontalAlignment label_align_ = layout::HorizontalAlignment::left;
   float divider_ = 0;
   LayoutData layout_data_;
   look::ControlStateFlags look_;

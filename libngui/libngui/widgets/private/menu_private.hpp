@@ -24,11 +24,11 @@ namespace ngui::widgets::details {
 // The arrows above and below a menu that is higher than the screen
 // (Haiku's UpperScroller and LowerScroller): the mouse over an enabled one
 // scrolls the menu.
-class MenuScroller : public BView {
+class MenuScroller : public View {
  public:
   MenuScroller(gfx::Rect frame, bool upper);
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
 
   bool is_enabled() const;
   void set_enabled(bool enabled);
@@ -50,11 +50,11 @@ inline constexpr float menu_scroller_height = 12;
 // BMenuWindow::AttachScrollers()); the menu is then as high as the room
 // between them and scrolls its bounds (Haiku: the menu keeps its height in
 // a smaller BMenuFrame).
-class MenuFrame : public BView {
+class MenuFrame : public View {
  public:
   MenuFrame(gfx::Rect frame, widgets::Menu* menu, float border);
 
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
 
   // The menu is a child, laid out at its full height.
   void attach_scrollers();
@@ -103,7 +103,7 @@ class MenuTracking {
   // The window was deactivated or a popup closed by the window system.
   virtual void cancel_tracking() = 0;
   // \a view leaves the window.
-  virtual void view_detached(BView* view) = 0;
+  virtual void view_detached(View* view) = 0;
   // The tick the tracking asked for (menu_tracker_tick to the window).
   virtual void tick() = 0;
   // The poll of a tracking hook (menu_tracker_hook_tick to the window).

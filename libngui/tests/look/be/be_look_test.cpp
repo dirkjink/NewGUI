@@ -68,12 +68,12 @@ TEST(BeLookTest, InfoAndMetricsAreHaikus) {
   // When / Then
   EXPECT_EQ(look->info().id, "be");
   EXPECT_EQ(look->info().required, look::ConformanceLevel::c1);
-  EXPECT_EQ(
-      look->default_label_alignment(),
-      (BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle}));
+  EXPECT_EQ(look->default_label_alignment(),
+            (layout::Alignment{layout::HorizontalAlignment::left,
+                               layout::VerticalAlignment::middle}));
   EXPECT_EQ(look->default_label_spacing(text), 6);
   EXPECT_EQ(look->default_item_spacing(text), 11);
-  EXPECT_EQ(look->scroll_bar_width(text, BOrientation::Vertical), 14);
+  EXPECT_EQ(look->scroll_bar_width(text, layout::Orientation::vertical), 14);
 
   EXPECT_EQ(look->frame_insets(text, look::FrameType::button, {}),
             (look::Insets{2, 2, 2, 2}));
@@ -301,10 +301,13 @@ TEST(BeLookTest, ScrollBarsGrowWithTheFont) {
   const auto look = look::create_be_look();
 
   // When / Then
-  EXPECT_EQ(look->scroll_bar_width(SizedText(12), BOrientation::Vertical), 14);
-  EXPECT_EQ(look->scroll_bar_width(SizedText(13), BOrientation::Vertical), 16);
-  EXPECT_EQ(look->scroll_bar_width(SizedText(24), BOrientation::Horizontal),
-            27);
+  EXPECT_EQ(
+      look->scroll_bar_width(SizedText(12), layout::Orientation::vertical), 14);
+  EXPECT_EQ(
+      look->scroll_bar_width(SizedText(13), layout::Orientation::vertical), 16);
+  EXPECT_EQ(
+      look->scroll_bar_width(SizedText(24), layout::Orientation::horizontal),
+      27);
 }
 
 }  // namespace

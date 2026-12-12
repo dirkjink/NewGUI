@@ -51,7 +51,7 @@ enum class AccentColor : std::uint8_t {
                color), in every color scheme and whatever the system's is. */
 };
 
-/*! Which key of a PC keyboard is the Command key (BModifier::Command), the key
+/*! Which key of a PC keyboard is the Command key (Modifier::command), the key
     of the shortcuts: Command+C copies, Command+Q quits. */
 enum class CommandKey : std::uint8_t {
   alt,    /*!< Alt is Command and Ctrl is Control, as in Haiku's default
@@ -198,13 +198,13 @@ class NGUI_EXPORT Application : public Looper {
        made; there are no pointers to them (CONVENTION.md, section N2.4). */
   Messenger window_at(std::int32_t index) const;
   /*!< Window \a index of windows(), an invalid messenger
-       if there is none (Haiku returns a BWindow*). */
+       if there is none (Haiku returns a Window*). */
 
   // Cursor control
 
   static void set_cursor(const Cursor& cursor);
   /*!< The cursor shown where no view has one of its own
-       (BView::SetViewCursor()); the arrow by default. */
+       (View::set_view_cursor()); the arrow by default. */
   static void show_cursor();
   /*!< Undoes one hide_cursor(). */
   static void hide_cursor();
@@ -217,7 +217,7 @@ class NGUI_EXPORT Application : public Looper {
        show_cursor(). */
 
   void set_pulse_rate(Clock::Time rate);
-  /*!< The interval of Pulse(); 0 stops it. */
+  /*!< The interval of pulse(); 0 stops it. */
   static void set_window_frames(WindowFrames frames);
   /*!< NewGUI: who draws the frames of the windows made
        from now on; System by default, Look with the
@@ -297,7 +297,7 @@ class NGUI_EXPORT Application : public Looper {
   static CommandKey command_key();
   /*!< Which key of a PC keyboard is Command. */
   Clock::Time pulse_rate() const;
-  /*!< The interval of Pulse(), 0 if stopped. */
+  /*!< The interval of pulse(), 0 if stopped. */
   bool is_launching() const;
   /*!< True until ready_to_run() has returned. */
   const std::string& signature() const;
@@ -368,7 +368,7 @@ class NGUI_EXPORT Application : public Looper {
        after the user agreed (rule T5); starting with
        NGUI_RECORD=\<file\> is that agreement. Typing into
        password fields and views marked private
-       (BView::SetInputPrivate()) is masked. invalid_argument
+       (View::set_input_private()) is masked. invalid_argument
        while a recording runs, io_error if \a file cannot be
        written. Test::Driver::replay() plays it back. */
   std::expected<void, Error> stop_recording();

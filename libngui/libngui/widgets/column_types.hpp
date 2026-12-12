@@ -28,19 +28,20 @@ class NGUI_EXPORT TitledColumn : public Column {
  public:
   TitledColumn(std::string_view title, float width, float min_width,
                float max_width,
-               BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+               layout::HorizontalAlignment alignment =
+                   layout::HorizontalAlignment::left);
   /*!< A column titled \a title. */
 
-  void draw_title(BView* owner, look::DrawContext& context, gfx::Rect rect,
+  void draw_title(View* owner, look::DrawContext& context, gfx::Rect rect,
                   const gfx::Color& text_color) override;
   /*!< The title, shortened to fit. */
   void get_column_name(std::string* into) const override;
   /*!< The title. */
-  float get_preferred_width(Field* field, BView* parent) const override;
+  float get_preferred_width(Field* field, View* parent) const override;
   /*!< For the title (\a field nullptr): its width and
        the margins; otherwise the column's width. */
 
-  void draw_string(std::string_view string, BView* owner,
+  void draw_string(std::string_view string, View* owner,
                    look::DrawContext& context, gfx::Rect rect,
                    const gfx::Color& color);
   /*!< Draws \a string in \a rect as described above. */
@@ -83,11 +84,12 @@ class NGUI_EXPORT StringColumn : public TitledColumn {
   StringColumn(std::string_view title, float width, float min_width,
                float max_width,
                text::TruncationMode truncate = text::TruncationMode::middle,
-               BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+               layout::HorizontalAlignment alignment =
+                   layout::HorizontalAlignment::left);
   /*!< A column titled \a title, shortening strings with
        \a truncate. */
 
-  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+  void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The string, shortened to fit. */
   int compare_fields(Field* field1, Field* field2) override;
@@ -96,7 +98,7 @@ class NGUI_EXPORT StringColumn : public TitledColumn {
   /*!< Whether \a field is a StringField. */
   void get_field_text(Field* field, std::string* into) const override;
   /*!< The string. */
-  float get_preferred_width(Field* field, BView* parent) const override;
+  float get_preferred_width(Field* field, View* parent) const override;
   /*!< The width of the string and the margins (of the
        title for nullptr). */
 
@@ -128,10 +130,11 @@ class NGUI_EXPORT DateColumn : public TitledColumn {
  public:
   DateColumn(std::string_view title, float width, float min_width,
              float max_width,
-             BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+             layout::HorizontalAlignment alignment =
+                 layout::HorizontalAlignment::left);
   /*!< A column titled \a title. */
 
-  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+  void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The longest form that fits. */
   int compare_fields(Field* field1, Field* field2) override;
@@ -140,7 +143,7 @@ class NGUI_EXPORT DateColumn : public TitledColumn {
   /*!< Whether \a field is a DateField. */
   void get_field_text(Field* field, std::string* into) const override;
   /*!< The longest form. */
-  float get_preferred_width(Field* field, BView* parent) const override;
+  float get_preferred_width(Field* field, View* parent) const override;
   /*!< The width of the longest form and the margins. */
 
  private:
@@ -172,10 +175,11 @@ class NGUI_EXPORT SizeColumn : public TitledColumn {
  public:
   SizeColumn(std::string_view title, float width, float min_width,
              float max_width,
-             BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+             layout::HorizontalAlignment alignment =
+                 layout::HorizontalAlignment::left);
   /*!< A column titled \a title. */
 
-  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+  void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The size, shortened to fit. */
   int compare_fields(Field* field1, Field* field2) override;
@@ -184,7 +188,7 @@ class NGUI_EXPORT SizeColumn : public TitledColumn {
   /*!< Whether \a field is a SizeField. */
   void get_field_text(Field* field, std::string* into) const override;
   /*!< The size as drawn. */
-  float get_preferred_width(Field* field, BView* parent) const override;
+  float get_preferred_width(Field* field, View* parent) const override;
   /*!< The width of the size and the margins. */
 
   static std::string format_size(std::uint64_t size);
@@ -212,10 +216,11 @@ class NGUI_EXPORT IntegerColumn : public TitledColumn {
  public:
   IntegerColumn(std::string_view title, float width, float min_width,
                 float max_width,
-                BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+                layout::HorizontalAlignment alignment =
+                    layout::HorizontalAlignment::left);
   /*!< A column titled \a title. */
 
-  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+  void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The number, shortened to fit. */
   int compare_fields(Field* field1, Field* field2) override;
@@ -224,7 +229,7 @@ class NGUI_EXPORT IntegerColumn : public TitledColumn {
   /*!< Whether \a field is a IntegerField. */
   void get_field_text(Field* field, std::string* into) const override;
   /*!< The number as drawn. */
-  float get_preferred_width(Field* field, BView* parent) const override;
+  float get_preferred_width(Field* field, View* parent) const override;
   /*!< The width of the number and the margins. */
 
  private:
@@ -238,10 +243,11 @@ class NGUI_EXPORT GraphColumn : public IntegerColumn {
  public:
   GraphColumn(std::string_view title, float width, float min_width,
               float max_width,
-              BHorizontalAlignment alignment = BHorizontalAlignment::Center);
+              layout::HorizontalAlignment alignment =
+                  layout::HorizontalAlignment::center);
   /*!< A column titled \a title. */
 
-  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+  void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The bar with the value; values outside 0 to 100
        are drawn as the nearest. */
@@ -275,17 +281,18 @@ class NGUI_EXPORT BitmapColumn : public TitledColumn {
  public:
   BitmapColumn(std::string_view title, float width, float min_width,
                float max_width,
-               BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+               layout::HorizontalAlignment alignment =
+                   layout::HorizontalAlignment::left);
   /*!< A column titled \a title. */
 
-  void draw_field(Field* field, BView* owner, look::DrawContext& context,
+  void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /*!< The bitmap. */
   int compare_fields(Field* field1, Field* field2) override;
   /*!< 0. */
   bool accepts_field(const Field* field) const override;
   /*!< Whether \a field is a BitmapField. */
-  float get_preferred_width(Field* field, BView* parent) const override;
+  float get_preferred_width(Field* field, View* parent) const override;
   /*!< The width of the bitmap and the margins. */
 };
 

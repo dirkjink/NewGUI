@@ -69,10 +69,10 @@ using details::max_layout_passes;
 class TwoDimensionalLayout::CompoundLayouter
     : public std::enable_shared_from_this<CompoundLayouter> {
  public:
-  CompoundLayouter(BOrientation orientation);
+  CompoundLayouter(layout::Orientation orientation);
   virtual ~CompoundLayouter();
 
-  BOrientation orientation();
+  layout::Orientation orientation();
 
   virtual details::Layouter* get_layouter(bool min_max);
 
@@ -95,7 +95,7 @@ class TwoDimensionalLayout::CompoundLayouter
 
   std::unique_ptr<details::Layouter> layouter_;
   std::unique_ptr<details::LayoutInfo> layout_info_;
-  BOrientation orientation_;
+  layout::Orientation orientation_;
   std::vector<LocalLayouter*> local_layouters_;
   LayoutContext* layout_context_;
   float last_layout_size_;
@@ -173,7 +173,7 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
                                      float* max_height,
                                      float* preferred_height);
 
-  void align_with(LocalLayouter* other, BOrientation orientation);
+  void align_with(LocalLayouter* other, layout::Orientation orientation);
 
   // interface for the compound layout context
 
@@ -195,7 +195,7 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
 
   void set_compound_layouter(
       std::shared_ptr<CompoundLayouter> compound_layouter,
-      BOrientation orientation);
+      layout::Orientation orientation);
 
   void internal_invalidate_layout(CompoundLayouter* compound_layouter);
 
@@ -270,7 +270,7 @@ void TwoDimensionalLayout::get_insets(float* left, float* top, float* right,
 }
 
 void TwoDimensionalLayout::align_layout_with(TwoDimensionalLayout* other,
-                                             BOrientation orientation) {
+                                             layout::Orientation orientation) {
   if (!other || other == this) {
     return;
   }
@@ -295,7 +295,7 @@ gfx::Size TwoDimensionalLayout::base_preferred_size() {
   return add_insets(local_layouter_->preferred_size());
 }
 
-BAlignment TwoDimensionalLayout::base_alignment() {
+layout::Alignment TwoDimensionalLayout::base_alignment() {
   return AbstractLayout::base_alignment();
 }
 
@@ -327,7 +327,7 @@ void TwoDimensionalLayout::layout_invalidated(bool /* children*/) {
 }
 
 void TwoDimensionalLayout::do_layout() {
-  // NewGUI: a frame hook (FrameMoved(), FrameResized()) of an item may add
+  // NewGUI: a frame hook (frame_moved(), frame_resized()) of an item may add
   // or remove items, and a layout in progress takes no invalidation. The
   // count is read anew; when it changed, the layout is computed anew and
   // the items are placed again, in max_layout_passes passes at most.
@@ -405,7 +405,8 @@ gfx::Size TwoDimensionalLayout::subtract_insets(gfx::Size size) {
   return size;
 }
 
-void TwoDimensionalLayout::prepare_items(BOrientation /* orientation*/) {}
+void TwoDimensionalLayout::prepare_items(layout::Orientation /* orientation*/) {
+}
 
 bool TwoDimensionalLayout::has_multi_column_items() { return false; }
 
@@ -418,14 +419,14 @@ void TwoDimensionalLayout::validate_min_max() {
 // #pragma mark - CompoundLayouter
 
 TwoDimensionalLayout::CompoundLayouter::CompoundLayouter(
-    BOrientation orientation)
+    layout::Orientation orientation)
     : orientation_(orientation),
       layout_context_(nullptr),
       last_layout_size_(-1) {}
 
 TwoDimensionalLayout::CompoundLayouter::~CompoundLayouter() {}
 
-BOrientation TwoDimensionalLayout::CompoundLayouter::orientation() {
+layout::Orientation TwoDimensionalLayout::CompoundLayouter::orientation() {
   return orientation_;
 }
 
@@ -583,7 +584,7 @@ float TwoDimensionalLayout::CompoundLayouter::spacing() {
 // #pragma mark - VerticalCompoundLayouter
 
 TwoDimensionalLayout::VerticalCompoundLayouter::VerticalCompoundLayouter()
-    : CompoundLayouter(BOrientation::Vertical),
+    : CompoundLayouter(layout::Orientation::vertical),
       cached_min_height_for_width_(0),
       cached_max_height_for_width_(0),
       cached_preferred_height_for_width_(0),
@@ -749,7 +750,8 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::layout_context_left(
 
 TwoDimensionalLayout::LocalLayouter::LocalLayouter(TwoDimensionalLayout* layout)
     : layout_(layout),
-      h_layouter_(std::make_shared<CompoundLayouter>(BOrientation::Horizontal)),
+      h_layouter_(
+          std::make_shared<CompoundLayouter>(layout::Orientation::horizontal)),
       v_layouter_(std::make_shared<VerticalCompoundLayouter>()),
       horizontal_layout_context_(nullptr),
       horizontal_layout_width_(0),
@@ -846,9 +848,9 @@ void TwoDimensionalLayout::LocalLayouter::internal_get_height_for_width(
                                              preferred_height);
 }
 
-void TwoDimensionalLayout::LocalLayouter::align_with(LocalLayouter* other,
-                                                     BOrientation orientation) {
-  if (orientation == BOrientation::Horizontal) {
+void TwoDimensionalLayout::LocalLayouter::align_with(
+    LocalLayouter* other, layout::Orientation orientation) {
+  if (orientation == layout::Orientation::horizontal) {
     other->h_layouter_->absorb_compound_layouter(h_layouter_);
   } else {
     other->v_layouter_->absorb_compound_layouter(v_layouter_);
@@ -862,7 +864,7 @@ void TwoDimensionalLayout::LocalLayouter::prepare_items(
 
 std::int32_t TwoDimensionalLayout::LocalLayouter::count_elements(
     CompoundLayouter* compound_layouter) {
-  if (compound_layouter->orientation() == BOrientation::Horizontal) {
+  if (compound_layouter->orientation() == layout::Orientation::horizontal) {
     return layout_->internal_count_columns();
   } else {
     return layout_->internal_count_rows();
@@ -871,7 +873,7 @@ std::int32_t TwoDimensionalLayout::LocalLayouter::count_elements(
 
 bool TwoDimensionalLayout::LocalLayouter::has_multi_element_items(
     CompoundLayouter* compound_layouter) {
-  if (compound_layouter->orientation() == BOrientation::Horizontal) {
+  if (compound_layouter->orientation() == layout::Orientation::horizontal) {
     return layout_->has_multi_column_items();
   } else {
     return layout_->has_multi_row_items();
@@ -880,12 +882,12 @@ bool TwoDimensionalLayout::LocalLayouter::has_multi_element_items(
 
 void TwoDimensionalLayout::LocalLayouter::add_constraints(
     CompoundLayouter* compound_layouter, details::Layouter* layouter) {
-  BOrientation orientation = compound_layouter->orientation();
+  layout::Orientation orientation = compound_layouter->orientation();
   // NewGUI: the list is rebuilt whenever the horizontal compound adds the
   // constraints, also when another aligned layout validated it; it kept
   // removed and destroyed items and grew (finding 4 of the defect analysis
   // of 2026-12-06)
-  if (orientation == BOrientation::Horizontal) {
+  if (orientation == layout::Orientation::horizontal) {
     height_for_width_items_.clear();
   }
   int item_count = layout_->count_items();
@@ -900,7 +902,7 @@ void TwoDimensionalLayout::LocalLayouter::add_constraints(
         gfx::Size max = item->max_size();
         gfx::Size preferred = item->preferred_size();
 
-        if (orientation == BOrientation::Horizontal) {
+        if (orientation == layout::Orientation::horizontal) {
           layouter->add_constraints(item_dimensions.x, item_dimensions.width,
                                     min.w, max.w, preferred.w);
 
@@ -940,7 +942,7 @@ void TwoDimensionalLayout::LocalLayouter::add_constraints(
 float TwoDimensionalLayout::LocalLayouter::spacing(
     CompoundLayouter* compound_layouter) {
   return LayoutUtils::compose_spacing(compound_layouter->orientation() ==
-                                              BOrientation::Horizontal
+                                              layout::Orientation::horizontal
                                           ? layout_->h_spacing_
                                           : layout_->v_spacing_);
 }
@@ -994,9 +996,9 @@ void TwoDimensionalLayout::LocalLayouter::
 void TwoDimensionalLayout::LocalLayouter::set_compound_layouter(
     // NOLINTNEXTLINE(performance-unnecessary-value-param): stored below
     std::shared_ptr<CompoundLayouter> compound_layouter,
-    BOrientation orientation) {
+    layout::Orientation orientation) {
   std::shared_ptr<CompoundLayouter> old_compound_layouter;
-  if (orientation == BOrientation::Horizontal) {
+  if (orientation == layout::Orientation::horizontal) {
     old_compound_layouter = h_layouter_;
     h_layouter_ = compound_layouter;
   } else {

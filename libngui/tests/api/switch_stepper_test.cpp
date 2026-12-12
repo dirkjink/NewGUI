@@ -105,26 +105,26 @@ class SizingLook : public StubLook {
   }
 
   std::optional<gfx::Size> slider_thumb_size(
-      const text::TextSystem&, BOrientation orientation) const override {
-    return orientation == BOrientation::Horizontal ? gfx::Size{20, 16}
-                                                   : gfx::Size{16, 20};
+      const text::TextSystem&, layout::Orientation orientation) const override {
+    return orientation == layout::Orientation::horizontal ? gfx::Size{20, 16}
+                                                          : gfx::Size{16, 20};
   }
 };
 
 // \a window in the look "sizing".
-void UseSizingLook(BWindow& window) {
+void UseSizingLook(Window& window) {
   static const bool registered = look::LookRegistry::get_default().add(
       "sizing", [] { return std::make_shared<const SizingLook>(); });
   (void)registered;
-  ASSERT_TRUE(window.SetControlLook("sizing").has_value());
+  ASSERT_TRUE(window.set_control_look("sizing").has_value());
 }
 
 // \a view recorded with the current palette.
-void Record(BView& view) {
+void Record(View& view) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  (void)view.RecordTree({caps, palette, text, 1});
+  (void)view.record_tree({caps, palette, text, 1});
 }
 
 TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
@@ -142,33 +142,33 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   //   the look.
   //
   // Given
-  BWindow window({0, 0, 300, 100}, "switch");
+  Window window({0, 0, 300, 100}, "switch");
   UseSizingLook(window);
-  auto* toggle = static_cast<widgets::Switch*>(window.AddChild(
+  auto* toggle = static_cast<widgets::Switch*>(window.add_child(
       std::make_unique<widgets::Switch>("wifi", "Wi-Fi", nullptr)));
   gSeen = {};
 
   // When
-  const gfx::Size preferred = toggle->PreferredSize();
-  toggle->ResizeTo(preferred.w, preferred.h);
+  const gfx::Size preferred = toggle->preferred_size();
+  toggle->resize_to(preferred.w, preferred.h);
   const std::int32_t initial = toggle->value();
   Record(*toggle);
-  toggle->KeyDown(" ");
+  toggle->key_down(" ");
   const std::int32_t afterSpace = toggle->value();
-  toggle->Invalidate();
+  toggle->invalidate();
   Record(*toggle);
-  toggle->KeyDown("\n");
+  toggle->key_down("\n");
   const std::int32_t afterEnter = toggle->value();
-  toggle->MouseDown({5, 5});
-  toggle->MouseUp({5, 5});
+  toggle->mouse_down({5, 5});
+  toggle->mouse_up({5, 5});
   const std::int32_t afterClick = toggle->value();
-  toggle->MouseDown({5, 5});
-  toggle->MouseMoved({500, 5}, BMouseTransit::Exited, nullptr);
-  toggle->MouseUp({500, 5});
+  toggle->mouse_down({5, 5});
+  toggle->mouse_moved({500, 5}, MouseTransit::exited, nullptr);
+  toggle->mouse_up({500, 5});
   const std::int32_t afterOutside = toggle->value();
   toggle->set_value(7);
   accessibility::AccessibleInfo info;
-  toggle->GetAccessibleInfo(&info);
+  toggle->get_accessible_info(&info);
 
   // Then
   EXPECT_EQ(preferred.h, 20);
@@ -230,7 +230,7 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
   //   side.
   //
   // Given
-  BWindow window({0, 0, 300, 100}, "stepper");
+  Window window({0, 0, 300, 100}, "stepper");
   UseSizingLook(window);
   auto spinner = std::make_unique<widgets::Spinner>(gfx::Rect{0, 0, 200, 24},
                                                     "spinner", "", nullptr);
@@ -238,16 +238,16 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
 
   // When
   auto* added =
-      static_cast<widgets::Spinner*>(window.AddChild(std::move(spinner)));
+      static_cast<widgets::Spinner*>(window.add_child(std::move(spinner)));
   Record(*added);
 
   // Then
-  const BView* increment = added->FindView("increment");
-  const BView* decrement = added->FindView("decrement");
+  const View* increment = added->find_view("increment");
+  const View* decrement = added->find_view("decrement");
   ASSERT_NE(increment, nullptr);
   ASSERT_NE(decrement, nullptr);
-  const gfx::Rect up = increment->Frame();
-  const gfx::Rect down = decrement->Frame();
+  const gfx::Rect up = increment->frame();
+  const gfx::Rect down = decrement->frame();
   EXPECT_EQ(up.x0, down.x0);
   EXPECT_EQ(up.x1, down.x1);
   EXPECT_EQ(up.y1, down.y0);
@@ -274,7 +274,7 @@ TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
   //   unlike in a text control of the same look.
   //
   // Given
-  BWindow window({0, 0, 300, 100}, "margin");
+  Window window({0, 0, 300, 100}, "margin");
   UseSizingLook(window);
   auto spinner = std::make_unique<widgets::Spinner>(gfx::Rect{0, 0, 200, 24},
                                                     "spinner", "", nullptr);
@@ -282,17 +282,17 @@ TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
 
   // When
   auto* added =
-      static_cast<widgets::Spinner*>(window.AddChild(std::move(spinner)));
+      static_cast<widgets::Spinner*>(window.add_child(std::move(spinner)));
   Record(*added);
 
   // Then
   ASSERT_EQ(gSeen.textFields.size(), 1u);
   EXPECT_EQ(gSeen.textFields[0], (gfx::Rect{0, 0, 177, 24}));
-  EXPECT_EQ(added->text_view()->Frame(), (gfx::Rect{6, 5, 171, 19}));
-  const BView* increment = added->FindView("increment");
+  EXPECT_EQ(added->text_view()->frame(), (gfx::Rect{6, 5, 171, 19}));
+  const View* increment = added->find_view("increment");
   ASSERT_NE(increment, nullptr);
-  EXPECT_EQ(increment->Frame().x0, 178);
-  EXPECT_EQ(increment->Frame().x1, 198);
+  EXPECT_EQ(increment->frame().x0, 178);
+  EXPECT_EQ(increment->frame().x1, 198);
 }
 
 TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
@@ -307,19 +307,19 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
   //   20 x 16 at its font of 13; Haiku derives them from the font.
   //
   // Given
-  BWindow window({0, 0, 400, 300}, "sizes");
+  Window window({0, 0, 400, 300}, "sizes");
   UseSizingLook(window);
-  auto* check = window.AddChild(std::make_unique<widgets::CheckBox>(
+  auto* check = window.add_child(std::make_unique<widgets::CheckBox>(
       gfx::Rect{0, 0, 100, 24}, "check", "Check", nullptr));
-  auto* radio = window.AddChild(std::make_unique<widgets::RadioButton>(
+  auto* radio = window.add_child(std::make_unique<widgets::RadioButton>(
       gfx::Rect{0, 30, 100, 54}, "radio", "Radio", nullptr));
   auto* slider = static_cast<widgets::Slider*>(
-      window.AddChild(std::make_unique<widgets::Slider>(
+      window.add_child(std::make_unique<widgets::Slider>(
           gfx::Rect{0, 60, 200, 100}, "slider", "", nullptr, 0, 10)));
   auto* upright = static_cast<widgets::Slider*>(
-      window.AddChild(std::make_unique<widgets::Slider>(
+      window.add_child(std::make_unique<widgets::Slider>(
           gfx::Rect{210, 0, 250, 200}, "upright", "", nullptr, 0, 10)));
-  upright->set_orientation(BOrientation::Vertical);
+  upright->set_orientation(layout::Orientation::vertical);
   gSeen = {};
 
   // When

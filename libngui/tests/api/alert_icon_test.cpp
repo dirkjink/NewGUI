@@ -51,7 +51,7 @@ class IconAlert : public widgets::Alert {
 std::optional<gfx::Rect> IconOf(widgets::AlertType type,
                                 std::unique_ptr<gfx::Bitmap> given = nullptr) {
   auto alert = std::make_unique<IconAlert>("Title", "Text", "OK", "", "",
-                                           BButtonWidth::AsUsual, type);
+                                           ButtonWidth::as_usual, type);
   if (given != nullptr) {
     alert->set_icon(std::move(given));
   }

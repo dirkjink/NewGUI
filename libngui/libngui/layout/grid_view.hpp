@@ -17,7 +17,7 @@ namespace ngui::layout {
 
 /*! A view with a GridLayout (Haiku's BGridView), in the panel background
     color. Only grid layouts can be set. */
-class NGUI_EXPORT GridView : public BView {
+class NGUI_EXPORT GridView : public View {
  public:
   GridView(float horizontal_spacing = use_default_spacing,
            float vertical_spacing = use_default_spacing);
@@ -29,7 +29,7 @@ class NGUI_EXPORT GridView : public BView {
   ~GridView() override;
   /*!< Destroys the view. */
 
-  layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout) override;
+  layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /*!< Takes only a GridLayout; nullptr for others. */
   GridLayout* grid_layout() const;
   /*!< Its layout. */

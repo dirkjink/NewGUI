@@ -62,14 +62,13 @@ std::unique_ptr<widgets::PopUpMenu> long_menu(std::int32_t marked) {
 }
 
 // A view that opens its long menu, kept open, where the mouse is pressed.
-class LongMenuView : public BView {
+class LongMenuView : public View {
  public:
   explicit LongMenuView(std::int32_t marked)
-      : BView({0, 0, 400, 300}, "long menu", {}, {}),
-        menu_(long_menu(marked)) {}
+      : View({0, 0, 400, 300}, "long menu", {}, {}), menu_(long_menu(marked)) {}
 
-  void MouseDown(gfx::Point where) override {
-    (void)menu_->go(ConvertToScreen(where),
+  void mouse_down(gfx::Point where) override {
+    (void)menu_->go(convert_to_screen(where),
                     {.auto_invoke = true, .keep_open = true});
   }
 
@@ -83,12 +82,12 @@ class LongMenuView : public BView {
 // answers kAsk with the menu's popup: its frame, the scroll value (the
 // menu's bounds top), the steps, which scrollers are enabled, the selected
 // item and its frame, and the bottom of the last item.
-class LongMenuWindow : public BWindow {
+class LongMenuWindow : public Window {
  public:
   explicit LongMenuWindow(std::int32_t marked)
-      : BWindow({0, 0, 400, 300}, "long menu") {
+      : Window({0, 0, 400, 300}, "long menu") {
     view_ = static_cast<LongMenuView*>(
-        AddChild(std::make_unique<LongMenuView>(marked)));
+        add_child(std::make_unique<LongMenuView>(marked)));
   }
 
   void message_received(Message* message) override {
@@ -97,32 +96,32 @@ class LongMenuWindow : public BWindow {
       return;
     }
     if (message->what != msg_ask) {
-      BWindow::message_received(message);
+      Window::message_received(message);
       return;
     }
     Message reply(msg_ask);
     widgets::PopUpMenu* menu = view_->menu();
-    (void)reply.add_int32("popups", CountPopups());
+    (void)reply.add_int32("popups", count_popups());
     if (auto* frame =
-            CountPopups() > 0
-                ? dynamic_cast<widgets::details::MenuFrame*>(PopupAt(0))
+            count_popups() > 0
+                ? dynamic_cast<widgets::details::MenuFrame*>(popup_at(0))
                 : nullptr) {
-      (void)reply.add_rect("frame", frame->Frame());
+      (void)reply.add_rect("frame", frame->frame());
       float small = 0;
       float large = 0;
       frame->get_steps(&small, &large);
       (void)reply.add_float("small", small);
       (void)reply.add_float("large", large);
-      for (std::int32_t i = 0; i < frame->CountChildren(); i++) {
+      for (std::int32_t i = 0; i < frame->count_children(); i++) {
         if (auto* scroller = dynamic_cast<widgets::details::MenuScroller*>(
-                frame->ChildAt(i))) {
-          (void)reply.add_bool(scroller->Frame().y0 < 10 ? "upper" : "lower",
+                frame->child_at(i))) {
+          (void)reply.add_bool(scroller->frame().y0 < 10 ? "upper" : "lower",
                                scroller->is_enabled());
         }
       }
     }
-    (void)reply.add_float("value", menu->Bounds().y0);
-    (void)reply.add_float("visible", menu->Bounds().height());
+    (void)reply.add_float("value", menu->bounds().y0);
+    (void)reply.add_float("visible", menu->bounds().height());
     (void)reply.add_float("last", menu->item_at(items - 1)->frame().y1);
     if (widgets::MenuItem* marked = menu->find_marked()) {
       (void)reply.add_float("marked", marked->frame().y0);
@@ -180,8 +179,8 @@ class RunningLongMenu {
     }
     auto window = std::make_unique<LongMenuWindow>(marked);
     EXPECT_TRUE(
-        window->UseBackend(std::make_unique<PixelBackend>()).has_value());
-    window->Show();
+        window->use_backend(std::make_unique<PixelBackend>()).has_value());
+    window->show();
     window_ = *Looper::run(std::move(window));
     Message activated(msg_window_activated);
     (void)activated.add_bool("active", true);
@@ -204,7 +203,7 @@ class RunningLongMenu {
     (void)window_.send_message(message);
   }
 
-  void wheel(float delta_y, BModifierFlags modifiers = {}) {
+  void wheel(float delta_y, ModifierFlags modifiers = {}) {
     Message message(msg_mouse_wheel_changed);
     (void)message.add_float("be:wheel_delta_x", 0);
     (void)message.add_float("be:wheel_delta_y", delta_y);
@@ -289,12 +288,12 @@ TEST(MenuScrollingTest, AMenuHigherThanTheScreenScrolls) {
   const ScrollState stopped = menu.ask();
   menu.wheel(1);
   const ScrollState wheeled = menu.ask();
-  menu.wheel(-1, BModifier::Shift);
+  menu.wheel(-1, Modifier::shift);
   const ScrollState back = menu.ask();
-  menu.key(keys::kPageDown);
+  menu.key(keys::page_down);
   const ScrollState paged = menu.ask();
   for (int i = 0; i < 10; i++) {
-    menu.key(keys::kPageDown);
+    menu.key(keys::page_down);
   }
   const ScrollState end = menu.ask();
   menu.mouse(msg_mouse_moved, {150, 300}, 0);
@@ -359,10 +358,10 @@ TEST(MenuScrollingTest, KeysAndTheMarkedItemComeIntoView) {
   menu.mouse(msg_mouse_down, {100, 100}, 1);
   menu.mouse(msg_mouse_up, {100, 100}, 0);
   const ScrollState opened = menu.ask();
-  menu.key(keys::kUpArrow);
+  menu.key(keys::up_arrow);
   const ScrollState up = menu.ask();
   for (std::int32_t i = 0; i < up.selected + 1; i++) {
-    menu.key(keys::kUpArrow);
+    menu.key(keys::up_arrow);
   }
   const ScrollState wrapped = menu.ask();
 

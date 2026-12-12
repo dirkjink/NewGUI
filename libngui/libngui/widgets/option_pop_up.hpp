@@ -28,19 +28,19 @@ class NGUI_EXPORT OptionPopUp : public OptionControl {
  public:
   OptionPopUp(gfx::Rect frame, std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,
-              BResizingMode resizing_mode = kFollowLeftTop,
-              BViewFlags flags = BViewFlag::WillDraw);
+              ResizingMode resizing_mode = follow_left_top,
+              ViewFlags flags = ViewFlag::will_draw);
   /*!< A pop-up at \a frame whose menu field grows with its
        item. */
   OptionPopUp(gfx::Rect frame, std::string_view name, std::string_view label,
               std::unique_ptr<Message> message, bool fixed,
-              BResizingMode resizing_mode = kFollowLeftTop,
-              BViewFlags flags = BViewFlag::WillDraw);
+              ResizingMode resizing_mode = follow_left_top,
+              ViewFlags flags = ViewFlag::will_draw);
   /*!< A pop-up at \a frame; with \a fixed the menu field
        never changes its size. */
   OptionPopUp(std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,
-              BViewFlags flags = BViewFlag::WillDraw);
+              ViewFlags flags = ViewFlag::will_draw);
   /*!< A pop-up for a layout. */
   ~OptionPopUp() override;
 
@@ -60,8 +60,8 @@ class NGUI_EXPORT OptionPopUp : public OptionControl {
   /*!< Adds an item at \a index (out_of_range if outside
        0 to count_options()); the first one is chosen. */
 
-  void AllAttached() override;
-  void AttachedToWindow() override;
+  void all_attached() override;
+  void attached_to_window() override;
   /*!< Places the divider after the label and targets
        the items at the control. */
   void message_received(Message* message) override;
@@ -72,10 +72,10 @@ class NGUI_EXPORT OptionPopUp : public OptionControl {
   /*!< Marks the item with \a value. */
   void set_enabled(bool enabled) override;
   /*!< Also the menu field. */
-  void GetPreferredSize(float* width, float* height) override;
+  void get_preferred_size(float* width, float* height) override;
   /*!< The menu field's, wider by the label and room for
        the menu's mark. */
-  void ResizeToPreferred() override;
+  void resize_to_preferred() override;
   /*!< Resizes to the preferred size; moves the
        divider. */
   std::int32_t selected_option(std::string_view* name = nullptr,
@@ -83,7 +83,7 @@ class NGUI_EXPORT OptionPopUp : public OptionControl {
   /*!< The marked item. */
 
   // Accessibility
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Not exposed: the menu field is (combo_box). */
 
  private:

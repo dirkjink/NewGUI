@@ -7,7 +7,7 @@
  * Ported from Haiku: src/kits/interface/MenuBar.cpp (_Track(),
  * _StealFocus(), _RestoreFocus()) and Menu.cpp (_Track(),
  * _UpdateStateOpenSelect(), _UpdateNavigationArea(), _UpdateStateClose(),
- * KeyDown(), _SelectNextItem(), _NextItem()), commit b1d497bb69. NewGUI:
+ * key_down(), _SelectNextItem(), _NextItem()), commit b1d497bb69. NewGUI:
  * - One object follows the mouse for the bar and all its open menus, on
  *   the window's thread: each mouse event (in screen coordinates) is
  *   evaluated as Haiku's polling loops would evaluate it, at the level of
@@ -18,7 +18,7 @@
  *   mouse rests in a navigation area, a tick re-evaluates it after Haiku's
  *   timeout of one second (on Clock::get_default()).
  * - The keys go to the deepest open menu, else to the bar (Haiku's
- *   app_server gave them to the frontmost menu window): BMenu::KeyDown()
+ *   app_server gave them to the frontmost menu window): BMenu::key_down()
  *   is evaluated here. While the keyboard navigates (Haiku's
  *   MENU_STATE_KEY_TO_SUBMENU), the mouse outside the menus does not
  *   deselect; the mouse over an item takes over again.
@@ -32,7 +32,7 @@
  *   BMenu::Track()) is the root instead of a bar: outside all menus the
  *   root's rules of BMenu::_Track() apply. Released within the click time
  *   it stays open (Haiku tracked it a second time, sticky); its window's
- *   MenusBeginning() and MenusEnded() are not called, as in Haiku.
+ *   menus_beginning() and menus_ended() are not called, as in Haiku.
  * - A pop-up menu that has a supermenu (a MenuField's menu opened with
  *   go()) is tracked as the root: the tracking does not climb into its
  *   supermenu nor select there (Haiku's BMenu::_Track() gave the tracking
@@ -85,9 +85,9 @@ constexpr float nav_area_threshold = 8;
 constexpr Clock::Time scroll_interval = 5ms;
 
 // \a menu on the screen, as Haiku's ConvertToScreen(Bounds()).
-BRect screen_bounds(const BView* menu) {
-  const gfx::Rect bounds = menu->Bounds();
-  const gfx::Point origin = menu->ConvertToScreen({bounds.x0, bounds.y0});
+BRect screen_bounds(const View* menu) {
+  const gfx::Rect bounds = menu->bounds();
+  const gfx::Point origin = menu->convert_to_screen({bounds.x0, bounds.y0});
   return BRect(origin.x, origin.y, origin.x + bounds.width() - 1,
                origin.y + bounds.height() - 1);
 }
@@ -142,15 +142,15 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
                         bool /* show_menu*/, const gfx::Rect* special_rect,
                         std::optional<gfx::Point> screen,
                         std::uint32_t buttons) {
-  BWindow* window = bar_ != nullptr ? bar_->Window() : nullptr;
-  if (tracking_ || window == nullptr || window->fMenuTracking != nullptr) {
+  Window* window = bar_ != nullptr ? bar_->window() : nullptr;
+  if (tracking_ || window == nullptr || window->menu_tracking_ != nullptr) {
     return;
   }
 
   auto_invoke_ = true;
   done_ = nullptr;
   click_end_.reset();
-  window->MenusBeginning();
+  window->menus_beginning();
   begin(window, sticky, special_rect, screen, buttons);
 
   if (menu_index != -1) {
@@ -174,13 +174,13 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
   check_tracking_hook();
 }
 
-bool MenuTracker::start_pop_up(BWindow* window, bool sticky,
+bool MenuTracker::start_pop_up(Window* window, bool sticky,
                                const gfx::Rect* click_to_open,
                                std::optional<gfx::Point> screen,
                                std::uint32_t buttons, bool auto_invoke,
                                std::function<void(widgets::MenuItem*)> done) {
   if (tracking_ || bar_ != nullptr || window == nullptr ||
-      window->fMenuTracking != nullptr) {
+      window->menu_tracking_ != nullptr) {
     return false;
   }
 
@@ -203,7 +203,7 @@ bool MenuTracker::start_pop_up(BWindow* window, bool sticky,
   return true;
 }
 
-void MenuTracker::begin(BWindow* window, bool sticky,
+void MenuTracker::begin(Window* window, bool sticky,
                         const gfx::Rect* special_rect,
                         std::optional<gfx::Point> screen,
                         std::uint32_t buttons) {
@@ -223,11 +223,11 @@ void MenuTracker::begin(BWindow* window, bool sticky,
     extra_rect_.reset();
   }
 
-  window->fMenuTracking = this;
+  window->menu_tracking_ = this;
   // NewGUI: a tooltip closes when menus open (Haiku's stayed until the
   // mouse moved).
-  if (window->fToolTip != nullptr) {
-    window->fToolTip->close();
+  if (window->tool_tip_ != nullptr) {
+    window->tool_tip_->close();
   }
   set_sticky(sticky);
 }
@@ -310,7 +310,7 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
   tracking_ = false;
   ticker_.reset();
   hook_ticker_.reset();
-  BWindow* window = window_;
+  Window* window = window_;
 
   if (bar_ != nullptr) {
     if (bar_->selected_ != nullptr) {
@@ -320,13 +320,13 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
     // laid out anew at the next drawing (after the chosen item, maybe
     // a stand-in of the overflow menu, was invoked)
     bar_->use_cached_menu_layout_ = false;
-    bar_->Invalidate();
+    bar_->invalidate();
   } else {
     // deselects, closes the submenus and gives the menu back
     root_->hide_menu();
   }
-  if (window != nullptr && window->fMenuTracking == this) {
-    window->fMenuTracking = nullptr;
+  if (window != nullptr && window->menu_tracking_ == this) {
+    window->menu_tracking_ = nullptr;
   }
 
   levels_.clear();
@@ -351,7 +351,7 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
   invalidate_field();
 
   // NewGUI: the hooks come last: a pop-up menu's done and the window's
-  // MenusEnded() may destroy the menu and with it this tracker (Haiku's
+  // menus_ended() may destroy the menu and with it this tracker (Haiku's
   // tracking thread outlived them). Nothing after them touches this; who
   // calls stop() checks alive_ before going on.
   const bool ended = window != nullptr && bar_ != nullptr;
@@ -361,7 +361,7 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
   if (ended && ended_later) {
     (void)window->post_message(platform::extension::system_menus_ended);
   } else if (ended) {
-    window->MenusEnded();
+    window->menus_ended();
   }
 }
 
@@ -422,7 +422,7 @@ bool MenuTracker::track_key(std::uint32_t what, std::string_view bytes) {
 
 void MenuTracker::cancel_tracking() { stop(nullptr); }
 
-void MenuTracker::view_detached(BView* view) {
+void MenuTracker::view_detached(View* view) {
   if (view == prev_focus_) {
     prev_focus_ = nullptr;
   }
@@ -487,7 +487,7 @@ void MenuTracker::evaluate(bool buttons_changed) {
 
   widgets::MenuItem* item = nullptr;
   if (level != nullptr) {
-    item = level->hit_test_items(level->ConvertFromScreen(where_));
+    item = level->hit_test_items(level->convert_from_screen(where_));
     if (item != nullptr) {
       key_navigation_ = false;
       update_state_open_select(level, item, where_);
@@ -508,8 +508,8 @@ void MenuTracker::evaluate(bool buttons_changed) {
       deepest->select_item(nullptr);
     }
   } else {
-    const gfx::Point local = bar_->ConvertFromScreen(where_);
-    const bool over_bar = bar_->Bounds().contains(local);
+    const gfx::Point local = bar_->convert_from_screen(where_);
+    const bool over_bar = bar_->bounds().contains(local);
     if (field_bar_) {
       item = bar_->item_at(0);
     } else {
@@ -614,24 +614,24 @@ void MenuTracker::steal_focus() {
     return;
   }
 
-  BWindow* window = bar_ != nullptr ? bar_->Window() : nullptr;
+  Window* window = bar_ != nullptr ? bar_->window() : nullptr;
   if (window == nullptr) {
     return;
   }
 
-  BView* focus_view = window->CurrentFocus();
+  View* focus_view = window->current_focus();
   prev_focus_ =
       (focus_view != nullptr && focus_view != bar_) ? focus_view : nullptr;
   focus_stolen_ = true;
-  bar_->MakeFocus();
+  bar_->make_focus();
 }
 
 void MenuTracker::restore_focus() {
-  if (bar_ != nullptr && bar_->Window() != nullptr && focus_stolen_) {
+  if (bar_ != nullptr && bar_->window() != nullptr && focus_stolen_) {
     if (prev_focus_ != nullptr) {
-      prev_focus_->MakeFocus();
-    } else if (bar_->IsFocus()) {
-      bar_->MakeFocus(false);
+      prev_focus_->make_focus();
+    } else if (bar_->is_focus()) {
+      bar_->make_focus(false);
     }
   }
   prev_focus_ = nullptr;
@@ -644,14 +644,14 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
 
   // turn on sticky mode on nav key press
   switch (key) {
-    case keys::kUpArrow:
-    case keys::kDownArrow:
-    case keys::kLeftArrow:
-    case keys::kRightArrow:
-    case keys::kHome:
-    case keys::kEnd:
-    case keys::kPageUp:
-    case keys::kPageDown:
+    case keys::up_arrow:
+    case keys::down_arrow:
+    case keys::left_arrow:
+    case keys::right_arrow:
+    case keys::home:
+    case keys::end:
+    case keys::page_up:
+    case keys::page_down:
       set_sticky(true);
       key_navigation_ = true;
       break;
@@ -660,10 +660,10 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
   }
 
   switch (key) {
-    case keys::kUpArrow:
-    case keys::kDownArrow:
-      if (menu->Layout() == widgets::MenuLayout::in_column) {
-        (void)select_next_item(menu, menu->selected_, key == keys::kDownArrow);
+    case keys::up_arrow:
+    case keys::down_arrow:
+      if (menu->layout() == widgets::MenuLayout::in_column) {
+        (void)select_next_item(menu, menu->selected_, key == keys::down_arrow);
       } else if (bar_ != nullptr && menu == bar_ &&
                  menu->selected_ != nullptr &&
                  menu->selected_->submenu() != nullptr) {
@@ -673,8 +673,8 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
       }
       break;
 
-    case keys::kLeftArrow:
-      if (menu->Layout() == widgets::MenuLayout::in_row) {
+    case keys::left_arrow:
+      if (menu->layout() == widgets::MenuLayout::in_row) {
         (void)select_next_item(menu, menu->selected_, false);
       } else if (menu->superitem() != nullptr && outer(menu) != nullptr) {
         // NewGUI: not above the root (see outer())
@@ -696,8 +696,8 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
       }
       break;
 
-    case keys::kRightArrow:
-      if (menu->Layout() == widgets::MenuLayout::in_row) {
+    case keys::right_arrow:
+      if (menu->layout() == widgets::MenuLayout::in_row) {
         (void)select_next_item(menu, menu->selected_, true);
       } else if (menu->selected_ != nullptr &&
                  menu->selected_->submenu() != nullptr) {
@@ -711,21 +711,21 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
       }
       break;
 
-    case keys::kEnter:
+    case keys::enter:
     case ' ':
       if (menu->selected_ != nullptr) {
         (void)open_or_choose(menu, menu->selected_);
       }
       break;
 
-    case keys::kPageUp:
-    case keys::kPageDown: {
+    case keys::page_up:
+    case keys::page_down: {
       MenuFrame* frame = frame_of(menu);
       if (frame == nullptr || !frame->has_scrollers()) {
         break;
       }
 
-      const float delta_y = key == keys::kPageUp ? -1.0f : 1.0f;
+      const float delta_y = key == keys::page_up ? -1.0f : 1.0f;
 
       float large_step;
       frame->get_steps(nullptr, &large_step);
@@ -733,7 +733,7 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
       break;
     }
 
-    case keys::kEscape:
+    case keys::escape:
       stop(nullptr);
       break;
 
@@ -880,7 +880,8 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
     } else {
       const BPoint above_left_top = level.nav_area_rect_above.LeftTop();
       bool is_left =
-          menu->ConvertFromScreen({above_left_top.x, above_left_top.y}).x == 0;
+          menu->convert_from_screen({above_left_top.x, above_left_top.y}).x ==
+          0;
       BPoint p1, p2;
       if (in_nav_area_rect_above) {
         if (!is_left) {
@@ -993,9 +994,9 @@ void MenuTracker::invalidate_field() {
     return;
   }
 
-  if (BView* field = bar_->Parent();
-      field != nullptr && field->Window() != nullptr) {
-    field->Invalidate();
+  if (View* field = bar_->parent();
+      field != nullptr && field->window() != nullptr) {
+    field->invalidate();
   }
 }
 

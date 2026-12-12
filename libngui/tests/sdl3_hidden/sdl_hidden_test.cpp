@@ -117,7 +117,7 @@ TEST(SdlHiddenTest, AnApplicationThatCallsSdlDoesNotLink) {
   // Success criteria: The build fails, and the linker names SDL_Init as
   // undefined.
   // Why it matters: SDL belongs to the platform layer (ADR-072); an
-  // application that calls it bypasses Application and BWindow. With SDL
+  // application that calls it bypasses Application and Window. With SDL
   // hidden, it cannot do so by accident.
   //
   // Given

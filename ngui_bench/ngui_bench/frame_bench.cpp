@@ -11,7 +11,7 @@
 // - Frame/Full: everything invalidated, until the frame is presented:
 //   recording all views, rastering, presenting the whole window.
 // - Frame/Small: one check box toggled, until the frame is presented: one
-//   view recorded, the window rastered (as BWindow does), a small area
+//   view recorded, the window rastered (as Window does), a small area
 //   presented.
 // - Raster/<backend>: the window's display list rendered into an offscreen
 //   surface of the same size, nothing else.
@@ -90,14 +90,15 @@ constexpr const char* kParagraph =
 
 // A window as applications have them, laid out to fill its frame: a box
 // with a form, a list beside a text, a slider below.
-class TypicalWindow : public BWindow {
+class TypicalWindow : public Window {
  public:
   explicit TypicalWindow(gfx::Size logical)
-      : BWindow(gfx::Rect{0, 0, logical.w, logical.h}, "Bench",
-                BWindowLook::Titled, BWindowFlag::NotResizable) {
-    (void)UseBackend(std::make_unique<gfx::SkiaBackend>());
+      : Window(gfx::Rect{0, 0, logical.w, logical.h}, "Bench",
+               WindowLook::titled, WindowFlag::not_resizable) {
+    (void)use_backend(std::make_unique<gfx::SkiaBackend>());
 
-    auto form = std::make_unique<layout::GroupView>(BOrientation::Vertical);
+    auto form =
+        std::make_unique<layout::GroupView>(layout::Orientation::vertical);
     layout::builder::Group<> formBuilder(form.get());
     formBuilder.set_insets(layout::use_half_item_insets);
     formBuilder.add(std::make_unique<widgets::TextField>(
@@ -116,14 +117,14 @@ class TypicalWindow : public BWindow {
     popUp->item_at(1)->set_marked(true);
     formBuilder.add(std::make_unique<widgets::MenuField>(
         "size", "Size:", std::move(popUp)));
-    formBuilder.add_group(BOrientation::Horizontal)
+    formBuilder.add_group(layout::Orientation::horizontal)
         .add_glue()
         .add(std::make_unique<widgets::Button>("cancel", "Cancel", nullptr))
         .add(std::make_unique<widgets::Button>("ok", "OK", nullptr))
         .end();
     auto box = std::make_unique<widgets::GroupBox>("form box");
     box->set_label("Settings");
-    box->AddChild(std::move(form));
+    box->add_child(std::move(form));
 
     auto list = std::make_unique<widgets::ListView>("list");
     for (int i = 1; i <= 200; i++) {
@@ -131,7 +132,7 @@ class TypicalWindow : public BWindow {
           std::make_unique<widgets::StringItem>("Item " + std::to_string(i)));
     }
     auto listScroll = std::make_unique<widgets::ScrollView>(
-        "list scroll", std::move(list), BViewFlags{}, false, true);
+        "list scroll", std::move(list), ViewFlags{}, false, true);
     auto text = std::make_unique<widgets::TextView>("text");
     std::string content;
     for (int i = 0; i < 60; i++) {
@@ -139,18 +140,20 @@ class TypicalWindow : public BWindow {
     }
     text->set_text(content);
     auto textScroll = std::make_unique<widgets::ScrollView>(
-        "text scroll", std::move(text), BViewFlags{}, false, true);
-    auto split = std::make_unique<layout::SplitView>(BOrientation::Horizontal);
+        "text scroll", std::move(text), ViewFlags{}, false, true);
+    auto split =
+        std::make_unique<layout::SplitView>(layout::Orientation::horizontal);
     layout::builder::Split<>(split.get())
         .add(std::move(listScroll), 1.0f)
         .add(std::move(textScroll), 2.0f);
 
-    layout::builder::Group<>(this, BOrientation::Vertical)
+    layout::builder::Group<>(this, layout::Orientation::vertical)
         .set_insets(layout::use_window_insets)
         .add(std::move(box))
         .add(std::move(split), 1.0f)
         .add(std::make_unique<widgets::Slider>("slider", "Value", nullptr, 0,
-                                               100, BOrientation::Horizontal))
+                                               100,
+                                               layout::Orientation::horizontal))
         .end();
   }
 
@@ -158,8 +161,8 @@ class TypicalWindow : public BWindow {
     if (message->what == kInvalidateAll) {
       // every view records anew, from the window's top view down (its
       // children's parent), so the whole window is drawn
-      BView* top = ChildAt(0) != nullptr ? ChildAt(0)->Parent() : nullptr;
-      _InvalidateAll(top != nullptr ? top : ChildAt(0));
+      View* top = child_at(0) != nullptr ? child_at(0)->parent() : nullptr;
+      _InvalidateAll(top != nullptr ? top : child_at(0));
       return;
     }
     if (message->what == kToggle) {
@@ -168,17 +171,17 @@ class TypicalWindow : public BWindow {
                             : widgets::control_on);
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
  private:
-  static void _InvalidateAll(BView* view) {
+  static void _InvalidateAll(View* view) {
     if (view == nullptr) {
       return;
     }
-    view->Invalidate();
-    for (std::int32_t i = 0; i < view->CountChildren(); i++) {
-      _InvalidateAll(view->ChildAt(i));
+    view->invalidate();
+    for (std::int32_t i = 0; i < view->count_children(); i++) {
+      _InvalidateAll(view->child_at(i));
     }
   }
 
@@ -200,7 +203,7 @@ class Scene {
     auto window = std::make_unique<TypicalWindow>(
         gfx::Size{static_cast<float>(size.width) / scale,
                   static_cast<float>(size.height) / scale});
-    window->Show();
+    window->show();
     fWindow = *Looper::run(std::move(window));
     (void)fDriver->wait_for_idle();
   }
@@ -225,7 +228,7 @@ class Scene {
 
   // Sends \a what and waits until the window presented a new frame; the
   // time from sending to the frame.
-  std::chrono::duration<double> Frame(std::uint32_t what) const {
+  std::chrono::duration<double> frame(std::uint32_t what) const {
     const platform::HeadlessWindow* window = PlatformWindow();
     const std::size_t before = window->count_frames();
     const auto start = std::chrono::steady_clock::now();
@@ -236,7 +239,7 @@ class Scene {
     return std::chrono::steady_clock::now() - start;
   }
 
-  const Messenger& Window() const { return fWindow; }
+  const Messenger& window() const { return fWindow; }
 
  private:
   Application app_;
@@ -254,7 +257,7 @@ void FrameBenchmark(benchmark::State& state, std::uint32_t what,
                     DeviceSize size, float scale) {
   const Scene scene(size, scale);
   for (auto _ : state) {
-    state.SetIterationTime(scene.Frame(what).count());
+    state.SetIterationTime(scene.frame(what).count());
   }
   state.counters["pixels"] = static_cast<double>(size.width) * size.height;
 }
@@ -263,7 +266,7 @@ template <typename Backend>
 void RasterBenchmark(benchmark::State& state, DeviceSize size, float scale,
                      gfx::extension::Blending blending) {
   const Scene scene(size, scale);
-  const auto recorded = BWindow::Record(scene.Window()).get();
+  const auto recorded = Window::record(scene.window()).get();
   if (!recorded.has_value()) {
     state.SkipWithError(recorded.error().message.c_str());
     return;

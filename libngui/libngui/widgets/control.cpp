@@ -31,17 +31,17 @@
 namespace ngui::widgets {
 
 Control::Control(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<Message> message, BResizingMode resizing_mode,
-                 BViewFlags flags)
-    : BView(frame, name, resizing_mode, flags) {
+                 std::unique_ptr<Message> message, ResizingMode resizing_mode,
+                 ViewFlags flags)
+    : View(frame, name, resizing_mode, flags) {
   init_data();
   set_label(label);
   set_message(std::move(message));
 }
 
 Control::Control(std::string_view name, std::string_view label,
-                 std::unique_ptr<Message> message, BViewFlags flags)
-    : BView(name, flags) {
+                 std::unique_ptr<Message> message, ViewFlags flags)
+    : View(name, flags) {
   init_data();
   set_label(label);
   set_message(std::move(message));
@@ -49,39 +49,39 @@ Control::Control(std::string_view name, std::string_view label,
 
 Control::~Control() = default;
 
-void Control::WindowActivated(bool active) {
-  BView::WindowActivated(active);
+void Control::window_activated(bool active) {
+  View::window_activated(active);
 
-  if (IsFocus()) {
-    Invalidate();
+  if (is_focus()) {
+    invalidate();
   }
 }
 
-void Control::AttachedToWindow() {
+void Control::attached_to_window() {
   if (!messenger().is_valid()) {
-    set_target(Window());
+    set_target(window());
   }
 
-  BView::AttachedToWindow();
+  View::attached_to_window();
 }
 
-void Control::MakeFocus(bool focus) {
-  if (focus == IsFocus()) {
+void Control::make_focus(bool focus) {
+  if (focus == is_focus()) {
     return;
   }
 
-  BView::MakeFocus(focus);
+  View::make_focus(focus);
 
-  if (Window() != nullptr) {
+  if (window() != nullptr) {
     focus_changing_ = true;
-    Invalidate();
+    invalidate();
     focus_changing_ = false;
   }
 }
 
-void Control::KeyDown(std::string_view bytes) {
+void Control::key_down(std::string_view bytes) {
   if (bytes.size() == 1 &&
-      (bytes[0] == keys::kEnter || bytes[0] == keys::kSpace)) {
+      (bytes[0] == keys::enter || bytes[0] == keys::space)) {
     if (!enabled_) {
       return;
     }
@@ -89,7 +89,7 @@ void Control::KeyDown(std::string_view bytes) {
     set_value(value() ? control_off : control_on);
     (void)invoke();
   } else {
-    BView::KeyDown(bytes);
+    View::key_down(bytes);
   }
 }
 
@@ -100,8 +100,8 @@ void Control::set_label(std::string_view label) {
   }
 
   label_ = label;
-  InvalidateLayout();
-  Invalidate();
+  invalidate_layout();
+  invalidate();
 }
 
 const std::string& Control::label() const { return label_; }
@@ -112,7 +112,7 @@ void Control::set_value(std::int32_t value) {
   }
 
   value_ = value;
-  Invalidate();
+  invalidate();
 }
 
 void Control::set_value_no_update(std::int32_t value) { value_ = value; }
@@ -127,23 +127,23 @@ void Control::set_enabled(bool enabled) {
   enabled_ = enabled;
 
   if (enabled_ && wants_nav_) {
-    SetFlags(Flags() | BViewFlag::Navigable);
-  } else if (!enabled_ && Flags().has(BViewFlag::Navigable)) {
+    set_flags(flags() | ViewFlag::navigable);
+  } else if (!enabled_ && flags().has(ViewFlag::navigable)) {
     wants_nav_ = true;
-    SetFlags(Flags() & ~BViewFlags(BViewFlag::Navigable));
+    set_flags(flags() & ~ViewFlags(ViewFlag::navigable));
   } else {
     wants_nav_ = false;
   }
 
-  if (Window()) {
-    Invalidate();
+  if (window()) {
+    invalidate();
   }
 }
 
 bool Control::is_enabled() const { return enabled_; }
 
 std::expected<void, Error> Control::set_icon(const gfx::Bitmap* bitmap,
-                                             BIconFlags flags) {
+                                             IconFlags flags) {
   if (bitmap == nullptr) {
     icon_.reset();
   } else {
@@ -154,13 +154,13 @@ std::expected<void, Error> Control::set_icon(const gfx::Bitmap* bitmap,
     icon_ = std::move(icon);
   }
   // NewGUI: drawn and measured anew (Haiku left that to the caller)
-  InvalidateLayout();
-  Invalidate();
+  invalidate_layout();
+  invalidate();
   return {};
 }
 
 std::expected<void, Error> Control::set_icon_bitmap(const gfx::Bitmap* bitmap,
-                                                    BIconState which,
+                                                    IconState which,
                                                     bool disabled) {
   if (icon_ == nullptr) {
     if (bitmap == nullptr) {
@@ -174,12 +174,12 @@ std::expected<void, Error> Control::set_icon_bitmap(const gfx::Bitmap* bitmap,
   if (icon_->is_empty()) {
     icon_.reset();
   }
-  InvalidateLayout();
-  Invalidate();
+  invalidate_layout();
+  invalidate();
   return {};
 }
 
-const gfx::Bitmap* Control::icon_bitmap(BIconState which, bool disabled) const {
+const gfx::Bitmap* Control::icon_bitmap(IconState which, bool disabled) const {
   return icon_ != nullptr ? icon_->bitmap(which, disabled) : nullptr;
 }
 
@@ -206,14 +206,14 @@ bool Control::is_tracking() const { return tracking_; }
 void Control::set_tracking(bool state) { tracking_ = state; }
 
 void Control::init_data() {
-  SetViewUIColor(look::ColorRole::panel_background);
+  set_view_color(look::ColorRole::panel_background);
 
   label_.clear();
   value_ = control_off;
   enabled_ = true;
   focus_changing_ = false;
   tracking_ = false;
-  wants_nav_ = Flags().has(BViewFlag::Navigable);
+  wants_nav_ = flags().has(ViewFlag::navigable);
 }
 
 // #pragma mark - Scripting
@@ -282,7 +282,7 @@ void Control::message_received(Message* message) {
       }
     }
   }
-  BView::message_received(message);
+  View::message_received(message);
 }
 
 Handler* Control::resolve_specifier(Message* message, std::int32_t index,
@@ -293,7 +293,7 @@ Handler* Control::resolve_specifier(Message* message, std::int32_t index,
           .find_match(*message, 0, form, property) >= 0) {
     return this;
   }
-  return BView::resolve_specifier(message, index, specifier, form, property);
+  return View::resolve_specifier(message, index, specifier, form, property);
 }
 
 std::expected<void, Error> Control::get_supported_suites(Message* data) {
@@ -308,13 +308,13 @@ std::expected<void, Error> Control::get_supported_suites(Message* data) {
       !added) {
     return added;
   }
-  return BView::get_supported_suites(data);
+  return View::get_supported_suites(data);
 }
 
 // #pragma mark - accessibility
 
-void Control::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BView::GetAccessibleInfo(info);
+void Control::get_accessible_info(accessibility::AccessibleInfo* info) const {
+  View::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }
@@ -331,16 +331,16 @@ void Control::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-std::expected<void, Error> Control::PerformAccessibleAction(
+std::expected<void, Error> Control::perform_accessible_action(
     accessibility::AccessibleAction action, const Message& data) {
   if (action != accessibility::AccessibleAction::click) {
-    return BView::PerformAccessibleAction(action, data);
+    return View::perform_accessible_action(action, data);
   }
   if (!is_enabled()) {
     return failure(ErrorCode::not_supported, "the control is disabled");
   }
   // as Space does
-  KeyDown(std::string(1, keys::kSpace));
+  key_down(std::string(1, keys::space));
   return {};
 }
 

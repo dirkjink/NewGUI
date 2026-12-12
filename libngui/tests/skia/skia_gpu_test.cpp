@@ -85,10 +85,10 @@ class PbufferContext {
       return;
     }
     const EGLint size[] = {EGL_WIDTH, width, EGL_HEIGHT, height, EGL_NONE};
-    fSurface = eglCreatePbufferSurface(fDisplay, config, size);
+    surface_ = eglCreatePbufferSurface(fDisplay, config, size);
     fContext = eglCreateContext(fDisplay, config, EGL_NO_CONTEXT, nullptr);
-    valid_ = fSurface != EGL_NO_SURFACE && fContext != EGL_NO_CONTEXT &&
-             eglMakeCurrent(fDisplay, fSurface, fSurface, fContext) == EGL_TRUE;
+    valid_ = surface_ != EGL_NO_SURFACE && fContext != EGL_NO_CONTEXT &&
+             eglMakeCurrent(fDisplay, surface_, surface_, fContext) == EGL_TRUE;
   }
 
   ~PbufferContext() {
@@ -99,8 +99,8 @@ class PbufferContext {
     if (fContext != EGL_NO_CONTEXT) {
       eglDestroyContext(fDisplay, fContext);
     }
-    if (fSurface != EGL_NO_SURFACE) {
-      eglDestroySurface(fDisplay, fSurface);
+    if (surface_ != EGL_NO_SURFACE) {
+      eglDestroySurface(fDisplay, surface_);
     }
     eglTerminate(fDisplay);
   }
@@ -112,7 +112,7 @@ class PbufferContext {
 
   // The window a backend sees: no native handles, the pbuffer's size and
   // eglGetProcAddress() for the functions of OpenGL.
-  static gfx::extension::NativeWindow Window(float width, float height,
+  static gfx::extension::NativeWindow window(float width, float height,
                                              float scale) {
     gfx::extension::NativeWindow window;
     window.size = {width / scale, height / scale};
@@ -126,7 +126,7 @@ class PbufferContext {
 
  private:
   EGLDisplay fDisplay = EGL_NO_DISPLAY;
-  EGLSurface fSurface = EGL_NO_SURFACE;
+  EGLSurface surface_ = EGL_NO_SURFACE;
   EGLContext fContext = EGL_NO_CONTEXT;
   bool valid_ = false;
 };
@@ -227,7 +227,7 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
     }
     SkiaBackend cpu;
     const gfx::extension::SurfaceRef surface = backend.create_window_surface(
-        PbufferContext::Window(static_cast<float>(width),
+        PbufferContext::window(static_cast<float>(width),
                                static_cast<float>(height), scale),
         gfx::extension::SurfaceKind::gpu);
     ASSERT_NE(surface, nullptr);
@@ -309,7 +309,7 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
       ASSERT_TRUE(cpu.add_font(font.id, font.data));
     }
     const gfx::extension::SurfaceRef surface = backend.create_window_surface(
-        PbufferContext::Window(static_cast<float>(width),
+        PbufferContext::window(static_cast<float>(width),
                                static_cast<float>(height), scale),
         gfx::extension::SurfaceKind::gpu);
     ASSERT_NE(surface, nullptr);
@@ -347,7 +347,7 @@ TEST(SkiaGpuTest, TheGpuBlendsInLinearLightToo) {
     GTEST_SKIP() << "Skia is built without OpenGL";
   }
   const gfx::extension::SurfaceRef surface = backend.create_window_surface(
-      PbufferContext::Window(8, 8, 1), gfx::extension::SurfaceKind::gpu);
+      PbufferContext::window(8, 8, 1), gfx::extension::SurfaceKind::gpu);
   ASSERT_NE(surface, nullptr);
   Canvas canvas({0, 0, 8, 8});
   canvas.fill_rect({0, 0, 8, 8}, {.color = {0, 0, 0, 0.5f}});

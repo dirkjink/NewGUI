@@ -569,12 +569,12 @@ TEST(MessageTest, SetReplacesTheFirstItemOrAdds) {
   ASSERT_TRUE(message.set_string("name", "b").has_value());
   ASSERT_TRUE(message.set_point("where", {1, 2}).has_value());
   ASSERT_TRUE(message
-                  .set_alignment("align", {BHorizontalAlignment::Left,
-                                           BVerticalAlignment::Top})
+                  .set_alignment("align", {layout::HorizontalAlignment::left,
+                                           layout::VerticalAlignment::top})
                   .has_value());
   ASSERT_TRUE(message
-                  .set_alignment("align", {BHorizontalAlignment::Right,
-                                           BVerticalAlignment::Bottom})
+                  .set_alignment("align", {layout::HorizontalAlignment::right,
+                                           layout::VerticalAlignment::bottom})
                   .has_value());
   ASSERT_TRUE(message.set_data("raw", own, first).has_value());
   ASSERT_TRUE(message.set_data("raw", own, second).has_value());
@@ -585,9 +585,9 @@ TEST(MessageTest, SetReplacesTheFirstItemOrAdds) {
   EXPECT_EQ(message.find_int32("count", 1).value_or(-1), 2);
   EXPECT_EQ(message.get_string("name", ""), "b");
   EXPECT_EQ(message.get_point("where", {}), (gfx::Point{1, 2}));
-  EXPECT_EQ(
-      message.get_alignment("align", {}),
-      (BAlignment{BHorizontalAlignment::Right, BVerticalAlignment::Bottom}));
+  EXPECT_EQ(message.get_alignment("align", {}),
+            (layout::Alignment{layout::HorizontalAlignment::right,
+                               layout::VerticalAlignment::bottom}));
   ASSERT_TRUE(message.find_data("raw", own).has_value());
   EXPECT_EQ(message.find_data("raw", own)->size(), 1u);
   ASSERT_FALSE(wrong.has_value());
@@ -600,7 +600,7 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   // back; its bytes with a horizontal part of 9; a messenger field: Add,
   // Find, Get, Replace, Has, flatten(); bytes that name a messenger field.
   // Success criteria: The alignments come back equal; 9 is no
-  // BHorizontalAlignment, bad_data; a messenger is found as added, its
+  // HorizontalAlignment, bad_data; a messenger is found as added, its
   // field cannot be flattened (not_supported, as pointers), and data that
   // claims one is bad_data.
   // Why it matters: Haiku's messages carry alignments (B_ALIGNMENT_TYPE)
@@ -609,10 +609,11 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   //
   // Given
   Message message(kWhat);
-  (void)message.add_alignment(
-      "align", {BHorizontalAlignment::Center, BVerticalAlignment::Middle});
-  (void)message.add_alignment(
-      "align", {BHorizontalAlignment::UseFullWidth, BVerticalAlignment::Unset});
+  (void)message.add_alignment("align", {layout::HorizontalAlignment::center,
+                                        layout::VerticalAlignment::middle});
+  (void)message.add_alignment("align",
+                              {layout::HorizontalAlignment::use_full_width,
+                               layout::VerticalAlignment::unset});
   Message withMessenger(kWhat);
   const Messenger none;
 

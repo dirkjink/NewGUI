@@ -22,19 +22,18 @@ namespace ngui::widgets::details {
 class ControlIcon {
  public:
   // The bitmaps made from \a bitmap as \a flags say (Haiku's SetTo()).
-  std::expected<void, Error> set_to(const gfx::Bitmap& bitmap,
-                                    BIconFlags flags);
+  std::expected<void, Error> set_to(const gfx::Bitmap& bitmap, IconFlags flags);
   // One bitmap, a copy of \a bitmap in rgba32 (nullptr: none).
   std::expected<void, Error> set_bitmap(const gfx::Bitmap* bitmap,
-                                        BIconState which, bool disabled);
-  const gfx::Bitmap* bitmap(BIconState which, bool disabled) const;
+                                        IconState which, bool disabled);
+  const gfx::Bitmap* bitmap(IconState which, bool disabled) const;
   // Whether it has no bitmap at all.
   bool is_empty() const;
 
  private:
-  std::unique_ptr<gfx::Bitmap>& slot(BIconState which, bool disabled);
+  std::unique_ptr<gfx::Bitmap>& slot(IconState which, bool disabled);
   std::expected<void, Error> make_bitmaps(const gfx::Bitmap& bitmap,
-                                          BIconFlags flags);
+                                          IconFlags flags);
 
   std::array<std::unique_ptr<gfx::Bitmap>, 3> enabled_;
   std::array<std::unique_ptr<gfx::Bitmap>, 3> disabled_;

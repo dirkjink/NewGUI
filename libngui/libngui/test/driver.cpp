@@ -41,21 +41,21 @@ using namespace std::chrono_literals;
 constexpr std::chrono::microseconds query_timeout = 5s;
 
 // Whether \a view is \a wanted or below it.
-bool contains(BView* view, const BView* wanted) {
+bool contains(View* view, const View* wanted) {
   if (view == wanted) {
     return true;
   }
-  for (std::int32_t i = 0; i < view->CountChildren(); i++) {
-    if (contains(view->ChildAt(i), wanted)) {
+  for (std::int32_t i = 0; i < view->count_children(); i++) {
+    if (contains(view->child_at(i), wanted)) {
       return true;
     }
   }
   return false;
 }
 
-bool in_window(BWindow& window, const BView* wanted) {
-  for (std::int32_t i = 0; i < window.CountChildren(); i++) {
-    if (contains(window.ChildAt(i), wanted)) {
+bool in_window(Window& window, const View* wanted) {
+  for (std::int32_t i = 0; i < window.count_children(); i++) {
+    if (contains(window.child_at(i), wanted)) {
       return true;
     }
   }
@@ -63,16 +63,16 @@ bool in_window(BWindow& window, const BView* wanted) {
 }
 
 // The views of \a view's tree that \a matches, depth first.
-void collect(BView* view, const std::function<bool(BView&)>& matches, bool all,
-             std::vector<BView*>* found) {
+void collect(View* view, const std::function<bool(View&)>& matches, bool all,
+             std::vector<View*>* found) {
   if (!all && !found->empty()) {
     return;
   }
   if (matches(*view)) {
     found->push_back(view);
   }
-  for (std::int32_t i = 0; i < view->CountChildren(); i++) {
-    collect(view->ChildAt(i), matches, all, found);
+  for (std::int32_t i = 0; i < view->count_children(); i++) {
+    collect(view->child_at(i), matches, all, found);
   }
 }
 
@@ -108,22 +108,22 @@ ManualClock& TestEnvironment::clock() { return clock_; }
 
 // #pragma mark - ViewRef
 
-ViewRef::ViewRef(Messenger window, BView* view)
+ViewRef::ViewRef(Messenger window, View* view)
     : window_(std::move(window)), view_(view) {}
 
 bool ViewRef::is_valid() const { return view_ != nullptr; }
 
 std::expected<void, Error> ViewRef::run(
-    const std::function<void(BView&)>& work) const {
+    const std::function<void(View&)>& work) const {
   if (view_ == nullptr) {
     return failure(ErrorCode::not_found, "no view");
   }
   bool found = false;
-  BView* view = view_;
+  View* view = view_;
   auto ran = ngui::details::run_on_looper(
       window_,
       [&](Looper& looper) {
-        auto* window = dynamic_cast<BWindow*>(&looper);
+        auto* window = dynamic_cast<Window*>(&looper);
         if (window == nullptr || !in_window(*window, view)) {
           return;
         }
@@ -141,27 +141,27 @@ std::expected<void, Error> ViewRef::run(
 }
 
 bool ViewRef::exists() const {
-  return run([](BView&) {}).has_value();
+  return run([](View&) {}).has_value();
 }
 
 std::string ViewRef::name() const {
   std::string name;
-  (void)run([&](BView& view) { name = view.name(); });
+  (void)run([&](View& view) { name = view.name(); });
   return name;
 }
 
 std::optional<gfx::Rect> ViewRef::frame() const {
   std::optional<gfx::Rect> frame;
-  (void)run([&](BView& view) { frame = view.ConvertToWindow(view.Bounds()); });
+  (void)run([&](View& view) { frame = view.convert_to_window(view.bounds()); });
   return frame;
 }
 
 bool ViewRef::is_visible() const {
   bool visible = false;
-  (void)run([&](BView& view) {
+  (void)run([&](View& view) {
     visible = true;
-    for (const BView* at = &view; at != nullptr; at = at->Parent()) {
-      if (at->IsHidden()) {
+    for (const View* at = &view; at != nullptr; at = at->parent()) {
+      if (at->is_hidden()) {
         visible = false;
       }
     }
@@ -171,7 +171,7 @@ bool ViewRef::is_visible() const {
 
 bool ViewRef::is_enabled() const {
   bool enabled = false;
-  (void)run([&](BView& view) {
+  (void)run([&](View& view) {
     const auto* control = dynamic_cast<const widgets::Control*>(&view);
     enabled = control == nullptr || control->is_enabled();
   });
@@ -180,7 +180,7 @@ bool ViewRef::is_enabled() const {
 
 bool ViewRef::has_focus() const {
   bool focus = false;
-  (void)run([&](BView& view) { focus = view.IsFocus(); });
+  (void)run([&](View& view) { focus = view.is_focus(); });
   return focus;
 }
 
@@ -191,7 +191,7 @@ std::optional<std::int32_t> ViewRef::value() const {
 
 std::string ViewRef::text() const {
   std::string text;
-  (void)run([&](BView& view) {
+  (void)run([&](View& view) {
     if (const auto* text_view = dynamic_cast<const widgets::TextView*>(&view)) {
       text = text_view->text();
     } else if (const auto* text_control =
@@ -249,53 +249,53 @@ gfx::Rect WindowRef::frame() const {
 }
 
 std::expected<gfx::Bitmap, Error> WindowRef::snapshot(
-    const BSnapshotOptions& options) const {
-  return BWindow::Snapshot(target_, options).get();
+    const ngui::SnapshotOptions& options) const {
+  return Window::snapshot(target_, options).get();
 }
 
 std::expected<gfx::Bitmap, Error> WindowRef::capture_frame() const {
-  return BWindow::CaptureFrame(target_).get();
+  return Window::capture_frame(target_).get();
 }
 
 std::vector<ViewRef> WindowRef::find_all_if(
-    const std::function<bool(BView&)>& matches) const {
+    const std::function<bool(View&)>& matches) const {
   std::vector<ViewRef> refs;
-  std::vector<BView*> found;
+  std::vector<View*> found;
   Messenger window_messenger;
   (void)ngui::details::run_on_looper(
       target_,
       [&](Looper& looper) {
-        auto* window = dynamic_cast<BWindow*>(&looper);
+        auto* window = dynamic_cast<Window*>(&looper);
         if (window == nullptr) {
           return;
         }
         window_messenger = Messenger(window);
-        for (std::int32_t i = 0; i < window->CountChildren(); i++) {
-          collect(window->ChildAt(i), matches, true, &found);
+        for (std::int32_t i = 0; i < window->count_children(); i++) {
+          collect(window->child_at(i), matches, true, &found);
         }
       },
       query_timeout);
   refs.reserve(found.size());
-  for (BView* view : found) {
+  for (View* view : found) {
     refs.push_back(ViewRef(window_messenger, view));
   }
   return refs;
 }
 
-ViewRef WindowRef::find_if(const std::function<bool(BView&)>& matches) const {
-  std::vector<BView*> found;
+ViewRef WindowRef::find_if(const std::function<bool(View&)>& matches) const {
+  std::vector<View*> found;
   Messenger window_messenger;
   (void)ngui::details::run_on_looper(
       target_,
       [&](Looper& looper) {
-        auto* window = dynamic_cast<BWindow*>(&looper);
+        auto* window = dynamic_cast<Window*>(&looper);
         if (window == nullptr) {
           return;
         }
         window_messenger = Messenger(window);
-        for (std::int32_t i = 0; i < window->CountChildren() && found.empty();
+        for (std::int32_t i = 0; i < window->count_children() && found.empty();
              i++) {
-          collect(window->ChildAt(i), matches, false, &found);
+          collect(window->child_at(i), matches, false, &found);
         }
       },
       query_timeout);
@@ -307,8 +307,8 @@ ngui::accessibility::AccessibleTree WindowRef::accessible_tree() const {
   (void)ngui::details::run_on_looper(
       target_,
       [&](Looper& looper) {
-        if (const auto* window = dynamic_cast<const BWindow*>(&looper)) {
-          tree = window->GetAccessibleTree();
+        if (const auto* window = dynamic_cast<const Window*>(&looper)) {
+          tree = window->get_accessible_tree();
         }
       },
       query_timeout);
@@ -317,7 +317,7 @@ ngui::accessibility::AccessibleTree WindowRef::accessible_tree() const {
 
 ViewRef WindowRef::find_by_label(std::string_view label) const {
   const std::string wanted(label);
-  return find_if([&](BView& view) {
+  return find_if([&](View& view) {
     if (const auto* control = dynamic_cast<const widgets::Control*>(&view)) {
       return control->label() == wanted;
     }
@@ -338,25 +338,25 @@ ViewRef WindowRef::find_by_path(std::string_view path) const {
   if (names.empty()) {
     return {};
   }
-  BView* found = nullptr;
+  View* found = nullptr;
   Messenger window_messenger;
   (void)ngui::details::run_on_looper(
       target_,
       [&](Looper& looper) {
-        auto* window = dynamic_cast<BWindow*>(&looper);
+        auto* window = dynamic_cast<Window*>(&looper);
         if (window == nullptr) {
           return;
         }
         window_messenger = Messenger(window);
         // each name among the children of the view before
-        std::vector<BView*> level;
-        level.reserve(static_cast<std::size_t>(window->CountChildren()));
-        for (std::int32_t i = 0; i < window->CountChildren(); i++) {
-          level.push_back(window->ChildAt(i));
+        std::vector<View*> level;
+        level.reserve(static_cast<std::size_t>(window->count_children()));
+        for (std::int32_t i = 0; i < window->count_children(); i++) {
+          level.push_back(window->child_at(i));
         }
         for (std::size_t n = 0; n < names.size(); n++) {
-          BView* match = nullptr;
-          for (BView* view : level) {
+          View* match = nullptr;
+          for (View* view : level) {
             if (view->name() == names[n]) {
               match = view;
               break;
@@ -370,8 +370,8 @@ ViewRef WindowRef::find_by_path(std::string_view path) const {
             return;
           }
           level.clear();
-          for (std::int32_t i = 0; i < match->CountChildren(); i++) {
-            level.push_back(match->ChildAt(i));
+          for (std::int32_t i = 0; i < match->count_children(); i++) {
+            level.push_back(match->child_at(i));
           }
         }
       },
@@ -502,7 +502,8 @@ std::expected<void, Error> Driver::replay(const remote::Recording& recording) {
       return idle;
     }
   }
-  const std::vector<detail::WindowEntry> windows = detail::WindowEntries();
+  const std::vector<ngui::details::WindowEntry> windows =
+      ngui::details::window_entries();
   if (windows.size() != recording.start.windows.size()) {
     return failure(ErrorCode::not_found,
                    "the recording began with " +
@@ -511,10 +512,10 @@ std::expected<void, Error> Driver::replay(const remote::Recording& recording) {
   }
   std::vector<std::uint64_t> start_serials;
   start_serials.reserve(windows.size());
-  for (const detail::WindowEntry& window : windows) {
+  for (const ngui::details::WindowEntry& window : windows) {
     start_serials.push_back(window.serial);
   }
-  const std::uint64_t first_new_serial = detail::NextWindowSerial();
+  const std::uint64_t first_new_serial = ngui::details::next_window_serial();
 
   Clock::Time elapsed{};
   for (std::size_t i = 0; i < recording.events.size(); i++) {
@@ -694,7 +695,7 @@ std::expected<void, Error> Driver::type(std::string_view text) {
   return {};
 }
 
-std::expected<void, Error> Driver::key(char key, BModifierFlags modifiers) {
+std::expected<void, Error> Driver::key(char key, ModifierFlags modifiers) {
   platform::HeadlessWindow* window = key_window();
   if (window == nullptr) {
     return failure(ErrorCode::not_found, "no window for the key");
@@ -732,7 +733,8 @@ std::expected<void, Error> Driver::replay_event(
           ? start_serials[static_cast<std::size_t>(number)]
           : first_new_serial + (number - start_serials.size());
   Messenger target;
-  for (const detail::WindowEntry& window : detail::WindowEntries()) {
+  for (const ngui::details::WindowEntry& window :
+       ngui::details::window_entries()) {
     if (window.serial == serial) {
       target = window.messenger;
     }
@@ -798,7 +800,7 @@ platform::HeadlessWindow* Driver::key_window() const {
 // the bytes and modifiers.
 std::expected<void, Error> Driver::send_key(platform::HeadlessWindow* window,
                                             std::string_view bytes,
-                                            BModifierFlags modifiers) {
+                                            ModifierFlags modifiers) {
   for (const std::uint32_t what : {msg_key_down, msg_key_up}) {
     Message key(what);
     (void)key.add_int64("when", Clock::get_default().now().count());

@@ -44,12 +44,12 @@ using namespace std::chrono_literals;
 constexpr std::uint32_t kPressed = 0x70726573;  // 'pres'
 
 // A window "Accessible" with the button "Press me", counting its presses.
-class ButtonWindow : public BWindow {
+class ButtonWindow : public Window {
  public:
   explicit ButtonWindow(std::atomic<int>& presses)
-      : BWindow({200, 200, 420, 300}, "Accessible", BWindowLook::Titled), fPresses(presses) {
-    AddChild(std::make_unique<widgets::Button>(gfx::Rect{20, 20, 200, 60}, "press", "Press me",
-                                               std::make_unique<Message>(kPressed)));
+      : Window({200, 200, 420, 300}, "Accessible", WindowLook::titled), fPresses(presses) {
+    add_child(std::make_unique<widgets::Button>(gfx::Rect{20, 20, 200, 60}, "press", "Press me",
+                                                std::make_unique<Message>(kPressed)));
   }
 
   void message_received(Message* message) override {
@@ -57,7 +57,7 @@ class ButtonWindow : public BWindow {
       fPresses++;
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
  private:
@@ -129,7 +129,7 @@ TEST(SdlCocoaAccessibilityTest, VoiceOverFindsAndPressesAButton) {
       std::this_thread::sleep_for(10ms);
     }
     auto window = std::make_unique<ButtonWindow>(presses);
-    window->Show();
+    window->show();
     (void)Looper::run(std::move(window));
     // on the main thread, as AppKit wants: until the tree is there
     const auto onMain = [raw](std::function<void()> work) {

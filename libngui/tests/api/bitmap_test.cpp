@@ -289,9 +289,9 @@ TEST(BitmapTest, PixelCountsAreExactAwayFromTheOrigin) {
   // bounds {4048.1877, 0.5, 4219.6436, 10}, of one at 0, 0 and of an
   // invalid one.
   // Success criteria: 172 × 10 pixels (the size rounded up), although
-  // Bounds().Width() is 171.99976 in float; 3 × 2 at 0, 0; 0 × 0 for the
+  // bounds().width() is 171.99976 in float; 3 × 2 at 0, 0; 0 × 0 for the
   // invalid bitmap.
-  // Why it matters: Code that took the width from Bounds().Width() lost
+  // Why it matters: Code that took the width from bounds().width() lost
   // the last column of such a bitmap (PNGs, icons, cursors); the pixel
   // counts the bitmap was made with are exact.
   //

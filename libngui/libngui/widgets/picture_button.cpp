@@ -23,7 +23,7 @@ PictureButton::PictureButton(gfx::Rect frame, std::string_view name,
                              const gfx::Picture& off, const gfx::Picture& on,
                              std::unique_ptr<Message> message,
                              PictureButtonBehavior behavior,
-                             BResizingMode resizing_mode, BViewFlags flags)
+                             ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, "", std::move(message), resizing_mode, flags),
       enabled_off_(off),
       enabled_on_(on),
@@ -32,7 +32,7 @@ PictureButton::PictureButton(gfx::Rect frame, std::string_view name,
 PictureButton::PictureButton(std::string_view name, const gfx::Picture& off,
                              const gfx::Picture& on,
                              std::unique_ptr<Message> message,
-                             PictureButtonBehavior behavior, BViewFlags flags)
+                             PictureButtonBehavior behavior, ViewFlags flags)
     : Control(name, "", std::move(message), flags),
       enabled_off_(off),
       enabled_on_(on),
@@ -40,21 +40,21 @@ PictureButton::PictureButton(std::string_view name, const gfx::Picture& off,
 
 PictureButton::~PictureButton() = default;
 
-void PictureButton::Draw(look::DrawContext& context) {
+void PictureButton::draw(look::DrawContext& context) {
   if (const gfx::Picture* picture = picture_now(); picture != nullptr) {
     picture->draw(context.canvas);
   }
 
-  if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
+  if (is_focus() && window() != nullptr && window()->is_active()) {
     context.canvas.stroke_rect(
-        Bounds(), gfx::Paint{.color = context.palette.get(
+        bounds(), gfx::Paint{.color = context.palette.get(
                                  look::ColorRole::keyboard_navigation)});
   }
 }
 
-void PictureButton::KeyDown(std::string_view bytes) {
+void PictureButton::key_down(std::string_view bytes) {
   if (bytes.size() == 1 &&
-      (bytes[0] == keys::kEnter || bytes[0] == keys::kSpace)) {
+      (bytes[0] == keys::enter || bytes[0] == keys::space)) {
     // NewGUI: a disabled button ignores them
     if (!is_enabled()) {
       return;
@@ -71,17 +71,17 @@ void PictureButton::KeyDown(std::string_view bytes) {
     return;
   }
 
-  Control::KeyDown(bytes);
+  Control::key_down(bytes);
 }
 
-void PictureButton::MouseDown(gfx::Point where) {
+void PictureButton::mouse_down(gfx::Point where) {
   if (!is_enabled()) {
-    Control::MouseDown(where);
+    Control::mouse_down(where);
     return;
   }
 
   // NewGUI: always as with B_ASYNCHRONOUS_CONTROLS
-  SetMouseEventMask(BEventMask::Pointer);
+  set_mouse_event_mask(EventMask::pointer);
 
   value_before_ = value();
   if (behavior_ == PictureButtonBehavior::one_state) {
@@ -93,13 +93,13 @@ void PictureButton::MouseDown(gfx::Point where) {
   set_tracking(true);
 }
 
-void PictureButton::MouseUp(gfx::Point where) {
+void PictureButton::mouse_up(gfx::Point where) {
   if (!is_enabled() || !is_tracking()) {
     return;
   }
 
   set_tracking(false);
-  if (Bounds().contains(where)) {
+  if (bounds().contains(where)) {
     // NewGUI: Haiku waited 75 ms before a one-state button went off
     if (behavior_ == PictureButtonBehavior::one_state) {
       set_value(control_off);
@@ -111,18 +111,18 @@ void PictureButton::MouseUp(gfx::Point where) {
   }
 }
 
-void PictureButton::MouseMoved(gfx::Point where, BMouseTransit transit,
-                               const Message* drag_message) {
+void PictureButton::mouse_moved(gfx::Point where, MouseTransit transit,
+                                const Message* drag_message) {
   if (!is_enabled() || !is_tracking()) {
-    Control::MouseMoved(where, transit, drag_message);
+    Control::mouse_moved(where, transit, drag_message);
     return;
   }
   // NewGUI: the value from before the press outside (Haiku: off), the
   // press's over it (Haiku: on); by the position, as CheckBox does
-  set_value(Bounds().contains(where) ? value_pressed_ : value_before_);
+  set_value(bounds().contains(where) ? value_pressed_ : value_before_);
 }
 
-void PictureButton::GetPreferredSize(float* width, float* height) {
+void PictureButton::get_preferred_size(float* width, float* height) {
   float preferred_width = 0;
   float preferred_height = 0;
   for (const auto* picture : {&enabled_off_, &enabled_on_}) {
@@ -143,22 +143,22 @@ void PictureButton::GetPreferredSize(float* width, float* height) {
 
 void PictureButton::set_enabled_on(const gfx::Picture& picture) {
   enabled_on_ = picture;
-  Invalidate();
+  invalidate();
 }
 
 void PictureButton::set_enabled_off(const gfx::Picture& picture) {
   enabled_off_ = picture;
-  Invalidate();
+  invalidate();
 }
 
 void PictureButton::set_disabled_on(const gfx::Picture& picture) {
   disabled_on_ = picture;
-  Invalidate();
+  invalidate();
 }
 
 void PictureButton::set_disabled_off(const gfx::Picture& picture) {
   disabled_off_ = picture;
-  Invalidate();
+  invalidate();
 }
 
 const gfx::Picture* PictureButton::enabled_on() const {
@@ -183,9 +183,9 @@ void PictureButton::set_behavior(PictureButtonBehavior behavior) {
 
 PictureButtonBehavior PictureButton::behavior() const { return behavior_; }
 
-void PictureButton::GetAccessibleInfo(
+void PictureButton::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
-  Control::GetAccessibleInfo(info);
+  Control::get_accessible_info(info);
   if (info == nullptr) {
     return;
   }

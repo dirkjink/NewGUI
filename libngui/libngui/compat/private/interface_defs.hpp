@@ -233,8 +233,8 @@ enum join_mode {
 };
 
 // Orientation, border style and alignment, as the ported code spells them.
-using orientation = BOrientation;
-using border_style = BBorderStyle;
+using orientation = layout::Orientation;
+using border_style = BorderStyle;
 
 enum hash_mark_location {
   B_HASH_MARKS_NONE = 0,
@@ -248,30 +248,35 @@ enum hash_mark_location {
 // View flags: only B_SUBPIXEL_PRECISE has an effect (CompatView::SetFlags()).
 inline constexpr uint32 B_SUBPIXEL_PRECISE = 0x01000000UL;
 
-inline constexpr BOrientation B_HORIZONTAL = BOrientation::Horizontal;
-inline constexpr BOrientation B_VERTICAL = BOrientation::Vertical;
-inline constexpr BBorderStyle B_PLAIN_BORDER = BBorderStyle::Plain;
-inline constexpr BBorderStyle B_FANCY_BORDER = BBorderStyle::Fancy;
-inline constexpr BBorderStyle B_NO_BORDER = BBorderStyle::None;
-inline constexpr BHorizontalAlignment B_ALIGN_LEFT = BHorizontalAlignment::Left;
-inline constexpr BHorizontalAlignment B_ALIGN_RIGHT =
-    BHorizontalAlignment::Right;
-inline constexpr BHorizontalAlignment B_ALIGN_CENTER =
-    BHorizontalAlignment::Center;
-inline constexpr BHorizontalAlignment B_ALIGN_HORIZONTAL_CENTER =
-    BHorizontalAlignment::Center;
-inline constexpr BHorizontalAlignment B_ALIGN_HORIZONTAL_UNSET =
-    BHorizontalAlignment::Unset;
-inline constexpr BHorizontalAlignment B_ALIGN_USE_FULL_WIDTH =
-    BHorizontalAlignment::UseFullWidth;
-inline constexpr BVerticalAlignment B_ALIGN_TOP = BVerticalAlignment::Top;
-inline constexpr BVerticalAlignment B_ALIGN_MIDDLE = BVerticalAlignment::Middle;
-inline constexpr BVerticalAlignment B_ALIGN_BOTTOM = BVerticalAlignment::Bottom;
-inline constexpr BVerticalAlignment B_ALIGN_VERTICAL_CENTER =
-    BVerticalAlignment::Middle;
-inline constexpr BVerticalAlignment B_ALIGN_VERTICAL_UNSET =
-    BVerticalAlignment::Unset;
-inline constexpr BVerticalAlignment B_ALIGN_USE_FULL_HEIGHT =
-    BVerticalAlignment::UseFullHeight;
+inline constexpr layout::Orientation B_HORIZONTAL =
+    layout::Orientation::horizontal;
+inline constexpr layout::Orientation B_VERTICAL = layout::Orientation::vertical;
+inline constexpr BorderStyle B_PLAIN_BORDER = BorderStyle::plain;
+inline constexpr BorderStyle B_FANCY_BORDER = BorderStyle::fancy;
+inline constexpr BorderStyle B_NO_BORDER = BorderStyle::none;
+inline constexpr layout::HorizontalAlignment B_ALIGN_LEFT =
+    layout::HorizontalAlignment::left;
+inline constexpr layout::HorizontalAlignment B_ALIGN_RIGHT =
+    layout::HorizontalAlignment::right;
+inline constexpr layout::HorizontalAlignment B_ALIGN_CENTER =
+    layout::HorizontalAlignment::center;
+inline constexpr layout::HorizontalAlignment B_ALIGN_HORIZONTAL_CENTER =
+    layout::HorizontalAlignment::center;
+inline constexpr layout::HorizontalAlignment B_ALIGN_HORIZONTAL_UNSET =
+    layout::HorizontalAlignment::unset;
+inline constexpr layout::HorizontalAlignment B_ALIGN_USE_FULL_WIDTH =
+    layout::HorizontalAlignment::use_full_width;
+inline constexpr layout::VerticalAlignment B_ALIGN_TOP =
+    layout::VerticalAlignment::top;
+inline constexpr layout::VerticalAlignment B_ALIGN_MIDDLE =
+    layout::VerticalAlignment::middle;
+inline constexpr layout::VerticalAlignment B_ALIGN_BOTTOM =
+    layout::VerticalAlignment::bottom;
+inline constexpr layout::VerticalAlignment B_ALIGN_VERTICAL_CENTER =
+    layout::VerticalAlignment::middle;
+inline constexpr layout::VerticalAlignment B_ALIGN_VERTICAL_UNSET =
+    layout::VerticalAlignment::unset;
+inline constexpr layout::VerticalAlignment B_ALIGN_USE_FULL_HEIGHT =
+    layout::VerticalAlignment::use_full_height;
 
 }  // namespace ngui::compat

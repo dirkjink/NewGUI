@@ -58,10 +58,10 @@ constexpr std::uint32_t kSaved = four_char_code("SAVD");
 // A settings window with one of each kind of view: a box of options, a
 // slider, text fields, a status bar, a menu field, a list, a static text
 // view, a hidden button and an unnamed one.
-class SettingsWindow : public BWindow {
+class SettingsWindow : public Window {
  public:
   SettingsWindow()
-      : BWindow({100, 100, 500, 500}, "Settings", BWindowLook::Titled) {
+      : Window({100, 100, 500, 500}, "Settings", WindowLook::titled) {
     auto box = std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 390, 110},
                                                    "options");
     box->set_label("Options");
@@ -69,68 +69,68 @@ class SettingsWindow : public BWindow {
         gfx::Rect{10, 20, 200, 40}, "save", "Save automatically",
         std::make_unique<Message>(kSaved));
     save->set_value(widgets::control_on);
-    box->AddChild(std::move(save));
+    box->add_child(std::move(save));
     // a plain view (as layout containers are) is left out, its children
     // are not
-    auto group = std::make_unique<BView>(gfx::Rect{10, 50, 310, 90}, "group",
-                                         kFollowLeftTop, BViewFlags());
-    group->AddChild(std::make_unique<widgets::RadioButton>(
+    auto group = std::make_unique<View>(gfx::Rect{10, 50, 310, 90}, "group",
+                                        follow_left_top, ViewFlags());
+    group->add_child(std::make_unique<widgets::RadioButton>(
         gfx::Rect{0, 0, 140, 20}, "small", "Small", nullptr));
     auto large = std::make_unique<widgets::RadioButton>(
         gfx::Rect{150, 0, 290, 20}, "large", "Large", nullptr);
     large->set_value(widgets::control_on);
-    group->AddChild(std::move(large));
-    box->AddChild(std::move(group));
-    AddChild(std::move(box));
+    group->add_child(std::move(large));
+    box->add_child(std::move(group));
+    add_child(std::move(box));
 
     auto volume = std::make_unique<widgets::Slider>(
         gfx::Rect{10, 120, 390, 160}, "volume", "Volume", nullptr, 0, 100);
     volume->set_value(30);
     volume->set_key_increment_value(5);
-    AddChild(std::move(volume));
-    AddChild(std::make_unique<widgets::TextField>(
+    add_child(std::move(volume));
+    add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 170, 390, 190}, "name", "Name:", "Ada", nullptr));
     auto password = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 200, 390, 220}, "password", "Password:", "", nullptr);
     password->text_view()->hide_typing(true);
     password->set_text("secret");
-    AddChild(std::move(password));
+    add_child(std::move(password));
     auto progress = std::make_unique<widgets::StatusBar>(
         gfx::Rect{10, 230, 390, 270}, "progress", "Copying");
     progress->set_to(40, "4 of 10");
-    AddChild(std::move(progress));
+    add_child(std::move(progress));
     auto sizes = std::make_unique<widgets::PopUpMenu>("sizes");
     for (const char* size : {"Small", "Medium"}) {
       sizes->add_item(std::make_unique<widgets::MenuItem>(size, nullptr));
     }
     sizes->item_at(1)->set_marked(true);
-    AddChild(std::make_unique<widgets::MenuField>(
+    add_child(std::make_unique<widgets::MenuField>(
         gfx::Rect{10, 280, 210, 304}, "size", "Size:", std::move(sizes), true));
     auto fruits = std::make_unique<widgets::ListView>(
         gfx::Rect{10, 310, 190, 360}, "fruits");
-    fruits->SetAccessibleName("Fruits");
-    AddChild(std::move(fruits));
+    fruits->set_accessible_name("Fruits");
+    add_child(std::move(fruits));
     auto note = std::make_unique<widgets::TextView>(
         gfx::Rect{200, 310, 390, 330}, "note", gfx::Rect{0, 0, 190, 20});
     note->set_text("Changes apply at once.");
     note->make_editable(false);
     note->make_selectable(false);
-    AddChild(std::move(note));
+    add_child(std::move(note));
     auto hidden = std::make_unique<widgets::Button>(
         gfx::Rect{10, 365, 90, 390}, "hidden", "Hidden", nullptr);
-    hidden->Hide();
-    AddChild(std::move(hidden));
+    hidden->hide();
+    add_child(std::move(hidden));
     auto ok = std::make_unique<widgets::Button>(
         gfx::Rect{300, 365, 390, 390}, "ok", "OK",
         std::make_unique<Message>(kSaved));
-    ok->SetToolTip("Closes the window");
+    ok->set_tool_tip("Closes the window");
     widgets::Button* okButton =
-        static_cast<widgets::Button*>(AddChild(std::move(ok)));
-    SetDefaultButton(okButton);
+        static_cast<widgets::Button*>(add_child(std::move(ok)));
+    set_default_button(okButton);
     auto off = std::make_unique<widgets::Button>(gfx::Rect{200, 365, 290, 390},
                                                  "off", "", nullptr);
     off->set_enabled(false);
-    AddChild(std::move(off));
+    add_child(std::move(off));
   }
 
   void message_received(Message* message) override {
@@ -138,7 +138,7 @@ class SettingsWindow : public BWindow {
       fSaved++;
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
  private:
@@ -153,10 +153,10 @@ class WindowApp {
   explicit WindowApp(std::string title)
       : app_("application/x-vnd.ngui-accessibility-test"),
         fDriver(app_),
-        fTitle(std::move(title)) {
+        title_(std::move(title)) {
     text::TextSystem::set_default(&fText);
     auto window = std::make_unique<TestWindow>();
-    window->Show();
+    window->show();
     fWindow = *Looper::run(std::move(window));
     (void)fDriver.wait_for_idle();
   }
@@ -169,7 +169,7 @@ class WindowApp {
 
   Driver& Drive() { return fDriver; }
 
-  WindowRef Window() { return fDriver.window(fTitle); }
+  WindowRef window() { return fDriver.window(title_); }
 
   Messenger messenger() const { return fWindow; }
 
@@ -178,7 +178,7 @@ class WindowApp {
   FixedTextSystem fText;
   Application app_;
   Driver fDriver;
-  std::string fTitle;
+  std::string title_;
   Messenger fWindow;
 };
 
@@ -199,7 +199,7 @@ TEST(AccessibilityTest, TheTreeSaysWhatTheWindowShows) {
   // with a check box that is on and, in a plain view, two radio
   // buttons; a slider at 30 of 0 to 100 by 5; a text field; a password
   // field with "secret"; a status bar at 40; a menu field with "Medium"
-  // marked; a list named by SetAccessibleName(); a text view that can be
+  // marked; a list named by set_accessible_name(); a text view that can be
   // neither edited nor selected; a hidden button; the default button
   // with a tooltip; a disabled button without a label (not navigable,
   // as Haiku's disabled controls).
@@ -217,7 +217,7 @@ TEST(AccessibilityTest, TheTreeSaysWhatTheWindowShows) {
   SettingsApp app;
 
   // When
-  const accessibility::AccessibleTree tree = app.Window().accessible_tree();
+  const accessibility::AccessibleTree tree = app.window().accessible_tree();
 
   // Then
   EXPECT_EQ(
@@ -280,7 +280,7 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
   // Given
   SettingsApp app;
   Driver& driver = app.Drive();
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   const accessibility::AccessibleTree tree = window.accessible_tree();
   const std::uint64_t save = IdOf(tree, "Save automatically");
   const std::uint64_t volume = IdOf(tree, "Volume");
@@ -362,7 +362,7 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
 TEST(AccessibilityTest, TheLintWarnsOfControlsWithoutAName) {
   // What is tested: The layout lint of the settings window, whose
   // disabled button has no label; then with that button named by
-  // SetAccessibleName(); and with the check turned off.
+  // set_accessible_name(); and with the check turned off.
   // Success criteria: One Unnamed warning, at the button, and no error
   // for it; none when it is named or the check is off.
   // Why it matters: A control without a name is a button a screen reader
@@ -370,7 +370,7 @@ TEST(AccessibilityTest, TheLintWarnsOfControlsWithoutAName) {
   //
   // Given
   SettingsApp app;
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   const auto unnamed = [](const LintReport& report) {
     std::vector<LintFinding> found;
     for (const LintFinding& finding : report.findings) {
@@ -387,7 +387,7 @@ TEST(AccessibilityTest, TheLintWarnsOfControlsWithoutAName) {
   withoutCheck.accessible_names = false;
   const std::vector<LintFinding> off = unnamed(lint(window, withoutCheck));
   (void)window.find("off").run(
-      [](BView& view) { view.SetAccessibleName("Reset"); });
+      [](View& view) { view.set_accessible_name("Reset"); });
   const std::vector<LintFinding> after = unnamed(lint(window));
 
   // Then
@@ -415,7 +415,7 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   // Given
   SettingsApp app;
   Driver& driver = app.Drive();
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   platform::HeadlessWindow* platformWindow = window.platform_window();
   ASSERT_NE(platformWindow, nullptr);
 
@@ -432,7 +432,7 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   const std::size_t clicked = platformWindow->count_accessible_updates();
   const std::optional<accessibility::AccessibleTree> afterClick =
       platformWindow->last_accessible_tree();
-  (void)window.find("note").run([](BView& view) { view.Invalidate(); });
+  (void)window.find("note").run([](View& view) { view.invalidate(); });
   (void)driver.wait_for_idle();
   const std::size_t unchanged = platformWindow->count_accessible_updates();
   platformWindow->set_accessibility_active(false);
@@ -466,9 +466,9 @@ constexpr std::uint32_t kQuit = four_char_code("QUIT");
 // list of two fruits with Banana selected, an outline of Fruit (with
 // Apple under it) and Vegetables, and a tab view with General and
 // Advanced. It counts kQuit.
-class ItemsWindow : public BWindow {
+class ItemsWindow : public Window {
  public:
-  ItemsWindow() : BWindow({100, 100, 500, 400}, "Items", BWindowLook::Titled) {
+  ItemsWindow() : Window({100, 100, 500, 400}, "Items", WindowLook::titled) {
     auto bar =
         std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
     auto file = std::make_unique<widgets::Menu>("File");
@@ -480,30 +480,30 @@ class ItemsWindow : public BWindow {
     auto edit = std::make_unique<widgets::Menu>("Edit");
     (void)edit->add_item(std::make_unique<widgets::MenuItem>("Copy", nullptr));
     (void)bar->add_item(std::make_unique<widgets::MenuItem>(std::move(edit)));
-    AddChild(std::move(bar));
+    add_child(std::move(bar));
 
     auto fruits = std::make_unique<widgets::ListView>(
         gfx::Rect{10, 30, 190, 80}, "fruits");
-    fruits->SetAccessibleName("Fruits");
+    fruits->set_accessible_name("Fruits");
     (void)fruits->add_item(std::make_unique<widgets::StringItem>("Apple"));
     (void)fruits->add_item(std::make_unique<widgets::StringItem>("Banana"));
     fruits->select(1);
-    AddChild(std::move(fruits));
+    add_child(std::move(fruits));
     auto outline = std::make_unique<widgets::OutlineListView>(
         gfx::Rect{200, 30, 390, 100}, "outline");
-    outline->SetAccessibleName("Food");
+    outline->set_accessible_name("Food");
     (void)outline->add_item(std::make_unique<widgets::StringItem>("Fruit"));
     (void)outline->add_item(std::make_unique<widgets::StringItem>("Apple", 1));
     (void)outline->add_item(
         std::make_unique<widgets::StringItem>("Vegetables"));
-    AddChild(std::move(outline));
+    add_child(std::move(outline));
     auto tabs = std::make_unique<widgets::TabView>(gfx::Rect{10, 110, 390, 290},
                                                    "tabs");
-    tabs->add_tab(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "General",
-                                          kFollowAll, BViewFlags()));
-    tabs->add_tab(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "Advanced",
-                                          kFollowAll, BViewFlags()));
-    AddChild(std::move(tabs));
+    tabs->add_tab(std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "General",
+                                         follow_all, ViewFlags()));
+    tabs->add_tab(std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "Advanced",
+                                         follow_all, ViewFlags()));
+    add_child(std::move(tabs));
   }
 
   void message_received(Message* message) override {
@@ -511,7 +511,7 @@ class ItemsWindow : public BWindow {
       fQuits++;
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 
   int fQuits = 0;
@@ -538,7 +538,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
   // Given
   WindowApp<ItemsWindow> app("Items");
   Driver& driver = app.Drive();
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   (void)driver.click_at(window, {395, 395});
   const accessibility::AccessibleTree tree = window.accessible_tree();
   const accessibility::AccessibleNode* fruits = tree.find_by_name("Fruits");
@@ -586,8 +586,8 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
       window, quit, accessibility::AccessibleAction::click);
   const accessibility::AccessibleTree after = window.accessible_tree();
   int quits = -1;
-  (void)window.find("bar").run([&](BView& view) {
-    quits = static_cast<ItemsWindow*>(view.Window())->fQuits;
+  (void)window.find("bar").run([&](View& view) {
+    quits = static_cast<ItemsWindow*>(view.window())->fQuits;
   });
 
   // Then
@@ -644,13 +644,13 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
 // A window with a column list "Files" (Name and Size, sorted by Name):
 // Documents (collapsed, with Notes.md of 300 bytes) and README of 12 bytes;
 // the list has the focus.
-class TableWindow : public BWindow {
+class TableWindow : public Window {
  public:
-  TableWindow() : BWindow({100, 100, 500, 400}, "Table", BWindowLook::Titled) {
+  TableWindow() : Window({100, 100, 500, 400}, "Table", WindowLook::titled) {
     auto list = std::make_unique<widgets::ColumnListView>(
-        gfx::Rect{10, 10, 390, 200}, "files", kFollowLeftTop,
-        BViewFlag::Navigable);
-    list->SetAccessibleName("Files");
+        gfx::Rect{10, 10, 390, 200}, "files", follow_left_top,
+        ViewFlag::navigable);
+    list->set_accessible_name("Files");
     auto name =
         std::make_unique<widgets::StringColumn>("Name", 150.0f, 20.0f, 300.0f);
     widgets::Column* nameColumn = name.get();
@@ -671,7 +671,7 @@ class TableWindow : public BWindow {
     readme->set_field(std::make_unique<widgets::StringField>("README"), 0);
     readme->set_field(std::make_unique<widgets::SizeField>(12), 1);
     list->add_row(std::move(readme));
-    AddChild(std::move(list))->MakeFocus(true);
+    add_child(std::move(list))->make_focus(true);
   }
 };
 
@@ -696,7 +696,7 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
   // Given
   WindowApp<TableWindow> app("Table");
   Driver& driver = app.Drive();
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   (void)driver.click_at(window, {395, 395});
   const accessibility::AccessibleTree tree = window.accessible_tree();
   const accessibility::AccessibleNode* files = tree.find_by_name("Files");
@@ -758,7 +758,7 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
   };
   const std::vector<std::string> named = unnamed();
   (void)window.find("files").run(
-      [](BView& view) { view.SetAccessibleName(""); });
+      [](View& view) { view.set_accessible_name(""); });
   const std::vector<std::string> nameless = unnamed();
 
   // Then
@@ -815,7 +815,7 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
 TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
   // What is tested: The settings window with assistive technology
   // listening (headless): the static note made a polite live region;
-  // BWindow::Announce("Saved") on the window's thread; announce "Saved"
+  // Window::announce("Saved") on the window's thread; announce "Saved"
   // again from the test's thread; an assertive "Disk full"; an empty
   // announcement; the caret of the name field moved by set_text_selection.
   // Success criteria: The note is "live polite". After the first
@@ -832,13 +832,13 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
   // Given
   SettingsApp app;
   Driver& driver = app.Drive();
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   platform::HeadlessWindow* platformWindow = window.platform_window();
   ASSERT_NE(platformWindow, nullptr);
   platformWindow->set_accessibility_active(true);
-  (void)window.find("note").run([](BView& view) {
-    view.SetLiveRegion(accessibility::AccessibleLive::polite);
-    view.Invalidate();
+  (void)window.find("note").run([](View& view) {
+    view.set_live_region(accessibility::AccessibleLive::polite);
+    view.invalidate();
   });
   (void)driver.wait_for_idle();
   const std::size_t before = platformWindow->count_accessible_updates();
@@ -854,7 +854,7 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
 
   // When
   (void)window.find("note").run(
-      [](BView& view) { view.Window()->Announce("Saved"); });
+      [](View& view) { view.window()->announce("Saved"); });
   (void)driver.wait_for_idle();
   const accessibility::AccessibleTree first = window.accessible_tree();
   const std::size_t afterFirst = platformWindow->count_accessible_updates();
@@ -912,20 +912,20 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
 
 // A window with an editable text view "editor" (no wrapping) and a read-only
 // one "notes".
-class TextWindow : public BWindow {
+class TextWindow : public Window {
  public:
-  TextWindow() : BWindow({100, 100, 500, 400}, "Text", BWindowLook::Titled) {
+  TextWindow() : Window({100, 100, 500, 400}, "Text", WindowLook::titled) {
     auto editor = std::make_unique<widgets::TextView>(
         gfx::Rect{10, 10, 390, 200}, "editor", gfx::Rect{0, 0, 380, 190});
-    editor->SetAccessibleName("Editor");
+    editor->set_accessible_name("Editor");
     editor->set_word_wrap(false);
-    AddChild(std::move(editor));
+    add_child(std::move(editor));
     auto notes = std::make_unique<widgets::TextView>(
         gfx::Rect{10, 210, 390, 290}, "notes", gfx::Rect{0, 0, 380, 80});
-    notes->SetAccessibleName("Notes");
+    notes->set_accessible_name("Notes");
     notes->set_text("Fixed");
     notes->make_editable(false);
-    AddChild(std::move(notes));
+    add_child(std::move(notes));
   }
 };
 
@@ -952,9 +952,9 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   // Given
   WindowApp<TextWindow> app("Text");
   Driver& driver = app.Drive();
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
   const auto set = [&](const char* text, std::int32_t from, std::int32_t to) {
-    (void)window.find("editor").run([&](BView& view) {
+    (void)window.find("editor").run([&](View& view) {
       auto& editor = static_cast<widgets::TextView&>(view);
       editor.set_text(text);
       editor.select(from, to);
@@ -993,7 +993,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
       second);
   std::int32_t start = -1;
   std::int32_t end = -1;
-  (void)window.find("editor").run([&](BView& view) {
+  (void)window.find("editor").run([&](View& view) {
     static_cast<widgets::TextView&>(view).get_selection(&start, &end);
   });
   Message first;
@@ -1004,7 +1004,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   const std::string text = window.find("editor").text();
   std::int32_t caret = -1;
   std::int32_t caretEnd = -1;
-  (void)window.find("editor").run([&](BView& view) {
+  (void)window.find("editor").run([&](View& view) {
     static_cast<widgets::TextView&>(view).get_selection(&caret, &caretEnd);
   });
   const auto readOnly = driver.perform_accessible_action(
@@ -1076,7 +1076,7 @@ TEST(AccessibilityTest, TheTreeMatchesItsSnapshot) {
   SettingsApp app;
 
   // When / Then
-  EXPECT_ACCESSIBILITY_SNAPSHOT(app.Window(), "AccessibilitySettings");
+  EXPECT_ACCESSIBILITY_SNAPSHOT(app.window(), "AccessibilitySettings");
 }
 
 TEST(AccessibilityTest, EveryRoleHasAName) {

@@ -43,51 +43,51 @@ class MenuItem;
     its menu with the mouse either. The layout items are handed over once
     (see create_label_layout_item()). No archiving and scripting.
 */
-class NGUI_EXPORT MenuField : public BView {
+class NGUI_EXPORT MenuField : public View {
  public:
   MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu,
-            BResizingMode resizing_mode = kFollowLeftTop,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+            ResizingMode resizing_mode = follow_left_top,
+            ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A field at \a frame whose menu bar grows with its
        item. */
   MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu, bool fixed_size,
-            BResizingMode resizing_mode = kFollowLeftTop,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+            ResizingMode resizing_mode = follow_left_top,
+            ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A field at \a frame; with \a fixed_size the menu bar
        reaches to the right edge. */
   MenuField(std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+            ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A field for a layout. */
   MenuField(std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu, bool fixed_size,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+            ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A field for a layout; without \a fixed_size the menu
        bar keeps to the left. */
   MenuField(std::string_view label, std::unique_ptr<Menu> menu,
-            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+            ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< An unnamed field for a layout. */
   ~MenuField() override;
   /*!< Destroys the field, its menu bar and menu. */
 
-  void Draw(look::DrawContext& context) override;
-  void AttachedToWindow() override;
+  void draw(look::DrawContext& context) override;
+  void attached_to_window() override;
   /*!< Takes its parent's view color. */
-  void AllAttached() override;
+  void all_attached() override;
   /*!< Without layout: fits its height to the menu bar. */
   void message_received(Message* message) override;
   /*!< NewGUI: when the look changes, without layout the
        menu bar and the field take the heights of the new
        look's font (specification 18.7). */
-  void MouseDown(gfx::Point where) override;
+  void mouse_down(gfx::Point where) override;
   /*!< Opens the menu. */
-  void KeyDown(std::string_view bytes) override;
+  void key_down(std::string_view bytes) override;
   /*!< Space, Down or Right opens the menu. */
-  void MakeFocus(bool focused = true) override;
-  void WindowActivated(bool active) override;
-  void FrameResized(float new_width, float new_height) override;
+  void make_focus(bool focused = true) override;
+  void window_activated(bool active) override;
+  void frame_resized(float new_width, float new_height) override;
 
   Menu* menu() const;
   /*!< The menu. */
@@ -106,9 +106,9 @@ class NGUI_EXPORT MenuField : public BView {
   bool is_enabled() const;
   /*!< Whether it is enabled. */
 
-  void set_alignment(BHorizontalAlignment label);
+  void set_alignment(layout::HorizontalAlignment label);
   /*!< How the label is aligned left of the divider. */
-  BHorizontalAlignment alignment() const;
+  layout::HorizontalAlignment alignment() const;
   /*!< The label's alignment. */
   void set_divider(float position);
   /*!< Where the menu bar begins (without layout). */
@@ -120,13 +120,13 @@ class NGUI_EXPORT MenuField : public BView {
   void hide_pop_up_marker();
   /*!< Hides the arrow. */
 
-  void ResizeToPreferred() override;
-  void GetPreferredSize(float* width, float* height) override;
+  void resize_to_preferred() override;
+  void get_preferred_size(float* width, float* height) override;
 
-  gfx::Size MinSize() override;
-  gfx::Size MaxSize() override;
+  gfx::Size min_size() override;
+  gfx::Size max_size() override;
   /*!< Unlimited width. */
-  gfx::Size PreferredSize() override;
+  gfx::Size preferred_size() override;
 
   std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /*!< An item for the label, to put into a layout
@@ -142,22 +142,22 @@ class NGUI_EXPORT MenuField : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Role combo_box: its label as name, the marked item
        as value; click. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /*!< Click opens its menu, as Space does. */
 
  protected:
-  void LayoutInvalidated(bool descendants) override;
-  void DoLayout() override;
+  void layout_invalidated(bool descendants) override;
+  void do_layout() override;
 
  private:
   friend class details::MenuFieldBar;
 
   // Without layout: the menu bar's preferred height, the field fit
-  // to it (the constructor and AllAttached()).
+  // to it (the constructor and all_attached()).
   void fit_without_layout();
 
   class LabelLayoutItem;
@@ -189,7 +189,7 @@ class NGUI_EXPORT MenuField : public BView {
   std::string label_;
   Menu* menu_ = nullptr;
   MenuBar* menu_bar_ = nullptr;
-  BHorizontalAlignment align_ = BHorizontalAlignment::Left;
+  layout::HorizontalAlignment align_ = layout::HorizontalAlignment::left;
   float divider_ = 0;
   bool enabled_ = true;
   bool fixed_size_mb_ = false;

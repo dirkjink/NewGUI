@@ -32,12 +32,12 @@ class NGUI_EXPORT DecimalSpinner : public AbstractSpinner {
  public:
   DecimalSpinner(gfx::Rect frame, std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,
-                 BResizingMode resizing_mode = kFollowLeftTop,
-                 BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+                 ResizingMode resizing_mode = follow_left_top,
+                 ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A spinner at \a frame that sends \a message. */
   DecimalSpinner(std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,
-                 BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+                 ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /*!< A spinner for a layout. */
   ~DecimalSpinner() override;
 
@@ -51,7 +51,7 @@ class NGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   void message_received(Message* message) override;
   /*!< Scripting of "MaxValue", "MinValue", "Precision",
        "Step" and "Value" (doubles; "Precision" int32). */
-  void AttachedToWindow() override;
+  void attached_to_window() override;
   /*!< Shows the value. */
 
   void increment() override;
@@ -95,11 +95,11 @@ class NGUI_EXPORT DecimalSpinner : public AbstractSpinner {
        precision(); text that is no number is ignored. */
 
   // Accessibility
-  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /*!< Also the value, the limits and the step as numbers. */
 
  private:
-  void _InitObject();
+  void init_object();
 
   double min_value_ = 0;
   double max_value_ = 0;

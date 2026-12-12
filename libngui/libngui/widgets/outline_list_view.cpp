@@ -60,18 +60,18 @@ void swap_blocks(std::vector<T>& list, std::size_t a, std::size_t a_end,
 }  // namespace
 
 OutlineListView::OutlineListView(gfx::Rect frame, std::string_view name,
-                                 ListViewType type, BResizingMode resizing_mode,
-                                 BViewFlags flags)
+                                 ListViewType type, ResizingMode resizing_mode,
+                                 ViewFlags flags)
     : ListView(frame, name, type, resizing_mode, flags) {}
 
 OutlineListView::OutlineListView(std::string_view name, ListViewType type,
-                                 BViewFlags flags)
+                                 ViewFlags flags)
     : ListView(name, type, flags) {}
 
 OutlineListView::~OutlineListView() {}
 
-void OutlineListView::MouseDown(gfx::Point where) {
-  MakeFocus();
+void OutlineListView::mouse_down(gfx::Point where) {
+  make_focus();
 
   const std::int32_t index = index_of(where);
   if (index != -1) {
@@ -86,16 +86,16 @@ void OutlineListView::MouseDown(gfx::Point where) {
         expand(item);
       }
     } else {
-      ListView::MouseDown(where);
+      ListView::mouse_down(where);
     }
   }
 }
 
-void OutlineListView::KeyDown(std::string_view bytes) {
+void OutlineListView::key_down(std::string_view bytes) {
   if (bytes.size() == 1) {
     const std::int32_t current_sel = current_selection();
     switch (bytes[0]) {
-      case keys::kRightArrow: {
+      case keys::right_arrow: {
         ListItem* item = item_at(current_sel);
         if (item != nullptr && item->has_subitems_) {
           if (!item->is_expanded()) {
@@ -108,7 +108,7 @@ void OutlineListView::KeyDown(std::string_view bytes) {
         return;
       }
 
-      case keys::kLeftArrow: {
+      case keys::left_arrow: {
         ListItem* item = item_at(current_sel);
         if (item != nullptr) {
           if (item->has_subitems_ && item->is_expanded()) {
@@ -129,7 +129,7 @@ void OutlineListView::KeyDown(std::string_view bytes) {
     }
   }
 
-  ListView::KeyDown(bytes);
+  ListView::key_down(bytes);
 }
 
 bool OutlineListView::add_under(std::unique_ptr<ListItem> item,
@@ -168,7 +168,7 @@ bool OutlineListView::add_under(std::unique_ptr<ListItem> item,
     const std::int32_t index = ListView::index_of(super_item);
 
     (void)ListView::add_item(std::move(item), index + 1);
-    Invalidate();
+    invalidate();
   } else {
     added->set_item_visible(false);
     hidden_.emplace(added, std::move(item));
@@ -219,7 +219,7 @@ bool OutlineListView::add_item(std::unique_ptr<ListItem> item,
       }
 
       if (!had_subitems) {
-        Invalidate();
+        invalidate();
       }
     }
   }
@@ -377,7 +377,7 @@ bool OutlineListView::is_expanded(std::int32_t full_list_index) {
   return item->is_expanded();
 }
 
-void OutlineListView::GetPreferredSize(float* width, float* height) {
+void OutlineListView::get_preferred_size(float* width, float* height) {
   const std::int32_t count = count_items();
 
   if (count > 0) {
@@ -389,7 +389,7 @@ void OutlineListView::GetPreferredSize(float* width, float* height) {
       const float item_width =
           item_at(i)->width() + text.font_size(text::FontRole::plain) +
           static_cast<float>(item_at(i)->outline_level() + 1) *
-              Look().default_item_spacing(text);
+              look().default_item_spacing(text);
       if (item_width > max_width) {
         max_width = item_width;
       }
@@ -403,7 +403,7 @@ void OutlineListView::GetPreferredSize(float* width, float* height) {
     }
   } else {
     // NOLINTNEXTLINE(bugprone-parent-virtual-call): past ListView, as in Haiku
-    BView::GetPreferredSize(width, height);
+    View::get_preferred_size(width, height);
   }
 }
 
@@ -601,8 +601,8 @@ void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
       if (!sub_item->is_item_visible()) {
         list_.insert(list_.begin() + index++, take_hidden(sub_item));
         sub_item->set_item_visible(true);
-        if (Window() != nullptr) {
-          sub_item->update(this, text, _OwnFont());
+        if (window() != nullptr) {
+          sub_item->update(this, text, own_font());
         }
       }
 
@@ -660,13 +660,13 @@ void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
   }
 
   fixup_scroll_bar();
-  Invalidate();
+  invalidate();
 }
 
 gfx::Rect OutlineListView::latch_rect(gfx::Rect item_rect,
                                       std::int32_t level) const {
   // NewGUI (18.17): where the look places it, by default Haiku's
-  return Look()
+  return look()
       .outline_row(text::TextSystem::get_default(), item_rect, level,
                    look_kind())
       .latch;
@@ -679,7 +679,7 @@ void OutlineListView::draw_latch(look::DrawContext& context,
   // NewGUI (18.17): the look's latch of the kind of list, by default
   // Haiku's arrow
   const gfx::Rect latch_rect = this->latch_rect(item_rect, level);
-  const look::ControlLook& look = Look();
+  const look::ControlLook& look = this->look();
   const look::ListKind kind = look_kind();
   const gfx::Color base =
       look.list_background(context.palette, kind)
@@ -697,7 +697,7 @@ void OutlineListView::draw_item(ListItem* item, look::DrawContext& context,
 
   // NewGUI (18.17): where the look begins the item; Haiku's moved the left
   // edge to the latch's inclusive right edge
-  item_rect.x0 = Look()
+  item_rect.x0 = look()
                      .outline_row(text::TextSystem::get_default(), item_rect,
                                   level, look_kind())
                      .content_left;
@@ -763,7 +763,7 @@ bool OutlineListView::do_swap_items(std::int32_t first, std::int32_t second) {
 
   recalc_item_tops(first_index);
   update_selection_range();
-  Invalidate();
+  invalidate();
   return true;
 }
 
@@ -895,10 +895,10 @@ void OutlineListView::restructure() {
   }
 
   order_visible_items();
-  if (Window() != nullptr) {
+  if (window() != nullptr) {
     const text::TextSystem& text = text::TextSystem::get_default();
     for (ListItem* item : shown) {
-      item->update(this, text, _OwnFont());
+      item->update(this, text, own_font());
     }
   }
 
@@ -910,7 +910,7 @@ void OutlineListView::restructure() {
   }
 
   fixup_scroll_bar();
-  Invalidate();
+  invalidate();
 }
 
 void OutlineListView::order_visible_items() {
@@ -951,7 +951,7 @@ std::unique_ptr<ListItem> OutlineListView::take_item(
     ListItem* child = full_list_item_at(super_index + 1);
     if (child == nullptr || child->outline_level() <= super->outline_level()) {
       super->has_subitems_ = false;
-      Invalidate();
+      invalidate();
     }
   }
 
@@ -1045,21 +1045,21 @@ std::unique_ptr<ListItem> OutlineListView::take_hidden(ListItem* item) {
 
 // #pragma mark - accessibility
 
-void OutlineListView::GetAccessibleInfo(
+void OutlineListView::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
-  ListView::GetAccessibleInfo(info);
+  ListView::get_accessible_info(info);
   if (info != nullptr) {
     info->role = accessibility::AccessibleRole::tree;
   }
 }
 
-void OutlineListView::GetAccessibleItems(
+void OutlineListView::get_accessible_items(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
   const std::size_t first = items->size();
-  ListView::GetAccessibleItems(items);
+  ListView::get_accessible_items(items);
   for (std::size_t i = first; i < items->size(); i++) {
     accessibility::AccessibleItem& entry = (*items)[i];
     const ListItem* item = item_at(static_cast<std::int32_t>(i - first));
@@ -1077,12 +1077,12 @@ void OutlineListView::GetAccessibleItems(
   }
 }
 
-std::expected<void, Error> OutlineListView::PerformAccessibleItemAction(
+std::expected<void, Error> OutlineListView::perform_accessible_item_action(
     std::int32_t index, accessibility::AccessibleAction action,
     const Message& data) {
   if (action != accessibility::AccessibleAction::expand &&
       action != accessibility::AccessibleAction::collapse) {
-    return ListView::PerformAccessibleItemAction(index, action, data);
+    return ListView::perform_accessible_item_action(index, action, data);
   }
   ListItem* item = item_at(index);
   if (item == nullptr) {

@@ -14,7 +14,7 @@
 #include <libngui/support_defs.hpp>
 
 namespace ngui {
-class BView;
+class View;
 }  // namespace ngui
 
 namespace ngui::look {
@@ -68,16 +68,16 @@ class NGUI_EXPORT ListItem {
   void set_width(float width);
   /*!< Its width. */
 
-  virtual void draw_item(BView* owner, look::DrawContext& context,
+  virtual void draw_item(View* owner, look::DrawContext& context,
                          gfx::Rect frame, const gfx::Color& text_color,
                          bool complete = false) = 0;
   /*!< Draws it into \a frame of \a owner; \a complete
        asks for the background too. */
-  virtual void update(BView* owner, const text::TextSystem& text,
+  virtual void update(View* owner, const text::TextSystem& text,
                       const text::Font* font);
   /*!< Measures it for \a owner: the owner's width and
        the height of a line of \a font, the list's
-       (BView::SetFont()); nullptr for the plain one. As
+       (View::set_font()); nullptr for the plain one. As
        high as the look makes such a row
        (ControlLook::list_row_height(), 18.17). */
 

@@ -29,8 +29,8 @@ constexpr int date_forms = 3;
 
 // The width of text in the font of parent, the view the column measures for
 // (Haiku: parent->StringWidth()).
-float text_width(const BView* parent, std::string_view text) {
-  return parent != nullptr ? parent->StringWidth(text)
+float text_width(const View* parent, std::string_view text) {
+  return parent != nullptr ? parent->string_width(text)
                            : text::TextSystem::get_default().string_width(
                                  text, text::FontRole::plain);
 }
@@ -52,10 +52,11 @@ unsigned char fold_case(char c) {
 // #pragma mark - TitledColumn
 
 TitledColumn::TitledColumn(std::string_view title, float width, float min_width,
-                           float max_width, BHorizontalAlignment alignment)
+                           float max_width,
+                           layout::HorizontalAlignment alignment)
     : Column(width, min_width, max_width, alignment), title_(title) {}
 
-void TitledColumn::draw_title(BView* owner, look::DrawContext& context,
+void TitledColumn::draw_title(View* owner, look::DrawContext& context,
                               gfx::Rect rect, const gfx::Color& text_color) {
   draw_string(title_, owner, context, rect, text_color);
 }
@@ -66,14 +67,14 @@ void TitledColumn::get_column_name(std::string* into) const {
   }
 }
 
-float TitledColumn::get_preferred_width(Field* field, BView* parent) const {
+float TitledColumn::get_preferred_width(Field* field, View* parent) const {
   if (field != nullptr) {
     return Column::get_preferred_width(field, parent);
   }
   return text_width(parent, title_) + 2 * text_margin;
 }
 
-void TitledColumn::draw_string(std::string_view string, BView* /* owner*/,
+void TitledColumn::draw_string(std::string_view string, View* /* owner*/,
                                look::DrawContext& context, gfx::Rect rect,
                                const gfx::Color& color) {
   const text::TextSystem& text = context.text;
@@ -85,30 +86,31 @@ void TitledColumn::draw_string(std::string_view string, BView* /* owner*/,
   std::string shown(string);
   // in the font of the view drawn (Haiku: owner's)
   const text::Font* font = context.font;
-  if (detail::ViewText::Width(font, text, shown) > available) {
-    shown = detail::ViewText::Truncate(font, text, string, available,
-                                       text::TruncationMode::end);
+  if (ngui::details::ViewText::width(font, text, shown) > available) {
+    shown = ngui::details::ViewText::truncate(font, text, string, available,
+                                              text::TruncationMode::end);
   }
-  const float width = detail::ViewText::Width(font, text, shown);
+  const float width = ngui::details::ViewText::width(font, text, shown);
 
   float x = rect.x0 + text_margin;
   switch (alignment()) {
-    case BHorizontalAlignment::Right:
+    case layout::HorizontalAlignment::right:
       x = rect.x1 - text_margin - width;
       break;
-    case BHorizontalAlignment::Center:
+    case layout::HorizontalAlignment::center:
       x = rect.x0 + (rect.width() - width) / 2;
       break;
-    case BHorizontalAlignment::Left:
-    case BHorizontalAlignment::Unset:
-    case BHorizontalAlignment::UseFullWidth:
+    case layout::HorizontalAlignment::left:
+    case layout::HorizontalAlignment::unset:
+    case layout::HorizontalAlignment::use_full_width:
       break;
   }
 
-  detail::ViewText::Shape(font, text, shown)
+  ngui::details::ViewText::shape(font, text, shown)
       .draw(context.canvas,
-            {std::round(x), details::column_text_baseline(
-                                rect, detail::ViewText::Height(font, text))},
+            {std::round(x),
+             details::column_text_baseline(
+                 rect, ngui::details::ViewText::height(font, text))},
             gfx::Paint{.color = color});
 }
 
@@ -128,11 +130,11 @@ const std::string& StringField::string() const { return string_; }
 
 StringColumn::StringColumn(std::string_view title, float width, float min_width,
                            float max_width, text::TruncationMode truncate,
-                           BHorizontalAlignment alignment)
+                           layout::HorizontalAlignment alignment)
     : TitledColumn(title, width, min_width, max_width, alignment),
       truncate_(truncate) {}
 
-void StringColumn::draw_field(Field* field, BView* owner,
+void StringColumn::draw_field(Field* field, View* owner,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& text_color) {
   const std::string& string = static_cast<StringField*>(field)->string();
@@ -141,12 +143,12 @@ void StringColumn::draw_field(Field* field, BView* owner,
     return;
   }
 
-  if (detail::ViewText::Width(context.font, context.text, string) <=
+  if (ngui::details::ViewText::width(context.font, context.text, string) <=
       available) {
     draw_string(string, owner, context, rect, text_color);
   } else {
-    draw_string(detail::ViewText::Truncate(context.font, context.text, string,
-                                           available, truncate_),
+    draw_string(ngui::details::ViewText::truncate(context.font, context.text,
+                                                  string, available, truncate_),
                 owner, context, rect, text_color);
   }
 }
@@ -176,7 +178,7 @@ void StringColumn::get_field_text(Field* field, std::string* into) const {
   }
 }
 
-float StringColumn::get_preferred_width(Field* field, BView* parent) const {
+float StringColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
@@ -195,17 +197,17 @@ std::time_t DateField::unix_time() const { return time_; }
 // #pragma mark - DateColumn
 
 DateColumn::DateColumn(std::string_view title, float width, float min_width,
-                       float max_width, BHorizontalAlignment alignment)
+                       float max_width, layout::HorizontalAlignment alignment)
     : TitledColumn(title, width, min_width, max_width, alignment) {}
 
-void DateColumn::draw_field(Field* field, BView* owner,
+void DateColumn::draw_field(Field* field, View* owner,
                             look::DrawContext& context, gfx::Rect rect,
                             const gfx::Color& text_color) {
   const std::time_t time = static_cast<DateField*>(field)->unix_time();
   const float available = rect.width() - 2 * text_margin;
   for (int form = 0; form < date_forms - 1; form++) {
     const std::string text = format_time(time, form);
-    if (detail::ViewText::Width(context.font, context.text, text) <=
+    if (ngui::details::ViewText::width(context.font, context.text, text) <=
         available) {
       draw_string(text, owner, context, rect, text_color);
       return;
@@ -231,7 +233,7 @@ void DateColumn::get_field_text(Field* field, std::string* into) const {
   }
 }
 
-float DateColumn::get_preferred_width(Field* field, BView* parent) const {
+float DateColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
@@ -267,10 +269,10 @@ std::uint64_t SizeField::size() const { return size_; }
 // #pragma mark - SizeColumn
 
 SizeColumn::SizeColumn(std::string_view title, float width, float min_width,
-                       float max_width, BHorizontalAlignment alignment)
+                       float max_width, layout::HorizontalAlignment alignment)
     : TitledColumn(title, width, min_width, max_width, alignment) {}
 
-void SizeColumn::draw_field(Field* field, BView* owner,
+void SizeColumn::draw_field(Field* field, View* owner,
                             look::DrawContext& context, gfx::Rect rect,
                             const gfx::Color& text_color) {
   draw_string(format_size(static_cast<SizeField*>(field)->size()), owner,
@@ -292,7 +294,7 @@ void SizeColumn::get_field_text(Field* field, std::string* into) const {
   }
 }
 
-float SizeColumn::get_preferred_width(Field* field, BView* parent) const {
+float SizeColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
@@ -328,10 +330,10 @@ std::int32_t IntegerField::value() const { return value_; }
 
 IntegerColumn::IntegerColumn(std::string_view title, float width,
                              float min_width, float max_width,
-                             BHorizontalAlignment alignment)
+                             layout::HorizontalAlignment alignment)
     : TitledColumn(title, width, min_width, max_width, alignment) {}
 
-void IntegerColumn::draw_field(Field* field, BView* owner,
+void IntegerColumn::draw_field(Field* field, View* owner,
                                look::DrawContext& context, gfx::Rect rect,
                                const gfx::Color& text_color) {
   draw_string(number_format_.format(
@@ -355,7 +357,7 @@ void IntegerColumn::get_field_text(Field* field, std::string* into) const {
   }
 }
 
-float IntegerColumn::get_preferred_width(Field* field, BView* parent) const {
+float IntegerColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
@@ -367,10 +369,10 @@ float IntegerColumn::get_preferred_width(Field* field, BView* parent) const {
 // #pragma mark - GraphColumn
 
 GraphColumn::GraphColumn(std::string_view title, float width, float min_width,
-                         float max_width, BHorizontalAlignment alignment)
+                         float max_width, layout::HorizontalAlignment alignment)
     : IntegerColumn(title, width, min_width, max_width, alignment) {}
 
-void GraphColumn::draw_field(Field* field, BView* owner,
+void GraphColumn::draw_field(Field* field, View* owner,
                              look::DrawContext& context, gfx::Rect rect,
                              const gfx::Color& text_color) {
   const std::int32_t value =
@@ -420,10 +422,11 @@ const gfx::Bitmap* BitmapField::bitmap() const { return bitmap_.get(); }
 // #pragma mark - BitmapColumn
 
 BitmapColumn::BitmapColumn(std::string_view title, float width, float min_width,
-                           float max_width, BHorizontalAlignment alignment)
+                           float max_width,
+                           layout::HorizontalAlignment alignment)
     : TitledColumn(title, width, min_width, max_width, alignment) {}
 
-void BitmapColumn::draw_field(Field* field, BView* /* owner*/,
+void BitmapColumn::draw_field(Field* field, View* /* owner*/,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& /* text_color*/) {
   const gfx::Bitmap* bitmap = static_cast<BitmapField*>(field)->bitmap();
@@ -444,15 +447,15 @@ void BitmapColumn::draw_field(Field* field, BView* /* owner*/,
 
   float x = rect.x0 + text_margin;
   switch (alignment()) {
-    case BHorizontalAlignment::Right:
+    case layout::HorizontalAlignment::right:
       x = rect.x1 - text_margin - width;
       break;
-    case BHorizontalAlignment::Center:
+    case layout::HorizontalAlignment::center:
       x = std::round(rect.x0 + (rect.width() - width) / 2);
       break;
-    case BHorizontalAlignment::Left:
-    case BHorizontalAlignment::Unset:
-    case BHorizontalAlignment::UseFullWidth:
+    case layout::HorizontalAlignment::left:
+    case layout::HorizontalAlignment::unset:
+    case layout::HorizontalAlignment::use_full_width:
       break;
   }
   const float y = std::round(rect.y0 + (rect.height() - height) / 2);
@@ -469,7 +472,7 @@ bool BitmapColumn::accepts_field(const Field* field) const {
   return dynamic_cast<const BitmapField*>(field) != nullptr;
 }
 
-float BitmapColumn::get_preferred_width(Field* field, BView* parent) const {
+float BitmapColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }

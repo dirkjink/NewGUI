@@ -79,7 +79,7 @@ class NGUI_EXPORT PopUpMenu : public Menu {
        (on the screen, moved onto it if needed) and tracks
        it; returns at once. Call it in the thread of the
        window it opens in, while that window handles a
-       message (e.g. in MouseDown()). Fails if there is no
+       message (e.g. in mouse_down()). Fails if there is no
        such window, if menus of that window are open, or if
        this menu is. With a supermenu (a MenuField's
        menu), only this menu is tracked. */

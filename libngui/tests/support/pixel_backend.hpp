@@ -27,12 +27,12 @@ class PixelBackend : public gfx::extension::Backend {
    public:
     PixelSurface(gfx::Size device, float scale)
         : device_{std::round(device.w), std::round(device.h)},
-          fScale(scale),
+          scale_(scale),
           fBytes(static_cast<std::size_t>(device_.w * device_.h * 4)) {}
 
     gfx::Size device_size() const override { return device_; }
 
-    float scale() const override { return fScale; }
+    float scale() const override { return scale_; }
 
     gfx::extension::SurfaceKind kind() const override {
       return gfx::extension::SurfaceKind::cpu_raster;
@@ -48,7 +48,7 @@ class PixelBackend : public gfx::extension::Backend {
 
    private:
     gfx::Size device_;
-    float fScale;
+    float scale_;
     std::vector<std::byte> fBytes;
   };
 

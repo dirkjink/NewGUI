@@ -27,7 +27,7 @@ class HeadlessPlatform;
 
 /*! A window of the HeadlessPlatform: no window system behind it. It keeps
     what is done to it and the last frame shown, and sends events to its
-    BWindow the way a window system does (send()). Thread-safe.
+    Window the way a window system does (send()). Thread-safe.
 */
 class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
  public:
@@ -141,32 +141,32 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /*!< How many frames were shown. */
 
   std::expected<void, Error> send(const Message& message) const;
-  /*!< Sends \a message to its BWindow as an event of the
+  /*!< Sends \a message to its Window as an event of the
        window system: input, msg_window_resized ... */
   std::expected<void, Error> request_close() const;
   /*!< Asks it to close, as its close button does
        (msg_quit_requested). */
   void set_accessibility_active(bool active);
   /*!< Acts as assistive technology that begins to
-       listen (accessibility_requested to its BWindow)
+       listen (accessibility_requested to its Window)
        or stops, for tests. */
   std::optional<accessibility::AccessibleTree> last_accessible_tree() const;
-  /*!< The tree its BWindow passed on last, nullopt
+  /*!< The tree its Window passed on last, nullopt
        before the first. */
   std::size_t count_accessible_updates() const;
-  /*!< How many trees its BWindow passed on. */
+  /*!< How many trees its Window passed on. */
   std::vector<std::vector<extension::DragItem>> system_drags() const;
   /*!< The drags handed to the system, oldest first. */
   std::vector<extension::SystemMenuItem> system_menu_bar() const;
-  /*!< The menus its BWindow passed on last for the
+  /*!< The menus its Window passed on last for the
        system's menu bar. */
   std::size_t count_system_menu_bar_updates() const;
   /*!< How many times it passed them on. */
   extension::WindowFrameLayout frame_layout() const;
-  /*!< The frame its BWindow draws, as it passed it on
+  /*!< The frame its Window draws, as it passed it on
        last; none (offset 0) for the window system's. */
   std::vector<extension::MaterialArea> materials() const;
-  /*!< The materials its BWindow asked for last, none at
+  /*!< The materials its Window asked for last, none at
        first. */
   std::expected<void, Error> choose_system_menu_item(std::uint64_t id) const;
   /*!< Acts as a user choosing the entry \a id in the

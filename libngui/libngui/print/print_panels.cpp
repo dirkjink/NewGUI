@@ -93,14 +93,14 @@ std::string format(float value) {
 
 // What both panels share: OK and Cancel at the bottom right, reporting
 // once, also when closed.
-class PrintPanel : public BWindow {
+class PrintPanel : public Window {
  public:
   PrintPanel(std::string_view title, PrintSettings settings,
              details::PrintPanelDone done)
-      : BWindow({100, 100, 460, 300}, title, BWindowLook::Titled,
-                BWindowFeel::ModalApp,
-                BWindowFlags{BWindowFlag::NotResizable} |
-                    BWindowFlag::AutoUpdateSizeLimits),
+      : Window({100, 100, 460, 300}, title, WindowLook::titled,
+               WindowFeel::modal_app,
+               WindowFlags{WindowFlag::not_resizable} |
+                   WindowFlag::auto_update_size_limits),
         settings_(std::move(settings)),
         done_(std::move(done)) {}
 
@@ -115,7 +115,7 @@ class PrintPanel : public BWindow {
         quit();
         break;
       default:
-        BWindow::message_received(message);
+        Window::message_received(message);
         break;
     }
   }
@@ -186,7 +186,7 @@ class PageSetupPanel final : public PrintPanel {
     auto ok = make_button("ok", "OK", accept);
     ok->make_default(true);
 
-    layout::builder::Group<>(this, BOrientation::Vertical)
+    layout::builder::Group<>(this, layout::Orientation::vertical)
         .set_insets(layout::use_window_insets)
         .add_grid()
         .add_menu_field(std::move(paper), 0, 0)
@@ -196,7 +196,7 @@ class PageSetupPanel final : public PrintPanel {
         .add(std::move(landscape), 1, 2)
         .add_text_control(std::move(scale), 0, 3)
         .end()
-        .add_group(BOrientation::Horizontal)
+        .add_group(layout::Orientation::horizontal)
         .add_glue()
         .add(make_button("cancel", "Cancel", cancel_panel))
         .add(std::move(ok))
@@ -274,7 +274,7 @@ class PrintJobPanel final : public PrintPanel {
     auto print = make_button("print", "Print", accept);
     print->make_default(true);
 
-    layout::builder::Group<>(this, BOrientation::Vertical)
+    layout::builder::Group<>(this, layout::Orientation::vertical)
         .set_insets(layout::use_window_insets)
         .add_grid()
         .add_menu_field(std::move(printer), 0, 0)
@@ -286,17 +286,17 @@ class PrintJobPanel final : public PrintPanel {
         .add_text_control(std::move(from), 0, 5)
         .add_text_control(std::move(to), 0, 6)
         .end()
-        .add_group(BOrientation::Horizontal)
+        .add_group(layout::Orientation::horizontal)
         .add_glue()
         .add(make_button("cancel", "Cancel", cancel_panel))
         .add(std::move(print))
         .end();
-    _Update();
+    update();
   }
 
   void message_received(Message* message) override {
     if (message->what == printer_chosen || message->what == range_chosen) {
-      _Update();
+      update();
       return;
     }
     PrintPanel::message_received(message);
@@ -335,7 +335,7 @@ class PrintJobPanel final : public PrintPanel {
   }
 
   // The file only for a printer that writes one, the range only if chosen.
-  void _Update() {
+  void update() {
     const PrinterInfo* printer = chosen();
     file_->set_enabled(printer != nullptr && printer->writes_file);
     const bool range = range_->value() == widgets::control_on;
@@ -354,12 +354,12 @@ class PrintJobPanel final : public PrintPanel {
 
 }  // namespace
 
-std::unique_ptr<BWindow> details::make_page_setup_panel(
+std::unique_ptr<Window> details::make_page_setup_panel(
     const PrintSettings& settings, details::PrintPanelDone done) {
   return std::make_unique<PageSetupPanel>(settings, std::move(done));
 }
 
-std::unique_ptr<BWindow> details::make_print_panel(
+std::unique_ptr<Window> details::make_print_panel(
     const PrintSettings& settings, std::vector<PrinterInfo> printers,
     details::PrintPanelDone done) {
   return std::make_unique<PrintJobPanel>(settings, std::move(printers),

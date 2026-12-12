@@ -62,13 +62,13 @@ NGUI_FUZZ_TARGET(GridLayout) {
   //
   // Given
   Bytes bytes(data);
-  BView owner({0, 0, 100, 100}, "owner");
+  View owner({0, 0, 100, 100}, "owner");
   auto* grid = static_cast<layout::GridLayout*>(
-      owner.SetLayout(std::make_unique<layout::GridLayout>(
+      owner.set_layout(std::make_unique<layout::GridLayout>(
           (float)(bytes.next() % 8), (float)(bytes.next() % 8))));
   const float width = (float)(bytes.next() * 2);
   const float height = (float)(bytes.next() * 2);
-  std::vector<BView*> views;
+  std::vector<View*> views;
   while (!bytes.at_end()) {
     const int kind = bytes.next() % 4;
     if (kind == 3) {
@@ -81,38 +81,39 @@ NGUI_FUZZ_TARGET(GridLayout) {
     const std::int32_t row = bytes.next() % 6;
     const std::int32_t columns = 1 + bytes.next() % 3;
     const std::int32_t rows = 1 + bytes.next() % 3;
-    layout::LayoutItem* item = grid->add_view(std::make_unique<BView>("v"),
-                                              column, row, columns, rows);
+    layout::LayoutItem* item =
+        grid->add_view(std::make_unique<View>("v"), column, row, columns, rows);
     if (item == nullptr) {
       continue;
     }
-    BView* view = item->view();
+    View* view = item->view();
     const float min_width = (float)(bytes.next() % 80);
     const float min_height = (float)(bytes.next() % 80);
-    view->SetExplicitMinSize({min_width, min_height});
+    view->set_explicit_min_size({min_width, min_height});
     if (kind == 1) {
       const float max_width = maximum(min_width, bytes.next());
-      view->SetExplicitMaxSize({max_width, maximum(min_height, bytes.next())});
+      view->set_explicit_max_size(
+          {max_width, maximum(min_height, bytes.next())});
     }
     views.push_back(view);
   }
 
   // When / Then
-  const gfx::Size min = owner.MinSize();
+  const gfx::Size min = owner.min_size();
   for (const gfx::Size size : {gfx::Size{width, height}, min}) {
-    owner.ResizeTo(size.w, size.h);
-    owner.Layout(true);
-    owner.Relayout();
+    owner.resize_to(size.w, size.h);
+    owner.layout(true);
+    owner.relayout();
     const bool fits = size.w >= min.w && size.h >= min.h;
     for (std::size_t i = 0; i < views.size(); i++) {
-      const gfx::Rect frame = views[i]->Frame();
+      const gfx::Rect frame = views[i]->frame();
       NGUI_FUZZ_CHECK(frame.width() >= 0 && frame.height() >= 0);
       if (fits) {
         NGUI_FUZZ_CHECK(frame.x0 >= 0 && frame.y0 >= 0);
         NGUI_FUZZ_CHECK(frame.x1 <= size.w && frame.y1 <= size.h);
       }
       for (std::size_t k = 0; k < i; k++) {
-        NGUI_FUZZ_CHECK(!overlap(frame, views[k]->Frame()));
+        NGUI_FUZZ_CHECK(!overlap(frame, views[k]->frame()));
       }
     }
   }

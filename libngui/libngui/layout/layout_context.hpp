@@ -27,7 +27,7 @@ class NGUI_EXPORT LayoutContextListener {
   /*!< \a context ends: the layout pass is over. */
 };
 
-/*! One layout pass (Haiku's BLayoutContext): made by BView::Layout(), given
+/*! One layout pass (Haiku's BLayoutContext): made by View::layout(), given
     to every view and layout laid out in it, destroyed at its end. */
 class NGUI_EXPORT LayoutContext {
  public:

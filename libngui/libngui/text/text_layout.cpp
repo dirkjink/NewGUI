@@ -124,14 +124,14 @@ float TextLayout::max_width() const {
 }
 
 float TextLayout::alignment_offset(std::int32_t index) const {
-  if (options_.alignment != BHorizontalAlignment::Right &&
-      options_.alignment != BHorizontalAlignment::Center) {
+  if (options_.alignment != layout::HorizontalAlignment::right &&
+      options_.alignment != layout::HorizontalAlignment::center) {
     return 0;
   }
 
   // Haiku: fTextRect.Width() + 1 - LineWidth(), the pixel width here
   float alignment_offset = options_.width - line_at(index).width;
-  if (options_.alignment == BHorizontalAlignment::Center) {
+  if (options_.alignment == layout::HorizontalAlignment::center) {
     alignment_offset = std::round(alignment_offset / 2);
   }
   return alignment_offset;

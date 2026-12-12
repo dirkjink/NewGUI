@@ -61,13 +61,13 @@ The phases and conformance levels are described in sections 21.4 and 23.3.
 
 **Principle K1: No compatibility with BeAPI or Haiku.** Neither source nor binary compatibility is a goal. The public API is a modern C++ API in **C++23** (without modules) under the **MIT license**: half-open rectangles, the namespace `ngui` (finally without the `B` prefix, see K4), type-safe enumerations, `std::expected` instead of `status_t`, clear ownership through smart pointers, no archiving, no `_Reserved` slots or `Perform` hooks. Across window boundaries, work is done with messages only.
 
-- **Conceptual closeness:** The split into classes, hooks (`AttachedToWindow`, `Draw`, `MouseDown`, `FrameResized` …), well-chosen method names (`Frame()`, `Bounds()`, `Invalidate()`) and algorithms follow Haiku. This lets Haiku code be carried over method by method without any promise of compatibility.
+- **Conceptual closeness:** The split into classes, hooks (`attached_to_window`, `draw`, `mouse_down`, `frame_resized` …), well-chosen method names (`frame()`, `bounds()`, `invalidate()`) and algorithms follow Haiku. This lets Haiku code be carried over method by method without any promise of compatibility.
 - **Compatibility only internally and selectively:** where it supports the 1:1 ports of Haiku's drawing code, namely through the internal compatibility layer (section 17).
 - **Provenance:** Haiku code taken over verbatim (e.g. layout engine, region, ControlLooks) keeps its MIT copyright notices.
 - **Stability:** From version 1.0 on, semantic versioning applies to the source API. A stable ABI is not promised (cf. 18.6).
 - **K4: Port phase.** Until the first public release, Haiku's coding guidelines apply to names and formatting, including the `B` prefix for ported classes. The code already lives in the namespace `ngui` (e.g. `ngui::BWindow`). Rules on semantics and API shape (half-open rectangles, `std::expected`, ownership rules, messages instead of locking from outside, `enum class`) apply from the start. Before the release, names and conventions are switched over mechanically to the target form: those of the template cmake-canonical ([ADR-134](adr/134-names-of-the-template.md), [`CONVENTION.md`](../CONVENTION.md)).
 - **K5: Same name only for the same meaning.** A Haiku name is used only for an element whose behavior matches the original. If the semantics change, there is a new name, e.g. `ngui::gfx::Rect` instead of `BRect` or `ngui::look::ControlLook` instead of `BControlLook`.
-- **Names in the code examples** of this specification follow the port phase: ported classes with the `B` prefix (`BWindow`, `BView` …), new classes without (`Canvas`, `ControlLook`, `DrawContext` …).
+- **Names in the code examples** of this specification are those of the template, as in the code (ADR-134): `Window`, `View`, `Canvas`, `ControlLook`, `DrawContext` …
 
 **Not covered** by this specification:
 - the text subsystem (font management, shaping, metrics, line breaking). Only the `GlyphRun` interface is specified here, section 10.
@@ -350,7 +350,7 @@ DisplayList
 
 ### 11.4 Caching
 
-- Each view holds its last DisplayList. An `Invalidate()` discards only the list of that view.
+- Each view holds its last DisplayList. An `invalidate()` discards only the list of that view.
 - A window's list is created by nesting (`draw_list`) the view lists along the view tree and is reassembled for every frame. This is cheap because only references are copied.
 
 ## 12. Backend interface and capabilities
@@ -438,7 +438,7 @@ The Skia backend is the **target backend** and is implemented first, initially w
 
 - **CPU raster (phase 1):** The surface is a raster surface in N32 format with premultiplied alpha (`SkSurfaces::Raster(SkImageInfo::MakeN32Premul(w, h))`, in older milestones `SkSurface::MakeRaster…`). After `end_frame`, the **CPU presenter** of the backend infrastructure (M11) takes over the pixels and copies the changed areas into the window, e.g. through an SDL texture or a platform blit.
 - **Color space:** The surface gets no `SkColorSpace`. Mixing thus takes place in the encoded space, as 4.3 requires.
-- **GPU (phase G):** Ganesh (GL, Vulkan, Metal) or Graphite, requested through `SurfaceKind::gpu`. The player and the mapping of the operations stay the same; only creating the surface, the swapchain and the flush differ. **Implemented (2026-11-26):** Ganesh with OpenGL through framebuffer 0 of a GL context that is current on the calling thread (`NativeWindow::gl_proc_address` loads its functions); `end_frame` submits the commands to the GPU, and the platform swaps the buffers. Since SDL3 allows OpenGL only on the main thread, the SDL platform draws GPU windows there: the window hands over its DisplayList (`PlatformWindow::present_list()`), the main thread renders only the newest one and swaps the buffers; `read_shown_frame()` reads what is shown for `BWindow::CaptureFrame()` (19.1, level b). For now this is switched on by request (`NGUI_RENDERER=gpu`, `SdlPlatform::set_gpu_rendering()`); without OpenGL, without a backend with GPU surfaces or without a context, the window draws on the CPU. Tested against the CPU reference under Mesa's llvmpipe (EGL pbuffer, `compare_rasterizers()`).
+- **GPU (phase G):** Ganesh (GL, Vulkan, Metal) or Graphite, requested through `SurfaceKind::gpu`. The player and the mapping of the operations stay the same; only creating the surface, the swapchain and the flush differ. **Implemented (2026-11-26):** Ganesh with OpenGL through framebuffer 0 of a GL context that is current on the calling thread (`NativeWindow::gl_proc_address` loads its functions); `end_frame` submits the commands to the GPU, and the platform swaps the buffers. Since SDL3 allows OpenGL only on the main thread, the SDL platform draws GPU windows there: the window hands over its DisplayList (`PlatformWindow::present_list()`), the main thread renders only the newest one and swaps the buffers; `read_shown_frame()` reads what is shown for `Window::capture_frame()` (19.1, level b). For now this is switched on by request (`NGUI_RENDERER=gpu`, `SdlPlatform::set_gpu_rendering()`); without OpenGL, without a backend with GPU surfaces or without a context, the window draws on the CPU. Tested against the CPU reference under Mesa's llvmpipe (EGL pbuffer, `compare_rasterizers()`).
 - **Offscreen surfaces** for tests are always CPU raster surfaces and thus deterministic.
 
 ### 13.4 Text
@@ -698,10 +698,10 @@ Haiku cannot switch the look at runtime. The reason is given as a comment in `_f
 1. The current look is held as `std::shared_ptr<const ControlLook>` and replaced atomically.
 2. **L10:** At the **start of each layout and drawing cycle**, every window looper takes its own reference (snapshot) to the look that applies to it. During the cycle the look MUST NOT be read again.
 3. `set_current()` replaces the global reference and sends the message `LOOK_CHANGED` to all windows.
-4. **L11:** On `LOOK_CHANGED` a window MUST call `InvalidateLayout(true)` (because of the metrics, 18.2) and invalidate all views. The views' DisplayLists are then recorded anew with the new look.
+4. **L11:** On `LOOK_CHANGED` a window MUST call `invalidate_layout(true)` (because of the metrics, 18.2) and invalidate all views. The views' DisplayLists are then recorded anew with the new look.
 5. The old object is destroyed automatically as soon as the last cycle releases its reference.
 
-**Look per window:** A window MAY set its own look (`BWindow::SetControlLook(id)`), which overrides the global one. `LOOK_CHANGED` then affects only windows without their own look. Use case: a live preview in a settings dialog.
+**Look per window:** A window MAY set its own look (`Window::set_control_look(id)`), which overrides the global one. `LOOK_CHANGED` then affects only windows without their own look. Use case: a live preview in a settings dialog.
 
 **Permitted side effect:** If the minimum sizes change, a window may adjust its size after the switch. The same rules apply as for any other change of the layout.
 
@@ -746,19 +746,19 @@ namespace ngui {
 
 class WindowDecorator {
 public:
-    enum class Region : uint8_t { None, title_bar, close_button, zoom_button, minimize_button,
+    enum class Region : uint8_t { none, title_bar, close_button, zoom_button, minimize_button,
                                   left_border, right_border, top_border, bottom_border,
                                   left_top_corner, left_bottom_corner, right_top_corner,
                                   right_bottom_corner };
 
     // State of the window: the setters store it and call state_changed()
-    void set_window_look(BWindowLook);    void SetFlags(BWindowFlags);
-    void SetTitle(std::string_view);    void set_focus(bool);
+    void set_window_look(WindowLook);    void set_flags(WindowFlags);
+    void set_title(std::string_view);    void set_focus(bool);
     void set_content_size(gfx::Size);     void set_pressed(Region, bool);
     void set_hover(Region);
 
     // Geometry in content coordinates, half-open (4.1)
-    virtual gfx::Rect Bounds() const = 0;                  // frame and content
+    virtual gfx::Rect bounds() const = 0;                  // frame and content
     virtual std::vector<gfx::Rect> footprint() const = 0;  // what the frame covers
     virtual Region region_at(gfx::Point) const = 0;
     virtual gfx::Rect button_rect(Region) const = 0;        // close, zoom, minimize
@@ -768,7 +768,7 @@ public:
     virtual gfx::Rect resize_rect() const;                  // default: empty
     struct ResizeArea { gfx::Rect rect; Region region; };
     virtual std::vector<ResizeArea> resize_areas() const;  // default: none
-    virtual void Draw(DrawContext&) = 0;
+    virtual void draw(DrawContext&) = 0;
 
 protected:
     virtual void state_changed(Change) = 0;                 // lay out again
@@ -777,8 +777,8 @@ protected:
 } // namespace ngui
 ```
 
-- The window sets the state when it creates or replaces the frame, and on every change: title, activation, size, the pressed button and the part of the frame under the mouse. `BWindowFlag::NotClosable`, `NotZoomable`, `NotMinimizable` and `NotResizable` take the buttons or resizing away from the frame.
-- As in Haiku, a click counts only on release over the button: close sends `msg_quit_requested`, zoom calls `Zoom()`, minimize calls `Minimize(true)`. The window reports the buttons to the window system as areas whose clicks it receives itself; the rest of the frame moves the window (under Wayland through the window system).
+- The window sets the state when it creates or replaces the frame, and on every change: title, activation, size, the pressed button and the part of the frame under the mouse. `WindowFlag::not_closable`, `not_zoomable`, `not_minimizable` and `not_resizable` take the buttons or resizing away from the frame.
+- As in Haiku, a click counts only on release over the button: close sends `msg_quit_requested`, zoom calls `zoom()`, minimize calls `minimize(true)`. The window reports the buttons to the window system as areas whose clicks it receives itself; the rest of the frame moves the window (under Wayland through the window system).
 - When the mouse moves over the frame, the frame receives the part beneath it with `set_hover()` and is redrawn; on leaving the window it receives `Region::none`. This lets a frame show its buttons only under the mouse (macOS). Haiku's frames do not change in the process.
 - **Resizing at the edges** (interface version 16): `resize_areas()` names parts of the frame where the primary mouse button resizes the window at an edge or a corner, as on every edge in macOS; the default is none, because Haiku moves a window at its edges and resizes it there with the secondary button. The parts belong to the `footprint()`. The window reports them to the window system as areas that resize (ahead of those that move), and resizes itself where the window system does not (SDL under macOS), as with the secondary button: at a left or top edge it moves the origin in the process. A window that cannot be resized has no such areas. Over these areas and over `resize_rect()` the window shows the matching resize cursor (`StandardCursor::resize_east_west`, `resize_north_south`, `resize_north_west_south_east`, `resize_north_east_south_west`), ahead of the cursor of the view under the mouse; also where the window system does not show its own (SDL under macOS).
 - **L13:** Like a look, a frame MUST draw only through the `DrawContext` (L1). It belongs to the thread of its window, which calls it only from there; unlike a look it may therefore have mutable state.
@@ -788,7 +788,7 @@ protected:
 
 A look can bring its own system colors: `ControlLook::colors(dark, accent)` returns the look's light or dark palette, with the system's accent color if it has one. `std::nullopt` (default) means: Haiku's colors (`Palette::get_default()`/`dark()`, `Palette::with_accent()`, ADR-054). The three built-in looks have none of their own. The method was added with interface version 4 (L8).
 
-- The colors follow the **current look of the application** (`LookRegistry::get_default().current()`), like the role fonts (`LookInfo::fonts`). A separate look of individual windows (`BWindow::SetControlLook()`) does not change the application's colors.
+- The colors follow the **current look of the application** (`LookRegistry::get_default().current()`), like the role fonts (`LookInfo::fonts`). A separate look of individual windows (`Window::set_control_look()`) does not change the application's colors.
 - The application resets the palette when its look changes (`LookRegistry::set_current()`), when the user switches between light and dark in the system or changes the accent color, and on `Application::set_color_scheme()` and `Application::set_accent_color()`. Every change reaches the windows as `msg_colors_updated`.
 - **Whose accent color:** With `AccentColor::system` (default) the look gets the system's accent color, with `AccentColor::look` none; a look with its own colors then shows its own accent roles, for example the macOS look shows its measured shades of blue under Linux and Windows too. With `AccentColor::custom` it gets the application's own color, in every color scheme and independently of the system. Set with `Application::set_accent_color(AccentColor)` or `set_accent_color(gfx::Color)` for `Custom`, or with `NGUI_ACCENT_COLOR=system|look|#rrggbb`.
 - **L15:** A look with its own colors MUST supply them in light and dark; `Palette::is_dark()` of the dark one MUST be `true`, of the light one `false`. An accent color it receives is factored in according to its own rules. It always receives an application's own accent color (`AccentColor::custom`); otherwise it receives none when the application does not follow the system (`ColorScheme::light`/`Dark`) or keeps the look's accent color (`AccentColor::look`).
@@ -797,8 +797,8 @@ A look can bring its own system colors: `ControlLook::colors(dark, accent)` retu
 
 A look can fill groups: `ControlLook::group_background(palette)` returns the color with which a box (`GroupBox`) and the content of a tab view (`TabView`) fill their interior, for the window's palette. `std::nullopt` (default) means: a group is only its frame, as in Haiku. The three built-in looks do not fill groups. The method was added with interface version 5 (L8).
 
-- **The look draws the area** in `draw_group_frame()`, as it already draws the frame. Groups with an area are the box with `BBorderStyle::Fancy` (not as a separator line) and the tab view with `Fancy`; a plain box or tab view and one without a border have none.
-- **L16:** The views in a group with an area lie on it: for them the area is the window background (`ColorRole::panel_background`) of their palette, when recording (`DrawContext::palette`) as well as in `ViewColor()` and `BView::Record()`. Views with the UI color of the background, such as the controls and the layout views, thus fill themselves in the color of the area; views with a fixed color keep it. The exception is the label view of a box, which lies above the area.
+- **The look draws the area** in `draw_group_frame()`, as it already draws the frame. Groups with an area are the box with `BorderStyle::fancy` (not as a separator line) and the tab view with `BorderStyle::fancy`; a plain box or tab view and one without a border have none.
+- **L16:** The views in a group with an area lie on it: for them the area is the window background (`ColorRole::panel_background`) of their palette, when recording (`DrawContext::palette`) as well as in `view_color()` and `View::record()`. Views with the UI color of the background, such as the controls and the layout views, thus fill themselves in the color of the area; views with a fixed color keep it. The exception is the label view of a box, which lies above the area.
 - A box with an area places its label **above** the area instead of on the frame and indents its child from the edge of the area by the look's frame insets for groups (`frame_insets(FrameType::group)`); without an area Haiku's measurements apply (label at half the height of the frame, 3 pixels spacing).
 - When a box or tab view changes its border (`SetBorder()`), its descendants redraw.
 
@@ -826,7 +826,7 @@ A look can determine some measurements and parts that are fixed in the control i
 | `control_height(ControlKind, text)` | `std::nullopt`: from the font | preferred height of `Button`, `MenuField` (menu bar with border), `TextField` (text view with border) and the tabs of `TabView`, as a pixel count |
 | `text_control_insets(text)` | 2 on each side (`frame_margin`) | spacing of the text view from the border that `TextField` and the field of a spinner (`AbstractSpinner`) draw; the spinner also takes the height of a text field (`control_height(text_control)`) |
 | `has_scroll_bar_arrows()` | `true` | without arrows, `ScrollBar` has no arrow buttons; the thumb runs over the whole bar |
-| `draw_tab_content_frame(…)` | `draw_group_frame()` | frame of the pages of a tab view with `BBorderStyle::Fancy` |
+| `draw_tab_content_frame(…)` | `draw_group_frame()` | frame of the pages of a tab view with `BorderStyle::fancy` |
 
 - **L18:** A height from the look applies only as long as the control has none of its own: `TabView::set_tab_height()` takes precedence. Controls that fetch their measurements or colors from the look when they are created fetch them again when they are added to a window (`TextField`, the bar color of `Slider`) or the look changes (`TabView`), because a window can have its own look (18.5).
 - `TabView::tab_height()` remains Haiku's measurement (the bottom row of the tabs); the look's height is a pixel count, so one more.
@@ -856,17 +856,17 @@ A look can place scroll bars over the content, like macOS (interface version 9, 
 - **Visibility:** A scroll bar over the content shows itself when its value changes and as long as the mouse is on it or a part is pressed; after that it stays visible for 1 s and fades out in 250 ms (`opacity` from 1 to 0, redrawn in steps of 40 ms), according to `Clock::get_default()`. It draws only as long as there is something to scroll; with the mouse on it, `ControlState::hover` is added. It has no arrows; the thumb runs over the whole length.
 - **Placement:** A `ScrollView` places its target over the whole inner area of its border and the scroll bars over the target's right and bottom edges; the scroll bars come after the target among the children so that they are drawn above it. The preferred size of the `ScrollView` stays the same.
 - **Column list:** `ColumnListView` creates its scroll bars itself; if they lie over the content, the rows reach to the edge, the vertical scroll bar lies over their right edge, the horizontal one over their bottom edge, unless a status view shares the bottom row with it. Minimum and preferred size then no longer count a scroll bar beside the rows.
-- **L19:** Whether a scroll bar lies over the content is decided by the look of its window; scroll bar, `ScrollView` and `ColumnListView` set themselves up again when they are added to a window (`AllAttached()`) and when the look changes.
+- **L19:** Whether a scroll bar lies over the content is decided by the look of its window; scroll bar, `ScrollView` and `ColumnListView` set themselves up again when they are added to a window (`all_attached()`) and when the look changes.
 
 ### 18.16 Rounded corners and shadows
 
 For frames and menus with rounded corners and shadows, as in macOS (interface version 10, menu shadows 11, margins and check marks of the items 15, L8):
 
 - **Content in the frame:** `WindowDecorator::content_shape()` returns a rounded rectangle in content coordinates (default: empty, the content stays as it is). The window draws the content beneath it with `Canvas::clip_rrect()` (7.1), so that the views end at the rounded corners of the frame.
-- **Shadow:** With `Bounds()` a frame may extend beyond its visible parts and draw a shadow there. `WindowFrameLayout::input` tells the platform where the window takes the mouse: the parts of the frame (`footprint()`) and the content; clicks on the rest go to whatever lies beneath, where the window system can do that (SDL: `SDL_SetWindowShape()` for transparent windows; without this capability the window takes the clicks there). Under macOS, Wayland and X11 this is done natively, not through SDL, whose renderer would also mask the window with this shape and so erase the shadow. Under macOS the `NSWindow` ignores the mouse (`ignoresMouseEvents`) as long as it is outside these parts, but not while a mouse button is pressed: a drag that began in the window (resizing at the corner, which the window follows with a delay) stays with the window. Under Wayland the `wl_surface` gets an input region (`wl_surface_set_input_region`), under X11 the window gets an input shape of the Shape extension (`ShapeInput`); NewGUI loads the libraries with `dlopen()`, as it does SDL. If they are missing, the window takes clicks everywhere but keeps its shadow.
+- **Shadow:** With `bounds()` a frame may extend beyond its visible parts and draw a shadow there. `WindowFrameLayout::input` tells the platform where the window takes the mouse: the parts of the frame (`footprint()`) and the content; clicks on the rest go to whatever lies beneath, where the window system can do that (SDL: `SDL_SetWindowShape()` for transparent windows; without this capability the window takes the clicks there). Under macOS, Wayland and X11 this is done natively, not through SDL, whose renderer would also mask the window with this shape and so erase the shadow. Under macOS the `NSWindow` ignores the mouse (`ignoresMouseEvents`) as long as it is outside these parts, but not while a mouse button is pressed: a drag that began in the window (resizing at the corner, which the window follows with a delay) stays with the window. Under Wayland the `wl_surface` gets an input region (`wl_surface_set_input_region`), under X11 the window gets an input shape of the Shape extension (`ShapeInput`); NewGUI loads the libraries with `dlopen()`, as it does SDL. If they are missing, the window takes clicks everywhere but keeps its shadow.
 - **Menus:** `ControlLook::menu_corner_radius()` (default 0) rounds an open menu: its popup window is created transparent where the platform can do that (`has_transparent_windows()`, otherwise it stays square), cleared to transparent, and the menu is clipped with the radius. A menu of such a look has no border from Haiku's `B_BORDERED_WINDOW_LOOK` (1 pixel around the menu): it fills its popup, and the look draws its border (`draw_menu_background()`); otherwise Haiku's border would lie around it as a dark line on the outside. This also applies where the popup stays square for lack of transparent windows. Other popups (tooltips, the image while dragging) stay square.
 - **Shadows of menus:** `ControlLook::menu_shadow_insets()` (default: none) says how far the shadow of an open menu extends beyond the menu on each side (at most 64; negative and non-finite values count as 0), and `draw_menu_shadow(context, menu)` draws it. Where the platform has transparent windows, the menu's popup window is larger by these margins, transparent, shows first the shadow and then the menu next to it at (left, top), and takes the mouse only on the menu (`WindowFrameLayout::input`); mouse positions arrive at the menu shifted by the margin. The frame of the root view stays that of the menu; snapshots with popups draw the shadow before the menu. Without transparent windows the menu has no shadow.
-- **Items of menus:** `ControlLook::menu_item_margins(text)` gives the margins around the label of a menu item (`Menu::set_item_margins()`); the left one holds the check mark. Haiku's default: `default_label_spacing()` times 2.3 on the left, a third of that at the top, ten thirds on the right, rounded up. A menu takes them when it is created; menu bars and the bar of a menu field set their own. `draw_menu_item_mark(context, margin, color, flags)` draws the check mark of a marked item in the item's left margin across its height (`margin`, like `Frame()` without the last point), in Haiku's color tinted from the label, with `disabled` and `activated` (selected); default Haiku's check mark. A menu field opens its menu 8 pixels to the left of the label of its bar, plus the amount by which the look's left margin exceeds Haiku's at the same spacing, so that the label stays in its place.
+- **Items of menus:** `ControlLook::menu_item_margins(text)` gives the margins around the label of a menu item (`Menu::set_item_margins()`); the left one holds the check mark. Haiku's default: `default_label_spacing()` times 2.3 on the left, a third of that at the top, ten thirds on the right, rounded up. A menu takes them when it is created; menu bars and the bar of a menu field set their own. `draw_menu_item_mark(context, margin, color, flags)` draws the check mark of a marked item in the item's left margin across its height (`margin`, like `frame()` without the last point), in Haiku's color tinted from the label, with `disabled` and `activated` (selected); default Haiku's check mark. A menu field opens its menu 8 pixels to the left of the label of its bar, plus the amount by which the look's left margin exceeds Haiku's at the same spacing, so that the label stays in its place.
 
 ### 18.17 Rows of lists
 
@@ -888,7 +888,7 @@ A look can draw the rows of lists itself, as in macOS (interface version 12, the
 - **Column headers:** `ColumnListView` draws its headers through the look:
   - `column_title_height(height)`: their height, where Haiku's `height` (one line of the font and 6 pixels) suffices; default `height`.
   - `draw_column_title_background(context, rect, base, flags)`: first the background of all headers, then that of a pressed header with `ControlState::clicked`, on `base` (`header_background`); default `draw_button_background()`.
-  - `draw_column_title_separator(context, rect, line, light, orientation)`: after each header a line with `BOrientation::Vertical` in the header's rectangle, finally the one under all of them with `Horizontal` in the whole rectangle, in the list's colors `separator_line` and `separator_border`; default Haiku's lines (after the header a dark and a light pixel column reaching over the last pixel row, below that a dark pixel row).
+  - `draw_column_title_separator(context, rect, line, light, orientation)`: after each header a line with `Orientation::vertical` in the header's rectangle, finally the one under all of them with `Orientation::horizontal` in the whole rectangle, in the list's colors `separator_line` and `separator_border`; default Haiku's lines (after the header a dark and a light pixel column reaching over the last pixel row, below that a dark pixel row).
   - `sort_indicator_frame(title)` and `draw_sort_indicator(context, rect, base, ascending, primary)`: where in the header of a sort column the indicator sits (empty if it has no room; the text ends to the left of it) and what it looks like, `primary` for the column sorted by first; default Haiku's arrow, 7 pixels, 4 from the right edge, vertically centered, in headers wider than 15 pixels, darkened by `darken4_tint` (otherwise `darken2_tint`).
   - `bold_sorted_column_title()`: whether the header of the first sort column is set in the bold style of the font; default `false`.
 
@@ -903,8 +903,8 @@ For selections and menu fields as in macOS (interface version 18, L8):
 
 A color well like macOS' `NSColorWell` (interface version 21, L8):
 
-- **`ColorWell`** is a NewGUI control that Haiku does not have. It shows a color; its value is that color, as with `ColorControl` (red, green, blue in the upper three bytes); `set_color()` and `color()` take and give it opaque. A click, Enter or space opens a picker below it (4 pixels lower, at its left edge): a popup of the window (`BWindow::OpenPopup()`) with Haiku's `BColorControl`, in whose fields one can also type. Every color chosen there becomes the well's color and triggers its message.
-- **Closing:** The picker closes on a click outside it (for this the well listens to all clicks of the window and its popups, `SetEventMask(BEventMask::Pointer)`), a click on the well (which does not open it again), Escape, Enter or space on the well, when the window becomes inactive, or when the well is disabled or leaves the window.
+- **`ColorWell`** is a NewGUI control that Haiku does not have. It shows a color; its value is that color, as with `ColorControl` (red, green, blue in the upper three bytes); `set_color()` and `color()` take and give it opaque. A click, Enter or space opens a picker below it (4 pixels lower, at its left edge): a popup of the window (`Window::open_popup()`) with Haiku's `BColorControl`, in whose fields one can also type. Every color chosen there becomes the well's color and triggers its message.
+- **Closing:** The picker closes on a click outside it (for this the well listens to all clicks of the window and its popups, `set_event_mask(EventMask::pointer)`), a click on the well (which does not open it again), Escape, Enter or space on the well, when the window becomes inactive, or when the well is disabled or leaves the window.
 - **Styles:** `ColorWellStyle::standard` (the color in a frame), `minimal` (only the color), `expanded` (the color and a button beside it); `SetStyle()`.
 - **Look:** `color_well_size(text, style)` gives the size; default the height of a button (line of the plain font plus 6), twice as wide, `expanded` one square more. `draw_color_well(context, rect, base, color, style, flags)` draws it, with `ControlState::activated` while the picker is open, `clicked` when pressed, `focused`, `disabled`; default like Haiku's buttons: `standard` a button with the color in its frame, `minimal` the color with a line around it, `expanded` additionally a button with a downward arrow; when pressed or activated the buttons are drawn pressed.
 - **Accessibility:** role `color_well`, value `#rrggbb`, `expanded` while the picker is open; `click` opens or closes it, `set_value` with `#rrggbb` sets the color and triggers the message.
@@ -931,17 +931,17 @@ There are three levels:
 | **c) Whole screen** | Means of the operating system (screenshot portal of xdg-desktop-portal, X11, Windows, macOS) | **not covered by this specification.** Under Wayland only with the user's consent. |
 
 ```cpp
-struct BSnapshotOptions {
+struct SnapshotOptions {
     std::optional<Rect> area;              // section in window coordinates, empty = whole window
     float               scale = 0.0f;      // 0 = scaling of the window
     std::string         backend;           // empty = active render backend in CPU raster mode
-    bool                includePopups = false; // overlay the window's menus and tooltips
+    bool                include_popups = false; // overlay the window's menus and tooltips
 };
 
 // Bitmaps in format B_RGBA32
-std::future<std::expected<gfx::Bitmap, Error>> BWindow::Snapshot(const BSnapshotOptions& = {}); // from any thread
-std::expected<gfx::Bitmap, Error>              BView::Snapshot(const BSnapshotOptions& = {});   // only in the window's looper thread
-std::future<std::expected<gfx::Bitmap, Error>> BWindow::CaptureFrame();                         // level b
+std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(const SnapshotOptions& = {}); // from any thread
+std::expected<gfx::Bitmap, Error>              View::snapshot(const SnapshotOptions& = {});   // only in the window's looper thread
+std::future<std::expected<gfx::Bitmap, Error>> Window::capture_frame();                         // level b
 std::expected<std::vector<std::byte>, Error> encode_png(const gfx::Bitmap&, std::string_view backend = {});
 ```
 
@@ -949,7 +949,7 @@ std::expected<std::vector<std::byte>, Error> encode_png(const gfx::Bitmap&, std:
 
 - **S1:** Before the capture, the window's looper MUST process pending layout and pending invalidations. A snapshot therefore always shows a consistent state.
 - **S2:** Level a renders the DisplayList unchanged. The result MUST be bit-identical to what the same backend in CPU raster mode would draw into the window at the same scaling.
-- **S3:** With `includePopups`, the DisplayLists of open popup windows (menus, tooltips) are overlaid according to their position on the screen. The mouse pointer is never included.
+- **S3:** With `include_popups`, the DisplayLists of open popup windows (menus, tooltips) are overlaid according to their position on the screen. The mouse pointer is never included.
 - **S4:** PNG is produced by the backend's encoder (`SkPngEncoder` or `BLImageCodec`, `Backend::encode_png()`). A backend without an encoder returns `not_supported`; there is no embedded substitute library. The test kit writes its PNG files itself with libpng.
 
 ### 19.2 Export backends
@@ -1003,7 +1003,7 @@ The PDF path is implemented (`ngui_skia`, Skia's vcpkg feature `pdf`); the own S
 - **`gfx::PdfExportBackend`** is the `ExportBackend` for a page of size `bounds × 0.75 × scale` points; `gfx::export_pdf()` is the shortcut for it.
 - **Drawing:** The backend plays back the list as vectors. The edges of rule A1 lie on a grid of `PdfOptions::resolution` (576 dpi: 8 per point, 6 per pixel at 96 dpi, so that edges stay on whole pixels there); clip regions are set as paths, because regions do not know the page matrix. Glyph runs become text in embedded fonts; images are embedded losslessly (Deflate).
 - **Determinism:** Without a date, the same lists yield the same bytes. Pages are at most `pdf_max_page_size` = 14400 points (200 inches) in size.
-- **Recording for export:** `BWindow::Record()` and `BView::Record()` record the window or view anew like `Snapshot()` (S1), on the panel's background, and return the list; its `bounds()` are the area.
+- **Recording for export:** `Window::record()` and `View::record()` record the window or view anew like `snapshot()` (S1), on the panel's background, and return the list; its `bounds()` are the area.
 
 **Printing.** `PrintJob` follows Haiku: `begin_job()`, `draw_view(view, rect, where)` or `draw_list()`, `spool_page()`, `commit_job()`, `cancel_job()`; `paper_rect()` and `printable_rect()` in points, `where` relative to the printable area; a logical pixel is `PrintSettings::scale` percent of 0.75 points. The settings are a `PrintSettings` (printer, paper, orientation, margins, scale, copies, page range, file) instead of a `Message`; errors come back as `std::expected`. On commit, the pages (DisplayLists with placement) go to the program's `PrintService`. The core has none; `SkiaPrintService` from `ngui_skia` offers:
 
@@ -1069,7 +1069,7 @@ EXPECT_IMAGE_SNAPSHOT(w, "settings_after_input");
 | **Layout** | tree of the views with name, type, frame, visibility, as text | `EXPECT_LAYOUT_SNAPSHOT` |
 | **DisplayList** | output of the dump backend (section 15) | `EXPECT_LIST_SNAPSHOT` |
 | **SVG** | output of the SVG export backend (19.3) | `EXPECT_SVG_SNAPSHOT` |
-| **Image** | PNG via `BWindow::Snapshot` (19.1) with the tolerances from 21.2 | `EXPECT_IMAGE_SNAPSHOT` |
+| **Image** | PNG via `Window::snapshot` (19.1) with the tolerances from 21.2 | `EXPECT_IMAGE_SNAPSHOT` |
 
 - Reference files are stored following the pattern `<testname>.<look>.<backend>.<scale>.<ext>`.
 - `--update-snapshots` (or `NGUI_UPDATE_SNAPSHOTS=1`) adopts the current results as new references.
@@ -1232,7 +1232,7 @@ Further findings:
 | M17a | **Look registry, selection at startup** | registry, setting, check according to L9, fallback | — | 150 – 250 |
 | M17b | **Switching at runtime, look per window** | atomic exchange, snapshot per cycle, `LOOK_CHANGED`, relayout, override per window | — | 200 – 350 |
 | M17c | **Plugin loader** (optional) | `dlopen`/`LoadLibrary`, version check, deleter bound to the library | — | 150 – 300 |
-| M19 | **Screenshot API** | `BWindow::Snapshot`, `BView::Snapshot`, `CaptureFrame`, overlaying popups, PNG encoding | Haiku: server-side (`AS_READ_BITMAP`) | 200 – 400 |
+| M19 | **Screenshot API** | `Window::snapshot`, `View::snapshot`, `capture_frame`, overlaying popups, PNG encoding | Haiku: server-side (`AS_READ_BITMAP`) | 200 – 400 |
 | M20 | **SVG export backend** | `ExportBackend`, mapping according to 19.3, deterministic output, text as paths or as text | — | 600 – 1,000 |
 | M21 | **Extension of GlyphRun** | `text`, `clusters`, recording in the DisplayList, `glyph_outline` in the text subsystem | — | 50 – 100 |
 | M22 | **Headless platform** | virtual windows and screen, virtual clipboard, `Clock` controlled by the test | — | 300 – 600 |
@@ -1312,7 +1312,7 @@ All points are decided (as of 2026-11-30); the decisions are given with the poin
 
 13. **Default text mode in the SVG export:** ~~`paths` (faithful to the original) or `text` (selectable, smaller, but dependent on the viewer's fonts)?~~ **Implemented (2026-11-25): `paths`.** The default of `ExportOptions::text` is the outlines of the glyphs, each once in `<defs>`; `TextMode::text` writes `<text>` with the font family on request and falls back to outlines where glyphs do not correspond 1:1 to characters.
 14. **Remote control:** ~~Is enabling according to T4 enough, or should every connection additionally be authenticated with a token?~~ **Decided (2026-11-28): additionally a token** (T4). Under Linux and macOS the app checks the user of the peer, under Windows it does not; a custom directory from `enable_remote_control(dir)` is checked on no system. The token closes both gaps: its file protects itself wherever it lies (created exclusively, without following links). Processes of the same user may still control the app, just as any process can under Haiku. The comparison takes the same time regardless of how much of the token matches.
-15. **Record & Replay:** ~~Which fields besides password fields are masked by default?~~ **Decided (2026-11-25):** no others. Masked are password fields (`TextView::hide_typing()`) and every view that the application marks as private with `BView::SetInputPrivate()`, together with the views inside it. Everything else is recorded in plain text, so that a replay types real text. Masked means: every typed character becomes "•", the key code becomes 0. Keys without a character and shortcuts with Command, Control or Option are preserved.
+15. **Record & Replay:** ~~Which fields besides password fields are masked by default?~~ **Decided (2026-11-25):** no others. Masked are password fields (`TextView::hide_typing()`) and every view that the application marks as private with `View::set_input_private()`, together with the views inside it. Everything else is recorded in plain text, so that a replay types real text. Masked means: every typed character becomes "•", the key code becomes 0. Keys without a character and shortcuts with Command, Control or Option are preserved.
 16. **Storage of the reference files:** ~~The matrix of look, backend and scaling produces many images. Git LFS, a separate reference repository, or only SVG and layout snapshots in the main repository?~~ **Implemented: everything in the main repository, without LFS** (`tests/snapshots/`, as of 2026-11-28 about 0.8 MB): PNG references only for Skia, at scaling 1 and 2. `CrossBackendTest` compares Blend2D against Skia instead of against its own images; alongside are SVG and text snapshots (accessibility). If the directory grows significantly, the question is to be raised again.
 
 ---

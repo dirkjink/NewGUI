@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// BWindow::SendBehind() with SDL's Cocoa windows: their order as AppKit
+// Window::send_behind() with SDL's Cocoa windows: their order as AppKit
 // keeps it (NSApp.orderedWindows, front to back). The application runs on
 // the test's main thread, as Cocoa requires.
 
@@ -52,7 +52,7 @@ NSInteger PlaceOf(NSString* title) {
 TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
   // What is tested: SDL's Cocoa driver; two shown windows; the second
   // sent behind the first, then the first sent behind all.
-  // Success criteria: SendBehind() succeeds both times; in AppKit's
+  // Success criteria: send_behind() succeeds both times; in AppKit's
   // order the second is then behind the first, and after that the first
   // behind the second. Skipped without a window server.
   // Why it matters: SDL cannot restack windows; NewGUI orders them with
@@ -107,10 +107,10 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
       return is;
     };
     auto ownedOne = std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
-    ownedOne->Show();
+    ownedOne->show();
     const Messenger one = *Looper::run(std::move(ownedOne));
     auto ownedTwo = std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
-    ownedTwo->Show();
+    ownedTwo->show();
     const Messenger two = *Looper::run(std::move(ownedTwo));
     while (!shown && std::chrono::steady_clock::now() < deadline) {
       onMain([&] { shown = PlaceOf(@"One") >= 0 && PlaceOf(@"Two") >= 0; });

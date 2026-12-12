@@ -254,9 +254,10 @@ struct XShape {
   void* library = nullptr;
   void* xlib = nullptr;
   Bool (*query_extension)(Display*, int*, int*) = nullptr;
-  void (*combine_rectangles)(Display*, Window, int, int, int, XRectangle*, int,
-                             int, int) = nullptr;
-  void (*combine_mask)(Display*, Window, int, int, int, Pixmap, int) = nullptr;
+  void (*combine_rectangles)(Display*, ::Window, int, int, int, XRectangle*,
+                             int, int, int) = nullptr;
+  void (*combine_mask)(Display*, ::Window, int, int, int, Pixmap,
+                       int) = nullptr;
   int (*flush)(Display*) = nullptr;
 
   bool load() {
@@ -297,7 +298,7 @@ bool set_input_shape_x11(void* display, std::uint64_t window,
   if (!shape->query_extension(x_display, &event_base, &error_base)) {
     return false;
   }
-  const auto x_window = static_cast<Window>(window);
+  const auto x_window = static_cast<::Window>(window);
   if (input.empty()) {
     // no mask: the whole window takes the mouse
     shape->combine_mask(x_display, x_window, ShapeInput, 0, 0, None, ShapeSet);

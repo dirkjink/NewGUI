@@ -119,28 +119,28 @@ TEST(CursorTest, CursorsAreValues) {
 // I-beam cursor), its child "inner" at (0, 0, 20, 20) (none) and "plain" at
 // (10, 100, 110, 150) (none). kSetCursor gives "plain" the cross hair;
 // kAsk answers when the messages before it are handled.
-class CursorWindow : public BWindow {
+class CursorWindow : public Window {
  public:
-  CursorWindow() : BWindow({0, 0, 300, 200}, "cursors") {
-    BView* beam = AddChild(std::make_unique<BView>(
-        gfx::Rect{10, 10, 110, 60}, "beam", BResizingMode{}, BViewFlags{}));
-    beam->SetViewCursor(Cursor(StandardCursor::i_beam));
-    beam->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 20, 20}, "inner",
-                                           BResizingMode{}, BViewFlags{}));
-    AddChild(std::make_unique<BView>(gfx::Rect{10, 100, 110, 150}, "plain",
-                                     BResizingMode{}, BViewFlags{}));
+  CursorWindow() : Window({0, 0, 300, 200}, "cursors") {
+    View* beam = add_child(std::make_unique<View>(
+        gfx::Rect{10, 10, 110, 60}, "beam", ResizingMode{}, ViewFlags{}));
+    beam->set_view_cursor(Cursor(StandardCursor::i_beam));
+    beam->add_child(std::make_unique<View>(gfx::Rect{0, 0, 20, 20}, "inner",
+                                           ResizingMode{}, ViewFlags{}));
+    add_child(std::make_unique<View>(gfx::Rect{10, 100, 110, 150}, "plain",
+                                     ResizingMode{}, ViewFlags{}));
   }
 
   void message_received(Message* message) override {
     if (message->what == kSetCursor) {
-      FindView("plain")->SetViewCursor(Cursor(StandardCursor::cross_hair));
+      find_view("plain")->set_view_cursor(Cursor(StandardCursor::cross_hair));
       return;
     }
     if (message->what == kAsk) {
       (void)message->send_reply(Message(kAsk));
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 };
 
@@ -161,9 +161,9 @@ class RunningCursors {
       std::this_thread::yield();
     }
     auto window = std::make_unique<Window>();
-    EXPECT_TRUE(
-        window->UseBackend(std::make_unique<test::PixelBackend>()).has_value());
-    window->Show();
+    EXPECT_TRUE(window->use_backend(std::make_unique<test::PixelBackend>())
+                    .has_value());
+    window->show();
     fWindow = *Looper::run(std::move(window));
   }
 
@@ -184,15 +184,15 @@ class RunningCursors {
       (void)message.add_bool("be:exited", true);
     }
     EXPECT_TRUE(fWindow.send_message(message).has_value());
-    Sync();
+    sync();
   }
 
   void send(std::uint32_t what) {
     EXPECT_TRUE(fWindow.send_message(what).has_value());
-    Sync();
+    sync();
   }
 
-  void Sync() {
+  void sync() {
     Message reply;
     (void)fWindow.send_message(Message(kAsk), &reply);
   }
@@ -224,7 +224,7 @@ TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   // first row is opaque red.
   // Success criteria: The cursor's image is 172 × 2 and has the red pixel
   // at (171, 0).
-  // Why it matters: Bounds().width() is 171.99976 in float; the width
+  // Why it matters: bounds().width() is 171.99976 in float; the width
   // truncated from it gave an image one column short, its rows taken
   // from a bitmap one column wider.
   //
@@ -308,25 +308,25 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
 // A window with an editable text view at (0, 0, 100, 50), a read-only and
 // not selectable one at (0, 60, 100, 110), and a horizontal split view at
 // (120, 0, 300, 100) with two panes.
-class WidgetWindow : public BWindow {
+class WidgetWindow : public Window {
  public:
-  WidgetWindow() : BWindow({0, 0, 300, 200}, "widgets") {
-    AddChild(std::make_unique<widgets::TextView>(
+  WidgetWindow() : Window({0, 0, 300, 200}, "widgets") {
+    add_child(std::make_unique<widgets::TextView>(
         gfx::Rect{0, 0, 100, 50}, "editable", gfx::Rect{0, 0, 100, 50},
-        BResizingMode{}, BViewFlags{BViewFlag::WillDraw}));
+        ResizingMode{}, ViewFlags{ViewFlag::will_draw}));
     auto label = std::make_unique<widgets::TextView>(
         gfx::Rect{0, 60, 100, 110}, "label", gfx::Rect{0, 0, 100, 50},
-        BResizingMode{}, BViewFlags{BViewFlag::WillDraw});
+        ResizingMode{}, ViewFlags{ViewFlag::will_draw});
     label->make_editable(false);
     label->make_selectable(false);
-    AddChild(std::move(label));
-    auto* split = static_cast<layout::SplitView*>(AddChild(
-        std::make_unique<layout::SplitView>(BOrientation::Horizontal)));
-    split->AddChild(std::make_unique<BView>("left", BViewFlags{}), 1.0f);
-    split->AddChild(std::make_unique<BView>("right", BViewFlags{}), 1.0f);
-    split->MoveTo({120, 0});
-    split->ResizeTo(180, 100);
-    split->Layout(true);
+    add_child(std::move(label));
+    auto* split = static_cast<layout::SplitView*>(add_child(
+        std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
+    split->AddChild(std::make_unique<View>("left", ViewFlags{}), 1.0f);
+    split->AddChild(std::make_unique<View>("right", ViewFlags{}), 1.0f);
+    split->move_to({120, 0});
+    split->resize_to(180, 100);
+    split->layout(true);
   }
 
   void message_received(Message* message) override {
@@ -334,7 +334,7 @@ class WidgetWindow : public BWindow {
       (void)message->send_reply(Message(kAsk));
       return;
     }
-    BWindow::message_received(message);
+    Window::message_received(message);
   }
 };
 

@@ -483,7 +483,7 @@ void Application::dispatch_message(Message* message, Handler* handler) {
       const bool active = message->get_bool("active", false);
       app_active = active;
       app_activated(active);
-      // the windows show or hide their floating ones (FloatingApp)
+      // the windows show or hide their floating ones (floating_app)
       for (const Messenger& window : windows()) {
         (void)window.send_message(details::app_active_changed);
       }
@@ -537,7 +537,7 @@ std::int32_t Application::count_windows() const {
 }
 
 std::vector<Messenger> Application::windows() const {
-  return BWindow::_Windows();
+  return Window::windows();
 }
 
 Messenger Application::window_at(std::int32_t index) const {
@@ -607,7 +607,7 @@ void Application::set_blending(gfx::extension::Blending blending) {
   if (blending_setting.exchange(blending) == blending) {
     return;
   }
-  detail::PostToWindows(msg_blending_changed);
+  details::post_to_windows(msg_blending_changed);
 }
 
 gfx::extension::Blending Application::blending() { return blending_setting; }
@@ -678,7 +678,7 @@ std::string details::app_signature() {
 
 void platform::extension::PlatformWindow::activate() {}
 
-void platform::extension::PlatformWindow::set_always_on_top(bool /* onTop*/) {}
+void platform::extension::PlatformWindow::set_always_on_top(bool /* on_top*/) {}
 
 std::optional<gfx::Rect> platform::extension::PlatformWindow::outer_frame()
     const {
@@ -940,7 +940,7 @@ Handler* Application::resolve_specifier(Message* message, std::int32_t index,
 
   // The window is another looper: the message goes there itself, with
   // its reply still owed to the sender.
-  const std::vector<detail::WindowEntry> windows = detail::WindowEntries();
+  const std::vector<details::WindowEntry> windows = details::window_entries();
   std::optional<Messenger> window;
   if (data == window_by_index) {
     const std::int32_t at = details::specified_index(
@@ -950,7 +950,7 @@ Handler* Application::resolve_specifier(Message* message, std::int32_t index,
     }
   } else {
     const std::string_view title = specifier.get_string("name", "");
-    for (const detail::WindowEntry& entry : windows) {
+    for (const details::WindowEntry& entry : windows) {
       if (entry.title == title) {
         window = entry.messenger;
         break;
@@ -1028,7 +1028,7 @@ std::expected<void, Error> Application::start_recording(
     start.look = std::string(look->info().id);
   }
   start.languages = locale::LocaleRoster::get_default()->preferred_languages();
-  for (const detail::WindowEntry& window : detail::WindowEntries()) {
+  for (const details::WindowEntry& window : details::window_entries()) {
     start.windows.push_back({window.title});
   }
   if (auto started = remote::details::start_recorder(file, start);

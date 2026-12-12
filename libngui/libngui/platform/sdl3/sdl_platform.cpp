@@ -135,7 +135,7 @@ struct WindowState {
   // (module P4)
   bool x11_drops = false;
 #endif
-  // the frame its BWindow draws (WindowFrames::look), for SDL's hit test,
+  // the frame its Window draws (WindowFrames::look), for SDL's hit test,
   // under a lock of its own: SDL asks while it handles events, when the
   // main thread may hold the window's
   std::mutex frame_lock;
@@ -145,7 +145,7 @@ struct WindowState {
   SDL_HitTestResult last_hit = SDL_HITTEST_NORMAL;
 #ifdef __APPLE__
   // an NSWindow of SDL's Cocoa driver (not a popup): its menus go into
-  // the application's menu bar (module P3), as its BWindow passed them on
+  // the application's menu bar (module P3), as its Window passed them on
   bool cocoa = false;
   std::vector<extension::SystemMenuItem> system_menus;
 #endif

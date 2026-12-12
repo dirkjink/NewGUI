@@ -91,7 +91,7 @@ class NGUI_EXPORT Handler {
  private:
   friend class Looper;
   friend class Messenger;
-  friend class BWindow;
+  friend class Window;
 
   std::string name_;
   Looper* looper_ = nullptr;

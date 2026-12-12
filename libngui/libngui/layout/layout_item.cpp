@@ -31,9 +31,9 @@ std::unique_ptr<LayoutItem> LayoutItem::remove_self() {
   return layout() != nullptr ? layout()->remove_item(this) : nullptr;
 }
 
-std::unique_ptr<BView> LayoutItem::take_view(std::unique_ptr<BView> view) {
+std::unique_ptr<View> LayoutItem::take_view(std::unique_ptr<View> view) {
   if (view == nullptr || view.get() != this->view() ||
-      view->Parent() != nullptr || layout_ != nullptr ||
+      view->parent() != nullptr || layout_ != nullptr ||
       removed_view_ != nullptr) {
     return view;
   }
@@ -58,7 +58,7 @@ void LayoutItem::get_height_for_width(float /* width*/, float* /* min*/,
   // no "height for width" by default
 }
 
-BView* LayoutItem::view() { return nullptr; }
+View* LayoutItem::view() { return nullptr; }
 
 void LayoutItem::invalidate_layout(bool children) {
   layout_invalidated(children);
@@ -68,11 +68,11 @@ void LayoutItem::invalidate_layout(bool children) {
 }
 
 void LayoutItem::relayout(bool immediate) {
-  BView* target = view();
+  View* target = view();
   if (target && !immediate) {
-    target->Relayout();
+    target->relayout();
   } else if (target && immediate) {
-    target->Layout(false);
+    target->layout(false);
   }
 }
 
@@ -82,18 +82,18 @@ void LayoutItem::set_layout_data(void* data) { layout_data_ = data; }
 
 void LayoutItem::align_in_frame(gfx::Rect frame) {
   gfx::Size limit = max_size();
-  BAlignment aligned = alignment();
+  layout::Alignment aligned = alignment();
 
   if (has_height_for_width()) {
     // The item has height for width, so we do the horizontal aligned
     // ourselves and restrict the height max constraint respectively.
     if (limit.w < frame.width() &&
-        aligned.horizontal != BHorizontalAlignment::UseFullWidth) {
+        aligned.horizontal != layout::HorizontalAlignment::use_full_width) {
       frame.x0 += std::trunc((frame.width() - limit.w) *
                              LayoutUtils::relative_horizontal(aligned));
       frame.x1 = frame.x0 + limit.w;
     }
-    aligned.horizontal = BHorizontalAlignment::UseFullWidth;
+    aligned.horizontal = layout::HorizontalAlignment::use_full_width;
 
     float min_height = 0;
     get_height_for_width(frame.width(), &min_height, nullptr, nullptr);
@@ -117,11 +117,11 @@ void LayoutItem::set_layout(Layout* layout) {
     detached_from_layout(old_layout);
   }
 
-  if (BView* target = view()) {
+  if (View* target = view()) {
     if (old_layout && !layout_) {
-      target->_DeregisterLayoutItem(this);
+      target->deregister_layout_item(this);
     } else if (layout_ && !old_layout) {
-      target->_RegisterLayoutItem(this);
+      target->register_layout_item(this);
     }
   }
 

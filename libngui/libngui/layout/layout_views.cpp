@@ -18,29 +18,29 @@
 
 namespace ngui::layout {
 
-GroupView::GroupView(BOrientation orientation, float spacing)
+GroupView::GroupView(layout::Orientation orientation, float spacing)
     : GroupView("", orientation, spacing) {}
 
-GroupView::GroupView(std::string_view name, BOrientation orientation,
+GroupView::GroupView(std::string_view name, layout::Orientation orientation,
                      float spacing)
-    : BView(name, BViewFlags()) {
-  SetViewUIColor(look::ColorRole::panel_background);
-  BView::SetLayout(std::make_unique<GroupLayout>(orientation, spacing));
+    : View(name, ViewFlags()) {
+  set_view_color(look::ColorRole::panel_background);
+  View::set_layout(std::make_unique<GroupLayout>(orientation, spacing));
 }
 
 GroupView::~GroupView() {}
 
-layout::Layout* GroupView::SetLayout(std::unique_ptr<layout::Layout> layout) {
+layout::Layout* GroupView::set_layout(std::unique_ptr<layout::Layout> layout) {
   // only BGroupLayouts are allowed
   if (dynamic_cast<GroupLayout*>(layout.get()) == nullptr) {
     return nullptr;
   }
 
-  return BView::SetLayout(std::move(layout));
+  return View::set_layout(std::move(layout));
 }
 
 GroupLayout* GroupView::group_layout() const {
-  return dynamic_cast<GroupLayout*>(GetLayout());
+  return dynamic_cast<GroupLayout*>(get_layout());
 }
 
 // #pragma mark - GridView
@@ -50,46 +50,46 @@ GridView::GridView(float horizontal_spacing, float vertical_spacing)
 
 GridView::GridView(std::string_view name, float horizontal_spacing,
                    float vertical_spacing)
-    : BView(name, BViewFlags()) {
-  SetViewUIColor(look::ColorRole::panel_background);
-  BView::SetLayout(
+    : View(name, ViewFlags()) {
+  set_view_color(look::ColorRole::panel_background);
+  View::set_layout(
       std::make_unique<GridLayout>(horizontal_spacing, vertical_spacing));
 }
 
 GridView::~GridView() {}
 
-layout::Layout* GridView::SetLayout(std::unique_ptr<layout::Layout> layout) {
+layout::Layout* GridView::set_layout(std::unique_ptr<layout::Layout> layout) {
   // only BGridLayouts are allowed
   if (dynamic_cast<GridLayout*>(layout.get()) == nullptr) {
     return nullptr;
   }
 
-  return BView::SetLayout(std::move(layout));
+  return View::set_layout(std::move(layout));
 }
 
 GridLayout* GridView::grid_layout() const {
-  return dynamic_cast<GridLayout*>(GetLayout());
+  return dynamic_cast<GridLayout*>(get_layout());
 }
 
 // #pragma mark - CardView
 
-CardView::CardView(std::string_view name) : BView(name, BViewFlags()) {
-  SetViewUIColor(look::ColorRole::panel_background);
-  BView::SetLayout(std::make_unique<CardLayout>());
+CardView::CardView(std::string_view name) : View(name, ViewFlags()) {
+  set_view_color(look::ColorRole::panel_background);
+  View::set_layout(std::make_unique<CardLayout>());
 }
 
 CardView::~CardView() {}
 
-layout::Layout* CardView::SetLayout(std::unique_ptr<layout::Layout> layout) {
+layout::Layout* CardView::set_layout(std::unique_ptr<layout::Layout> layout) {
   if (dynamic_cast<CardLayout*>(layout.get()) == nullptr) {
     return nullptr;
   }
 
-  return BView::SetLayout(std::move(layout));
+  return View::set_layout(std::move(layout));
 }
 
 CardLayout* CardView::card_layout() const {
-  return static_cast<CardLayout*>(GetLayout());
+  return static_cast<CardLayout*>(get_layout());
 }
 
 }  // namespace ngui::layout

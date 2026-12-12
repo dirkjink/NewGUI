@@ -14,14 +14,14 @@
 
 namespace ngui {
 class Handler;
-class BWindow;
+class Window;
 }  // namespace ngui
 
-namespace ngui::detail {
+namespace ngui::details {
 
 // Posts a message with \a what to every window of the process (in
 // window.cpp, which keeps the list).
-void PostToWindows(std::uint32_t what);
+void post_to_windows(std::uint32_t what);
 
 // A window of the process and its title, kept with the list, so that other
 // threads (the application's scripting, specification 20.7) find a window
@@ -36,26 +36,26 @@ struct WindowEntry {
 // The windows of the process with their titles, in the order they were
 // made.
 NGUI_EXPORT
-std::vector<WindowEntry> WindowEntries();
+std::vector<WindowEntry> window_entries();
 
 // The serial the next window will get.
 NGUI_EXPORT
-std::uint64_t NextWindowSerial();
+std::uint64_t next_window_serial();
 
-}  // namespace ngui::detail
+}  // namespace ngui::details
 
-namespace ngui {
+namespace ngui::details {
 
 // What Record & Replay needs of a window, on its thread.
 struct WindowAccess {
-  static std::uint64_t Serial(const BWindow& window);
+  static std::uint64_t serial(const Window& window);
   // The index of \a handler among the window's open popups, -1 if it is
   // none of them.
-  static std::int32_t PopupIndex(const BWindow& window, const Handler* handler);
+  static std::int32_t popup_index(const Window& window, const Handler* handler);
   // Whether what is typed goes into a view kept out of recordings: the
-  // focus, or a view it is in, is BView::IsInputPrivate(), or a text view
+  // focus, or a view it is in, is View::is_input_private(), or a text view
   // that hides typing (specification 20.8, T5).
-  static bool MasksInput(const BWindow& window);
+  static bool masks_input(const Window& window);
 };
 
-}  // namespace ngui
+}  // namespace ngui::details

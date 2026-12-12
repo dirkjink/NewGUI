@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// Restacking windows through the window system (BWindow::SendBehind()):
+// Restacking windows through the window system (Window::send_behind()):
 // SDL has no function for it. X11 in x11_drag_drop.cpp (with the Xlib loaded
 // there), Win32 in win_stacking.cpp, Cocoa in cocoa_stacking.mm. Main thread
 // only.
