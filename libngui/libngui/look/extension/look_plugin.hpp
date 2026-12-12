@@ -14,7 +14,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/version.hpp>
 
-/*! Marks a function a look plugin exports with C linkage. */
+/// Marks a function a look plugin exports with C linkage.
 #if defined(_WIN32)
 #define LIBNGUI_LOOK_PLUGIN_EXPORT extern "C" __declspec(dllexport)
 #else
@@ -24,16 +24,15 @@
 
 namespace ngui::look::extension {
 
-/*! What a look plugin and the toolkit that loads it must have in common:
-    the toolkit's major and minor version, the compiler and its major
-    version, the standard library and, with MSVC, the runtime library and
-    the iterator debug level. The interface between them is made of C++
-    vtables (specification 18.6), so they must be built alike; the loader
-    refuses a plugin whose key differs (LookRegistry::load_plugin()).
-
-    Each side computes the key with the compiler it is built with, which is
-    why this function is inline.
-*/
+/// What a look plugin and the toolkit that loads it must have in common: the
+/// toolkit's major and minor version, the compiler and its major version, the
+/// standard library and, with MSVC, the runtime library and the iterator debug
+/// level. The interface between them is made of C++ vtables (specification
+/// 18.6), so they must be built alike; the loader refuses a plugin whose key
+/// differs (LookRegistry::load_plugin()).
+///
+/// Each side computes the key with the compiler it is built with, which is why
+/// this function is inline.
 inline std::string look_plugin_build_key() {
   std::string key = "ngui " + std::to_string(version_major) + "." +
                     std::to_string(version_minor);
@@ -66,28 +65,27 @@ inline std::string look_plugin_build_key() {
 
 }  // namespace ngui::look::extension
 
-/*! Defines the functions a look plugin exports (specification 18.6), with
-    \a create, a function without arguments that returns a new look
-    (`ngui::look::ControlLook*`, made with `new`):
-
-    \code
-    ngui::look::ControlLook* CreateMyLook() { return new MyLook(); }
-    LIBNGUI_LOOK_PLUGIN(CreateMyLook)
-    \endcode
-
-    - `ngui_create_control_look(interfaceVersion)` makes the look, or gives
-      nullptr if \a interfaceVersion is not ControlLook::interface_version
-      (rule L12) or \a create throws.
-    - `ngui_destroy_control_look(look)` destroys it with `delete`.
-    - `ngui_look_plugin_build_key()` gives look_plugin_build_key() as the
-      plugin was built.
-
-    A plugin links libngui statically and so has its own copy of the code
-    it uses. It must draw only through the DrawContext it is given (its
-    Canvas, Palette and TextSystem), as rule L3 asks of every look: the
-    toolkit's global objects (TextSystem::get_default(), Palette::get_default(),
-    images of BBitmap) are other ones in the plugin.
-*/
+/// Defines the functions a look plugin exports (specification 18.6), with
+/// \a create, a function without arguments that returns a new look
+/// (`ngui::look::ControlLook*`, made with `new`):
+///
+/// \code
+/// ngui::look::ControlLook* CreateMyLook() { return new MyLook(); }
+/// LIBNGUI_LOOK_PLUGIN(CreateMyLook)
+/// \endcode
+///
+/// - `ngui_create_control_look(interfaceVersion)` makes the look, or gives
+///   nullptr if \a interfaceVersion is not ControlLook::interface_version
+///   (rule L12) or \a create throws.
+/// - `ngui_destroy_control_look(look)` destroys it with `delete`.
+/// - `ngui_look_plugin_build_key()` gives look_plugin_build_key() as the
+///   plugin was built.
+///
+/// A plugin links libngui statically and so has its own copy of the code
+/// it uses. It must draw only through the DrawContext it is given (its
+/// Canvas, Palette and TextSystem), as rule L3 asks of every look: the
+/// toolkit's global objects (TextSystem::get_default(), Palette::get_default(),
+/// images of BBitmap) are other ones in the plugin.
 #define LIBNGUI_LOOK_PLUGIN(create)                                       \
   LIBNGUI_LOOK_PLUGIN_EXPORT ::ngui::look::ControlLook*                   \
   ngui_create_control_look(std::uint32_t interfaceVersion) {              \

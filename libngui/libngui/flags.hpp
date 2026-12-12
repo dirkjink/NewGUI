@@ -10,9 +10,9 @@
 
 namespace ngui {
 
-/*! An enumeration Flags accepts: an unsigned `enum class` that opted in
-    with LIBNGUI_FLAG_ENUM(). The opt-in is found by argument-dependent lookup,
-    so it works for enumerations in any namespace. */
+/// An enumeration Flags accepts: an unsigned `enum class` that opted in with
+/// LIBNGUI_FLAG_ENUM(). The opt-in is found by argument-dependent lookup, so it
+/// works for enumerations in any namespace.
 template <typename E>
 concept flag_enum =
     std::is_enum_v<E> && std::is_unsigned_v<std::underlying_type_t<E>> &&
@@ -20,59 +20,56 @@ concept flag_enum =
       { ngui_is_flag_enum(flag) } -> std::same_as<bool>;
     };
 
-/*! A type-safe set of bit flags over the enumeration \a E. Replaces Haiku's
-     anonymous `B_` constants combined with `|` (CONVENTION.md, section N2.5;
-    specification 18.3, L5): `ControlStateFlags state = ControlState::focused |
-    ControlState::clicked;`.
-
-     Trivially copyable; the value is the bitwise or of the contained flags.
-*/
+/// A type-safe set of bit flags over the enumeration \a E. Replaces Haiku's
+///  anonymous `B_` constants combined with `|` (CONVENTION.md, section N2.5;
+/// specification 18.3, L5): `ControlStateFlags state = ControlState::focused |
+/// ControlState::clicked;`.
+///
+///  Trivially copyable; the value is the bitwise or of the contained flags.
 template <flag_enum E>
 class Flags {
  public:
-  /*! The underlying integer type of \a E. */
+  /// The underlying integer type of \a E.
   using Underlying = std::underlying_type_t<E>;
 
+  /// The empty set.
   constexpr Flags() = default;
-  /*!< The empty set. */
+  /// The set with the single \a flag; implicit, so that an `E` converts.
   constexpr Flags(E flag);
-  /*!< The set with the single \a flag; implicit, so that an `E`
-       converts. */
 
+  /// The set whose value is \a bits.
   static constexpr Flags from_raw(Underlying bits);
-  /*!< The set whose value is \a bits. */
+  /// The bitwise or of all contained flags.
   constexpr Underlying raw() const;
-  /*!< The bitwise or of all contained flags. */
 
+  /// All bits of \a flag are set.
   constexpr bool has(E flag) const;
-  /*!< All bits of \a flag are set. */
+  /// At least one bit of \a other is set.
   constexpr bool has_any(Flags other) const;
-  /*!< At least one bit of \a other is set. */
+  /// No bit is set.
   constexpr bool is_empty() const;
-  /*!< No bit is set. */
 
+  /// Sets the bits of \a flag, or clears them if \a on is false.
   constexpr Flags& set(E flag, bool on = true);
-  /*!< Sets the bits of \a flag, or clears them if \a on is
-       false. */
+  /// Clears the bits of \a flag.
   constexpr Flags& clear(E flag);
-  /*!< Clears the bits of \a flag. */
 
+  /// The same bits are set.
   constexpr bool operator==(const Flags& other) const = default;
-  /*!< The same bits are set. */
+  /// Union.
   constexpr Flags operator|(Flags other) const;
-  /*!< Union. */
+  /// Intersection.
   constexpr Flags operator&(Flags other) const;
-  /*!< Intersection. */
+  /// Symmetric difference.
   constexpr Flags operator^(Flags other) const;
-  /*!< Symmetric difference. */
+  /// Complement over all bits of #Underlying.
   constexpr Flags operator~() const;
-  /*!< Complement over all bits of #Underlying. */
+  /// Adds the flags of \a other.
   constexpr Flags& operator|=(Flags other);
-  /*!< Adds the flags of \a other. */
+  /// Keeps only the flags also in \a other.
   constexpr Flags& operator&=(Flags other);
-  /*!< Keeps only the flags also in \a other. */
+  /// Toggles the flags of \a other.
   constexpr Flags& operator^=(Flags other);
-  /*!< Toggles the flags of \a other. */
 
  private:
   Underlying bits_ = 0;
@@ -164,20 +161,19 @@ constexpr Flags<E>& Flags<E>::operator^=(Flags other) {
 
 }  // namespace ngui
 
-/*! Opts the `enum class` \a E into ngui::Flags and makes `E | E` give a
-    `Flags<E>`. Place it in the namespace of \a E, right after the
-    enumeration; the enumerators are bit masks:
-
-    \code
-    enum class ControlState : uint32_t {
-        focused = 1u << 0,
-        clicked = 1u << 1
-    };
-    LIBNGUI_FLAG_ENUM(ControlState)
-
-    using ControlStateFlags = ngui::Flags<ControlState>;
-    \endcode
-*/
+/// Opts the `enum class` \a E into ngui::Flags and makes `E | E` give a
+/// `Flags<E>`. Place it in the namespace of \a E, right after the
+/// enumeration; the enumerators are bit masks:
+///
+/// \code
+/// enum class ControlState : uint32_t {
+///     focused = 1u << 0,
+///     clicked = 1u << 1
+/// };
+/// LIBNGUI_FLAG_ENUM(ControlState)
+///
+/// using ControlStateFlags = ngui::Flags<ControlState>;
+/// \endcode
 // NOLINTBEGIN(bugprone-macro-parentheses): E is a type in a declaration
 #define LIBNGUI_FLAG_ENUM(E)                                            \
   [[maybe_unused]] constexpr bool ngui_is_flag_enum(E) { return true; } \

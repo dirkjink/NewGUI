@@ -14,81 +14,78 @@
 
 namespace ngui::gfx {
 
-/*! An axis-parallel rectangle in logical pixels, **half-open**: it covers
-    `[x0, x1) × [y0, y1)` (specification 4.1). A rectangle with `x1 <= x0` or
-    `y1 <= y0` is empty, and so is one with a NaN edge.
-
-    Replaces Haiku's BRect, which is inclusive: `BRect(0, 0, 9, 9)` covers
-    10 × 10 pixels and corresponds to `Rect{0, 0, 10, 10}`. The conversion
-    happens in the internal compatibility layer only (specification 17.1).
-
-    The set operations treat a rectangle as the set of points it covers:
-    rectangles that only touch do not intersect, an empty rectangle is
-    contained in every rectangle, and the union ignores empty operands.
-
-    An aggregate and trivially copyable, as the DisplayList requires
-    (specification 5): `Rect{x0, y0, x1, y1}`.
-*/
+/// An axis-parallel rectangle in logical pixels, **half-open**: it covers
+/// `[x0, x1) × [y0, y1)` (specification 4.1). A rectangle with `x1 <= x0` or
+/// `y1 <= y0` is empty, and so is one with a NaN edge.
+///
+/// Replaces Haiku's BRect, which is inclusive: `BRect(0, 0, 9, 9)` covers 10 ×
+/// 10 pixels and corresponds to `Rect{0, 0, 10, 10}`. The conversion happens in
+/// the internal compatibility layer only (specification 17.1).
+///
+/// The set operations treat a rectangle as the set of points it covers:
+/// rectangles that only touch do not intersect, an empty rectangle is contained
+/// in every rectangle, and the union ignores empty operands.
+///
+/// An aggregate and trivially copyable, as the DisplayList requires
+/// (specification 5): `Rect{x0, y0, x1, y1}`.
 struct LIBNGUI_EXPORT Rect {
-  float x0; /*!< Left edge, inclusive. */
-  float y0; /*!< Top edge, inclusive. */
-  float x1; /*!< Right edge, exclusive. */
-  float y1; /*!< Bottom edge, exclusive. */
+  float x0;  ///< Left edge, inclusive.
+  float y0;  ///< Top edge, inclusive.
+  float x1;  ///< Right edge, exclusive.
+  float y1;  ///< Bottom edge, exclusive.
 
+  /// The rectangle at \a origin with the extent \a size.
   static constexpr Rect from_size(Point origin, gfx::Size size);
-  /*!< The rectangle at \a origin with the extent \a size. */
 
+  /// Exact comparison of all four edges.
   constexpr bool operator==(const Rect& other) const = default;
-  /*!< Exact comparison of all four edges. */
 
+  /// `x1 - x0`; zero or negative if empty.
   constexpr float width() const;
-  /*!< `x1 - x0`; zero or negative if empty. */
+  /// `y1 - y0`; zero or negative if empty.
   constexpr float height() const;
-  /*!< `y1 - y0`; zero or negative if empty. */
+  /// Width and height.
   constexpr gfx::Size size() const;
-  /*!< Width and height. */
+  /// The inclusive corner `(x0, y0)`.
   constexpr Point left_top() const;
-  /*!< The inclusive corner `(x0, y0)`. */
+  /// Covers no point: `!(x0 < x1 && y0 < y1)`.
   constexpr bool is_empty() const;
-  /*!< Covers no point: `!(x0 < x1 && y0 < y1)`. */
+  /// No edge is NaN or infinite.
   bool is_finite() const;
-  /*!< No edge is NaN or infinite. */
 
+  /// `x0 <= x < x1` and `y0 <= y < y1`.
   constexpr bool contains(Point point) const;
-  /*!< `x0 <= x < x1` and `y0 <= y < y1`. */
+  /// \a other is empty or lies completely inside.
   constexpr bool contains(const Rect& other) const;
-  /*!< \a other is empty or lies completely inside. */
+  /// Both share at least one point; touching edges do not.
   constexpr bool intersects(const Rect& other) const;
-  /*!< Both share at least one point; touching edges do not. */
 
+  /// The intersection; empty if the two do not intersect.
   constexpr Rect operator&(const Rect& other) const;
-  /*!< The intersection; empty if the two do not intersect. */
+  /// The smallest rectangle containing both; an empty operand is ignored.
   constexpr Rect operator|(const Rect& other) const;
-  /*!< The smallest rectangle containing both; an empty
-       operand is ignored. */
 
+  /// Moves the rectangle by `(dx, dy)`.
   constexpr void offset_by(float dx, float dy);
-  /*!< Moves the rectangle by `(dx, dy)`. */
+  /// Moves the rectangle by \a delta.
   constexpr void offset_by(Point delta);
-  /*!< Moves the rectangle by \a delta. */
+  /// Moves the rectangle so that left_top() is \a origin.
   constexpr void offset_to(Point origin);
-  /*!< Moves the rectangle so that left_top() is \a origin. */
+  /// Moves the left and right edges inwards by \a dx, top and bottom by \a dy.
   constexpr void inset_by(float dx, float dy);
-  /*!< Moves the left and right edges inwards by \a dx, top
-       and bottom by \a dy. */
 
+  /// A copy moved by `(dx, dy)`.
   [[nodiscard]] constexpr Rect offset_by_copy(float dx, float dy) const;
-  /*!< A copy moved by `(dx, dy)`. */
+  /// A copy moved by \a delta.
   [[nodiscard]] constexpr Rect offset_by_copy(Point delta) const;
-  /*!< A copy moved by \a delta. */
+  /// A copy moved so that left_top() is \a origin.
   [[nodiscard]] constexpr Rect offset_to_copy(Point origin) const;
-  /*!< A copy moved so that left_top() is \a origin. */
+  /// A copy inset by `(dx, dy)`, see inset_by().
   [[nodiscard]] constexpr Rect inset_by_copy(float dx, float dy) const;
-  /*!< A copy inset by `(dx, dy)`, see inset_by(). */
 
+  /// Every edge rounded to the nearest whole number,
+  /// `floor(v + 0.5)` (specification 4.4 and 7).
   [[nodiscard]] Rect rounded() const;
-  /*!< Every edge rounded to the nearest whole number,
-       `floor(v + 0.5)` (specification 4.4 and 7). */
 };
 
 constexpr Rect Rect::from_size(Point origin, gfx::Size size) {

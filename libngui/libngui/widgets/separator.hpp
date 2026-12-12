@@ -16,99 +16,95 @@
 
 namespace ngui::widgets {
 
-/*! A line that separates parts of a window, with an optional label in it
-    (Haiku's BSeparatorView): the label in the bold font, or a label view,
-    placed by the alignment between 5 pixels from each end; the line in the
-    border style (plain: one pixel, fancy: two, none: no line) through the
-    middle, interrupted by the label. Horizontal separators grow in width,
-    vertical ones in height.
-
-    Differences to Haiku: the label view is owned (std::unique_ptr) and
-    set_label() gives the previous one back (Haiku's deletePrevious). A
-    vertical separator draws its label upright (the Canvas cannot turn
-    text; Haiku turned it by 90 degrees), so its size is not swapped
-    either. The label string is drawn in the panel text color (Haiku: the
-    parent's high color). Sizes are pixel counts, one more than Haiku's.
-    No archiving.
-*/
+/// A line that separates parts of a window, with an optional label in it
+/// (Haiku's BSeparatorView): the label in the bold font, or a label view,
+/// placed by the alignment between 5 pixels from each end; the line in the
+/// border style (plain: one pixel, fancy: two, none: no line) through the
+/// middle, interrupted by the label. Horizontal separators grow in width,
+/// vertical ones in height.
+///
+/// Differences to Haiku: the label view is owned (std::unique_ptr) and
+/// set_label() gives the previous one back (Haiku's deletePrevious). A vertical
+/// separator draws its label upright (the Canvas cannot turn text; Haiku turned
+/// it by 90 degrees), so its size is not swapped either. The label string is
+/// drawn in the panel text color (Haiku: the parent's high color). Sizes are
+/// pixel counts, one more than Haiku's. No archiving.
 class LIBNGUI_EXPORT Separator : public View {
  public:
+  /// A line without a label.
   explicit Separator(layout::Orientation orientation,
                      BorderStyle border = BorderStyle::plain);
-  /*!< A line without a label. */
+  /// A line named \a name with \a label.
   Separator(std::string_view name, std::string_view label,
             layout::Orientation orientation = layout::Orientation::horizontal,
             BorderStyle border = BorderStyle::fancy,
             layout::Alignment alignment = {layout::HorizontalAlignment::center,
                                            layout::VerticalAlignment::middle});
-  /*!< A line named \a name with \a label. */
+  /// A line named \a name with \a label_view in it.
   Separator(std::string_view name, std::unique_ptr<View> label_view,
             layout::Orientation orientation = layout::Orientation::horizontal,
             BorderStyle border = BorderStyle::fancy,
             layout::Alignment alignment = {layout::HorizontalAlignment::center,
                                            layout::VerticalAlignment::middle});
-  /*!< A line named \a name with \a label_view in it. */
+  /// An unnamed line with \a label.
   explicit Separator(
       std::string_view label = {},
       layout::Orientation orientation = layout::Orientation::horizontal,
       BorderStyle border = BorderStyle::fancy,
       layout::Alignment alignment = {layout::HorizontalAlignment::center,
                                      layout::VerticalAlignment::middle});
-  /*!< An unnamed line with \a label. */
+  /// An unnamed line with \a label_view in it.
   explicit Separator(
       std::unique_ptr<View> label_view,
       layout::Orientation orientation = layout::Orientation::horizontal,
       BorderStyle border = BorderStyle::fancy,
       layout::Alignment alignment = {layout::HorizontalAlignment::center,
                                      layout::VerticalAlignment::middle});
-  /*!< An unnamed line with \a label_view in it. */
+  /// Destroys it and its label view.
   ~Separator() override;
-  /*!< Destroys it and its label view. */
 
+  /// The line, interrupted by the label.
   void draw(look::DrawContext& context) override;
-  /*!< The line, interrupted by the label. */
+  /// The label's size plus 5 pixels at each end.
   void get_preferred_size(float* width, float* height) override;
-  /*!< The label's size plus 5 pixels at each end. */
+  /// The preferred size.
   gfx::Size min_size() override;
-  /*!< The preferred size. */
+  /// Unlimited along the line.
   gfx::Size max_size() override;
-  /*!< Unlimited along the line. */
+  /// The preferred size.
   gfx::Size preferred_size() override;
-  /*!< The preferred size. */
 
+  /// Horizontal or vertical.
   void set_orientation(layout::Orientation orientation);
-  /*!< Horizontal or vertical. */
+  /// Its orientation.
   layout::Orientation orientation() const;
-  /*!< Its orientation. */
+  /// Where the label goes: the horizontal part for a horizontal line, the
+  /// vertical part for a vertical one.
   void set_alignment(layout::Alignment alignment);
-  /*!< Where the label goes: the horizontal part for a
-       horizontal line, the vertical part for a vertical
-       one. */
+  /// Where the label goes.
   layout::Alignment alignment() const;
-  /*!< Where the label goes. */
+  /// Plain, fancy or no line.
   void set_border_style(BorderStyle border);
-  /*!< Plain, fancy or no line. */
+  /// The line's style.
   BorderStyle border_style() const;
-  /*!< The line's style. */
+  /// A label string; empty for none.
   void set_label(std::string_view label);
-  /*!< A label string; empty for none. */
+  /// A label view, placed at its maximum size by the alignment; nullptr for
+  /// none. Returns the previous one.
   std::unique_ptr<View> set_label(std::unique_ptr<View> label_view);
-  /*!< A label view, placed at its maximum size by the
-       alignment; nullptr for none. Returns the previous
-       one. */
+  /// The label string, empty if there is none.
   const std::string& label() const;
-  /*!< The label string, empty if there is none. */
+  /// The label view, or nullptr.
   View* label_view() const;
-  /*!< The label view, or nullptr. */
 
   // Accessibility
+  /// With a label string: role label, named by it; otherwise not exposed (a
+  /// line is decoration).
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< With a label string: role label, named by it;
-       otherwise not exposed (a line is decoration). */
 
  protected:
+  /// Places the label view.
   void do_layout() override;
-  /*!< Places the label view. */
 
  private:
   void init(std::string_view label, std::unique_ptr<View> label_view,

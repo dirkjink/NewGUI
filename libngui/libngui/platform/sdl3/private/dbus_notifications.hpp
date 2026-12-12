@@ -18,28 +18,24 @@
 
 namespace ngui::platform::details {
 
-/*! A connection of its own to the session bus, with a thread that sends
-    the notifications and hears the clicks: a click ("default" action)
-    sends the notification's on_click to its target. */
+/// A connection of its own to the session bus, with a thread that sends the
+/// notifications and hears the clicks: a click ("default" action) sends the
+/// notification's on_click to its target.
 class DbusNotifications {
  public:
+  /// Connects; not_supported without libdbus or a session bus
+  /// (DBUS_SESSION_BUS_ADDRESS or $XDG_RUNTIME_DIR/bus).
   static std::expected<std::unique_ptr<DbusNotifications>, Error> create();
-  /*!< Connects; not_supported without libdbus or a
-       session bus (DBUS_SESSION_BUS_ADDRESS or
-       $XDG_RUNTIME_DIR/bus). */
+  /// Ends the thread and the connection.
   ~DbusNotifications();
-  /*!< Ends the thread and the connection. */
 
+  /// Sends \a spec on the thread, at once, with the application's ID \a
+  /// desktop_entry as the hint desktop-entry (none if empty); from any thread.
+  /// io_error once the connection is lost (the session bus went away).
   std::expected<void, Error> show(const extension::NotificationSpec& spec,
                                   std::string_view desktop_entry = {});
-  /*!< Sends \a spec on the thread, at once, with the
-       application's ID \a desktop_entry as the hint
-       desktop-entry (none if empty); from any thread.
-       io_error once the connection is lost (the session bus
-       went away). */
+  /// False once the connection is lost; a new instance connects anew.
   bool is_connected() const;
-  /*!< False once the connection is lost; a new
-       instance connects anew. */
 
  private:
   struct Impl;

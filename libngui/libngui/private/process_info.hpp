@@ -10,10 +10,10 @@
 
 namespace ngui::details {
 
-/*! The running executable, empty if unknown. */
+/// The running executable, empty if unknown.
 std::filesystem::path executable_path();
 
-/*! The id of this process. */
+/// The id of this process.
 std::int64_t process_id();
 
 }  // namespace ngui::details

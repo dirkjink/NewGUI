@@ -229,11 +229,9 @@ void Slider::key_up(std::string_view /* bytes*/) {
   }
 }
 
-/*!
-    Makes sure the \a point is within valid bounds.
-    Returns \c true if the relevant coordinate (depending on the orientation
-    of the slider) differs from \a compare_point.
-*/
+// Makes sure the \a point is within valid bounds. Returns \c true if the
+// relevant coordinate (depending on the orientation of the slider) differs from
+// \a compare_point.
 bool Slider::constrain_point(gfx::Point& point,
                              gfx::Point compare_point) const {
   if (orientation_ == layout::Orientation::horizontal) {

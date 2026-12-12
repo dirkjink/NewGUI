@@ -9,34 +9,33 @@
 
 namespace ngui {
 
-/*! Locks a Locker for the lifetime of a scope, as Haiku's BAutolock
-    (module G1). Unlike std::scoped_lock it can be asked whether the lock
-    was taken and can unlock early; with loopers (G3) locking may fail.
-
-    \code
-    Autolock lock(locker_);
-    if (!lock.is_locked())
-        return;
-    \endcode
-*/
+/// Locks a Locker for the lifetime of a scope, as Haiku's BAutolock
+/// (module G1). Unlike std::scoped_lock it can be asked whether the lock
+/// was taken and can unlock early; with loopers (G3) locking may fail.
+///
+/// \code
+/// Autolock lock(locker_);
+/// if (!lock.is_locked())
+///     return;
+/// \endcode
 class Autolock {
  public:
+  /// Locks \a locker.
   explicit Autolock(Locker& locker);
-  /*!< Locks \a locker. */
+  /// Locks \a locker; holds nothing if it is nullptr.
   explicit Autolock(Locker* locker);
-  /*!< Locks \a locker; holds nothing if it is nullptr. */
+  /// Unlocks, unless unlock() did already.
   ~Autolock();
-  /*!< Unlocks, unless unlock() did already. */
 
+  /// Not copyable.
   Autolock(const Autolock&) = delete;
-  /*!< Not copyable. */
+  /// Not copyable.
   Autolock& operator=(const Autolock&) = delete;
-  /*!< Not copyable. */
 
+  /// Whether this object holds the lock.
   bool is_locked() const;
-  /*!< Whether this object holds the lock. */
+  /// Unlocks early; the destructor then does nothing.
   void unlock();
-  /*!< Unlocks early; the destructor then does nothing. */
 
  private:
   Locker* locker_;

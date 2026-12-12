@@ -15,31 +15,29 @@
 
 namespace ngui::locale::details {
 
-/*! The plural rule of a gettext catalog (its header's "Plural-Forms:
-    nplurals=3; plural=...;"): which of the translations of a plural
-    message a count takes. The formula is a C expression over n with
-    integers, ! * / % + - < > <= >= == != && || ?: and parentheses;
-    division by zero gives 0. Without a rule (or for a broken one), the
-    Germanic rule: n == 1 the first, else the second.
-*/
+/// The plural rule of a gettext catalog (its header's "Plural-Forms:
+/// nplurals=3; plural=...;"): which of the translations of a plural message a
+/// count takes. The formula is a C expression over n with integers, ! * / % + -
+/// < > <= >= == != && || ?: and parentheses; division by zero gives 0. Without
+/// a rule (or for a broken one), the Germanic rule: n == 1 the first, else the
+/// second.
 class PluralForms {
  public:
-  /*! The most forms a rule may have. */
+  /// The most forms a rule may have.
   static constexpr std::size_t max_forms = 16;
 
+  /// The Germanic rule: 2 forms, n != 1.
   PluralForms() = default;
-  /*!< The Germanic rule: 2 forms, n != 1. */
 
+  /// The rule of a "Plural-Forms" value ("nplurals=2; plural=(n != 1);");
+  /// bad_data for a broken one: no or too many forms, a formula that is not
+  /// one, nested more than 64 levels or longer than 512 parts.
   static std::expected<PluralForms, Error> parse(std::string_view header);
-  /*!< The rule of a "Plural-Forms" value ("nplurals=2;
-       plural=(n != 1);"); bad_data for a broken one: no or
-       too many forms, a formula that is not one, nested
-       more than 64 levels or longer than 512 parts. */
 
+  /// The number of forms.
   std::size_t count() const;
-  /*!< The number of forms. */
+  /// The form for \a n, below count().
   std::size_t form_for(std::uint64_t n) const;
-  /*!< The form for \a n, below count(). */
 
  private:
   struct Node {

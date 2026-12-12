@@ -17,10 +17,10 @@
 
 namespace ngui::platform::details {
 
-/*! The accent color in the DWORD \a value of the key \a key below
-    HKEY_CURRENT_USER, \a changed called on the thread when it changes;
-    nullptr without the key. create_system_accent() with the desktop window
-    manager's; another for tests. */
+/// The accent color in the DWORD \a value of the key \a key below
+/// HKEY_CURRENT_USER, \a changed called on the thread when it changes; nullptr
+/// without the key. create_system_accent() with the desktop window manager's;
+/// another for tests.
 std::unique_ptr<SystemAccent> create_win_accent(const std::wstring& key,
                                                 const std::wstring& value,
                                                 SystemAccent::Changed changed);

@@ -16,103 +16,94 @@ namespace ngui::widgets {
 
 class ColorControl;
 
-/*! A color well (NewGUI; Haiku has none, macOS's NSColorWell): it shows a
-    color, and a click, Enter or space opens a picker below it, a popup with
-    Haiku's BColorControl. Each color chosen there becomes the well's and
-    invokes its message; a click outside the picker, on the well again,
-    Escape, the window's deactivation or disabling the well closes it. Its
-    value is the color as ColorControl's (red, green and blue in the upper
-    three bytes). The look draws it (ControlLook::draw_color_well(),
-    specification 18.19) at the look's size (ControlLook::color_well_size()) in
-    one of three styles.
-*/
+/// A color well (NewGUI; Haiku has none, macOS's NSColorWell): it shows a
+/// color, and a click, Enter or space opens a picker below it, a popup with
+/// Haiku's BColorControl. Each color chosen there becomes the well's and
+/// invokes its message; a click outside the picker, on the well again, Escape,
+/// the window's deactivation or disabling the well closes it. Its value is the
+/// color as ColorControl's (red, green and blue in the upper three bytes). The
+/// look draws it (ControlLook::draw_color_well(), specification 18.19) at the
+/// look's size (ControlLook::color_well_size()) in one of three styles.
 class LIBNGUI_EXPORT ColorWell : public Control {
  public:
+  /// A well at \a frame.
   ColorWell(gfx::Rect frame, std::string_view name,
             std::unique_ptr<Message> message,
             look::ColorWellStyle style = look::ColorWellStyle::standard,
             ResizingMode resizing_mode = follow_left_top,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A well at \a frame. */
+  /// A well for a layout.
   ColorWell(std::string_view name, std::unique_ptr<Message> message,
             look::ColorWellStyle style = look::ColorWellStyle::standard,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A well for a layout. */
+  /// Destroys the well; its picker closes.
   ~ColorWell() override;
-  /*!< Destroys the well; its picker closes. */
 
+  /// Shows \a color (opaque), also in an open picker; invokes nothing.
   void set_color(const gfx::Color& color);
-  /*!< Shows \a color (opaque), also in an open picker;
-       invokes nothing. */
+  /// The color shown, opaque.
   gfx::Color color() const;
-  /*!< The color shown, opaque. */
+  /// The color as ColorControl's value.
   void set_value(std::int32_t value) override;
-  /*!< The color as ColorControl's value. */
+  /// Draws it in \a style and measures it anew.
   void set_style(look::ColorWellStyle style);
-  /*!< Draws it in \a style and measures it anew. */
+  /// The style it is drawn in.
   look::ColorWellStyle style() const;
-  /*!< The style it is drawn in. */
 
+  /// Opens the picker below the well, if it is enabled and in a window; from
+  /// the window's thread.
   void open_picker();
-  /*!< Opens the picker below the well, if it is enabled
-       and in a window; from the window's thread. */
+  /// Closes the picker, if it is open.
   void close_picker();
-  /*!< Closes the picker, if it is open. */
+  /// Whether the picker is open.
   bool is_picker_open() const;
-  /*!< Whether the picker is open. */
+  /// The open picker's color control, or nullptr.
   ColorControl* picker() const;
-  /*!< The open picker's color control, or nullptr. */
 
+  /// The well by the look; Activated while the picker is open, Clicked while
+  /// pressed.
   void draw(look::DrawContext& context) override;
-  /*!< The well by the look; Activated while the
-       picker is open, Clicked while pressed. */
+  /// Enter and space open or close the picker, Escape closes it.
   void key_down(std::string_view bytes) override;
-  /*!< Enter and space open or close the picker, Escape
-       closes it. */
+  /// On the well: marks it pressed and opens or closes the picker. Elsewhere
+  /// while the picker is open (the well hears every press then): outside the
+  /// picker it closes it.
   void mouse_down(gfx::Point where) override;
-  /*!< On the well: marks it pressed and opens or closes
-       the picker. Elsewhere while the picker is open
-       (the well hears every press then): outside the
-       picker it closes it. */
+  /// Ends the press.
   void mouse_up(gfx::Point where) override;
-  /*!< Ends the press. */
+  /// Takes the picker's color and invokes the message; otherwise as Control's.
   void message_received(Message* message) override;
-  /*!< Takes the picker's color and invokes the message;
-       otherwise as Control's. */
+  /// Disabled, it closes the picker.
   void set_enabled(bool enabled) override;
-  /*!< Disabled, it closes the picker. */
+  /// Inactive, it closes the picker.
   void window_activated(bool active) override;
-  /*!< Inactive, it closes the picker. */
+  /// Measures it anew with the window's look.
   void attached_to_window() override;
-  /*!< Measures it anew with the window's look. */
+  /// Closes the picker. An override that does not call it leaves the picker
+  /// open until the window closes it.
   void detached_from_window() override;
-  /*!< Closes the picker. An override that does not
-       call it leaves the picker open until the window
-       closes it. */
+  /// The look's size of the style.
   void get_preferred_size(float* width, float* height) override;
-  /*!< The look's size of the style. */
+  /// The preferred size unless set explicitly.
   gfx::Size min_size() override;
-  /*!< The preferred size unless set explicitly. */
+  /// The preferred size unless set explicitly.
   gfx::Size max_size() override;
-  /*!< The preferred size unless set explicitly. */
+  /// The look's size of the style.
   gfx::Size preferred_size() override;
-  /*!< The look's size of the style. */
+  /// Left, vertically centered.
   layout::Alignment layout_alignment() override;
-  /*!< Left, vertically centered. */
 
   // Accessibility
+  /// Role color_well, the value "#rrggbb"; expanded while the picker is open.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Role color_well, the value "#rrggbb"; expanded while
-       the picker is open. */
+  /// Click opens or closes the picker; SetValue ("#rrggbb" in "value") takes
+  /// the color and invokes the message.
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
-  /*!< Click opens or closes the picker; SetValue
-       ("#rrggbb" in "value") takes the color and invokes
-       the message. */
 
  protected:
+  /// Drops the cached preferred size.
   void layout_invalidated(bool descendants = false) override;
-  /*!< Drops the cached preferred size. */
 
  private:
   class PickerView;

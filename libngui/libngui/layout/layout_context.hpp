@@ -14,33 +14,33 @@ namespace ngui::layout {
 
 class LayoutContext;
 
-/*! Learns when a layout pass ends (Haiku's BLayoutContextListener); layouts
-    use it to drop what they computed for one pass. */
+/// Learns when a layout pass ends (Haiku's BLayoutContextListener); layouts use
+/// it to drop what they computed for one pass.
 class LIBNGUI_EXPORT LayoutContextListener {
  public:
   LayoutContextListener();
+  /// Does not remove itself from contexts; a listener must outlive the contexts
+  /// it listens to.
   virtual ~LayoutContextListener();
-  /*!< Does not remove itself from contexts; a listener
-       must outlive the contexts it listens to. */
 
+  /// \a context ends: the layout pass is over.
   virtual void layout_context_left(LayoutContext* context) = 0;
-  /*!< \a context ends: the layout pass is over. */
 };
 
-/*! One layout pass (Haiku's BLayoutContext): made by View::layout(), given
-    to every view and layout laid out in it, destroyed at its end. */
+/// One layout pass (Haiku's BLayoutContext): made by View::layout(), given to
+/// every view and layout laid out in it, destroyed at its end.
 class LIBNGUI_EXPORT LayoutContext {
  public:
   LayoutContext();
   LayoutContext(const LayoutContext&) = delete;
   LayoutContext& operator=(const LayoutContext&) = delete;
+  /// Tells the listeners that the pass is over.
   ~LayoutContext();
-  /*!< Tells the listeners that the pass is over. */
 
+  /// Adds \a listener; nullptr is ignored.
   void add_listener(LayoutContextListener* listener);
-  /*!< Adds \a listener; nullptr is ignored. */
+  /// Removes \a listener.
   void remove_listener(LayoutContextListener* listener);
-  /*!< Removes \a listener. */
 
  private:
   std::vector<LayoutContextListener*> listeners_;

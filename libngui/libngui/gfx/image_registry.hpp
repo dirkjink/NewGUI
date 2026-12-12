@@ -21,66 +21,61 @@
 
 namespace ngui::gfx {
 
-/*! The frontend-wide images (specification 9): hands out the ImageHandle
-    that Views draw with, keeps the pixels, counts references, and maps each
-    handle to the resource of every backend that drew it. Switching the
-    backend therefore needs no change in any View.
-
-    - add() copies the pixels and returns a handle with one reference,
-      which belongs to the caller. Handles are never reused.
-    - Every DisplayList that draws an image holds a reference of its own
-      (taken when it is finished or deserialized, given back when it is
-      destroyed), so an image lives as long as any list uses it.
-    - The last release() frees the pixels and calls Backend::release_image()
-      on every backend that has a resource for it.
-
-    Thread-safe. The registry calls Backend::create_image() and
-    Backend::release_image() while holding its lock; a backend must not call
-    back into the registry from them.
-*/
+/// The frontend-wide images (specification 9): hands out the ImageHandle that
+/// Views draw with, keeps the pixels, counts references, and maps each handle
+/// to the resource of every backend that drew it. Switching the backend
+/// therefore needs no change in any View.
+///
+/// - add() copies the pixels and returns a handle with one reference,
+///   which belongs to the caller. Handles are never reused.
+/// - Every DisplayList that draws an image holds a reference of its own
+///   (taken when it is finished or deserialized, given back when it is
+///   destroyed), so an image lives as long as any list uses it.
+/// - The last release() frees the pixels and calls Backend::release_image()
+///   on every backend that has a resource for it.
+///
+/// Thread-safe. The registry calls Backend::create_image() and
+/// Backend::release_image() while holding its lock; a backend must not call
+/// back into the registry from them.
 class LIBNGUI_EXPORT ImageRegistry {
  public:
+  /// An empty registry; normally get_default() is used.
   ImageRegistry() = default;
-  /*!< An empty registry; normally get_default() is used. */
   ~ImageRegistry() = default;
 
+  /// Not copyable.
   ImageRegistry(const ImageRegistry&) = delete;
-  /*!< Not copyable. */
+  /// Not copyable.
   ImageRegistry& operator=(const ImageRegistry&) = delete;
-  /*!< Not copyable. */
 
+  /// The registry of the process; the one DisplayLists use.
   static ImageRegistry& get_default();
-  /*!< The registry of the process; the one DisplayLists
-       use. */
 
+  /// A new handle for a copy of \a pixels, with one reference;
+  /// ErrorCode::invalid_argument if \a pixels is not valid.
   std::expected<ImageHandle, Error> add(const extension::PixelData& pixels);
-  /*!< A new handle for a copy of \a pixels, with one
-       reference; ErrorCode::invalid_argument if \a pixels is
-       not valid. */
+  /// Adds a reference; false (and nothing changes) for an unknown handle.
   bool retain(ImageHandle image);
-  /*!< Adds a reference; false (and nothing changes) for an
-       unknown handle. */
+  /// Gives a reference back; the last one frees the image. Unknown handles are
+  /// ignored.
   void release(ImageHandle image);
-  /*!< Gives a reference back; the last one frees the image.
-       Unknown handles are ignored. */
 
+  /// References of \a image; 0 for an unknown handle.
   std::uint32_t reference_count(ImageHandle image) const;
-  /*!< References of \a image; 0 for an unknown handle. */
+  /// Width and height in pixels, if \a image is known.
   std::optional<Size> pixel_size(ImageHandle image) const;
-  /*!< Width and height in pixels, if \a image is known. */
+  /// A copy of the pixels of \a image, if it is known: pixel_size() rows of
+  /// RGBA, 8 bits each, not premultiplied, without padding; for export
+  /// backends, which encode them themselves.
   std::optional<std::vector<std::uint8_t>> pixels(ImageHandle image) const;
-  /*!< A copy of the pixels of \a image, if it is known:
-       pixel_size() rows of RGBA, 8 bits each, not
-       premultiplied, without padding; for export backends,
-       which encode them themselves. */
 
+  /// The resource of \a backend for \a image, created with
+  /// Backend::create_image() on first use; 0 for an unknown handle or if the
+  /// backend fails.
   ImageHandle backend_image(ImageHandle image, extension::Backend& backend);
-  /*!< The resource of \a backend for \a image, created
-       with Backend::create_image() on first use; 0 for an
-       unknown handle or if the backend fails. */
+  /// Forgets all resources of \a backend, without calling it; for its
+  /// destructor.
   void detach_backend(extension::Backend& backend);
-  /*!< Forgets all resources of \a backend, without calling
-       it; for its destructor. */
 
  private:
   struct LIBNGUI_EXPORT Image {

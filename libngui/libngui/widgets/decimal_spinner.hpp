@@ -17,86 +17,84 @@
 
 namespace ngui::widgets {
 
-/*! A spinner for a decimal value (Haiku's BDecimalSpinner, a private class
-    there): steps of step() (1 by default) within min_value() and max_value()
-    (0 to 100), shown with precision() digits after the separator (2) in the
-    user's number format, right-aligned; only digits, separators and signs
-    typed. Every change of the value invokes it; its message's "be:value"
-    is Control's int32 value, which DecimalSpinner leaves at 0, as Haiku.
-
-    Differences to Haiku: the scripting properties ("MaxValue", "MinValue",
-    "Precision", "Step", "Value") are answered (Haiku only listed them);
-    no archiving.
-*/
+/// A spinner for a decimal value (Haiku's BDecimalSpinner, a private class
+/// there): steps of step() (1 by default) within min_value() and max_value() (0
+/// to 100), shown with precision() digits after the separator (2) in the user's
+/// number format, right-aligned; only digits, separators and signs typed. Every
+/// change of the value invokes it; its message's "be:value" is Control's int32
+/// value, which DecimalSpinner leaves at 0, as Haiku.
+///
+/// Differences to Haiku: the scripting properties ("MaxValue", "MinValue",
+/// "Precision", "Step", "Value") are answered (Haiku only listed them); no
+/// archiving.
 class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
  public:
+  /// A spinner at \a frame that sends \a message.
   DecimalSpinner(gfx::Rect frame, std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,
                  ResizingMode resizing_mode = follow_left_top,
                  ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A spinner at \a frame that sends \a message. */
+  /// A spinner for a layout.
   DecimalSpinner(std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,
                  ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A spinner for a layout. */
   ~DecimalSpinner() override;
 
+  /// "suite/vnd.Haiku-decimal-spinner" and the abstract spinner's.
   std::expected<void, Error> get_supported_suites(Message* message) override;
-  /*!< "suite/vnd.Haiku-decimal-spinner" and the abstract
-       spinner's. */
+  /// Itself for its properties.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
-  /*!< Itself for its properties. */
+  /// Scripting of "MaxValue", "MinValue", "Precision", "Step" and "Value"
+  /// (doubles; "Precision" int32).
   void message_received(Message* message) override;
-  /*!< Scripting of "MaxValue", "MinValue", "Precision",
-       "Step" and "Value" (doubles; "Precision" int32). */
+  /// Shows the value.
   void attached_to_window() override;
-  /*!< Shows the value. */
 
+  /// The value plus step().
   void increment() override;
-  /*!< The value plus step(). */
+  /// The value minus step().
   void decrement() override;
-  /*!< The value minus step(). */
 
+  /// Also the buttons, as far as the range allows.
   void set_enabled(bool enable) override;
-  /*!< Also the buttons, as far as the range allows. */
 
+  /// Digits after the decimal separator.
   std::uint32_t precision() const;
-  /*!< Digits after the decimal separator. */
+  /// Sets them (the text follows at the next change).
   virtual void set_precision(std::uint32_t precision);
-  /*!< Sets them (the text follows at the next change). */
+  /// The smallest value.
   double min_value() const;
-  /*!< The smallest value. */
+  /// Sets it; the value is clipped to the range.
   virtual void set_min_value(double min);
-  /*!< Sets it; the value is clipped to the range. */
+  /// The largest value.
   double max_value() const;
-  /*!< The largest value. */
+  /// Sets it; the value is clipped to the range.
   virtual void set_max_value(double max);
-  /*!< Sets it; the value is clipped to the range. */
+  /// Both limits.
   void range(double* min, double* max) const;
-  /*!< Both limits. */
+  /// Sets both limits.
   virtual void set_range(double min, double max);
-  /*!< Sets both limits. */
+  /// What a step adds.
   double step() const;
-  /*!< What a step adds. */
+  /// Sets it.
   virtual void set_step(double step);
-  /*!< Sets it. */
 
+  /// The value (it hides Control's int32 value()).
   double value() const;
-  /*!< The value (it hides Control's int32 value()). */
+  /// As SetValue(double).
   void set_value(std::int32_t value) override;
-  /*!< As SetValue(double). */
+  /// Clipped to the range; shows it, enables the buttons that can still step,
+  /// and invokes if it changed.
   virtual void set_value(double value);
-  /*!< Clipped to the range; shows it, enables the buttons
-       that can still step, and invokes if it changed. */
+  /// The text in the user's number format, rounded to precision(); text that is
+  /// no number is ignored.
   void set_value_from_text() override;
-  /*!< The text in the user's number format, rounded to
-       precision(); text that is no number is ignored. */
 
   // Accessibility
+  /// Also the value, the limits and the step as numbers.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Also the value, the limits and the step as numbers. */
 
  private:
   void init_object();

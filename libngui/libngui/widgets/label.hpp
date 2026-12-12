@@ -16,70 +16,67 @@
 
 namespace ngui::widgets {
 
-/*! A text that cannot be edited (Haiku's BStringView): one line or several
-    separated by '\\n', aligned left, right or centered, truncated with "…"
-    if asked to and too wide. It takes its parent's background color.
-
-    Sizes are pixel counts, one more than Haiku's; the text is measured and
-    drawn with the plain font of the text system.
-*/
+/// A text that cannot be edited (Haiku's BStringView): one line or several
+/// separated by '\\n', aligned left, right or centered, truncated with "…" if
+/// asked to and too wide. It takes its parent's background color.
+///
+/// Sizes are pixel counts, one more than Haiku's; the text is measured and
+/// drawn with the plain font of the text system.
 class LIBNGUI_EXPORT Label : public View {
  public:
+  /// A text at \a frame.
   Label(gfx::Rect frame, std::string_view name, std::string_view text,
         ResizingMode resizing_mode = follow_left_top,
         ViewFlags flags = ViewFlag::will_draw);
-  /*!< A text at \a frame. */
+  /// A text for a layout.
   Label(std::string_view name, std::string_view text,
         ViewFlags flags = ViewFlag::will_draw);
-  /*!< A text for a layout. */
+  /// Destroys the view.
   ~Label() override;
-  /*!< Destroys the view. */
 
+  /// Sets the text.
   void set_text(std::string_view text);
-  /*!< Sets the text. */
+  /// The text.
   const std::string& text() const;
-  /*!< The text. */
+  /// Left, right or centered.
   void set_alignment(layout::HorizontalAlignment alignment);
-  /*!< Left, right or centered. */
+  /// The alignment (left by default).
   layout::HorizontalAlignment alignment() const;
-  /*!< The alignment (left by default). */
+  /// How too wide lines are shortened; none by default (B_NO_TRUNCATION).
   void set_truncation(std::optional<text::TruncationMode> truncation);
-  /*!< How too wide lines are shortened; none by default
-       (B_NO_TRUNCATION). */
+  /// How too wide lines are shortened.
   std::optional<text::TruncationMode> truncation() const;
-  /*!< How too wide lines are shortened. */
+  /// As BView's; the preferred width follows the text in the new font.
   void set_font(const text::Font& font,
                 text::FontModeFlags mode = text::font_all) override;
-  /*!< As BView's; the preferred width follows the text in
-       the new font. */
 
+  /// Takes the parent's background color.
   void attached_to_window() override;
-  /*!< Takes the parent's background color. */
 
+  /// The widest line and the height of all lines.
   void get_preferred_size(float* width, float* height) override;
-  /*!< The widest line and the height of all lines. */
+  /// The preferred size unless set explicitly.
   gfx::Size min_size() override;
-  /*!< The preferred size unless set explicitly. */
+  /// The preferred size unless set explicitly.
   gfx::Size max_size() override;
-  /*!< The preferred size unless set explicitly. */
+  /// The widest line and the height of all lines.
   gfx::Size preferred_size() override;
-  /*!< The widest line and the height of all lines. */
+  /// Keeps a larger width unless aligned left.
   void resize_to_preferred() override;
-  /*!< Keeps a larger width unless aligned left. */
+  /// Its alignment, vertically centered.
   layout::Alignment layout_alignment() override;
-  /*!< Its alignment, vertically centered. */
 
+  /// Draws the lines in the panel text color.
   void draw(look::DrawContext& context) override;
-  /*!< Draws the lines in the panel text color. */
 
   // Accessibility
 
+  /// Role label, its text as name.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Role label, its text as name. */
 
  protected:
+  /// Drops the cached height.
   void layout_invalidated(bool descendants = false) override;
-  /*!< Drops the cached height. */
 
  private:
   gfx::Size validate_preferred_size();

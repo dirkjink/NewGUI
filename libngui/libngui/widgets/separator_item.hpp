@@ -11,24 +11,24 @@
 
 namespace ngui::widgets {
 
-/*! A line between groups of menu items (Haiku's BSeparatorItem); it can
-    never be enabled or chosen. */
+/// A line between groups of menu items (Haiku's BSeparatorItem); it can never
+/// be enabled or chosen.
 class LIBNGUI_EXPORT SeparatorItem : public MenuItem {
  public:
+  /// A separator.
   SeparatorItem();
-  /*!< A separator. */
+  /// Destroys it.
   ~SeparatorItem() override;
-  /*!< Destroys it. */
 
+  /// Does nothing: a separator stays disabled.
   void set_enabled(bool enable) override;
-  /*!< Does nothing: a separator stays disabled. */
 
  protected:
+  /// 2 wide; in a column 0.8 times the font size high (even, at least 4); in a
+  /// row 2.
   void get_content_size(float* width, float* height) override;
-  /*!< 2 wide; in a column 0.8 times the font size high
-       (even, at least 4); in a row 2. */
+  /// An etched line across the middle.
   void draw(look::DrawContext& context) override;
-  /*!< An etched line across the middle. */
 };
 
 }  // namespace ngui::widgets

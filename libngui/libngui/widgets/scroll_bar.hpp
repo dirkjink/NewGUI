@@ -19,153 +19,144 @@
 
 namespace ngui::widgets {
 
-/*! Where scroll bars lie (NewGUI, specification 18.15). */
+/// Where scroll bars lie (NewGUI, specification 18.15).
 enum class ScrollBarStyle : std::uint8_t {
-  from_look, /*!< As the look has them (ControlLook::scroll_bars_overlay()). */
-  legacy,    /*!< Beside the content, always shown (Haiku's). */
-  overlay    /*!< Over the content, shown while it scrolls or the mouse is on
-                  them. */
+  from_look,  ///< As the look has them (ControlLook::scroll_bars_overlay()).
+  legacy,     ///< Beside the content, always shown (Haiku's).
+  /// Over the content, shown while it scrolls or the mouse is on them.
+  overlay
 };
 
-/*! How scroll bars look and behave, for all of them (Haiku's
-    scroll_bar_info). Haiku's defaults. */
+/// How scroll bars look and behave, for all of them (Haiku's scroll_bar_info).
+/// Haiku's defaults.
 struct LIBNGUI_EXPORT ScrollBarInfo {
+  /// The thumb shows the visible part.
   bool proportional = true;
-  /*!< The thumb shows the visible part. */
+  /// Two arrows at each end.
   bool double_arrows = false;
-  /*!< Two arrows at each end. */
+  /// The grip on the thumb.
   look::KnobStyle knob = look::KnobStyle::none;
-  /*!< The grip on the thumb. */
+  /// The smallest thumb at a 12 pixel font, 9 .. 50.
   std::int32_t min_knob_size = 15;
-  /*!< The smallest thumb at a 12 pixel font, 9 .. 50. */
+  /// NewGUI: over the content or beside it (18.15).
   ScrollBarStyle style = ScrollBarStyle::from_look;
-  /*!< NewGUI: over the content or beside it (18.15). */
 
+  /// All fields equal.
   bool operator==(const ScrollBarInfo& other) const = default;
-  /*!< All fields equal. */
 };
 
-/*! The settings of scroll bars made from now on (Haiku's
-    get_scroll_bar_info()). Thread-safe. */
+/// The settings of scroll bars made from now on (Haiku's
+/// get_scroll_bar_info()). Thread-safe.
 LIBNGUI_EXPORT
 ScrollBarInfo get_scroll_bar_info();
 
-/*! Changes the settings of scroll bars made from now on (Haiku's
-    set_scroll_bar_info()); invalid_argument if min_knob_size is not within
-    9 .. 50. Thread-safe. */
+/// Changes the settings of scroll bars made from now on (Haiku's
+/// set_scroll_bar_info()); invalid_argument if min_knob_size is not within 9
+/// .. 50. Thread-safe.
 LIBNGUI_EXPORT
 std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info);
 
-/*! A scroll bar (Haiku's BScrollBar): a value from a minimum to a maximum,
-    shown by a thumb between arrow buttons, that scrolls its target view.
-    Dragging the thumb, clicking the arrows (with Shift a large step) or
-    the empty area (a large step), holding them down (repeated after
-    300 ms, every 25 ms) and the mouse wheel change it; the secondary
-    button moves the thumb where it is clicked.
-
-    Differences to Haiku: buttons repeat with a MessageRunner on the
-    window's clock (Clock::get_default()) instead of a thread of its own, so a
-    repeat needs the bar in a window; the mouse wheel over the bar is not
-    passed on to its parents as well. Sizes are pixel counts, one more than
-    Haiku's.
-*/
+/// A scroll bar (Haiku's BScrollBar): a value from a minimum to a maximum,
+/// shown by a thumb between arrow buttons, that scrolls its target view.
+/// Dragging the thumb, clicking the arrows (with Shift a large step) or the
+/// empty area (a large step), holding them down (repeated after 300 ms, every
+/// 25 ms) and the mouse wheel change it; the secondary button moves the thumb
+/// where it is clicked.
+///
+/// Differences to Haiku: buttons repeat with a MessageRunner on the window's
+/// clock (Clock::get_default()) instead of a thread of its own, so a repeat
+/// needs the bar in a window; the mouse wheel over the bar is not passed on to
+/// its parents as well. Sizes are pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT ScrollBar : public View {
  public:
+  /// A scroll bar at \a frame for \a target (may be nullptr), following its
+  /// parent's right or bottom side.
   ScrollBar(gfx::Rect frame, std::string_view name, View* target, float min,
             float max, layout::Orientation direction);
-  /*!< A scroll bar at \a frame for \a target (may be
-       nullptr), following its parent's right or bottom
-       side. */
+  /// A scroll bar for a layout.
   ScrollBar(std::string_view name, View* target, float min, float max,
             layout::Orientation direction);
-  /*!< A scroll bar for a layout. */
+  /// Stops scrolling its target.
   ~ScrollBar() override;
-  /*!< Stops scrolling its target. */
 
+  /// NewGUI: places the thumb for the window's look, which may have no arrows
+  /// or lie over the content.
   void attached_to_window() override;
-  /*!< NewGUI: places the thumb for the window's look,
-       which may have no arrows or lie over the content. */
+  /// Border, arrows, background and thumb.
   void draw(look::DrawContext& context) override;
-  /*!< Border, arrows, background and thumb. */
+  /// Moves the thumb to the new size.
   void frame_resized(float width, float height) override;
-  /*!< Moves the thumb to the new size. */
+  /// The mouse wheel and the repeat of a held button.
   void message_received(Message* message) override;
-  /*!< The mouse wheel and the repeat of a held button. */
+  /// Starts dragging the thumb or scrolling by a step.
   void mouse_down(gfx::Point where) override;
-  /*!< Starts dragging the thumb or scrolling by a step. */
+  /// Drags the thumb, or pauses a repeat outside its button.
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
-  /*!< Drags the thumb, or pauses a repeat outside its
-       button. */
+  /// Ends dragging or repeating.
   void mouse_up(gfx::Point where) override;
-  /*!< Ends dragging or repeating. */
+  /// Works only in an active window, as in Haiku.
   void window_activated(bool active) override;
-  /*!< Works only in an active window, as in Haiku. */
 
+  /// Sets the value, rounded and kept within the range, and calls
+  /// value_changed().
   void set_value(float value);
-  /*!< Sets the value, rounded and kept within the range,
-       and calls value_changed(). */
+  /// The value.
   float value() const;
-  /*!< The value. */
+  /// Hook: scrolls the target to \a new_value.
   virtual void value_changed(float new_value);
-  /*!< Hook: scrolls the target to \a new_value. */
 
+  /// The visible part of the target, 0 to 1; the size of a proportional thumb.
   void set_proportion(float value);
-  /*!< The visible part of the target, 0 to 1; the size of
-       a proportional thumb. */
+  /// The visible part of the target.
   float proportion() const;
-  /*!< The visible part of the target. */
 
+  /// The range of the value, rounded; invalid ranges become 0 .. 0.
   void set_range(float min, float max);
-  /*!< The range of the value, rounded; invalid ranges
-       become 0 .. 0. */
+  /// The range; each pointer may be nullptr.
   void get_range(float* min, float* max) const;
-  /*!< The range; each pointer may be nullptr. */
 
+  /// The steps of an arrow and of a page, rounded.
   void set_steps(float small_step, float large_step);
-  /*!< The steps of an arrow and of a page, rounded. */
+  /// The steps; each pointer may be nullptr.
   void get_steps(float* small_step, float* large_step) const;
-  /*!< The steps; each pointer may be nullptr. */
 
+  /// The view it scrolls, or nullptr.
   void set_target(View* target);
-  /*!< The view it scrolls, or nullptr. */
+  /// The view of its window named \a target_name; nothing happens without a
+  /// window or such a view.
   void set_target(std::string_view target_name);
-  /*!< The view of its window named \a target_name; nothing
-       happens without a window or such a view. */
+  /// The view it scrolls.
   View* target() const;
-  /*!< The view it scrolls. */
 
+  /// Horizontal or vertical.
   void set_orientation(layout::Orientation direction);
-  /*!< Horizontal or vertical. */
+  /// Horizontal or vertical.
   layout::Orientation orientation() const;
-  /*!< Horizontal or vertical. */
 
+  /// Draws the border as focused (for a ScrollView).
   void set_border_highlighted(bool highlight);
-  /*!< Draws the border as focused (for a ScrollView). */
+  /// NewGUI: whether it lies over its content, shown only while it scrolls or
+  /// the mouse is on it (18.15): the style of its ScrollBarInfo, or the look's.
   bool is_overlay() const;
-  /*!< NewGUI: whether it lies over its content, shown
-       only while it scrolls or the mouse is on it
-       (18.15): the style of its ScrollBarInfo, or the
-       look's. */
 
+  /// The look's scroll bar width across, the minimum along.
   void get_preferred_size(float* width, float* height) override;
-  /*!< The look's scroll bar width across, the minimum
-       along. */
+  /// Room for two arrows and two minimal thumbs.
   gfx::Size min_size() override;
-  /*!< Room for two arrows and two minimal thumbs. */
+  /// Unlimited along the bar.
   gfx::Size max_size() override;
-  /*!< Unlimited along the bar. */
+  /// get_preferred_size().
   gfx::Size preferred_size() override;
-  /*!< get_preferred_size(). */
 
   // Accessibility
 
+  /// Role scroll_bar: the value in its range, the small step; increment and
+  /// decrement.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Role scroll_bar: the value in its range, the small step;
-       increment and decrement. */
+  /// Increment and Decrement by the small step.
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
-  /*!< Increment and Decrement by the small step. */
 
  private:
   class Private;

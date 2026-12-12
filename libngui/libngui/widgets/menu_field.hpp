@@ -25,129 +25,122 @@ class Menu;
 class MenuBar;
 class MenuItem;
 
-/*! A label and a menu, shown as its chosen item (Haiku's BMenuField):
-    clicking the field, or Space, Down or Right while it has the focus,
-    opens the menu, placed so that the marked item of a PopUpMenu lies
-    over the field. Internally a menu bar with one item whose submenu is
-    the menu.
-
-    In a grid, label and menu bar can take a column each
-    (create_label_layout_item(), create_menu_bar_layout_item(), or
-    layout::builder::Grid::add_menu_field()), so that the fields of a form
-    line up.
-
-    Differences to Haiku: the field owns its menu (taken as
-    std::unique_ptr, through its item in the menu bar); the bar's item
-    copies only the label of the item it starts with (Haiku: an archived
-    copy, with its message and shortcut). A disabled field does not open
-    its menu with the mouse either. The layout items are handed over once
-    (see create_label_layout_item()). No archiving and scripting.
-*/
+/// A label and a menu, shown as its chosen item (Haiku's BMenuField): clicking
+/// the field, or Space, Down or Right while it has the focus, opens the menu,
+/// placed so that the marked item of a PopUpMenu lies over the field.
+/// Internally a menu bar with one item whose submenu is the menu.
+///
+/// In a grid, label and menu bar can take a column each
+/// (create_label_layout_item(), create_menu_bar_layout_item(), or
+/// layout::builder::Grid::add_menu_field()), so that the fields of a form line
+/// up.
+///
+/// Differences to Haiku: the field owns its menu (taken as std::unique_ptr,
+/// through its item in the menu bar); the bar's item copies only the label of
+/// the item it starts with (Haiku: an archived copy, with its message and
+/// shortcut). A disabled field does not open its menu with the mouse either.
+/// The layout items are handed over once (see create_label_layout_item()). No
+/// archiving and scripting.
 class LIBNGUI_EXPORT MenuField : public View {
  public:
+  /// A field at \a frame whose menu bar grows with its item.
   MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu,
             ResizingMode resizing_mode = follow_left_top,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A field at \a frame whose menu bar grows with its
-       item. */
+  /// A field at \a frame; with \a fixed_size the menu bar reaches to the right
+  /// edge.
   MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu, bool fixed_size,
             ResizingMode resizing_mode = follow_left_top,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A field at \a frame; with \a fixed_size the menu bar
-       reaches to the right edge. */
+  /// A field for a layout.
   MenuField(std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A field for a layout. */
+  /// A field for a layout; without \a fixed_size the menu bar keeps to the
+  /// left.
   MenuField(std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu, bool fixed_size,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< A field for a layout; without \a fixed_size the menu
-       bar keeps to the left. */
+  /// An unnamed field for a layout.
   MenuField(std::string_view label, std::unique_ptr<Menu> menu,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /*!< An unnamed field for a layout. */
+  /// Destroys the field, its menu bar and menu.
   ~MenuField() override;
-  /*!< Destroys the field, its menu bar and menu. */
 
   void draw(look::DrawContext& context) override;
+  /// Takes its parent's view color.
   void attached_to_window() override;
-  /*!< Takes its parent's view color. */
+  /// Without layout: fits its height to the menu bar.
   void all_attached() override;
-  /*!< Without layout: fits its height to the menu bar. */
+  /// NewGUI: when the look changes, without layout the menu bar and the field
+  /// take the heights of the new look's font (specification 18.7).
   void message_received(Message* message) override;
-  /*!< NewGUI: when the look changes, without layout the
-       menu bar and the field take the heights of the new
-       look's font (specification 18.7). */
+  /// Opens the menu.
   void mouse_down(gfx::Point where) override;
-  /*!< Opens the menu. */
+  /// Space, Down or Right opens the menu.
   void key_down(std::string_view bytes) override;
-  /*!< Space, Down or Right opens the menu. */
   void make_focus(bool focused = true) override;
   void window_activated(bool active) override;
   void frame_resized(float new_width, float new_height) override;
 
+  /// The menu.
   Menu* menu() const;
-  /*!< The menu. */
+  /// The menu bar inside the field.
   MenuBar* menu_bar() const;
-  /*!< The menu bar inside the field. */
+  /// The bar's item, which shows the chosen label.
   MenuItem* menu_item() const;
-  /*!< The bar's item, which shows the chosen label. */
 
+  /// The label left of the menu.
   void set_label(std::string_view label);
-  /*!< The label left of the menu. */
+  /// The label.
   const std::string& label() const;
-  /*!< The label. */
 
+  /// Enables or disables the field and its menu bar.
   void set_enabled(bool on);
-  /*!< Enables or disables the field and its menu bar. */
+  /// Whether it is enabled.
   bool is_enabled() const;
-  /*!< Whether it is enabled. */
 
+  /// How the label is aligned left of the divider.
   void set_alignment(layout::HorizontalAlignment label);
-  /*!< How the label is aligned left of the divider. */
+  /// The label's alignment.
   layout::HorizontalAlignment alignment() const;
-  /*!< The label's alignment. */
+  /// Where the menu bar begins (without layout).
   void set_divider(float position);
-  /*!< Where the menu bar begins (without layout). */
+  /// Where the menu bar begins.
   float divider() const;
-  /*!< Where the menu bar begins. */
 
+  /// Shows the arrow right in the menu bar.
   void show_pop_up_marker();
-  /*!< Shows the arrow right in the menu bar. */
+  /// Hides the arrow.
   void hide_pop_up_marker();
-  /*!< Hides the arrow. */
 
   void resize_to_preferred() override;
   void get_preferred_size(float* width, float* height) override;
 
   gfx::Size min_size() override;
+  /// Unlimited width.
   gfx::Size max_size() override;
-  /*!< Unlimited width. */
   gfx::Size preferred_size() override;
 
+  /// An item for the label, to put into a layout beside
+  /// create_menu_bar_layout_item(); the field then spans both. NewGUI: the
+  /// layout owns it, so it is created once, and nullptr comes back while it
+  /// lives (Haiku gave the same item again). A field without parent must come
+  /// into the layout with one of its items (LayoutItem::take_view()).
   std::unique_ptr<layout::LayoutItem> create_label_layout_item();
-  /*!< An item for the label, to put into a layout
-       beside create_menu_bar_layout_item(); the field then
-       spans both. NewGUI: the layout owns it, so it is
-       created once, and nullptr comes back while it
-       lives (Haiku gave the same item again). A field
-       without parent must come into the layout with one
-       of its items (LayoutItem::take_view()). */
+  /// An item for the menu bar, as create_label_layout_item(); unlimited in
+  /// width.
   std::unique_ptr<layout::LayoutItem> create_menu_bar_layout_item();
-  /*!< An item for the menu bar, as
-       create_label_layout_item(); unlimited in width. */
 
   // Accessibility
 
+  /// Role combo_box: its label as name, the marked item as value; click.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Role combo_box: its label as name, the marked item
-       as value; click. */
+  /// Click opens its menu, as Space does.
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
-  /*!< Click opens its menu, as Space does. */
 
  protected:
   void layout_invalidated(bool descendants) override;

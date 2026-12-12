@@ -15,19 +15,19 @@
 
 namespace ngui::layout {
 
-/*! A view with a CardLayout (Haiku's BCardView), in the panel background
-    color. Only card layouts can be set. */
+/// A view with a CardLayout (Haiku's BCardView), in the panel background color.
+/// Only card layouts can be set.
 class LIBNGUI_EXPORT CardView : public View {
  public:
+  /// A card view called \a name.
   CardView(std::string_view name = "");
-  /*!< A card view called \a name. */
+  /// Destroys the view.
   ~CardView() override;
-  /*!< Destroys the view. */
 
+  /// Takes only a CardLayout; nullptr for others.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
-  /*!< Takes only a CardLayout; nullptr for others. */
+  /// Its layout.
   CardLayout* card_layout() const;
-  /*!< Its layout. */
 };
 
 }  // namespace ngui::layout

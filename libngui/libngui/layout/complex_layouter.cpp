@@ -537,9 +537,8 @@ void ComplexLayouter::validate_layout() {
 }
 
 // add_bound
-/*! Adds c[to] - c[from] <= bound to \a distances and updates the shortest
-    paths through the new edge.
-*/
+// Adds c[to] - c[from] <= bound to \a distances and updates the shortest paths
+// through the new edge.
 void ComplexLayouter::add_bound(Distances& distances, std::int32_t from,
                                 std::int32_t to, std::int64_t bound) const {
   const std::int32_t nodes = element_count_ + 1;

@@ -20,23 +20,22 @@
 
 namespace ngui::platform::details {
 
-/*! The system's accent color and its changes. */
+/// The system's accent color and its changes.
 class SystemAccent {
  public:
   using Changed = std::function<void()>;
 
+  /// Ends hearing the changes.
   virtual ~SystemAccent() = default;
-  /*!< Ends hearing the changes. */
 
+  /// The accent color as last heard, in 8-bit components; std::nullopt when the
+  /// user chose none. From any thread.
   virtual std::optional<gfx::Color> color() const = 0;
-  /*!< The accent color as last heard, in 8-bit
-       components; std::nullopt when the user chose
-       none. From any thread. */
 };
 
-/*! The system's accent color, \a changed called (on a thread of its own or
-    the main thread) whenever the user changes it; nullptr where it cannot be
-    asked (no session bus, say). */
+/// The system's accent color, \a changed called (on a thread of its own or the
+/// main thread) whenever the user changes it; nullptr where it cannot be asked
+/// (no session bus, say).
 std::unique_ptr<SystemAccent> create_system_accent(
     SystemAccent::Changed changed);
 

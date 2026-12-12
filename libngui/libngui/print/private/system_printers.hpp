@@ -22,43 +22,43 @@
 
 namespace ngui::print::details {
 
-/*! A page in pixels: rows of B, G, R, A from the top, opaque. */
+/// A page in pixels: rows of B, G, R, A from the top, opaque.
 struct RasterPage {
   std::int32_t width = 0;
   std::int32_t height = 0;
   std::vector<std::uint8_t> bgra;
 };
 
-/*! Rasters a page at a resolution in dots per inch. */
+/// Rasters a page at a resolution in dots per inch.
 using PageRasterizer = std::function<std::expected<RasterPage, Error>(
     const print::PrintPage& page, float dpi)>;
 
-/*! The destinations of CUPS loaded from \a library (the system's if empty);
-    none without it. */
+/// The destinations of CUPS loaded from \a library (the system's if empty);
+/// none without it.
 std::vector<print::PrinterInfo> cups_printers(const std::string& library);
 
-/*! Sends \a pdf to the CUPS destination \a printer as the job \a title, in
-    \a copies copies. not_supported without the library, io_error if CUPS
-    refuses it. */
+/// Sends \a pdf to the CUPS destination \a printer as the job \a title, in \a
+/// copies copies. not_supported without the library, io_error if CUPS refuses
+/// it.
 std::expected<void, Error> cups_print(const std::string& library,
                                       std::string_view printer,
                                       std::string_view title,
                                       std::span<const std::byte> pdf,
                                       std::int32_t copies);
 
-/*! The printers of Windows; none elsewhere. */
+/// The printers of Windows; none elsewhere.
 std::vector<print::PrinterInfo> gdi_printers();
 
-/*! Prints \a pages on the Windows printer \a printer through GDI, each
-    rastered by \a raster at the printer's resolution (at most 300 dpi);
-    not_supported elsewhere. */
+/// Prints \a pages on the Windows printer \a printer through GDI, each rastered
+/// by \a raster at the printer's resolution (at most 300 dpi); not_supported
+/// elsewhere.
 std::expected<void, Error> gdi_print(std::string_view printer,
                                      std::string_view title,
                                      std::span<const print::PrintPage> pages,
                                      const print::PrintSettings& settings,
                                      const PageRasterizer& raster);
 
-/*! The dots per inch of the Windows printer \a printer; 300 if unknown. */
+/// The dots per inch of the Windows printer \a printer; 300 if unknown.
 std::int32_t gdi_resolution(std::string_view printer);
 
 }  // namespace ngui::print::details

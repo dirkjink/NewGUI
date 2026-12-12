@@ -15,50 +15,48 @@
 
 namespace ngui::gfx {
 
-/*! How a Canvas operation fills or strokes (specification 8). Replaces the
-    drawing state of Haiku's BView (high color, pen size, line mode), which
-    the Canvas has no equivalent for: every operation gets its Paint.
-
-    An aggregate and trivially copyable, as the DisplayList requires:
-    `Paint{.color = red, .strokeWidth = 2}`.
-*/
+/// How a Canvas operation fills or strokes (specification 8). Replaces the
+/// drawing state of Haiku's BView (high color, pen size, line mode), which the
+/// Canvas has no equivalent for: every operation gets its Paint.
+///
+/// An aggregate and trivially copyable, as the DisplayList requires:
+/// `Paint{.color = red, .strokeWidth = 2}`.
 struct LIBNGUI_EXPORT Paint {
-  /*! The end of an open stroke. */
+  /// The end of an open stroke.
   enum class Cap : std::uint8_t {
-    butt,  /*!< Ends exactly at the end point. */
-    round, /*!< A half circle beyond the end point. */
-    square /*!< Half the stroke width beyond the end point (rule A3). */
+    butt,   ///< Ends exactly at the end point.
+    round,  ///< A half circle beyond the end point.
+    square  ///< Half the stroke width beyond the end point (rule A3).
   };
 
-  /*! The corner between two segments of a stroke. */
+  /// The corner between two segments of a stroke.
   enum class Join : std::uint8_t {
-    miter, /*!< A sharp corner. */
-    round, /*!< A rounded corner. */
-    bevel  /*!< A cut-off corner. */
+    miter,  ///< A sharp corner.
+    round,  ///< A rounded corner.
+    bevel   ///< A cut-off corner.
   };
 
+  /// Solid color; ignored if #gradient is set.
   Color color = {0, 0, 0, 1};
-  /*!< Solid color; ignored if #gradient is set. */
+  /// If set, used instead of #color; ignored by draw_lines, draw_image and
+  /// draw_glyph_run.
   std::optional<LinearGradient> gradient = std::nullopt;
-  /*!< If set, used instead of #color; ignored by
-       draw_lines, draw_image and draw_glyph_run. */
+  /// Width of strokes in logical pixels.
   float stroke_width = 1.0f;
-  /*!< Width of strokes in logical pixels. */
+  /// Ends of open strokes.
   Cap cap = Cap::butt;
-  /*!< Ends of open strokes. */
+  /// Corners of strokes.
   Join join = Join::miter;
-  /*!< Corners of strokes. */
+  /// Antialiasing of non-axis-parallel geometry (rule A2); axis-parallel
+  /// primitives are never antialiased (A1).
   bool antialias = true;
-  /*!< Antialiasing of non-axis-parallel geometry (rule A2);
-       axis-parallel primitives are never antialiased (A1). */
 
+  /// All fields equal.
   bool operator==(const Paint& other) const = default;
-  /*!< All fields equal. */
 
+  /// The color and the gradient (if set) are valid, and the stroke width is
+  /// finite and not negative (specification 6.2).
   bool is_valid() const;
-  /*!< The color and the gradient (if set) are valid, and the
-       stroke width is finite and not negative
-       (specification 6.2). */
 };
 
 inline bool Paint::is_valid() const {

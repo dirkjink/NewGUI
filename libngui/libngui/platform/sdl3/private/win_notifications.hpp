@@ -22,11 +22,11 @@
 
 namespace ngui::platform::details {
 
-/*! What a notification becomes as a balloon: the icon's tip (the group or
-    the application), the title and the text in UTF-16 within the
-    shell's limits (127, 63 and 255 characters, no surrogate pair cut), and
-    the NIIF_ flags (NIIF_INFO, NIIF_WARNING for Important, NIIF_ERROR,
-    NIIF_USER with an icon). A progress ends the text with "75 %". */
+/// What a notification becomes as a balloon: the icon's tip (the group or the
+/// application), the title and the text in UTF-16 within the shell's limits
+/// (127, 63 and 255 characters, no surrogate pair cut), and the NIIF_ flags
+/// (NIIF_INFO, NIIF_WARNING for Important, NIIF_ERROR, NIIF_USER with an icon).
+/// A progress ends the text with "75 %".
 struct Balloon {
   std::wstring tip;
   std::wstring title;
@@ -34,33 +34,30 @@ struct Balloon {
   std::uint32_t flags = 0;
 };
 
-/*! \a spec as a balloon. */
+/// \a spec as a balloon.
 Balloon balloon_of(const extension::NotificationSpec& spec);
 
-/*! The window message of the icon (WM_APP + 1): Windows sends its events
-    with it, NIN_BALLOONUSERCLICK in the low word of lParam for a click. */
+/// The window message of the icon (WM_APP + 1): Windows sends its events with
+/// it, NIN_BALLOONUSERCLICK in the low word of lParam for a click.
 inline constexpr unsigned int notification_icon_message = 0x8001;
 
-/*! The icon in the notification area, with a hidden window on a thread of
-    its own: show() shows a balloon, which takes the place of the one
-    before; a click on it sends its on_click to its target. */
+/// The icon in the notification area, with a hidden window on a thread of its
+/// own: show() shows a balloon, which takes the place of the one before; a
+/// click on it sends its on_click to its target.
 class WinNotifications {
  public:
+  /// Adds the icon; not_supported if the shell takes none (no taskbar).
   static std::expected<std::unique_ptr<WinNotifications>, Error> create();
-  /*!< Adds the icon; not_supported if the shell takes
-       none (no taskbar). */
+  /// Takes the icon away and ends the thread.
   ~WinNotifications();
-  /*!< Takes the icon away and ends the thread. */
 
+  /// Shows \a spec on the thread, at once; from any thread.
   void show(const extension::NotificationSpec& spec);
-  /*!< Shows \a spec on the thread, at once; from any
-       thread. */
 
+  /// The hidden window (HWND) the icon's events go to, for tests.
   void* window() const;
-  /*!< The hidden window (HWND) the icon's events go
-       to, for tests. */
+  /// How many balloons were shown, for tests.
   std::size_t count_shown() const;
-  /*!< How many balloons were shown, for tests. */
 
  private:
   struct Impl;

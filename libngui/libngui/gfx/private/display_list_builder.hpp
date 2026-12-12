@@ -16,10 +16,9 @@
 
 namespace ngui::gfx::details {
 
-/*! Writes a DisplayList; used by the Canvas only. Takes coordinates that
-    are already translated and arguments the Canvas has already validated
-    (specification 6.2); it records them as they are.
-*/
+/// Writes a DisplayList; used by the Canvas only. Takes coordinates that are
+/// already translated and arguments the Canvas has already validated
+/// (specification 6.2); it records them as they are.
 class DisplayListBuilder {
  public:
   explicit DisplayListBuilder(const Rect& bounds);

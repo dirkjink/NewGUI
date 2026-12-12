@@ -17,41 +17,36 @@
 
 namespace ngui::gfx {
 
-/*! A polygon (Haiku's BPolygon): points in order, drawn closed as to_path().
-
-    Differences to Haiku: no PrintToStream(); frame() is the half-open
-    rectangle around the points ({0, 0, 0, 0} for none); map_to() scales by
-    half-open widths and leaves an axis of zero source size where it maps
-    to (Haiku divided by zero); points() gives the points (Haiku: only
-    BView could).
-*/
+/// A polygon (Haiku's BPolygon): points in order, drawn closed as to_path().
+///
+/// Differences to Haiku: no PrintToStream(); frame() is the half-open rectangle
+/// around the points ({0, 0, 0, 0} for none); map_to() scales by half-open
+/// widths and leaves an axis of zero source size where it maps to (Haiku
+/// divided by zero); points() gives the points (Haiku: only BView could).
 class LIBNGUI_EXPORT Polygon {
  public:
+  /// No points.
   Polygon() = default;
-  /*!< No points. */
+  /// A polygon of \a points.
   explicit Polygon(std::span<const gfx::Point> points);
-  /*!< A polygon of \a points. */
 
+  /// The smallest rectangle around the points.
   gfx::Rect frame() const;
-  /*!< The smallest rectangle around the points. */
+  /// Appends \a points; nothing beyond 10 000 000 points in all.
   void add_points(std::span<const gfx::Point> points);
-  /*!< Appends \a points; nothing beyond 10 000 000
-       points in all. */
+  /// The number of points.
   int32_t count_points() const;
-  /*!< The number of points. */
+  /// The points.
   std::span<const gfx::Point> points() const;
-  /*!< The points. */
+  /// Scales and moves the points so that \a source becomes \a destination.
   void map_to(gfx::Rect source, gfx::Rect destination);
-  /*!< Scales and moves the points so that \a source
-       becomes \a destination. */
 
+  /// NewGUI: the polygon as a gfx::Path, closed unless \a closed is false;
+  /// empty with fewer than two points.
   gfx::Path to_path(bool closed = true) const;
-  /*!< NewGUI: the polygon as a gfx::Path, closed unless
-       \a closed is false; empty with fewer than two
-       points. */
 
+  /// The same points.
   bool operator==(const Polygon& other) const = default;
-  /*!< The same points. */
 
  private:
   std::vector<gfx::Point> points_;

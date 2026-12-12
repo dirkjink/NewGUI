@@ -20,56 +20,52 @@
 
 namespace ngui::locale {
 
-/*! The languages of the user and the catalog of the application (Haiku's
-    LocaleRoster, module G7): LIBNGUI_TRANSLATE() translates with Catalog().
-
-    preferred_languages() come from the environment: NGUI_LANGUAGE (a list
-    separated by ":", e.g. "x-pseudo" for pseudo-localization), then as
-    gettext does LANGUAGE (unless the locale is "C"), LC_ALL, LC_MESSAGES
-    and LANG; under Windows the user's display languages. Each in gettext's
-    form ("de_DE", from "de-DE.UTF-8") and followed by its language alone
-    ("de").
-
-    Differences to Haiku: no BLocale, BCountry or formatting conventions
-    here (they come with the next step of module G7), no catalogs of
-    add-ons; an application loads its catalog with load_catalog(), from
-    gettext's layout \<directory\>/\<language\>/LC_MESSAGES/\<domain\>.mo. A
-    catalog that is replaced stays alive until the roster goes, since the
-    texts of LIBNGUI_TRANSLATE() point into it. Thread-safe.
-*/
+/// The languages of the user and the catalog of the application (Haiku's
+/// LocaleRoster, module G7): LIBNGUI_TRANSLATE() translates with Catalog().
+///
+/// preferred_languages() come from the environment: NGUI_LANGUAGE (a list
+/// separated by ":", e.g. "x-pseudo" for pseudo-localization), then as gettext
+/// does LANGUAGE (unless the locale is "C"), LC_ALL, LC_MESSAGES and LANG;
+/// under Windows the user's display languages. Each in gettext's form ("de_DE",
+/// from "de-DE.UTF-8") and followed by its language alone ("de").
+///
+/// Differences to Haiku: no BLocale, BCountry or formatting conventions here
+/// (they come with the next step of module G7), no catalogs of add-ons; an
+/// application loads its catalog with load_catalog(), from gettext's layout
+/// \<directory\>/\<language\>/LC_MESSAGES/\<domain\>.mo. A catalog that is
+/// replaced stays alive until the roster goes, since the texts of
+/// LIBNGUI_TRANSLATE() point into it. Thread-safe.
 class LIBNGUI_EXPORT LocaleRoster {
  public:
+  /// The roster of the process.
   static LocaleRoster* get_default();
-  /*!< The roster of the process. */
 
+  /// The user's languages, the most preferred first (see the class), or those
+  /// set.
   std::vector<std::string> preferred_languages() const;
-  /*!< The user's languages, the most preferred first
-       (see the class), or those set. */
+  /// Uses \a languages (in gettext's form or as BCP 47 tags) instead of the
+  /// system's; empty for the system's again.
   void set_preferred_languages(std::vector<std::string> languages);
-  /*!< Uses \a languages (in gettext's form or as BCP 47
-       tags) instead of the system's; empty for the
-       system's again. */
 
+  /// The catalog of LIBNGUI_TRANSLATE(); nullptr: none, the texts stay as they
+  /// are.
   std::shared_ptr<const Catalog> catalog() const;
-  /*!< The catalog of LIBNGUI_TRANSLATE(); nullptr: none, the
-       texts stay as they are. */
+  /// Makes \a catalog the one of LIBNGUI_TRANSLATE().
   void set_catalog(std::shared_ptr<const Catalog> catalog);
-  /*!< Makes \a catalog the one of LIBNGUI_TRANSLATE(). */
+  /// Makes the catalog of \a domain for the first
+  /// preferred language that has one the catalog of
+  /// LIBNGUI_TRANSLATE(): \<directory\>/\<language\>/LC_MESSAGES/
+  /// \<domain\>.mo in \a directories (by default those of
+  /// catalog_directories()). "x-pseudo" takes pseudo(); an
+  /// English language before any catalog takes none (the
+  /// texts are English). not_found, and no catalog, if
+  /// none is there.
   std::expected<void, Error> load_catalog(
       std::string_view domain, std::vector<std::string> directories = {});
-  /*!< Makes the catalog of \a domain for the first
-       preferred language that has one the catalog of
-       LIBNGUI_TRANSLATE(): \<directory\>/\<language\>/LC_MESSAGES/
-       \<domain\>.mo in \a directories (by default those of
-       catalog_directories()). "x-pseudo" takes pseudo(); an
-       English language before any catalog takes none (the
-       texts are English). not_found, and no catalog, if
-       none is there. */
 
+  /// Where load_catalog() looks by default: "locale" beside the executable and
+  /// "../share/locale" from it.
   static std::vector<std::string> catalog_directories();
-  /*!< Where load_catalog() looks by default: "locale"
-       beside the executable and "../share/locale" from
-       it. */
 
  private:
   LocaleRoster() = default;

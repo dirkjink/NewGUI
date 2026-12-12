@@ -28,20 +28,18 @@ static_assert(
     "ControlLook has a new interface version: add its drawing methods to "
     "EveryAddedLookCall() in ngui/test/LookCalls.h");
 
-/*! A drawing method of a look by name, called on a DrawContext and a
-    rectangle in a state. */
+/// A drawing method of a look by name, called on a DrawContext and a rectangle
+/// in a state.
 struct LookCall {
-  const char* name; /*!< The method, or the method and its variant. */
+  const char* name;  ///< The method, or the method and its variant.
+  /// Calls it on \a look of every_look_call() or every_added_look_call().
   std::function<void(look::DrawContext&, gfx::Rect&, look::ControlStateFlags)>
       draw;
-  /*!< Calls it on \a look of every_look_call() or
-       every_added_look_call(). */
 };
 
-/*! Every drawing method of Haiku's BControlLook in \a look, the overloads
-    of one method in one call, on a rectangle of about 100 x 40. \a look
-    must outlive the calls. The methods NewGUI added are in
-    every_added_look_call(). */
+/// Every drawing method of Haiku's BControlLook in \a look, the overloads of
+/// one method in one call, on a rectangle of about 100 x 40. \a look must
+/// outlive the calls. The methods NewGUI added are in every_added_look_call().
 inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
   const gfx::Color panel =
       look::Palette::get_default().get(look::ColorRole::panel_background);
@@ -251,14 +249,14 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
   };
 }
 
-/*! The drawing methods NewGUI added to Haiku's interface (switch, stepper,
-    the tab view's pages, scroll bars over the content, the menu's shadow and
-    check mark, column titles and sort indicator, latches, list rows, the
-    color well), one entry per method and per variant that draws a different
-    shape (each kind of list, each style of color well, a latch open and
-    closed), on a rectangle of about 100 x 40. \a look must outlive the
-    calls. Together with every_look_call() every drawing method of ControlLook
-    up to its interface version 23. */
+/// The drawing methods NewGUI added to Haiku's interface (switch, stepper, the
+/// tab view's pages, scroll bars over the content, the menu's shadow and check
+/// mark, column titles and sort indicator, latches, list rows, the color well),
+/// one entry per method and per variant that draws a different shape (each kind
+/// of list, each style of color well, a latch open and closed), on a rectangle
+/// of about 100 x 40. \a look must outlive the calls. Together with
+/// every_look_call() every drawing method of ControlLook up to its interface
+/// version 23.
 inline std::vector<LookCall> every_added_look_call(
     const look::ControlLook& look) {
   const gfx::Color panel =
@@ -382,8 +380,8 @@ inline std::vector<LookCall> every_added_look_call(
   return calls;
 }
 
-/*! No flags and every state that changes the drawing: disabled, activated,
-    focused, default button, hover, partially activated, and a mix. */
+/// No flags and every state that changes the drawing: disabled, activated,
+/// focused, default button, hover, partially activated, and a mix.
 inline std::vector<look::ControlStateFlags> look_states() {
   return {{},
           look::ControlState::disabled,

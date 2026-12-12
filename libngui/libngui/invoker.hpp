@@ -19,51 +19,50 @@ namespace ngui {
 class Handler;
 class Looper;
 
-/*! A message and where to send it (module G3), as Haiku's BInvoker; the
-     base of controls and menu items, which send it when they are used.
-
-     Differences to Haiku: the message is owned as std::unique_ptr; the
-     target is a Messenger (no Target() returning a handler, CONVENTION.md,
-    section N2.4); no observers (InvokeNotify() comes with the controls).
-*/
+/// A message and where to send it (module G3), as Haiku's BInvoker; the
+///  base of controls and menu items, which send it when they are used.
+///
+///  Differences to Haiku: the message is owned as std::unique_ptr; the
+///  target is a Messenger (no Target() returning a handler, CONVENTION.md,
+/// section N2.4); no observers (InvokeNotify() comes with the controls).
 class LIBNGUI_EXPORT Invoker {
  public:
+  /// No message, no target.
   Invoker();
-  /*!< No message, no target. */
+  /// Sends \a message to \a target.
   Invoker(std::unique_ptr<Message> message, Messenger target);
-  /*!< Sends \a message to \a target. */
+  /// Frees the message.
   virtual ~Invoker();
-  /*!< Frees the message. */
 
+  /// Not copyable.
   Invoker(const Invoker&) = delete;
-  /*!< Not copyable. */
+  /// Not copyable.
   Invoker& operator=(const Invoker&) = delete;
-  /*!< Not copyable. */
 
+  /// Replaces the message; nullptr for none.
   void set_message(std::unique_ptr<Message> message);
-  /*!< Replaces the message; nullptr for none. */
+  /// The message, nullptr if none.
   Message* message() const;
-  /*!< The message, nullptr if none. */
+  /// What of the message, 0 if none.
   std::uint32_t command() const;
-  /*!< What of the message, 0 if none. */
 
+  /// Sets the target.
   void set_target(Messenger target);
-  /*!< Sets the target. */
+  /// Targets \a handler, as Messenger(handler, looper).
   void set_target(const Handler* handler, const Looper* looper = nullptr);
-  /*!< Targets \a handler, as Messenger(handler, looper). */
+  /// The target.
   const Messenger& messenger() const;
-  /*!< The target. */
+  /// Always true.
   bool is_target_local() const;
-  /*!< Always true. */
 
+  /// Where replies go; nullptr for nowhere.
   void set_handler_for_reply(Handler* handler);
-  /*!< Where replies go; nullptr for nowhere. */
+  /// Where replies go.
   const Messenger& handler_for_reply() const;
-  /*!< Where replies go. */
 
+  /// Sends \a message, or a copy of the own one if it is nullptr;
+  /// invalid_argument if there is neither.
   virtual std::expected<void, Error> invoke(const Message* message = nullptr);
-  /*!< Sends \a message, or a copy of the own one if it is
-       nullptr; invalid_argument if there is neither. */
 
  private:
   std::unique_ptr<Message> message_;

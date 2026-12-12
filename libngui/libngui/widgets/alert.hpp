@@ -33,109 +33,99 @@ namespace ngui::widgets {
 class Button;
 class TextView;
 
-/*! What an alert is about (Haiku's alert_type). */
+/// What an alert is about (Haiku's alert_type).
 enum class AlertType : std::uint8_t {
-  empty,   /*!< B_EMPTY_ALERT */
-  info,    /*!< B_INFO_ALERT */
-  idea,    /*!< B_IDEA_ALERT */
-  warning, /*!< B_WARNING_ALERT */
-  stop     /*!< B_STOP_ALERT */
+  empty,    ///< B_EMPTY_ALERT
+  info,     ///< B_INFO_ALERT
+  idea,     ///< B_IDEA_ALERT
+  warning,  ///< B_WARNING_ALERT
+  stop      ///< B_STOP_ALERT
 };
 
-/*! How the buttons of an alert are spaced (Haiku's button_spacing). */
+/// How the buttons of an alert are spaced (Haiku's button_spacing).
 enum class ButtonSpacing : std::uint8_t {
-  even,  /*!< B_EVEN_SPACING */
-  offset /*!< B_OFFSET_SPACING: the first button apart from the others. */
+  even,   ///< B_EVEN_SPACING
+  offset  ///< B_OFFSET_SPACING: the first button apart from the others.
 };
 
-/*! A modal window with a text and up to three buttons (Haiku's BAlert,
-    module W6): the buttons sit at the bottom right, the last one is the
-    default button; a key given to a button presses it. go() shows it; it
-    closes when a button is pressed, which it reports with the button's
-    index ("which", 0 for the first).
-
-    Differences to Haiku: Go() is asynchronous only, as NewGUI's
-    PopUpMenu::go(): it shows the alert and returns at once, the result
-    arrives through the invoker's message or a callback (Haiku's blocking
-    go() returned the index). It is static, as the alert is handed to its
-    thread. The type icons are NewGUI's own SVG icons, drawn by the
-    VectorIconRenderer (none without one) and anew for the window's scale.
-    No sound, no archiving and scripting. The alert is modal to the
-    application (WindowFeel::modal_app).
-*/
+/// A modal window with a text and up to three buttons (Haiku's BAlert, module
+/// W6): the buttons sit at the bottom right, the last one is the default
+/// button; a key given to a button presses it. go() shows it; it closes when a
+/// button is pressed, which it reports with the button's index ("which", 0 for
+/// the first).
+///
+/// Differences to Haiku: Go() is asynchronous only, as NewGUI's
+/// PopUpMenu::go(): it shows the alert and returns at once, the result arrives
+/// through the invoker's message or a callback (Haiku's blocking go() returned
+/// the index). It is static, as the alert is handed to its thread. The type
+/// icons are NewGUI's own SVG icons, drawn by the VectorIconRenderer (none
+/// without one) and anew for the window's scale. No sound, no archiving and
+/// scripting. The alert is modal to the application (WindowFeel::modal_app).
 class LIBNGUI_EXPORT Alert : public Window {
  public:
+  /// An empty info alert, buttons as wide as the widest.
   Alert();
-  /*!< An empty info alert, buttons as wide as the widest. */
+  /// An alert with \a text and the buttons that have a label.
   Alert(std::string_view title, std::string_view text, std::string_view button1,
         std::string_view button2 = {}, std::string_view button3 = {},
         ButtonWidth width = ButtonWidth::as_usual,
         AlertType type = AlertType::info);
-  /*!< An alert with \a text and the buttons that have a
-       label. */
+  /// The same with the buttons' \a spacing.
   Alert(std::string_view title, std::string_view text, std::string_view button1,
         std::string_view button2, std::string_view button3, ButtonWidth width,
         ButtonSpacing spacing, AlertType type = AlertType::info);
-  /*!< The same with the buttons' \a spacing. */
+  /// Destroys it.
   ~Alert() override;
-  /*!< Destroys it. */
 
+  /// What it is about.
   AlertType type() const;
-  /*!< What it is about. */
+  /// What it is about; its icon, unless set_icon() gave one.
   void set_type(AlertType type);
-  /*!< What it is about; its icon, unless set_icon() gave
-       one. */
+  /// The icon left of the text instead of the type's (Haiku took ownership of
+  /// the pointer); nullptr brings the type's back.
   void set_icon(std::unique_ptr<gfx::Bitmap> bitmap);
-  /*!< The icon left of the text instead of the type's
-       (Haiku took ownership of the pointer); nullptr
-       brings the type's back. */
+  /// The icon, once shown: set_icon()'s or the type's; nullptr if none (no type
+  /// icon without a VectorIconRenderer).
   gfx::Bitmap* icon() const;
-  /*!< The icon, once shown: set_icon()'s or the type's;
-       nullptr if none (no type icon without a
-       VectorIconRenderer). */
+  /// Its text.
   void set_text(std::string_view text);
-  /*!< Its text. */
+  /// How its buttons are spaced (before go()).
   void set_button_spacing(ButtonSpacing spacing);
-  /*!< How its buttons are spaced (before go()). */
+  /// How wide its buttons are (before go()).
   void set_button_width(ButtonWidth width);
-  /*!< How wide its buttons are (before go()). */
+  /// \a key presses button \a button_index, e.g. keys::escape for "Cancel".
   void set_shortcut(std::int32_t button_index, char key);
-  /*!< \a key presses button \a button_index, e.g.
-       keys::escape for "Cancel". */
+  /// The key of a button, 0 if none.
   char shortcut(std::int32_t button_index) const;
-  /*!< The key of a button, 0 if none. */
 
+  /// Shows \a alert (in front of the window whose thread calls) and returns at
+  /// once; when a button is pressed, \a invoker's message goes out with its
+  /// index in "which". invalid_argument without buttons.
   static std::expected<Messenger, Error> go(
       std::unique_ptr<Alert> alert, std::unique_ptr<Invoker> invoker = nullptr);
-  /*!< Shows \a alert (in front of the window whose thread
-       calls) and returns at once; when a button is
-       pressed, \a invoker's message goes out with its
-       index in "which". invalid_argument without buttons. */
+  /// The same with a callback; \a done runs on the alert's thread, so send a
+  /// message to reach a window.
   static std::expected<Messenger, Error> go(
       std::unique_ptr<Alert> alert,
       std::function<void(std::int32_t which)> done);
-  /*!< The same with a callback; \a done runs on the
-       alert's thread, so send a message to reach a
-       window. */
 
+  /// A button pressed: reports it and quits.
   void message_received(Message* message) override;
-  /*!< A button pressed: reports it and quits. */
 
+  /// Adds a button, which becomes the default button.
   void add_button(std::string_view label, char key = 0);
-  /*!< Adds a button, which becomes the default button. */
+  /// The number of buttons.
   std::int32_t count_buttons() const;
-  /*!< The number of buttons. */
+  /// Button \a index, or nullptr.
   Button* button_at(std::int32_t index) const;
-  /*!< Button \a index, or nullptr. */
+  /// The view that shows the text.
   TextView* text_view() const;
-  /*!< The view that shows the text. */
 
+  /// Where an alert of that size goes on the screen: centered, a quarter down.
   static gfx::Point alert_position(float width, float height);
-  /*!< Where an alert of that size goes on the screen:
-       centered, a quarter down. */
 
+  /// Role alert, its text as description.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /*!< Role alert, its text as description. */
 
  private:
   class KeyFilter;

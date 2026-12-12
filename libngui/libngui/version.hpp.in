@@ -15,19 +15,18 @@
 namespace ngui {
 
 
-/*! Major version of the headers. */
+/// Major version of the headers.
 inline constexpr int version_major = @PROJECT_VERSION_MAJOR@;
-/*! Minor version of the headers. */
+/// Minor version of the headers.
 inline constexpr int version_minor = @PROJECT_VERSION_MINOR@;
-/*! Patch version of the headers. */
+/// Patch version of the headers.
 inline constexpr int version_patch = @PROJECT_VERSION_PATCH@;
-/*! Version of the headers as "major.minor.patch". */
+/// Version of the headers as "major.minor.patch".
 inline constexpr const char* version_string = "@PROJECT_VERSION@";
 
 
-/*!	Returns the version of the library the program is linked against.
-	It differs from version_string if headers and library do not match.
-*/
+/// Returns the version of the library the program is linked against.
+///  It differs from version_string if headers and library do not match.
 LIBNGUI_EXPORT
 const char* library_version_string();
 

@@ -286,12 +286,10 @@ void Region::exclusive_include(const Region& region) {
 
 //	#pragma mark - Region private methods
 
-/*!
-    \fn void Region::adopt_region_data(Region& region)
-    \brief Takes over the data of \a region and empties it.
-
-    \param region The \a region to adopt data from.
-*/
+// \fn void Region::adopt_region_data(Region& region)
+// \brief Takes over the data of \a region and empties it.
+//
+// \param region The \a region to adopt data from.
 void Region::adopt_region_data(Region& region) {
   count_ = region.count_;
   data_size_ = region.data_size_;
@@ -312,13 +310,11 @@ void Region::adopt_region_data(Region& region) {
   //	region.make_empty();
 }
 
-/*!
-    \fn bool Region::set_size(int32 new_size)
-    \brief Reallocate the memory in the region.
-
-    \param new_size The amount of rectangles that the region should be
-        able to hold.
-*/
+// \fn bool Region::set_size(int32 new_size)
+// \brief Reallocate the memory in the region.
+//
+// \param new_size The amount of rectangles that the region should be
+//     able to hold.
 bool Region::set_size(std::int32_t new_size) {
   // we never shrink the size
   new_size = data_size_ > new_size ? data_size_ : new_size;

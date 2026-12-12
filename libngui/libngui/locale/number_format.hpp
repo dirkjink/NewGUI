@@ -17,51 +17,42 @@
 
 namespace ngui::locale {
 
-/*! Numbers written as a locale writes them (Haiku's BNumberFormat, module
-    G7): its decimal and grouping separators, its grouping and minus sign,
-    from the system (the C library's locale data, under Windows
-    GetLocaleInfoEx()).
-
-    The default is the user's locale (POSIX: LC_ALL, LC_NUMERIC, LANG;
-    Windows: the user's format settings). A locale by name is in gettext's
-    form or as a BCP 47 tag ("de_DE", "de-DE"); one the system does not have
-    writes numbers as "C" does. "C" and "POSIX" are the same everywhere: a
-    "." and no grouping.
-
-    Differences to Haiku: format() returns the text (Haiku: into a BString
-    with a status), parse() returns the number; no currency and percent
-    formats.
-    Immutable and thread-safe.
-*/
+/// Numbers written as a locale writes them (Haiku's BNumberFormat, module G7):
+/// its decimal and grouping separators, its grouping and minus sign, from the
+/// system (the C library's locale data, under Windows GetLocaleInfoEx()).
+///
+/// The default is the user's locale (POSIX: LC_ALL, LC_NUMERIC, LANG; Windows:
+/// the user's format settings). A locale by name is in gettext's form or as a
+/// BCP 47 tag ("de_DE", "de-DE"); one the system does not have writes numbers
+/// as "C" does. "C" and "POSIX" are the same everywhere: a "." and no grouping.
+///
+/// Differences to Haiku: format() returns the text (Haiku: into a BString with
+/// a status), parse() returns the number; no currency and percent formats.
+/// Immutable and thread-safe.
 class LIBNGUI_EXPORT NumberFormat {
  public:
+  /// The user's locale.
   NumberFormat();
-  /*!< The user's locale. */
+  /// The locale \a locale.
   explicit NumberFormat(std::string_view locale);
-  /*!< The locale \a locale. */
 
+  /// \a value with \a fractionDigits digits after the separator (rounded), or
+  /// as few as it needs (-1); "inf" and "nan" as they are.
   std::string format(double value, int fraction_digits = -1) const;
-  /*!< \a value with \a fractionDigits digits after the
-       separator (rounded), or as few as it needs (-1);
-       "inf" and "nan" as they are. */
+  /// \a value, grouped.
   std::string format(std::int64_t value) const;
-  /*!< \a value, grouped. */
+  /// The number \a text writes in this locale: an optional minus sign (the
+  /// locale's or "-") or "+", digits with the grouping separator between them,
+  /// an optional decimal separator and fraction; spaces around it. bad_data for
+  /// anything else (Haiku's parse(): B_BAD_DATA).
   std::expected<double, Error> parse(std::string_view text) const;
-  /*!< The number \a text writes in this locale: an
-       optional minus sign (the locale's or "-") or "+",
-       digits with the grouping separator between them, an
-       optional decimal separator and fraction; spaces
-       around it. bad_data for anything else (Haiku's
-       parse(): B_BAD_DATA). */
 
+  /// E.g. "," in German.
   const std::string& decimal_separator() const;
-  /*!< E.g. "," in German. */
+  /// E.g. "." in German; empty if the locale does not group.
   const std::string& grouping_separator() const;
-  /*!< E.g. "." in German; empty if the locale does not
-       group. */
+  /// Whether the system had the locale (otherwise it writes as "C").
   bool is_system_locale() const;
-  /*!< Whether the system had the locale (otherwise it
-       writes as "C"). */
 
  private:
   struct Data;

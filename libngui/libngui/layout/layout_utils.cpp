@@ -250,12 +250,11 @@ gfx::Rect LayoutUtils::align_on_rect(gfx::Rect rect, gfx::Size size,
   return rect;
 }
 
-/*! Offsets a rectangle's location so that it lies fully in a given rectangular
-    frame.
-
-    If the rectangle is too wide/high to fully fit in the frame, its left/top
-    edge is offset to 0. The rect's size always remains unchanged.
-*/
+// Offsets a rectangle's location so that it lies fully in a given rectangular
+// frame.
+//
+// If the rectangle is too wide/high to fully fit in the frame, its left/top
+// edge is offset to 0. The rect's size always remains unchanged.
 gfx::Rect LayoutUtils::move_into_frame(gfx::Rect rect, gfx::Size frame_size) {
   gfx::Point left_top = rect.left_top();
 

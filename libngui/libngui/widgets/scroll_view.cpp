@@ -63,8 +63,7 @@ void place_view(View* view, const BRect& rect) {
   view->resize_to(rect.Width() + 1, rect.Height() + 1);
 }
 
-/*! This method returns the size of the specified border.
- */
+// This method returns the size of the specified border.
 float border_size_of(BorderStyle border) {
   if (border == BorderStyle::fancy) {
     return fancy_border_size;
@@ -96,11 +95,9 @@ void inset_borders(BRect& frame, BorderStyle border, look::BorderFlags borders,
   }
 }
 
-/*! This static method is used to calculate the frame that the
-    scroll_view will cover depending on the frame of its target
-    and which border style is used.
-    It is used in the constructor and at other places.
-*/
+// This static method is used to calculate the frame that the scroll_view will
+// cover depending on the frame of its target and which border style is used. It
+// is used in the constructor and at other places.
 BRect compute_frame(BRect frame, widgets::ScrollBar* horizontal,
                     widgets::ScrollBar* vertical, BorderStyle border,
                     look::BorderFlags borders) {
@@ -141,9 +138,8 @@ BRect compute_frame(BRect frame, widgets::ScrollBar* horizontal,
   return frame;
 }
 
-/*! This method changes the "flags" argument as passed on to
-    the BView constructor.
-*/
+// This method changes the "flags" argument as passed on to the BView
+// constructor.
 ViewFlags modify_flags(ViewFlags flags, View* target, BorderStyle border) {
   if (target != nullptr && target->flags().has(ViewFlag::supports_layout) &&
       !target->flags().has(ViewFlag::scroll_view_aware)) {
