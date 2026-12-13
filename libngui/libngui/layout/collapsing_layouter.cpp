@@ -124,7 +124,7 @@ void CollapsingLayouter::add_constraints(std::int32_t element,
     return;
   }
 
-  Constraint constraint;
+  Constraint constraint{};
   constraint.length = length;
   constraint.min = min;
   constraint.max = max;

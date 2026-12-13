@@ -49,8 +49,8 @@ class SplitLayout::ItemLayoutInfo {
  public:
   float weight = 1.0F;
   gfx::Rect layout_frame = {0, 0, 0, 0};
-  gfx::Size min;
-  gfx::Size max;
+  gfx::Size min{};
+  gfx::Size max{};
   bool is_visible = true;
   bool is_collapsible = true;
 };
@@ -377,11 +377,11 @@ bool SplitLayout::place_items() {
   gfx::Size size = subtract_insets({area.width(), area.height()});
   horizontal_layouter_->layout(*horizontal_layout_info_, size.w);
 
-  Layouter* vertical_layouter;
+  Layouter* vertical_layouter = nullptr;
   if (has_height_for_width()) {
-    float min_height;
-    float max_height;
-    float preferred_height;
+    float min_height = 0.0F;
+    float max_height = 0.0F;
+    float preferred_height = 0.0F;
     internal_get_height_for_width(size.w, true, &min_height, &max_height,
                                   &preferred_height);
     size.h = std::max(size.h, min_height);
@@ -509,7 +509,7 @@ bool SplitLayout::drag_splitter(gfx::Point point) {
 
   point = owner()->convert_to_screen(point);
 
-  std::int32_t value_diff;
+  std::int32_t value_diff = 0;
   if (orientation_ == layout::Orientation::horizontal) {
     value_diff = std::int32_t(point.x - dragging_start_point_.x);
   } else {
@@ -664,8 +664,8 @@ void SplitLayout::layout_item(LayoutItem* item, gfx::Rect frame, bool visible) {
   if (item->has_height_for_width()) {
     const gfx::Rect area = layout_area();
     const gfx::Size size = subtract_insets({area.width(), area.height()});
-    float min_height;
-    float max_height;
+    float min_height = 0.0F;
+    float max_height = 0.0F;
     item->get_height_for_width(size.w, &min_height, &max_height, nullptr);
     info->min.h = std::max(info->min.h, min_height);
     info->max.h = std::min(info->max.h, max_height);
@@ -850,7 +850,7 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
 
   const auto gap = (std::int32_t)spacing();
 
-  ValueRange range;
+  ValueRange range{};
   get_splitter_value_range(index, range);
 
   value = std::max(std::min(value, range.sum_value), -gap);
@@ -1005,7 +1005,7 @@ SplitLayout::ItemLayoutInfo* SplitLayout::item_layout_info(
 void SplitLayout::update_splitter_weights() {
   const std::int32_t count = count_items();
   for (std::int32_t i = 0; i < count; i++) {
-    float weight;
+    float weight = 0.0F;
     if (orientation_ == layout::Orientation::horizontal) {
       weight = item_layout_info(item_at(i))->layout_frame.width();
     } else {
@@ -1139,9 +1139,9 @@ void SplitLayout::internal_get_height_for_width(float width, bool real_layout,
       if (found != visible_items_.end()) {
         const auto index =
             static_cast<std::int32_t>(found - visible_items_.begin());
-        float item_min_height;
-        float item_max_height;
-        float item_preferred_height;
+        float item_min_height = 0.0F;
+        float item_max_height = 0.0F;
+        float item_preferred_height = 0.0F;
         item->get_height_for_width(horizontal_layout_info->element_size(index),
                                    &item_min_height, &item_max_height,
                                    &item_preferred_height);

@@ -153,7 +153,7 @@ class AbstractSpinner::Button : public View {
 
     float frame_tint = is_enabled_ ? look::darken1_tint : look::no_tint;
 
-    float fg_tint;
+    float fg_tint = 0.0F;
     if (!is_enabled_) {
       fg_tint = look::darken1_tint;
     } else if (is_mouse_down_) {
@@ -162,7 +162,7 @@ class AbstractSpinner::Button : public View {
       fg_tint = 1.777F;  // 216 --> 48.2 (48)
     }
 
-    float bg_tint;
+    float bg_tint = 0.0F;
     if (is_enabled_ && is_mouse_over_) {
       bg_tint = look::darken1_tint;
     } else {
@@ -1082,7 +1082,7 @@ void AbstractSpinner::draw_label(look::DrawContext& context) {
   validate_layout_data();
 
   // horizontal position
-  float x;
+  float x = 0.0F;
   switch (alignment_) {
     case layout::HorizontalAlignment::right:
       x = divider_ - layout_data_.label_width - 3.0F;
@@ -1159,9 +1159,9 @@ void AbstractSpinner::init_object() {
   // NewGUI: the same geometry as layout_text_view(), in pixel counts
   gfx::Rect rect(bounds());
   rect.x0 = divider_;
-  gfx::Rect text_frame;
-  gfx::Rect decrement_frame;
-  gfx::Rect increment_frame;
+  gfx::Rect text_frame{};
+  gfx::Rect decrement_frame{};
+  gfx::Rect increment_frame{};
   geometry(rect, text_frame, decrement_frame, increment_frame);
   const gfx::Rect text_rect = {0, 0, text_frame.width(),
                                std::max(text_frame.height(), 0.0F)};
@@ -1180,7 +1180,7 @@ void AbstractSpinner::init_object() {
 }
 
 void AbstractSpinner::layout_text_view() {
-  gfx::Rect rect;
+  gfx::Rect rect{};
   if (layout_data_.text_view_layout_item != nullptr) {
     rect = layout_data_.text_view_layout_item->frame_in_parent();
   } else {
@@ -1188,9 +1188,9 @@ void AbstractSpinner::layout_text_view() {
     rect.x0 = divider_;
   }
 
-  gfx::Rect text_frame;
-  gfx::Rect decrement_frame;
-  gfx::Rect increment_frame;
+  gfx::Rect text_frame{};
+  gfx::Rect decrement_frame{};
+  gfx::Rect increment_frame{};
   geometry(rect, text_frame, decrement_frame, increment_frame);
   const float height = std::max(text_frame.height(), 0.0F);
 

@@ -322,7 +322,7 @@ void Shape::bezier_to(gfx::Point control1, gfx::Point control2,
 
 void Shape::arc_to(float rx, float ry, float angle, bool large_arc,
                    bool counter_clock_wise, gfx::Point point) {
-  std::uint32_t op;
+  std::uint32_t op = 0;
   if (large_arc) {
     op = counter_clock_wise ? op_large_arc_to_ccw : op_large_arc_to_cw;
   } else {

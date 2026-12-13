@@ -440,7 +440,7 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   (void)app.drive().wait_for_idle();
 
   // When
-  gfx::Rect field;
+  gfx::Rect field{};
   app.with([&field](widgets::ColorWell& well) {
     View* green = well.picker()->find_view("_green");
     if (green != nullptr) {

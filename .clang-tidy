@@ -4,7 +4,8 @@
 # clang-tidy versions than CI.
 # The template's check groups come in stages, one pull request each, as in
 # Beezer (ADR-134, CONVENTION.md, section N1): so far bugprone-*, misc-*,
-# modernize-*, performance-* and readability-*. Left out:
+# modernize-*, performance-* and readability-*; of cppcoreguidelines-*, which
+# comes check by check, those named in the list. Left out:
 # - bugprone-easily-swappable-parameters,
 #   misc-non-private-member-variables-in-classes,
 #   modernize-use-trailing-return-type, readability-magic-numbers,
@@ -27,6 +28,9 @@ Checks: >
   modernize-*,
   performance-*,
   readability-*,
+  cppcoreguidelines-init-variables,
+  cppcoreguidelines-prefer-member-initializer,
+  cppcoreguidelines-pro-type-member-init,
   -bugprone-easily-swappable-parameters,
   -misc-non-private-member-variables-in-classes,
   -misc-no-recursion,

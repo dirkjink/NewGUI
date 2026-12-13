@@ -172,8 +172,8 @@ void HaikuControlLook::DrawMenuBarBackground(BView* view, BRect& rect,
   // the surface edges
 
   // colors
-  float topTint;
-  float bottomTint;
+  float topTint = 0.0F;
+  float bottomTint = 0.0F;
 
   if ((flags & B_ACTIVATED) != 0) {
     rgb_color bevelColor1 = tint_color(base, 1.40f);
@@ -271,8 +271,8 @@ void HaikuControlLook::DrawMenuBackground(BView* view, BRect& rect,
   }
 
   // inner bevel colors
-  rgb_color bevelLightColor;
-  rgb_color bevelShadowColor;
+  rgb_color bevelLightColor{};
+  rgb_color bevelShadowColor{};
 
   if ((flags & B_DISABLED) != 0) {
     bevelLightColor = tint_color(base, 0.80f);
@@ -300,8 +300,8 @@ void HaikuControlLook::DrawMenuItemBackground(BView* view, BRect& rect,
   }
 
   // surface edges
-  float topTint;
-  float bottomTint;
+  float topTint = 0.0F;
+  float bottomTint = 0.0F;
   rgb_color selectedColor = base;
 
   if ((flags & B_ACTIVATED) != 0) {
@@ -388,8 +388,8 @@ void HaikuControlLook::DrawCheckBox(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color dark1BorderColor;
-  rgb_color dark2BorderColor;
+  rgb_color dark1BorderColor{};
+  rgb_color dark2BorderColor{};
   rgb_color navigationColor = _UiColor(B_KEYBOARD_NAVIGATION_COLOR);
 
   if ((flags & B_DISABLED) != 0) {
@@ -426,7 +426,7 @@ void HaikuControlLook::DrawCheckBox(BView* view, BRect& rect,
     _FillGradient(view, rect, base, 0.15f, 0.0f);
   }
 
-  rgb_color markColor;
+  rgb_color markColor{};
   if (_RadioButtonAndCheckBoxMarkColor(base, markColor, flags)) {
     view->PushState();
     view->SetHighColor(markColor);
@@ -467,9 +467,9 @@ void HaikuControlLook::DrawRadioButton(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color borderColor;
-  rgb_color bevelLight;
-  rgb_color bevelShadow;
+  rgb_color borderColor{};
+  rgb_color bevelLight{};
+  rgb_color bevelShadow{};
   rgb_color navigationColor = _UiColor(B_KEYBOARD_NAVIGATION_COLOR);
 
   if ((flags & B_DISABLED) != 0) {
@@ -505,8 +505,8 @@ void HaikuControlLook::DrawRadioButton(BView* view, BRect& rect,
   view->FillEllipse(rect, bevelGradient);
   rect.InsetBy(1, 1);
 
-  float topTint;
-  float bottomTint;
+  float topTint = 0.0F;
+  float bottomTint = 0.0F;
   if ((flags & B_DISABLED) != 0) {
     topTint = 0.4f;
     bottomTint = 0.2f;
@@ -519,7 +519,7 @@ void HaikuControlLook::DrawRadioButton(BView* view, BRect& rect,
   _MakeGradient(gradient, rect, base, topTint, bottomTint);
   view->FillEllipse(rect, gradient);
 
-  rgb_color markColor;
+  rgb_color markColor{};
   if (_RadioButtonAndCheckBoxMarkColor(base, markColor, flags)) {
     view->SetHighColor(markColor);
     BFont font;
@@ -639,11 +639,11 @@ void HaikuControlLook::DrawScrollBarBackground(BView* view, BRect& rect,
   // fill background, we'll draw arrows and thumb on top
   view->SetDrawingMode(B_OP_COPY);
 
-  float gradient1Tint;
-  float gradient2Tint;
-  float darkEdge1Tint;
-  float darkEdge2Tint;
-  float shadowTint;
+  float gradient1Tint = 0.0F;
+  float gradient2Tint = 0.0F;
+  float darkEdge1Tint = 0.0F;
+  float darkEdge2Tint = 0.0F;
+  float shadowTint = 0.0F;
 
   if (isEnabled) {
     gradient1Tint = 1.10f;
@@ -737,7 +737,7 @@ void HaikuControlLook::DrawScrollBarThumb(BView* view, BRect& rect,
   rgb_color thumbColor = _UiColor(B_SCROLL_BAR_THUMB_COLOR);
   const float bgTint = 1.06f;
 
-  rgb_color light, dark, dark1, dark2;
+  rgb_color light{}, dark{}, dark1{}, dark2{};
   if (isEnabled) {
     light = tint_color(base, B_LIGHTEN_MAX_TINT);
     dark = tint_color(base, B_DARKEN_3_TINT);
@@ -1063,7 +1063,7 @@ void HaikuControlLook::DrawSliderBar(
   }
 
   // separate the bar in two sides
-  float sliderPosition;
+  float sliderPosition = 0.0F;
   BRect leftBarSide = rect;
   BRect rightBarSide = rect;
 
@@ -1128,16 +1128,16 @@ void HaikuControlLook::DrawSliderBar(BView* view, BRect rect,
   }
 
   // figure out the tints to be used
-  float edgeLightTint;
-  float edgeShadowTint;
-  float frameLightTint;
-  float frameShadowTint;
-  float fillLightTint;
-  float fillShadowTint;
-  uint8 edgeLightAlpha;
-  uint8 edgeShadowAlpha;
-  uint8 frameLightAlpha;
-  uint8 frameShadowAlpha;
+  float edgeLightTint = 0.0F;
+  float edgeShadowTint = 0.0F;
+  float frameLightTint = 0.0F;
+  float frameShadowTint = 0.0F;
+  float fillLightTint = 0.0F;
+  float fillShadowTint = 0.0F;
+  uint8 edgeLightAlpha = 0;
+  uint8 edgeShadowAlpha = 0;
+  uint8 frameLightAlpha = 0;
+  uint8 frameShadowAlpha = 0;
 
   if ((flags & B_DISABLED) != 0) {
     edgeLightTint = 1.0;
@@ -1167,10 +1167,10 @@ void HaikuControlLook::DrawSliderBar(BView* view, BRect rect,
     frameShadowAlpha = 107;
   }
 
-  rgb_color edgeLightColor;
-  rgb_color edgeShadowColor;
-  rgb_color frameLightColor;
-  rgb_color frameShadowColor;
+  rgb_color edgeLightColor{};
+  rgb_color edgeShadowColor{};
+  rgb_color frameLightColor{};
+  rgb_color frameShadowColor{};
   rgb_color fillLightColor = tint_color(fillColor, fillLightTint);
   rgb_color fillShadowColor = tint_color(fillColor, fillShadowTint);
 
@@ -1250,8 +1250,8 @@ void HaikuControlLook::DrawSliderThumb(BView* view, BRect& rect,
   }
 
   // figure out frame color
-  rgb_color frameLightColor;
-  rgb_color frameShadowColor;
+  rgb_color frameLightColor{};
+  rgb_color frameShadowColor{};
   rgb_color shadowColor = rgb_color{0, 0, 0, 60};
 
   if ((flags & B_FOCUSED) != 0) {
@@ -1260,8 +1260,8 @@ void HaikuControlLook::DrawSliderThumb(BView* view, BRect& rect,
     frameShadowColor = frameLightColor;
   } else {
     // figure out the tints to be used
-    float frameLightTint;
-    float frameShadowTint;
+    float frameLightTint = 0.0F;
+    float frameShadowTint = 0.0F;
 
     if ((flags & B_DISABLED) != 0) {
       frameLightTint = 1.30f;
@@ -1344,8 +1344,8 @@ void HaikuControlLook::DrawSliderTriangle(BView* view, BRect& rect,
   }
 
   // figure out frame color
-  rgb_color frameLightColor;
-  rgb_color frameShadowColor;
+  rgb_color frameLightColor{};
+  rgb_color frameShadowColor{};
   rgb_color shadowColor = rgb_color{0, 0, 0, 60};
 
   float topTint = 0.49f;
@@ -1371,8 +1371,8 @@ void HaikuControlLook::DrawSliderTriangle(BView* view, BRect& rect,
     frameShadowColor = frameLightColor;
   } else {
     // figure out the tints to be used
-    float frameLightTint;
-    float frameShadowTint;
+    float frameLightTint = 0.0F;
+    float frameShadowTint = 0.0F;
 
     if ((flags & B_DISABLED) != 0) {
       frameLightTint = 1.30f;
@@ -1465,8 +1465,8 @@ void HaikuControlLook::DrawSliderHashMarks(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color lightColor;
-  rgb_color darkColor;
+  rgb_color lightColor{};
+  rgb_color darkColor{};
 
   if ((flags & B_DISABLED) != 0) {
     lightColor = tint_color(base, 0.9f);
@@ -1479,8 +1479,8 @@ void HaikuControlLook::DrawSliderHashMarks(BView* view, BRect& rect,
   int32 hashMarkCount = std::max(count, (int32)2);
   // draw at least two hashmarks at min/max if
   // fHashMarks != B_HASH_MARKS_NONE
-  float factor;
-  float startPos;
+  float factor = 0.0F;
+  float startPos = 0.0F;
   if (orientation == B_HORIZONTAL) {
     factor = (rect.Width() - 2) / static_cast<float>(hashMarkCount - 1);
     startPos = rect.left + 1;
@@ -1605,12 +1605,12 @@ void HaikuControlLook::DrawActiveTab(BView* view, BRect& rect,
   // set clipping constraints to rect
   view->ClipToRect(rect);
 
-  rgb_color edgeShadowColor;
-  rgb_color edgeLightColor;
-  rgb_color frameShadowColor;
-  rgb_color frameLightColor;
-  rgb_color bevelShadowColor;
-  rgb_color bevelLightColor;
+  rgb_color edgeShadowColor{};
+  rgb_color edgeLightColor{};
+  rgb_color frameShadowColor{};
+  rgb_color frameLightColor{};
+  rgb_color bevelShadowColor{};
+  rgb_color bevelLightColor{};
   BGradientLinear fillGradient;
   fillGradient.SetStart(rect.LeftTop() + BPoint(3, 3));
   fillGradient.SetEnd(rect.LeftBottom() + BPoint(3, -3));
@@ -1782,12 +1782,12 @@ void HaikuControlLook::DrawInactiveTab(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color edgeShadowColor;
-  rgb_color edgeLightColor;
-  rgb_color frameShadowColor;
-  rgb_color frameLightColor;
-  rgb_color bevelShadowColor;
-  rgb_color bevelLightColor;
+  rgb_color edgeShadowColor{};
+  rgb_color edgeLightColor{};
+  rgb_color frameShadowColor{};
+  rgb_color frameLightColor{};
+  rgb_color bevelShadowColor{};
+  rgb_color bevelLightColor{};
   BGradientLinear fillGradient;
   fillGradient.SetStart(rect.LeftTop() + BPoint(3, 3));
   fillGradient.SetEnd(rect.LeftBottom() + BPoint(3, -3));
@@ -1823,7 +1823,7 @@ void HaikuControlLook::DrawInactiveTab(BView* view, BRect& rect,
     }
   }
   BRect background = rect;
-  bool isVertical;
+  bool isVertical = false;
   switch (side) {
     default:
     case BTabView::kTopSide:
@@ -1896,7 +1896,7 @@ void HaikuControlLook::DrawSplitter(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color background;
+  rgb_color background{};
   if ((flags & (B_CLICKED | B_ACTIVATED)) != 0) {
     background = tint_color(base, B_DARKEN_1_TINT);
   } else {
@@ -1927,8 +1927,8 @@ void HaikuControlLook::DrawSplitter(BView* view, BRect& rect,
     BPoint stop = rect.LeftBottom();
     int32 num = 1;
     while (dot.y <= stop.y) {
-      rgb_color col1;
-      rgb_color col2;
+      rgb_color col1{};
+      rgb_color col2{};
       switch (num) {
         case 1:
           col1 = background;
@@ -1970,8 +1970,8 @@ void HaikuControlLook::DrawSplitter(BView* view, BRect& rect,
     BPoint stop = rect.RightTop();
     int32 num = 1;
     while (dot.x <= stop.x) {
-      rgb_color col1;
-      rgb_color col2;
+      rgb_color col1{};
+      rgb_color col2{};
       switch (num) {
         case 1:
           col1 = background;
@@ -2033,8 +2033,8 @@ void HaikuControlLook::DrawRaisedBorder(BView* view, BRect& rect,
                                         const BRect& /* updateRect*/,
                                         const rgb_color& base, uint32 flags,
                                         uint32 borders) {
-  rgb_color lightColor;
-  rgb_color shadowColor;
+  rgb_color lightColor{};
+  rgb_color shadowColor{};
 
   if ((flags & B_DISABLED) != 0) {
     lightColor = base;
@@ -2056,8 +2056,8 @@ void HaikuControlLook::DrawTextControlBorder(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color dark1BorderColor;
-  rgb_color dark2BorderColor;
+  rgb_color dark1BorderColor{};
+  rgb_color dark2BorderColor{};
   rgb_color navigationColor = _UiColor(B_KEYBOARD_NAVIGATION_COLOR);
   rgb_color invalidColor = _UiColor(B_FAILURE_COLOR);
 
@@ -2160,9 +2160,9 @@ void HaikuControlLook::DrawLabel(BView* view, const char* label,
   bool isDesktop =
       (flags & B_LABEL_HALO) != 0 && (flags & B_IGNORE_OUTLINE) == 0;
 
-  rgb_color low;
-  rgb_color color;
-  rgb_color glowColor;
+  rgb_color low{};
+  rgb_color color{};
+  rgb_color glowColor{};
 
   if (textColor != NULL) {
     glowColor = *textColor;
@@ -2290,7 +2290,7 @@ void HaikuControlLook::DrawLabel(BView* view, const char* label,
   font.TruncateString(&truncatedLabel, B_TRUNCATE_END, availableWidth);
   width += ceilf(font.StringWidth(truncatedLabel.String()));
 
-  font_height fontHeight;
+  font_height fontHeight{};
   font.GetHeight(&fontHeight);
   float textHeight = ceilf(fontHeight.ascent) + ceilf(fontHeight.descent);
   height = std::max(height, textHeight);
@@ -2445,12 +2445,12 @@ void HaikuControlLook::_DrawButtonFrame(
   }
 
   // outer edge colors
-  rgb_color edgeLightColor;
-  rgb_color edgeShadowColor;
+  rgb_color edgeLightColor{};
+  rgb_color edgeShadowColor{};
 
   // default button frame color
   rgb_color defaultIndicatorColor = _UiColor(B_CONTROL_BORDER_COLOR);
-  rgb_color cornerBgColor;
+  rgb_color cornerBgColor{};
 
   if ((flags & B_DISABLED) != 0) {
     defaultIndicatorColor = disable_color(defaultIndicatorColor, background);
@@ -2736,7 +2736,7 @@ void HaikuControlLook::_DrawNonFlatButtonBackground(
   rgb_color bevelShadowColor = _BevelShadowColor(base, flags);
 
   // button corners color
-  rgb_color buttonCornerColor;
+  rgb_color buttonCornerColor{};
   if ((flags & B_DISABLED) != 0) {
     buttonCornerColor = tint_color(base, 0.84f /* lighten "< 1" */);
   } else {
@@ -2901,7 +2901,7 @@ void HaikuControlLook::_DrawPopUpMarker(BView* view, const BRect& rect,
   const uint32 viewFlags = view->Flags();
   view->SetFlags(viewFlags | B_SUBPIXEL_PRECISE);
 
-  rgb_color markColor;
+  rgb_color markColor{};
   if ((flags & B_DISABLED) != 0) {
     markColor = tint_color(base, 1.35f);
   } else {
@@ -2983,7 +2983,7 @@ void HaikuControlLook::_DrawMenuFieldBackgroundInside(
   rgb_color frameShadowColor = _FrameShadowColor(base, flags);
 
   // indicator background color
-  rgb_color indicatorBase;
+  rgb_color indicatorBase{};
   if ((borders & B_LEFT_BORDER) != 0) {
     indicatorBase = base;
   } else {
@@ -3538,7 +3538,7 @@ void HaikuControlLook::_DrawRoundBarCorner(
 
 rgb_color HaikuControlLook::_EdgeColor(const rgb_color& base, bool shadow,
                                        uint32 flags) {
-  rgb_color edgeColor;
+  rgb_color edgeColor{};
 
   if ((flags & B_BLEND_FRAME) != 0) {
     uint8 alpha = 20;
@@ -3587,7 +3587,7 @@ rgb_color HaikuControlLook::_FrameLightColor(const rgb_color& base,
     return _FrameShadowColor(base, flags & ~static_cast<uint32>(B_ACTIVATED));
   }
 
-  rgb_color frameLightColor;
+  rgb_color frameLightColor{};
 
   if ((flags & B_DISABLED) != 0) {
     // TODO: B_BLEND_FRAME
@@ -3621,7 +3621,7 @@ rgb_color HaikuControlLook::_FrameShadowColor(const rgb_color& base,
     return _FrameLightColor(base, flags & ~static_cast<uint32>(B_ACTIVATED));
   }
 
-  rgb_color frameShadowColor;
+  rgb_color frameShadowColor{};
 
   if ((flags & B_DISABLED) != 0) {
     // TODO: B_BLEND_FRAME
@@ -3654,7 +3654,7 @@ rgb_color HaikuControlLook::_FrameShadowColor(const rgb_color& base,
 
 rgb_color HaikuControlLook::_BevelLightColor(const rgb_color& base,
                                              uint32 flags) {
-  rgb_color bevelLightColor;
+  rgb_color bevelLightColor{};
 
   if ((flags & B_ACTIVATED) != 0) {
     bevelLightColor = tint_color(base, 1.17f);
@@ -3669,7 +3669,7 @@ rgb_color HaikuControlLook::_BevelLightColor(const rgb_color& base,
 
 rgb_color HaikuControlLook::_BevelShadowColor(const rgb_color& base,
                                               uint32 flags) {
-  rgb_color bevelShadowColor;
+  rgb_color bevelShadowColor{};
 
   if ((flags & B_ACTIVATED) != 0) {
     bevelShadowColor = tint_color(base, 1.17f);

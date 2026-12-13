@@ -267,7 +267,7 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   //
   // Given
   EventApp app;
-  gfx::Point location;
+  gfx::Point location{};
   std::uint32_t buttons = 0;
   int draws_before = 0;
   int draws_at50 = 0;

@@ -111,8 +111,8 @@ gfx::Size Label::preferred_size() {
 }
 
 void Label::resize_to_preferred() {
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   // Resize the width only for B_ALIGN_LEFT (if its large enough already, that
@@ -167,7 +167,7 @@ void Label::draw(look::DrawContext& context) {
         (std::ceil(font_height.ascent + font_height.descent +
                    font_height.leading) *
          static_cast<float>(lines.size() - i - 1));
-    float x;
+    float x = 0.0F;
     switch (align_) {
       case layout::HorizontalAlignment::right:
         x = bounds_width - width;

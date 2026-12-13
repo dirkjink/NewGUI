@@ -45,7 +45,7 @@ constexpr std::size_t header_size = 48;
 
 template <typename T>
 T read_value(const std::byte* data) {
-  T value;
+  T value{};
   std::memcpy(&value, data, sizeof(T));
   return value;
 }

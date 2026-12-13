@@ -1035,7 +1035,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   ASSERT_NE(titles, nullptr);
 
   // When
-  gfx::Rect b_rect;
+  gfx::Rect b_rect{};
   ASSERT_TRUE(list->get_row_rect(b_row, &b_rect));
   title_backgrounds.clear();
   separators.clear();

@@ -888,6 +888,8 @@ platform::extension::Platform* platform::extension::current() {
 
 details::PlatformUse::PlatformUse() {
   const std::scoped_lock lock(application_lock);
+  // Read under the application's lock.
+  // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
   platform_ = running_platform;
   if (platform_ != nullptr) {
     platform_uses++;

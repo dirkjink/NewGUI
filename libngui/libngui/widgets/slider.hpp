@@ -233,8 +233,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   std::unique_ptr<Message> modification_message_;
   std::int32_t snooze_amount_ = 20000;
 
-  gfx::Color bar_color_;
-  gfx::Color fill_color_;
+  gfx::Color bar_color_{};
+  gfx::Color fill_color_{};
   bool use_fill_color_ = false;
   bool default_bar_color_ = true;
 

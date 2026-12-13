@@ -912,7 +912,7 @@ gfx::Size ScrollBar::min_size() {
 }
 
 gfx::Size ScrollBar::max_size() {
-  gfx::Size max_size;
+  gfx::Size max_size{};
   get_preferred_size(&max_size.w, &max_size.h);
   if (orientation_ == layout::Orientation::horizontal) {
     max_size.w = layout::size_unlimited;
@@ -923,7 +923,7 @@ gfx::Size ScrollBar::max_size() {
 }
 
 gfx::Size ScrollBar::preferred_size() {
-  gfx::Size preferred_size;
+  gfx::Size preferred_size{};
   get_preferred_size(&preferred_size.w, &preferred_size.h);
   return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            preferred_size);
@@ -1003,8 +1003,8 @@ void ScrollBar::update_thumb_frame() {
   const BRect old_frame = private_data_->thumb_frame;
   private_data_->thumb_frame = bounds;
   auto min_size = (float)private_data_->scroll_bar_info.min_knob_size;
-  float max_size;
-  float button_size;
+  float max_size = 0.0F;
+  float button_size = 0.0F;
 
   // assume square buttons
   if (orientation_ == layout::Orientation::vertical) {
@@ -1030,7 +1030,7 @@ void ScrollBar::update_thumb_frame() {
     max_size--;
   }
 
-  float thumb_size;
+  float thumb_size = 0.0F;
   if (private_data_->scroll_bar_info.proportional) {
     float proportion = proportion_;
     if (min_ >= max_ || proportion > 1.0F || proportion < 0.0F) {
@@ -1095,10 +1095,10 @@ float ScrollBar::value_for(gfx::Point where) const {
   BRect bounds = to_brect(this->bounds());
   bounds.InsetBy(1.0F, 1.0F);
 
-  float offset;
-  float thumb_size;
-  float max_size;
-  float button_size;
+  float offset = 0.0F;
+  float thumb_size = 0.0F;
+  float max_size = 0.0F;
+  float button_size = 0.0F;
 
   if (orientation_ == layout::Orientation::vertical) {
     offset = where.y;
@@ -1267,7 +1267,7 @@ void ScrollBar::repeat() {
 
 gfx::Size ScrollBar::minimum_size() const {
   // NewGUI: pixel counts
-  gfx::Size min_size;
+  gfx::Size min_size{};
   const auto min_knob_size =
       (float)private_data_->scroll_bar_info.min_knob_size;
   // NewGUI: without arrows (18.13) the thumb's room alone

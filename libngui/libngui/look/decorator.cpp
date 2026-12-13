@@ -321,7 +321,7 @@ Decorator::Region Decorator::region_at(gfx::Point where) const {
 
   // Part of the bottom and right borders may be a resize-region, so we have
   // to check explicitly, if it has been it.
-  Region region;
+  Region region{};
   if (right_border_.Contains(point)) {
     region = Region::right_border;
   } else if (bottom_border_.Contains(point)) {
@@ -500,7 +500,7 @@ void Decorator::do_tab_layout() {
   // In this case the text and close/zoom rects
   tab->text_offset = default_text_offset();
 
-  compat::font_height font_height;
+  compat::font_height font_height{};
   font_.GetHeight(&font_height);
 
   const float spacing = border * 1.4F;
@@ -520,9 +520,9 @@ void Decorator::do_tab_layout() {
     tab_rect.OffsetBy(0, 2);
   }
 
-  float offset;
-  float size;
-  float inset;
+  float offset = 0.0F;
+  float size = 0.0F;
+  float inset = 0.0F;
   get_button_size_and_offset(tab_rect, &offset, &size, &inset);
 
   // tab->min_tab_size contains just the room for the buttons
@@ -568,9 +568,9 @@ void Decorator::do_tab_layout() {
 
 void Decorator::layout_tab_items(Tab* tab, const BRect& tab_rect) {
   // TabDecorator::_LayoutTabItems() for one tab
-  float offset;
-  float size;
-  float inset;
+  float offset = 0.0F;
+  float size = 0.0F;
+  float inset = 0.0F;
   get_button_size_and_offset(tab_rect, &offset, &size, &inset);
 
   // default text_offset

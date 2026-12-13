@@ -242,7 +242,7 @@ class LIBNGUI_EXPORT TabView : public View {
 
   std::vector<std::unique_ptr<Tab>> tab_list_;
   View* container_view_ = nullptr;
-  ButtonWidth tab_width_setting_;
+  ButtonWidth tab_width_setting_{};
   float tab_height_ = 0;
   bool tab_height_set_ = false;
   // set_tab_height() was called: the look's height

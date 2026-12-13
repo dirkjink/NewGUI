@@ -76,7 +76,7 @@ float distance(std::int32_t from, std::int32_t to) {
 
 // The height of \a view's font (BView::font_height_of(*this)).
 text::FontHeight font_height_of(const View& view) {
-  text::FontHeight height;
+  text::FontHeight height{};
   view.get_font_height(&height);
   return height;
 }
@@ -363,9 +363,9 @@ void Slider::set_value(std::int32_t value) {
 }
 
 std::int32_t Slider::value_for_point(gfx::Point location) const {
-  float min;
-  float max;
-  float position;
+  float min = 0.0F;
+  float max = 0.0F;
+  float position = 0.0F;
   if (orientation_ == layout::Orientation::horizontal) {
     min = min_position();
     max = max_position();
@@ -622,7 +622,7 @@ gfx::Rect Slider::bar_frame() const {
       std::ceil(font_height.ascent) + std::ceil(font_height.descent);
   const float leading = std::ceil(font_height.leading);
 
-  float thumb_inset;
+  float thumb_inset = 0.0F;
   if (style_ == ThumbStyle::block) {
     thumb_inset = 8.0F;
   } else {
@@ -998,7 +998,7 @@ void Slider::draw_triangle_thumb(look::DrawContext& context) {
 gfx::Point Slider::location() const { return location_; }
 
 void Slider::set_location_for_value(std::int32_t value) {
-  gfx::Point loc;
+  gfx::Point loc{};
   float range = distance(min_value_, max_value_);
   if (range == 0) {
     range = 1;

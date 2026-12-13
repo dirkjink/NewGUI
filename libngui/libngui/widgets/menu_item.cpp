@@ -143,10 +143,9 @@ std::size_t utf8_length(unsigned char lead) {
 
 MenuItem::MenuItem(std::string_view label, std::unique_ptr<Message> message,
                    std::uint32_t shortcut, ModifierFlags modifiers)
-    : label_(label) {
+    : label_(label), shortcut_(shortcut) {
   set_message(std::move(message));
 
-  shortcut_ = shortcut;
   modifiers_ = (shortcut_ != 0 ? modifiers : ModifierFlags());
 }
 
@@ -321,8 +320,8 @@ void MenuItem::draw_content(look::DrawContext& context) {
   const gfx::Point location = content_location();
   BPoint line_start(location.x, location.y + super_->ascent_);
 
-  float label_width;
-  float label_height;
+  float label_width = 0.0F;
+  float label_height = 0.0F;
   get_content_size(&label_width, &label_height);
 
   const gfx::Rect& padding = super_->pad_;
@@ -548,7 +547,7 @@ bool MenuItem::is_activated() const {
 void MenuItem::draw_mark_symbol(look::DrawContext& context) {
   // NewGUI: the look draws it in the item's left margin (18.16; Haiku's
   // check mark by default)
-  float left_margin;
+  float left_margin = 0.0F;
   super_->get_item_margins(&left_margin, nullptr, nullptr, nullptr);
   // as frame(): bounds_ holds Haiku's inclusive coordinates
   const gfx::Rect margin{bounds_.x0, bounds_.y0, bounds_.x0 + left_margin,

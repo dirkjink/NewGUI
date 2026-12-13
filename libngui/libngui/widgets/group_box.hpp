@@ -105,17 +105,17 @@ class LIBNGUI_EXPORT GroupBox : public View {
 
  private:
   struct LayoutData {
-    gfx::Rect label_box;   // label string or label view; for a
-                           // string without its descent
-    float inset_left = 0;  // insets of border and label
+    gfx::Rect label_box{};  // label string or label view; for a
+                            // string without its descent
+    float inset_left = 0;   // insets of border and label
     float inset_top = 0;
     float inset_right = 0;
     float inset_bottom = 0;
     float label_height = 0;  // pixel count, 0 without label
     bool surface = false;    // the look fills the box (18.11)
-    gfx::Size min;
-    gfx::Size max;
-    gfx::Size preferred;
+    gfx::Size min{};
+    gfx::Size max{};
+    gfx::Size preferred{};
     layout::Alignment alignment;
     bool valid = false;
   };

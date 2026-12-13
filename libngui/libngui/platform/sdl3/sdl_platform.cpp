@@ -867,7 +867,7 @@ bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
 // the main thread.
 void show_gpu_frame(details::PlatformState& platform, WindowState& state) {
   gfx::DisplayListRef frame;
-  gfx::Color clear;
+  gfx::Color clear{};
   {
     const std::scoped_lock lock(state.lock);
     state.render_queued = false;
@@ -1746,7 +1746,7 @@ std::expected<SDL_Window*, Error> create_popup_window(
     const extension::WindowSpec& spec, WindowState& parent) {
   // SDL places a popup relative to its parent's content area; it
   // gets no keyboard focus.
-  gfx::Point offset;
+  gfx::Point offset{};
   SDL_Window* parent_handle = nullptr;
   {
     const std::scoped_lock lock(parent.lock);

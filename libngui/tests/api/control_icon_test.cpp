@@ -228,8 +228,8 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   widgets::CheckBox check({0, 0, 80, 30}, "check", "OK", nullptr);
   widgets::RadioButton radio({0, 0, 80, 30}, "radio", "OK", nullptr);
   const float spacing = button.look().default_label_spacing(text);
-  std::array<gfx::Size, 3> before;
-  std::array<gfx::Size, 3> after;
+  std::array<gfx::Size, 3> before{};
+  std::array<gfx::Size, 3> after{};
   auto controls = std::to_array<widgets::Control*>({&button, &check, &radio});
 
   // When

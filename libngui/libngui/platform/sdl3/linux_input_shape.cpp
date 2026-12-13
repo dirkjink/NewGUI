@@ -137,8 +137,8 @@ const WaylandClient* load_wayland() {
 
 // What the registry's announcements find: the wl_compositor.
 struct Globals {
-  const WaylandClient* client;
-  wl_proxy* registry;
+  const WaylandClient* client{};
+  wl_proxy* registry{};
   wl_proxy* compositor = nullptr;
 };
 

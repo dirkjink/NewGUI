@@ -196,8 +196,8 @@ std::filesystem::path temporary_file(const char* name) {
 // (RLIMIT_FSIZE, with SIGXFSZ ignored: writing beyond fails with EFBIG).
 class FileSizeLimit {
  public:
-  explicit FileSizeLimit(rlim_t size) {
-    previous_handler_ = std::signal(SIGXFSZ, SIG_IGN);
+  explicit FileSizeLimit(rlim_t size)
+      : previous_handler_(std::signal(SIGXFSZ, SIG_IGN)) {
     if (getrlimit(RLIMIT_FSIZE, &previous_) != 0) {
       return;
     }

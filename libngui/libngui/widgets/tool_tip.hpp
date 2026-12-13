@@ -83,7 +83,7 @@ class LIBNGUI_EXPORT ToolTip {
   // while not shown
   View* view_;
   details::ToolTipPopup* shown_in_ = nullptr;
-  gfx::Point relative_location_;
+  gfx::Point relative_location_{};
   layout::Alignment alignment_ = {
       .horizontal = layout::HorizontalAlignment::right,
       .vertical = layout::VerticalAlignment::bottom};

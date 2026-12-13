@@ -662,7 +662,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   const auto set = [&](std::string_view content,
                        std::optional<layout::HorizontalAlignment> alignment =
                            std::nullopt) {
-    gfx::Rect frame;
+    gfx::Rect frame{};
     (void)ref.find("box").run([&](View& container) {
       if (alignment.has_value()) {
         text_view->set_alignment(*alignment);

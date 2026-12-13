@@ -574,8 +574,8 @@ TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
   //   without changing the program; a malformed value must not take effect.
   //
   // Given / When
-  AccentColor from_color;
-  gfx::Color color;
+  AccentColor from_color{};
+  gfx::Color color{};
   look::Palette shown;
   {
     const ScopedEnvironment variable("NGUI_ACCENT_COLOR", "#ff8000");

@@ -30,8 +30,8 @@ namespace ngui::text {
 /// A part of a TextLayout's text in one font and color: from \a start to the
 /// next run's start.
 struct TextStyleRun {
-  std::size_t start;  ///< Byte offset where the run begins.
-  FontSpec font;      ///< Its font at its size.
+  std::size_t start{};  ///< Byte offset where the run begins.
+  FontSpec font;        ///< Its font at its size.
   /// Its color; none: the color draw() is given.
   std::optional<gfx::Color> color = std::nullopt;
 };
@@ -220,8 +220,8 @@ class LIBNGUI_EXPORT TextLayout {
   // the separator after it; once a line needs them, whether it is one
   // left-to-right run and its direction.
   struct Paragraph {
-    std::size_t start;
-    std::size_t end;
+    std::size_t start{};
+    std::size_t end{};
     std::optional<bool> left_to_right;
     std::optional<TextDirection> direction;
   };

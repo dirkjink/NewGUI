@@ -236,6 +236,8 @@ MenuField::MenuField(gfx::Rect frame, std::string_view name,
                      ViewFlags flags)
     : View(frame, name, resizing_mode, flags) {
   init_object(label);
+  // As in Haiku, init_object() still sees false.
+  // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
   fixed_size_mb_ = fixed_size;
   init_menu_bar(std::move(menu), {0, 0, frame.width(), frame.height()},
                 fixed_size);
@@ -255,6 +257,8 @@ MenuField::MenuField(std::string_view name, std::string_view label,
                      ViewFlags flags)
     : View(name, flags | ViewFlag::frame_events) {
   init_object(label);
+  // As in Haiku, init_object() still sees false.
+  // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
   fixed_size_mb_ = fixed_size;
   init_menu_bar(std::move(menu), {0, 0, 101, 16}, fixed_size);
   init_object2();
@@ -324,7 +328,7 @@ void MenuField::fit_without_layout() {
     // The menu bar is too narrow, resize it to fit the menu items
     MenuItem* item = menu_bar_->item_at(0);
     if (item != nullptr) {
-      float right;
+      float right = 0.0F;
       menu_bar_->get_item_margins(nullptr, nullptr, &right, nullptr);
       width = item->frame().width() + v_margin + menu_bar_offset() + right;
     }
@@ -630,7 +634,7 @@ void MenuField::init_object(std::string_view label) {
 
 void MenuField::init_object2() {
   if (!fixed_size_mb_) {
-    float height;
+    float height = 0.0F;
     menu_bar_->get_preferred_size(nullptr, &height);
     menu_bar_->resize_to(menu_bar_width(), height);
   }
@@ -643,7 +647,7 @@ void MenuField::draw_label(look::DrawContext& context) {
     return;
   }
 
-  gfx::Rect rect;
+  gfx::Rect rect{};
   if (layout_data_.label_layout_item != nullptr) {
     rect = layout_data_.label_layout_item->frame_in_parent();
   } else {
@@ -663,7 +667,7 @@ void MenuField::draw_label(look::DrawContext& context) {
 
   gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
-  gfx::Color text_color;
+  gfx::Color text_color{};
   if (menu_bar_->is_tracking() && look.highlights_menu_field_label()) {
     // highlight the background of the label gray (like BeOS R5);
     // NewGUI: unless the look leaves it (18.18)

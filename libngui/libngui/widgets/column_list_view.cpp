@@ -907,7 +907,7 @@ void ColumnListView::invalidate_row(Row* /* row*/) {
 }
 
 void ColumnListView::scroll_to(const Row* row) {
-  gfx::Rect rect;
+  gfx::Rect rect{};
   if (!get_row_rect(row, &rect)) {
     return;
   }
@@ -979,7 +979,7 @@ gfx::Point ColumnListView::suggest_text_position(const Row* row,
   if (rect.is_empty()) {
     return {0, 0};
   }
-  text::FontHeight height;
+  text::FontHeight height{};
   row_view_->get_font_height(&height);
   return {rect.x0 + text_margin, details::column_text_baseline(rect, height)};
 }
@@ -1791,7 +1791,7 @@ gfx::Rect ColumnListView::field_rect(const VisibleRow& row,
 
 float ColumnListView::title_height() const {
   // a line of the titles' font
-  text::FontHeight height;
+  text::FontHeight height{};
   if (title_view_ != nullptr) {
     title_view_->get_font_height(&height);
   } else {

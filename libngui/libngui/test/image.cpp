@@ -60,7 +60,7 @@ class PngImage {
   [[nodiscard]] std::string message() const { return image_.message; }
 
  private:
-  png_image image_;
+  png_image image_{};
 };
 
 }  // namespace

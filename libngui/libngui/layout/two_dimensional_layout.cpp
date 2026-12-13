@@ -690,11 +690,11 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::
 
 void TwoDimensionalLayout::VerticalCompoundLayouter::do_layout(
     float size, LocalLayouter* local_layouter, LayoutContext* context) {
-  details::Layouter* layouter;
+  details::Layouter* layouter = nullptr;
   if (has_height_for_width()) {
-    float min_height;
-    float max_height;
-    float preferred_height;
+    float min_height = 0.0F;
+    float max_height = 0.0F;
+    float preferred_height = 0.0F;
     internal_get_height_for_width(local_layouter, context, true, &min_height,
                                   &max_height, &preferred_height);
     size = std::max(size, min_height);
@@ -982,9 +982,9 @@ bool TwoDimensionalLayout::LocalLayouter::add_height_for_width_constraints(
     Dimensions item_dimensions;
     layout_->get_item_dimensions(item, &item_dimensions);
 
-    float min_height;
-    float max_height;
-    float preferred_height;
+    float min_height = 0.0F;
+    float max_height = 0.0F;
+    float preferred_height = 0.0F;
     item->get_height_for_width(h_layout_info->element_range_size(
                                    item_dimensions.x, item_dimensions.width),
                                &min_height, &max_height, &preferred_height);

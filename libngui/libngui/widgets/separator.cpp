@@ -174,7 +174,7 @@ void Separator::get_preferred_size(float* width, float* height) {
 }
 
 gfx::Size Separator::min_size() {
-  gfx::Size size;
+  gfx::Size size{};
   get_preferred_size(&size.w, &size.h);
   return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
@@ -191,7 +191,7 @@ gfx::Size Separator::max_size() {
 }
 
 gfx::Size Separator::preferred_size() {
-  gfx::Size size;
+  gfx::Size size{};
   get_preferred_size(&size.w, &size.h);
 
   return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);

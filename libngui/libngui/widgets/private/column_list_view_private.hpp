@@ -94,13 +94,13 @@ class ColumnRowView : public View {
   widgets::Row* event_row_ = nullptr;
   widgets::Row* last_click_row_ = nullptr;
   std::optional<Clock::Time> last_click_time_;
-  gfx::Point last_click_point_;
+  gfx::Point last_click_point_{};
   // The row pressed on, which may be dragged: where, whether
   // initiate_drag() was called and whether it began a drag, and
   // whether the click selects the row alone only when the button
   // goes up (it was selected with others)
   widgets::Row* pressed_row_ = nullptr;
-  gfx::Point press_point_;
+  gfx::Point press_point_{};
   bool drag_tried_ = false;
   bool dragging_ = false;
   bool select_on_release_ = false;

@@ -236,8 +236,8 @@ void GroupBox::frame_resized(float width, float height) {
 }
 
 void GroupBox::resize_to_preferred() {
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   // make sure the box don't get smaller than it already is
@@ -382,8 +382,8 @@ void GroupBox::draw_plain(look::DrawContext& context,
   BRect rect = to_brect(bounds());
   rect.top += top_border_offset();
 
-  float light_tint;
-  float shadow_tint;
+  float light_tint = 0.0F;
+  float shadow_tint = 0.0F;
   light_tint = compat::B_LIGHTEN_1_TINT;
   shadow_tint = compat::B_DARKEN_1_TINT;
 
@@ -535,7 +535,7 @@ void GroupBox::validate_layout_data() {
   const float add_height = layout_data_.inset_top + layout_data_.inset_bottom;
 
   // compute the minimal width induced by the label (NewGUI: pixel counts)
-  float min_width;
+  float min_width = 0.0F;
   if (label) {
     min_width = layout_data_.label_box.x1 + layout_data_.inset_right;
   } else {

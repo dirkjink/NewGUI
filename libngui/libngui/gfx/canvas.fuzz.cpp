@@ -71,7 +71,7 @@ float Reader::next_float() {
   }
   std::array<std::uint8_t, sizeof(float)> bytes = {byte(), byte(), byte(),
                                                    byte()};
-  float value;
+  float value = 0.0F;
   std::memcpy(&value, bytes.data(), sizeof(value));
   return value;
 }

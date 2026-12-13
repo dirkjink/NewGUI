@@ -444,7 +444,7 @@ void HaikuDecorator::draw_title(CompatView& view, Tab* tab, BRect /* rect*/) {
   view.SetFont(&font_);
 
   // figure out position of text
-  compat::font_height font_height;
+  compat::font_height font_height{};
   font_.GetHeight(&font_height);
 
   BPoint title_pos;
@@ -513,8 +513,8 @@ void HaikuDecorator::draw_blended_rect(CompatView& view, const BRect rect,
                                        bool down,
                                        const ComponentColors& colors) {
   // figure out which colors to use
-  rgb_color start_color;
-  rgb_color end_color;
+  rgb_color start_color{};
+  rgb_color end_color{};
   if (down) {
     start_color = tint_color(colors[color_button], compat::B_DARKEN_1_TINT);
     end_color = colors[color_button_light];

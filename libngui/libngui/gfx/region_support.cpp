@@ -312,9 +312,9 @@ void Region::Support::destroy_region(Region* r) { delete r; }
  *-----------------------------------------------------------------------
  */
 void Region::Support::mi_set_extents(Region* p_reg) {
-  ClippingRect* p_box;
-  ClippingRect* p_box_end;
-  ClippingRect* p_extents;
+  ClippingRect* p_box = nullptr;
+  ClippingRect* p_box_end = nullptr;
+  ClippingRect* p_extents = nullptr;
 
   if (p_reg->count_ == 0) {
     p_reg->bounds_.left = 0;
@@ -354,8 +354,8 @@ void Region::Support::mi_set_extents(Region* p_reg) {
    added by raymond
 */
 void Region::Support::x_offset_region(Region* p_region, int x, int y) {
-  int nbox;
-  ClippingRect* pbox;
+  int nbox = 0;
+  ClippingRect* pbox = nullptr;
 
   pbox = p_region->data_;
   nbox = p_region->count_;
@@ -392,9 +392,9 @@ void Region::Support::x_offset_region(Region* p_region, int x, int y) {
 int Region::Support::mi_intersect_o(Region* p_reg, ClippingRect* r1,
                                     ClippingRect* r1_end, ClippingRect* r2,
                                     ClippingRect* r2_end, int top, int bottom) {
-  int left;
-  int right;
-  ClippingRect* p_next_rect;
+  int left = 0;
+  int right = 0;
+  ClippingRect* p_next_rect = nullptr;
 
   p_next_rect = &p_reg->data_[p_reg->count_];
 
@@ -494,14 +494,14 @@ int Region::Support::mi_coalesce(
     int prev_start, /* Index of start of previous band */
     int cur_start)  /* Index of start of current band */
 {
-  ClippingRect* p_prev_box; /* Current box in previous band */
-  ClippingRect* p_cur_box;  /* Current box in current band */
-  ClippingRect* p_reg_end;  /* End of region */
-  int cur_num_rects;        /* Number of rectangles in current
-                             * band */
-  int prev_num_rects;       /* Number of rectangles in previous
-                             * band */
-  int band_y1;              /* Y1 coordinate for current band */
+  ClippingRect* p_prev_box = nullptr; /* Current box in previous band */
+  ClippingRect* p_cur_box = nullptr;  /* Current box in current band */
+  ClippingRect* p_reg_end = nullptr;  /* End of region */
+  int cur_num_rects = 0;              /* Number of rectangles in current
+                                       * band */
+  int prev_num_rects = 0;             /* Number of rectangles in previous
+                                       * band */
+  int band_y1 = 0;                    /* Y1 coordinate for current band */
 
   p_reg_end = &p_reg->data_[p_reg->count_];
 
@@ -603,7 +603,7 @@ bool Region::Support::mi_region_op_band(Region* new_reg, RegionOpCursor& cursor,
                                         NonOverlapProc non_overlap2_func) {
   ClippingRect* const r1 = cursor.r1;
   ClippingRect* const r2 = cursor.r2;
-  int ytop; /* Top of intersection */
+  int ytop = 0; /* Top of intersection */
   int cur_band = new_reg->count_;
 
   /*
@@ -779,8 +779,8 @@ void Region::Support::mi_region_op(
   RegionOpCursor cursor{};
   //   clipping_rect*  	  	oldRects;   	    	/* Old data_ for new_reg
   //   */
-  int cur_band; /* Index of start of current
-                 * band in new_reg */
+  int cur_band = 0; /* Index of start of current
+                     * band in new_reg */
 
   /*
    * Initialization:
@@ -962,7 +962,7 @@ int Region::Support::mi_union_non_o(Region* p_reg, ClippingRect* r,
 int Region::Support::mi_union_o(Region* pReg, ClippingRect* r1,
                                 ClippingRect* r1_end, ClippingRect* r2,
                                 ClippingRect* r2_end, int top, int bottom) {
-  ClippingRect* pNextRect;
+  ClippingRect* pNextRect = nullptr;
 
   pNextRect = &pReg->data_[pReg->count_];
 
@@ -1097,7 +1097,7 @@ int Region::Support::x_union_region(const Region* reg1,
 int Region::Support::mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
                                         ClippingRect* r_end, int top,
                                         int bottom) {
-  ClippingRect* p_next_rect;
+  ClippingRect* p_next_rect = nullptr;
 
   p_next_rect = &p_reg->data_[p_reg->count_];
 
@@ -1137,8 +1137,8 @@ int Region::Support::mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
 int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
                                    ClippingRect* r1_end, ClippingRect* r2,
                                    ClippingRect* r2_end, int top, int bottom) {
-  ClippingRect* p_next_rect;
-  int left;
+  ClippingRect* p_next_rect = nullptr;
+  int left = 0;
 
   left = r1->left;
 
@@ -1297,7 +1297,7 @@ int Region::Support::x_xor_region(const Region* sra, const Region* srb,
 
 bool Region::Support::x_point_in_region(const Region* p_region, int x, int y) {
   // TODO: binary search by "y"!
-  int i;
+  int i = 0;
 
   if (p_region->count_ == 0) {
     return false;
@@ -1315,8 +1315,8 @@ bool Region::Support::x_point_in_region(const Region* p_region, int x, int y) {
 
 int Region::Support::x_rect_in_region(const Region* region,
                                       const ClippingRect& rect) {
-  ClippingRect* pbox;
-  ClippingRect* pbox_end;
+  ClippingRect* pbox = nullptr;
+  ClippingRect* pbox_end = nullptr;
   const ClippingRect* prect = &rect;
   RectInRegionScan scan{};
 

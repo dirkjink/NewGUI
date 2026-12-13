@@ -147,9 +147,9 @@ std::pair<std::uint32_t, std::size_t> decode_utf8(std::u8string_view text) {
     return {first, 1};
   }
 
-  std::size_t length;
-  std::uint32_t c;
-  std::uint32_t minimum;
+  std::size_t length = 0;
+  std::uint32_t c = 0;
+  std::uint32_t minimum = 0;
   if ((first & 0xe0) == 0xc0) {
     length = 2;
     c = first & 0x1f;

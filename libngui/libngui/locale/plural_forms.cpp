@@ -139,7 +139,7 @@ class details::PluralForms::Parser {
       return false;
     }
     while (true) {
-      Kind kind;
+      Kind kind{};
       if (take("==")) {
         kind = Kind::equal;
       } else if (take("!=")) {
@@ -159,7 +159,7 @@ class details::PluralForms::Parser {
       return false;
     }
     while (true) {
-      Kind kind;
+      Kind kind{};
       if (take("<=")) {
         kind = Kind::less_equal;
       } else if (take(">=")) {
@@ -183,7 +183,7 @@ class details::PluralForms::Parser {
       return false;
     }
     while (true) {
-      Kind kind;
+      Kind kind{};
       if (take("+")) {
         kind = Kind::add;
       } else if (take("-")) {
@@ -203,7 +203,7 @@ class details::PluralForms::Parser {
       return false;
     }
     while (true) {
-      Kind kind;
+      Kind kind{};
       if (take("*")) {
         kind = Kind::multiply;
       } else if (take("/")) {

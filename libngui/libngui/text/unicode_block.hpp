@@ -48,8 +48,8 @@ class UnicodeBlock {
 /// The code points of a block, as Haiku's unicode_block_range: \a start to \a
 /// end, both included.
 struct UnicodeBlockRange {
-  char32_t start;      ///< The first code point.
-  char32_t end;        ///< The last code point.
+  char32_t start{};    ///< The first code point.
+  char32_t end{};      ///< The last code point.
   UnicodeBlock block;  ///< Its block.
 
   /// How many code points it has.

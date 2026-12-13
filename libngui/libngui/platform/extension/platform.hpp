@@ -38,7 +38,7 @@ namespace ngui::platform::extension {
 
 /// A screen (module P1).
 struct DisplayInfo {
-  gfx::Rect frame;       ///< Its area on the desktop, logical pixels.
+  gfx::Rect frame{};     ///< Its area on the desktop, logical pixels.
   float scale = 1;       ///< Device pixels per logical pixel.
   bool primary = false;  ///< The main screen.
   /// The part free of the system's
@@ -154,7 +154,7 @@ enum class WindowFrameHit : std::uint8_t {
 
 /// An area of the frame and what a press on it does.
 struct WindowFrameArea {
-  gfx::Rect rect;                             ///< In window coordinates.
+  gfx::Rect rect{};                           ///< In window coordinates.
   WindowFrameHit hit = WindowFrameHit::move;  ///< What a press does.
 
   /// Same area, same action.
@@ -165,7 +165,7 @@ struct WindowFrameArea {
 /// (NewGUI, 18.20): a rectangle in window coordinates, rounded by
 /// #radius.
 struct MaterialArea {
-  gfx::Rect rect;                                  ///< In window coordinates.
+  gfx::Rect rect{};                                ///< In window coordinates.
   float radius = 0;                                ///< Its corners' radius.
   look::Material material = look::Material::menu;  ///< What is drawn there.
   /// In the dark variant: the window draws in dark colors, whatever the

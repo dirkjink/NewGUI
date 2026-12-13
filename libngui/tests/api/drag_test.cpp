@@ -67,8 +67,8 @@ struct Seen {
   bool was_dropped = false;
   bool dropped_filter_applies = false;
   bool programmed_filter_applies = true;
-  gfx::Point drop_point;
-  gfx::Point drop_offset;
+  gfx::Point drop_point{};
+  gfx::Point drop_offset{};
   int popups_while_dragging = 0;
   std::atomic<int> acks = 0;
 };
@@ -480,7 +480,7 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
       driver.drag(driver.window("From"), {20, 20}, {390, 50}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::string dropped_on;
-  gfx::Point drop_point;
+  gfx::Point drop_point{};
   std::vector<std::string> moves;
   {
     const std::scoped_lock lock(seen.lock);
@@ -1003,7 +1003,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   // the middle of item i of a list whose left top is at \a x, 10 (its
   // frame read from the list)
   const auto item = [&ref](float x, int i) {
-    gfx::Rect frame;
+    gfx::Rect frame{};
     (void)ref.find("drags").run([&frame, i](View& view) {
       frame = static_cast<widgets::ListView&>(view).item_frame(i);
     });

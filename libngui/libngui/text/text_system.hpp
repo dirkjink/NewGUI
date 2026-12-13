@@ -62,9 +62,9 @@ using FontFaceFlags = Flags<FontFace>;
 struct FontFamilyStyle {
   std::string family;  ///< The family, e.g. "Noto Sans".
   std::string style;   ///< The style, e.g. "Bold".
-  gfx::FontId font;    ///< The font file of the style.
+  gfx::FontId font{};  ///< The font file of the style.
   FontFaceFlags face;  ///< How it looks.
-  bool fixed;          ///< Monospaced.
+  bool fixed{};        ///< Monospaced.
 };
 
 /// A font at a size, as the text system measures and shapes it: what a BFont
@@ -87,8 +87,8 @@ enum class FontSpacing : std::uint8_t {
 /// A font file at a size, with its spacing and false bold (Font::spec()): what
 /// the text system measures and shapes.
 struct FontSpec {
-  gfx::FontId font;  ///< The font file (FontFamilyStyle::font).
-  float size;        ///< In logical pixels.
+  gfx::FontId font{};  ///< The font file (FontFamilyStyle::font).
+  float size{};        ///< In logical pixels.
   /// How the characters are spaced.
   FontSpacing spacing = FontSpacing::string;
   /// How far the glyphs are thickened on each side when drawn, in pixels; the
@@ -155,8 +155,8 @@ struct CodePointRange {
 ///  Backend::add_font()). Window hands the fonts of TextSystem::get_default()
 /// to its backend before the first frame.
 struct FontFile {
-  gfx::FontId id;  ///< The font of the glyph runs.
-  FontRole role;   ///< The role it serves.
+  gfx::FontId id{};  ///< The font of the glyph runs.
+  FontRole role{};   ///< The role it serves.
   /// The font file; valid as long as the text system.
   std::span<const std::byte> data;
   /// The face in a collection (.ttc); 0 otherwise.

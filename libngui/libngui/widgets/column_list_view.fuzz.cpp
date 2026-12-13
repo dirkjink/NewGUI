@@ -188,7 +188,7 @@ std::vector<ngui::widgets::Row*> check_rows(
   std::vector<ngui::widgets::Row*> selected;
   float top = 0;
   for (const Shown& shown : rows) {
-    ngui::gfx::Rect rect;
+    ngui::gfx::Rect rect{};
     LIBNGUI_FUZZ_CHECK(list.get_row_rect(shown.row, &rect) == shown.visible);
     ngui::widgets::Row* parent = nullptr;
     const bool has_parent = list.find_parent(shown.row, &parent, nullptr);

@@ -369,7 +369,7 @@ class MessageFlattener {
 
     template <typename T>
     bool get(T& value) {
-      std::array<std::byte, sizeof(T)> bytes;
+      std::array<std::byte, sizeof(T)> bytes{};
       if (!take(bytes)) {
         return false;
       }

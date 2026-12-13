@@ -143,6 +143,8 @@ class WindowErrorTrap {
   WindowErrorTrap(const Xlib& x, Display* display) : x_(x), display_(display) {
     (void)x_.sync(display_, False);
     error_seen = false;
+    // The handler is set after the sync.
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     previous_ = x_.set_error_handler(&trap);
     previous_handler = previous_;
   }
@@ -241,7 +243,7 @@ struct Target {
   ::Window source = 0;
   std::vector<Atom> offered;
   bool begun = false;
-  gfx::Point where;
+  gfx::Point where{};
   // while the data comes: the types still to ask for, with their MIME
   // types, and what came
   std::deque<std::pair<Atom, std::string>> pending;

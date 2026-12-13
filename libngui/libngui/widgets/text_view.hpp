@@ -49,8 +49,8 @@ namespace ngui::widgets {
 struct TextRun {
   /// Where it begins, relative to the start of the text it styles.
   std::int32_t offset = 0;
-  text::Font font;   ///< Its font.
-  gfx::Color color;  ///< Its color.
+  text::Font font;     ///< Its font.
+  gfx::Color color{};  ///< Its color.
 };
 
 /// The runs of a text (Haiku's text_run_array), sorted by offset.

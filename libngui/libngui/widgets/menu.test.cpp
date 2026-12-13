@@ -110,10 +110,10 @@ TEST(MenuTest, ItemsAreLaidOutAsInHaiku) {
   window.layout(false);
 
   // Then
-  float left;
-  float top;
-  float right;
-  float bottom;
+  float left = 0.0F;
+  float top = 0.0F;
+  float right = 0.0F;
+  float bottom = 0.0F;
   menu.get_item_margins(&left, &top, &right, &bottom);
   EXPECT_EQ((std::vector<float>{left, top, right, bottom}),
             (std::vector<float>{14, 2, 20, 0}));
@@ -482,7 +482,7 @@ class MenuWindow : public Window {
 struct MenuState {
   std::int32_t popups = -1;
   bool tracking = false;
-  gfx::Rect last;
+  gfx::Rect last{};
   std::vector<std::int32_t> chosen;
   std::int32_t beginnings = 0;
   std::int32_t ends = 0;
@@ -1206,7 +1206,7 @@ struct OverflowState {
   std::string removed;
   std::vector<std::string> hidden;
   std::optional<gfx::Rect> overflow;
-  gfx::Rect edit;
+  gfx::Rect edit{};
   std::int32_t popups = -1;
   std::vector<std::string> selected;
   std::vector<std::int32_t> chosen;
@@ -1565,7 +1565,7 @@ class PopUpWindow : public Window {
 struct PopUpState {
   std::int32_t popups = -1;
   bool tracking = false;
-  gfx::Rect last;
+  gfx::Rect last{};
   std::vector<std::int32_t> chosen;
   std::vector<std::string> done;
 };
@@ -2004,9 +2004,9 @@ struct FieldState {
   std::string label;
   bool tracking = false;
   std::int32_t popups = -1;
-  gfx::Rect last;
-  gfx::Rect item;
-  gfx::Rect bar;
+  gfx::Rect last{};
+  gfx::Rect item{};
+  gfx::Rect bar{};
   std::vector<gfx::Rect> items;
   std::vector<std::int32_t> chosen;
   std::string focus;

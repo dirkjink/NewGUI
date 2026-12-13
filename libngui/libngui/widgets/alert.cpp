@@ -167,8 +167,8 @@ class AlertIconView : public View {
   }
 
   gfx::Size min_size() override {
-    float width;
-    float height;
+    float width = 0.0F;
+    float height = 0.0F;
     get_preferred_size(&width, &height);
     return {width, height};
   }
@@ -512,7 +512,7 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
     float max_width = 0;
     for (std::int32_t index = 0; index < count_buttons(); index++) {
       Button* button = button_at(index);
-      float width;
+      float width = 0.0F;
       button->get_preferred_size(&width, nullptr);
 
       max_width = std::max(width, max_width);

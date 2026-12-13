@@ -460,7 +460,7 @@ float ChannelSlider::thumb_range_for(std::int32_t /* channel*/) {
 
   const gfx::Rect bounds = this->bounds();
   const gfx::Size thumb = thumb_size();
-  float range;
+  float range = 0.0F;
   if (is_vertical_) {
     range = bounds.height() - thumb.h - (line_feed_ * 3.0F) - (padding * 2.0F);
   } else {
@@ -619,8 +619,8 @@ gfx::Rect ChannelSlider::channel_area() const {
   const float lanes =
       static_cast<float>(std::max(count_channels() - 1, 0)) * lane_width;
 
-  float width;
-  float area_height;
+  float width = 0.0F;
+  float area_height = 0.0F;
   if (is_vertical_) {
     const float range = std::max(
         bounds.height() - thumb.h - (line_feed * 3.0F) - (padding * 2.0F),
@@ -656,7 +656,7 @@ std::int32_t ChannelSlider::value_at(std::int32_t channel, gfx::Point where) {
     return minimum;
   }
 
-  float position;
+  float position = 0.0F;
   if (is_vertical_) {
     position = frame.y0 + frame.height() / 2 + range - where.y;
   } else {

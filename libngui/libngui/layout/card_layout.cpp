@@ -110,9 +110,9 @@ void CardLayout::get_height_for_width(float width, float* min, float* max,
   for (std::int32_t i = 0; i < count; i++) {
     LayoutItem* item = item_at(i);
     if (item->has_height_for_width()) {
-      float item_min_height;
-      float item_max_height;
-      float item_preferred_height;
+      float item_min_height = 0.0F;
+      float item_max_height = 0.0F;
+      float item_preferred_height = 0.0F;
       item->get_height_for_width(width, &item_min_height, &item_max_height,
                                  &item_preferred_height);
       min_height = std::max(min_height, item_min_height);

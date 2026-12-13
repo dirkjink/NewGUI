@@ -275,16 +275,16 @@ void BeControlLook::DrawRadioButton(BView* view, BRect& rect,
 
   // colors
   rgb_color bg = view->UiColor(B_PANEL_BACKGROUND_COLOR);
-  rgb_color lightenmax;
-  rgb_color lighten1;
-  rgb_color darken1;
-  rgb_color darken2;
-  rgb_color darken3;
+  rgb_color lightenmax{};
+  rgb_color lighten1{};
+  rgb_color darken1{};
+  rgb_color darken2{};
+  rgb_color darken3{};
 
   rgb_color markColor = view->UiColor(B_CONTROL_MARK_COLOR);
-  rgb_color knob;
-  rgb_color knobDark;
-  rgb_color knobLight;
+  rgb_color knob{};
+  rgb_color knobDark{};
+  rgb_color knobLight{};
 
   if (isEnabled) {
     lightenmax = tint_color(bg, B_LIGHTEN_MAX_TINT);
@@ -397,7 +397,7 @@ void BeControlLook::DrawScrollBarButton(
   // border = 152, shine = 144/255, shadow = 208/184/192
   rgb_color shine =
       down ? tint_color(base, 1.333f) : tint_color(base, B_LIGHTEN_MAX_TINT);
-  rgb_color shadow;
+  rgb_color shadow{};
   if (isEnabled && down) {
     shadow = tint_color(base, 1.037f);
   } else if (isEnabled) {
@@ -413,7 +413,7 @@ void BeControlLook::DrawScrollBarButton(
   view->AddLine(rect.LeftBottom(), rect.RightBottom(), shadow);
   view->EndLineArray();
 
-  rgb_color bg;
+  rgb_color bg{};
   if (isEnabled) {
     // bg = 176/216
     bg = down ? tint_color(base, 1.185f) : base;
@@ -441,7 +441,7 @@ void BeControlLook::DrawScrollBarButton(
   BPoint off1, off2, off3;
   BRect r(rect.left, rect.top, rect.left + 14, rect.top + 14);
   rgb_color lightenmax = tint_color(base, B_LIGHTEN_MAX_TINT);
-  rgb_color light, dark, arrow, arrow2;
+  rgb_color light{}, dark{}, arrow{}, arrow2{};
 
   switch (direction) {
     case B_LEFT_ARROW:
@@ -551,7 +551,7 @@ void BeControlLook::DrawScrollBarThumb(BView* view, BRect& rect,
 
   // shine = 255
   rgb_color shine = tint_color(base, B_LIGHTEN_MAX_TINT);
-  rgb_color bg;
+  rgb_color bg{};
   if (isEnabled) {
     // bg = 216
     bg = base;
@@ -984,7 +984,7 @@ void BeControlLook::DrawSliderBar(BView* view, BRect rect,
   }
 
   // separate the bar in two sides
-  float sliderPosition;
+  float sliderPosition = 0.0F;
   BRect leftBarSide = rect;
   BRect rightBarSide = rect;
 
@@ -1215,8 +1215,8 @@ void BeControlLook::DrawSliderHashMarks(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color lightColor;
-  rgb_color darkColor;
+  rgb_color lightColor{};
+  rgb_color darkColor{};
 
   if ((flags & B_DISABLED) != 0) {
     lightColor = tint_color(base, 0.9f);
@@ -1229,8 +1229,8 @@ void BeControlLook::DrawSliderHashMarks(BView* view, BRect& rect,
   int32 hashMarkCount = std::max(count, (int32)2);
   // draw at least two hashmarks at min/max if
   // fHashMarks != B_HASH_MARKS_NONE
-  float factor;
-  float startPos;
+  float factor = 0.0F;
+  float startPos = 0.0F;
   if (orientation == B_HORIZONTAL) {
     factor = (rect.Width() - 2) / static_cast<float>(hashMarkCount - 1);
     startPos = rect.left + 1;
@@ -1780,7 +1780,7 @@ void BeControlLook::DrawSplitter(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color background;
+  rgb_color background{};
   if ((flags & (B_CLICKED | B_ACTIVATED)) != 0) {
     background = tint_color(base, B_DARKEN_1_TINT);
   } else {
@@ -1812,8 +1812,8 @@ void BeControlLook::DrawSplitter(BView* view, BRect& rect,
     BPoint stop = rect.LeftBottom();
     int32 num = 1;
     while (dot.y <= stop.y) {
-      rgb_color col1;
-      rgb_color col2;
+      rgb_color col1{};
+      rgb_color col2{};
       switch (num) {
         case 1:
           col1 = background;
@@ -1856,8 +1856,8 @@ void BeControlLook::DrawSplitter(BView* view, BRect& rect,
     BPoint stop = rect.RightTop();
     int32 num = 1;
     while (dot.x <= stop.x) {
-      rgb_color col1;
-      rgb_color col2;
+      rgb_color col1{};
+      rgb_color col2{};
       switch (num) {
         case 1:
           col1 = background;
@@ -1905,8 +1905,8 @@ void BeControlLook::DrawBorder(BView* view, BRect& rect,
 
   view->ClipToRect(rect);
 
-  rgb_color lightColor;
-  rgb_color shadowColor;
+  rgb_color lightColor{};
+  rgb_color shadowColor{};
   if (base.IsLight()) {
     lightColor = tint_color(base, B_DARKEN_2_TINT);
     shadowColor = tint_color(base, B_LIGHTEN_2_TINT);
@@ -2005,8 +2005,8 @@ void BeControlLook::DrawRaisedBorder(BView* view, BRect& rect,
 
   view->ClipToRect(rect);
 
-  rgb_color lightColor;
-  rgb_color shadowColor;
+  rgb_color lightColor{};
+  rgb_color shadowColor{};
 
   if ((flags & B_DISABLED) != 0) {
     lightColor = base;
@@ -2072,8 +2072,8 @@ void BeControlLook::DrawTextControlBorder(BView* view, BRect& rect,
   bool isEnabled = (flags & B_DISABLED) == 0;
   bool isFocused = (flags & B_FOCUSED) != 0;
 
-  rgb_color dark;
-  rgb_color light;
+  rgb_color dark{};
+  rgb_color light{};
 
   // outer bevel
 
@@ -2130,9 +2130,9 @@ void BeControlLook::DrawLabel(BView* view, const char* label,
   bool isDesktop =
       (flags & B_LABEL_HALO) != 0 && (flags & B_IGNORE_OUTLINE) == 0;
 
-  rgb_color low;
-  rgb_color color;
-  rgb_color glowColor;
+  rgb_color low{};
+  rgb_color color{};
+  rgb_color glowColor{};
 
   if (textColor != NULL) {
     glowColor = *textColor;
@@ -2271,7 +2271,7 @@ void BeControlLook::DrawLabel(BView* view, const char* label,
   font.TruncateString(&truncatedLabel, B_TRUNCATE_MIDDLE, availableWidth);
   width += ceilf(font.StringWidth(truncatedLabel.String()));
 
-  font_height fontHeight;
+  font_height fontHeight{};
   font.GetHeight(&fontHeight);
   float textHeight = ceilf(fontHeight.ascent) + ceilf(fontHeight.descent);
   height = std::max(height, textHeight);
@@ -2442,17 +2442,17 @@ void BeControlLook::_DrawButtonFrame(BView* view, BRect& rect,
   rgb_color darken4 = tint_color(base, B_DARKEN_4_TINT);  // 96
 
   rgb_color buttonBgColor = lighten1;
-  rgb_color lightColor;
+  rgb_color lightColor{};
 
-  rgb_color dark1BorderColor;
-  rgb_color dark2BorderColor;
+  rgb_color dark1BorderColor{};
+  rgb_color dark2BorderColor{};
 
-  rgb_color bevelColor1;
-  rgb_color bevelColor2;
-  rgb_color bevelColorRBCorner;
+  rgb_color bevelColor1{};
+  rgb_color bevelColor2{};
+  rgb_color bevelColorRBCorner{};
 
-  rgb_color borderBevelShadow;
-  rgb_color borderBevelLight;
+  rgb_color borderBevelShadow{};
+  rgb_color borderBevelLight{};
 
   if (isEnabled) {
     lightColor = tint_color(base, B_LIGHTEN_2_TINT);
@@ -2723,10 +2723,10 @@ void BeControlLook::_DrawMenuFieldBackgroundInside(
   bool isEnabled = (flags & B_DISABLED) == 0;
 
   // colors
-  rgb_color darken4;
-  rgb_color darken1;
-  rgb_color lighten1;
-  rgb_color lighten2;
+  rgb_color darken4{};
+  rgb_color darken1{};
+  rgb_color lighten1{};
+  rgb_color lighten2{};
 
   if (isEnabled) {
     darken4 = tint_color(base, B_DARKEN_4_TINT);
@@ -2801,7 +2801,7 @@ void BeControlLook::_DrawScrollBarBackgroundFirst(BView* view, BRect& rect,
 
   // border = 152
   rgb_color border = tint_color(base, B_DARKEN_2_TINT);
-  rgb_color shine, shadow, bg;
+  rgb_color shine{}, shadow{}, bg{};
   if (isEnabled) {
     // shine = 216, shadow = 184, bg = 200
     shine = base;
@@ -2897,7 +2897,7 @@ void BeControlLook::_DrawScrollBarBackgroundSecond(BView* view, BRect& rect,
 
   // border = 152
   rgb_color border = tint_color(base, B_DARKEN_2_TINT);
-  rgb_color darkBorder, shine, shadow, bg;
+  rgb_color darkBorder{}, shine{}, shadow{}, bg{};
   if (isEnabled) {
     // darkBorder = 96 shine = 216, shadow = 184, bg = 200
     darkBorder = tint_color(base, B_DARKEN_4_TINT);
