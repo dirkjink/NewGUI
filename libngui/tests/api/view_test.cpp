@@ -102,7 +102,7 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
       root->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "c"));
   View* b =
       root->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "b"), c);
-  auto* deep = static_cast<Probe*>(
+  auto* deep = dynamic_cast<Probe*>(
       b->add_child(std::make_unique<Probe>(gfx::Rect{1, 1, 2, 2}, "deep")));
   bool deep_destroyed = false;
   deep->destroyed = &deep_destroyed;
@@ -154,9 +154,9 @@ class BuildsWhenAttached : public View {
   BuildsWhenAttached() : View(gfx::Rect{0, 0, 50, 50}, "builder") {}
 
   void attached_to_window() override {
-    child = static_cast<AttachCounter*>(
+    child = dynamic_cast<AttachCounter*>(
         add_child(std::make_unique<AttachCounter>()));
-    sibling = static_cast<AttachCounter*>(
+    sibling = dynamic_cast<AttachCounter*>(
         parent()->add_child(std::make_unique<AttachCounter>()));
   }
 
@@ -176,7 +176,7 @@ TEST(ViewTest, AChildAddedInAttachedToWindowIsAttachedOnce) {
   // Given
   Window window({0, 0, 200, 100}, "attach", WindowLook::titled);
   auto parent = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent");
-  auto* raw = static_cast<BuildsWhenAttached*>(
+  auto* raw = dynamic_cast<BuildsWhenAttached*>(
       parent->add_child(std::make_unique<BuildsWhenAttached>()));
 
   // When
@@ -234,7 +234,7 @@ TEST(ViewTest, ADetachedChildIsInTheTreeDuringItsHooks) {
   View* victim = nullptr;
   View* s =
       parent->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "S"));
-  auto* c = static_cast<DetachChecker*>(
+  auto* c = dynamic_cast<DetachChecker*>(
       parent->add_child(std::make_unique<DetachChecker>("C", &victim)));
   View* t =
       parent->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "T"));
@@ -272,7 +272,7 @@ TEST(ViewTest, RemovingAParentDetachesEveryChild) {
   View* victim = nullptr;
   View* s =
       parent->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "S"));
-  auto* c = static_cast<DetachChecker*>(
+  auto* c = dynamic_cast<DetachChecker*>(
       parent->add_child(std::make_unique<DetachChecker>("C", &victim)));
   View* t =
       parent->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "T"));
@@ -335,7 +335,7 @@ TEST(ViewTest, AFrameHookMayChangeTheSiblingsThatFollow) {
   const gfx::Rect frame{0, 0, 100, 100};
   View* first =
       parent.add_child(std::make_unique<View>(frame, "first", follow_all));
-  auto* changer = static_cast<SiblingChanger*>(
+  auto* changer = dynamic_cast<SiblingChanger*>(
       parent.add_child(std::make_unique<SiblingChanger>(frame)));
   View* victim =
       parent.add_child(std::make_unique<View>(frame, "victim", follow_all));
@@ -481,7 +481,7 @@ TEST(ViewTest, RecordingFollowsSection11_4) {
   Probe parent({0, 0, 20, 20}, "parent", follow_left_top,
                ViewFlag::will_draw | ViewFlag::draw_on_children);
   parent.set_view_color(gfx::Color{0.5F, 0.5F, 0.5F, 1});
-  auto* child = static_cast<Probe*>(parent.add_child(
+  auto* child = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{5, 5, 15, 15}, "child")));
   child->set_view_color(std::nullopt);
   child->scroll_by(1, 0);

@@ -18,10 +18,12 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/private/byte_view.hpp>
 
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -62,6 +64,7 @@
 #include <libngui/platform/sdl3/private/window_stacking.hpp>
 #include <libngui/private/environment.hpp>
 #include <libngui/private/frame_trace.hpp>
+#include <libngui/private/function_symbol.hpp>
 #include <libngui/private/platform_event.hpp>
 #ifdef LIBNGUI_WITH_ACCESSKIT
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
@@ -186,15 +189,15 @@ gfx::extension::NativeWindow native_of(SDL_Window* window) {
     native.kind = gfx::extension::NativeWindow::Kind::wayland;
     native.display = SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
-    native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(
+    native.window = std::bit_cast<std::uintptr_t>(SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));
   } else if (driver == "windows") {
     native.kind = gfx::extension::NativeWindow::Kind::win32;
-    native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(
+    native.window = std::bit_cast<std::uintptr_t>(SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
   } else if (driver == "cocoa") {
     native.kind = gfx::extension::NativeWindow::Kind::cocoa;
-    native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(
+    native.window = std::bit_cast<std::uintptr_t>(SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr));
   }
   return native;
@@ -389,7 +392,7 @@ void apply_input_shape(SDL_Window* window,
   void* const ns_window =
       SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                              SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-  details::set_input_shape_cocoa(reinterpret_cast<std::uintptr_t>(ns_window),
+  details::set_input_shape_cocoa(std::bit_cast<std::uintptr_t>(ns_window),
                                  whole ? std::vector<gfx::Rect>{} : input);
   return;
 #endif
@@ -747,10 +750,9 @@ class details::PlatformState {
     if (id == 12) {
       // B_CURSOR_ID_NO_CURSOR: a transparent pixel (SDL has no such
       // system cursor; hiding it would mix with hide_cursor())
-      const std::array<std::uint8_t, 4> clear = {0, 0, 0, 0};
+      std::array<std::uint8_t, 4> clear = {0, 0, 0, 0};
       SDL_Surface* surface =
-          SDL_CreateSurfaceFrom(1, 1, SDL_PIXELFORMAT_RGBA32,
-                                const_cast<std::uint8_t*>(clear.data()), 4);
+          SDL_CreateSurfaceFrom(1, 1, SDL_PIXELFORMAT_RGBA32, clear.data(), 4);
       if (surface != nullptr) {
         cursor = SDL_CreateColorCursor(surface, 0, 0);
         SDL_DestroySurface(surface);
@@ -899,16 +901,16 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
   using Finish = void (*)();
   using Bind = void (*)(unsigned, unsigned);
   using PixelStore = void (*)(unsigned, int);
-  const auto read =
-      reinterpret_cast<ReadPixels>(SDL_GL_GetProcAddress("glReadPixels"));
-  const auto finish =
-      reinterpret_cast<Finish>(SDL_GL_GetProcAddress("glFinish"));
-  const auto bind_framebuffer =
-      reinterpret_cast<Bind>(SDL_GL_GetProcAddress("glBindFramebuffer"));
-  const auto bind_buffer =
-      reinterpret_cast<Bind>(SDL_GL_GetProcAddress("glBindBuffer"));
-  const auto pixel_store =
-      reinterpret_cast<PixelStore>(SDL_GL_GetProcAddress("glPixelStorei"));
+  const auto read = ngui::details::function_from_symbol<ReadPixels>(
+      SDL_GL_GetProcAddress("glReadPixels"));
+  const auto finish = ngui::details::function_from_symbol<Finish>(
+      SDL_GL_GetProcAddress("glFinish"));
+  const auto bind_framebuffer = ngui::details::function_from_symbol<Bind>(
+      SDL_GL_GetProcAddress("glBindFramebuffer"));
+  const auto bind_buffer = ngui::details::function_from_symbol<Bind>(
+      SDL_GL_GetProcAddress("glBindBuffer"));
+  const auto pixel_store = ngui::details::function_from_symbol<PixelStore>(
+      SDL_GL_GetProcAddress("glPixelStorei"));
   if (read == nullptr || finish == nullptr || bind_framebuffer == nullptr ||
       bind_buffer == nullptr || pixel_store == nullptr) {
     return failure(ErrorCode::not_supported, "OpenGL lacks glReadPixels()");
@@ -1236,7 +1238,7 @@ class SdlWindow final : public extension::PlatformWindow {
       void* const ns_window =
           SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                                  SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-      details::set_materials_cocoa(reinterpret_cast<std::uintptr_t>(ns_window),
+      details::set_materials_cocoa(std::bit_cast<std::uintptr_t>(ns_window),
                                    areas);
     });
 #else
@@ -2478,7 +2480,7 @@ std::expected<void, Error> SdlPlatform::set_clipboard(
       done = SDL_ClearClipboardData();
     } else if (data.size() == 1 && data.front().first == "text/plain") {
       const std::vector<std::byte>& bytes = data.front().second;
-      const std::string text(reinterpret_cast<const char*>(bytes.data()),
+      const std::string text(ngui::details::byte_pointer<char>(bytes.data()),
                              bytes.size());
       done = SDL_SetClipboardText(text.c_str());
     } else {
@@ -2516,9 +2518,10 @@ std::expected<extension::ClipboardData, Error> SdlPlatform::clipboard() const {
       char* text = SDL_GetClipboardText();
       if (text != nullptr) {
         const std::string_view view(text);
-        const auto* bytes = reinterpret_cast<const std::byte*>(view.data());
+        const std::span<const std::byte> bytes =
+            ngui::details::as_byte_span(view);
         result.emplace_back("text/plain",
-                            std::vector<std::byte>(bytes, bytes + view.size()));
+                            std::vector<std::byte>(bytes.begin(), bytes.end()));
         SDL_free(text);
       }
     }

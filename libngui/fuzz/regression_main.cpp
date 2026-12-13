@@ -3,6 +3,8 @@
 // command line, in sorted order. Linked in place of libFuzzer when the
 // package is not built for fuzzing (CONVENTION.md, section N6). A broken
 // invariant aborts, which fails the test.
+#include <libngui/private/byte_view.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -24,8 +26,8 @@ void replay(const std::filesystem::path& path) {
   const std::vector<char> bytes{std::istreambuf_iterator<char>(in), {}};
   // libFuzzer's interface takes unsigned bytes; the file is read as char.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  LLVMFuzzerTestOneInput(reinterpret_cast<const std::uint8_t*>(bytes.data()),
-                         bytes.size());
+  LLVMFuzzerTestOneInput(
+      ngui::details::byte_pointer<std::uint8_t>(bytes.data()), bytes.size());
 }
 }  // namespace
 

@@ -71,7 +71,7 @@ class FormWindow : public Window {
   void message_received(Message* message) override {
     if (message->what == msg_ok) {
       count_++;
-      static_cast<widgets::Label*>(find_view("count"))
+      dynamic_cast<widgets::Label*>(find_view("count"))
           ->set_text(std::to_string(count_));
       return;
     }

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -101,7 +102,7 @@ TEST(MenuTest, ItemsAreLaidOutAsInHaiku) {
   row.add_item(item("File", 5));
   row.add_item(item("Edit", 6));
   Window window({0, 0, 300, 300}, "menus");
-  auto* edit = static_cast<widgets::Menu*>(
+  auto* edit = dynamic_cast<widgets::Menu*>(
       window.add_child(std::make_unique<widgets::Menu>("Edit")));
   edit->add_item(item("Cut", 7));
   edit->add_item(item("Copy", 8));
@@ -299,7 +300,7 @@ TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
   };
   const Messenger target = *Looper::run(std::move(looper));
   Window window({0, 0, 300, 300}, "menus");
-  auto* menu = static_cast<widgets::Menu*>(
+  auto* menu = dynamic_cast<widgets::Menu*>(
       window.add_child(std::make_unique<widgets::Menu>("menu")));
   menu->set_radio_mode(true);
   menu->add_item(item("First", 1));
@@ -383,7 +384,7 @@ class MenuWindow : public Window {
     edit->add_item(item("Cut", 6));
     bar->add_item(std::move(file));
     bar->add_item(std::move(edit));
-    bar_ = static_cast<widgets::MenuBar*>(add_child(std::move(bar)));
+    bar_ = dynamic_cast<widgets::MenuBar*>(add_child(std::move(bar)));
     add_child(std::make_unique<widgets::Button>(gfx::Rect{10, 100, 90, 130},
                                                 "button", "Button", nullptr))
         ->make_focus(true);
@@ -1041,14 +1042,14 @@ class OverflowWindow : public Window {
       menu->add_item(item(label, static_cast<std::uint32_t>(what)));
       if (same_address_ && std::string_view(name) == "View") {
         auto item = std::make_unique<SlotMenuItem>(std::move(menu));
-        view_address_ = reinterpret_cast<std::uintptr_t>(item.get());
+        view_address_ = std::bit_cast<std::uintptr_t>(item.get());
         bar->add_item(std::move(item));
       } else {
         bar->add_item(std::move(menu));
       }
     }
     bar->add_item(item("Help", 4));
-    bar_ = static_cast<widgets::MenuBar*>(add_child(std::move(bar)));
+    bar_ = dynamic_cast<widgets::MenuBar*>(add_child(std::move(bar)));
   }
 
   void message_received(Message* message) override {
@@ -1087,7 +1088,7 @@ class OverflowWindow : public Window {
         auto other = std::make_unique<SlotMenuItem>(
             "Other", std::make_unique<Message>(5));
         other_had_views_address_ =
-            reinterpret_cast<std::uintptr_t>(other.get()) == view_address_;
+            std::bit_cast<std::uintptr_t>(other.get()) == view_address_;
         (void)bar_->add_item(std::move(other));
       } else {
         (void)bar_->add_item(item("Other", 5));
@@ -1524,7 +1525,7 @@ class PopUpWindow : public Window {
  public:
   PopUpWindow() : Window({0, 0, 400, 300}, "pop-up") {
     view_ =
-        static_cast<ContextView*>(add_child(std::make_unique<ContextView>()));
+        dynamic_cast<ContextView*>(add_child(std::make_unique<ContextView>()));
   }
 
   void message_received(Message* message) override {
@@ -1826,9 +1827,9 @@ TEST(MenuFieldTest, TheBarShowsTheMarkedItemBesideTheLabel) {
   //
   // Given
   Window window({0, 0, 300, 200}, "fields");
-  auto* field = static_cast<widgets::MenuField*>(window.add_child(
+  auto* field = dynamic_cast<widgets::MenuField*>(window.add_child(
       std::make_unique<widgets::MenuField>("size", "Size:", size_menu())));
-  auto* framed = static_cast<widgets::MenuField*>(
+  auto* framed = dynamic_cast<widgets::MenuField*>(
       window.add_child(std::make_unique<widgets::MenuField>(
           gfx::Rect{0, 100, 200, 124}, "framed", "Label", size_menu(), true)));
   auto plain = std::make_unique<widgets::Menu>("plain");
@@ -1836,7 +1837,7 @@ TEST(MenuFieldTest, TheBarShowsTheMarkedItemBesideTheLabel) {
   plain->item_at(0)->set_enabled(false);
   plain->add_separator_item();
   plain->add_item(item("On", 32));
-  auto* first = static_cast<widgets::MenuField*>(
+  auto* first = dynamic_cast<widgets::MenuField*>(
       window.add_child(std::make_unique<widgets::MenuField>("plain", "Plain",
                                                             std::move(plain))));
 
@@ -1884,7 +1885,7 @@ constexpr std::uint32_t go_field_menu = four_char_code("GOFM");
 class FieldWindow : public Window {
  public:
   FieldWindow() : Window({0, 0, 400, 300}, "field") {
-    field_ = static_cast<widgets::MenuField*>(
+    field_ = dynamic_cast<widgets::MenuField*>(
         add_child(std::make_unique<widgets::MenuField>(
             gfx::Rect{10, 100, 210, 124}, "field", "Size:", size_menu(),
             true)));

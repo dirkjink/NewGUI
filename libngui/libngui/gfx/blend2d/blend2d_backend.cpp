@@ -43,6 +43,7 @@
 #include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/rrect.hpp>
+#include <libngui/private/byte_view.hpp>
 
 namespace ngui::gfx {
 
@@ -878,7 +879,7 @@ std::expected<std::vector<std::byte>, Error> Blend2DBackend::encode_png(
       image.writeToData(encoded, codec) != BL_SUCCESS) {
     return failure(ErrorCode::io_error, "Blend2D cannot encode the PNG");
   }
-  const auto* bytes = reinterpret_cast<const std::byte*>(encoded.data());
+  const auto* bytes = ngui::details::byte_pointer<std::byte>(encoded.data());
   return std::vector<std::byte>(bytes, bytes + encoded.size());
 }
 

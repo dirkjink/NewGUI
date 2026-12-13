@@ -89,7 +89,7 @@ class ColorWell::PickerView : public View {
         ColorControlLayout::cells32x8, 8.0F, "color",
         std::make_unique<Message>(picker_color));
     control->set_value(to_value(well->color()));
-    control_ = static_cast<ColorControl*>(add_child(std::move(control)));
+    control_ = dynamic_cast<ColorControl*>(add_child(std::move(control)));
     control_->resize_to_preferred();
     const gfx::Rect frame = control_->frame();
     resize_to(frame.x1 + picker_inset + picker_border,

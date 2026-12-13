@@ -219,7 +219,7 @@ TEST(CardLayoutTest, SizesCoverAllPages) {
   //
   // Given
   View view({0, 0, 100, 100}, "pages");
-  auto* cards = static_cast<layout::CardLayout*>(
+  auto* cards = dynamic_cast<layout::CardLayout*>(
       view.set_layout(std::make_unique<layout::CardLayout>()));
   layout::LayoutItem* first_page =
       cards->add_item(std::make_unique<WrapItem>(2.0F));
@@ -286,7 +286,7 @@ TEST(LayoutBuilderTest, MenuFieldsLineUpInAGrid) {
   const std::unique_ptr<layout::LayoutItem> again =
       first->create_label_layout_item();
   auto* grid =
-      static_cast<layout::GridLayout*>(window.root_view()->get_layout());
+      dynamic_cast<layout::GridLayout*>(window.root_view()->get_layout());
   layout::LayoutItem* column1 = grid->item_at(1, 1);
   const float column1_left = column1->frame().x0;
   const std::unique_ptr<View> removed = grid->remove_view(first);

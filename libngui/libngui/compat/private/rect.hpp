@@ -96,9 +96,9 @@ class Rect {
 
 // #pragma mark - inline definitions
 
-inline Point Rect::left_top() const { return *(const Point*)&left; }
+inline Point Rect::left_top() const { return {left, top}; }
 
-inline Point Rect::right_bottom() const { return *(const Point*)&right; }
+inline Point Rect::right_bottom() const { return {right, bottom}; }
 
 inline Point Rect::left_bottom() const { return {left, bottom}; }
 

@@ -7,6 +7,8 @@
 #include <libngui/error.hpp>
 #include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/private/function_symbol.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -73,11 +75,10 @@ struct Cups {
     }
     bool complete = true;
     const auto bind = [&](auto& function, const char* name) {
-      // POSIX: a function's address passes through dlsym()'s void*.
       void* symbol = dlsym(library, name);
       complete = complete && symbol != nullptr;
-      function =
-          reinterpret_cast<std::remove_reference_t<decltype(function)>>(symbol);
+      function = ngui::details::function_from_symbol<
+          std::remove_reference_t<decltype(function)>>(symbol);
     };
     bind(get_dests, "cupsGetDests");
     bind(free_dests, "cupsFreeDests");
@@ -185,9 +186,9 @@ std::expected<void, Error> details::cups_print(const std::string& library,
   for (std::size_t at = 0; sent && at < pdf.size(); at += piece_size) {
     const std::span<const std::byte> piece =
         pdf.subspan(at, std::min(piece_size, pdf.size() - at));
-    sent = cups->write_request_data(nullptr,
-                                    reinterpret_cast<const char*>(piece.data()),
-                                    piece.size()) == http_status_continue;
+    sent = cups->write_request_data(
+               nullptr, ngui::details::byte_pointer<char>(piece.data()),
+               piece.size()) == http_status_continue;
   }
   const int status = cups->finish_document(nullptr, name.c_str());
   if (!sent || status > ipp_status_ok_last) {

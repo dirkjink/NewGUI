@@ -82,7 +82,7 @@ TEST(GroupLayoutTest, ARowSharesItsWidthByWeight) {
   //
   // Given
   View owner({0, 0, 300, 50}, "owner");
-  auto* group = static_cast<layout::GroupLayout*>(
+  auto* group = dynamic_cast<layout::GroupLayout*>(
       owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, 10.0F)));
   View* a = add_box(group, {40, 20});
@@ -120,7 +120,7 @@ TEST(GroupLayoutTest, AColumnWithInsetsGlueAndHiddenItems) {
   //
   // Given
   View owner({0, 0, 100, 200}, "owner");
-  auto* group = static_cast<layout::GroupLayout*>(
+  auto* group = dynamic_cast<layout::GroupLayout*>(
       owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::vertical, 5.0F)));
   group->set_insets(10);
@@ -161,7 +161,7 @@ TEST(GroupLayoutTest, SpacingConstantsFollowTheLookAndFont) {
   const auto look = look::create_be_look();
   const text::TextSystem& text = text::TextSystem::get_default();
   View owner({0, 0, 200, 50}, "owner");
-  auto* group = static_cast<layout::GroupLayout*>(owner.set_layout(
+  auto* group = dynamic_cast<layout::GroupLayout*>(owner.set_layout(
       std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal)));
   group->set_insets(layout::use_window_insets);
   (void)add_box(group, {10, 10});
@@ -222,7 +222,7 @@ TEST(GridLayoutTest, CellsAndSpansAreLaidOut) {
   //
   // Given
   View owner({0, 0, 200, 100}, "owner");
-  auto* grid = static_cast<layout::GridLayout*>(
+  auto* grid = dynamic_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(5.0F, 5.0F)));
   View* a = add_cell(grid, {40, 20}, 0, 0);
   View* b = add_cell(grid, {60, 20}, 1, 0);
@@ -266,7 +266,7 @@ TEST(GridLayoutTest, ColumnLimitsAndEmptyColumns) {
   //
   // Given
   View owner({0, 0, 300, 50}, "owner");
-  auto* grid = static_cast<layout::GridLayout*>(
+  auto* grid = dynamic_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(10.0F, 10.0F)));
   View* a = add_cell(grid, {40, 20}, 0, 0);
   View* b = add_cell(grid, {40, 20}, 2, 0);
@@ -304,9 +304,9 @@ TEST(GridLayoutTest, AlignedLayoutsShareTheirColumns) {
   // Given
   View first({0, 0, 300, 50}, "first");
   View second({0, 0, 300, 50}, "second");
-  auto* first_grid = static_cast<layout::GridLayout*>(
+  auto* first_grid = dynamic_cast<layout::GridLayout*>(
       first.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
-  auto* second_grid = static_cast<layout::GridLayout*>(
+  auto* second_grid = dynamic_cast<layout::GridLayout*>(
       second.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
   View* wide = add_cell(first_grid, {100, 10}, 0, 0);
   wide->set_explicit_max_size({120, layout::size_unlimited});
@@ -372,11 +372,11 @@ TEST(GroupLayoutTest, HeightForWidthIsLaidOutWithTheWidth) {
   //
   // Given
   View owner({0, 0, 100, 300}, "owner");
-  auto* group = static_cast<layout::GroupLayout*>(
+  auto* group = dynamic_cast<layout::GroupLayout*>(
       owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::vertical, 0.0F)));
   auto* item =
-      static_cast<WrapItem*>(group->add_item(std::make_unique<WrapItem>()));
+      dynamic_cast<WrapItem*>(group->add_item(std::make_unique<WrapItem>()));
   float at100 = 0;
   float at50 = 0;
 
@@ -412,9 +412,9 @@ TEST(GridLayoutTest, AnAlignedGridForgetsARemovedHeightForWidthItem) {
   // Given
   View first({0, 0, 300, 100}, "first");
   View second({0, 0, 300, 100}, "second");
-  auto* first_grid = static_cast<layout::GridLayout*>(
+  auto* first_grid = dynamic_cast<layout::GridLayout*>(
       first.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
-  auto* second_grid = static_cast<layout::GridLayout*>(
+  auto* second_grid = dynamic_cast<layout::GridLayout*>(
       second.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
   (void)first_grid->add_item(std::make_unique<WrapItem>(), 0, 0);
   layout::LayoutItem* wrap =
@@ -464,9 +464,9 @@ TEST(GridLayoutTest,
   // Given
   View first({0, 0, 300, 100}, "first");
   View second({0, 0, 300, 100}, "second");
-  auto* first_grid = static_cast<layout::GridLayout*>(
+  auto* first_grid = dynamic_cast<layout::GridLayout*>(
       first.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
-  auto* second_grid = static_cast<layout::GridLayout*>(
+  auto* second_grid = dynamic_cast<layout::GridLayout*>(
       second.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
   (void)add_cell(first_grid, {10, 10}, 0, 0);
   (void)add_cell(first_grid, {10, 10}, 1, 0);
@@ -544,10 +544,10 @@ TEST(GroupLayoutTest, AFrameHookThatRemovesAnItemLaysOutAnew) {
   //
   // Given
   View owner({0, 0, 300, 50}, "owner");
-  auto* group = static_cast<layout::GroupLayout*>(
+  auto* group = dynamic_cast<layout::GroupLayout*>(
       owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, 10.0F)));
-  auto* remover = static_cast<RemovesOnResize*>(
+  auto* remover = dynamic_cast<RemovesOnResize*>(
       group->add_view(std::make_unique<RemovesOnResize>())->view());
   remover->set_explicit_min_size({40, 20});
   View* second = add_box(group, {40, 20});
@@ -582,13 +582,13 @@ TEST(GroupLayoutTest, SizesBeyondInt32CountAsUnlimited) {
   //
   // Given
   View group_owner({0, 0, 300, 50}, "group");
-  auto* group = static_cast<layout::GroupLayout*>(
+  auto* group = dynamic_cast<layout::GroupLayout*>(
       group_owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, 10.0F)));
   View* a = add_box(group, {40, 20}, {FLT_MAX, FLT_MAX});
   View* b = add_box(group, {60, 20}, {100, layout::size_unlimited});
   View grid_owner({0, 0, 300, 50}, "grid");
-  auto* grid = static_cast<layout::GridLayout*>(
+  auto* grid = dynamic_cast<layout::GridLayout*>(
       grid_owner.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
   grid->set_max_column_width(0, FLT_MAX);
   View* first = add_cell(grid, {40, 20}, 0, 0);
@@ -629,7 +629,7 @@ TEST(GroupLayoutTest, WeightsAndSpacingsOutsideTheirRangeAreLimited) {
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const float infinity = std::numeric_limits<float>::infinity();
   View group_owner({0, 0, 300, 50}, "group");
-  auto* group = static_cast<layout::GroupLayout*>(
+  auto* group = dynamic_cast<layout::GroupLayout*>(
       group_owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, nan)));
   View* a = add_box(group, {40, 20});
@@ -639,7 +639,7 @@ TEST(GroupLayoutTest, WeightsAndSpacingsOutsideTheirRangeAreLimited) {
   group->set_item_weight(1, infinity);
   group->set_item_weight(2, -2);
   View grid_owner({0, 0, 300, 50}, "grid");
-  auto* grid = static_cast<layout::GridLayout*>(
+  auto* grid = dynamic_cast<layout::GridLayout*>(
       grid_owner.set_layout(std::make_unique<layout::GridLayout>(nan, 0.0F)));
   View* first = add_cell(grid, {40, 20}, 0, 0);
   View* second = add_cell(grid, {40, 20}, 1, 0);

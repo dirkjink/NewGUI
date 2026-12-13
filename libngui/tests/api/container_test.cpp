@@ -104,7 +104,7 @@ TEST(BoxTest, LayoutPlacesTheChildAndTheLabelView) {
   //
   // Given
   Window window({0, 0, 300, 200}, "boxes");
-  auto* box = static_cast<widgets::GroupBox*>(
+  auto* box = dynamic_cast<widgets::GroupBox*>(
       window.add_child(std::make_unique<widgets::GroupBox>("box")));
   auto check_box =
       std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr);
@@ -116,10 +116,10 @@ TEST(BoxTest, LayoutPlacesTheChildAndTheLabelView) {
     return std::make_unique<View>(gfx::Rect{20, 20, 60, 40}, "framed child",
                                   follow_left_top, ViewFlag::will_draw);
   };
-  auto* laid_out = static_cast<widgets::GroupBox*>(
+  auto* laid_out = dynamic_cast<widgets::GroupBox*>(
       window.add_child(std::make_unique<widgets::GroupBox>("laid out")));
   View* moved_child = laid_out->add_child(frame_child());
-  auto* framed = static_cast<widgets::GroupBox*>(window.add_child(
+  auto* framed = dynamic_cast<widgets::GroupBox*>(window.add_child(
       std::make_unique<widgets::GroupBox>(gfx::Rect{0, 60, 100, 110})));
   View* kept_child = framed->add_child(frame_child());
 
@@ -181,7 +181,7 @@ class ScrollWindow : public Window {
       return;
     }
     Message reply(msg_ask);
-    auto* bar = static_cast<widgets::ScrollBar*>(find_view("bar"));
+    auto* bar = dynamic_cast<widgets::ScrollBar*>(find_view("bar"));
     (void)reply.add_float("value", bar->value());
     (void)reply.add_point("scroll", {find_view("target")->bounds().x0,
                                      find_view("target")->bounds().y0});
@@ -596,7 +596,7 @@ TEST(ScrollViewTest, InALayoutItSetsUpItsBars) {
   target->set_explicit_max_size(
       {layout::size_unlimited, layout::size_unlimited});
   View* first = target.get();
-  auto* scroll_view = static_cast<widgets::ScrollView*>(
+  auto* scroll_view = dynamic_cast<widgets::ScrollView*>(
       window.add_child(std::make_unique<widgets::ScrollView>(
           "scroll", std::move(target), ViewFlags{}, true, true)));
 
@@ -661,7 +661,7 @@ TEST(SplitViewTest, ItemsShareTheRoomByWeight) {
   //
   // Given
   Window window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<layout::SplitView*>(window.add_child(
+  auto* split = dynamic_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
   layout::LayoutItem* first = split->add_child(pane("a", 50), 1.0F);
   layout::LayoutItem* second = split->add_child(pane("b", 30), 1.0F);
@@ -706,7 +706,7 @@ TEST(SplitViewTest, DraggingMovesAndCollapses) {
   //
   // Given
   Window window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<layout::SplitView*>(window.add_child(
+  auto* split = dynamic_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
   View* a = split->add_child(pane("a", 50), 1.0F)->view();
   View* b = split->add_child(pane("b", 30), 1.0F)->view();
@@ -763,7 +763,7 @@ TEST(SplitViewTest, TheOtherPaneCollapsesAndMaximaHold) {
   //
   // Given
   Window window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<layout::SplitView*>(window.add_child(
+  auto* split = dynamic_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
   View* a = split->add_child(pane("a", 50), 1.0F)->view();
   View* b = split->add_child(pane("b", 30), 1.0F)->view();
@@ -875,9 +875,9 @@ TEST(SplitViewTest, AFrameHookThatRemovesAPaneLaysOutAnew) {
   //
   // Given
   Window window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<layout::SplitView*>(window.add_child(
+  auto* split = dynamic_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-  auto* remover = static_cast<RemovingPane*>(
+  auto* remover = dynamic_cast<RemovingPane*>(
       split->add_child(std::make_unique<RemovingPane>(), 1.0F)->view());
   View* b = split->add_child(pane("b", 30), 1.0F)->view();
   View* c = split->add_child(pane("c", 30), 1.0F)->view();
@@ -907,7 +907,7 @@ TEST(SplitViewTest, RemovingAPaneEndsTheDrag) {
   //
   // Given
   Window window({0, 0, 400, 200}, "split");
-  auto* split = static_cast<layout::SplitView*>(window.add_child(
+  auto* split = dynamic_cast<layout::SplitView*>(window.add_child(
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
   View* a = split->add_child(pane("a", 50), 1.0F)->view();
   View* b = split->add_child(pane("b", 30), 1.0F)->view();
@@ -1015,7 +1015,7 @@ TEST(TabViewTest, GeometryIsHaikus) {
   //
   // Given
   Window window({0, 0, 400, 300}, "tabs");
-  auto* tabs = static_cast<widgets::TabView*>(
+  auto* tabs = dynamic_cast<widgets::TabView*>(
       window.add_child(std::make_unique<widgets::TabView>("tabs")));
 
   // When
@@ -1053,7 +1053,7 @@ TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
   //
   // Given
   Window window({0, 0, 400, 300}, "tabs");
-  auto* tabs = static_cast<widgets::TabView*>(
+  auto* tabs = dynamic_cast<widgets::TabView*>(
       window.add_child(std::make_unique<widgets::TabView>("tabs")));
   tabs->add_tab(page("General", {100, 50}));
   tabs->add_tab(page("Advanced", {80, 60}));
@@ -1117,7 +1117,7 @@ TEST(TabViewTest, ClicksAndKeysSelectPages) {
   //
   // Given
   Window window({0, 0, 400, 300}, "tabs");
-  auto* tabs = static_cast<widgets::TabView*>(
+  auto* tabs = dynamic_cast<widgets::TabView*>(
       window.add_child(std::make_unique<widgets::TabView>("tabs")));
   tabs->add_tab(page("General", {100, 50}));
   tabs->add_tab(page("Advanced", {80, 60}));

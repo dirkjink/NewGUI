@@ -17,6 +17,8 @@
 
 #include <gtest/gtest.h>
 
+#include "support/bytes.hpp"
+
 namespace {
 
 using namespace ngui;
@@ -28,7 +30,7 @@ std::span<const std::byte> bytes(std::string_view text) {
 std::string text_event(const Message& message) {
   auto data = message.find_data("text/plain", TypeCode::mime);
   return data.has_value()
-             ? std::string(reinterpret_cast<const char*>(data->data()),
+             ? std::string(ngui::test::byte_pointer<char>(data->data()),
                            data->size())
              : "";
 }

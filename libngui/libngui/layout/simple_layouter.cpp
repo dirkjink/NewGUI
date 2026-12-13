@@ -179,7 +179,7 @@ std::unique_ptr<LayoutInfo> SimpleLayouter::create_layout_info() {
 void SimpleLayouter::layout(LayoutInfo& layout_info, float requested_size) {
   const std::int32_t size = layouter_size(requested_size);
 
-  layout_info_ = static_cast<MyLayoutInfo*>(&layout_info);
+  layout_info_ = dynamic_cast<MyLayoutInfo*>(&layout_info);
 
   validate_min_max();
 

@@ -193,7 +193,7 @@ std::unique_ptr<LayoutInfo> CollapsingLayouter::create_layout_info() {
 
 void CollapsingLayouter::layout(LayoutInfo& layout_info, float size) {
   validate_layouter();
-  auto& info = static_cast<ProxyLayoutInfo&>(layout_info);
+  auto& info = dynamic_cast<ProxyLayoutInfo&>(layout_info);
   for (std::int32_t i = 0; i < element_count_; i++) {
     info.set_element_position(i,
                               elements_[static_cast<std::size_t>(i)].position);

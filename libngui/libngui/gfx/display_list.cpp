@@ -66,6 +66,8 @@ void append_bytes(std::vector<std::byte>& out,
 template <typename T, typename Record>
 const T* trailing(const std::byte* header) {
   constexpr std::size_t offset = op_header_size + sizeof(Record);
+  // Written with memcpy as the record (Op::as()).
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   return reinterpret_cast<const T*>(header + offset);
 }
 
@@ -679,10 +681,10 @@ std::span<const Point> Op::path_points() const {
   const auto& record = as<PathRecord>();
   const std::size_t verb_bytes =
       (std::size_t(record.verb_count) + 3) & ~std::size_t(3);
+  // The points follow the verbs, written with memcpy as the record (as()).
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto* points = reinterpret_cast<const Point*>(
-      reinterpret_cast<const std::byte*>(
-          trailing<PathVerb, PathRecord>(header_)) +
-      verb_bytes);
+      trailing<std::byte, PathRecord>(header_) + verb_bytes);
   return {points, record.point_count};
 }
 
@@ -722,6 +724,8 @@ std::span<const std::uint32_t> Op::glyphs() const {
 
 std::span<const Point> Op::positions() const {
   const std::span<const std::uint32_t> ids = glyphs();
+  // The positions follow the glyphs, written with memcpy as the record.
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto* first = reinterpret_cast<const Point*>(ids.data() + ids.size());
   return {first, ids.size()};
 }
@@ -729,6 +733,8 @@ std::span<const Point> Op::positions() const {
 std::span<const std::uint32_t> Op::clusters() const {
   const std::span<const Point> origins = positions();
   const auto* first =
+      // The clusters follow the positions, written with memcpy as the record.
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       reinterpret_cast<const std::uint32_t*>(origins.data() + origins.size());
   return {first, as<GlyphRunRecord>().cluster_count};
 }
@@ -736,6 +742,8 @@ std::span<const std::uint32_t> Op::clusters() const {
 std::u8string_view Op::text() const {
   const std::span<const std::uint32_t> starts = clusters();
   const auto* first =
+      // The text follows the clusters, written with memcpy as the record.
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       reinterpret_cast<const char8_t*>(starts.data() + starts.size());
   return {first, as<GlyphRunRecord>().text_bytes};
 }

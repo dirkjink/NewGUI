@@ -26,6 +26,7 @@
 #include <libngui/error.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/extension/look_plugin.hpp>
+#include <libngui/private/function_symbol.hpp>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -112,9 +113,11 @@ class PluginLibrary {
     // other without -Wcast-function-type
     const FARPROC symbol =
         ::GetProcAddress(static_cast<HMODULE>(handle_), name);
-    return reinterpret_cast<Function>(reinterpret_cast<void (*)()>(symbol));
+    return ngui::details::function_from_symbol<Function>(
+        ngui::details::function_from_symbol<void (*)()>(symbol));
 #else
-    return reinterpret_cast<Function>(::dlsym(handle_, name));
+    return ngui::details::function_from_symbol<Function>(
+        ::dlsym(handle_, name));
 #endif
   }
 
@@ -164,8 +167,8 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
   // The look keeps its library loaded: the deleter holds it and drops it
   // only after the plugin destroyed the look.
   const std::shared_ptr<const ControlLook> look(
-      made, [library = *library, destroy](const ControlLook* gone) {
-        destroy(const_cast<ControlLook*>(gone));
+      made, [library = *library, destroy, made](const ControlLook* /*gone*/) {
+        destroy(made);
       });
 
   std::string id(look->info().id);

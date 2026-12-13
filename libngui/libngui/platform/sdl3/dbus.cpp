@@ -17,6 +17,7 @@
 #include <dlfcn.h>
 
 #include <libngui/private/environment.hpp>
+#include <libngui/private/function_symbol.hpp>
 
 namespace ngui::platform::details::dbus {
 
@@ -29,11 +30,10 @@ bool bind(Library& dbus) {
   }
   bool complete = true;
   const auto bind = [&](auto& function, const char* name) {
-    // POSIX: a function's address passes through dlsym()'s void*.
     void* symbol = dlsym(dbus.library, name);
     complete = complete && symbol != nullptr;
-    function =
-        reinterpret_cast<std::remove_reference_t<decltype(function)>>(symbol);
+    function = ngui::details::function_from_symbol<
+        std::remove_reference_t<decltype(function)>>(symbol);
   };
   bind(dbus.error_init, "dbus_error_init");
   bind(dbus.error_free, "dbus_error_free");

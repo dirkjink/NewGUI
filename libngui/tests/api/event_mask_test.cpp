@@ -276,7 +276,7 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
     int count = 0;
     app.on_view("left", [&count](View& view) {
       view.window()->update_if_needed();
-      count = static_cast<HearingView&>(view).draws;
+      count = dynamic_cast<HearingView&>(view).draws;
     });
     return count;
   };

@@ -47,6 +47,7 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
+#include <libngui/private/byte_view.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_environment.hpp"
@@ -171,12 +172,12 @@ std::vector<std::byte> read_bytes(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   std::vector<char> chars((std::istreambuf_iterator<char>(file)),
                           std::istreambuf_iterator<char>());
-  return {reinterpret_cast<const std::byte*>(chars.data()),
-          reinterpret_cast<const std::byte*>(chars.data()) + chars.size()};
+  return {ngui::details::byte_pointer<std::byte>(chars.data()),
+          ngui::details::byte_pointer<std::byte>(chars.data()) + chars.size()};
 }
 
 bool contains(const std::vector<std::byte>& bytes, std::string_view text) {
-  const auto* data = reinterpret_cast<const char*>(bytes.data());
+  const auto* data = ngui::details::byte_pointer<char>(bytes.data());
   return std::string_view(data, bytes.size()).find(text) !=
          std::string_view::npos;
 }

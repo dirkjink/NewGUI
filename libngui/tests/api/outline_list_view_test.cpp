@@ -94,7 +94,7 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Window window({0, 0, 200, 200}, "outline");
-  auto& list = static_cast<widgets::OutlineListView&>(
+  auto& list = dynamic_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
 
@@ -166,7 +166,7 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Window window({0, 0, 200, 200}, "outline");
-  auto& list = static_cast<widgets::OutlineListView&>(
+  auto& list = dynamic_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
   add_kits(list);
@@ -243,7 +243,7 @@ TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Window window({0, 0, 200, 200}, "outline");
-  auto& list = static_cast<widgets::OutlineListView&>(
+  auto& list = dynamic_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
   add_kits(list);
@@ -291,7 +291,7 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Window window({0, 0, 200, 200}, "outline");
-  auto& list = static_cast<widgets::OutlineListView&>(
+  auto& list = dynamic_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 0, 150, 150}, "outline")));
   add_kits(list);
@@ -537,7 +537,7 @@ class OutlineWindow : public Window {
         gfx::Rect{0, 0, 150, 150}, "outline");
     add_kits(*list);
     list->collapse(list->full_list_item_at(2));
-    list_ = static_cast<widgets::OutlineListView*>(add_child(std::move(list)));
+    list_ = dynamic_cast<widgets::OutlineListView*>(add_child(std::move(list)));
     list_->make_focus(true);
   }
 

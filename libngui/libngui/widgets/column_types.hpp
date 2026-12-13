@@ -91,7 +91,7 @@ class LIBNGUI_EXPORT StringColumn : public TitledColumn {
   void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /// Compares the strings as described above.
-  int compare_fields(Field* field1, Field* field2) override;
+  int compare_fields(const Field* field1, const Field* field2) override;
   /// Whether \a field is a StringField.
   bool accepts_field(const Field* field) const override;
   /// The string.
@@ -134,7 +134,7 @@ class LIBNGUI_EXPORT DateColumn : public TitledColumn {
   void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /// Earlier first.
-  int compare_fields(Field* field1, Field* field2) override;
+  int compare_fields(const Field* field1, const Field* field2) override;
   /// Whether \a field is a DateField.
   bool accepts_field(const Field* field) const override;
   /// The longest form.
@@ -179,7 +179,7 @@ class LIBNGUI_EXPORT SizeColumn : public TitledColumn {
   void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /// Smaller first.
-  int compare_fields(Field* field1, Field* field2) override;
+  int compare_fields(const Field* field1, const Field* field2) override;
   /// Whether \a field is a SizeField.
   bool accepts_field(const Field* field) const override;
   /// The size as drawn.
@@ -220,7 +220,7 @@ class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
   void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /// Smaller first.
-  int compare_fields(Field* field1, Field* field2) override;
+  int compare_fields(const Field* field1, const Field* field2) override;
   /// Whether \a field is a IntegerField.
   bool accepts_field(const Field* field) const override;
   /// The number as drawn.
@@ -283,7 +283,7 @@ class LIBNGUI_EXPORT BitmapColumn : public TitledColumn {
   void draw_field(Field* field, View* owner, look::DrawContext& context,
                   gfx::Rect rect, const gfx::Color& text_color) override;
   /// 0.
-  int compare_fields(Field* field1, Field* field2) override;
+  int compare_fields(const Field* field1, const Field* field2) override;
   /// Whether \a field is a BitmapField.
   bool accepts_field(const Field* field) const override;
   /// The width of the bitmap and the margins.

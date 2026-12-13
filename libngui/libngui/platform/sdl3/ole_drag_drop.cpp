@@ -30,6 +30,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/message.hpp>
 
+#include <libngui/private/byte_view.hpp>
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/platform_event.hpp>
 
@@ -64,7 +65,7 @@ std::string to_utf8(std::wstring_view text) {
 }
 
 std::string_view as_text(const std::vector<std::byte>& bytes) {
-  return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+  return {ngui::details::byte_pointer<char>(bytes.data()), bytes.size()};
 }
 
 std::vector<std::byte> to_bytes(const void* data, std::size_t size) {

@@ -239,7 +239,7 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
   //
   // Given
   ngui::Window window({0, 0, 300, 200}, "fuzz");
-  auto& list = static_cast<ngui::widgets::ColumnListView&>(
+  auto& list = dynamic_cast<ngui::widgets::ColumnListView&>(
       *window.add_child(std::make_unique<ngui::widgets::ColumnListView>(
           ngui::gfx::Rect{0, 0, 200, 120}, "list", ngui::follow_left_top,
           ngui::ViewFlags{})));

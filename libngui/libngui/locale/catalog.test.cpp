@@ -27,6 +27,7 @@
 
 #include <libngui/locale/private/languages.hpp>
 #include <libngui/locale/private/plural_forms.hpp>
+#include <libngui/private/byte_view.hpp>
 #include "support/mo_file.hpp"
 
 #undef B_TRANSLATION_CONTEXT
@@ -380,7 +381,7 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
                   std::string("%d Datei\0%d Dateien", 19)}});
     std::ofstream out(directory / "de" / "LC_MESSAGES" / "demo.mo",
                       std::ios::binary);
-    out.write(reinterpret_cast<const char*>(file.data()),
+    out.write(ngui::details::byte_pointer<char>(file.data()),
               static_cast<std::streamsize>(file.size()));
   }
   const std::u8string path = directory.u8string();

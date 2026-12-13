@@ -64,7 +64,7 @@ MenuFieldBar::MenuFieldBar(widgets::MenuField* menu_field)
 }
 
 void MenuFieldBar::attached_to_window() {
-  menu_field_ = static_cast<widgets::MenuField*>(parent());
+  menu_field_ = dynamic_cast<widgets::MenuField*>(parent());
 
   // Don't cause the key_menu_bar to change by being attached
   widgets::MenuBar* menu_bar = window()->key_menu_bar();

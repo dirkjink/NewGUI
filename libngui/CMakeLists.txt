@@ -461,6 +461,7 @@ target_sources(libngui
     BASE_DIRS "${PROJECT_SOURCE_DIR}"
     FILES
         libngui/private/application_private.hpp
+        libngui/private/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
         libngui/widgets/private/column_list_view_private.hpp
         libngui/widgets/private/control_icon.hpp
@@ -468,6 +469,7 @@ target_sources(libngui
         libngui/private/drag_data.hpp
         libngui/private/environment.hpp
         libngui/private/frame_trace.hpp
+        libngui/private/function_symbol.hpp
         libngui/look/private/hsl.hpp
         libngui/private/looper_port.hpp
         libngui/widgets/private/menu_field_bar.hpp

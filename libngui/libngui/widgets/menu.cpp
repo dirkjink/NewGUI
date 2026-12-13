@@ -1433,7 +1433,7 @@ void Menu::hide_menu() {
   if (standalone_) {
     (void)self.release();
   } else if (superitem_ != nullptr) {
-    superitem_->owned_submenu_.reset(static_cast<Menu*>(self.release()));
+    superitem_->owned_submenu_.reset(dynamic_cast<Menu*>(self.release()));
   }
   standalone_ = false;
   if (window != nullptr) {
@@ -1582,12 +1582,12 @@ void details::MenuFrame::attach_scrollers() {
       menu_->bounds().height() - (height - 2 * details::menu_scroller_height),
       0.0F);
 
-  upper_scroller_ = static_cast<details::MenuScroller*>(
+  upper_scroller_ = dynamic_cast<details::MenuScroller*>(
       add_child(std::make_unique<details::MenuScroller>(
           gfx::Rect{border_, border_, border_ + width,
                     border_ + details::menu_scroller_height},
           true)));
-  lower_scroller_ = static_cast<details::MenuScroller*>(
+  lower_scroller_ = dynamic_cast<details::MenuScroller*>(
       add_child(std::make_unique<details::MenuScroller>(
           gfx::Rect{border_, border_ + height - details::menu_scroller_height,
                     border_ + width, border_ + height},

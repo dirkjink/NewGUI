@@ -168,7 +168,7 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   // Given
   Window window({0, 0, 300, 100}, "switch");
   use_sizing_look(window);
-  auto* toggle = static_cast<widgets::Switch*>(window.add_child(
+  auto* toggle = dynamic_cast<widgets::Switch*>(window.add_child(
       std::make_unique<widgets::Switch>("wifi", "Wi-Fi", nullptr)));
   seen = {};
 
@@ -266,7 +266,7 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
 
   // When
   auto* added =
-      static_cast<widgets::Spinner*>(window.add_child(std::move(spinner)));
+      dynamic_cast<widgets::Spinner*>(window.add_child(std::move(spinner)));
   record(*added);
 
   // Then
@@ -310,7 +310,7 @@ TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
 
   // When
   auto* added =
-      static_cast<widgets::Spinner*>(window.add_child(std::move(spinner)));
+      dynamic_cast<widgets::Spinner*>(window.add_child(std::move(spinner)));
   record(*added);
 
   // Then
@@ -341,10 +341,10 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
       gfx::Rect{0, 0, 100, 24}, "check", "Check", nullptr));
   auto* radio = window.add_child(std::make_unique<widgets::RadioButton>(
       gfx::Rect{0, 30, 100, 54}, "radio", "Radio", nullptr));
-  auto* slider = static_cast<widgets::Slider*>(
+  auto* slider = dynamic_cast<widgets::Slider*>(
       window.add_child(std::make_unique<widgets::Slider>(
           gfx::Rect{0, 60, 200, 100}, "slider", "", nullptr, 0, 10)));
-  auto* upright = static_cast<widgets::Slider*>(
+  auto* upright = dynamic_cast<widgets::Slider*>(
       window.add_child(std::make_unique<widgets::Slider>(
           gfx::Rect{210, 0, 250, 200}, "upright", "", nullptr, 0, 10)));
   upright->set_orientation(layout::Orientation::vertical);

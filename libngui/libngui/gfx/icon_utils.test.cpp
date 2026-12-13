@@ -31,6 +31,7 @@
 #include <libngui/test/gtest.hpp>
 #include <libngui/test/image_compare.hpp>
 
+#include <libngui/private/byte_view.hpp>
 #include <libngui/private/mime_table.hpp>
 #include "support/scoped_environment.hpp"
 
@@ -39,7 +40,7 @@ namespace {
 using namespace ngui;
 
 std::span<const std::uint8_t> bytes(std::string_view text) {
-  return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
+  return ngui::details::bytes_of<std::uint8_t>(text);
 }
 
 // B, G, R, A of pixel (\a x, \a y) of a B_RGBA32 bitmap.

@@ -61,7 +61,7 @@ class SpinnerWindow : public Window {
         gfx::Rect{10, 10, 210, 34}, "count",
         "Count:", std::make_unique<Message>(msg_stepped));
     spinner->set_range(0, 5);
-    spinner_ = static_cast<widgets::Spinner*>(add_child(std::move(spinner)));
+    spinner_ = dynamic_cast<widgets::Spinner*>(add_child(std::move(spinner)));
     spinner_->make_focus(true);
   }
 

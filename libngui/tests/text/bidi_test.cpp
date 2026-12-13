@@ -450,7 +450,7 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
                std::string(static_cast<std::size_t>(i % 10), 'x') + "\n";
   }
   Window window({0, 0, 400, 1500}, "text");
-  auto* view = static_cast<widgets::TextView*>(
+  auto* view = dynamic_cast<widgets::TextView*>(
       window.add_child(std::make_unique<widgets::TextView>(
           gfx::Rect{0, 0, 300, 1400}, "text", gfx::Rect{0, 0, 300, 1400})));
   view->set_text(content);
@@ -607,7 +607,7 @@ class TextWindow : public Window {
     auto view = std::make_unique<widgets::TextView>(
         gfx::Rect{0, 0, 300, 50}, "text", gfx::Rect{0, 0, 300, 50});
     view->set_text(content);
-    view_ = static_cast<widgets::TextView*>(add_child(std::move(view)));
+    view_ = dynamic_cast<widgets::TextView*>(add_child(std::move(view)));
     view_->make_focus(true);
   }
 

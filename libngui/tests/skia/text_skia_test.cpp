@@ -832,7 +832,7 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
   for (const char* kind : {"", "Vertical"}) {
     const bool vertical = std::string_view(kind) == "Vertical";
     Window window({0, 0, 300, 200}, "split");
-    auto* split = static_cast<layout::SplitView*>(
+    auto* split = dynamic_cast<layout::SplitView*>(
         window.add_child(std::make_unique<layout::SplitView>(
             vertical ? layout::Orientation::vertical
                      : layout::Orientation::horizontal)));
@@ -890,7 +890,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
     const bool left = std::string_view(kind) == "Left";
     const bool side = left || std::string_view(kind) == "Right";
     Window window({0, 0, 400, 300}, "tabs");
-    auto* tabs = static_cast<widgets::TabView*>(
+    auto* tabs = dynamic_cast<widgets::TabView*>(
         window.add_child(std::make_unique<widgets::TabView>(
             "tabs", bottom || side ? ButtonWidth::from_label
                                    : ButtonWidth::from_widest)));
@@ -1018,7 +1018,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   Window window({0, 0, 400, 100}, "menus");
-  auto* bar = static_cast<widgets::MenuBar*>(
+  auto* bar = dynamic_cast<widgets::MenuBar*>(
       window.add_child(std::make_unique<widgets::MenuBar>("bar")));
   for (const char* name : {"File", "Edit", "View", "Help"}) {
     auto menu = std::make_unique<widgets::Menu>(name);
@@ -1120,7 +1120,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
                                                std::make_unique<Message>(1));
   };
   Window window({0, 0, 300, 200}, "menus");
-  auto* bar = static_cast<widgets::MenuBar*>(window.add_child(
+  auto* bar = dynamic_cast<widgets::MenuBar*>(window.add_child(
       std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar")));
   auto file = std::make_unique<widgets::Menu>("File");
   file->add_item(item("New"));
@@ -1198,7 +1198,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   std::array<widgets::MenuField*, 3> fields{};
   for (std::size_t i = 0; i < fields.size(); i++) {
     const float top = 10 + (40 * static_cast<float>(i));
-    fields[i] = static_cast<widgets::MenuField*>(window.add_child(
+    fields[i] = dynamic_cast<widgets::MenuField*>(window.add_child(
         std::make_unique<widgets::MenuField>(gfx::Rect{10, top, 190, top + 24},
                                              "field", "Size:", menu(), true)));
     fields[i]->set_divider(40);
@@ -1428,7 +1428,7 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
       made->set_range(0, 10);
       made->set_value(value);
       made->set_button_style(style);
-      return static_cast<widgets::Spinner*>(form.add_child(std::move(made)));
+      return dynamic_cast<widgets::Spinner*>(form.add_child(std::move(made)));
     };
     (void)spinner("Count:", 5, 3, widgets::SpinnerButtonStyle::plus_minus);
     (void)spinner("Vertical:", 35, 7,
@@ -1523,14 +1523,14 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
         look::Palette::get_default().get(look::ColorRole::panel_background));
     const auto add = [&form, &icon](std::unique_ptr<widgets::Control> control) {
       widgets::Control* added =
-          static_cast<widgets::Control*>(form.add_child(std::move(control)));
+          dynamic_cast<widgets::Control*>(form.add_child(std::move(control)));
       EXPECT_TRUE(added->set_icon(icon.get()).has_value());
       return added;
     };
     (void)add(std::make_unique<widgets::Button>(gfx::Rect{5, 5, 95, 35}, "play",
                                                 "Play", nullptr));
     auto* record =
-        static_cast<widgets::Button*>(add(std::make_unique<widgets::Button>(
+        dynamic_cast<widgets::Button*>(add(std::make_unique<widgets::Button>(
             gfx::Rect{100, 5, 195, 35}, "record", "Record", nullptr)));
     record->set_behavior(widgets::Button::Behavior::toggle);
     record->set_value(widgets::control_on);
@@ -1600,15 +1600,15 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   text::Font bold;
   ASSERT_TRUE(bold.set_family_and_style("Noto Sans", "Bold").has_value());
   bold.set_size(16);
-  auto* string = static_cast<widgets::Label*>(
+  auto* string = dynamic_cast<widgets::Label*>(
       form.add_child(std::make_unique<widgets::Label>(gfx::Rect{5, 5, 6, 6},
                                                       "string", "Mono 18")));
   string->set_font(mono);
-  auto* button = static_cast<widgets::Button*>(
+  auto* button = dynamic_cast<widgets::Button*>(
       form.add_child(std::make_unique<widgets::Button>(
           gfx::Rect{5, 35, 6, 36}, "button", "Bold 16", nullptr)));
   button->set_font(bold);
-  auto* check = static_cast<widgets::CheckBox*>(
+  auto* check = dynamic_cast<widgets::CheckBox*>(
       form.add_child(std::make_unique<widgets::CheckBox>(
           gfx::Rect{5, 80, 6, 81}, "check", "Plain", nullptr)));
   for (View* view : {static_cast<View*>(string), static_cast<View*>(button),
@@ -1680,7 +1680,7 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
                                  follow_left_top, ViewFlag::will_draw));
       form.set_view_color(
           look::Palette::get_default().get(look::ColorRole::panel_background));
-      auto* control = static_cast<widgets::ColorControl*>(
+      auto* control = dynamic_cast<widgets::ColorControl*>(
           form.add_child(std::make_unique<widgets::ColorControl>(
               gfx::Point{5, 5}, widgets::ColorControlLayout::cells32x8, 8.0F,
               "color")));
@@ -1749,7 +1749,7 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
                                follow_left_top, ViewFlag::will_draw));
     form.set_view_color(
         look::Palette::get_default().get(look::ColorRole::panel_background));
-    auto* balance = static_cast<widgets::ChannelSlider*>(
+    auto* balance = dynamic_cast<widgets::ChannelSlider*>(
         form.add_child(std::make_unique<widgets::ChannelSlider>(
             gfx::Rect{5, 5, 205, 80}, "balance", "Balance", nullptr, 3)));
     balance->set_limit_labels("L", "R");
@@ -1757,7 +1757,7 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
          {std::pair{0, 20}, std::pair{1, 50}, std::pair{2, 80}}) {
       (void)balance->set_value_for(channel, value);
     }
-    auto* volume = static_cast<widgets::ChannelSlider*>(
+    auto* volume = dynamic_cast<widgets::ChannelSlider*>(
         form.add_child(std::make_unique<widgets::ChannelSlider>(
             gfx::Rect{220, 5, 300, 215}, "volume", "Volume", nullptr, 4)));
     volume->set_limit_labels("min", "max");
@@ -1858,7 +1858,7 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   const auto add = [&form](float x, const gfx::Picture& off_picture,
                            const gfx::Picture& on_picture,
                            widgets::PictureButtonBehavior behavior) {
-    auto* button = static_cast<widgets::PictureButton*>(
+    auto* button = dynamic_cast<widgets::PictureButton*>(
         form.add_child(std::make_unique<widgets::PictureButton>(
             gfx::Rect{x, 5, x + 32, 37}, "lamp", off_picture, on_picture,
             nullptr, behavior)));
@@ -1926,7 +1926,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   Window window({0, 0, 300, 200}, "text");
-  auto* view = static_cast<widgets::TextView*>(
+  auto* view = dynamic_cast<widgets::TextView*>(
       window.add_child(std::make_unique<widgets::TextView>(
           gfx::Rect{0, 0, 160, 60}, "view", gfx::Rect{0, 0, 160, 60})));
   view->set_text("The quick brown fox jumps over the lazy dog");
@@ -1993,7 +1993,7 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   (void)activated.add_bool("active", true);
   window.dispatch_message(&activated, &window);
   const auto field = [&](const char* name) {
-    return static_cast<widgets::TextView*>(
+    return dynamic_cast<widgets::TextView*>(
         window.add_child(std::make_unique<widgets::TextView>(
             gfx::Rect{0, 0, 160, 24}, name, gfx::Rect{0, 0, 160, 24})));
   };
@@ -2050,7 +2050,7 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   Window window({0, 0, 300, 200}, "text");
-  auto* view = static_cast<widgets::TextView*>(
+  auto* view = dynamic_cast<widgets::TextView*>(
       window.add_child(std::make_unique<widgets::TextView>(
           gfx::Rect{0, 0, 200, 70}, "view", gfx::Rect{0, 0, 200, 70})));
   view->set_stylable(true);
@@ -2236,7 +2236,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
   std::array<widgets::TextField*, 4> controls{};
   for (std::size_t i = 0; i < controls.size(); i++) {
     const float top = 10 + (40 * static_cast<float>(i));
-    controls[i] = static_cast<widgets::TextField*>(
+    controls[i] = dynamic_cast<widgets::TextField*>(
         window.add_child(std::make_unique<widgets::TextField>(
             gfx::Rect{10, top, 210, top + 24}, "control", "Name:", "Haiku",
             nullptr)));
@@ -2299,7 +2299,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   auto owned =
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 140, 80}, "list");
   widgets::ListView& list = *owned;
-  auto& scroll_view = static_cast<widgets::ScrollView&>(
+  auto& scroll_view = dynamic_cast<widgets::ScrollView&>(
       *window.add_child(std::make_unique<widgets::ScrollView>(
           "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
           true)));
@@ -2355,7 +2355,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   auto owned = std::make_unique<widgets::OutlineListView>(
       gfx::Rect{0, 0, 160, 120}, "outline");
   widgets::OutlineListView& list = *owned;
-  auto& scroll_view = static_cast<widgets::ScrollView&>(
+  auto& scroll_view = dynamic_cast<widgets::ScrollView&>(
       *window.add_child(std::make_unique<widgets::ScrollView>(
           "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
           true)));
@@ -2418,7 +2418,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   Window window({0, 0, 300, 200}, "columns");
-  auto& list = static_cast<widgets::ColumnListView&>(
+  auto& list = dynamic_cast<widgets::ColumnListView&>(
       *window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 260, 140}, "list", follow_left_top,
           ViewFlag::navigable, BorderStyle::plain)));
@@ -2494,7 +2494,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   Window window({0, 0, 400, 200}, "columns");
-  auto& list = static_cast<widgets::ColumnListView&>(
+  auto& list = dynamic_cast<widgets::ColumnListView&>(
       *window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 300, 100}, "list", follow_left_top, ViewFlags{},
           BorderStyle::none, false)));

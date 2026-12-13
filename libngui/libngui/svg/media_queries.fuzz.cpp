@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/private/byte_view.hpp>
 #include <libngui/svg/media_queries.hpp>
 
 LIBNGUI_FUZZ_TARGET(MediaQueries) {
@@ -26,8 +27,8 @@ LIBNGUI_FUZZ_TARGET(MediaQueries) {
     return;
   }
   const auto width = static_cast<float>(data[0]);
-  const std::string_view text(reinterpret_cast<const char*>(data.data()) + 1,
-                              data.size() - 1);
+  const std::string_view text(
+      ngui::details::byte_pointer<char>(data.data()) + 1, data.size() - 1);
 
   const std::string resolved = ngui::svg::resolve_media_queries(text, width);
 

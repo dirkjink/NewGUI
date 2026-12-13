@@ -123,7 +123,7 @@ TEST(OverlayScrollBarTest, TheStyleIsTheLooksOrTheApplications) {
   Window plain_window({0, 0, 300, 100}, "plain");
   const auto add = [](Window& window, widgets::ScrollBarStyle style) {
     const ScopedStyle scoped(style);
-    return static_cast<widgets::ScrollBar*>(
+    return dynamic_cast<widgets::ScrollBar*>(
         window.add_child(std::make_unique<widgets::ScrollBar>(
             gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0F, 100.0F,
             layout::Orientation::horizontal)));
@@ -168,7 +168,7 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   Clock::set_default(&clock);
   Window window({0, 0, 300, 100}, "fade");
   use_overlay_look(window);
-  auto* bar = static_cast<widgets::ScrollBar*>(
+  auto* bar = dynamic_cast<widgets::ScrollBar*>(
       window.add_child(std::make_unique<widgets::ScrollBar>(
           gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0F, 100.0F,
           layout::Orientation::horizontal)));
@@ -226,7 +226,7 @@ TEST(OverlayScrollBarTest, AScrollViewLaysItsBarsOverItsTarget) {
   const auto add = [](Window& window) {
     auto target = std::make_unique<View>(gfx::Rect{0, 0, 180, 130}, "target",
                                          follow_all, ViewFlag::will_draw);
-    return static_cast<widgets::ScrollView*>(
+    return dynamic_cast<widgets::ScrollView*>(
         window.add_child(std::make_unique<widgets::ScrollView>(
             "scroll", std::move(target), follow_left_top, ViewFlags{}, true,
             true, BorderStyle::fancy)));
@@ -277,7 +277,7 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   use_overlay_look(overlay_window);
   Window plain_window({0, 0, 300, 200}, "plain");
   const auto add = [](Window& window, float x) {
-    return static_cast<widgets::ColumnListView*>(
+    return dynamic_cast<widgets::ColumnListView*>(
         window.add_child(std::make_unique<widgets::ColumnListView>(
             gfx::Rect{x, 0, x + 200, 150}, "list", follow_left_top, ViewFlags{},
             BorderStyle::plain)));

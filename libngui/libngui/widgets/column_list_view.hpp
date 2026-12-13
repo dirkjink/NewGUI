@@ -189,7 +189,7 @@ class LIBNGUI_EXPORT Column {
                           gfx::Rect rect, const gfx::Color& text_color);
   /// Hook: less than 0 if \a field1 comes first, more than 0 if \a field2
   /// does; 0.
-  virtual int compare_fields(Field* field1, Field* field2);
+  virtual int compare_fields(const Field* field1, const Field* field2);
 
   /// Hook for wants_events(): the mouse moved over \a field, or pressed on it.
   virtual void mouse_moved(ColumnListView* parent, Row* row, Field* field,

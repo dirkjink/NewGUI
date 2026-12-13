@@ -140,8 +140,8 @@ void apply(ngui::widgets::ListView& list, std::uint8_t op, std::uint8_t arg,
     case 13:
       list.sort_items([](const ngui::widgets::ListItem* a,
                          const ngui::widgets::ListItem* b) {
-        return static_cast<int>(static_cast<const FuzzItem*>(a)->key()) -
-               static_cast<int>(static_cast<const FuzzItem*>(b)->key());
+        return static_cast<int>(dynamic_cast<const FuzzItem*>(a)->key()) -
+               static_cast<int>(dynamic_cast<const FuzzItem*>(b)->key());
       });
       break;
     case 14:
@@ -213,7 +213,7 @@ LIBNGUI_FUZZ_TARGET(ListView) {
   //
   // Given
   ngui::Window window({0, 0, 200, 100}, "fuzz");
-  auto& list = static_cast<ngui::widgets::ListView&>(
+  auto& list = dynamic_cast<ngui::widgets::ListView&>(
       *window.add_child(std::make_unique<ngui::widgets::ListView>(
           ngui::gfx::Rect{0, 0, 100, 60}, "list",
           ngui::widgets::ListViewType::multiple_selection)));

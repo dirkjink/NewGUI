@@ -185,7 +185,7 @@ TEST(MessageFilterTest, FiltersAreOwnedAndMatched) {
   Handler handler("h");
   Looper looper("l");
   auto* counting =
-      static_cast<Counting*>(handler.add_filter(std::make_unique<Counting>()));
+      dynamic_cast<Counting*>(handler.add_filter(std::make_unique<Counting>()));
   MessageFilter* common =
       looper.add_common_filter(std::make_unique<MessageFilter>(5U));
   const Message five(5);

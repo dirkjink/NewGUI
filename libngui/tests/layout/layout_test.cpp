@@ -9,6 +9,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout.hpp>
 
+#include <bit>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -39,7 +40,7 @@ constexpr layout::Alignment left_top_alignment = {
 
 // The stack layout a view got with set_layout().
 StackLayout* stack_of(View& view) {
-  return static_cast<StackLayout*>(
+  return dynamic_cast<StackLayout*>(
       view.set_layout(std::make_unique<StackLayout>()));
 }
 
@@ -432,7 +433,7 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
   // Given
   View owner({0, 0, 100, 50}, "owner");
   StackLayout* stack = stack_of(owner);
-  auto* nested = static_cast<StackLayout*>(
+  auto* nested = dynamic_cast<StackLayout*>(
       stack->add_item(std::make_unique<StackLayout>()));
 
   // When
@@ -462,7 +463,7 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
 class ContextListener : public layout::LayoutContextListener {
  public:
   void layout_context_left(layout::LayoutContext* context) override {
-    left.push_back(reinterpret_cast<std::uintptr_t>(context));
+    left.push_back(std::bit_cast<std::uintptr_t>(context));
   }
 
   std::vector<std::uintptr_t> left;
@@ -486,7 +487,7 @@ TEST(LayoutTest, ContextsTellTheirListeners) {
   // When
   {
     layout::LayoutContext context;
-    address = reinterpret_cast<std::uintptr_t>(&context);
+    address = std::bit_cast<std::uintptr_t>(&context);
     context.add_listener(&kept);
     context.add_listener(&removed);
     context.add_listener(nullptr);

@@ -127,7 +127,7 @@ class AbstractSpinner::Button : public View {
         spinner_direction_(direction) {}
 
   void attached_to_window() override {
-    parent_ = static_cast<AbstractSpinner*>(parent());
+    parent_ = dynamic_cast<AbstractSpinner*>(parent());
     adopt_system_colors();
     View::attached_to_window();
   }
@@ -391,7 +391,7 @@ class AbstractSpinner::Field : public TextView {
   }
 
   void attached_to_window() override {
-    parent_ = static_cast<AbstractSpinner*>(parent());
+    parent_ = dynamic_cast<AbstractSpinner*>(parent());
     TextView::attached_to_window();
   }
 
@@ -1165,12 +1165,12 @@ void AbstractSpinner::init_object() {
   geometry(rect, text_frame, decrement_frame, increment_frame);
   const gfx::Rect text_rect = {0, 0, text_frame.width(),
                                std::max(text_frame.height(), 0.0F)};
-  text_view_ = static_cast<Field*>(
+  text_view_ = dynamic_cast<Field*>(
       add_child(std::make_unique<Field>(text_frame, text_rect)));
 
-  decrement_ = static_cast<Button*>(add_child(std::make_unique<Button>(
+  decrement_ = dynamic_cast<Button*>(add_child(std::make_unique<Button>(
       decrement_frame, "decrement", SpinnerDirection::decrement)));
-  increment_ = static_cast<Button*>(add_child(std::make_unique<Button>(
+  increment_ = dynamic_cast<Button*>(add_child(std::make_unique<Button>(
       increment_frame, "increment", SpinnerDirection::increment)));
 
   if (flags().has(ViewFlag::navigable)) {

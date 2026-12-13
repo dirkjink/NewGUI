@@ -1038,7 +1038,7 @@ std::unique_ptr<ListItem> ListView::replace_item(
   return std::move(data.item);
 }
 
-gfx::Rect ListView::item_frame(std::int32_t index) {
+gfx::Rect ListView::item_frame(std::int32_t index) const {
   gfx::Rect frame = bounds();
   if (index < 0 || index >= count_items()) {
     frame.y0 = 0;
@@ -1883,8 +1883,7 @@ void ListView::get_accessible_items(
     } else {
       entry.info.actions |= accessibility::AccessibleAction::click;
     }
-    // NewGUI: item_frame() changes nothing
-    entry.frame = const_cast<ListView*>(this)->item_frame(i);
+    entry.frame = item_frame(i);
     items->push_back(std::move(entry));
   }
 }

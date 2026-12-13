@@ -43,6 +43,7 @@
 #include <libngui/window.hpp>
 
 #include "look/stub_look.hpp"
+#include "support/bytes.hpp"
 #include "support/fixed_text_system.hpp"
 
 namespace {
@@ -65,7 +66,7 @@ class TextWindow : public Window {
   TextWindow() : Window({0, 0, 300, 200}, "text") {
     auto view = std::make_unique<widgets::TextView>(
         gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100});
-    view_ = static_cast<widgets::TextView*>(add_child(std::move(view)));
+    view_ = dynamic_cast<widgets::TextView*>(add_child(std::move(view)));
     view_->make_focus(true);
   }
 
@@ -455,7 +456,7 @@ std::string clipboard_text() {
   std::string text;
   if (clipboard.lock()) {
     if (auto data = clipboard.data()->find_data("text/plain", TypeCode::mime)) {
-      text.assign(reinterpret_cast<const char*>(data->data()), data->size());
+      text.assign(ngui::test::byte_pointer<char>(data->data()), data->size());
     }
     clipboard.unlock();
   }
@@ -654,7 +655,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
       gfx::Rect{0, 0, 100, 30}, "text", gfx::Rect{0, 0, 100, 30}, follow_all);
   View* box_view = owned->add_child(std::move(box));
   auto* text_view =
-      static_cast<widgets::TextView*>(box_view->add_child(std::move(view)));
+      dynamic_cast<widgets::TextView*>(box_view->add_child(std::move(view)));
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -1305,7 +1306,7 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
     if (red) {
       EXPECT_TRUE(window.set_control_look("selection-color").has_value());
     }
-    auto* view = static_cast<widgets::TextView*>(
+    auto* view = dynamic_cast<widgets::TextView*>(
         window.add_child(std::make_unique<widgets::TextView>(
             gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100})));
     view->set_view_color(gfx::Color{1, 1, 1, 1});

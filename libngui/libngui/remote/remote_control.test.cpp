@@ -989,8 +989,10 @@ TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
 
   // When
   ASSERT_EQ(setrlimit(RLIMIT_NOFILE, &none), 0);
-  const int connected = connect(
-      native, reinterpret_cast<const sockaddr*>(&address), sizeof(address));
+  // The socket functions read the family from the first member.
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  const auto* generic = reinterpret_cast<const sockaddr*>(&address);
+  const int connected = connect(native, generic, sizeof(address));
   std::this_thread::sleep_for(600ms);
   (void)setrlimit(RLIMIT_NOFILE, &files);
   bool welcomed = connected == 0 && hello(client, remote::token_path(*path));

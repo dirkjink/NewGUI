@@ -113,7 +113,7 @@ class DropWindow : public Window {
             return FilterResult::skip;
           }));
     }
-    editable_ = static_cast<widgets::TextView*>(
+    editable_ = dynamic_cast<widgets::TextView*>(
         add_child(std::make_unique<widgets::TextView>(
             gfx::Rect{10, 80, 110, 120}, "editable",
             gfx::Rect{0, 0, 100, 40})));
@@ -121,7 +121,7 @@ class DropWindow : public Window {
     auto label = std::make_unique<widgets::TextView>(
         gfx::Rect{130, 80, 230, 120}, "label", gfx::Rect{0, 0, 100, 40});
     label->make_editable(false);
-    label_ = static_cast<widgets::TextView*>(add_child(std::move(label)));
+    label_ = dynamic_cast<widgets::TextView*>(add_child(std::move(label)));
   }
 
   void message_received(Message* message) override {

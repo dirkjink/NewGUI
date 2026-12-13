@@ -19,6 +19,7 @@
 
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/shape.hpp>  // IWYU pragma: keep, deletes a Shape
+#include <libngui/private/byte_view.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
@@ -68,7 +69,7 @@ LIBNGUI_FUZZ_TARGET(FontMeasure) {
       ngui::text::Font::of_role(static_cast<ngui::text::FontRole>(data[0] % 3));
   font.set_size(static_cast<float>((data[0] / 3 % 64) + 1));
   font.set_spacing(static_cast<ngui::text::FontSpacing>(data[0] % 4));
-  const std::string text(reinterpret_cast<const char*>(data.data() + 1),
+  const std::string text(ngui::details::byte_pointer<char>(data.data() + 1),
                          std::min<std::size_t>(data.size() - 1, 64));
   const ngui::text::EscapementDelta delta{.nonspace = 1.5F, .space = -2.5F};
   const auto strings = std::to_array<std::string_view>({text});

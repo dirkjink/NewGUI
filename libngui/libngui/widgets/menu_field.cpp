@@ -737,7 +737,7 @@ void MenuField::init_menu_bar(std::unique_ptr<Menu> menu, gfx::Rect frame,
          .vertical = layout::VerticalAlignment::unset});
   }
 
-  menu_bar_ = static_cast<MenuBar*>(add_child(std::move(menu_bar)));
+  menu_bar_ = dynamic_cast<MenuBar*>(add_child(std::move(menu_bar)));
 
   add_menu(std::move(menu));
 }

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -127,7 +128,7 @@ LIBNGUI_FUZZ_TARGET(Text) {
   const auto role = static_cast<ngui::text::FontRole>(data[0] % 3);
   const auto mode = static_cast<ngui::text::TruncationMode>((data[0] / 3) % 3);
   const auto width = static_cast<float>(data[1]);
-  const std::string text(reinterpret_cast<const char*>(data.data() + 2),
+  const std::string text(ngui::details::byte_pointer<char>(data.data() + 2),
                          data.size() - 2);
 
   // When

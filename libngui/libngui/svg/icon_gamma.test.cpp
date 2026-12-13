@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 
 namespace {
@@ -102,8 +103,7 @@ TEST(IconGammaTest, IconsBlendInLinearLight) {
       R"x(<stop offset="1" stop-color="#ffffff"/></linearGradient></defs>)x"
       R"x(<rect width="8" height="1" fill="url(#g)"/></svg>)x";
   const auto bytes = [](std::string_view text) {
-    return std::span<const std::uint8_t>(
-        reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
+    return ngui::details::bytes_of<std::uint8_t>(text);
   };
   gfx::Bitmap half({0, 0, 8, 1}, gfx::ColorSpace::rgba32);
   gfx::Bitmap gradient({0, 0, 8, 1}, gfx::ColorSpace::rgba32);

@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include <libngui/mime_type.hpp>
+#include <libngui/private/byte_view.hpp>
 
 LIBNGUI_FUZZ_TARGET(MimeType) {
   // What is tested: Arbitrary bytes as a MIME type (is_valid(), set_to(),
@@ -20,7 +21,7 @@ LIBNGUI_FUZZ_TARGET(MimeType) {
   // Why it matters: Types and file names come from files, drops and
   // messages of other programs.
   //
-  const std::string_view text(reinterpret_cast<const char*>(data.data()),
+  const std::string_view text(ngui::details::byte_pointer<char>(data.data()),
                               data.size());
 
   ngui::MimeType type;

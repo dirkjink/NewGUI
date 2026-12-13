@@ -316,7 +316,8 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   EXPECT_EQ(two_lines.view()->bounds().y0, 0);
   EXPECT_EQ(tip.text(), "Changed");
   EXPECT_EQ(first, second);
-  EXPECT_EQ(static_cast<widgets::TextToolTip*>(second.get())->text(), "Second");
+  EXPECT_EQ(dynamic_cast<widgets::TextToolTip*>(second.get())->text(),
+            "Second");
   EXPECT_EQ(view.tool_tip(), nullptr);
   EXPECT_EQ(show_delay, 750ms);
   EXPECT_EQ(hide_delay, 50ms);

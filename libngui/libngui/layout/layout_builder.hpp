@@ -100,7 +100,7 @@ class Group : public Base<ParentBuilder> {
   Group(Window* window,
         layout::Orientation orientation = layout::Orientation::horizontal,
         float spacing = use_default_spacing)
-      : layout_(static_cast<GroupLayout*>(window->set_layout(
+      : layout_(dynamic_cast<GroupLayout*>(window->set_layout(
             std::make_unique<GroupLayout>(orientation, spacing)))) {}
   /// A group as the layout of \a view.
   Group(View* view,
@@ -108,7 +108,7 @@ class Group : public Base<ParentBuilder> {
         float spacing = use_default_spacing)
       : layout_(nullptr) {
     details::adopt_panel_color(view);
-    layout_ = static_cast<GroupLayout*>(
+    layout_ = dynamic_cast<GroupLayout*>(
         view->set_layout(std::make_unique<GroupLayout>(orientation, spacing)));
   }
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
@@ -186,7 +186,7 @@ class Group : public Base<ParentBuilder> {
   /// Adds \a group_layout nested and builds it.
   GroupBuilder add_group(std::unique_ptr<GroupLayout> group_layout,
                          float weight = 1.0F) {
-    GroupBuilder builder(static_cast<GroupLayout*>(
+    GroupBuilder builder(dynamic_cast<GroupLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(group_layout), weight)
                            : nullptr));
     builder.set_parent(this);
@@ -202,7 +202,7 @@ class Group : public Base<ParentBuilder> {
   /// Adds \a grid_layout nested and builds it.
   GridBuilder add_grid(std::unique_ptr<GridLayout> grid_layout,
                        float weight = 1.0F) {
-    GridBuilder builder(static_cast<GridLayout*>(
+    GridBuilder builder(dynamic_cast<GridLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(grid_layout), weight)
                            : nullptr));
     builder.set_parent(this);
@@ -248,7 +248,7 @@ class Group : public Base<ParentBuilder> {
   /// does not have).
   CardBuilder add_cards(std::unique_ptr<CardLayout> card_layout,
                         float weight = 1.0F) {
-    CardBuilder builder(static_cast<CardLayout*>(
+    CardBuilder builder(dynamic_cast<CardLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(card_layout), weight)
                            : nullptr));
     builder.set_parent(this);
@@ -358,14 +358,14 @@ class Grid : public Base<ParentBuilder> {
   /// A grid as the layout of \a window.
   Grid(Window* window, float horizontal = use_default_spacing,
        float vertical = use_default_spacing)
-      : layout_(static_cast<GridLayout*>(window->set_layout(
+      : layout_(dynamic_cast<GridLayout*>(window->set_layout(
             std::make_unique<GridLayout>(horizontal, vertical)))) {}
   /// A grid as the layout of \a view.
   Grid(View* view, float horizontal = use_default_spacing,
        float vertical = use_default_spacing)
       : layout_(nullptr) {
     details::adopt_panel_color(view);
-    layout_ = static_cast<GridLayout*>(
+    layout_ = dynamic_cast<GridLayout*>(
         view->set_layout(std::make_unique<GridLayout>(horizontal, vertical)));
   }
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
@@ -510,7 +510,7 @@ class Grid : public Base<ParentBuilder> {
                          std::int32_t column, std::int32_t row,
                          std::int32_t column_count = 1,
                          std::int32_t row_count = 1) {
-    GroupBuilder builder(static_cast<GroupLayout*>(
+    GroupBuilder builder(dynamic_cast<GroupLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(group_layout), column,
                                                row, column_count, row_count)
                            : nullptr));
@@ -532,7 +532,7 @@ class Grid : public Base<ParentBuilder> {
                        std::int32_t column, std::int32_t row,
                        std::int32_t column_count = 1,
                        std::int32_t row_count = 1) {
-    GridBuilder builder(static_cast<GridLayout*>(
+    GridBuilder builder(dynamic_cast<GridLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(grid_layout), column,
                                                row, column_count, row_count)
                            : nullptr));
@@ -590,7 +590,7 @@ class Grid : public Base<ParentBuilder> {
                         std::int32_t column, std::int32_t row,
                         std::int32_t column_count = 1,
                         std::int32_t row_count = 1) {
-    CardBuilder builder(static_cast<CardLayout*>(
+    CardBuilder builder(dynamic_cast<CardLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(card_layout), column,
                                                row, column_count, row_count)
                            : nullptr));
@@ -792,7 +792,7 @@ class Split : public Base<ParentBuilder> {
   /// Adds \a group_layout nested and builds it.
   GroupBuilder add_group(std::unique_ptr<GroupLayout> group_layout,
                          float weight = 1.0F) {
-    GroupBuilder builder(static_cast<GroupLayout*>(
+    GroupBuilder builder(dynamic_cast<GroupLayout*>(
         view_ != nullptr ? view_->add_child(std::move(group_layout), weight)
                          : nullptr));
     builder.set_parent(this);
@@ -820,7 +820,7 @@ class Split : public Base<ParentBuilder> {
   /// Adds \a grid_layout nested and builds it.
   GridBuilder add_grid(std::unique_ptr<GridLayout> grid_layout,
                        float weight = 1.0F) {
-    GridBuilder builder(static_cast<GridLayout*>(
+    GridBuilder builder(dynamic_cast<GridLayout*>(
         view_ != nullptr ? view_->add_child(std::move(grid_layout), weight)
                          : nullptr));
     builder.set_parent(this);
@@ -853,7 +853,7 @@ class Split : public Base<ParentBuilder> {
   /// Adds \a card_layout nested and builds it.
   CardBuilder add_cards(std::unique_ptr<CardLayout> card_layout,
                         float weight = 1.0F) {
-    CardBuilder builder(static_cast<CardLayout*>(
+    CardBuilder builder(dynamic_cast<CardLayout*>(
         view_ != nullptr ? view_->add_child(std::move(card_layout), weight)
                          : nullptr));
     builder.set_parent(this);
@@ -936,12 +936,12 @@ class Cards : public Base<ParentBuilder> {
 
   /// Cards as the layout of \a window.
   Cards(Window* window)
-      : layout_(static_cast<CardLayout*>(
+      : layout_(dynamic_cast<CardLayout*>(
             window->set_layout(std::make_unique<CardLayout>()))) {}
   /// Cards as the layout of \a view.
   Cards(View* view) : layout_(nullptr) {
     details::adopt_panel_color(view);
-    layout_ = static_cast<CardLayout*>(
+    layout_ = dynamic_cast<CardLayout*>(
         view->set_layout(std::make_unique<CardLayout>()));
   }
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
@@ -1001,7 +1001,7 @@ class Cards : public Base<ParentBuilder> {
   }
   /// Adds \a group_layout nested as a page.
   GroupBuilder add_group(std::unique_ptr<GroupLayout> group_layout) {
-    GroupBuilder builder(static_cast<GroupLayout*>(
+    GroupBuilder builder(dynamic_cast<GroupLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(group_layout))
                            : nullptr));
     builder.set_parent(this);
@@ -1015,7 +1015,7 @@ class Cards : public Base<ParentBuilder> {
   }
   /// Adds \a grid_layout nested as a page.
   GridBuilder add_grid(std::unique_ptr<GridLayout> grid_layout) {
-    GridBuilder builder(static_cast<GridLayout*>(
+    GridBuilder builder(dynamic_cast<GridLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(grid_layout))
                            : nullptr));
     builder.set_parent(this);
@@ -1054,7 +1054,7 @@ class Cards : public Base<ParentBuilder> {
   CardBuilder add_cards() { return add_cards(std::make_unique<CardView>()); }
   /// Adds \a card_layout nested as a page.
   CardBuilder add_cards(std::unique_ptr<CardLayout> card_layout) {
-    CardBuilder builder(static_cast<CardLayout*>(
+    CardBuilder builder(dynamic_cast<CardLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(card_layout))
                            : nullptr));
     builder.set_parent(this);

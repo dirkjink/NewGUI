@@ -200,6 +200,9 @@ View* View::previous_sibling() const {
 
 View* View::find_view(std::string_view name) const {
   if (this->name() == name) {
+    // const like Haiku's FindView(): the views it finds are the caller's to
+    // change, as its children are.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
     return const_cast<View*>(this);
   }
   for (const std::unique_ptr<View>& child : children_) {

@@ -45,6 +45,7 @@
 
 #include <libngui/gfx/private/dump_number.hpp>
 #include <libngui/gfx/private/png_writer.hpp>
+#include <libngui/private/byte_view.hpp>
 
 namespace ngui::gfx {
 
@@ -518,8 +519,7 @@ bool Writer::write_text_run(const Op& op) {
     element += " fill-opacity=\"" + number_text(record.color.a) + "\"";
   }
   element += bold_stroke(op);
-  const std::string_view chars(reinterpret_cast<const char*>(text.data()),
-                               text.size());
+  const std::string_view chars = ngui::details::as_chars(std::span(text));
   write_element(element + " xml:space=\"preserve\">" + escape_xml(chars) +
                 "</text>");
   return true;

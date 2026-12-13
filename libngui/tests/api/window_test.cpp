@@ -221,7 +221,7 @@ TEST(WindowTest, EventsReachTheRightViews) {
       std::make_unique<EventView>(gfx::Rect{0, 0, 100, 100}, "A", record));
   View* b = owned->add_child(
       std::make_unique<EventView>(gfx::Rect{100, 0, 200, 100}, "B", record));
-  auto* c = static_cast<EventView*>(b->add_child(
+  auto* c = dynamic_cast<EventView*>(b->add_child(
       std::make_unique<EventView>(gfx::Rect{10, 10, 50, 50}, "C", record)));
   c->track_mouse = true;
   const Messenger window = *Looper::run(std::move(owned));
@@ -271,10 +271,10 @@ TEST(WindowTest, FramesFollowInvalidationAndSize) {
   // Given
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
-  auto* still = static_cast<EventView*>(owned->add_child(
+  auto* still = dynamic_cast<EventView*>(owned->add_child(
       std::make_unique<EventView>(gfx::Rect{0, 0, 50, 50}, "still", record)));
   auto* growing =
-      static_cast<EventView*>(owned->add_child(std::make_unique<EventView>(
+      dynamic_cast<EventView*>(owned->add_child(std::make_unique<EventView>(
           gfx::Rect{50, 0, 200, 100}, "growing", record, follow_all)));
   const Messenger to_still(still);
   const Messenger window = *Looper::run(std::move(owned));

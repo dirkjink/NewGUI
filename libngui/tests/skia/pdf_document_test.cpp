@@ -43,6 +43,7 @@
 
 #include "look/look_gallery.hpp"
 #include "poppler.hpp"
+#include "support/bytes.hpp"
 
 namespace {
 
@@ -51,7 +52,7 @@ using namespace ngui::gfx;
 using namespace ngui::test;
 
 std::string_view text_event(std::span<const std::byte> bytes) {
-  return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+  return {ngui::test::byte_pointer<char>(bytes.data()), bytes.size()};
 }
 
 // The gallery of the Haiku look with two lines of text in the bundled fonts
@@ -177,7 +178,7 @@ TEST(PdfDocumentTest, PagesHaveTheirSizesAndPlaces) {
   }
   const std::string bytes = out.str();
   const std::span<const std::byte> pdf(
-      reinterpret_cast<const std::byte*>(bytes.data()), bytes.size());
+      ngui::test::byte_pointer<std::byte>(bytes.data()), bytes.size());
 
   // Then
   EXPECT_TRUE(bytes.starts_with("%PDF-"));
