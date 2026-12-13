@@ -28,6 +28,8 @@
 #include <libngui/private/utf8_path.hpp>
 
 #ifdef _WIN32
+#include <libngui/private/byte_view.hpp>
+
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
