@@ -15,142 +15,141 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
-#include <math.h>
-
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/size.hpp>
 
+#include <math.h>
+
 namespace ngui::compat {
 
-class BRect {
+class Rect {
  public:
   float left;
   float top;
   float right;
   float bottom;
 
-  BRect();
-  BRect(const BRect& other) = default;
-  BRect(float left, float top, float right, float bottom);
-  BRect(BPoint leftTop, BPoint rightBottom);
-  BRect(BPoint leftTop, BSize size);
-  BRect(float side);
-  BRect(float width, float height);
+  Rect();
+  Rect(const Rect& other) = default;
+  Rect(float left, float top, float right, float bottom);
+  Rect(Point left_top, Point right_bottom);
+  Rect(Point left_top, Size size);
+  Rect(float side);
+  Rect(float width, float height);
 
-  BRect& operator=(const BRect& other) = default;
-  void Set(float left, float top, float right, float bottom);
+  Rect& operator=(const Rect& other) = default;
+  void set(float left, float top, float right, float bottom);
 
-  void PrintToStream() const;
+  void print_to_stream() const;
 
-  BPoint LeftTop() const;
-  BPoint RightBottom() const;
-  BPoint LeftBottom() const;
-  BPoint RightTop() const;
+  [[nodiscard]] Point left_top() const;
+  [[nodiscard]] Point right_bottom() const;
+  [[nodiscard]] Point left_bottom() const;
+  [[nodiscard]] Point right_top() const;
 
-  void SetLeftTop(const BPoint point);
-  void SetRightBottom(const BPoint point);
-  void SetLeftBottom(const BPoint point);
-  void SetRightTop(const BPoint point);
+  void set_left_top(Point point);
+  void set_right_bottom(Point point);
+  void set_left_bottom(Point point);
+  void set_right_top(Point point);
 
   // Transformation
-  void InsetBy(BPoint inset);
-  void InsetBy(float dx, float dy);
-  void OffsetBy(BPoint delta);
-  void OffsetBy(float dx, float dy);
-  void OffsetTo(BPoint offset);
-  void OffsetTo(float x, float y);
+  void inset_by(Point point);
+  void inset_by(float dx, float dy);
+  void offset_by(Point point);
+  void offset_by(float dx, float dy);
+  void offset_to(Point point);
+  void offset_to(float x, float y);
 
   // Expression transformations
-  BRect& InsetBySelf(BPoint inset);
-  BRect& InsetBySelf(float dx, float dy);
-  BRect InsetByCopy(BPoint inset) const;
-  BRect InsetByCopy(float dx, float dy) const;
-  BRect& OffsetBySelf(BPoint offset);
-  BRect& OffsetBySelf(float dx, float dy);
-  BRect OffsetByCopy(BPoint offset) const;
-  BRect OffsetByCopy(float dx, float dy) const;
-  BRect& OffsetToSelf(BPoint offset);
-  BRect& OffsetToSelf(float x, float y);
-  BRect OffsetToCopy(BPoint offset) const;
-  BRect OffsetToCopy(float x, float y) const;
+  Rect& inset_by_self(Point point);
+  Rect& inset_by_self(float dx, float dy);
+  [[nodiscard]] Rect inset_by_copy(Point point) const;
+  [[nodiscard]] Rect inset_by_copy(float dx, float dy) const;
+  Rect& offset_by_self(Point point);
+  Rect& offset_by_self(float dx, float dy);
+  [[nodiscard]] Rect offset_by_copy(Point point) const;
+  [[nodiscard]] Rect offset_by_copy(float dx, float dy) const;
+  Rect& offset_to_self(Point point);
+  Rect& offset_to_self(float x, float y);
+  [[nodiscard]] Rect offset_to_copy(Point point) const;
+  [[nodiscard]] Rect offset_to_copy(float x, float y) const;
 
   // Comparison
-  bool operator==(BRect other) const;
-  bool operator!=(BRect other) const;
+  bool operator==(Rect other) const;
+  bool operator!=(Rect other) const;
 
   // Intersection and union
-  BRect operator&(BRect other) const;
-  BRect operator|(BRect other) const;
+  Rect operator&(Rect other) const;
+  Rect operator|(Rect other) const;
 
-  bool IsValid() const;
-  float Width() const;
-  int32 IntegerWidth() const;
-  float Height() const;
-  int32 IntegerHeight() const;
-  BSize Size() const;
+  [[nodiscard]] bool is_valid() const;
+  [[nodiscard]] float width() const;
+  [[nodiscard]] std::int32_t integer_width() const;
+  [[nodiscard]] float height() const;
+  [[nodiscard]] std::int32_t integer_height() const;
+  [[nodiscard]] compat::Size size() const;
 
-  bool Intersects(BRect rect) const;
-  bool Contains(BPoint point) const;
-  bool Contains(BRect rect) const;
+  [[nodiscard]] bool intersects(Rect rect) const;
+  [[nodiscard]] bool contains(Point point) const;
+  [[nodiscard]] bool contains(Rect rect) const;
 };
 
 // #pragma mark - inline definitions
 
-inline BPoint BRect::LeftTop() const { return *(const BPoint*)&left; }
+inline Point Rect::left_top() const { return *(const Point*)&left; }
 
-inline BPoint BRect::RightBottom() const { return *(const BPoint*)&right; }
+inline Point Rect::right_bottom() const { return *(const Point*)&right; }
 
-inline BPoint BRect::LeftBottom() const { return BPoint(left, bottom); }
+inline Point Rect::left_bottom() const { return {left, bottom}; }
 
-inline BPoint BRect::RightTop() const { return BPoint(right, top); }
+inline Point Rect::right_top() const { return {right, top}; }
 
-inline BRect::BRect() : left(0), top(0), right(-1), bottom(-1) {}
+inline Rect::Rect() : left(0), top(0), right(-1), bottom(-1) {}
 
-inline BRect::BRect(float left, float top, float right, float bottom)
+inline Rect::Rect(float left, float top, float right, float bottom)
     : left(left), top(top), right(right), bottom(bottom) {}
 
-inline BRect::BRect(BPoint leftTop, BPoint rightBottom)
-    : left(leftTop.x),
-      top(leftTop.y),
-      right(rightBottom.x),
-      bottom(rightBottom.y) {}
+inline Rect::Rect(Point left_top, Point right_bottom)
+    : left(left_top.x),
+      top(left_top.y),
+      right(right_bottom.x),
+      bottom(right_bottom.y) {}
 
-inline BRect::BRect(BPoint leftTop, BSize size)
-    : left(leftTop.x),
-      top(leftTop.y),
-      right(leftTop.x + size.width),
-      bottom(leftTop.y + size.height) {}
+inline Rect::Rect(Point left_top, Size size)
+    : left(left_top.x),
+      top(left_top.y),
+      right(left_top.x + size.width),
+      bottom(left_top.y + size.height) {}
 
-inline BRect::BRect(float side)
+inline Rect::Rect(float side)
     : left(0), top(0), right(side - 1), bottom(side - 1) {}
 
-inline BRect::BRect(float width, float height)
+inline Rect::Rect(float width, float height)
     : left(0), top(0), right(width), bottom(height) {}
 
-inline void BRect::Set(float newLeft, float newTop, float newRight,
-                       float newBottom) {
+inline void Rect::set(float new_left, float new_top, float new_right,
+                      float new_bottom) {
   // Parameters renamed: MSVC warns that they hide the members (C4458).
-  left = newLeft;
-  top = newTop;
-  right = newRight;
-  bottom = newBottom;
+  left = new_left;
+  top = new_top;
+  right = new_right;
+  bottom = new_bottom;
 }
 
-inline bool BRect::IsValid() const { return left <= right && top <= bottom; }
+inline bool Rect::is_valid() const { return left <= right && top <= bottom; }
 
-inline int32 BRect::IntegerWidth() const { return (int32)ceil(right - left); }
+inline std::int32_t Rect::integer_width() const {
+  return (std::int32_t)ceil(right - left);
+}
 
-inline float BRect::Width() const { return right - left; }
+inline float Rect::width() const { return right - left; }
 
-inline int32 BRect::IntegerHeight() const { return (int32)ceil(bottom - top); }
+inline std::int32_t Rect::integer_height() const {
+  return (std::int32_t)ceil(bottom - top);
+}
 
-inline float BRect::Height() const { return bottom - top; }
+inline float Rect::height() const { return bottom - top; }
 
-inline BSize BRect::Size() const { return BSize(right - left, bottom - top); }
+inline Size Rect::size() const { return {right - left, bottom - top}; }
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

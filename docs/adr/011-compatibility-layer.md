@@ -2,10 +2,12 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
+**Last updated:** 2026-12-13  
 **Deciders:** Maintainer  
 **Related:** ADR-009 (no compatibility in the public API), ADR-012 (how deviations in the ports are marked),
 ADR-030 (the half-open rectangles the layer converts to), ADR-039 (the one drawing mode it does not support),
-ADR-051 (the looks ported over it), ADR-053 (the window frames ported over it)
+ADR-051 (the looks ported over it), ADR-053 (the window frames ported over it), ADR-135 (the project's names
+and rules for the layer)
 
 ## Context
 
@@ -23,6 +25,10 @@ The overview (25.2) states the trade-off: the layer "would only be dispensable i
 improvements from Haiku could no longer be taken over easily".
 
 ## Decision
+
+Since ADR-135 the layer has the project's names: `BRect` is `compat::Rect`, `BView` is `compat::CompatView`,
+Haiku's `B_` constants are NewGUI's enums. This record keeps Haiku's names where it describes the decision of
+2026-11-22.
 
 NewGUI has an **internal compatibility layer** (option 2; specification section 17, K2 and K3):
 

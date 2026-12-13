@@ -13,60 +13,54 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 #include <libngui/compat/private/point.hpp>
-
-#include <algorithm>
-
-#include <stdio.h>
 
 #include <libngui/compat/private/rect.hpp>
 
+#include <algorithm>
+#include <cstdio>
+
 namespace ngui::compat {
 
-const BPoint B_ORIGIN(0, 0);
+const Point origin(0, 0);
 
-void BPoint::ConstrainTo(BRect rect) {
+void Point::constrain_to(Rect rect) {
   x = std::max(std::min(x, rect.right), rect.left);
   y = std::max(std::min(y, rect.bottom), rect.top);
 }
 
-void BPoint::PrintToStream() const { printf("BPoint(x:%f, y:%f)\n", x, y); }
+void Point::print_to_stream() const { printf("BPoint(x:%f, y:%f)\n", x, y); }
 
-BPoint BPoint::operator-() const { return BPoint(-x, -y); }
+Point Point::operator-() const { return {-x, -y}; }
 
-BPoint BPoint::operator+(const BPoint& other) const {
-  return BPoint(x + other.x, y + other.y);
+Point Point::operator+(const Point& other) const {
+  return {x + other.x, y + other.y};
 }
 
-BPoint BPoint::operator-(const BPoint& other) const {
-  return BPoint(x - other.x, y - other.y);
+Point Point::operator-(const Point& other) const {
+  return {x - other.x, y - other.y};
 }
 
-BPoint& BPoint::operator+=(const BPoint& other) {
+Point& Point::operator+=(const Point& other) {
   x += other.x;
   y += other.y;
 
   return *this;
 }
 
-BPoint& BPoint::operator-=(const BPoint& other) {
+Point& Point::operator-=(const Point& other) {
   x -= other.x;
   y -= other.y;
 
   return *this;
 }
 
-bool BPoint::operator!=(const BPoint& other) const {
+bool Point::operator!=(const Point& other) const {
   return x != other.x || y != other.y;
 }
 
-bool BPoint::operator==(const BPoint& other) const {
+bool Point::operator==(const Point& other) const {
   return x == other.x && y == other.y;
 }
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

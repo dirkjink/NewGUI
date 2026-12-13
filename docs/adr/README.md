@@ -25,6 +25,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-017](017-haiku-api-scope.md) — Scope of the Haiku API: what is dropped and what is kept for porting (Accepted)
 - [ADR-018](018-names-describe-the-effect.md) — New names describe the effect (Accepted)
 - [ADR-134](134-names-of-the-template.md) — Names, files and format of the cmake-canonical template (Accepted)
+- [ADR-135](135-compatibility-layer-under-the-same-rules.md) — The compatibility layer under the project's rules (Accepted)
 
 ### Threads, messaging and the end of the application
 

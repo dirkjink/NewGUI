@@ -5,95 +5,91 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 // Haiku's BRegion as far as the ported looks use it, over gfx::Region:
 // inclusive BRects in, inclusive BRects out, converted the way Haiku's
 // BRegion converts them internally (floor of left and top, ceil of right and
 // bottom plus one).
 
-#include <algorithm>
-#include <cmath>
-
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/region.hpp>
 
-#include <libngui/compat/private/rect.hpp>
+#include <algorithm>
+#include <cmath>
 
 namespace ngui::compat {
 
-class BRegion {
+class Region {
  public:
-  BRegion() = default;
-  explicit BRegion(BRect rect);
+  Region() = default;
+  explicit Region(Rect rect);
 
-  void Set(BRect rect);
-  void Include(BRect rect);
-  void Exclude(BRect rect);
-  void MakeEmpty();
+  void set(Rect rect);
+  void include(Rect rect);
+  void exclude(Rect rect);
+  void make_empty();
 
-  int32 CountRects() const;
-  BRect RectAt(int32 index) const;
-  BRect Frame() const;
+  [[nodiscard]] std::int32_t count_rects() const;
+  [[nodiscard]] Rect rect_at(std::int32_t index) const;
+  [[nodiscard]] Rect frame() const;
 
-  const gfx::Region& Region() const;
+  [[nodiscard]] const gfx::Region& region() const;
 
-  static gfx::IntRect ToIntRect(BRect rect);
+  static gfx::IntRect to_int_rect(Rect rect);
 
  private:
-  gfx::Region fRegion;
+  gfx::Region region_;
 };
 
-inline BRegion::BRegion(BRect rect) { Set(rect); }
+inline Region::Region(Rect rect) { set(rect); }
 
-inline gfx::IntRect BRegion::ToIntRect(BRect rect) {
-  if (!rect.IsValid()) {
-    return {0, 0, 0, 0};
+inline gfx::IntRect Region::to_int_rect(Rect rect) {
+  if (!rect.is_valid()) {
+    return {.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
   }
   // NewGUI: kept within 2^30 before the conversion, which would be
   // undefined for the huge update rectangle the looks get (kUpdateAll in
   // PortedLook.h); Haiku converts unchecked.
-  static constexpr float kLimit = static_cast<float>(1 << 30);
+  static constexpr auto limit = static_cast<float>(1 << 30);
   const auto edge = [](float value) {
-    return static_cast<int32>(std::clamp(value, -kLimit, kLimit));
+    return static_cast<std::int32_t>(std::clamp(value, -limit, limit));
   };
-  return {edge(floorf(rect.left)), edge(floorf(rect.top)),
-          edge(ceilf(rect.right)) + 1, edge(ceilf(rect.bottom)) + 1};
+  return {.x0 = edge(floorf(rect.left)),
+          .y0 = edge(floorf(rect.top)),
+          .x1 = edge(ceilf(rect.right)) + 1,
+          .y1 = edge(ceilf(rect.bottom)) + 1};
 }
 
-inline void BRegion::Set(BRect rect) { fRegion.set(ToIntRect(rect)); }
+inline void Region::set(Rect rect) { region_.set(to_int_rect(rect)); }
 
-inline void BRegion::Include(BRect rect) { fRegion.include(ToIntRect(rect)); }
+inline void Region::include(Rect rect) { region_.include(to_int_rect(rect)); }
 
-inline void BRegion::Exclude(BRect rect) { fRegion.exclude(ToIntRect(rect)); }
+inline void Region::exclude(Rect rect) { region_.exclude(to_int_rect(rect)); }
 
-inline void BRegion::MakeEmpty() { fRegion.make_empty(); }
+inline void Region::make_empty() { region_.make_empty(); }
 
-inline int32 BRegion::CountRects() const { return fRegion.count_rects(); }
+inline std::int32_t Region::count_rects() const {
+  return region_.count_rects();
+}
 
-inline BRect BRegion::RectAt(int32 index) const {
-  if (index < 0 || index >= fRegion.count_rects()) {
-    return BRect();
+inline Rect Region::rect_at(std::int32_t index) const {
+  if (index < 0 || index >= region_.count_rects()) {
+    return {};
   }
-  const gfx::IntRect rect = fRegion.rect_at(index);
-  return BRect(static_cast<float>(rect.x0), static_cast<float>(rect.y0),
-               static_cast<float>(rect.x1 - 1),
-               static_cast<float>(rect.y1 - 1));
+  const gfx::IntRect rect = region_.rect_at(index);
+  return {static_cast<float>(rect.x0), static_cast<float>(rect.y0),
+          static_cast<float>(rect.x1 - 1), static_cast<float>(rect.y1 - 1)};
 }
 
-inline BRect BRegion::Frame() const {
-  if (fRegion.is_empty()) {
-    return BRect();
+inline Rect Region::frame() const {
+  if (region_.is_empty()) {
+    return {};
   }
-  const gfx::IntRect frame = fRegion.frame();
-  return BRect(static_cast<float>(frame.x0), static_cast<float>(frame.y0),
-               static_cast<float>(frame.x1 - 1),
-               static_cast<float>(frame.y1 - 1));
+  const gfx::IntRect frame = region_.frame();
+  return {static_cast<float>(frame.x0), static_cast<float>(frame.y0),
+          static_cast<float>(frame.x1 - 1), static_cast<float>(frame.y1 - 1)};
 }
 
-inline const gfx::Region& BRegion::Region() const { return fRegion; }
+inline const gfx::Region& Region::region() const { return region_; }
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

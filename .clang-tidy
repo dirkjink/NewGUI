@@ -48,10 +48,9 @@ WarningsAsErrors: '*'
 # as the preset tidy does; run by hand from the source root it ignores the
 # filter and reports no header at all (clang-tidy 20).
 HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
-# Names as CONVENTION.md, section 5, and the template's Appendix B ask. The
-# compatibility layer and the 1:1 ports of Haiku's ControlLooks keep Haiku's
-# names (CONVENTION.md, section N3): their files turn the check off with
-# NOLINTBEGIN, so do the few names that C libraries or the standard dictate.
+# Names as CONVENTION.md, section 5, and the template's Appendix B ask, for
+# all code, the compatibility layer included (ADR-135); the few names that C
+# libraries or the standard dictate turn the check off with NOLINT.
 CheckOptions:
   # De Morgan turns !(x >= 0.0F && x <= 1.0F) into x < 0.0F || x > 1.0F,
   # which lets NaN through: the checks of the geometry types rely on it.

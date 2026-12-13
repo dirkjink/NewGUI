@@ -5,40 +5,34 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 // Haiku's BBitmap as far as the ported looks use it: an icon with Bounds(),
 // over an ImageHandle of ImageRegistry::Default() (specification 9).
 
-#include <optional>
-
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/image_registry.hpp>
 
-#include <libngui/compat/private/rect.hpp>
+#include <optional>
 
 namespace ngui::compat {
 
-class BBitmap {
+class Bitmap {
  public:
-  explicit BBitmap(gfx::ImageHandle handle) : fHandle(handle) {}
+  explicit Bitmap(gfx::ImageHandle handle) : handle_(handle) {}
 
-  gfx::ImageHandle Handle() const { return fHandle; }
+  [[nodiscard]] gfx::ImageHandle handle() const { return handle_; }
 
   // Inclusive, as in Haiku: BRect(0, 0, width - 1, height - 1).
-  BRect Bounds() const {
+  [[nodiscard]] Rect bounds() const {
     const std::optional<gfx::Size> size =
-        gfx::ImageRegistry::get_default().pixel_size(fHandle);
+        gfx::ImageRegistry::get_default().pixel_size(handle_);
     if (!size.has_value()) {
-      return BRect();
+      return {};
     }
-    return BRect(0, 0, size->w - 1, size->h - 1);
+    return {0, 0, size->w - 1, size->h - 1};
   }
 
  private:
-  gfx::ImageHandle fHandle;
+  gfx::ImageHandle handle_;
 };
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

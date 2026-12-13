@@ -56,7 +56,6 @@ template's.
 | `misc-no-recursion` (section 10) | off | views, menus and layouts are trees, DisplayLists and Messages nest, the plural forms are parsed by recursive descent (about 100 functions); where the input comes from outside, a fixed depth limit bounds the recursion and the fuzz targets check it |
 | `readability-redundant-member-init` (section 10) | off | it removes the `{}` of members such as `std::string title{};`; without it, a designated initializer that leaves the member out makes GCC warn (`-Wmissing-field-initializers`) |
 | `modernize-use-std-print` (section 10) | off | `std::print` needs `<print>`, which the libstdc++ of GCC 13, the oldest compiler above, does not have |
-| The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks, which are in that namespace too, keep Haiku's names (section N3); their files turn the `readability-*` checks (the names among them), the `modernize-*` checks and `misc-const-correctness` off, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Xlib's types `Window` and `Cursor` have the names of `ngui::Window` and `ngui::Cursor`; the API reference page "NewGUI and the platform's headers" says how to write them |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | section 5, rule 5 |
 
@@ -114,26 +113,14 @@ later. They apply to all code, ported code included.
    switch the documentation comment names the Haiku original and its
    differences.
 
-### N3. Haiku's names in the compatibility layer
+### N3. The compatibility layer
 
-The compatibility layer and the 1:1 ports of Haiku's ControlLooks (N1) keep
-the names of Haiku's coding guidelines
-(<https://www.haiku-os.org/development/coding-guidelines/>), so that they
-stay comparable with Haiku's text:
-
-| Element | Name |
-| --- | --- |
-| Classes | Haiku's name with `B`, in `ngui::compat` (`BRect`, `BControlLook`) |
-| Functions and methods | `UpperCamelCase` (`InsetBy()`); private methods `_PrivateMethod()` |
-| Members, statics, globals, constants | prefixes `f`, `s`, `g`, `k` |
-| Output parameters | prefix `_` (`_width`) |
-| Locals and parameters | `lowerCamelCase`, words written out |
-| Integer types | the aliases of `libngui/compat/private/support_defs.hpp` (`int32` …) |
-
-After its file header each of these files turns off
-`readability-identifier-naming` and `bugprone-reserved-identifier` with
-`// NOLINTBEGIN(...)` up to a `// NOLINTEND(...)` at its end. All other code
-follows section 5.
+The internal compatibility layer `ngui::compat` (`libngui/libngui/compat/`,
+its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks
+over it follow every rule of this document, names and clang-tidy checks
+included (ADR-135). Their classes have no `B` (`compat::Rect`), Haiku's `B_`
+constants are NewGUI's enums (`look::ControlState::focused`), and comments
+name the Haiku original they were ported from.
 
 ### N4. File headers
 

@@ -62,9 +62,9 @@
 
 namespace ngui::widgets {
 
-using compat::BPoint;
-using compat::BRect;
-using compat::FromBRect;
+using compat::from_rect;
+using compat::Point;
+using compat::Rect;
 
 namespace {
 
@@ -97,7 +97,7 @@ constexpr const char* delete_shortcut_utf8 =
 constexpr std::uint32_t space_key = 0x20;
 constexpr std::uint32_t delete_key = 0x7f;
 
-BRect inclusive(const gfx::Rect& rect) {
+Rect inclusive(const gfx::Rect& rect) {
   return {rect.x0, rect.y0, rect.x1, rect.y1};
 }
 
@@ -286,7 +286,7 @@ Menu* MenuItem::submenu() const { return submenu_; }
 
 Menu* MenuItem::menu() const { return super_; }
 
-gfx::Rect MenuItem::frame() const { return FromBRect(inclusive(bounds_)); }
+gfx::Rect MenuItem::frame() const { return from_rect(inclusive(bounds_)); }
 
 void MenuItem::get_content_size(float* width, float* height) {
   // TODO: Get rid of this. Menu should handle this
@@ -318,7 +318,7 @@ void MenuItem::draw_content(look::DrawContext& context) {
   super_->cache_font_info();
 
   const gfx::Point location = content_location();
-  BPoint line_start(location.x, location.y + super_->ascent_);
+  Point line_start(location.x, location.y + super_->ascent_);
 
   float label_width = 0.0F;
   float label_height = 0.0F;
@@ -351,15 +351,15 @@ void MenuItem::draw_content(look::DrawContext& context) {
     line_start.x--;
     line_start.y++;
 
-    BPoint line_end(line_start);
+    Point line_end(line_start);
     line_end.x += ngui::details::ViewText::width(
         context.font, text,
         std::string_view(label_).substr(
             index, utf8_length(static_cast<unsigned char>(label_[index]))));
 
     compat::CompatView view(context);
-    view.SetHighColor(compat::ToRgbColor(high));
-    view.StrokeLine(line_start, line_end);
+    view.set_high_color(compat::to_rgb_color(high));
+    view.stroke_line(line_start, line_end);
   }
 }
 
@@ -420,13 +420,12 @@ gfx::Color MenuItem::high_color(const look::DrawContext& context) const {
   }
 
   // Haiku: a tint of the menu's low color, which is low_color() here
-  const compat::rgb_color bg_color = compat::ToRgbColor(low_color(context));
+  const compat::RgbColor bg_color = compat::to_rgb_color(low_color(context));
   if (bg_color.red + bg_color.green + bg_color.blue > 128 * 3) {
-    return compat::ToColor(
-        compat::tint_color(bg_color, compat::B_DISABLED_LABEL_TINT));
+    return compat::to_color(
+        compat::tint_color(bg_color, look::disabled_label_tint));
   }
-  return compat::ToColor(
-      compat::tint_color(bg_color, compat::B_LIGHTEN_2_TINT));
+  return compat::to_color(compat::tint_color(bg_color, look::lighten2_tint));
 }
 
 std::expected<void, Error> MenuItem::invoke(const Message* message) {
@@ -552,8 +551,8 @@ void MenuItem::draw_mark_symbol(look::DrawContext& context) {
   // as frame(): bounds_ holds Haiku's inclusive coordinates
   const gfx::Rect margin{bounds_.x0, bounds_.y0, bounds_.x0 + left_margin,
                          bounds_.y1 + 1};
-  const gfx::Color color = compat::ToColor(
-      compat::tint_color(compat::ToRgbColor(high_color(context)), mark_tint));
+  const gfx::Color color = compat::to_color(
+      compat::tint_color(compat::to_rgb_color(high_color(context)), mark_tint));
   look::ControlStateFlags flags;
   if (!is_enabled()) {
     flags |= look::ControlState::disabled;
@@ -570,17 +569,17 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   const float font_size = context.font != nullptr
                               ? context.font->size()
                               : text.font_size(text::FontRole::plain);
-  const BRect bounds(inclusive(bounds_));
+  const Rect bounds(inclusive(bounds_));
 
   const gfx::Point content = content_location();
-  BPoint where(content.x, content.y);
+  Point where(content.x, content.y);
 
   // Start from the right and walk our way back
   where.x = bounds.right - font_size;
 
   // Leave space for the submenu arrow if any item in the menu has a submenu
   if (submenus) {
-    where.x -= bounds.Height() / 2;
+    where.x -= bounds.height() / 2;
   }
 
   const float ascent = super_->ascent_;
@@ -605,7 +604,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   shaped.draw(context.canvas, {where.x, where.y + ascent},
               gfx::Paint{.color = high_color(context)});
 
-  where.y += (bounds.Height() - 11) / 2 - 1;
+  where.y += (bounds.height() - 11) / 2 - 1;
   where.x -= 4;
 
   // TODO: It would be nice to draw these taking into account the text (low)
@@ -615,7 +614,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   compat::CompatView view(context);
   const auto draw_symbol = [&](details::MenuSymbol key) {
     where.x -= details::menu_symbol_width(key) + 1;
-    view.DrawBitmap(details::menu_symbol_image(key), where);
+    view.draw_bitmap(details::menu_symbol_image(key), where);
   };
   if (modifiers_.has(Modifier::command)) {
     draw_symbol(details::command_symbol());
@@ -635,17 +634,17 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
 }
 
 void MenuItem::draw_submenu_symbol(look::DrawContext& context) {
-  const BRect bounds(inclusive(bounds_));
-  const float symbol_size = std::round(bounds.Height() * 2 / 3);
-  BRect rect(bounds);
+  const Rect bounds(inclusive(bounds_));
+  const float symbol_size = std::round(bounds.height() * 2 / 3);
+  Rect rect(bounds);
   rect.left = rect.right - symbol_size;
 
   // 14px by default, scaled with font size up to right margin - padding
-  BRect symbol_rect(0, 0, symbol_size, symbol_size);
-  symbol_rect.OffsetTo(
-      BPoint(rect.left, bounds.top + ((bounds.Height() - symbol_size) / 2)));
+  Rect symbol_rect(0, 0, symbol_size, symbol_size);
+  symbol_rect.offset_to(
+      Point(rect.left, bounds.top + ((bounds.height() - symbol_size) / 2)));
 
-  gfx::Rect frame = FromBRect(symbol_rect);
+  gfx::Rect frame = from_rect(symbol_rect);
   super_->look().draw_arrow_shape(context, frame, high_color(context),
                                   look::ArrowDirection::right, {}, mark_tint);
 }
@@ -694,26 +693,26 @@ void SeparatorItem::draw(look::DrawContext& context) {
 
   compat::CompatView view(context);
   const gfx::Rect frame = this->frame();
-  const BRect rect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
-  const compat::rgb_color low_color =
-      compat::ToRgbColor(this->low_color(context));
+  const Rect rect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
+  const compat::RgbColor low_color =
+      compat::to_rgb_color(this->low_color(context));
 
   if (menu->layout() == MenuLayout::in_row) {
-    const float start_left = rect.left + ((std::floor(rect.Width())) / 2);
-    view.SetHighColor(compat::tint_color(low_color, compat::B_DARKEN_1_TINT));
-    view.StrokeLine(BPoint(start_left, rect.top + 1.0F),
-                    BPoint(start_left, rect.bottom - 1.0F));
-    view.SetHighColor(compat::tint_color(low_color, compat::B_LIGHTEN_2_TINT));
-    view.StrokeLine(BPoint(start_left + 1.0F, rect.top + 1.0F),
-                    BPoint(start_left + 1.0F, rect.bottom - 1.0F));
+    const float start_left = rect.left + ((std::floor(rect.width())) / 2);
+    view.set_high_color(compat::tint_color(low_color, look::darken1_tint));
+    view.stroke_line(Point(start_left, rect.top + 1.0F),
+                     Point(start_left, rect.bottom - 1.0F));
+    view.set_high_color(compat::tint_color(low_color, look::lighten2_tint));
+    view.stroke_line(Point(start_left + 1.0F, rect.top + 1.0F),
+                     Point(start_left + 1.0F, rect.bottom - 1.0F));
   } else {
-    const float start_top = rect.top + ((std::floor(rect.Height())) / 2);
-    view.SetHighColor(compat::tint_color(low_color, compat::B_DARKEN_1_TINT));
-    view.StrokeLine(BPoint(rect.left + 1.0F, start_top),
-                    BPoint(rect.right - 1.0F, start_top));
-    view.SetHighColor(compat::tint_color(low_color, compat::B_LIGHTEN_2_TINT));
-    view.StrokeLine(BPoint(rect.left + 1.0F, start_top + 1.0F),
-                    BPoint(rect.right - 1.0F, start_top + 1.0F));
+    const float start_top = rect.top + ((std::floor(rect.height())) / 2);
+    view.set_high_color(compat::tint_color(low_color, look::darken1_tint));
+    view.stroke_line(Point(rect.left + 1.0F, start_top),
+                     Point(rect.right - 1.0F, start_top));
+    view.set_high_color(compat::tint_color(low_color, look::lighten2_tint));
+    view.stroke_line(Point(rect.left + 1.0F, start_top + 1.0F),
+                     Point(rect.right - 1.0F, start_top + 1.0F));
   }
 }
 

@@ -15,80 +15,69 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
+#include <libngui/layout/layout_utils.hpp>
+
+#include <cstdint>
 
 #include <limits.h>
 
-#include <libngui/compat/private/support_defs.hpp>
-
 namespace ngui::compat {
 
-const float B_SIZE_UNSET = -2;
-const float B_SIZE_UNLIMITED = static_cast<float>(1024 * 1024 * 1024);
-
-class BSize {
+class Size {
  public:
   float width;
   float height;
 
-  inline BSize();
-  BSize(const BSize& other) = default;
-  inline BSize(float width, float height);
+  inline Size();
+  Size(const Size& other) = default;
+  inline Size(float width, float height);
 
-  inline float Width() const;
-  inline float Height() const;
+  inline void set(float width, float height);
+  inline void set_width(float width);
+  inline void set_height(float height);
 
-  inline void Set(float width, float height);
-  inline void SetWidth(float width);
-  inline void SetHeight(float height);
+  [[nodiscard]] inline std::int32_t integer_width() const;
+  [[nodiscard]] inline std::int32_t integer_height() const;
 
-  inline int32 IntegerWidth() const;
-  inline int32 IntegerHeight() const;
+  [[nodiscard]] inline bool is_width_set() const;
+  [[nodiscard]] inline bool is_height_set() const;
 
-  inline bool IsWidthSet() const;
-  inline bool IsHeightSet() const;
+  inline bool operator==(const Size& other) const;
+  inline bool operator!=(const Size& other) const;
 
-  inline bool operator==(const BSize& other) const;
-  inline bool operator!=(const BSize& other) const;
-
-  BSize& operator=(const BSize& other) = default;
+  Size& operator=(const Size& other) = default;
 };
 
-inline BSize::BSize() : width(B_SIZE_UNSET), height(B_SIZE_UNSET) {}
+inline Size::Size() : width(layout::size_unset), height(layout::size_unset) {}
 
-inline BSize::BSize(float width, float height) : width(width), height(height) {}
+inline Size::Size(float width, float height) : width(width), height(height) {}
 
-inline float BSize::Width() const { return width; }
-
-inline float BSize::Height() const { return height; }
-
-inline void BSize::Set(float newWidth, float newHeight) {
+inline void Size::set(float new_width, float new_height) {
   // Parameters renamed: MSVC warns that they hide the members (C4458).
-  width = newWidth;
-  height = newHeight;
+  width = new_width;
+  height = new_height;
 }
 
-inline void BSize::SetWidth(float newWidth) { width = newWidth; }
+inline void Size::set_width(float new_width) { width = new_width; }
 
-inline void BSize::SetHeight(float newHeight) { height = newHeight; }
+inline void Size::set_height(float new_height) { height = new_height; }
 
-inline int32 BSize::IntegerWidth() const { return (int32)width; }
+inline std::int32_t Size::integer_width() const { return (std::int32_t)width; }
 
-inline int32 BSize::IntegerHeight() const { return (int32)height; }
+inline std::int32_t Size::integer_height() const {
+  return (std::int32_t)height;
+}
 
-inline bool BSize::IsWidthSet() const { return width != B_SIZE_UNSET; }
+inline bool Size::is_width_set() const { return width != layout::size_unset; }
 
-inline bool BSize::IsHeightSet() const { return height != B_SIZE_UNSET; }
+inline bool Size::is_height_set() const { return height != layout::size_unset; }
 
-inline bool BSize::operator==(const BSize& other) const {
+inline bool Size::operator==(const Size& other) const {
   return (width == other.width && height == other.height);
 }
 
-inline bool BSize::operator!=(const BSize& other) const {
+inline bool Size::operator!=(const Size& other) const {
   return !(*this == other);
 }
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

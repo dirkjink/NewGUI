@@ -134,13 +134,13 @@ class Decorator : public WindowDecorator {
     component_resize_corner
   };
 
-  using ComponentColors = std::array<compat::rgb_color, 7>;
+  using ComponentColors = std::array<compat::RgbColor, 7>;
 
   // Haiku's Decorator::Tab, the one tab.
   struct Tab {
-    compat::BRect tab_rect;
-    compat::BRect zoom_rect;
-    compat::BRect close_rect;
+    compat::Rect tab_rect;
+    compat::Rect zoom_rect;
+    compat::Rect close_rect;
     bool close_pressed = false;
     bool zoom_pressed = false;
     Look look = Look::titled;
@@ -157,21 +157,21 @@ class Decorator : public WindowDecorator {
     float max_tab_size = 0.0F;
   };
 
-  virtual void draw_frame(compat::CompatView& view, compat::BRect rect) = 0;
+  virtual void draw_frame(compat::CompatView& view, compat::Rect rect) = 0;
   virtual void draw_tab(compat::CompatView& view, Tab* tab,
-                        compat::BRect rect) = 0;
+                        compat::Rect rect) = 0;
   virtual void draw_title(compat::CompatView& view, Tab* tab,
-                          compat::BRect rect) = 0;
+                          compat::Rect rect) = 0;
   virtual void draw_close(compat::CompatView& view, Tab* tab,
-                          compat::BRect rect) = 0;
+                          compat::Rect rect) = 0;
   virtual void draw_zoom(compat::CompatView& view, Tab* tab,
-                         compat::BRect rect) = 0;
-  virtual void get_button_size_and_offset(const compat::BRect& tab_rect,
+                         compat::Rect rect) = 0;
+  virtual void get_button_size_and_offset(const compat::Rect& tab_rect,
                                           float* offset, float* size,
                                           float* inset) const;
 
   void draw_buttons(compat::CompatView& view, Tab* tab,
-                    const compat::BRect& invalid);
+                    const compat::Rect& invalid);
   void update_colors(const Palette& palette);
 
   static bool has_focus(const Tab* tab);
@@ -179,43 +179,43 @@ class Decorator : public WindowDecorator {
   // TabDecorator's layout
   void do_layout();
   void do_tab_layout();
-  void layout_tab_items(Tab* tab, const compat::BRect& tab_rect);
+  void layout_tab_items(Tab* tab, const compat::Rect& tab_rect);
   [[nodiscard]] float default_text_offset() const;
   [[nodiscard]] float title_width(const std::string& title) const;
   float single_tab_offset_and_size(float& tab_size) const;
 
   const text::TextSystem& text_;
-  compat::BFont font_;
+  compat::Font font_;
 
   Tab tab_;
   Tab* top_tab_ = &tab_;
 
-  compat::BRect title_bar_rect_;
-  compat::BRect frame_;
-  compat::BRect resize_rect_;
-  compat::BRect border_rect_;
-  compat::BRect left_border_;
-  compat::BRect top_border_;
-  compat::BRect bottom_border_;
-  compat::BRect right_border_;
+  compat::Rect title_bar_rect_;
+  compat::Rect frame_;
+  compat::Rect resize_rect_;
+  compat::Rect border_rect_;
+  compat::Rect left_border_;
+  compat::Rect top_border_;
+  compat::Rect bottom_border_;
+  compat::Rect right_border_;
   std::int32_t border_width_ = 0;
   float resize_knob_size_ = 0;
   float border_resize_length_ = 0;
   bool resizable_ = true;
 
   // TabDecorator's colors, from the palette
-  compat::rgb_color focus_frame_color_{};
-  compat::rgb_color focus_tab_color_{};
-  compat::rgb_color focus_tab_color_light_{};
-  compat::rgb_color focus_tab_color_bevel_{};
-  compat::rgb_color focus_tab_color_shadow_{};
-  compat::rgb_color focus_text_color_{};
-  compat::rgb_color non_focus_frame_color_{};
-  compat::rgb_color non_focus_tab_color_{};
-  compat::rgb_color non_focus_tab_color_light_{};
-  compat::rgb_color non_focus_tab_color_bevel_{};
-  compat::rgb_color non_focus_tab_color_shadow_{};
-  compat::rgb_color non_focus_text_color_{};
+  compat::RgbColor focus_frame_color_{};
+  compat::RgbColor focus_tab_color_{};
+  compat::RgbColor focus_tab_color_light_{};
+  compat::RgbColor focus_tab_color_bevel_{};
+  compat::RgbColor focus_tab_color_shadow_{};
+  compat::RgbColor focus_text_color_{};
+  compat::RgbColor non_focus_frame_color_{};
+  compat::RgbColor non_focus_tab_color_{};
+  compat::RgbColor non_focus_tab_color_light_{};
+  compat::RgbColor non_focus_tab_color_bevel_{};
+  compat::RgbColor non_focus_tab_color_shadow_{};
+  compat::RgbColor non_focus_text_color_{};
 };
 
 /// The decorator of the look \a look_id ("be" ...), nullptr for a look without

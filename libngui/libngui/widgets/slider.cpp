@@ -50,21 +50,20 @@
 #include <libngui/widgets/control.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/private/view_text.hpp>
 
 namespace ngui::widgets {
 
-using compat::BPoint;
-using compat::BRect;
-using compat::FromBRect;
+using compat::from_rect;
+using compat::Point;
+using compat::Rect;
 
 namespace {
 
 // A half-open rectangle as Haiku's inclusive one on the same pixels.
-BRect to_brect(const gfx::Rect& rect) {
+Rect to_brect(const gfx::Rect& rect) {
   return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
@@ -173,7 +172,7 @@ void Slider::attached_to_window() {
 void Slider::frame_resized(float w, float h) {
   Control::frame_resized(w, h);
 
-  const BRect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_brect(this->bounds()));
 
   if (bounds.right <= 0.0F || bounds.bottom <= 0.0F) {
     return;
@@ -484,32 +483,32 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
   }
 
   compat::CompatView view(context);
-  BRect frame = to_brect(thumb_frame());
+  Rect frame = to_brect(thumb_frame());
 
-  view.PushState();
-  view.SetHighColor(view.UiColor(compat::B_KEYBOARD_NAVIGATION_COLOR));
+  view.push_state();
+  view.set_high_color(view.ui_color(look::ColorRole::keyboard_navigation));
 
   if (style_ == ThumbStyle::block) {
     frame.left += 2.0F;
     frame.top += 2.0F;
     frame.right -= 3.0F;
     frame.bottom -= 3.0F;
-    view.StrokeRect(frame);
+    view.stroke_rect(frame);
   } else {
     if (orientation_ == layout::Orientation::horizontal) {
-      view.StrokeLine(BPoint(frame.left, frame.bottom + 2.0F),
-                      BPoint(frame.right, frame.bottom + 2.0F));
+      view.stroke_line(Point(frame.left, frame.bottom + 2.0F),
+                       Point(frame.right, frame.bottom + 2.0F));
     } else {
-      view.StrokeLine(BPoint(frame.left - 2.0F, frame.top),
-                      BPoint(frame.left - 2.0F, frame.bottom));
+      view.stroke_line(Point(frame.left - 2.0F, frame.top),
+                       Point(frame.left - 2.0F, frame.bottom));
     }
   }
 
-  view.PopState();
+  view.pop_state();
 }
 
 void Slider::draw_text(look::DrawContext& context) {
-  const BRect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_brect(this->bounds()));
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
@@ -558,7 +557,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!label().empty()) {
       look.draw_label(
           context, label(), base, flags,
-          gfx::Point{(bounds.Width() - string_width(label())) / 2.0F,
+          gfx::Point{(bounds.width() - string_width(label())) / 2.0F,
                      base_line},
           &text);
       base_line += line_height;
@@ -567,7 +566,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!max_limit_label_.empty()) {
       look.draw_label(
           context, max_limit_label_, base, flags,
-          gfx::Point{(bounds.Width() - string_width(max_limit_label_)) / 2.0F,
+          gfx::Point{(bounds.width() - string_width(max_limit_label_)) / 2.0F,
                      base_line},
           &text);
     }
@@ -577,7 +576,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!min_limit_label_.empty()) {
       look.draw_label(
           context, min_limit_label_, base, flags,
-          gfx::Point{(bounds.Width() - string_width(min_limit_label_)) / 2.0F,
+          gfx::Point{(bounds.width() - string_width(min_limit_label_)) / 2.0F,
                      base_line},
           &text);
       base_line -= line_height;
@@ -586,7 +585,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!update_text_.empty()) {
       look.draw_label(
           context, update_text_, base, flags,
-          gfx::Point{(bounds.Width() - string_width(update_text_)) / 2.0F,
+          gfx::Point{(bounds.width() - string_width(update_text_)) / 2.0F,
                      base_line},
           &text);
     }
@@ -614,7 +613,7 @@ void Slider::update_text_changed() {
 }
 
 gfx::Rect Slider::bar_frame() const {
-  BRect frame(to_brect(bounds()));
+  Rect frame(to_brect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -643,7 +642,7 @@ gfx::Rect Slider::bar_frame() const {
     frame.right -= thumb_inset;
     frame.bottom = frame.top + bar_thickness_;
   } else {
-    frame.left = std::floor((frame.Width() - bar_thickness_) / 2.0F);
+    frame.left = std::floor((frame.width() - bar_thickness_) / 2.0F);
     frame.top = thumb_inset;
     if (has_label) {
       frame.top += text_height;
@@ -670,11 +669,11 @@ gfx::Rect Slider::bar_frame() const {
     }
   }
 
-  return FromBRect(frame);
+  return from_rect(frame);
 }
 
 gfx::Rect Slider::hash_marks_frame() const {
-  BRect frame(to_brect(bar_frame()));
+  Rect frame(to_brect(bar_frame()));
 
   if (orientation_ == layout::Orientation::horizontal) {
     frame.top -= 6.0F;
@@ -684,7 +683,7 @@ gfx::Rect Slider::hash_marks_frame() const {
     frame.right += 6.0F;
   }
 
-  return FromBRect(frame);
+  return from_rect(frame);
 }
 
 gfx::Rect Slider::thumb_frame() const {
@@ -692,7 +691,7 @@ gfx::Rect Slider::thumb_frame() const {
   // I would suggest using bar_frame() here to get the top and bottom coords
   // and spread them further apart for the thumb
 
-  BRect frame(to_brect(bounds()));
+  Rect frame(to_brect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -704,7 +703,7 @@ gfx::Rect Slider::thumb_frame() const {
   // on the bar (18.14)
   if (const std::optional<gfx::Size> thumb =
           style_ == ThumbStyle::block ? look_thumb_size() : std::nullopt) {
-    const BRect bar(to_brect(bar_frame()));
+    const Rect bar(to_brect(bar_frame()));
     const float position =
         std::floor((this->position() * (max_position() - min_position())) +
                    min_position());
@@ -720,7 +719,7 @@ gfx::Rect Slider::thumb_frame() const {
           std::round(((bar.left + bar.right + 1) / 2) - (thumb->w / 2));
       frame.right = frame.left + thumb->w - 1;
     }
-    return FromBRect(frame);
+    return from_rect(frame);
   }
 
   if (style_ == ThumbStyle::block) {
@@ -733,7 +732,7 @@ gfx::Rect Slider::thumb_frame() const {
       frame.right = frame.left + 17;
       frame.bottom = frame.top + bar_thickness_ + 7;
     } else {
-      frame.left = std::floor((frame.Width() - bar_thickness_) / 2) - 4;
+      frame.left = std::floor((frame.width() - bar_thickness_) / 2) - 4;
       frame.top = std::floor((position() * (max_position() - min_position())) +
                              min_position()) -
                   8;
@@ -749,7 +748,7 @@ gfx::Rect Slider::thumb_frame() const {
       frame.top = 3 + bar_thickness_ + (has_label ? text_height + 4 : 0);
       frame.bottom = frame.top + 8;
     } else {
-      frame.left = std::floor((frame.Width() + bar_thickness_) / 2) - 3;
+      frame.left = std::floor((frame.width() + bar_thickness_) / 2) - 3;
       frame.top = std::floor(position() * (max_position() - min_position())) +
                   min_position() - 6;
       frame.right = frame.left + 8;
@@ -757,7 +756,7 @@ gfx::Rect Slider::thumb_frame() const {
     }
   }
 
-  return FromBRect(frame);
+  return from_rect(frame);
 }
 
 void Slider::get_preferred_size(float* width, float* height) {
@@ -1024,7 +1023,7 @@ std::optional<gfx::Size> Slider::look_thumb_size() const {
 }
 
 float Slider::min_position() const {
-  const BRect bar(to_brect(bar_frame()));
+  const Rect bar(to_brect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
     return bar.left + 1.0F;
   }
@@ -1033,7 +1032,7 @@ float Slider::min_position() const {
 }
 
 float Slider::max_position() const {
-  const BRect bar(to_brect(bar_frame()));
+  const Rect bar(to_brect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
     return bar.right - 1.0F;
   }

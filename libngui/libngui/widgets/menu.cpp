@@ -231,52 +231,52 @@ struct ShortcutSymbols {
 
 // calc_frame() of a menu without a supermenu: moves \a frame onto
 // \a screen_frame.
-void move_onto_screen(compat::BRect& frame, const compat::BRect& screen_frame) {
+void move_onto_screen(compat::Rect& frame, const compat::Rect& screen_frame) {
   if (frame.bottom > screen_frame.bottom) {
-    frame.OffsetBy(0, screen_frame.bottom - frame.bottom);
+    frame.offset_by(0, screen_frame.bottom - frame.bottom);
   } else if (frame.top < screen_frame.top) {
-    frame.OffsetBy(0, -frame.top);
+    frame.offset_by(0, -frame.top);
   }
 
   if (frame.right > screen_frame.right) {
-    frame.OffsetBy(screen_frame.right - frame.right, 0);
+    frame.offset_by(screen_frame.right - frame.right, 0);
   } else if (frame.left < screen_frame.left) {
-    frame.OffsetBy(-frame.left, 0);
+    frame.offset_by(-frame.left, 0);
   }
 }
 
 // calc_frame() of a submenu of a column: to the left of its item
 // (\a item_frame) if it does not fit to the right.
-void place_beside_item(compat::BRect& frame, const compat::BRect& screen_frame,
+void place_beside_item(compat::Rect& frame, const compat::Rect& screen_frame,
                        const gfx::Rect& item_frame) {
   if (frame.right > screen_frame.right) {
-    frame.OffsetBy(-(item_frame.width() - 1) - frame.Width() - 2, 0);
+    frame.offset_by(-(item_frame.width() - 1) - frame.width() - 2, 0);
   }
 
   if (frame.left < 0) {
-    frame.OffsetBy(-frame.left + 6, 0);
+    frame.offset_by(-frame.left + 6, 0);
   }
 
   if (frame.bottom > screen_frame.bottom) {
-    frame.OffsetBy(0, screen_frame.bottom - frame.bottom);
+    frame.offset_by(0, screen_frame.bottom - frame.bottom);
   }
 }
 
 // calc_frame() of a submenu of a row: above its item (\a item_frame) if it
 // does not fit below and there is more space above.
-void place_below_item(compat::BRect& frame, const compat::BRect& screen_frame,
+void place_below_item(compat::Rect& frame, const compat::Rect& screen_frame,
                       const gfx::Rect& item_frame) {
   if (frame.bottom > screen_frame.bottom) {
     const float space_below = screen_frame.bottom - frame.top;
     const float space_over =
         frame.top - screen_frame.top - (item_frame.height() - 1);
     if (space_over > space_below) {
-      frame.OffsetBy(0, -(item_frame.height() - 1) - frame.Height() - 3);
+      frame.offset_by(0, -(item_frame.height() - 1) - frame.height() - 3);
     }
   }
 
   if (frame.right > screen_frame.right) {
-    frame.OffsetBy(screen_frame.right - frame.right, 0);
+    frame.offset_by(screen_frame.right - frame.right, 0);
   }
 }
 
@@ -1259,11 +1259,11 @@ gfx::Point Menu::screen_location() {
 gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   // Ported from Haiku's _CalcFrame() with inclusive rectangles. NewGUI:
   // no frameShiftedLeft yet.
-  using compat::BRect;
+  using compat::Rect;
   const gfx::Rect bounds = this->bounds();
-  BRect frame(where.x, where.y, where.x + bounds.width() - 1,
-              where.y + bounds.height() - 1);
-  const BRect screen_frame = ngui::details::screen_frame_at(where);
+  Rect frame(where.x, where.y, where.x + bounds.width() - 1,
+             where.y + bounds.height() - 1);
+  const Rect screen_frame = ngui::details::screen_frame_at(where);
 
   Menu* super_menu = supermenu();
   MenuItem* super_item = superitem();
@@ -1282,7 +1282,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const float wider =
         pad_.x0 - look().look::ControlLook::menu_item_margins(text).left;
-    frame.OffsetBy(-8.0F - wider, 0.0F);
+    frame.offset_by(-8.0F - wider, 0.0F);
   }
 
   if (super_menu == nullptr || super_item == nullptr || in_menu_field) {
@@ -1303,7 +1303,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
         screen_frame.top > frame.top || screen_frame.bottom < frame.bottom;
   }
 
-  return compat::FromBRect(frame);
+  return compat::from_rect(frame);
 }
 
 Window* Menu::root_window() const {
@@ -1366,7 +1366,7 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
   if (scroll) {
     // Resize the window to fit the screen without overflowing the
     // frame, and attach scrollers.
-    frame = frame & compat::FromBRect(
+    frame = frame & compat::from_rect(
                         ngui::details::screen_frame_at(screen_location()));
   }
   // Haiku's border of B_BORDERED_WINDOW_LOOK around the menu, 1 pixel.
@@ -1537,14 +1537,14 @@ void details::MenuFrame::draw(look::DrawContext& context) {
     menu_->get_item_margins(&left, &top, nullptr, nullptr);
     const text::FontHeight height =
         ngui::details::ViewText::height(menu_->own_font(), context.text);
-    const compat::rgb_color disabled = compat::tint_color(
-        compat::ToRgbColor(
+    const compat::RgbColor disabled = compat::tint_color(
+        compat::to_rgb_color(
             context.palette.get(look::ColorRole::menu_background)),
-        compat::B_DISABLED_LABEL_TINT);
+        look::disabled_label_tint);
     const text::ShapedText shaped = ngui::details::ViewText::shape(
         menu_->own_font(), context.text, "<empty>");
     shaped.draw(context.canvas, {border_ + left, border_ + top + height.ascent},
-                gfx::Paint{.color = compat::ToColor(disabled)});
+                gfx::Paint{.color = compat::to_color(disabled)});
   }
 
   // NewGUI: the one pixel border of B_BORDERED_WINDOW_LOOK, which Haiku's
@@ -1554,11 +1554,11 @@ void details::MenuFrame::draw(look::DrawContext& context) {
     return;
   }
   compat::CompatView view(context);
-  view.SetHighColor(compat::tint_color(
-      compat::ToRgbColor(context.palette.get(look::ColorRole::window_border)),
-      compat::B_DARKEN_3_TINT));
-  view.StrokeRect(
-      compat::BRect(bounds.x0, bounds.y0, bounds.x1 - 1, bounds.y1 - 1));
+  view.set_high_color(compat::tint_color(
+      compat::to_rgb_color(context.palette.get(look::ColorRole::window_border)),
+      look::darken3_tint));
+  view.stroke_rect(
+      compat::Rect(bounds.x0, bounds.y0, bounds.x1 - 1, bounds.y1 - 1));
 }
 
 bool details::MenuFrame::has_scrollers() const {
@@ -1745,26 +1745,26 @@ void details::MenuScroller::set_enabled(bool enabled) {
 
 void details::MenuScroller::draw(look::DrawContext& context) {
   // Haiku's UpperScroller::Draw() and LowerScroller::draw()
-  using compat::BPoint;
+  using compat::Point;
   compat::CompatView view(context);
-  const compat::rgb_color background =
-      compat::ToRgbColor(context.palette.get(look::ColorRole::menu_background));
-  view.SetLowColor(compat::tint_color(background, compat::B_DARKEN_1_TINT));
+  const compat::RgbColor background = compat::to_rgb_color(
+      context.palette.get(look::ColorRole::menu_background));
+  view.set_low_color(compat::tint_color(background, look::darken1_tint));
 
   const gfx::Rect bounds = this->bounds();
-  const compat::BRect frame(0, 0, bounds.width() - 1, bounds.height() - 1);
+  const compat::Rect frame(0, 0, bounds.width() - 1, bounds.height() - 1);
   const float middle = frame.right / 2;
 
   if (is_enabled()) {
-    view.SetHighColor(0, 0, 0);
+    view.set_high_color(0, 0, 0);
   } else {
-    view.SetHighColor(compat::tint_color(background, compat::B_DARKEN_2_TINT));
+    view.set_high_color(compat::tint_color(background, look::darken2_tint));
   }
 
   // NewGUI: over a material behind the menu (18.20) the look's tint
   // instead of the darkened background
   if (!context.materials) {
-    view.FillRect(frame, compat::B_SOLID_LOW);
+    view.fill_rect(frame, compat::Pattern::solid_low);
   } else if (const std::optional<gfx::Color> tint =
                  look().material_tint(look::Material::menu, context.palette)) {
     context.canvas.fill_rect(bounds, gfx::Paint{.color = *tint});
@@ -1772,12 +1772,12 @@ void details::MenuScroller::draw(look::DrawContext& context) {
 
   constexpr float half = details::menu_scroller_height / 2;
   if (upper_) {
-    view.FillTriangle(BPoint(middle, half - 3), BPoint(middle + 5, half + 2),
-                      BPoint(middle - 5, half + 2));
+    view.fill_triangle(Point(middle, half - 3), Point(middle + 5, half + 2),
+                       Point(middle - 5, half + 2));
   } else {
-    view.FillTriangle(BPoint(middle, frame.bottom - half + 3),
-                      BPoint(middle + 5, frame.bottom - half - 2),
-                      BPoint(middle - 5, frame.bottom - half - 2));
+    view.fill_triangle(Point(middle, frame.bottom - half + 3),
+                       Point(middle + 5, frame.bottom - half - 2),
+                       Point(middle - 5, frame.bottom - half - 2));
   }
 }
 

@@ -5,60 +5,55 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 // Haiku's BShape as far as the ported looks use it: straight lines only
 // (specification 17.2); a shape with curves does not compile. The points
 // are in view coordinates, offset by the pen location when drawn.
 
-#include <vector>
-
 #include <libngui/compat/private/point.hpp>
+
+#include <vector>
 
 namespace ngui::compat {
 
-class BShape {
+class Shape {
  public:
   struct Figure {
-    std::vector<BPoint> points;
+    std::vector<Point> points;
     bool closed = false;
   };
 
   // A MoveTo() right after a MoveTo() replaces its point, as in Haiku.
-  void MoveTo(BPoint point) {
-    if (!fFigures.empty() && fFigures.back().points.size() == 1 &&
-        !fFigures.back().closed) {
-      fFigures.back().points.front() = point;
+  void move_to(Point point) {
+    if (!figures_.empty() && figures_.back().points.size() == 1 &&
+        !figures_.back().closed) {
+      figures_.back().points.front() = point;
     } else {
-      fFigures.push_back({{point}, false});
+      figures_.push_back({{point}, false});
     }
   }
 
   // A line without a figure starts at the origin, one after Close() at
   // the start of the closed figure (AGG's path semantics).
-  void LineTo(BPoint point) {
-    if (fFigures.empty()) {
-      fFigures.push_back({{BPoint(0, 0)}, false});
-    } else if (fFigures.back().closed) {
-      fFigures.push_back({{fFigures.back().points.front()}, false});
+  void line_to(Point point) {
+    if (figures_.empty()) {
+      figures_.push_back({{Point(0, 0)}, false});
+    } else if (figures_.back().closed) {
+      figures_.push_back({{figures_.back().points.front()}, false});
     }
-    fFigures.back().points.push_back(point);
+    figures_.back().points.push_back(point);
   }
 
-  void Close() {
-    if (!fFigures.empty()) {
-      fFigures.back().closed = true;
+  void close() {
+    if (!figures_.empty()) {
+      figures_.back().closed = true;
     }
   }
 
-  void Clear() { fFigures.clear(); }
-  const std::vector<Figure>& Figures() const { return fFigures; }
+  void clear() { figures_.clear(); }
+  [[nodiscard]] const std::vector<Figure>& figures() const { return figures_; }
 
  private:
-  std::vector<Figure> fFigures;
+  std::vector<Figure> figures_;
 };
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

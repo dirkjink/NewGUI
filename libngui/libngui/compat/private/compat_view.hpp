@@ -5,9 +5,6 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 // The compatibility layer for Haiku code (specification 17): a BView-like
 // drawing API with state (high and low color, pen size, line mode, drawing
 // mode, font, pen location) over the Canvas. It exists so that Haiku's
@@ -24,16 +21,6 @@
 // it draws them (Painter::_Align()); the layer does the same, so that ported
 // code with fractional coordinates hits the same pixels.
 
-#include <optional>
-#include <string>
-#include <vector>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/line.hpp>
-#include <libngui/gfx/paint.hpp>
-#include <libngui/look/control_look.hpp>
-
 #include <libngui/compat/private/bitmap.hpp>
 #include <libngui/compat/private/font.hpp>
 #include <libngui/compat/private/gradient.hpp>
@@ -42,16 +29,26 @@
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/compat/private/region.hpp>
 #include <libngui/compat/private/shape.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/font.hpp>
+
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace ngui::compat {
 
 // Specification 17.1.
-inline gfx::Rect FromBRect(BRect rect) {
+inline gfx::Rect from_rect(Rect rect) {
   return {rect.left, rect.top, rect.right + 1, rect.bottom + 1};
 }
 
-inline gfx::Point PixelCenter(BPoint point) {
-  return {point.x + 0.5f, point.y + 0.5f};
+inline gfx::Point pixel_center(Point point) {
+  return {point.x + 0.5F, point.y + 0.5F};
 }
 
 class CompatView {
@@ -64,96 +61,97 @@ class CompatView {
 
   // Colors
 
-  void SetHighColor(rgb_color color);
-  void SetHighColor(uint8 r, uint8 g, uint8 b, uint8 a = 255);
-  rgb_color HighColor() const;
-  void SetLowColor(rgb_color color);
-  void SetLowColor(uint8 r, uint8 g, uint8 b, uint8 a = 255);
-  rgb_color LowColor() const;
-  rgb_color UiColor(color_which which) const;
+  void set_high_color(RgbColor color);
+  void set_high_color(std::uint8_t r, std::uint8_t g, std::uint8_t b,
+                      std::uint8_t a = 255);
+  [[nodiscard]] RgbColor high_color() const;
+  void set_low_color(RgbColor color);
+  void set_low_color(std::uint8_t r, std::uint8_t g, std::uint8_t b,
+                     std::uint8_t a = 255);
+  [[nodiscard]] RgbColor low_color() const;
+  [[nodiscard]] RgbColor ui_color(look::ColorRole which) const;
 
   // State
 
-  void PushState();
-  void PopState();
-  void SetPenSize(float size);
-  float PenSize() const;
-  void SetLineMode(cap_mode cap, join_mode join, float miterLimit = 10.0f);
-  void SetDrawingMode(drawing_mode mode);
-  drawing_mode DrawingMode() const;
-  void MovePenTo(BPoint point);
-  BPoint PenLocation() const;
-  void SetFont(const BFont* font);
-  void SetFont(const BFont* font, uint32 mask);
-  void SetBlendingMode(source_alpha source, alpha_function function);
-  void GetFont(BFont* font) const;
-  uint32 Flags() const;
-  void SetFlags(uint32 flags);
+  void push_state();
+  void pop_state();
+  void set_pen_size(float size);
+  [[nodiscard]] float pen_size() const;
+  void set_line_mode(gfx::Paint::Cap cap, gfx::Paint::Join join,
+                     float miter_limit = 10.0F);
+  void set_drawing_mode(compat::DrawingMode mode);
+  [[nodiscard]] compat::DrawingMode drawing_mode() const;
+  void move_pen_to(Point point);
+  [[nodiscard]] Point pen_location() const;
+  void set_font(const Font* font);
+  void set_font(const Font* font, text::FontModeFlags mask);
+  void set_blending_mode(SourceAlpha source, AlphaFunction function);
+  void get_font(Font* font) const;
+  [[nodiscard]] CompatViewFlags flags() const;
+  void set_flags(CompatViewFlags flags);
 
   // Clipping
 
-  void ClipToRect(BRect rect);
-  void ClipToInverseRect(BRect rect);
+  void clip_to_rect(Rect rect);
+  void clip_to_inverse_rect(Rect rect);
 
   // Drawing
 
-  void FillRect(BRect rect, pattern_kind pattern = B_SOLID_HIGH);
-  void FillRect(BRect rect, const BGradientLinear& gradient);
-  void StrokeRect(BRect rect, pattern_kind pattern = B_SOLID_HIGH);
-  void StrokeLine(BPoint start, BPoint end,
-                  pattern_kind pattern = B_SOLID_HIGH);
-  void StrokeLine(BPoint end, pattern_kind pattern = B_SOLID_HIGH);
-  void BeginLineArray(int32 count);
-  void AddLine(BPoint start, BPoint end, rgb_color color);
-  void EndLineArray();
-  void FillTriangle(BPoint p1, BPoint p2, BPoint p3,
-                    pattern_kind pattern = B_SOLID_HIGH);
-  void StrokeTriangle(BPoint p1, BPoint p2, BPoint p3,
-                      pattern_kind pattern = B_SOLID_HIGH);
-  void FillEllipse(BRect rect, pattern_kind pattern = B_SOLID_HIGH);
-  void FillEllipse(BRect rect, const BGradientLinear& gradient);
-  void StrokeEllipse(BRect rect, pattern_kind pattern = B_SOLID_HIGH);
-  void StrokeArc(BRect rect, float startAngle, float arcAngle,
-                 pattern_kind pattern = B_SOLID_HIGH);
-  void FillRegion(const BRegion* region, pattern_kind pattern = B_SOLID_HIGH);
-  void StrokeRoundRect(BRect rect, float xRadius, float yRadius,
-                       pattern_kind pattern = B_SOLID_HIGH);
-  void StrokeShape(const BShape* shape, pattern_kind pattern = B_SOLID_HIGH);
-  void FillShape(const BShape* shape, pattern_kind pattern = B_SOLID_HIGH);
-  void FillShape(const BShape* shape, const BGradientLinear& gradient);
-  void DrawString(const char* string, BPoint where);
-  float StringWidth(const char* string) const;
-  void DrawBitmap(gfx::ImageHandle bitmap, BPoint where);
-  void DrawBitmap(const BBitmap* bitmap, BPoint where);
+  void fill_rect(Rect rect, Pattern pattern = Pattern::solid_high);
+  void fill_rect(Rect rect, const GradientLinear& gradient);
+  void stroke_rect(Rect rect, Pattern pattern = Pattern::solid_high);
+  void stroke_line(Point start, Point end,
+                   Pattern pattern = Pattern::solid_high);
+  void stroke_line(Point end, Pattern pattern = Pattern::solid_high);
+  void begin_line_array(std::int32_t count);
+  void add_line(Point start, Point end, RgbColor color);
+  void end_line_array();
+  void fill_triangle(Point p1, Point p2, Point p3,
+                     Pattern pattern = Pattern::solid_high);
+  void stroke_triangle(Point p1, Point p2, Point p3,
+                       Pattern pattern = Pattern::solid_high);
+  void fill_ellipse(Rect rect, Pattern pattern = Pattern::solid_high);
+  void fill_ellipse(Rect rect, const GradientLinear& gradient);
+  void stroke_ellipse(Rect rect, Pattern pattern = Pattern::solid_high);
+  void stroke_arc(Rect rect, float start_angle, float arc_angle,
+                  Pattern pattern = Pattern::solid_high);
+  void fill_region(const Region* region, Pattern pattern = Pattern::solid_high);
+  void stroke_round_rect(Rect rect, float x_radius, float y_radius,
+                         Pattern pattern = Pattern::solid_high);
+  void stroke_shape(const Shape* shape, Pattern pattern = Pattern::solid_high);
+  void fill_shape(const Shape* shape, Pattern pattern = Pattern::solid_high);
+  void fill_shape(const Shape* shape, const GradientLinear& gradient);
+  void draw_string(const char* string, Point where);
+  float string_width(const char* string) const;
+  void draw_bitmap(gfx::ImageHandle bitmap, Point where);
+  void draw_bitmap(const Bitmap* bitmap, Point where);
 
  private:
   struct State {
-    rgb_color high;
-    rgb_color low;
-    float penSize;
+    RgbColor high;
+    RgbColor low;
+    float pen_size;
     gfx::Paint::Cap cap;
     gfx::Paint::Join join;
-    drawing_mode mode;
-    BPoint pen;
-    BFont font;
+    compat::DrawingMode mode;
+    Point pen;
+    Font font;
   };
 
-  gfx::Paint _Paint(pattern_kind pattern) const;
-  std::optional<gfx::Paint> _Paint(const BGradientLinear& gradient,
-                                   BPoint start, BPoint end) const;
-  void _DrawShape(const BShape* shape, bool fill, const gfx::Paint& paint);
-  BPoint _Align(BPoint point) const;
-  BRect _Align(BRect rect) const;
+  [[nodiscard]] gfx::Paint make_paint(Pattern pattern) const;
+  [[nodiscard]] std::optional<gfx::Paint> make_paint(
+      const GradientLinear& gradient, Point start, Point end) const;
+  void draw_shape(const Shape* shape, bool fill, const gfx::Paint& paint);
+  [[nodiscard]] Point align(Point point) const;
+  [[nodiscard]] Rect align(Rect rect) const;
 
-  look::DrawContext& fContext;
-  State fState;
-  std::vector<State> fStack;
-  std::vector<gfx::Line> fLineArray;
-  bool fInLineArray = false;
-  uint32 fFlags = 0;
-  int fCanvasSaves = 0;
+  look::DrawContext& context_;
+  State state_;
+  std::vector<State> stack_;
+  std::vector<gfx::Line> line_array_;
+  bool in_line_array_ = false;
+  CompatViewFlags flags_;
+  int canvas_saves_ = 0;
 };
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

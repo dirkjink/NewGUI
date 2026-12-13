@@ -652,10 +652,10 @@ void TextField::update_text_view_colors(bool enable) {
       palette.get(look::ColorRole::panel_background));
 
   if (!enable) {
-    text_color = compat::ToColor(compat::disable_color(
-        compat::ToRgbColor(text_color), compat::ToRgbColor(panel)));
-    view_color = compat::ToColor(compat::disable_color(
-        compat::ToRgbColor(panel), compat::ToRgbColor(view_color)));
+    text_color = compat::to_color(compat::disable_color(
+        compat::to_rgb_color(text_color), compat::to_rgb_color(panel)));
+    view_color = compat::to_color(compat::disable_color(
+        compat::to_rgb_color(panel), compat::to_rgb_color(view_color)));
   } else if (look_.has(look::ControlState::invalid)) {
     view_color =
         with_lightness(palette.get(look::ColorRole::failure), view_color);

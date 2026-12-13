@@ -185,8 +185,8 @@ class AlertIconView : public View {
         icon_stripe_width_factor * look().default_label_spacing(context.text);
     const gfx::Color base = view_color().value_or(
         context.palette.get(look::ColorRole::panel_background));
-    const gfx::Color stripe = compat::ToColor(
-        compat::tint_color(compat::ToRgbColor(base), compat::B_DARKEN_1_TINT));
+    const gfx::Color stripe = compat::to_color(
+        compat::tint_color(compat::to_rgb_color(base), look::darken1_tint));
     // Haiku's inclusive right edge
     context.canvas.fill_rect(
         {bounds.x0, bounds.y0, bounds.x0 + stripe_right + 1, bounds.y1},

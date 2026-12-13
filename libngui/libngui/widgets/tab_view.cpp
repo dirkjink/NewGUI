@@ -69,7 +69,6 @@
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/private/view_private.hpp>
@@ -77,13 +76,13 @@
 
 namespace ngui::widgets {
 
-using compat::BPoint;
-using compat::BRect;
-using compat::FromBRect;
+using compat::from_rect;
+using compat::Point;
+using compat::Rect;
 
 namespace {
 
-BRect to_brect(const gfx::Rect& rect) {
+Rect to_brect(const gfx::Rect& rect) {
   return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
@@ -243,38 +242,37 @@ void Tab::draw_focus_mark(look::DrawContext& context, gfx::Rect half_open) {
     return;
   }
 
-  const BRect frame = to_brect(half_open);
+  const Rect frame = to_brect(half_open);
   const float width =
       ngui::details::ViewText::width(context.font, context.text, label());
 
   compat::CompatView owner(context);
-  owner.SetHighColor(owner.UiColor(compat::B_KEYBOARD_NAVIGATION_COLOR));
+  owner.set_high_color(owner.ui_color(look::ColorRole::keyboard_navigation));
 
   const float offset = is_selected() ? 3.0F : 2.0F;
   switch (tab_view_->tab_side()) {
     case TabSide::top:
-      owner.StrokeLine(BPoint((frame.left + frame.right - width) / 2.0F,
+      owner.stroke_line(Point((frame.left + frame.right - width) / 2.0F,
                               frame.bottom - offset),
-                       BPoint((frame.left + frame.right + width) / 2.0F,
+                        Point((frame.left + frame.right + width) / 2.0F,
                               frame.bottom - offset));
       break;
     case TabSide::bottom:
-      owner.StrokeLine(
-          BPoint((frame.left + frame.right - width) / 2.0F, frame.top + offset),
-          BPoint((frame.left + frame.right + width) / 2.0F,
-                 frame.top + offset));
+      owner.stroke_line(
+          Point((frame.left + frame.right - width) / 2.0F, frame.top + offset),
+          Point((frame.left + frame.right + width) / 2.0F, frame.top + offset));
       break;
     case TabSide::left:
-      owner.StrokeLine(BPoint(frame.right - offset,
+      owner.stroke_line(Point(frame.right - offset,
                               (frame.top + frame.bottom - width) / 2.0F),
-                       BPoint(frame.right - offset,
+                        Point(frame.right - offset,
                               (frame.top + frame.bottom + width) / 2.0F));
       break;
     case TabSide::right:
-      owner.StrokeLine(BPoint(frame.left + offset,
-                              (frame.top + frame.bottom - width) / 2.0F),
-                       BPoint(frame.left + offset,
-                              (frame.top + frame.bottom + width) / 2.0F));
+      owner.stroke_line(
+          Point(frame.left + offset, (frame.top + frame.bottom - width) / 2.0F),
+          Point(frame.left + offset,
+                (frame.top + frame.bottom + width) / 2.0F));
       break;
   }
 }
@@ -606,8 +604,8 @@ void TabView::draw(look::DrawContext& context) {
 }
 
 gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
-  const BRect bounds(to_brect(this->bounds()));
-  BRect tab_frame(bounds);
+  const Rect bounds(to_brect(this->bounds()));
+  Rect tab_frame(bounds);
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
 
@@ -627,7 +625,7 @@ gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
   }
 
   // draw frame behind tabs
-  gfx::Rect frame = FromBRect(tab_frame);
+  gfx::Rect frame = from_rect(tab_frame);
   look().draw_tab_frame(context, frame, base, {}, look::BorderFlags{},
                         border_style_, side_border(tab_side_));
 
@@ -650,7 +648,7 @@ gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
 
 void TabView::draw_box(look::DrawContext& context,
                        gfx::Rect /* selected_tab_rect*/) {
-  BRect rect(to_brect(bounds()));
+  Rect rect(to_brect(bounds()));
   look::BorderFlags borders_to_draw = look::all_borders;
   // NewGUI: a look may run the box through the middle of the tabs, then it
   // is closed on every side (18.12)
@@ -689,7 +687,7 @@ void TabView::draw_box(look::DrawContext& context,
 
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
-  gfx::Rect frame = FromBRect(rect);
+  gfx::Rect frame = from_rect(rect);
   // NewGUI: the look may draw it unlike a box (18.13)
   if (border_style_ == BorderStyle::fancy) {
     look().draw_tab_content_frame(context, frame, base, borders_to_draw);
@@ -708,7 +706,7 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
   const text::TextSystem& text = text::TextSystem::get_default();
   const float padding = std::ceil(look().default_label_spacing(text) * 3.3F);
   const float height = tab_height();
-  const BRect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_brect(this->bounds()));
 
   float width = padding * 5.0F;
   switch (tab_width_setting_) {
@@ -727,19 +725,18 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
       const float label_width = string_width(tab_at(index)->label());
       switch (tab_side_) {
         case TabSide::top:
-          return FromBRect(BRect(offset + x, 0.0F,
-                                 offset + x + label_width + padding, height));
+          return from_rect(Rect(offset + x, 0.0F,
+                                offset + x + label_width + padding, height));
         case TabSide::bottom:
-          return FromBRect(BRect(offset + x, bounds.bottom - height,
-                                 offset + x + label_width + padding,
-                                 bounds.bottom));
+          return from_rect(Rect(offset + x, bounds.bottom - height,
+                                offset + x + label_width + padding,
+                                bounds.bottom));
         case TabSide::left:
-          return FromBRect(BRect(0.0F, offset + x, height,
-                                 offset + x + label_width + padding));
+          return from_rect(Rect(0.0F, offset + x, height,
+                                offset + x + label_width + padding));
         case TabSide::right:
-          return FromBRect(BRect(bounds.right - height, offset + x,
-                                 bounds.right,
-                                 offset + x + label_width + padding));
+          return from_rect(Rect(bounds.right - height, offset + x, bounds.right,
+                                offset + x + label_width + padding));
       }
       return {};
     }
@@ -758,15 +755,15 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
           tabs_offset((float)count_tabs() * width) + ((float)index * width);
       switch (tab_side_) {
         case TabSide::top:
-          return FromBRect(BRect(x, 0.0F, x + width, height));
+          return from_rect(Rect(x, 0.0F, x + width, height));
         case TabSide::bottom:
-          return FromBRect(
-              BRect(x, bounds.bottom - height, x + width, bounds.bottom));
+          return from_rect(
+              Rect(x, bounds.bottom - height, x + width, bounds.bottom));
         case TabSide::left:
-          return FromBRect(BRect(0.0F, x, height, x + width));
+          return from_rect(Rect(0.0F, x, height, x + width));
         case TabSide::right:
-          return FromBRect(
-              BRect(bounds.right - height, x, bounds.right, x + width));
+          return from_rect(
+              Rect(bounds.right - height, x, bounds.right, x + width));
       }
       return {};
   }
@@ -1033,8 +1030,8 @@ gfx::Size TabView::tabs_min_size() const {
   gfx::Size size{0.0F, tab_height()};
   const std::int32_t count = std::min(2, count_tabs());
   for (std::int32_t i = 0; i < count; i++) {
-    const BRect frame = to_brect(tab_frame(i));
-    size.w += frame.Width();
+    const Rect frame = to_brect(tab_frame(i));
+    size.w += frame.width();
   }
 
   if (count < count_tabs()) {
@@ -1115,7 +1112,7 @@ void TabView::layout_container_view(bool layouted) {
       }
     }
   } else {
-    BRect bounds = to_brect(this->bounds());
+    Rect bounds = to_brect(this->bounds());
     switch (tab_side_) {
       case TabSide::top:
         bounds.top += tab_height();
@@ -1130,11 +1127,11 @@ void TabView::layout_container_view(bool layouted) {
         bounds.right -= tab_height();
         break;
     }
-    bounds.InsetBy(border_width, border_width);
+    bounds.inset_by(border_width, border_width);
 
     container_view_->move_to({bounds.left, bounds.top});
     // NewGUI: pixel counts
-    container_view_->resize_to(bounds.Width() + 1, bounds.Height() + 1);
+    container_view_->resize_to(bounds.width() + 1, bounds.height() + 1);
   }
 }
 
