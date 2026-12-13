@@ -152,7 +152,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   const auto middle_of = [&window](std::vector<std::string_view> path) {
     gfx::Point middle{-1, -1};
     (void)window.find("bar").run([&](View& view) {
-      auto* menu = static_cast<widgets::Menu*>(&view);
+      auto* menu = dynamic_cast<widgets::Menu*>(&view);
       for (std::size_t i = 0; i < path.size(); i++) {
         widgets::MenuItem* item = menu->find_item(path[i]);
         if (item == nullptr) {

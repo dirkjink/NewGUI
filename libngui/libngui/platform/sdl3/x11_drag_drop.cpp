@@ -24,6 +24,8 @@
 #include <dlfcn.h>
 
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/private/function_symbol.hpp>
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
@@ -35,6 +37,24 @@
 namespace ngui::platform::details {
 
 namespace {
+
+// \a values as the data of a property of format 32, which Xlib takes as
+// unsigned char* to an array of long.
+template <typename T>
+const unsigned char* property_data(const T* values) {
+  static_assert(sizeof(T) == sizeof(long));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  return reinterpret_cast<const unsigned char*>(values);
+}
+
+// The data of a property of format 32, which Xlib gives as an array of
+// long, as values of \a T, which has the size of long (Atom, Window).
+template <typename T>
+const T* property_values(const unsigned char* data) {
+  static_assert(sizeof(T) == sizeof(long));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  return reinterpret_cast<const T*>(data);
+}
 
 // The functions of Xlib XDND needs, from the library SDL loaded too
 // (libX11.so.6).
@@ -85,11 +105,10 @@ struct Xlib {
     }
     bool complete = true;
     const auto bind = [&](auto& function, const char* name) {
-      // POSIX: a function's address passes through dlsym()'s void*.
       void* symbol = dlsym(library, name);
       complete = complete && symbol != nullptr;
-      function =
-          reinterpret_cast<std::remove_reference_t<decltype(function)>>(symbol);
+      function = ngui::details::function_from_symbol<
+          std::remove_reference_t<decltype(function)>>(symbol);
     };
     bind(intern_atom, "XInternAtom");
     bind(get_atom_name, "XGetAtomName");
@@ -118,7 +137,8 @@ struct Xlib {
     bind(sync, "XSync");
     cursor_library = dlopen("libXcursor.so.1", RTLD_NOW | RTLD_LOCAL);
     if (cursor_library != nullptr) {
-      load_cursor_named = reinterpret_cast<Cursor (*)(Display*, const char*)>(
+      load_cursor_named = ngui::details::function_from_symbol<Cursor (*)(
+          Display*, const char*)>(
           dlsym(cursor_library, "XcursorLibraryLoadCursor"));
     }
     return complete;
@@ -409,7 +429,7 @@ void read_type_list(const Xlib& x, Target& target) {
                             1024, False, XA_ATOM, &type, &format, &count,
                             &after, &data) == Success &&
       data != nullptr && type == XA_ATOM && format == 32) {
-    const auto* list = reinterpret_cast<const Atom*>(data);
+    const auto* list = property_values<Atom>(data);
     target.offered.assign(list, list + count);
   }
   if (data != nullptr) {
@@ -574,7 +594,7 @@ void selection_of(const Xlib& x, const XSelectionEvent& selection,
                               atoms.property);
     }
     if (read && data != nullptr && format == 8 && after == 0) {
-      const auto* bytes = reinterpret_cast<const std::byte*>(data);
+      const auto* bytes = ngui::details::byte_pointer<std::byte>(data);
       target.items.push_back({target.pending.front().second,
                               std::vector<std::byte>(bytes, bytes + count)});
     }
@@ -667,7 +687,7 @@ void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target) {
       target.refused = true;
       std::vector<std::byte>().swap(target.incoming);
     } else {
-      const auto* bytes = reinterpret_cast<const std::byte*>(data);
+      const auto* bytes = ngui::details::byte_pointer<std::byte>(data);
       target.incoming.insert(target.incoming.end(), bytes, bytes + count);
     }
   }
@@ -731,11 +751,11 @@ bool send_piece(const Xlib& x, const Drag& drag, Drag::Transfer& transfer) {
   const std::size_t size = std::min(incr_chunk, bytes.size() - transfer.offset);
   // the requestor may be gone; then the transfer is done
   WindowErrorTrap trap(x, drag.display);
-  (void)x.change_property(
-      drag.display, transfer.requestor, transfer.property,
-      drag.offered[transfer.type].first, 8, PropModeReplace,
-      reinterpret_cast<const unsigned char*>(bytes.data() + transfer.offset),
-      static_cast<int>(size));
+  (void)x.change_property(drag.display, transfer.requestor, transfer.property,
+                          drag.offered[transfer.type].first, 8, PropModeReplace,
+                          ngui::details::byte_pointer<unsigned char>(
+                              bytes.data() + transfer.offset),
+                          static_cast<int>(size));
   const bool done = size == 0 || trap.failed();
   transfer.offset += size;
   return done;
@@ -802,7 +822,7 @@ long aware_of(const Xlib& x, const Drag& drag, ::Window window) {
                             XA_ATOM, &type, &format, &count, &after,
                             &data) == Success &&
       data != nullptr && type == XA_ATOM && format == 32 && count == 1) {
-    version = static_cast<long>(*reinterpret_cast<const Atom*>(data));
+    version = static_cast<long>(*property_values<Atom>(data));
   }
   if (data != nullptr) {
     x.free(data);
@@ -970,10 +990,9 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request) {
     for (const auto& [type, bytes] : drag.offered) {
       types.push_back(type);
     }
-    (void)x.change_property(
-        drag.display, request.requestor, property, XA_ATOM, 32, PropModeReplace,
-        reinterpret_cast<const unsigned char*>(types.data()),
-        static_cast<int>(types.size()));
+    (void)x.change_property(drag.display, request.requestor, property, XA_ATOM,
+                            32, PropModeReplace, property_data(types.data()),
+                            static_cast<int>(types.size()));
     reply.xselection.property = property;
   }
   for (std::size_t i = 0; i < drag.offered.size(); i++) {
@@ -989,12 +1008,12 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request) {
           select_property_changes(x, drag.display, request.requestor);
       (void)x.change_property(drag.display, request.requestor, property,
                               drag.atoms.incr, 32, PropModeReplace,
-                              reinterpret_cast<const unsigned char*>(&size), 1);
+                              property_data(&size), 1);
       drag.transfers.push_back({request.requestor, property, i, 0, selected});
     } else {
       (void)x.change_property(
           drag.display, request.requestor, property, type, 8, PropModeReplace,
-          reinterpret_cast<const unsigned char*>(bytes.data()),
+          ngui::details::byte_pointer<unsigned char>(bytes.data()),
           static_cast<int>(bytes.size()));
     }
     reply.xselection.property = property;
@@ -1209,8 +1228,7 @@ bool start_x11_drag(SDL_Window* window,
     types.push_back(type);
   }
   (void)x->change_property(display, handle, drag.atoms.type_list, XA_ATOM, 32,
-                           PropModeReplace,
-                           reinterpret_cast<const unsigned char*>(types.data()),
+                           PropModeReplace, property_data(types.data()),
                            static_cast<int>(types.size()));
   (void)x->set_selection_owner(display, drag.atoms.selection, handle,
                                CurrentTime);

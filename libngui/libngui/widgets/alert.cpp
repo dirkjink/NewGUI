@@ -295,11 +295,11 @@ AlertType Alert::type() const { return type_; }
 void Alert::set_type(AlertType type) { type_ = type; }
 
 void Alert::set_icon(std::unique_ptr<gfx::Bitmap> bitmap) {
-  static_cast<AlertIconView*>(icon_view_)->set_bitmap(std::move(bitmap));
+  dynamic_cast<AlertIconView*>(icon_view_)->set_bitmap(std::move(bitmap));
 }
 
 gfx::Bitmap* Alert::icon() const {
-  return static_cast<AlertIconView*>(icon_view_)->bitmap();
+  return dynamic_cast<AlertIconView*>(icon_view_)->bitmap();
 }
 
 void Alert::create_type_icon() {
@@ -315,7 +315,7 @@ void Alert::create_type_icon() {
   if (!gfx::IconUtils::get_system_icon(name, icon.get()).has_value()) {
     return;
   }
-  static_cast<AlertIconView*>(icon_view_)->set_bitmap(std::move(icon), name);
+  dynamic_cast<AlertIconView*>(icon_view_)->set_bitmap(std::move(icon), name);
 }
 
 void Alert::set_text(std::string_view text) const {
@@ -494,7 +494,7 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
   const float font_factor =
       text::TextSystem::get_default().font_size(text::FontRole::plain) / 11.0F;
 
-  auto* icon_view = static_cast<AlertIconView*>(icon_view_);
+  auto* icon_view = dynamic_cast<AlertIconView*>(icon_view_);
   if (icon_view->bitmap() == nullptr) {
     create_type_icon();
   }

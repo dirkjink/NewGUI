@@ -36,6 +36,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/locale/private/plural_forms.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/private/utf8_path.hpp>
 
 namespace ngui::locale {
@@ -198,8 +199,9 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
     if (offset + length > data.size()) {
       return false;
     }
-    *out = std::string_view(reinterpret_cast<const char*>(data.data()) + offset,
-                            static_cast<std::size_t>(length));
+    *out = std::string_view(
+        ngui::details::byte_pointer<char>(data.data()) + offset,
+        static_cast<std::size_t>(length));
     return true;
   };
 

@@ -25,6 +25,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/svg/media_queries.hpp>
 
+#include <libngui/private/byte_view.hpp>
 #include <libngui/svg/private/icon_gamma.hpp>
 
 namespace ngui::svg {
@@ -84,11 +85,11 @@ std::expected<std::unique_ptr<lunasvg::Document>, Error> load(
     return failure(ErrorCode::bad_data, "no SVG");
   }
   if (has_too_many_svg_elements(std::string_view(
-          reinterpret_cast<const char*>(icon.data()), icon.size()))) {
+          ngui::details::byte_pointer<char>(icon.data()), icon.size()))) {
     return failure(ErrorCode::bad_data, "the SVG has too many <svg> elements");
   }
   std::unique_ptr<lunasvg::Document> document = lunasvg::Document::loadFromData(
-      reinterpret_cast<const char*>(icon.data()), icon.size());
+      ngui::details::byte_pointer<char>(icon.data()), icon.size());
   if (document == nullptr) {
     return failure(ErrorCode::bad_data, "not an SVG lunasvg can read");
   }
@@ -279,7 +280,7 @@ std::expected<void, Error> LunaSvgRenderer::render(
   // Blended in linear light as Haiku's IconRenderer: the colors into it
   // before drawing, the pixels back after.
   const std::string linear = details::linearize_colors(std::string_view(
-      reinterpret_cast<const char*>(icon.data()), icon.size()));
+      ngui::details::byte_pointer<char>(icon.data()), icon.size()));
   const std::string_view text = linear;
   if (has_too_many_svg_elements(text)) {
     return failure(ErrorCode::bad_data, "the SVG has too many <svg> elements");

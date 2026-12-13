@@ -61,8 +61,8 @@ std::unique_ptr<OutlineFuzzItem> make_item(std::uint8_t key) {
 
 int compare_keys(const ngui::widgets::ListItem* a,
                  const ngui::widgets::ListItem* b) {
-  return static_cast<int>(static_cast<const OutlineFuzzItem*>(a)->key()) -
-         static_cast<int>(static_cast<const OutlineFuzzItem*>(b)->key());
+  return static_cast<int>(dynamic_cast<const OutlineFuzzItem*>(a)->key()) -
+         static_cast<int>(dynamic_cast<const OutlineFuzzItem*>(b)->key());
 }
 
 // The item counts of the list and the indices an argument picks from them.
@@ -233,7 +233,7 @@ LIBNGUI_FUZZ_TARGET(OutlineListView) {
   //
   // Given
   ngui::Window window({0, 0, 200, 100}, "fuzz");
-  auto& list = static_cast<ngui::widgets::OutlineListView&>(
+  auto& list = dynamic_cast<ngui::widgets::OutlineListView&>(
       *window.add_child(std::make_unique<ngui::widgets::OutlineListView>(
           ngui::gfx::Rect{0, 0, 100, 60}, "outline",
           ngui::widgets::ListViewType::multiple_selection)));

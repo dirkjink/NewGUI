@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -187,8 +188,7 @@ std::uintptr_t last_bridge = 0;
 // The bridge of a handler's \a userdata, nullptr once it is gone; under
 // live_bridges_lock.
 AccessKitBridge* bridge_of(void* userdata) {
-  const auto found =
-      live_bridges.find(reinterpret_cast<std::uintptr_t>(userdata));
+  const auto found = live_bridges.find(std::bit_cast<std::uintptr_t>(userdata));
   return found != live_bridges.end() ? found->second : nullptr;
 }
 
@@ -447,7 +447,7 @@ std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
   std::unique_ptr<AccessKitBridge> bridge(
       new AccessKitBridge(std::move(target), std::move(title)));
   // NOLINTNEXTLINE(performance-no-int-to-ptr): a number, never dereferenced
-  void* handlers = reinterpret_cast<void*>(bridge->number_);
+  void* handlers = std::bit_cast<void*>(bridge->number_);
 #if defined(_WIN32)
   auto* hwnd = static_cast<HWND>(
       SDL_GetPointerProperty(SDL_GetWindowProperties(window),

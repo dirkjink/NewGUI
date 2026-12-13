@@ -91,7 +91,7 @@ class LongMenuWindow : public Window {
  public:
   explicit LongMenuWindow(std::int32_t marked)
       : Window({0, 0, 400, 300}, "long menu") {
-    view_ = static_cast<LongMenuView*>(
+    view_ = dynamic_cast<LongMenuView*>(
         add_child(std::make_unique<LongMenuView>(marked)));
   }
 
@@ -132,7 +132,7 @@ class LongMenuWindow : public Window {
       (void)reply.add_float("marked", marked->frame().y0);
     }
     for (std::int32_t i = 0; i < items; i++) {
-      if (static_cast<SeenItem*>(menu->item_at(i))->is_selected()) {
+      if (dynamic_cast<SeenItem*>(menu->item_at(i))->is_selected()) {
         (void)reply.add_int32("selected", i);
         (void)reply.add_rect("selectedFrame", menu->item_at(i)->frame());
       }

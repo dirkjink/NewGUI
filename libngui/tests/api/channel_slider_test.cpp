@@ -174,7 +174,7 @@ class MixWindow : public Window {
         gfx::Rect{10, 10, 210, 80}, "mix", "Mix",
         std::make_unique<Message>(msg_changed), 3);
     slider_ =
-        static_cast<widgets::ChannelSlider*>(add_child(std::move(slider)));
+        dynamic_cast<widgets::ChannelSlider*>(add_child(std::move(slider)));
   }
 
   void message_received(Message* message) override {

@@ -6,6 +6,7 @@
 
 #include <libngui/gfx/rect.hpp>
 #include <libngui/platform/sdl3/private/linux_input_shape.hpp>
+#include <libngui/private/function_symbol.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -36,9 +37,8 @@ namespace {
 // \a function bound to \a name in \a library; false if it is not there.
 template <typename Function>
 bool bind(void* library, Function& function, const char* name) {
-  // POSIX: a function's address passes through dlsym()'s void*.
   void* symbol = dlsym(library, name);
-  function = reinterpret_cast<Function>(symbol);
+  function = ngui::details::function_from_symbol<Function>(symbol);
   return symbol != nullptr;
 }
 
@@ -195,12 +195,15 @@ wl_proxy* bind_compositor(const WaylandClient& client, wl_display* display) {
     return nullptr;
   }
   Globals globals{.client = &client, .registry = registry};
-  // a listener is a table of functions, as the protocol's code casts it
+  // A listener is a table of functions, as the protocol's code casts it;
+  // libwayland only reads it.
+  // NOLINTBEGIN(cppcoreguidelines-pro-type-const-cast,cppcoreguidelines-pro-type-reinterpret-cast)
   (void)client.add_listener(
       registry,
       reinterpret_cast<void (**)(void)>(
           const_cast<RegistryListener*>(&registry_listener)),
       &globals);
+  // NOLINTEND(cppcoreguidelines-pro-type-const-cast,cppcoreguidelines-pro-type-reinterpret-cast)
   (void)client.roundtrip_queue(display, queue);
   client.proxy_destroy(registry);
   // the queue stays with the compositor, which sends no events

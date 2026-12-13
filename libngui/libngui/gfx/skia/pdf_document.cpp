@@ -32,6 +32,7 @@
 #include "include/docs/SkPDFDocument.h"
 
 #include <libngui/gfx/skia_backend.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <include/core/SkRefCnt.h>
@@ -226,7 +227,7 @@ std::expected<std::vector<std::byte>, Error> export_pdf(
     return std::unexpected(exported.error());
   }
   const std::string bytes = std::move(out).str();
-  const auto* data = reinterpret_cast<const std::byte*>(bytes.data());
+  const auto* data = ngui::details::byte_pointer<std::byte>(bytes.data());
   return std::vector<std::byte>(data, data + bytes.size());
 }
 

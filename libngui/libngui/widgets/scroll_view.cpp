@@ -659,14 +659,14 @@ void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
   set_view_color(look::ColorRole::panel_background);
 
   if (horizontal) {
-    horizontal_scroll_bar_ = static_cast<widgets::ScrollBar*>(
+    horizontal_scroll_bar_ = dynamic_cast<widgets::ScrollBar*>(
         add_child(std::make_unique<widgets::ScrollBar>(
             gfx::Rect{0, 0, 15, 15}, "_HSB_", target_, 0.0F, 1000.0F,
             layout::Orientation::horizontal)));
   }
 
   if (vertical) {
-    vertical_scroll_bar_ = static_cast<widgets::ScrollBar*>(
+    vertical_scroll_bar_ = dynamic_cast<widgets::ScrollBar*>(
         add_child(std::make_unique<widgets::ScrollBar>(
             gfx::Rect{0, 0, 15, 15}, "_VSB_", target_, 0.0F, 1000.0F,
             layout::Orientation::vertical)));

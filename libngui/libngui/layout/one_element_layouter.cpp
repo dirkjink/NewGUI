@@ -71,7 +71,7 @@ std::unique_ptr<LayoutInfo> OneElementLayouter::create_layout_info() {
 
 // Layout
 void OneElementLayouter::layout(LayoutInfo& layout_info, float size) {
-  static_cast<MyLayoutInfo&>(layout_info).size = std::max(size, min_);
+  dynamic_cast<MyLayoutInfo&>(layout_info).size = std::max(size, min_);
 }
 
 // clone_layouter

@@ -128,7 +128,7 @@ widgets::TabView* recorded_tabs(Window& window, std::string_view id) {
       });
   (void)registered;
   EXPECT_TRUE(window.set_control_look(id).has_value());
-  auto* tabs = static_cast<widgets::TabView*>(window.add_child(
+  auto* tabs = dynamic_cast<widgets::TabView*>(window.add_child(
       std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
   for (const char* label : {"One", "Two", "Three"}) {
     auto tab = std::make_unique<widgets::Tab>();

@@ -204,7 +204,7 @@ class PictureWindow : public Window {
  public:
   explicit PictureWindow(widgets::PictureButtonBehavior behavior)
       : Window({0, 0, 200, 100}, "pictures") {
-    button_ = static_cast<widgets::PictureButton*>(
+    button_ = dynamic_cast<widgets::PictureButton*>(
         add_child(std::make_unique<widgets::PictureButton>(
             gfx::Rect{10, 10, 50, 40}, "pictures",
             filled(40, 30, {0.5F, 0.5F, 0.5F, 1}),

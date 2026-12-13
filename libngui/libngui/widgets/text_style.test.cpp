@@ -23,6 +23,7 @@
 #include <libngui/message.hpp>
 #include <libngui/text/font.hpp>
 
+#include <libngui/private/byte_view.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include "support/fixed_text_system.hpp"
 
@@ -370,14 +371,15 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   const auto byte = [&](std::size_t at) {
     return static_cast<int>(flattened[at]);
   };
-  EXPECT_EQ(std::string(reinterpret_cast<const char*>(flattened.data()), 4),
+  EXPECT_EQ(std::string(ngui::details::byte_pointer<char>(flattened.data()), 4),
             "Ali!");
   EXPECT_EQ(byte(11), 2);
   EXPECT_EQ(byte(12 + 148 + 3), 5);
-  EXPECT_EQ(std::string(reinterpret_cast<const char*>(flattened.data()) + 16),
-            "Default");
-  EXPECT_EQ(std::string(reinterpret_cast<const char*>(flattened.data()) + 12 +
-                        148 + 68),
+  EXPECT_EQ(
+      std::string(ngui::details::byte_pointer<char>(flattened.data()) + 16),
+      "Default");
+  EXPECT_EQ(std::string(ngui::details::byte_pointer<char>(flattened.data()) +
+                        12 + 148 + 68),
             "Bold");
   // face (B_BOLD_FACE) and color of the second run
   EXPECT_EQ(byte(12 + 148 + 141), 0x20);

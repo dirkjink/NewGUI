@@ -155,7 +155,7 @@ StringColumn::StringColumn(std::string_view title, float width, float min_width,
 void StringColumn::draw_field(Field* field, View* owner,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& text_color) {
-  const std::string& string = static_cast<StringField*>(field)->string();
+  const std::string& string = dynamic_cast<StringField*>(field)->string();
   const float available = rect.width() - (2 * text_margin);
   if (available <= 0) {
     return;
@@ -171,9 +171,10 @@ void StringColumn::draw_field(Field* field, View* owner,
   }
 }
 
-int StringColumn::compare_fields(Field* field1, Field* field2) {
-  const std::string& first = static_cast<StringField*>(field1)->string();
-  const std::string& second = static_cast<StringField*>(field2)->string();
+int StringColumn::compare_fields(const Field* field1, const Field* field2) {
+  const std::string& first = dynamic_cast<const StringField*>(field1)->string();
+  const std::string& second =
+      dynamic_cast<const StringField*>(field2)->string();
 
   const auto folded = std::lexicographical_compare_three_way(
       first.begin(), first.end(), second.begin(), second.end(),
@@ -192,7 +193,7 @@ bool StringColumn::accepts_field(const Field* field) const {
 
 void StringColumn::get_field_text(Field* field, std::string* into) const {
   if (into != nullptr) {
-    *into = static_cast<StringField*>(field)->string();
+    *into = dynamic_cast<StringField*>(field)->string();
   }
 }
 
@@ -200,7 +201,7 @@ float StringColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
-  return text_width(parent, static_cast<StringField*>(field)->string()) +
+  return text_width(parent, dynamic_cast<StringField*>(field)->string()) +
          (2 * text_margin);
 }
 
@@ -221,7 +222,7 @@ DateColumn::DateColumn(std::string_view title, float width, float min_width,
 void DateColumn::draw_field(Field* field, View* owner,
                             look::DrawContext& context, gfx::Rect rect,
                             const gfx::Color& text_color) {
-  const std::time_t time = static_cast<DateField*>(field)->unix_time();
+  const std::time_t time = dynamic_cast<DateField*>(field)->unix_time();
   const float available = rect.width() - (2 * text_margin);
   for (int form = 0; form < date_forms - 1; form++) {
     const std::string text = format_time(time, form);
@@ -236,9 +237,9 @@ void DateColumn::draw_field(Field* field, View* owner,
               text_color);
 }
 
-int DateColumn::compare_fields(Field* field1, Field* field2) {
-  return compare_values(static_cast<DateField*>(field1)->unix_time(),
-                        static_cast<DateField*>(field2)->unix_time());
+int DateColumn::compare_fields(const Field* field1, const Field* field2) {
+  return compare_values(dynamic_cast<const DateField*>(field1)->unix_time(),
+                        dynamic_cast<const DateField*>(field2)->unix_time());
 }
 
 bool DateColumn::accepts_field(const Field* field) const {
@@ -247,7 +248,7 @@ bool DateColumn::accepts_field(const Field* field) const {
 
 void DateColumn::get_field_text(Field* field, std::string* into) const {
   if (into != nullptr) {
-    *into = format_time(static_cast<DateField*>(field)->unix_time(), 0);
+    *into = format_time(dynamic_cast<DateField*>(field)->unix_time(), 0);
   }
 }
 
@@ -257,7 +258,7 @@ float DateColumn::get_preferred_width(Field* field, View* parent) const {
   }
   return text_width(
              parent,
-             format_time(static_cast<DateField*>(field)->unix_time(), 0)) +
+             format_time(dynamic_cast<DateField*>(field)->unix_time(), 0)) +
          (2 * text_margin);
 }
 
@@ -293,13 +294,13 @@ SizeColumn::SizeColumn(std::string_view title, float width, float min_width,
 void SizeColumn::draw_field(Field* field, View* owner,
                             look::DrawContext& context, gfx::Rect rect,
                             const gfx::Color& text_color) {
-  draw_string(format_size(static_cast<SizeField*>(field)->size()), owner,
+  draw_string(format_size(dynamic_cast<SizeField*>(field)->size()), owner,
               context, rect, text_color);
 }
 
-int SizeColumn::compare_fields(Field* field1, Field* field2) {
-  return compare_values(static_cast<SizeField*>(field1)->size(),
-                        static_cast<SizeField*>(field2)->size());
+int SizeColumn::compare_fields(const Field* field1, const Field* field2) {
+  return compare_values(dynamic_cast<const SizeField*>(field1)->size(),
+                        dynamic_cast<const SizeField*>(field2)->size());
 }
 
 bool SizeColumn::accepts_field(const Field* field) const {
@@ -308,7 +309,7 @@ bool SizeColumn::accepts_field(const Field* field) const {
 
 void SizeColumn::get_field_text(Field* field, std::string* into) const {
   if (into != nullptr) {
-    *into = format_size(static_cast<SizeField*>(field)->size());
+    *into = format_size(dynamic_cast<SizeField*>(field)->size());
   }
 }
 
@@ -317,7 +318,7 @@ float SizeColumn::get_preferred_width(Field* field, View* parent) const {
     return TitledColumn::get_preferred_width(field, parent);
   }
   return text_width(parent,
-                    format_size(static_cast<SizeField*>(field)->size())) +
+                    format_size(dynamic_cast<SizeField*>(field)->size())) +
          (2 * text_margin);
 }
 
@@ -356,13 +357,13 @@ void IntegerColumn::draw_field(Field* field, View* owner,
                                look::DrawContext& context, gfx::Rect rect,
                                const gfx::Color& text_color) {
   draw_string(number_format_.format(
-                  std::int64_t{static_cast<IntegerField*>(field)->value()}),
+                  std::int64_t{dynamic_cast<IntegerField*>(field)->value()}),
               owner, context, rect, text_color);
 }
 
-int IntegerColumn::compare_fields(Field* field1, Field* field2) {
-  return compare_values(static_cast<IntegerField*>(field1)->value(),
-                        static_cast<IntegerField*>(field2)->value());
+int IntegerColumn::compare_fields(const Field* field1, const Field* field2) {
+  return compare_values(dynamic_cast<const IntegerField*>(field1)->value(),
+                        dynamic_cast<const IntegerField*>(field2)->value());
 }
 
 bool IntegerColumn::accepts_field(const Field* field) const {
@@ -372,7 +373,7 @@ bool IntegerColumn::accepts_field(const Field* field) const {
 void IntegerColumn::get_field_text(Field* field, std::string* into) const {
   if (into != nullptr) {
     *into = number_format_.format(
-        std::int64_t{static_cast<IntegerField*>(field)->value()});
+        std::int64_t{dynamic_cast<IntegerField*>(field)->value()});
   }
 }
 
@@ -381,7 +382,7 @@ float IntegerColumn::get_preferred_width(Field* field, View* parent) const {
     return TitledColumn::get_preferred_width(field, parent);
   }
   return text_width(parent, number_format_.format(std::int64_t{
-                                static_cast<IntegerField*>(field)->value()})) +
+                                dynamic_cast<IntegerField*>(field)->value()})) +
          (2 * text_margin);
 }
 
@@ -395,7 +396,7 @@ void GraphColumn::draw_field(Field* field, View* owner,
                              look::DrawContext& context, gfx::Rect rect,
                              const gfx::Color& text_color) {
   const std::int32_t value =
-      std::clamp(static_cast<IntegerField*>(field)->value(), 0, 100);
+      std::clamp(dynamic_cast<IntegerField*>(field)->value(), 0, 100);
 
   // a frame inside the margins, two pixels off the row's edges
   const gfx::Rect frame = {rect.x0 + (text_margin / 2), rect.y0 + 2,
@@ -422,7 +423,7 @@ void GraphColumn::draw_field(Field* field, View* owner,
 void GraphColumn::get_field_text(Field* field, std::string* into) const {
   if (into != nullptr) {
     *into = std::to_string(std::clamp(
-                static_cast<IntegerField*>(field)->value(), 0, 100)) +
+                dynamic_cast<IntegerField*>(field)->value(), 0, 100)) +
             "%";
   }
 }
@@ -448,7 +449,7 @@ BitmapColumn::BitmapColumn(std::string_view title, float width, float min_width,
 void BitmapColumn::draw_field(Field* field, View* /* owner*/,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& /* text_color*/) {
-  const gfx::Bitmap* bitmap = static_cast<BitmapField*>(field)->bitmap();
+  const gfx::Bitmap* bitmap = dynamic_cast<BitmapField*>(field)->bitmap();
   if (bitmap == nullptr) {
     return;
   }
@@ -483,7 +484,8 @@ void BitmapColumn::draw_field(Field* field, View* /* owner*/,
                             {x, y, x + width, y + height});
 }
 
-int BitmapColumn::compare_fields(Field* /* field1*/, Field* /* field2*/) {
+int BitmapColumn::compare_fields(const Field* /* field1*/,
+                                 const Field* /* field2*/) {
   return 0;
 }
 
@@ -495,7 +497,7 @@ float BitmapColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
-  const gfx::Bitmap* bitmap = static_cast<BitmapField*>(field)->bitmap();
+  const gfx::Bitmap* bitmap = dynamic_cast<BitmapField*>(field)->bitmap();
   return (bitmap != nullptr ? bitmap->bounds().width() : 0.0F) +
          (2 * text_margin);
 }

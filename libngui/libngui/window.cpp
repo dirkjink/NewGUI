@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -67,6 +68,7 @@
 #include <libngui/widgets/tool_tip.hpp>
 
 #include <libngui/private/application_private.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/private/cursor_state.hpp>
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/frame_trace.hpp>
@@ -158,7 +160,7 @@ std::vector<platform::extension::DragItem> drag_items_of(
     uris += details::file_uri(*path) + "\r\n";
   }
   if (!uris.empty() && !message.has_data("text/uri-list", TypeCode::mime)) {
-    const auto* bytes = reinterpret_cast<const std::byte*>(uris.data());
+    const auto* bytes = ngui::details::byte_pointer<std::byte>(uris.data());
     items.push_back(
         {"text/uri-list", std::vector<std::byte>(bytes, bytes + uris.size())});
   }
@@ -2672,8 +2674,8 @@ void Window::take_drop_data(const Message& message) {
       continue;
     }
     if (field.name == "text/uri-list") {
-      const std::string_view list(reinterpret_cast<const char*>(data->data()),
-                                  data->size());
+      const std::string_view list(
+          ngui::details::byte_pointer<char>(data->data()), data->size());
       for (std::string& path : details::paths_of(list)) {
         drop_paths_.push_back(std::move(path));
       }
@@ -4899,7 +4901,7 @@ std::vector<platform::extension::SystemMenuItem> system_items_of(
   for (std::int32_t index = 0; index < menu.count_items(); index++) {
     const widgets::MenuItem* item = menu.item_at(index);
     platform::extension::SystemMenuItem entry;
-    entry.id = reinterpret_cast<std::uintptr_t>(item);
+    entry.id = std::bit_cast<std::uintptr_t>(item);
     if (dynamic_cast<const widgets::SeparatorItem*>(item) != nullptr) {
       entry.separator = true;
       items.push_back(std::move(entry));
@@ -4922,7 +4924,7 @@ widgets::MenuItem* find_system_item(const widgets::Menu& menu,
                                     std::uint64_t id) {
   for (std::int32_t index = 0; index < menu.count_items(); index++) {
     widgets::MenuItem* item = menu.item_at(index);
-    if (reinterpret_cast<std::uintptr_t>(item) == id) {
+    if (std::bit_cast<std::uintptr_t>(item) == id) {
       return item;
     }
     if (const widgets::Menu* submenu = item->submenu()) {

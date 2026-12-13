@@ -198,7 +198,9 @@ void Column::draw_field(Field* /* field*/, View* /* owner*/,
                         look::DrawContext& /* context*/, gfx::Rect /* rect*/,
                         const gfx::Color& /* textColor*/) {}
 
-int Column::compare_fields(Field* /* field1*/, Field* /* field2*/) { return 0; }
+int Column::compare_fields(const Field* /* field1*/, const Field* /* field2*/) {
+  return 0;
+}
 
 void Column::mouse_moved(ColumnListView* /* parent*/, Row* /* row*/,
                          Field* /* field*/, gfx::Rect /* field_rect*/,
@@ -1545,18 +1547,18 @@ void ColumnListView::init(BorderStyle border, bool show_horizontal_scroll_bar) {
   border_style_ = border;
   set_view_color(look::ColorRole::panel_background);
 
-  row_view_ = static_cast<details::ColumnRowView*>(
+  row_view_ = dynamic_cast<details::ColumnRowView*>(
       add_child(std::make_unique<details::ColumnRowView>(this)));
-  title_view_ = static_cast<details::ColumnTitleView*>(
+  title_view_ = dynamic_cast<details::ColumnTitleView*>(
       add_child(std::make_unique<details::ColumnTitleView>(this)));
 
-  vertical_scroll_bar_ = static_cast<widgets::ScrollBar*>(
+  vertical_scroll_bar_ = dynamic_cast<widgets::ScrollBar*>(
       add_child(std::make_unique<widgets::ScrollBar>(
           gfx::Rect{0, 0, 14, 14}, "vertical", row_view_, 0.0F, 0.0F,
           layout::Orientation::vertical)));
   vertical_scroll_bar_->set_resizing_mode(follow_left_top);
   if (show_horizontal_scroll_bar) {
-    horizontal_scroll_bar_ = static_cast<widgets::ScrollBar*>(add_child(
+    horizontal_scroll_bar_ = dynamic_cast<widgets::ScrollBar*>(add_child(
         std::make_unique<details::ColumnScrollBar>(row_view_, title_view_)));
     horizontal_scroll_bar_->set_resizing_mode(follow_left_top);
   }
@@ -1868,8 +1870,8 @@ bool ColumnListView::sorting() const {
 
 bool ColumnListView::row_less(const Row* a, const Row* b) const {
   for (Column* column : sort_columns_) {
-    Field* first = const_cast<Row*>(a)->get_field(column->field_id_);
-    Field* second = const_cast<Row*>(b)->get_field(column->field_id_);
+    const Field* first = a->get_field(column->field_id_);
+    const Field* second = b->get_field(column->field_id_);
     if (first != nullptr && !column->accepts_field(first)) {
       first = nullptr;
     }

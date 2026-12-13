@@ -12,6 +12,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/locale/number_format.hpp>
+#include <libngui/private/byte_view.hpp>
 
 LIBNGUI_FUZZ_TARGET(NumberParse) {
   // What is tested: NumberFormat::parse() of arbitrary bytes in the "C"
@@ -25,7 +26,7 @@ LIBNGUI_FUZZ_TARGET(NumberParse) {
   //
   // Given
   static const ngui::locale::NumberFormat format("C");
-  const std::string_view text(reinterpret_cast<const char*>(data.data()),
+  const std::string_view text(ngui::details::byte_pointer<char>(data.data()),
                               data.size());
 
   // When

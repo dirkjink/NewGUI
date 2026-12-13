@@ -19,6 +19,7 @@
 #include <libngui/message.hpp>
 
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/platform_event.hpp>
 
@@ -40,7 +41,7 @@ std::vector<std::byte> to_bytes(NSData* data) {
 }
 
 std::vector<std::byte> to_bytes(std::string_view text) {
-  const auto* bytes = reinterpret_cast<const std::byte*>(text.data());
+  const auto* bytes = ngui::details::byte_pointer<std::byte>(text.data());
   return std::vector<std::byte>(bytes, bytes + text.size());
 }
 
@@ -89,7 +90,7 @@ NSArray<id<NSPasteboardWriting>>* writers_of(const std::vector<DragItem>& items)
   bool rest_used = false;
   for (const DragItem& item : items) {
     if (item.type == "text/uri-list") {
-      const std::string_view list(reinterpret_cast<const char*>(item.data.data()),
+      const std::string_view list(ngui::details::byte_pointer<char>(item.data.data()),
                                   item.data.size());
       // from the bytes of the path: a path of a URI list may be no
       // UTF-8 (%FF), and fileURLWithPath: raised an exception for the

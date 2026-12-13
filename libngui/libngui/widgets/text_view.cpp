@@ -103,6 +103,7 @@
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 
 namespace ngui::widgets {
@@ -1269,8 +1270,8 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   if (!data.has_value()) {
     return true;
   }
-  const std::string_view dropped(reinterpret_cast<const char*>(data->data()),
-                                 data->size());
+  const std::string_view dropped(
+      ngui::details::byte_pointer<char>(data->data()), data->size());
   const std::string text = filter_disallowed_chars(dropped);
   // NewGUI: no beep() for nothing left, nor for a text that does not fit
   // (Haiku recorded the drop for undo, then insert() refused it)
@@ -1348,9 +1349,9 @@ void TextView::paste(Clipboard* clipboard) {
 
   if (Message* clip = clipboard->data()) {
     if (auto data = clip->find_data("text/plain", TypeCode::mime)) {
-      paste_text(*clip,
-                 std::string_view(reinterpret_cast<const char*>(data->data()),
-                                  data->size()));
+      paste_text(*clip, std::string_view(
+                            ngui::details::byte_pointer<char>(data->data()),
+                            data->size()));
     }
   }
 

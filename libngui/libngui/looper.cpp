@@ -233,11 +233,11 @@ bool Looper::on_own_thread() const {
   return !running_ || std::this_thread::get_id() == thread_;
 }
 
-Handler* Looper::target(const Message& message) const {
+Handler* Looper::target(const Message& message) {
   const std::int32_t token =
       message.delivery_ != nullptr ? message.delivery_->handler_token : 0;
   if (token == 0) {
-    return preferred_ != nullptr ? preferred_ : const_cast<Looper*>(this);
+    return preferred_ != nullptr ? preferred_ : this;
   }
   const auto handler = std::ranges::find_if(
       handlers_,

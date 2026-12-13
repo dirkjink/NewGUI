@@ -153,13 +153,13 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls) {
   // Given
   Window window({0, 0, 400, 300}, "sized");
   use_sized_look(window);
-  auto* button = static_cast<widgets::Button*>(window.add_child(
+  auto* button = dynamic_cast<widgets::Button*>(window.add_child(
       std::make_unique<widgets::Button>("button", "OK", nullptr)));
-  auto* field = static_cast<widgets::MenuField*>(window.add_child(
+  auto* field = dynamic_cast<widgets::MenuField*>(window.add_child(
       std::make_unique<widgets::MenuField>("field", "", menu())));
-  auto* text_control = static_cast<widgets::TextField*>(window.add_child(
+  auto* text_control = dynamic_cast<widgets::TextField*>(window.add_child(
       std::make_unique<widgets::TextField>("text", "", "Text", nullptr)));
-  auto* tabs = static_cast<widgets::TabView*>(window.add_child(
+  auto* tabs = dynamic_cast<widgets::TabView*>(window.add_child(
       std::make_unique<widgets::TabView>(gfx::Rect{0, 100, 300, 250}, "tabs")));
   tabs->add_tab(std::make_unique<View>("page", ViewFlag::will_draw));
 
@@ -243,9 +243,9 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
   (void)registered;
   Window window({0, 0, 300, 200}, "room");
   ASSERT_TRUE(window.set_control_look("focus-room").has_value());
-  auto* check = static_cast<widgets::CheckBox*>(window.add_child(
+  auto* check = dynamic_cast<widgets::CheckBox*>(window.add_child(
       std::make_unique<widgets::CheckBox>("check", "", nullptr)));
-  auto* radio = static_cast<widgets::RadioButton*>(window.add_child(
+  auto* radio = dynamic_cast<widgets::RadioButton*>(window.add_child(
       std::make_unique<widgets::RadioButton>("radio", "", nullptr)));
 
   // When
@@ -309,9 +309,9 @@ TEST(LookMetricsTest, ASliderTakesTheBarColorOfItsWindowsLook) {
 
   // When
   auto* added =
-      static_cast<widgets::Slider*>(window.add_child(std::move(slider)));
+      dynamic_cast<widgets::Slider*>(window.add_child(std::move(slider)));
   auto* added_colored =
-      static_cast<widgets::Slider*>(window.add_child(std::move(colored)));
+      dynamic_cast<widgets::Slider*>(window.add_child(std::move(colored)));
 
   // Then
   EXPECT_EQ(added->bar_color(), gfx::Color::from_rgba8(1, 2, 3, 255));
@@ -332,7 +332,7 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   // Given
   Window window({0, 0, 300, 100}, "bar");
   use_sized_look(window);
-  auto* bar = static_cast<widgets::ScrollBar*>(
+  auto* bar = dynamic_cast<widgets::ScrollBar*>(
       window.add_child(std::make_unique<widgets::ScrollBar>(
           gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0F, 100.0F,
           layout::Orientation::horizontal)));
@@ -374,7 +374,7 @@ TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
   // Given
   Window window({0, 0, 300, 200}, "tabs");
   use_sized_look(window);
-  auto* tabs = static_cast<widgets::TabView*>(window.add_child(
+  auto* tabs = dynamic_cast<widgets::TabView*>(window.add_child(
       std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
   tabs->add_tab(std::make_unique<View>("page", ViewFlag::will_draw));
   const FixedTextSystem text;

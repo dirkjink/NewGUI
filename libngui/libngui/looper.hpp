@@ -162,7 +162,7 @@ class LIBNGUI_EXPORT Looper : public Handler {
   friend class Messenger;
 
   bool on_own_thread() const;
-  Handler* target(const Message& message) const;
+  Handler* target(const Message& message);
   static Handler* apply_filters(
       const std::vector<std::unique_ptr<MessageFilter>>& filters,
       Message* message, Handler* target);

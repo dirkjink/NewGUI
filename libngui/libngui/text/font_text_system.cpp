@@ -42,6 +42,7 @@
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <libngui/private/byte_view.hpp>
 #include <libngui/text/private/truncate_string.hpp>
 
 namespace ngui::text::embedded {
@@ -455,10 +456,11 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
                   .role = entry.role,
                   .data = std::as_bytes(std::span(entry.data, entry.size))};
     font->look = styles[i];
-    if (!font->open(hb_blob_create(reinterpret_cast<const char*>(entry.data),
-                                   static_cast<unsigned int>(entry.size),
-                                   HB_MEMORY_MODE_READONLY, nullptr, nullptr),
-                    0)) {
+    if (!font->open(
+            hb_blob_create(ngui::details::byte_pointer<char>(entry.data),
+                           static_cast<unsigned int>(entry.size),
+                           HB_MEMORY_MODE_READONLY, nullptr, nullptr),
+            0)) {
       return failure(ErrorCode::bad_data, "a bundled font cannot be read");
     }
     system->fonts_.push_back(std::move(font));
@@ -729,7 +731,7 @@ FontTextSystem::itemize(std::string_view text, const Font& primary) const {
   std::vector<char> breaks(text.size(), GRAPHEMEBREAK_NOBREAK);
   std::string storage;
   const std::string_view readable = for_unibreak(text, storage);
-  set_graphemebreaks_utf8(reinterpret_cast<const utf8_t*>(readable.data()),
+  set_graphemebreaks_utf8(ngui::details::bytes_of<utf8_t>(readable).data(),
                           readable.size(), nullptr, breaks.data());
   const auto begins_cluster = [&](std::size_t offset) {
     return offset == 0 || breaks[offset - 1] != GRAPHEMEBREAK_NOBREAK;
@@ -1231,8 +1233,8 @@ std::vector<TextBoundaryFlags> FontTextSystem::boundaries(
   std::vector<char> graphemes(size, unset);
   std::vector<char> words(size, unset);
   std::string storage;
-  const auto* bytes =
-      reinterpret_cast<const utf8_t*>(for_unibreak(text, storage).data());
+  const utf8_t* bytes =
+      ngui::details::bytes_of<utf8_t>(for_unibreak(text, storage)).data();
   set_linebreaks_utf8(bytes, size, nullptr, lines.data());
   set_graphemebreaks_utf8(bytes, size, nullptr, graphemes.data());
   set_wordbreaks_utf8(bytes, size, nullptr, words.data());
@@ -1292,7 +1294,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
     const std::filesystem::path& file, std::uint32_t face_index) const {
   // HarfBuzz maps the file (and reads UTF-8 paths under Windows too)
   hb_blob_t* blob = hb_blob_create_from_file_or_fail(
-      reinterpret_cast<const char*>(file.u8string().c_str()));
+      ngui::details::byte_pointer<char>(file.u8string().c_str()));
   if (blob == nullptr) {
     return failure(ErrorCode::not_found, "the font file cannot be read");
   }
@@ -1315,7 +1317,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
   // a copy, freed with the blob: the caller's bytes may go
   auto* copy = new std::vector<std::byte>(data.begin(), data.end());
   hb_blob_t* blob = hb_blob_create(
-      reinterpret_cast<const char*>(copy->data()),
+      ngui::details::byte_pointer<char>(copy->data()),
       static_cast<unsigned int>(copy->size()), HB_MEMORY_MODE_READONLY, copy,
       [](void* owned) { delete static_cast<std::vector<std::byte>*>(owned); });
   auto font = std::make_unique<Font>();

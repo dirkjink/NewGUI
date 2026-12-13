@@ -64,7 +64,7 @@ LIBNGUI_FUZZ_TARGET(GridLayout) {
   // Given
   Bytes bytes(data);
   View owner({0, 0, 100, 100}, "owner");
-  auto* grid = static_cast<layout::GridLayout*>(
+  auto* grid = dynamic_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(
           (float)(bytes.next() % 8), (float)(bytes.next() % 8))));
   const auto width = (float)(bytes.next() * 2);

@@ -15,6 +15,7 @@
 
 #include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
@@ -48,7 +49,7 @@ LIBNGUI_FUZZ_TARGET(TextLayout) {
       static_cast<ngui::layout::HorizontalAlignment>((data[0] >> 1) % 3);
   options.width = static_cast<float>(data[1]);
   options.hide_text = (data[2] & 0x80) != 0;
-  const std::string text(reinterpret_cast<const char*>(data.data() + 3),
+  const std::string text(ngui::details::byte_pointer<char>(data.data() + 3),
                          data.size() - 3);
   // the second run in another role, at 6 to 34 pixels
   const ngui::text::FontSpec second = {

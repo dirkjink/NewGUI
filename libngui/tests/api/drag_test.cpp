@@ -39,6 +39,7 @@
 #include <libngui/looper.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/platform/headless_platform.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/string_item.hpp>
@@ -533,7 +534,7 @@ class MimeSourceView : public View {
 };
 
 std::string text_event(const std::vector<std::byte>& bytes) {
-  return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+  return {ngui::details::byte_pointer<char>(bytes.data()), bytes.size()};
 }
 
 TEST(DragTest, ADragLeavesForOtherApplications) {
@@ -743,7 +744,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
     std::int32_t start = -1;
     std::int32_t end = -1;
     (void)ref.find(name).run([&](View& view) {
-      auto& text_view = static_cast<widgets::TextView&>(view);
+      auto& text_view = dynamic_cast<widgets::TextView&>(view);
       content = text_view.text();
       text_view.get_selection(&start, &end);
     });
@@ -754,7 +755,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
     ASSERT_TRUE(driver.advance(1s).has_value());
     (void)ref.find("a").run([&](View& view) {
       view.make_focus();
-      static_cast<widgets::TextView&>(view).select(start, end);
+      dynamic_cast<widgets::TextView&>(view).select(start, end);
     });
   };
 
@@ -764,7 +765,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto moved = state("a");
   (void)ref.find("a").run([](View& view) {
-    static_cast<widgets::TextView&>(view).undo(&Clipboard::system());
+    dynamic_cast<widgets::TextView&>(view).undo(&Clipboard::system());
   });
   const auto undone = state("a");
   ASSERT_TRUE(driver.advance(1s).has_value());
@@ -817,13 +818,13 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   const auto content = [&ref] {
     std::string result;
     (void)ref.find("a").run([&](View& view) {
-      result = static_cast<widgets::TextView&>(view).text();
+      result = dynamic_cast<widgets::TextView&>(view).text();
     });
     return result;
   };
   ASSERT_TRUE(driver.advance(1s).has_value());
   (void)ref.find("a").run([](View& view) {
-    auto& text_view = static_cast<widgets::TextView&>(view);
+    auto& text_view = dynamic_cast<widgets::TextView&>(view);
     text_view.set_text("one two three four");
     text_view.disallow_char('w');
     view.make_focus();
@@ -835,7 +836,7 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string moved = content();
   (void)ref.find("a").run([](View& view) {
-    static_cast<widgets::TextView&>(view).undo(&Clipboard::system());
+    dynamic_cast<widgets::TextView&>(view).undo(&Clipboard::system());
   });
   const std::string undone = content();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
@@ -873,7 +874,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   const WindowRef ref = driver.window("Texts");
   (void)ref.find("a").run([](View& view) {
     view.make_focus();
-    static_cast<widgets::TextView&>(view).select(4, 7);
+    dynamic_cast<widgets::TextView&>(view).select(4, 7);
   });
 
   // When
@@ -883,7 +884,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
       ref.platform_window()->system_drags();
   std::string content;
   (void)ref.find("a").run([&](View& view) {
-    content = static_cast<widgets::TextView&>(view).text();
+    content = dynamic_cast<widgets::TextView&>(view).text();
   });
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
@@ -960,10 +961,10 @@ struct ListState {
 ListState state_of(WindowRef& window, const char* name) {
   ListState state;
   (void)window.find(name).run([&state](View& view) {
-    auto& list = static_cast<ReorderList&>(view);
+    auto& list = dynamic_cast<ReorderList&>(view);
     for (std::int32_t i = 0; i < list.count_items(); i++) {
       state.labels +=
-          static_cast<widgets::StringItem*>(list.item_at(i))->text();
+          dynamic_cast<widgets::StringItem*>(list.item_at(i))->text();
     }
     state.selected = list.current_selection();
     state.asked = list.asked();
@@ -1005,7 +1006,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   const auto item = [&ref](float x, int i) {
     gfx::Rect frame{};
     (void)ref.find("drags").run([&frame, i](View& view) {
-      frame = static_cast<widgets::ListView&>(view).item_frame(i);
+      frame = dynamic_cast<widgets::ListView&>(view).item_frame(i);
     });
     return gfx::Point{x + 20, 10 + ((frame.y0 + frame.y1) / 2)};
   };

@@ -412,7 +412,7 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
 void choose(const ViewRef& field, std::int32_t index) {
   (void)field.run([index](View& view) {
     widgets::MenuItem* item =
-        static_cast<widgets::MenuField&>(view).menu()->item_at(index);
+        dynamic_cast<widgets::MenuField&>(view).menu()->item_at(index);
     item->set_marked(true);
     (void)item->invoke();
   });
@@ -420,7 +420,7 @@ void choose(const ViewRef& field, std::int32_t index) {
 
 void set_text(const ViewRef& control, const char* text) {
   (void)control.run([text](View& view) {
-    static_cast<widgets::TextField&>(view).set_text(text);
+    dynamic_cast<widgets::TextField&>(view).set_text(text);
   });
 }
 
@@ -531,7 +531,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   std::string first_printer;
   (void)panel.find("printer").run([&](View& view) {
     if (const widgets::MenuItem* marked =
-            static_cast<widgets::MenuField&>(view).menu()->find_marked()) {
+            dynamic_cast<widgets::MenuField&>(view).menu()->find_marked()) {
       first_printer = marked->label();
     }
   });

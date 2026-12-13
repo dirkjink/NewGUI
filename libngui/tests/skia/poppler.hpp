@@ -21,6 +21,7 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/private/byte_view.hpp>
 #include <libngui/test/image.hpp>
 
 namespace ngui::test {
@@ -36,7 +37,7 @@ inline Image raster(std::span<const std::byte> bytes, int dpi, int page = 1) {
   const std::filesystem::path png = directory / (name + "-raster");
   {
     std::ofstream out(pdf, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(bytes.data()),
+    out.write(ngui::details::byte_pointer<char>(bytes.data()),
               static_cast<std::streamsize>(bytes.size()));
   }
   const std::string command = std::string("\"") + LIBNGUI_TEST_PDFTOPPM +
@@ -67,7 +68,7 @@ inline std::string text_of(std::span<const std::byte> bytes) {
   const std::filesystem::path text = directory / (name + ".txt");
   {
     std::ofstream out(pdf, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(bytes.data()),
+    out.write(ngui::details::byte_pointer<char>(bytes.data()),
               static_cast<std::streamsize>(bytes.size()));
   }
   const std::string command = std::string("\"") + LIBNGUI_TEST_PDFTOTEXT +

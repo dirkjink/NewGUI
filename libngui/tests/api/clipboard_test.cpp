@@ -6,6 +6,7 @@
 
 #include <libngui/clipboard.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/byte_view.hpp>
 
 #include <atomic>
 #include <cstddef>
@@ -28,7 +29,7 @@ std::span<const std::byte> bytes(std::string_view text) {
 std::string text_event(const Message& message) {
   auto data = message.find_data("text/plain", TypeCode::mime);
   return data.has_value()
-             ? std::string(reinterpret_cast<const char*>(data->data()),
+             ? std::string(ngui::details::byte_pointer<char>(data->data()),
                            data->size())
              : "";
 }

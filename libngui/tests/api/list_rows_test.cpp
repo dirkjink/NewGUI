@@ -355,7 +355,7 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   text::TextSystem::set_default(&text);
   Window window({0, 0, 300, 200}, "list");
   use_rows_look(window);
-  auto* list = static_cast<widgets::ListView*>(window.add_child(
+  auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
   for (const char* name : {"a", "b", "c"}) {
     (void)list->add_item(std::make_unique<widgets::StringItem>(name));
@@ -415,13 +415,13 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   text::TextSystem::set_default(&text);
   Window window({0, 0, 300, 300}, "sidebar");
   use_look<SidebarLook>(window, "sidebar");
-  auto* list = static_cast<widgets::ListView*>(window.add_child(
+  auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
   for (const char* name : {"a", "b"}) {
     (void)list->add_item(std::make_unique<widgets::StringItem>(name));
   }
   list->select(1);
-  auto* outline = static_cast<Outline*>(window.add_child(
+  auto* outline = dynamic_cast<Outline*>(window.add_child(
       std::make_unique<Outline>(gfx::Rect{0, 150, 200, 250}, "outline")));
   auto o = std::make_unique<widgets::StringItem>("o");
   widgets::ListItem* o_item = o.get();
@@ -547,7 +547,7 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   text::TextSystem::set_default(&text);
   Window window({0, 0, 300, 200}, "layout");
   use_look<LayoutLook>(window, "layout");
-  auto* list = static_cast<Outline*>(window.add_child(
+  auto* list = dynamic_cast<Outline*>(window.add_child(
       std::make_unique<Outline>(gfx::Rect{0, 0, 200, 100}, "outline")));
   auto a = std::make_unique<EdgeItem>("a");
   EdgeItem* a_item = a.get();
@@ -634,7 +634,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   text::TextSystem::set_default(&text);
   Window window({0, 0, 300, 200}, "outline");
   use_rows_look(window);
-  auto* list = static_cast<Outline*>(window.add_child(
+  auto* list = dynamic_cast<Outline*>(window.add_child(
       std::make_unique<Outline>(gfx::Rect{0, 0, 200, 100}, "outline")));
   auto a = std::make_unique<widgets::StringItem>("a");
   widgets::ListItem* a_item = a.get();
@@ -681,7 +681,7 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   text::TextSystem::set_default(&text);
   Window window({0, 0, 400, 300}, "columns");
   use_rows_look(window);
-  auto* list = static_cast<widgets::ColumnListView*>(
+  auto* list = dynamic_cast<widgets::ColumnListView*>(
       window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
           ViewFlag::navigable)));
@@ -743,7 +743,7 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   text::TextSystem::set_default(&text);
   Window window({0, 0, 400, 300}, "joined");
   use_rows_look(window);
-  auto* list = static_cast<widgets::ListView*>(
+  auto* list = dynamic_cast<widgets::ListView*>(
       window.add_child(std::make_unique<widgets::ListView>(
           gfx::Rect{0, 0, 200, 100}, "list",
           widgets::ListViewType::multiple_selection)));
@@ -751,7 +751,7 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
     (void)list->add_item(std::make_unique<widgets::StringItem>(name));
   }
   list->select(1, 2);
-  auto* columns = static_cast<widgets::ColumnListView*>(
+  auto* columns = dynamic_cast<widgets::ColumnListView*>(
       window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 100, 300, 280}, "columns", follow_left_top,
           ViewFlag::navigable)));
@@ -899,9 +899,9 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   text::TextSystem::set_default(&text);
   Window window({0, 0, 400, 300}, "metrics");
   use_look<MetricsLook>(window, "metrics");
-  auto* list = static_cast<widgets::ListView*>(window.add_child(
+  auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 200, 100}, "list")));
-  auto* outline = static_cast<widgets::OutlineListView*>(
+  auto* outline = dynamic_cast<widgets::OutlineListView*>(
       window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 100, 200, 200}, "outline")));
   inset_kinds.clear();
@@ -956,7 +956,7 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
     if (leave_out) {
       use_look<NoDividersLook>(window, "no-dividers");
     }
-    auto* list = static_cast<widgets::ColumnListView*>(
+    auto* list = dynamic_cast<widgets::ColumnListView*>(
         window.add_child(std::make_unique<widgets::ColumnListView>(
             gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
             ViewFlag::navigable)));
@@ -1009,7 +1009,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   text::TextSystem::set_default(&text);
   Window window({0, 0, 400, 300}, "titles");
   use_look<MetricsLook>(window, "metrics");
-  auto* list = static_cast<widgets::ColumnListView*>(
+  auto* list = dynamic_cast<widgets::ColumnListView*>(
       window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
           ViewFlag::navigable)));

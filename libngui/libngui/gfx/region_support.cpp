@@ -134,24 +134,23 @@ namespace ngui::gfx {
  *   Region::set_size() leaves it), which tells mi_region_op() to stop; X11
  *   lost the old rectangles and kept the counts.
  */
-#define MEMCHECK(reg, rect, firstrect)                      \
-  {                                                         \
-    if ((reg)->count_ >= ((reg)->data_size_ - 1)) {         \
-      ClippingRect* grown = (ClippingRect*)realloc(         \
-          (char*)(firstrect),                               \
-          2 * sizeof(ClippingRect) *                        \
-              static_cast<std::size_t>((reg)->data_size_)); \
-      if (grown == 0) {                                     \
-        free(firstrect);                                    \
-        (firstrect) = 0;                                    \
-        (reg)->data_size_ = 0;                              \
-        EMPTY_REGION(reg);                                  \
-        return (0);                                         \
-      }                                                     \
-      (firstrect) = grown;                                  \
-      (reg)->data_size_ *= 2;                               \
-      (rect) = &(firstrect)[(reg)->count_];                 \
-    }                                                       \
+#define MEMCHECK(reg, rect, firstrect)                                    \
+  {                                                                       \
+    if ((reg)->count_ >= ((reg)->data_size_ - 1)) {                       \
+      auto* grown = static_cast<ClippingRect*>(realloc(                   \
+          (firstrect), 2 * sizeof(ClippingRect) *                         \
+                           static_cast<std::size_t>((reg)->data_size_))); \
+      if (grown == 0) {                                                   \
+        free(firstrect);                                                  \
+        (firstrect) = 0;                                                  \
+        (reg)->data_size_ = 0;                                            \
+        EMPTY_REGION(reg);                                                \
+        return (0);                                                       \
+      }                                                                   \
+      (firstrect) = grown;                                                \
+      (reg)->data_size_ *= 2;                                             \
+      (rect) = &(firstrect)[(reg)->count_];                               \
+    }                                                                     \
   }
 
 // NOLINTBEGIN(bugprone-macro-parentheses): X11's macros, unchanged; the

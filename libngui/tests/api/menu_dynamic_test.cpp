@@ -110,7 +110,7 @@ class DynamicWindow : public Window {
       return quit_;
     });
     bar->add_item(std::move(edit));
-    bar_ = static_cast<widgets::MenuBar*>(add_child(std::move(bar)));
+    bar_ = dynamic_cast<widgets::MenuBar*>(add_child(std::move(bar)));
   }
 
   void message_received(Message* message) override {

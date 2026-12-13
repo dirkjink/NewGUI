@@ -56,7 +56,7 @@ OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
     : OptionControl(frame, name, label, std::move(message), resizing_mode,
                     flags) {
   auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
-  menu_field_ = static_cast<MenuField*>(add_child(std::make_unique<MenuField>(
+  menu_field_ = dynamic_cast<MenuField*>(add_child(std::make_unique<MenuField>(
       bounds(), "_menu", label, std::move(pop_up))));
 }
 
@@ -67,7 +67,7 @@ OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
     : OptionControl(frame, name, label, std::move(message), resizing_mode,
                     flags) {
   auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
-  menu_field_ = static_cast<MenuField*>(add_child(std::make_unique<MenuField>(
+  menu_field_ = dynamic_cast<MenuField*>(add_child(std::make_unique<MenuField>(
       bounds(), "_menu", label, std::move(pop_up), fixed)));
 }
 
@@ -80,7 +80,7 @@ OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
       std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal));
 
   auto pop_up = std::make_unique<PopUpMenu>(label, true, true);
-  menu_field_ = static_cast<MenuField*>(add_child(
+  menu_field_ = dynamic_cast<MenuField*>(add_child(
       std::make_unique<MenuField>("_menu", label, std::move(pop_up))));
 }
 

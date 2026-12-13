@@ -75,7 +75,7 @@ class WellWindow : public Window {
     well->set_value(red_color);
     (void)add_child(std::move(well));
     if (with_default_button) {
-      auto* ok = static_cast<widgets::Button*>(
+      auto* ok = dynamic_cast<widgets::Button*>(
           add_child(std::make_unique<widgets::Button>(
               gfx::Rect{10, 160, 90, 190}, "ok", "OK",
               std::make_unique<Message>(msg_default))));
@@ -144,7 +144,7 @@ class WellApp {
   void with(Work work) {
     ASSERT_TRUE(well()
                     .run([&work](View& view) {
-                      work(static_cast<widgets::ColorWell&>(view));
+                      work(dynamic_cast<widgets::ColorWell&>(view));
                     })
                     .has_value());
     (void)driver_->wait_for_idle();
@@ -305,7 +305,7 @@ TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled) {
   const std::size_t popups_left = app.popups().size();
   const bool open_when_removed =
       removed != nullptr &&
-      static_cast<widgets::ColorWell*>(removed.get())->is_picker_open();
+      dynamic_cast<widgets::ColorWell*>(removed.get())->is_picker_open();
 
   // Then
   EXPECT_EQ(open, (std::vector<bool>{true, false, false, false}));
@@ -394,7 +394,7 @@ TEST(ColorWellTest, AWellGoneWithItsPickerOpenIsNotToldWhenThePickerCloses) {
   bool open_before = false;
   app.with([&open_before](widgets::ColorWell& well) {
     Window* window = well.window();
-    auto* forgetful = static_cast<widgets::ColorWell*>(
+    auto* forgetful = dynamic_cast<widgets::ColorWell*>(
         window->add_child(std::make_unique<ForgetfulWell>()));
     forgetful->open_picker();
     open_before = forgetful->is_picker_open();
@@ -459,7 +459,7 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   (void)app.drive().wait_for_idle();
   app.with([](widgets::ColorWell& well) {
     auto* green =
-        static_cast<widgets::TextField*>(well.picker()->find_view("_green"));
+        dynamic_cast<widgets::TextField*>(well.picker()->find_view("_green"));
     green->text_view()->select_all();
   });
   ASSERT_TRUE(app.drive().type("128").has_value());
@@ -528,9 +528,9 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
       "wells", [] { return std::make_shared<const WellLook>(); });
   Window window({0, 0, 300, 200}, "wells");
   ASSERT_TRUE(window.set_control_look("wells").has_value());
-  auto* plain = static_cast<widgets::ColorWell*>(
+  auto* plain = dynamic_cast<widgets::ColorWell*>(
       window.add_child(std::make_unique<widgets::ColorWell>("plain", nullptr)));
-  auto* expanded = static_cast<widgets::ColorWell*>(
+  auto* expanded = dynamic_cast<widgets::ColorWell*>(
       window.add_child(std::make_unique<widgets::ColorWell>(
           "expanded", nullptr, look::ColorWellStyle::expanded)));
   plain->set_color({1, 0, 0, 1});

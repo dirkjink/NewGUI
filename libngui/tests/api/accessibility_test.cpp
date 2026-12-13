@@ -132,7 +132,7 @@ class SettingsWindow : public Window {
         std::make_unique<Message>(msg_saved));
     ok->set_tool_tip("Closes the window");
     widgets::Button* ok_button =
-        static_cast<widgets::Button*>(add_child(std::move(ok)));
+        dynamic_cast<widgets::Button*>(add_child(std::move(ok)));
     set_default_button(ok_button);
     auto off = std::make_unique<widgets::Button>(gfx::Rect{200, 365, 290, 390},
                                                  "off", "", nullptr);
@@ -594,7 +594,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
   const accessibility::AccessibleTree after = window.accessible_tree();
   int quits = -1;
   (void)window.find("bar").run([&](View& view) {
-    quits = static_cast<ItemsWindow*>(view.window())->quits;
+    quits = dynamic_cast<ItemsWindow*>(view.window())->quits;
   });
 
   // Then
@@ -962,7 +962,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   WindowRef window = app.window();
   const auto set = [&](const char* text, std::int32_t from, std::int32_t to) {
     (void)window.find("editor").run([&](View& view) {
-      auto& editor = static_cast<widgets::TextView&>(view);
+      auto& editor = dynamic_cast<widgets::TextView&>(view);
       editor.set_text(text);
       editor.select(from, to);
     });
@@ -1001,7 +1001,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   std::int32_t start = -1;
   std::int32_t end = -1;
   (void)window.find("editor").run([&](View& view) {
-    static_cast<widgets::TextView&>(view).get_selection(&start, &end);
+    dynamic_cast<widgets::TextView&>(view).get_selection(&start, &end);
   });
   Message first;
   (void)first.add_string("value", "First");
@@ -1012,7 +1012,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   std::int32_t caret = -1;
   std::int32_t caret_end = -1;
   (void)window.find("editor").run([&](View& view) {
-    static_cast<widgets::TextView&>(view).get_selection(&caret, &caret_end);
+    dynamic_cast<widgets::TextView&>(view).get_selection(&caret, &caret_end);
   });
   const auto read_only = driver.perform_accessible_action(
       window, window.accessible_tree().find_by_name("Notes")->id,

@@ -115,6 +115,13 @@ NativeSocket non_blocking(NativeSocket native) {
 }
 #endif
 
+// \a address as the generic address the socket functions take, which read
+// the family from its first member.
+const sockaddr* socket_address(const sockaddr_un* address) {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  return reinterpret_cast<const sockaddr*>(address);
+}
+
 // The address of \a path; invalid_argument if it does not fit. UTF-8, which
 // is what Windows takes in sun_path ("a Win32 UTF-8 file system path",
 // Microsoft's announcement of AF_UNIX), not the code page of path.string();
@@ -278,8 +285,7 @@ std::expected<Socket, Error> Socket::listen(const std::filesystem::path& path) {
     return failure(ErrorCode::io_error, "socket: " + last_error());
   }
 #ifdef _WIN32
-  if (bind(handle(listener.native_),
-           reinterpret_cast<const sockaddr*>(&*address),
+  if (bind(handle(listener.native_), socket_address(&*address),
            sizeof(*address)) != 0 ||
       ::listen(handle(listener.native_), 4) != 0) {
     return failure(
@@ -290,8 +296,8 @@ std::expected<Socket, Error> Socket::listen(const std::filesystem::path& path) {
   // for the user only before it listens: until listen() no one can
   // connect. No umask() around bind(): the mask is the whole process's,
   // and another thread's files would get it.
-  if (bind(listener.native_, reinterpret_cast<const sockaddr*>(&*address),
-           sizeof(*address)) != 0 ||
+  if (bind(listener.native_, socket_address(&*address), sizeof(*address)) !=
+          0 ||
       chmod(path.c_str(), 0600) != 0 || ::listen(listener.native_, 4) != 0) {
     return failure(
         ErrorCode::io_error,
@@ -323,16 +329,14 @@ std::expected<Socket, Error> Socket::connect(
   };
   while (true) {
 #ifdef _WIN32
-    if (::connect(handle(connection.native_),
-                  reinterpret_cast<const sockaddr*>(&*address),
+    if (::connect(handle(connection.native_), socket_address(&*address),
                   sizeof(*address)) == 0) {
       return connection;
     }
     const int error = WSAGetLastError();
     const bool pending = error == WSAEWOULDBLOCK;
 #else
-    if (::connect(connection.native_,
-                  reinterpret_cast<const sockaddr*>(&*address),
+    if (::connect(connection.native_, socket_address(&*address),
                   sizeof(*address)) == 0) {
       return connection;
     }
@@ -430,8 +434,9 @@ std::expected<void, Error> Socket::write_all(
 #ifdef _WIN32
     const int chunk =
         static_cast<int>(std::min<std::size_t>(bytes.size(), 1u << 20));
-    const int sent = send(
-        handle(native_), reinterpret_cast<const char*>(bytes.data()), chunk, 0);
+    const int sent =
+        send(handle(native_), ngui::details::byte_pointer<char>(bytes.data()),
+             chunk, 0);
 #else
 #ifdef MSG_NOSIGNAL
     const ssize_t sent =

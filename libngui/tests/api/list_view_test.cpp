@@ -9,6 +9,7 @@
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
 
+#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -108,8 +109,8 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   const std::vector<std::int32_t> after_replace = selection(list);
   list.sort_items([](const widgets::ListItem* a, const widgets::ListItem* b) {
     return std::strcmp(
-        static_cast<const widgets::StringItem*>(a)->text().c_str(),
-        static_cast<const widgets::StringItem*>(b)->text().c_str());
+        dynamic_cast<const widgets::StringItem*>(a)->text().c_str(),
+        dynamic_cast<const widgets::StringItem*>(b)->text().c_str());
   });
   const std::vector<std::string> sorted = {text_at(list, 0), text_at(list, 1),
                                            text_at(list, 2)};
@@ -125,7 +126,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   EXPECT_EQ(height, 4 * 17);
   EXPECT_EQ(selected, (std::vector<std::int32_t>{1, 3}));
   ASSERT_NE(removed, nullptr);
-  EXPECT_EQ(static_cast<widgets::StringItem&>(*removed).text(), "zero");
+  EXPECT_EQ(dynamic_cast<widgets::StringItem&>(*removed).text(), "zero");
   EXPECT_EQ(after_remove, (std::vector<std::int32_t>{0, 2}));
   EXPECT_TRUE(moved);
   EXPECT_EQ(after_move, (std::vector<std::int32_t>{0, 1}));
@@ -133,7 +134,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   EXPECT_EQ(swapped_first, "two");
   EXPECT_EQ(after_swap, (std::vector<std::int32_t>{1, 2}));
   ASSERT_NE(replaced, nullptr);
-  EXPECT_EQ(static_cast<widgets::StringItem&>(*replaced).text(), "one");
+  EXPECT_EQ(dynamic_cast<widgets::StringItem&>(*replaced).text(), "one");
   EXPECT_EQ(after_replace, (std::vector<std::int32_t>{2}));
   EXPECT_EQ(sorted, (std::vector<std::string>{"three", "two", "uno"}));
   EXPECT_TRUE(after_sort.empty());
@@ -155,7 +156,7 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Window window({0, 0, 200, 100}, "lists");
-  widgets::ListView& list = static_cast<widgets::ListView&>(*window.add_child(
+  widgets::ListView& list = dynamic_cast<widgets::ListView&>(*window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list")));
   for (const char* text : {"a", "b", "c"}) {
     list.add_item(std::make_unique<widgets::StringItem>(text));
@@ -197,7 +198,7 @@ class ListWindow : public Window {
     }
     list->set_selection_message(std::make_unique<Message>(msg_selected));
     list->set_invocation_message(std::make_unique<Message>(msg_invoked));
-    list_ = static_cast<widgets::ListView*>(add_child(std::move(list)));
+    list_ = dynamic_cast<widgets::ListView*>(add_child(std::move(list)));
     list_->make_focus(true);
   }
 
@@ -473,7 +474,7 @@ TEST(ListViewTest, AddedListsKeepTheSelection) {
   ASSERT_EQ(view.count_items(), 6);
   std::string order;
   for (std::int32_t i = 0; i < view.count_items(); i++) {
-    order += static_cast<widgets::StringItem*>(view.item_at(i))->text();
+    order += dynamic_cast<widgets::StringItem*>(view.item_at(i))->text();
   }
   EXPECT_EQ(order, "abcdef");
   EXPECT_EQ(view.current_selection(), 3);
@@ -608,7 +609,7 @@ TEST(ListViewTest, TheSelectionHookMayChangeTheList) {
 
   // Then
   ASSERT_NE(removed, nullptr);
-  EXPECT_EQ(static_cast<widgets::StringItem*>(removed.get())->text(), "c");
+  EXPECT_EQ(dynamic_cast<widgets::StringItem*>(removed.get())->text(), "c");
   EXPECT_EQ(removing.labels(), "bd");
   EXPECT_TRUE(removed_two);
   EXPECT_EQ(selecting.labels(), "cde");
@@ -651,14 +652,14 @@ TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   // Given
   ChangingList list("abd");
   auto c = std::make_unique<SlotStringItem>("c");
-  const auto c_address = reinterpret_cast<std::uintptr_t>(c.get());
+  const auto c_address = std::bit_cast<std::uintptr_t>(c.get());
   (void)list.add_item(std::move(c), 2);
   list.select(2);
   bool same_address = false;
   list.pending_change = [&](widgets::ListView& changed) {
     (void)changed.remove_item(2);
     auto x = std::make_unique<SlotStringItem>("x");
-    same_address = reinterpret_cast<std::uintptr_t>(x.get()) == c_address;
+    same_address = std::bit_cast<std::uintptr_t>(x.get()) == c_address;
     (void)changed.add_item(std::move(x), 0);
   };
 
@@ -726,7 +727,7 @@ TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
   EXPECT_EQ(single.current_selection(), -1);
   EXPECT_EQ(single.current_selection(1), -1);
   ASSERT_NE(removed_first, nullptr);
-  EXPECT_EQ(static_cast<widgets::StringItem*>(removed_first.get())->text(),
+  EXPECT_EQ(dynamic_cast<widgets::StringItem*>(removed_first.get())->text(),
             "a");
   EXPECT_FALSE(removed_first->is_selected());
   EXPECT_EQ(pair.count_items(), 1);
@@ -740,7 +741,7 @@ TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
 class ShrinkingWindow : public Window {
  public:
   ShrinkingWindow() : Window({0, 0, 200, 150}, "lists") {
-    list_ = static_cast<ChangingList*>(
+    list_ = dynamic_cast<ChangingList*>(
         add_child(std::make_unique<ChangingList>("abcdef")));
     list_->make_focus(true);
     list_->select(2, 4);
@@ -829,7 +830,7 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   auto owned =
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list");
   widgets::ListView& list = *owned;
-  auto& scroll = static_cast<widgets::ScrollView&>(
+  auto& scroll = dynamic_cast<widgets::ScrollView&>(
       *window.add_child(std::make_unique<widgets::ScrollView>(
           "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
           true)));

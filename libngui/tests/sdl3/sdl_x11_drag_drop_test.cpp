@@ -34,6 +34,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
@@ -49,6 +50,23 @@
 #include <X11/extensions/Xfixes.h>
 
 namespace {
+
+// \a values as the data of a property, which Xlib takes as unsigned char*:
+// an array of long for format 32.
+template <typename T>
+const unsigned char* property_data(const T* values) {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  return reinterpret_cast<const unsigned char*>(values);
+}
+
+// The data of a property of format 32, which Xlib gives as an array of
+// long, as values of \a T, which has the size of long (Atom).
+template <typename T>
+const T* property_values(const unsigned char* data) {
+  static_assert(sizeof(T) == sizeof(long));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  return reinterpret_cast<const T*>(data);
+}
 
 using namespace ngui;
 using namespace ngui::test;
@@ -200,8 +218,7 @@ class Source {
     const std::size_t count =
         format == 8 ? types.size() * sizeof(Atom) : types.size();
     (void)XChangeProperty(display_, window_, intern("XdndTypeList"), XA_ATOM,
-                          format, PropModeReplace,
-                          reinterpret_cast<const unsigned char*>(types.data()),
+                          format, PropModeReplace, property_data(types.data()),
                           static_cast<int>(count));
     send(target, "XdndEnter", (5L << 24) | 1, 0, 0, 0);
   }
@@ -275,7 +292,7 @@ class Source {
         std::min(piece_, transfer.data.size() - transfer.offset);
     (void)XChangeProperty(display_, transfer.requestor, transfer.property,
                           transfer.type, 8, PropModeReplace,
-                          reinterpret_cast<const unsigned char*>(
+                          ngui::details::byte_pointer<unsigned char>(
                               transfer.data.data() + transfer.offset),
                           static_cast<int>(size));
     (void)XFlush(display_);
@@ -309,7 +326,7 @@ class Source {
         (void)XChangeProperty(
             display_, request.requestor, request.property, request.target, 8,
             offset == 0 ? PropModeReplace : PropModeAppend,
-            reinterpret_cast<const unsigned char*>(data.data() + offset),
+            ngui::details::byte_pointer<unsigned char>(data.data() + offset),
             static_cast<int>(size));
       }
       reply.xselection.property = request.property;
@@ -319,7 +336,7 @@ class Source {
       (void)XSelectInput(display_, request.requestor, PropertyChangeMask);
       (void)XChangeProperty(display_, request.requestor, request.property,
                             intern("INCR"), 32, PropModeReplace,
-                            reinterpret_cast<const unsigned char*>(&size), 1);
+                            property_data(&size), 1);
       transfer_ = Transfer{.requestor = request.requestor,
                            .property = request.property,
                            .type = request.target,
@@ -327,10 +344,11 @@ class Source {
                            .offset = 0};
       reply.xselection.property = request.property;
     } else if (!data.empty()) {
-      (void)XChangeProperty(display_, request.requestor, request.property,
-                            request.target, 8, PropModeReplace,
-                            reinterpret_cast<const unsigned char*>(data.data()),
-                            static_cast<int>(data.size()));
+      (void)XChangeProperty(
+          display_, request.requestor, request.property, request.target, 8,
+          PropModeReplace,
+          ngui::details::byte_pointer<unsigned char>(data.data()),
+          static_cast<int>(data.size()));
       reply.xselection.property = request.property;
     }
     (void)XSendEvent(display_, request.requestor, False, NoEventMask, &reply);
@@ -456,14 +474,14 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a b.txt");
   const auto text = dropped.find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
-  EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()),
+  EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(text->data()),
                              text->size()),
             "hi");
   const auto png = dropped.find_data("image/png", TypeCode::mime);
   ASSERT_TRUE(png.has_value());
-  EXPECT_EQ(
-      std::string_view(reinterpret_cast<const char*>(png->data()), png->size()),
-      big_png());
+  EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(png->data()),
+                             png->size()),
+            big_png());
 }
 
 TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
@@ -585,9 +603,7 @@ class DropTarget {
     (void)XChangeProperty(
         display, window_, intern("XdndAware"), XA_ATOM, aware_format,
         PropModeReplace,
-        aware_format == 8 ? &version_byte
-                          : reinterpret_cast<const unsigned char*>(&version),
-        1);
+        aware_format == 8 ? &version_byte : property_data(&version), 1);
     (void)XSelectInput(display, window_, PropertyChangeMask);
     (void)XMapRaised(display, window_);
     (void)XSync(display, False);
@@ -644,7 +660,7 @@ class DropTarget {
                              False, XA_ATOM, &type, &format, &count, &after,
                              &data) == Success &&
           (data != nullptr)) {
-        const auto* atoms = reinterpret_cast<const Atom*>(data);
+        const auto* atoms = property_values<Atom>(data);
         for (unsigned long i = 0; i < count; i++) {
           char* name = XGetAtomName(display_, atoms[i]);
           types.emplace_back(name);
@@ -679,7 +695,7 @@ class DropTarget {
                              True, AnyPropertyType, &type, &format, &count,
                              &after, &data) == Success &&
           data != nullptr) {
-        bytes.assign(reinterpret_cast<const char*>(data), count);
+        bytes.assign(ngui::details::byte_pointer<char>(data), count);
       }
       if (data != nullptr) {
         XFree(data);
@@ -714,7 +730,7 @@ class DropTarget {
                            1024L * 1024, True, AnyPropertyType, &type, &format,
                            &count, &after, &data) == Success &&
         data != nullptr) {
-      png.append(reinterpret_cast<const char*>(data), count);
+      png.append(ngui::details::byte_pointer<char>(data), count);
     }
     if (data != nullptr) {
       XFree(data);
@@ -1236,7 +1252,7 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
     const std::scoped_lock guard(lock);
     const auto png = dropped.find_data("image/png", TypeCode::mime);
     ASSERT_TRUE(png.has_value());
-    EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(png->data()),
+    EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(png->data()),
                                png->size()),
               big_png());
   }
@@ -1323,7 +1339,7 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   const std::scoped_lock guard(lock);
   const auto text = dropped.find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
-  EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()),
+  EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(text->data()),
                              text->size()),
             "hi");
   EXPECT_FALSE(dropped.find_data("image/png", TypeCode::mime).has_value());

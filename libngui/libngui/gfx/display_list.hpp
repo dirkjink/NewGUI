@@ -371,6 +371,7 @@ const Record& Op::as() const {
   // The payload was written with memcpy into the list's own buffer, which
   // implicitly creates the record there (C++20, P0593); it is 4-byte
   // aligned like every record.
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   return *reinterpret_cast<const Record*>(header_ + op_header_size);
 }
 

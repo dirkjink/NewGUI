@@ -12,6 +12,7 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/pdf_document.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/private/byte_view.hpp>
 
 LIBNGUI_FUZZ_TARGET(PdfExport) {
   // What is tested: The PDF export (through Skia) of every list
@@ -49,7 +50,7 @@ LIBNGUI_FUZZ_TARGET(PdfExport) {
     return;
   }
   LIBNGUI_FUZZ_CHECK(second.has_value() && *first == *second);
-  const std::string_view pdf(reinterpret_cast<const char*>(first->data()),
+  const std::string_view pdf(ngui::details::byte_pointer<char>(first->data()),
                              first->size());
   LIBNGUI_FUZZ_CHECK(pdf.starts_with("%PDF-"));
   LIBNGUI_FUZZ_CHECK(pdf.find("%%EOF", pdf.size() > 16 ? pdf.size() - 16 : 0) !=

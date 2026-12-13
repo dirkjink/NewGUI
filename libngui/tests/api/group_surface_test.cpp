@@ -81,7 +81,7 @@ int count(const std::string& text, const std::string& what) {
 // and a view of a fixed color, 200 × 100 in \a window, laid out.
 struct BoxInWindow {
   explicit BoxInWindow(Window& window) {
-    box = static_cast<widgets::GroupBox*>(
+    box = dynamic_cast<widgets::GroupBox*>(
         window.add_child(std::make_unique<widgets::GroupBox>("box")));
     box->set_label(
         std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
@@ -192,7 +192,7 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   // Given
   Window window({0, 0, 300, 200}, "tabs");
   use_surface_look(window);
-  auto* tabs = static_cast<widgets::TabView*>(
+  auto* tabs = dynamic_cast<widgets::TabView*>(
       window.add_child(std::make_unique<widgets::TabView>("tabs")));
   tabs->add_tab(std::make_unique<layout::GroupView>("page"));
   View* page = window.find_view("page");

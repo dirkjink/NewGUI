@@ -128,7 +128,7 @@ class FormWindow : public Window {
         gfx::Rect{10, 10, 210, 30}, "first", "First:", "",
         std::make_unique<Message>(1));
     first->set_modification_message(std::make_unique<Message>(2));
-    first_ = static_cast<widgets::TextField*>(add_child(std::move(first)));
+    first_ = dynamic_cast<widgets::TextField*>(add_child(std::move(first)));
     add_child(std::make_unique<widgets::TextField>(
         gfx::Rect{10, 50, 210, 70}, "second", "Second:", "", nullptr));
     first_->make_focus(true);

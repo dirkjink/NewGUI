@@ -697,7 +697,7 @@ void TextField::init_text(std::string_view initial_text) {
       ResizingMode{.horizontal = HorizontalFollow::left_right,
                    .vertical = VerticalFollow::top_bottom},
       flags);
-  text_ = static_cast<details::TextInput*>(add_child(std::move(text)));
+  text_ = dynamic_cast<details::TextInput*>(add_child(std::move(text)));
 
   set_text(initial_text);
   text_->set_alignment(layout::HorizontalAlignment::left);

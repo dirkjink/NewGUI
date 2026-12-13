@@ -37,6 +37,7 @@
 #include <libngui/autolock.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/locker.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/widgets/alert.hpp>
 #include <libngui/window.hpp>
 
@@ -358,7 +359,8 @@ TEST(SdlPlatformTest, TheSystemClipboardIsSdls) {
     std::string text;
     if (clipboard.lock()) {
       if (auto data = clipboard.data()->find_data(mime, TypeCode::mime)) {
-        text.assign(reinterpret_cast<const char*>(data->data()), data->size());
+        text.assign(ngui::details::byte_pointer<char>(data->data()),
+                    data->size());
       }
       clipboard.unlock();
     }
@@ -460,7 +462,8 @@ std::string clipboard_text() {
   std::string text;
   if (clipboard.lock()) {
     if (auto data = clipboard.data()->find_data("text/plain", TypeCode::mime)) {
-      text.assign(reinterpret_cast<const char*>(data->data()), data->size());
+      text.assign(ngui::details::byte_pointer<char>(data->data()),
+                  data->size());
     }
     clipboard.unlock();
   }

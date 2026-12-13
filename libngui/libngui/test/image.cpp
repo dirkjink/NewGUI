@@ -24,6 +24,7 @@
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/private/color_conversion.hpp>
+#include <libngui/private/byte_view.hpp>
 
 namespace ngui::test {
 
@@ -255,7 +256,7 @@ std::expected<void, Error> write_png(const Image& image,
     return std::unexpected(bytes.error());
   }
   std::ofstream file(path, std::ios::binary | std::ios::trunc);
-  file.write(reinterpret_cast<const char*>(bytes->data()),
+  file.write(ngui::details::byte_pointer<char>(bytes->data()),
              static_cast<std::streamsize>(bytes->size()));
   if (!file) {
     return failure(ErrorCode::io_error, "cannot write " + path.string());

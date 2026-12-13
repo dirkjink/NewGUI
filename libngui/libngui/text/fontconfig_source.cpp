@@ -10,6 +10,8 @@
 // that building needs no fontconfig headers.
 
 #include <libngui/error.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/private/function_symbol.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -116,11 +118,10 @@ struct Fontconfig {
     }
     bool complete = true;
     const auto bind = [&](auto& function, const char* name) {
-      // POSIX: a function's address passes through dlsym()'s void*.
       void* symbol = dlsym(library, name);
       complete = complete && symbol != nullptr;
-      function =
-          reinterpret_cast<std::remove_reference_t<decltype(function)>>(symbol);
+      function = ngui::details::function_from_symbol<
+          std::remove_reference_t<decltype(function)>>(symbol);
     };
     bind(init_load_config_and_fonts, "FcInitLoadConfigAndFonts");
     bind(config_create, "FcConfigCreate");
@@ -175,7 +176,7 @@ class FontconfigSource final : public FontSource {
     if (!like.family.empty()) {
       (void)fc_->pattern_add_string(
           pattern, family_object,
-          reinterpret_cast<const FcChar8*>(like.family.c_str()));
+          ngui::details::byte_pointer<FcChar8>(like.family.c_str()));
     }
     int weight = weight_regular;
     if (like.face.has(FontFace::bold)) {
@@ -280,7 +281,7 @@ class FontconfigSource final : public FontSource {
         value == nullptr) {
       return {};
     }
-    return reinterpret_cast<const char*>(value);
+    return ngui::details::byte_pointer<char>(value);
   }
 
   // The file and face of \a font, if the text subsystem can read it: an
@@ -321,7 +322,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     const std::string file(config_file);
     if (config != nullptr &&
         ((functions->config_parse_and_load(
-              config, reinterpret_cast<const FcChar8*>(file.c_str()), 1) ==
+              config, ngui::details::byte_pointer<FcChar8>(file.c_str()), 1) ==
           0) ||
          (functions->config_build_fonts(config) == 0))) {
       functions->config_destroy(config);

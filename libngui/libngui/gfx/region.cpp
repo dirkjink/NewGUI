@@ -343,12 +343,12 @@ bool Region::set_size(std::int32_t new_size) {
 
   if (new_size > 0) {
     if (data_ == &bounds_) {
-      data_ = (ClippingRect*)malloc(static_cast<std::size_t>(new_size) *
-                                    sizeof(ClippingRect));
+      data_ = static_cast<ClippingRect*>(
+          malloc(static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
       data_[0] = bounds_;
     } else if (data_ != nullptr) {
-      auto* resized_data = (ClippingRect*)realloc(
-          data_, static_cast<std::size_t>(new_size) * sizeof(ClippingRect));
+      auto* resized_data = static_cast<ClippingRect*>(realloc(
+          data_, static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
       if (resized_data == nullptr) {
         // failed to resize, but we cannot keep the
         // previous state of the object
@@ -358,8 +358,8 @@ bool Region::set_size(std::int32_t new_size) {
         data_ = resized_data;
       }
     } else {
-      data_ = (ClippingRect*)malloc(static_cast<std::size_t>(new_size) *
-                                    sizeof(ClippingRect));
+      data_ = static_cast<ClippingRect*>(
+          malloc(static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
     }
   } else {
     // just an empty region, but no error

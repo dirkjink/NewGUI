@@ -37,6 +37,7 @@
 #include <libngui/window.hpp>
 
 #include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
+#include <libngui/private/byte_view.hpp>
 #include "support/scoped_environment.hpp"
 
 // What AppKit hands a window's performDragOperation: of a drag, as far as
@@ -61,12 +62,12 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 std::vector<std::byte> to_bytes(std::string_view text) {
-  const auto* bytes = reinterpret_cast<const std::byte*>(text.data());
+  const auto* bytes = ngui::details::byte_pointer<std::byte>(text.data());
   return std::vector<std::byte>(bytes, bytes + text.size());
 }
 
 std::string to_text(const std::vector<std::byte>& bytes) {
-  return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+  return {ngui::details::byte_pointer<char>(bytes.data()), bytes.size()};
 }
 
 TEST(SdlCocoaDragDropTest, DragsWriteThePasteboardAsOtherProgramsReadIt) {
@@ -296,7 +297,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a b.txt");
   const auto text = dropped.find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
-  EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()), text->size()), "hi");
+  EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(text->data()), text->size()), "hi");
   EXPECT_TRUE(dropped.has_data("image/png", TypeCode::mime));
 }
 

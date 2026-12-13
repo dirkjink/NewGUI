@@ -58,7 +58,7 @@ constexpr std::int32_t packed_color(std::uint32_t red, std::uint32_t green,
 class ColorWindow : public Window {
  public:
   ColorWindow() : Window({0, 0, 500, 200}, "color") {
-    control_ = static_cast<widgets::ColorControl*>(
+    control_ = dynamic_cast<widgets::ColorControl*>(
         add_child(std::make_unique<widgets::ColorControl>(
             gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0F,
             "color", std::make_unique<Message>(msg_picked))));
@@ -83,7 +83,7 @@ class ColorWindow : public Window {
     for (const char* name : {"_red", "_green", "_blue"}) {
       (void)reply.add_string(
           "texts",
-          static_cast<widgets::TextField*>(control_->find_view(name))->text());
+          dynamic_cast<widgets::TextField*>(control_->find_view(name))->text());
     }
     (void)reply.add_int32("picked", picked_);
     (void)message->send_reply(reply);
@@ -181,7 +181,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   std::vector<std::string> texts;
   for (const char* name : {"_red", "_green", "_blue"}) {
     texts.emplace_back(
-        static_cast<widgets::TextField*>(control.find_view(name))->text());
+        dynamic_cast<widgets::TextField*>(control.find_view(name))->text());
   }
   text::TextSystem::set_default(nullptr);
 
@@ -323,8 +323,8 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
-  auto* green = static_cast<widgets::TextField*>(control.find_view("_green"));
-  auto* blue = static_cast<widgets::TextField*>(control.find_view("_blue"));
+  auto* green = dynamic_cast<widgets::TextField*>(control.find_view("_green"));
+  auto* blue = dynamic_cast<widgets::TextField*>(control.find_view("_blue"));
 
   // When
   green->set_text("200");
@@ -487,7 +487,7 @@ class Swatch : public View {
 std::int32_t value_of(WindowRef& window) {
   std::int32_t value = -1;
   (void)window.find("color").run([&value](View& view) {
-    value = static_cast<widgets::ColorControl&>(view).value();
+    value = dynamic_cast<widgets::ColorControl&>(view).value();
   });
   return value;
 }
@@ -522,8 +522,8 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::int32_t dropped = value_of(ref);
   (void)ref.find("color").run([](View& view) {
-    static_cast<widgets::ColorControl&>(view).set_value(packed_color(1, 2, 3));
-    static_cast<widgets::ColorControl&>(view).set_enabled(false);
+    dynamic_cast<widgets::ColorControl&>(view).set_value(packed_color(1, 2, 3));
+    dynamic_cast<widgets::ColorControl&>(view).set_enabled(false);
   });
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());

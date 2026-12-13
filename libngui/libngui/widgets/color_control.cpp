@@ -305,7 +305,7 @@ void ColorControl::init_data(ColorControlLayout layout, float size) {
     // right align rgb values so that they line up
     made->set_alignment(layout::HorizontalAlignment::left,
                         layout::HorizontalAlignment::right);
-    return static_cast<TextField*>(add_child(std::move(made)));
+    return dynamic_cast<TextField*>(add_child(std::move(made)));
   };
 
   red_text_ = field("_red", red);

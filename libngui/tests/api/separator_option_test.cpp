@@ -307,7 +307,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   std::string field_label;
   float divider = -1;
   (void)ref.find("size").run([&](View& view) {
-    auto& pop_up = static_cast<widgets::OptionPopUp&>(view);
+    auto& pop_up = dynamic_cast<widgets::OptionPopUp&>(view);
     value = pop_up.value();
     pop_up.set_label("Dimension:");
     field_label = pop_up.menu_field()->label();

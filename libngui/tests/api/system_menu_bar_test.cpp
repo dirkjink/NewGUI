@@ -172,7 +172,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int opened_once = opened;
   (void)window.find("bar").run([](View& view) {
-    static_cast<widgets::MenuBar&>(view).set_uses_system_menu_bar(false);
+    dynamic_cast<widgets::MenuBar&>(view).set_uses_system_menu_bar(false);
   });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool bar_back = window.find("bar").is_visible();

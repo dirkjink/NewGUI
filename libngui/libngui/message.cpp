@@ -32,6 +32,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/private/looper_port.hpp>
 
 namespace ngui {
@@ -414,10 +415,13 @@ class MessageFlattener {
       return truncated();
     }
     Message::Field field;
-    field.name.assign(reinterpret_cast<const char*>(name.data()), name.size());
+    field.name.assign(ngui::details::byte_pointer<char>(name.data()),
+                      name.size());
     field.type = static_cast<TypeCode>(type);
     if (field.name.empty() ||
-        !names.emplace(reinterpret_cast<const char*>(name.data()), name.size())
+        !names
+             .emplace(ngui::details::byte_pointer<char>(name.data()),
+                      name.size())
              .second) {
       return failure(ErrorCode::bad_data, "empty or repeated field name");
     }
@@ -668,7 +672,7 @@ class MessageFlattener {
     }
     if (type == TypeCode::string) {
       return Message::Item(std::string(
-          reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+          ngui::details::byte_pointer<char>(bytes.data()), bytes.size()));
     }
     if (type == TypeCode::message) {
       std::expected<Message, Error> nested = read(bytes, depth + 1);
@@ -819,14 +823,25 @@ bool Message::operator==(const Message& other) const {
   return true;
 }
 
-Message::Field* Message::find_field(std::string_view name) {
+namespace {
+
+// The field named \a name in \a fields, const or not; nullptr if there is
+// none.
+template <typename Fields>
+auto* field_named(Fields& fields, std::string_view name) {
   const auto field = std::ranges::find_if(
-      fields_, [&](const Field& candidate) { return candidate.name == name; });
-  return field != fields_.end() ? &*field : nullptr;
+      fields, [&](const auto& candidate) { return candidate.name == name; });
+  return field != fields.end() ? &*field : nullptr;
+}
+
+}  // namespace
+
+Message::Field* Message::find_field(std::string_view name) {
+  return field_named(fields_, name);
 }
 
 const Message::Field* Message::find_field(std::string_view name) const {
-  return const_cast<Message*>(this)->find_field(name);
+  return field_named(fields_, name);
 }
 
 std::int32_t Message::count_names(TypeCode type) const {

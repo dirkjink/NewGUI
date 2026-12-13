@@ -74,7 +74,7 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Window window({0, 0, 400, 300}, "columns");
-  auto& list = static_cast<widgets::ColumnListView&>(
+  auto& list = dynamic_cast<widgets::ColumnListView&>(
       *window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 300, 200}, "list", follow_left_top, ViewFlags{})));
   auto date =

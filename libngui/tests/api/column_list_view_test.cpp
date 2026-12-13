@@ -103,7 +103,7 @@ class ListFixture {
     auto list = std::make_unique<widgets::ColumnListView>(
         gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
         ViewFlag::navigable);
-    list_ = static_cast<widgets::ColumnListView*>(
+    list_ = dynamic_cast<widgets::ColumnListView*>(
         window_.add_child(std::move(list)));
     auto name =
         std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F);
@@ -334,7 +334,7 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Window window({0, 0, 400, 300}, "columns");
-  auto& list = static_cast<CountingList&>(
+  auto& list = dynamic_cast<CountingList&>(
       *window.add_child(std::make_unique<CountingList>()));
   list.add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F),
@@ -457,7 +457,7 @@ class ListWindow : public Window {
     list->set_selection_message(std::make_unique<Message>(msg_selected));
     list->set_invocation_message(std::make_unique<Message>(msg_invoked));
     recording_ = list.get();
-    list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
+    list_ = dynamic_cast<widgets::ColumnListView*>(add_child(std::move(list)));
     list_->make_focus(true);
   }
 
@@ -796,7 +796,7 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   Window window({0, 0, 400, 300}, "columns");
-  auto& list = static_cast<widgets::ColumnListView&>(
+  auto& list = dynamic_cast<widgets::ColumnListView&>(
       *window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 300, 100}, "list", follow_left_top, ViewFlags{})));
   list.add_column(
@@ -892,7 +892,7 @@ class EventWindow : public Window {
     list->add_column(std::make_unique<EventColumn>(&events_), 0);
     list->add_row(make_row({"a"}));
     list->add_row(make_row({"b"}));
-    list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
+    list_ = dynamic_cast<widgets::ColumnListView*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
@@ -1000,7 +1000,7 @@ class RemovingWindow : public Window {
     list->add_column(std::make_unique<RemovingColumn>(), 0);
     list->add_row(make_row({"a"}));
     list->add_row(make_row({"b"}));
-    list_ = static_cast<CountingList*>(add_child(std::move(list)));
+    list_ = dynamic_cast<CountingList*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
@@ -1094,7 +1094,7 @@ class TitleWindow : public Window {
         2);
     list->add_row(make_row({"b", "10", "x"}));
     list->add_row(make_row({"a", "1", "y"}));
-    list_ = static_cast<widgets::ColumnListView*>(add_child(std::move(list)));
+    list_ = dynamic_cast<widgets::ColumnListView*>(add_child(std::move(list)));
   }
 
   void message_received(Message* message) override {
@@ -1452,7 +1452,7 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   test::FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Window window({0, 0, 400, 300}, "striped");
-  auto* list = static_cast<StripedList*>(
+  auto* list = dynamic_cast<StripedList*>(
       window.add_child(std::make_unique<StripedList>()));
   list->add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F),
@@ -1508,7 +1508,7 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   test::FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Window window({0, 0, 400, 300}, "plain");
-  auto* list = static_cast<widgets::ColumnListView*>(
+  auto* list = dynamic_cast<widgets::ColumnListView*>(
       window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 300, 200}, "list", follow_left_top,
           ViewFlag::navigable)));

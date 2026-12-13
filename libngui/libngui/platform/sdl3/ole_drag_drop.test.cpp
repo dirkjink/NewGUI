@@ -34,6 +34,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/byte_view.hpp>
 
 namespace {
 
@@ -43,12 +44,12 @@ using namespace ngui::platform::details;
 using namespace std::chrono_literals;
 
 std::vector<std::byte> to_bytes(std::string_view text) {
-  const auto* bytes = reinterpret_cast<const std::byte*>(text.data());
+  const auto* bytes = ngui::details::byte_pointer<std::byte>(text.data());
   return std::vector<std::byte>(bytes, bytes + text.size());
 }
 
 std::string to_text(const std::vector<std::byte>& bytes) {
-  return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+  return {ngui::details::byte_pointer<char>(bytes.data()), bytes.size()};
 }
 
 // OLE on the test's thread while it lives.
@@ -221,7 +222,7 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
   EXPECT_EQ(messages[4].get_point("where", {}), (gfx::Point{30, 20}));
   const auto text = messages[4].find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
-  EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()),
+  EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(text->data()),
                              text->size()),
             "hi");
   EXPECT_TRUE(messages[4].has_data("image/png", TypeCode::mime));

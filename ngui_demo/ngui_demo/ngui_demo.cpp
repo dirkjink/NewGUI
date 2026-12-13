@@ -794,13 +794,13 @@ class CounterWindow : public Window {
     auto page = std::make_unique<View>(gfx::Rect{0, 0, 420, 230}, "colors",
                                        follow_all, ViewFlag::will_draw);
     page->set_view_color(look::ColorRole::panel_background);
-    color_ = static_cast<widgets::ColorControl*>(
+    color_ = dynamic_cast<widgets::ColorControl*>(
         page->add_child(std::make_unique<widgets::ColorControl>(
             gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0F,
             "color", std::make_unique<Message>(msg_color))));
     color_->set_value(gfx::Color::from_rgba8(51, 102, 152));
     const float below = color_->frame().y1 + 10;
-    palette_ = static_cast<widgets::CheckBox*>(
+    palette_ = dynamic_cast<widgets::CheckBox*>(
         page->add_child(std::make_unique<widgets::CheckBox>(
             gfx::Rect{10, below, 300, below + 20}, "palette",
             LIBNGUI_TRANSLATE("Haiku's 256-color palette"),

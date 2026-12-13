@@ -34,6 +34,7 @@
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/flat_look.hpp>
 #include <libngui/look/haiku_look.hpp>
+#include <libngui/private/function_symbol.hpp>
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/render.hpp>
 #include <libngui/text/font_text_system.hpp>
@@ -55,7 +56,7 @@ class PbufferContext {
   PbufferContext(int width, int height) {
     // Mesa's surfaceless platform needs no display server
     const auto platform_display =
-        reinterpret_cast<PFNEGLGETPLATFORMDISPLAYEXTPROC>(
+        ngui::details::function_from_symbol<PFNEGLGETPLATFORMDISPLAYEXTPROC>(
             eglGetProcAddress("eglGetPlatformDisplayEXT"));
     if (platform_display != nullptr) {
       display_ = platform_display(EGL_PLATFORM_SURFACELESS_MESA,
@@ -115,8 +116,8 @@ class PbufferContext {
     window.size = {width / scale, height / scale};
     window.scale = scale;
     window.gl_proc_address = [](const char* name) {
-      return reinterpret_cast<gfx::extension::NativeWindow::GlFunction>(
-          eglGetProcAddress(name));
+      return ngui::details::function_from_symbol<
+          gfx::extension::NativeWindow::GlFunction>(eglGetProcAddress(name));
     };
     return window;
   }
@@ -142,15 +143,17 @@ Image read_framebuffer(int width, int height) {
   constexpr unsigned pixel_pack_buffer = 0x88EB;  // GL_PIXEL_PACK_BUFFER
   constexpr unsigned pack_row_length = 0x0D02;    // GL_PACK_ROW_LENGTH
   constexpr unsigned pack_alignment = 0x0D05;     // GL_PACK_ALIGNMENT
-  const auto read =
-      reinterpret_cast<ReadPixels>(eglGetProcAddress("glReadPixels"));
-  const auto finish = reinterpret_cast<Finish>(eglGetProcAddress("glFinish"));
+  const auto read = ngui::details::function_from_symbol<ReadPixels>(
+      eglGetProcAddress("glReadPixels"));
+  const auto finish = ngui::details::function_from_symbol<Finish>(
+      eglGetProcAddress("glFinish"));
   const auto bind_framebuffer =
-      reinterpret_cast<BindFramebuffer>(eglGetProcAddress("glBindFramebuffer"));
-  const auto bind_buffer =
-      reinterpret_cast<BindBuffer>(eglGetProcAddress("glBindBuffer"));
-  const auto pixel_store =
-      reinterpret_cast<PixelStore>(eglGetProcAddress("glPixelStorei"));
+      ngui::details::function_from_symbol<BindFramebuffer>(
+          eglGetProcAddress("glBindFramebuffer"));
+  const auto bind_buffer = ngui::details::function_from_symbol<BindBuffer>(
+      eglGetProcAddress("glBindBuffer"));
+  const auto pixel_store = ngui::details::function_from_symbol<PixelStore>(
+      eglGetProcAddress("glPixelStorei"));
   if (read == nullptr || finish == nullptr || bind_framebuffer == nullptr ||
       bind_buffer == nullptr || pixel_store == nullptr) {
     return {};

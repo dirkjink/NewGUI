@@ -118,7 +118,7 @@ LIBNGUI_FUZZ_TARGET(MenuBar) {
   //
   // Given
   ngui::Window window({0, 0, 300, 100}, "fuzz");
-  auto& bar = static_cast<MenuBar&>(
+  auto& bar = dynamic_cast<MenuBar&>(
       *window.add_child(std::make_unique<MenuBar>("bar")));
   bar.resize_to(150, 20);
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {

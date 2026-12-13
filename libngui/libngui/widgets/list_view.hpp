@@ -224,7 +224,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   std::unique_ptr<ListItem> replace_item(std::int32_t index,
                                          std::unique_ptr<ListItem> item);
   /// Where item \a index is drawn.
-  gfx::Rect item_frame(std::int32_t index);
+  [[nodiscard]] gfx::Rect item_frame(std::int32_t index) const;
 
   // Accessibility
 

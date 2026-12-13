@@ -261,7 +261,7 @@ void ComplexLayouter::layout(LayoutInfo& result_info, float requested_size) {
 
   validate_layout();
 
-  auto* layout_info = static_cast<MyLayoutInfo*>(&result_info);
+  auto* layout_info = dynamic_cast<MyLayoutInfo*>(&result_info);
 
   const std::int32_t nodes = element_count_ + 1;
   auto min = (std::int32_t)-distances_[(std::size_t)element_count_ *

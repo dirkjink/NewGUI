@@ -133,7 +133,7 @@ TEST(ControlTest, StateAndTheLooksFlags) {
   // Given
   View parent({0, 0, 100, 100}, "parent", follow_left_top,
               ViewFlag::will_draw | ViewFlag::draw_on_children);
-  auto* control = static_cast<widgets::Control*>(
+  auto* control = dynamic_cast<widgets::Control*>(
       parent.add_child(std::make_unique<widgets::Control>(
           gfx::Rect{0, 0, 50, 20}, "control", "Label", pressed(),
           follow_left_top, ViewFlag::will_draw | ViewFlag::navigable)));
@@ -256,13 +256,13 @@ TEST(ButtonTest, AClickInsideInvokesOnce) {
   // Given
   Target target;
   Window window({0, 0, 300, 100}, "buttons");
-  auto* push = static_cast<widgets::Button*>(
+  auto* push = dynamic_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
           gfx::Rect{10, 10, 90, 40}, "push", "Push", pressed())));
-  auto* toggle = static_cast<widgets::Button*>(
+  auto* toggle = dynamic_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
           gfx::Rect{100, 10, 180, 40}, "toggle", "Toggle", pressed())));
-  auto* disabled = static_cast<widgets::Button*>(
+  auto* disabled = dynamic_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
           gfx::Rect{190, 10, 270, 40}, "disabled", "Disabled", pressed())));
   push->set_target(target.messenger());
@@ -319,10 +319,10 @@ TEST(ButtonTest, EnterGoesToTheDefaultButton) {
   Target a_target;
   Target b_target;
   Window window({0, 0, 300, 100}, "dialog");
-  auto* a = static_cast<widgets::Button*>(
+  auto* a = dynamic_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
           gfx::Rect{10, 10, 90, 40}, "a", "A", pressed())));
-  auto* b = static_cast<widgets::Button*>(
+  auto* b = dynamic_cast<widgets::Button*>(
       window.add_child(std::make_unique<widgets::Button>(
           gfx::Rect{100, 10, 180, 40}, "b", "B", pressed())));
   a->set_target(a_target.messenger());
@@ -480,7 +480,7 @@ TEST(CheckBoxTest, ClicksAndKeysCycleTheStates) {
   // Given
   Target target;
   Window window({0, 0, 200, 100}, "check");
-  auto* check = static_cast<widgets::CheckBox*>(
+  auto* check = dynamic_cast<widgets::CheckBox*>(
       window.add_child(std::make_unique<widgets::CheckBox>(
           gfx::Rect{10, 10, 100, 30}, "check", "Check", pressed())));
   check->set_target(target.messenger());
@@ -533,14 +533,14 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
       std::make_unique<View>(gfx::Rect{0, 0, 300, 100}, "group"));
   std::vector<widgets::RadioButton*> radios;
   for (int i = 0; i < 3; i++) {
-    radios.push_back(static_cast<widgets::RadioButton*>(
+    radios.push_back(dynamic_cast<widgets::RadioButton*>(
         parent->add_child(std::make_unique<widgets::RadioButton>(
             gfx::Rect{10.0F + (90.0F * float(i)), 10,
                       90.0F + (90.0F * float(i)), 30},
             "radio", "Radio", pressed()))));
     radios.back()->set_target(target.messenger());
   }
-  auto* check = static_cast<widgets::CheckBox*>(
+  auto* check = dynamic_cast<widgets::CheckBox*>(
       parent->add_child(std::make_unique<widgets::CheckBox>(
           gfx::Rect{10, 50, 90, 70}, "check", "Check", nullptr)));
   check->set_value(widgets::control_on);
@@ -710,7 +710,7 @@ TEST(SliderTest, DraggingAndKeysSendModificationsThenTheValue) {
   // Given
   Target target;
   Window window({0, 0, 300, 100}, "sliders");
-  auto* slider = static_cast<widgets::Slider*>(
+  auto* slider = dynamic_cast<widgets::Slider*>(
       window.add_child(std::make_unique<widgets::Slider>(
           gfx::Rect{0, 0, 200, 35}, "slider", "Volume", pressed(), 0, 100)));
   slider->set_modification_message(std::make_unique<Message>(msg_modified));

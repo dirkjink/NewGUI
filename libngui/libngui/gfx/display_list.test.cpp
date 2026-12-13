@@ -565,8 +565,8 @@ TEST(DisplayListTest, ManyImagesDeserializeInLinearTime) {
   constexpr std::uint32_t count = 200000;
   std::vector<std::byte> bytes;
   const auto put = [&bytes](const auto& value) {
-    const auto* data = reinterpret_cast<const std::byte*>(&value);
-    bytes.insert(bytes.end(), data, data + sizeof(value));
+    const std::span<const std::byte> data = std::as_bytes(std::span(&value, 1));
+    bytes.insert(bytes.end(), data.begin(), data.end());
   };
   // header: magic "NGDL", version, reserved, bounds, operations, their
   // bytes, clips, images, fonts, children

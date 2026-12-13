@@ -98,7 +98,7 @@ layout::Layout* CardView::set_layout(std::unique_ptr<layout::Layout> layout) {
 }
 
 CardLayout* CardView::card_layout() const {
-  return static_cast<CardLayout*>(get_layout());
+  return dynamic_cast<CardLayout*>(get_layout());
 }
 
 }  // namespace ngui::layout

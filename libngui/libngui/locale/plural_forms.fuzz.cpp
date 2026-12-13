@@ -10,6 +10,7 @@
 #include <string_view>
 
 #include <libngui/locale/private/plural_forms.hpp>
+#include <libngui/private/byte_view.hpp>
 
 LIBNGUI_FUZZ_TARGET(PluralForms) {
   // What is tested: PluralForms::parse() of arbitrary bytes as a
@@ -22,7 +23,7 @@ LIBNGUI_FUZZ_TARGET(PluralForms) {
   // files (gettext's C expressions) and evaluated for every plural text.
   //
   // Given
-  const std::string_view text(reinterpret_cast<const char*>(data.data()),
+  const std::string_view text(ngui::details::byte_pointer<char>(data.data()),
                               data.size());
   const auto rule = ngui::locale::details::PluralForms::parse(text);
 
