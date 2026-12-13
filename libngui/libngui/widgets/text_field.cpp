@@ -435,7 +435,7 @@ void TextField::draw(look::DrawContext& context) {
   look.draw_text_control_border(context, rect, base, flags);
 
   if (!label().empty()) {
-    gfx::Rect label_rect;
+    gfx::Rect label_rect{};
     if (layout_data_.label_layout_item != nullptr) {
       label_rect = layout_data_.label_layout_item->frame_in_parent();
     } else {
@@ -611,7 +611,7 @@ void TextField::do_layout() {
 
   size.h = std::max(size.h, layout_data_.min.h);
 
-  gfx::Rect text_frame;
+  gfx::Rect text_frame{};
 
   // divider
   float divider = 0;
@@ -721,7 +721,7 @@ void TextField::validate_layout() {
 }
 
 void TextField::layout_text_view() {
-  gfx::Rect frame;
+  gfx::Rect frame{};
   if (layout_data_.text_view_layout_item != nullptr) {
     frame = layout_data_.text_view_layout_item->frame_in_parent();
   } else {
@@ -750,7 +750,7 @@ void TextField::update_frame() {
     label_frame = layout_data_.label_layout_item->frame();
   }
 
-  gfx::Rect frame;
+  gfx::Rect frame{};
   if (is_valid_frame(label_frame)) {
     frame = {std::min(text_frame.x0, label_frame.x0),
              std::min(text_frame.y0, label_frame.y0),

@@ -615,11 +615,11 @@ ComponentMap component_map_of(const SourceLayout& from, const DestLayout& to) {
 
 // A conversion between two color spaces.
 struct Conversion {
-  gfx::ColorSpace source_space;
-  gfx::ColorSpace dest_space;
+  gfx::ColorSpace source_space{};
+  gfx::ColorSpace dest_space{};
   SourceLayout from;
-  DestLayout to;
-  ComponentMap map;
+  DestLayout to{};
+  ComponentMap map{};
 };
 
 // Converts the source pixel \a pixel into a destination pixel.

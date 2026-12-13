@@ -45,7 +45,7 @@ float FloatReader::next() {
   std::copy_n(data_.begin(), count, bytes.begin());
   data_ = data_.subspan(count);
 
-  float value;
+  float value = 0.0F;
   std::memcpy(&value, bytes.data(), sizeof(value));
   return value;
 }

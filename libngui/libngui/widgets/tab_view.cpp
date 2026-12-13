@@ -787,7 +787,7 @@ gfx::Size TabView::size(gfx::Size container_size) const {
 }
 
 gfx::Size TabView::min_size() {
-  gfx::Size size;
+  gfx::Size size{};
   if (get_layout() != nullptr) {
     size = get_layout()->min_size();
   } else {
@@ -798,7 +798,7 @@ gfx::Size TabView::min_size() {
 }
 
 gfx::Size TabView::max_size() {
-  gfx::Size size;
+  gfx::Size size{};
   if (get_layout() != nullptr) {
     size = get_layout()->max_size();
   } else {
@@ -809,7 +809,7 @@ gfx::Size TabView::max_size() {
 }
 
 gfx::Size TabView::preferred_size() {
-  gfx::Size size;
+  gfx::Size size{};
   if (get_layout() != nullptr) {
     size = get_layout()->preferred_size();
   } else {
@@ -1083,7 +1083,7 @@ float TabView::border_width() const {
 void TabView::layout_container_view(bool layouted) {
   const float border_width = this->border_width();
   if (layouted) {
-    float top_border_offset;
+    float top_border_offset = 0.0F;
     switch (border_style_) {
       default:
       case BorderStyle::fancy:

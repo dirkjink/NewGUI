@@ -54,7 +54,7 @@ RadioButton::RadioButton(gfx::Rect frame, std::string_view name,
     : Control(frame, name, label, std::move(message), resizing_mode,
               flags | ViewFlag::frame_events) {
   // Resize to minimum height if needed for BeOS compatibility
-  float min_height;
+  float min_height = 0.0F;
   get_preferred_size(nullptr, &min_height);
   if (bounds().height() < min_height) {
     resize_to(bounds().width(), min_height);
@@ -240,8 +240,8 @@ void RadioButton::frame_resized(float new_width, float new_height) {
 }
 
 gfx::Size RadioButton::max_size() {
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(explicit_max_size(),

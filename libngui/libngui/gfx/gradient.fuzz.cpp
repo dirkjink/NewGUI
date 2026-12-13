@@ -30,7 +30,7 @@ float next_float(std::span<const std::uint8_t>& data) {
   std::copy_n(data.begin(), count, bytes.begin());
   data = data.subspan(count);
 
-  float value;
+  float value = 0.0F;
   std::memcpy(&value, bytes.data(), sizeof(value));
   return value;
 }
@@ -52,7 +52,7 @@ LIBNGUI_FUZZ_TARGET(Gradient) {
   const Point p0 = {next_float(input), next_float(input)};
   const Point p1 = {next_float(input), next_float(input)};
   const Point q = {next_float(input), next_float(input)};
-  std::array<GradientStop, 4> stops;
+  std::array<GradientStop, 4> stops{};
   for (GradientStop& stop : stops) {
     stop.offset = next_float(input);
     stop.color = {next_float(input), next_float(input), next_float(input),

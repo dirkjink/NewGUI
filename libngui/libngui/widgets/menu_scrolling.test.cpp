@@ -151,7 +151,7 @@ class LongMenuWindow : public Window {
 // What a LongMenuWindow answers.
 struct ScrollState {
   std::int32_t popups = -1;
-  gfx::Rect frame;
+  gfx::Rect frame{};
   float small = 0;
   float large = 0;
   bool upper = false;
@@ -161,7 +161,7 @@ struct ScrollState {
   float last = 0;
   float marked = -1;
   std::int32_t selected = -1;
-  gfx::Rect selected_frame;
+  gfx::Rect selected_frame{};
   std::vector<std::int32_t> chosen;
 };
 

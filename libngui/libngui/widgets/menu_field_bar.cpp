@@ -134,8 +134,8 @@ void MenuFieldBar::make_focus(bool focused) {
 }
 
 void MenuFieldBar::set_max_content_width(float width) {
-  float left;
-  float right;
+  float left = 0.0F;
+  float right = 0.0F;
   get_item_margins(&left, nullptr, &right, nullptr);
 
   widgets::MenuBar::set_max_content_width(width - (left + right));
@@ -161,7 +161,7 @@ void MenuFieldBar::get_preferred_size(float* width, float* height) {
 }
 
 gfx::Size MenuFieldBar::min_size() {
-  gfx::Size size;
+  gfx::Size size{};
   get_preferred_size(&size.w, &size.h);
   if (show_pop_up_marker_) {
     // account for popup indicator + a few pixels margin
@@ -174,7 +174,7 @@ gfx::Size MenuFieldBar::min_size() {
 gfx::Size MenuFieldBar::max_size() {
   // The maximum width of a normal MenuBar is unlimited, but we want it
   // limited.
-  gfx::Size size;
+  gfx::Size size{};
   get_preferred_size(&size.w, &size.h);
 
   return layout::LayoutUtils::compose_size(explicit_max_size(), size);
@@ -184,10 +184,10 @@ void MenuFieldBar::init() {
   set_flags(flags() | ViewFlag::frame_events | ViewFlag::full_update_on_resize);
   set_border(widgets::MenuBarBorder::contents);
 
-  float left;
-  float top;
-  float right;
-  float bottom;
+  float left = 0.0F;
+  float top = 0.0F;
+  float right = 0.0F;
+  float bottom = 0.0F;
   get_item_margins(&left, &top, &right, &bottom);
 
   // TODO: Fix content location properly. This is just a quick fix to

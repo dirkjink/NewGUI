@@ -268,14 +268,14 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
 
   // What mouse_down() starts (Haiku's track_data).
   struct TrackData {
-    gfx::Point drag_start;
-    std::int32_t item_index;
-    std::uint32_t selected_click_count;
-    bool is_active;
-    bool was_selected;
+    gfx::Point drag_start{};
+    std::int32_t item_index{};
+    std::uint32_t selected_click_count{};
+    bool is_active{};
+    bool was_selected{};
     std::optional<Clock::Time> last_click_time;
-    bool try_drag;
-    bool is_dragging;
+    bool try_drag{};
+    bool is_dragging{};
   };
 
   look::ControlStateFlags row_flags(const ListItem* item) const;

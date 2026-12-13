@@ -294,7 +294,7 @@ TEST(WindowFramesTest, AWindowGetsTheFrameOfItsLook) {
   // Given
   std::optional<gfx::Rect> outer;
   extension::WindowFrameLayout layout;
-  gfx::Rect content;
+  gfx::Rect content{};
   {
     const LookFrames frames;
     FramedApp app;
@@ -695,7 +695,7 @@ TEST(WindowFramesTest, TheSystemsFrameFollowsTheLook) {
   bool decorated_at_start = false;
   bool without_border = true;
   bool bordered_again = false;
-  gfx::Rect outer_without;
+  gfx::Rect outer_without{};
   {
     FramedApp app;
     decorated_at_start = app.platform()->is_decorated();
@@ -784,11 +784,11 @@ TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
   //
   // Given
   const LookFrames frames;
-  gfx::Rect floating;
-  gfx::Rect modal;
+  gfx::Rect floating{};
+  gfx::Rect modal{};
   std::size_t modal_shapes = 0;
   std::size_t document_shapes = 0;
-  gfx::Rect knob;
+  gfx::Rect knob{};
   std::vector<extension::WindowFrameArea> document_areas;
 
   // When
@@ -842,7 +842,7 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  gfx::Rect frame;
+  gfx::Rect frame{};
   Message before;
   Message after;
   std::expected<void, Error> set = failure(ErrorCode::not_found);
@@ -1124,8 +1124,8 @@ TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame) {
 
   // When
   std::vector<gfx::Rect> all;
-  gfx::Point offset;
-  gfx::Rect content;
+  gfx::Point offset{};
+  gfx::Rect content{};
   {
     FramedApp app;
     content = app.frame();
@@ -1239,8 +1239,8 @@ TEST(WindowFramesTest, AFrameMayResizeAtItsEdges) {
 
   // When
   std::vector<std::pair<gfx::Rect, extension::WindowFrameHit>> areas;
-  gfx::Rect wider;
-  gfx::Rect leftward;
+  gfx::Rect wider{};
+  gfx::Rect leftward{};
   {
     FramedApp app;
     areas = resizing(app.platform()->frame_layout());
@@ -1346,7 +1346,7 @@ TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
     (void)app.change_look(WindowLook::no_border);
     without_border = cursor(app);
   }
-  gfx::Rect after;
+  gfx::Rect after{};
   {
     FramedApp app;
     app.mouse(msg_mouse_moved, {202, 50}, 0);

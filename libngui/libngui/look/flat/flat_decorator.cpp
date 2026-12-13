@@ -487,7 +487,7 @@ void FlatDecorator::draw_title(CompatView& view, Tab* tab, BRect /* rect*/) {
   view.SetFont(&font_);
 
   // figure out position of text
-  compat::font_height font_height;
+  compat::font_height font_height{};
   font_.GetHeight(&font_height);
 
   BPoint title_pos;
@@ -559,8 +559,8 @@ void FlatDecorator::draw_blended_rect(CompatView& view, const BRect rect,
   // (the bitmap's background is transparent: nothing to fill)
 
   // figure out which colors to use
-  rgb_color start_color;
-  rgb_color end_color;
+  rgb_color start_color{};
+  rgb_color end_color{};
   if (down) {
     start_color = tint_color(colors[color_button], 1.0F);
     end_color = tint_color(colors[color_button], 0.9F);

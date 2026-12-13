@@ -105,7 +105,7 @@ void TextInput::make_focus(bool state) {
 }
 
 gfx::Size TextInput::min_size() {
-  gfx::Size min;
+  gfx::Size min{};
   min.h = std::ceil(line_height(0) + 2.0F);
   // we always add at least one pixel vertical inset top/bottom for
   // the text rect.

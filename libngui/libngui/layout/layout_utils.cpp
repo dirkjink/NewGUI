@@ -225,9 +225,9 @@ void LayoutUtils::align_in_frame(View* view, gfx::Rect frame) {
       frame.x1 = frame.x0 + max_size.w;
     }
     alignment.horizontal = layout::HorizontalAlignment::use_full_width;
-    float min_height;
-    float max_height;
-    float preferred_height;
+    float min_height = 0.0F;
+    float max_height = 0.0F;
+    float preferred_height = 0.0F;
     view->get_height_for_width(frame.width(), &min_height, &max_height,
                                &preferred_height);
     frame.y1 = frame.y0 + std::max(frame.height(), min_height);

@@ -551,9 +551,9 @@ void TextLayout::layout(const TextSystem& system) {
                       .left_to_right = std::nullopt,
                       .direction = std::nullopt};
   do {
-    float ascent;
-    float descent;
-    float width;
+    float ascent = 0.0F;
+    float descent = 0.0F;
+    float width = 0.0F;
     std::size_t to_offset =
         find_line_break(system, from_offset, &ascent, &descent, &width);
 
@@ -599,8 +599,8 @@ void TextLayout::layout(const TextSystem& system) {
 
   if (is_on_empty_last_line(text_length)) {
     // NewGUI: the empty line after a final line break
-    float ascent;
-    float descent;
+    float ascent = 0.0F;
+    float descent = 0.0F;
     metrics(system, text_length, text_length, &ascent, &descent);
     LineData data;
     data.line = {.start = text_length,

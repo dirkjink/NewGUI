@@ -69,7 +69,7 @@ Clock::Time SystemClock::now() const {
 }
 
 Clock::TimerId SystemClock::schedule(Time when, std::function<void()> action) {
-  TimerId id;
+  TimerId id = 0;
   {
     const std::scoped_lock lock(lock_);
     id = next_id_++;

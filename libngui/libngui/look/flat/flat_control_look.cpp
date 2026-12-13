@@ -234,7 +234,7 @@ void FlatControlLook::DrawMenuBackground(BView* view, BRect& rect,
   rgb_color background = tint_color(base, 1.05f);
 
   // inner bevel colors
-  rgb_color bevelColor;
+  rgb_color bevelColor{};
 
   bevelColor = tint_color(background, 1.1f);
 
@@ -256,8 +256,8 @@ void FlatControlLook::DrawMenuItemBackground(BView* view, BRect& rect,
   }
 
   // surface edges
-  float topTint;
-  float bottomTint;
+  float topTint = 0.0F;
+  float bottomTint = 0.0F;
   rgb_color selectedColor = base;
 
   // NOLINTNEXTLINE(bugprone-branch-clone): identical branches as in Haiku
@@ -348,7 +348,7 @@ void FlatControlLook::DrawScrollBarButton(
     return;
   }
 
-  rgb_color arrowColor;
+  rgb_color arrowColor{};
 
   bool isEnabled = (flags & B_DISABLED) == 0;
 
@@ -451,7 +451,7 @@ void FlatControlLook::DrawScrollBarThumb(BView* view, BRect& rect,
   rgb_color thumbColor = tint_color(_UiColor(B_SCROLL_BAR_THUMB_COLOR), 1.09f);
   rgb_color base_panel = _UiColor(B_PANEL_BACKGROUND_COLOR);
 
-  rgb_color light, dark, dark1, dark2;
+  rgb_color light{}, dark{}, dark1{}, dark2{};
   light = tint_color(base_panel, B_DARKEN_1_TINT);
   dark = tint_color(base_panel, B_DARKEN_1_TINT);
   dark1 = tint_color(base_panel, B_DARKEN_1_TINT);
@@ -697,7 +697,7 @@ void FlatControlLook::DrawSliderBar(BView* view, BRect rect,
   }
 
   // separate the bar in two sides
-  float sliderPosition;
+  float sliderPosition = 0.0F;
   BRect leftBarSide = rect;
   BRect rightBarSide = rect;
 
@@ -770,16 +770,16 @@ void FlatControlLook::DrawSliderBar(BView* view, BRect rect,
   }
 
   // figure out the tints to be used
-  float edgeLightTint;
-  float edgeShadowTint;
-  float frameLightTint;
-  float frameShadowTint;
-  float fillLightTint;
-  float fillShadowTint;
-  uint8 edgeLightAlpha;
-  uint8 edgeShadowAlpha;
-  uint8 frameLightAlpha;
-  uint8 frameShadowAlpha;
+  float edgeLightTint = 0.0F;
+  float edgeShadowTint = 0.0F;
+  float frameLightTint = 0.0F;
+  float frameShadowTint = 0.0F;
+  float fillLightTint = 0.0F;
+  float fillShadowTint = 0.0F;
+  uint8 edgeLightAlpha = 0;
+  uint8 edgeShadowAlpha = 0;
+  uint8 frameLightAlpha = 0;
+  uint8 frameShadowAlpha = 0;
 
   if ((flags & B_DISABLED) != 0) {
     edgeLightTint = 1.0f;
@@ -817,10 +817,10 @@ void FlatControlLook::DrawSliderBar(BView* view, BRect rect,
     frameShadowAlpha = 117;
   }
 
-  rgb_color edgeLightColor;
-  rgb_color edgeShadowColor;
-  rgb_color frameLightColor;
-  rgb_color frameShadowColor;
+  rgb_color edgeLightColor{};
+  rgb_color edgeShadowColor{};
+  rgb_color frameLightColor{};
+  rgb_color frameShadowColor{};
   rgb_color fillLightColor = tint_color(fillColor, fillLightTint);
   rgb_color fillShadowColor = tint_color(fillColor, fillShadowTint);
 
@@ -899,9 +899,9 @@ void FlatControlLook::DrawSliderThumb(BView* view, BRect& rect,
   rgb_color thumbColor = tint_color(_UiColor(B_SCROLL_BAR_THUMB_COLOR), 1.0f);
 
   // figure out frame color
-  rgb_color frameLightColor;
-  rgb_color frameShadowColor;
-  rgb_color shadowColor;
+  rgb_color frameLightColor{};
+  rgb_color frameShadowColor{};
+  rgb_color shadowColor{};
 
   if (base.IsLight()) {
     shadowColor = tint_color(_UiColor(B_CONTROL_TEXT_COLOR), 0.5f);
@@ -915,8 +915,8 @@ void FlatControlLook::DrawSliderThumb(BView* view, BRect& rect,
     frameShadowColor = frameLightColor;
   } else {
     // figure out the tints to be used
-    float frameLightTint;
-    float frameShadowTint;
+    float frameLightTint = 0.0F;
+    float frameShadowTint = 0.0F;
 
     if ((flags & B_DISABLED) != 0) {
       frameLightTint = 1.30f;
@@ -987,12 +987,12 @@ void FlatControlLook::DrawActiveTab(BView* view, BRect& rect,
   // set clipping constraints to rect
   view->ClipToRect(rect);
 
-  rgb_color edgeShadowColor;
-  rgb_color edgeLightColor;
-  rgb_color frameShadowColor;
-  rgb_color frameLightColor;
-  rgb_color bevelShadowColor;
-  rgb_color bevelLightColor;
+  rgb_color edgeShadowColor{};
+  rgb_color edgeLightColor{};
+  rgb_color frameShadowColor{};
+  rgb_color frameLightColor{};
+  rgb_color bevelShadowColor{};
+  rgb_color bevelLightColor{};
   float tint = (base.IsDark()) ? 0.8f : 1.3f;
   BGradientLinear fillGradient;
   fillGradient.SetStart(rect.LeftTop() + BPoint(3, 3));
@@ -1165,7 +1165,7 @@ void FlatControlLook::DrawSplitter(BView* view, BRect& rect,
     return;
   }
 
-  rgb_color background;
+  rgb_color background{};
   if ((flags & (B_CLICKED | B_ACTIVATED)) != 0) {
     background = tint_color(base, B_DARKEN_1_TINT);
   } else {
@@ -1196,8 +1196,8 @@ void FlatControlLook::DrawSplitter(BView* view, BRect& rect,
     BPoint stop = rect.LeftBottom();
     int32 num = 1;
     while (dot.y <= stop.y) {
-      rgb_color col1;
-      rgb_color col2;
+      rgb_color col1{};
+      rgb_color col2{};
       switch (num) {
         case 1:
           col1 = background;
@@ -1239,8 +1239,8 @@ void FlatControlLook::DrawSplitter(BView* view, BRect& rect,
     BPoint stop = rect.RightTop();
     int32 num = 1;
     while (dot.x <= stop.x) {
-      rgb_color col1;
-      rgb_color col2;
+      rgb_color col1{};
+      rgb_color col2{};
       switch (num) {
         case 1:
           col1 = background;
@@ -1754,7 +1754,7 @@ void FlatControlLook::_DrawPopUpMarker(BView* view, const BRect& rect,
   uint32 viewFlags = view->Flags();
   view->SetFlags(viewFlags | B_SUBPIXEL_PRECISE);
 
-  rgb_color markColor;
+  rgb_color markColor{};
   // As in Haiku.
   // NOLINTNEXTLINE(bugprone-branch-clone)
   if ((flags & B_DISABLED) != 0) {
@@ -1778,7 +1778,7 @@ void FlatControlLook::_DrawMenuFieldBackgroundOutside(
   }
 
   if (popupIndicator) {
-    rgb_color indicatorColor;
+    rgb_color indicatorColor{};
     if (base.IsDark()) {
       indicatorColor = tint_color(base, 0.95f);
     } else {
@@ -1850,7 +1850,7 @@ void FlatControlLook::_DrawMenuFieldBackgroundInside(
   rgb_color frameShadowColor = base;
 
   // indicator background color
-  rgb_color indicatorBase;
+  rgb_color indicatorBase{};
   if ((borders & B_LEFT_BORDER) != 0) {
     indicatorBase = base;
   } else {

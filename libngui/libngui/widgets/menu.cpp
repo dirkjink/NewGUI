@@ -150,7 +150,7 @@ bool choose_trigger(std::string_view title, std::int32_t& index,
   }
 
   index = 0;
-  std::uint32_t c;
+  std::uint32_t c = 0;
 
   // two runs: first we look out for alphanumeric ASCII characters
   std::size_t next_character = 0;
@@ -950,8 +950,8 @@ bool Menu::relayout_if_needed() {
 void Menu::layout_items(std::int32_t index) {
   calc_triggers();
 
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   compute_layout(index, resize_to_fit_, true, &width, &height);
 
   // NewGUI: pixel counts
@@ -997,7 +997,7 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
   switch (layout_) {
     case MenuLayout::in_column: {
       // NewGUI: the bar's inclusive bounds; no looper to lock
-      gfx::Rect parent_frame;
+      gfx::Rect parent_frame{};
       const gfx::Rect* override_frame = nullptr;
       if (dynamic_cast<details::MenuFieldBar*>(supermenu()) != nullptr) {
         const gfx::Rect bounds = supermenu()->bounds();
@@ -1020,7 +1020,7 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
 
   // change width depending on resize mode
   // NewGUI: Haiku's widths (pixels - 1)
-  gfx::Size size;
+  gfx::Size size{};
   if (resizing_mode().horizontal == HorizontalFollow::left_right) {
     if (dynamic_cast<details::MenuFieldBar*>(this) != nullptr) {
       size.w = bounds().width() - 1 - pad_.x1;
@@ -1079,8 +1079,8 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
   for (; index < count_items(); index++) {
     MenuItem* item = item_at(index);
 
-    float width;
-    float height;
+    float width = 0.0F;
+    float height = 0.0F;
     item->get_content_size(&width, &height);
 
     if (item->modifiers_.raw() != 0 && item->shortcut_ != 0) {
@@ -1136,8 +1136,8 @@ void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
   for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
 
-    float width;
-    float height;
+    float width = 0.0F;
+    float height = 0.0F;
     item->get_content_size(&width, &height);
 
     item->bounds_.x0 = frame.x1;
@@ -1223,8 +1223,8 @@ void Menu::calc_triggers() const {
   for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
     if (item->trigger() == 0) {
-      std::uint32_t trigger;
-      std::int32_t index;
+      std::uint32_t trigger = 0;
+      std::int32_t index = 0;
       if (choose_trigger(item->label(), index, trigger, trigger_list)) {
         item->set_automatic_trigger(index, trigger);
       }
@@ -1246,7 +1246,7 @@ gfx::Point Menu::screen_location() {
   // Haiku's RightTop() + (1, 1) and LeftBottom() + (1, 1) of the inclusive
   // frame
   const gfx::Rect frame = super_item->frame();
-  gfx::Point point;
+  gfx::Point point{};
   if (super_menu->layout() == MenuLayout::in_column) {
     point = {frame.x1, frame.y0 + 1};
   } else {
@@ -1532,8 +1532,8 @@ void details::MenuFrame::draw(look::DrawContext& context) {
     gfx::Rect rect = bounds;
     look().draw_menu_background(
         context, rect, context.palette.get(look::ColorRole::menu_background));
-    float left;
-    float top;
+    float left = 0.0F;
+    float top = 0.0F;
     menu_->get_item_margins(&left, &top, nullptr, nullptr);
     const text::FontHeight height =
         ngui::details::ViewText::height(menu_->own_font(), context.text);
@@ -1638,7 +1638,7 @@ bool details::MenuFrame::check_for_scrolling(gfx::Point screen) {
     return false;
   }
 
-  float small_step;
+  float small_step = 0.0F;
   get_steps(&small_step, nullptr);
   scroll_items_by(small_step * static_cast<float>(delta));
 

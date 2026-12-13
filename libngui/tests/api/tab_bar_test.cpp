@@ -43,7 +43,7 @@ using namespace ngui::test;
 // What the looks below were asked to draw, in order.
 struct Seen {
   std::vector<std::string> order;  // "box" and "tab"
-  gfx::Rect box;
+  gfx::Rect box{};
   look::BorderFlags borders;
   std::vector<std::pair<std::string, look::ControlStateFlags>> labels;
 };

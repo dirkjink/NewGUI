@@ -385,7 +385,7 @@ NumberFormat::NumberFormat(std::string_view name) {
 
 std::string NumberFormat::format(double value, int fraction_digits) const {
   std::array<char, 400> buffer{};
-  std::to_chars_result result;
+  std::to_chars_result result{};
   if (!std::isfinite(value)) {
     if (std::isnan(value)) {
       return "nan";

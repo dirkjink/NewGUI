@@ -72,7 +72,7 @@ class AskableAlert : public widgets::Alert {
 
 // What an AskableAlert answers.
 struct AlertState {
-  gfx::Rect frame;
+  gfx::Rect frame{};
   std::vector<gfx::Rect> buttons;
   std::int32_t default_button = -1;
   bool editable = true;

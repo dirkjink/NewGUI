@@ -85,8 +85,8 @@ void StatusBar::attached_to_window() {
   View::attached_to_window();
 
   // resize so that the height fits
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
   resize_to(bounds().width(), height);
 }
@@ -119,8 +119,8 @@ void StatusBar::get_preferred_size(float* width, float* height) {
 }
 
 gfx::Size StatusBar::min_size() {
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(explicit_min_size(),
@@ -128,8 +128,8 @@ gfx::Size StatusBar::min_size() {
 }
 
 gfx::Size StatusBar::max_size() {
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(
@@ -137,8 +137,8 @@ gfx::Size StatusBar::max_size() {
 }
 
 gfx::Size StatusBar::preferred_size() {
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(explicit_preferred_size(),
@@ -271,8 +271,8 @@ void StatusBar::set_bar_height(float bar_height) {
   if (flags().has(ViewFlag::supports_layout)) {
     invalidate_layout();
   } else {
-    float width;
-    float height;
+    float width = 0.0F;
+    float height = 0.0F;
     get_preferred_size(&width, &height);
     resize_to(bounds().width(), height);
   }

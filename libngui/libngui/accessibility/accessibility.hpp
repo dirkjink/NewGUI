@@ -218,7 +218,7 @@ struct AccessibleInfo {
 /// focus while its view has it (a table's focus row).
 struct AccessibleItem {
   AccessibleInfo info;  ///< What it is.
-  gfx::Rect frame;      ///< Where it is, in its view's coordinates.
+  gfx::Rect frame{};    ///< Where it is, in its view's coordinates.
   /// The earlier item it lies in (a row for its cells), or -1: the view.
   std::int32_t parent = -1;
 
@@ -233,7 +233,7 @@ struct AccessibleNode {
   std::uint64_t id = 0;
   AccessibleInfo info;  ///< What it is.
   /// Where it is, in window coordinates (logical pixels).
-  gfx::Rect bounds;
+  gfx::Rect bounds{};
   /// Its children's ids, in order.
   std::vector<std::uint64_t> children;
 

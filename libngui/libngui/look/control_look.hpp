@@ -199,7 +199,7 @@ enum class ColorWellStyle : std::uint8_t {
 struct OutlineRowLayout {
   /// The latch's rectangle, where it is drawn and a click expands or collapses
   /// the item.
-  gfx::Rect latch;
+  gfx::Rect latch{};
   /// Where the item's frame begins, as ListItem::draw_item() gets it.
   float content_left = 0;
 };
@@ -238,7 +238,7 @@ struct DrawContext {
   const gfx::extension::Caps& caps;  ///< Capabilities of the active backend.
   const Palette& palette;            ///< System colors.
   const text::TextSystem& text;      ///< Metrics and shaping.
-  float scale;                       ///< Only informative, e.g. for icon sizes.
+  float scale{};                     ///< Only informative, e.g. for icon sizes.
   /// The font of the view being drawn (View::set_font()); nullptr for the plain
   /// one. The looks draw labels in it.
   const text::Font* font = nullptr;

@@ -768,7 +768,7 @@ namespace {
 // to pixels (y down).
 struct OutlineDrawing {
   gfx::Path path;
-  float scale;
+  float scale{};
 
   [[nodiscard]] gfx::Point at(float x, float y) const {
     return {x * scale, -y * scale};

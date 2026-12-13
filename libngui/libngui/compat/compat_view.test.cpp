@@ -126,8 +126,8 @@ TEST(CompatViewTest, ColorsComeFromThePalette) {
   // from the palette of the DrawContext.
   //
   // Given
-  rgb_color panel;
-  rgb_color darker;
+  rgb_color panel{};
+  rgb_color darker{};
 
   // When
   const std::string dump = Recorded([&](CompatView& view) {

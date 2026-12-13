@@ -825,7 +825,7 @@ class LIBNGUI_EXPORT Message {
 
   struct Field {
     std::string name;
-    TypeCode type;
+    TypeCode type{};
     std::vector<Item> items;
   };
 

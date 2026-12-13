@@ -94,7 +94,7 @@ std::expected<void, Error> draw_pages(gfx::PdfDocument& document,
 }  // namespace
 
 struct SkiaPrintService::Data {
-  const text::TextSystem* text;
+  const text::TextSystem* text{};
   SkiaPrintOptions options;
 
   std::mutex lock;

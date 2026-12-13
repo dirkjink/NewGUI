@@ -154,9 +154,9 @@ class TipWindow : public Window {
 // What a TipWindow answers.
 struct TipState {
   std::int32_t popups = -1;
-  gfx::Rect frame;
+  gfx::Rect frame{};
   std::string text;
-  gfx::Rect text_frame;
+  gfx::Rect text_frame{};
 };
 
 // A running application on the fake platform (a screen of 800 × 600) with

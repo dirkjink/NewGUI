@@ -172,10 +172,10 @@ class TestWindow : public Window {
     for (std::int32_t i = 0; i < count_children(); i++) {
       (void)reply.add_rect("frame", child_at(i)->frame());
     }
-    float min_width;
-    float max_width;
-    float min_height;
-    float max_height;
+    float min_width = 0.0F;
+    float max_width = 0.0F;
+    float min_height = 0.0F;
+    float max_height = 0.0F;
     get_size_limits(&min_width, &max_width, &min_height, &max_height);
     (void)reply.add_float("minWidth", min_width);
     (void)reply.add_float("maxWidth", max_width);

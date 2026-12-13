@@ -131,7 +131,7 @@ class LIBNGUI_EXPORT Bitmap {
   void changed();
 
   std::vector<std::uint8_t> bits_;
-  gfx::Rect bounds_;
+  gfx::Rect bounds_{};
   std::int32_t width_ = 0;
   std::int32_t height_ = 0;
   std::int32_t bytes_per_row_ = 0;

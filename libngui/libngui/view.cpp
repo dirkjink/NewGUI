@@ -311,8 +311,8 @@ void View::scroll_to(gfx::Point where) {
 
   // make sure scrolling is within valid bounds
   if (hor_scroller_ != nullptr) {
-    float min;
-    float max;
+    float min = 0.0F;
+    float max = 0.0F;
     hor_scroller_->get_range(&min, &max);
 
     if (where.x < min) {
@@ -322,8 +322,8 @@ void View::scroll_to(gfx::Point where) {
     }
   }
   if (ver_scroller_ != nullptr) {
-    float min;
-    float max;
+    float min = 0.0F;
+    float max = 0.0F;
     ver_scroller_->get_range(&min, &max);
 
     if (where.y < min) {
@@ -555,8 +555,8 @@ bool View::scroll_with_mouse_wheel_delta(widgets::ScrollBar* scroll_bar,
     return false;
   }
 
-  float small_step;
-  float large_step;
+  float small_step = 0.0F;
+  float large_step = 0.0F;
   scroll_bar->get_steps(&small_step, &large_step);
 
   // pressing the shift key scrolls faster (following the pseudo-standard set
@@ -1520,8 +1520,8 @@ layout::Layout* View::get_layout() const { return layout_.get(); }
 
 gfx::Size View::min_size() {
   // TODO: make sure this works correctly when some methods are overridden
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(
@@ -1537,8 +1537,8 @@ gfx::Size View::max_size() {
 
 gfx::Size View::preferred_size() {
   // TODO: make sure this works correctly when some methods are overridden
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(
@@ -1565,8 +1565,8 @@ void View::get_preferred_size(float* width, float* height) {
 }
 
 void View::resize_to_preferred() {
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   get_preferred_size(&width, &height);
 
   resize_to(width, height);

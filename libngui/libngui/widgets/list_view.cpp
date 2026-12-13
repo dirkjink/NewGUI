@@ -1080,11 +1080,11 @@ bool ListView::do_miscellaneous(MiscCode code, MiscData* data) {
 
 void ListView::draw_item(ListItem* item, look::DrawContext& context,
                          gfx::Rect item_rect, bool complete) {
-  gfx::Color text_color;
+  gfx::Color text_color{};
   if (!item->is_enabled()) {
     const compat::rgb_color text = compat::ToRgbColor(
         context.palette.get(look::ColorRole::list_item_text));
-    compat::rgb_color disabled_color;
+    compat::rgb_color disabled_color{};
     if (text.red + text.green + text.blue > 128 * 3) {
       disabled_color = compat::tint_color(text, compat::B_DARKEN_2_TINT);
     } else {
@@ -1187,7 +1187,7 @@ void ListView::fixup_scroll_bar() {
   widgets::ScrollBar* horizontal_scroller =
       scroll_bar(layout::Orientation::horizontal);
   if (horizontal_scroller != nullptr) {
-    float w;
+    float w = 0.0F;
     get_preferred_size(&w, nullptr);
     const gfx::Rect scroll_bar_size = horizontal_scroller->bounds();
 

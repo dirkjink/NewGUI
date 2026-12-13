@@ -157,9 +157,8 @@ std::unique_ptr<TextView> make_text_view(std::string_view text) {
 }  // namespace
 
 TextToolTip::TextToolTip(std::string_view text)
-    : ToolTip(make_text_view(text)) {
-  text_view_ = static_cast<TextView*>(view());
-}
+    : ToolTip(make_text_view(text)),
+      text_view_(static_cast<TextView*>(view())) {}
 
 std::string TextToolTip::text() const {
   return std::string(text_view_->text());

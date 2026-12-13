@@ -81,8 +81,8 @@ TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne) {
   text::TextSystem::set_default(&text);
   View view({0, 0, 100, 20}, "view", follow_left_top, ViewFlags());
   text::Font font;
-  text::FontHeight plain_height;
-  text::FontHeight large_height;
+  text::FontHeight plain_height{};
+  text::FontHeight large_height{};
 
   // When
   view.get_font(&font);

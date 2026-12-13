@@ -29,7 +29,7 @@ struct TextStyle {
 
 // A style from an offset on (Haiku's STEStyleRun).
 struct TextStyleRunEntry {
-  std::int32_t offset;
+  std::int32_t offset{};
   TextStyle style;
 };
 

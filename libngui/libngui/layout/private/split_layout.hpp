@@ -142,9 +142,9 @@ class SplitLayout : public AbstractLayout {
   std::unordered_map<const LayoutItem*, std::unique_ptr<ItemLayoutInfo>>
       item_infos_;
 
-  gfx::Size min_;
-  gfx::Size max_;
-  gfx::Size preferred_;
+  gfx::Size min_{};
+  gfx::Size max_{};
+  gfx::Size preferred_{};
 
   std::unique_ptr<Layouter> horizontal_layouter_;
   std::unique_ptr<Layouter> vertical_layouter_;
@@ -167,7 +167,7 @@ class SplitLayout : public AbstractLayout {
   float cached_max_height_for_width_ = -1;
   float cached_preferred_height_for_width_ = -1;
 
-  gfx::Point dragging_start_point_;
+  gfx::Point dragging_start_point_{};
   std::int32_t dragging_start_value_ = 0;
   std::int32_t dragging_current_value_ = 0;
   std::int32_t dragging_splitter_index_ = -1;

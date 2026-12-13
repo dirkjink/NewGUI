@@ -160,12 +160,12 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   widgets::Row* b = list.row_at(1);
 
   // When
-  gfx::Rect collapsed_b;
+  gfx::Rect collapsed_b{};
   const bool collapsed_a1_shown = list.get_row_rect(a1, nullptr);
   (void)list.get_row_rect(b, &collapsed_b);
   list.expand_or_collapse(a, true);
-  gfx::Rect expanded_a1;
-  gfx::Rect expanded_b;
+  gfx::Rect expanded_a1{};
+  gfx::Rect expanded_b{};
   (void)list.get_row_rect(a1, &expanded_a1);
   (void)list.get_row_rect(b, &expanded_b);
   widgets::Row* parent = nullptr;

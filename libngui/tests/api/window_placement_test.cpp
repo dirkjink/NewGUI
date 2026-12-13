@@ -127,15 +127,15 @@ TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
   //
   // Given
   PlaceApp app;
-  gfx::Rect moved;
-  gfx::Rect grown;
-  gfx::Rect limited;
-  gfx::Rect in_rect;
-  gfx::Rect on_screen;
-  gfx::Point to_screen;
-  gfx::Point from_screen;
-  gfx::Rect rect_to_screen;
-  gfx::Rect rect_from_screen;
+  gfx::Rect moved{};
+  gfx::Rect grown{};
+  gfx::Rect limited{};
+  gfx::Rect in_rect{};
+  gfx::Rect on_screen{};
+  gfx::Point to_screen{};
+  gfx::Point from_screen{};
+  gfx::Rect rect_to_screen{};
+  gfx::Rect rect_from_screen{};
 
   // When
   app.on_window([&](Window& window) {
@@ -320,11 +320,11 @@ TEST(WindowPlacementTest, MoveOnScreenBringsTheWindowBack) {
   //
   // Given
   PlaceApp app;
-  gfx::Rect centered;
-  gfx::Rect moved;
-  gfx::Rect away;
-  gfx::Rect shrunk;
-  gfx::Rect kept;
+  gfx::Rect centered{};
+  gfx::Rect moved{};
+  gfx::Rect away{};
+  gfx::Rect shrunk{};
+  gfx::Rect kept{};
   const MoveOnScreenFlags partly =
       MoveOnScreenFlag::move_if_partially_offscreen;
 
@@ -377,9 +377,9 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   //
   // Given
   PlaceApp app;
-  gfx::Rect titled;
-  gfx::Rect bordered;
-  gfx::Rect none;
+  gfx::Rect titled{};
+  gfx::Rect bordered{};
+  gfx::Rect none{};
   std::expected<void, Error> set_settings;
   std::expected<void, Error> get_settings;
   bool offscreen = true;

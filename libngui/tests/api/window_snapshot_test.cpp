@@ -277,7 +277,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   part.area = gfx::Rect{10, 10, 40, 30};
   const auto area = Window::record(window, part).get();
   const auto area_shot = Window::snapshot(window, part).get();
-  gfx::Rect view_bounds;
+  gfx::Rect view_bounds{};
   (void)driver.window("Shot").find("inner").run([&](View& view) {
     const auto recorded = view.record();
     if (recorded.has_value()) {

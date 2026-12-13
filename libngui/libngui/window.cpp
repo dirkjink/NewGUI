@@ -421,7 +421,7 @@ struct Window::Shortcut {
 struct Window::Drag {
   Message message;
   Messenger reply_to;
-  gfx::Point offset;        // the mouse in the image
+  gfx::Point offset{};      // the mouse in the image
   std::int64_t number = 0;  // its replyTo in drag_replies
   View* image = nullptr;    // its popup, if it has one
   Messenger over;           // the window the mouse is over
@@ -440,8 +440,8 @@ struct Window::FrameTracking {
 
   Action action = Action::drag;
   look::WindowDecorator::Region region = look::WindowDecorator::Region::none;
-  gfx::Point start;  // the mouse on the screen
-  gfx::Rect frame;   // the content area then
+  gfx::Point start{};  // the mouse on the screen
+  gfx::Rect frame{};   // the content area then
   float tab_offset = 0;
 
   // the action of the primary button on a part of the frame

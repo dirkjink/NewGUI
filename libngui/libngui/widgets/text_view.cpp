@@ -242,9 +242,10 @@ constexpr std::string_view text_run_array_type =
 class TextView::UndoBuffer {
  public:
   UndoBuffer(TextView* text_view, UndoState state)
-      : text_view_(text_view), state_(state) {
-    start_ = text_view_->sel_start_;
-    end_ = text_view_->sel_end_;
+      : text_view_(text_view),
+        start_(text_view->sel_start_),
+        end_(text_view->sel_end_),
+        state_(state) {
     text_data_ = text_view_->get_text(start_, end_ - start_);
     if (text_view_->is_stylable()) {
       run_array_ = text_view_->style_runs(start_, end_);
@@ -587,7 +588,7 @@ void TextView::draw(look::DrawContext& context) {
 
   if (drag_offset_ != -1) {
     // Haiku's _DragCaret(): a caret where a drop would go
-    float line_height;
+    float line_height = 0.0F;
     gfx::Point caret = point_at(drag_offset_, &line_height);
     caret.x = std::min(caret.x, text_rect_.x1 - 1);
     context.canvas.fill_rect(
@@ -628,7 +629,7 @@ void TextView::draw(look::DrawContext& context) {
     }
   } else if (caret_visible_ && (editable_ || selectable_)) {
     // Haiku's _DrawCaret(): a line of the line's height, inverted
-    float line_height;
+    float line_height = 0.0F;
     gfx::Point caret = point_at(sel_start_, &line_height);
     caret.x = std::min(caret.x, text_rect_.x1 - 1);
     context.canvas.fill_rect(
@@ -2841,7 +2842,7 @@ void TextView::move_caret_up(ModifierFlags flags, std::int32_t* sel_start,
       scroll_text_to(0, 0);
       caret_offset_ = 0;
     } else {
-      float height;
+      float height = 0.0F;
       gfx::Point point = point_at(caret_offset_, &height);
       // find the caret position on the previous
       // line by gradually moving the point up
@@ -2882,7 +2883,7 @@ void TextView::move_caret_down(ModifierFlags flags, std::int32_t* sel_start,
       scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
       caret_offset_ = text_length();
     } else {
-      float height;
+      float height = 0.0F;
       gfx::Point point = point_at(caret_offset_, &height);
       point.y += height;
       caret_offset_ = offset_at(point);
@@ -3062,7 +3063,7 @@ void TextView::move_page_up(bool shift_key_down, std::int32_t* sel_start,
                             std::int32_t* sel_end) {
   const std::int32_t last_click_offset = caret_offset_;
 
-  float line_height;
+  float line_height = 0.0F;
   const gfx::Point current_pos = point_at(caret_offset_, &line_height);
   gfx::Point next_pos{current_pos.x,
                       current_pos.y + line_height - bounds().height()};
@@ -3129,8 +3130,8 @@ void TextView::handle_alpha_key(std::string_view bytes) {
   // NewGUI: not in hidden text, which is one line
   if (autoindent_ && !hide_typing_ && bytes.size() == 1 &&
       bytes[0] == keys::enter) {
-    std::int32_t start;
-    std::int32_t offset;
+    std::int32_t start = 0;
+    std::int32_t offset = 0;
     start = offset = offset_at(line_at(sel_start_));
 
     while (byte_at(offset) != '\0' &&
@@ -3508,7 +3509,7 @@ void TextView::update_text_input_area() {
 
   const std::int32_t offset =
       inline_ != nullptr && inline_->active ? inline_->offset : sel_start_;
-  float height;
+  float height = 0.0F;
   const gfx::Point point = point_at(offset, &height);
   const gfx::Point window = convert_to_window(point);
   this->window()->set_text_input_area(
@@ -4069,7 +4070,7 @@ std::int32_t TextView::next_line_end(std::int32_t offset) {
 
 std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
   const std::uint32_t char_type = char_classification(offset);
-  std::int32_t previous;
+  std::int32_t previous = 0;
   while (offset > 0) {
     previous = previous_initial_byte(offset);
     if (char_classification(previous) != char_type) {

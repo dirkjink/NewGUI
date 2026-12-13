@@ -471,7 +471,7 @@ void BeDecorator::draw_title(CompatView& view, Tab* tab, BRect /* r*/) {
   view.SetFont(&font_);
 
   // figure out position of text
-  compat::font_height font_height;
+  compat::font_height font_height{};
   font_.GetHeight(&font_height);
 
   BPoint title_pos;

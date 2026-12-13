@@ -601,7 +601,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
   text::TextSystem::set_default(text.get());
 
   for (const char* kind : {"Horizontal", "Triangle", "Vertical"}) {
-    gfx::Size size;
+    gfx::Size size{};
     const DisplayListRef list = slider_in(*text, kind, size);
     for (const float scale : {1.0F, 2.0F}) {
       // When

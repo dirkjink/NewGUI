@@ -297,8 +297,8 @@ void MenuTracker::track_wheel(float delta_y, bool shift) {
       continue;
     }
 
-    float large_step;
-    float small_step;
+    float large_step = 0.0F;
+    float small_step = 0.0F;
     frame->get_steps(&small_step, &large_step);
 
     // pressing the shift key scrolls faster
@@ -796,7 +796,7 @@ void MenuTracker::scroll_page(const widgets::Menu* menu, char key) {
 
   const float delta_y = key == keys::page_up ? -1.0F : 1.0F;
 
-  float large_step;
+  float large_step = 0.0F;
   frame->get_steps(nullptr, &large_step);
   (void)frame->try_scroll_by(delta_y * large_step);
 }

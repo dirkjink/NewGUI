@@ -167,7 +167,7 @@ struct DrawEnvironment {
   const gfx::extension::Caps& caps;  ///< Capabilities of the active backend.
   const look::Palette& palette;      ///< System colors.
   const text::TextSystem& text;      ///< Metrics and shaping.
-  float scale;                       ///< Device pixels per logical pixel.
+  float scale{};                     ///< Device pixels per logical pixel.
   /// NewGUI (18.20): the window system draws the look's materials behind this
   /// surface (DrawContext::materials).
   bool materials = false;

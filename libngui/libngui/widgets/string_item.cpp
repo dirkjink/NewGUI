@@ -54,7 +54,7 @@ void StringItem::draw_item(View* owner, look::DrawContext& context,
   const bool selection_by_look =
       is_selected() && owner->look().list_rows_by_look();
   if ((is_selected() || complete) && !selection_by_look) {
-    gfx::Color color;
+    gfx::Color color{};
     if (is_selected()) {
       color = context.palette.get(look::ColorRole::list_selected_background);
     } else {

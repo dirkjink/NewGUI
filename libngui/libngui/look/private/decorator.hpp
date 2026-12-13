@@ -204,18 +204,18 @@ class Decorator : public WindowDecorator {
   bool resizable_ = true;
 
   // TabDecorator's colors, from the palette
-  compat::rgb_color focus_frame_color_;
-  compat::rgb_color focus_tab_color_;
-  compat::rgb_color focus_tab_color_light_;
-  compat::rgb_color focus_tab_color_bevel_;
-  compat::rgb_color focus_tab_color_shadow_;
-  compat::rgb_color focus_text_color_;
-  compat::rgb_color non_focus_frame_color_;
-  compat::rgb_color non_focus_tab_color_;
-  compat::rgb_color non_focus_tab_color_light_;
-  compat::rgb_color non_focus_tab_color_bevel_;
-  compat::rgb_color non_focus_tab_color_shadow_;
-  compat::rgb_color non_focus_text_color_;
+  compat::rgb_color focus_frame_color_{};
+  compat::rgb_color focus_tab_color_{};
+  compat::rgb_color focus_tab_color_light_{};
+  compat::rgb_color focus_tab_color_bevel_{};
+  compat::rgb_color focus_tab_color_shadow_{};
+  compat::rgb_color focus_text_color_{};
+  compat::rgb_color non_focus_frame_color_{};
+  compat::rgb_color non_focus_tab_color_{};
+  compat::rgb_color non_focus_tab_color_light_{};
+  compat::rgb_color non_focus_tab_color_bevel_{};
+  compat::rgb_color non_focus_tab_color_shadow_{};
+  compat::rgb_color non_focus_text_color_{};
 };
 
 /// The decorator of the look \a look_id ("be" ...), nullptr for a look without

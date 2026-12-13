@@ -281,7 +281,7 @@ class LIBNGUI_EXPORT Menu : public View {
   // the supermenu on the screen while shown
   Menu* super_ = nullptr;
   MenuItem* superitem_ = nullptr;
-  gfx::Rect pad_;
+  gfx::Rect pad_{};
   // left, top, right, bottom margins (not a rectangle)
   float ascent_ = -1.0F;
   float descent_ = -1.0F;

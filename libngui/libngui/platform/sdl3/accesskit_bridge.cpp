@@ -432,6 +432,8 @@ std::optional<Message> action_message(const accesskit_action_request& request) {
 AccessKitBridge::AccessKitBridge(Messenger target, std::string title)
     : target_(std::move(target)), title_(std::move(title)) {
   const std::scoped_lock bridges(live_bridges_lock);
+  // Counted under the bridges' lock.
+  // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
   number_ = ++last_bridge;
   live_bridges.emplace(number_, this);
 }

@@ -207,7 +207,7 @@ TEST(FlatLookTest, EveryMethodDraws) {
   for (const test::LookCall& call : test::every_look_call(*look)) {
     for (const look::ControlStateFlags state : test::look_states()) {
       // When
-      gfx::Rect rect;
+      gfx::Rect rect{};
       const std::string recorded = record_of(call, state, &rect);
 
       // Then

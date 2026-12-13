@@ -248,9 +248,9 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   ASSERT_TRUE(pop_up.add_option("Large", 3).has_value());
 
   // When
-  std::int32_t at_value;
+  std::int32_t at_value = 0;
   const bool at = pop_up.get_option_at(0, nullptr, &at_value);
-  std::int32_t selected_value;
+  std::int32_t selected_value = 0;
   const std::int32_t selected =
       pop_up.selected_option(nullptr, &selected_value);
   pop_up.menu_field()->menu()->add_item(std::make_unique<widgets::MenuItem>(
