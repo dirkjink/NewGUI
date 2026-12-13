@@ -25,8 +25,9 @@ DisplayListRef make_sample() {
   child.fill_ellipse({0, 0, 4, 4}, Paint{.color = {0, 0, 1, 0.5f}});
   const DisplayListRef child_list = child.finish();
 
-  const std::array<Line, 2> lines = {{{{0, 0.5f}, {10, 0.5f}, red_color},
-                                      {{0, 1.5f}, {10, 1.5f}, {0, 1, 0, 1}}}};
+  const std::array<Line, 2> lines = {
+      {{.p0 = {0, 0.5f}, .p1 = {10, 0.5f}, .color = red_color},
+       {.p0 = {0, 1.5f}, .p1 = {10, 1.5f}, .color = {0, 1, 0, 1}}}};
   Canvas canvas({0, 0, 100, 50});
   canvas.fill_rect({0.12345f, -0.0001f, 10, 10}, Paint{.color = red_color});
   canvas.clip_rect({0, 0, 50, 50});
@@ -108,11 +109,21 @@ TEST(DumpTest, TurnedTextShowsItsTurn) {
   const std::array<std::uint32_t, 1> glyph = {7};
   const std::array<Point, 1> position = {Point{0, 0}};
   canvas.set_text_turn(QuarterTurn::clockwise, {10, 10});
-  canvas.draw_glyph_run({1, 12, glyph, position, {}, {}}, {10, 10},
-                        Paint{.color = red_color});
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = glyph,
+                         .positions = position,
+                         .text = {},
+                         .clusters = {}},
+                        {10, 10}, Paint{.color = red_color});
   canvas.set_text_turn(QuarterTurn::none, {0, 0});
-  canvas.draw_glyph_run({1, 12, glyph, position, {}, {}}, {10, 10},
-                        Paint{.color = red_color});
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = glyph,
+                         .positions = position,
+                         .text = {},
+                         .clusters = {}},
+                        {10, 10}, Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // When
@@ -144,8 +155,13 @@ TEST(DumpTest, GlyphTextIsEscaped) {
   const std::u8string text =
       u8"a\"\n" + std::u8string(1, char8_t(0xff)) + u8"ä";
   Canvas canvas({0, 0, 10, 10});
-  canvas.draw_glyph_run({2, 12, glyph, position, text, {}}, {1, 9},
-                        Paint{.color = red_color});
+  canvas.draw_glyph_run({.font = 2,
+                         .size_px = 12,
+                         .glyphs = glyph,
+                         .positions = position,
+                         .text = text,
+                         .clusters = {}},
+                        {1, 9}, Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // When
@@ -173,8 +189,14 @@ TEST(DumpTest, FalseBoldShowsItsWidth) {
   Canvas canvas({0, 0, 40, 40});
   const std::array<std::uint32_t, 1> glyph = {7};
   const std::array<Point, 1> position = {Point{0, 0}};
-  canvas.draw_glyph_run({1, 12, glyph, position, {}, {}, 1.25f}, {10, 10},
-                        Paint{.color = red_color});
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = glyph,
+                         .positions = position,
+                         .text = {},
+                         .clusters = {},
+                         .false_bold_width = 1.25f},
+                        {10, 10}, Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // When

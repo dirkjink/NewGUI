@@ -12,6 +12,7 @@
 // sizes: a border of 5, a tab of 20 rows above it.
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -642,9 +643,10 @@ TEST(WindowFramesTest, TheLookChangesWhileTheWindowIsThere) {
     std::int32_t look;
   };
   const auto step = [&app](const Message& reply) {
-    return Step{app.platform()->frame(),
-                app.platform()->frame_layout().shape.size(), app.frame(),
-                reply.get_int32("look", -1)};
+    return Step{.outer = app.platform()->frame(),
+                .shapes = app.platform()->frame_layout().shape.size(),
+                .content = app.frame(),
+                .look = reply.get_int32("look", -1)};
   };
 
   // When
@@ -881,8 +883,9 @@ TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
   // When
   (void)app.window().find("probe").run([&](View& view) {
     Window& window = *view.window();
-    const float locations[] = {30.0f, std::numeric_limits<float>::quiet_NaN(),
-                               std::numeric_limits<float>::infinity()};
+    const auto locations =
+        std::to_array<float>({30.0f, std::numeric_limits<float>::quiet_NaN(),
+                              std::numeric_limits<float>::infinity()});
     for (std::size_t i = 0; i < after.size(); i++) {
       Message settings;
       (void)settings.add_float("tab location", locations[i]);
@@ -1139,12 +1142,12 @@ class EdgeDecorator : public StubDecorator {
  public:
   using StubDecorator::StubDecorator;
 
-  gfx::Rect bounds() const override {
+  [[nodiscard]] gfx::Rect bounds() const override {
     const gfx::Rect bounds = StubDecorator::bounds();
     return {bounds.x0 - 4, bounds.y0, bounds.x1 + 4, bounds.y1};
   }
 
-  std::vector<gfx::Rect> footprint() const override {
+  [[nodiscard]] std::vector<gfx::Rect> footprint() const override {
     std::vector<gfx::Rect> footprint = StubDecorator::footprint();
     for (const ResizeArea& area : strips()) {
       footprint.push_back(area.rect);
@@ -1152,13 +1155,16 @@ class EdgeDecorator : public StubDecorator {
     return footprint;
   }
 
-  std::vector<ResizeArea> resize_areas() const override { return strips(); }
+  [[nodiscard]] std::vector<ResizeArea> resize_areas() const override {
+    return strips();
+  }
 
  private:
-  std::vector<ResizeArea> strips() const {
+  [[nodiscard]] std::vector<ResizeArea> strips() const {
     const gfx::Size size = content_size();
-    return {{{-4, 0, 0, size.h}, Region::left_border},
-            {{size.w, 0, size.w + 4, size.h}, Region::right_border}};
+    return {{.rect = {-4, 0, 0, size.h}, .region = Region::left_border},
+            {.rect = {size.w, 0, size.w + 4, size.h},
+             .region = Region::right_border}};
   }
 };
 
@@ -1172,8 +1178,11 @@ class EdgeFrame {
   class Look : public StubLook {
    public:
     look::LookInfo info() const override {
-      return {
-          "edge-frame", "Stub with edges", 1, look::ConformanceLevel::c1, {}};
+      return {.id = "edge-frame",
+              .display_name = "Stub with edges",
+              .version = 1,
+              .required = look::ConformanceLevel::c1,
+              .extended_caps = {}};
     }
 
     std::unique_ptr<look::WindowDecorator> create_window_decorator(

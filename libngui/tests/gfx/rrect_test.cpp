@@ -27,7 +27,8 @@ TEST(RRectTest, NormalizedKeepsFittingRadii) {
   // must be drawn exactly as requested.
   //
   // Given
-  const RRect rrect = {{0, 0, 40, 20}, {3, 4, 5, 6}};
+  const RRect rrect = {.rect = {0, 0, 40, 20},
+                       .radii = {.tl = 3, .tr = 4, .br = 5, .bl = 6}};
 
   // When / Then
   EXPECT_EQ(rrect.normalized(), rrect);
@@ -42,7 +43,7 @@ TEST(RRectTest, NormalizedLimitsToHalfTheShorterSide) {
   // drawn with an oversized radius on purpose.
   //
   // Given
-  const RRect pill = {{0, 0, 100, 10}, Radii::uniform(50)};
+  const RRect pill = {.rect = {0, 0, 100, 10}, .radii = Radii::uniform(50)};
 
   // When / Then
   EXPECT_EQ(pill.normalized().radii, Radii::uniform(5));
@@ -58,7 +59,8 @@ TEST(RRectTest, NormalizedScalesAllRadiiProportionally) {
   // one.
   //
   // Given
-  const RRect rrect = {{0, 0, 10, 10}, {10, 2, 0, 0}};
+  const RRect rrect = {.rect = {0, 0, 10, 10},
+                       .radii = {.tl = 10, .tr = 2, .br = 0, .bl = 0}};
 
   // When
   const Radii radii = rrect.normalized().radii;
@@ -81,8 +83,10 @@ TEST(RRectTest, NormalizedDropsInvalidRadii) {
   // Given
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const float infinity = std::numeric_limits<float>::infinity();
-  const RRect invalid = {{0, 0, 10, 10}, {-1, nan, 2, infinity}};
-  const RRect empty = {{5, 5, 5, 9}, Radii::uniform(3)};
+  const RRect invalid = {
+      .rect = {0, 0, 10, 10},
+      .radii = {.tl = -1, .tr = nan, .br = 2, .bl = infinity}};
+  const RRect empty = {.rect = {5, 5, 5, 9}, .radii = Radii::uniform(3)};
 
   // When / Then
   EXPECT_EQ(invalid.normalized().radii, (Radii{0, 0, 2, 0}));
@@ -99,7 +103,8 @@ TEST(RRectTest, NormalizedFitsSubnormalExtents) {
   //
   // Given
   const float height = 7.598821182494186e-41f;
-  const RRect rrect = {{0, 0, 1e30f, height}, Radii::uniform(1e30f)};
+  const RRect rrect = {.rect = {0, 0, 1e30f, height},
+                       .radii = Radii::uniform(1e30f)};
 
   // When
   const Radii radii = rrect.normalized().radii;

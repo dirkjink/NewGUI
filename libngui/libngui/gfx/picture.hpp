@@ -37,11 +37,11 @@ class LIBNGUI_EXPORT Picture {
   explicit Picture(const Bitmap& bitmap);
 
   /// It has a drawing.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
   /// The recording, nullptr for an empty picture.
-  const gfx::DisplayListRef& display_list() const;
+  [[nodiscard]] const gfx::DisplayListRef& display_list() const;
   /// The bounds it was recorded in; empty for an empty picture.
-  gfx::Rect bounds() const;
+  [[nodiscard]] gfx::Rect bounds() const;
 
   /// Draws it with its origin at \a where (Haiku's BView::DrawPicture()).
   void draw(gfx::Canvas& canvas, gfx::Point where = {0, 0}) const;

@@ -35,8 +35,8 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
   //
   // Given
   layout::Alignment unset;
-  layout::Alignment set{layout::HorizontalAlignment::right,
-                        layout::VerticalAlignment::middle};
+  layout::Alignment set{.horizontal = layout::HorizontalAlignment::right,
+                        .vertical = layout::VerticalAlignment::middle};
   layout::Alignment changed = set;
 
   // When
@@ -58,8 +58,8 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
         std::pair{layout::HorizontalAlignment::center, 0.5f},
         std::pair{layout::HorizontalAlignment::unset, -1.0f},
         std::pair{layout::HorizontalAlignment::use_full_width, -2.0f}}) {
-    const layout::Alignment alignment{horizontal,
-                                      layout::VerticalAlignment::unset};
+    const layout::Alignment alignment{
+        .horizontal = horizontal, .vertical = layout::VerticalAlignment::unset};
     EXPECT_EQ(alignment.relative_horizontal(), expected);
     EXPECT_EQ(layout::LayoutUtils::relative_horizontal(alignment), expected);
   }
@@ -69,8 +69,8 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
         std::pair{layout::VerticalAlignment::middle, 0.5f},
         std::pair{layout::VerticalAlignment::unset, -1.0f},
         std::pair{layout::VerticalAlignment::use_full_height, -2.0f}}) {
-    const layout::Alignment alignment{layout::HorizontalAlignment::unset,
-                                      vertical};
+    const layout::Alignment alignment{
+        .horizontal = layout::HorizontalAlignment::unset, .vertical = vertical};
     EXPECT_EQ(alignment.relative_vertical(), expected);
     EXPECT_EQ(layout::LayoutUtils::relative_vertical(alignment), expected);
   }

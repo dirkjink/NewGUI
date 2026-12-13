@@ -53,11 +53,11 @@ class LIBNGUI_TEXT_EXPORT FontSource {
 
   /// A font that has \a code_point, as like the font \a like as the system can
   /// find; nullopt if it has none.
-  virtual std::optional<FontLocation> fallback(
+  [[nodiscard]] virtual std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const = 0;
   /// The fonts of the system, a family and style once, for Haiku's
   /// get_font_family(); none by default.
-  virtual std::vector<SourceFont> list() const;
+  [[nodiscard]] virtual std::vector<SourceFont> list() const;
 };
 
 /// The font source of this system: DirectWrite under Windows, CoreText under

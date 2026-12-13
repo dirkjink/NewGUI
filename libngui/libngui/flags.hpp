@@ -40,14 +40,14 @@ class Flags {
   /// The set whose value is \a bits.
   static constexpr Flags from_raw(Underlying bits);
   /// The bitwise or of all contained flags.
-  constexpr Underlying raw() const;
+  [[nodiscard]] constexpr Underlying raw() const;
 
   /// All bits of \a flag are set.
-  constexpr bool has(E flag) const;
+  [[nodiscard]] constexpr bool has(E flag) const;
   /// At least one bit of \a other is set.
-  constexpr bool has_any(Flags other) const;
+  [[nodiscard]] constexpr bool has_any(Flags other) const;
   /// No bit is set.
-  constexpr bool is_empty() const;
+  [[nodiscard]] constexpr bool is_empty() const;
 
   /// Sets the bits of \a flag, or clears them if \a on is false.
   constexpr Flags& set(E flag, bool on = true);
@@ -92,7 +92,7 @@ constexpr typename Flags<E>::Underlying Flags<E>::raw() const {
 
 template <flag_enum E>
 constexpr bool Flags<E>::has(E flag) const {
-  const Underlying bits = static_cast<Underlying>(flag);
+  const auto bits = static_cast<Underlying>(flag);
   return (bits_ & bits) == bits;
 }
 

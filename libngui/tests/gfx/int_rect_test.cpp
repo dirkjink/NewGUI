@@ -27,12 +27,13 @@ TEST(IntRectTest, HalfOpenLikeRect) {
   // both types; they must agree on the half-open model.
   //
   // When / Then
-  static_assert((IntRect{0, 0, 10, 10}).width() == 10);
-  static_assert((IntRect{0, 0, 10, 10}).height() == 10);
-  static_assert((IntRect{3, 3, 3, 9}).is_empty());
-  static_assert((IntRect{5, 5, 1, 1}).is_empty());
-  static_assert(!(IntRect{0, 0, 1, 1}).is_empty());
-  static_assert((IntRect{-2, 1, 4, 7}).to_rect() == Rect{-2, 1, 4, 7});
+  static_assert((IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10}).width() == 10);
+  static_assert((IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10}).height() == 10);
+  static_assert((IntRect{.x0 = 3, .y0 = 3, .x1 = 3, .y1 = 9}).is_empty());
+  static_assert((IntRect{.x0 = 5, .y0 = 5, .x1 = 1, .y1 = 1}).is_empty());
+  static_assert(!(IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1}).is_empty());
+  static_assert((IntRect{.x0 = -2, .y0 = 1, .x1 = 4, .y1 = 7}).to_rect() ==
+                Rect{-2, 1, 4, 7});
 }
 
 TEST(IntRectTest, RoundedFromFollowsTheClipRule) {

@@ -40,7 +40,7 @@ class LayoutOptimizer {
   LayoutOptimizer(std::int32_t variable_count);
   ~LayoutOptimizer();
 
-  std::unique_ptr<LayoutOptimizer> clone() const;
+  [[nodiscard]] std::unique_ptr<LayoutOptimizer> clone() const;
 
   bool add_constraint(std::int32_t left, std::int32_t right, double value,
                       bool equality);

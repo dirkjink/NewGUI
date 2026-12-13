@@ -83,7 +83,7 @@ constexpr std::uint32_t space_key = 0x20;
 constexpr std::uint32_t delete_key = 0x7f;
 
 BRect inclusive(const gfx::Rect& rect) {
-  return BRect(rect.x0, rect.y0, rect.x1, rect.y1);
+  return {rect.x0, rect.y0, rect.x1, rect.y1};
 }
 
 // UTF-8 of the code point \a c.
@@ -641,7 +641,7 @@ SeparatorItem::SeparatorItem() : MenuItem("", nullptr) {
   MenuItem::set_enabled(false);
 }
 
-SeparatorItem::~SeparatorItem() {}
+SeparatorItem::~SeparatorItem() = default;
 
 void SeparatorItem::set_enabled(bool /* enable*/) {
   // Don't do anything - we don't want to get enabled ever

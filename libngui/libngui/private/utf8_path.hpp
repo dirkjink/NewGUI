@@ -35,7 +35,7 @@ inline std::optional<std::filesystem::path> path_from_utf8(
 inline std::string utf8_from_path(const std::filesystem::path& path) {
   try {
     const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return {text.begin(), text.end()};
   } catch (const std::system_error&) {
     return {};
   }

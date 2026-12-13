@@ -34,8 +34,8 @@ using ngui::test::FixedTextSystem;
 // pixels standing on the baseline; glyph 0 has none (unknown).
 class OutlineText : public FixedTextSystem {
  public:
-  std::optional<Path> glyph_outline(FontId, std::uint32_t glyph,
-                                    float) const override {
+  [[nodiscard]] std::optional<Path> glyph_outline(FontId, std::uint32_t glyph,
+                                                  float) const override {
     if (glyph == 0) {
       return std::nullopt;
     }
@@ -48,8 +48,12 @@ class OutlineText : public FixedTextSystem {
     return path;
   }
 
-  std::vector<text::FontFamilyStyle> styles() const override {
-    return {{"Test Sans", "Bold", 1, text::FontFace::bold, false}};
+  [[nodiscard]] std::vector<text::FontFamilyStyle> styles() const override {
+    return {{.family = "Test Sans",
+             .style = "Bold",
+             .font = 1,
+             .face = text::FontFace::bold,
+             .fixed = false}};
   }
 };
 
@@ -69,8 +73,13 @@ void draw_text(Canvas& canvas, std::array<std::uint32_t, 2> glyphs,
                Point origin = {10, 50}) {
   static constexpr std::u8string_view chars = u8"Ab";
   const std::array<Point, 2> positions = {Point{0, 0}, Point{7, 0}};
-  canvas.draw_glyph_run({1, 12, glyphs, positions, chars, clusters}, origin,
-                        {.color = {0, 0, 0, 1}});
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = glyphs,
+                         .positions = positions,
+                         .text = chars,
+                         .clusters = clusters},
+                        origin, {.color = {0, 0, 0, 1}});
 }
 
 // A list with every operation of the core profile and a path: rectangles
@@ -83,19 +92,26 @@ DisplayListRef every_operation(ImageHandle image) {
   const Paint black{.color = {0, 0, 0, 1}};
   const auto gradient = LinearGradient::create(
       {0, 0}, {0, 10},
-      std::array<GradientStop, 2>{{{0, {1, 0, 0, 1}}, {1, {0, 0, 1, 1}}}});
+      std::array<GradientStop, 2>{{{.offset = 0, .color = {1, 0, 0, 1}},
+                                   {.offset = 1, .color = {0, 0, 1, 1}}}});
   canvas.fill_rect({0, 0, 20, 10}, {.gradient = *gradient});
   canvas.fill_rect({20, 0, 40, 10}, {.color = {0, 0.5f, 0, 0.5f}});
-  canvas.fill_rrect({{40, 0, 60, 10}, {2, 2, 4, 4}}, black);
-  canvas.fill_ring({{60, 0, 80, 10}, {3, 3, 3, 3}},
-                   {{61, 1, 79, 9}, {2, 2, 2, 2}}, black);
+  canvas.fill_rrect(
+      {.rect = {40, 0, 60, 10}, .radii = {.tl = 2, .tr = 2, .br = 4, .bl = 4}},
+      black);
+  canvas.fill_ring(
+      {.rect = {60, 0, 80, 10}, .radii = {.tl = 3, .tr = 3, .br = 3, .bl = 3}},
+      {.rect = {61, 1, 79, 9}, .radii = {.tl = 2, .tr = 2, .br = 2, .bl = 2}},
+      black);
   canvas.fill_ellipse({80, 0, 100, 10}, black);
   const std::array<Point, 3> triangle = {Point{100, 10}, Point{110, 0},
                                          Point{120, 10}};
   canvas.fill_convex_polygon(triangle, black);
   canvas.stroke_rect({0, 12, 20, 22},
                      {.color = {0, 0, 0, 1}, .stroke_width = 2});
-  canvas.stroke_rrect({{20, 12, 40, 22}, {3, 3, 3, 3}}, black);
+  canvas.stroke_rrect(
+      {.rect = {20, 12, 40, 22}, .radii = {.tl = 3, .tr = 3, .br = 3, .bl = 3}},
+      black);
   const std::array<Point, 3> zigzag = {Point{40, 22}, Point{50, 12},
                                        Point{60, 22}};
   canvas.stroke_polyline(zigzag, false,
@@ -105,8 +121,8 @@ DisplayListRef every_operation(ImageHandle image) {
                           .join = Paint::Join::round});
   canvas.stroke_arc({60, 12, 80, 22}, 0, 90, black);
   const std::array<Line, 2> lines = {
-      Line{{80.5f, 12}, {100.5f, 12}, {1, 0, 0, 1}},
-      Line{{100, 12}, {120, 22}, {0, 0, 1, 1}}};
+      Line{.p0 = {80.5f, 12}, .p1 = {100.5f, 12}, .color = {1, 0, 0, 1}},
+      Line{.p0 = {100, 12}, .p1 = {120, 22}, .color = {0, 0, 1, 1}}};
   canvas.draw_lines(lines, 1, Paint::Cap::butt);
   canvas.draw_image(image, {0, 0, 2, 2}, {0, 30, 2, 32});
   canvas.draw_image(image, {0, 0, 2, 2}, {4, 30, 8, 34}, 0.5f);
@@ -131,7 +147,8 @@ DisplayListRef every_operation(ImageHandle image) {
 ImageHandle four_pixels() {
   static const std::array<std::uint8_t, 16> pixels = {
       255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 128};
-  return *ImageRegistry::get_default().add({2, 2, 8, pixels});
+  return *ImageRegistry::get_default().add(
+      {.width = 2, .height = 2, .stride = 8, .bytes = pixels});
 }
 
 TEST(SvgExportTest, EveryOperationHasItsElement) {
@@ -312,7 +329,13 @@ TEST(SvgExportTest, FalseBoldIsAStroke) {
   const std::array<std::uint32_t, 2> glyphs = {65, 98};
   const std::array<std::uint32_t, 2> clusters = {0, 1};
   const std::array<Point, 2> positions = {Point{0, 0}, Point{7, 0}};
-  canvas.draw_glyph_run({1, 12, glyphs, positions, chars, clusters, 0.5f},
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = glyphs,
+                         .positions = positions,
+                         .text = chars,
+                         .clusters = clusters,
+                         .false_bold_width = 0.5f},
                         {10, 50}, {.color = {0, 0, 0, 1}});
   const DisplayListRef list = canvas.finish();
   const OutlineText text;

@@ -21,11 +21,9 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/text/unicode_block.hpp>
 
-namespace ngui {
-namespace gfx {
+namespace ngui::gfx {
 class Shape;
 }
-}  // namespace ngui
 
 namespace ngui::text {
 
@@ -135,12 +133,12 @@ class LIBNGUI_EXPORT Font {
   /// How the characters are spaced (FontSpacing).
   void set_spacing(FontSpacing spacing);
   /// How the characters are spaced; string by default.
-  FontSpacing spacing() const;
+  [[nodiscard]] FontSpacing spacing() const;
   /// Draws the glyphs thickened by \a width pixels on each side (0: not; below
   /// 0 or not finite: 0); the advances stay.
   void set_false_bold_width(float width);
   /// The false bold width; 0 by default.
-  float false_bold_width() const;
+  [[nodiscard]] float false_bold_width() const;
   /// The style of the family with \a face (only Bold and Italic choose; other
   /// flags are ignored).
   void set_face(FontFaceFlags face);
@@ -148,29 +146,29 @@ class LIBNGUI_EXPORT Font {
   /// Its family and style.
   void get_family_and_style(std::string* family, std::string* style) const;
   /// Its size.
-  float size() const;
+  [[nodiscard]] float size() const;
   /// The face of its style.
-  FontFaceFlags face() const;
+  [[nodiscard]] FontFaceFlags face() const;
   /// Whether it is monospaced.
-  bool is_fixed() const;
+  [[nodiscard]] bool is_fixed() const;
 
   /// Ascent, descent and leading.
   void get_height(FontHeight* height) const;
   /// The width of \a string (UTF-8).
-  float string_width(std::string_view string) const;
+  [[nodiscard]] float string_width(std::string_view string) const;
   /// Shortens \a in_out with an ellipsis to fit \a width.
   void truncate_string(std::string* in_out, TruncationMode mode,
                        float width) const;
 
   /// The box every glyph fits in, at the size: the origin on the baseline, y
   /// down.
-  gfx::Rect bounding_box() const;
+  [[nodiscard]] gfx::Rect bounding_box() const;
   /// truncate_string() of each.
-  std::vector<std::string> get_truncated_strings(
+  [[nodiscard]] std::vector<std::string> get_truncated_strings(
       std::span<const std::string_view> strings, TruncationMode mode,
       float width) const;
   /// string_width() of each.
-  std::vector<float> get_string_widths(
+  [[nodiscard]] std::vector<float> get_string_widths(
       std::span<const std::string_view> strings) const;
   /// The width of each character in ems (its advance, with \a delta, divided by
   /// the size).
@@ -178,9 +176,10 @@ class LIBNGUI_EXPORT Font {
       std::string_view characters,
       const EscapementDelta* delta = nullptr) const;
   /// How far each character's glyph reaches beyond its escapement (0 for none).
-  std::vector<EdgeInfo> get_edges(std::string_view characters) const;
+  [[nodiscard]] std::vector<EdgeInfo> get_edges(
+      std::string_view characters) const;
   /// Each character's glyph box in pixels from its own origin (empty for none).
-  std::vector<gfx::Rect> get_bounding_boxes_as_glyphs(
+  [[nodiscard]] std::vector<gfx::Rect> get_bounding_boxes_as_glyphs(
       std::string_view characters,
       FontMetricMode mode = FontMetricMode::screen) const;
   /// Each character's glyph box in pixels from the string's origin.
@@ -188,26 +187,26 @@ class LIBNGUI_EXPORT Font {
       std::string_view characters, FontMetricMode mode = FontMetricMode::screen,
       const EscapementDelta* delta = nullptr) const;
   /// The box of each string's glyphs (with its delta, if given).
-  std::vector<gfx::Rect> get_bounding_boxes_for_strings(
+  [[nodiscard]] std::vector<gfx::Rect> get_bounding_boxes_for_strings(
       std::span<const std::string_view> strings,
       FontMetricMode mode = FontMetricMode::screen,
       std::span<const EscapementDelta> deltas = {}) const;
   /// Each character's outline at the size from its origin, y down (empty
   /// without one).
-  std::vector<std::unique_ptr<gfx::Shape>> get_glyph_shapes(
+  [[nodiscard]] std::vector<std::unique_ptr<gfx::Shape>> get_glyph_shapes(
       std::string_view characters) const;
   /// Whether there is a glyph for each character, in this font or, with \a
   /// use_fallbacks, in the text system's fallback fonts.
-  std::vector<bool> get_has_glyphs(std::string_view characters,
-                                   bool use_fallbacks = true) const;
+  [[nodiscard]] std::vector<bool> get_has_glyphs(
+      std::string_view characters, bool use_fallbacks = true) const;
 
   /// The blocks of unicode_block_ranges that it has a glyph in (Haiku: those of
   /// its character map); all of them if the text system cannot tell, as Haiku's
   /// when the app_server cannot.
-  UnicodeBlock blocks() const;
+  [[nodiscard]] UnicodeBlock blocks() const;
   /// Whether it has a glyph for a code point from \a start to \a end; false if
   /// the text system cannot tell.
-  bool includes_block(char32_t start, char32_t end) const;
+  [[nodiscard]] bool includes_block(char32_t start, char32_t end) const;
 
   /// Adds the font \a index of \a file (a collection has several) to the text
   /// system and becomes it, at its size: its family and style are the file's,
@@ -226,7 +225,7 @@ class LIBNGUI_EXPORT Font {
   std::expected<void, Error> unload_font();
 
   /// The text system's font file and the size: what it measures and shapes.
-  FontSpec spec() const;
+  [[nodiscard]] FontSpec spec() const;
 
   /// Same family, style, size, spacing and false bold.
   bool operator==(const Font& other) const;

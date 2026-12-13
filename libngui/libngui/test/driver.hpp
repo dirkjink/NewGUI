@@ -66,25 +66,25 @@ class LIBNGUI_TESTKIT_EXPORT ViewRef {
   ViewRef() = default;
 
   /// Whether the query found a view.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
   /// Whether the view is still in its window.
-  bool exists() const;
+  [[nodiscard]] bool exists() const;
   /// Its name.
-  std::string name() const;
+  [[nodiscard]] std::string name() const;
   /// Its bounds in window coordinates.
-  std::optional<gfx::Rect> frame() const;
+  [[nodiscard]] std::optional<gfx::Rect> frame() const;
   /// Neither it nor a parent is hidden.
-  bool is_visible() const;
+  [[nodiscard]] bool is_visible() const;
   /// A Control's is_enabled(), true for other views.
-  bool is_enabled() const;
+  [[nodiscard]] bool is_enabled() const;
   /// Whether it is the focus of its window.
-  bool has_focus() const;
+  [[nodiscard]] bool has_focus() const;
   /// A Control's value.
-  std::optional<std::int32_t> value() const;
+  [[nodiscard]] std::optional<std::int32_t> value() const;
   /// The text of a TextView, TextField or Label, else a Control's label.
-  std::string text() const;
+  [[nodiscard]] std::string text() const;
   /// A Control's label.
-  std::string label() const;
+  [[nodiscard]] std::string label() const;
 
   /// Runs \a work with the view on its window's thread; not_found if it is
   /// gone.
@@ -114,19 +114,19 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
   WindowRef() = default;
 
   /// Whether it refers to a window that is still there.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
   /// Its title.
-  std::string title() const;
+  [[nodiscard]] std::string title() const;
   /// Its content area on the virtual screen.
-  gfx::Rect frame() const;
+  [[nodiscard]] gfx::Rect frame() const;
   /// Its window of the headless platform, nullptr if it closed.
-  platform::HeadlessWindow* platform_window() const;
+  [[nodiscard]] platform::HeadlessWindow* platform_window() const;
   /// Window::snapshot() of the window (its popups' Window for a popup), waited
   /// for.
-  std::expected<gfx::Bitmap, Error> snapshot(
+  [[nodiscard]] std::expected<gfx::Bitmap, Error> snapshot(
       const ngui::SnapshotOptions& options = {}) const;
   /// Window::capture_frame(), waited for.
-  std::expected<gfx::Bitmap, Error> capture_frame() const;
+  [[nodiscard]] std::expected<gfx::Bitmap, Error> capture_frame() const;
 
   /// The first view, depth first, that \a matches.
   ViewRef find_if(const std::function<bool(View&)>& matches) const;
@@ -135,18 +135,18 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
       const std::function<bool(View&)>& matches) const;
   /// The first \a T named \a name.
   template <typename T = View>
-  ViewRef find(std::string_view name) const;
+  [[nodiscard]] ViewRef find(std::string_view name) const;
   /// All \a Ts.
   template <typename T = View>
-  std::vector<ViewRef> find_all() const;
+  [[nodiscard]] std::vector<ViewRef> find_all() const;
   /// The first view whose label (or a string view's text) is \a label.
-  ViewRef find_by_label(std::string_view label) const;
+  [[nodiscard]] ViewRef find_by_label(std::string_view label) const;
   /// The view at \a path of names from the window's top views down, separated
   /// by "/" ("box/ok").
-  ViewRef find_by_path(std::string_view path) const;
+  [[nodiscard]] ViewRef find_by_path(std::string_view path) const;
   /// Window::get_accessible_tree() of the window, from its thread; empty if it
   /// is gone.
-  ngui::accessibility::AccessibleTree accessible_tree() const;
+  [[nodiscard]] ngui::accessibility::AccessibleTree accessible_tree() const;
 
  private:
   friend class Driver;
@@ -190,9 +190,9 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   Driver& operator=(const Driver&) = delete;
 
   /// invalid_argument if the application has another platform.
-  std::expected<void, Error> init_check() const;
+  [[nodiscard]] std::expected<void, Error> init_check() const;
   /// The headless platform.
-  platform::HeadlessPlatform& platform() const;
+  [[nodiscard]] platform::HeadlessPlatform& platform() const;
 
   /// Waits until the application is idle: no looper has a message queued or in
   /// hand, the platform has no work, and no timer of Clock::get_default() is
@@ -255,8 +255,9 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
  private:
   friend class WindowRef;
 
-  platform::HeadlessWindow* platform_window(const Messenger& target) const;
-  platform::HeadlessWindow* key_window() const;
+  [[nodiscard]] platform::HeadlessWindow* platform_window(
+      const Messenger& target) const;
+  [[nodiscard]] platform::HeadlessWindow* key_window() const;
   std::expected<void, Error> send_key(platform::HeadlessWindow* window,
                                       std::string_view bytes,
                                       ModifierFlags modifiers);
@@ -267,7 +268,7 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   std::expected<void, Error> mouse(platform::HeadlessWindow* window,
                                    std::uint32_t what, gfx::Point where,
                                    std::int32_t buttons, std::int32_t clicks);
-  std::string report() const;
+  [[nodiscard]] std::string report() const;
 
   Application& app_;
   platform::HeadlessPlatform* platform_ = nullptr;

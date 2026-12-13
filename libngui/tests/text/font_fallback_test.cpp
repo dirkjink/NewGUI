@@ -55,20 +55,21 @@ class TestSource : public FontSource {
       requests_->push_back({code_point, like.family, like.style});
     }
     if (code_point >= 0x4e00 && code_point <= 0x9fff) {
-      return FontLocation{collection, 0};
+      return FontLocation{.path = collection, .face_index = 0};
     }
     if (code_point >= 0xac00 && code_point <= 0xd7af) {
-      return FontLocation{collection, 1};
+      return FontLocation{.path = collection, .face_index = 1};
     }
     if (code_point == 0x0e01) {
-      return FontLocation{std::string(LIBNGUI_TEST_FONTS_DIR) + "/missing.ttf",
-                          0};
+      return FontLocation{
+          .path = std::string(LIBNGUI_TEST_FONTS_DIR) + "/missing.ttf",
+          .face_index = 0};
     }
     if (code_point == 0x0e02) {
-      return FontLocation{collection, 7};
+      return FontLocation{.path = collection, .face_index = 7};
     }
     if (code_point == 0x1f600) {
-      return FontLocation{collection, 0};
+      return FontLocation{.path = collection, .face_index = 0};
     }
     return std::nullopt;
   }

@@ -30,11 +30,14 @@ double fit_factor(float edge, float first, float second) {
 
 RRect RRect::normalized() const {
   if (rect.is_empty()) {
-    return {rect, {0.0f, 0.0f, 0.0f, 0.0f}};
+    return {.rect = rect,
+            .radii = {.tl = 0.0f, .tr = 0.0f, .br = 0.0f, .bl = 0.0f}};
   }
 
-  Radii fitted = {sanitized_radius(radii.tl), sanitized_radius(radii.tr),
-                  sanitized_radius(radii.br), sanitized_radius(radii.bl)};
+  Radii fitted = {.tl = sanitized_radius(radii.tl),
+                  .tr = sanitized_radius(radii.tr),
+                  .br = sanitized_radius(radii.br),
+                  .bl = sanitized_radius(radii.bl)};
 
   const float width = rect.width();
   const float height = rect.height();
@@ -55,7 +58,7 @@ RRect RRect::normalized() const {
     *radius = std::min(static_cast<float>(*radius * factor), limit);
   }
 
-  return {rect, fitted};
+  return {.rect = rect, .radii = fitted};
 }
 
 }  // namespace ngui::gfx

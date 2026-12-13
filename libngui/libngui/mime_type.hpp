@@ -46,25 +46,25 @@ class LIBNGUI_EXPORT MimeType {
   void unset();
   /// invalid_argument without a type (Haiku: B_NO_INIT, B_BAD_VALUE after an
   /// invalid one).
-  std::expected<void, Error> init_check() const;
+  [[nodiscard]] std::expected<void, Error> init_check() const;
 
   /// The type as given, empty for none.
-  const std::string& type() const;
+  [[nodiscard]] const std::string& type() const;
   /// Whether it holds a type.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
   /// Whether the type has no "/" ("image").
-  bool is_supertype_only() const;
+  [[nodiscard]] bool is_supertype_only() const;
   /// "image" for "image/png"; invalid_argument for a supertype or no type.
-  std::expected<MimeType, Error> get_supertype() const;
+  [[nodiscard]] std::expected<MimeType, Error> get_supertype() const;
   /// Whether \a type is this one or this one is its supertype.
-  bool contains(const MimeType& type) const;
+  [[nodiscard]] bool contains(const MimeType& type) const;
 
   /// Whether the database knows the type.
-  bool is_installed() const;
+  [[nodiscard]] bool is_installed() const;
   /// META:S:DESC ("PNG image"), empty if none.
-  std::string short_description() const;
+  [[nodiscard]] std::string short_description() const;
   /// The extensions without the dot ("png").
-  std::vector<std::string> file_extensions() const;
+  [[nodiscard]] std::vector<std::string> file_extensions() const;
   /// Draws the type's own icon into all of \a icon
   /// (IconUtils::get_vector_icon()); not_found for a type without one.
   /// IconUtils::get_type_icon() falls back as Tracker does.

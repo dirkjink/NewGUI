@@ -58,7 +58,7 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotKey {
   float scale = 1;               ///< Scale of the rendering.
 
   /// The file name with \a extension (without dot).
-  std::string file_name(std::string_view extension) const;
+  [[nodiscard]] std::string file_name(std::string_view extension) const;
 };
 
 /// How a snapshot check ended.
@@ -78,7 +78,7 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotResult {
   std::filesystem::path report;
 
   /// Not Failed.
-  bool passed() const;
+  [[nodiscard]] bool passed() const;
 };
 
 /// Compares \a actual with the PNG reference of \a key under \a tolerance. A

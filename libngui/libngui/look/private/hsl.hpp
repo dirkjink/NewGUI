@@ -20,7 +20,7 @@ struct HslColor {
   float lightness = 0;
 
   static HslColor from_rgb(const gfx::Color& rgb);
-  gfx::Color to_rgb() const;
+  [[nodiscard]] gfx::Color to_rgb() const;
 
  private:
   static float hue_to_rgb(float p, float q, float t);

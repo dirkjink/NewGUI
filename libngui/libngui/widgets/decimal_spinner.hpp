@@ -61,15 +61,15 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   void set_enabled(bool enable) override;
 
   /// Digits after the decimal separator.
-  std::uint32_t precision() const;
+  [[nodiscard]] std::uint32_t precision() const;
   /// Sets them (the text follows at the next change).
   virtual void set_precision(std::uint32_t precision);
   /// The smallest value.
-  double min_value() const;
+  [[nodiscard]] double min_value() const;
   /// Sets it; the value is clipped to the range.
   virtual void set_min_value(double min);
   /// The largest value.
-  double max_value() const;
+  [[nodiscard]] double max_value() const;
   /// Sets it; the value is clipped to the range.
   virtual void set_max_value(double max);
   /// Both limits.
@@ -77,12 +77,12 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// Sets both limits.
   virtual void set_range(double min, double max);
   /// What a step adds.
-  double step() const;
+  [[nodiscard]] double step() const;
   /// Sets it.
   virtual void set_step(double step);
 
   /// The value (it hides Control's int32 value()).
-  double value() const;
+  [[nodiscard]] double value() const;
   /// As SetValue(double).
   void set_value(std::int32_t value) override;
   /// Clipped to the range; shows it, enables the buttons that can still step,

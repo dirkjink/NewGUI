@@ -102,8 +102,9 @@ void write(Recorder& recorder, const RecordedEvent& event) {
   // an event too large for a frame (a drop of more than 16 MiB): the
   // recording would go on without it and replay something else
   if (!frame.has_value()) {
-    recorder.error = Error{ErrorCode::io_error,
-                           "cannot record an event: " + frame.error().message};
+    recorder.error =
+        Error{.code = ErrorCode::io_error,
+              .message = "cannot record an event: " + frame.error().message};
     return;
   }
   // at once, so that a crash loses at most the event in hand; after a
@@ -111,10 +112,10 @@ void write(Recorder& recorder, const RecordedEvent& event) {
   if (std::fwrite(frame->data(), 1, frame->size(), recorder.file) !=
           frame->size() ||
       std::fflush(recorder.file) != 0) {
-    recorder.error =
-        Error{ErrorCode::io_error,
-              "cannot write " + recorder.path + ": " +
-                  std::error_code(errno, std::generic_category()).message()};
+    recorder.error = Error{
+        .code = ErrorCode::io_error,
+        .message = "cannot write " + recorder.path + ": " +
+                   std::error_code(errno, std::generic_category()).message()};
   }
 }
 
@@ -173,7 +174,7 @@ std::expected<Message, Error> decode_at(std::span<const std::byte> bytes,
     return Message();
   }
   std::uint32_t size = 0;
-  for (int i = 3; i >= 0; i--) {
+  for (std::size_t i = 4; i-- > 0;) {
     size = (size << 8) | std::to_integer<std::uint32_t>(bytes[*offset + i]);
   }
   if (size > max_frame_size) {
@@ -257,10 +258,10 @@ std::expected<void, Error> stop_recorder() {
   if (recorder->file != nullptr &&
       std::fclose(std::exchange(recorder->file, nullptr)) != 0 &&
       !recorder->error.has_value()) {
-    recorder->error =
-        Error{ErrorCode::io_error,
-              "cannot write " + recorder->path + ": " +
-                  std::error_code(errno, std::generic_category()).message()};
+    recorder->error = Error{
+        .code = ErrorCode::io_error,
+        .message = "cannot write " + recorder->path + ": " +
+                   std::error_code(errno, std::generic_category()).message()};
   }
   if (recorder->error.has_value()) {
     return std::unexpected(*recorder->error);

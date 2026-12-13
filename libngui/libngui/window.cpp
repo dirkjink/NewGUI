@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
+#include <array>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -14,6 +16,7 @@
 #include <limits>
 #include <map>
 #include <mutex>
+#include <ranges>
 #include <utility>
 
 #include <libngui/app_defs.hpp>
@@ -279,22 +282,24 @@ class Window::PopupSurface : public Handler {
   float corner_radius = 0;
   // NewGUI: how far a menu's shadow reaches beyond it (18.16); the
   // platform window is that much larger, the root at (left, top) in it
-  look::Insets shadow{0, 0, 0, 0};
+  look::Insets shadow{.left = 0, .top = 0, .right = 0, .bottom = 0};
   // NewGUI: the window system draws the look's material behind the menu
   // (18.20); the look's shadow stays outside it
   bool material = false;
 
-  bool has_shadow() const { return shadow != look::Insets{0, 0, 0, 0}; }
+  [[nodiscard]] bool has_shadow() const {
+    return shadow != look::Insets{.left = 0, .top = 0, .right = 0, .bottom = 0};
+  }
 
   // The platform window's frame on the screen around the root's \a frame.
-  gfx::Rect outer(const gfx::Rect& frame) const {
+  [[nodiscard]] gfx::Rect outer(const gfx::Rect& frame) const {
     return {frame.x0 - shadow.left, frame.y0 - shadow.top,
             frame.x1 + shadow.right, frame.y1 + shadow.bottom};
   }
 
   // The root's \a frame in the platform window: where the menu takes the
   // mouse.
-  gfx::Rect inner(const gfx::Rect& frame) const {
+  [[nodiscard]] gfx::Rect inner(const gfx::Rect& frame) const {
     return {shadow.left, shadow.top, shadow.left + frame.width(),
             shadow.top + frame.height()};
   }
@@ -316,8 +321,10 @@ class Window::PopupSurface : public Handler {
     if (platform_window == nullptr || !material) {
       return;
     }
-    platform_window->set_materials(
-        {{inner(frame), corner_radius, look::Material::menu, dark}});
+    platform_window->set_materials({{.rect = inner(frame),
+                                     .radius = corner_radius,
+                                     .material = look::Material::menu,
+                                     .dark = dark}});
   }
 };
 
@@ -335,7 +342,8 @@ gfx::DisplayListRef popup_list(const gfx::DisplayListRef& root, gfx::Size size,
     return root;
   }
   gfx::Canvas canvas({0, 0, size.w, size.h});
-  canvas.clip_rrect({{0, 0, size.w, size.h}, gfx::Radii::uniform(radius)});
+  canvas.clip_rrect(
+      {.rect = {0, 0, size.w, size.h}, .radii = gfx::Radii::uniform(radius)});
   canvas.draw_list(root, {0, 0});
   return canvas.finish();
 }
@@ -417,7 +425,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       window_look_(look) {
   {
     std::scoped_lock lock(windows_lock);
-    all_windows.push_back(Messenger(this));
+    all_windows.emplace_back(this);
     window_titles.push_back(title_);
     serial_ = window_serial_counter++;
     window_serials.push_back(serial_);
@@ -683,8 +691,8 @@ void Window::look_changed() {
   root_->invalidate_layout(true);
   for_each_view(root_.get(), [](View* view) { view->invalidate(); });
   // by index: the hooks may open or close popups
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    View* const root = popups_[i]->root.get();
+  for (const auto& popup : popups_) {
+    View* const root = popup->root.get();
     root->invalidate_layout(true);
     for_each_view(root, [](View* view) { view->invalidate(); });
   }
@@ -1077,8 +1085,15 @@ std::expected<void, Error> Window::set_window_alignment(
     return failure(ErrorCode::invalid_argument,
                    "an alignment step or offset is out of range");
   }
-  alignment_ = {mode, h,        h_offset, width,        width_offset,
-                v,    v_offset, height,   height_offset};
+  alignment_ = {.mode = mode,
+                .h = h,
+                .h_offset = h_offset,
+                .width = width,
+                .width_offset = width_offset,
+                .v = v,
+                .v_offset = v_offset,
+                .height = height,
+                .height_offset = height_offset};
   return {};
 }
 
@@ -1564,16 +1579,17 @@ bool Window::blocked_by_modal(Messenger* modal) const {
   // subset.
   const Messenger self(this);
   std::scoped_lock lock(windows_lock);
-  for (auto it = modal_windows.rbegin(); it != modal_windows.rend(); ++it) {
-    if (it->window == this) {
+  for (auto& modal_window : std::ranges::reverse_view(modal_windows)) {
+    if (modal_window.window == this) {
       return false;
     }
-    if (it->feel == WindowFeel::modal_subset &&
-        std::ranges::find(it->subset, self) == it->subset.end()) {
+    if (modal_window.feel == WindowFeel::modal_subset &&
+        std::ranges::find(modal_window.subset, self) ==
+            modal_window.subset.end()) {
       continue;
     }
     if (modal != nullptr) {
-      *modal = it->messenger;
+      *modal = modal_window.messenger;
     }
     return true;
   }
@@ -1739,6 +1755,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       // Haiku's B_PULSE: the views that need it; the pulse ends once
       // none does
       bool needed = pulse(root_.get());
+      // NOLINTNEXTLINE(modernize-loop-convert): a pulse may open a popup
       for (std::size_t i = 0; i < popups_.size(); i++) {
         needed = pulse(popups_[i]->root.get()) || needed;
       }
@@ -1851,6 +1868,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       for_each_view(root_.get(),
                     [message](View* view) { view->message_received(message); });
       // by index: the views may open or close popups
+      // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
       for (std::size_t i = 0; i < popups_.size(); i++) {
         for_each_view(popups_[i]->root.get(), [message](View* view) {
           view->message_received(message);
@@ -1885,6 +1903,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       for_each_view(root_.get(),
                     [message](View* view) { view->message_received(message); });
       // by index: the views may open or close popups
+      // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
       for (std::size_t i = 0; i < popups_.size(); i++) {
         for_each_view(popups_[i]->root.get(), [message](View* view) {
           view->message_received(message);
@@ -1984,9 +2003,8 @@ void Window::add_dirty(const gfx::Rect& rect) {
     return outer.x0 <= inner.x0 && outer.y0 <= inner.y0 &&
            outer.x1 >= inner.x1 && outer.y1 >= inner.y1;
   };
-  const bool covered = std::any_of(
-      dirty_.begin(), dirty_.end(),
-      [&](const gfx::Rect& noted) { return contains(noted, clipped); });
+  const bool covered = std::ranges::any_of(
+      dirty_, [&](const gfx::Rect& noted) { return contains(noted, clipped); });
   if (!covered) {
     std::erase_if(dirty_, [&](const gfx::Rect& noted) {
       return contains(clipped, noted);
@@ -2015,9 +2033,9 @@ void Window::add_dirty(const View* root, const gfx::Rect& rect) {
     return;
   }
   // in the platform window, beside the shadow
-  popup->dirty.push_back(
-      {clipped.x0 + popup->shadow.left, clipped.y0 + popup->shadow.top,
-       clipped.x1 + popup->shadow.left, clipped.y1 + popup->shadow.top});
+  popup->dirty.emplace_back(
+      clipped.x0 + popup->shadow.left, clipped.y0 + popup->shadow.top,
+      clipped.x1 + popup->shadow.left, clipped.y1 + popup->shadow.top);
   schedule_update();
 }
 
@@ -2079,7 +2097,7 @@ void Window::root_frame_changed(View* root) {
   // A new size needs a new surface.
   popup->surface.reset();
   popup->dirty.clear();
-  popup->dirty.push_back({0, 0, outer.width(), outer.height()});
+  popup->dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
   schedule_update();
 }
 
@@ -2110,15 +2128,17 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
                  ? std::min(value, max_menu_shadow)
                  : 0.0f;
     };
-    popup->shadow = {reach(insets.left), reach(insets.top), reach(insets.right),
-                     reach(insets.bottom)};
+    popup->shadow = {.left = reach(insets.left),
+                     .top = reach(insets.top),
+                     .right = reach(insets.right),
+                     .bottom = reach(insets.bottom)};
   }
   if (platform_window_ != nullptr) {
     const details::PlatformUse use;
     platform::extension::Platform* platform = use.get();
     if (platform == nullptr || !platform->has_transparent_windows()) {
       popup->corner_radius = 0;
-      popup->shadow = {0, 0, 0, 0};
+      popup->shadow = {.left = 0, .top = 0, .right = 0, .bottom = 0};
     } else if (menu && platform->has_materials() &&
                look()
                    .material_tint(look::Material::menu, palette_)
@@ -2152,7 +2172,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
   popup->root = std::move(view);
   View* root = popup->root.get();
   const gfx::Rect outer = popup->outer(frame);
-  popup->dirty.push_back({0, 0, outer.width(), outer.height()});
+  popup->dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
   popups_.push_back(std::move(popup));
   root->attach(this);
   schedule_update();
@@ -2178,11 +2198,10 @@ std::unique_ptr<View> Window::close_popup(View* view) {
 }
 
 std::unique_ptr<View> Window::close_popup_surface(View* view) {
-  const auto found =
-      std::find_if(popups_.begin(), popups_.end(),
-                   [view](const std::unique_ptr<PopupSurface>& popup) {
-                     return popup->root.get() == view;
-                   });
+  const auto found = std::ranges::find_if(
+      popups_, [view](const std::unique_ptr<PopupSurface>& popup) {
+        return popup->root.get() == view;
+      });
   if (found == popups_.end()) {
     return nullptr;
   }
@@ -2368,15 +2387,15 @@ void Window::to_listeners(const std::vector<View*>& listeners, const View* skip,
 static gfx::Rect ordered(const gfx::Rect& rect) {
   const float x0 = std::min(rect.x0, rect.x1);
   const float y0 = std::min(rect.y0, rect.y1);
-  return {x0, y0, std::max(std::max(rect.x0, rect.x1), x0 + 1),
-          std::max(std::max(rect.y0, rect.y1), y0 + 1)};
+  return {x0, y0, std::max({rect.x0, rect.x1, x0 + 1}),
+          std::max({rect.y0, rect.y1, y0 + 1})};
 }
 
 void Window::begin_rect_tracking(gfx::Rect rect, ngui::RectTracking style) {
   if (rect_tracking_.has_value()) {
     add_dirty(ordered(rect_tracking_->rect));
   }
-  rect_tracking_ = RectTracking{rect, style};
+  rect_tracking_ = RectTracking{.rect = rect, .style = style};
   add_dirty(ordered(rect));
 }
 
@@ -3317,7 +3336,7 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
                         .offset_by_copy(offset.x, offset.y);
       const std::int32_t in = items[i].parent;
       const std::size_t parent_node =
-          in >= 0 && static_cast<std::size_t>(in) < i
+          in >= 0 && std::cmp_less(in, i)
               ? item_nodes[static_cast<std::size_t>(in)]
               : index;
       tree.nodes[parent_node].children.push_back(item.id);
@@ -3619,8 +3638,11 @@ gfx::DisplayListRef Window::with_frame(const gfx::DisplayListRef& content,
       platform_frame({0, 0, frame_.width(), frame_.height()});
   const gfx::Point offset = content_offset();
   gfx::Canvas canvas({0, 0, outer.width(), outer.height()});
-  look::DrawContext context{canvas, environment.caps, environment.palette,
-                            environment.text, environment.scale};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = environment.caps,
+                            .palette = environment.palette,
+                            .text = environment.text,
+                            .scale = environment.scale};
   canvas.save();
   canvas.translate(offset.x, offset.y);
   decorator_->draw(context);
@@ -3637,9 +3659,10 @@ gfx::DisplayListRef Window::with_frame(const gfx::DisplayListRef& content,
     // NewGUI: cut to the frame's rounded corners (18.16)
     if (const gfx::RRect shape = decorator_->content_shape();
         !shape.rect.is_empty()) {
-      canvas.clip_rrect({{shape.rect.x0 + offset.x, shape.rect.y0 + offset.y,
-                          shape.rect.x1 + offset.x, shape.rect.y1 + offset.y},
-                         shape.radii});
+      canvas.clip_rrect(
+          {.rect = {shape.rect.x0 + offset.x, shape.rect.y0 + offset.y,
+                    shape.rect.x1 + offset.x, shape.rect.y1 + offset.y},
+           .radii = shape.radii});
     }
     canvas.draw_list(content, offset);
     canvas.restore();
@@ -3653,19 +3676,11 @@ bool Window::frame_mouse(Message* message) {
   using Region = look::WindowDecorator::Region;
   using Action = FrameTracking::Action;
   // NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
-  static constexpr const char* regions[] = {"none",
-                                            "title bar",
-                                            "close button",
-                                            "zoom button",
-                                            "minimize button",
-                                            "left border",
-                                            "right border",
-                                            "top border",
-                                            "bottom border",
-                                            "left top corner",
-                                            "left bottom corner",
-                                            "right top corner",
-                                            "right bottom corner"};
+  static constexpr auto regions = std::to_array<const char*>(
+      {"none", "title bar", "close button", "zoom button", "minimize button",
+       "left border", "right border", "top border", "bottom border",
+       "left top corner", "left bottom corner", "right top corner",
+       "right bottom corner"});
   if (!message->has_point("where")) {
     return false;
   }
@@ -3773,8 +3788,9 @@ bool Window::frame_mouse(Message* message) {
     const bool exited = message->get_bool("be:exited", false);
     const Region hover = exited ? Region::none : decorator_->region_at(where);
     if (hover != decorator_->hover()) {
-      details::frame_trace(std::format("hover ({}, {}): {}", where.x, where.y,
-                                       regions[static_cast<int>(hover)]));
+      details::frame_trace(
+          std::format("hover ({}, {}): {}", where.x, where.y,
+                      regions[static_cast<std::size_t>(hover)]));
       decorator_->set_hover(hover);
       frame_changed();
     }
@@ -3879,15 +3895,16 @@ bool Window::frame_mouse(Message* message) {
   }
 
   if (details::frame_trace_on()) {
-    static constexpr const char* actions[] = {"move", "resize at the corner",
-                                              "resize at a border",
-                                              "slide the tab", "button"};
+    static constexpr auto actions = std::to_array<const char*>(
+        {"move", "resize at the corner", "resize at a border", "slide the tab",
+         "button"});
     details::frame_trace(std::format(
         "press ({}, {}) buttons {}: {}, {}{}", where.x, where.y, buttons,
-        regions[static_cast<int>(region)], actions[static_cast<int>(action)],
+        regions[static_cast<std::size_t>(region)],
+        actions[static_cast<std::size_t>(action)],
         resizing != nullptr
             ? std::format(" (resize area: {})",
-                          regions[static_cast<int>(tracked_region)])
+                          regions[static_cast<std::size_t>(tracked_region)])
             : ""));
   }
 
@@ -3914,6 +3931,7 @@ void Window::update() {
     layout(false);
   }
   // by index: the layout hooks may open or close popups
+  // NOLINTNEXTLINE(modernize-loop-convert): a layout may open a popup
   for (std::size_t i = 0; i < popups_.size(); i++) {
     View* const root = popups_[i]->root.get();
     if (!root->is_layout_valid()) {
@@ -3952,7 +3970,8 @@ void Window::update() {
   const gfx::extension::Caps caps = backend_->capabilities();
 
   if (draw_main && platform_draws) {
-    const DrawEnvironment environment{caps, palette_, text, scale_};
+    const DrawEnvironment environment{
+        .caps = caps, .palette = palette_, .text = text, .scale = scale_};
     last_frame_ = with_tracking(root_->record_tree(environment));
     frame_count_++;
     if (decorator_ != nullptr) {
@@ -3987,7 +4006,8 @@ void Window::update() {
       dirty_.push_back(bounds());
     }
 
-    const DrawEnvironment environment{caps, palette_, text, scale_};
+    const DrawEnvironment environment{
+        .caps = caps, .palette = palette_, .text = text, .scale = scale_};
     last_frame_ = with_tracking(root_->record_tree(environment));
     add_fonts(text);
     frame_count_++;
@@ -3998,11 +4018,11 @@ void Window::update() {
       const gfx::Rect outer = platform_frame(frame_);
       const gfx::Point offset = content_offset();
       if (frame_dirty_) {
-        areas.push_back({0, 0, outer.width(), outer.height()});
+        areas.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
       } else {
         for (const gfx::Rect& rect : dirty_) {
-          areas.push_back({rect.x0 + offset.x, rect.y0 + offset.y,
-                           rect.x1 + offset.x, rect.y1 + offset.y});
+          areas.emplace_back(rect.x0 + offset.x, rect.y0 + offset.y,
+                             rect.x1 + offset.x, rect.y1 + offset.y);
         }
       }
     } else {
@@ -4028,8 +4048,8 @@ void Window::update() {
   }
 
   // by index: the drawing hooks may open or close popups
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    update_popup(*popups_[i], caps, text);
+  for (const auto& popup : popups_) {
+    update_popup(*popup, caps, text);
   }
   update_accessibility();
   update_system_menu_bar();
@@ -4082,18 +4102,25 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
       return;
     }
     popup.dirty.clear();
-    popup.dirty.push_back({0, 0, outer.width(), outer.height()});
+    popup.dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
   }
 
-  const DrawEnvironment environment{caps, palette_, text, popup.scale,
-                                    popup.material};
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = palette_,
+                                    .text = text,
+                                    .scale = popup.scale,
+                                    .materials = popup.material};
   popup.last_frame =
       popup_list(popup.root->record_tree(environment),
                  {frame.width(), frame.height()}, popup.corner_radius);
   if (popup.has_shadow()) {
     // the look's shadow around the menu, the menu beside it (18.16)
     gfx::Canvas canvas({0, 0, outer.width(), outer.height()});
-    look::DrawContext context{canvas, caps, palette_, text, popup.scale};
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = palette_,
+                              .text = text,
+                              .scale = popup.scale};
     context.materials = popup.material;
     look().draw_menu_shadow(context, popup.inner(frame));
     canvas.draw_list(popup.last_frame, {popup.shadow.left, popup.shadow.top});
@@ -4299,8 +4326,10 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
 
   // a view in a group on the group's surface (18.11)
   const look::Palette palette = view != nullptr ? view->palette() : palette_;
-  const DrawEnvironment environment{caps, palette,
-                                    text::TextSystem::get_default(), scale};
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = palette,
+                                    .text = text::TextSystem::get_default(),
+                                    .scale = scale};
   View* root = view != nullptr ? view : root_.get();
   const gfx::Rect bounds = view != nullptr ? view->bounds() : this->bounds();
   const gfx::Rect area = options.area.value_or(bounds);
@@ -4320,20 +4349,23 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   if (view == nullptr && options.include_popups) {
     // by index: the drawing hooks may open or close popups; what the
     // list needs of the popup is taken before them
-    for (std::size_t i = 0; i < popups_.size(); i++) {
-      const PopupSurface& popup = *popups_[i];
+    for (const auto& each : popups_) {
+      const PopupSurface& popup = *each;
       const gfx::Rect frame = popup.root->frame();
       const gfx::Point at{frame.x0 - frame_.x0, frame.y0 - frame_.y0};
       const float radius = popup.corner_radius;
       if (popup.has_shadow()) {
-        look::DrawContext context{canvas, caps, palette,
-                                  text::TextSystem::get_default(), scale};
+        look::DrawContext context{.canvas = canvas,
+                                  .caps = caps,
+                                  .palette = palette,
+                                  .text = text::TextSystem::get_default(),
+                                  .scale = scale};
         look().draw_menu_shadow(
             context, {at.x, at.y, at.x + frame.width(), at.y + frame.height()});
       }
       canvas.fill_rrect(
-          {{at.x, at.y, at.x + frame.width(), at.y + frame.height()},
-           gfx::Radii::uniform(radius)},
+          {.rect = {at.x, at.y, at.x + frame.width(), at.y + frame.height()},
+           .radii = gfx::Radii::uniform(radius)},
           gfx::Paint{.color = palette_.get(look::ColorRole::menu_background)});
       const gfx::DisplayListRef list = popup.root->record_tree(environment);
       canvas.draw_list(
@@ -4451,8 +4483,11 @@ std::expected<gfx::Bitmap, Error> Window::capture_frame_now() {
       return std::unexpected(shown.error());
     }
     return bitmap_of(gfx::extension::CpuPixels{
-        shown->width, shown->height, static_cast<std::size_t>(shown->width) * 4,
-        gfx::extension::PixelFormat::rgba8_premul, shown->rgba});
+        .width = shown->width,
+        .height = shown->height,
+        .stride = static_cast<std::size_t>(shown->width) * 4,
+        .format = gfx::extension::PixelFormat::rgba8_premul,
+        .bytes = shown->rgba});
   }
   if (surface_ == nullptr) {
     return failure(ErrorCode::not_found, "no frame shown yet");
@@ -4750,51 +4785,52 @@ namespace {
 // sWindowPropInfo with the properties NewGUI's windows have; the indices
 // are those of message_received().
 const std::vector<PropertyInfoEntry> window_properties = {
-    {"Active",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Whether it is the active window.",
-     0,
-     {TypeCode::boolean}},
-    {"Frame",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Its content area on the screen.",
-     0,
-     {TypeCode::rect}},
-    {"Hidden",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Whether it is hidden.",
-     0,
-     {TypeCode::boolean}},
-    {"Title",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "Its title.",
-     0,
-     {TypeCode::string}},
-    {"View",
-     {msg_count_properties},
-     {direct_specifier},
-     "How many top views it has.",
-     0,
-     {TypeCode::int32}},
-    {"View",
-     {},
-     {},
-     "A view by index or name; leads on to its properties.",
-     0,
-     {}},
+    {.name = "Active",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Whether it is the active window.",
+     .extra_data = 0,
+     .types = {TypeCode::boolean}},
+    {.name = "Frame",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Its content area on the screen.",
+     .extra_data = 0,
+     .types = {TypeCode::rect}},
+    {.name = "Hidden",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Whether it is hidden.",
+     .extra_data = 0,
+     .types = {TypeCode::boolean}},
+    {.name = "Title",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "Its title.",
+     .extra_data = 0,
+     .types = {TypeCode::string}},
+    {.name = "View",
+     .commands = {msg_count_properties},
+     .specifiers = {direct_specifier},
+     .usage = "How many top views it has.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "View",
+     .commands = {},
+     .specifiers = {},
+     .usage = "A view by index or name; leads on to its properties.",
+     .extra_data = 0,
+     .types = {}},
 };
 
 }  // namespace
 
 void Window::message_received(Message* message) {
-  const auto specifier = message->has_specifiers()
-                             ? message->get_current_specifier()
-                             : std::expected<Specifier, Error>(std::unexpected(
-                                   Error{ErrorCode::bad_script_syntax, ""}));
+  const auto specifier =
+      message->has_specifiers()
+          ? message->get_current_specifier()
+          : std::expected<Specifier, Error>(std::unexpected(
+                Error{.code = ErrorCode::bad_script_syntax, .message = ""}));
   if (!specifier.has_value()) {
     Looper::message_received(message);
     return;

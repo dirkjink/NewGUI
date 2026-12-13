@@ -45,10 +45,19 @@ using namespace std::chrono_literals;
 // A print service that keeps what it is given.
 class RecordingService : public print::PrintService {
  public:
-  std::vector<print::PrinterInfo> printers() const override {
-    return {{"Office", "Office printer", true, false},
-            {"Lab", "", false, false},
-            {"PDF", "PDF file", false, true}};
+  [[nodiscard]] std::vector<print::PrinterInfo> printers() const override {
+    return {{.name = "Office",
+             .description = "Office printer",
+             .is_default = true,
+             .writes_file = false},
+            {.name = "Lab",
+             .description = "",
+             .is_default = false,
+             .writes_file = false},
+            {.name = "PDF",
+             .description = "PDF file",
+             .is_default = false,
+             .writes_file = true}};
   }
 
   std::expected<void, Error> print(
@@ -63,7 +72,8 @@ class RecordingService : public print::PrintService {
     return {};
   }
 
-  std::int32_t resolution(std::string_view printer) const override {
+  [[nodiscard]] std::int32_t resolution(
+      std::string_view printer) const override {
     return printer == "Lab" ? 600 : 1200;
   }
 

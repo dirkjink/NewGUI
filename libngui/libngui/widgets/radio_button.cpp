@@ -56,7 +56,7 @@ RadioButton::RadioButton(std::string_view label,
           "", label, std::move(message),
           ViewFlag::will_draw | ViewFlag::navigable | ViewFlag::frame_events) {}
 
-RadioButton::~RadioButton() {}
+RadioButton::~RadioButton() = default;
 
 void RadioButton::draw(look::DrawContext& context) {
   const gfx::Color base = view_color().value_or(
@@ -81,8 +81,9 @@ void RadioButton::draw(look::DrawContext& context) {
   label_rect.x0 = knob_rect.x1 + look.default_label_spacing(context.text);
 
   const gfx::Bitmap* icon = icon_bitmap(IconState::inactive, !is_enabled());
-  const layout::Alignment alignment{layout::HorizontalAlignment::left,
-                                    layout::VerticalAlignment::middle};
+  const layout::Alignment alignment{
+      .horizontal = layout::HorizontalAlignment::left,
+      .vertical = layout::VerticalAlignment::middle};
   look.draw_label(context, label(), icon != nullptr ? icon->image() : 0,
                   label_rect, base, flags, alignment);
 }
@@ -138,7 +139,7 @@ void RadioButton::set_value(std::int32_t value) {
   }
 
   while (child != nullptr) {
-    RadioButton* radio = dynamic_cast<RadioButton*>(child);
+    auto* radio = dynamic_cast<RadioButton*>(child);
     if (radio != nullptr && (radio != this)) {
       radio->set_value(control_off);
     }
@@ -234,8 +235,8 @@ layout::Alignment RadioButton::layout_alignment() {
   // NewGUI: vertically centered (Haiku: unset, see radio_button.hpp)
   return layout::LayoutUtils::compose_alignment(
       explicit_alignment(),
-      layout::Alignment{layout::HorizontalAlignment::left,
-                        layout::VerticalAlignment::middle});
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
+                        .vertical = layout::VerticalAlignment::middle});
 }
 
 gfx::Rect RadioButton::knob_frame() const {

@@ -14,7 +14,7 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
 
 #include <libngui/compat/private/rect.hpp>
 
@@ -194,4 +194,4 @@ bool BRect::Contains(BRect rect) const {
 
 }  // namespace ngui::compat
 
-// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)

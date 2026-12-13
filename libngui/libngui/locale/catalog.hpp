@@ -65,9 +65,9 @@ class LIBNGUI_EXPORT Catalog {
 
   /// The language of the catalog (its header's "Language"), e.g. "de"; may be
   /// empty.
-  const std::string& language() const;
+  [[nodiscard]] const std::string& language() const;
   /// The number of translated texts.
-  std::size_t count_items() const;
+  [[nodiscard]] std::size_t count_items() const;
 
  private:
   struct Data;

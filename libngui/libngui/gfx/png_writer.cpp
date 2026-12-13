@@ -109,8 +109,7 @@ std::string base64(std::span<const std::uint8_t> bytes) {
   std::string text;
   text.reserve((bytes.size() + 2) / 3 * 4);
   for (std::size_t i = 0; i < bytes.size(); i += 3) {
-    const std::uint32_t remaining =
-        static_cast<std::uint32_t>(bytes.size() - i);
+    const auto remaining = static_cast<std::uint32_t>(bytes.size() - i);
     std::uint32_t group = static_cast<std::uint32_t>(bytes[i]) << 16;
     if (remaining > 1) {
       group |= static_cast<std::uint32_t>(bytes[i + 1]) << 8;

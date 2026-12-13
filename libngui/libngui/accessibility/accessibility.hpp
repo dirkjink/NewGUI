@@ -249,12 +249,12 @@ struct LIBNGUI_EXPORT AccessibleTree {
   std::uint64_t focus = 0;
 
   /// The node \a id, nullptr if there is none.
-  const AccessibleNode* find(std::uint64_t id) const;
+  [[nodiscard]] const AccessibleNode* find(std::uint64_t id) const;
   /// The first node called \a name, or nullptr.
-  const AccessibleNode* find_by_name(std::string_view name) const;
+  [[nodiscard]] const AccessibleNode* find_by_name(std::string_view name) const;
   /// A line per node, indented by depth: role, name, value, states and actions
   /// (the accessibility snapshot). Stable across platforms.
-  std::string text() const;
+  [[nodiscard]] std::string text() const;
 
   /// Whether nodes and focus are the same (a window passes a tree on only when
   /// it changed).

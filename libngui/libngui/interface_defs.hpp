@@ -100,18 +100,18 @@ struct LIBNGUI_EXPORT Alignment {
     vertical = value;
   }
   /// Whether the horizontal part is set.
-  constexpr bool is_horizontal_set() const {
+  [[nodiscard]] constexpr bool is_horizontal_set() const {
     return horizontal != layout::HorizontalAlignment::unset;
   }
   /// Whether the vertical part is set.
-  constexpr bool is_vertical_set() const {
+  [[nodiscard]] constexpr bool is_vertical_set() const {
     return vertical != layout::VerticalAlignment::unset;
   }
   /// 0 left, 1 right, 0.5 center; -1 unset, -2 full width (Haiku's values of
   /// the enum).
-  float relative_horizontal() const;
+  [[nodiscard]] float relative_horizontal() const;
   /// 0 top, 1 bottom, 0.5 middle; -1 unset, -2 full height.
-  float relative_vertical() const;
+  [[nodiscard]] float relative_vertical() const;
 
   /// Both parts equal.
   constexpr bool operator==(const layout::Alignment& other) const = default;

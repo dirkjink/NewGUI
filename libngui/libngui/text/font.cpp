@@ -9,6 +9,7 @@
  * TextSystem::get_default() when the font is measured.
  */
 
+#include <algorithm>
 #include <libngui/text/font.hpp>
 
 #include <algorithm>
@@ -74,10 +75,10 @@ Font Font::of_role(FontRole role) {
   const FontSpec spec = text.role_font(role);
   for (const FontFamilyStyle& entry : text.styles()) {
     if (entry.font == spec.font) {
-      return Font(entry.family, entry.style, spec.size);
+      return {entry.family, entry.style, spec.size};
     }
   }
-  return Font({}, {}, spec.size);
+  return {{}, {}, spec.size};
 }
 
 Font::Font(std::string family, std::string style, float size)
@@ -95,10 +96,10 @@ std::expected<void, Error> Font::set_family_and_style(std::string_view family,
   if (style.empty()) {
     found = find_face(styles, family, FontFace::regular);
     if (found == nullptr) {
-      const auto first = std::find_if(styles.begin(), styles.end(),
-                                      [family](const FontFamilyStyle& entry) {
-                                        return entry.family == family;
-                                      });
+      const auto first =
+          std::ranges::find_if(styles, [family](const FontFamilyStyle& entry) {
+            return entry.family == family;
+          });
       if (first != styles.end()) {
         found = &*first;
       }
@@ -400,11 +401,11 @@ std::vector<gfx::Rect> Font::get_bounding_boxes_for_strings(
     bool first = true;
     const std::vector<gfx::Rect> each =
         get_bounding_boxes_as_string(strings[i], mode, delta);
-    for (std::size_t j = 0; j < each.size(); j++) {
-      if (each[j].is_empty()) {
+    for (const gfx::Rect& rect : each) {
+      if (rect.is_empty()) {
         continue;
       }
-      box = first ? each[j] : (box | each[j]);
+      box = first ? rect : (box | rect);
       first = false;
     }
     boxes.push_back(box);
@@ -531,12 +532,17 @@ FontSpec Font::spec() const {
   const TextSystem& text = TextSystem::get_default();
   if (const std::optional<FontFamilyStyle> entry =
           text.style(family_, style_)) {
-    return {entry->font, size_, spacing_, false_bold_width_};
+    return {.font = entry->font,
+            .size = size_,
+            .spacing = spacing_,
+            .false_bold_width = false_bold_width_};
   }
 
   // a font the text system does not have: its plain font
-  return {text.role_font(FontRole::plain).font, size_, spacing_,
-          false_bold_width_};
+  return {.font = text.role_font(FontRole::plain).font,
+          .size = size_,
+          .spacing = spacing_,
+          .false_bold_width = false_bold_width_};
 }
 
 bool Font::operator==(const Font& other) const {
@@ -548,8 +554,7 @@ bool Font::operator==(const Font& other) const {
 std::vector<std::string> Font::families() {
   std::vector<std::string> families;
   for (const FontFamilyStyle& entry : TextSystem::get_default().styles()) {
-    if (std::find(families.begin(), families.end(), entry.family) ==
-        families.end()) {
+    if (std::ranges::find(families, entry.family) == families.end()) {
       families.push_back(entry.family);
     }
   }

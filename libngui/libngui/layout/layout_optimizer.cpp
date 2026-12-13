@@ -12,6 +12,7 @@
  * is called on a fresh clone) and so copied nothing.
  */
 
+#include <algorithm>
 #include <libngui/layout/private/layout_optimizer.hpp>
 
 #include <algorithm>
@@ -59,7 +60,7 @@ Matrix::Matrix(int m, int n)
       rows_(static_cast<std::size_t>(m)) {
   double* row = values_.data();
   for (int i = 0; i < m; i++, row += n) {
-    rows_[i] = row;
+    rows_[static_cast<std::size_t>(i)] = row;
   }
 }
 
@@ -204,16 +205,16 @@ bool solve_equations(double** a, int n, double* b) {
   // Note: We could eliminate it, if we would permutate the row pointers of a.
   std::vector<int> indices(static_cast<std::size_t>(n));
   for (int i = 0; i < n; i++) {
-    indices[i] = i;
+    indices[static_cast<std::size_t>(i)] = i;
   }
 
   // forward elimination
   for (int i = 0; i < n - 1; i++) {
     // find pivot
     int pivot = i;
-    double pivot_value = std::fabs(a[indices[i]][i]);
+    double pivot_value = std::fabs(a[indices[static_cast<std::size_t>(i)]][i]);
     for (int j = i + 1; j < n; j++) {
-      int index = indices[j];
+      int index = indices[static_cast<std::size_t>(j)];
       double value = std::fabs(a[index][i]);
       if (value > pivot_value) {
         pivot = j;
@@ -227,14 +228,15 @@ bool solve_equations(double** a, int n, double* b) {
     }
 
     if (pivot != i) {
-      std::swap(indices[i], indices[pivot]);
+      std::swap(indices[static_cast<std::size_t>(i)],
+                indices[static_cast<std::size_t>(pivot)]);
       std::swap(b[i], b[pivot]);
     }
-    pivot = indices[i];
+    pivot = indices[static_cast<std::size_t>(i)];
 
     // eliminate
     for (int j = i + 1; j < n; j++) {
-      int index = indices[j];
+      int index = indices[static_cast<std::size_t>(j)];
       double q = -a[index][i] / a[pivot][i];
       a[index][i] = 0;
       for (int k = i + 1; k < n; k++) {
@@ -246,7 +248,7 @@ bool solve_equations(double** a, int n, double* b) {
 
   // backwards substitution
   for (int i = n - 1; i >= 0; i--) {
-    int index = indices[i];
+    int index = indices[static_cast<std::size_t>(i)];
     double sum = b[i];
     for (int j = i + 1; j < n; j++) {
       sum -= a[index][j] * b[j];
@@ -258,12 +260,13 @@ bool solve_equations(double** a, int n, double* b) {
   return true;
 }
 
-int compute_dependencies(double** a, int m, int n, bool* independent) {
+int compute_dependencies(double** a, int m, int n,
+                         std::vector<bool>& independent) {
   // index array for row permutation
   // Note: We could eliminate it, if we would permutate the row pointers of a.
   std::vector<int> indices(static_cast<std::size_t>(m));
   for (int i = 0; i < m; i++) {
-    indices[i] = i;
+    indices[static_cast<std::size_t>(i)] = i;
   }
 
   // forward elimination
@@ -274,9 +277,10 @@ int compute_dependencies(double** a, int m, int n, bool* independent) {
     // find next pivot
     int pivot = i;
     do {
-      double pivot_value = std::fabs(a[indices[i]][column]);
+      double pivot_value =
+          std::fabs(a[indices[static_cast<std::size_t>(i)]][column]);
       for (int j = i + 1; j < m; j++) {
-        int index = indices[j];
+        int index = indices[static_cast<std::size_t>(j)];
         double value = std::fabs(a[index][column]);
         if (value > pivot_value) {
           pivot = j;
@@ -296,15 +300,16 @@ int compute_dependencies(double** a, int m, int n, bool* independent) {
     }
 
     if (pivot != i) {
-      std::swap(indices[i], indices[pivot]);
+      std::swap(indices[static_cast<std::size_t>(i)],
+                indices[static_cast<std::size_t>(pivot)]);
     }
-    pivot = indices[i];
+    pivot = indices[static_cast<std::size_t>(i)];
 
-    independent[pivot] = true;
+    independent[static_cast<std::size_t>(pivot)] = true;
 
     // eliminate
     for (int j = i + 1; j < m; j++) {
-      int index = indices[j];
+      int index = indices[static_cast<std::size_t>(j)];
       double q = -a[index][column] / a[pivot][column];
       a[index][column] = 0;
       for (int k = column + 1; k < n; k++) {
@@ -316,7 +321,8 @@ int compute_dependencies(double** a, int m, int n, bool* independent) {
   }
 
   for (int j = i; j < m; j++) {
-    independent[indices[j]] = false;
+    independent[static_cast<std::size_t>(
+        indices[static_cast<std::size_t>(j)])] = false;
   }
 
   return i;
@@ -324,7 +330,8 @@ int compute_dependencies(double** a, int m, int n, bool* independent) {
 
 // remove_linearly_dependent_rows
 int remove_linearly_dependent_rows(double** a, double** temp,
-                                   bool* independent_rows, int m, int n) {
+                                   std::vector<bool>& independent_rows, int m,
+                                   int n) {
   // copy to temp
   copy_matrix(a, temp, m, n);
 
@@ -336,7 +343,7 @@ int remove_linearly_dependent_rows(double** a, double** temp,
   // remove the rows
   int index = 0;
   for (int i = 0; i < m; i++) {
-    if (independent_rows[i]) {
+    if (independent_rows[static_cast<std::size_t>(i)]) {
       if (index < i) {
         for (int k = 0; k < n; k++) {
           a[index][k] = a[i][k];
@@ -467,7 +474,7 @@ LayoutOptimizer::LayoutOptimizer(std::int32_t variable_count)
       q_(variable_count, variable_count) {}
 
 // destructor
-LayoutOptimizer::~LayoutOptimizer() {}
+LayoutOptimizer::~LayoutOptimizer() = default;
 
 // Clone
 std::unique_ptr<LayoutOptimizer> LayoutOptimizer::clone() const {
@@ -547,7 +554,7 @@ bool LayoutOptimizer::solve(const double* desired, double size,
 
 // solve_active_set
 bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
-  std::int32_t constraint_count = (std::int32_t)constraints_.size();
+  auto constraint_count = (std::int32_t)constraints_.size();
 
   // our QP is supposed to be in this form:
   //   min_x 1/2x^TGx + x^Td
@@ -558,7 +565,8 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
   std::vector<double> x(static_cast<std::size_t>(variable_count_));
   x[0] = values[0];
   for (int i = 1; i < variable_count_; i++) {
-    x[i] = values[i] + x[i - 1];
+    x[static_cast<std::size_t>(i)] =
+        values[i] + x[static_cast<std::size_t>(i - 1)];
   }
 
   // init d
@@ -566,16 +574,17 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
   // ||x - desired|| we actually want to minimize.
   std::vector<double> d(static_cast<std::size_t>(variable_count_));
   for (int i = 0; i < variable_count_ - 1; i++) {
-    d[i] = desired[i + 1] - desired[i];
+    d[static_cast<std::size_t>(i)] = desired[i + 1] - desired[i];
   }
-  d[variable_count_ - 1] = -desired[variable_count_ - 1];
+  d[static_cast<std::size_t>(variable_count_ - 1)] =
+      -desired[variable_count_ - 1];
 
   // init active set
   std::vector<Constraint*> active_constraints;
   active_constraints.reserve(static_cast<std::size_t>(constraint_count));
 
   for (std::int32_t i = 0; i < constraint_count; i++) {
-    Constraint* constraint = constraints_[i].get();
+    Constraint* constraint = constraints_[static_cast<std::size_t>(i)].get();
     double actual_value = constraint->actual_value(x.data());
     if (fuzzy_equals(actual_value, constraint->value)) {
       active_constraints.push_back(constraint);
@@ -594,7 +603,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     //        g_k = Gx_k + d
     //        p = x - x_k
 
-    std::int32_t active_count = (std::int32_t)active_constraints.size();
+    auto active_count = (std::int32_t)active_constraints.size();
     if (active_count == 0) {
       // no more active constraints
       return false;
@@ -604,11 +613,11 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     int am = active_count;
     const int an = variable_count_;
     // std::vector<bool> has no data(); one byte per row instead.
-    std::unique_ptr<bool[]> independent_rows(new bool[active_count]());
+    std::vector<bool> independent_rows(static_cast<std::size_t>(active_count));
     zero_matrix(active_matrix_, am, an);
 
     for (std::int32_t i = 0; i < active_count; i++) {
-      Constraint* constraint = active_constraints[i];
+      Constraint* constraint = active_constraints[static_cast<std::size_t>(i)];
       if (constraint->right >= 0) {
         active_matrix_[i][constraint->right] = 1;
       }
@@ -620,7 +629,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     // TODO: The active_matrix_ is sparse (max 2 entries per row). There should
     // be some room for optimization.
     am = remove_linearly_dependent_rows(active_matrix_, active_matrix_temp_,
-                                        independent_rows.get(), am, an);
+                                        independent_rows, am, an);
 
     // gxd = G * x + d
     std::vector<double> gxd(static_cast<std::size_t>(variable_count_));
@@ -645,11 +654,11 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
 
       // A^T is over-determined, hence we need to reduce the number of
       // rows before we can solve it.
-      std::unique_ptr<bool[]> independent_columns(new bool[an]());
+      std::vector<bool> independent_columns(static_cast<std::size_t>(an));
       double** aa = temp1_;
       transpose_matrix(active_matrix_, aa, am, an);
       const int aam = remove_linearly_dependent_rows(
-          aa, temp2_, independent_columns.get(), an, am);
+          aa, temp2_, independent_columns, an, am);
       const int aan = am;
       if (aam != aan) {
         // This should not happen, since A has full row rank.
@@ -660,8 +669,9 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
       std::vector<double> lambda(static_cast<std::size_t>(aam));
       int index = 0;
       for (int i = 0; i < an; i++) {
-        if (independent_columns[i]) {
-          lambda[index++] = gxd[i];
+        if (independent_columns[static_cast<std::size_t>(i)]) {
+          lambda[static_cast<std::size_t>(index++)] =
+              gxd[static_cast<std::size_t>(i)];
         }
       }
 
@@ -676,11 +686,12 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
       int min_index = -1;
       index = 0;
       for (int i = 0; i < active_count; i++) {
-        if (independent_rows[i]) {
-          Constraint* constraint = active_constraints[i];
+        if (independent_rows[static_cast<std::size_t>(i)]) {
+          Constraint* constraint =
+              active_constraints[static_cast<std::size_t>(i)];
           if (!constraint->equality) {
-            if (lambda[index] < min_lambda) {
-              min_lambda = lambda[index];
+            if (lambda[static_cast<std::size_t>(index)] < min_lambda) {
+              min_lambda = lambda[static_cast<std::size_t>(index)];
               min_index = i;
             }
           }
@@ -704,9 +715,10 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
       int barrier = -1;
       // if alpha_k < 1, add a barrier constraint to W^k
       for (std::int32_t i = 0; i < constraint_count; i++) {
-        Constraint* constraint = constraints_[i].get();
-        if (std::find(active_constraints.begin(), active_constraints.end(),
-                      constraint) != active_constraints.end()) {
+        Constraint* constraint =
+            constraints_[static_cast<std::size_t>(i)].get();
+        if (std::ranges::find(active_constraints, constraint) !=
+            active_constraints.end()) {
           continue;
         }
 
@@ -725,7 +737,8 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
       }
 
       if (alpha < 1) {
-        active_constraints.push_back(constraints_[barrier].get());
+        active_constraints.push_back(
+            constraints_[static_cast<std::size_t>(barrier)].get());
       }
 
       // x += p * alpha;
@@ -766,7 +779,7 @@ bool LayoutOptimizer::solve_sub_problem(const double* d, int am, double* p) {
   const int zn = an - am;
   std::vector<double*> z(static_cast<std::size_t>(zm));
   for (int i = 0; i < zm; i++) {
-    z[i] = q[i] + am;
+    z[static_cast<std::size_t>(i)] = q[i] + am;
   }
 
   // solve (Z^TGZ)p_Z = -Z^Td

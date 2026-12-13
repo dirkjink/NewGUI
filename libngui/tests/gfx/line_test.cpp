@@ -26,9 +26,11 @@ TEST(LineTest, IsPlainData) {
   // When / Then
   static_assert(std::is_aggregate_v<Line>);
   static_assert(std::is_trivially_copyable_v<Line>);
-  constexpr Line red = {{0, 0}, {10, 0}, {1, 0, 0, 1}};
-  static_assert(red == Line{{0, 0}, {10, 0}, {1, 0, 0, 1}});
-  static_assert(red != Line{{0, 0}, {10, 0}, Color{0, 0, 1, 1}});
+  constexpr Line red = {.p0 = {0, 0}, .p1 = {10, 0}, .color = {1, 0, 0, 1}};
+  static_assert(red ==
+                Line{.p0 = {0, 0}, .p1 = {10, 0}, .color = {1, 0, 0, 1}});
+  static_assert(red !=
+                Line{.p0 = {0, 0}, .p1 = {10, 0}, .color = Color{0, 0, 1, 1}});
   SUCCEED();
 }
 

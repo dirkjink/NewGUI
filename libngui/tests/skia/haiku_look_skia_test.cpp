@@ -28,7 +28,7 @@ using namespace ngui::test;
 
 DisplayListRef gallery() { return look_gallery(*look::create_haiku_look()); }
 
-Rgba gray(int value) { return {value, value, value, 255}; }
+Rgba gray(int value) { return {.r = value, .g = value, .b = value, .a = 255}; }
 
 TEST(HaikuLookSkiaTest, ButtonEdgesAreHaikus) {
   // What is tested: The normal button of the gallery ([8, 58) × [8, 32))

@@ -122,8 +122,10 @@ void run_a_far_timer(
       near_ran.get_future().wait_for(5s) == std::future_status::ready;
   std::this_thread::sleep_for(500ms);
   outcome->set_value(
-      {near_in_time, far_ran,
-       static_cast<double>(std::clock() - start) / CLOCKS_PER_SEC});
+      {.near_ran = near_in_time,
+       .far_ran = far_ran,
+       .processor_seconds =
+           static_cast<double>(std::clock() - start) / CLOCKS_PER_SEC});
 }
 #endif
 

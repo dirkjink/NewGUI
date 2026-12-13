@@ -38,7 +38,7 @@ TEST(RegionTest, RectangleIsHalfOpen) {
   // change of the port.
   //
   // Given
-  const Region region(IntRect{0, 0, 10, 10});
+  const Region region(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
 
   // When / Then
   EXPECT_EQ(region.count_rects(), 1);
@@ -60,17 +60,17 @@ TEST(RegionTest, EmptyInputGivesEmptyRegion) {
   // (specification 7), not leave a degenerate rectangle behind.
   //
   // Given
-  Region region(IntRect{5, 5, 5, 9});
+  Region region(IntRect{.x0 = 5, .y0 = 5, .x1 = 5, .y1 = 9});
 
   // When
-  region.include(IntRect{3, 3, 1, 1});
+  region.include(IntRect{.x0 = 3, .y0 = 3, .x1 = 1, .y1 = 1});
 
   // Then
   EXPECT_TRUE(region.is_empty());
   EXPECT_EQ(region.frame(), (IntRect{0, 0, 0, 0}));
   EXPECT_TRUE(region.rect_at(0).is_empty());
-  region.set(IntRect{0, 0, 4, 4});
-  region.set(IntRect{4, 4, 0, 0});
+  region.set(IntRect{.x0 = 0, .y0 = 0, .x1 = 4, .y1 = 4});
+  region.set(IntRect{.x0 = 4, .y0 = 4, .x1 = 0, .y1 = 0});
   EXPECT_TRUE(region.is_empty());
 }
 
@@ -83,12 +83,12 @@ TEST(RegionTest, TouchingRectanglesMerge) {
   // them as adjacent, or every clip would fragment.
   //
   // Given
-  Region horizontal(IntRect{0, 0, 10, 10});
-  Region vertical(IntRect{0, 0, 10, 10});
+  Region horizontal(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
+  Region vertical(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
 
   // When
-  horizontal.include(IntRect{10, 0, 20, 10});
-  vertical.include(IntRect{0, 10, 10, 20});
+  horizontal.include(IntRect{.x0 = 10, .y0 = 0, .x1 = 20, .y1 = 10});
+  vertical.include(IntRect{.x0 = 0, .y0 = 10, .x1 = 10, .y1 = 20});
 
   // Then
   EXPECT_EQ(horizontal.count_rects(), 1);
@@ -106,10 +106,10 @@ TEST(RegionTest, ExcludeCutsAHoleInBands) {
   // (specification 7); the result must be the banded form backends rely on.
   //
   // Given
-  Region region(IntRect{0, 0, 30, 30});
+  Region region(IntRect{.x0 = 0, .y0 = 0, .x1 = 30, .y1 = 30});
 
   // When
-  region.exclude(IntRect{10, 10, 20, 20});
+  region.exclude(IntRect{.x0 = 10, .y0 = 10, .x1 = 20, .y1 = 20});
 
   // Then
   ASSERT_EQ(region.count_rects(), 4);
@@ -133,9 +133,9 @@ TEST(RegionTest, IntersectionAndSymmetricDifference) {
   // other operations are needed for damage tracking.
   //
   // Given
-  const Region other(IntRect{5, 5, 15, 15});
-  Region intersection(IntRect{0, 0, 10, 10});
-  Region difference(IntRect{0, 0, 10, 10});
+  const Region other(IntRect{.x0 = 5, .y0 = 5, .x1 = 15, .y1 = 15});
+  Region intersection(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
+  Region difference(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
 
   // When
   intersection.intersect_with(other);
@@ -162,7 +162,7 @@ TEST(RegionTest, ContainsPointRoundsDown) {
   // then report the wrong view.
   //
   // Given
-  const Region region(IntRect{0, 0, 10, 10});
+  const Region region(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
 
   // When / Then
   EXPECT_FALSE(region.contains(Point{-0.5f, 0}));
@@ -185,7 +185,7 @@ TEST(RegionTest, PointsBeyondInt32AreOutside) {
   //
   // Given
   constexpr std::int32_t min = std::numeric_limits<std::int32_t>::min();
-  const Region region(IntRect{min, 0, min + 10, 10});
+  const Region region(IntRect{.x0 = min, .y0 = 0, .x1 = min + 10, .y1 = 10});
 
   // When / Then
   EXPECT_TRUE(region.contains(Point{-2147483648.0f, 0}));
@@ -216,8 +216,8 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
   Region rows;
   Region columns;
   for (std::int32_t i = 0; i < 1000; i++) {
-    rows.include(IntRect{0, 2 * i, 2000, 2 * i + 1});
-    columns.include(IntRect{2 * i, 0, 2 * i + 1, 2000});
+    rows.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 2000, .y1 = 2 * i + 1});
+    columns.include(IntRect{.x0 = 2 * i, .y0 = 0, .x1 = 2 * i + 1, .y1 = 2000});
   }
   ASSERT_EQ(rows.count_rects(), 1000);
   const auto limit_address_space = [] {
@@ -259,8 +259,8 @@ TEST(RegionTest, CopyMoveAndOffset) {
   // stack (specification 6.1), which copies and moves regions all the time.
   //
   // Given
-  Region region(IntRect{0, 0, 30, 30});
-  region.exclude(IntRect{10, 10, 20, 20});
+  Region region(IntRect{.x0 = 0, .y0 = 0, .x1 = 30, .y1 = 30});
+  region.exclude(IntRect{.x0 = 10, .y0 = 10, .x1 = 20, .y1 = 20});
 
   // When
   Region copy(region);
@@ -293,10 +293,10 @@ TEST(RegionTest, MoveIntoRegionWithData) {
   // the Canvas state would leak.
   //
   // Given
-  Region source(IntRect{0, 0, 30, 30});
-  source.exclude(IntRect{10, 10, 20, 20});
-  Region target(IntRect{0, 0, 5, 5});
-  target.include(IntRect{10, 0, 15, 5});
+  Region source(IntRect{.x0 = 0, .y0 = 0, .x1 = 30, .y1 = 30});
+  source.exclude(IntRect{.x0 = 10, .y0 = 10, .x1 = 20, .y1 = 20});
+  Region target(IntRect{.x0 = 0, .y0 = 0, .x1 = 5, .y1 = 5});
+  target.include(IntRect{.x0 = 10, .y0 = 0, .x1 = 15, .y1 = 5});
   const Region expected = source;
 
   // When

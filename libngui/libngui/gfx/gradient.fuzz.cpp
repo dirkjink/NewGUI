@@ -24,13 +24,13 @@ using ngui::gfx::Point;
 
 // Reads the next float from the input; missing bytes count as zero.
 float next_float(std::span<const std::uint8_t>& data) {
-  std::uint8_t bytes[sizeof(float)] = {};
+  std::array<std::uint8_t, sizeof(float)> bytes{};
   const std::size_t count = std::min(data.size(), sizeof(float));
-  std::copy_n(data.begin(), count, bytes);
+  std::copy_n(data.begin(), count, bytes.begin());
   data = data.subspan(count);
 
   float value;
-  std::memcpy(&value, bytes, sizeof(value));
+  std::memcpy(&value, bytes.data(), sizeof(value));
   return value;
 }
 

@@ -6,6 +6,7 @@
 
 #include <libngui/widgets/column_list_view.hpp>
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -243,8 +244,8 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
   // Given
   ListFixture fixture;
   widgets::ColumnListView& list = fixture.list();
-  const std::pair<const char*, const char*> rows[] = {
-      {"b", "2"}, {"A", "3"}, {"c", "1"}, {"a", "1"}};
+  auto rows = std::to_array<const std::pair<const char*, const char*>>(
+      {{"b", "2"}, {"A", "3"}, {"c", "1"}, {"a", "1"}});
   for (const auto& [name, size] : rows) {
     ASSERT_TRUE(list.add_row(make_row({name, size})));
   }
@@ -1405,8 +1406,8 @@ std::string recorded_rows(widgets::ColumnListView& list) {
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   list.scroll_view()->invalidate();
-  return gfx::dump_text(
-      *list.scroll_view()->record_tree({caps, palette, text, 1}));
+  return gfx::dump_text(*list.scroll_view()->record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1}));
 }
 
 // How often the dump \a dump fills \a rect with \a color.

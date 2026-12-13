@@ -219,14 +219,14 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// no limit.
   virtual void set_size_limits(gfx::Size min, gfx::Size max) = 0;
   /// The content area, logical pixels on the desktop.
-  virtual gfx::Rect frame() const = 0;
+  [[nodiscard]] virtual gfx::Rect frame() const = 0;
   /// The window with the window system's frame around the content area, if the
   /// window system tells it; nullopt by default.
-  virtual std::optional<gfx::Rect> outer_frame() const;
+  [[nodiscard]] virtual std::optional<gfx::Rect> outer_frame() const;
   /// Device pixels per logical pixel.
-  virtual float scale() const = 0;
+  [[nodiscard]] virtual float scale() const = 0;
   /// For Backend::create_window_surface().
-  virtual gfx::extension::NativeWindow native() const = 0;
+  [[nodiscard]] virtual gfx::extension::NativeWindow native() const = 0;
   /// Where its events go from now on.
   virtual void set_target(Messenger target) = 0;
   /// Raises it and gives it the focus, as far as the window system lets a
@@ -255,7 +255,7 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// the window passes its accessibility tree on when it changes. False by
   /// default. A platform that begins to listen sends accessibility_requested to
   /// the target; actions come as accessible_action.
-  virtual bool is_accessibility_active() const;
+  [[nodiscard]] virtual bool is_accessibility_active() const;
   /// The window's accessibility tree, from the window's thread, while
   /// is_accessibility_active(). Nothing by default.
   virtual void update_accessibility(const accessibility::AccessibleTree& tree);
@@ -272,7 +272,7 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// Whether the platform renders this window's frames itself (e.g. on the
   /// GPU), so that the window calls present_list() instead of present(); false
   /// by default.
-  virtual bool draws_lists() const;
+  [[nodiscard]] virtual bool draws_lists() const;
   /// Shows \a frame, the whole content area in logical pixels, on \a clear,
   /// rendered by the platform at the window's scale; from the window's thread,
   /// the list is kept. not_supported by default.
@@ -284,7 +284,7 @@ class LIBNGUI_EXPORT PlatformWindow {
 
   /// Whether a drag can go on to other applications (start_system_drag());
   /// false by default.
-  virtual bool can_drag_to_system() const;
+  [[nodiscard]] virtual bool can_drag_to_system() const;
   /// Hands a drag that left the application's windows to the system: \a items
   /// go to the program it is dropped on, from the main thread, while the mouse
   /// button is down (module P4). The window then gets a msg_mouse_up when it
@@ -295,7 +295,7 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// Whether the window's menus belong in a menu bar of the system (macOS,
   /// module P3): its key menu bar then hides and passes its menus on. False by
   /// default.
-  virtual bool has_system_menu_bar() const;
+  [[nodiscard]] virtual bool has_system_menu_bar() const;
   /// The window's menus for the system menu bar, empty for none; shown while
   /// the window is the one in front. Ignored by default.
   virtual void set_system_menu_bar(std::vector<SystemMenuItem> menus);
@@ -440,12 +440,12 @@ class LIBNGUI_EXPORT Platform {
   virtual ~Platform() = default;
 
   /// Its id, e.g. "sdl3", "headless".
-  virtual std::string_view name() const = 0;
+  [[nodiscard]] virtual std::string_view name() const = 0;
   /// A new, hidden window.
   virtual std::expected<std::unique_ptr<PlatformWindow>, Error>
   create_platform_window(const WindowSpec& spec) = 0;
   /// The screens, the primary one first.
-  virtual std::vector<DisplayInfo> displays() const = 0;
+  [[nodiscard]] virtual std::vector<DisplayInfo> displays() const = 0;
 
   /// Delivers the pending events as messages and runs the work queued for the
   /// main thread; does not wait.
@@ -465,7 +465,7 @@ class LIBNGUI_EXPORT Platform {
   virtual std::expected<void, Error> set_clipboard(const ClipboardData& data);
   /// What the system clipboard holds; from any thread. not_supported by
   /// default.
-  virtual std::expected<ClipboardData, Error> clipboard() const;
+  [[nodiscard]] virtual std::expected<ClipboardData, Error> clipboard() const;
 
   /// Shows \a cursor for the mouse; from any thread. Nothing by default.
   virtual void set_cursor(const CursorSpec& cursor);
@@ -479,16 +479,16 @@ class LIBNGUI_EXPORT Platform {
 
   /// Light or dark as the user chose for the system; system_colors_changed to
   /// the application when it changes. Unknown by default.
-  virtual SystemColorScheme color_scheme() const;
+  [[nodiscard]] virtual SystemColorScheme color_scheme() const;
   /// The accent color the user chose for the system; system_colors_changed to
   /// the application when it changes. std::nullopt (none) by default.
-  virtual std::optional<gfx::Color> accent_color() const;
+  [[nodiscard]] virtual std::optional<gfx::Color> accent_color() const;
   /// Whether windows may be transparent (WindowSpec:: transparent), for the
   /// frames NewGUI draws. False by default.
-  virtual bool has_transparent_windows() const;
+  [[nodiscard]] virtual bool has_transparent_windows() const;
   /// NewGUI (18.20): whether the window system draws materials behind
   /// transparent windows (PlatformWindow::set_materials()). False by default.
-  virtual bool has_materials() const;
+  [[nodiscard]] virtual bool has_materials() const;
   /// Hands \a spec to the system's notifications and returns at once; a click
   /// later sends its on_click to its target. From any thread. not_supported by
   /// default.

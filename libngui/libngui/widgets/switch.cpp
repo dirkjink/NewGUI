@@ -52,8 +52,9 @@ void Switch::draw(look::DrawContext& context) {
   }
   gfx::Rect label_rect = bounds();
   label_rect.x0 = switch_frame.x1 + look.default_label_spacing(context.text);
-  const layout::Alignment alignment{layout::HorizontalAlignment::left,
-                                    layout::VerticalAlignment::middle};
+  const layout::Alignment alignment{
+      .horizontal = layout::HorizontalAlignment::left,
+      .vertical = layout::VerticalAlignment::middle};
   look.draw_label(context, label(), label_rect, base, flags, alignment);
 }
 
@@ -140,8 +141,8 @@ gfx::Size Switch::preferred_size() {
 layout::Alignment Switch::layout_alignment() {
   return layout::LayoutUtils::compose_alignment(
       explicit_alignment(),
-      layout::Alignment{layout::HorizontalAlignment::left,
-                        layout::VerticalAlignment::middle});
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
+                        .vertical = layout::VerticalAlignment::middle});
 }
 
 void Switch::set_value(std::int32_t value) {

@@ -33,7 +33,11 @@ class Drawing {
  public:
   Drawing()
       : canvas_({0, 0, 100, 40}),
-        context_{canvas_, caps_, look::Palette::get_default(), text_, 1} {}
+        context_{.canvas = canvas_,
+                 .caps = caps_,
+                 .palette = look::Palette::get_default(),
+                 .text = text_,
+                 .scale = 1} {}
 
   look::DrawContext& context() { return context_; }
 
@@ -51,7 +55,7 @@ class SizedText : public FixedTextSystem {
  public:
   explicit SizedText(float size) : size_(size) {}
 
-  float font_size(text::FontRole) const override { return size_; }
+  [[nodiscard]] float font_size(text::FontRole) const override { return size_; }
 
  private:
   float size_;
@@ -94,7 +98,7 @@ TEST(HaikuLookTest, InfoAndMetricsAreHaikus) {
   EXPECT_EQ(look->info().id, "haiku");
   EXPECT_EQ(look->info().required, look::ConformanceLevel::c2);
   const auto ids = look::LookRegistry::get_default().ids();
-  EXPECT_NE(std::find(ids.begin(), ids.end(), "haiku"), ids.end());
+  EXPECT_NE(std::ranges::find(ids, "haiku"), ids.end());
   EXPECT_EQ(look->default_label_alignment(),
             (layout::Alignment{layout::HorizontalAlignment::left,
                                layout::VerticalAlignment::middle}));

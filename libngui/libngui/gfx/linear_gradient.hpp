@@ -62,12 +62,12 @@ struct LIBNGUI_EXPORT LinearGradient {
   bool operator==(const LinearGradient& other) const;
 
   /// The used stops.
-  std::span<const GradientStop> used_stops() const;
+  [[nodiscard]] std::span<const GradientStop> used_stops() const;
   /// 2 to 4 stops with finite, ascending offsets in
   /// `[0, 1]` and valid colors, and finite points.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
   /// The color at \a point, see above. Requires is_valid().
-  Color color_at(Point point) const;
+  [[nodiscard]] Color color_at(Point point) const;
 };
 
 }  // namespace ngui::gfx

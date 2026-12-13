@@ -18,6 +18,7 @@
 
 #include <libngui/look/flat/private/flat_decorator.hpp>
 
+#include <array>
 #include <cmath>
 
 #include <libngui/look/private/drawing_engine.hpp>
@@ -44,7 +45,7 @@ constexpr float border_resize_length = 22.0f;
 FlatDecorator::FlatDecorator(const text::TextSystem& text) : Decorator(text) {}
 
 void FlatDecorator::get_component_colors(Component component,
-                                         ComponentColors colors,
+                                         ComponentColors& colors,
                                          const Tab* tab) const {
   // FlatDecorator::GetComponentColors() without the highlights of stack and
   // tile and of resizing
@@ -175,7 +176,8 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.left + step, r.top + step),
-                      BPoint(r.left + step, r.bottom - step), colors[i]);
+                      BPoint(r.left + step, r.bottom - step),
+                      colors[static_cast<std::size_t>(i)]);
         }
         // redraw line to be part of tab title
         stroke_line(view, BPoint(r.left, r.top), BPoint(r.left, r.top + 4),
@@ -189,7 +191,8 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.left + step, r.bottom - step),
-                      BPoint(r.right - step, r.bottom - step), colors[i]);
+                      BPoint(r.right - step, r.bottom - step),
+                      colors[static_cast<std::size_t>(i)]);
         }
       }
       // right
@@ -201,7 +204,8 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
         for (int i = 0; i < 5; i++) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.right - step, r.top + step),
-                      BPoint(r.right - step, r.bottom - step), colors[i]);
+                      BPoint(r.right - step, r.bottom - step),
+                      colors[static_cast<std::size_t>(i)]);
         }
         // redraw line to be part of tab title
         stroke_line(view, BPoint(r.right, r.top), BPoint(r.right, r.top + 4),
@@ -217,7 +221,8 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
           if (i < 4) {
             stroke_line(view, BPoint(r.left + 1, r.top + step),
                         BPoint(r.right - 1, r.top + step),
-                        tint_color(colors[i], step * 0.01f + 1));
+                        tint_color(colors[static_cast<std::size_t>(i)],
+                                   step * 0.01f + 1));
           } else {
             stroke_line(view, BPoint(r.left + 1, r.top + step),
                         BPoint(r.right - 1, r.top + step),
@@ -260,7 +265,7 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.left + step, r.top + step),
                       BPoint(r.left + step, r.bottom - step),
-                      colors[static_cast<std::ptrdiff_t>(i * 2)]);
+                      colors[static_cast<std::size_t>(i) * 2]);
         }
       }
       // bottom
@@ -270,9 +275,10 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
 
         for (int i = 0; i < 3; i++) {
           const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.left + step, r.bottom - step),
-                      BPoint(r.right - step, r.bottom - step),
-                      colors[(2 - i) == 2 ? 5 : (2 - i) * 2]);
+          stroke_line(
+              view, BPoint(r.left + step, r.bottom - step),
+              BPoint(r.right - step, r.bottom - step),
+              colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
         }
       }
       // right
@@ -283,9 +289,10 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
 
         for (int i = 0; i < 3; i++) {
           const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.right - step, r.top + step),
-                      BPoint(r.right - step, r.bottom - step),
-                      colors[(2 - i) == 2 ? 5 : (2 - i) * 2]);
+          stroke_line(
+              view, BPoint(r.right - step, r.top + step),
+              BPoint(r.right - step, r.bottom - step),
+              colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
         }
       }
       break;
@@ -370,8 +377,8 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
             BPoint(right_border_.left + step, bottom_border_.bottom - 1),
             tint_color(colors[3], (step * 0.06f) + 1));
       }
-      const int rez[] = {4, 3, 2, 1};
-      for (int i = 1; i < 4; i++) {
+      const auto rez = std::to_array<int>({4, 3, 2, 1});
+      for (std::size_t i = 1; i < 4; i++) {
         const auto step = static_cast<float>(i);
         stroke_line(
             view,

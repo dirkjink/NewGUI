@@ -73,7 +73,7 @@ std::filesystem::path path_of(std::string_view path) {
 
 std::string utf8(const std::filesystem::path& path) {
   const std::u8string text = path.u8string();
-  return std::string(text.begin(), text.end());
+  return {text.begin(), text.end()};
 }
 
 }  // namespace
@@ -107,7 +107,7 @@ std::expected<void, Error> FilePanel::show() {
               "\" has \""
               // An error message.
               // NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-              + patterns + "\", not extensions like \"png;jpg\" or \"*\"");
+              + patterns + R"(", not extensions like "png;jpg" or "*")");
     }
   }
 

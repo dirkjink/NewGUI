@@ -166,19 +166,34 @@ TEST(CanvasTest, InvalidInputIsDropped) {
   // When
   canvas.fill_rect({0, 0, nan, 1}, Paint{});
   canvas.fill_rect({0, 0, 1, 1}, bad);
-  canvas.fill_rrect({{0, 0, 10, 10}, {nan, 0, 0, 0}}, Paint{});
-  canvas.fill_ring({{0, 0, 10, 10}, {}}, {{1, 1, nan, 9}, {}}, Paint{});
+  canvas.fill_rrect(
+      {.rect = {0, 0, 10, 10}, .radii = {.tl = nan, .tr = 0, .br = 0, .bl = 0}},
+      Paint{});
+  canvas.fill_ring({.rect = {0, 0, 10, 10}, .radii = {}},
+                   {.rect = {1, 1, nan, 9}, .radii = {}}, Paint{});
   canvas.fill_ellipse({0, 0, 10, 10}, Paint{.stroke_width = -1});
   canvas.fill_convex_polygon(two, Paint{});
   canvas.stroke_rect({nan, 0, 1, 1}, Paint{});
-  canvas.stroke_rrect({{0, 0, 10, 10}, {}}, bad);
+  canvas.stroke_rrect({.rect = {0, 0, 10, 10}, .radii = {}}, bad);
   canvas.stroke_polyline(one, false, Paint{});
   canvas.stroke_arc({0, 0, 10, 10}, nan, 90, Paint{});
   canvas.draw_lines({}, 1, Paint::Cap::butt);
   canvas.draw_image(0, {0, 0, 1, 1}, {0, 0, 1, 1});
   canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, 1, 1}, 1.5f);
-  canvas.draw_glyph_run({1, 12, {}, {}, {}, {}}, {0, 0}, Paint{});
-  canvas.draw_glyph_run({1, 12, glyph, {}, {}, {}}, {0, 0}, Paint{});
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = {},
+                         .positions = {},
+                         .text = {},
+                         .clusters = {}},
+                        {0, 0}, Paint{});
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = glyph,
+                         .positions = {},
+                         .text = {},
+                         .clusters = {}},
+                        {0, 0}, Paint{});
   canvas.draw_list(nullptr, {0, 0});
   canvas.translate(nan, 0);
   canvas.fill_rect({0, 0, 1, 1}, Paint{});
@@ -202,7 +217,8 @@ TEST(CanvasTest, EmptyRectanglesHaveNoEffect) {
 
   // When
   canvas.fill_rect({5, 5, 5, 10}, Paint{});
-  canvas.fill_rrect({{5, 5, 1, 1}, Radii::uniform(2)}, Paint{});
+  canvas.fill_rrect({.rect = {5, 5, 1, 1}, .radii = Radii::uniform(2)},
+                    Paint{});
   canvas.fill_ellipse({0, 0, 0, 0}, Paint{});
   canvas.stroke_rect({3, 3, 3, 3}, Paint{});
   canvas.stroke_arc({0, 0, 10, 0}, 0, 90, Paint{});
@@ -226,14 +242,16 @@ TEST(CanvasTest, GradientsAndRadiiAreRecordedReadyToDraw) {
   // Given
   Canvas canvas({0, 0, 100, 100});
   const std::array<GradientStop, 2> stops = {
-      {{0, red_color}, {1, {0, 0, 1, 1}}}};
+      {{.offset = 0, .color = red_color},
+       {.offset = 1, .color = {0, 0, 1, 1}}}};
   const Paint gradient = {.gradient =
                               *LinearGradient::create({0, 0}, {0, 10}, stops)};
 
   // When
   canvas.translate(5, 7);
   canvas.fill_rect({0, 0, 10, 10}, gradient);
-  canvas.fill_rrect({{0, 0, 40, 10}, Radii::uniform(20)}, Paint{});
+  canvas.fill_rrect({.rect = {0, 0, 40, 10}, .radii = Radii::uniform(20)},
+                    Paint{});
   const DisplayListRef list = canvas.finish();
 
   // Then
@@ -263,7 +281,12 @@ TEST(CanvasTest, GlyphRunsAreCopied) {
   std::array<std::uint32_t, 2> glyphs = {10, 20};
   const std::array<Point, 2> positions = {{{0, 0}, {6, 0}}};
   const std::array<std::uint32_t, 2> clusters = {0, 1};
-  const GlyphRun run = {4, 11, glyphs, positions, u8"ab", clusters};
+  const GlyphRun run = {.font = 4,
+                        .size_px = 11,
+                        .glyphs = glyphs,
+                        .positions = positions,
+                        .text = u8"ab",
+                        .clusters = clusters};
 
   // When
   canvas.translate(1, 2);
@@ -303,7 +326,12 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
   Canvas canvas({0, 0, 100, 100});
   const std::array<std::uint32_t, 1> glyph = {7};
   const std::array<Point, 1> position = {Point{0, 0}};
-  const GlyphRun run = {1, 12, glyph, position, {}, {}};
+  const GlyphRun run = {.font = 1,
+                        .size_px = 12,
+                        .glyphs = glyph,
+                        .positions = position,
+                        .text = {},
+                        .clusters = {}};
   const auto draw = [&] {
     canvas.draw_glyph_run(run, {30, 20}, Paint{.color = red_color});
   };
@@ -389,7 +417,8 @@ TEST(CanvasTest, RecordedListsDeserialize) {
   // Given
   Canvas canvas({0, 0, 100, 100});
   const std::array<Point, 3> triangle = {{{0, 0}, {10, 0}, {5, 8}}};
-  const std::array<Line, 1> lines = {{{{0, 0}, {10, 0}, red_color}}};
+  const std::array<Line, 1> lines = {
+      {{.p0 = {0, 0}, .p1 = {10, 0}, .color = red_color}}};
   const std::array<std::uint32_t, 1> glyph = {1};
   const std::array<Point, 1> position = {{{0, 0}}};
   Canvas child_canvas({0, 0, 5, 5});
@@ -397,17 +426,26 @@ TEST(CanvasTest, RecordedListsDeserialize) {
 
   // When
   canvas.fill_rect({0, 0, 10, 10}, Paint{});
-  canvas.fill_rrect({{0, 0, 10, 10}, Radii::uniform(3)}, Paint{});
-  canvas.fill_ring({{0, 0, 10, 10}, {}}, {{1, 1, 9, 9}, {}}, Paint{});
+  canvas.fill_rrect({.rect = {0, 0, 10, 10}, .radii = Radii::uniform(3)},
+                    Paint{});
+  canvas.fill_ring({.rect = {0, 0, 10, 10}, .radii = {}},
+                   {.rect = {1, 1, 9, 9}, .radii = {}}, Paint{});
   canvas.fill_ellipse({0, 0, 10, 10}, Paint{});
   canvas.fill_convex_polygon(triangle, Paint{});
   canvas.stroke_rect({0, 0, 10, 10}, Paint{});
-  canvas.stroke_rrect({{0, 0, 10, 10}, Radii::uniform(3)}, Paint{});
+  canvas.stroke_rrect({.rect = {0, 0, 10, 10}, .radii = Radii::uniform(3)},
+                      Paint{});
   canvas.stroke_polyline(triangle, false, Paint{});
   canvas.stroke_arc({0, 0, 10, 10}, 0, 180, Paint{});
   canvas.draw_lines(lines, 1, Paint::Cap::butt);
   canvas.draw_image(3, {0, 0, 4, 4}, {0, 0, 8, 8}, 0.25f);
-  canvas.draw_glyph_run({1, 12, glyph, position, {}, {}}, {0, 0}, Paint{});
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = glyph,
+                         .positions = position,
+                         .text = {},
+                         .clusters = {}},
+                        {0, 0}, Paint{});
   canvas.draw_list(child, {0, 0});
   const std::vector<std::byte> bytes = canvas.finish()->serialize();
 

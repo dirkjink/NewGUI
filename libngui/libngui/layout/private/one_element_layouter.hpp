@@ -18,28 +18,28 @@ namespace ngui::layout::details {
 class OneElementLayouter : public Layouter {
  public:
   OneElementLayouter();
-  virtual ~OneElementLayouter();
+  ~OneElementLayouter() override;
 
-  virtual void add_constraints(std::int32_t element, std::int32_t length,
-                               float min, float max, float preferred);
-  virtual void set_weight(std::int32_t element, float weight);
+  void add_constraints(std::int32_t element, std::int32_t length, float min,
+                       float max, float preferred) override;
+  void set_weight(std::int32_t element, float weight) override;
 
-  virtual float min_size();
-  virtual float max_size();
-  virtual float preferred_size();
+  float min_size() override;
+  float max_size() override;
+  float preferred_size() override;
 
-  virtual std::unique_ptr<LayoutInfo> create_layout_info();
+  std::unique_ptr<LayoutInfo> create_layout_info() override;
 
-  virtual void layout(LayoutInfo& layout_info, float size);
+  void layout(LayoutInfo& layout_info, float size) override;
 
-  virtual std::unique_ptr<Layouter> clone_layouter();
+  std::unique_ptr<Layouter> clone_layouter() override;
 
  private:
   class MyLayoutInfo;
 
-  float min_;
+  float min_{0};
   float max_;
-  float preferred_;
+  float preferred_{0};
 };
 
 }  // namespace ngui::layout::details

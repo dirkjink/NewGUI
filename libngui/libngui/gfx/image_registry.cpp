@@ -15,7 +15,7 @@ ImageRegistry& ImageRegistry::get_default() {
   // Never destroyed: DisplayLists give their references back in their
   // destructors, and a list in a static variable may outlive any registry
   // object destroyed at exit.
-  static ImageRegistry* const registry = new ImageRegistry();
+  static auto* const registry = new ImageRegistry();
   return *registry;
 }
 
@@ -26,7 +26,11 @@ std::expected<ImageHandle, Error> ImageRegistry::add(
   }
 
   // Packed copy: rows of width * 4 bytes.
-  Image image = {pixels.width, pixels.height, {}, 1, {}};
+  Image image = {.width = pixels.width,
+                 .height = pixels.height,
+                 .rgba = {},
+                 .references = 1,
+                 .resources = {}};
   const std::size_t row = static_cast<std::size_t>(pixels.width) * 4;
   image.rgba.reserve(row * static_cast<std::size_t>(pixels.height));
   for (std::int32_t y = 0; y < pixels.height; y++) {
@@ -112,8 +116,10 @@ ImageHandle ImageRegistry::backend_image(ImageHandle image,
   }
 
   const extension::PixelData pixels = {
-      entry.width, entry.height, static_cast<std::size_t>(entry.width) * 4,
-      entry.rgba};
+      .width = entry.width,
+      .height = entry.height,
+      .stride = static_cast<std::size_t>(entry.width) * 4,
+      .bytes = entry.rgba};
   const ImageHandle resource = backend.create_image(pixels);
   if (resource != 0) {
     entry.resources.emplace_back(&backend, resource);

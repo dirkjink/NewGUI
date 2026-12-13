@@ -13,9 +13,9 @@
 
 #include <libngui/gfx/region.hpp>
 
-#include <math.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
 
 #include <libngui/gfx/private/region_support.hpp>
 
@@ -36,19 +36,25 @@ inline void offset_rect(ClippingRect& rect, std::int32_t x, std::int32_t y) {
 const static std::int32_t data_block_size = 8;
 
 Region::Region()
-    : count_(0), data_size_(0), bounds_(ClippingRect{0, 0, 0, 0}), data_(NULL) {
+    : count_(0),
+      data_size_(0),
+      bounds_(ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0}),
+      data_(nullptr) {
   set_size(data_block_size);
 }
 
 Region::Region(const Region& other)
-    : count_(0), data_size_(0), bounds_(ClippingRect{0, 0, 0, 0}), data_(NULL) {
+    : count_(0),
+      data_size_(0),
+      bounds_(ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0}),
+      data_(nullptr) {
   *this = other;
 }
 
 Region::Region(const IntRect& rect)
     : count_(0),
       data_size_(1),
-      bounds_(ClippingRect{0, 0, 0, 0}),
+      bounds_(ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0}),
       data_(&bounds_) {
   if (rect.is_empty()) {
     return;
@@ -59,7 +65,10 @@ Region::Region(const IntRect& rect)
 }
 
 Region::Region(Region&& other) noexcept
-    : count_(0), data_size_(0), bounds_(ClippingRect{0, 0, 0, 0}), data_(NULL) {
+    : count_(0),
+      data_size_(0),
+      bounds_(ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0}),
+      data_(nullptr) {
   move_from(other);
 }
 
@@ -83,7 +92,8 @@ Region& Region::operator=(const Region& other) {
     // As in operator==: no memcpy() from the null buffer of a moved-from
     // region.
     if (other.count_ > 0) {
-      memcpy(data_, other.data_, other.count_ * sizeof(ClippingRect));
+      memcpy(data_, other.data_,
+             static_cast<std::size_t>(other.count_) * sizeof(ClippingRect));
     }
 
     bounds_ = other.bounds_;
@@ -114,13 +124,14 @@ bool Region::operator==(const Region& other) const {
     return true;
   }
 
-  return memcmp(data_, other.data_, count_ * sizeof(ClippingRect)) == 0;
+  return memcmp(data_, other.data_,
+                static_cast<std::size_t>(count_) * sizeof(ClippingRect)) == 0;
 }
 
 void Region::set(const IntRect& rect) {
   set_size(1);
 
-  if (!rect.is_empty() && data_ != NULL) {
+  if (!rect.is_empty() && data_ != nullptr) {
     count_ = 1;
     data_[0] = bounds_ = convert_to_internal(rect);
   } else {
@@ -156,8 +167,8 @@ void Region::move_from(Region& other) {
 
   other.count_ = 0;
   other.data_size_ = 0;
-  other.bounds_ = ClippingRect{0, 0, 0, 0};
-  other.data_ = NULL;
+  other.bounds_ = ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0};
+  other.data_ = nullptr;
 }
 
 IntRect Region::frame() const { return convert_from_internal(bounds_); }
@@ -167,7 +178,7 @@ IntRect Region::rect_at(std::int32_t index) const {
     return convert_from_internal(data_[index]);
   }
 
-  return IntRect{0, 0, 0, 0};
+  return IntRect{.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
   // an empty IntRect
 }
 
@@ -224,7 +235,7 @@ void Region::offset_by(std::int32_t x, std::int32_t y) {
 }
 
 void Region::make_empty() {
-  bounds_ = ClippingRect{0, 0, 0, 0};
+  bounds_ = ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0};
   count_ = 0;
 }
 
@@ -306,7 +317,7 @@ void Region::adopt_region_data(Region& region) {
   // NOTE: make_empty() is not called since adopt_region_data is only
   // called with internally allocated regions, so they don't need to
   // be left in a valid state.
-  region.data_ = NULL;
+  region.data_ = nullptr;
   //	region.make_empty();
 }
 
@@ -329,21 +340,23 @@ bool Region::set_size(std::int32_t new_size) {
 
   if (new_size > 0) {
     if (data_ == &bounds_) {
-      data_ = (ClippingRect*)malloc(new_size * sizeof(ClippingRect));
+      data_ = (ClippingRect*)malloc(static_cast<std::size_t>(new_size) *
+                                    sizeof(ClippingRect));
       data_[0] = bounds_;
     } else if (data_) {
-      ClippingRect* resized_data =
-          (ClippingRect*)realloc(data_, new_size * sizeof(ClippingRect));
+      auto* resized_data = (ClippingRect*)realloc(
+          data_, static_cast<std::size_t>(new_size) * sizeof(ClippingRect));
       if (!resized_data) {
         // failed to resize, but we cannot keep the
         // previous state of the object
         free(data_);
-        data_ = NULL;
+        data_ = nullptr;
       } else {
         data_ = resized_data;
       }
     } else {
-      data_ = (ClippingRect*)malloc(new_size * sizeof(ClippingRect));
+      data_ = (ClippingRect*)malloc(static_cast<std::size_t>(new_size) *
+                                    sizeof(ClippingRect));
     }
   } else {
     // just an empty region, but no error
@@ -364,11 +377,13 @@ bool Region::set_size(std::int32_t new_size) {
 
 ClippingRect Region::convert_to_internal(const IntRect& rect) {
   // The internal format is half-open as well: right and bottom exclusive.
-  return ClippingRect{rect.x0, rect.y0, rect.x1, rect.y1};
+  return ClippingRect{
+      .left = rect.x0, .top = rect.y0, .right = rect.x1, .bottom = rect.y1};
 }
 
 IntRect Region::convert_from_internal(const ClippingRect& rect) {
-  return IntRect{rect.left, rect.top, rect.right, rect.bottom};
+  return IntRect{
+      .x0 = rect.left, .y0 = rect.top, .x1 = rect.right, .y1 = rect.bottom};
 }
 
 }  // namespace ngui::gfx

@@ -79,7 +79,11 @@ class SidebarLook;
 class RowsLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"rows", "Rows", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "rows",
+            .display_name = "Rows",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   bool list_rows_by_look() const override { return true; }
@@ -89,7 +93,7 @@ class RowsLook : public StubLook {
                      look::ListKind kind) const override {
     drawn_rows.push_back({row, flags, kind});
     if (flags.has(look::ControlState::activated)) {
-      context.canvas.fill_rrect({row, gfx::Radii::uniform(3)},
+      context.canvas.fill_rrect({.rect = row, .radii = gfx::Radii::uniform(3)},
                                 {.color = {0, 0, 1, 1}});
     }
   }
@@ -114,7 +118,11 @@ class RowsLook : public StubLook {
 class SidebarLook : public RowsLook {
  public:
   look::LookInfo info() const override {
-    return {"sidebar", "Sidebar", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "sidebar",
+            .display_name = "Sidebar",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::optional<gfx::Color> list_background(
@@ -150,7 +158,11 @@ std::vector<look::ListKind> layout_kinds;
 class LayoutLook : public RowsLook {
  public:
   look::LookInfo info() const override {
-    return {"layout", "Layout", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "layout",
+            .display_name = "Layout",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   look::OutlineRowLayout outline_row(const text::TextSystem&, gfx::Rect row,
@@ -158,8 +170,9 @@ class LayoutLook : public RowsLook {
                                      look::ListKind kind) const override {
     layout_kinds.push_back(kind);
     const float in = 30.0f * static_cast<float>(level);
-    return {{row.x0 + 20 + in, row.y0 + 2, row.x0 + 30 + in, row.y0 + 14},
-            row.x0 + 50 + in};
+    return {
+        .latch = {row.x0 + 20 + in, row.y0 + 2, row.x0 + 30 + in, row.y0 + 14},
+        .content_left = row.x0 + 50 + in};
   }
 };
 
@@ -211,7 +224,11 @@ std::vector<Indicator> indicators;
 class MetricsLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"metrics", "Metrics", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "metrics",
+            .display_name = "Metrics",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   float list_row_height(float height) const override {
@@ -300,7 +317,8 @@ std::string record_of(View& view) {
   drawn_rows.clear();
   drawn_latches.clear();
   text_colors.clear();
-  return gfx::dump_text(*view.record_tree({caps, palette, text, 1}));
+  return gfx::dump_text(*view.record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1}));
 }
 
 TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
@@ -465,7 +483,11 @@ TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook) {
   const gfx::extension::Caps caps;
   const auto latch = [&](look::ListKind kind) {
     gfx::Canvas canvas({0, 0, 100, 100});
-    look::DrawContext context{canvas, caps, palette, text, 1};
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = palette,
+                              .text = text,
+                              .scale = 1};
     look.draw_list_latch(context, {10, 10, 22, 22}, {1, 1, 1, 1}, true, {},
                          kind);
     return gfx::dump_text(*canvas.finish());
@@ -779,7 +801,11 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
   const gfx::extension::Caps caps;
   const auto dump = [&](auto draw) {
     gfx::Canvas canvas({0, 0, 100, 100});
-    look::DrawContext context{canvas, caps, palette, text, 1};
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = palette,
+                              .text = text,
+                              .scale = 1};
     draw(context);
     return gfx::dump_text(*canvas.finish());
   };
@@ -888,7 +914,11 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
 class NoDividersLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"no-dividers", "No dividers", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "no-dividers",
+            .display_name = "No dividers",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   bool column_row_dividers() const override { return false; }
@@ -1045,7 +1075,11 @@ TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
   const gfx::extension::Caps caps;
   const auto dump = [&](auto draw) {
     gfx::Canvas canvas({0, 0, 120, 40});
-    look::DrawContext context{canvas, caps, palette, text, 1};
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = palette,
+                              .text = text,
+                              .scale = 1};
     draw(context);
     return gfx::dump_text(*canvas.finish());
   };

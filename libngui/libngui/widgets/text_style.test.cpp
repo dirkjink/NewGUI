@@ -233,9 +233,11 @@ TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
   text::Font big = text::Font::plain();
   big.set_size(24);
   const widgets::TextRunArray runs = {
-      {-5, text::Font::bold(), red},
-      {1, big, blue},
-      {std::numeric_limits<std::int32_t>::max(), text::Font::bold(), red}};
+      {.offset = -5, .font = text::Font::bold(), .color = red},
+      {.offset = 1, .font = big, .color = blue},
+      {.offset = std::numeric_limits<std::int32_t>::max(),
+       .font = text::Font::bold(),
+       .color = red}};
 
   // When
   view.insert(5, "XY", &runs);
@@ -346,8 +348,8 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   text::Font bold = text::Font::bold();
   bold.set_size(18);
   const widgets::TextRunArray runs = {
-      {0, text::Font::plain(), red},
-      {5, bold, gfx::Color::from_rgba8(10, 20, 30)}};
+      {.offset = 0, .font = text::Font::plain(), .color = red},
+      {.offset = 5, .font = bold, .color = gfx::Color::from_rgba8(10, 20, 30)}};
 
   // When
   const std::vector<std::byte> flattened =

@@ -53,8 +53,11 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
       EXPECT_TRUE(names.insert(call.name).second) << call.name;
       for (const look::ControlStateFlags state : test::look_states()) {
         gfx::Canvas canvas({0, 0, 100, 40});
-        look::DrawContext context{canvas, caps, look::Palette::get_default(),
-                                  text, 1};
+        look::DrawContext context{.canvas = canvas,
+                                  .caps = caps,
+                                  .palette = look::Palette::get_default(),
+                                  .text = text,
+                                  .scale = 1};
         gfx::Rect rect{0, 0, 100, 40};
         call.draw(context, rect, state);
         EXPECT_NE(canvas.finish(), nullptr)

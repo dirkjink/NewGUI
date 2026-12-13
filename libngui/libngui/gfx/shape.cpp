@@ -289,7 +289,7 @@ void Shape::line_to(gfx::Point point) {
   points_.push_back(point);
 }
 
-void Shape::bezier_to(const gfx::Point control_points[3]) {
+void Shape::bezier_to(std::span<const gfx::Point, 3> control_points) {
   bezier_to(control_points[0], control_points[1], control_points[2]);
 }
 
@@ -335,8 +335,8 @@ void Shape::arc_to(float rx, float ry, float angle, bool large_arc,
     ops_.push_back(building_op_);
   }
 
-  points_.push_back({rx, ry});
-  points_.push_back({angle, 0});
+  points_.emplace_back(rx, ry);
+  points_.emplace_back(angle, 0.0f);
   points_.push_back(point);
 }
 

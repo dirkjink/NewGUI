@@ -31,19 +31,19 @@ class LIBNGUI_EXPORT Polygon {
   explicit Polygon(std::span<const gfx::Point> points);
 
   /// The smallest rectangle around the points.
-  gfx::Rect frame() const;
+  [[nodiscard]] gfx::Rect frame() const;
   /// Appends \a points; nothing beyond 10 000 000 points in all.
   void add_points(std::span<const gfx::Point> points);
   /// The number of points.
-  int32_t count_points() const;
+  [[nodiscard]] int32_t count_points() const;
   /// The points.
-  std::span<const gfx::Point> points() const;
+  [[nodiscard]] std::span<const gfx::Point> points() const;
   /// Scales and moves the points so that \a source becomes \a destination.
   void map_to(gfx::Rect source, gfx::Rect destination);
 
   /// NewGUI: the polygon as a gfx::Path, closed unless \a closed is false;
   /// empty with fewer than two points.
-  gfx::Path to_path(bool closed = true) const;
+  [[nodiscard]] gfx::Path to_path(bool closed = true) const;
 
   /// The same points.
   bool operator==(const Polygon& other) const = default;

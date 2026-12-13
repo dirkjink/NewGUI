@@ -208,7 +208,7 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
   text::TextSystem::set_default(&fixed);
   text::Font font = text::Font::plain();
   font.set_size(14);
-  const text::EscapementDelta delta{1.4f, 2.8f};
+  const text::EscapementDelta delta{.nonspace = 1.4f, .space = 2.8f};
   const std::vector<std::string_view> strings = {"abcdef", "ab"};
 
   // When

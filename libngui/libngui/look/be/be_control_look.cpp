@@ -31,7 +31,7 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
 
 /*! BControlLook resembling BeOS R5 */
 
@@ -3034,4 +3034,4 @@ void BeControlLook::_DrawFrame(BView* view, BRect& rect, const rgb_color& left,
 
 }  // namespace ngui::compat
 
-// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)

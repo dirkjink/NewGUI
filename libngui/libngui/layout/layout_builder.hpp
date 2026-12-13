@@ -90,11 +90,11 @@ class Base {
 template <typename ParentBuilder>
 class Group : public Base<ParentBuilder> {
  public:
-  typedef Group<ParentBuilder> ThisBuilder;  ///< This builder.
-  typedef Group<ThisBuilder> GroupBuilder;   ///< For a nested group.
-  typedef Grid<ThisBuilder> GridBuilder;     ///< For a nested grid.
-  typedef Split<ThisBuilder> SplitBuilder;   ///< For a nested split view.
-  typedef Cards<ThisBuilder> CardBuilder;    ///< For nested cards.
+  using ThisBuilder = Group<ParentBuilder>;  ///< This builder.
+  using GroupBuilder = Group<ThisBuilder>;   ///< For a nested group.
+  using GridBuilder = Grid<ThisBuilder>;     ///< For a nested grid.
+  using SplitBuilder = Split<ThisBuilder>;   ///< For a nested split view.
+  using CardBuilder = Cards<ThisBuilder>;    ///< For nested cards.
 
  public:
   /// A group as the layout of \a window.
@@ -120,9 +120,11 @@ class Group : public Base<ParentBuilder> {
       : layout_(view != nullptr ? view->group_layout() : nullptr) {}
 
   /// The layout built; nullptr after a failed add.
-  GroupLayout* layout() const { return layout_; }
+  [[nodiscard]] GroupLayout* layout() const { return layout_; }
   /// Its owner view; nullptr for a nested layout.
-  View* view() const { return layout_ != nullptr ? layout_->owner() : nullptr; }
+  [[nodiscard]] View* view() const {
+    return layout_ != nullptr ? layout_->owner() : nullptr;
+  }
   /// Stores layout() in \a layout.
   ThisBuilder& get_layout(GroupLayout** layout) {
     *layout = layout_;
@@ -348,11 +350,11 @@ class Group : public Base<ParentBuilder> {
 template <typename ParentBuilder>
 class Grid : public Base<ParentBuilder> {
  public:
-  typedef Grid<ParentBuilder> ThisBuilder;  ///< This builder.
-  typedef Group<ThisBuilder> GroupBuilder;  ///< For a nested group.
-  typedef Grid<ThisBuilder> GridBuilder;    ///< For a nested grid.
-  typedef Split<ThisBuilder> SplitBuilder;  ///< For a nested split view.
-  typedef Cards<ThisBuilder> CardBuilder;   ///< For nested cards.
+  using ThisBuilder = Grid<ParentBuilder>;  ///< This builder.
+  using GroupBuilder = Group<ThisBuilder>;  ///< For a nested group.
+  using GridBuilder = Grid<ThisBuilder>;    ///< For a nested grid.
+  using SplitBuilder = Split<ThisBuilder>;  ///< For a nested split view.
+  using CardBuilder = Cards<ThisBuilder>;   ///< For nested cards.
 
  public:
   /// A grid as the layout of \a window.
@@ -376,9 +378,11 @@ class Grid : public Base<ParentBuilder> {
       : layout_(view != nullptr ? view->grid_layout() : nullptr) {}
 
   /// The layout built; nullptr after a failed add.
-  GridLayout* layout() const { return layout_; }
+  [[nodiscard]] GridLayout* layout() const { return layout_; }
   /// Its owner view; nullptr for a nested layout.
-  View* view() const { return layout_ != nullptr ? layout_->owner() : nullptr; }
+  [[nodiscard]] View* view() const {
+    return layout_ != nullptr ? layout_->owner() : nullptr;
+  }
   /// Stores layout() in \a layout.
   ThisBuilder& get_layout(GridLayout** layout) {
     *layout = layout_;
@@ -427,7 +431,8 @@ class Grid : public Base<ParentBuilder> {
       return *this;
     }
     item->set_explicit_alignment(
-        {label_alignment, layout::VerticalAlignment::unset});
+        {.horizontal = label_alignment,
+         .vertical = layout::VerticalAlignment::unset});
     (void)item->take_view(std::move(menu_field));
     // NewGUI: a failed add destroys the item and the
     // field it took along
@@ -461,7 +466,8 @@ class Grid : public Base<ParentBuilder> {
       return *this;
     }
     item->set_explicit_alignment(
-        {label_alignment, layout::VerticalAlignment::unset});
+        {.horizontal = label_alignment,
+         .vertical = layout::VerticalAlignment::unset});
     (void)item->take_view(std::move(text_control));
     // NewGUI: a failed add destroys the item and the
     // control it took along
@@ -719,11 +725,11 @@ class Grid : public Base<ParentBuilder> {
 template <typename ParentBuilder>
 class Split : public Base<ParentBuilder> {
  public:
-  typedef Split<ParentBuilder> ThisBuilder;  ///< This builder.
-  typedef Group<ThisBuilder> GroupBuilder;   ///< For a nested group.
-  typedef Grid<ThisBuilder> GridBuilder;     ///< For a nested grid.
-  typedef Split<ThisBuilder> SplitBuilder;   ///< For a nested split view.
-  typedef Cards<ThisBuilder> CardBuilder;    ///< For nested cards.
+  using ThisBuilder = Split<ParentBuilder>;  ///< This builder.
+  using GroupBuilder = Group<ThisBuilder>;   ///< For a nested group.
+  using GridBuilder = Grid<ThisBuilder>;     ///< For a nested grid.
+  using SplitBuilder = Split<ThisBuilder>;   ///< For a nested split view.
+  using CardBuilder = Cards<ThisBuilder>;    ///< For nested cards.
 
  public:
   /// Builds on \a view. (Haiku's Split(orientation) made a view without an
@@ -732,7 +738,7 @@ class Split : public Base<ParentBuilder> {
   Split(SplitView* view) : view_(view) {}
 
   /// The split view built; nullptr after a failed add.
-  SplitView* view() const { return view_; }
+  [[nodiscard]] SplitView* view() const { return view_; }
   /// Stores view() in \a view.
   ThisBuilder& get_view(View** view) {
     *view = view_;
@@ -925,11 +931,11 @@ class Split : public Base<ParentBuilder> {
 template <typename ParentBuilder>
 class Cards : public Base<ParentBuilder> {
  public:
-  typedef Cards<ParentBuilder> ThisBuilder;  ///< This builder.
-  typedef Group<ThisBuilder> GroupBuilder;   ///< For a nested group.
-  typedef Grid<ThisBuilder> GridBuilder;     ///< For a nested grid.
-  typedef Split<ThisBuilder> SplitBuilder;   ///< For a nested split view.
-  typedef Cards<ThisBuilder> CardBuilder;    ///< For nested cards.
+  using ThisBuilder = Cards<ParentBuilder>;  ///< This builder.
+  using GroupBuilder = Group<ThisBuilder>;   ///< For a nested group.
+  using GridBuilder = Grid<ThisBuilder>;     ///< For a nested grid.
+  using SplitBuilder = Split<ThisBuilder>;   ///< For a nested split view.
+  using CardBuilder = Cards<ThisBuilder>;    ///< For nested cards.
 
  public:
   /// Cards as the layout of \a window.
@@ -950,9 +956,11 @@ class Cards : public Base<ParentBuilder> {
       : layout_(view != nullptr ? view->card_layout() : nullptr) {}
 
   /// The layout built; nullptr after a failed add.
-  CardLayout* layout() const { return layout_; }
+  [[nodiscard]] CardLayout* layout() const { return layout_; }
   /// Its owner view; nullptr for a nested layout.
-  View* view() const { return layout_ != nullptr ? layout_->owner() : nullptr; }
+  [[nodiscard]] View* view() const {
+    return layout_ != nullptr ? layout_->owner() : nullptr;
+  }
   /// Stores layout() in \a layout.
   ThisBuilder& get_layout(CardLayout** layout) {
     *layout = layout_;
@@ -1123,9 +1131,9 @@ class Cards : public Base<ParentBuilder> {
 template <typename ParentBuilder>
 class Menu : public Base<ParentBuilder> {
  public:
-  typedef Menu<ParentBuilder> ThisBuilder;      ///< This builder.
-  typedef MenuItem<ParentBuilder> ItemBuilder;  ///< For the item just added.
-  typedef Menu<ThisBuilder> MenuBuilder;        ///< For a submenu.
+  using ThisBuilder = Menu<ParentBuilder>;      ///< This builder.
+  using ItemBuilder = MenuItem<ParentBuilder>;  ///< For the item just added.
+  using MenuBuilder = Menu<ThisBuilder>;        ///< For a submenu.
 
  public:
   /// Builds on \a menu; nullptr discards all adds.
@@ -1204,7 +1212,7 @@ class Menu : public Base<ParentBuilder> {
 template <typename ParentBuilder>
 class MenuItem : public Menu<ParentBuilder> {
  public:
-  typedef MenuItem<ParentBuilder> ThisBuilder;  ///< This builder.
+  using ThisBuilder = MenuItem<ParentBuilder>;  ///< This builder.
 
  public:
   /// For \a item of \a menu.

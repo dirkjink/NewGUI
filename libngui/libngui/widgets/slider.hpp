@@ -88,18 +88,18 @@ class LIBNGUI_EXPORT Slider : public Control {
   virtual void set_limit_labels(std::string_view min_label,
                                 std::string_view max_label);
   /// The label at the minimum.
-  const std::string& min_limit_label() const;
+  [[nodiscard]] const std::string& min_limit_label() const;
   /// The label at the maximum.
-  const std::string& max_limit_label() const;
+  [[nodiscard]] const std::string& max_limit_label() const;
 
   /// Sets the value, kept within the limits.
   void set_value(std::int32_t value) override;
   /// The value for the thumb at \a point.
-  virtual std::int32_t value_for_point(gfx::Point point) const;
+  [[nodiscard]] virtual std::int32_t value_for_point(gfx::Point point) const;
   /// Sets the value from 0 (minimum) to 1 (maximum).
   virtual void set_position(float position);
   /// The value from 0 to 1.
-  float position() const;
+  [[nodiscard]] float position() const;
   /// The limits; each pointer may be nullptr.
   void get_limits(std::int32_t* minimum, std::int32_t* maximum) const;
   /// Sets the limits (ignored if minimum > maximum).
@@ -121,16 +121,16 @@ class LIBNGUI_EXPORT Slider : public Control {
   virtual void draw_text(look::DrawContext& context);
 
   /// A text for the current value; empty by default.
-  virtual std::string update_text() const;
+  [[nodiscard]] virtual std::string update_text() const;
   /// update_text() changed: draws it anew.
   void update_text_changed();
 
   /// Where the bar is.
-  virtual gfx::Rect bar_frame() const;
+  [[nodiscard]] virtual gfx::Rect bar_frame() const;
   /// Where the hash marks are.
-  virtual gfx::Rect hash_marks_frame() const;
+  [[nodiscard]] virtual gfx::Rect hash_marks_frame() const;
   /// Where the thumb is.
-  virtual gfx::Rect thumb_frame() const;
+  [[nodiscard]] virtual gfx::Rect thumb_frame() const;
 
   /// The preferred size, never smaller than its current length (as Haiku's, for
   /// compatibility).
@@ -139,48 +139,48 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// The message sent while the value changes.
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
-  Message* modification_message() const;
+  [[nodiscard]] Message* modification_message() const;
 
   /// Kept for ported code (10 ms to 1 s); the mouse is followed by events.
   virtual void set_snooze_amount(std::int32_t micro_seconds);
   /// The snooze amount.
-  std::int32_t snooze_amount() const;
+  [[nodiscard]] std::int32_t snooze_amount() const;
 
   /// How far an arrow key moves the value.
   virtual void set_key_increment_value(std::int32_t value);
   /// How far an arrow key moves the value.
-  std::int32_t key_increment_value() const;
+  [[nodiscard]] std::int32_t key_increment_value() const;
 
   /// The number of hash marks.
   virtual void set_hash_mark_count(std::int32_t count);
   /// The number of hash marks.
-  std::int32_t hash_mark_count() const;
+  [[nodiscard]] std::int32_t hash_mark_count() const;
   /// On which sides the hash marks are.
   virtual void set_hash_marks(HashMarkLocation where);
   /// On which sides the hash marks are.
-  HashMarkLocation hash_marks() const;
+  [[nodiscard]] HashMarkLocation hash_marks() const;
 
   /// Block or triangle thumb.
   virtual void set_style(ThumbStyle style);
   /// The thumb style.
-  ThumbStyle style() const;
+  [[nodiscard]] ThumbStyle style() const;
 
   /// The color of the bar.
   virtual void set_bar_color(gfx::Color color);
   /// The color of the bar.
-  gfx::Color bar_color() const;
+  [[nodiscard]] gfx::Color bar_color() const;
   /// Fills the bar up to the value in \a color.
   virtual void use_fill_color(bool use_fill, const gfx::Color* color = nullptr);
   /// Whether a fill color is used; stores it in \a color.
   bool fill_color(gfx::Color* color) const;
 
   /// Horizontal or vertical.
-  layout::Orientation orientation() const;
+  [[nodiscard]] layout::Orientation orientation() const;
   /// Makes it horizontal or vertical.
   virtual void set_orientation(layout::Orientation orientation);
 
   /// The thickness of the bar (6 by default).
-  float bar_thickness() const;
+  [[nodiscard]] float bar_thickness() const;
   /// Sets the thickness, at least 1, rounded.
   virtual void set_bar_thickness(float thickness);
 
@@ -213,12 +213,12 @@ class LIBNGUI_EXPORT Slider : public Control {
   void draw_block_thumb(look::DrawContext& context);
   void draw_triangle_thumb(look::DrawContext& context);
 
-  gfx::Point location() const;
+  [[nodiscard]] gfx::Point location() const;
   void set_location_for_value(std::int32_t value);
 
-  std::optional<gfx::Size> look_thumb_size() const;
-  float min_position() const;
-  float max_position() const;
+  [[nodiscard]] std::optional<gfx::Size> look_thumb_size() const;
+  [[nodiscard]] float min_position() const;
+  [[nodiscard]] float max_position() const;
   bool constrain_point(gfx::Point& point, gfx::Point compare) const;
 
   gfx::Size validate_min_size();

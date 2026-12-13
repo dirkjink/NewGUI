@@ -26,12 +26,16 @@ class StubLook : public look::ControlLook {
   }
 
   look::LookInfo info() const override {
-    return {"stub", "Stub", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "stub",
+            .display_name = "Stub",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   layout::Alignment default_label_alignment() const override {
-    return {layout::HorizontalAlignment::left,
-            layout::VerticalAlignment::middle};
+    return {.horizontal = layout::HorizontalAlignment::left,
+            .vertical = layout::VerticalAlignment::middle};
   }
 
   float default_label_spacing(const text::TextSystem&) const override {
@@ -304,12 +308,12 @@ class StubLook : public look::ControlLook {
 
   look::Insets frame_insets(const text::TextSystem&, look::FrameType,
                             look::ControlStateFlags) const override {
-    return {1, 2, 3, 4};
+    return {.left = 1, .top = 2, .right = 3, .bottom = 4};
   }
 
   look::Insets background_insets(const text::TextSystem&, look::BackgroundType,
                                  look::ControlStateFlags) const override {
-    return {1, 2, 3, 4};
+    return {.left = 1, .top = 2, .right = 3, .bottom = 4};
   }
 
   void draw_button_with_pop_up_background(look::DrawContext&, gfx::Rect&,

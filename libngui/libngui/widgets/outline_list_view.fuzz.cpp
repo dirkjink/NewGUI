@@ -6,6 +6,7 @@
 
 #include "fuzz_target.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -34,7 +35,7 @@ class OutlineFuzzItem : public ngui::widgets::ListItem {
     set_height(static_cast<float>(key_ % 32) / 2.0f);
   }
 
-  std::uint8_t key() const { return key_; }
+  [[nodiscard]] std::uint8_t key() const { return key_; }
 
  private:
   std::uint8_t key_;
@@ -147,9 +148,10 @@ LIBNGUI_FUZZ_TARGET(OutlineListView) {
         }
         break;
       case 13: {
-        const char keys[] = {ngui::keys::up_arrow,   ngui::keys::down_arrow,
-                             ngui::keys::left_arrow, ngui::keys::right_arrow,
-                             ngui::keys::home,       ngui::keys::end};
+        const auto keys = std::to_array<char>(
+            {ngui::keys::up_arrow, ngui::keys::down_arrow,
+             ngui::keys::left_arrow, ngui::keys::right_arrow, ngui::keys::home,
+             ngui::keys::end});
         list.key_down(std::string(1, keys[arg % sizeof(keys)]));
         break;
       }

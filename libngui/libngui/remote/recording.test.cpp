@@ -159,9 +159,8 @@ std::vector<std::byte> read_bytes(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   std::vector<char> chars((std::istreambuf_iterator<char>(file)),
                           std::istreambuf_iterator<char>());
-  return std::vector<std::byte>(
-      reinterpret_cast<const std::byte*>(chars.data()),
-      reinterpret_cast<const std::byte*>(chars.data()) + chars.size());
+  return {reinterpret_cast<const std::byte*>(chars.data()),
+          reinterpret_cast<const std::byte*>(chars.data()) + chars.size()};
 }
 
 bool contains(const std::vector<std::byte>& bytes, std::string_view text) {
@@ -202,7 +201,7 @@ class FileSizeLimit {
     (void)std::signal(SIGXFSZ, previous_handler_);
   }
 
-  bool is_set() const { return set_; }
+  [[nodiscard]] bool is_set() const { return set_; }
 
  private:
   rlimit previous_{};
@@ -447,8 +446,10 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   //
   // Given
   remote::Recording recording;
-  recording.start = {
-      "application/x-vnd.test", "haiku", {"de", "en"}, {{"Main"}}};
+  recording.start = {.signature = "application/x-vnd.test",
+                     .look = "haiku",
+                     .languages = {"de", "en"},
+                     .windows = {{"Main"}}};
   Message key(msg_key_down);
   (void)key.add_string("bytes", "•");
   recording.events.push_back({250ms, 0, -1, true, key});
@@ -468,7 +469,7 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
       remote::Recording::read(std::span(*bytes).first(bytes->size() - 3));
   // the first byte of the first event's message (its format)
   const std::size_t start_size =
-      remote::Recording{recording.start, {}}.write()->size();
+      remote::Recording{.start = recording.start, .events = {}}.write()->size();
   std::vector<std::byte> damaged = *bytes;
   damaged[start_size + 4] = std::byte{0xff};
   const auto broken = remote::Recording::read(damaged);
@@ -698,7 +699,10 @@ TEST(RecordingTest, ASavedRecordingIsPrivate) {
   //
   // Given
   remote::Recording recording;
-  recording.start = {"application/x-vnd.test", "haiku", {"en"}, {{"Main"}}};
+  recording.start = {.signature = "application/x-vnd.test",
+                     .look = "haiku",
+                     .languages = {"en"},
+                     .windows = {{"Main"}}};
   Message key(msg_key_down);
   (void)key.add_string("bytes", "s");
   recording.events.push_back({250ms, 0, -1, false, key});
@@ -754,7 +758,7 @@ ToolRun run_replay(const std::string& arguments) {
 #else
   FILE* pipe = popen(command.c_str(), "r");
 #endif
-  ToolRun run{{}, -1};
+  ToolRun run{.output = {}, .status = -1};
   if (pipe == nullptr) {
     return run;
   }
@@ -785,7 +789,10 @@ TEST(RecordingTest, TheToolShowsWhatWasRecorded) {
   //
   // Given
   remote::Recording recording;
-  recording.start = {"application/x-vnd.test", "be", {"de"}, {{"Main"}}};
+  recording.start = {.signature = "application/x-vnd.test",
+                     .look = "be",
+                     .languages = {"de"},
+                     .windows = {{"Main"}}};
   Message key(msg_key_down);
   (void)key.add_string("bytes", "\u2022");
   recording.events.push_back({1500ms, 0, -1, true, key});

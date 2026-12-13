@@ -9,6 +9,7 @@
 // (build key, interface version, L12) and registered; it stays loaded while
 // its look lives.
 
+#include <algorithm>
 #include <libngui/look/look_registry.hpp>
 
 #include <algorithm>
@@ -193,7 +194,7 @@ LookPluginReport LookRegistry::load_plugins(
                               directory.string() + ": " + error.message());
   }
 
-  std::sort(files.begin(), files.end());
+  std::ranges::sort(files);
   for (const std::filesystem::path& file : files) {
     if (auto id = load_plugin(file)) {
       report.ids.push_back(std::move(*id));

@@ -53,7 +53,8 @@ const char* error_code_name(ErrorCode code);
 /// `return ngui::Failure(ngui::ErrorCode::invalid_argument, "negative width");`
 [[nodiscard]] inline std::unexpected<Error> failure(ErrorCode code,
                                                     std::string message = {}) {
-  return std::unexpected<Error>(Error{code, std::move(message)});
+  return std::unexpected<Error>(
+      Error{.code = code, .message = std::move(message)});
 }
 
 }  // namespace ngui

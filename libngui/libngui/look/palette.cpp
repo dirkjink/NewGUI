@@ -24,47 +24,48 @@ namespace {
 
 // Haiku's _kDefaultColors (src/kits/interface/InterfaceDefs.cpp, commit
 // b1d497bb69), in the order of ColorRole.
-constexpr std::uint8_t default_colors[color_role_count][4] = {
-    {216, 216, 216, 255},  // panel_background
-    {216, 216, 216, 255},  // menu_background
-    {255, 203, 0, 255},    // window_tab
-    {0, 0, 229, 255},      // keyboard_navigation
-    {51, 102, 152, 255},   // Desktop
-    {153, 153, 153, 255},  // menu_selected_background
-    {0, 0, 0, 255},        // menu_item_text
-    {0, 0, 0, 255},        // menu_selected_item_text
-    {0, 0, 0, 255},        // menu_selected_border
-    {0, 0, 0, 255},        // panel_text
-    {255, 255, 255, 255},  // document_background
-    {0, 0, 0, 255},        // document_text
-    {222, 222, 222, 255},  // control_background
-    {0, 0, 0, 255},        // control_text
-    {172, 172, 172, 255},  // control_border
-    {102, 152, 203, 255},  // control_highlight
-    {0, 0, 0, 255},        // navigation_pulse
-    {255, 255, 255, 255},  // Shine
-    {0, 0, 0, 255},        // Shadow
-    {255, 255, 216, 255},  // tool_tip_background
-    {0, 0, 0, 255},        // tool_tip_text
-    {0, 0, 0, 255},        // window_text
-    {232, 232, 232, 255},  // window_inactive_tab
-    {80, 80, 80, 255},     // window_inactive_text
-    {224, 224, 224, 255},  // window_border
-    {232, 232, 232, 255},  // window_inactive_border
-    {27, 82, 140, 255},    // control_mark
-    {255, 255, 255, 255},  // ListBackground
-    {190, 190, 190, 255},  // list_selected_background
-    {0, 0, 0, 255},        // list_item_text
-    {0, 0, 0, 255},        // list_selected_item_text
-    {216, 216, 216, 255},  // scroll_bar_thumb
-    {51, 102, 187, 255},   // link_text
-    {102, 152, 203, 255},  // link_hover
-    {145, 112, 155, 255},  // link_visited
-    {121, 142, 203, 255},  // link_active
-    {50, 150, 255, 255},   // status_bar
-    {46, 204, 64, 255},    // Success
-    {255, 65, 54, 255},    // Failure
-};
+constexpr std::array<std::array<std::uint8_t, 4>, color_role_count>
+    default_colors = {{
+        {216, 216, 216, 255},  // panel_background
+        {216, 216, 216, 255},  // menu_background
+        {255, 203, 0, 255},    // window_tab
+        {0, 0, 229, 255},      // keyboard_navigation
+        {51, 102, 152, 255},   // Desktop
+        {153, 153, 153, 255},  // menu_selected_background
+        {0, 0, 0, 255},        // menu_item_text
+        {0, 0, 0, 255},        // menu_selected_item_text
+        {0, 0, 0, 255},        // menu_selected_border
+        {0, 0, 0, 255},        // panel_text
+        {255, 255, 255, 255},  // document_background
+        {0, 0, 0, 255},        // document_text
+        {222, 222, 222, 255},  // control_background
+        {0, 0, 0, 255},        // control_text
+        {172, 172, 172, 255},  // control_border
+        {102, 152, 203, 255},  // control_highlight
+        {0, 0, 0, 255},        // navigation_pulse
+        {255, 255, 255, 255},  // Shine
+        {0, 0, 0, 255},        // Shadow
+        {255, 255, 216, 255},  // tool_tip_background
+        {0, 0, 0, 255},        // tool_tip_text
+        {0, 0, 0, 255},        // window_text
+        {232, 232, 232, 255},  // window_inactive_tab
+        {80, 80, 80, 255},     // window_inactive_text
+        {224, 224, 224, 255},  // window_border
+        {232, 232, 232, 255},  // window_inactive_border
+        {27, 82, 140, 255},    // control_mark
+        {255, 255, 255, 255},  // ListBackground
+        {190, 190, 190, 255},  // list_selected_background
+        {0, 0, 0, 255},        // list_item_text
+        {0, 0, 0, 255},        // list_selected_item_text
+        {216, 216, 216, 255},  // scroll_bar_thumb
+        {51, 102, 187, 255},   // link_text
+        {102, 152, 203, 255},  // link_hover
+        {145, 112, 155, 255},  // link_visited
+        {121, 142, 203, 255},  // link_active
+        {50, 150, 255, 255},   // status_bar
+        {46, 204, 64, 255},    // Success
+        {255, 65, 54, 255},    // Failure
+    }};
 
 // Haiku's _kDefaultColorsDark, src/kits/interface/InterfaceDefs.cpp (commit
 // b1d497bb69), in the order of ColorRole.

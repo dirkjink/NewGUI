@@ -213,7 +213,8 @@ gfx::ImageHandle Bitmap::image() const {
   // The registry takes RGBA bytes, not premultiplied (B_RGBA32 with red and
   // blue swapped).
   const std::int32_t stride = width_ * 4;
-  std::vector<std::uint8_t> rgba(static_cast<std::size_t>(stride) * height_, 0);
+  std::vector<std::uint8_t> rgba(
+      static_cast<std::size_t>(stride) * static_cast<std::size_t>(height_), 0);
   if (!details::convert_bits(bits_, rgba, bytes_per_row_, stride, color_space_,
                              ColorSpace::rgba32, 0, 0, 0, 0, width_, height_)
            .has_value()) {
@@ -222,8 +223,10 @@ gfx::ImageHandle Bitmap::image() const {
   for (std::size_t i = 0; i + 3 < rgba.size(); i += 4) {
     std::swap(rgba[i], rgba[i + 2]);
   }
-  const extension::PixelData pixels{width_, height_,
-                                    static_cast<std::size_t>(stride), rgba};
+  const extension::PixelData pixels{.width = width_,
+                                    .height = height_,
+                                    .stride = static_cast<std::size_t>(stride),
+                                    .bytes = rgba};
   if (auto image = gfx::ImageRegistry::get_default().add(pixels)) {
     image_ = *image;
   }
@@ -265,7 +268,8 @@ std::expected<std::vector<std::byte>, Error> encode_png(
   if (!backend.has_value()) {
     return std::unexpected(backend.error());
   }
-  return (*backend)->encode_png({width, height, stride, rgba});
+  return (*backend)->encode_png(
+      {.width = width, .height = height, .stride = stride, .bytes = rgba});
 }
 
 }  // namespace ngui::gfx

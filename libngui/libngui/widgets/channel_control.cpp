@@ -29,30 +29,30 @@ namespace {
 
 // Ported from Haiku's sPropertyInfo.
 const std::vector<PropertyInfoEntry> channel_properties = {
-    {"ChannelCount",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "How many channels it has.",
-     0,
-     {TypeCode::int32}},
-    {"CurrentChannel",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "The channel its value is.",
-     0,
-     {TypeCode::int32}},
-    {"MaxLimitLabel",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "The label at the maximum.",
-     0,
-     {TypeCode::string}},
-    {"MinLimitLabel",
-     {msg_get_property, msg_set_property},
-     {direct_specifier},
-     "The label at the minimum.",
-     0,
-     {TypeCode::string}},
+    {.name = "ChannelCount",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "How many channels it has.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "CurrentChannel",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "The channel its value is.",
+     .extra_data = 0,
+     .types = {TypeCode::int32}},
+    {.name = "MaxLimitLabel",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "The label at the maximum.",
+     .extra_data = 0,
+     .types = {TypeCode::string}},
+    {.name = "MinLimitLabel",
+     .commands = {msg_get_property, msg_set_property},
+     .specifiers = {direct_specifier},
+     .usage = "The label at the minimum.",
+     .extra_data = 0,
+     .types = {TypeCode::string}},
 };
 
 }  // namespace
@@ -273,7 +273,7 @@ std::int32_t ChannelControl::value_for(std::int32_t channel) const {
 std::int32_t ChannelControl::get_value(std::span<std::int32_t> values,
                                        std::int32_t from_channel) const {
   std::int32_t i = 0;
-  for (; i < static_cast<std::int32_t>(values.size()); i++) {
+  for (; std::cmp_less(i, values.size()); i++) {
     if (from_channel < 0 || from_channel + i >= count_channels()) {
       break;
     }

@@ -20,7 +20,7 @@ bool is_uri_character(unsigned char c) {
 }  // namespace
 
 std::string file_uri(std::string_view path) {
-  static constexpr char hex[] = "0123456789ABCDEF";
+  static constexpr std::string_view hex = "0123456789ABCDEF";
   std::string uri = "file://";
   // Windows paths ("C:\\x") become file:///C:/x
   if (path.size() >= 2 && path[1] == ':') {

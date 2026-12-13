@@ -196,13 +196,13 @@ class RunningText {
     Message reply;
     EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
     EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    return {std::string(reply.get_string("text", "?")),
-            reply.get_int32("start", -1),
-            reply.get_int32("end", -1),
-            reply.get_int32("lines", 0),
-            reply.get_bool("hidden", false),
-            reply.get_float("top", -1),
-            reply.get_int32("popups", -1)};
+    return {.text = std::string(reply.get_string("text", "?")),
+            .start = reply.get_int32("start", -1),
+            .end = reply.get_int32("end", -1),
+            .lines = reply.get_int32("lines", 0),
+            .hidden = reply.get_bool("hidden", false),
+            .top = reply.get_float("top", -1),
+            .popups = reply.get_int32("popups", -1)};
   }
 
  private:
@@ -1255,11 +1255,11 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
 class SelectionLook : public test::StubLook {
  public:
   look::LookInfo info() const override {
-    return {"selection-color",
-            "Selection color",
-            1,
-            look::ConformanceLevel::c1,
-            {}};
+    return {.id = "selection-color",
+            .display_name = "Selection color",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::optional<gfx::Color> text_selection_background(
@@ -1304,7 +1304,10 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
     view->select(0, 5);
     const gfx::extension::Caps caps;
     return gfx::dump_text(
-        *view->record_tree({caps, look::Palette::get_default(), text, 1}));
+        *view->record_tree({.caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1}));
   };
 
   // When

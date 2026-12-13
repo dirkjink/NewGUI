@@ -20,7 +20,9 @@ class FixedTextSystem : public text::TextSystem {
  public:
   float font_size(text::FontRole) const override { return 12; }
 
-  text::FontHeight height(text::FontRole) const override { return {9, 3, 1}; }
+  text::FontHeight height(text::FontRole) const override {
+    return {.ascent = 9, .descent = 3, .leading = 1};
+  }
 
   float string_width(std::string_view text, text::FontRole) const override {
     return 7.0f * static_cast<float>(text.size());

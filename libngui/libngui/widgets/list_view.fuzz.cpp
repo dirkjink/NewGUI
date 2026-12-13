@@ -6,6 +6,7 @@
 
 #include "fuzz_target.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -33,7 +34,7 @@ class FuzzItem : public ngui::widgets::ListItem {
     set_height(fixed_height_);
   }
 
-  std::uint8_t key() const { return key_; }
+  [[nodiscard]] std::uint8_t key() const { return key_; }
 
  private:
   std::uint8_t key_;
@@ -143,9 +144,9 @@ LIBNGUI_FUZZ_TARGET(ListView) {
                              : ngui::widgets::ListViewType::multiple_selection);
         break;
       case 12: {
-        const char keys[] = {ngui::keys::up_arrow, ngui::keys::down_arrow,
-                             ngui::keys::home,     ngui::keys::end,
-                             ngui::keys::page_up,  ngui::keys::page_down};
+        const auto keys = std::to_array<char>(
+            {ngui::keys::up_arrow, ngui::keys::down_arrow, ngui::keys::home,
+             ngui::keys::end, ngui::keys::page_up, ngui::keys::page_down});
         list.key_down(std::string(1, keys[arg % sizeof(keys)]));
         break;
       }

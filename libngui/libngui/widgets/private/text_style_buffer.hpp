@@ -42,14 +42,14 @@ class TextStyleBuffer {
   TextStyleBuffer(const text::Font& font, std::optional<gfx::Color> color);
 
   void invalidate_null_style();
-  bool is_valid_null_style() const;
+  [[nodiscard]] bool is_valid_null_style() const;
   // The null style becomes the style at \a offset, if it is not
   // valid.
   void sync_null_style(std::int32_t offset);
   void set_null_style(text::FontModeFlags mode, const text::Font* font,
                       const std::optional<gfx::Color>* color,
                       std::int32_t offset);
-  const TextStyle& null_style() const;
+  [[nodiscard]] const TextStyle& null_style() const;
 
   // \a font and \a color, as far as \a mode says, from \a from to
   // \a to of a text of \a text_length; an empty range sets the null
@@ -58,11 +58,11 @@ class TextStyleBuffer {
                        std::int32_t text_length, text::FontModeFlags mode,
                        const text::Font* font,
                        const std::optional<gfx::Color>* color);
-  TextStyle get_style(std::int32_t offset) const;
+  [[nodiscard]] TextStyle get_style(std::int32_t offset) const;
   // The runs from \a start to \a end (inclusive, as Haiku's), their
   // offsets relative to \a start.
-  std::vector<TextStyleRunEntry> get_style_range(std::int32_t start,
-                                                 std::int32_t end) const;
+  [[nodiscard]] std::vector<TextStyleRunEntry> get_style_range(
+      std::int32_t start, std::int32_t end) const;
   void remove_style_range(std::int32_t from, std::int32_t to);
   // The font common to \a from to \a to: \a mode keeps what all
   // runs share; \a same_color whether they have one color.
@@ -73,10 +73,10 @@ class TextStyleBuffer {
   // NewGUI: every style in \a from's family and style (the null
   // style too) in \a to's, keeping its size and the rest.
   void replace_font(const text::Font& from, const text::Font& to);
-  std::int32_t offset_to_run(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t offset_to_run(std::int32_t offset) const;
   void bump_offset(std::int32_t delta, std::int32_t index);
-  std::int32_t num_runs() const;
-  const TextStyleRunEntry& run_at(std::int32_t index) const;
+  [[nodiscard]] std::int32_t num_runs() const;
+  [[nodiscard]] const TextStyleRunEntry& run_at(std::int32_t index) const;
 
  private:
   void remove_runs(std::int32_t index, std::int32_t count = 1);

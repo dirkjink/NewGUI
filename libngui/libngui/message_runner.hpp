@@ -42,15 +42,15 @@ class LIBNGUI_EXPORT MessageRunner {
   MessageRunner& operator=(const MessageRunner&) = delete;
 
   /// invalid_argument for an interval <= 0, a count of 0 or an invalid target.
-  std::expected<void, Error> init_check() const;
+  [[nodiscard]] std::expected<void, Error> init_check() const;
   /// A new interval, counted from now.
   std::expected<void, Error> set_interval(Clock::Time interval);
   /// How many messages are still to be sent; -1 for no limit, 0 stops.
   std::expected<void, Error> set_count(std::int32_t count);
   /// The interval.
-  Clock::Time interval() const;
+  [[nodiscard]] Clock::Time interval() const;
   /// The messages still to be sent; -1 for no limit.
-  std::int32_t count() const;
+  [[nodiscard]] std::int32_t count() const;
 
   /// Sends \a count copies without a runner object; invalid_argument for an
   /// unlimited count.

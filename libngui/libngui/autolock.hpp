@@ -33,7 +33,7 @@ class Autolock {
   Autolock& operator=(const Autolock&) = delete;
 
   /// Whether this object holds the lock.
-  bool is_locked() const;
+  [[nodiscard]] bool is_locked() const;
   /// Unlocks early; the destructor then does nothing.
   void unlock();
 

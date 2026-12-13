@@ -6,6 +6,7 @@
 
 #include <libngui/gfx/dump.hpp>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <format>
@@ -80,12 +81,14 @@ char verb_letter(PathVerb verb) {
 }
 
 const char* cap_name(std::uint8_t cap) {
-  static const char* const names[] = {"Butt", "Round", "Square"};
+  static const auto names =
+      std::to_array<const char*>({"Butt", "Round", "Square"});
   return cap < 3 ? names[cap] : "?";
 }
 
 const char* join_name(std::uint8_t join) {
-  static const char* const names[] = {"Miter", "Round", "Bevel"};
+  static const auto names =
+      std::to_array<const char*>({"Miter", "Round", "Bevel"});
   return join < 3 ? names[join] : "?";
 }
 
@@ -285,27 +288,27 @@ std::string TextWriter::op_text(const Op& op) {
     case OpCode::fill_rect:
     case OpCode::fill_ellipse:
     case OpCode::stroke_rect: {
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       text += std::format(" rect={} {}", rect_text(record.rect),
                           paint_text(record.paint));
       break;
     }
     case OpCode::fill_rrect:
     case OpCode::stroke_rrect: {
-      const RRectRecord& record = op.as<RRectRecord>();
+      const auto& record = op.as<RRectRecord>();
       text += std::format(" rrect={} {}", rrect_text(record.rrect),
                           paint_text(record.paint));
       break;
     }
     case OpCode::fill_ring: {
-      const RingRecord& record = op.as<RingRecord>();
+      const auto& record = op.as<RingRecord>();
       text += std::format(" outer={} inner={} {}", rrect_text(record.outer),
                           rrect_text(record.inner), paint_text(record.paint));
       break;
     }
     case OpCode::fill_convex_polygon:
     case OpCode::stroke_polyline: {
-      const PointsRecord& record = op.as<PointsRecord>();
+      const auto& record = op.as<PointsRecord>();
       text += " points=";
       for (const Point& point : op.points()) {
         text += point_text(point);
@@ -317,7 +320,7 @@ std::string TextWriter::op_text(const Op& op) {
       break;
     }
     case OpCode::stroke_arc: {
-      const ArcRecord& record = op.as<ArcRecord>();
+      const auto& record = op.as<ArcRecord>();
       text += std::format(
           " oval={} start={} sweep={} {}", rect_text(record.oval),
           details::dump_number(record.start_deg),
@@ -325,7 +328,7 @@ std::string TextWriter::op_text(const Op& op) {
       break;
     }
     case OpCode::draw_lines: {
-      const LinesRecord& record = op.as<LinesRecord>();
+      const auto& record = op.as<LinesRecord>();
       text +=
           std::format(" width={} cap={}", details::dump_number(record.width),
                       cap_name(record.cap));
@@ -336,14 +339,14 @@ std::string TextWriter::op_text(const Op& op) {
       break;
     }
     case OpCode::draw_image: {
-      const ImageRecord& record = op.as<ImageRecord>();
+      const auto& record = op.as<ImageRecord>();
       text += std::format(" image={} src={} dst={} alpha={}", record.image,
                           rect_text(record.src), rect_text(record.dst),
                           details::dump_number(record.alpha));
       break;
     }
     case OpCode::draw_glyph_run: {
-      const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+      const auto& record = op.as<GlyphRunRecord>();
       text += std::format(" font={} size={} origin={} color={}", record.font,
                           details::dump_number(record.size_px),
                           point_text(record.origin), color_text(record.color));
@@ -373,14 +376,14 @@ std::string TextWriter::op_text(const Op& op) {
       break;
     }
     case OpCode::draw_list: {
-      const ListRecord& record = op.as<ListRecord>();
+      const auto& record = op.as<ListRecord>();
       text += std::format(" offset={}", point_text(record.offset));
       break;
     }
     case OpCode::fill_path:
     case OpCode::stroke_path: {
       // the verbs as SVG letters, each with its points
-      const PathRecord& record = op.as<PathRecord>();
+      const auto& record = op.as<PathRecord>();
       const std::span<const Point> points = op.path_points();
       std::size_t next = 0;
       text += " path=";
@@ -422,7 +425,7 @@ class JsonWriter {
 };
 
 void JsonWriter::write(const DisplayList& list, int depth) {
-  out_ += std::format("{{\"bounds\":{},\"ops\":[", rect_json(list.bounds()));
+  out_ += std::format(R"({{"bounds":{},"ops":[)", rect_json(list.bounds()));
   bool first = true;
   for (const Op& op : list.ops()) {
     if (!first) {
@@ -436,7 +439,7 @@ void JsonWriter::write(const DisplayList& list, int depth) {
 
 void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
   const char* name = op_name(op.code());
-  out_ += std::format("{{\"op\":\"{}\",\"clip\":[",
+  out_ += std::format(R"({{"op":"{}","clip":[)",
                       name != nullptr ? name : "Unknown");
   bool first = true;
   for (const IntRect& rect : list.clip(op.clip_index())) {
@@ -451,7 +454,7 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
     for (std::size_t i = 0; i < shapes.size(); i++) {
       const RRect& shape = shapes[i];
       out_ +=
-          std::format("{}{{\"rect\":[{},{},{},{}],\"radii\":[{},{},{},{}]}}",
+          std::format(R"({}{{"rect":[{},{},{},{}],"radii":[{},{},{},{}]}})",
                       i == 0 ? "" : ",", details::dump_number(shape.rect.x0),
                       details::dump_number(shape.rect.y0),
                       details::dump_number(shape.rect.x1),
@@ -465,7 +468,7 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
   }
 
   if (name == nullptr) {
-    out_ += std::format(",\"code\":{},\"flags\":{},\"bytes\":{}}}",
+    out_ += std::format(R"(,"code":{},"flags":{},"bytes":{}}})",
                         static_cast<std::uint16_t>(op.code()), op.flags(),
                         op.payload().size());
     return;
@@ -475,28 +478,28 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
     case OpCode::fill_rect:
     case OpCode::fill_ellipse:
     case OpCode::stroke_rect: {
-      const RectRecord& record = op.as<RectRecord>();
-      out_ += std::format(",\"rect\":{},\"paint\":{}", rect_json(record.rect),
+      const auto& record = op.as<RectRecord>();
+      out_ += std::format(R"(,"rect":{},"paint":{})", rect_json(record.rect),
                           paint_json(record.paint));
       break;
     }
     case OpCode::fill_rrect:
     case OpCode::stroke_rrect: {
-      const RRectRecord& record = op.as<RRectRecord>();
-      out_ += std::format(",\"rrect\":{},\"paint\":{}",
-                          rrect_json(record.rrect), paint_json(record.paint));
+      const auto& record = op.as<RRectRecord>();
+      out_ += std::format(R"(,"rrect":{},"paint":{})", rrect_json(record.rrect),
+                          paint_json(record.paint));
       break;
     }
     case OpCode::fill_ring: {
-      const RingRecord& record = op.as<RingRecord>();
-      out_ += std::format(",\"outer\":{},\"inner\":{},\"paint\":{}",
+      const auto& record = op.as<RingRecord>();
+      out_ += std::format(R"(,"outer":{},"inner":{},"paint":{})",
                           rrect_json(record.outer), rrect_json(record.inner),
                           paint_json(record.paint));
       break;
     }
     case OpCode::fill_convex_polygon:
     case OpCode::stroke_polyline: {
-      const PointsRecord& record = op.as<PointsRecord>();
+      const auto& record = op.as<PointsRecord>();
       out_ += ",\"points\":[";
       bool first_point = true;
       for (const Point& point : op.points()) {
@@ -511,20 +514,20 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::stroke_arc: {
-      const ArcRecord& record = op.as<ArcRecord>();
+      const auto& record = op.as<ArcRecord>();
       out_ +=
-          std::format(",\"oval\":{},\"start\":{},\"sweep\":{},\"paint\":{}",
+          std::format(R"(,"oval":{},"start":{},"sweep":{},"paint":{})",
                       rect_json(record.oval), json_number(record.start_deg),
                       json_number(record.sweep_deg), paint_json(record.paint));
       break;
     }
     case OpCode::draw_lines: {
-      const LinesRecord& record = op.as<LinesRecord>();
-      out_ += std::format(",\"width\":{},\"cap\":\"{}\",\"lines\":[",
+      const auto& record = op.as<LinesRecord>();
+      out_ += std::format(R"(,"width":{},"cap":"{}","lines":[)",
                           json_number(record.width), cap_name(record.cap));
       bool first_line = true;
       for (const Line& line : op.lines()) {
-        out_ += std::format("{}{{\"p0\":{},\"p1\":{},\"color\":{}}}",
+        out_ += std::format(R"({}{{"p0":{},"p1":{},"color":{}}})",
                             first_line ? "" : ",", point_json(line.p0),
                             point_json(line.p1), color_json(line.color));
         first_line = false;
@@ -533,15 +536,15 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::draw_image: {
-      const ImageRecord& record = op.as<ImageRecord>();
-      out_ += std::format(",\"image\":{},\"src\":{},\"dst\":{},\"alpha\":{}",
+      const auto& record = op.as<ImageRecord>();
+      out_ += std::format(R"(,"image":{},"src":{},"dst":{},"alpha":{})",
                           record.image, rect_json(record.src),
                           rect_json(record.dst), json_number(record.alpha));
       break;
     }
     case OpCode::draw_glyph_run: {
-      const GlyphRunRecord& record = op.as<GlyphRunRecord>();
-      out_ += std::format(",\"font\":{},\"size\":{},\"origin\":{},\"color\":{}",
+      const auto& record = op.as<GlyphRunRecord>();
+      out_ += std::format(R"(,"font":{},"size":{},"origin":{},"color":{})",
                           record.font, json_number(record.size_px),
                           point_json(record.origin), color_json(record.color));
       if (op.turn() != QuarterTurn::none) {
@@ -554,7 +557,7 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
       const std::span<const std::uint32_t> glyphs = op.glyphs();
       const std::span<const Point> positions = op.positions();
       for (std::size_t i = 0; i < glyphs.size(); i++) {
-        out_ += std::format("{}{{\"glyph\":{},\"at\":{}}}", i == 0 ? "" : ",",
+        out_ += std::format(R"({}{{"glyph":{},"at":{}}})", i == 0 ? "" : ",",
                             glyphs[i], point_json(positions[i]));
       }
       out_ += "],\"text\":" + quoted(op.text()) + ",\"clusters\":[";
@@ -565,9 +568,8 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::draw_list: {
-      const ListRecord& record = op.as<ListRecord>();
-      out_ +=
-          std::format(",\"offset\":{},\"list\":", point_json(record.offset));
+      const auto& record = op.as<ListRecord>();
+      out_ += std::format(R"(,"offset":{},"list":)", point_json(record.offset));
       if (depth >= max_list_depth) {
         out_ += "null";
       } else {
@@ -577,7 +579,7 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
     }
     case OpCode::fill_path:
     case OpCode::stroke_path: {
-      const PathRecord& record = op.as<PathRecord>();
+      const auto& record = op.as<PathRecord>();
       const std::span<const Point> points = op.path_points();
       std::size_t next = 0;
       out_ += ",\"path\":[";
@@ -596,8 +598,8 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
       }
       out_ += ']';
       if (op.code() == OpCode::fill_path) {
-        out_ += record.fill_rule == 0 ? ",\"rule\":\"nonzero\""
-                                      : ",\"rule\":\"evenodd\"";
+        out_ += record.fill_rule == 0 ? R"(,"rule":"nonzero")"
+                                      : R"(,"rule":"evenodd")";
       }
       out_ += ",\"paint\":" + paint_json(record.paint);
       break;
@@ -613,7 +615,7 @@ std::string JsonWriter::rect_json(const Rect& rect) {
 }
 
 std::string JsonWriter::rrect_json(const RRect& rrect) {
-  return std::format("{{\"rect\":{},\"radii\":[{},{},{},{}]}}",
+  return std::format(R"({{"rect":{},"radii":[{},{},{},{}]}})",
                      rect_json(rrect.rect), json_number(rrect.radii.tl),
                      json_number(rrect.radii.tr), json_number(rrect.radii.br),
                      json_number(rrect.radii.bl));
@@ -637,10 +639,10 @@ std::string JsonWriter::paint_json(const PaintRecord& paint) {
       cap_name(paint.cap), join_name(paint.join), paint.antialias != 0);
   if (paint.has_gradient != 0) {
     const GradientRecord& gradient = paint.gradient;
-    text += std::format(",\"gradient\":{{\"p0\":{},\"p1\":{},\"stops\":[",
+    text += std::format(R"(,"gradient":{{"p0":{},"p1":{},"stops":[)",
                         point_json(gradient.p0), point_json(gradient.p1));
     for (std::uint32_t i = 0; i < gradient.count && i < 4; i++) {
-      text += std::format("{}{{\"offset\":{},\"color\":{}}}", i == 0 ? "" : ",",
+      text += std::format(R"({}{{"offset":{},"color":{}}})", i == 0 ? "" : ",",
                           json_number(gradient.stops[i].offset),
                           color_json(gradient.stops[i].color));
     }

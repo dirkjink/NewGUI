@@ -7,6 +7,7 @@
 #include "fuzz_target.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -38,13 +39,13 @@ class FloatReader {
 FloatReader::FloatReader(std::span<const std::uint8_t> data) : data_(data) {}
 
 float FloatReader::next() {
-  std::uint8_t bytes[sizeof(float)] = {};
+  std::array<std::uint8_t, sizeof(float)> bytes{};
   const std::size_t count = std::min(data_.size(), sizeof(float));
-  std::copy_n(data_.begin(), count, bytes);
+  std::copy_n(data_.begin(), count, bytes.begin());
   data_ = data_.subspan(count);
 
   float value;
-  std::memcpy(&value, bytes, sizeof(value));
+  std::memcpy(&value, bytes.data(), sizeof(value));
   return value;
 }
 
@@ -68,8 +69,10 @@ LIBNGUI_FUZZ_TARGET(Rect) {
   const Rect a = {reader.next(), reader.next(), reader.next(), reader.next()};
   const Rect b = {reader.next(), reader.next(), reader.next(), reader.next()};
   const Point point = {reader.next(), reader.next()};
-  const Radii radii = {reader.next(), reader.next(), reader.next(),
-                       reader.next()};
+  const Radii radii = {.tl = reader.next(),
+                       .tr = reader.next(),
+                       .br = reader.next(),
+                       .bl = reader.next()};
 
   // The invariants hold for finite input; NaN and infinity only must not
   // crash (checked by running at all, with the sanitizers).
@@ -94,7 +97,7 @@ LIBNGUI_FUZZ_TARGET(Rect) {
     return;
   }
 
-  const RRect normalized = RRect{a, radii}.normalized();
+  const RRect normalized = RRect{.rect = a, .radii = radii}.normalized();
   LIBNGUI_FUZZ_CHECK(normalized.normalized() == normalized);
   const Radii fitted = normalized.radii;
   const float limit = std::min(a.width(), a.height()) / 2.0f;

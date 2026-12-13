@@ -24,9 +24,10 @@ using ngui::test::FixedTextSystem;
 // FixedTextSystem with a taller bold font: ascent 15.
 class TallBold : public FixedTextSystem {
  public:
-  text::FontHeight height(text::FontRole role) const override {
-    return role == text::FontRole::bold ? text::FontHeight{15, 3, 1}
-                                        : text::FontHeight{9, 3, 1};
+  [[nodiscard]] text::FontHeight height(text::FontRole role) const override {
+    return role == text::FontRole::bold
+               ? text::FontHeight{.ascent = 15, .descent = 3, .leading = 1}
+               : text::FontHeight{.ascent = 9, .descent = 3, .leading = 1};
   }
 };
 
@@ -143,8 +144,10 @@ TEST(TextLayoutTest, AlignmentTabsAndRoles) {
   // Given
   const TallBold text;
   const std::array<text::TextStyleRun, 2> runs = {
-      text::TextStyleRun{0, text.role_font(text::FontRole::plain)},
-      text::TextStyleRun{3, text.role_font(text::FontRole::bold)}};
+      text::TextStyleRun{.start = 0,
+                         .font = text.role_font(text::FontRole::plain)},
+      text::TextStyleRun{.start = 3,
+                         .font = text.role_font(text::FontRole::bold)}};
 
   // When
   const text::TextLayout centered(

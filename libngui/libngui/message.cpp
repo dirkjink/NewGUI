@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/message.hpp>
 
 #include <algorithm>
@@ -87,8 +88,7 @@ constexpr std::array typed_codes = {
     TypeCode::alignment, TypeCode::messenger};
 
 bool is_typed(TypeCode type) {
-  return std::find(typed_codes.begin(), typed_codes.end(), type) !=
-         typed_codes.end();
+  return std::ranges::find(typed_codes, type) != typed_codes.end();
 }
 
 bool matches(TypeCode asked, TypeCode actual) {
@@ -96,18 +96,20 @@ bool matches(TypeCode asked, TypeCode actual) {
 }
 
 Error missing_field(std::string_view name) {
-  return Error{ErrorCode::not_found, "no field \"" + std::string(name) + "\""};
+  return Error{.code = ErrorCode::not_found,
+               .message = "no field \"" + std::string(name) + "\""};
 }
 
 Error wrong_type(std::string_view name) {
-  return Error{ErrorCode::bad_type,
-               "the field \"" + std::string(name) + "\" holds another type"};
+  return Error{
+      .code = ErrorCode::bad_type,
+      .message = "the field \"" + std::string(name) + "\" holds another type"};
 }
 
 Error missing_index(std::string_view name, std::int32_t index) {
-  return Error{ErrorCode::out_of_range, "the field \"" + std::string(name) +
-                                            "\" has no item " +
-                                            std::to_string(index)};
+  return Error{.code = ErrorCode::out_of_range,
+               .message = "the field \"" + std::string(name) +
+                          "\" has no item " + std::to_string(index)};
 }
 
 template <typename F>
@@ -202,8 +204,9 @@ class MessageFlattener {
         if (!written.has_value()) {
           out.resize(start);
           return std::unexpected(Error{
-              written.error().code,
-              "field \"" + field.name + "\": " + written.error().message});
+              .code = written.error().code,
+              .message =
+                  "field \"" + field.name + "\": " + written.error().message});
         }
       }
     }
@@ -292,7 +295,7 @@ class MessageFlattener {
   struct Reader {
     std::span<const std::byte> data;
 
-    std::size_t left() const { return data.size(); }
+    [[nodiscard]] std::size_t left() const { return data.size(); }
 
     template <std::size_t N>
     bool take(std::array<std::byte, N>& bytes) {
@@ -539,8 +542,8 @@ class MessageFlattener {
           return failure(ErrorCode::bad_data, "an alignment out of range");
         }
         return Message::Item(layout::Alignment{
-            static_cast<layout::HorizontalAlignment>(horizontal),
-            static_cast<layout::VerticalAlignment>(vertical)});
+            .horizontal = static_cast<layout::HorizontalAlignment>(horizontal),
+            .vertical = static_cast<layout::VerticalAlignment>(vertical)});
       }
       default:
         break;
@@ -645,7 +648,7 @@ std::expected<std::size_t, Error> Message::flattened_size() const {
 
 Messenger Message::return_address() const {
   if (delivery_ == nullptr || delivery_->reply == nullptr) {
-    return Messenger();
+    return {};
   }
   return delivery_->reply->reply_to;
 }
@@ -704,9 +707,8 @@ bool Message::operator==(const Message& other) const {
 }
 
 Message::Field* Message::find_field(std::string_view name) {
-  const auto field = std::find_if(
-      fields_.begin(), fields_.end(),
-      [&](const Field& candidate) { return candidate.name == name; });
+  const auto field = std::ranges::find_if(
+      fields_, [&](const Field& candidate) { return candidate.name == name; });
   return field != fields_.end() ? &*field : nullptr;
 }
 
@@ -743,8 +745,9 @@ std::expected<FieldInfo, Error> Message::get_info(std::string_view name) const {
   if (field == nullptr) {
     return std::unexpected(missing_field(name));
   }
-  return FieldInfo{field->name, field->type,
-                   static_cast<std::int32_t>(field->items.size())};
+  return FieldInfo{.name = field->name,
+                   .type = field->type,
+                   .count = static_cast<std::int32_t>(field->items.size())};
 }
 
 bool Message::has_data(std::string_view name, TypeCode type,
@@ -755,9 +758,8 @@ bool Message::has_data(std::string_view name, TypeCode type,
 }
 
 std::expected<void, Error> Message::remove_name(std::string_view name) {
-  const auto field = std::find_if(
-      fields_.begin(), fields_.end(),
-      [&](const Field& candidate) { return candidate.name == name; });
+  const auto field = std::ranges::find_if(
+      fields_, [&](const Field& candidate) { return candidate.name == name; });
   if (field == fields_.end()) {
     return std::unexpected(missing_field(name));
   }
@@ -1197,7 +1199,7 @@ std::expected<void, Error> Message::add_specifier(const Message& specifier) {
 std::expected<void, Error> Message::set_current_specifier(std::int32_t index) {
   const Field* specifiers = find_field(specifier_field);
   if (index < 0 || specifiers == nullptr ||
-      index >= static_cast<std::int32_t>(specifiers->items.size())) {
+      std::cmp_greater_equal(index, specifiers->items.size())) {
     return failure(ErrorCode::out_of_range, "no such specifier");
   }
   current_specifier_ = index;
@@ -1219,7 +1221,10 @@ std::expected<Specifier, Error> Message::get_current_specifier() const {
   }
   const std::string name(*property);
   const std::uint32_t form = specifier->what;
-  return Specifier{current_specifier_, std::move(*specifier), form, name};
+  return Specifier{.index = current_specifier_,
+                   .specifier = std::move(*specifier),
+                   .form = form,
+                   .property = name};
 }
 
 std::int32_t Message::current_specifier_index() const {
@@ -1244,56 +1249,56 @@ std::string Message::to_string() const {
   for (const Field& field : fields_) {
     text += "  " + field.name + " " + code_text(field.type) + ":";
     for (const Item& item : field.items) {
-      char buffer[64];
+      std::array<char, 64> buffer{};
       std::visit(
           [&](const auto& value) {
             using T = std::decay_t<decltype(value)>;
             if constexpr (std::is_same_v<T, bool>) {
               text += value ? " true" : " false";
             } else if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
-              std::snprintf(buffer, sizeof(buffer), " %" PRId64,
+              std::snprintf(buffer.data(), buffer.size(), " %" PRId64,
                             static_cast<std::int64_t>(value));
-              text += buffer;
+              text += buffer.data();
             } else if constexpr (std::is_unsigned_v<T>) {
-              std::snprintf(buffer, sizeof(buffer), " %" PRIu64,
+              std::snprintf(buffer.data(), buffer.size(), " %" PRIu64,
                             static_cast<std::uint64_t>(value));
-              text += buffer;
+              text += buffer.data();
             } else if constexpr (std::is_floating_point_v<T>) {
-              std::snprintf(buffer, sizeof(buffer), " %g",
+              std::snprintf(buffer.data(), buffer.size(), " %g",
                             static_cast<double>(value));
-              text += buffer;
+              text += buffer.data();
             } else if constexpr (std::is_same_v<T, std::string>) {
               text += " \"" + value + "\"";
             } else if constexpr (std::is_same_v<T, gfx::Point>) {
-              std::snprintf(buffer, sizeof(buffer), " (%g %g)",
+              std::snprintf(buffer.data(), buffer.size(), " (%g %g)",
                             static_cast<double>(value.x),
                             static_cast<double>(value.y));
-              text += buffer;
+              text += buffer.data();
             } else if constexpr (std::is_same_v<T, gfx::Rect>) {
               std::snprintf(
-                  buffer, sizeof(buffer), " [%g %g %g %g]",
+                  buffer.data(), buffer.size(), " [%g %g %g %g]",
                   static_cast<double>(value.x0), static_cast<double>(value.y0),
                   static_cast<double>(value.x1), static_cast<double>(value.y1));
-              text += buffer;
+              text += buffer.data();
             } else if constexpr (std::is_same_v<T, gfx::Size>) {
-              std::snprintf(buffer, sizeof(buffer), " %gx%g",
+              std::snprintf(buffer.data(), buffer.size(), " %gx%g",
                             static_cast<double>(value.w),
                             static_cast<double>(value.h));
-              text += buffer;
+              text += buffer.data();
             } else if constexpr (std::is_same_v<T, gfx::Color>) {
               std::snprintf(
-                  buffer, sizeof(buffer), " (%g %g %g %g)",
+                  buffer.data(), buffer.size(), " (%g %g %g %g)",
                   static_cast<double>(value.r), static_cast<double>(value.g),
                   static_cast<double>(value.b), static_cast<double>(value.a));
-              text += buffer;
+              text += buffer.data();
             } else if constexpr (std::is_same_v<T, const void*>) {
-              std::snprintf(buffer, sizeof(buffer), " %p", value);
-              text += buffer;
+              std::snprintf(buffer.data(), buffer.size(), " %p", value);
+              text += buffer.data();
             } else if constexpr (std::is_same_v<T, layout::Alignment>) {
-              std::snprintf(buffer, sizeof(buffer), " (%d %d)",
+              std::snprintf(buffer.data(), buffer.size(), " (%d %d)",
                             static_cast<int>(value.horizontal),
                             static_cast<int>(value.vertical));
-              text += buffer;
+              text += buffer.data();
             } else if constexpr (std::is_same_v<T, Messenger>) {
               text += value.is_valid() ? " messenger" : " invalid messenger";
             } else if constexpr (std::is_same_v<

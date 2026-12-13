@@ -65,7 +65,7 @@ CheckBox::CheckBox(std::string_view label, std::unique_ptr<Message> message)
     : Control("", label, std::move(message),
               ViewFlag::will_draw | ViewFlag::navigable) {}
 
-CheckBox::~CheckBox() {}
+CheckBox::~CheckBox() = default;
 
 void CheckBox::draw(look::DrawContext& context) {
   const gfx::Color base = view_color().value_or(
@@ -86,8 +86,9 @@ void CheckBox::draw(look::DrawContext& context) {
   label_rect.x0 = check_box_rect.x1 + look.default_label_spacing(context.text);
 
   const gfx::Bitmap* icon = icon_bitmap(IconState::inactive, !is_enabled());
-  const layout::Alignment alignment{layout::HorizontalAlignment::left,
-                                    layout::VerticalAlignment::middle};
+  const layout::Alignment alignment{
+      .horizontal = layout::HorizontalAlignment::left,
+      .vertical = layout::VerticalAlignment::middle};
   look.draw_label(context, label(), icon != nullptr ? icon->image() : 0,
                   label_rect, base, flags, alignment);
 }
@@ -201,8 +202,8 @@ gfx::Size CheckBox::preferred_size() {
 layout::Alignment CheckBox::layout_alignment() {
   return layout::LayoutUtils::compose_alignment(
       explicit_alignment(),
-      layout::Alignment{layout::HorizontalAlignment::left,
-                        layout::VerticalAlignment::middle});
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
+                        .vertical = layout::VerticalAlignment::middle});
 }
 
 void CheckBox::set_value(std::int32_t value) {

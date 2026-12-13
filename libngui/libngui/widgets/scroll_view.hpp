@@ -73,27 +73,28 @@ class LIBNGUI_EXPORT ScrollView : public View {
   gfx::Size preferred_size() override;
 
   /// Its horizontal or vertical scroll bar, or nullptr.
-  widgets::ScrollBar* scroll_bar(layout::Orientation direction) const;
+  [[nodiscard]] widgets::ScrollBar* scroll_bar(
+      layout::Orientation direction) const;
 
   /// Fancy, plain or no border.
   virtual void set_border(BorderStyle border);
   /// The border style.
-  BorderStyle border() const;
+  [[nodiscard]] BorderStyle border() const;
 
   /// Which sides have a border (only for a layout).
   void set_borders(look::BorderFlags borders);
   /// Which sides have a border.
-  look::BorderFlags borders() const;
+  [[nodiscard]] look::BorderFlags borders() const;
 
   /// Draws the border as focused; not_supported unless it is fancy.
   virtual std::expected<void, Error> set_border_highlighted(bool highlight);
   /// Whether the border is highlighted.
-  bool is_border_highlighted() const;
+  [[nodiscard]] bool is_border_highlighted() const;
 
   /// A new target (may be nullptr) in the room for it; gives the old one back.
   std::unique_ptr<View> set_target(std::unique_ptr<View> target);
   /// The target, or nullptr.
-  View* target() const;
+  [[nodiscard]] View* target() const;
 
   // Accessibility
 
@@ -109,7 +110,7 @@ class LIBNGUI_EXPORT ScrollView : public View {
  private:
   void init(std::unique_ptr<View> target, bool horizontal, bool vertical);
   void update_overlay();
-  gfx::Rect target_frame(bool overlay) const;
+  [[nodiscard]] gfx::Rect target_frame(bool overlay) const;
 
   View* target_ = nullptr;
   widgets::ScrollBar* horizontal_scroll_bar_ = nullptr;

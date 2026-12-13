@@ -42,7 +42,8 @@ using namespace std::chrono_literals;
 // white (right, its middle in the middle row): 20 × 11.
 DisplayListRef half_black_and_gradient() {
   const std::array<GradientStop, 2> gray = {
-      {{0, {0, 0, 0, 1}}, {1, {1, 1, 1, 1}}}};
+      {{.offset = 0, .color = {0, 0, 0, 1}},
+       {.offset = 1, .color = {1, 1, 1, 1}}}};
   Canvas canvas({0, 0, 20, 11});
   canvas.fill_rect({0, 0, 10, 11}, {.color = {0, 0, 0, 0.5f}});
   canvas.fill_rect({10, 0, 20, 11}, {.gradient = *LinearGradient::create(
@@ -204,9 +205,11 @@ std::optional<int> shown_red(Driver& driver) {
     if (window->is_popup() || frame == nullptr) {
       continue;
     }
-    const Image image =
-        Image::from_cpu_pixels({frame->width, frame->height, frame->stride,
-                                frame->format, frame->bytes});
+    const Image image = Image::from_cpu_pixels({.width = frame->width,
+                                                .height = frame->height,
+                                                .stride = frame->stride,
+                                                .format = frame->format,
+                                                .bytes = frame->bytes});
     return image.at(10, 10).r;
   }
   return std::nullopt;

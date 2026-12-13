@@ -6,6 +6,7 @@
 
 #include "fuzz_target.hpp"
 
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <span>
@@ -29,8 +30,8 @@ LIBNGUI_FUZZ_TARGET(Catalog) {
   if (!catalog.has_value()) {
     return;
   }
-  const char* texts[] = {"", "Open", "a", "%d file"};
-  const char* contexts[] = {nullptr, "", "Menu", "a"};
+  auto texts = std::to_array<const char*>({"", "Open", "a", "%d file"});
+  auto contexts = std::to_array<const char*>({nullptr, "", "Menu", "a"});
   for (const char* text : texts) {
     for (const char* context : contexts) {
       const char* translated = (*catalog)->get_string(text, context);
@@ -38,8 +39,8 @@ LIBNGUI_FUZZ_TARGET(Catalog) {
       (void)std::strlen(translated);
     }
   }
-  const std::uint64_t counts[] = {0,  1,  2,   5,
-                                  11, 21, 101, data.empty() ? 7u : data[0]};
+  const auto counts = std::to_array<std::uint64_t>(
+      {0, 1, 2, 5, 11, 21, 101, data.empty() ? 7u : data[0]});
   for (const std::uint64_t count : counts) {
     const char* form =
         (*catalog)->get_plural_string("%d file", "%d files", count, "Menu");

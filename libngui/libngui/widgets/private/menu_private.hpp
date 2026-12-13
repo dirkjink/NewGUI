@@ -30,7 +30,7 @@ class MenuScroller : public View {
 
   void draw(look::DrawContext& context) override;
 
-  bool is_enabled() const;
+  [[nodiscard]] bool is_enabled() const;
   void set_enabled(bool enabled);
 
  private:
@@ -58,7 +58,7 @@ class MenuFrame : public View {
 
   // The menu is a child, laid out at its full height.
   void attach_scrollers();
-  bool has_scrollers() const;
+  [[nodiscard]] bool has_scrollers() const;
   // The menu's items are laid out anew at \a height.
   void content_resized(float height);
   // Scrolls if \a screen is over an enabled scroller.

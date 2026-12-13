@@ -52,7 +52,10 @@ WholeRect to_whole(const gfx::Rect& rect) {
   const int y0 = static_cast<int>(std::floor(rect.y0));
   const int x1 = static_cast<int>(std::ceil(rect.x1));
   const int y1 = static_cast<int>(std::ceil(rect.y1));
-  return {x0, y0, std::max(0, x1 - x0), std::max(0, y1 - y0)};
+  return {.x = x0,
+          .y = y0,
+          .width = std::max(0, x1 - x0),
+          .height = std::max(0, y1 - y0)};
 }
 
 }  // namespace
@@ -159,7 +162,8 @@ struct RegistryListener {
   void (*global_remove)(void*, wl_proxy*, std::uint32_t);
 };
 
-const RegistryListener registry_listener{global_added, global_removed};
+const RegistryListener registry_listener{.global = global_added,
+                                         .global_remove = global_removed};
 
 // The wl_compositor of \a display, bound once on a queue of its own (SDL's
 // events stay on SDL's queue); null if there is none.
@@ -186,7 +190,7 @@ wl_proxy* bind_compositor(const WaylandClient& client, wl_display* display) {
   if (registry == nullptr) {
     return nullptr;
   }
-  Globals globals{&client, registry};
+  Globals globals{.client = &client, .registry = registry};
   // a listener is a table of functions, as the protocol's code casts it
   (void)client.add_listener(
       registry,

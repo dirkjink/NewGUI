@@ -58,10 +58,16 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
-  const text::FontFamilyStyle helvetica{"Helvetica", "Regular", 1,
-                                        text::FontFace::regular, false};
-  const text::FontFamilyStyle sans{"Noto Sans", "Regular", 1,
-                                   text::FontFace::regular, false};
+  const text::FontFamilyStyle helvetica{.family = "Helvetica",
+                                        .style = "Regular",
+                                        .font = 1,
+                                        .face = text::FontFace::regular,
+                                        .fixed = false};
+  const text::FontFamilyStyle sans{.family = "Noto Sans",
+                                   .style = "Regular",
+                                   .font = 1,
+                                   .face = text::FontFace::regular,
+                                   .fixed = false};
 
   // When
   const std::vector<SourceFont> fonts = (*source)->list();

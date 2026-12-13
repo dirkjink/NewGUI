@@ -8,6 +8,7 @@
  * b1d497bb69). BList became std::vector.
  */
 
+#include <algorithm>
 #include <libngui/layout/layout_context.hpp>
 
 #include <algorithm>
@@ -15,15 +16,15 @@
 namespace ngui::layout {
 
 // constructor
-LayoutContextListener::LayoutContextListener() {}
+LayoutContextListener::LayoutContextListener() = default;
 
 // destructor
-LayoutContextListener::~LayoutContextListener() {}
+LayoutContextListener::~LayoutContextListener() = default;
 
 // #pragma mark -
 
 // constructor
-LayoutContext::LayoutContext() {}
+LayoutContext::LayoutContext() = default;
 
 // destructor
 LayoutContext::~LayoutContext() {
@@ -43,8 +44,7 @@ void LayoutContext::add_listener(LayoutContextListener* listener) {
 // remove_listener
 void LayoutContext::remove_listener(LayoutContextListener* listener) {
   if (listener) {
-    const auto found =
-        std::find(listeners_.begin(), listeners_.end(), listener);
+    const auto found = std::ranges::find(listeners_, listener);
     if (found != listeners_.end()) {
       listeners_.erase(found);
     }

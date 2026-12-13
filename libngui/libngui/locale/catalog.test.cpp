@@ -6,6 +6,7 @@
 
 #include <libngui/locale/catalog.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -157,7 +158,7 @@ TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
                "%d plików");
   EXPECT_STREQ(polish->get_plural_string("%d file", "%d files", 12),
                "%d plików");
-  const std::uint64_t counts[] = {0, 1, 2, 3, 11, 100};
+  const auto counts = std::to_array<std::uint64_t>({0, 1, 2, 3, 11, 100});
   for (std::size_t i = 0; i < std::size(counts); i++) {
     EXPECT_EQ(arabic->get_plural_string("x", "y", counts[i]),
               std::to_string(i));

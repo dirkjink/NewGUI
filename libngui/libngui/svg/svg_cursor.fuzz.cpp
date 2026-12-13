@@ -60,7 +60,7 @@ LIBNGUI_FUZZ_TARGET(SvgCursor) {
                        cursor.error().code == ErrorCode::bad_data);
   }
 
-  const float side = static_cast<float>(1 + data[0] % 64);
+  const auto side = static_cast<float>(1 + data[0] % 64);
   const auto center =
       renderer.circle_center(svg, Cursor::svg_hotspot_id, {side, side});
   if (center.has_value()) {

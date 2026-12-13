@@ -24,7 +24,7 @@ class Bytes {
  public:
   explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
 
-  bool at_end() const { return next_ >= data_.size(); }
+  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
 
   std::uint8_t next() { return next_ < data_.size() ? data_[next_++] : 0; }
 

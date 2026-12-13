@@ -98,10 +98,10 @@ std::mutex scroll_bar_info_lock;
 ScrollBarInfo scroll_bar_info;
 
 BRect to_brect(const gfx::Rect& rect) {
-  return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
+  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
-BPoint to_bpoint(gfx::Point point) { return BPoint(point.x, point.y); }
+BPoint to_bpoint(gfx::Point point) { return {point.x, point.y}; }
 
 // The modifiers of the message the window is handling.
 ModifierFlags current_modifiers(const View& view) {
@@ -122,8 +122,9 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
   // The limits of Haiku's control_scrollbar().
   if (info.min_knob_size < SCROLL_BAR_MINIMUM_KNOB_SIZE ||
       info.min_knob_size > SCROLL_BAR_MAXIMUM_KNOB_SIZE) {
-    return std::unexpected(Error{ErrorCode::invalid_argument,
-                                 "minKnobSize must be within 9 .. 50"});
+    return std::unexpected(
+        Error{.code = ErrorCode::invalid_argument,
+              .message = "minKnobSize must be within 9 .. 50"});
   }
   const std::lock_guard lock(scroll_bar_info_lock);
   scroll_bar_info = info;
@@ -136,16 +137,12 @@ class ScrollBar::Private {
  public:
   Private(widgets::ScrollBar* scroll_bar)
       : scroll_bar(scroll_bar),
-        enabled(true),
+
         scroll_bar_info(get_scroll_bar_info()),
         thumb_frame(0.0, 0.0, -1.0, -1.0),
-        do_repeat(false),
+
         click_offset(0.0, 0.0),
-        thumb_inc(0.0),
-        stop_value(0.0),
-        up_arrows_enabled(true),
-        down_arrows_enabled(true),
-        border_highlighted(false),
+
         button_down(noarrow) {
     scroll_bar_info.min_knob_size =
         (std::int32_t)((float)scroll_bar_info.min_knob_size *
@@ -155,7 +152,7 @@ class ScrollBar::Private {
   }
 
   widgets::ScrollBar* scroll_bar;
-  bool enabled;
+  bool enabled{true};
 
   ScrollBarInfo scroll_bar_info;
 
@@ -164,15 +161,15 @@ class ScrollBar::Private {
   Clock::Time repeater_delay{};
 
   BRect thumb_frame;
-  bool do_repeat;
+  bool do_repeat{false};
   BPoint click_offset;
-  float thumb_inc;
-  float stop_value;
+  float thumb_inc{0.0};
+  float stop_value{0.0};
 
-  bool up_arrows_enabled;
-  bool down_arrows_enabled;
+  bool up_arrows_enabled{true};
+  bool down_arrows_enabled{true};
 
-  bool border_highlighted;
+  bool border_highlighted{false};
 
   std::int8_t button_down;
 
@@ -203,8 +200,10 @@ ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
 
   set_resizing_mode(
       direction == layout::Orientation::vertical
-          ? ResizingMode{HorizontalFollow::right, VerticalFollow::top_bottom}
-          : ResizingMode{HorizontalFollow::left_right, VerticalFollow::bottom});
+          ? ResizingMode{.horizontal = HorizontalFollow::right,
+                         .vertical = VerticalFollow::top_bottom}
+          : ResizingMode{.horizontal = HorizontalFollow::left_right,
+                         .vertical = VerticalFollow::bottom});
 }
 
 ScrollBar::ScrollBar(std::string_view name, View* target, float min, float max,
@@ -901,7 +900,7 @@ bool ScrollBar::double_arrows() const {
   // if there is not enough room, switch to single arrows even though
   // double arrows is specified
   const BRect bounds = to_brect(this->bounds());
-  const float min_knob_size =
+  const auto min_knob_size =
       (float)private_data_->scroll_bar_info.min_knob_size;
   if (orientation_ == layout::Orientation::horizontal) {
     return bounds.Width() > (bounds.Height() + 1) * 4 + min_knob_size * 2;
@@ -916,7 +915,7 @@ void ScrollBar::update_thumb_frame() {
 
   BRect old_frame = private_data_->thumb_frame;
   private_data_->thumb_frame = bounds;
-  float min_size = (float)private_data_->scroll_bar_info.min_knob_size;
+  auto min_size = (float)private_data_->scroll_bar_info.min_knob_size;
   float max_size;
   float button_size;
 
@@ -1228,7 +1227,7 @@ void ScrollBar::repeat() {
 gfx::Size ScrollBar::minimum_size() const {
   // NewGUI: pixel counts
   gfx::Size min_size;
-  const float min_knob_size =
+  const auto min_knob_size =
       (float)private_data_->scroll_bar_info.min_knob_size;
   // NewGUI: without arrows (18.13) the thumb's room alone
   const float arrows = this->arrows() ? 1.0f : 0.0f;

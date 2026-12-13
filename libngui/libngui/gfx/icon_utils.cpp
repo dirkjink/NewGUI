@@ -34,6 +34,7 @@
 
 namespace ngui::gfx::embedded {
 
+// NOLINTBEGIN(*-avoid-c-arrays): defined by NguiEmbedFile.cmake
 extern const unsigned char alert_info[];
 extern const std::size_t alert_info_size;
 extern const unsigned char alert_idea[];
@@ -48,6 +49,7 @@ extern const unsigned char notify_achtung[];
 extern const std::size_t notify_achtung_size;
 extern const unsigned char notify_danger[];
 extern const std::size_t notify_danger_size;
+// NOLINTEND(*-avoid-c-arrays)
 
 }  // namespace ngui::gfx::embedded
 
@@ -66,17 +68,27 @@ struct SystemIcon {
 // The icons NewGUI shows itself, built into the library (the list in
 // src/CMakeLists.txt).
 const std::array<SystemIcon, 7> system_icons = {{
-    {"Alert_Info", gfx::embedded::alert_info, &gfx::embedded::alert_info_size},
-    {"Alert_Idea", gfx::embedded::alert_idea, &gfx::embedded::alert_idea_size},
-    {"Alert_Warning", gfx::embedded::alert_warning,
-     &gfx::embedded::alert_warning_size},
-    {"Alert_Stop", gfx::embedded::alert_stop, &gfx::embedded::alert_stop_size},
-    {"Notify_Notice", gfx::embedded::notify_notice,
-     &gfx::embedded::notify_notice_size},
-    {"Notify_Achtung", gfx::embedded::notify_achtung,
-     &gfx::embedded::notify_achtung_size},
-    {"Notify_Danger", gfx::embedded::notify_danger,
-     &gfx::embedded::notify_danger_size},
+    {.name = "Alert_Info",
+     .data = gfx::embedded::alert_info,
+     .size = &gfx::embedded::alert_info_size},
+    {.name = "Alert_Idea",
+     .data = gfx::embedded::alert_idea,
+     .size = &gfx::embedded::alert_idea_size},
+    {.name = "Alert_Warning",
+     .data = gfx::embedded::alert_warning,
+     .size = &gfx::embedded::alert_warning_size},
+    {.name = "Alert_Stop",
+     .data = gfx::embedded::alert_stop,
+     .size = &gfx::embedded::alert_stop_size},
+    {.name = "Notify_Notice",
+     .data = gfx::embedded::notify_notice,
+     .size = &gfx::embedded::notify_notice_size},
+    {.name = "Notify_Achtung",
+     .data = gfx::embedded::notify_achtung,
+     .size = &gfx::embedded::notify_achtung_size},
+    {.name = "Notify_Danger",
+     .data = gfx::embedded::notify_danger,
+     .size = &gfx::embedded::notify_danger_size},
 }};
 
 // Larger files are no icons (Haiku's largest SVG has some 100 KB).

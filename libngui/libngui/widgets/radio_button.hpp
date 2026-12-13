@@ -75,8 +75,8 @@ class LIBNGUI_EXPORT RadioButton : public Control {
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  private:
-  gfx::Rect knob_frame(const text::FontHeight& font_height) const;
-  gfx::Rect knob_frame() const;
+  [[nodiscard]] gfx::Rect knob_frame(const text::FontHeight& font_height) const;
+  [[nodiscard]] gfx::Rect knob_frame() const;
 
   bool outlined_ = false;
 };

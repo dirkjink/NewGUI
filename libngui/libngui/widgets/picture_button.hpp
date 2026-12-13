@@ -82,25 +82,25 @@ class LIBNGUI_EXPORT PictureButton : public Control {
   /// What it shows when off and disabled.
   virtual void set_disabled_off(const gfx::Picture& picture);
   /// The picture when on and enabled, nullptr if not set.
-  const gfx::Picture* enabled_on() const;
+  [[nodiscard]] const gfx::Picture* enabled_on() const;
   /// The picture when off and enabled, nullptr if not set.
-  const gfx::Picture* enabled_off() const;
+  [[nodiscard]] const gfx::Picture* enabled_off() const;
   /// The picture when on and disabled, nullptr if not set.
-  const gfx::Picture* disabled_on() const;
+  [[nodiscard]] const gfx::Picture* disabled_on() const;
   /// The picture when off and disabled, nullptr if not set.
-  const gfx::Picture* disabled_off() const;
+  [[nodiscard]] const gfx::Picture* disabled_off() const;
 
   /// One-state or two-state.
   virtual void set_behavior(PictureButtonBehavior behavior);
   /// One-state or two-state.
-  PictureButtonBehavior behavior() const;
+  [[nodiscard]] PictureButtonBehavior behavior() const;
 
   // Accessibility
   /// Role button; a two-state button toggle_button, checked while on.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  private:
-  const gfx::Picture* picture_now() const;
+  [[nodiscard]] const gfx::Picture* picture_now() const;
 
   std::optional<gfx::Picture> enabled_off_;
   std::optional<gfx::Picture> enabled_on_;

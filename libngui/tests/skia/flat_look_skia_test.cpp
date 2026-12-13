@@ -41,8 +41,11 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 140, 120});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   const gfx::Color panel =
       look::Palette::get_default().get(look::ColorRole::panel_background);
   canvas.fill_rect({0, 0, 140, 120}, {.color = panel});

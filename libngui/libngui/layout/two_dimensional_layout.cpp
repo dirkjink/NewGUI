@@ -20,9 +20,11 @@
  *   removed items.
  */
 
+#include <algorithm>
 #include <libngui/layout/two_dimensional_layout.hpp>
 
 #include <algorithm>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -97,8 +99,8 @@ class TwoDimensionalLayout::CompoundLayouter
   std::unique_ptr<details::LayoutInfo> layout_info_;
   layout::Orientation orientation_;
   std::vector<LocalLayouter*> local_layouters_;
-  LayoutContext* layout_context_;
-  float last_layout_size_;
+  LayoutContext* layout_context_{nullptr};
+  float last_layout_size_{-1};
 
   void prepare_items();
 
@@ -135,10 +137,10 @@ class TwoDimensionalLayout::VerticalCompoundLayouter
 
  private:
   std::unique_ptr<details::Layouter> height_for_width_layouter_;
-  float cached_min_height_for_width_;
-  float cached_max_height_for_width_;
-  float cached_preferred_height_for_width_;
-  LayoutContext* height_for_width_layout_context_;
+  float cached_min_height_for_width_{0};
+  float cached_max_height_for_width_{0};
+  float cached_preferred_height_for_width_{0};
+  LayoutContext* height_for_width_layout_context_{nullptr};
 
   bool has_height_for_width();
 
@@ -207,9 +209,9 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
   std::vector<LayoutItem*> height_for_width_items_;
 
   // active layout context when doing last horizontal layout
-  LayoutContext* horizontal_layout_context_;
-  float horizontal_layout_width_;
-  bool height_for_width_constraints_added_;
+  LayoutContext* horizontal_layout_context_{nullptr};
+  float horizontal_layout_width_{0};
+  bool height_for_width_constraints_added_{false};
 
   void set_horizontal_layout_context(LayoutContext* context, float width);
 
@@ -222,7 +224,7 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
 TwoDimensionalLayout::TwoDimensionalLayout()
     : local_layouter_(std::make_unique<LocalLayouter>(this)) {}
 
-TwoDimensionalLayout::~TwoDimensionalLayout() {}
+TwoDimensionalLayout::~TwoDimensionalLayout() = default;
 
 void TwoDimensionalLayout::set_insets(float left, float top, float right,
                                       float bottom) {
@@ -420,11 +422,9 @@ void TwoDimensionalLayout::validate_min_max() {
 
 TwoDimensionalLayout::CompoundLayouter::CompoundLayouter(
     layout::Orientation orientation)
-    : orientation_(orientation),
-      layout_context_(nullptr),
-      last_layout_size_(-1) {}
+    : orientation_(orientation) {}
 
-TwoDimensionalLayout::CompoundLayouter::~CompoundLayouter() {}
+TwoDimensionalLayout::CompoundLayouter::~CompoundLayouter() = default;
 
 layout::Orientation TwoDimensionalLayout::CompoundLayouter::orientation() {
   return orientation_;
@@ -442,8 +442,8 @@ details::LayoutInfo* TwoDimensionalLayout::CompoundLayouter::get_layout_info() {
 void TwoDimensionalLayout::CompoundLayouter::add_local_layouter(
     LocalLayouter* local_layouter) {
   if (local_layouter) {
-    if (std::find(local_layouters_.begin(), local_layouters_.end(),
-                  local_layouter) == local_layouters_.end()) {
+    if (std::ranges::find(local_layouters_, local_layouter) ==
+        local_layouters_.end()) {
       local_layouters_.push_back(local_layouter);
       invalidate_layout();
     }
@@ -468,8 +468,7 @@ void TwoDimensionalLayout::CompoundLayouter::absorb_compound_layouter(
   // NewGUI: a copy, since set_compound_layouter() removes the layouters from
   // other's list.
   const std::vector<LocalLayouter*> layouters = other->local_layouters_;
-  for (auto i = layouters.rbegin(); i != layouters.rend(); i++) {
-    LocalLayouter* layouter = *i;
+  for (auto layouter : std::ranges::reverse_view(layouters)) {
     add_local_layouter(layouter);
     layouter->set_compound_layouter(shared_from_this(), orientation_);
   }
@@ -584,11 +583,7 @@ float TwoDimensionalLayout::CompoundLayouter::spacing() {
 // #pragma mark - VerticalCompoundLayouter
 
 TwoDimensionalLayout::VerticalCompoundLayouter::VerticalCompoundLayouter()
-    : CompoundLayouter(layout::Orientation::vertical),
-      cached_min_height_for_width_(0),
-      cached_max_height_for_width_(0),
-      cached_preferred_height_for_width_(0),
-      height_for_width_layout_context_(nullptr) {}
+    : CompoundLayouter(layout::Orientation::vertical) {}
 
 TwoDimensionalLayout::VerticalCompoundLayouter::~VerticalCompoundLayouter() {
   // NewGUI: leave a context that is still running
@@ -752,10 +747,7 @@ TwoDimensionalLayout::LocalLayouter::LocalLayouter(TwoDimensionalLayout* layout)
     : layout_(layout),
       h_layouter_(
           std::make_shared<CompoundLayouter>(layout::Orientation::horizontal)),
-      v_layouter_(std::make_shared<VerticalCompoundLayouter>()),
-      horizontal_layout_context_(nullptr),
-      horizontal_layout_width_(0),
-      height_for_width_constraints_added_(false) {
+      v_layouter_(std::make_shared<VerticalCompoundLayouter>()) {
   h_layouter_->add_local_layouter(this);
   v_layouter_->add_local_layouter(this);
 }

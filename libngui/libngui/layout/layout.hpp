@@ -40,9 +40,9 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   ~Layout() override;
 
   /// The view whose layout this is, or nullptr.
-  View* owner() const;
+  [[nodiscard]] View* owner() const;
   /// The view the items' views are children of.
-  View* target_view() const;
+  [[nodiscard]] View* target_view() const;
   /// The owner.
   View* view() override;
 
@@ -75,16 +75,16 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   virtual std::unique_ptr<LayoutItem> remove_item(std::int32_t index);
 
   /// The item at \a index, or nullptr.
-  LayoutItem* item_at(std::int32_t index) const;
+  [[nodiscard]] LayoutItem* item_at(std::int32_t index) const;
   /// The number of items.
-  std::int32_t count_items() const;
+  [[nodiscard]] std::int32_t count_items() const;
   /// The index of \a item, or -1.
   std::int32_t index_of_item(const LayoutItem* item) const;
   /// The index of the first item of \a child, or -1.
   std::int32_t index_of_view(View* child) const;
 
   /// Whether the layouts it is nested in are shown.
-  bool ancestors_visible() const;
+  [[nodiscard]] bool ancestors_visible() const;
 
   // Layouting related methods
 
@@ -109,7 +109,7 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// nested layout.
   gfx::Rect layout_area();
   /// The layout pass running, or nullptr.
-  LayoutContext* layout_context() const;
+  [[nodiscard]] LayoutContext* layout_context() const;
 
  protected:
   /// The item add_view() makes for a new view: added with add_item(), the view
@@ -154,11 +154,11 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   void layout_within_context(bool force, LayoutContext* context);
 
   std::uint32_t state_;
-  bool ancestors_visible_;
-  std::int32_t invalidation_disabled_;
-  LayoutContext* context_;
-  View* owner_;
-  View* target_;
+  bool ancestors_visible_{true};
+  std::int32_t invalidation_disabled_{0};
+  LayoutContext* context_{nullptr};
+  View* owner_{nullptr};
+  View* target_{nullptr};
   std::vector<std::unique_ptr<LayoutItem>> items_;
   std::vector<Layout*> nested_layouts_;
 };

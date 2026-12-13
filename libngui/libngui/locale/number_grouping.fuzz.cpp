@@ -44,8 +44,8 @@ LIBNGUI_FUZZ_TARGET(NumberGrouping) {
   if (number.empty() || number == "-" || number.back() == '.') {
     return;
   }
-  const ngui::locale::details::NumberConventions conventions{"'", "_", grouping,
-                                                             "-"};
+  const ngui::locale::details::NumberConventions conventions{
+      .decimal = "'", .group = "_", .grouping = grouping, .minus = "-"};
 
   // When
   const std::string localized =

@@ -58,8 +58,11 @@ Image shown_image(extension::PlatformWindow& window) {
     return {};
   }
   return Image::from_cpu_pixels(
-      {shown->width, shown->height, static_cast<std::size_t>(shown->width) * 4,
-       gfx::extension::PixelFormat::rgba8_premul, shown->rgba});
+      {.width = shown->width,
+       .height = shown->height,
+       .stride = static_cast<std::size_t>(shown->width) * 4,
+       .format = gfx::extension::PixelFormat::rgba8_premul,
+       .bytes = shown->rgba});
 }
 
 TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
@@ -138,9 +141,15 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   std::unique_ptr<extension::PlatformWindow> window = std::move(*created);
   window->show();
   std::vector<std::byte> pixels(std::size_t{30} * 10 * 4, std::byte{255});
-  const std::array<gfx::IntRect, 1> all = {{{0, 0, 30, 10}}};
-  const auto presented = window->present(
-      {30, 10, 120, gfx::extension::PixelFormat::bgra8_premul, pixels}, all);
+  const std::array<gfx::IntRect, 1> all = {
+      {{.x0 = 0, .y0 = 0, .x1 = 30, .y1 = 10}}};
+  const auto presented =
+      window->present({.width = 30,
+                       .height = 10,
+                       .stride = 120,
+                       .format = gfx::extension::PixelFormat::bgra8_premul,
+                       .bytes = pixels},
+                      all);
   const auto list = window->present_list(nullptr, {1, 1, 1, 1});
 
   // Then

@@ -17,12 +17,12 @@ namespace ngui::gfx {
 /// The rectangle format a Region stores internally: whole pixels, right and
 /// bottom exclusive, exactly like inside Haiku's BRegion. Not part of the API;
 /// it keeps the ported banding code (region_support.cpp) unchanged.
-typedef struct {
+struct ClippingRect {
   std::int32_t left;    ///< Left edge, inclusive.
   std::int32_t top;     ///< Top edge, inclusive.
   std::int32_t right;   ///< Right edge, exclusive.
   std::int32_t bottom;  ///< Bottom edge, exclusive.
-} ClippingRect;
+};
 
 /// An area made of axis-parallel rectangles in whole pixels: the clip region of
 /// the Canvas (specification 7). Ported from Haiku's BRegion, which in turn
@@ -65,21 +65,21 @@ class LIBNGUI_EXPORT Region {
   void move_from(Region& other);
 
   /// The bounding rectangle; `{0, 0, 0, 0}` if empty.
-  IntRect frame() const;
+  [[nodiscard]] IntRect frame() const;
   /// The rectangle at \a index in banded order; an empty rectangle if \a index
   /// is out of range.
-  IntRect rect_at(std::int32_t index) const;
+  [[nodiscard]] IntRect rect_at(std::int32_t index) const;
   /// The number of rectangles.
-  std::int32_t count_rects() const;
+  [[nodiscard]] std::int32_t count_rects() const;
   /// The region covers no pixel.
-  bool is_empty() const;
+  [[nodiscard]] bool is_empty() const;
 
   /// At least one pixel of \a rect is in the region.
-  bool intersects(const IntRect& rect) const;
+  [[nodiscard]] bool intersects(const IntRect& rect) const;
   /// The pixel containing \a point, `(floor(x), floor(y))`, is in the region.
-  bool contains(Point point) const;
+  [[nodiscard]] bool contains(Point point) const;
   /// The pixel `(x, y)` is in the region.
-  bool contains(std::int32_t x, std::int32_t y) const;
+  [[nodiscard]] bool contains(std::int32_t x, std::int32_t y) const;
 
   /// Moves the region; the coordinates must not overflow.
   void offset_by(std::int32_t x, std::int32_t y);

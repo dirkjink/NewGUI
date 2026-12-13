@@ -50,14 +50,14 @@ class SdlPlatform final : public extension::Platform {
   ~SdlPlatform() override;
 
   /// "sdl3".
-  std::string_view name() const override;
+  [[nodiscard]] std::string_view name() const override;
   /// SDL's video driver: "x11", "wayland", "windows", "offscreen" ...
-  std::string_view video_driver() const;
+  [[nodiscard]] std::string_view video_driver() const;
   /// See Platform.
   std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
   create_platform_window(const extension::WindowSpec& spec) override;
   /// See Platform.
-  std::vector<extension::DisplayInfo> displays() const override;
+  [[nodiscard]] std::vector<extension::DisplayInfo> displays() const override;
   /// See Platform.
   void process_events() override;
   /// See Platform.
@@ -74,7 +74,8 @@ class SdlPlatform final : public extension::Platform {
       const extension::ClipboardData& data) override;
   /// SDL's clipboard: "text/plain" from SDL_GetClipboardText(), the other types
   /// as offered.
-  std::expected<extension::ClipboardData, Error> clipboard() const override;
+  [[nodiscard]] std::expected<extension::ClipboardData, Error> clipboard()
+      const override;
 
   /// SDL's system cursor nearest to the StandardCursor, or a color cursor of
   /// the image; the transparent pixel for no_cursor.
@@ -89,18 +90,18 @@ class SdlPlatform final : public extension::Platform {
   /// SDL_GetSystemTheme(): under Linux the desktop's portal
   /// (org.freedesktop.appearance color-scheme), under Windows and macOS their
   /// own setting; SDL_EVENT_SYSTEM_THEME_CHANGED becomes system_colors_changed.
-  extension::SystemColorScheme color_scheme() const override;
+  [[nodiscard]] extension::SystemColorScheme color_scheme() const override;
   /// Under Linux the desktop's portal (org.freedesktop.appearance
   /// accent-color), under Windows the desktop window manager's (the registry),
   /// under macOS NSColor's controlAccentColor; a change becomes
   /// system_colors_changed. Asked on first use.
-  std::optional<gfx::Color> accent_color() const override;
+  [[nodiscard]] std::optional<gfx::Color> accent_color() const override;
   /// Under Wayland, Windows and macOS; under X11 while a compositing manager
   /// runs; not with the offscreen driver.
-  bool has_transparent_windows() const override;
+  [[nodiscard]] bool has_transparent_windows() const override;
   /// Under macOS (the video driver "cocoa"): NSVisualEffectView behind the
   /// window's pixels (18.20).
-  bool has_materials() const override;
+  [[nodiscard]] bool has_materials() const override;
   /// The system's notifications: under Linux org.freedesktop.Notifications on
   /// the session bus (not_supported without one; after it went away a new
   /// connection, io_error for a notification on the lost one), under Windows a
@@ -122,7 +123,7 @@ class SdlPlatform final : public extension::Platform {
   /// create().
   void set_gpu_rendering(bool gpu);
   /// Whether new windows render on the GPU.
-  bool gpu_rendering() const;
+  [[nodiscard]] bool gpu_rendering() const;
   /// Runs \a work on the main thread: at once if called there, otherwise during
   /// the next process_events().
   void run_on_main_thread(std::function<void()> work);

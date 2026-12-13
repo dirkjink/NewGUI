@@ -64,7 +64,7 @@ using compat::FromBRect;
 namespace {
 
 BRect to_brect(const gfx::Rect& rect) {
-  return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
+  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
 // The tab side as the look's side.
@@ -299,8 +299,8 @@ void Tab::draw_label(look::DrawContext& context, gfx::Rect frame) {
   tab_view_->look().draw_label(
       context, label(), frame,
       context.palette.get(look::ColorRole::panel_background), flags,
-      layout::Alignment{layout::HorizontalAlignment::center,
-                        layout::VerticalAlignment::middle},
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::center,
+                        .vertical = layout::VerticalAlignment::middle},
       &high_color);
   canvas.restore();
 }
@@ -506,7 +506,7 @@ void TabView::select(std::int32_t index) {
     selection_ = index;
 
     // make the view visible through the layout if there is one
-    layout::CardLayout* layout =
+    auto* layout =
         dynamic_cast<layout::CardLayout*>(container_view_->get_layout());
     if (layout != nullptr) {
       layout->set_visible_item(index);
@@ -1077,8 +1077,7 @@ void TabView::layout_container_view(bool layouted) {
         top_border_offset = -1.0f;
         break;
     }
-    layout::GroupLayout* layout =
-        dynamic_cast<layout::GroupLayout*>(get_layout());
+    auto* layout = dynamic_cast<layout::GroupLayout*>(get_layout());
     if (layout != nullptr) {
       float inset = border_width + tab_height() - top_border_offset;
       switch (tab_side_) {

@@ -33,14 +33,14 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   ~GridLayout() override;
 
   /// The columns of the grid.
-  std::int32_t count_columns() const;
+  [[nodiscard]] std::int32_t count_columns() const;
   /// The rows of the grid.
-  std::int32_t count_rows() const;
+  [[nodiscard]] std::int32_t count_rows() const;
 
   /// The spacing between columns, constants resolved.
-  float horizontal_spacing() const;
+  [[nodiscard]] float horizontal_spacing() const;
   /// The spacing between rows, constants resolved.
-  float vertical_spacing() const;
+  [[nodiscard]] float vertical_spacing() const;
   /// Sets the spacing between columns: pixels or a spacing constant; NaN counts
   /// as 0.
   void set_horizontal_spacing(float spacing);
@@ -50,35 +50,36 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   void set_spacing(float horizontal, float vertical);
 
   /// Share of extra width (1 by default).
-  float column_weight(std::int32_t column) const;
+  [[nodiscard]] float column_weight(std::int32_t column) const;
   /// Sets the weight of \a column, 0 or more; the layout counts negative
   /// weights and NaN as 0 and infinity as the largest float.
   void set_column_weight(std::int32_t column, float weight);
   /// size_unset if not set.
-  float min_column_width(std::int32_t column) const;
+  [[nodiscard]] float min_column_width(std::int32_t column) const;
   /// Sets the minimum width of \a column.
   void set_min_column_width(std::int32_t column, float width);
   /// size_unset if not set.
-  float max_column_width(std::int32_t column) const;
+  [[nodiscard]] float max_column_width(std::int32_t column) const;
   /// Sets the maximum width of \a column.
   void set_max_column_width(std::int32_t column, float width);
 
   /// Share of extra height (1 by default).
-  float row_weight(std::int32_t row) const;
+  [[nodiscard]] float row_weight(std::int32_t row) const;
   /// Sets the weight of \a row, as set_column_weight().
   void set_row_weight(std::int32_t row, float weight);
   /// size_unset if not set.
-  float min_row_height(std::int32_t row) const;
+  [[nodiscard]] float min_row_height(std::int32_t row) const;
   /// Sets the minimum height of \a row.
   void set_min_row_height(std::int32_t row, float height);
   /// size_unset if not set.
-  float max_row_height(std::int32_t row) const;
+  [[nodiscard]] float max_row_height(std::int32_t row) const;
   /// Sets the maximum height of \a row.
   void set_max_row_height(std::int32_t row, float height);
 
   using Layout::item_at;
   /// The item covering the cell, or nullptr.
-  LayoutItem* item_at(std::int32_t column, std::int32_t row) const;
+  [[nodiscard]] LayoutItem* item_at(std::int32_t column,
+                                    std::int32_t row) const;
 
   using Layout::add_item;
   using Layout::add_view;

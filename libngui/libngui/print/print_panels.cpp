@@ -64,7 +64,7 @@ std::optional<float> decimal(std::string_view text) {
   bool digits = false;
   for (const char c : text) {
     if (c >= '0' && c <= '9') {
-      const float digit = static_cast<float>(c - '0');
+      const auto digit = static_cast<float>(c - '0');
       if (scale == 0) {
         value = value * 10 + digit;
       } else {

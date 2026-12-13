@@ -37,10 +37,10 @@ class Blend2DSurface : public extension::Surface {
  public:
   Blend2DSurface(BLImage image, float scale);
 
-  Size device_size() const override;
-  float scale() const override;
-  extension::SurfaceKind kind() const override;
-  std::optional<extension::CpuPixels> pixels() const override;
+  [[nodiscard]] Size device_size() const override;
+  [[nodiscard]] float scale() const override;
+  [[nodiscard]] extension::SurfaceKind kind() const override;
+  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override;
 
   BLImage image;
   float surface_scale;
@@ -68,12 +68,13 @@ std::optional<extension::CpuPixels> Blend2DSurface::pixels() const {
   // PRGB32 is a 32-bit 0xAARRGGBB: B, G, R, A in memory on little-endian
   // machines, which are the ones the toolkit runs on.
   const auto stride = static_cast<std::size_t>(data.stride);
-  return extension::CpuPixels{data.size.w,
-                              data.size.h,
-                              stride,
-                              extension::PixelFormat::bgra8_premul,
-                              {static_cast<const std::byte*>(data.pixelData),
-                               stride * static_cast<std::size_t>(data.size.h)}};
+  return extension::CpuPixels{
+      .width = data.size.w,
+      .height = data.size.h,
+      .stride = stride,
+      .format = extension::PixelFormat::bgra8_premul,
+      .bytes = {static_cast<const std::byte*>(data.pixelData),
+                stride * static_cast<std::size_t>(data.size.h)}};
 }
 
 BLImage make_image(Size device) {
@@ -93,8 +94,8 @@ std::uint32_t to_channel(float value) {
 }
 
 BLRgba32 to_rgba32(const Color& color) {
-  return BLRgba32(to_channel(color.r), to_channel(color.g), to_channel(color.b),
-                  to_channel(color.a));
+  return {to_channel(color.r), to_channel(color.g), to_channel(color.b),
+          to_channel(color.a)};
 }
 
 // Where the logical coordinates of a list end up, as in the Skia backend:
@@ -104,9 +105,9 @@ struct Transform {
   Point offset;
   float scale;
 
-  float device(float logical, float shift) const;
-  BLBoxI device_box(const Rect& rect) const;
-  BLPoint device_point(Point point) const;
+  [[nodiscard]] float device(float logical, float shift) const;
+  [[nodiscard]] BLBoxI device_box(const Rect& rect) const;
+  [[nodiscard]] BLPoint device_point(Point point) const;
 };
 
 // A device coordinate as an int, as in the Skia backend: lists may hold any
@@ -131,8 +132,10 @@ std::vector<BLBoxI> shape_rows(const RRect& shape, const Transform& transform,
                (shape.rect.y0 + transform.offset.y) * s,
                (shape.rect.x1 + transform.offset.x) * s,
                (shape.rect.y1 + transform.offset.y) * s};
-  const Radii radii{shape.radii.tl * s, shape.radii.tr * s, shape.radii.br * s,
-                    shape.radii.bl * s};
+  const Radii radii{.tl = shape.radii.tl * s,
+                    .tr = shape.radii.tr * s,
+                    .br = shape.radii.br * s,
+                    .bl = shape.radii.bl * s};
   // how far a corner of \a radius reaches in at the height \a from_edge
   // from its edge
   const auto inset = [](float radius, float from_edge) {
@@ -165,7 +168,7 @@ std::vector<BLBoxI> shape_rows(const RRect& shape, const Transform& transform,
         rows.back().y1 == y) {
       rows.back().y1 = y + 1;
     } else {
-      rows.push_back(BLBoxI(x0, y, x1, y + 1));
+      rows.emplace_back(x0, y, x1, y + 1);
     }
   }
   return rows;
@@ -174,7 +177,7 @@ std::vector<BLBoxI> shape_rows(const RRect& shape, const Transform& transform,
 // The box around all of \a boxes; empty for none.
 BLBoxI bounding(const std::vector<BLBoxI>& boxes) {
   if (boxes.empty()) {
-    return BLBoxI(0, 0, 0, 0);
+    return {0, 0, 0, 0};
   }
   BLBoxI result = boxes.front();
   for (const BLBoxI& box : boxes) {
@@ -392,10 +395,10 @@ void Blend2DBackend::Data::render_list(const DisplayList& list,
       }
     }
     if (op.code() == OpCode::draw_list) {
-      const ListRecord& record = op.as<ListRecord>();
+      const auto& record = op.as<ListRecord>();
       if (depth < max_list_depth && !boxes.empty()) {
-        const Transform child = {transform.offset + record.offset,
-                                 transform.scale};
+        const Transform child = {.offset = transform.offset + record.offset,
+                                 .scale = transform.scale};
         render_list(*list.children()[record.child], child, depth + 1, boxes);
       }
       continue;
@@ -461,12 +464,12 @@ void Blend2DBackend::Data::fill_device(const BLBoxI& box,
 void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
   switch (op.code()) {
     case OpCode::fill_rect: {
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       fill_device(transform.device_box(record.rect), record.paint, transform);
       break;
     }
     case OpCode::fill_rrect: {
-      const RRectRecord& record = op.as<RRectRecord>();
+      const auto& record = op.as<RRectRecord>();
       const Radii& radii = record.rrect.radii;
       if (radii.tl <= 0 && radii.tr <= 0 && radii.br <= 0 && radii.bl <= 0) {
         fill_device(transform.device_box(record.rrect.rect), record.paint,
@@ -481,7 +484,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       break;
     }
     case OpCode::fill_ring: {
-      const RingRecord& record = op.as<RingRecord>();
+      const auto& record = op.as<RingRecord>();
       under(transform);
       set_fill(record.paint);
       BLPath path;
@@ -492,7 +495,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       break;
     }
     case OpCode::fill_ellipse: {
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       const Rect& r = record.rect;
       under(transform);
       set_fill(record.paint);
@@ -504,7 +507,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
     }
     case OpCode::fill_convex_polygon:
     case OpCode::stroke_polyline: {
-      const PointsRecord& record = op.as<PointsRecord>();
+      const auto& record = op.as<PointsRecord>();
       std::vector<BLPoint> points;
       for (const Point& point : op.points()) {
         points.emplace_back(point.x, point.y);
@@ -525,7 +528,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
     }
     case OpCode::fill_path:
     case OpCode::stroke_path: {
-      const PathRecord& record = op.as<PathRecord>();
+      const auto& record = op.as<PathRecord>();
       const std::span<const Point> points = op.path_points();
       BLPath path;
       std::size_t next = 0;
@@ -566,7 +569,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
     case OpCode::stroke_rect: {
       // Rule A1: the frame inside the rectangle (6.1) as four device
       // rectangles, as in the Skia backend.
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       const BLBoxI outer = transform.device_box(record.rect);
       const int width = device_int(
           std::floor(record.paint.stroke_width * transform.scale + 0.5f));
@@ -592,13 +595,14 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
     }
     case OpCode::stroke_rrect: {
       // inside: inset by half the width, then stroked centered (14.1)
-      const RRectRecord& record = op.as<RRectRecord>();
+      const auto& record = op.as<RRectRecord>();
       const float half = record.paint.stroke_width / 2;
       const Radii& radii = record.rrect.radii;
-      const RRect inset = {
-          record.rrect.rect.inset_by_copy(half, half),
-          {std::max(0.0f, radii.tl - half), std::max(0.0f, radii.tr - half),
-           std::max(0.0f, radii.br - half), std::max(0.0f, radii.bl - half)}};
+      const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
+                           .radii = {.tl = std::max(0.0f, radii.tl - half),
+                                     .tr = std::max(0.0f, radii.tr - half),
+                                     .br = std::max(0.0f, radii.br - half),
+                                     .bl = std::max(0.0f, radii.bl - half)}};
       if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
         break;
       }
@@ -612,7 +616,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
     case OpCode::stroke_arc: {
       // 0° at 3 o'clock, clockwise with y down: Blend2D's convention
       // in radians.
-      const ArcRecord& record = op.as<ArcRecord>();
+      const auto& record = op.as<ArcRecord>();
       const Rect& oval = record.oval;
       constexpr double radians = std::numbers::pi / 180;
       under(transform);
@@ -626,7 +630,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       break;
     }
     case OpCode::draw_lines: {
-      const LinesRecord& record = op.as<LinesRecord>();
+      const auto& record = op.as<LinesRecord>();
       const auto cap = static_cast<Paint::Cap>(record.cap);
       const float half = record.width / 2;
       for (const Line& line : op.lines()) {
@@ -657,7 +661,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       break;
     }
     case OpCode::draw_image: {
-      const ImageRecord& record = op.as<ImageRecord>();
+      const auto& record = op.as<ImageRecord>();
       const ImageHandle resource =
           ImageRegistry::get_default().backend_image(record.image, *owner);
       const BLImage image = image_of(resource);
@@ -682,7 +686,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       break;
     }
     case OpCode::draw_glyph_run: {
-      const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+      const auto& record = op.as<GlyphRunRecord>();
       const std::shared_ptr<Font> font = font_of(record.font);
       if (!font) {
         break;
@@ -948,8 +952,9 @@ void Blend2DBackend::render(const DisplayList& list, Point offset) {
   if (data_->frame == nullptr || !offset.is_finite()) {
     return;
   }
-  data_->render_list(list, {offset, data_->frame->surface_scale}, 0,
-                     {data_->frame_box});
+  data_->render_list(list,
+                     {.offset = offset, .scale = data_->frame->surface_scale},
+                     0, {data_->frame_box});
 }
 
 void Blend2DBackend::end_frame(extension::Surface& surface) {

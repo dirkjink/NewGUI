@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/font_text_system.hpp>
 
@@ -174,15 +175,15 @@ TEST(TextSkiaTest, GlyphRunsAreDrawnInTheTextSystemsFont) {
 // (tests/data/fonts/README.md).
 class CollectionSource : public text::FontSource {
  public:
-  std::optional<text::FontLocation> fallback(
+  [[nodiscard]] std::optional<text::FontLocation> fallback(
       char32_t code_point, const text::FontFamilyStyle&) const override {
     const std::string path =
         std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
     if (code_point >= 0x4e00 && code_point <= 0x9fff) {
-      return text::FontLocation{path, 0};
+      return text::FontLocation{.path = path, .face_index = 0};
     }
     if (code_point >= 0xac00 && code_point <= 0xd7af) {
-      return text::FontLocation{path, 1};
+      return text::FontLocation{.path = path, .face_index = 1};
     }
     return std::nullopt;
   }
@@ -242,14 +243,16 @@ TEST(TextSkiaTest, FallbackFontsAreDrawnWithTheirFaces) {
 // Hebrew and Arabic from the test fonts (tests/data/fonts/README.md).
 class RightToLeftSource : public text::FontSource {
  public:
-  std::optional<text::FontLocation> fallback(
+  [[nodiscard]] std::optional<text::FontLocation> fallback(
       char32_t code_point, const text::FontFamilyStyle&) const override {
     const std::string directory(LIBNGUI_TEST_FONTS_DIR);
     if (code_point >= 0x0590 && code_point <= 0x05ff) {
-      return text::FontLocation{directory + "/NotoSansHebrew-Subset.ttf", 0};
+      return text::FontLocation{
+          .path = directory + "/NotoSansHebrew-Subset.ttf", .face_index = 0};
     }
     if (code_point >= 0x0600 && code_point <= 0x06ff) {
-      return text::FontLocation{directory + "/NotoSansArabic-Subset.ttf", 0};
+      return text::FontLocation{
+          .path = directory + "/NotoSansArabic-Subset.ttf", .face_index = 0};
     }
     return std::nullopt;
   }
@@ -333,8 +336,11 @@ DisplayListRef labeled_button(const text::TextSystem& text,
   const auto look = look::create_be_look();
   const gfx::extension::Caps caps;
   Canvas canvas({0, 0, 100, 24});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   const look::Palette& palette = look::Palette::get_default();
   const Color base = palette.get(look::ColorRole::control_background);
   const Color background = palette.get(look::ColorRole::panel_background);
@@ -342,10 +348,11 @@ DisplayListRef labeled_button(const text::TextSystem& text,
   gfx::Rect rect{0, 0, 100, 24};
   look->draw_button_frame(context, rect, base, background, flags);
   look->draw_button_background(context, rect, base, flags);
-  look->draw_label(context, "Click me", 0, rect, base, flags,
-                   layout::Alignment{layout::HorizontalAlignment::center,
-                                     layout::VerticalAlignment::middle},
-                   &text_color);
+  look->draw_label(
+      context, "Click me", 0, rect, base, flags,
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::center,
+                        .vertical = layout::VerticalAlignment::middle},
+      &text_color);
   return canvas.finish();
 }
 
@@ -402,8 +409,11 @@ DisplayListRef button_in(const text::TextSystem& text, const char* state) {
   button.move_to({0, 0});
   const gfx::extension::Caps caps;
   Canvas canvas({0, 0, 100, 30});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   button.draw(context);
   return canvas.finish();
 }
@@ -463,8 +473,11 @@ DisplayListRef choice_in(const text::TextSystem& text, std::string_view kind,
   }
   const gfx::extension::Caps caps;
   Canvas canvas({0, 0, 120, 24});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   control->draw(context);
   return canvas.finish();
 }
@@ -485,9 +498,13 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
 
-  const std::pair<const char*, const char*> cases[] = {
-      {"CheckBox", "Off"},      {"CheckBox", "On"},     {"CheckBox", "Partial"},
-      {"CheckBox", "Disabled"}, {"RadioButton", "Off"}, {"RadioButton", "On"}};
+  auto cases = std::to_array<const std::pair<const char*, const char*>>(
+      {{"CheckBox", "Off"},
+       {"CheckBox", "On"},
+       {"CheckBox", "Partial"},
+       {"CheckBox", "Disabled"},
+       {"RadioButton", "Off"},
+       {"RadioButton", "On"}});
   for (const auto& [kind, state] : cases) {
     const DisplayListRef list = choice_in(*text, kind, state);
     for (const float scale : {1.0f, 2.0f}) {
@@ -543,8 +560,11 @@ DisplayListRef slider_in(const text::TextSystem& text, std::string_view kind,
   slider->set_value(slider->value() - 1);
   const gfx::extension::Caps caps;
   Canvas canvas({0, 0, size.w, size.h});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   slider->draw(context);
   return canvas.finish();
 }
@@ -609,8 +629,11 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
     bar.resize_to(size.w, size.h);
     const gfx::extension::Caps caps;
     Canvas canvas({0, 0, size.w, size.h});
-    look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
-                              1};
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = look::Palette::get_default(),
+                              .text = *text,
+                              .scale = 1};
     bar.draw(context);
     const DisplayListRef list = canvas.finish();
     const std::string name = width > 150 ? "StatusBar" : "StatusBarTruncated";
@@ -662,8 +685,11 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
     box.resize_to(size.w, size.h);
     const gfx::extension::Caps caps;
     Canvas canvas({0, 0, size.w, size.h});
-    look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
-                              1};
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = look::Palette::get_default(),
+                              .text = *text,
+                              .scale = 1};
     // the view color, as the window fills it
     const std::optional<gfx::Color> view_color = box.view_color();
     if (!view_color.has_value()) {
@@ -703,8 +729,11 @@ DisplayListRef record_tree(View& view, const text::TextSystem& text) {
   if (view.view_color().has_value()) {
     canvas.fill_rect(bounds, gfx::Paint{.color = *view.view_color()});
   }
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   view.draw(context);
   for (std::int32_t i = 0; i < view.count_children(); i++) {
     View* child = view.child_at(i);
@@ -1027,8 +1056,11 @@ TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
   Canvas canvas({0, 0, 200, 30});
   canvas.fill_rect({0, 0, 100, 30}, gfx::Paint{.color = dark});
   canvas.fill_rect({100, 0, 200, 30}, gfx::Paint{.color = light});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), *text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = *text,
+                            .scale = 1};
 
   // When
   look->draw_label(context, "Desktop", dark, look::ControlState::label_halo,
@@ -1307,11 +1339,12 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
     }
     pop_up->set_value(2);
     (void)form.add_child(std::move(pop_up));
-    (void)add(std::make_unique<widgets::Separator>(
-                  "Left", layout::Orientation::horizontal, BorderStyle::plain,
-                  layout::Alignment{layout::HorizontalAlignment::left,
-                                    layout::VerticalAlignment::middle}),
-              {10, 64, 200, 65});
+    (void)add(
+        std::make_unique<widgets::Separator>(
+            "Left", layout::Orientation::horizontal, BorderStyle::plain,
+            layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
+                              .vertical = layout::VerticalAlignment::middle}),
+        {10, 64, 200, 65});
     (void)add(std::make_unique<widgets::Separator>(
                   "V", layout::Orientation::vertical),
               {215, 30, 245, 106});
@@ -1577,8 +1610,10 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   // recorded as a window does (View::record_tree()), which gives each view
   // its font
   const gfx::extension::Caps caps;
-  const DrawEnvironment environment{caps, look::Palette::get_default(), *text,
-                                    1};
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = look::Palette::get_default(),
+                                    .text = *text,
+                                    .scale = 1};
   canvas.draw_list(form.record_tree(environment), {0, 0});
   const DisplayListRef list = canvas.finish();
 
@@ -1748,7 +1783,7 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
 // \a fill with a dot in \a dot.
 gfx::Picture lamp_picture(gfx::Color fill, gfx::Color dot) {
   Canvas canvas({0, 0, 32, 32});
-  canvas.fill_rrect({{1, 1, 31, 31}, Radii::uniform(6)},
+  canvas.fill_rrect({.rect = {1, 1, 31, 31}, .radii = Radii::uniform(6)},
                     gfx::Paint{.color = fill});
   canvas.fill_ellipse({10, 10, 22, 22}, gfx::Paint{.color = dot});
   return gfx::Picture(canvas.finish());
@@ -2309,9 +2344,14 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
       *window.add_child(std::make_unique<widgets::ScrollView>(
           "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
           true)));
-  const std::pair<const char*, std::uint32_t> items[] = {
-      {"Kits", 0},    {"Interface", 1}, {"BView", 2}, {"BWindow", 2},
-      {"Storage", 1}, {"BFile", 2},     {"Apps", 0}};
+  auto items = std::to_array<const std::pair<const char*, std::uint32_t>>(
+      {{"Kits", 0},
+       {"Interface", 1},
+       {"BView", 2},
+       {"BWindow", 2},
+       {"Storage", 1},
+       {"BFile", 2},
+       {"Apps", 0}});
   for (const auto& [name, level] : items) {
     list.add_item(std::make_unique<widgets::StringItem>(name, level));
   }
@@ -2460,16 +2500,20 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
   auto square = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 12},
                                               gfx::ColorSpace::rgba32);
   for (std::size_t i = 0; i < square->bits_length(); i += 4) {
-    const std::uint8_t pixel[] = {200, 80, 40, 255};
-    std::copy(std::begin(pixel), std::end(pixel),
-              square->bits().begin() + static_cast<std::ptrdiff_t>(i));
+    const auto pixel = std::to_array<std::uint8_t>({200, 80, 40, 255});
+    std::ranges::copy(pixel,
+                      square->bits().begin() + static_cast<std::ptrdiff_t>(i));
   }
-  const struct {
+  struct Values {
     std::int32_t count;
     std::uint64_t size;
     std::int32_t done;
     bool icon;
-  } rows[] = {{42, 512, 75, true}, {7, 1000, 100, true}, {999, 0, 0, false}};
+  };
+  const auto rows = std::to_array<Values>(
+      {{.count = 42, .size = 512, .done = 75, .icon = true},
+       {.count = 7, .size = 1000, .done = 100, .icon = true},
+       {.count = 999, .size = 0, .done = 0, .icon = false}});
   for (const auto& values : rows) {
     auto row = std::make_unique<widgets::Row>();
     row->set_field(std::make_unique<widgets::IntegerField>(values.count), 0);
@@ -2522,7 +2566,8 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   auto platform = std::make_unique<test::FakePlatform>();
-  platform->screens = {{{0, 0, 300, 160}, 1, true}};
+  platform->screens = {
+      {.frame = {0, 0, 300, 160}, .scale = 1, .primary = true}};
   Application app("application/x-vnd.ngui-scrolling-menu-snapshot");
   app.set_pulse_rate(Clock::Time::zero());
   ASSERT_TRUE(app.use_platform(std::move(platform)).has_value());

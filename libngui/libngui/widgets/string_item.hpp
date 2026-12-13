@@ -31,7 +31,7 @@ class LIBNGUI_EXPORT StringItem : public ListItem {
   /// The text it shows.
   virtual void set_text(std::string_view text);
   /// The text.
-  const std::string& text() const;
+  [[nodiscard]] const std::string& text() const;
   /// As wide as the text plus the look's list_row_text_inset(), a line and 4
   /// pixels high, or higher by the look's list_row_height() with the text in
   /// the middle (18.17).
@@ -40,7 +40,7 @@ class LIBNGUI_EXPORT StringItem : public ListItem {
 
  protected:
   /// From its top to the text's baseline.
-  float baseline_offset() const;
+  [[nodiscard]] float baseline_offset() const;
 
  private:
   static float text_inset(const View* owner, const text::TextSystem& text);

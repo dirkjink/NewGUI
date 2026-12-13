@@ -32,7 +32,7 @@ class BeDecorator : public Decorator {
                                   float* size, float* inset) const override;
 
  private:
-  void get_component_colors(Component component, ComponentColors colors,
+  void get_component_colors(Component component, ComponentColors& colors,
                             const Tab* tab) const;
   void draw_bevel_rect(compat::CompatView& view, compat::BRect rect, bool down,
                        compat::rgb_color light, compat::rgb_color shadow);

@@ -34,14 +34,14 @@ SpaceLayoutItem::SpaceLayoutItem(gfx::Size min_size, gfx::Size max_size,
       preferred_size_(preferred_size),
       alignment_(alignment) {}
 
-SpaceLayoutItem::~SpaceLayoutItem() {}
+SpaceLayoutItem::~SpaceLayoutItem() = default;
 
 std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_glue() {
   return std::make_unique<SpaceLayoutItem>(
       gfx::Size{0, 0}, gfx::Size{size_unlimited, size_unlimited},
       gfx::Size{0, 0},
-      layout::Alignment{layout::HorizontalAlignment::center,
-                        layout::VerticalAlignment::middle});
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::center,
+                        .vertical = layout::VerticalAlignment::middle});
 }
 
 std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_horizontal_strut(
@@ -49,8 +49,8 @@ std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_horizontal_strut(
   return std::make_unique<SpaceLayoutItem>(
       gfx::Size{width, 0}, gfx::Size{width, size_unlimited},
       gfx::Size{width, 0},
-      layout::Alignment{layout::HorizontalAlignment::center,
-                        layout::VerticalAlignment::middle});
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::center,
+                        .vertical = layout::VerticalAlignment::middle});
 }
 
 std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_vertical_strut(
@@ -58,8 +58,8 @@ std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_vertical_strut(
   return std::make_unique<SpaceLayoutItem>(
       gfx::Size{0, height}, gfx::Size{size_unlimited, height},
       gfx::Size{0, height},
-      layout::Alignment{layout::HorizontalAlignment::center,
-                        layout::VerticalAlignment::middle});
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::center,
+                        .vertical = layout::VerticalAlignment::middle});
 }
 
 gfx::Size SpaceLayoutItem::min_size() { return compose_spacing(min_size_); }

@@ -51,8 +51,10 @@ inline SnapshotKey current_snapshot_key(std::string_view name,
       ::testing::UnitTest::GetInstance()->current_test_info();
   std::string prefix =
       test != nullptr ? std::string(test->test_suite_name()) + "_" : "";
-  return {prefix + std::string(name), options.look, options.backend,
-          options.scale};
+  return {.name = prefix + std::string(name),
+          .look = options.look,
+          .backend = options.backend,
+          .scale = options.scale};
 }
 
 /// \a image against its reference, for LIBNGUI_EXPECT_IMAGE_SNAPSHOT.

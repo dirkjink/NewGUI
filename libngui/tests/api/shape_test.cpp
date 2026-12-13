@@ -7,6 +7,7 @@
 #include <libngui/gfx/shape.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <string>
@@ -45,7 +46,7 @@ class RecordingIterator : public gfx::ShapeIterator {
     calls.push_back(call);
   }
 
-  void iterate_close() override { calls.push_back("Z"); }
+  void iterate_close() override { calls.emplace_back("Z"); }
 
   void iterate_arc_to(float rx, float ry, float angle, bool large_arc,
                       bool counter_clock_wise, gfx::Point point) override {
@@ -89,7 +90,7 @@ TEST(ShapeTest, StepsAreGroupedAsInHaiku) {
   //
   // Given
   gfx::Shape shape;
-  const gfx::Point curve[3] = {{40, 0}, {50, 10}, {40, 20}};
+  const std::array<gfx::Point, 3> curve = {{{40, 0}, {50, 10}, {40, 20}}};
 
   // When
   shape.move_to({0, 0});

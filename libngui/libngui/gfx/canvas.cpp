@@ -89,11 +89,11 @@ Canvas::Canvas(const Rect& bounds)
        // such a Canvas records into nothing.
       bounds_(bounds.is_finite() ? bounds : Rect{0, 0, 0, 0}),
       builder_(std::make_unique<details::DisplayListBuilder>(bounds_)),
-      state_{{0, 0},
-             Region(IntRect::rounded_from(bounds_)),
-             {},
-             QuarterTurn::none,
-             {0, 0}} {}
+      state_{.translation = {0, 0},
+             .clip = Region(IntRect::rounded_from(bounds_)),
+             .clip_shapes = {},
+             .text_turn = QuarterTurn::none,
+             .text_pivot = {0, 0}} {}
 
 Canvas::~Canvas() = default;
 
@@ -448,7 +448,7 @@ Rect Canvas::translated(const Rect& rect) const {
 }
 
 RRect Canvas::translated(const RRect& rrect) const {
-  return {translated(rrect.rect), rrect.radii};
+  return {.rect = translated(rrect.rect), .radii = rrect.radii};
 }
 
 Paint Canvas::translated(const Paint& paint) const {

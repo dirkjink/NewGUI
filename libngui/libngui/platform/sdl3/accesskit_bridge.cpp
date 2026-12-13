@@ -20,6 +20,7 @@
 #include <libngui/platform/sdl3/private/accesskit_tree.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <map>
@@ -132,18 +133,25 @@ struct ActionPair {
   accesskit_action theirs;
 };
 
-constexpr ActionPair actions[] = {
-    {accessibility::AccessibleAction::click, ACCESSKIT_ACTION_CLICK},
-    {accessibility::AccessibleAction::focus, ACCESSKIT_ACTION_FOCUS},
-    {accessibility::AccessibleAction::increment, ACCESSKIT_ACTION_INCREMENT},
-    {accessibility::AccessibleAction::decrement, ACCESSKIT_ACTION_DECREMENT},
-    {accessibility::AccessibleAction::set_value, ACCESSKIT_ACTION_SET_VALUE},
-    {accessibility::AccessibleAction::expand, ACCESSKIT_ACTION_EXPAND},
-    {accessibility::AccessibleAction::collapse, ACCESSKIT_ACTION_COLLAPSE},
-    {accessibility::AccessibleAction::set_text_selection,
-     ACCESSKIT_ACTION_SET_TEXT_SELECTION},
-    {accessibility::AccessibleAction::replace_selected_text,
-     ACCESSKIT_ACTION_REPLACE_SELECTED_TEXT}};
+constexpr auto actions = std::to_array<ActionPair>(
+    {{.ours = accessibility::AccessibleAction::click,
+      .theirs = ACCESSKIT_ACTION_CLICK},
+     {.ours = accessibility::AccessibleAction::focus,
+      .theirs = ACCESSKIT_ACTION_FOCUS},
+     {.ours = accessibility::AccessibleAction::increment,
+      .theirs = ACCESSKIT_ACTION_INCREMENT},
+     {.ours = accessibility::AccessibleAction::decrement,
+      .theirs = ACCESSKIT_ACTION_DECREMENT},
+     {.ours = accessibility::AccessibleAction::set_value,
+      .theirs = ACCESSKIT_ACTION_SET_VALUE},
+     {.ours = accessibility::AccessibleAction::expand,
+      .theirs = ACCESSKIT_ACTION_EXPAND},
+     {.ours = accessibility::AccessibleAction::collapse,
+      .theirs = ACCESSKIT_ACTION_COLLAPSE},
+     {.ours = accessibility::AccessibleAction::set_text_selection,
+      .theirs = ACCESSKIT_ACTION_SET_TEXT_SELECTION},
+     {.ours = accessibility::AccessibleAction::replace_selected_text,
+      .theirs = ACCESSKIT_ACTION_REPLACE_SELECTED_TEXT}});
 
 // The node of item \a item of the node \a owner (window.cpp gives items such
 // ids).
@@ -249,11 +257,12 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
     const accessibility::AccessibleTextSelection& selection =
         *info.text_selection;
     accesskit_node_set_text_selection(
-        made,
-        {{item_id(node.id, selection.anchor.item),
-          static_cast<std::size_t>(std::max(selection.anchor.character, 0))},
-         {item_id(node.id, selection.focus.item),
-          static_cast<std::size_t>(std::max(selection.focus.character, 0))}});
+        made, {.anchor = {.node = item_id(node.id, selection.anchor.item),
+                          .character_index = static_cast<std::size_t>(
+                              std::max(selection.anchor.character, 0))},
+               .focus = {.node = item_id(node.id, selection.focus.item),
+                         .character_index = static_cast<std::size_t>(
+                             std::max(selection.focus.character, 0))}});
   }
   if (info.live == accessibility::AccessibleLive::polite) {
     accesskit_node_set_live(made, ACCESSKIT_LIVE_POLITE);
@@ -295,8 +304,10 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
     }
   }
 
-  accesskit_node_set_bounds(
-      made, {node.bounds.x0, node.bounds.y0, node.bounds.x1, node.bounds.y1});
+  accesskit_node_set_bounds(made, {.x0 = node.bounds.x0,
+                                   .y0 = node.bounds.y0,
+                                   .x1 = node.bounds.x1,
+                                   .y1 = node.bounds.y1});
   if (root) {
     accesskit_node_set_transform(made, accesskit_affine_scale(scale));
   }

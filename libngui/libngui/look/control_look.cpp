@@ -93,7 +93,7 @@ std::optional<float> ControlLook::control_height(
 Insets ControlLook::text_control_insets(
     const text::TextSystem& /* text*/) const {
   // Haiku's BTextControl: frame_margin
-  return {2, 2, 2, 2};
+  return {.left = 2, .top = 2, .right = 2, .bottom = 2};
 }
 
 bool ControlLook::has_scroll_bar_arrows() const { return true; }
@@ -158,7 +158,9 @@ void ControlLook::draw_overlay_scroll_bar(DrawContext& context,
 
 float ControlLook::menu_corner_radius() const { return 0; }
 
-Insets ControlLook::menu_shadow_insets() const { return {0, 0, 0, 0}; }
+Insets ControlLook::menu_shadow_insets() const {
+  return {.left = 0, .top = 0, .right = 0, .bottom = 0};
+}
 
 void ControlLook::draw_menu_shadow(DrawContext& /* context*/,
                                    gfx::Rect /* menu*/) const {}
@@ -281,8 +283,10 @@ bool ControlLook::bold_sorted_column_title() const { return false; }
 Insets ControlLook::menu_item_margins(const text::TextSystem& text) const {
   // Haiku's BMenu::_InitData()
   const float label_spacing = default_label_spacing(text);
-  return {std::ceil(label_spacing * 2.3f), std::ceil(label_spacing / 3.0f),
-          std::ceil((label_spacing / 3.0f) * 10.0f), 0.0f};
+  return {.left = std::ceil(label_spacing * 2.3f),
+          .top = std::ceil(label_spacing / 3.0f),
+          .right = std::ceil((label_spacing / 3.0f) * 10.0f),
+          .bottom = 0.0f};
 }
 
 bool ControlLook::column_row_dividers() const { return true; }
@@ -378,7 +382,7 @@ std::optional<gfx::Color> ControlLook::material_tint(
 }
 
 Insets ControlLook::mark_focus_insets(const text::TextSystem& /* text*/) const {
-  return {0, 0, 0, 0};
+  return {.left = 0, .top = 0, .right = 0, .bottom = 0};
 }
 
 OutlineRowLayout ControlLook::outline_row(const text::TextSystem& text,
@@ -398,7 +402,7 @@ OutlineRowLayout ControlLook::outline_row(const text::TextSystem& text,
   // the item begins at its inclusive right edge
   const gfx::Rect latch = {left, top, left + latch_width + 1,
                            top + latch_height + 1};
-  return {latch, latch.x1 - 1};
+  return {.latch = latch, .content_left = latch.x1 - 1};
 }
 
 void ControlLook::draw_menu_item_mark(DrawContext& context,

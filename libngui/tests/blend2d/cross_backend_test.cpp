@@ -91,10 +91,11 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
         {.color = {0, 0, 1, 1}, .stroke_width = static_cast<float>(width)});
   }
   const std::array<Line, 4> lines = {
-      Line{{2.5f, 20.5f}, {30.5f, 20.5f}, {1, 0, 0, 1}},
-      Line{{2, 24}, {30, 24}, {0, 0, 1, 1}},
-      Line{{34.5f, 20.5f}, {34.5f, 40.5f}, {0, 0.6f, 0, 1}},
-      Line{{38, 20}, {38, 40}, {0.5f, 0, 0.5f, 1}}};
+      Line{.p0 = {2.5f, 20.5f}, .p1 = {30.5f, 20.5f}, .color = {1, 0, 0, 1}},
+      Line{.p0 = {2, 24}, .p1 = {30, 24}, .color = {0, 0, 1, 1}},
+      Line{
+          .p0 = {34.5f, 20.5f}, .p1 = {34.5f, 40.5f}, .color = {0, 0.6f, 0, 1}},
+      Line{.p0 = {38, 20}, .p1 = {38, 40}, .color = {0.5f, 0, 0.5f, 1}}};
   canvas.draw_lines(lines, 1, Paint::Cap::butt);
   canvas.draw_lines(lines, 2, Paint::Cap::square);
   canvas.save();
@@ -126,8 +127,11 @@ void expect_look_alike(const look::ControlLook& look,
     for (const look::ControlStateFlags state : look_states()) {
       Canvas canvas({0, 0, 100, 40});
       canvas.fill_rect({0, 0, 100, 40}, {.color = {1, 1, 1, 1}});
-      look::DrawContext context{canvas, caps, look::Palette::get_default(),
-                                text, 1};
+      look::DrawContext context{.canvas = canvas,
+                                .caps = caps,
+                                .palette = look::Palette::get_default(),
+                                .text = text,
+                                .scale = 1};
       gfx::Rect rect{0, 0, 100, 40};
       call.draw(context, rect, state);
       const DisplayListRef list = canvas.finish();
@@ -400,8 +404,8 @@ TEST(CrossBackendTest, PartialFramesKeepTheRest) {
   const std::array<Rect, 1> damage = {Rect{2, 2, 5, 4}};
   const std::array<Rect, 1> fractional = {Rect{1.25f, 1.25f, 2.5f, 2.5f}};
   const std::array<Rect, 1> infinite = {Rect{0, 0, INFINITY, 10}};
-  constexpr Rgba8 blue{0, 0, 255, 255};
-  constexpr Rgba8 red_pixel{255, 0, 0, 255};
+  constexpr Rgba8 blue{.r = 0, .g = 0, .b = 255, .a = 255};
+  constexpr Rgba8 red_pixel{.r = 255, .g = 0, .b = 0, .a = 255};
 
   // When
   const Image skia = partial_frame<SkiaBackend>(1, damage);

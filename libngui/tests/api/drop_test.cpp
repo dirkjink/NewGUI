@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -46,9 +47,10 @@ class DropTarget : public View {
     if (drag == nullptr) {
       return;
     }
-    const char* names[] = {"entered", "inside", "exited", "outside"};
+    auto names =
+        std::to_array<const char*>({"entered", "inside", "exited", "outside"});
     log_.push_back(std::string(name()) + " " +
-                   names[static_cast<int>(transit)] + " " +
+                   names[static_cast<std::size_t>(transit)] + " " +
                    std::to_string(static_cast<int>(where.x)) + "," +
                    std::to_string(static_cast<int>(where.y)) +
                    (drag->what == msg_simple_data ? " data" : " ?"));
@@ -102,7 +104,7 @@ class DropWindow : public Window {
       other->add_filter(std::make_unique<MessageFilter>(
           MessageDelivery::dropped, MessageSource::any, std::nullopt,
           [this](Message*, Handler**, MessageFilter*) {
-            log_.push_back("other skips");
+            log_.emplace_back("other skips");
             return FilterResult::skip;
           }));
     }

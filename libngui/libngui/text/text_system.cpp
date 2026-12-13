@@ -88,25 +88,29 @@ class PlaceholderTextSystem final : public TextSystem {
   static constexpr float size = 12;
   static constexpr float advance = 0.6f * size;
 
-  float font_size(FontRole) const override { return size; }
+  [[nodiscard]] float font_size(FontRole) const override { return size; }
 
-  FontHeight height(FontRole) const override {
-    return {0.75f * size, 0.25f * size, 0};
+  [[nodiscard]] FontHeight height(FontRole) const override {
+    return {.ascent = 0.75f * size, .descent = 0.25f * size, .leading = 0};
   }
 
-  float string_width(std::string_view text, FontRole) const override {
+  [[nodiscard]] float string_width(std::string_view text,
+                                   FontRole) const override {
     return advance * static_cast<float>(code_point_starts(text).size());
   }
 
-  std::string truncate(std::string_view text, float width, TruncationMode mode,
-                       FontRole) const override {
+  [[nodiscard]] std::string truncate(std::string_view text, float width,
+                                     TruncationMode mode,
+                                     FontRole) const override {
     // Haiku's algorithm with the same advance for every character.
     const std::vector<float> escapements(code_point_starts(text).size(), 0.6f);
     return details::truncate_string(text, mode, width, escapements, size,
                                     advance);
   }
 
-  ShapedText shape(std::string_view, FontRole) const override { return {}; }
+  [[nodiscard]] ShapedText shape(std::string_view, FontRole) const override {
+    return {};
+  }
 };
 
 std::atomic<const TextSystem*> default_text_system = nullptr;
@@ -284,7 +288,9 @@ ShapedText TextSystem::do_shape_run(std::string_view text, const FontSpec& font,
 std::vector<DirectionRun> TextSystem::visual_runs(std::string_view,
                                                   std::size_t line_start,
                                                   std::size_t line_end) const {
-  return {{line_start, line_end, TextDirection::left_to_right}};
+  return {{.start = line_start,
+           .end = line_end,
+           .direction = TextDirection::left_to_right}};
 }
 
 TextDirection TextSystem::paragraph_direction(std::string_view) const {
@@ -292,9 +298,21 @@ TextDirection TextSystem::paragraph_direction(std::string_view) const {
 }
 
 std::vector<FontFamilyStyle> TextSystem::styles() const {
-  return {{"Default", "Regular", 1, FontFace::regular, false},
-          {"Default", "Bold", 2, FontFace::bold, false},
-          {"Default Mono", "Regular", 3, FontFace::regular, true}};
+  return {{.family = "Default",
+           .style = "Regular",
+           .font = 1,
+           .face = FontFace::regular,
+           .fixed = false},
+          {.family = "Default",
+           .style = "Bold",
+           .font = 2,
+           .face = FontFace::bold,
+           .fixed = false},
+          {.family = "Default Mono",
+           .style = "Regular",
+           .font = 3,
+           .face = FontFace::regular,
+           .fixed = true}};
 }
 
 std::optional<FontFamilyStyle> TextSystem::style(std::string_view family,
@@ -325,7 +343,7 @@ FontSpec TextSystem::role_font(FontRole role) const {
   } else if (role == FontRole::fixed) {
     font = 3;
   }
-  return {font, font_size(role)};
+  return {.font = font, .size = font_size(role)};
 }
 
 namespace {
@@ -374,8 +392,9 @@ FontHeight TextSystem::do_height(const FontSpec& font) const {
   const FontRole role = role_of(font.font);
   const float scale = scale_from(*this, role, font.size);
   const FontHeight metrics = height(role);
-  return {metrics.ascent * scale, metrics.descent * scale,
-          metrics.leading * scale};
+  return {.ascent = metrics.ascent * scale,
+          .descent = metrics.descent * scale,
+          .leading = metrics.leading * scale};
 }
 
 float TextSystem::do_string_width(std::string_view text,

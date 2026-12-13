@@ -9,6 +9,7 @@
 // bus of its own (dbus-run-session in the CI). Without one, or when a real
 // server owns the name, the test is skipped.
 
+#include <array>
 #include <chrono>
 #include <csignal>
 #include <cstdint>
@@ -95,7 +96,7 @@ class Server {
     }
   }
 
-  bool is_owner() const { return owner_; }
+  [[nodiscard]] bool is_owner() const { return owner_; }
 
   // Answers the calls that came, for up to \a time, until there are
   // \a count of them.
@@ -160,7 +161,7 @@ class Server {
                dbus_message_iter_get_arg_type(&variant) == DBUS_TYPE_STRUCT) {
       DBusMessageIter image;
       dbus_message_iter_recurse(&variant, &image);
-      dbus_int32_t ints[3] = {};
+      std::array<dbus_int32_t, 3> ints{};
       for (dbus_int32_t& value : ints) {
         dbus_message_iter_get_basic(&image, &value);
         (void)dbus_message_iter_next(&image);
@@ -258,7 +259,7 @@ class Daemon {
   }
 
   // Whether it takes connections; false after 5 s.
-  bool wait_until_ready() const {
+  [[nodiscard]] bool wait_until_ready() const {
     const auto end = std::chrono::steady_clock::now() + 5s;
     while (process_ > 0 && std::chrono::steady_clock::now() < end) {
       DBusError error;
@@ -276,7 +277,7 @@ class Daemon {
     return false;
   }
 
-  const std::string& address() const { return address_; }
+  [[nodiscard]] const std::string& address() const { return address_; }
 
   // Whether \a name is a program in PATH.
   static bool available(std::string_view name = "dbus-daemon") {
@@ -311,11 +312,11 @@ int failed(int code, const std::string& what) {
 // as they should, else what went wrong on stderr. In a process of its own,
 // since libdbus reads the address of the session bus once a process.
 int restarted_bus() {
-  char directory[] = "/tmp/ngui-dbus-XXXXXX";
-  if (mkdtemp(directory) == nullptr) {
+  std::string directory = "/tmp/ngui-dbus-XXXXXX";
+  if (mkdtemp(directory.data()) == nullptr) {
     return failed(1, "no temporary directory");
   }
-  const std::string path = std::string(directory) + "/bus";
+  const std::string path = directory + "/bus";
   auto daemon = std::make_unique<Daemon>(path);
   if (!daemon->wait_until_ready()) {
     return failed(2, "dbus-daemon did not start");
@@ -385,7 +386,7 @@ int restarted_bus() {
   server.reset();
   daemon.reset();
   (void)unlink((path + ".conf").c_str());
-  (void)rmdir(directory);
+  (void)rmdir(directory.c_str());
   return 0;
 }
 
@@ -510,7 +511,8 @@ TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile) {
   mail.title = "New mail";
 
   // When
-  app.platform()->set_app_metadata({"Mail", "1.0", "org.example.Mail"});
+  app.platform()->set_app_metadata(
+      {.name = "Mail", .version = "1.0", .id = "org.example.Mail"});
   ASSERT_TRUE(app.platform()->show_notification(mail).has_value());
   server.serve(1, 5s);
   app.platform()->set_app_metadata({});

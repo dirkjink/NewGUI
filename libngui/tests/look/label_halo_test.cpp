@@ -39,8 +39,11 @@ std::vector<LabelRun> runs_of(const look::ControlLook& look, gfx::Color base,
   const test::FixedTextSystem text;
   const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 100, 40});
-  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
-                            1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::get_default(),
+                            .text = text,
+                            .scale = 1};
   look.draw_label(context, "Desk", base, flags, gfx::Point{10, 20});
   std::vector<LabelRun> runs;
   const auto collect = [&runs](const auto& self,

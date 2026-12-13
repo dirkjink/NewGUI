@@ -55,7 +55,11 @@ Seen seen;
 class SizingLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"sizing", "Sizing", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "sizing",
+            .display_name = "Sizing",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::optional<float> control_height(look::ControlKind kind,
@@ -79,7 +83,7 @@ class SizingLook : public StubLook {
   bool has_stepper() const override { return true; }
 
   look::Insets text_control_insets(const text::TextSystem&) const override {
-    return {6, 5, 6, 5};
+    return {.left = 6, .top = 5, .right = 6, .bottom = 5};
   }
 
   void draw_text_control_border(look::DrawContext&, gfx::Rect& rect,
@@ -124,7 +128,8 @@ void record(View& view) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  (void)view.record_tree({caps, palette, text, 1});
+  (void)view.record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1});
 }
 
 TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
@@ -203,7 +208,11 @@ TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  look::DrawContext context{canvas, caps, palette, text, 1};
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = palette,
+                            .text = text,
+                            .scale = 1};
   gfx::Rect rect{0, 0, 40, 20};
 
   // When

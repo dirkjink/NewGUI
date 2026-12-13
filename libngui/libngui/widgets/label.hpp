@@ -37,15 +37,15 @@ class LIBNGUI_EXPORT Label : public View {
   /// Sets the text.
   void set_text(std::string_view text);
   /// The text.
-  const std::string& text() const;
+  [[nodiscard]] const std::string& text() const;
   /// Left, right or centered.
   void set_alignment(layout::HorizontalAlignment alignment);
   /// The alignment (left by default).
-  layout::HorizontalAlignment alignment() const;
+  [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// How too wide lines are shortened; none by default (B_NO_TRUNCATION).
   void set_truncation(std::optional<text::TruncationMode> truncation);
   /// How too wide lines are shortened.
-  std::optional<text::TruncationMode> truncation() const;
+  [[nodiscard]] std::optional<text::TruncationMode> truncation() const;
   /// As BView's; the preferred width follows the text in the new font.
   void set_font(const text::Font& font,
                 text::FontModeFlags mode = text::font_all) override;

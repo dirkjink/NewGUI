@@ -73,7 +73,7 @@ class Socket {
   static std::expected<Socket, Error> connect(
       const std::filesystem::path& path, std::chrono::milliseconds timeout);
 
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
   void close();
 
   // A connection, or nullopt if none came within \a timeout.
@@ -82,7 +82,7 @@ class Socket {
   // Whether the other end runs as the same user (SO_PEERCRED,
   // getpeereid()); true where the platform cannot tell (Windows: the
   // socket's directory in the user's profile keeps others out).
-  bool peer_is_same_user() const;
+  [[nodiscard]] bool peer_is_same_user() const;
 
   // Writes all of \a bytes; timed_out unless the other end took all of
   // them within \a timeout (in all, not for each piece), or as soon as

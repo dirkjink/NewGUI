@@ -180,7 +180,7 @@ class FakePlatform : public platform::extension::Platform {
   float window_scale = 1;
   // The screens it reports; set before the application runs.
   std::vector<platform::extension::DisplayInfo> screens = {
-      {{0, 0, 800, 600}, 1, true}};
+      {.frame = {0, 0, 800, 600}, .scale = 1, .primary = true}};
 
   std::vector<platform::extension::DisplayInfo> displays() const override {
     return screens;

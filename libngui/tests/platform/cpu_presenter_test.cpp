@@ -50,13 +50,22 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied) {
   // Given
   const std::vector<std::byte> source_bytes = numbered(20);
   const gfx::extension::CpuPixels source{
-      4, 3, 20, gfx::extension::PixelFormat::bgra8_premul, source_bytes};
+      .width = 4,
+      .height = 3,
+      .stride = 20,
+      .format = gfx::extension::PixelFormat::bgra8_premul,
+      .bytes = source_bytes};
   std::vector<std::byte> target_bytes(static_cast<std::size_t>(16 * 3),
                                       std::byte{0});
-  const PixelTarget target{4, 3, 16, gfx::extension::PixelFormat::rgba8_premul,
-                           target_bytes};
+  const PixelTarget target{.width = 4,
+                           .height = 3,
+                           .stride = 16,
+                           .format = gfx::extension::PixelFormat::rgba8_premul,
+                           .bytes = target_bytes};
   const std::array<gfx::IntRect, 3> regions = {
-      {{1, 0, 2, 1}, {2, 2, 9, 9}, {3, 1, 3, 2}}};
+      {{.x0 = 1, .y0 = 0, .x1 = 2, .y1 = 1},
+       {.x0 = 2, .y0 = 2, .x1 = 9, .y1 = 9},
+       {.x0 = 3, .y0 = 1, .x1 = 3, .y1 = 2}}};
 
   // When
   const std::int64_t copied = copy_pixels(source, target, regions);
@@ -88,10 +97,15 @@ TEST(CpuPresenterTest, TooSmallBuffersAreRefused) {
   // Given
   const std::vector<std::byte> source_bytes = numbered(16);
   const gfx::extension::CpuPixels source{
-      4, 3, 16, gfx::extension::PixelFormat::bgra8_premul, source_bytes};
+      .width = 4,
+      .height = 3,
+      .stride = 16,
+      .format = gfx::extension::PixelFormat::bgra8_premul,
+      .bytes = source_bytes};
   std::vector<std::byte> short_bytes(static_cast<std::size_t>(16 * 2));
   std::vector<std::byte> target_bytes(static_cast<std::size_t>(16 * 3));
-  const std::array<gfx::IntRect, 1> all = {{{0, 0, 4, 3}}};
+  const std::array<gfx::IntRect, 1> all = {
+      {{.x0 = 0, .y0 = 0, .x1 = 4, .y1 = 3}}};
 
   // When / Then
   EXPECT_EQ(copy_pixels(source,
@@ -100,8 +114,11 @@ TEST(CpuPresenterTest, TooSmallBuffersAreRefused) {
                         all),
             0);
   const gfx::extension::CpuPixels short_source{
-      4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
-      std::span(source_bytes).first(30)};
+      .width = 4,
+      .height = 3,
+      .stride = 16,
+      .format = gfx::extension::PixelFormat::bgra8_premul,
+      .bytes = std::span(source_bytes).first(30)};
   EXPECT_EQ(copy_pixels(short_source,
                         {4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
                          target_bytes},

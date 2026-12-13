@@ -25,7 +25,7 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
 
 /*! FlatControlLook flat Haiku */
 
@@ -365,11 +365,12 @@ void FlatControlLook::DrawScrollBarButton(
   view->PushState();
   view->ClipToRect(rect);
 
-  flags &= ~B_FLAT;
+  flags &= ~static_cast<uint32>(B_FLAT);
 
   DrawScrollBarBackground(view, rect, updateRect, base, flags, orientation);
   rect.InsetBy(1, 1);
-  DrawArrowShape(view, rect, updateRect, arrowColor, direction, flags, 1.0f);
+  DrawArrowShape(view, rect, updateRect, arrowColor,
+                 static_cast<uint32>(direction), flags, 1.0f);
 
   // revert clipping constraints
   view->PopState();
@@ -621,7 +622,7 @@ void FlatControlLook::DrawScrollViewFrame(BView* view, BRect& rect,
   if (excludeScrollCorner) {
     rect.bottom = horizontalScrollBarFrame.top;
     rect.right = verticalScrollBarFrame.left;
-    borders &= ~(B_RIGHT_BORDER | B_BOTTOM_BORDER);
+    borders &= ~static_cast<uint32>(B_RIGHT_BORDER | B_BOTTOM_BORDER);
   }
 
   rgb_color scrollbarFrameColor = tint_color(base, 1.2f);
@@ -645,7 +646,7 @@ void FlatControlLook::DrawScrollViewFrame(BView* view, BRect& rect,
     // do not overdraw the top edge
     horizontalScrollBarFrame.top += 2;
     borders = _borders;
-    borders &= ~B_TOP_BORDER;
+    borders &= ~static_cast<uint32>(B_TOP_BORDER);
     _DrawOuterResessedFrame(view, horizontalScrollBarFrame, base, 1.0f, 1.0f,
                             flags, borders);
     _DrawFrame(view, horizontalScrollBarFrame, scrollbarFrameColor,
@@ -657,7 +658,7 @@ void FlatControlLook::DrawScrollViewFrame(BView* view, BRect& rect,
     // do not overdraw the left edge
     verticalScrollBarFrame.left += 2;
     borders = _borders;
-    borders &= ~B_LEFT_BORDER;
+    borders &= ~static_cast<uint32>(B_LEFT_BORDER);
     _DrawOuterResessedFrame(view, verticalScrollBarFrame, base, 1.0f, 1.0f,
                             flags, borders);
     _DrawFrame(view, verticalScrollBarFrame, scrollbarFrameColor,
@@ -930,8 +931,8 @@ void FlatControlLook::DrawSliderThumb(BView* view, BRect& rect,
 
   _DrawFrame(view, rect, shadowColor, shadowColor, shadowColor, shadowColor);
 
-  flags &= ~B_ACTIVATED;
-  flags &= ~B_FLAT;
+  flags &= ~static_cast<uint32>(B_ACTIVATED);
+  flags &= ~static_cast<uint32>(B_FLAT);
   DrawScrollBarBackground(view, rect, updateRect, base, flags, orientation);
 
   // thumb edge
@@ -2115,4 +2116,4 @@ void FlatControlLook::_MakeButtonGradient(BGradientLinear& gradient,
 // NewGUI: built into the toolkit (CreateFlatLook()), so no
 // instantiate_control_look() for the add-on loader.
 
-// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)

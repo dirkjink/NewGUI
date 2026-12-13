@@ -226,7 +226,7 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
     chosen = by_name.use_platform("headless").has_value() &&
              by_name.platform()->name() == "headless";
   }
-  HeadlessApp app({{800, 600}, 2});
+  HeadlessApp app({.screen = {800, 600}, .scale = 2});
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<Window>(gfx::Rect{30, 40, 150, 120}, "Headless",
                                         WindowLook::titled);
@@ -288,7 +288,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   // and 20.10).
   //
   // Given
-  HeadlessApp app({{800, 600}, 2});
+  HeadlessApp app({.screen = {800, 600}, .scale = 2});
   auto record = std::make_shared<LooperRecord>();
   const Messenger inbox = *Looper::run(std::make_unique<InboxLooper>(record));
   Clipboard& clipboard = Clipboard::system();

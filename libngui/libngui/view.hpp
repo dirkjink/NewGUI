@@ -114,8 +114,9 @@ struct ResizingMode {
 inline constexpr ResizingMode follow_left_top = {};
 
 /// B_FOLLOW_ALL: the view grows with its parent.
-inline constexpr ResizingMode follow_all = {HorizontalFollow::left_right,
-                                            VerticalFollow::top_bottom};
+inline constexpr ResizingMode follow_all = {
+    .horizontal = HorizontalFollow::left_right,
+    .vertical = VerticalFollow::top_bottom};
 
 /// Where the mouse is relative to a view in mouse_moved() (Haiku's
 /// B_ENTERED_VIEW ...).
@@ -236,30 +237,30 @@ class LIBNGUI_EXPORT View : public Handler {
   /// remove_child() on the parent.
   std::unique_ptr<View> remove_self();
   /// The parent, nullptr for a root.
-  View* parent() const;
+  [[nodiscard]] View* parent() const;
   /// The direct children.
-  std::int32_t count_children() const;
+  [[nodiscard]] std::int32_t count_children() const;
   /// Child \a index, nullptr outside.
-  View* child_at(std::int32_t index) const;
+  [[nodiscard]] View* child_at(std::int32_t index) const;
   /// The next child of the parent, nullptr if none.
-  View* next_sibling() const;
+  [[nodiscard]] View* next_sibling() const;
   /// The previous child of the parent, nullptr if none.
-  View* previous_sibling() const;
+  [[nodiscard]] View* previous_sibling() const;
   /// The first view called \a name in the subtree, this view included, depth
   /// first.
-  View* find_view(std::string_view name) const;
+  [[nodiscard]] View* find_view(std::string_view name) const;
   /// The window it is in, nullptr if none.
-  Window* window() const;
+  [[nodiscard]] Window* window() const;
 
   // Geometry
 
   /// Its rectangle in the parent's coordinates.
-  gfx::Rect frame() const;
+  [[nodiscard]] gfx::Rect frame() const;
   /// Its rectangle in its own coordinates: the size of the frame at the scroll
   /// position.
-  gfx::Rect bounds() const;
+  [[nodiscard]] gfx::Rect bounds() const;
   /// The left top corner of bounds(): the scroll position.
-  gfx::Point left_top() const;
+  [[nodiscard]] gfx::Point left_top() const;
   /// Moves the frame.
   void move_by(float dx, float dy);
   /// Moves the frame's left top corner to \a where.
@@ -274,36 +275,37 @@ class LIBNGUI_EXPORT View : public Handler {
   /// within the ranges of its scroll bars; they follow.
   void scroll_to(gfx::Point where);
   /// The scroll bar that scrolls it in \a direction, or nullptr.
-  widgets::ScrollBar* scroll_bar(layout::Orientation direction) const;
+  [[nodiscard]] widgets::ScrollBar* scroll_bar(
+      layout::Orientation direction) const;
   /// Hook: it became the target of \a scroll_view (nullptr: no longer).
   virtual void targeted_by_scroll_view(widgets::ScrollView* scroll_view);
 
   /// From its coordinates to the parent's.
-  gfx::Point convert_to_parent(gfx::Point point) const;
+  [[nodiscard]] gfx::Point convert_to_parent(gfx::Point point) const;
   /// From the parent's coordinates to its own.
-  gfx::Point convert_from_parent(gfx::Point point) const;
+  [[nodiscard]] gfx::Point convert_from_parent(gfx::Point point) const;
   /// From its coordinates to the parent's.
-  gfx::Rect convert_to_parent(const gfx::Rect& rect) const;
+  [[nodiscard]] gfx::Rect convert_to_parent(const gfx::Rect& rect) const;
   /// From the parent's coordinates to its own.
-  gfx::Rect convert_from_parent(const gfx::Rect& rect) const;
+  [[nodiscard]] gfx::Rect convert_from_parent(const gfx::Rect& rect) const;
   /// From its coordinates to the window's content area, the coordinates of the
   /// window's root view; in a popup (Window::open_popup()) to the popup's.
-  gfx::Point convert_to_window(gfx::Point point) const;
+  [[nodiscard]] gfx::Point convert_to_window(gfx::Point point) const;
   /// From the window's content area to its coordinates.
-  gfx::Point convert_from_window(gfx::Point point) const;
+  [[nodiscard]] gfx::Point convert_from_window(gfx::Point point) const;
   /// From its coordinates to the window's content area.
-  gfx::Rect convert_to_window(const gfx::Rect& rect) const;
+  [[nodiscard]] gfx::Rect convert_to_window(const gfx::Rect& rect) const;
   /// From its coordinates to the desktop's.
-  gfx::Point convert_to_screen(gfx::Point point) const;
+  [[nodiscard]] gfx::Point convert_to_screen(gfx::Point point) const;
   /// From the desktop's coordinates to its own.
-  gfx::Point convert_from_screen(gfx::Point point) const;
+  [[nodiscard]] gfx::Point convert_from_screen(gfx::Point point) const;
 
   /// How it follows its parent's size.
-  ResizingMode resizing_mode() const;
+  [[nodiscard]] ResizingMode resizing_mode() const;
   /// Changes that.
   void set_resizing_mode(ResizingMode mode);
   /// Its flags.
-  ViewFlags flags() const;
+  [[nodiscard]] ViewFlags flags() const;
   /// Changes them.
   void set_flags(ViewFlags flags);
 
@@ -314,16 +316,16 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Hides it and its subtree; nested, as in Haiku.
   void hide();
   /// Hidden itself or through a parent.
-  bool is_hidden() const;
+  [[nodiscard]] bool is_hidden() const;
   /// Whether it is being drawn for a print job (PrintJob::draw_view()), so that
   /// draw() can leave out what belongs on the screen only, e.g. the focus mark.
-  bool is_printing() const;
+  [[nodiscard]] bool is_printing() const;
 
   // Drawing
 
   /// The look to draw and measure with: its window's look of this cycle
   /// (Window::look()), or LookRegistry::default_look() outside a window.
-  const look::ControlLook& look() const;
+  [[nodiscard]] const look::ControlLook& look() const;
 
   /// Draws the view in its own coordinates (bounds()) on context.canvas;
   /// nothing by default.
@@ -333,7 +335,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Drops its DisplayList; the next frame records it again.
   void invalidate();
   /// It has a recorded DisplayList.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
   /// Haiku's SetFont(): the parts of \a font that \a mode names (family and
   /// style, size, face, spacing, false bold) become the view's font, in which
   /// it and the look measure and draw its text. Until then the view has the
@@ -348,14 +350,14 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The ascent, descent and leading of its font.
   void get_font_height(text::FontHeight* height) const;
   /// The width of \a string in its font.
-  float string_width(std::string_view string) const;
+  [[nodiscard]] float string_width(std::string_view string) const;
 
   /// The background filled before draw(); std::nullopt for none
   /// (B_TRANSPARENT_COLOR). White by default.
   void set_view_color(std::optional<gfx::Color> color);
   /// The background, std::nullopt if transparent; a UI color in the colors of
   /// the frame being drawn (or the application's).
-  std::optional<gfx::Color> view_color() const;
+  [[nodiscard]] std::optional<gfx::Color> view_color() const;
   /// Haiku's SetViewUIColor(): the background is the palette's color \a which,
   /// tinted (tint_color()), and follows the application's colors when they
   /// change (msg_colors_updated).
@@ -367,11 +369,11 @@ class LIBNGUI_EXPORT View : public Handler {
   /// has one. Nothing for nullptr. On the thread of both views' windows.
   void adopt_view_colors(const View* view);
   /// The background was never set (white, as made).
-  bool has_default_colors() const;
+  [[nodiscard]] bool has_default_colors() const;
   /// The background is the UI color of panels without a tint (Haiku also asks
   /// for the panel's text and background as high and low color, which views do
   /// not keep here).
-  bool has_system_colors() const;
+  [[nodiscard]] bool has_system_colors() const;
   /// Haiku's SetViewBitmap(): the part \a source of a copy of \a bitmap, scaled
   /// to \a destination (its own coordinates), drawn over the background before
   /// draw(), repeated as \a tiling says. \a destination follows the view's size
@@ -433,7 +435,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// gets make_focus(false) first, as in Haiku.
   virtual void make_focus(bool focus = true);
   /// It has the focus.
-  bool is_focus() const;
+  [[nodiscard]] bool is_focus() const;
   /// In mouse_down(): \a mask sends it all mouse events (Pointer), all key
   /// events too (Keyboard), until the buttons are up, as Haiku's.
   void set_mouse_event_mask(EventMaskFlags mask);
@@ -444,7 +446,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// options (B_LOCK_WINDOW_FOCUS …) have no counterpart.
   void set_event_mask(EventMaskFlags mask);
   /// What set_event_mask() asked for.
-  EventMaskFlags event_mask() const;
+  [[nodiscard]] EventMaskFlags event_mask() const;
   /// Where the mouse is, in its coordinates, and its buttons, as the window's
   /// events last told; (0, 0) and none outside a window. Haiku could also look
   /// into the message queue; here it is the state of the events handled so far.
@@ -470,7 +472,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// NewGUI: the application's cursor over this view again.
   void clear_view_cursor();
   /// NewGUI: the cursor of set_view_cursor(), or nullptr.
-  const Cursor* view_cursor() const;
+  [[nodiscard]] const Cursor* view_cursor() const;
 
   // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
 
@@ -499,16 +501,16 @@ class LIBNGUI_EXPORT View : public Handler {
   /// polite; an error: assertive). off by default.
   void set_live_region(accessibility::AccessibleLive live);
   /// As set_live_region() set it.
-  accessibility::AccessibleLive live_region() const;
+  [[nodiscard]] accessibility::AccessibleLive live_region() const;
   /// Its name for assistive technology, for views without a label (an icon
   /// button, a text field with a label beside it); empty for the label.
   void set_accessible_name(std::string_view name);
   /// The name set, or empty.
-  const std::string& accessible_name() const;
+  [[nodiscard]] const std::string& accessible_name() const;
   /// More about it for assistive technology; empty for its text tooltip.
   void set_accessible_description(std::string_view description);
   /// The description set, or empty.
-  const std::string& accessible_description() const;
+  [[nodiscard]] const std::string& accessible_description() const;
 
   // Record & Replay (specification 20.8)
 
@@ -518,7 +520,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// text views that hide typing (passwords) are private anyway.
   void set_input_private(bool is_private);
   /// Whether it is marked private for recordings.
-  bool is_input_private() const;
+  [[nodiscard]] bool is_input_private() const;
 
   // Tooltips (module W6b)
 
@@ -528,7 +530,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Its tooltip, which views may share; nullptr removes it (and hides it).
   void set_tool_tip(std::shared_ptr<widgets::ToolTip> tip);
   /// Its tooltip, or nullptr.
-  std::shared_ptr<widgets::ToolTip> tool_tip() const;
+  [[nodiscard]] std::shared_ptr<widgets::ToolTip> tool_tip() const;
   /// Shows \a tip near the mouse, in a popup of its window; nothing for
   /// nullptr. From the window's thread.
   void show_tool_tip(std::shared_ptr<widgets::ToolTip> tip);
@@ -546,7 +548,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// to it); the old layout is destroyed. Returns the layout.
   virtual layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout);
   /// Its layout, or nullptr.
-  layout::Layout* get_layout() const;
+  [[nodiscard]] layout::Layout* get_layout() const;
 
   /// The explicit minimum where set, else the layout's, else
   /// get_preferred_size().
@@ -575,13 +577,13 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Overrides the set parts of layout_alignment().
   void set_explicit_alignment(layout::Alignment alignment);
   /// The explicit minimum (unset_size by default).
-  gfx::Size explicit_min_size() const;
+  [[nodiscard]] gfx::Size explicit_min_size() const;
   /// The explicit maximum.
-  gfx::Size explicit_max_size() const;
+  [[nodiscard]] gfx::Size explicit_max_size() const;
   /// The explicit preferred size.
-  gfx::Size explicit_preferred_size() const;
+  [[nodiscard]] gfx::Size explicit_preferred_size() const;
   /// The explicit alignment.
-  layout::Alignment explicit_alignment() const;
+  [[nodiscard]] layout::Alignment explicit_alignment() const;
 
   /// Whether its height depends on its width; its layout's answer, false
   /// without one.
@@ -599,13 +601,13 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Ignores invalidate_layout() until enabled again.
   void disable_layout_invalidation();
   /// Whether invalidation is disabled.
-  bool is_layout_invalidation_disabled() const;
+  [[nodiscard]] bool is_layout_invalidation_disabled() const;
   /// Whether it is laid out.
-  bool is_layout_valid() const;
+  [[nodiscard]] bool is_layout_valid() const;
   /// Its sizes are known to be valid again.
   void reset_layout_invalidation();
   /// The layout pass running, or nullptr.
-  layout::LayoutContext* layout_context() const;
+  [[nodiscard]] layout::LayoutContext* layout_context() const;
 
   /// Lays out the view and its descendants where needed; with \a force all
   /// views, but a valid layout keeps its placement (as in Haiku).
@@ -672,12 +674,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The font set_font() gave it, nullptr without one (it then has its role's,
   /// font_role()): for the toolkit's controls, which measure as the look then
   /// does.
-  const text::Font* own_font() const;
+  [[nodiscard]] const text::Font* own_font() const;
   /// The role of its font while it has none of its own: Plain by default, Bold
   /// for a box's and a separator's label (Haiku sets be_bold_font).
   void set_font_role(text::FontRole role);
   /// The role of set_font_role().
-  text::FontRole font_role() const;
+  [[nodiscard]] text::FontRole font_role() const;
   /// Moves \a scrollBar by \a delta wheel steps: three small steps each, a
   /// large one with Shift. False for no bar or no delta.
   bool scroll_with_mouse_wheel_delta(widgets::ScrollBar* bar, float delta);
@@ -698,15 +700,15 @@ class LIBNGUI_EXPORT View : public Handler {
   friend class layout::details::ViewLayoutItem;
 
   View* attach_child(std::unique_ptr<View> child, View* before);
-  const View* root() const;
-  bool is_surface_root() const;
+  [[nodiscard]] const View* root() const;
+  [[nodiscard]] bool is_surface_root() const;
   void remove_layout_items_from_layout();
   void register_layout_item(layout::LayoutItem* item);
   void deregister_layout_item(layout::LayoutItem* item);
   void layout_tree(bool force, layout::LayoutContext* context);
   void invalidate_parent_layout();
-  bool will_layout() const;
-  int hide_level() const;
+  [[nodiscard]] bool will_layout() const;
+  [[nodiscard]] int hide_level() const;
   void drop_layout();
 
   void parent_resized(float dw, float dh);
@@ -718,12 +720,12 @@ class LIBNGUI_EXPORT View : public Handler {
   void damage(const gfx::Rect& rect);
   gfx::DisplayListRef record_own(const DrawEnvironment& environment);
   gfx::DisplayListRef record_children_over(const DrawEnvironment& environment);
-  virtual std::optional<gfx::Color> child_surface(
+  [[nodiscard]] virtual std::optional<gfx::Color> child_surface(
       const View& child, const look::Palette& palette) const;
   // the surface \a child lies on, in this view's
   // \a palette: a group's (GroupBox, BTabView), its panel
   // background; none by default
-  look::Palette palette() const;
+  [[nodiscard]] look::Palette palette() const;
   // the colors this view is drawn in: the frame's, with
   // the surfaces of the groups around it
 

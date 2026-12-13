@@ -72,7 +72,7 @@ class LongMenuView : public View {
                     {.auto_invoke = true, .keep_open = true});
   }
 
-  widgets::PopUpMenu* menu() const { return menu_.get(); }
+  [[nodiscard]] widgets::PopUpMenu* menu() const { return menu_.get(); }
 
  private:
   std::unique_ptr<widgets::PopUpMenu> menu_;

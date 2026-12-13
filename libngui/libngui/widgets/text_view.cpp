@@ -56,12 +56,14 @@
  *      Marc Flerackers, mflerackers@androme.be
  */
 
+#include <algorithm>
 #include <libngui/widgets/text_view.hpp>
 
 #include <algorithm>
 #include <bit>
 #include <chrono>
 #include <cmath>
+#include <memory>
 #include <span>
 #include <utility>
 
@@ -129,32 +131,69 @@ struct NavigationShortcut {
   std::uint32_t what;
 };
 
-const NavigationShortcut navigation_shortcuts[][2] = {
-    {{keys::left_arrow, Modifier::command, msg_navigate_arrow},
-     {keys::right_arrow, Modifier::command, msg_navigate_arrow}},
-    {{keys::left_arrow, Modifier::command | Modifier::shift,
-      msg_navigate_arrow},
-     {keys::right_arrow, Modifier::command | Modifier::shift,
-      msg_navigate_arrow}},
-    {{keys::del, Modifier::command, msg_remove_word},
-     {keys::backspace, Modifier::command, msg_remove_word}},
-    {{keys::left_arrow, Modifier::option, msg_navigate_arrow},
-     {keys::right_arrow, Modifier::option, msg_navigate_arrow}},
-    {{keys::left_arrow, Modifier::option | Modifier::shift, msg_navigate_arrow},
-     {keys::right_arrow, Modifier::option | Modifier::shift,
-      msg_navigate_arrow}},
-    {{keys::del, Modifier::option, msg_remove_word},
-     {keys::backspace, Modifier::option, msg_remove_word}},
-    {{keys::up_arrow, Modifier::option, msg_navigate_arrow},
-     {keys::down_arrow, Modifier::option, msg_navigate_arrow}},
-    {{keys::up_arrow, Modifier::option | Modifier::shift, msg_navigate_arrow},
-     {keys::down_arrow, Modifier::option | Modifier::shift,
-      msg_navigate_arrow}},
-    {{keys::home, Modifier::command, msg_navigate_page},
-     {keys::end, Modifier::command, msg_navigate_page}},
-    {{keys::home, Modifier::command | Modifier::shift, msg_navigate_page},
-     {keys::end, Modifier::command | Modifier::shift, msg_navigate_page}},
-};
+const auto navigation_shortcuts =
+    std::to_array<std::array<NavigationShortcut, 2>>({
+        {{{.key = keys::left_arrow,
+           .modifiers = Modifier::command,
+           .what = msg_navigate_arrow},
+          {.key = keys::right_arrow,
+           .modifiers = Modifier::command,
+           .what = msg_navigate_arrow}}},
+        {{{.key = keys::left_arrow,
+           .modifiers = Modifier::command | Modifier::shift,
+           .what = msg_navigate_arrow},
+          {.key = keys::right_arrow,
+           .modifiers = Modifier::command | Modifier::shift,
+           .what = msg_navigate_arrow}}},
+        {{{.key = keys::del,
+           .modifiers = Modifier::command,
+           .what = msg_remove_word},
+          {.key = keys::backspace,
+           .modifiers = Modifier::command,
+           .what = msg_remove_word}}},
+        {{{.key = keys::left_arrow,
+           .modifiers = Modifier::option,
+           .what = msg_navigate_arrow},
+          {.key = keys::right_arrow,
+           .modifiers = Modifier::option,
+           .what = msg_navigate_arrow}}},
+        {{{.key = keys::left_arrow,
+           .modifiers = Modifier::option | Modifier::shift,
+           .what = msg_navigate_arrow},
+          {.key = keys::right_arrow,
+           .modifiers = Modifier::option | Modifier::shift,
+           .what = msg_navigate_arrow}}},
+        {{{.key = keys::del,
+           .modifiers = Modifier::option,
+           .what = msg_remove_word},
+          {.key = keys::backspace,
+           .modifiers = Modifier::option,
+           .what = msg_remove_word}}},
+        {{{.key = keys::up_arrow,
+           .modifiers = Modifier::option,
+           .what = msg_navigate_arrow},
+          {.key = keys::down_arrow,
+           .modifiers = Modifier::option,
+           .what = msg_navigate_arrow}}},
+        {{{.key = keys::up_arrow,
+           .modifiers = Modifier::option | Modifier::shift,
+           .what = msg_navigate_arrow},
+          {.key = keys::down_arrow,
+           .modifiers = Modifier::option | Modifier::shift,
+           .what = msg_navigate_arrow}}},
+        {{{.key = keys::home,
+           .modifiers = Modifier::command,
+           .what = msg_navigate_page},
+          {.key = keys::end,
+           .modifiers = Modifier::command,
+           .what = msg_navigate_page}}},
+        {{{.key = keys::home,
+           .modifiers = Modifier::command | Modifier::shift,
+           .what = msg_navigate_page},
+          {.key = keys::end,
+           .modifiers = Modifier::command | Modifier::shift,
+           .what = msg_navigate_page}}},
+    });
 
 gfx::Color inverted(const gfx::Color& color) {
   return {1 - color.r, 1 - color.g, 1 - color.b, color.a};
@@ -473,7 +512,7 @@ TextView::TextView(std::string_view name, const text::Font* initial_font,
   init_object(bounds(), initial_font, initial_color);
 }
 
-TextView::~TextView() {}
+TextView::~TextView() = default;
 
 void TextView::attached_to_window() {
   View::attached_to_window();
@@ -608,9 +647,15 @@ void TextView::mouse_down(gfx::Point where) {
     return;
   }
 
-  tracking_mouse_ =
-      TrackState{offset_at(where),         false,   0,     0,    0,
-                 convert_to_screen(where), nullptr, false, where};
+  tracking_mouse_ = TrackState{.click_offset = offset_at(where),
+                               .shift_down = false,
+                               .anchor = 0,
+                               .sel_start = 0,
+                               .sel_end = 0,
+                               .where = convert_to_screen(where),
+                               .runner = nullptr,
+                               .dragging = false,
+                               .pressed = where};
   if (window() != nullptr) {
     tracking_mouse_->runner = std::make_unique<MessageRunner>(
         Messenger(this), Message(msg_track_ping), auto_scroll_rate);
@@ -802,8 +847,8 @@ void TextView::key_down(std::string_view bytes) {
 
     default:
       // bail out if the character is not allowed
-      if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
-                    static_cast<std::uint32_t>(key_pressed)) !=
+      if (std::ranges::find(disallowed_chars_,
+                            static_cast<std::uint32_t>(key_pressed)) !=
           disallowed_chars_.end()) {
         // NewGUI: no beep()
         return;
@@ -902,7 +947,13 @@ void TextView::message_received(Message* message) {
       switch (message->get_int32("be:opcode", -1)) {
         case input_method_started:
           if (inline_ == nullptr) {
-            inline_.reset(new InlineInput{0, 0, 0, 0, false, {}});
+            inline_ =
+                std::make_unique<InlineInput>(InlineInput{.offset = 0,
+                                                          .length = 0,
+                                                          .selection_offset = 0,
+                                                          .selection_length = 0,
+                                                          .active = false,
+                                                          .clauses = {}});
           }
           break;
 
@@ -915,7 +966,13 @@ void TextView::message_received(Message* message) {
 
         case input_method_changed:
           if (inline_ == nullptr) {
-            inline_.reset(new InlineInput{0, 0, 0, 0, false, {}});
+            inline_ =
+                std::make_unique<InlineInput>(InlineInput{.offset = 0,
+                                                          .length = 0,
+                                                          .selection_offset = 0,
+                                                          .selection_length = 0,
+                                                          .active = false,
+                                                          .clauses = {}});
           }
           handle_input_method_changed(message);
           break;
@@ -2106,8 +2163,8 @@ void TextView::set_max_bytes(std::int32_t max) {
 std::int32_t TextView::max_bytes() const { return max_bytes_; }
 
 void TextView::disallow_char(std::uint32_t character) {
-  if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
-                character) == disallowed_chars_.end()) {
+  if (std::ranges::find(disallowed_chars_, character) ==
+      disallowed_chars_.end()) {
     disallowed_chars_.push_back(character);
   }
 }
@@ -3208,9 +3265,9 @@ std::string TextView::filter_disallowed_chars(std::string_view text,
   for (std::size_t i = 0; i < text.size(); i++) {
     kept_before[i] = static_cast<std::int32_t>(filtered.size());
     const char c = text[i];
-    if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
-                  static_cast<std::uint32_t>(static_cast<unsigned char>(c))) ==
-        disallowed_chars_.end()) {
+    if (std::ranges::find(disallowed_chars_,
+                          static_cast<std::uint32_t>(static_cast<unsigned char>(
+                              c))) == disallowed_chars_.end()) {
       filtered.push_back(c);
     }
   }
@@ -4104,7 +4161,7 @@ static std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
     }
   }
   if (pieces.empty()) {
-    pieces.push_back(TextRunPiece{0, 0, {}});
+    pieces.push_back(TextRunPiece{.start = 0, .end = 0, .characters = {}});
   }
   return pieces;
 }
@@ -4220,16 +4277,17 @@ void TextView::get_accessible_text(
             piece.characters,
             [&](std::size_t character) { return character < at; });
         return accessibility::AccessibleTextPosition{
-            static_cast<std::int32_t>(i), static_cast<std::int32_t>(before)};
+            .item = static_cast<std::int32_t>(i),
+            .character = static_cast<std::int32_t>(before)};
       }
       return accessibility::AccessibleTextPosition{
-          static_cast<std::int32_t>(pieces.size() - 1), 0};
+          .item = static_cast<std::int32_t>(pieces.size() - 1), .character = 0};
     };
     const bool caret_at_start =
         caret_offset_ == sel_start_ && sel_start_ != sel_end_;
     *selection = accessibility::AccessibleTextSelection{
-        position(caret_at_start ? sel_end_ : sel_start_),
-        position(caret_at_start ? sel_start_ : sel_end_)};
+        .anchor = position(caret_at_start ? sel_end_ : sel_start_),
+        .focus = position(caret_at_start ? sel_start_ : sel_end_)};
   }
 }
 
@@ -4278,7 +4336,7 @@ std::expected<void, Error> TextView::perform_accessible_action(
           std::max<std::int64_t>(static_cast<std::int64_t>(max_bytes()) -
                                      (text_length() - (to - from)),
                                  0);
-      if (static_cast<std::int64_t>(text.size()) > room) {
+      if (std::cmp_greater(text.size(), room)) {
         auto length = static_cast<std::size_t>(room);
         while (length > 0 &&
                (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) {
@@ -4313,12 +4371,12 @@ std::expected<void, Error> TextView::perform_accessible_action(
       if (!selectable_) {
         return failure(ErrorCode::not_supported, "the text cannot be selected");
       }
-      const std::int32_t anchor =
-          accessible_text_offset({data.get_int32("anchorItem", -1),
-                                  data.get_int32("anchorCharacter", -1)});
-      const std::int32_t focus =
-          accessible_text_offset({data.get_int32("focusItem", -1),
-                                  data.get_int32("focusCharacter", -1)});
+      const std::int32_t anchor = accessible_text_offset(
+          {.item = data.get_int32("anchorItem", -1),
+           .character = data.get_int32("anchorCharacter", -1)});
+      const std::int32_t focus = accessible_text_offset(
+          {.item = data.get_int32("focusItem", -1),
+           .character = data.get_int32("focusCharacter", -1)});
       if (anchor < 0 || focus < 0) {
         return failure(ErrorCode::invalid_argument,
                        "no such place in the text");

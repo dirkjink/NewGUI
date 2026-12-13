@@ -35,8 +35,9 @@ struct Fit {
 Fit fit_into(float icon_width, float icon_height, int width, int height) {
   const float scale = std::min(static_cast<float>(width) / icon_width,
                                static_cast<float>(height) / icon_height);
-  return {scale, (static_cast<float>(width) - icon_width * scale) / 2,
-          (static_cast<float>(height) - icon_height * scale) / 2};
+  return {.scale = scale,
+          .x = (static_cast<float>(width) - icon_width * scale) / 2,
+          .y = (static_cast<float>(height) - icon_height * scale) / 2};
 }
 
 // The <svg> elements an icon may have, the outer one and nested ones.

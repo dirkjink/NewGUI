@@ -42,7 +42,7 @@ class LIBNGUI_EXPORT VectorIconRenderer {
   /// The size \a icon is meant to be drawn at, in pixels (an SVG's width and
   /// height). not_supported by default, bad_data for an icon the renderer
   /// cannot read. Thread-safe.
-  virtual std::expected<gfx::Size, Error> intrinsic_size(
+  [[nodiscard]] virtual std::expected<gfx::Size, Error> intrinsic_size(
       std::span<const std::uint8_t> icon) const;
   /// Where the center of the circle with the id \a id lies when render() draws
   /// \a icon into a bitmap of \a size, in that bitmap's pixels, with every
@@ -50,9 +50,9 @@ class LIBNGUI_EXPORT VectorIconRenderer {
   /// radius 0 draws nothing, so it can mark a point, such as a cursor's hot
   /// spot (Cursor::from_svg()). not_supported by default, bad_data for an icon
   /// the renderer cannot read or a center it cannot tell. Thread-safe.
-  virtual std::expected<std::optional<gfx::Point>, Error> circle_center(
-      std::span<const std::uint8_t> icon, std::string_view id,
-      gfx::Size size) const;
+  [[nodiscard]] virtual std::expected<std::optional<gfx::Point>, Error>
+  circle_center(std::span<const std::uint8_t> icon, std::string_view id,
+                gfx::Size size) const;
 
   /// The renderer of the process, nullptr if none was set.
   static const VectorIconRenderer* get_default();

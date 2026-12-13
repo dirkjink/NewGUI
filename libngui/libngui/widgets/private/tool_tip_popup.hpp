@@ -69,9 +69,9 @@ class ToolTipPopup {
   // The tip's content changed its size.
   void content_changed();
 
-  View* popup() const;
-  const View* owner() const;
-  bool is_hidden() const;
+  [[nodiscard]] View* popup() const;
+  [[nodiscard]] const View* owner() const;
+  [[nodiscard]] bool is_hidden() const;
 
  private:
   void reset_frame(gfx::Point where);

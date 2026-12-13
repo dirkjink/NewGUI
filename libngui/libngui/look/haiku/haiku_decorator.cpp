@@ -53,7 +53,7 @@ HaikuDecorator::HaikuDecorator(const text::TextSystem& text)
     : Decorator(text) {}
 
 void HaikuDecorator::get_component_colors(Component component,
-                                          ComponentColors colors,
+                                          ComponentColors& colors,
                                           const Tab* tab) const {
   // DefaultDecorator::GetComponentColors() without the highlight of
   // resizing
@@ -141,7 +141,7 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(border.left + step, border.top + step),
                       BPoint(border.right - step, border.top + step),
-                      colors[color_index]);
+                      colors[static_cast<std::size_t>(color_index)]);
         }
         if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
@@ -170,7 +170,7 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(border.left + step, border.top + step),
                       BPoint(border.left + step, border.bottom - step),
-                      colors[color_index]);
+                      colors[static_cast<std::size_t>(color_index)]);
         }
       }
       // bottom
@@ -183,7 +183,8 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(border.left + step, border.bottom - step),
                       BPoint(border.right - step, border.bottom - step),
-                      colors[(4 - color_index) == 4 ? 5 : (4 - color_index)]);
+                      colors[static_cast<std::size_t>(
+                          (4 - color_index) == 4 ? 5 : (4 - color_index))]);
         }
       }
       // right
@@ -197,7 +198,8 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(border.right - step, border.top + step),
                       BPoint(border.right - step, border.bottom - step),
-                      colors[(4 - color_index) == 4 ? 5 : (4 - color_index)]);
+                      colors[static_cast<std::size_t>(
+                          (4 - color_index) == 4 ? 5 : (4 - color_index))]);
         }
       }
       break;
@@ -214,7 +216,7 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(border.left + step, border.top + step),
                       BPoint(border.right - step, border.top + step),
-                      colors[static_cast<std::ptrdiff_t>(color_index * 2)]);
+                      colors[static_cast<std::size_t>(color_index) * 2]);
         }
         if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
@@ -243,7 +245,7 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(border.left + step, border.top + step),
                       BPoint(border.left + step, border.bottom - step),
-                      colors[static_cast<std::ptrdiff_t>(color_index * 2)]);
+                      colors[static_cast<std::size_t>(color_index) * 2]);
         }
       }
       // bottom
@@ -254,10 +256,10 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
         for (int i = 0; i < border_width_; i++) {
           const int color_index = colors_index(i, border_width_, 3);
           const auto step = static_cast<float>(i);
-          stroke_line(
-              view, BPoint(border.left + step, border.bottom - step),
-              BPoint(border.right - step, border.bottom - step),
-              colors[(2 - color_index) == 2 ? 5 : (2 - color_index) * 2]);
+          stroke_line(view, BPoint(border.left + step, border.bottom - step),
+                      BPoint(border.right - step, border.bottom - step),
+                      colors[static_cast<std::size_t>(
+                          (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)]);
         }
       }
       // right
@@ -269,10 +271,10 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
         for (int i = 0; i < border_width_; i++) {
           const int color_index = colors_index(i, border_width_, 3);
           const auto step = static_cast<float>(i);
-          stroke_line(
-              view, BPoint(border.right - step, border.top + step),
-              BPoint(border.right - step, border.bottom - step),
-              colors[(2 - color_index) == 2 ? 5 : (2 - color_index) * 2]);
+          stroke_line(view, BPoint(border.right - step, border.top + step),
+                      BPoint(border.right - step, border.bottom - step),
+                      colors[static_cast<std::size_t>(
+                          (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)]);
         }
       }
       break;
@@ -320,7 +322,8 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
     stroke_line(view, BPoint(x - offset2.x, y - offset2.y),
                 BPoint(x - 1, y - offset2.y), colors[1]);
     if (has_focus(top_tab_)) {
-      const compat::rgb_color white = {255, 255, 255, 255};
+      const compat::rgb_color white = {
+          .red = 255, .green = 255, .blue = 255, .alpha = 255};
       for (int i = 1; i <= 4; i++) {
         for (int j = 1; j <= i; j++) {
           const auto fj = static_cast<float>(j);

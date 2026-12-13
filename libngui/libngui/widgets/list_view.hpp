@@ -115,39 +115,39 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Sent when it is invoked (Invoker's message).
   virtual void set_invocation_message(std::unique_ptr<Message> message);
   /// The selection message, or nullptr.
-  Message* selection_message() const;
+  [[nodiscard]] Message* selection_message() const;
   /// Its what, or 0.
-  std::uint32_t selection_command() const;
+  [[nodiscard]] std::uint32_t selection_command() const;
   /// The invocation message, or nullptr.
-  Message* invocation_message() const;
+  [[nodiscard]] Message* invocation_message() const;
   /// Its what, or 0.
-  std::uint32_t invocation_command() const;
+  [[nodiscard]] std::uint32_t invocation_command() const;
 
   /// Single or multiple selection.
   virtual void set_list_type(ListViewType type);
   /// Single or multiple selection.
-  ListViewType list_type() const;
+  [[nodiscard]] ListViewType list_type() const;
 
   /// Item \a index, or nullptr.
-  ListItem* item_at(std::int32_t index) const;
+  [[nodiscard]] ListItem* item_at(std::int32_t index) const;
   /// The item at \a point, or -1.
-  std::int32_t index_of(gfx::Point point) const;
+  [[nodiscard]] std::int32_t index_of(gfx::Point point) const;
   /// The index of \a item, or -1.
   std::int32_t index_of(const ListItem* item) const;
   /// The first item, or nullptr.
-  ListItem* first_item() const;
+  [[nodiscard]] ListItem* first_item() const;
   /// The last item, or nullptr.
-  ListItem* last_item() const;
+  [[nodiscard]] ListItem* last_item() const;
   /// Whether \a item is in the list.
   bool has_item(const ListItem* item) const;
   /// The number of items.
-  std::int32_t count_items() const;
+  [[nodiscard]] std::int32_t count_items() const;
   /// All items in order (Haiku's Items(), the array of the list).
-  std::span<const std::unique_ptr<ListItem>> items() const;
+  [[nodiscard]] std::span<const std::unique_ptr<ListItem>> items() const;
   /// Destroys all items.
   virtual void make_empty();
   /// Whether it has no items.
-  bool is_empty() const;
+  [[nodiscard]] bool is_empty() const;
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
   void do_for_each(const std::function<bool(ListItem* item)>& function);
@@ -161,10 +161,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// default.
   void set_sidebar(bool sidebar);
   /// Whether the list is marked as a sidebar.
-  bool is_sidebar() const;
+  [[nodiscard]] bool is_sidebar() const;
   /// NewGUI (18.17): the kind of list the look draws it as: ListKind::list or
   /// Outline, as a sidebar sidebar_list or sidebar_outline.
-  look::ListKind look_kind() const;
+  [[nodiscard]] look::ListKind look_kind() const;
   using View::scroll_to;
   /// Scrolls so that item \a index is visible.
   void scroll_to(std::int32_t index);
@@ -176,9 +176,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Selects the items \a from to \a to.
   void select(std::int32_t from, std::int32_t to, bool extend = false);
   /// Whether item \a index is selected.
-  bool is_item_selected(std::int32_t index) const;
+  [[nodiscard]] bool is_item_selected(std::int32_t index) const;
   /// The \a index-th selected item, or -1.
-  std::int32_t current_selection(std::int32_t index = 0) const;
+  [[nodiscard]] std::int32_t current_selection(std::int32_t index = 0) const;
   /// Sends \a message (or the invocation message) with "when", "source" and the
   /// selected "index"es.
   std::expected<void, Error> invoke(const Message* message = nullptr) override;
@@ -296,7 +296,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
                                             std::unique_ptr<ListItem> item);
   void recalc_item_tops(std::int32_t start, std::int32_t end = -1);
   void do_selection(std::int32_t index);
-  ModifierFlags modifiers() const;
+  [[nodiscard]] ModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<ListItem>> list_;
   ListViewType list_type_ = ListViewType::single_selection;

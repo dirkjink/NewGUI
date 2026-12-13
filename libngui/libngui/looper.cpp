@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/looper.hpp>
 
 #include <algorithm>
@@ -34,18 +35,18 @@ constexpr std::uint32_t handler_by_index = 2;
 constexpr std::int32_t count_handlers_entry = 1;
 
 const std::vector<PropertyInfoEntry> looper_properties = {
-    {"Handler",
-     {},
-     {index_specifier, reverse_index_specifier},
-     "The handler at an index; leads on to its properties.",
-     handler_by_index,
-     {}},
-    {"Handler",
-     {msg_count_properties},
-     {direct_specifier},
-     "How many handlers it has.",
-     process_internally,
-     {TypeCode::int32}},
+    {.name = "Handler",
+     .commands = {},
+     .specifiers = {index_specifier, reverse_index_specifier},
+     .usage = "The handler at an index; leads on to its properties.",
+     .extra_data = handler_by_index,
+     .types = {}},
+    {.name = "Handler",
+     .commands = {msg_count_properties},
+     .specifiers = {direct_specifier},
+     .usage = "How many handlers it has.",
+     .extra_data = process_internally,
+     .types = {TypeCode::int32}},
 };
 
 // The looper whose loop runs on this thread (Haiku's
@@ -230,8 +231,8 @@ Handler* Looper::target(const Message& message) const {
   if (token == 0) {
     return preferred_ != nullptr ? preferred_ : const_cast<Looper*>(this);
   }
-  const auto handler = std::find_if(
-      handlers_.begin(), handlers_.end(),
+  const auto handler = std::ranges::find_if(
+      handlers_,
       [&](const Handler* candidate) { return candidate->token_ == token; });
   return handler != handlers_.end() ? *handler : nullptr;
 }
@@ -241,6 +242,7 @@ Handler* Looper::apply_filters(
     Message* message, Handler* target) {
   // By index, with the size read again each time, as Haiku: a filter may
   // add or remove filters of this list, itself included, while it runs.
+  // NOLINTNEXTLINE(modernize-loop-convert): a filter may add filters
   for (std::size_t i = 0; i < filters.size(); i++) {
     if (target == nullptr) {
       return nullptr;
@@ -310,11 +312,10 @@ std::unique_ptr<MessageFilter> Looper::remove_common_filter(
     MessageFilter* filter) {
   assert(on_own_thread() &&
          "BLooper::RemoveCommonFilter() from another thread");
-  const auto found =
-      std::find_if(common_filters_.begin(), common_filters_.end(),
-                   [filter](const std::unique_ptr<MessageFilter>& owned) {
-                     return owned.get() == filter;
-                   });
+  const auto found = std::ranges::find_if(
+      common_filters_, [filter](const std::unique_ptr<MessageFilter>& owned) {
+        return owned.get() == filter;
+      });
   if (found == common_filters_.end()) {
     return nullptr;
   }
@@ -395,8 +396,8 @@ Handler* Looper::resolve_specifier(Message* message, std::int32_t index,
   Handler* target =
       handler_at(details::specified_index(specifier, form, count_handlers()));
   if (target == nullptr) {
-    reply_scripting_error(
-        *message, {ErrorCode::out_of_range, "handler index out of range"});
+    reply_scripting_error(*message, {.code = ErrorCode::out_of_range,
+                                     .message = "handler index out of range"});
     return nullptr;
   }
   (void)message->pop_specifier();
@@ -481,8 +482,7 @@ bool Looper::remove_handler(Handler* handler) {
   if (handler == this || handler == nullptr || handler->looper_ != this) {
     return false;
   }
-  handlers_.erase(std::remove(handlers_.begin(), handlers_.end(), handler),
-                  handlers_.end());
+  std::erase(handlers_, handler);
   handler->looper_ = nullptr;
   handler->next_handler_ = nullptr;
   if (preferred_ == handler) {
@@ -509,7 +509,7 @@ Handler* Looper::handler_at(std::int32_t index) const {
 }
 
 std::int32_t Looper::index_of(const Handler* handler) const {
-  const auto found = std::find(handlers_.begin(), handlers_.end(), handler);
+  const auto found = std::ranges::find(handlers_, handler);
   return found != handlers_.end()
              ? static_cast<std::int32_t>(found - handlers_.begin())
              : -1;

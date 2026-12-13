@@ -48,13 +48,15 @@ LIBNGUI_FUZZ_TARGET(TextLayout) {
                          data.size() - 3);
   // the second run in another role, at 6 to 34 pixels
   const ngui::text::FontSpec second = {
-      text_system
-          ->role_font(static_cast<ngui::text::FontRole>((data[0] >> 3) % 3))
-          .font,
-      6.0f + static_cast<float>(data[0] >> 5) * 4.0f};
+      .font =
+          text_system
+              ->role_font(static_cast<ngui::text::FontRole>((data[0] >> 3) % 3))
+              .font,
+      .size = 6.0f + static_cast<float>(data[0] >> 5) * 4.0f};
   const std::vector<ngui::text::TextStyleRun> runs = {
-      {0, text_system->role_font(ngui::text::FontRole::plain)},
-      {text.empty() ? 0 : data[2] % (text.size() + 1), second}};
+      {.start = 0, .font = text_system->role_font(ngui::text::FontRole::plain)},
+      {.start = text.empty() ? 0 : data[2] % (text.size() + 1),
+       .font = second}};
 
   // When
   const ngui::text::TextLayout layout(*text_system, text, runs, options);

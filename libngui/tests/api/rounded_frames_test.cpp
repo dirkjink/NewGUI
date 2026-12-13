@@ -82,14 +82,15 @@ class RoundDecorator : public StubDecorator {
  public:
   using StubDecorator::StubDecorator;
 
-  gfx::Rect bounds() const override {
+  [[nodiscard]] gfx::Rect bounds() const override {
     const gfx::Rect frame = StubDecorator::bounds();
     return {frame.x0 - 10, frame.y0 - 10, frame.x1 + 10, frame.y1 + 10};
   }
 
-  gfx::RRect content_shape() const override {
+  [[nodiscard]] gfx::RRect content_shape() const override {
     const gfx::Size size = content_size();
-    return {{0, 0, size.w, size.h}, {0, 0, 8, 8}};
+    return {.rect = {0, 0, size.w, size.h},
+            .radii = {.tl = 0, .tr = 0, .br = 8, .bl = 8}};
   }
 };
 
@@ -111,17 +112,24 @@ class RoundLook : public StubLook {
  public:
   look::LookInfo info() const override {
     if (glass_) {
-      return {
-          "round-glass", "Round with glass", 1, look::ConformanceLevel::c1, {}};
+      return {.id = "round-glass",
+              .display_name = "Round with glass",
+              .version = 1,
+              .required = look::ConformanceLevel::c1,
+              .extended_caps = {}};
     }
     if (shadow_) {
-      return {"round-shadow",
-              "Round with shadow",
-              1,
-              look::ConformanceLevel::c1,
-              {}};
+      return {.id = "round-shadow",
+              .display_name = "Round with shadow",
+              .version = 1,
+              .required = look::ConformanceLevel::c1,
+              .extended_caps = {}};
     }
-    return {"round", "Round", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "round",
+            .display_name = "Round",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::optional<gfx::Color> material_tint(look::Material material,
@@ -148,7 +156,8 @@ class RoundLook : public StubLook {
   float menu_corner_radius() const override { return 6; }
 
   look::Insets menu_shadow_insets() const override {
-    return shadow_ ? look::Insets{4, 30, 4, 8} : look::Insets{0, 0, 0, 0};
+    return shadow_ ? look::Insets{.left = 4, .top = 30, .right = 4, .bottom = 8}
+                   : look::Insets{.left = 0, .top = 0, .right = 0, .bottom = 0};
   }
 
   void draw_menu_shadow(look::DrawContext& context,

@@ -15,10 +15,9 @@
 
 namespace ngui::layout::details {
 
-ViewLayoutItem::ViewLayoutItem(View* view)
-    : view_(view), ancestors_visible_(true) {}
+ViewLayoutItem::ViewLayoutItem(View* view) : view_(view) {}
 
-ViewLayoutItem::~ViewLayoutItem() {}
+ViewLayoutItem::~ViewLayoutItem() = default;
 
 gfx::Size ViewLayoutItem::min_size() { return view_->min_size(); }
 

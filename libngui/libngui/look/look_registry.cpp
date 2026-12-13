@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/look/look_registry.hpp>
 
 #include <algorithm>
@@ -64,9 +65,8 @@ bool LookRegistry::add(std::string id, Factory factory) {
     return false;
   }
   std::lock_guard lock(lock_);
-  const bool taken =
-      std::any_of(entries_.begin(), entries_.end(),
-                  [&](const Entry& entry) { return entry.id == id; });
+  const bool taken = std::ranges::any_of(
+      entries_, [&](const Entry& entry) { return entry.id == id; });
   if (taken) {
     return false;
   }
@@ -138,9 +138,8 @@ std::shared_ptr<const ControlLook> LookRegistry::default_look() {
 std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::find(
     std::string_view id, const gfx::extension::Caps& caps) const {
   std::lock_guard lock(lock_);
-  const auto entry =
-      std::find_if(entries_.begin(), entries_.end(),
-                   [&](const Entry& candidate) { return candidate.id == id; });
+  const auto entry = std::ranges::find_if(
+      entries_, [&](const Entry& candidate) { return candidate.id == id; });
   if (entry == entries_.end()) {
     return failure(ErrorCode::not_found, "no look \"" + std::string(id) + "\"");
   }
@@ -183,18 +182,18 @@ std::expected<LookSelection, Error> LookRegistry::select_at_start(
   const std::string_view wanted = setting.empty() ? fallback_id : setting;
   const std::expected<void, Error> selected = set_current(wanted);
   if (selected.has_value()) {
-    return LookSelection{std::string(wanted), {}};
+    return LookSelection{.id = std::string(wanted), .warning = {}};
   }
 
   const std::expected<void, Error> fallback = set_current(fallback_id);
   if (!fallback.has_value()) {
     return std::unexpected(fallback.error());
   }
-  return LookSelection{std::string(fallback_id),
-                       std::string(setting_name) + " = \"" +
-                           std::string(wanted) +
-                           "\": " + selected.error().message + "; using \"" +
-                           std::string(fallback_id) + "\""};
+  return LookSelection{
+      .id = std::string(fallback_id),
+      .warning = std::string(setting_name) + " = \"" + std::string(wanted) +
+                 "\": " + selected.error().message + "; using \"" +
+                 std::string(fallback_id) + "\""};
 }
 
 }  // namespace ngui::look

@@ -38,28 +38,32 @@ class LIBNGUI_EXPORT Separator : public View {
   Separator(std::string_view name, std::string_view label,
             layout::Orientation orientation = layout::Orientation::horizontal,
             BorderStyle border = BorderStyle::fancy,
-            layout::Alignment alignment = {layout::HorizontalAlignment::center,
-                                           layout::VerticalAlignment::middle});
+            layout::Alignment alignment = {
+                .horizontal = layout::HorizontalAlignment::center,
+                .vertical = layout::VerticalAlignment::middle});
   /// A line named \a name with \a label_view in it.
   Separator(std::string_view name, std::unique_ptr<View> label_view,
             layout::Orientation orientation = layout::Orientation::horizontal,
             BorderStyle border = BorderStyle::fancy,
-            layout::Alignment alignment = {layout::HorizontalAlignment::center,
-                                           layout::VerticalAlignment::middle});
+            layout::Alignment alignment = {
+                .horizontal = layout::HorizontalAlignment::center,
+                .vertical = layout::VerticalAlignment::middle});
   /// An unnamed line with \a label.
   explicit Separator(
       std::string_view label = {},
       layout::Orientation orientation = layout::Orientation::horizontal,
       BorderStyle border = BorderStyle::fancy,
-      layout::Alignment alignment = {layout::HorizontalAlignment::center,
-                                     layout::VerticalAlignment::middle});
+      layout::Alignment alignment = {
+          .horizontal = layout::HorizontalAlignment::center,
+          .vertical = layout::VerticalAlignment::middle});
   /// An unnamed line with \a label_view in it.
   explicit Separator(
       std::unique_ptr<View> label_view,
       layout::Orientation orientation = layout::Orientation::horizontal,
       BorderStyle border = BorderStyle::fancy,
-      layout::Alignment alignment = {layout::HorizontalAlignment::center,
-                                     layout::VerticalAlignment::middle});
+      layout::Alignment alignment = {
+          .horizontal = layout::HorizontalAlignment::center,
+          .vertical = layout::VerticalAlignment::middle});
   /// Destroys it and its label view.
   ~Separator() override;
 
@@ -77,25 +81,25 @@ class LIBNGUI_EXPORT Separator : public View {
   /// Horizontal or vertical.
   void set_orientation(layout::Orientation orientation);
   /// Its orientation.
-  layout::Orientation orientation() const;
+  [[nodiscard]] layout::Orientation orientation() const;
   /// Where the label goes: the horizontal part for a horizontal line, the
   /// vertical part for a vertical one.
   void set_alignment(layout::Alignment alignment);
   /// Where the label goes.
-  layout::Alignment alignment() const;
+  [[nodiscard]] layout::Alignment alignment() const;
   /// Plain, fancy or no line.
   void set_border_style(BorderStyle border);
   /// The line's style.
-  BorderStyle border_style() const;
+  [[nodiscard]] BorderStyle border_style() const;
   /// A label string; empty for none.
   void set_label(std::string_view label);
   /// A label view, placed at its maximum size by the alignment; nullptr for
   /// none. Returns the previous one.
   std::unique_ptr<View> set_label(std::unique_ptr<View> label_view);
   /// The label string, empty if there is none.
-  const std::string& label() const;
+  [[nodiscard]] const std::string& label() const;
   /// The label view, or nullptr.
-  View* label_view() const;
+  [[nodiscard]] View* label_view() const;
 
   // Accessibility
   /// With a label string: role label, named by it; otherwise not exposed (a
@@ -110,9 +114,9 @@ class LIBNGUI_EXPORT Separator : public View {
   void init(std::string_view label, std::unique_ptr<View> label_view,
             layout::Orientation orientation, layout::Alignment alignment,
             BorderStyle border);
-  float border_size() const;
-  gfx::Rect max_label_bounds() const;
-  gfx::Rect label_bounds() const;
+  [[nodiscard]] float border_size() const;
+  [[nodiscard]] gfx::Rect max_label_bounds() const;
+  [[nodiscard]] gfx::Rect label_bounds() const;
 
   std::string label_;
   View* label_view_ = nullptr;

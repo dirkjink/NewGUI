@@ -40,7 +40,7 @@ class LIBNGUI_EXPORT Clock {
   virtual ~Clock() = default;
 
   /// The current time.
-  virtual Time now() const = 0;
+  [[nodiscard]] virtual Time now() const = 0;
   /// Runs \a action once at \a when, or as soon as possible if that has passed.
   virtual TimerId schedule(Time when, std::function<void()> action) = 0;
   /// Cancels \a timer; false if it ran or is unknown. An action that is running
@@ -48,7 +48,7 @@ class LIBNGUI_EXPORT Clock {
   virtual bool cancel(TimerId timer) = 0;
   /// When the earliest scheduled action is due, for the idle check of the test
   /// driver (20.4, T3).
-  virtual std::optional<Time> next_timer() const = 0;
+  [[nodiscard]] virtual std::optional<Time> next_timer() const = 0;
 
   /// The clock of the process: the system clock, unless set_default() replaced
   /// it.

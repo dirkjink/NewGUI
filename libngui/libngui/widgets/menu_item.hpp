@@ -47,7 +47,7 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   explicit MenuItem(std::unique_ptr<Menu> menu,
                     std::unique_ptr<Message> message = nullptr);
   /// Destroys the item and its submenu.
-  virtual ~MenuItem();
+  ~MenuItem() override;
 
   MenuItem(const MenuItem&) = delete;
   MenuItem& operator=(const MenuItem&) = delete;
@@ -69,21 +69,21 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   void set_shortcut(std::uint32_t shortcut, ModifierFlags modifiers);
 
   /// The label.
-  const std::string& label() const;
+  [[nodiscard]] const std::string& label() const;
   /// Enabled, and so are its submenu and its menu.
-  bool is_enabled() const;
+  [[nodiscard]] bool is_enabled() const;
   /// Whether it is marked.
-  bool is_marked() const;
+  [[nodiscard]] bool is_marked() const;
   /// The trigger set with set_trigger(), or 0.
-  char trigger() const;
+  [[nodiscard]] char trigger() const;
   /// The shortcut character; its modifiers in \a modifiers.
   std::uint32_t shortcut(ModifierFlags* modifiers = nullptr) const;
   /// The submenu, or nullptr.
-  Menu* submenu() const;
+  [[nodiscard]] Menu* submenu() const;
   /// The menu it is in, or nullptr.
-  Menu* menu() const;
+  [[nodiscard]] Menu* menu() const;
   /// Where it is in its menu.
-  gfx::Rect frame() const;
+  [[nodiscard]] gfx::Rect frame() const;
 
   /// Sends the message with "index", "when" and "source"; marks the item in a
   /// radio menu. Fails for a disabled item or without a message.
@@ -101,15 +101,15 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   /// Draws it anew when it is selected or deselected.
   virtual void highlight(bool highlight);
   /// Whether it is the selected item of its menu.
-  bool is_selected() const;
+  [[nodiscard]] bool is_selected() const;
   /// Where the content starts: the frame's left top corner plus the menu's item
   /// margins.
-  gfx::Point content_location() const;
+  [[nodiscard]] gfx::Point content_location() const;
 
   /// The background color: selected or not.
-  gfx::Color low_color(const look::DrawContext& context) const;
+  [[nodiscard]] gfx::Color low_color(const look::DrawContext& context) const;
   /// The text color: selected, enabled or disabled.
-  gfx::Color high_color(const look::DrawContext& context) const;
+  [[nodiscard]] gfx::Color high_color(const look::DrawContext& context) const;
 
  private:
   friend class Menu;
@@ -124,7 +124,7 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
 
   static std::uint64_t next_serial();
   void init_menu_data(std::unique_ptr<Menu> menu);
-  bool is_activated() const;
+  [[nodiscard]] bool is_activated() const;
   void draw_mark_symbol(look::DrawContext& context);
   void draw_shortcut_symbol(look::DrawContext& context, bool submenus);
   void draw_submenu_symbol(look::DrawContext& context);

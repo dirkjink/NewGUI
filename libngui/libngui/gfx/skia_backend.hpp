@@ -69,7 +69,7 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
 
   /// The core profile, paths, linear blending, and GPU surfaces if Skia is
   /// built with OpenGL (phase G).
-  extension::Caps capabilities() const override;
+  [[nodiscard]] extension::Caps capabilities() const override;
   /// encoded or linear for the frames begun from now on.
   void set_blending(extension::Blending blending) override;
   /// An SkImage copy of \a pixels; 0 if invalid.

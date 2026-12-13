@@ -86,7 +86,7 @@ Button::Button(std::string_view label, std::unique_ptr<Message> message)
               ViewFlag::will_draw | ViewFlag::navigable |
                   ViewFlag::full_update_on_resize) {}
 
-Button::~Button() {}
+Button::~Button() = default;
 
 void Button::draw(look::DrawContext& context) {
   gfx::Rect rect = bounds();
@@ -125,11 +125,11 @@ void Button::draw(look::DrawContext& context) {
   const gfx::Bitmap* icon = icon_bitmap(
       value() == control_off ? IconState::inactive : IconState::active,
       !is_enabled());
-  look.draw_label(context, label(), icon != nullptr ? icon->image() : 0, rect,
-                  base, flags,
-                  layout::Alignment{layout::HorizontalAlignment::center,
-                                    layout::VerticalAlignment::middle},
-                  &text);
+  look.draw_label(
+      context, label(), icon != nullptr ? icon->image() : 0, rect, base, flags,
+      layout::Alignment{.horizontal = layout::HorizontalAlignment::center,
+                        .vertical = layout::VerticalAlignment::middle},
+      &text);
 }
 
 void Button::mouse_down(gfx::Point where) {

@@ -6,6 +6,7 @@
 
 #include <libngui/widgets/column_types.hpp>
 
+#include <array>
 #include <cstdint>
 #include <ctime>
 #include <memory>
@@ -37,7 +38,7 @@ TEST(ColumnTypesTest, SizesAreWrittenInBinaryUnits) {
   //
   // Given
   const locale::NumberFormat number;
-  const std::uint64_t mi_b = static_cast<std::uint64_t>(1024 * 1024);
+  const auto mi_b = static_cast<std::uint64_t>(1024 * 1024);
 
   // When / Then
   EXPECT_EQ(widgets::SizeColumn::format_size(0), "0 bytes");
@@ -95,10 +96,11 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   list.add_column(std::move(bitmap), 3);
   auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
                                             gfx::ColorSpace::rgba32);
-  const std::time_t times[] = {2'000'000'000, 1'000'000'000, 1'500'000'000};
-  const std::uint64_t sizes[] = {10, 30'000, 2'000};
-  const std::int32_t counts[] = {-5, 7, 3};
-  for (int i = 0; i < 3; i++) {
+  const auto times =
+      std::to_array<std::time_t>({2'000'000'000, 1'000'000'000, 1'500'000'000});
+  const auto sizes = std::to_array<std::uint64_t>({10, 30'000, 2'000});
+  const auto counts = std::to_array<std::int32_t>({-5, 7, 3});
+  for (std::size_t i = 0; i < 3; i++) {
     auto row = std::make_unique<widgets::Row>();
     row->set_field(std::make_unique<widgets::DateField>(times[i]), 0);
     row->set_field(std::make_unique<widgets::SizeField>(sizes[i]), 1);

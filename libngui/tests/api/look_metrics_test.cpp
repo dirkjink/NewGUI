@@ -54,7 +54,11 @@ std::vector<std::string> drawn_calls;
 class SizedLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"sized", "Sized", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "sized",
+            .display_name = "Sized",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::optional<float> control_height(look::ControlKind kind,
@@ -76,7 +80,7 @@ class SizedLook : public StubLook {
   }
 
   look::Insets text_control_insets(const text::TextSystem&) const override {
-    return {5, 4, 5, 4};
+    return {.left = 5, .top = 4, .right = 5, .bottom = 4};
   }
 
   bool has_scroll_bar_arrows() const override { return false; }
@@ -176,7 +180,11 @@ gfx::Rect radio_rect;
 class FocusRoomLook : public StubLook {
  public:
   look::LookInfo info() const override {
-    return {"focus-room", "Focus room", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "focus-room",
+            .display_name = "Focus room",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   std::optional<float> control_height(look::ControlKind kind,
@@ -189,7 +197,7 @@ class FocusRoomLook : public StubLook {
   }
 
   look::Insets mark_focus_insets(const text::TextSystem&) const override {
-    return {3, 3, 3, 3};
+    return {.left = 3, .top = 3, .right = 3, .bottom = 3};
   }
 
   void draw_check_box(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
@@ -229,8 +237,14 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
   // When
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  (void)check->record_tree({caps, look::Palette::current(), text, 1});
-  (void)radio->record_tree({caps, look::Palette::current(), text, 1});
+  (void)check->record_tree({.caps = caps,
+                            .palette = look::Palette::current(),
+                            .text = text,
+                            .scale = 1});
+  (void)radio->record_tree({.caps = caps,
+                            .palette = look::Palette::current(),
+                            .text = text,
+                            .scale = 1});
 
   // Then
   EXPECT_EQ(check_box_rect, (gfx::Rect{3, 3, 19, 19}));
@@ -243,7 +257,11 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
 class BarLook : public SizedLook {
  public:
   look::LookInfo info() const override {
-    return {"bar", "Bar", 1, look::ConformanceLevel::c1, {}};
+    return {.id = "bar",
+            .display_name = "Bar",
+            .version = 1,
+            .required = look::ConformanceLevel::c1,
+            .extended_caps = {}};
   }
 
   gfx::Color slider_bar_color(const look::Palette&,
@@ -308,7 +326,8 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  const DrawEnvironment environment{caps, palette, text, 1};
+  const DrawEnvironment environment{
+      .caps = caps, .palette = palette, .text = text, .scale = 1};
   thumbs.clear();
   drawn_calls.clear();
 
@@ -350,7 +369,8 @@ TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
   drawn_calls.clear();
 
   // When
-  (void)tabs->record_tree({caps, palette, text, 1});
+  (void)tabs->record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1});
 
   // Then
   EXPECT_EQ(

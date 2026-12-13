@@ -28,7 +28,7 @@ namespace ngui::widgets {
 ListItem::ListItem(std::uint32_t level, bool expanded)
     : level_(level), expanded_(expanded) {}
 
-ListItem::~ListItem() {}
+ListItem::~ListItem() = default;
 
 std::uint64_t ListItem::next_serial() {
   static std::atomic<std::uint64_t> next = 1;

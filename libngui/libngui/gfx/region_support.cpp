@@ -83,8 +83,8 @@ SOFTWARE.
 
 #include <libngui/gfx/private/region_support.hpp>
 
-#include <stdlib.h>
 #include <algorithm>
+#include <cstdlib>
 #include <new>
 
 using std::nothrow;
@@ -133,23 +133,24 @@ namespace ngui::gfx {
  *   Region::set_size() leaves it), which tells mi_region_op() to stop; X11
  *   lost the old rectangles and kept the counts.
  */
-#define MEMCHECK(reg, rect, firstrect)                                   \
-  {                                                                      \
-    if ((reg)->count_ >= ((reg)->data_size_ - 1)) {                      \
-      ClippingRect* grown = (ClippingRect*)realloc(                      \
-          (char*)(firstrect),                                            \
-          (unsigned)(2 * (sizeof(ClippingRect)) * ((reg)->data_size_))); \
-      if (grown == 0) {                                                  \
-        free(firstrect);                                                 \
-        (firstrect) = 0;                                                 \
-        (reg)->data_size_ = 0;                                           \
-        EMPTY_REGION(reg);                                               \
-        return (0);                                                      \
-      }                                                                  \
-      (firstrect) = grown;                                               \
-      (reg)->data_size_ *= 2;                                            \
-      (rect) = &(firstrect)[(reg)->count_];                              \
-    }                                                                    \
+#define MEMCHECK(reg, rect, firstrect)                      \
+  {                                                         \
+    if ((reg)->count_ >= ((reg)->data_size_ - 1)) {         \
+      ClippingRect* grown = (ClippingRect*)realloc(         \
+          (char*)(firstrect),                               \
+          2 * sizeof(ClippingRect) *                        \
+              static_cast<std::size_t>((reg)->data_size_)); \
+      if (grown == 0) {                                     \
+        free(firstrect);                                    \
+        (firstrect) = 0;                                    \
+        (reg)->data_size_ = 0;                              \
+        EMPTY_REGION(reg);                                  \
+        return (0);                                         \
+      }                                                     \
+      (firstrect) = grown;                                  \
+      (reg)->data_size_ *= 2;                               \
+      (rect) = &(firstrect)[(reg)->count_];                 \
+    }                                                       \
   }
 
 // NOLINTBEGIN(bugprone-macro-parentheses): X11's macros, unchanged; the
@@ -202,7 +203,7 @@ namespace ngui::gfx {
 // NOLINTEND(bugprone-macro-parentheses)
 
 /* Create a new empty region */
-Region* Region::Support::create_region(void) { return new (nothrow) Region(); }
+Region* Region::Support::create_region() { return new (nothrow) Region(); }
 
 void Region::Support::destroy_region(Region* r) { delete r; }
 
@@ -462,7 +463,7 @@ int Region::Support::x_intersect_region(
       (!EXTENTCHECK(&reg1->bounds_, &reg2->bounds_))) {
     new_reg->count_ = 0;
   } else {
-    mi_region_op(new_reg, reg1, reg2, mi_intersect_o, NULL, NULL);
+    mi_region_op(new_reg, reg1, reg2, mi_intersect_o, nullptr, nullptr);
   }
 
   /*
@@ -899,10 +900,10 @@ void Region::Support::mi_region_op(
       top = std::max(r1->top, ybot);
       bot = std::min(r1->bottom, r2->top);
 
-      if ((top != bot) && (non_overlap1_func != NULL)) {
+      if ((top != bot) && (non_overlap1_func != nullptr)) {
         (*non_overlap1_func)(new_reg, r1, r1_band_end, top, bot);
         // NewGUI: MEMCHECK could not grow the region and left it empty
-        if (new_reg->data_ == NULL) {
+        if (new_reg->data_ == nullptr) {
           return;
         }
       }
@@ -912,10 +913,10 @@ void Region::Support::mi_region_op(
       top = std::max(r2->top, ybot);
       bot = std::min(r2->bottom, r1->top);
 
-      if ((top != bot) && (non_overlap2_func != NULL)) {
+      if ((top != bot) && (non_overlap2_func != nullptr)) {
         (*non_overlap2_func)(new_reg, r2, r2_band_end, top, bot);
         // NewGUI: MEMCHECK could not grow the region and left it empty
-        if (new_reg->data_ == NULL) {
+        if (new_reg->data_ == nullptr) {
           return;
         }
       }
@@ -944,7 +945,7 @@ void Region::Support::mi_region_op(
     if (ybot > ytop) {
       (*overlap_func)(new_reg, r1, r1_band_end, r2, r2_band_end, ytop, ybot);
       // NewGUI: MEMCHECK could not grow the region and left it empty
-      if (new_reg->data_ == NULL) {
+      if (new_reg->data_ == nullptr) {
         return;
       }
     }
@@ -970,7 +971,7 @@ void Region::Support::mi_region_op(
    */
   cur_band = new_reg->count_;
   if (r1 != r1_end) {
-    if (non_overlap1_func != NULL) {
+    if (non_overlap1_func != nullptr) {
       do {
         r1_band_end = r1;
         while ((r1_band_end < r1_end) && (r1_band_end->top == r1->top)) {
@@ -979,13 +980,13 @@ void Region::Support::mi_region_op(
         (*non_overlap1_func)(new_reg, r1, r1_band_end, std::max(r1->top, ybot),
                              r1->bottom);
         // NewGUI: MEMCHECK could not grow the region and left it empty
-        if (new_reg->data_ == NULL) {
+        if (new_reg->data_ == nullptr) {
           return;
         }
         r1 = r1_band_end;
       } while (r1 != r1_end);
     }
-  } else if ((r2 != r2_end) && (non_overlap2_func != NULL)) {
+  } else if ((r2 != r2_end) && (non_overlap2_func != nullptr)) {
     do {
       r2_band_end = r2;
       while ((r2_band_end < r2_end) && (r2_band_end->top == r2->top)) {
@@ -994,7 +995,7 @@ void Region::Support::mi_region_op(
       (*non_overlap2_func)(new_reg, r2, r2_band_end, std::max(r2->top, ybot),
                            r2->bottom);
       // NewGUI: MEMCHECK could not grow the region and left it empty
-      if (new_reg->data_ == NULL) {
+      if (new_reg->data_ == nullptr) {
         return;
       }
       r2 = r2_band_end;
@@ -1201,7 +1202,7 @@ int Region::Support::x_union_region(const Region* reg1,
 
   mi_region_op(new_reg, reg1, reg2, mi_union_o, mi_union_non_o, mi_union_non_o);
   // NewGUI: out of memory, the region stays empty
-  if (new_reg->data_ == NULL) {
+  if (new_reg->data_ == nullptr) {
     return 0;
   }
 
@@ -1409,7 +1410,7 @@ int Region::Support::x_subtract_region(const Region* reg_m, const Region* reg_s,
     return 1;
   }
 
-  mi_region_op(reg_d, reg_m, reg_s, mi_subtract_o, mi_subtract_non_o1, NULL);
+  mi_region_op(reg_d, reg_m, reg_s, mi_subtract_o, mi_subtract_non_o1, nullptr);
 
   /*
    * Can't alter new_reg's bounds_ before we call mi_region_op because
@@ -1424,8 +1425,8 @@ int Region::Support::x_subtract_region(const Region* reg_m, const Region* reg_s,
 
 int Region::Support::x_xor_region(const Region* sra, const Region* srb,
                                   Region* dr) {
-  Region* tra = NULL;
-  Region* trb = NULL;
+  Region* tra = nullptr;
+  Region* trb = nullptr;
 
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition): as in X11
   if ((!(tra = create_region())) || (!(trb = create_region()))) {
@@ -1437,7 +1438,7 @@ int Region::Support::x_xor_region(const Region* sra, const Region* srb,
   (void)x_subtract_region(srb, sra, trb);
   // NewGUI: out of memory in a part, the region is left empty rather than
   // with only the other part
-  if (tra->data_ == NULL || trb->data_ == NULL) {
+  if (tra->data_ == nullptr || trb->data_ == nullptr) {
     EMPTY_REGION(dr);
   } else {
     (void)x_union_region(tra, trb, dr);

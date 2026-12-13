@@ -42,13 +42,7 @@ const std::uint32_t layout_necessary =
 const std::uint32_t relayout_not_ok = layout_invalid | layout_in_progress;
 }  // namespace
 
-Layout::Layout()
-    : state_(layout_all_clear),
-      ancestors_visible_(true),
-      invalidation_disabled_(0),
-      context_(nullptr),
-      owner_(nullptr),
-      target_(nullptr) {}
+Layout::Layout() : state_(layout_all_clear) {}
 
 Layout::~Layout() {
   // NewGUI: remaining items are destroyed; their views stay children of
@@ -113,7 +107,7 @@ LayoutItem* Layout::add_item(std::int32_t index,
   if (!target_ || !item || index_of_item(item.get()) >= 0) {
     return nullptr;
   }
-  if (Layout* layout = dynamic_cast<Layout*>(item.get());
+  if (auto* layout = dynamic_cast<Layout*>(item.get());
       layout != nullptr && layout->owner() != nullptr) {
     return nullptr;
   }
@@ -164,7 +158,7 @@ std::unique_ptr<View> Layout::remove_view(View* child) {
   }
 
   // a view can have any number of layout items - we need to remove them all
-  std::int32_t remaining = (std::int32_t)child->layout_items_.size();
+  auto remaining = (std::int32_t)child->layout_items_.size();
   for (std::int32_t i = count_items() - 1; i >= 0 && remaining > 0; i--) {
     if (item_at(i)->view() != child) {
       continue;

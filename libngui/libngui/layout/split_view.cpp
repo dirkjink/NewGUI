@@ -29,7 +29,7 @@ SplitView::SplitView(layout::Orientation orientation, float spacing)
   View::set_layout(std::move(layout));
 }
 
-SplitView::~SplitView() {}
+SplitView::~SplitView() = default;
 
 void SplitView::set_insets(float left, float top, float right, float bottom) {
   // NewGUI: the layout resolves spacing constants when it uses them.

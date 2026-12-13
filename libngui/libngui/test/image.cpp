@@ -48,7 +48,7 @@ class PngImage {
 
   png_image* get() { return &image_; }
 
-  std::string message() const { return image_.message; }
+  [[nodiscard]] std::string message() const { return image_.message; }
 
  private:
   png_image image_;
@@ -79,7 +79,7 @@ Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
       pixels.bytes.size() <
           pixels.stride * static_cast<std::size_t>(pixels.height - 1) +
               static_cast<std::size_t>(pixels.width) * 4) {
-    return Image();
+    return {};
   }
   const bool bgra = pixels.format == gfx::extension::PixelFormat::bgra8_premul;
   for (std::int32_t y = 0; y < pixels.height; y++) {
@@ -101,8 +101,10 @@ Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
       const int red = bgra ? c2 : c0;
       const int blue = bgra ? c0 : c2;
       image.set(x, y,
-                {unpremultiply(red), unpremultiply(c1), unpremultiply(blue),
-                 static_cast<std::uint8_t>(alpha)});
+                {.r = unpremultiply(red),
+                 .g = unpremultiply(c1),
+                 .b = unpremultiply(blue),
+                 .a = static_cast<std::uint8_t>(alpha)});
     }
   }
   return image;
@@ -110,7 +112,7 @@ Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
 
 Image Image::from_bitmap(const gfx::Bitmap& bitmap) {
   if (!bitmap.is_valid()) {
-    return Image();
+    return {};
   }
   // the pixel counts: bounds().width() can lose a pixel away from 0, 0
   Image image(bitmap.pixel_width(), bitmap.pixel_height());
@@ -126,14 +128,14 @@ Image Image::from_bitmap(const gfx::Bitmap& bitmap) {
                                   bitmap.color_space(), gfx::ColorSpace::rgba32,
                                   0, 0, 0, 0, image.width(), image.height())
            .has_value()) {
-    return Image();
+    return {};
   }
   for (std::int32_t y = 0; y < image.height(); y++) {
     for (std::int32_t x = 0; x < image.width(); x++) {
       const std::uint8_t* p = bgra.data() +
                               static_cast<std::size_t>(y) * stride +
                               static_cast<std::size_t>(x) * 4;
-      image.set(x, y, {p[2], p[1], p[0], p[3]});
+      image.set(x, y, {.r = p[2], .g = p[1], .b = p[0], .a = p[3]});
     }
   }
   return image;
@@ -150,7 +152,7 @@ Rgba8 Image::at(std::int32_t x, std::int32_t y) const {
     return {};
   }
   const std::uint8_t* p = bytes_.data() + offset(width_, x, y);
-  return {p[0], p[1], p[2], p[3]};
+  return {.r = p[0], .g = p[1], .b = p[2], .a = p[3]};
 }
 
 void Image::set(std::int32_t x, std::int32_t y, Rgba8 pixel) {
@@ -167,7 +169,10 @@ void Image::set(std::int32_t x, std::int32_t y, Rgba8 pixel) {
 std::span<const std::uint8_t> Image::bytes() const { return bytes_; }
 
 gfx::extension::PixelData Image::pixels() const {
-  return {width_, height_, static_cast<std::size_t>(width_) * 4, bytes_};
+  return {.width = width_,
+          .height = height_,
+          .stride = static_cast<std::size_t>(width_) * 4,
+          .bytes = bytes_};
 }
 
 std::expected<Image, Error> decode_png(std::span<const std::byte> data) {
@@ -191,7 +196,7 @@ std::expected<Image, Error> decode_png(std::span<const std::byte> data) {
   for (std::int32_t y = 0; y < image.height(); y++) {
     for (std::int32_t x = 0; x < image.width(); x++) {
       const std::uint8_t* p = buffer.data() + offset(image.width(), x, y);
-      image.set(x, y, {p[0], p[1], p[2], p[3]});
+      image.set(x, y, {.r = p[0], .g = p[1], .b = p[2], .a = p[3]});
     }
   }
   return image;

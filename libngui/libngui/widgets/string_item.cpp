@@ -36,7 +36,7 @@ StringItem::StringItem(std::string_view text, std::uint32_t level,
   set_text(text);
 }
 
-StringItem::~StringItem() {}
+StringItem::~StringItem() = default;
 
 void StringItem::draw_item(View* owner, look::DrawContext& context,
                            gfx::Rect frame, const gfx::Color& text_color,

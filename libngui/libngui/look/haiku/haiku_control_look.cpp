@@ -29,7 +29,7 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier)
+// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
 
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
 
@@ -594,7 +594,8 @@ void HaikuControlLook::DrawScrollBarButton(
 
   rect.InsetBy(-1, -1);
   rgb_color textColor = isEnabled ? text : tint_color(text, B_LIGHTEN_1_TINT);
-  DrawArrowShape(view, rect, updateRect, textColor, direction, flags, 1);
+  DrawArrowShape(view, rect, updateRect, textColor,
+                 static_cast<uint32>(direction), flags, 1);
 
   // revert clipping constraints
   view->PopState();
@@ -905,7 +906,7 @@ void HaikuControlLook::DrawScrollViewFrame(BView* view, BRect& rect,
   if (excludeScrollCorner) {
     rect.bottom = horizontalScrollBarFrame.top;
     rect.right = verticalScrollBarFrame.left;
-    borders &= ~(B_RIGHT_BORDER | B_BOTTOM_BORDER);
+    borders &= ~static_cast<uint32>(B_RIGHT_BORDER | B_BOTTOM_BORDER);
   }
 
   rgb_color scrollbarFrameColor = tint_color(base, B_DARKEN_2_TINT);
@@ -928,7 +929,7 @@ void HaikuControlLook::DrawScrollViewFrame(BView* view, BRect& rect,
     // do not overdraw the top edge
     horizontalScrollBarFrame.top += 2;
     borders = _borders;
-    borders &= ~B_TOP_BORDER;
+    borders &= ~static_cast<uint32>(B_TOP_BORDER);
     _DrawOuterResessedFrame(view, horizontalScrollBarFrame, base, flags,
                             borders);
     _DrawFrame(view, horizontalScrollBarFrame, scrollbarFrameColor,
@@ -939,7 +940,7 @@ void HaikuControlLook::DrawScrollViewFrame(BView* view, BRect& rect,
     // do not overdraw the left edge
     verticalScrollBarFrame.left += 2;
     borders = _borders;
-    borders &= ~B_LEFT_BORDER;
+    borders &= ~static_cast<uint32>(B_LEFT_BORDER);
     _DrawOuterResessedFrame(view, verticalScrollBarFrame, base, flags, borders);
     _DrawFrame(view, verticalScrollBarFrame, scrollbarFrameColor,
                scrollbarFrameColor, scrollbarFrameColor, scrollbarFrameColor,
@@ -1272,7 +1273,7 @@ void HaikuControlLook::DrawSliderThumb(BView* view, BRect& rect,
   _DrawFrame(view, rect, frameLightColor, frameLightColor, frameShadowColor,
              frameShadowColor);
 
-  flags &= ~B_ACTIVATED;
+  flags &= ~static_cast<uint32>(B_ACTIVATED);
   DrawButtonBackground(view, rect, updateRect, base, flags);
 
   // thumb shadow
@@ -3571,7 +3572,7 @@ rgb_color HaikuControlLook::_FrameLightColor(const rgb_color& base,
   }
 
   if ((flags & B_ACTIVATED) != 0) {
-    return _FrameShadowColor(base, flags & ~B_ACTIVATED);
+    return _FrameShadowColor(base, flags & ~static_cast<uint32>(B_ACTIVATED));
   }
 
   rgb_color frameLightColor;
@@ -3605,7 +3606,7 @@ rgb_color HaikuControlLook::_FrameShadowColor(const rgb_color& base,
   }
 
   if ((flags & B_ACTIVATED) != 0) {
-    return _FrameLightColor(base, flags & ~B_ACTIVATED);
+    return _FrameLightColor(base, flags & ~static_cast<uint32>(B_ACTIVATED));
   }
 
   rgb_color frameShadowColor;
@@ -3794,4 +3795,4 @@ bool HaikuControlLook::_RadioButtonAndCheckBoxMarkColor(const rgb_color& base,
 
 }  // namespace ngui::compat
 
-// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier)
+// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)

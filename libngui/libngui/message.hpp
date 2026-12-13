@@ -36,6 +36,7 @@ struct RemoteSourceMark;
 }
 
 /// A four-character code, as Haiku writes 'LONG': four_char_code("LONG").
+// NOLINTNEXTLINE(*-avoid-c-arrays): takes a string literal
 constexpr std::uint32_t four_char_code(const char (&code)[5]) {
   return static_cast<std::uint32_t>(static_cast<unsigned char>(code[0])) << 24 |
          static_cast<std::uint32_t>(static_cast<unsigned char>(code[1])) << 16 |
@@ -165,7 +166,7 @@ class LIBNGUI_EXPORT Message {
   /// It was dropped on a view: dragged in the application
   /// (View::drag_message()) or a file or text from another application (module
   /// P2).
-  bool was_dropped() const;
+  [[nodiscard]] bool was_dropped() const;
   /// Where it was dropped, on the screen; (0, 0) if it was not. \a offset gets
   /// the point of the drag's image under the mouse ((0, 0) for drags from other
   /// applications).
@@ -174,23 +175,23 @@ class LIBNGUI_EXPORT Message {
   // Delivery and replies
 
   /// It came through a looper's queue.
-  bool was_delivered() const;
+  [[nodiscard]] bool was_delivered() const;
   /// Its sender waits for a reply that is not sent yet.
-  bool is_source_waiting() const;
+  [[nodiscard]] bool is_source_waiting() const;
   /// It is a reply to another message.
-  bool is_reply() const;
+  [[nodiscard]] bool is_reply() const;
   /// For a reply: a copy of the message it answers, as send_reply() was called
   /// on it; nullptr otherwise.
-  const Message* previous() const;
+  [[nodiscard]] const Message* previous() const;
   /// It came from another process through remote control
   /// (Application::enable_remote_control()), or is a copy of such a message
   /// (Haiku: sent by another team).
-  bool is_source_remote() const;
+  [[nodiscard]] bool is_source_remote() const;
   /// Its `what` is one of the toolkit's codes, as Haiku tells them: '_' and
   /// three capital letters (msg_quit_requested '_QRQ').
-  bool is_system() const;
+  [[nodiscard]] bool is_system() const;
   /// Where asynchronous replies go; invalid if nowhere.
-  Messenger return_address() const;
+  [[nodiscard]] Messenger return_address() const;
   /// Answers the sender, waiting or through its reply messenger. not_found if
   /// there is nobody to answer, invalid_argument if it was answered already
   /// (B_DUPLICATE_REPLY).
@@ -222,11 +223,11 @@ class LIBNGUI_EXPORT Message {
   /// The current specifier, for a handler resolving it. bad_script_syntax if
   /// the message was not delivered, has no current specifier (all popped) or
   /// the specifier names no property.
-  std::expected<Specifier, Error> get_current_specifier() const;
+  [[nodiscard]] std::expected<Specifier, Error> get_current_specifier() const;
   /// The index of the current specifier; -1 if there is none (left to resolve).
-  std::int32_t current_specifier_index() const;
+  [[nodiscard]] std::int32_t current_specifier_index() const;
   /// Whether specifiers were added: a scripting message.
-  bool has_specifiers() const;
+  [[nodiscard]] bool has_specifiers() const;
   /// A handler has resolved the current specifier; the one before becomes
   /// current. invalid_argument if the message was not delivered or none is
   /// left.
@@ -235,18 +236,21 @@ class LIBNGUI_EXPORT Message {
   // Fields
 
   /// The number of fields of \a type.
-  std::int32_t count_names(TypeCode type = TypeCode::any) const;
+  [[nodiscard]] std::int32_t count_names(TypeCode type = TypeCode::any) const;
   /// No fields.
-  bool is_empty() const;
+  [[nodiscard]] bool is_empty() const;
   /// Removes all fields; what stays.
   void make_empty();
   /// The fields of \a type, in the order they were added.
-  std::vector<FieldInfo> fields(TypeCode type = TypeCode::any) const;
+  [[nodiscard]] std::vector<FieldInfo> fields(
+      TypeCode type = TypeCode::any) const;
   /// The field \a name.
-  std::expected<FieldInfo, Error> get_info(std::string_view name) const;
+  [[nodiscard]] std::expected<FieldInfo, Error> get_info(
+      std::string_view name) const;
   /// Whether field \a name has an item \a index of \a type.
-  bool has_data(std::string_view name, TypeCode type = TypeCode::any,
-                std::int32_t index = 0) const;
+  [[nodiscard]] bool has_data(std::string_view name,
+                              TypeCode type = TypeCode::any,
+                              std::int32_t index = 0) const;
   /// Removes field \a name with all its items.
   std::expected<void, Error> remove_name(std::string_view name);
   /// Removes item \a index; the field goes with its last item.
@@ -263,17 +267,18 @@ class LIBNGUI_EXPORT Message {
   /// Appends a bool to field \a name.
   std::expected<void, Error> add_bool(std::string_view name, bool value);
   /// Item \a index of field \a name.
-  std::expected<bool, Error> find_bool(std::string_view name,
-                                       std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<bool, Error> find_bool(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  bool get_bool(std::string_view name, bool default_value) const;
+  [[nodiscard]] bool get_bool(std::string_view name, bool default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_bool(std::string_view name, bool value);
   /// Replaces item \a index of field \a name.
   std::expected<void, Error> replace_bool(std::string_view name,
                                           std::int32_t index, bool value);
   /// Whether field \a name holds a bool at \a index.
-  bool has_bool(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_bool(std::string_view name,
+                              std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetBool()).
   std::expected<void, Error> set_bool(std::string_view name, bool value);
@@ -283,10 +288,11 @@ class LIBNGUI_EXPORT Message {
   /// Appends an int8 to field \a name.
   std::expected<void, Error> add_int8(std::string_view name, std::int8_t value);
   /// Item \a index of field \a name.
-  std::expected<std::int8_t, Error> find_int8(std::string_view name,
-                                              std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<std::int8_t, Error> find_int8(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::int8_t get_int8(std::string_view name, std::int8_t default_value) const;
+  [[nodiscard]] std::int8_t get_int8(std::string_view name,
+                                     std::int8_t default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_int8(std::string_view name,
                                           std::int8_t value);
@@ -295,7 +301,8 @@ class LIBNGUI_EXPORT Message {
                                           std::int32_t index,
                                           std::int8_t value);
   /// Whether field \a name holds an int8 at \a index.
-  bool has_int8(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_int8(std::string_view name,
+                              std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetInt8()).
   std::expected<void, Error> set_int8(std::string_view name, std::int8_t value);
@@ -306,11 +313,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_uint8(std::string_view name,
                                        std::uint8_t value);
   /// Item \a index of field \a name.
-  std::expected<std::uint8_t, Error> find_uint8(std::string_view name,
-                                                std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<std::uint8_t, Error> find_uint8(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::uint8_t get_uint8(std::string_view name,
-                         std::uint8_t default_value) const;
+  [[nodiscard]] std::uint8_t get_uint8(std::string_view name,
+                                       std::uint8_t default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_uint8(std::string_view name,
                                            std::uint8_t value);
@@ -319,7 +326,8 @@ class LIBNGUI_EXPORT Message {
                                            std::int32_t index,
                                            std::uint8_t value);
   /// Whether field \a name holds a uint8 at \a index.
-  bool has_uint8(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_uint8(std::string_view name,
+                               std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetUInt8()).
   std::expected<void, Error> set_uint8(std::string_view name,
@@ -331,11 +339,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_int16(std::string_view name,
                                        std::int16_t value);
   /// Item \a index of field \a name.
-  std::expected<std::int16_t, Error> find_int16(std::string_view name,
-                                                std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<std::int16_t, Error> find_int16(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::int16_t get_int16(std::string_view name,
-                         std::int16_t default_value) const;
+  [[nodiscard]] std::int16_t get_int16(std::string_view name,
+                                       std::int16_t default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_int16(std::string_view name,
                                            std::int16_t value);
@@ -344,7 +352,8 @@ class LIBNGUI_EXPORT Message {
                                            std::int32_t index,
                                            std::int16_t value);
   /// Whether field \a name holds an int16 at \a index.
-  bool has_int16(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_int16(std::string_view name,
+                               std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetInt16()).
   std::expected<void, Error> set_int16(std::string_view name,
@@ -356,11 +365,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_uint16(std::string_view name,
                                         std::uint16_t value);
   /// Item \a index of field \a name.
-  std::expected<std::uint16_t, Error> find_uint16(std::string_view name,
-                                                  std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<std::uint16_t, Error> find_uint16(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::uint16_t get_uint16(std::string_view name,
-                           std::uint16_t default_value) const;
+  [[nodiscard]] std::uint16_t get_uint16(std::string_view name,
+                                         std::uint16_t default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_uint16(std::string_view name,
                                             std::uint16_t value);
@@ -369,7 +378,8 @@ class LIBNGUI_EXPORT Message {
                                             std::int32_t index,
                                             std::uint16_t value);
   /// Whether field \a name holds a uint16 at \a index.
-  bool has_uint16(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_uint16(std::string_view name,
+                                std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetUInt16()).
   std::expected<void, Error> set_uint16(std::string_view name,
@@ -381,11 +391,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_int32(std::string_view name,
                                        std::int32_t value);
   /// Item \a index of field \a name.
-  std::expected<std::int32_t, Error> find_int32(std::string_view name,
-                                                std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<std::int32_t, Error> find_int32(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::int32_t get_int32(std::string_view name,
-                         std::int32_t default_value) const;
+  [[nodiscard]] std::int32_t get_int32(std::string_view name,
+                                       std::int32_t default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_int32(std::string_view name,
                                            std::int32_t value);
@@ -394,7 +404,8 @@ class LIBNGUI_EXPORT Message {
                                            std::int32_t index,
                                            std::int32_t value);
   /// Whether field \a name holds an int32 at \a index.
-  bool has_int32(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_int32(std::string_view name,
+                               std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetInt32()).
   std::expected<void, Error> set_int32(std::string_view name,
@@ -406,11 +417,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_uint32(std::string_view name,
                                         std::uint32_t value);
   /// Item \a index of field \a name.
-  std::expected<std::uint32_t, Error> find_uint32(std::string_view name,
-                                                  std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<std::uint32_t, Error> find_uint32(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::uint32_t get_uint32(std::string_view name,
-                           std::uint32_t default_value) const;
+  [[nodiscard]] std::uint32_t get_uint32(std::string_view name,
+                                         std::uint32_t default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_uint32(std::string_view name,
                                             std::uint32_t value);
@@ -419,7 +430,8 @@ class LIBNGUI_EXPORT Message {
                                             std::int32_t index,
                                             std::uint32_t value);
   /// Whether field \a name holds a uint32 at \a index.
-  bool has_uint32(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_uint32(std::string_view name,
+                                std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetUInt32()).
   std::expected<void, Error> set_uint32(std::string_view name,
@@ -431,11 +443,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_int64(std::string_view name,
                                        std::int64_t value);
   /// Item \a index of field \a name.
-  std::expected<std::int64_t, Error> find_int64(std::string_view name,
-                                                std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<std::int64_t, Error> find_int64(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::int64_t get_int64(std::string_view name,
-                         std::int64_t default_value) const;
+  [[nodiscard]] std::int64_t get_int64(std::string_view name,
+                                       std::int64_t default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_int64(std::string_view name,
                                            std::int64_t value);
@@ -444,7 +456,8 @@ class LIBNGUI_EXPORT Message {
                                            std::int32_t index,
                                            std::int64_t value);
   /// Whether field \a name holds an int64 at \a index.
-  bool has_int64(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_int64(std::string_view name,
+                               std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetInt64()).
   std::expected<void, Error> set_int64(std::string_view name,
@@ -456,11 +469,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_uint64(std::string_view name,
                                         std::uint64_t value);
   /// Item \a index of field \a name.
-  std::expected<std::uint64_t, Error> find_uint64(std::string_view name,
-                                                  std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<std::uint64_t, Error> find_uint64(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::uint64_t get_uint64(std::string_view name,
-                           std::uint64_t default_value) const;
+  [[nodiscard]] std::uint64_t get_uint64(std::string_view name,
+                                         std::uint64_t default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_uint64(std::string_view name,
                                             std::uint64_t value);
@@ -469,7 +482,8 @@ class LIBNGUI_EXPORT Message {
                                             std::int32_t index,
                                             std::uint64_t value);
   /// Whether field \a name holds a uint64 at \a index.
-  bool has_uint64(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_uint64(std::string_view name,
+                                std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetUInt64()).
   std::expected<void, Error> set_uint64(std::string_view name,
@@ -480,17 +494,19 @@ class LIBNGUI_EXPORT Message {
   /// Appends a float to field \a name.
   std::expected<void, Error> add_float(std::string_view name, float value);
   /// Item \a index of field \a name.
-  std::expected<float, Error> find_float(std::string_view name,
-                                         std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<float, Error> find_float(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  float get_float(std::string_view name, float default_value) const;
+  [[nodiscard]] float get_float(std::string_view name,
+                                float default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_float(std::string_view name, float value);
   /// Replaces item \a index of field \a name.
   std::expected<void, Error> replace_float(std::string_view name,
                                            std::int32_t index, float value);
   /// Whether field \a name holds a float at \a index.
-  bool has_float(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_float(std::string_view name,
+                               std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetFloat()).
   std::expected<void, Error> set_float(std::string_view name, float value);
@@ -500,10 +516,11 @@ class LIBNGUI_EXPORT Message {
   /// Appends a double to field \a name.
   std::expected<void, Error> add_double(std::string_view name, double value);
   /// Item \a index of field \a name.
-  std::expected<double, Error> find_double(std::string_view name,
-                                           std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<double, Error> find_double(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  double get_double(std::string_view name, double default_value) const;
+  [[nodiscard]] double get_double(std::string_view name,
+                                  double default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_double(std::string_view name,
                                             double value);
@@ -511,7 +528,8 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> replace_double(std::string_view name,
                                             std::int32_t index, double value);
   /// Whether field \a name holds a double at \a index.
-  bool has_double(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_double(std::string_view name,
+                                std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetDouble()).
   std::expected<void, Error> set_double(std::string_view name, double value);
@@ -522,11 +540,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_string(std::string_view name,
                                         std::string_view value);
   /// Item \a index of field \a name.
-  std::expected<std::string_view, Error> find_string(
+  [[nodiscard]] std::expected<std::string_view, Error> find_string(
       std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  std::string_view get_string(std::string_view name,
-                              std::string_view default_value) const;
+  [[nodiscard]] std::string_view get_string(
+      std::string_view name, std::string_view default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_string(std::string_view name,
                                             std::string_view value);
@@ -535,7 +553,8 @@ class LIBNGUI_EXPORT Message {
                                             std::int32_t index,
                                             std::string_view value);
   /// Whether field \a name holds a string at \a index.
-  bool has_string(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_string(std::string_view name,
+                                std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetString()).
   std::expected<void, Error> set_string(std::string_view name,
@@ -547,11 +566,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_point(std::string_view name,
                                        const gfx::Point& value);
   /// Item \a index of field \a name.
-  std::expected<gfx::Point, Error> find_point(std::string_view name,
-                                              std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<gfx::Point, Error> find_point(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  gfx::Point get_point(std::string_view name,
-                       const gfx::Point& default_value) const;
+  [[nodiscard]] gfx::Point get_point(std::string_view name,
+                                     const gfx::Point& default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_point(std::string_view name,
                                            const gfx::Point& value);
@@ -560,7 +579,8 @@ class LIBNGUI_EXPORT Message {
                                            std::int32_t index,
                                            const gfx::Point& value);
   /// Whether field \a name holds a point at \a index.
-  bool has_point(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_point(std::string_view name,
+                               std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetPoint()).
   std::expected<void, Error> set_point(std::string_view name,
@@ -572,11 +592,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_rect(std::string_view name,
                                       const gfx::Rect& value);
   /// Item \a index of field \a name.
-  std::expected<gfx::Rect, Error> find_rect(std::string_view name,
-                                            std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<gfx::Rect, Error> find_rect(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  gfx::Rect get_rect(std::string_view name,
-                     const gfx::Rect& default_value) const;
+  [[nodiscard]] gfx::Rect get_rect(std::string_view name,
+                                   const gfx::Rect& default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_rect(std::string_view name,
                                           const gfx::Rect& value);
@@ -585,7 +605,8 @@ class LIBNGUI_EXPORT Message {
                                           std::int32_t index,
                                           const gfx::Rect& value);
   /// Whether field \a name holds a rectangle at \a index.
-  bool has_rect(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_rect(std::string_view name,
+                              std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetRect()).
   std::expected<void, Error> set_rect(std::string_view name,
@@ -597,11 +618,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_size(std::string_view name,
                                       const gfx::Size& value);
   /// Item \a index of field \a name.
-  std::expected<gfx::Size, Error> find_size(std::string_view name,
-                                            std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<gfx::Size, Error> find_size(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  gfx::Size get_size(std::string_view name,
-                     const gfx::Size& default_value) const;
+  [[nodiscard]] gfx::Size get_size(std::string_view name,
+                                   const gfx::Size& default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_size(std::string_view name,
                                           const gfx::Size& value);
@@ -610,7 +631,8 @@ class LIBNGUI_EXPORT Message {
                                           std::int32_t index,
                                           const gfx::Size& value);
   /// Whether field \a name holds a size at \a index.
-  bool has_size(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_size(std::string_view name,
+                              std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetSize()).
   std::expected<void, Error> set_size(std::string_view name,
@@ -622,11 +644,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_color(std::string_view name,
                                        const gfx::Color& value);
   /// Item \a index of field \a name.
-  std::expected<gfx::Color, Error> find_color(std::string_view name,
-                                              std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<gfx::Color, Error> find_color(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  gfx::Color get_color(std::string_view name,
-                       const gfx::Color& default_value) const;
+  [[nodiscard]] gfx::Color get_color(std::string_view name,
+                                     const gfx::Color& default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_color(std::string_view name,
                                            const gfx::Color& value);
@@ -635,7 +657,8 @@ class LIBNGUI_EXPORT Message {
                                            std::int32_t index,
                                            const gfx::Color& value);
   /// Whether field \a name holds a color at \a index.
-  bool has_color(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_color(std::string_view name,
+                               std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetColor()).
   std::expected<void, Error> set_color(std::string_view name,
@@ -647,8 +670,8 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_pointer(std::string_view name,
                                          const void* value);
   /// Item \a index of field \a name.
-  std::expected<const void*, Error> find_pointer(std::string_view name,
-                                                 std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<const void*, Error> find_pointer(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
   const void* get_pointer(std::string_view name,
                           const void* default_value) const;
@@ -660,7 +683,8 @@ class LIBNGUI_EXPORT Message {
                                              std::int32_t index,
                                              const void* value);
   /// Whether field \a name holds a pointer at \a index.
-  bool has_pointer(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_pointer(std::string_view name,
+                                 std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
   /// (Haiku's SetPointer()).
   std::expected<void, Error> set_pointer(std::string_view name,
@@ -672,11 +696,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_alignment(std::string_view name,
                                            const layout::Alignment& value);
   /// Item \a index of field \a name.
-  std::expected<layout::Alignment, Error> find_alignment(
+  [[nodiscard]] std::expected<layout::Alignment, Error> find_alignment(
       std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  layout::Alignment get_alignment(std::string_view name,
-                                  const layout::Alignment& default_value) const;
+  [[nodiscard]] layout::Alignment get_alignment(
+      std::string_view name, const layout::Alignment& default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_alignment(std::string_view name,
                                                const layout::Alignment& value);
@@ -685,7 +709,8 @@ class LIBNGUI_EXPORT Message {
                                                std::int32_t index,
                                                const layout::Alignment& value);
   /// Whether field \a name holds an alignment at \a index.
-  bool has_alignment(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_alignment(std::string_view name,
+                                   std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field.
   std::expected<void, Error> set_alignment(std::string_view name,
                                            const layout::Alignment& value);
@@ -696,11 +721,11 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_messenger(std::string_view name,
                                            const Messenger& value);
   /// Item \a index of field \a name.
-  std::expected<Messenger, Error> find_messenger(std::string_view name,
-                                                 std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<Messenger, Error> find_messenger(
+      std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value.
-  Messenger get_messenger(std::string_view name,
-                          const Messenger& default_value) const;
+  [[nodiscard]] Messenger get_messenger(std::string_view name,
+                                        const Messenger& default_value) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_messenger(std::string_view name,
                                                const Messenger& value);
@@ -709,7 +734,8 @@ class LIBNGUI_EXPORT Message {
                                                std::int32_t index,
                                                const Messenger& value);
   /// Whether field \a name holds a messenger at \a index.
-  bool has_messenger(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_messenger(std::string_view name,
+                                   std::int32_t index = 0) const;
 
   // Strings (Haiku's BStringList)
 
@@ -717,7 +743,7 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_strings(std::string_view name,
                                          std::span<const std::string> strings);
   /// All strings of field \a name.
-  std::expected<std::vector<std::string>, Error> find_strings(
+  [[nodiscard]] std::expected<std::vector<std::string>, Error> find_strings(
       std::string_view name) const;
 
   // Message
@@ -726,8 +752,8 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_message(std::string_view name,
                                          const Message& value);
   /// Item \a index of field \a name.
-  std::expected<Message, Error> find_message(std::string_view name,
-                                             std::int32_t index = 0) const;
+  [[nodiscard]] std::expected<Message, Error> find_message(
+      std::string_view name, std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name.
   std::expected<void, Error> replace_message(std::string_view name,
                                              const Message& value);
@@ -736,7 +762,8 @@ class LIBNGUI_EXPORT Message {
                                              std::int32_t index,
                                              const Message& value);
   /// Whether field \a name holds a message at \a index.
-  bool has_message(std::string_view name, std::int32_t index = 0) const;
+  [[nodiscard]] bool has_message(std::string_view name,
+                                 std::int32_t index = 0) const;
 
   // Raw data of an application's own type
 
@@ -745,7 +772,7 @@ class LIBNGUI_EXPORT Message {
   std::expected<void, Error> add_data(std::string_view name, TypeCode type,
                                       std::span<const std::byte> data);
   /// The bytes of item \a index; \a type may be Any.
-  std::expected<std::span<const std::byte>, Error> find_data(
+  [[nodiscard]] std::expected<std::span<const std::byte>, Error> find_data(
       std::string_view name, TypeCode type, std::int32_t index = 0) const;
   /// Replaces the bytes of item \a index.
   std::expected<void, Error> replace_data(std::string_view name, TypeCode type,
@@ -760,9 +787,9 @@ class LIBNGUI_EXPORT Message {
 
   /// The message as bytes; not_supported if it holds pointers or messengers,
   /// also in nested messages.
-  std::expected<std::vector<std::byte>, Error> flatten() const;
+  [[nodiscard]] std::expected<std::vector<std::byte>, Error> flatten() const;
   /// The size of flatten()'s bytes; its error if it cannot flatten.
-  std::expected<std::size_t, Error> flattened_size() const;
+  [[nodiscard]] std::expected<std::size_t, Error> flattened_size() const;
   /// Replaces this message by the flattened one; bad_data if \a data is not
   /// exactly one, out_of_range beyond 64 levels of nesting. Unchanged on
   /// failure.
@@ -772,7 +799,7 @@ class LIBNGUI_EXPORT Message {
       std::span<const std::byte> data);
 
   /// A readable listing for diagnostics.
-  std::string to_string() const;
+  [[nodiscard]] std::string to_string() const;
   /// Writes to_string() to the standard output (Haiku's PrintToStream()).
   void print_to_stream() const;
 
@@ -781,8 +808,9 @@ class LIBNGUI_EXPORT Message {
   /// Whether both have the same fields with the same items, whatever their
   /// `what`: in any order with \a ignoreFieldOrder; nested messages compared
   /// with has_same_data() too with \a deep, else exactly (operator==).
-  bool has_same_data(const Message& other, bool ignore_field_order = true,
-                     bool deep = false) const;
+  [[nodiscard]] bool has_same_data(const Message& other,
+                                   bool ignore_field_order = true,
+                                   bool deep = false) const;
   /// Adds every item of \a other to the field of its name; bad_type for a field
   /// of another type (the items before it stay added, as in Haiku).
   std::expected<void, Error> append(const Message& other);
@@ -811,7 +839,7 @@ class LIBNGUI_EXPORT Message {
                                      std::int32_t index, T value);
 
   Field* find_field(std::string_view name);
-  const Field* find_field(std::string_view name) const;
+  [[nodiscard]] const Field* find_field(std::string_view name) const;
 
   std::vector<Field> fields_;
   std::unique_ptr<details::MessageDelivery> delivery_;

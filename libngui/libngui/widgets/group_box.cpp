@@ -51,7 +51,7 @@ using compat::FromBRect;
 namespace {
 
 BRect to_brect(const gfx::Rect& rect) {
-  return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
+  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
 }  // namespace
@@ -527,8 +527,8 @@ void GroupBox::validate_layout_data() {
     min_width = add_width;
   }
 
-  layout::Alignment alignment{layout::HorizontalAlignment::center,
-                              layout::VerticalAlignment::middle};
+  layout::Alignment alignment{.horizontal = layout::HorizontalAlignment::center,
+                              .vertical = layout::VerticalAlignment::middle};
 
   // finally consider the child constraints, if we shall support layout
   View* child = content_child();

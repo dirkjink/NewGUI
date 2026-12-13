@@ -101,7 +101,7 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
   std::expected<void, Error> close();
 
   /// The pages begun so far.
-  int page_count() const;
+  [[nodiscard]] int page_count() const;
 
  private:
   struct Data;
@@ -120,11 +120,11 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
   /// Fonts from \a text (TextSystem::get_default() if nullptr), added before
   /// each export; \a options for the documents.
   explicit PdfExportBackend(const text::TextSystem* text = nullptr,
-                            const PdfOptions& options = {});
+                            PdfOptions options = {});
   ~PdfExportBackend() override;
 
   /// What the Skia backend draws: the core profile, paths and concave polygons.
-  extension::Caps capabilities() const override;
+  [[nodiscard]] extension::Caps capabilities() const override;
   /// Writes \a list, cut to \a bounds, as a PDF page. invalid_argument for
   /// empty or not finite bounds, a scale that is not positive or a page larger
   /// than pdf_max_page_size, io_error if \a out fails.

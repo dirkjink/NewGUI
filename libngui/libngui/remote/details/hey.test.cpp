@@ -214,12 +214,12 @@ TEST(HeyTest, RepliesArePrintedAsHeyDoes) {
   (void)reply.add_int32("error", 0);
   (void)reply.add_rect("frame", {0, 0, 10, 20});
   const std::vector<PropertyInfoEntry> table = {
-      {"Title",
-       {msg_get_property, msg_set_property},
-       {direct_specifier},
-       "Its title.",
-       0,
-       {TypeCode::string}}};
+      {.name = "Title",
+       .commands = {msg_get_property, msg_set_property},
+       .specifiers = {direct_specifier},
+       .usage = "Its title.",
+       .extra_data = 0,
+       .types = {TypeCode::string}}};
   (void)reply.add_message("messages", PropertyInfo(table).to_message());
   Message selection(msg_reply);
   (void)selection.add_int32("result", 1);
@@ -261,7 +261,7 @@ HeyRun run_hey(const std::string& arguments) {
 #else
   FILE* pipe = popen(command.c_str(), "r");
 #endif
-  HeyRun run{{}, -1};
+  HeyRun run{.output = {}, .status = -1};
   if (pipe == nullptr) {
     return run;
   }

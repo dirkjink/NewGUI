@@ -118,7 +118,8 @@ std::expected<void, Error> run_on_looper(const Messenger& looper,
   {
     std::scoped_lock lock(work_lock);
     number = next_work++;
-    requested_work_table().emplace(number, RequestedWork{std::move(work)});
+    requested_work_table().emplace(number,
+                                   RequestedWork{.work = std::move(work)});
   }
   Message request(msg_run_on_looper);
   (void)request.add_int64("work", static_cast<std::int64_t>(number));
@@ -336,7 +337,7 @@ struct LooperThreadList {
 };
 
 LooperThreadList& thread_list() {
-  static LooperThreadList* const list = new LooperThreadList;
+  static auto* const list = new LooperThreadList;
   return *list;
 }
 

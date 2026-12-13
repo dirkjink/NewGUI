@@ -13,7 +13,11 @@ namespace ngui::look {
 
 std::shared_ptr<const ControlLook> create_flat_look() {
   return std::make_shared<const details::PortedLook<compat::FlatControlLook>>(
-      LookInfo{"flat", "Flat", 1, ConformanceLevel::c2, {}});
+      LookInfo{.id = "flat",
+               .display_name = "Flat",
+               .version = 1,
+               .required = ConformanceLevel::c2,
+               .extended_caps = {}});
 }
 
 }  // namespace ngui::look

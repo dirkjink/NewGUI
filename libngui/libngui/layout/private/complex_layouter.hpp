@@ -23,21 +23,21 @@ class LayoutOptimizer;
 class ComplexLayouter : public Layouter {
  public:
   ComplexLayouter(std::int32_t element_count, float spacing);
-  virtual ~ComplexLayouter();
+  ~ComplexLayouter() override;
 
-  virtual void add_constraints(std::int32_t element, std::int32_t length,
-                               float min, float max, float preferred);
-  virtual void set_weight(std::int32_t element, float weight);
+  void add_constraints(std::int32_t element, std::int32_t length, float min,
+                       float max, float preferred) override;
+  void set_weight(std::int32_t element, float weight) override;
 
-  virtual float min_size();
-  virtual float max_size();
-  virtual float preferred_size();
+  float min_size() override;
+  float max_size() override;
+  float preferred_size() override;
 
-  virtual std::unique_ptr<LayoutInfo> create_layout_info();
+  std::unique_ptr<LayoutInfo> create_layout_info() override;
 
-  virtual void layout(LayoutInfo& layout_info, float size);
+  void layout(LayoutInfo& layout_info, float size) override;
 
-  virtual std::unique_ptr<Layouter> clone_layouter();
+  std::unique_ptr<Layouter> clone_layouter() override;
 
  private:
   class MyLayoutInfo;
@@ -56,8 +56,8 @@ class ComplexLayouter : public Layouter {
   void validate_layout();
   void add_bound(Distances& distances, std::int32_t from, std::int32_t to,
                  std::int64_t bound) const;
-  std::int64_t distance(const Distances& distances, std::int32_t from,
-                        std::int32_t to) const;
+  [[nodiscard]] std::int64_t distance(const Distances& distances,
+                                      std::int32_t from, std::int32_t to) const;
 
   Constraint* new_constraint(std::int32_t start, std::int32_t end,
                              std::int32_t min, std::int32_t max);
@@ -71,11 +71,11 @@ class ComplexLayouter : public Layouter {
   std::vector<float> weights_;
   Distances distances_;
   std::unique_ptr<LayoutOptimizer> optimizer_;
-  float min_;
-  float max_;
+  float min_{0};
+  float max_{0};
   std::int32_t unlimited_;
-  bool min_max_valid_;
-  bool optimizer_constraints_added_;
+  bool min_max_valid_{false};
+  bool optimizer_constraints_added_{false};
 };
 
 }  // namespace ngui::layout::details

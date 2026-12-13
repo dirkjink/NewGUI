@@ -32,7 +32,7 @@ class JsonChecker {
   bool number();
   bool literal(std::string_view word);
   bool utf8();
-  char peek() const;
+  [[nodiscard]] char peek() const;
 
   std::string_view text_;
   std::size_t at_ = 0;

@@ -14,9 +14,9 @@
 
 namespace ngui::layout {
 
-AbstractLayoutItem::AbstractLayoutItem() {}
+AbstractLayoutItem::AbstractLayoutItem() = default;
 
-AbstractLayoutItem::~AbstractLayoutItem() {}
+AbstractLayoutItem::~AbstractLayoutItem() = default;
 
 gfx::Size AbstractLayoutItem::min_size() {
   return LayoutUtils::compose_size(min_size_, base_min_size());
@@ -59,8 +59,8 @@ gfx::Size AbstractLayoutItem::base_max_size() {
 gfx::Size AbstractLayoutItem::base_preferred_size() { return {0, 0}; }
 
 layout::Alignment AbstractLayoutItem::base_alignment() {
-  return {layout::HorizontalAlignment::center,
-          layout::VerticalAlignment::middle};
+  return {.horizontal = layout::HorizontalAlignment::center,
+          .vertical = layout::VerticalAlignment::middle};
 }
 
 }  // namespace ngui::layout

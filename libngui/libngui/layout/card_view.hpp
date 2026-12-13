@@ -27,7 +27,7 @@ class LIBNGUI_EXPORT CardView : public View {
   /// Takes only a CardLayout; nullptr for others.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
-  CardLayout* card_layout() const;
+  [[nodiscard]] CardLayout* card_layout() const;
 };
 
 }  // namespace ngui::layout

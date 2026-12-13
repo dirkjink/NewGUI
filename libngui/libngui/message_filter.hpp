@@ -81,18 +81,18 @@ class LIBNGUI_EXPORT MessageFilter {
   virtual FilterResult filter(Message* message, Handler** target);
 
   /// The deliveries it looks at.
-  MessageDelivery message_delivery() const;
+  [[nodiscard]] MessageDelivery message_delivery() const;
   /// The sources it looks at.
-  MessageSource message_source() const;
+  [[nodiscard]] MessageSource message_source() const;
   /// The command it looks at, all if none.
-  std::optional<std::uint32_t> command() const;
+  [[nodiscard]] std::optional<std::uint32_t> command() const;
   /// No command given.
-  bool filters_any_command() const;
+  [[nodiscard]] bool filters_any_command() const;
   /// The looper of the handler or looper it is on.
-  Looper* looper() const;
+  [[nodiscard]] Looper* looper() const;
 
   /// Whether \a message matches command, delivery and source.
-  bool applies(const Message& message) const;
+  [[nodiscard]] bool applies(const Message& message) const;
 
  private:
   friend class Handler;

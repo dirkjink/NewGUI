@@ -43,7 +43,7 @@ class LIBNGUI_EXPORT ExportBackend {
   virtual ~ExportBackend() = default;
 
   /// What it can write; at least the core profile.
-  virtual extension::Caps capabilities() const = 0;
+  [[nodiscard]] virtual extension::Caps capabilities() const = 0;
   /// Writes \a list, cut to \a bounds (logical pixels), to \a out.
   /// invalid_argument for empty bounds or a scale that is not positive,
   /// io_error if \a out fails.

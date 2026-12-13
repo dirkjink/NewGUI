@@ -81,9 +81,9 @@ class LIBNGUI_EXPORT Shape {
   void move_from(Shape& other);
   /// The smallest rectangle around the points, control points included; empty
   /// for an empty shape.
-  gfx::Rect bounds() const;
+  [[nodiscard]] gfx::Rect bounds() const;
   /// The last point added, (0, 0) for none.
-  gfx::Point current_position() const;
+  [[nodiscard]] gfx::Point current_position() const;
 
   /// Appends the steps of \a other.
   void add_shape(const Shape& other);
@@ -92,7 +92,7 @@ class LIBNGUI_EXPORT Shape {
   /// A line to \a point.
   void line_to(gfx::Point point);
   /// A cubic Bézier curve: two control points, then the end.
-  void bezier_to(const gfx::Point control_points[3]);
+  void bezier_to(std::span<const gfx::Point, 3> control_points);
   /// A cubic Bézier curve to \a end_point.
   void bezier_to(gfx::Point control1, gfx::Point control2,
                  gfx::Point end_point);
@@ -107,7 +107,7 @@ class LIBNGUI_EXPORT Shape {
   /// NewGUI: the shape as a gfx::Path, arcs as cubic Bézier curves (as SVG's
   /// implementation notes F.6; an arc with a zero radius is a line, one to its
   /// own start nothing).
-  gfx::Path to_path() const;
+  [[nodiscard]] gfx::Path to_path() const;
 
  private:
   friend class ShapeIterator;

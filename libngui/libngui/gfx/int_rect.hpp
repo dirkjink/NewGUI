@@ -37,27 +37,30 @@ struct LIBNGUI_EXPORT IntRect {
   constexpr bool operator==(const IntRect& other) const = default;
 
   /// `x1 - x0`; zero or negative if empty.
-  constexpr std::int32_t width() const;
+  [[nodiscard]] constexpr std::int32_t width() const;
   /// `y1 - y0`; zero or negative if empty.
-  constexpr std::int32_t height() const;
+  [[nodiscard]] constexpr std::int32_t height() const;
   /// Covers no pixel: `!(x0 < x1 && y0 < y1)`.
-  constexpr bool is_empty() const;
+  [[nodiscard]] constexpr bool is_empty() const;
   /// The same rectangle in float coordinates.
-  constexpr Rect to_rect() const;
+  [[nodiscard]] constexpr Rect to_rect() const;
 };
 
 inline IntRect IntRect::rounded_from(const Rect& rect) {
   if (std::isnan(rect.x0) || std::isnan(rect.y0) || std::isnan(rect.x1) ||
       std::isnan(rect.y1)) {
-    return {0, 0, 0, 0};
+    return {.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
   }
 
-  static constexpr float limit = static_cast<float>(1 << 30);
+  static constexpr auto limit = static_cast<float>(1 << 30);
   const auto round = [](float value) {
     return static_cast<std::int32_t>(
         std::clamp(std::floor(value + 0.5f), -limit, limit));
   };
-  return {round(rect.x0), round(rect.y0), round(rect.x1), round(rect.y1)};
+  return {.x0 = round(rect.x0),
+          .y0 = round(rect.y0),
+          .x1 = round(rect.x1),
+          .y1 = round(rect.y1)};
 }
 
 constexpr std::int32_t IntRect::width() const { return x1 - x0; }

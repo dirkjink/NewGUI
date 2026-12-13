@@ -100,74 +100,74 @@ class LIBNGUI_EXPORT WindowDecorator {
   /// floating.
   void set_window_look(WindowLook look);
   /// As set; WindowLook::titled at first.
-  WindowLook window_look() const;
+  [[nodiscard]] WindowLook window_look() const;
   /// The window's flags: those that take buttons or the resizing away
   /// (WindowFlag::not_closable, not_zoomable, not_minimizable, not_resizable).
   void set_flags(WindowFlags flags);
   /// As set; none at first.
-  WindowFlags window_flags() const;
+  [[nodiscard]] WindowFlags window_flags() const;
   /// Without WindowFlag::not_closable.
-  bool is_closable() const;
+  [[nodiscard]] bool is_closable() const;
   /// Without WindowFlag::not_zoomable.
-  bool is_zoomable() const;
+  [[nodiscard]] bool is_zoomable() const;
   /// Without WindowFlag::not_minimizable.
-  bool is_minimizable() const;
+  [[nodiscard]] bool is_minimizable() const;
   /// Without WindowFlag::not_resizable.
-  bool is_resizable() const;
+  [[nodiscard]] bool is_resizable() const;
   /// The window's title.
   void set_title(std::string_view title);
   /// As set; empty at first.
-  const std::string& title() const;
+  [[nodiscard]] const std::string& title() const;
   /// Whether the window is the active one.
   void set_focus(bool focused);
   /// As set; false at first.
-  bool is_focus() const;
+  [[nodiscard]] bool is_focus() const;
   /// The content's size; a negative width or height counts as 0.
   void set_content_size(gfx::Size size);
   /// As set; {0, 0} at first.
-  gfx::Size content_size() const;
+  [[nodiscard]] gfx::Size content_size() const;
   /// Whether the mouse holds \a button down (a release on it counts as a
   /// click).
   void set_pressed(Region button, bool pressed);
   /// Whether \a button is held down.
-  bool is_pressed(Region button) const;
+  [[nodiscard]] bool is_pressed(Region button) const;
   /// The part of the frame under the mouse, Region::none if the mouse is
   /// elsewhere.
   void set_hover(Region region);
   /// As set; Region::none at first.
-  Region hover() const;
+  [[nodiscard]] Region hover() const;
 
   // The frame, as the decorator lays it out
 
   /// The frame and the content together. The window is as large as this; its
   /// left top corner is where the content's (0, 0) lies in the window, negated.
-  virtual gfx::Rect bounds() const = 0;
+  [[nodiscard]] virtual gfx::Rect bounds() const = 0;
   /// The areas the frame covers; beside them the window is transparent and lets
   /// the mouse through, where the window system can (Haiku's footprint).
-  virtual std::vector<gfx::Rect> footprint() const = 0;
+  [[nodiscard]] virtual std::vector<gfx::Rect> footprint() const = 0;
   /// The part of the content the frame covers, which the content does not draw
   /// (a document window's resize knob); empty by default.
-  virtual gfx::Rect content_cutout() const;
+  [[nodiscard]] virtual gfx::Rect content_cutout() const;
   /// NewGUI (18.16): the rounded rectangle the content is cut to, in content
   /// coordinates (a frame with round corners); an empty rectangle by default:
   /// the content as it is.
-  virtual gfx::RRect content_shape() const;
+  [[nodiscard]] virtual gfx::RRect content_shape() const;
   /// The part of the frame at \a where.
-  virtual Region region_at(gfx::Point where) const = 0;
+  [[nodiscard]] virtual Region region_at(gfx::Point where) const = 0;
   /// Where \a button is (close_button, zoom_button, minimize_button); empty if
   /// the frame has none.
-  virtual gfx::Rect button_rect(Region button) const = 0;
+  [[nodiscard]] virtual gfx::Rect button_rect(Region button) const = 0;
   /// Where the title bar is; empty without one.
-  virtual gfx::Rect title_bar_rect() const = 0;
+  [[nodiscard]] virtual gfx::Rect title_bar_rect() const = 0;
   /// Where the frame resizes the window at its right bottom corner; empty if it
   /// does not (the default).
-  virtual gfx::Rect resize_rect() const;
+  [[nodiscard]] virtual gfx::Rect resize_rect() const;
   /// NewGUI (18.9, interface version 16): where else the primary button resizes
   /// the window, by a border or corner, as macOS's windows do at every edge.
   /// None by default: Haiku moves a window by its borders and resizes it there
   /// with the secondary button. The areas belong to the footprint(), so that
   /// the window gets the mouse there.
-  virtual std::vector<ResizeArea> resize_areas() const;
+  [[nodiscard]] virtual std::vector<ResizeArea> resize_areas() const;
 
   /// Draws the whole frame, in content coordinates.
   virtual void draw(DrawContext& context) = 0;
@@ -179,7 +179,7 @@ class LIBNGUI_EXPORT WindowDecorator {
   /// ported looks keep the bar within the frame and ignore NaN.
   virtual bool set_tab_location(float offset);
   /// Pixels from the frame's left; 0 by default.
-  virtual float tab_offset() const;
+  [[nodiscard]] virtual float tab_offset() const;
 
  protected:
   /// The window's state changed as \a change says: the decorator lays itself
@@ -187,7 +187,7 @@ class LIBNGUI_EXPORT WindowDecorator {
   virtual void state_changed(Change change) = 0;
 
   /// The text system to measure the title with.
-  const text::TextSystem& text() const;
+  [[nodiscard]] const text::TextSystem& text() const;
 
  private:
   const text::TextSystem& text_;

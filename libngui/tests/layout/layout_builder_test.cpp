@@ -270,7 +270,7 @@ TEST(LayoutBuilderTest, MenuFieldsLineUpInAGrid) {
   };
   const std::unique_ptr<layout::LayoutItem> again =
       first->create_label_layout_item();
-  layout::GridLayout* grid =
+  auto* grid =
       static_cast<layout::GridLayout*>(window.root_view()->get_layout());
   layout::LayoutItem* column1 = grid->item_at(1, 1);
   const float column1_left = column1->frame().x0;

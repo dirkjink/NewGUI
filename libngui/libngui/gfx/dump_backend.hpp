@@ -23,16 +23,16 @@ class LIBNGUI_EXPORT DumpSurface : public extension::Surface {
   DumpSurface(Size device, float scale);
 
   /// Size in device pixels.
-  Size device_size() const override;
+  [[nodiscard]] Size device_size() const override;
   /// Device pixels per logical pixel.
-  float scale() const override;
+  [[nodiscard]] float scale() const override;
   /// Always SurfaceKind::cpu_raster.
-  extension::SurfaceKind kind() const override;
+  [[nodiscard]] extension::SurfaceKind kind() const override;
   /// Nothing: the dump backend does not rasterize.
-  std::optional<extension::CpuPixels> pixels() const override;
+  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override;
 
   /// The text of the last finished frame.
-  const std::string& text() const;
+  [[nodiscard]] const std::string& text() const;
 
  private:
   friend class DumpBackend;
@@ -56,7 +56,7 @@ class LIBNGUI_EXPORT DumpBackend : public extension::Backend {
   ~DumpBackend() override;
 
   /// The core profile only.
-  extension::Caps capabilities() const override;
+  [[nodiscard]] extension::Caps capabilities() const override;
   /// A new handle; the pixels are not kept.
   ImageHandle create_image(const extension::PixelData& pixels) override;
   /// Nothing to free.

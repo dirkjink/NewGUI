@@ -57,7 +57,7 @@ int cupsAddOption(const char* name, const char* value, int count,
                   Option** options) {
   auto* grown = static_cast<Option*>(std::realloc(
       *options, sizeof(Option) * static_cast<std::size_t>(count + 1)));
-  grown[count] = {copy(name), copy(value)};
+  grown[count] = {.name = copy(name), .value = copy(value)};
   *options = grown;
   return count + 1;
 }
@@ -81,12 +81,28 @@ const char* cupsGetOption(const char* name, int count, Option* options) {
 
 int cupsGetDests(Dest** dests) {
   auto* list = static_cast<Dest*>(std::calloc(4, sizeof(Dest)));
-  list[0] = {copy("Office"), nullptr, 1, 0, nullptr};
+  list[0] = {.name = copy("Office"),
+             .instance = nullptr,
+             .is_default = 1,
+             .num_options = 0,
+             .options = nullptr};
   list[0].num_options =
       cupsAddOption("printer-info", "Office printer", 0, &list[0].options);
-  list[1] = {copy("Lab"), nullptr, 0, 0, nullptr};
-  list[2] = {copy("Lab"), copy("duplex"), 0, 0, nullptr};
-  list[3] = {copy("Broken"), nullptr, 0, 0, nullptr};
+  list[1] = {.name = copy("Lab"),
+             .instance = nullptr,
+             .is_default = 0,
+             .num_options = 0,
+             .options = nullptr};
+  list[2] = {.name = copy("Lab"),
+             .instance = copy("duplex"),
+             .is_default = 0,
+             .num_options = 0,
+             .options = nullptr};
+  list[3] = {.name = copy("Broken"),
+             .instance = nullptr,
+             .is_default = 0,
+             .num_options = 0,
+             .options = nullptr};
   *dests = list;
   return 4;
 }

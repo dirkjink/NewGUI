@@ -89,15 +89,15 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   void window_activated(bool active) override;
 
   /// How the label is aligned left of the divider.
-  layout::HorizontalAlignment alignment() const;
+  [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// Aligns the label.
   virtual void set_alignment(layout::HorizontalAlignment align);
   /// What the buttons show.
-  SpinnerButtonStyle button_style() const;
+  [[nodiscard]] SpinnerButtonStyle button_style() const;
   /// Arrows or plus and minus.
   virtual void set_button_style(SpinnerButtonStyle button_style);
   /// Where the text field begins.
-  float divider() const;
+  [[nodiscard]] float divider() const;
   /// Moves the text field's left edge.
   virtual void set_divider(float position);
 
@@ -109,11 +109,11 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   virtual void set_value_from_text() = 0;
 
   /// Whether the down button works.
-  bool is_decrement_enabled() const;
+  [[nodiscard]] bool is_decrement_enabled() const;
   /// Enables or disables the down button.
   virtual void set_decrement_enabled(bool enable);
   /// Whether the up button works.
-  bool is_increment_enabled() const;
+  [[nodiscard]] bool is_increment_enabled() const;
   /// Enables or disables the up button.
   virtual void set_increment_enabled(bool enable);
 
@@ -132,7 +132,7 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   std::unique_ptr<layout::LayoutItem> create_text_view_layout_item();
 
   /// The text field.
-  TextView* text_view() const;
+  [[nodiscard]] TextView* text_view() const;
 
   // Accessibility
   /// Role spin_button, its label as name, its text as value; increment,

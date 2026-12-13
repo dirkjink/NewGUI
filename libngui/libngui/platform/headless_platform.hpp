@@ -241,12 +241,12 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   ~HeadlessPlatform() override;
 
   /// "headless".
-  std::string_view name() const override;
+  [[nodiscard]] std::string_view name() const override;
   /// A HeadlessWindow.
   std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
   create_platform_window(const extension::WindowSpec& spec) override;
   /// The virtual screen.
-  std::vector<extension::DisplayInfo> displays() const override;
+  [[nodiscard]] std::vector<extension::DisplayInfo> displays() const override;
   /// Runs the work posted so far.
   void process_events() override;
   /// Waits for work or wake().
@@ -257,7 +257,8 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   std::expected<void, Error> set_clipboard(
       const extension::ClipboardData& data) override;
   /// The virtual clipboard.
-  std::expected<extension::ClipboardData, Error> clipboard() const override;
+  [[nodiscard]] std::expected<extension::ClipboardData, Error> clipboard()
+      const override;
   /// Keeps the cursor.
   void set_cursor(const extension::CursorSpec& cursor) override;
   /// Keeps whether it shows.
@@ -271,35 +272,35 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   std::expected<void, Error> show_notification(
       const extension::NotificationSpec& spec) override;
   /// True: its windows show whatever they draw.
-  bool has_transparent_windows() const override;
+  [[nodiscard]] bool has_transparent_windows() const override;
   /// Options::materials.
-  bool has_materials() const override;
+  [[nodiscard]] bool has_materials() const override;
   /// Keeps \a metadata (app_metadata()).
   void set_app_metadata(const extension::AppMetadata& metadata) override;
   /// Options::color_scheme, or as set_color_scheme() set it.
-  extension::SystemColorScheme color_scheme() const override;
+  [[nodiscard]] extension::SystemColorScheme color_scheme() const override;
   /// Options::accent_color, or as set_accent_color() set it.
-  std::optional<gfx::Color> accent_color() const override;
+  [[nodiscard]] std::optional<gfx::Color> accent_color() const override;
 
   /// Runs \a work on the main thread in the next process_events().
   void post(std::function<void()> work);
   /// Its windows, popups too, oldest first. The pointers are valid while the
   /// windows live.
-  std::vector<HeadlessWindow*> windows() const;
+  [[nodiscard]] std::vector<HeadlessWindow*> windows() const;
   /// The window activated last, nullptr if none.
-  HeadlessWindow* active_window() const;
+  [[nodiscard]] HeadlessWindow* active_window() const;
   /// Its windows from front to back, as show(), activate() and send_behind()
   /// put them; valid while the windows live.
-  std::vector<HeadlessWindow*> stacking_order() const;
+  [[nodiscard]] std::vector<HeadlessWindow*> stacking_order() const;
   /// Acts as a user switching to another application: msg_window_activated with
   /// "active" false to the active window, and msg_app_activated with "active"
   /// false to the application. Nothing if no window is active; so it is when
   /// the active window goes away.
   void deactivate_all();
   /// The cursor set last.
-  extension::CursorSpec cursor() const;
+  [[nodiscard]] extension::CursorSpec cursor() const;
   /// Whether the cursor shows.
-  bool cursor_visible() const;
+  [[nodiscard]] bool cursor_visible() const;
   /// Acts as a user switching the system to light or dark:
   /// system_colors_changed to the application.
   void set_color_scheme(extension::SystemColorScheme scheme);
@@ -312,22 +313,23 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// How file dialogs are answered from now on; nullptr: as canceled.
   void set_file_dialog_answer(FileDialogAnswer answer);
   /// The file dialogs asked for so far.
-  std::vector<extension::FileDialogSpec> file_dialogs() const;
+  [[nodiscard]] std::vector<extension::FileDialogSpec> file_dialogs() const;
   /// The notifications shown, oldest first (one that replaced another in its
   /// place).
-  std::vector<extension::NotificationSpec> notifications() const;
+  [[nodiscard]] std::vector<extension::NotificationSpec> notifications() const;
   /// What the application set last (Application::set_app_metadata()); empty
   /// values before.
-  extension::AppMetadata app_metadata() const;
+  [[nodiscard]] extension::AppMetadata app_metadata() const;
   /// Acts as a user clicking the notification \a index of notifications(): its
   /// on_click goes to its target. invalid_argument for none or one without a
   /// click.
-  std::expected<void, Error> click_notification(std::size_t index) const;
+  [[nodiscard]] std::expected<void, Error> click_notification(
+      std::size_t index) const;
   /// No posted work waits or runs (for the test driver's wait_for_idle()).
-  bool is_idle() const;
+  [[nodiscard]] bool is_idle() const;
   /// Grows with every work posted and run: unchanged over a look, nothing
   /// happened.
-  std::uint64_t activity() const;
+  [[nodiscard]] std::uint64_t activity() const;
 
  private:
   friend class HeadlessWindow;

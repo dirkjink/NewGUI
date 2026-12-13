@@ -55,11 +55,11 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   void set_enabled(bool enable) override;
 
   /// The smallest value.
-  std::int32_t min_value() const;
+  [[nodiscard]] std::int32_t min_value() const;
   /// Sets it; the value is clipped to the range.
   virtual void set_min_value(std::int32_t min);
   /// The largest value.
-  std::int32_t max_value() const;
+  [[nodiscard]] std::int32_t max_value() const;
   /// Sets it; the value is clipped to the range.
   virtual void set_max_value(std::int32_t max);
   /// Both limits.

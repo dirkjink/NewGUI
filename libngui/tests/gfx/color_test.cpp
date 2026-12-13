@@ -15,7 +15,8 @@ namespace {
 
 using ngui::gfx::Color;
 
-static_assert(std::is_aggregate_v<Color>);
+static_assert(std::is_trivially_default_constructible_v<Color>);
+static_assert(std::is_standard_layout_v<Color>);
 static_assert(std::is_trivially_copyable_v<Color>);
 
 TEST(ColorTest, FromRgba8DividesBy255) {

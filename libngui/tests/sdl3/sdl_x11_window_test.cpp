@@ -389,13 +389,17 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
   const auto side = static_cast<std::int32_t>(100 * window->scale());
   const std::vector<std::byte> pixels(static_cast<std::size_t>(side * side * 4),
                                       std::byte{255});
-  const std::array<gfx::IntRect, 1> all = {{{0, 0, side, side}}};
+  const std::array<gfx::IntRect, 1> all = {
+      {{.x0 = 0, .y0 = 0, .x1 = side, .y1 = side}}};
 
   // When
   const bool presented =
       window
-          ->present({side, side, static_cast<std::size_t>(side) * 4,
-                     gfx::extension::PixelFormat::bgra8_premul, pixels},
+          ->present({.width = side,
+                     .height = side,
+                     .stride = static_cast<std::size_t>(side) * 4,
+                     .format = gfx::extension::PixelFormat::bgra8_premul,
+                     .bytes = pixels},
                     all)
           .has_value();
   // the frame is shown on the main thread, before this work
@@ -445,7 +449,8 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
   spec.frame = {10, 20, 110, 120};
 
   // When
-  app.platform()->set_app_metadata({"Example", "1.2", "org.example.App"});
+  app.platform()->set_app_metadata(
+      {.name = "Example", .version = "1.2", .id = "org.example.App"});
   std::unique_ptr<platform::extension::PlatformWindow> window =
       *app.platform()->create_platform_window(spec);
   window->show();

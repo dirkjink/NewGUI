@@ -9,6 +9,7 @@
 // drawing, for the tests of the looks: NewGUI's and those of looks outside
 // it (the test kit, ngui::testkit).
 
+#include <array>
 #include <cstddef>
 #include <functional>
 #include <iterator>
@@ -46,206 +47,240 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
   const gfx::Color text =
       look::Palette::get_default().get(look::ColorRole::control_text);
   return {
-      {"DrawButtonFrame",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_button_frame(c, r, panel, panel, f);
-         look.draw_button_frame(c, r, 3, panel, panel, f);
-         look.draw_button_frame(c, r, 1, 2, 3, 4, panel, panel, f);
-       }},
-      {"DrawButtonBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_button_background(c, r, panel, f);
-         look.draw_button_background(c, r, 3, panel, f, look::all_borders,
-                                     layout::Orientation::vertical);
-         look.draw_button_background(c, r, 1, 2, 3, 4, panel, f);
-       }},
-      {"DrawMenuBarBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_menu_bar_background(c, r, panel, f);
-       }},
-      {"DrawMenuFieldFrame",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_menu_field_frame(c, r, panel, panel, f);
-         look.draw_menu_field_frame(c, r, 3, panel, panel, f);
-         look.draw_menu_field_frame(c, r, 1, 2, 3, 4, panel, panel, f);
-       }},
-      {"DrawMenuFieldBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_menu_field_background(c, r, panel, true, f);
-         look.draw_menu_field_background(c, r, 3, panel, false, f);
-         look.draw_menu_field_background(c, r, 1, 2, 3, 4, panel, true, f);
-         look.draw_menu_field_background(c, r, panel, f);
-       }},
-      {"DrawMenuBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_menu_background(c, r, panel, f);
-       }},
-      {"DrawMenuItemBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_menu_item_background(c, r, panel, f);
-       }},
-      {"DrawStatusBar",
-       [=, &look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
-         look.draw_status_bar(c, r, panel, text, 40);
-       }},
-      {"DrawCheckBox",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_check_box(c, r, panel, f);
-       }},
-      {"DrawRadioButton",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_radio_button(c, r, panel, f);
-       }},
-      {"DrawScrollBarBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         gfx::Rect second{r.x0, r.y0 + 10, r.x1, r.y1};
-         look.draw_scroll_bar_background(c, r, second, panel, f,
+      {.name = "DrawButtonFrame",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_button_frame(c, r, panel, panel, f);
+             look.draw_button_frame(c, r, 3, panel, panel, f);
+             look.draw_button_frame(c, r, 1, 2, 3, 4, panel, panel, f);
+           }},
+      {.name = "DrawButtonBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_button_background(c, r, panel, f);
+             look.draw_button_background(c, r, 3, panel, f, look::all_borders,
                                          layout::Orientation::vertical);
-         look.draw_scroll_bar_background(c, r, panel, f,
+             look.draw_button_background(c, r, 1, 2, 3, 4, panel, f);
+           }},
+      {.name = "DrawMenuBarBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_menu_bar_background(c, r, panel, f);
+           }},
+      {.name = "DrawMenuFieldFrame",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_menu_field_frame(c, r, panel, panel, f);
+             look.draw_menu_field_frame(c, r, 3, panel, panel, f);
+             look.draw_menu_field_frame(c, r, 1, 2, 3, 4, panel, panel, f);
+           }},
+      {.name = "DrawMenuFieldBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_menu_field_background(c, r, panel, true, f);
+             look.draw_menu_field_background(c, r, 3, panel, false, f);
+             look.draw_menu_field_background(c, r, 1, 2, 3, 4, panel, true, f);
+             look.draw_menu_field_background(c, r, panel, f);
+           }},
+      {.name = "DrawMenuBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_menu_background(c, r, panel, f);
+           }},
+      {.name = "DrawMenuItemBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_menu_item_background(c, r, panel, f);
+           }},
+      {.name = "DrawStatusBar",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags) {
+             look.draw_status_bar(c, r, panel, text, 40);
+           }},
+      {.name = "DrawCheckBox",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_check_box(c, r, panel, f);
+           }},
+      {.name = "DrawRadioButton",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_radio_button(c, r, panel, f);
+           }},
+      {.name = "DrawScrollBarBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             gfx::Rect second{r.x0, r.y0 + 10, r.x1, r.y1};
+             look.draw_scroll_bar_background(c, r, second, panel, f,
+                                             layout::Orientation::vertical);
+             look.draw_scroll_bar_background(c, r, panel, f,
+                                             layout::Orientation::horizontal);
+           }},
+      {.name = "DrawScrollViewFrame",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_scroll_view_frame(c, r, {86, 0, 100, 26},
+                                         {0, 26, 86, 40}, panel,
+                                         BorderStyle::fancy, f);
+             look.draw_scroll_view_frame(c, r, {}, {}, panel,
+                                         BorderStyle::plain, f);
+           }},
+      {.name = "DrawArrowShape",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             for (look::ArrowDirection d :
+                  {look::ArrowDirection::left, look::ArrowDirection::right,
+                   look::ArrowDirection::up, look::ArrowDirection::down,
+                   look::ArrowDirection::left_up,
+                   look::ArrowDirection::right_up,
+                   look::ArrowDirection::right_down,
+                   look::ArrowDirection::left_down}) {
+               gfx::Rect arrow = r;
+               look.draw_arrow_shape(c, arrow, panel, d, f);
+             }
+           }},
+      {.name = "DrawSliderBar",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_slider_bar(c, r, panel, text, panel, 0.5f, f,
+                                  layout::Orientation::horizontal);
+             look.draw_slider_bar(c, r, panel, text, f,
+                                  layout::Orientation::vertical);
+           }},
+      {.name = "DrawSliderThumb",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_slider_thumb(c, r, panel, f,
+                                    layout::Orientation::horizontal);
+           }},
+      {.name = "DrawSliderTriangle",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             gfx::Rect other = r;
+             look.draw_slider_triangle(c, r, panel, f,
+                                       layout::Orientation::horizontal);
+             look.draw_slider_triangle(c, other, panel, text, f,
+                                       layout::Orientation::vertical);
+           }},
+      {.name = "DrawSliderHashMarks",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_slider_hash_marks(c, r, panel, 5, HashMarkLocation::both,
+                                         f, layout::Orientation::horizontal);
+           }},
+      {.name = "DrawTabs",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             for (look::Border side :
+                  {look::Border::top, look::Border::bottom, look::Border::left,
+                   look::Border::right}) {
+               gfx::Rect frame = r;
+               gfx::Rect active = r;
+               gfx::Rect inactive = r;
+               look.draw_tab_frame(c, frame, panel, f, look::all_borders,
+                                   BorderStyle::fancy, side);
+               look.draw_active_tab(c, active, panel, f, look::all_borders,
+                                    side, 1, 1, 0, 2);
+               look.draw_inactive_tab(c, inactive, panel, f, look::all_borders,
+                                      side, 0, 1, 0, 2);
+             }
+           }},
+      {.name = "DrawSplitter",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_splitter(c, r, panel, layout::Orientation::vertical, f);
+           }},
+      {.name = "DrawBorder",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_border(c, r, panel, BorderStyle::fancy, f);
+             look.draw_border(c, r, panel, BorderStyle::plain, f);
+           }},
+      {.name = "DrawRaisedBorder",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_raised_border(c, r, panel, f);
+           }},
+      {.name = "DrawGroupFrame",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags) {
+             look.draw_group_frame(c, r, panel);
+           }},
+      {.name = "DrawTextControlBorder",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_text_control_border(c, r, panel, f);
+           }},
+      {.name = "DrawLabel",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_label(c, "Label", r, panel, f);
+             look.draw_label(c, "Label", panel, f, {2, 15});
+             look.draw_label(c, "Label", 0, r, panel, f);
+           }},
+      {.name = "DrawButtonWithPopUpBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_button_with_pop_up_background(c, r, panel, f);
+             look.draw_button_with_pop_up_background(c, r, 3, panel, f);
+             look.draw_button_with_pop_up_background(c, r, 1, 2, 3, 4, panel,
+                                                     f);
+           }},
+      {.name = "DrawScrollBarButton",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_scroll_bar_button(c, r, panel, text, f,
+                                         look::ArrowDirection::up,
+                                         layout::Orientation::vertical, true);
+           }},
+      {.name = "DrawScrollBarThumb",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             for (look::KnobStyle knob :
+                  {look::KnobStyle::none, look::KnobStyle::dots,
+                   look::KnobStyle::lines}) {
+               gfx::Rect thumb = r;
+               look.draw_scroll_bar_thumb(c, thumb, panel, f,
+                                          layout::Orientation::vertical, knob);
+               thumb = r;
+               look.draw_scroll_bar_thumb(
+                   c, thumb, panel, f, layout::Orientation::horizontal, knob);
+             }
+           }},
+      {.name = "DrawScrollBarBorder",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_scroll_bar_border(c, r, panel, f,
                                          layout::Orientation::horizontal);
-       }},
-      {"DrawScrollViewFrame",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_scroll_view_frame(c, r, {86, 0, 100, 26}, {0, 26, 86, 40},
-                                     panel, BorderStyle::fancy, f);
-         look.draw_scroll_view_frame(c, r, {}, {}, panel, BorderStyle::plain,
-                                     f);
-       }},
-      {"DrawArrowShape",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         for (look::ArrowDirection d :
-              {look::ArrowDirection::left, look::ArrowDirection::right,
-               look::ArrowDirection::up, look::ArrowDirection::down,
-               look::ArrowDirection::left_up, look::ArrowDirection::right_up,
-               look::ArrowDirection::right_down,
-               look::ArrowDirection::left_down}) {
-           gfx::Rect arrow = r;
-           look.draw_arrow_shape(c, arrow, panel, d, f);
-         }
-       }},
-      {"DrawSliderBar",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_slider_bar(c, r, panel, text, panel, 0.5f, f,
-                              layout::Orientation::horizontal);
-         look.draw_slider_bar(c, r, panel, text, f,
-                              layout::Orientation::vertical);
-       }},
-      {"DrawSliderThumb",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_slider_thumb(c, r, panel, f,
-                                layout::Orientation::horizontal);
-       }},
-      {"DrawSliderTriangle",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         gfx::Rect other = r;
-         look.draw_slider_triangle(c, r, panel, f,
-                                   layout::Orientation::horizontal);
-         look.draw_slider_triangle(c, other, panel, text, f,
-                                   layout::Orientation::vertical);
-       }},
-      {"DrawSliderHashMarks",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_slider_hash_marks(c, r, panel, 5, HashMarkLocation::both, f,
-                                     layout::Orientation::horizontal);
-       }},
-      {"DrawTabs",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         for (look::Border side : {look::Border::top, look::Border::bottom,
-                                   look::Border::left, look::Border::right}) {
-           gfx::Rect frame = r;
-           gfx::Rect active = r;
-           gfx::Rect inactive = r;
-           look.draw_tab_frame(c, frame, panel, f, look::all_borders,
-                               BorderStyle::fancy, side);
-           look.draw_active_tab(c, active, panel, f, look::all_borders, side, 1,
-                                1, 0, 2);
-           look.draw_inactive_tab(c, inactive, panel, f, look::all_borders,
-                                  side, 0, 1, 0, 2);
-         }
-       }},
-      {"DrawSplitter",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_splitter(c, r, panel, layout::Orientation::vertical, f);
-       }},
-      {"DrawBorder",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_border(c, r, panel, BorderStyle::fancy, f);
-         look.draw_border(c, r, panel, BorderStyle::plain, f);
-       }},
-      {"DrawRaisedBorder",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_raised_border(c, r, panel, f);
-       }},
-      {"DrawGroupFrame",
-       [=, &look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
-         look.draw_group_frame(c, r, panel);
-       }},
-      {"DrawTextControlBorder",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_text_control_border(c, r, panel, f);
-       }},
-      {"DrawLabel",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_label(c, "Label", r, panel, f);
-         look.draw_label(c, "Label", panel, f, {2, 15});
-         look.draw_label(c, "Label", 0, r, panel, f);
-       }},
-      {"DrawButtonWithPopUpBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_button_with_pop_up_background(c, r, panel, f);
-         look.draw_button_with_pop_up_background(c, r, 3, panel, f);
-         look.draw_button_with_pop_up_background(c, r, 1, 2, 3, 4, panel, f);
-       }},
-      {"DrawScrollBarButton",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_scroll_bar_button(c, r, panel, text, f,
-                                     look::ArrowDirection::up,
-                                     layout::Orientation::vertical, true);
-       }},
-      {"DrawScrollBarThumb",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         for (look::KnobStyle knob :
-              {look::KnobStyle::none, look::KnobStyle::dots,
-               look::KnobStyle::lines}) {
-           gfx::Rect thumb = r;
-           look.draw_scroll_bar_thumb(c, thumb, panel, f,
-                                      layout::Orientation::vertical, knob);
-           thumb = r;
-           look.draw_scroll_bar_thumb(c, thumb, panel, f,
-                                      layout::Orientation::horizontal, knob);
-         }
-       }},
-      {"DrawScrollBarBorder",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_scroll_bar_border(c, r, panel, f,
-                                     layout::Orientation::horizontal);
-       }},
+           }},
   };
 }
 
@@ -263,90 +298,109 @@ inline std::vector<LookCall> every_added_look_call(
       look::Palette::get_default().get(look::ColorRole::panel_background);
   const gfx::Color red{1, 0, 0, 1};
   std::vector<LookCall> calls = {
-      {"DrawSwitch",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         gfx::Rect frame{r.x0, r.y0, r.x0 + 54, r.y0 + 24};
-         look.draw_switch(c, frame, panel, f);
-       }},
-      {"DrawStepperButton",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         gfx::Rect up{r.x0, r.y0, r.x0 + 20, r.y0 + 12};
-         gfx::Rect down{r.x0, r.y0 + 12, r.x0 + 20, r.y0 + 24};
-         look.draw_stepper_button(c, up, panel, f, look::ArrowDirection::up);
-         look.draw_stepper_button(c, down, panel, f,
-                                  look::ArrowDirection::down);
-       }},
-      {"DrawTabContentFrame",
-       [=, &look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
-         look.draw_tab_content_frame(c, r, panel, look::all_borders);
-       }},
-      {"DrawOverlayScrollBar",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         const gfx::Rect bar{r.x0, r.y1 - 16, r.x1, r.y1};
-         const gfx::Rect thumb{r.x0 + 20, bar.y0, r.x0 + 60, bar.y1};
-         look.draw_overlay_scroll_bar(c, bar, thumb, panel, f,
-                                      layout::Orientation::horizontal, 1);
-       }},
-      {"DrawMenuShadow",
-       [&look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
-         look.draw_menu_shadow(c, r.inset_by_copy(20, 8));
-       }},
-      {"DrawMenuItemMark",
-       [&look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags f) {
-         look.draw_menu_item_mark(c, {r.x0, r.y0, r.x0 + 26, r.y0 + 24},
-                                  {0, 0, 0, 1}, f);
-       }},
-      {"DrawColumnTitleBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_column_title_background(c, r, panel, f);
-       }},
-      {"DrawColumnTitleSeparator",
-       [=, &look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
-         look.draw_column_title_separator(c, r, panel, panel,
-                                          layout::Orientation::horizontal);
-         look.draw_column_title_separator(c, {r.x0 + 40, r.y0, r.x0 + 41, r.y1},
-                                          panel, panel,
-                                          layout::Orientation::vertical);
-       }},
-      {"DrawSortIndicator",
-       [=, &look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
-         look.draw_sort_indicator(c, {r.x0, r.y0, r.x0 + 7, r.y0 + 4.5f}, panel,
-                                  true, true);
-         look.draw_sort_indicator(c, {r.x0 + 20, r.y0, r.x0 + 27, r.y0 + 4.5f},
-                                  panel, false, true);
-       }},
-      {"DrawDisclosure",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_disclosure(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, panel,
-                              false, f);
-       }},
-      {"DrawDisclosure expanded",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_disclosure(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, panel,
-                              true, f);
-       }},
-      {"DrawListRowBackground",
-       [=, &look](look::DrawContext& c, gfx::Rect& r,
-                  look::ControlStateFlags f) {
-         look.draw_list_row_background(c, {r.x0, r.y0, r.x1, r.y0 + 24}, panel,
-                                       f);
-       }},
+      {.name = "DrawSwitch",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             gfx::Rect frame{r.x0, r.y0, r.x0 + 54, r.y0 + 24};
+             look.draw_switch(c, frame, panel, f);
+           }},
+      {.name = "DrawStepperButton",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             gfx::Rect up{r.x0, r.y0, r.x0 + 20, r.y0 + 12};
+             gfx::Rect down{r.x0, r.y0 + 12, r.x0 + 20, r.y0 + 24};
+             look.draw_stepper_button(c, up, panel, f,
+                                      look::ArrowDirection::up);
+             look.draw_stepper_button(c, down, panel, f,
+                                      look::ArrowDirection::down);
+           }},
+      {.name = "DrawTabContentFrame",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags) {
+             look.draw_tab_content_frame(c, r, panel, look::all_borders);
+           }},
+      {.name = "DrawOverlayScrollBar",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             const gfx::Rect bar{r.x0, r.y1 - 16, r.x1, r.y1};
+             const gfx::Rect thumb{r.x0 + 20, bar.y0, r.x0 + 60, bar.y1};
+             look.draw_overlay_scroll_bar(c, bar, thumb, panel, f,
+                                          layout::Orientation::horizontal, 1);
+           }},
+      {.name = "DrawMenuShadow",
+       .draw =
+           [&look](look::DrawContext& c, gfx::Rect& r,
+                   look::ControlStateFlags) {
+             look.draw_menu_shadow(c, r.inset_by_copy(20, 8));
+           }},
+      {.name = "DrawMenuItemMark",
+       .draw =
+           [&look](look::DrawContext& c, gfx::Rect& r,
+                   look::ControlStateFlags f) {
+             look.draw_menu_item_mark(c, {r.x0, r.y0, r.x0 + 26, r.y0 + 24},
+                                      {0, 0, 0, 1}, f);
+           }},
+      {.name = "DrawColumnTitleBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_column_title_background(c, r, panel, f);
+           }},
+      {.name = "DrawColumnTitleSeparator",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags) {
+             look.draw_column_title_separator(c, r, panel, panel,
+                                              layout::Orientation::horizontal);
+             look.draw_column_title_separator(
+                 c, {r.x0 + 40, r.y0, r.x0 + 41, r.y1}, panel, panel,
+                 layout::Orientation::vertical);
+           }},
+      {.name = "DrawSortIndicator",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags) {
+             look.draw_sort_indicator(c, {r.x0, r.y0, r.x0 + 7, r.y0 + 4.5f},
+                                      panel, true, true);
+             look.draw_sort_indicator(c,
+                                      {r.x0 + 20, r.y0, r.x0 + 27, r.y0 + 4.5f},
+                                      panel, false, true);
+           }},
+      {.name = "DrawDisclosure",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_disclosure(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, panel,
+                                  false, f);
+           }},
+      {.name = "DrawDisclosure expanded",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_disclosure(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, panel,
+                                  true, f);
+           }},
+      {.name = "DrawListRowBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_list_row_background(c, {r.x0, r.y0, r.x1, r.y0 + 24},
+                                           panel, f);
+           }},
   };
-  static const char* const row_names[] = {
-      "DrawListRow List", "DrawListRow Outline", "DrawListRow Columns",
-      "DrawListRow SidebarList", "DrawListRow SidebarOutline"};
-  static const char* const latch_names[] = {
-      "DrawListLatch List", "DrawListLatch Outline", "DrawListLatch Columns",
-      "DrawListLatch SidebarList", "DrawListLatch SidebarOutline"};
-  const look::ListKind kinds[] = {
-      look::ListKind::list, look::ListKind::outline, look::ListKind::columns,
-      look::ListKind::sidebar_list, look::ListKind::sidebar_outline};
+  static const auto row_names = std::to_array<const char*>(
+      {"DrawListRow List", "DrawListRow Outline", "DrawListRow Columns",
+       "DrawListRow SidebarList", "DrawListRow SidebarOutline"});
+  static const auto latch_names = std::to_array<const char*>(
+      {"DrawListLatch List", "DrawListLatch Outline", "DrawListLatch Columns",
+       "DrawListLatch SidebarList", "DrawListLatch SidebarOutline"});
+  const auto kinds = std::to_array<look::ListKind>(
+      {look::ListKind::list, look::ListKind::outline, look::ListKind::columns,
+       look::ListKind::sidebar_list, look::ListKind::sidebar_outline});
   for (std::size_t i = 0; i < std::size(kinds); i++) {
     const look::ListKind kind = kinds[i];
     calls.push_back(
@@ -361,12 +415,12 @@ inline std::vector<LookCall> every_added_look_call(
                                 true, f, kind);
          }});
   }
-  static const char* const well_names[] = {"DrawColorWell Default",
-                                           "DrawColorWell Minimal",
-                                           "DrawColorWell Expanded"};
-  const look::ColorWellStyle styles[] = {look::ColorWellStyle::standard,
-                                         look::ColorWellStyle::minimal,
-                                         look::ColorWellStyle::expanded};
+  static const auto well_names = std::to_array<const char*>(
+      {"DrawColorWell Default", "DrawColorWell Minimal",
+       "DrawColorWell Expanded"});
+  const auto styles = std::to_array<look::ColorWellStyle>(
+      {look::ColorWellStyle::standard, look::ColorWellStyle::minimal,
+       look::ColorWellStyle::expanded});
   for (std::size_t i = 0; i < std::size(styles); i++) {
     const look::ColorWellStyle style = styles[i];
     calls.push_back(

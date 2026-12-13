@@ -427,10 +427,10 @@ HeadlessPlatform::create_platform_window(const extension::WindowSpec& spec) {
 
 std::vector<extension::DisplayInfo> HeadlessPlatform::displays() const {
   std::scoped_lock lock(shared_->lock);
-  return {{{0, 0, options_.screen.w, options_.screen.h},
-           options_.scale,
-           true,
-           options_.usable}};
+  return {{.frame = {0, 0, options_.screen.w, options_.screen.h},
+           .scale = options_.scale,
+           .primary = true,
+           .usable = options_.usable}};
 }
 
 void HeadlessPlatform::set_screen(gfx::Size size, float scale) {

@@ -57,7 +57,7 @@ struct Clipboard::Store {
 Clipboard::Clipboard(std::string_view name)
     : name_(name), store_(Store::named(name)) {}
 
-Clipboard::~Clipboard() {}
+Clipboard::~Clipboard() = default;
 
 const std::string& Clipboard::name() const { return name_; }
 

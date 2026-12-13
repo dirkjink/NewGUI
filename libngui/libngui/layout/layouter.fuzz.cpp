@@ -31,7 +31,7 @@ class Bytes {
 
   int next() { return next_ < data_.size() ? data_[next_++] : 0; }
 
-  bool at_end() const { return next_ >= data_.size(); }
+  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
 
  private:
   std::span<const std::uint8_t> data_;
@@ -59,7 +59,7 @@ LIBNGUI_FUZZ_TARGET(Layouter) {
   Bytes bytes(data);
   const int kind = bytes.next() % 3;
   const std::int32_t count = 1 + bytes.next() % 8;
-  const float spacing = (float)(bytes.next() % 8);
+  const auto spacing = (float)(bytes.next() % 8);
   std::unique_ptr<layout::details::Layouter> layouter;
   if (kind == 0) {
     layouter =
@@ -71,12 +71,12 @@ LIBNGUI_FUZZ_TARGET(Layouter) {
     layouter =
         std::make_unique<layout::details::CollapsingLayouter>(count, spacing);
   }
-  const float size = (float)(bytes.next() * 4);
+  const auto size = (float)(bytes.next() * 4);
   while (!bytes.at_end()) {
     const std::int32_t element = bytes.next() % count;
     const std::int32_t length =
         kind == 0 ? 1 : 1 + bytes.next() % (count - element);
-    const float min = (float)bytes.next();
+    const auto min = (float)bytes.next();
     const int max_byte = bytes.next();
     float max = min + (float)max_byte;
     if (max_byte == 255) {

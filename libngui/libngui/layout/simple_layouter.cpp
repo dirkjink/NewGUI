@@ -23,10 +23,10 @@ namespace ngui::layout::details {
 // ElementLayoutInfo
 class SimpleLayouter::ElementLayoutInfo {
  public:
-  std::int32_t size;
-  std::int32_t location;
+  std::int32_t size{0};
+  std::int32_t location{0};
 
-  ElementLayoutInfo() : size(0), location(0) {}
+  ElementLayoutInfo() = default;
 };
 
 // ElementInfo
@@ -67,31 +67,29 @@ class SimpleLayouter::ElementInfo {
 // MyLayoutInfo
 class SimpleLayouter::MyLayoutInfo : public LayoutInfo {
  public:
-  std::int32_t size;
+  std::int32_t size{0};
   std::vector<ElementLayoutInfo> elements;
   std::int32_t element_count;
 
   MyLayoutInfo(std::int32_t count)
-      : size(0),
-        elements(static_cast<std::size_t>(count)),
-        element_count(count) {}
+      : elements(static_cast<std::size_t>(count)), element_count(count) {}
 
-  virtual float element_location(std::int32_t element) {
+  float element_location(std::int32_t element) override {
     if (element < 0 || element >= element_count) {
       // error
       return 0;
     }
 
-    return (float)elements[element].location;
+    return (float)elements[static_cast<std::size_t>(element)].location;
   }
 
-  virtual float element_size(std::int32_t element) {
+  float element_size(std::int32_t element) override {
     if (element < 0 || element >= element_count) {
       // error
       return 0;
     }
 
-    return (float)elements[element].size;
+    return (float)elements[static_cast<std::size_t>(element)].size;
   }
 };
 
@@ -101,18 +99,15 @@ SimpleLayouter::SimpleLayouter(std::int32_t element_count, float spacing)
       // NewGUI: NaN and huge spacings are not converted (undefined)
       spacing_(layouter_spacing(spacing)),
       elements_(static_cast<std::size_t>(element_count)),
-      min_(0),
-      max_((std::int32_t)size_unlimited),
-      preferred_(0),
-      min_max_valid_(false),
-      layout_info_(nullptr) {
+
+      max_((std::int32_t)size_unlimited) {
   for (int i = 0; i < element_count; i++) {
-    elements_[i].index = i;
+    elements_[static_cast<std::size_t>(i)].index = i;
   }
 }
 
 // destructor
-SimpleLayouter::~SimpleLayouter() {}
+SimpleLayouter::~SimpleLayouter() = default;
 
 // AddConstraints
 void SimpleLayouter::add_constraints(std::int32_t element, std::int32_t length,
@@ -131,7 +126,7 @@ void SimpleLayouter::add_constraints(std::int32_t element, std::int32_t length,
   std::int32_t min = layouter_size(requested_min);
   std::int32_t max = layouter_size(requested_max, (std::int32_t)size_unlimited);
 
-  ElementInfo& info = elements_[element];
+  ElementInfo& info = elements_[static_cast<std::size_t>(element)];
   info.min = std::max(info.min, min);
   info.max = std::min(info.max, max);
   info.preferred = std::max(info.min, min);
@@ -147,7 +142,7 @@ void SimpleLayouter::set_weight(std::int32_t element, float weight) {
   }
 
   // NewGUI: NaN and infinite weights were converted to int64 (undefined)
-  elements_[element].weight = layouter_weight(weight);
+  elements_[static_cast<std::size_t>(element)].weight = layouter_weight(weight);
 }
 
 // min_size
@@ -197,8 +192,9 @@ void SimpleLayouter::layout(LayoutInfo& layout_info, float requested_size) {
   // set locations
   int location = 0;
   for (int i = 0; i < element_count_; i++) {
-    layout_info_->elements[i].location = location;
-    location += spacing_ + layout_info_->elements[i].size;
+    layout_info_->elements[static_cast<std::size_t>(i)].location = location;
+    location +=
+        spacing_ + layout_info_->elements[static_cast<std::size_t>(i)].size;
   }
 }
 
@@ -208,7 +204,8 @@ std::unique_ptr<Layouter> SimpleLayouter::clone_layouter() {
       std::make_unique<SimpleLayouter>(element_count_, (float)spacing_);
 
   for (int i = 0; i < element_count_; i++) {
-    layouter->elements_[i].assign(elements_[i]);
+    layouter->elements_[static_cast<std::size_t>(i)].assign(
+        elements_[static_cast<std::size_t>(i)]);
   }
 
   layouter->min_ = min_;
@@ -219,15 +216,17 @@ std::unique_ptr<Layouter> SimpleLayouter::clone_layouter() {
 }
 
 // distribute_size
-void SimpleLayouter::distribute_size(std::int32_t size, const float weights[],
-                                     std::int32_t sizes[], std::int32_t count) {
+void SimpleLayouter::distribute_size(std::int32_t size,
+                                     std::span<const float> weights,
+                                     std::span<std::int32_t> sizes) {
+  const auto count = static_cast<std::int32_t>(sizes.size());
   // create element infos
   std::vector<ElementInfo> infos;
   std::vector<ElementInfo*> element_infos;
   infos.reserve(static_cast<std::size_t>(count));
   for (std::int32_t i = 0; i < count; i++) {
     infos.emplace_back(i);
-    infos.back().weight = weights[i];
+    infos.back().weight = weights[static_cast<std::size_t>(i)];
     element_infos.push_back(&infos.back());
   }
 
@@ -238,11 +237,11 @@ void SimpleLayouter::distribute_size(std::int32_t size, const float weights[],
   std::int64_t weight = 0;
   std::int32_t sum_size = 0;
   for (std::int32_t i = 0; i < count; i++) {
-    ElementInfo* info = element_infos[i];
+    ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
     weight += info->temp_weight;
     std::int32_t old_sum_size = sum_size;
     sum_size = (std::int32_t)(size * weight / sum_weight);
-    sizes[i] = sum_size - old_sum_size;
+    sizes[static_cast<std::size_t>(i)] = sum_size - old_sum_size;
   }
 }
 
@@ -252,12 +251,12 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
   if (element_infos.empty()) {
     return 0;
   }
-  std::int32_t count = (std::int32_t)element_infos.size();
+  auto count = (std::int32_t)element_infos.size();
 
   // sum up the floating point weight, so we get a scale
   double scale = 0;
   for (std::int32_t i = 0; i < count; i++) {
-    ElementInfo* info = element_infos[i];
+    ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
     scale += info->weight;
   }
 
@@ -266,7 +265,7 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
   if (scale == 0) {
     // The weight sum is 0: We assign each info a temporary weight of 1.
     for (std::int32_t i = 0; i < count; i++) {
-      ElementInfo* info = element_infos[i];
+      ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
       info->temp_weight = 1;
       weight += info->temp_weight;
     }
@@ -281,7 +280,7 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
     }
 
     for (std::int32_t i = 0; i < count; i++) {
-      ElementInfo* info = element_infos[i];
+      ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
       info->temp_weight = (std::int64_t)(info->weight * scale);
       weight += info->temp_weight;
     }
@@ -311,7 +310,7 @@ void SimpleLayouter::validate_min_max() {
   preferred_ = spacing;
 
   for (int i = 0; i < element_count_; i++) {
-    ElementInfo& info = elements_[i];
+    ElementInfo& info = elements_[static_cast<std::size_t>(i)];
 
     // correct the preferred and maximum sizes
     if (info.max < info.min) {
@@ -342,7 +341,8 @@ void SimpleLayouter::layout_max() {
 
   // layout to the maximum first
   for (int i = 0; i < count; i++) {
-    layout_info_->elements[infos[i].index].size = infos[i].max;
+    layout_info_->elements[static_cast<std::size_t>(infos[i].index)].size =
+        infos[i].max;
   }
 
   // Haiku: "Mmh, distributing according to the weights doesn't look that
@@ -353,7 +353,7 @@ void SimpleLayouter::layout_max() {
   for (int i = 0; i < count; i++) {
     std::int64_t old_sum_size = sum_size;
     sum_size = (std::int64_t)additional_space * (i + 1) / count;
-    layout_info_->elements[infos[i].index].size +=
+    layout_info_->elements[static_cast<std::size_t>(infos[i].index)].size +=
         std::int32_t(sum_size - old_sum_size);
   }
 }
@@ -365,22 +365,23 @@ void SimpleLayouter::layout_standard() {
   std::vector<ElementInfo*> infos_to_layout;
   infos_to_layout.reserve(static_cast<std::size_t>(element_count_));
   for (int i = 0; i < element_count_; i++) {
-    infos_to_layout.push_back(&elements_[i]);
-    layout_info_->elements[i].size = 0;
+    infos_to_layout.push_back(&elements_[static_cast<std::size_t>(i)]);
+    layout_info_->elements[static_cast<std::size_t>(i)].size = 0;
   }
 
   std::vector<ElementInfo*> infos_under_max;
   std::vector<ElementInfo*> infos_over_min;
   while (!infos_to_layout.empty()) {
     std::int32_t remaining_space = 0;
-    std::int32_t info_count = (std::int32_t)infos_to_layout.size();
+    auto info_count = (std::int32_t)infos_to_layout.size();
     std::int64_t sum_weight = calculate_sum_weight(infos_to_layout);
     std::int64_t assigned_weight = 0;
     std::int32_t assigned_size = 0;
 
     for (std::int32_t i = 0; i < info_count; i++) {
-      ElementInfo* info = infos_to_layout[i];
-      ElementLayoutInfo& layout_info = layout_info_->elements[info->index];
+      ElementInfo* info = infos_to_layout[static_cast<std::size_t>(i)];
+      ElementLayoutInfo& layout_info =
+          layout_info_->elements[static_cast<std::size_t>(info->index)];
       // The simple algorithm is this:
       // info.size += (int)(space * info.tempWeight / sum_weight);
       // I.e. we simply assign space according to the weight. To avoid the

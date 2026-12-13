@@ -23,6 +23,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <SDL3/SDL.h>
@@ -282,8 +283,11 @@ class Source {
         (void)XChangeProperty(display_, request.requestor, request.property,
                               intern("INCR"), 32, PropModeReplace,
                               reinterpret_cast<const unsigned char*>(&size), 1);
-        transfer_ = Transfer{request.requestor, request.property,
-                             request.target, data, 0};
+        transfer_ = Transfer{.requestor = request.requestor,
+                             .property = request.property,
+                             .type = request.target,
+                             .data = data,
+                             .offset = 0};
         reply.xselection.property = request.property;
       } else if (!data.empty()) {
         (void)XChangeProperty(
@@ -299,7 +303,7 @@ class Source {
     return false;
   }
 
-  Display* connection() const { return display_; }
+  [[nodiscard]] Display* connection() const { return display_; }
 
   // The data of \a type in one piece, whatever its size.
   void give_whole(const std::string& type) { whole_.push_back(type); }
@@ -309,7 +313,7 @@ class Source {
   void stop_after_pieces(std::size_t count) { pieces_left_ = count; }
 
   // Whether data in pieces still waits for the target to take a piece.
-  bool transferring() const { return transfer_.has_value(); }
+  [[nodiscard]] bool transferring() const { return transfer_.has_value(); }
 
  private:
   struct Transfer {
@@ -613,7 +617,7 @@ class DropTarget {
 
  private:
   void handle_message(const XClientMessageEvent& message) {
-    const ::Window source = static_cast<::Window>(message.data.l[0]);
+    const auto source = static_cast<::Window>(message.data.l[0]);
     if (message.message_type == intern("XdndEnter")) {
       source_ = source;
       types.clear();
@@ -1201,9 +1205,10 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
         auto* connection = static_cast<Display*>(SDL_GetPointerProperty(
             properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr));
         if (connection != nullptr &&
-            static_cast<::Window>(SDL_GetNumberProperty(
-                properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)) ==
-                drops_window) {
+            std::cmp_equal(
+                SDL_GetNumberProperty(properties,
+                                      SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0),
+                drops_window)) {
           (void)XSelectInput(connection, drops_window, before);
           (void)XFlush(connection);
         }
@@ -1265,7 +1270,8 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   const auto serve = [](const std::string& type) -> std::string {
     // one byte more than a drop takes of a type
     if (type == "image/png" || type == "application/x-large") {
-      return std::string(64 * 1024 * 1024 + 1, 'x');
+      std::string too_large(std::size_t{64} * 1024 * 1024 + 1, 'x');
+      return too_large;
     }
     if (type == "UTF8_STRING") {
       return "hi";

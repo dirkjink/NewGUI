@@ -102,12 +102,12 @@ class LIBNGUI_EXPORT Cursor {
   static constexpr float svg_max_size = 512;
 
   /// Whether the cursor was made; invalid_argument otherwise.
-  std::expected<void, Error> init_check() const;
+  [[nodiscard]] std::expected<void, Error> init_check() const;
   /// The same system cursor, or the same image.
   bool operator==(const Cursor& other) const;
 
   /// NewGUI: what the platform shows.
-  const platform::extension::CursorSpec& shape() const;
+  [[nodiscard]] const platform::extension::CursorSpec& shape() const;
 
  private:
   platform::extension::CursorSpec shape_;

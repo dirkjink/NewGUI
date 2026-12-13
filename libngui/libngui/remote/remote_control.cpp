@@ -556,8 +556,9 @@ void RemoteServer::serve(Socket& connection) {
     }
     Message reply(msg_message_not_understood);
     if (!is_remote_command(request->what)) {
-      (void)reply.add_int32("error", scripting_status(std::unexpected(
-                                         Error{ErrorCode::not_supported, ""})));
+      (void)reply.add_int32(
+          "error", scripting_status(std::unexpected(Error{
+                       .code = ErrorCode::not_supported, .message = ""})));
       (void)reply.add_string("message",
                              "remote control takes scripting messages only");
     } else if (auto answer = ask_application(std::move(*request));

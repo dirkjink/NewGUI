@@ -42,23 +42,23 @@ class LIBNGUI_EXPORT Invoker {
   /// Replaces the message; nullptr for none.
   void set_message(std::unique_ptr<Message> message);
   /// The message, nullptr if none.
-  Message* message() const;
+  [[nodiscard]] Message* message() const;
   /// What of the message, 0 if none.
-  std::uint32_t command() const;
+  [[nodiscard]] std::uint32_t command() const;
 
   /// Sets the target.
   void set_target(Messenger target);
   /// Targets \a handler, as Messenger(handler, looper).
   void set_target(const Handler* handler, const Looper* looper = nullptr);
   /// The target.
-  const Messenger& messenger() const;
+  [[nodiscard]] const Messenger& messenger() const;
   /// Always true.
-  bool is_target_local() const;
+  [[nodiscard]] bool is_target_local() const;
 
   /// Where replies go; nullptr for nowhere.
   void set_handler_for_reply(Handler* handler);
   /// Where replies go.
-  const Messenger& handler_for_reply() const;
+  [[nodiscard]] const Messenger& handler_for_reply() const;
 
   /// Sends \a message, or a copy of the own one if it is nullptr;
   /// invalid_argument if there is neither.

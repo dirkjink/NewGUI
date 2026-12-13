@@ -17,7 +17,7 @@ using ngui::gfx::Point;
 using ngui::gfx::Rect;
 using ngui::gfx::Size;
 
-static_assert(std::is_aggregate_v<Rect>);
+static_assert(std::is_trivially_default_constructible_v<Rect>);
 static_assert(std::is_trivially_copyable_v<Rect>);
 static_assert(std::is_standard_layout_v<Rect>);
 

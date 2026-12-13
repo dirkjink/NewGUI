@@ -26,7 +26,7 @@ class CountingBackend : public DumpBackend {
   ImageHandle create_image(const extension::PixelData& pixels) override {
     created++;
     last_width = pixels.width;
-    return 100 + created;
+    return static_cast<ImageHandle>(100 + created);
   }
   void release_image(ImageHandle image) override { released.push_back(image); }
 
@@ -82,8 +82,10 @@ TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {
   const std::vector<std::uint8_t> bytes = pixels(16);
 
   // When
-  const ImageHandle a = *registry.add({2, 2, 8, bytes});
-  const ImageHandle b = *registry.add({1, 1, 4, bytes});
+  const ImageHandle a =
+      *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = bytes});
+  const ImageHandle b =
+      *registry.add({.width = 1, .height = 1, .stride = 4, .bytes = bytes});
   registry.retain(a);
 
   // Then
@@ -116,7 +118,8 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
   const std::vector<std::uint8_t> bytes = pixels(36);
   CountingBackend first;
   CountingBackend second;
-  const ImageHandle image = *registry.add({3, 3, 12, bytes});
+  const ImageHandle image =
+      *registry.add({.width = 3, .height = 3, .stride = 12, .bytes = bytes});
 
   // When
   const ImageHandle a = registry.backend_image(image, first);
@@ -133,7 +136,8 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
   EXPECT_EQ(second.released, (std::vector<ImageHandle>{b}));
   EXPECT_EQ(registry.backend_image(image, first), 0u);
 
-  const ImageHandle other = *registry.add({1, 1, 4, bytes});
+  const ImageHandle other =
+      *registry.add({.width = 1, .height = 1, .stride = 4, .bytes = bytes});
   registry.backend_image(other, first);
   registry.detach_backend(first);
   registry.release(other);
@@ -151,7 +155,8 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
   // Given
   ImageRegistry& registry = ImageRegistry::get_default();
   const std::vector<std::uint8_t> bytes = pixels(16);
-  const ImageHandle image = *registry.add({2, 2, 8, bytes});
+  const ImageHandle image =
+      *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = bytes});
   Canvas canvas({0, 0, 10, 10});
   canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 4, 4});
 

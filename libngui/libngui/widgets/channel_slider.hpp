@@ -83,13 +83,13 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   std::expected<void, Error> get_supported_suites(Message* data) override;
 
   /// Horizontal or vertical.
-  virtual layout::Orientation orientation() const;
+  [[nodiscard]] virtual layout::Orientation orientation() const;
   /// Lays the sliders out anew.
   void set_orientation(layout::Orientation orientation);
   /// 32.
-  std::int32_t max_channel_count() const override;
+  [[nodiscard]] std::int32_t max_channel_count() const override;
   /// false.
-  bool supports_individual_limits() const override;
+  [[nodiscard]] bool supports_individual_limits() const override;
 
   /// \a channel's groove and thumb in \a area (its thumb frame at the start of
   /// the groove).
@@ -128,8 +128,8 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   void init_data();
   void finish_change(bool update = false);
   void update_font_dimens();
-  gfx::Rect channel_area() const;
-  gfx::Size thumb_size() const;
+  [[nodiscard]] gfx::Rect channel_area() const;
+  [[nodiscard]] gfx::Size thumb_size() const;
   std::int32_t value_at(std::int32_t channel, gfx::Point where);
   void mouse_moved_common(gfx::Point where);
 

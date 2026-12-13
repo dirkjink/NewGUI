@@ -192,7 +192,7 @@ class Writer {
       : text_(text), options_(options) {}
 
   void write_list(const DisplayList& list, int depth);
-  std::string document(const Rect& bounds) const;
+  [[nodiscard]] std::string document(const Rect& bounds) const;
 
  private:
   void open_element(const std::string& element);
@@ -201,7 +201,7 @@ class Writer {
   void write_op(const DisplayList& list, const Op& op, int depth);
   std::string fill_attributes(const PaintRecord& paint);
   std::string stroke_attributes(const PaintRecord& paint, float width);
-  std::string crisp_attribute(const PaintRecord& paint) const;
+  [[nodiscard]] std::string crisp_attribute(const PaintRecord& paint) const;
   std::string clip_id(std::span<const IntRect> rects);
   std::string clip_shape_id(const RRect& shape);
   std::string gradient_id(const GradientRecord& gradient);
@@ -320,7 +320,7 @@ std::string Writer::clip_shape_id(const RRect& shape) {
 }
 
 std::string Writer::gradient_id(const GradientRecord& gradient) {
-  std::string body = " gradientUnits=\"userSpaceOnUse\" x1=\"" +
+  std::string body = R"( gradientUnits="userSpaceOnUse" x1=")" +
                      number_text(gradient.p0.x) + "\" y1=\"" +
                      number_text(gradient.p0.y) + "\" x2=\"" +
                      number_text(gradient.p1.x) + "\" y2=\"" +
@@ -375,7 +375,7 @@ std::optional<std::string> Writer::image_id(ImageHandle image,
   std::string element = "<image id=\"" + id + "\" width=\"" +
                         std::to_string(x1 - x0) + "\" height=\"" +
                         std::to_string(y1 - y0) +
-                        "\" preserveAspectRatio=\"none\"";
+                        R"(" preserveAspectRatio="none")";
   if (options_.embed_images) {
     if (const auto pixels = ImageRegistry::get_default().pixels(image)) {
       const auto width = static_cast<std::size_t>(size->w);
@@ -428,7 +428,7 @@ std::optional<std::string> Writer::glyph_id(FontId font, std::uint32_t glyph,
   if (!(bold > 0)) {
     return {};
   }
-  const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+  const auto& record = op.as<GlyphRunRecord>();
   std::string stroke = " stroke=\"" + hex_color(record.color) +
                        "\" stroke-width=\"" + number_text(2 * bold) + "\"";
   if (record.color.a < 1) {
@@ -440,7 +440,7 @@ std::optional<std::string> Writer::glyph_id(FontId font, std::uint32_t glyph,
 // A run as <text> with the family of its font and a position per character;
 // false if its glyphs do not map 1:1 to the characters of its text.
 bool Writer::write_text_run(const Op& op) {
-  const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+  const auto& record = op.as<GlyphRunRecord>();
   const std::u8string_view text = op.text();
   const std::span<const std::uint32_t> clusters = op.clusters();
   const std::span<const Point> positions = op.positions();
@@ -502,7 +502,7 @@ void Writer::write_glyph_run(const Op& op) {
   if (options_.text == ExportOptions::TextMode::text && write_text_run(op)) {
     return;
   }
-  const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+  const auto& record = op.as<GlyphRunRecord>();
   const std::span<const std::uint32_t> glyphs = op.glyphs();
   const std::span<const Point> positions = op.positions();
   std::vector<std::string> uses;
@@ -538,7 +538,7 @@ void Writer::write_glyph_run(const Op& op) {
 void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
   switch (op.code()) {
     case OpCode::fill_rect: {
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       const Rect& r = record.rect;
       write_element(
           "<rect x=\"" + number_text(r.x0) + "\" y=\"" + number_text(r.y0) +
@@ -548,22 +548,22 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::fill_rrect: {
-      const RRectRecord& record = op.as<RRectRecord>();
+      const auto& record = op.as<RRectRecord>();
       write_element("<path d=\"" + rrect_path(record.rrect) + "\"" +
                     fill_attributes(record.paint) +
                     crisp_attribute(record.paint) + "/>");
       break;
     }
     case OpCode::fill_ring: {
-      const RingRecord& record = op.as<RingRecord>();
+      const auto& record = op.as<RingRecord>();
       write_element("<path d=\"" + rrect_path(record.outer) +
-                    rrect_path(record.inner) + "\" fill-rule=\"evenodd\"" +
+                    rrect_path(record.inner) + R"(" fill-rule="evenodd")" +
                     fill_attributes(record.paint) +
                     crisp_attribute(record.paint) + "/>");
       break;
     }
     case OpCode::fill_ellipse: {
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       const Rect& r = record.rect;
       write_element("<ellipse cx=\"" + number_text((r.x0 + r.x1) / 2) +
                     "\" cy=\"" + number_text((r.y0 + r.y1) / 2) + "\" rx=\"" +
@@ -574,7 +574,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::fill_convex_polygon: {
-      const PointsRecord& record = op.as<PointsRecord>();
+      const auto& record = op.as<PointsRecord>();
       write_element("<polygon points=\"" + points_text(op.points()) + "\"" +
                     fill_attributes(record.paint) +
                     crisp_attribute(record.paint) + "/>");
@@ -582,7 +582,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
     }
     case OpCode::stroke_rect: {
       // inside the rectangle (6.1): its center line half the width in
-      const RectRecord& record = op.as<RectRecord>();
+      const auto& record = op.as<RectRecord>();
       const float half = record.paint.stroke_width / 2;
       const Rect r = {record.rect.x0 + half, record.rect.y0 + half,
                       record.rect.x1 - half, record.rect.y1 - half};
@@ -598,13 +598,14 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::stroke_rrect: {
-      const RRectRecord& record = op.as<RRectRecord>();
+      const auto& record = op.as<RRectRecord>();
       const float half = record.paint.stroke_width / 2;
       const Radii& radii = record.rrect.radii;
-      const RRect inset = {
-          record.rrect.rect.inset_by_copy(half, half),
-          {std::max(0.0f, radii.tl - half), std::max(0.0f, radii.tr - half),
-           std::max(0.0f, radii.br - half), std::max(0.0f, radii.bl - half)}};
+      const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
+                           .radii = {.tl = std::max(0.0f, radii.tl - half),
+                                     .tr = std::max(0.0f, radii.tr - half),
+                                     .br = std::max(0.0f, radii.br - half),
+                                     .bl = std::max(0.0f, radii.bl - half)}};
       if (inset.rect.is_empty()) {
         break;
       }
@@ -614,7 +615,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::stroke_polyline: {
-      const PointsRecord& record = op.as<PointsRecord>();
+      const auto& record = op.as<PointsRecord>();
       const auto cap = static_cast<Paint::Cap>(record.paint.cap);
       const auto join = static_cast<Paint::Join>(record.paint.join);
       write_element(std::string(record.closed != 0 ? "<polygon" : "<polyline") +
@@ -626,7 +627,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::stroke_arc: {
-      const ArcRecord& record = op.as<ArcRecord>();
+      const auto& record = op.as<ArcRecord>();
       const Rect& oval = record.oval;
       const float rx = (oval.x1 - oval.x0) / 2;
       const float ry = (oval.y1 - oval.y0) / 2;
@@ -650,7 +651,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::draw_lines: {
-      const LinesRecord& record = op.as<LinesRecord>();
+      const auto& record = op.as<LinesRecord>();
       const auto cap = static_cast<Paint::Cap>(record.cap);
       const float half = record.width / 2;
       for (const Line& line : op.lines()) {
@@ -681,7 +682,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
                         number_text(r.y0) + "\" width=\"" +
                         number_text(r.x1 - r.x0) + "\" height=\"" +
                         number_text(r.y1 - r.y0) + "\" fill=\"" + color +
-                        opacity + "\" shape-rendering=\"crispEdges\"/>");
+                        opacity + R"(" shape-rendering="crispEdges"/>)");
           // NOLINTEND(performance-inefficient-string-concatenation)
           continue;
         }
@@ -698,7 +699,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::draw_image: {
-      const ImageRecord& record = op.as<ImageRecord>();
+      const auto& record = op.as<ImageRecord>();
       const std::optional<std::string> id = image_id(record.image, record.src);
       if (!id.has_value()) {
         break;
@@ -740,7 +741,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       }
       break;
     case OpCode::draw_list: {
-      const ListRecord& record = op.as<ListRecord>();
+      const auto& record = op.as<ListRecord>();
       if (depth >= max_list_depth || record.child >= list.children().size()) {
         break;
       }
@@ -751,7 +752,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::fill_path: {
-      const PathRecord& record = op.as<PathRecord>();
+      const auto& record = op.as<PathRecord>();
       const char* rule =
           static_cast<FillRule>(record.fill_rule) == FillRule::even_odd
               ? " fill-rule=\"evenodd\""
@@ -763,7 +764,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     }
     case OpCode::stroke_path: {
-      const PathRecord& record = op.as<PathRecord>();
+      const auto& record = op.as<PathRecord>();
       const auto cap = static_cast<Paint::Cap>(record.paint.cap);
       const auto join = static_cast<Paint::Join>(record.paint.join);
       write_element(

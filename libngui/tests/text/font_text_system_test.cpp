@@ -538,7 +538,7 @@ TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont) {
   text::TextSystem::set_default(text.get());
   text::Font font = text::Font::plain();
   font.set_size(12);
-  const text::EscapementDelta delta{1.2f, 2.4f};
+  const text::EscapementDelta delta{.nonspace = 1.2f, .space = 2.4f};
   const std::vector<std::string_view> strings = {"OK"};
 
   // When

@@ -53,18 +53,19 @@ class LIBNGUI_EXPORT Messenger {
                                     const Looper* looper = nullptr);
 
   /// The looper exists and accepts messages.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
   /// Always true: there are only local targets.
-  bool is_target_local() const;
+  [[nodiscard]] bool is_target_local() const;
 
   /// Sends a message with what = \a command; replies go to \a replyTo.
   std::expected<void, Error> send_message(std::uint32_t command,
                                           Handler* reply_to = nullptr) const;
   /// Sends a copy of \a message; not_found if the looper is gone.
-  std::expected<void, Error> send_message(const Message& message) const;
+  [[nodiscard]] std::expected<void, Error> send_message(
+      const Message& message) const;
   /// As above; replies go to \a replyTo.
-  std::expected<void, Error> send_message(const Message& message,
-                                          const Messenger& reply_to) const;
+  [[nodiscard]] std::expected<void, Error> send_message(
+      const Message& message, const Messenger& reply_to) const;
   /// Sends a copy of \a message and waits for the reply, msg_no_reply if the
   /// message is destroyed unanswered. timed_out after \a replyTimeout;
   /// invalid_argument on the target's own thread, where it would deadlock.
@@ -76,26 +77,27 @@ class LIBNGUI_EXPORT Messenger {
   /// e.g. the application passes a scripting message on to a window
   /// (Looper::detach_current_message()). not_found if the looper is gone: the
   /// message is destroyed, a waiting sender gets msg_no_reply.
-  std::expected<void, Error> forward_message(
+  [[nodiscard]] std::expected<void, Error> forward_message(
       std::unique_ptr<Message> message) const;
 
   /// Waits until the target's looper has ended and its object is destroyed;
   /// timed_out after \a timeout.
-  std::expected<void, Error> wait_for_looper_quit(
+  [[nodiscard]] std::expected<void, Error> wait_for_looper_quit(
       std::chrono::microseconds timeout = infinite_timeout) const;
 
   /// Same looper and same handler.
   bool operator==(const Messenger& other) const;
   /// A hash that is equal for equal messengers (Haiku's hash_value());
   /// std::hash<Messenger> uses it.
-  std::size_t hash_value() const;
+  [[nodiscard]] std::size_t hash_value() const;
 
  private:
   friend class Application;
   friend class Looper;
   friend class Message;
 
-  std::expected<void, Error> send(std::unique_ptr<Message> message) const;
+  [[nodiscard]] std::expected<void, Error> send(
+      std::unique_ptr<Message> message) const;
 
   std::weak_ptr<details::LooperPort> port_;
   std::uint64_t port_serial_ = 0;

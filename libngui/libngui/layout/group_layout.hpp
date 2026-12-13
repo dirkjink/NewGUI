@@ -29,17 +29,17 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   ~GroupLayout() override;
 
   /// The spacing between items, constants resolved.
-  float spacing() const;
+  [[nodiscard]] float spacing() const;
   /// Sets the spacing (pixels or a spacing constant); NaN counts as 0.
   void set_spacing(float spacing);
 
   /// Row or column.
-  layout::Orientation orientation() const;
+  [[nodiscard]] layout::Orientation orientation() const;
   /// Makes it a row or a column.
   void set_orientation(layout::Orientation orientation);
 
   /// The weight of item \a index; 0 if there is none.
-  float item_weight(std::int32_t index) const;
+  [[nodiscard]] float item_weight(std::int32_t index) const;
   /// Sets the weight of item \a index, 0 or more; the layout counts negative
   /// weights and NaN as 0 and infinity as the largest float.
   void set_item_weight(std::int32_t index, float weight);

@@ -55,21 +55,21 @@ class LIBNGUI_TESTKIT_EXPORT Image {
   static Image from_bitmap(const gfx::Bitmap& bitmap);
 
   /// Width in pixels.
-  std::int32_t width() const;
+  [[nodiscard]] std::int32_t width() const;
   /// Height in pixels.
-  std::int32_t height() const;
+  [[nodiscard]] std::int32_t height() const;
   /// No pixels.
-  bool is_empty() const;
+  [[nodiscard]] bool is_empty() const;
 
   /// The pixel at (\a x, \a y); transparent black outside.
-  Rgba8 at(std::int32_t x, std::int32_t y) const;
+  [[nodiscard]] Rgba8 at(std::int32_t x, std::int32_t y) const;
   /// Sets the pixel at (\a x, \a y); ignored outside.
   void set(std::int32_t x, std::int32_t y, Rgba8 pixel);
 
   /// Width × height × 4 bytes.
-  std::span<const std::uint8_t> bytes() const;
+  [[nodiscard]] std::span<const std::uint8_t> bytes() const;
   /// The bytes as PixelData, e.g. for ImageRegistry::add().
-  gfx::extension::PixelData pixels() const;
+  [[nodiscard]] gfx::extension::PixelData pixels() const;
 
   /// Same size and same bytes.
   bool operator==(const Image& other) const = default;

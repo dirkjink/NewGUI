@@ -50,7 +50,7 @@ class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
   /// Removes and destroys the item at \a index.
   void remove_option_at(std::int32_t index) override;
   /// How many items the menu has.
-  std::int32_t count_options() const override;
+  [[nodiscard]] std::int32_t count_options() const override;
   /// Adds an item at \a index (out_of_range if outside 0 to count_options());
   /// the first one is chosen.
   std::expected<void, Error> add_option_at(std::string_view name,

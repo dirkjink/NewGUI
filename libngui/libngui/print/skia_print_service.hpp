@@ -18,11 +18,9 @@
 #include <libngui/gfx/pdf_document.hpp>
 #include <libngui/print/print_job.hpp>
 
-namespace ngui {
-namespace text {
+namespace ngui::text {
 class TextSystem;
 }
-}  // namespace ngui
 
 namespace ngui::print {
 
@@ -64,7 +62,7 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   ~SkiaPrintService() override;
 
   /// The system's printers, then the PDF printer.
-  std::vector<PrinterInfo> printers() const override;
+  [[nodiscard]] std::vector<PrinterInfo> printers() const override;
   /// invalid_argument for the PDF printer without a file or for a page without
   /// a size; not_found for an unknown printer; io_error if CUPS, GDI or the
   /// file fail. Copies count for the system's printers.
@@ -72,7 +70,8 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
                                    std::span<const PrintPage> pages,
                                    const PrintSettings& settings) override;
   /// 576 for PDF and CUPS (the grid of the PDF), the printer's for GDI.
-  std::int32_t resolution(std::string_view printer) const override;
+  [[nodiscard]] std::int32_t resolution(
+      std::string_view printer) const override;
 
   /// \a page rastered at \a dpi pixels per inch on white (B_RGBA32), as GDI
   /// prints it; also for a preview. invalid_argument for a page without a size
