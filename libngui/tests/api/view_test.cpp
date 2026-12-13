@@ -4,10 +4,21 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/view.hpp>
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -113,11 +124,11 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   EXPECT_EQ(root->add_child(std::make_unique<View>("x"), &outsider), nullptr);
   EXPECT_EQ(root->add_child(std::unique_ptr<View>()), nullptr);
 
-  std::unique_ptr<View> removed = root->remove_child(a);
+  const std::unique_ptr<View> removed = root->remove_child(a);
   EXPECT_EQ(removed.get(), a);
   EXPECT_EQ(a->parent(), nullptr);
   EXPECT_EQ(root->remove_child(a), nullptr);
-  std::unique_ptr<View> self = c->remove_self();
+  const std::unique_ptr<View> self = c->remove_self();
   EXPECT_EQ(self.get(), c);
   EXPECT_EQ(root->count_children(), 1);
   EXPECT_EQ(outsider.remove_self(), nullptr);
@@ -230,7 +241,7 @@ TEST(ViewTest, ADetachedChildIsInTheTreeDuringItsHooks) {
   victim = s;
 
   // When
-  std::unique_ptr<View> removed = parent->remove_child(c);
+  const std::unique_ptr<View> removed = parent->remove_child(c);
 
   // Then
   ASSERT_EQ(removed.get(), c);

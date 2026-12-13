@@ -6,7 +6,15 @@
 
 #include <libngui/look/window_decorator.hpp>
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/window.hpp>
+
 #include <algorithm>
+#include <string_view>
+#include <vector>
 
 namespace ngui::look {
 

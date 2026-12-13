@@ -6,20 +6,25 @@
 
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
-#include <libngui/interface_defs.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>

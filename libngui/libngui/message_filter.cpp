@@ -6,6 +6,8 @@
 
 #include <libngui/message_filter.hpp>
 
+#include <cstdint>
+#include <optional>
 #include <utility>
 
 #include <libngui/handler.hpp>

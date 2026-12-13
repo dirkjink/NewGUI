@@ -10,14 +10,19 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/platform/sdl_platform.hpp>
-
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 
 namespace ngui::platform::details {
@@ -102,11 +107,8 @@ std::int32_t button_bit(std::uint8_t button) {
   }
 }
 
-}  // namespace
-
 // The byte offset of a character (internal).
-static std::int32_t byte_offset(std::string_view text,
-                                std::int32_t characters) {
+std::int32_t byte_offset(std::string_view text, std::int32_t characters) {
   // the byte offset of the character \a characters of UTF-8 \a text (its
   // end if there are fewer)
   std::int32_t count = 0;
@@ -121,6 +123,8 @@ static std::int32_t byte_offset(std::string_view text,
   }
   return static_cast<std::int32_t>(text.size());
 }
+
+}  // namespace
 
 std::uint32_t modifiers_of(SDL_Keymod modifiers) {
 #ifdef __APPLE__

@@ -8,28 +8,37 @@
 
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
+#include <expected>
 #include <filesystem>
 #include <limits>
 #include <memory>
 #include <sstream>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/error.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/window.hpp>
 
 #ifdef _WIN32
 #include <process.h>
 #else
+#include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
 #include <unistd.h>
 #endif
 
@@ -292,7 +301,7 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   // another process, the socket, scripting, the reply on stdout.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
 #ifdef _WIN32

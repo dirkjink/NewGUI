@@ -4,9 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/paint.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 

@@ -9,12 +9,18 @@
 // own coordinates, and a leave (be:exited at -1, -1) when the mouse goes on
 // to another surface, as the SDL platform passes them on (X11 and Wayland).
 
+#include <libngui/gfx/point.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -128,7 +134,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   // mouse under X11 and Wayland (found by Beezer's "Extract to").
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-menu-popup-events-test");

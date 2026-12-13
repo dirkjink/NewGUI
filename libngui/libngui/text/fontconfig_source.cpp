@@ -9,16 +9,23 @@
 // after fontconfig's stable ABI (libfontconfig.so.1, fontconfig.h), so
 // that building needs no fontconfig headers.
 
+#include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <algorithm>
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #if defined(__unix__) && !defined(__APPLE__)
 #include <dlfcn.h>
@@ -163,7 +170,7 @@ class FontconfigSource final : public FontSource {
   std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const override {
     // fontconfig's configuration is shared; one query at a time
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     FcPattern* pattern = fc_->pattern_create();
     if (!like.family.empty()) {
       (void)fc_->pattern_add_string(
@@ -211,7 +218,7 @@ class FontconfigSource final : public FontSource {
   }
 
   std::vector<SourceFont> list() const override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     FcPattern* pattern = fc_->pattern_create();
     FcObjectSet* objects = fc_->object_set_create();
     for (const char* object :

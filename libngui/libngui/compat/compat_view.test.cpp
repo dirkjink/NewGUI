@@ -5,10 +5,17 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
 
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/font.hpp>
+#include <libngui/compat/private/gradient.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/region.hpp>
+#include <libngui/compat/private/shape.hpp>
 
+#include <cstdint>
 #include <limits>
 #include <string>
 
@@ -16,6 +23,10 @@
 
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 
 #include "support/fixed_text_system.hpp"
 
@@ -368,4 +379,4 @@ TEST(CompatViewTest, ShapesAndRoundRectsAreDrawnLikeHaikus) {
 
 }  // namespace
 
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

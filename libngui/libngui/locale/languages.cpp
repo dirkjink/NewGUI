@@ -7,9 +7,12 @@
 #include <libngui/locale/private/languages.hpp>
 
 #include <algorithm>
-#include <cstdint>
+#include <cstddef>
 #include <filesystem>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include <libngui/private/environment.hpp>
 #include <libngui/private/process_info.hpp>

@@ -16,17 +16,29 @@
 
 #include <libngui/widgets/control.hpp>
 
+#include <cstdint>
+#include <expected>
+#include <memory>
 #include <optional>
+#include <string_view>
+#include <utility>
 #include <vector>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/invoker.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/window.hpp>
-
 #include <libngui/private/scripting_support.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/private/control_icon.hpp>
+#include <libngui/window.hpp>  // IWYU pragma: keep, Window* as Handler*
 
 namespace ngui::widgets {
 

@@ -14,7 +14,6 @@
 namespace {
 
 using ngui::gfx::Radii;
-using ngui::gfx::Rect;
 using ngui::gfx::RRect;
 
 static_assert(std::is_aggregate_v<RRect>);

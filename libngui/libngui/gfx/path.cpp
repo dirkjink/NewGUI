@@ -6,8 +6,16 @@
 
 #include <libngui/gfx/path.hpp>
 
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <utility>
+#include <vector>
 
 namespace ngui::gfx {
 

@@ -16,10 +16,24 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
 #include <optional>
+#include <span>
+#include <string_view>
 #include <utility>
+#include <vector>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/message.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <libngui/private/scripting_support.hpp>
 

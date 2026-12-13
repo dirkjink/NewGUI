@@ -4,10 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/flat_look.hpp>
 
 #include <libngui/look/flat/private/flat_control_look.hpp>
 #include <libngui/look/private/ported_look.hpp>
+
+#include <memory>
 
 namespace ngui::look {
 

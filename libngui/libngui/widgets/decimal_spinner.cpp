@@ -15,14 +15,25 @@
 
 #include <libngui/widgets/decimal_spinner.hpp>
 
-#include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/abstract_spinner.hpp>
 #include <libngui/widgets/text_view.hpp>
 
 #include <libngui/private/scripting_support.hpp>

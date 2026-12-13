@@ -4,12 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/shape.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <span>
 #include <string>
 #include <vector>
 

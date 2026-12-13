@@ -18,13 +18,17 @@
 #include <cstring>
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <thread>
 #include <vector>
 
+#include <signal.h>  // NOLINT(modernize-deprecated-headers): kill()
 #include <spawn.h>
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): mkdtemp()
 #include <sys/wait.h>
+#include <time.h>  // NOLINT(modernize-deprecated-headers): pid_t
 #include <unistd.h>
 
 #include <dbus/dbus.h>
@@ -33,6 +37,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
 #include "running_app.hpp"
@@ -326,7 +331,7 @@ int restarted_bus() {
   if (!server->is_owner()) {
     return failed(3, "the test's server does not own the name");
   }
-  RunningApp app;
+  const RunningApp app;
   if (app.platform() == nullptr) {
     return failed(4, "no SDL platform");
   }
@@ -417,7 +422,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   if (!server.is_owner()) {
     GTEST_SKIP() << "another notification server runs";
   }
-  RunningApp app;
+  const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   auto record = std::make_shared<LooperRecord>();
   const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
@@ -476,7 +481,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   EXPECT_EQ(third.replaces, 2U);
   EXPECT_EQ(third.value, 75);
   ASSERT_TRUE(clicked);
-  std::scoped_lock guard(record->lock);
+  const std::scoped_lock guard(record->lock);
   ASSERT_FALSE(record->received.empty());
   EXPECT_EQ(record->received.front(), "looper:" + std::to_string(msg_opened));
   (void)looper.send_message(msg_quit_requested);
@@ -504,7 +509,7 @@ TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile) {
   if (!server.is_owner()) {
     GTEST_SKIP() << "another notification server runs";
   }
-  RunningApp app;
+  const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   extension::NotificationSpec mail;
   mail.application = "example-mail";

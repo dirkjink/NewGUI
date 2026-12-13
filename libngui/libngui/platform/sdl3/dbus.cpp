@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include <libngui/platform/sdl3/private/dbus.hpp>
 
+#include <expected>
 #include <filesystem>
 #include <optional>
 #include <string>

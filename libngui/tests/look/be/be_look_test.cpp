@@ -4,7 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <cmath>
 #include <functional>
@@ -243,7 +251,7 @@ TEST(BeLookTest, EveryMethodDraws) {
   const std::vector<look::ControlStateFlags> states = test::look_states();
 
   for (const test::LookCall& call : calls) {
-    for (look::ControlStateFlags state : states) {
+    for (const look::ControlStateFlags state : states) {
       // When
       Drawing drawing;
       gfx::Rect rect{0, 0, 100, 40};

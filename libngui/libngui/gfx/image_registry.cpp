@@ -6,8 +6,19 @@
 
 #include <libngui/gfx/image_registry.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/size.hpp>
+
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <mutex>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace ngui::gfx {
 
@@ -91,7 +102,7 @@ std::optional<Size> ImageRegistry::pixel_size(ImageHandle image) const {
 
 std::optional<std::vector<std::uint8_t>> ImageRegistry::pixels(
     ImageHandle image) const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   const auto found = images_.find(image);
   if (found == images_.end()) {
     return std::nullopt;

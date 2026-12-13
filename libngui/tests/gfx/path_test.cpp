@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <libngui/gfx/path.hpp>
+#include <span>
 
 #include <cmath>
 #include <cstddef>
@@ -19,6 +20,8 @@
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/rect.hpp>
 
 namespace {
 

@@ -6,7 +6,7 @@
 #pragma once
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
 
 // Haiku's BGradientLinear as far as the ported looks use it: stops with
 // offsets 0 to 255, kept sorted the way BGradient::AddColor() keeps them,
@@ -70,4 +70,4 @@ class BGradientLinear {
 
 }  // namespace ngui::compat
 
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

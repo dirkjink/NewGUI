@@ -4,11 +4,24 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/pdf_document.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 
 #include <cmath>
+#include <cstddef>
+#include <expected>
+#include <ios>
+#include <memory>
+#include <ostream>
 #include <sstream>
 #include <utility>
+#include <vector>
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkData.h"
@@ -20,6 +33,8 @@
 
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <include/core/SkRefCnt.h>
 
 namespace ngui::gfx {
 

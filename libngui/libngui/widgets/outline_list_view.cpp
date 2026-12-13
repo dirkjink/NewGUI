@@ -27,16 +27,32 @@
  */
 
 #include <algorithm>
+#include <cstdint>
+#include <expected>
+#include <functional>
 #include <libngui/widgets/outline_list_view.hpp>
+#include <memory>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 
 #include <cstddef>
 #include <ranges>
 #include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/list_item.hpp>
+#include <libngui/widgets/list_view.hpp>
 
 namespace ngui::widgets {
 

@@ -10,7 +10,10 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <memory>
+#include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -379,7 +382,7 @@ TEST(ScrollBarTest, DoubleArrowsSitAtBothEnds) {
 
   // When
   std::vector<float> values;
-  for (float x : {20.0F, 178.0F, 190.0F, 7.0F}) {
+  for (const float x : {20.0F, 178.0F, 190.0F, 7.0F}) {
     values.push_back(click(window, x));
   }
   const float paged = click(short_window, 66);
@@ -502,8 +505,8 @@ TEST(ScrollViewTest, AtAFrameItSurroundsTheTarget) {
   View* target = owned.get();
 
   // When
-  widgets::ScrollView scroll_view("scroll", std::move(owned), follow_left_top,
-                                  {}, true, true);
+  const widgets::ScrollView scroll_view("scroll", std::move(owned),
+                                        follow_left_top, {}, true, true);
 
   // Then
   EXPECT_EQ(scroll_view.frame(), (gfx::Rect{-2, -2, 216, 116}));
@@ -547,7 +550,7 @@ TEST(ScrollViewTest, ANewBorderGivesTheFramesOfThatBorder) {
   };
   const auto frames = [](const widgets::ScrollView& view) {
     std::vector<gfx::Rect> all{view.frame(), view.target()->frame()};
-    for (layout::Orientation orientation :
+    for (const layout::Orientation orientation :
          {layout::Orientation::horizontal, layout::Orientation::vertical}) {
       if (const widgets::ScrollBar* bar = view.scroll_bar(orientation)) {
         all.push_back(bar->frame());
@@ -558,8 +561,8 @@ TEST(ScrollViewTest, ANewBorderGivesTheFramesOfThatBorder) {
 
   // When / Then
   for (const std::pair<bool, bool>& bars : bar_sets) {
-    for (BorderStyle from : styles) {
-      for (BorderStyle to : styles) {
+    for (const BorderStyle from : styles) {
+      for (const BorderStyle to : styles) {
         std::unique_ptr<widgets::ScrollView> changed = make(from, bars);
         changed->set_border(to);
         SCOPED_TRACE(testing::Message() << "bars " << bars.first << bars.second
@@ -913,7 +916,7 @@ TEST(SplitViewTest, RemovingAPaneEndsTheDrag) {
 
   // When
   split->mouse_down({150, 50});
-  std::unique_ptr<View> removed = split->remove_child(b);
+  const std::unique_ptr<View> removed = split->remove_child(b);
   split->mouse_moved({180, 50}, MouseTransit::inside, nullptr);
   const gfx::Rect moved = a->frame();
   split->mouse_up({180, 50});
@@ -1076,7 +1079,7 @@ TEST(TabViewTest, TabsSitOnEverySideInEveryWidth) {
   };
 
   // When / Then
-  for (widgets::TabSide side :
+  for (const widgets::TabSide side :
        {widgets::TabSide::top, widgets::TabSide::bottom, widgets::TabSide::left,
         widgets::TabSide::right}) {
     tabs->set_tab_side(side);

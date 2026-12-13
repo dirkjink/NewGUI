@@ -4,6 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 
 #include <array>
@@ -86,9 +90,9 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   // Given
   PlainControl control;
   const std::unique_ptr<gfx::Bitmap> sample = make_sample();
-  gfx::Bitmap opaque({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
-  gfx::Bitmap empty({0, 0, 4, 4}, gfx::ColorSpace::rgba32);
-  gfx::Bitmap invalid({0, 0, -1, -1}, gfx::ColorSpace::rgba32);
+  const gfx::Bitmap opaque({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
+  const gfx::Bitmap empty({0, 0, 4, 4}, gfx::ColorSpace::rgba32);
+  const gfx::Bitmap invalid({0, 0, -1, -1}, gfx::ColorSpace::rgba32);
 
   // When
   ASSERT_TRUE(control.set_icon(sample.get()).has_value());

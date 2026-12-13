@@ -10,7 +10,11 @@
 // face of a collection (.ttc) found by its PostScript name, which CoreText
 // does not give as an index.
 
+#include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
+
+#include <expected>
+#include <memory>
 
 #ifdef __APPLE__
 

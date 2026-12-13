@@ -5,7 +5,12 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <libngui/looper.hpp>
+#include <memory>
+#include <thread>
 
 #include <cassert>
 #include <exception>
@@ -16,6 +21,10 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/autolock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/property_info.hpp>
 
 #include <libngui/private/looper_port.hpp>
@@ -195,7 +204,7 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
   }
   message->delivery_->delivered = true;
 
-  Autolock lock(lock_);
+  const Autolock lock(lock_);
   current_ = std::move(message);
   // the test kit's work on this thread (run_on_looper())
   if (details::run_requested_work(*this, *current_)) {

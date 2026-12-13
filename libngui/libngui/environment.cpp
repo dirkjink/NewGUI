@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/color.hpp>
 #include <libngui/private/environment.hpp>
 
 #include <array>
@@ -11,6 +12,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <system_error>
 
 namespace ngui::details {
 

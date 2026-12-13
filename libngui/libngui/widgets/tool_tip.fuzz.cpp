@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 
 #include <libngui/interface_defs.hpp>
 #include <libngui/view.hpp>

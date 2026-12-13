@@ -4,14 +4,22 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/channel_slider.hpp>
 
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <mutex>
-#include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -20,7 +28,6 @@
 #include <libngui/application.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
-#include <libngui/property_info.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/window.hpp>
 
@@ -172,7 +179,7 @@ class MixWindow : public Window {
 
   void message_received(Message* message) override {
     if (message->what == msg_changed || message->what == msg_modified) {
-      std::scoped_lock guard(lock_);
+      const std::scoped_lock guard(lock_);
       messages_.push_back(*message);
       return;
     }
@@ -193,7 +200,7 @@ class MixWindow : public Window {
   }
 
   std::vector<Message> messages() {
-    std::scoped_lock guard(lock_);
+    const std::scoped_lock guard(lock_);
     return messages_;
   }
 
@@ -376,7 +383,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   // screen readers set each channel as a slider of its own.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-channel-test");

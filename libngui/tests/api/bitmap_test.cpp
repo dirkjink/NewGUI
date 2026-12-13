@@ -4,9 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -72,7 +76,7 @@ TEST(BitmapTest, RowsArePaddedToFourBytes) {
   EXPECT_EQ(rgb24.bits_length(), 48U);
   EXPECT_EQ(rgb24.color_space(), gfx::ColorSpace::rgb24);
   bool zeros = true;
-  for (std::uint8_t byte : rgb24.bits()) {
+  for (const std::uint8_t byte : rgb24.bits()) {
     zeros = zeros && byte == 0;
   }
   EXPECT_TRUE(zeros);
@@ -324,7 +328,7 @@ TEST(BitmapTest, TheImageFollowsThePixels) {
   // must neither leak nor show old pixels.
   //
   // Given
-  gfx::ImageRegistry& registry = gfx::ImageRegistry::get_default();
+  gfx::ImageRegistry const& registry = gfx::ImageRegistry::get_default();
   gfx::ImageHandle last = 0;
   gfx::ImageHandle copied = 0;
 

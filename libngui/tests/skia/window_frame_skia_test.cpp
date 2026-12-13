@@ -9,7 +9,6 @@
 // close and zoom buttons, on a transparent window.
 
 #include <chrono>
-#include <cstdint>
 #include <memory>
 #include <utility>
 
@@ -18,13 +17,16 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/test/gtest.hpp>
 #include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/button.hpp>
@@ -70,7 +72,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   // pixels.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
@@ -81,7 +83,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   owned->show();
   const Messenger framed = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver->wait_for_idle().has_value());
-  WindowRef window = driver->window("Frames");
+  const WindowRef window = driver->window("Frames");
   window.platform_window()->activate();
   ASSERT_TRUE(driver->wait_for_idle().has_value());
 
@@ -145,7 +147,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
   // the references, checked by eye against Haiku, pin their pixels.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
@@ -159,7 +161,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     owned->show();
     const Messenger framed = *Looper::run(std::move(owned));
     ASSERT_TRUE(driver->wait_for_idle().has_value());
-    WindowRef window = driver->window("Frames");
+    const WindowRef window = driver->window("Frames");
     window.platform_window()->activate();
     ASSERT_TRUE(driver->wait_for_idle().has_value());
 
@@ -205,7 +207,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   // ported line by line; palettes and dialogs look so in Haiku.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
@@ -223,7 +225,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
       owned->show();
       const Messenger framed = *Looper::run(std::move(owned));
       ASSERT_TRUE(driver->wait_for_idle().has_value());
-      WindowRef window = driver->window("Frames");
+      const WindowRef window = driver->window("Frames");
       window.platform_window()->activate();
       ASSERT_TRUE(driver->wait_for_idle().has_value());
 

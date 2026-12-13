@@ -21,16 +21,25 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <map>
+#include <memory>
 #include <mutex>
+#include <optional>
+#include <utility>
 
 #if defined(__APPLE__)
 #include <objc/runtime.h>
 #endif
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/version.hpp>
+
+#include <accesskit.h>
 
 namespace ngui::platform::details {
 
@@ -422,7 +431,7 @@ std::optional<Message> action_message(const accesskit_action_request& request) {
 
 AccessKitBridge::AccessKitBridge(Messenger target, std::string title)
     : target_(std::move(target)), title_(std::move(title)) {
-  std::scoped_lock bridges(live_bridges_lock);
+  const std::scoped_lock bridges(live_bridges_lock);
   number_ = ++last_bridge;
   live_bridges.emplace(number_, this);
 }
@@ -478,7 +487,7 @@ std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
 AccessKitBridge::~AccessKitBridge() {
   // a handler running now ends first; later ones find no bridge
   {
-    std::scoped_lock bridges(live_bridges_lock);
+    const std::scoped_lock bridges(live_bridges_lock);
     live_bridges.erase(number_);
   }
 #if defined(_WIN32)
@@ -500,7 +509,7 @@ bool AccessKitBridge::is_active() const { return active_.load(); }
 
 void AccessKitBridge::set_tree(const accessibility::AccessibleTree& tree,
                                double scale) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   tree_ = tree;
   scale_ = scale;
 }
@@ -558,7 +567,7 @@ void AccessKitBridge::set_bounds(double x0, double y0, double x1, double y1) {
 }
 
 accesskit_tree_update* AccessKitBridge::current_update() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (tree_.has_value() && !tree_->nodes.empty()) {
     return make_tree_update(*tree_, scale_);
   }
@@ -570,19 +579,19 @@ accesskit_tree_update* AccessKitBridge::current_update() {
 accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
   Messenger target;
   {
-    std::scoped_lock bridges(live_bridges_lock);
+    const std::scoped_lock bridges(live_bridges_lock);
     AccessKitBridge* bridge = bridge_of(userdata);
     // gone: no tree, AccessKit removes the adapter next
     if (bridge == nullptr) {
       return nullptr;
     }
     bridge->active_ = true;
-    std::scoped_lock lock(bridge->lock_);
+    const std::scoped_lock lock(bridge->lock_);
     target = bridge->target_;
   }
   // sent without live_bridges_lock, which a bridge going elsewhere waits for
   (void)target.send_message(accessibility::accessibility_requested);
-  std::scoped_lock bridges(live_bridges_lock);
+  const std::scoped_lock bridges(live_bridges_lock);
   AccessKitBridge* bridge = bridge_of(userdata);
   return bridge != nullptr ? bridge->current_update() : nullptr;
 }
@@ -596,19 +605,19 @@ void AccessKitBridge::action(accesskit_action_request* request,
   }
   Messenger target;
   {
-    std::scoped_lock bridges(live_bridges_lock);
+    const std::scoped_lock bridges(live_bridges_lock);
     AccessKitBridge* bridge = bridge_of(userdata);
     if (bridge == nullptr) {
       return;
     }
-    std::scoped_lock lock(bridge->lock_);
+    const std::scoped_lock lock(bridge->lock_);
     target = bridge->target_;
   }
   (void)target.send_message(*message);
 }
 
 void AccessKitBridge::deactivated(void* userdata) {
-  std::scoped_lock bridges(live_bridges_lock);
+  const std::scoped_lock bridges(live_bridges_lock);
   if (AccessKitBridge* bridge = bridge_of(userdata)) {
     bridge->active_ = false;
   }

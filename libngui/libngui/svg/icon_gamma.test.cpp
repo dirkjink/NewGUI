@@ -6,9 +6,11 @@
 
 #include <libngui/svg/private/icon_gamma.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -18,8 +20,6 @@
 namespace {
 
 using namespace ngui;
-using ngui::svg::details::IconGamma;
-using ngui::svg::details::linearize_colors;
 
 TEST(IconGammaTest, TheTableIsAggs) {
   // What is tested: Haiku's gamma table of 2.2 (agg::gamma_lut<int8u,

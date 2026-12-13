@@ -15,10 +15,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <mutex>
 #include <optional>
+#include <span>
+#include <utility>
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/cursor_state.hpp>
@@ -185,26 +196,26 @@ CursorState& CursorState::get_default() {
 
 void CursorState::set_app_cursor(
     const platform::extension::CursorSpec& cursor) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   app_ = cursor;
   apply();
 }
 
 void CursorState::set_view_cursor(
     const std::optional<platform::extension::CursorSpec>& cursor) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   view_ = cursor;
   apply();
 }
 
 void CursorState::hide() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   hide_level_++;
   apply();
 }
 
 void CursorState::show() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (hide_level_ > 0) {
     hide_level_--;
   }
@@ -212,13 +223,13 @@ void CursorState::show() {
 }
 
 void CursorState::obscure() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   obscured_ = true;
   apply();
 }
 
 void CursorState::mouse_moved() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (!obscured_) {
     return;
   }
@@ -227,12 +238,12 @@ void CursorState::mouse_moved() {
 }
 
 bool CursorState::is_hidden() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return hide_level_ > 0;
 }
 
 void CursorState::platform_changed() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   shown_on_ = nullptr;
   shown_.reset();
   visible_.reset();
@@ -240,12 +251,12 @@ void CursorState::platform_changed() {
 }
 
 platform::extension::CursorSpec CursorState::shown() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return view_.value_or(app_);
 }
 
 bool CursorState::is_visible() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return hide_level_ == 0 && !obscured_;
 }
 

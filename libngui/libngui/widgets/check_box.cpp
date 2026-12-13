@@ -20,13 +20,28 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
 #include <optional>
+#include <string_view>
+#include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <libngui/private/view_text.hpp>
 
@@ -77,7 +92,7 @@ void CheckBox::draw(look::DrawContext& context) {
     flags |= look::ControlState::clicked;
   }
 
-  gfx::Rect check_box_rect(check_box_frame());
+  const gfx::Rect check_box_rect(check_box_frame());
   gfx::Rect rect(check_box_rect);
   look.draw_check_box(context, rect, base, flags);
 
@@ -140,7 +155,7 @@ void CheckBox::mouse_up(gfx::Point where) {
     return;
   }
 
-  bool inside = bounds().contains(where);
+  const bool inside = bounds().contains(where);
 
   if (outlined_ != inside) {
     outlined_ = inside;
@@ -164,7 +179,7 @@ void CheckBox::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
     return;
   }
 
-  bool inside = bounds().contains(where);
+  const bool inside = bounds().contains(where);
 
   if (outlined_ != inside) {
     outlined_ = inside;
@@ -266,7 +281,7 @@ gfx::Size CheckBox::validate_preferred_size() {
 
     // Haiku: rect.right + rect.left and rect.bottom + rect.top of its
     // inclusive box frame
-    gfx::Rect rect(check_box_frame(font_height));
+    const gfx::Rect rect(check_box_frame(font_height));
     float width = (rect.x1 - 1) + rect.x0;
     float height = (rect.y1 - 1) + rect.y0;
 

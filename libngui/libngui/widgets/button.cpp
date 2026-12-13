@@ -25,13 +25,28 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
 #include <optional>
+#include <string_view>
+#include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/private/view_text.hpp>
@@ -144,10 +159,10 @@ void Button::mouse_down(gfx::Point where) {
     return;
   }
 
-  bool toggle_behavior = behavior_ == Behavior::toggle;
+  const bool toggle_behavior = behavior_ == Behavior::toggle;
 
   if (toggle_behavior) {
-    bool was_pressed = value() == control_on;
+    const bool was_pressed = value() == control_on;
     set_flag(flag_was_pressed, was_pressed);
     set_value(was_pressed ? control_off : control_on);
     invalidate();
@@ -270,7 +285,8 @@ void Button::set_pop_up_message(std::unique_ptr<Message> message) {
 
 void Button::mouse_moved(gfx::Point where, MouseTransit transit,
                          const Message* /* dragged*/) {
-  bool inside = (transit != MouseTransit::exited) && bounds().contains(where);
+  const bool inside =
+      (transit != MouseTransit::exited) && bounds().contains(where);
   if (set_flag(flag_inside, inside)) {
     invalidate();
   }
@@ -280,7 +296,7 @@ void Button::mouse_moved(gfx::Point where, MouseTransit transit,
   }
 
   if (behavior_ == Behavior::toggle) {
-    bool pressed = inside ^ has_flag(flag_was_pressed);
+    const bool pressed = inside ^ has_flag(flag_was_pressed);
     set_value(pressed ? control_on : control_off);
   } else {
     if ((value() == control_on) != inside) {
@@ -389,15 +405,16 @@ gfx::Size Button::validate_preferred_size() {
     }
 
     // height
-    float min_horizontal_margins = insets.top + insets.bottom + label_spacing;
+    const float min_horizontal_margins =
+        insets.top + insets.bottom + label_spacing;
     float height = -1;
 
     if (has_label) {
       const text::FontHeight font_height =
           ngui::details::ViewText::height(own_font(), text);
-      float text_height = font_height.ascent + font_height.descent;
+      const float text_height = font_height.ascent + font_height.descent;
       height = std::ceil(text_height * 1.8F);
-      float margins = height - std::ceil(text_height);
+      const float margins = height - std::ceil(text_height);
       if (margins < min_horizontal_margins) {
         height += min_horizontal_margins - margins;
       }

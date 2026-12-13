@@ -4,16 +4,26 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
 #include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>

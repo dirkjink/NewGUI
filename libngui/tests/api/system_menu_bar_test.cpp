@@ -7,12 +7,21 @@
 // The key menu bar in a menu bar of the system (macOS, module P3), on the
 // headless platform acting as one that has it (Options::system_menu_bar).
 
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -129,7 +138,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   // window, and the program's hooks must run as for its own menus.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-system-menu-test");
@@ -145,7 +154,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   owned->show();
   const Messenger messenger = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef window = driver.window("Menus");
+  const WindowRef window = driver.window("Menus");
   HeadlessWindow* platform = window.platform_window();
   ASSERT_NE(platform, nullptr);
 
@@ -211,7 +220,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   // must stay where the program put them.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-no-system-menu-test");
@@ -225,7 +234,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
 
   // When
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef window = driver.window("Menus");
+  const WindowRef window = driver.window("Menus");
   const bool visible = window.find("bar").is_visible();
   const std::size_t updates =
       window.platform_window()->count_system_menu_bar_updates();

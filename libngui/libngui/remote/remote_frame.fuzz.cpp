@@ -6,7 +6,6 @@
 
 #include "fuzz_target.hpp"
 
-#include <cstddef>
 #include <span>
 
 #include <libngui/message.hpp>

@@ -11,10 +11,16 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <filesystem>
 #include <iterator>
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -23,10 +29,18 @@
 #include <hb-ot.h>
 #include <hb.h>
 #include <linebreak.h>
+#include <unibreakbase.h>
 #include <wordbreak.h>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <libngui/text/private/truncate_string.hpp>
 
@@ -453,7 +467,7 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
 }
 
 const FontTextSystem::Font& FontTextSystem::font(gfx::FontId id) const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   for (const std::unique_ptr<Font>& font : fonts_) {
     if (font->file.id == id) {
       return *font;
@@ -487,7 +501,7 @@ const FontTextSystem::Font* FontTextSystem::font_for(
 
   std::vector<const Font*> candidates;
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     for (const bool same_role : {true, false}) {
       for (std::size_t i = 0; i < noto_fonts; i++) {
         const Font* noto = fonts_[i].get();
@@ -525,7 +539,7 @@ const FontTextSystem::Font* FontTextSystem::source_font(
   }
   const std::pair key(primary.file.id, code_point);
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     if (const auto found = fallbacks_.find(key); found != fallbacks_.end()) {
       if (found->second == 0) {
         return nullptr;
@@ -546,7 +560,7 @@ const FontTextSystem::Font* FontTextSystem::source_font(
   if (font != nullptr && !font->has(code_point)) {
     font = nullptr;
   }
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   fallbacks_[key] = font != nullptr ? font->file.id : 0;
   return font;
 }
@@ -555,7 +569,7 @@ const FontTextSystem::Font* FontTextSystem::source_font(
 // read.
 const FontTextSystem::Font* FontTextSystem::load(
     const FontLocation& location) const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return load_locked(known_locked(location));
 }
 
@@ -597,7 +611,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add(
   const bool fixed = is_fixed_pitch(font->face);
 
   (void)styles();
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   const std::pair key(family, style);
   if (style_index_.contains(key)) {
     return failure(ErrorCode::invalid_argument,
@@ -827,7 +841,7 @@ std::optional<gfx::Path> FontTextSystem::glyph_outline(gfx::FontId id,
                                                        float size_px) const {
   const Font* font = nullptr;
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     for (const std::unique_ptr<Font>& loaded : fonts_) {
       if (loaded->file.id == id) {
         font = loaded.get();
@@ -851,7 +865,7 @@ std::optional<gfx::Path> FontTextSystem::glyph_outline(gfx::FontId id,
 gfx::Rect FontTextSystem::do_font_bounds(const FontSpec& spec) const {
   const Font* font = nullptr;
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     for (const std::unique_ptr<Font>& loaded : fonts_) {
       if (loaded->file.id == spec.font) {
         font = loaded.get();
@@ -891,7 +905,7 @@ gfx::Rect FontTextSystem::do_font_bounds(const FontSpec& spec) const {
 
 std::vector<FontFamilyStyle> FontTextSystem::styles() const {
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     if (listed_) {
       return styles_;
     }
@@ -901,7 +915,7 @@ std::vector<FontFamilyStyle> FontTextSystem::styles() const {
   if (source_ != nullptr) {
     listed = source_->list();
   }
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (!listed_) {
     list_locked(std::move(listed));
   }
@@ -911,7 +925,7 @@ std::vector<FontFamilyStyle> FontTextSystem::styles() const {
 std::optional<FontFamilyStyle> FontTextSystem::style(
     std::string_view family, std::string_view style) const {
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     if (listed_) {
       const auto found =
           style_index_.find(std::pair(std::string(family), std::string(style)));
@@ -1250,7 +1264,7 @@ std::vector<TextBoundaryFlags> FontTextSystem::boundaries(
 }
 
 std::vector<FontFile> FontTextSystem::fonts() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   std::vector<FontFile> files;
   files.reserve(fonts_.size());
   for (const std::unique_ptr<Font>& font : fonts_) {
@@ -1318,7 +1332,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
 std::expected<void, Error> FontTextSystem::remove_font(
     std::string_view family, std::string_view style) const {
   (void)styles();
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   const auto found =
       style_index_.find(std::pair(std::string(family), std::string(style)));
   if (found == style_index_.end() ||

@@ -10,10 +10,16 @@
 // then fading out (draw_overlay_scroll_bar()); a scroll view lays them over
 // its target.
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 
-#include <chrono>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>

@@ -4,15 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -51,7 +55,7 @@ class TestSource : public FontSource {
   std::optional<FontLocation> fallback(
       char32_t code_point, const text::FontFamilyStyle& like) const override {
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       requests_->push_back({code_point, like.family, like.style});
     }
     if (code_point >= 0x4e00 && code_point <= 0x9fff) {

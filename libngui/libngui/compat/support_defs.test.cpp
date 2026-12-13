@@ -5,7 +5,7 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
 
 #include <libngui/compat/private/support_defs.hpp>
 
@@ -39,4 +39,4 @@ TEST(SupportDefsTest, AliasesMatchFixedWidthTypes) {
 
 }  // namespace
 
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

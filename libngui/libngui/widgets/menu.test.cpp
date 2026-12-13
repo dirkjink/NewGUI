@@ -6,9 +6,11 @@
 
 #include <libngui/widgets/menu.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -26,11 +28,19 @@
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -282,7 +292,7 @@ TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
   const widgets::MenuItem* source = nullptr;
   auto looper = std::make_unique<RecordingLooper>(record);
   looper->action = [&](Message& message) {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     index = message.get_int32("index", -1);
     source =
         static_cast<const widgets::MenuItem*>(*message.find_pointer("source"));
@@ -413,7 +423,7 @@ class MenuWindow : public Window {
       return;
     }
     if (message->what == remove_bar) {
-      std::unique_ptr<View> removed = remove_child(bar_);
+      const std::unique_ptr<View> removed = remove_child(bar_);
       bar_ = nullptr;
       return;
     }
@@ -433,7 +443,7 @@ class MenuWindow : public Window {
     if (count_popups() > 0) {
       (void)reply.add_rect("last", popup_at(count_popups() - 1)->frame());
     }
-    for (std::int32_t chosen : chosen_) {
+    for (const std::int32_t chosen : chosen_) {
       (void)reply.add_int32("chosen", chosen);
     }
     (void)reply.add_int32("beginnings", beginnings_);
@@ -710,7 +720,7 @@ TEST(MenuBarTest, StickyModeOpensSubmenusAndClosesOutside) {
   EXPECT_EQ(submenu.last, (gfx::Rect{86, 58, 159, 90}));
   menus.mouse(msg_mouse_moved, {100, 80}, 0);
   menus.click({100, 80});
-  MenuState chosen = menus.ask();
+  const MenuState chosen = menus.ask();
   EXPECT_FALSE(chosen.tracking);
   EXPECT_EQ(chosen.popups, 0);
   EXPECT_EQ(chosen.chosen, (std::vector<std::int32_t>{4}));
@@ -963,9 +973,9 @@ TEST(MenuBarTest, ItemShortcutsLiveWithTheirItems) {
   cut->set_shortcut('Y', Modifier::no_command);
   const bool moved_x = window.has_shortcut('X', Modifier::no_command);
   const bool moved_y = window.has_shortcut('Y', Modifier::no_command);
-  std::unique_ptr<widgets::MenuItem> paste = menu->remove_item(1);
+  const std::unique_ptr<widgets::MenuItem> paste = menu->remove_item(1);
   const bool removed_p = window.has_shortcut('P', Modifier::command);
-  std::unique_ptr<View> detached = window.remove_child(added);
+  const std::unique_ptr<View> detached = window.remove_child(added);
   const bool detached_y = window.has_shortcut('Y', Modifier::no_command);
 
   // Then
@@ -1168,7 +1178,7 @@ class OverflowWindow : public Window {
     add_items(reply);
     (void)reply.add_int32("popups", count_popups());
     add_selected(reply);
-    for (std::int32_t chosen : chosen_) {
+    for (const std::int32_t chosen : chosen_) {
       (void)reply.add_int32("chosen", chosen);
     }
     (void)reply.add_bool("own", owns_submenus());
@@ -1537,7 +1547,7 @@ class PopUpWindow : public Window {
     if (count_popups() > 0) {
       (void)reply.add_rect("last", popup_at(count_popups() - 1)->frame());
     }
-    for (std::int32_t chosen : chosen_) {
+    for (const std::int32_t chosen : chosen_) {
       (void)reply.add_int32("chosen", chosen);
     }
     for (const std::string& done : view_->done()) {
@@ -1975,7 +1985,7 @@ class FieldWindow : public Window {
                            {origin.x, origin.y, origin.x + frame.width(),
                             origin.y + frame.height()});
     }
-    for (std::int32_t chosen : chosen_) {
+    for (const std::int32_t chosen : chosen_) {
       (void)reply.add_int32("chosen", chosen);
     }
     (void)reply.add_string(

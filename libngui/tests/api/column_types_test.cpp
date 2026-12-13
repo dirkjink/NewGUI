@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/column_types.hpp>
 
 #include <array>
@@ -11,6 +13,7 @@
 #include <ctime>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>

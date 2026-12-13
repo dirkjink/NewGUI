@@ -39,16 +39,16 @@ std::uint64_t touch_clips(const DisplayList& list) {
 // Sums up the arrays of a glyph run operation.
 std::uint64_t touch_glyph_run(const Op& op) {
   std::uint64_t sum = 0;
-  for (std::uint32_t glyph : op.glyphs()) {
+  for (const std::uint32_t glyph : op.glyphs()) {
     sum += glyph;
   }
   for (const auto& position : op.positions()) {
     sum += position.x > 0 ? 1 : 0;
   }
-  for (std::uint32_t cluster : op.clusters()) {
+  for (const std::uint32_t cluster : op.clusters()) {
     sum += cluster;
   }
-  for (char8_t c : op.text()) {
+  for (const char8_t c : op.text()) {
     sum += c;
   }
   return sum;

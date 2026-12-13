@@ -17,9 +17,15 @@
 #include <libngui/layout/layout.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <utility>
+#include <vector>
 
+#include <libngui/gfx/rect.hpp>
 #include <libngui/layout/layout_context.hpp>
+#include <libngui/layout/layout_item.hpp>
 #include <libngui/view.hpp>
 
 #include <libngui/layout/private/view_layout_item.hpp>
@@ -175,7 +181,7 @@ std::unique_ptr<View> Layout::remove_view(View* child) {
 }
 
 std::unique_ptr<LayoutItem> Layout::remove_item(LayoutItem* item) {
-  std::int32_t index = index_of_item(item);
+  const std::int32_t index = index_of_item(item);
   return index >= 0 ? remove_item(index) : nullptr;
 }
 

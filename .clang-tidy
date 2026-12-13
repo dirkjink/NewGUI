@@ -3,11 +3,16 @@
 # contradict this convention are excluded by name: IDEs bundle newer
 # clang-tidy versions than CI.
 # The template's check groups come in stages, one pull request each, as in
-# Beezer (ADR-134, CONVENTION.md, section N1): so far bugprone-*,
+# Beezer (ADR-134, CONVENTION.md, section N1): so far bugprone-*, misc-*,
 # modernize-*, performance-* and readability-*. Left out:
 # - bugprone-easily-swappable-parameters,
+#   misc-non-private-member-variables-in-classes,
 #   modernize-use-trailing-return-type, readability-magic-numbers,
 #   readability-identifier-length: off in the template as well.
+# - misc-no-recursion: views, menus and layouts are trees, DisplayLists and
+#   Messages nest, the plural forms are parsed by recursive descent; where
+#   the input comes from outside, a fixed depth limit bounds the recursion
+#   and the fuzz targets check it.
 # - readability-redundant-member-init: it removes the {} of members such as
 #   std::string title{}; without it, a designated initializer that leaves
 #   the member out makes GCC warn (-Wmissing-field-initializers).
@@ -18,10 +23,13 @@
 Checks: >
   -*,
   bugprone-*,
+  misc-*,
   modernize-*,
   performance-*,
   readability-*,
   -bugprone-easily-swappable-parameters,
+  -misc-non-private-member-variables-in-classes,
+  -misc-no-recursion,
   -modernize-use-trailing-return-type,
   -modernize-use-std-print,
   -performance-enum-size,
@@ -47,6 +55,14 @@ CheckOptions:
   # GoogleTest's EXPECT_* and ASSERT_* expand to if and else
   # (CONVENTION.md, section N1).
   readability-function-cognitive-complexity.IgnoreMacros: true
+  # Headers that include-cleaner suggests but code must not name: the C++
+  # library's and the kernel's internal headers (<bits/chrono.h> for
+  # <chrono>, <asm-generic/socket.h> for <sys/socket.h>), Skia's private
+  # ones, glibc's <sys/poll.h> behind <poll.h>, libpng's and EGL's
+  # configuration headers; and libraries used through their umbrella
+  # header (<blend2d.h>, <SheenBidi/SheenBidi.h>, <dbus/dbus.h>,
+  # <benchmark/benchmark.h>, <SDL3/SDL.h>).
+  misc-include-cleaner.IgnoreHeaders: 'bits/.*;asm-generic/.*;asm/.*;include/private/.*;poll\.h;pngconf\.h;EGL/eglplatform\.h;blend2d\.h;blend2d/.*;SheenBidi/.*;dbus/.*;benchmark/.*;SDL3/.*'
   # A std::expected may be discarded, as Haiku discards a status_t
   # (message.add_string(...)): the API leaves it to the caller and does not
   # declare [[nodiscard]]. The standard functions whose result is the point

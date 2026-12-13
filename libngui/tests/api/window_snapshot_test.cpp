@@ -4,10 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
 #include <chrono>
+#include <cstdint>
+#include <expected>
 #include <memory>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -64,14 +74,14 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   // (specification 19.1).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-snapshot-test");
   Driver driver(app);
   const Messenger window = open_window();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef ref = driver.window("Shot");
+  const WindowRef ref = driver.window("Shot");
 
   // When
   const auto whole = Window::snapshot(window).get();
@@ -251,7 +261,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   // (specification 19).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-record-test");

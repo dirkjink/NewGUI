@@ -6,8 +6,15 @@
 
 #include <libngui/gfx/linear_gradient.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <span>
 
 namespace ngui::gfx {
 

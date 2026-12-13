@@ -4,6 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/platform_registry.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 
 #include <algorithm>
@@ -11,15 +24,20 @@
 #include <atomic>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <deque>
 #include <exception>
+#include <expected>
 #include <format>
+#include <functional>
 #include <future>
 #include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -192,7 +210,7 @@ void update_geometry(WindowState& state) {
   SDL_GetWindowPosition(state.window, &x, &y);
   // A popup's position is relative to its parent's content area.
   if (const std::shared_ptr<WindowState> parent = state.parent.lock()) {
-    std::scoped_lock lock(parent->lock);
+    const std::scoped_lock lock(parent->lock);
     x += static_cast<int>(std::lround(parent->frame.x0));
     y += static_cast<int>(std::lround(parent->frame.y0));
   }
@@ -322,7 +340,7 @@ gfx::extension::PixelFormat format_of(SDL_PixelFormat format, bool& known) {
 SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* /* window*/,
                                          const SDL_Point* area, void* data) {
   auto* state = static_cast<WindowState*>(data);
-  std::scoped_lock lock(state->frame_lock);
+  const std::scoped_lock lock(state->frame_lock);
   const SDL_HitTestResult hit = details::hit_of(
       state->frame_layout,
       {static_cast<float>(area->x), static_cast<float>(area->y)});
@@ -439,7 +457,7 @@ void apply_input_shape(SDL_Window* window,
 
 // Copies the dirty areas of the last frame into the window; main thread.
 void show_frame(WindowState& state) {
-  std::scoped_lock lock(state.lock);
+  const std::scoped_lock lock(state.lock);
   state.show_queued = false;
   if (state.window == nullptr || state.dirty.empty()) {
     return;
@@ -609,7 +627,7 @@ class details::PlatformState {
 
   void queue(std::function<void()> task) {
     {
-      std::scoped_lock guard(lock);
+      const std::scoped_lock guard(lock);
       work.push_back(std::move(task));
     }
     wake();
@@ -621,13 +639,13 @@ class details::PlatformState {
   void run_work() {
     std::size_t count = 0;
     {
-      std::scoped_lock guard(lock);
+      const std::scoped_lock guard(lock);
       count = work.size();
     }
     for (; count > 0; count--) {
       std::function<void()> task;
       {
-        std::scoped_lock guard(lock);
+        const std::scoped_lock guard(lock);
         if (work.empty()) {
           return;
         }
@@ -827,7 +845,7 @@ bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
   SDL_GetWindowSizeInPixels(state.window, &width, &height);
   float scale = 1;
   {
-    std::scoped_lock lock(state.lock);
+    const std::scoped_lock lock(state.lock);
     scale = state.scale;
   }
   const gfx::Size device = {static_cast<float>(width),
@@ -851,7 +869,7 @@ void show_gpu_frame(details::PlatformState& platform, WindowState& state) {
   gfx::DisplayListRef frame;
   gfx::Color clear;
   {
-    std::scoped_lock lock(state.lock);
+    const std::scoped_lock lock(state.lock);
     state.render_queued = false;
     frame = std::move(state.pending_frame);
     clear = state.pending_clear;
@@ -1060,12 +1078,12 @@ class SdlWindow final : public extension::PlatformWindow {
     const std::shared_ptr<WindowState> state = state_;
     const std::shared_ptr<details::PlatformState> platform = platform_;
     run_on_main([state, platform] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window == nullptr) {
         return;
       }
       {
-        std::scoped_lock guard(platform->lock);
+        const std::scoped_lock guard(platform->lock);
         platform->windows.erase(state->id);
       }
 #ifdef LIBNGUI_WITH_ACCESSKIT
@@ -1114,7 +1132,7 @@ class SdlWindow final : public extension::PlatformWindow {
     std::scoped_lock lock(state_->lock);
     return state_->cocoa;
 #elif defined(LIBNGUI_WITH_X11_DND)
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->x11_drops;
 #else
     return false;
@@ -1179,7 +1197,7 @@ class SdlWindow final : public extension::PlatformWindow {
     run_on_main([state = state_, items = std::move(items)] {
       SDL_Window* window = nullptr;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         window = state->window;
       }
       if (window != nullptr) {
@@ -1229,7 +1247,7 @@ class SdlWindow final : public extension::PlatformWindow {
   void set_frame_layout(const extension::WindowFrameLayout& layout) override {
     bool install = false;
     {
-      std::scoped_lock lock(state_->frame_lock);
+      const std::scoped_lock lock(state_->frame_lock);
       state_->frame_layout = layout;
       install = !state_->hit_test;
       state_->hit_test = true;
@@ -1238,7 +1256,7 @@ class SdlWindow final : public extension::PlatformWindow {
     run_on_main([state = state_, input = layout.input] {
       SDL_Window* window = nullptr;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         window = state->window;
       }
       apply_input_shape(window, input);
@@ -1250,7 +1268,7 @@ class SdlWindow final : public extension::PlatformWindow {
     run_on_main([state = state_] {
       SDL_Window* window = nullptr;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         window = state->window;
       }
       if (window != nullptr) {
@@ -1275,14 +1293,14 @@ class SdlWindow final : public extension::PlatformWindow {
   }
 
   [[nodiscard]] bool draws_lists() const override {
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->gl != nullptr;
   }
 
   std::expected<void, Error> present_list(gfx::DisplayListRef frame,
                                           const gfx::Color& clear) override {
     {
-      std::scoped_lock lock(state_->lock);
+      const std::scoped_lock lock(state_->lock);
       if (state_->window == nullptr) {
         return failure(ErrorCode::not_found, "the window is closed");
       }
@@ -1311,7 +1329,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void set_text_input_area(gfx::Rect rect, std::int32_t cursor) override {
     run_on_main([state = state_, rect, cursor] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window == nullptr) {
         return;
       }
@@ -1325,7 +1343,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void activate() override {
     run_on_main([state = state_] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window != nullptr) {
         (void)SDL_RaiseWindow(state->window);
       }
@@ -1349,14 +1367,14 @@ class SdlWindow final : public extension::PlatformWindow {
     }
     float scale = 1;
     {
-      std::scoped_lock lock(state_->lock);
+      const std::scoped_lock lock(state_->lock);
       scale = state_->scale;
     }
     state_->accessibility->set_tree(tree, scale);
     run_on_main([state = state_] {
       details::AccessKitBridge* bridge = nullptr;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         if (state->window != nullptr) {
           bridge = state->accessibility.get();
         }
@@ -1373,7 +1391,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void clear_composition() override {
     run_on_main([state = state_] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window != nullptr) {
         (void)SDL_ClearComposition(state->window);
       }
@@ -1382,7 +1400,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void set_title(std::string_view title) override {
     run_on_main([state = state_, text = std::string(title)] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window != nullptr) {
         SDL_SetWindowTitle(state->window, text.c_str());
       }
@@ -1391,7 +1409,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void show() override {
     run_on_main([state = state_] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window != nullptr) {
         SDL_ShowWindow(state->window);
       }
@@ -1400,7 +1418,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void hide() override {
     run_on_main([state = state_] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window != nullptr) {
         SDL_HideWindow(state->window);
       }
@@ -1421,7 +1439,7 @@ class SdlWindow final : public extension::PlatformWindow {
     gfx::extension::NativeWindow::Kind kind =
         gfx::extension::NativeWindow::Kind::none;
     {
-      std::scoped_lock lock(state_->lock);
+      const std::scoped_lock lock(state_->lock);
       kind = state_->native.kind;
     }
     if (!can_restack(kind)) {
@@ -1431,10 +1449,10 @@ class SdlWindow final : public extension::PlatformWindow {
     run_on_main([state = state_, behind] {
       std::uintptr_t sibling = 0;
       if (behind != nullptr) {
-        std::scoped_lock lock(behind->lock);
+        const std::scoped_lock lock(behind->lock);
         sibling = behind->native.window;
       }
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window != nullptr) {
         (void)stack_behind(state->native, sibling);
       }
@@ -1444,7 +1462,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void set_always_on_top(bool on_top) override {
     run_on_main([state = state_, on_top] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window != nullptr) {
         (void)SDL_SetWindowAlwaysOnTop(state->window, on_top);
       }
@@ -1453,7 +1471,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void set_decorated(bool decorated) override {
     run_on_main([state = state_, decorated] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window != nullptr) {
         SDL_SetWindowBordered(state->window, decorated);
       }
@@ -1462,7 +1480,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void minimize(bool minimize) override {
     run_on_main([state = state_, minimize] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window == nullptr) {
         return;
       }
@@ -1476,14 +1494,14 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void move_to(gfx::Point where) override {
     run_on_main([state = state_, where] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window == nullptr) {
         return;
       }
       // A popup is placed relative to its parent's content area.
       gfx::Point position = where;
       if (const std::shared_ptr<WindowState> parent = state->parent.lock()) {
-        std::scoped_lock parent_lock(parent->lock);
+        const std::scoped_lock parent_lock(parent->lock);
         position = {where.x - parent->frame.x0, where.y - parent->frame.y0};
       }
       SDL_SetWindowPosition(state->window,
@@ -1495,7 +1513,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void set_size_limits(gfx::Size min, gfx::Size max) override {
     run_on_main([state = state_, min, max] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window == nullptr) {
         return;
       }
@@ -1523,7 +1541,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void resize_to(gfx::Size size) override {
     run_on_main([state = state_, size] {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->window == nullptr) {
         return;
       }
@@ -1537,7 +1555,7 @@ class SdlWindow final : public extension::PlatformWindow {
     run_on_main([state = state_, size] {
       SDL_Window* window = nullptr;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         window = state->window;
       }
       if (window == nullptr) {
@@ -1554,7 +1572,7 @@ class SdlWindow final : public extension::PlatformWindow {
       Messenger target;
       float scale = 1;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         update_geometry(*state);
         target = state->target;
         scale = state->scale > 0 ? state->scale : 1;
@@ -1569,22 +1587,22 @@ class SdlWindow final : public extension::PlatformWindow {
   }
 
   [[nodiscard]] gfx::Rect frame() const override {
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->frame;
   }
 
   [[nodiscard]] std::optional<gfx::Rect> outer_frame() const override {
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->outer;
   }
 
   [[nodiscard]] float scale() const override {
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->scale;
   }
 
   [[nodiscard]] gfx::extension::NativeWindow native() const override {
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->native;
   }
 
@@ -1594,7 +1612,7 @@ class SdlWindow final : public extension::PlatformWindow {
   }
 
   void set_target(Messenger target) override {
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     state_->target = std::move(target);
   }
 
@@ -1602,7 +1620,7 @@ class SdlWindow final : public extension::PlatformWindow {
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override {
     {
-      std::scoped_lock lock(state_->lock);
+      const std::scoped_lock lock(state_->lock);
       if (state_->window == nullptr) {
         return failure(ErrorCode::not_found, "the window is closed");
       }
@@ -1731,7 +1749,7 @@ std::expected<SDL_Window*, Error> create_popup_window(
   gfx::Point offset;
   SDL_Window* parent_handle = nullptr;
   {
-    std::scoped_lock lock(parent.lock);
+    const std::scoped_lock lock(parent.lock);
     parent_handle = parent.window;
     offset = {spec.frame.x0 - parent.frame.x0, spec.frame.y0 - parent.frame.y0};
   }
@@ -1867,7 +1885,7 @@ std::shared_ptr<WindowState> register_window(
   }
 #endif
   {
-    std::scoped_lock guard(data.lock);
+    const std::scoped_lock guard(data.lock);
     data.windows[state->id] = state;
   }
   return state;
@@ -1953,7 +1971,7 @@ std::shared_ptr<WindowState> window_of(details::PlatformState& data,
                                        SDL_WindowID id) {
   std::shared_ptr<WindowState> state;
   {
-    std::scoped_lock guard(data.lock);
+    const std::scoped_lock guard(data.lock);
     const auto found = data.windows.find(id);
     if (found != data.windows.end()) {
       state = found->second.lock();
@@ -1978,7 +1996,7 @@ void show_frames_again(details::PlatformState& data,
       continue;
     }
     {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->pixels.empty()) {
         continue;
       }
@@ -2043,7 +2061,7 @@ void deliver(details::PlatformState& data,
   }
   Messenger target;
   {
-    std::scoped_lock lock(state->lock);
+    const std::scoped_lock lock(state->lock);
     track_window_message(*state, translated.message);
     target = state->target;
   }
@@ -2061,7 +2079,7 @@ void deliver(details::PlatformState& data,
 void send_screen_changes(details::PlatformState& data) {
   std::vector<std::shared_ptr<WindowState>> states;
   {
-    std::scoped_lock guard(data.lock);
+    const std::scoped_lock guard(data.lock);
     for (const auto& [id, weak] : data.windows) {
       if (std::shared_ptr<WindowState> state = weak.lock()) {
         states.push_back(std::move(state));
@@ -2072,7 +2090,7 @@ void send_screen_changes(details::PlatformState& data) {
     Message changed(msg_screen_changed);
     Messenger target;
     {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       if (state->parent.lock() != nullptr || !screen_of(*state)) {
         continue;
       }
@@ -2252,7 +2270,7 @@ std::expected<void, Error> SdlPlatform::show_file_dialog(
     if (parent != nullptr) {
       SDL_Window* handle = nullptr;
       {
-        std::scoped_lock lock(parent->lock);
+        const std::scoped_lock lock(parent->lock);
         handle = parent->window;
       }
       if (handle != nullptr) {
@@ -2350,7 +2368,7 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
   // at the same time may each make one; the first made is kept.
   const auto ask = [this] {
     {
-      std::scoped_lock lock(data_->accent_lock);
+      const std::scoped_lock lock(data_->accent_lock);
       if (data_->accent_asked) {
         return;
       }
@@ -2361,7 +2379,7 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
           (void)app_messenger().send_message(extension::system_colors_changed);
         });
     {
-      std::scoped_lock lock(data_->accent_lock);
+      const std::scoped_lock lock(data_->accent_lock);
       if (!data_->accent_asked) {
         data_->accent_asked = true;
         data_->accent = std::move(made);
@@ -2375,7 +2393,7 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
 #else
   ask();
 #endif
-  std::scoped_lock lock(data_->accent_lock);
+  const std::scoped_lock lock(data_->accent_lock);
   return data_->accent != nullptr ? data_->accent->color() : std::nullopt;
 #else
   return std::nullopt;
@@ -2411,7 +2429,7 @@ void SdlPlatform::set_app_metadata(const extension::AppMetadata& metadata) {
   };
   (void)SDL_SetAppMetadata(value_of(metadata.name), value_of(metadata.version),
                            value_of(metadata.id));
-  std::scoped_lock lock(data_->notify_lock);
+  const std::scoped_lock lock(data_->notify_lock);
   data_->app_id = metadata.id;
 }
 
@@ -2419,7 +2437,7 @@ std::expected<void, Error> SdlPlatform::show_notification(
     const extension::NotificationSpec& spec) {
 #if defined(LIBNGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || \
     defined(__APPLE__)
-  std::scoped_lock lock(data_->notify_lock);
+  const std::scoped_lock lock(data_->notify_lock);
 #ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
   // the session bus went away (D-Bus restarted): a new connection
   if (data_->notifications != nullptr &&

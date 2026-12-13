@@ -6,6 +6,11 @@
 
 #include <libngui/private/drag_data.hpp>
 
+#include <cstddef>
+#include <string>
+#include <string_view>
+#include <vector>
+
 namespace ngui::details {
 
 namespace {

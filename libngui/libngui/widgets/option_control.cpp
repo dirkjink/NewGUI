@@ -13,6 +13,16 @@
 
 #include <libngui/widgets/option_control.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string_view>
 #include <utility>
 
 namespace ngui::widgets {

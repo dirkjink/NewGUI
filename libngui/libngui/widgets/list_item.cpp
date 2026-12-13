@@ -16,6 +16,8 @@
 #include <libngui/widgets/list_item.hpp>
 
 #include <atomic>
+#include <cmath>
+#include <cstdint>
 
 #include <libngui/look/control_look.hpp>
 #include <libngui/text/text_system.hpp>

@@ -10,7 +10,10 @@
 // its look lives.
 
 #include <algorithm>
+#include <expected>
+#include <filesystem>
 #include <libngui/look/look_registry.hpp>
+#include <string_view>
 
 #include <array>
 #include <cstdint>
@@ -20,6 +23,8 @@
 #include <utility>
 #include <vector>
 
+#include <libngui/error.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/extension/look_plugin.hpp>
 
 #if defined(_WIN32)

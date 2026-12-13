@@ -4,13 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/list_view.hpp>
 
 #include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -53,7 +59,7 @@ std::unique_ptr<widgets::Row> make_row(
     std::initializer_list<std::string_view> strings) {
   auto row = std::make_unique<widgets::Row>();
   std::int32_t index = 0;
-  for (std::string_view string : strings) {
+  for (const std::string_view string : strings) {
     row->set_field(std::make_unique<widgets::StringField>(string), index++);
   }
   return row;
@@ -552,7 +558,7 @@ class RunningList {
                                       (row_height / 2)};
     mouse(msg_mouse_down, where, 1);
     gfx::Point to = where;
-    for (float move : moves) {
+    for (const float move : moves) {
       to.y = where.y + move;
       mouse(msg_mouse_moved, to, 1);
     }
@@ -575,7 +581,7 @@ class RunningList {
     };
     event(msg_drop_begin);
     event(msg_drop_position);
-    for (std::string_view path : paths) {
+    for (const std::string_view path : paths) {
       event(msg_drop_file, path);
     }
     event(msg_drop_complete);

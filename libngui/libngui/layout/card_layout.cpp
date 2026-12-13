@@ -14,7 +14,10 @@
 #include <libngui/layout/card_layout.hpp>
 
 #include <algorithm>
+#include <cstdint>
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 
@@ -83,7 +86,7 @@ layout::Alignment CardLayout::base_alignment() {
 }
 
 bool CardLayout::has_height_for_width() {
-  std::int32_t count = count_items();
+  const std::int32_t count = count_items();
   for (std::int32_t i = 0; i < count; i++) {
     if (item_at(i)->has_height_for_width()) {
       return true;
@@ -103,7 +106,7 @@ void CardLayout::get_height_for_width(float width, float* min, float* max,
   float preferred_height = preferred_.h;
 
   // apply the items' constraints
-  std::int32_t count = count_items();
+  const std::int32_t count = count_items();
   for (std::int32_t i = 0; i < count; i++) {
     LayoutItem* item = item_at(i);
     if (item->has_height_for_width()) {
@@ -187,13 +190,13 @@ void CardLayout::validate_min_max() {
   preferred_.w = 0;
   preferred_.h = 0;
 
-  std::int32_t item_count = count_items();
+  const std::int32_t item_count = count_items();
   for (std::int32_t i = 0; i < item_count; i++) {
     LayoutItem* item = item_at(i);
 
-    gfx::Size min = item->min_size();
-    gfx::Size max = item->max_size();
-    gfx::Size preferred = item->preferred_size();
+    const gfx::Size min = item->min_size();
+    const gfx::Size max = item->max_size();
+    const gfx::Size preferred = item->preferred_size();
 
     min_.w = std::max(min_.w, min.w);
     min_.h = std::max(min_.h, min.h);

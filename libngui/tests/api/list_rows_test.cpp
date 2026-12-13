@@ -12,12 +12,25 @@
 // inset and the column titles by the look (interface version 14); and the
 // defaults, which draw as Haiku.
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <format>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>

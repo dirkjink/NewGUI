@@ -8,6 +8,11 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <functional>
+#include <mutex>
+#include <optional>
+#include <utility>
 
 namespace ngui {
 
@@ -45,7 +50,7 @@ SystemClock::SystemClock() : thread_([this] { run(); }) {}
 
 SystemClock::~SystemClock() {
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     stopping_ = true;
     timers_.clear();
   }
@@ -66,7 +71,7 @@ Clock::Time SystemClock::now() const {
 Clock::TimerId SystemClock::schedule(Time when, std::function<void()> action) {
   TimerId id;
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     id = next_id_++;
     timers_.emplace(when, std::make_pair(id, std::move(action)));
   }
@@ -75,12 +80,12 @@ Clock::TimerId SystemClock::schedule(Time when, std::function<void()> action) {
 }
 
 bool SystemClock::cancel(TimerId timer) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return erase(timers_, timer);
 }
 
 std::optional<Clock::Time> SystemClock::next_timer() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (timers_.empty()) {
     return std::nullopt;
   }
@@ -109,7 +114,8 @@ void SystemClock::run() {
                   due)));
       continue;
     }
-    std::function<void()> action = std::move(timers_.begin()->second.second);
+    const std::function<void()> action =
+        std::move(timers_.begin()->second.second);
     timers_.erase(timers_.begin());
     lock.unlock();
     action();
@@ -120,24 +126,24 @@ void SystemClock::run() {
 ManualClock::ManualClock(Time start) : now_(start) {}
 
 Clock::Time ManualClock::now() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return now_;
 }
 
 Clock::TimerId ManualClock::schedule(Time when, std::function<void()> action) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   const TimerId id = next_id_++;
   timers_.emplace(when, std::make_pair(id, std::move(action)));
   return id;
 }
 
 bool ManualClock::cancel(TimerId timer) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return erase(timers_, timer);
 }
 
 std::optional<Clock::Time> ManualClock::next_timer() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (timers_.empty()) {
     return std::nullopt;
   }
@@ -149,7 +155,8 @@ void ManualClock::advance(Time duration) {
   const Time end = now_ + std::max(duration, Time::zero());
   while (!timers_.empty() && timers_.begin()->first <= end) {
     now_ = std::max(now_, timers_.begin()->first);
-    std::function<void()> action = std::move(timers_.begin()->second.second);
+    const std::function<void()> action =
+        std::move(timers_.begin()->second.second);
     timers_.erase(timers_.begin());
     lock.unlock();
     action();

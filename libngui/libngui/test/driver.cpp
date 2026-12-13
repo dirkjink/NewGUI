@@ -12,15 +12,35 @@
 #include <libngui/test/driver.hpp>
 
 #include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <thread>
 #include <utility>
+#include <vector>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/locale/locale_roster.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/remote/recording.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/label.hpp>
 #include <libngui/widgets/text_field.hpp>
@@ -541,7 +561,7 @@ std::expected<void, Error> Driver::replay(const remote::Recording& recording) {
 
 WindowRef Driver::window(std::string_view title) {
   (void)wait_for_idle();
-  for (WindowRef& window : windows()) {
+  for (WindowRef const& window : windows()) {
     if (window.title() == title) {
       return window;
     }

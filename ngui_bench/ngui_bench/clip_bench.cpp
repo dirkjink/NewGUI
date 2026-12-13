@@ -23,8 +23,13 @@
 #include <benchmark/benchmark.h>
 
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/text/text_system.hpp>
 #ifdef NGUI_BENCH_WITH_BLEND2D

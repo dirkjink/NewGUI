@@ -12,7 +12,14 @@
 
 #include <libngui/gfx/polygon.hpp>
 
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <span>
 
 namespace ngui::gfx {
 

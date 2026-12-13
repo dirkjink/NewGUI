@@ -48,15 +48,26 @@
  *      Marc Flerackers, mflerackers@androme.be
  */
 
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/widgets/private/menu_tracker.hpp>
 
 #include <libngui/widgets/private/menu_field_bar.hpp>
 
 #include <algorithm>
-#include <chrono>
 #include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -333,7 +344,7 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
   extra_rect_.reset();
   key_navigation_ = false;
   click_end_.reset();
-  std::function<void(widgets::MenuItem*)> done = std::move(done_);
+  const std::function<void(widgets::MenuItem*)> done = std::move(done_);
   done_ = nullptr;
 
   if (chosen != nullptr && auto_invoke_) {
@@ -917,8 +928,10 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
       level.navigation_area_time = now;
     }
 
-    bool in_nav_area_rect_above = level.nav_area_rect_above.Contains(position);
-    bool in_nav_area_rect_below = level.nav_area_rect_below.Contains(position);
+    const bool in_nav_area_rect_above =
+        level.nav_area_rect_above.Contains(position);
+    const bool in_nav_area_rect_below =
+        level.nav_area_rect_below.Contains(position);
 
     if (menu->selected_ == nullptr ||
         (!in_nav_area_rect_above && !in_nav_area_rect_below)) {
@@ -928,7 +941,7 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
       level.selected_time = now;
       level.navigation_area_time.reset();
     } else {
-      bool in_nav_area =
+      const bool in_nav_area =
           in_navigation_area(menu, level, position, in_nav_area_rect_above);
 
       if (!in_nav_area ||
@@ -974,7 +987,7 @@ bool MenuTracker::in_navigation_area(const widgets::Menu* menu,
                                      const Level& level, BPoint position,
                                      bool in_nav_area_rect_above) {
   const BPoint above_left_top = level.nav_area_rect_above.LeftTop();
-  bool is_left =
+  const bool is_left =
       menu->convert_from_screen({above_left_top.x, above_left_top.y}).x == 0;
   BPoint p1;
   BPoint p2;
@@ -1013,8 +1026,8 @@ void MenuTracker::update_navigation_area(widgets::Menu* menu, gfx::Point screen,
   const BPoint position(screen.x, screen.y);
   widgets::Menu* submenu = menu->selected_->submenu();
   if (submenu != nullptr && submenu->is_shown()) {
-    BRect menu_bounds = screen_bounds(menu);
-    BRect submenu_bounds = screen_bounds(submenu);
+    const BRect menu_bounds = screen_bounds(menu);
+    const BRect submenu_bounds = screen_bounds(submenu);
 
     if (menu_bounds.left < submenu_bounds.left) {
       level.nav_area_rect_above.Set(position.x + nav_area_threshold,

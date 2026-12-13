@@ -8,20 +8,28 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <fstream>
+#include <ios>
+#include <iterator>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/mime_type.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 #include <libngui/test/gtest.hpp>
+#include <libngui/test/image_compare.hpp>
 
 #include <libngui/private/mime_table.hpp>
 #include "support/scoped_environment.hpp"
@@ -82,7 +90,7 @@ TEST(IconUtilsTest, VectorIconsFillTheBitmap) {
   // space, as with Haiku's BIconUtils::GetVectorIcon().
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   gfx::Bitmap square({0, 0, 8, 8}, gfx::ColorSpace::rgba32);
   gfx::Bitmap wide({0, 0, 8, 4}, gfx::ColorSpace::rgba32);
   gfx::Bitmap gray({0, 0, 8, 8}, gfx::ColorSpace::gray8);
@@ -130,7 +138,7 @@ TEST(IconUtilsTest, BitmapsAwayFromTheOriginAreFilled) {
   // bounds().width(), drew 171 columns and left the last one empty.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 172}, gfx::ColorSpace::rgba32);
   ASSERT_EQ(bitmap.pixel_width(), 172);
 
@@ -159,7 +167,7 @@ TEST(IconUtilsTest, ContentFarOutsideIsRefused) {
   // VectorIcon); far content is never part of an icon.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   gfx::Bitmap bitmap({0, 0, 10, 5}, gfx::ColorSpace::rgba32);
   const auto draw = [&](std::string_view content) {
     const std::string svg =
@@ -200,7 +208,7 @@ TEST(IconUtilsTest, FarClipPathsAndMasksAreDrawnClamped) {
   // vcpkg-ports/plutovg clamps them.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   gfx::Bitmap clipped({0, 0, 16, 16}, gfx::ColorSpace::rgba32);
   gfx::Bitmap masked({0, 0, 16, 16}, gfx::ColorSpace::rgba32);
   const std::string head =
@@ -235,7 +243,7 @@ TEST(IconUtilsTest, DashesAreDrawnDashed) {
   // (bounded-dashes.patch), LunaSvgRenderer drew every dashed stroke solid.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   gfx::Bitmap bitmap({0, 0, 9, 9}, gfx::ColorSpace::rgba32);
 
   // When
@@ -270,7 +278,7 @@ TEST(IconUtilsTest, LongAndFineDashesAreBounded) {
   // (ContentFarOutsideIsRefused).
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   const auto line = [](const char* end, const char* dashes) {
     return std::string(
                R"(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">)") +
@@ -323,8 +331,8 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   ASSERT_FALSE(without_renderer.has_value());
   EXPECT_EQ(without_renderer.error().code, ErrorCode::not_supported);
 
-  InstalledRenderer renderer;
-  for (std::string_view name :
+  const InstalledRenderer renderer;
+  for (const std::string_view name :
        {"Alert_Info", "Alert_Idea", "Alert_Warning", "Alert_Stop"}) {
     SCOPED_TRACE(name);
     gfx::Bitmap system({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
@@ -404,7 +412,7 @@ TEST(IconUtilsTest, TheLevelOfDetailFollowsTheSize) {
       R"(<rect class="lod1" width="32" height="64" fill="#ff0000"/>)"
       R"(<rect class="lod2" display="none" x="32" width="32" height="64" fill="#0000ff"/>)"
       R"(</svg>)";
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   gfx::Bitmap small({0, 0, 16, 16}, gfx::ColorSpace::rgba32);
   gfx::Bitmap large({0, 0, 64, 64}, gfx::ColorSpace::rgba32);
 
@@ -439,7 +447,7 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
   // outside the icon directory.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
   const auto draws = [&icon](std::string_view name) {
     icon = gfx::Bitmap({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
@@ -454,7 +462,7 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
     EXPECT_TRUE(draws("flags/DE Germany"));
     EXPECT_EQ(gfx::IconUtils::system_icon_data("Folder_generic").data(),
               gfx::IconUtils::system_icon_data("Folder_generic").data());
-    for (std::string_view name :
+    for (const std::string_view name :
          {"../README", "/etc/passwd", "flags/../Alert_Info",
           "flags//DE Germany", "./Folder_generic", "a\\b", "C:x",
           "No_Such_Icon"}) {
@@ -486,7 +494,7 @@ TEST(IconUtilsTest, EveryHaikuIconDraws) {
   // none may be one lunasvg cannot read, nor vanish at a level of detail.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   std::vector<std::filesystem::path> files;
   for (const auto& entry :
        std::filesystem::recursive_directory_iterator(LIBNGUI_HAIKU_ICONS_DIR)) {
@@ -526,7 +534,7 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
   // to the renderer or the resolving of the levels of detail shows here.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   const std::array<std::string_view, 6> names = {
       "App_CD-Burner", "Folder_generic", "App_Magnify",
@@ -584,7 +592,7 @@ TEST(IconUtilsTest, EveryTypesIconIsOneOfHaikus) {
   // exists, or a file list would show nothing.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   int with_icon = 0;
 
@@ -619,7 +627,7 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   // (BNodeInfo::GetTrackerIcon()); most types have none of their own.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   const auto icon_of = [](std::string_view type) -> std::optional<gfx::Bitmap> {
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
@@ -662,7 +670,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   // attributes nor sniffing, so the kind of file and its name decide.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   const std::filesystem::path folder =
       std::filesystem::temp_directory_path() /
@@ -727,7 +735,7 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   // no UTF-8; an exception escaped the icon functions under Windows.
   //
   // Given
-  InstalledRenderer renderer;
+  const InstalledRenderer renderer;
   const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
 

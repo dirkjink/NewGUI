@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include <gtest/gtest.h>
+#include <include/core/SkRefCnt.h>
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColor.h"

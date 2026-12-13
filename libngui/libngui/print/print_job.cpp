@@ -5,14 +5,26 @@
  */
 
 #include <algorithm>
+#include <cstdint>
+#include <expected>
+#include <functional>
 #include <libngui/print/print_job.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 #include <atomic>
 #include <cmath>
 #include <mutex>
 #include <utility>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 

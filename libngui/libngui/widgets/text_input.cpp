@@ -18,10 +18,18 @@
 #include <libngui/widgets/private/text_input.hpp>
 
 #include <cmath>
+#include <cstdint>
+#include <string>
 
-#include <libngui/app_defs.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
 
 namespace ngui::widgets::details {
 

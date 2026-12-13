@@ -4,9 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <future>
 #include <memory>
@@ -540,7 +545,7 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
 template <typename Call>
 bool returns_in_time(Call call) {
   auto returned = std::make_shared<std::promise<void>>();
-  std::future<void> done = returned->get_future();
+  const std::future<void> done = returned->get_future();
   std::thread([returned, call = std::move(call)]() mutable {
     call();
     returned->set_value();

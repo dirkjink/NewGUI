@@ -14,9 +14,12 @@
 #include <libngui/gfx/region.hpp>
 
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/region_support.hpp>
 
 namespace ngui::gfx {
@@ -191,7 +194,7 @@ bool Region::intersects(const IntRect& rect) const {
     return false;
   }
 
-  int result = Support::x_rect_in_region(this, convert_to_internal(rect));
+  const int result = Support::x_rect_in_region(this, convert_to_internal(rect));
 
   return result > Support::rectangle_out;
 }
@@ -245,7 +248,7 @@ void Region::include(const IntRect& rect) {
   }
 
   // use private clipping_rect constructor which avoids malloc()
-  Region temp(convert_to_internal(rect));
+  const Region temp(convert_to_internal(rect));
 
   Region result;
   Support::x_union_region(this, &temp, &result);
@@ -266,7 +269,7 @@ void Region::exclude(const IntRect& rect) {
   }
 
   // use private clipping_rect constructor which avoids malloc()
-  Region temp(convert_to_internal(rect));
+  const Region temp(convert_to_internal(rect));
 
   Region result;
   Support::x_subtract_region(this, &temp, &result);

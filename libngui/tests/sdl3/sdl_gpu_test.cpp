@@ -10,12 +10,18 @@
 // where there is no OpenGL the windows draw on the CPU and the tests that
 // need a GPU window are skipped.
 
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 
 #include <array>
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <expected>
@@ -23,6 +29,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -80,7 +87,7 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   //
   // Given
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  RunningApp app;
+  const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   app.platform()->set_gpu_rendering(true);
   extension::WindowSpec spec;
@@ -129,7 +136,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   const ScopedEnvironment gl("SDL_OPENGL_LIBRARY", "/nonexistent/libGL.so");
   const ScopedEnvironment egl("SDL_EGL_LIBRARY", "/nonexistent/libEGL.so");
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  RunningApp app;
+  const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   extension::WindowSpec spec;
   spec.title = "cpu";
@@ -193,7 +200,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   //
   // Given
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  RunningApp app;
+  const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   app.platform()->set_gpu_rendering(true);
   {
@@ -253,7 +260,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   //
   // Given
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  RunningApp app;
+  const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   app.platform()->set_gpu_rendering(true);
   {

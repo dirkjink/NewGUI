@@ -9,9 +9,23 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/window_decorator.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
 

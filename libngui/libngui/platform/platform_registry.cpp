@@ -7,8 +7,16 @@
 #include <libngui/platform/platform_registry.hpp>
 
 #include <algorithm>
+#include <expected>
+#include <memory>
+#include <mutex>
 #include <optional>
+#include <string_view>
+#include <utility>
+#include <vector>
 
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
 
 #include <libngui/private/environment.hpp>
@@ -33,7 +41,7 @@ bool PlatformRegistry::add(std::string name, int priority, Factory factory) {
   if (name.empty() || !factory) {
     return false;
   }
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (std::ranges::any_of(
           entries_, [&](const Entry& entry) { return entry.name == name; })) {
     return false;
@@ -44,7 +52,7 @@ bool PlatformRegistry::add(std::string name, int priority, Factory factory) {
 }
 
 std::vector<std::string> PlatformRegistry::names() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   std::vector<std::string> names;
   names.reserve(entries_.size());
   for (const Entry& entry : entries_) {
@@ -57,7 +65,7 @@ std::expected<std::unique_ptr<extension::Platform>, Error>
 PlatformRegistry::create(std::string_view name) const {
   Factory factory;
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     const auto found = std::ranges::find(entries_, name, &Entry::name);
     if (found == entries_.end()) {
       return failure(ErrorCode::not_found,
@@ -81,7 +89,7 @@ PlatformRegistry::create_preferred(std::string_view preferred) const {
   }
   std::vector<std::string> candidates;
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     for (const Entry& entry : entries_) {
       if (entry.priority >= 0) {
         candidates.push_back(entry.name);

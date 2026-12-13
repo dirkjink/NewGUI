@@ -4,14 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/widgets/option_pop_up.hpp>
 #include <libngui/widgets/separator.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -80,7 +86,8 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   with_view.resize_to(200, 20);
   with_view.layout(true);
   const gfx::Rect label_frame = label_view->frame();
-  std::unique_ptr<View> taken = with_view.set_label(std::unique_ptr<View>());
+  const std::unique_ptr<View> taken =
+      with_view.set_label(std::unique_ptr<View>());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -209,7 +216,7 @@ class OptionWindow : public Window {
 
   void message_received(Message* message) override {
     if (message->what == msg_chosen) {
-      std::scoped_lock guard(lock_);
+      const std::scoped_lock guard(lock_);
       values_->push_back(message->get_int32("be:value", -1));
       return;
     }
@@ -279,7 +286,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   // invokes as any control.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-option-test");
@@ -289,7 +296,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef ref = driver.window("Options");
+  const WindowRef ref = driver.window("Options");
 
   // When
   ASSERT_TRUE(driver.click_at(ref, {80, 21}).has_value());

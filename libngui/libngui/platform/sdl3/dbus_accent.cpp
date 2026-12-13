@@ -10,6 +10,7 @@
 // and signals its change (SettingChanged). A connection of its own to the
 // session bus, with a thread that hears the signal.
 
+#include <libngui/gfx/color.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
 
 #include <array>
@@ -17,7 +18,9 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <utility>
 
@@ -85,7 +88,7 @@ class DbusAccent final : public SystemAccent {
   }
 
   std::optional<gfx::Color> color() const override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return color_;
   }
 
@@ -156,7 +159,7 @@ class DbusAccent final : public SystemAccent {
     }
     const std::optional<gfx::Color> color = color_of(dbus_, &args);
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       if (color_ == color) {
         return;
       }

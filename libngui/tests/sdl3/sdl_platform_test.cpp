@@ -4,6 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 
 #include <array>
@@ -28,7 +34,6 @@
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
 #include <libngui/autolock.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/locker.hpp>
@@ -55,7 +60,7 @@ TEST(SdlPlatformTest, ItRunsWithoutADisplay) {
   // in CI without a display (specification 20.1).
   //
   // Given
-  RunningApp app;
+  const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
 
   // When
@@ -82,7 +87,7 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
   // and the adapter never stands in the way (toolkit scope 11.3).
   //
   // Given
-  RunningApp app;
+  const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   extension::WindowSpec spec;
   spec.title = "quiet";
@@ -481,7 +486,7 @@ class SavingWindow : public Window {
                                                   "Save", "Don't save");
     seen_->alert_made = alert != nullptr;
     std::string text = clipboard_text();
-    std::scoped_lock guard(seen_->lock);
+    const std::scoped_lock guard(seen_->lock);
     seen_->clipboard_text = std::move(text);
     return true;
   }
@@ -519,7 +524,7 @@ TEST(SdlPlatformTest, AWindowAskedToQuitMayMakeAnAlertAndReadTheClipboard) {
 
   // Then
   EXPECT_TRUE(seen->alert_made);
-  std::scoped_lock guard(seen->lock);
+  const std::scoped_lock guard(seen->lock);
   EXPECT_EQ(seen->clipboard_text, "draft");
   EXPECT_FALSE(window.is_valid());
 }
@@ -642,7 +647,7 @@ TEST(SdlPlatformTest, TheMainThreadWaitsForTheClipboardWithoutStoppingIt) {
   ASSERT_NE(app.platform(), nullptr);
   commit_text("shared");
   auto locked = std::make_shared<std::promise<void>>();
-  std::future<void> locked_future = locked->get_future();
+  const std::future<void> locked_future = locked->get_future();
   const Messenger holder =
       *Looper::run(std::make_unique<ClipboardHolder>(locked));
   ASSERT_TRUE(holder.send_message(Message(msg_hold_clipboard)).has_value());
@@ -683,7 +688,7 @@ class LockedCreator : public Window {
       Window::message_received(message);
       return;
     }
-    Autolock lock(shared_);
+    const Autolock lock(shared_);
     locked_->set_value();
     std::this_thread::sleep_for(300ms);
     extension::WindowSpec spec;
@@ -718,7 +723,7 @@ TEST(SdlPlatformTest, TheMainThreadWaitsForASharedLockWithoutStoppingIt) {
   ASSERT_NE(app.platform(), nullptr);
   Locker shared("shared data");
   auto locked = std::make_shared<std::promise<void>>();
-  std::future<void> locked_future = locked->get_future();
+  const std::future<void> locked_future = locked->get_future();
   const Messenger window = *Looper::run(
       std::make_unique<LockedCreator>(app.platform(), shared, locked));
   ASSERT_TRUE(
@@ -823,13 +828,13 @@ TEST(SdlPlatformTest, TheApplicationIsActiveWhileOneOfItsWindowsHasTheFocus) {
   // Given
   std::mutex lock;
   std::vector<bool> calls;
-  RunningApp app([&](bool active) {
-    std::scoped_lock guard(lock);
+  const RunningApp app([&](bool active) {
+    const std::scoped_lock guard(lock);
     calls.push_back(active);
   });
   ASSERT_NE(app.platform(), nullptr);
   const auto calls_so_far = [&] {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     return calls;
   };
   // the calls once there are \a count, or after \a timeout; then a

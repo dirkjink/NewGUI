@@ -4,15 +4,28 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -50,7 +63,7 @@ class Target {
     auto looper = std::make_unique<RecordingLooper>(record_);
     looper->action = [this](Message& message) {
       {
-        std::scoped_lock guard(lock_);
+        const std::scoped_lock guard(lock_);
         values_.push_back(message.get_int32("be:value", -1));
         has_source_.push_back(message.find_pointer("source").has_value());
       }
@@ -81,7 +94,7 @@ class Target {
   std::vector<std::string> received() { return record_->all_received(); }
 
   bool all_have_a_source() {
-    std::scoped_lock guard(lock_);
+    const std::scoped_lock guard(lock_);
     return std::ranges::all_of(has_source_, [](bool has) { return has; });
   }
 
@@ -210,7 +223,7 @@ TEST(ButtonTest, PreferredSizeFollowsHaikusFormula) {
   widgets::Button ok("OK");
   widgets::Button long_button("A very long button label");
   widgets::Button default_button("OK");
-  widgets::Button framed({0, 0, 80, 10}, "framed", "Frame", nullptr);
+  const widgets::Button framed({0, 0, 80, 10}, "framed", "Frame", nullptr);
   widgets::Button explicit_min("OK");
 
   // When
@@ -390,7 +403,7 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
   // looks to match screenshots (specification 21).
   //
   // Given
-  FixedTextSystem text;
+  const FixedTextSystem text;
   const gfx::extension::Caps caps;
   widgets::Label lines({0, 0, 100, 30}, "lines", "Hi\nYou");
   lines.set_alignment(layout::HorizontalAlignment::right);
@@ -441,7 +454,7 @@ TEST(CheckBoxTest, PreferredSizeFollowsHaikusFormula) {
   // Given
   widgets::CheckBox check("Check");
   widgets::CheckBox bare("");
-  widgets::CheckBox framed({0, 0, 80, 10}, "framed", "Framed", nullptr);
+  const widgets::CheckBox framed({0, 0, 80, 10}, "framed", "Framed", nullptr);
 
   // When / Then
   EXPECT_EQ(check.preferred_size(), (gfx::Size{55, 19}));
@@ -829,13 +842,13 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
   // dark panel (the macOS look's desktop test, 2026-12-04).
   //
   // Given
-  FixedTextSystem text;
+  const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const DrawEnvironment environment{.caps = caps,
                                     .palette = look::Palette::get_default(),
                                     .text = text,
                                     .scale = 1};
-  widgets::StatusBar named("named", "Progress: ", " %");
+  const widgets::StatusBar named("named", "Progress: ", " %");
   widgets::StatusBar framed({0, 0, 200, 20}, "framed", "Progress: ", " %");
   framed.set_to(27, {}, "27");
 

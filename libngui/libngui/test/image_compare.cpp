@@ -6,8 +6,11 @@
 
 #include <libngui/test/image_compare.hpp>
 
+#include <libngui/test/image.hpp>
+
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <string>

@@ -4,15 +4,27 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/text_view.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -134,7 +146,7 @@ class RunningText {
   }
 
   void type(std::string_view text) {
-    for (char c : text) {
+    for (const char c : text) {
       key(std::string(1, c));
     }
   }
@@ -629,7 +641,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   // uses it: the field grows with what is typed.
   //
   // Given
-  test::TestEnvironment environment;
+  const test::TestEnvironment environment;
   test::FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-text-resizable-test");

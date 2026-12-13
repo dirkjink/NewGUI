@@ -19,12 +19,28 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
 #include <optional>
+#include <string_view>
+#include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/private/view_text.hpp>
@@ -72,7 +88,7 @@ void RadioButton::draw(look::DrawContext& context) {
     flags |= look::ControlState::clicked;
   }
 
-  gfx::Rect knob_rect(knob_frame(font_height));
+  const gfx::Rect knob_rect(knob_frame(font_height));
   gfx::Rect rect(knob_rect);
   look.draw_radio_button(context, rect, base, flags);
 
@@ -155,7 +171,7 @@ void RadioButton::get_preferred_size(float* width, float* height) {
 
   // Haiku: rect.right + rect.left and rect.bottom + rect.top of its
   // inclusive knob frame
-  gfx::Rect rect(knob_frame(font_height));
+  const gfx::Rect rect(knob_frame(font_height));
   float preferred_width = (rect.x1 - 1) + rect.x0;
   float preferred_height = (rect.y1 - 1) + rect.y0;
 
@@ -210,7 +226,7 @@ void RadioButton::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
     return;
   }
 
-  bool inside = bounds().contains(where);
+  const bool inside = bounds().contains(where);
 
   if (outlined_ != inside) {
     outlined_ = inside;

@@ -6,7 +6,8 @@
 
 #include <libngui/private/process_info.hpp>
 
-#include <string>
+#include <cstdint>
+#include <filesystem>
 #include <system_error>
 
 #ifdef _WIN32
@@ -23,6 +24,8 @@
 #endif
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
+
+#include <string>
 #endif
 
 namespace ngui::details {

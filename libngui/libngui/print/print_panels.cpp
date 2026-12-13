@@ -9,19 +9,30 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
+#include <vector>
 
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
+#include <libngui/print/print_job.hpp>
 #include <libngui/widgets/button.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/label.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/radio_button.hpp>
 #include <libngui/widgets/text_field.hpp>
+#include <libngui/window.hpp>
 
 namespace ngui::print {
 
@@ -143,7 +154,7 @@ class PrintPanel : public Window {
     if (done_ == nullptr) {
       return;
     }
-    details::PrintPanelDone done = std::move(done_);
+    const details::PrintPanelDone done = std::move(done_);
     done_ = nullptr;
     done(std::move(settings));
   }

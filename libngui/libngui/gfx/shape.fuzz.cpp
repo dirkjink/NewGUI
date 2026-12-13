@@ -13,6 +13,7 @@
 #include <span>
 
 #include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/shape.hpp>
 
 namespace {

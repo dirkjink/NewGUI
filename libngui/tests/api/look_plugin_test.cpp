@@ -4,9 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/look/extension/look_plugin.hpp>
-
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -15,7 +14,12 @@
 #include <gtest/gtest.h>
 
 #include <libngui/application.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/window_decorator.hpp>

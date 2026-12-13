@@ -8,12 +8,17 @@
 // tests/print/fake_cups.cpp, where there is CUPS), the raster pages of GDI,
 // and on Windows the printer "Microsoft Print to PDF" where it is installed.
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/display_list.hpp>
 #include <libngui/print/skia_print_service.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <algorithm>
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <span>
 #include <string>
@@ -27,7 +32,6 @@
 #include <libngui/print/print_job.hpp>
 #include <libngui/test/image.hpp>
 #include <libngui/test/image_compare.hpp>
-#include <libngui/test/render.hpp>
 #include <libngui/text/font_text_system.hpp>
 
 #include "look/look_gallery.hpp"

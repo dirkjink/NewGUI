@@ -30,6 +30,8 @@
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
@@ -40,6 +42,7 @@
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
+#include <X11/X.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
@@ -135,7 +138,7 @@ class DropWindow : public ngui::Window {
       void message_received(Message* message) override {
         if (message->what == msg_simple_data ||
             message->what == msg_mime_data) {
-          std::scoped_lock guard(lock_);
+          const std::scoped_lock guard(lock_);
           dropped_ = *message;
           done_ = true;
           return;
@@ -447,7 +450,7 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
   EXPECT_EQ(static_cast<Atom>(finished.data.l[2]),
             source.intern("XdndActionCopy"));
   ASSERT_TRUE(done);
-  std::scoped_lock guard(lock);
+  const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_TRUE(dropped.was_dropped());
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a b.txt");
@@ -528,7 +531,7 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
   ASSERT_TRUE(ended);
   EXPECT_EQ(finished.data.l[1] & 1, 1);
   ASSERT_TRUE(done);
-  std::scoped_lock guard(lock);
+  const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a.zip");
 }
@@ -1230,7 +1233,7 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
   // Then
   ASSERT_TRUE(done);
   {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     const auto png = dropped.find_data("image/png", TypeCode::mime);
     ASSERT_TRUE(png.has_value());
     EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(png->data()),
@@ -1317,7 +1320,7 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   EXPECT_EQ(finished.data.l[1] & 1, 1);
   EXPECT_FALSE(source.transferring());
   ASSERT_TRUE(done);
-  std::scoped_lock guard(lock);
+  const std::scoped_lock guard(lock);
   const auto text = dropped.find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
   EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()),
@@ -1410,7 +1413,7 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   ASSERT_TRUE(ended);
   EXPECT_EQ(finished.data.l[1] & 1, 1);
   ASSERT_TRUE(done);
-  std::scoped_lock guard(lock);
+  const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/b.txt");
 }

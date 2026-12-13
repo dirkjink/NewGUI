@@ -33,24 +33,37 @@
  */
 
 #include <algorithm>
+#include <cstdint>
+#include <expected>
 #include <libngui/widgets/scroll_bar.hpp>
+#include <memory>
 
 #include <chrono>
 #include <cmath>
 #include <mutex>
 #include <optional>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 
 namespace ngui::widgets {
 
@@ -294,7 +307,7 @@ void ScrollBar::draw(look::DrawContext& context) {
   const look::ControlLook& look = this->look();
 
   look::ControlStateFlags flags;
-  bool scrolling_enabled =
+  const bool scrolling_enabled =
       min_ < max_ && proportion_ >= 0.0F && proportion_ < 1.0F;
   if (scrolling_enabled) {
     flags |= look::ControlState::partially_activated;
@@ -304,7 +317,7 @@ void ScrollBar::draw(look::DrawContext& context) {
     flags |= look::ControlState::disabled;
   }
 
-  bool is_focused = private_data_->border_highlighted;
+  const bool is_focused = private_data_->border_highlighted;
   if (is_focused) {
     flags |= look::ControlState::focused;
   }
@@ -315,7 +328,7 @@ void ScrollBar::draw(look::DrawContext& context) {
     return;
   }
 
-  bool double_arrows = this->double_arrows();
+  const bool double_arrows = this->double_arrows();
   const bool arrows = this->arrows();
 
   const auto button_flags = [&](std::int32_t button) {
@@ -452,7 +465,7 @@ void ScrollBar::message_received(Message* message) {
     case msg_mouse_wheel_changed: {
       // Must handle this here since BView checks for the existence of
       // scrollbars, which a scrollbar itself does not have
-      float delta_x = message->get_float("be:wheel_delta_x", 0.0F);
+      const float delta_x = message->get_float("be:wheel_delta_x", 0.0F);
       float delta_y = message->get_float("be:wheel_delta_y", 0.0F);
 
       if (delta_x == 0.0F && delta_y == 0.0F) {
@@ -526,7 +539,7 @@ void ScrollBar::mouse_down(gfx::Point point) {
   float scroll_value = 0.0;
 
   // pressing the shift key scrolls faster
-  float button_step_size =
+  const float button_step_size =
       current_modifiers(*this).has(Modifier::shift) ? large_step_ : small_step_;
 
   private_data_->button_down = static_cast<std::int8_t>(button_for(point));
@@ -629,7 +642,8 @@ void ScrollBar::mouse_moved(gfx::Point point, MouseTransit transit,
       set_value(value_for({target.x, target.y}));
     } else {
       // suspend the repeating if the mouse is not over the button
-      bool repeat = button_rect_for(private_data_->button_down).contains(point);
+      const bool repeat =
+          button_rect_for(private_data_->button_down).contains(point);
       if (private_data_->do_repeat != repeat) {
         private_data_->do_repeat = repeat;
         invalidate();
@@ -696,7 +710,7 @@ float ScrollBar::value() const { return value_; }
 void ScrollBar::value_changed(float new_value) {
   if (target_ != nullptr) {
     // cache target bounds
-    gfx::Rect target_bounds = target_->bounds();
+    const gfx::Rect target_bounds = target_->bounds();
     // if vertical, check bounds top and scroll if different from new_value
     if (orientation_ == layout::Orientation::vertical &&
         target_bounds.y0 != new_value) {
@@ -724,13 +738,13 @@ void ScrollBar::set_proportion(float value) {
     return;
   }
 
-  bool old_enabled = private_data_->enabled && min_ < max_ &&
-                     proportion_ < 1.0F && proportion_ >= 0.0F;
+  const bool old_enabled = private_data_->enabled && min_ < max_ &&
+                           proportion_ < 1.0F && proportion_ >= 0.0F;
 
   proportion_ = value;
 
-  bool new_enabled = private_data_->enabled && min_ < max_ &&
-                     proportion_ < 1.0F && proportion_ >= 0.0F;
+  const bool new_enabled = private_data_->enabled && min_ < max_ &&
+                           proportion_ < 1.0F && proportion_ >= 0.0F;
 
   update_thumb_frame();
 
@@ -986,7 +1000,7 @@ void ScrollBar::update_thumb_frame() {
   BRect bounds = to_brect(this->bounds());
   bounds.InsetBy(1.0, 1.0);
 
-  BRect old_frame = private_data_->thumb_frame;
+  const BRect old_frame = private_data_->thumb_frame;
   private_data_->thumb_frame = bounds;
   auto min_size = (float)private_data_->scroll_bar_info.min_knob_size;
   float max_size;
@@ -1135,9 +1149,9 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
   BRect bounds = to_brect(this->bounds());
   bounds.InsetBy(1.0F, 1.0F);
 
-  float button_size = orientation_ == layout::Orientation::vertical
-                          ? bounds.Width() + 1.0F
-                          : bounds.Height() + 1.0F;
+  const float button_size = orientation_ == layout::Orientation::vertical
+                                ? bounds.Width() + 1.0F
+                                : bounds.Height() + 1.0F;
 
   if (orientation_ == layout::Orientation::vertical) {
     return vertical_arrow_at(where, bounds, button_size, double_arrows());
@@ -1149,9 +1163,9 @@ gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
   BRect bounds = to_brect(this->bounds());
   bounds.InsetBy(1.0F, 1.0F);
 
-  float button_size = orientation_ == layout::Orientation::vertical
-                          ? bounds.Width() + 1.0F
-                          : bounds.Height() + 1.0F;
+  const float button_size = orientation_ == layout::Orientation::vertical
+                                ? bounds.Width() + 1.0F
+                                : bounds.Height() + 1.0F;
 
   BRect rect(bounds.left, bounds.top, bounds.left + button_size - 1.0F,
              bounds.top + button_size - 1.0F);
@@ -1212,13 +1226,13 @@ void ScrollBar::update_target_value(gfx::Point where) {
 }
 
 void ScrollBar::update_arrow_buttons() {
-  bool up_enabled = value_ > min_;
+  const bool up_enabled = value_ > min_;
   if (private_data_->up_arrows_enabled != up_enabled) {
     private_data_->up_arrows_enabled = up_enabled;
     invalidate();
   }
 
-  bool down_enabled = value_ < max_;
+  const bool down_enabled = value_ < max_;
   if (private_data_->down_arrows_enabled != down_enabled) {
     private_data_->down_arrows_enabled = down_enabled;
     invalidate();
@@ -1234,7 +1248,7 @@ void ScrollBar::repeat() {
   }
 
   if (private_data_->do_repeat) {
-    float value = this->value() + private_data_->thumb_inc;
+    const float value = this->value() + private_data_->thumb_inc;
     if (private_data_->button_down == noarrow) {
       // in this case we want to stop when we're under the mouse
       if (private_data_->thumb_inc > 0.0F &&

@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/point.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/tool_tip.hpp>
 
 #include <chrono>
@@ -11,6 +14,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -274,7 +278,7 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   widgets::TextToolTip tip("Hello");
-  widgets::TextToolTip two_lines("One\nTwo");
+  const widgets::TextToolTip two_lines("One\nTwo");
   View view({0, 0, 10, 10}, "view", ResizingMode{}, ViewFlags{});
   const Clock::Time show_delay = widgets::ToolTipManager::show_delay();
   const Clock::Time hide_delay = widgets::ToolTipManager::hide_delay();

@@ -8,6 +8,7 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -15,15 +16,19 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/private/utf8_path.hpp>
@@ -59,7 +64,7 @@ class InboxLooper : public Looper {
 
   void message_received(Message* message) override {
     {
-      std::scoped_lock guard(inbox_->lock);
+      const std::scoped_lock guard(inbox_->lock);
       inbox_->messages.push_back(*message);
     }
     inbox_->changed.notify_all();

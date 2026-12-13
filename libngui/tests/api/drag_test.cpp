@@ -7,12 +7,20 @@
 // Drag & drop inside the application (module P4): View::drag_message() as in
 // Haiku, between views of a window and between windows.
 
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -20,6 +28,7 @@
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -90,7 +99,7 @@ class SourceView : public View {
     Message message(msg_dragged);
     (void)message.add_string("text", name());
     drag_message(message, gfx::Rect{0, 0, 20, 20});
-    std::scoped_lock lock(seen_.lock);
+    const std::scoped_lock lock(seen_.lock);
     seen_.popups_while_dragging = window()->count_popups();
   }
 
@@ -117,7 +126,7 @@ class TargetView : public View {
     if (dragged == nullptr) {
       return;
     }
-    std::scoped_lock lock(seen_.lock);
+    const std::scoped_lock lock(seen_.lock);
     seen_.moves.push_back(std::string(name()) + " " + transit_name(transit) +
                           " " +
                           (dragged->what == msg_dragged ? "drag" : "other"));
@@ -129,7 +138,7 @@ class TargetView : public View {
       return;
     }
     {
-      std::scoped_lock lock(seen_.lock);
+      const std::scoped_lock lock(seen_.lock);
       seen_.dropped_on = name();
       seen_.text = message->get_string("text", "");
       seen_.was_dropped = message->was_dropped();
@@ -171,7 +180,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   // a message (View::drag_message()): lists, file panels, color wells.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-drag-test");
@@ -224,7 +233,7 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
   // drop with a MessageFilter, as Haiku's programs do.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-drag-filter-test");
@@ -276,7 +285,7 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   // under the mouse in that popup's freed views.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-drag-image-release-test");
@@ -377,7 +386,7 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
   // dereference); a "drop the file here, then close" dialog crashed.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-drag-quit-test");
@@ -448,7 +457,7 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   // go from one of the application's windows to another, as in Haiku.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-drag-windows-test");
@@ -474,7 +483,7 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   gfx::Point drop_point;
   std::vector<std::string> moves;
   {
-    std::scoped_lock lock(seen.lock);
+    const std::scoped_lock lock(seen.lock);
     dropped_on = seen.dropped_on;
     drop_point = seen.drop_point;
     moves = seen.moves;
@@ -541,7 +550,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   // programs (module P4); what other programs cannot read stays home.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-drag-out-test");
@@ -557,7 +566,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef ref = driver.window("Out");
+  const WindowRef ref = driver.window("Out");
 
   // When
   ASSERT_TRUE(driver.drag(ref, {20, 20}, {500, 500}).has_value());
@@ -620,7 +629,7 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // before.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-drop-data-test");
@@ -719,7 +728,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   // within a view and copying it to another is everyday editing.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-text-drag-test");
@@ -795,7 +804,7 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   // text landed too far right, inside a word (as in Haiku).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-text-drag-filter-test");
@@ -848,7 +857,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   // programs (module P4), as text in their editors.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-text-drag-out-test");
@@ -861,7 +870,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef ref = driver.window("Texts");
+  const WindowRef ref = driver.window("Texts");
   (void)ref.find("a").run([](View& view) {
     view.make_focus();
     static_cast<widgets::TextView&>(view).select(4, 7);
@@ -977,7 +986,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   // drag list items (reordering, dragging files out of a list).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-list-drag-test");

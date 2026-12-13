@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/color.hpp>
 #include <libngui/look/palette.hpp>
 
 #include <cstdint>

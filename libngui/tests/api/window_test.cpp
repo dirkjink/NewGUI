@@ -4,13 +4,33 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/clock.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <span>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -516,14 +536,14 @@ class FontsTextSystem : public FixedTextSystem {
         loaded_(loaded) {}
 
   std::vector<text::FontFile> fonts() const override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return fonts_;
   }
 
   text::ShapedText shape(std::string_view text,
                          text::FontRole role) const override {
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       if (loaded_ != 0 && fonts_.size() == 2) {
         fonts_.push_back(
             {loaded_, text::FontRole::plain, std::as_bytes(std::span(bytes))});
@@ -898,7 +918,7 @@ struct OutOfWindow {
   // kept alive, so that a call to a removed view is seen, not a crash
 
   void add(std::string entry) {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     heard.push_back(std::move(entry));
   }
 };
@@ -951,7 +971,7 @@ class RemovingView : public OutsideView {
     }
     if (View* victim = window()->find_view(victim_)) {
       std::unique_ptr<View> removed = victim->remove_self();
-      std::scoped_lock guard(record_->lock);
+      const std::scoped_lock guard(record_->lock);
       record_->removed.push_back(std::move(removed));
     }
   }
@@ -1006,7 +1026,7 @@ TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse) {
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
-  std::scoped_lock guard(record->lock);
+  const std::scoped_lock guard(record->lock);
   EXPECT_EQ(record->removed.size(), 2U);
   EXPECT_EQ(record->heard, std::vector<std::string>());
   // The removed views hold the record that holds them: released here,
@@ -1024,7 +1044,7 @@ struct MenuWindowRecord {
   std::vector<std::string> events;
 
   void add(std::string event) {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     events.push_back(std::move(event));
   }
 };
@@ -1124,7 +1144,7 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
   EXPECT_EQ(opened.get_int32("popups", -1), 1);
   EXPECT_EQ(closed.get_int32("given", -1), 0);
   EXPECT_EQ(closed.get_int32("popups", -1), 1);
-  std::scoped_lock guard(record->lock);
+  const std::scoped_lock guard(record->lock);
   EXPECT_EQ(record->events,
             (std::vector<std::string>{"done", "subclass gone"}));
 }
@@ -1156,7 +1176,7 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
 
   // Then
   EXPECT_EQ(opened.get_int32("popups", -1), 1);
-  std::scoped_lock guard(record->lock);
+  const std::scoped_lock guard(record->lock);
   EXPECT_EQ(record->events,
             (std::vector<std::string>{"done", "quit called", "subclass gone"}));
 }
@@ -1180,7 +1200,7 @@ TEST(WindowTest, AShortcutGoesWithItsTargetView) {
                       std::make_unique<Message>(four_char_code("DUPL")), kept);
 
   // When
-  std::unique_ptr<View> removed = window.remove_child(saved);
+  const std::unique_ptr<View> removed = window.remove_child(saved);
 
   // Then
   ASSERT_NE(removed, nullptr);

@@ -13,9 +13,14 @@
 // 3 a shared library without the functions of a look plugin,
 // 4 a look plugin whose look takes the id "plugin-look" again.
 
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/extension/look_plugin.hpp>
+#include <libngui/look/window_decorator.hpp>
+#include <libngui/text/text_system.hpp>
 
+#include <cstdint>  // IWYU pragma: keep, variants 0 and 4 use it
 #include <memory>
+#include <string>  // IWYU pragma: keep, variants 0 and 4 use it
 
 #include "look/stub_decorator.hpp"
 #include "look/stub_look.hpp"

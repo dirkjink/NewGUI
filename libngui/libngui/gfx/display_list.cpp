@@ -9,13 +9,27 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <expected>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <span>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 namespace ngui::gfx {
 
@@ -747,7 +761,7 @@ DisplayList::Iterator DisplayList::Iterator::operator++(int) {
 // #pragma mark - DisplayList
 
 DisplayList::~DisplayList() {
-  for (ImageHandle image : retained_images_) {
+  for (const ImageHandle image : retained_images_) {
     ImageRegistry::get_default().release(image);
   }
 }
@@ -756,7 +770,7 @@ void DisplayList::retain_images() {
   // Only the images the registry knows: a deserialized list may name
   // handles of another process, which this process may hand out later for
   // other images.
-  for (ImageHandle image : images_) {
+  for (const ImageHandle image : images_) {
     if (ImageRegistry::get_default().retain(image)) {
       retained_images_.push_back(image);
     }

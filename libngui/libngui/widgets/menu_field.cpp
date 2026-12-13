@@ -26,17 +26,30 @@
  */
 
 #include <algorithm>
+#include <cstdint>
+#include <expected>
 #include <libngui/widgets/menu_field.hpp>
+#include <memory>
+#include <string_view>
 
 #include <cmath>
 #include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/separator_item.hpp>
@@ -450,7 +463,7 @@ layout::HorizontalAlignment MenuField::alignment() const { return align_; }
 void MenuField::set_divider(float position) {
   position = std::round(position);
 
-  float delta = divider_ - position;
+  const float delta = divider_ - position;
   if (delta == 0.0F) {
     return;
   }
@@ -591,8 +604,8 @@ void MenuField::do_layout() {
   }
 
   // menu bar
-  gfx::Rect menu_bar_frame = {divider + v_margin, v_margin, size.w - v_margin,
-                              size.h - v_margin};
+  const gfx::Rect menu_bar_frame = {divider + v_margin, v_margin,
+                                    size.w - v_margin, size.h - v_margin};
 
   // place the menu bar and set the divider
   layout::LayoutUtils::align_in_frame(menu_bar_, menu_bar_frame);
@@ -736,7 +749,7 @@ void MenuField::add_menu(std::unique_ptr<Menu> menu) {
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition): as in Haiku
   if (!menu->is_radio_mode() || (item = menu->find_marked()) == nullptr) {
     // find the first enabled non-seperator item
-    std::int32_t item_count = menu->count_items();
+    const std::int32_t item_count = menu->count_items();
     for (std::int32_t i = 0; i < item_count; i++) {
       item = menu->item_at(i);
       if (item == nullptr || !item->is_enabled() ||

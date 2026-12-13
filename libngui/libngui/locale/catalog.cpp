@@ -17,14 +17,24 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
+#include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
+#include <libngui/error.hpp>
 #include <libngui/locale/private/plural_forms.hpp>
 #include <libngui/private/utf8_path.hpp>
 
@@ -263,7 +273,7 @@ const char* Catalog::get_string(const char* string, const char* context,
     return nullptr;
   }
   if (data_->pseudo) {
-    std::scoped_lock lock(data_->lock);
+    const std::scoped_lock lock(data_->lock);
     auto [entry, added] = data_->pseudo_texts.try_emplace(string);
     if (added) {
       entry->second = pseudo_text(string);

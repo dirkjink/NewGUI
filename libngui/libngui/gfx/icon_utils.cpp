@@ -17,16 +17,27 @@
 #include <array>
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
 #include <vector>
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/mime_type.hpp>
 
 #include <libngui/private/environment.hpp>
@@ -141,7 +152,7 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
   }
   const std::filesystem::path path = directory / *file;
 
-  std::scoped_lock lock(icon_lock);
+  const std::scoped_lock lock(icon_lock);
   if (const auto found = read_icons.find(path); found != read_icons.end()) {
     return *found->second;
   }
@@ -314,7 +325,7 @@ std::span<const std::uint8_t> IconUtils::system_icon_data(
 
 void IconUtils::set_system_icon_directory(
     const std::filesystem::path& directory) {
-  std::scoped_lock lock(icon_lock);
+  const std::scoped_lock lock(icon_lock);
   if (directory.empty()) {
     icon_directory.reset();
   } else {
@@ -324,7 +335,7 @@ void IconUtils::set_system_icon_directory(
 
 std::filesystem::path IconUtils::system_icon_directory() {
   {
-    std::scoped_lock lock(icon_lock);
+    const std::scoped_lock lock(icon_lock);
     if (icon_directory.has_value()) {
       return *icon_directory;
     }

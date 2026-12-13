@@ -16,10 +16,19 @@
  *      Nahuel Tello <nhtello@unarix.com.ar>
  */
 
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/font.hpp>
+#include <libngui/compat/private/gradient.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/look/flat/private/flat_decorator.hpp>
+#include <libngui/look/private/decorator.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 
 #include <libngui/look/private/drawing_engine.hpp>
 
@@ -162,7 +171,7 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
   }
 
   // Draw the border frame
-  BRect r = BRect(top_border_.LeftTop(), bottom_border_.RightBottom());
+  const BRect r = BRect(top_border_.LeftTop(), bottom_border_.RightBottom());
   switch (top_tab_->look) {
     case Look::titled:
     case Look::document:

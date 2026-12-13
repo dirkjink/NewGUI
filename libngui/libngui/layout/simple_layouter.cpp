@@ -12,11 +12,17 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <libngui/layout/private/simple_layouter.hpp>
+#include <memory>
+#include <span>
+#include <vector>
 
 #include <cmath>
 
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/private/layouter.hpp>
 
 namespace ngui::layout::details {
 
@@ -123,8 +129,9 @@ void SimpleLayouter::add_constraints(std::int32_t element, std::int32_t length,
   }
 
   // NewGUI: within [0, size_unlimited]; NaN sets no limit
-  std::int32_t min = layouter_size(requested_min);
-  std::int32_t max = layouter_size(requested_max, (std::int32_t)size_unlimited);
+  const std::int32_t min = layouter_size(requested_min);
+  const std::int32_t max =
+      layouter_size(requested_max, (std::int32_t)size_unlimited);
 
   ElementInfo& info = elements_[static_cast<std::size_t>(element)];
   info.min = std::max(info.min, min);
@@ -170,7 +177,7 @@ std::unique_ptr<LayoutInfo> SimpleLayouter::create_layout_info() {
 
 // Layout
 void SimpleLayouter::layout(LayoutInfo& layout_info, float requested_size) {
-  std::int32_t size = layouter_size(requested_size);
+  const std::int32_t size = layouter_size(requested_size);
 
   layout_info_ = static_cast<MyLayoutInfo*>(&layout_info);
 
@@ -231,7 +238,7 @@ void SimpleLayouter::distribute_size(std::int32_t size,
   }
 
   // compute integer weights
-  std::int64_t sum_weight = calculate_sum_weight(element_infos);
+  const std::int64_t sum_weight = calculate_sum_weight(element_infos);
 
   // distribute the size
   std::int64_t weight = 0;
@@ -239,7 +246,7 @@ void SimpleLayouter::distribute_size(std::int32_t size,
   for (std::int32_t i = 0; i < count; i++) {
     ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
     weight += info->temp_weight;
-    std::int32_t old_sum_size = sum_size;
+    const std::int32_t old_sum_size = sum_size;
     sum_size = (std::int32_t)(size * weight / sum_weight);
     sizes[static_cast<std::size_t>(i)] = sum_size - old_sum_size;
   }
@@ -304,7 +311,7 @@ void SimpleLayouter::validate_min_max() {
     return;
   }
 
-  int spacing = (element_count_ - 1) * spacing_;
+  const int spacing = (element_count_ - 1) * spacing_;
   min_ = spacing;
   max_ = spacing;
   preferred_ = spacing;
@@ -330,12 +337,12 @@ void SimpleLayouter::validate_min_max() {
 // layout_max
 void SimpleLayouter::layout_max() {
   ElementInfo* infos = elements_.data();
-  std::int32_t count = element_count_;
+  const std::int32_t count = element_count_;
   if (count == 0) {
     return;
   }
 
-  std::int32_t additional_space = layout_info_->size - max_;
+  const std::int32_t additional_space = layout_info_->size - max_;
 
   // layout to the maximum first
   for (int i = 0; i < count; i++) {
@@ -349,7 +356,7 @@ void SimpleLayouter::layout_max() {
   // distribute the additional space equally
   std::int64_t sum_size = 0;
   for (int i = 0; i < count; i++) {
-    std::int64_t old_sum_size = sum_size;
+    const std::int64_t old_sum_size = sum_size;
     sum_size = (std::int64_t)additional_space * (i + 1) / count;
     layout_info_->elements[static_cast<std::size_t>(infos[i].index)].size +=
         std::int32_t(sum_size - old_sum_size);
@@ -372,7 +379,7 @@ void SimpleLayouter::layout_standard() {
   while (!infos_to_layout.empty()) {
     std::int32_t remaining_space = 0;
     auto info_count = (std::int32_t)infos_to_layout.size();
-    std::int64_t sum_weight = calculate_sum_weight(infos_to_layout);
+    const std::int64_t sum_weight = calculate_sum_weight(infos_to_layout);
     std::int64_t assigned_weight = 0;
     std::int32_t assigned_size = 0;
 
@@ -387,7 +394,7 @@ void SimpleLayouter::layout_standard() {
       // assign the difference of total assignment for all infos including
       // the current one minus the total excluding the current one.
       assigned_weight += info->temp_weight;
-      std::int32_t old_assigned_size = assigned_size;
+      const std::int32_t old_assigned_size = assigned_size;
       assigned_size = (std::int32_t)(space * assigned_weight / sum_weight);
       layout_info.size += assigned_size - old_assigned_size;
 

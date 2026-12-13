@@ -4,14 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>

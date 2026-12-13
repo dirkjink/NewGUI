@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include <libngui/locker.hpp>
 
 #include <atomic>
@@ -163,8 +164,8 @@ TEST(LockerTest, LockingExcludesOtherThreads) {
   for (int t = 0; t < 4; t++) {
     threads.emplace_back([&] {
       for (int i = 0; i < 20000; i++) {
-        std::scoped_lock outer(locker);
-        Autolock inner(locker);
+        const std::scoped_lock outer(locker);
+        const Autolock inner(locker);
         counter++;
       }
     });
@@ -217,11 +218,11 @@ TEST(LockerTest, AutolockHoldsForItsScope) {
   }
   EXPECT_EQ(locker.count_locks(), 0);
   {
-    Autolock lock(&locker);
+    const Autolock lock(&locker);
     EXPECT_EQ(locker.count_locks(), 1);
   }
   EXPECT_EQ(locker.count_locks(), 0);
-  Autolock none(nullptr);
+  const Autolock none(nullptr);
   EXPECT_FALSE(none.is_locked());
 }
 

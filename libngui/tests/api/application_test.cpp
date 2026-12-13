@@ -5,14 +5,23 @@
  */
 
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <future>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -169,7 +178,7 @@ TEST(ApplicationTest, ThereIsOneApplicationWithAProperSignature) {
               ErrorCode::invalid_argument);
     EXPECT_EQ(badly_signed.run(), 1);
   }
-  Application third("application/x-vnd.ngui-third");
+  const Application third("application/x-vnd.ngui-third");
   EXPECT_TRUE(third.init_check().has_value());
   EXPECT_EQ(third.signature(), "application/x-vnd.ngui-third");
   EXPECT_TRUE(third.is_launching());
@@ -358,7 +367,7 @@ TEST(ApplicationTest, TheEnvironmentChoosesTheCommandKey) {
   //
   // Given
   const ScopedEnvironment variable("NGUI_COMMAND_KEY", "ctrl");
-  Application app("application/x-vnd.ngui-command-key-test");
+  const Application app("application/x-vnd.ngui-command-key-test");
 
   // When
   const CommandKey started = Application::command_key();
@@ -388,7 +397,7 @@ struct LateFarewell {
 
 // Gives the calling thread its LateFarewell.
 void say_late_farewell() {
-  thread_local LateFarewell farewell;
+  const thread_local LateFarewell farewell;
   (void)farewell;
 }
 

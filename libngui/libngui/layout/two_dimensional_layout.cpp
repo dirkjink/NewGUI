@@ -21,24 +21,29 @@
  */
 
 #include <algorithm>
+#include <cstdint>
 #include <libngui/layout/two_dimensional_layout.hpp>
+#include <memory>
 
 #include <ranges>
-#include <utility>
 #include <vector>
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/abstract_layout.hpp>
 #include <libngui/layout/layout_context.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 
 #include <libngui/layout/private/collapsing_layouter.hpp>
+#include <libngui/layout/private/layouter.hpp>
 
 namespace ngui::layout {
 
 using details::CollapsingLayouter;
 using details::Layouter;
 using details::LayoutInfo;
-using details::max_layout_passes;
 
 // Some words of explanation:
 //
@@ -314,8 +319,8 @@ void TwoDimensionalLayout::get_height_for_width(float width, float* min,
     return;
   }
 
-  float outer_spacing = LayoutUtils::compose_spacing(left_inset_) +
-                        LayoutUtils::compose_spacing(right_inset_);
+  const float outer_spacing = LayoutUtils::compose_spacing(left_inset_) +
+                              LayoutUtils::compose_spacing(right_inset_);
   local_layouter_->internal_get_height_for_width(
       LayoutUtils::subtract_distances(width, outer_spacing), min, max,
       preferred);
@@ -344,7 +349,7 @@ void TwoDimensionalLayout::do_layout() {
 
     // layout the horizontal/vertical elements
     const gfx::Rect area = layout_area();
-    gfx::Size size = subtract_insets({area.width(), area.height()});
+    const gfx::Size size = subtract_insets({area.width(), area.height()});
 
     local_layouter_->layout(size);
 
@@ -386,8 +391,8 @@ gfx::Size TwoDimensionalLayout::add_insets(gfx::Size size) const {
 
 void TwoDimensionalLayout::add_insets(float* min_height, float* max_height,
                                       float* preferred_height) const {
-  float insets = LayoutUtils::compose_spacing(top_inset_) +
-                 LayoutUtils::compose_spacing(bottom_inset_);
+  const float insets = LayoutUtils::compose_spacing(top_inset_) +
+                       LayoutUtils::compose_spacing(bottom_inset_);
   if (min_height != nullptr) {
     *min_height = LayoutUtils::add_distances(*min_height, insets);
   }
@@ -510,7 +515,7 @@ void TwoDimensionalLayout::CompoundLayouter::validate_min_max() {
   // create the layouter
   prepare_items();
 
-  int element_count = count_elements();
+  const int element_count = count_elements();
 
   layouter_ =
       std::make_unique<details::CollapsingLayouter>(element_count, spacing());
@@ -551,7 +556,7 @@ void TwoDimensionalLayout::CompoundLayouter::prepare_items() {
 std::int32_t TwoDimensionalLayout::CompoundLayouter::count_elements() {
   std::int32_t element_count = 0;
   for (LocalLayouter* layouter : local_layouters_) {
-    std::int32_t layouter_count = layouter->count_elements(this);
+    const std::int32_t layouter_count = layouter->count_elements(this);
     element_count = std::max(element_count, layouter_count);
   }
 
@@ -800,12 +805,12 @@ gfx::Rect TwoDimensionalLayout::LocalLayouter::item_frame(
     Dimensions item_dimensions) {
   details::LayoutInfo* h_layout_info = h_layouter_->get_layout_info();
   details::LayoutInfo* v_layout_info = v_layouter_->get_layout_info();
-  float x = h_layout_info->element_location(item_dimensions.x);
-  float y = v_layout_info->element_location(item_dimensions.y);
-  float width = h_layout_info->element_range_size(item_dimensions.x,
-                                                  item_dimensions.width);
-  float height = v_layout_info->element_range_size(item_dimensions.y,
-                                                   item_dimensions.height);
+  const float x = h_layout_info->element_location(item_dimensions.x);
+  const float y = v_layout_info->element_location(item_dimensions.y);
+  const float width = h_layout_info->element_range_size(item_dimensions.x,
+                                                        item_dimensions.width);
+  const float height = v_layout_info->element_range_size(
+      item_dimensions.y, item_dimensions.height);
   return {x, y, x + width, y + height};
 }
 
@@ -876,7 +881,7 @@ bool TwoDimensionalLayout::LocalLayouter::has_multi_element_items(
 
 void TwoDimensionalLayout::LocalLayouter::add_constraints(
     CompoundLayouter* compound_layouter, details::Layouter* layouter) {
-  layout::Orientation orientation = compound_layouter->orientation();
+  const layout::Orientation orientation = compound_layouter->orientation();
   // NewGUI: the list is rebuilt whenever the horizontal compound adds the
   // constraints, also when another aligned layout validated it; it kept
   // removed and destroyed items and grew (finding 4 of the defect analysis
@@ -884,12 +889,12 @@ void TwoDimensionalLayout::LocalLayouter::add_constraints(
   if (orientation == layout::Orientation::horizontal) {
     height_for_width_items_.clear();
   }
-  int item_count = layout_->count_items();
+  const int item_count = layout_->count_items();
   if (item_count > 0) {
     add_item_constraints(orientation, layouter, item_count);
 
     // add column/row constraints
-    int element_count = count_elements(compound_layouter);
+    const int element_count = count_elements(compound_layouter);
     for (int element = 0; element < element_count; element++) {
       ColumnRowConstraints constraints;
       layout_->get_column_row_constraints(orientation, element, &constraints);
@@ -921,9 +926,9 @@ void TwoDimensionalLayout::LocalLayouter::add_item_constraints(
       Dimensions item_dimensions;
       layout_->get_item_dimensions(item, &item_dimensions);
 
-      gfx::Size min = item->min_size();
-      gfx::Size max = item->max_size();
-      gfx::Size preferred = item->preferred_size();
+      const gfx::Size min = item->min_size();
+      const gfx::Size max = item->max_size();
+      const gfx::Size preferred = item->preferred_size();
 
       if (orientation == layout::Orientation::horizontal) {
         layouter->add_constraints(item_dimensions.x, item_dimensions.width,

@@ -57,27 +57,41 @@
 #include <optional>
 #include <string>
 #include <utility>
-#include <vector>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/picture.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
 #include <libngui/layout/group_view.hpp>
 #include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/split_view.hpp>
 #include <libngui/locale/catalog.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/locale_roster.hpp>
 #include <libngui/locale/number_format.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/mime_type.hpp>
 #include <libngui/notification.hpp>
+#include <libngui/platform/platform_registry.hpp>
 #include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/alert.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/channel_slider.hpp>
@@ -86,6 +100,7 @@
 #include <libngui/widgets/color_well.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/file_panel.hpp>
 #include <libngui/widgets/group_box.hpp>
 #include <libngui/widgets/label.hpp>
@@ -941,7 +956,7 @@ class CounterWindow : public Window {
           look::Palette::get_default().get(look::ColorRole::document_text);
       notes_->set_font_and_color(&plain, text::font_all, &text);
     } else if (what == msg_style_bold) {
-      text::Font font = text::Font::bold();
+      const text::Font font = text::Font::bold();
       notes_->set_font_and_color(&font, text::FontMode::family_and_style);
     } else if (what == msg_style_large) {
       text::Font font;

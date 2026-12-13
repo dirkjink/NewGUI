@@ -6,7 +6,14 @@
 
 #include <libngui/message_runner.hpp>
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+
 #include <cstdint>
+#include <expected>
+#include <memory>
 #include <mutex>
 #include <utility>
 
@@ -68,7 +75,7 @@ struct MessageRunner::State {
 
   static void fire(const std::shared_ptr<State>& state, Clock::Time due,
                    std::uint64_t generation) {
-    std::scoped_lock guard(state->lock);
+    const std::scoped_lock guard(state->lock);
     if (generation != state->generation || state->count == 0) {
       return;
     }
@@ -98,12 +105,12 @@ MessageRunner::MessageRunner(Messenger target, const Message& message,
   if (!state_->valid) {
     return;
   }
-  std::scoped_lock guard(state_->lock);
+  const std::scoped_lock guard(state_->lock);
   State::schedule_next(state_, state_->clock.now());
 }
 
 MessageRunner::~MessageRunner() {
-  std::scoped_lock guard(state_->lock);
+  const std::scoped_lock guard(state_->lock);
   if (state_->timer != 0) {
     state_->clock.cancel(state_->timer);
   }
@@ -126,7 +133,7 @@ std::expected<void, Error> MessageRunner::set_interval(Clock::Time interval) {
     return failure(ErrorCode::invalid_argument,
                    "the interval must be positive");
   }
-  std::scoped_lock guard(state_->lock);
+  const std::scoped_lock guard(state_->lock);
   state_->interval = interval;
   if (state_->timer != 0) {
     state_->clock.cancel(state_->timer);
@@ -142,7 +149,7 @@ std::expected<void, Error> MessageRunner::set_count(std::int32_t count) {
   if (count < -1) {
     return failure(ErrorCode::invalid_argument, "the count must be -1 or more");
   }
-  std::scoped_lock guard(state_->lock);
+  const std::scoped_lock guard(state_->lock);
   state_->count = count;
   if (count == 0 && state_->timer != 0) {
     state_->clock.cancel(state_->timer);
@@ -154,12 +161,12 @@ std::expected<void, Error> MessageRunner::set_count(std::int32_t count) {
 }
 
 Clock::Time MessageRunner::interval() const {
-  std::scoped_lock guard(state_->lock);
+  const std::scoped_lock guard(state_->lock);
   return state_->interval;
 }
 
 std::int32_t MessageRunner::count() const {
-  std::scoped_lock guard(state_->lock);
+  const std::scoped_lock guard(state_->lock);
   return state_->count;
 }
 
@@ -179,7 +186,7 @@ std::expected<void, Error> MessageRunner::start_sending(Messenger target,
     return failure(ErrorCode::invalid_argument, "bad interval or target");
   }
   state->detached = true;
-  std::scoped_lock guard(state->lock);
+  const std::scoped_lock guard(state->lock);
   State::schedule_next(state, state->clock.now());
   return {};
 }

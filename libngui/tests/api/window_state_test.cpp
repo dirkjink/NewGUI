@@ -21,9 +21,16 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
 #include "support/pixel_backend.hpp"
@@ -51,7 +58,7 @@ class ClickView : public View {
         record_(std::move(record)) {}
 
   void mouse_down(gfx::Point /*where*/) override {
-    std::scoped_lock lock(record_->lock);
+    const std::scoped_lock lock(record_->lock);
     record_->clicks.emplace_back(window()->title());
   }
 
@@ -73,14 +80,14 @@ class StateWindow : public Window {
 
   void minimize(bool minimize) override {
     {
-      std::scoped_lock lock(record_->lock);
+      const std::scoped_lock lock(record_->lock);
       record_->minimized.push_back(minimize);
     }
     Window::minimize(minimize);
   }
 
   void screen_changed(gfx::Rect screen_frame, float scale) override {
-    std::scoped_lock lock(record_->lock);
+    const std::scoped_lock lock(record_->lock);
     record_->screens.emplace_back(screen_frame, scale);
   }
 
@@ -126,7 +133,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   // loop.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
@@ -151,7 +158,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     back = doc.is_minimized();
   });
   {
-    std::scoped_lock lock(record->lock);
+    const std::scoped_lock lock(record->lock);
     record->minimized.clear();
   }
   Message user(msg_minimize);
@@ -169,7 +176,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   (void)driver.wait_for_idle();
   std::vector<bool> hooks;
   {
-    std::scoped_lock lock(record->lock);
+    const std::scoped_lock lock(record->lock);
     hooks = record->minimized;
   }
   quit(window);
@@ -207,7 +214,7 @@ TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {
   // bring a window forward; minimized and hidden windows are not seen.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
@@ -261,7 +268,7 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   // sharper images.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
@@ -273,7 +280,7 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   (void)driver.wait_for_idle();
   std::vector<std::pair<gfx::Rect, float>> screens;
   {
-    std::scoped_lock lock(record->lock);
+    const std::scoped_lock lock(record->lock);
     screens = record->screens;
   }
   const std::vector<extension::DisplayInfo> displays =
@@ -301,7 +308,7 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   // order (is_front(), the target of drags) must agree with the screen.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
@@ -387,7 +394,7 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   // in front, as the app_server does.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
@@ -487,7 +494,7 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   // block their document only, the application's other windows go on.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
@@ -517,7 +524,7 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   click_into(driver, "B");
   std::vector<std::string> clicks;
   {
-    std::scoped_lock lock(record->lock);
+    const std::scoped_lock lock(record->lock);
     clicks = record->clicks;
   }
   const Messenger all = show_window("All", record, WindowFeel::modal_all);
@@ -555,7 +562,7 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
   // (B_FLOATING_SUBSET_WINDOW_FEEL) show only with their document.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
@@ -613,7 +620,7 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   // usable behind the dialog.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
@@ -651,7 +658,7 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   click_popup();
   std::vector<std::string> clicks;
   {
-    std::scoped_lock lock(record->lock);
+    const std::scoped_lock lock(record->lock);
     clicks = record->clicks;
   }
   quit(dialog);

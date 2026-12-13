@@ -4,15 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
 
 #include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -525,13 +530,14 @@ class ChangingList : public widgets::ListView {
   explicit ChangingList(std::string_view labels)
       : widgets::ListView({0, 0, 100, 100}, "list",
                           widgets::ListViewType::multiple_selection) {
-    for (char label : labels) {
+    for (const char label : labels) {
       add_item(std::make_unique<widgets::StringItem>(std::string(1, label)));
     }
   }
 
   void selection_changed() override {
-    std::function<void(widgets::ListView&)> change = std::move(pending_change);
+    const std::function<void(widgets::ListView&)> change =
+        std::move(pending_change);
     pending_change = nullptr;
     if (change) {
       change(*this);
@@ -673,7 +679,7 @@ class KeepingList : public widgets::ListView {
   explicit KeepingList(std::string_view labels)
       : widgets::ListView({0, 0, 100, 100}, "list",
                           widgets::ListViewType::multiple_selection) {
-    for (char label : labels) {
+    for (const char label : labels) {
       add_item(std::make_unique<widgets::StringItem>(std::string(1, label)));
     }
   }
@@ -751,7 +757,7 @@ class ShrinkingWindow : public Window {
     }
     Message reply(msg_ask);
     (void)reply.add_string("labels", list_->labels());
-    for (std::int32_t index : selection(*list_)) {
+    for (const std::int32_t index : selection(*list_)) {
       (void)reply.add_int32("selected", index);
     }
     (void)message->send_reply(reply);

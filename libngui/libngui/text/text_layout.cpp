@@ -30,12 +30,23 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <libngui/text/text_layout.hpp>
+#include <optional>
+#include <span>
+#include <vector>
 
 #include <cmath>
 #include <utility>
 
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui::text {
 
@@ -629,7 +640,7 @@ std::size_t TextLayout::find_line_break(const TextSystem& system,
   if (!options_.wrap || options_.width <= 0) {
     // Text wrapping is turned off.
     // Just find the next line break
-    std::size_t offset =
+    const std::size_t offset =
         next_boundary(from_offset, TextBoundary::mandatory_line);
     // NewGUI: without any paragraph separator, not only a line feed
     const std::size_t to_offset = text_end(from_offset, offset);

@@ -18,13 +18,28 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <expected>
+#include <memory>
 #include <optional>
+#include <string_view>
+#include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/window.hpp>
 
@@ -157,7 +172,7 @@ gfx::Size MenuBar::min_size() {
 }
 
 gfx::Size MenuBar::max_size() {
-  gfx::Size size = Menu::max_size();
+  const gfx::Size size = Menu::max_size();
   return layout::LayoutUtils::compose_size(
       explicit_max_size(), gfx::Size{layout::size_unlimited, size.h});
 }
@@ -330,8 +345,8 @@ void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
 void MenuBar::init_data() {
   const float font_size =
       text::TextSystem::get_default().font_size(text::FontRole::plain);
-  float lr = font_size * 2.0F / 3.0F;
-  float tb = font_size / 6.0F;
+  const float lr = font_size * 2.0F / 3.0F;
+  const float tb = font_size / 6.0F;
   set_item_margins(lr, tb, lr, tb);
 
   borders_ = look::all_borders;

@@ -17,8 +17,15 @@
 
 #include <libngui/widgets/pop_up_menu.hpp>
 
+#include <expected>
+#include <memory>
+#include <string_view>
 #include <utility>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/window.hpp>
 

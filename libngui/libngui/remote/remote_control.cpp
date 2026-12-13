@@ -11,20 +11,29 @@
 #include <charconv>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
+#include <expected>
+#include <filesystem>
 #include <fstream>
-#include <iterator>
+#include <ios>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/property_info.hpp>
 
 #include <libngui/private/environment.hpp>
+#include <libngui/private/looper_port.hpp>
 #include <libngui/private/utf8_path.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/remote_server.hpp>
@@ -40,9 +49,13 @@
 #include <sddl.h>
 #else
 #include <fcntl.h>
+#include <signal.h>  // NOLINT(modernize-deprecated-headers): kill()
 #include <sys/random.h>
 #include <sys/stat.h>
+#include <sys/types.h>
+#include <time.h>  // NOLINT(modernize-deprecated-headers): pid_t
 #include <unistd.h>
+
 #include <cerrno>
 #include <csignal>
 #endif

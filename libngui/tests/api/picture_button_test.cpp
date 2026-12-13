@@ -4,14 +4,24 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/picture_button.hpp>
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -77,7 +87,7 @@ TEST(PictureTest, PicturesComeFromRecordingsAndBitmaps) {
   std::optional<gfx::Picture> from_bitmap;
   gfx::ImageHandle image = 0;
   {
-    gfx::Bitmap bitmap({0, 0, 8, 6}, gfx::ColorSpace::rgba32);
+    const gfx::Bitmap bitmap({0, 0, 8, 6}, gfx::ColorSpace::rgba32);
     ASSERT_TRUE(bitmap.init_check().has_value());
     image = bitmap.image();
     from_bitmap.emplace(bitmap);
@@ -205,7 +215,7 @@ class PictureWindow : public Window {
   void message_received(Message* message) override {
     switch (message->what) {
       case msg_pressed: {
-        std::scoped_lock guard(lock_);
+        const std::scoped_lock guard(lock_);
         sent_.push_back(message->get_int32("be:value", -1));
         return;
       }
@@ -228,7 +238,7 @@ class PictureWindow : public Window {
   }
 
   std::vector<std::int32_t> sent() {
-    std::scoped_lock guard(lock_);
+    const std::scoped_lock guard(lock_);
     return sent_;
   }
 

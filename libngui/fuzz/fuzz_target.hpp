@@ -31,11 +31,18 @@ void fuzz_check_failed(const char* expression, const char* file, int line);
 /// Defines the fuzz target \a Name; the function body follows the macro. The
 /// target file is <Name>.fuzz.cpp next to the code it tests (CONVENTION.md,
 /// section N6).
-#define LIBNGUI_FUZZ_TARGET(Name)                                 \
-  static void NguiFuzz##Name(std::span<const std::uint8_t> data); \
-  static const ::ngui::test::FuzzTargetRegistration               \
-      kNguiFuzzRegistration##Name(#Name, &NguiFuzz##Name);        \
-  static void NguiFuzz##Name(std::span<const std::uint8_t> data)
+/// The body is a static member function of a class in an anonymous namespace,
+/// which the definition after the namespace may name: the target keeps
+/// internal linkage without a `static` function (misc-use-anonymous-namespace).
+#define LIBNGUI_FUZZ_TARGET(Name)                                         \
+  namespace {                                                             \
+  struct NguiFuzz##Name {                                                 \
+    static void run(std::span<const std::uint8_t> data);                  \
+  };                                                                      \
+  const ::ngui::test::FuzzTargetRegistration kNguiFuzzRegistration##Name( \
+      #Name, &NguiFuzz##Name::run);                                       \
+  }                                                                       \
+  void NguiFuzz##Name::run(std::span<const std::uint8_t> data)
 
 /// Checks an invariant inside a fuzz target.
 #define LIBNGUI_FUZZ_CHECK(condition)                                  \

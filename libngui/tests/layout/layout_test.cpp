@@ -4,11 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout.hpp>
 
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -247,7 +251,7 @@ TEST(LayoutTest, RemovingTheLastItemTakesTheViewAlong) {
   std::unique_ptr<View> view = stack->remove_view(a);
   const std::int32_t items_after_remove_view = stack->count_items();
   View* b = owner.add_child(std::make_unique<View>("b"));
-  std::unique_ptr<View> removed_b = owner.remove_child(b);
+  const std::unique_ptr<View> removed_b = owner.remove_child(b);
 
   // Then
   EXPECT_TRUE(removed_from_owner);
@@ -438,7 +442,8 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
   owner.layout(false);
   const gfx::Rect nested_frame = nested->frame();
   const int nested_layouts = nested->layouts;
-  std::unique_ptr<layout::LayoutItem> removed = stack->remove_item(nested);
+  const std::unique_ptr<layout::LayoutItem> removed =
+      stack->remove_item(nested);
 
   // Then
   EXPECT_EQ(view->parent(), &owner);
@@ -476,7 +481,7 @@ TEST(LayoutTest, ContextsTellTheirListeners) {
   ContextListener kept;
   ContextListener removed;
   std::uintptr_t address = 0;
-  View view({0, 0, 10, 10}, "view");
+  const View view({0, 0, 10, 10}, "view");
 
   // When
   {

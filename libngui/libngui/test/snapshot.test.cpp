@@ -10,13 +10,16 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include <libngui/test/image.hpp>
 #include <libngui/test/private/report.hpp>
 
 #ifndef _WIN32
@@ -87,7 +90,7 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   // update churn antialiased pixels.
   //
   // Given
-  TemporarySnapshots snapshots("image");
+  const TemporarySnapshots snapshots("image");
   const SnapshotKey key{
       .name = "Box", .look = "be", .backend = "skia", .scale = 1};
   const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
@@ -154,7 +157,7 @@ TEST(SnapshotTest, TextSnapshotsShowALineDiff) {
   // shows which operation changed.
   //
   // Given
-  TemporarySnapshots snapshots("text");
+  const TemporarySnapshots snapshots("text");
   SnapshotSettings update = snapshots.settings;
   update.update = true;
   const SnapshotKey key{
@@ -287,7 +290,7 @@ TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
   if (geteuid() == 0) {
     GTEST_SKIP() << "root may enter any directory";
   }
-  TemporarySnapshots snapshots("locked");
+  const TemporarySnapshots snapshots("locked");
   const std::filesystem::path& locked = snapshots.settings.reference_directory;
   std::filesystem::create_directories(locked);
   std::filesystem::permissions(locked, std::filesystem::perms::none);

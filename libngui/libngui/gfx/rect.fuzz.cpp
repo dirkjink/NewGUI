@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/point.hpp>
 #include "fuzz_target.hpp"
 
 #include <algorithm>
@@ -101,7 +102,7 @@ LIBNGUI_FUZZ_TARGET(Rect) {
   LIBNGUI_FUZZ_CHECK(normalized.normalized() == normalized);
   const Radii fitted = normalized.radii;
   const float limit = std::min(a.width(), a.height()) / 2.0F;
-  for (float radius : {fitted.tl, fitted.tr, fitted.br, fitted.bl}) {
+  for (const float radius : {fitted.tl, fitted.tr, fitted.br, fitted.bl}) {
     LIBNGUI_FUZZ_CHECK(radius >= 0.0F && radius <= limit);
   }
   LIBNGUI_FUZZ_CHECK(fitted.tl + fitted.tr <= a.width());

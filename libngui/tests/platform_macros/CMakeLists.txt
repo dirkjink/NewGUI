@@ -43,11 +43,13 @@ foreach(header IN LISTS publicHeaders)
     if(header STREQUAL "libngui/test/gtest.hpp")
         # GoogleTest's own names (testing::Bool() against X11's Bool) are not
         # NewGUI's to keep free.
-        set(first "#include <gtest/gtest.h>\n")
+        set(first "#include <gtest/gtest.h>  // IWYU pragma: keep\n")
     endif()
     set(source "${CMAKE_CURRENT_BINARY_DIR}/${name}.cpp")
+    # The includes are the check: misc-include-cleaner must keep them.
+    set(keep "  // IWYU pragma: keep")
     file(CONFIGURE OUTPUT "${source}"
-        CONTENT "${first}#include \"${prelude}\"\n#include <${header}>\n")
+        CONTENT "${first}#include \"${prelude}\"${keep}\n#include <${header}>${keep}\n")
     list(APPEND sources "${source}")
 endforeach()
 

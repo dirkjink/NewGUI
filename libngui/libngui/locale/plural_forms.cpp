@@ -4,11 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include <libngui/locale/private/plural_forms.hpp>
 
 #include <cctype>
+#include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace ngui::locale {
 

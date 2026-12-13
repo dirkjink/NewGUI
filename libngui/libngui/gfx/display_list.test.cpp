@@ -8,6 +8,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -16,7 +17,16 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/private/display_list_builder.hpp>
+#include <libngui/gfx/region.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 namespace {
 

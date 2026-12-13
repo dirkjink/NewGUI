@@ -25,6 +25,8 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 
+#include <stdio.h>  // NOLINT(modernize-deprecated-headers): popen()
+
 using namespace ngui;
 using namespace ngui::platform;
 using namespace std::chrono_literals;

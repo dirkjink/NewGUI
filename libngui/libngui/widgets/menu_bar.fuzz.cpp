@@ -12,6 +12,7 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include <libngui/message.hpp>
 #include <libngui/widgets/menu.hpp>

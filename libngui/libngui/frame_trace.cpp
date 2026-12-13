@@ -8,6 +8,7 @@
 
 #include <cstdio>
 #include <mutex>
+#include <string_view>
 
 #include <libngui/private/environment.hpp>
 

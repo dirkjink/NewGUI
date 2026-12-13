@@ -9,7 +9,12 @@
 // exported to SVG.
 
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/rrect.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <vector>

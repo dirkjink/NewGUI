@@ -21,9 +21,15 @@
 #include <libngui/layout/grid_layout.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <utility>
+#include <vector>
 
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/two_dimensional_layout.hpp>
 #include <libngui/view.hpp>
 
 namespace ngui::layout {
@@ -376,8 +382,8 @@ bool GridLayout::are_grid_cells_empty(std::int32_t column, std::int32_t row,
   if (column < 0 || row < 0) {
     return false;
   }
-  std::int32_t to_column = std::min(column + column_count, column_count_);
-  std::int32_t to_row = std::min(row + row_count, row_count_);
+  const std::int32_t to_column = std::min(column + column_count, column_count_);
+  const std::int32_t to_row = std::min(row + row_count, row_count_);
   for (std::int32_t x = column; x < to_column; x++) {
     for (std::int32_t y = row; y < to_row; y++) {
       if (grid_[(std::size_t)x][(std::size_t)y] != nullptr) {
@@ -394,15 +400,15 @@ bool GridLayout::insert_item_into_grid(LayoutItem* item) {
   if (dimensions == nullptr) {
     return false;
   }
-  std::int32_t column = dimensions->x;
-  std::int32_t column_count = dimensions->width;
-  std::int32_t row = dimensions->y;
-  std::int32_t row_count = dimensions->height;
+  const std::int32_t column = dimensions->x;
+  const std::int32_t column_count = dimensions->width;
+  const std::int32_t row = dimensions->y;
+  const std::int32_t row_count = dimensions->height;
 
   // resize the grid, if necessary
-  std::int32_t new_column_count =
+  const std::int32_t new_column_count =
       std::max(column_count_, column + column_count);
-  std::int32_t new_row_count = std::max(row_count_, row + row_count);
+  const std::int32_t new_row_count = std::max(row_count_, row + row_count);
   if (new_column_count > column_count_ || new_row_count > row_count_) {
     resize_grid(new_column_count, new_row_count);
   }

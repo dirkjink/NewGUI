@@ -6,7 +6,16 @@
 
 #include <libngui/test/render.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/test/image.hpp>
+
 #include <cmath>
+#include <expected>
 #include <optional>
 
 namespace ngui::test {

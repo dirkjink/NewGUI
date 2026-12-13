@@ -7,11 +7,14 @@
 // The lists of the test kit that every look's tests draw from
 // (ngui/test/LookCalls.h).
 
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/test/look_calls.hpp>
 
-#include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 

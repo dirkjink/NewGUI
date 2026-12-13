@@ -4,13 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <limits>
 #include <memory>
-#include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>

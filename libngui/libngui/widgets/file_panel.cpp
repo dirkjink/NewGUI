@@ -14,11 +14,21 @@
 
 #include <libngui/widgets/file_panel.hpp>
 
+#include <atomic>
+#include <cstdint>
+#include <expected>
 #include <filesystem>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/window.hpp>
 
@@ -158,7 +168,7 @@ FilePanel::FilePanel(FilePanelMode mode, Messenger target,
 FilePanel::~FilePanel() = default;
 
 std::expected<void, Error> FilePanel::show() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (showing_ != nullptr && !showing_->done) {
     return {};
   }
@@ -194,10 +204,11 @@ std::expected<void, Error> FilePanel::show() {
     }
   }
 
-  Message message = message_ != nullptr ? *message_
-                                        : Message(mode_ == FilePanelMode::save
-                                                      ? msg_save_requested
-                                                      : msg_refs_received);
+  const Message message =
+      message_ != nullptr
+          ? *message_
+          : Message(mode_ == FilePanelMode::save ? msg_save_requested
+                                                 : msg_refs_received);
   auto shared = std::make_shared<Shared>();
   const Messenger target = target_;
   const FilePanelMode mode = mode_;
@@ -223,7 +234,7 @@ std::expected<void, Error> FilePanel::show() {
 }
 
 void FilePanel::hide() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (showing_ != nullptr) {
     showing_->dropped = true;
     showing_.reset();
@@ -231,71 +242,71 @@ void FilePanel::hide() {
 }
 
 bool FilePanel::is_showing() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return showing_ != nullptr && !showing_->done;
 }
 
 FilePanelMode FilePanel::panel_mode() const { return mode_; }
 
 void FilePanel::set_target(Messenger target) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   target_ = std::move(target);
 }
 
 void FilePanel::set_message(std::unique_ptr<Message> message) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   message_ = std::move(message);
 }
 
 void FilePanel::set_save_text(std::string_view text) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   save_text_ = text;
 }
 
 void FilePanel::set_button_label(FilePanelButton button,
                                  std::string_view label) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   (button == FilePanelButton::default_button ? accept_label_ : cancel_label_) =
       label;
 }
 
 void FilePanel::set_node_flavors(NodeFlavors flavors) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   flavors_ = flavors;
 }
 
 void FilePanel::set_panel_directory(std::string_view directory) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   directory_ = directory;
 }
 
 std::string FilePanel::panel_directory() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return directory_;
 }
 
 void FilePanel::set_hide_when_done(bool hide_when_done) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   hide_when_done_ = hide_when_done;
 }
 
 bool FilePanel::hides_when_done() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return hide_when_done_;
 }
 
 void FilePanel::set_title(std::string_view title) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   title_ = title;
 }
 
 void FilePanel::add_filter(std::string_view name, std::string_view patterns) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   filters_.emplace_back(name, patterns);
 }
 
 void FilePanel::clear_filters() {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   filters_.clear();
 }
 

@@ -37,21 +37,41 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <libngui/widgets/tab_view.hpp>
+#include <memory>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include <cmath>
 #include <optional>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 
@@ -224,13 +244,13 @@ void Tab::draw_focus_mark(look::DrawContext& context, gfx::Rect half_open) {
   }
 
   const BRect frame = to_brect(half_open);
-  float width =
+  const float width =
       ngui::details::ViewText::width(context.font, context.text, label());
 
   compat::CompatView owner(context);
   owner.SetHighColor(owner.UiColor(compat::B_KEYBOARD_NAVIGATION_COLOR));
 
-  float offset = is_selected() ? 3.0F : 2.0F;
+  const float offset = is_selected() ? 3.0F : 2.0F;
   switch (tab_view_->tab_side()) {
     case TabSide::top:
       owner.StrokeLine(BPoint((frame.left + frame.right - width) / 2.0F,
@@ -313,13 +333,13 @@ void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame,
 
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
-  look::ControlStateFlags flags;
-  look::BorderFlags borders = this->borders(tab_view_, frame);
+  const look::ControlStateFlags flags;
+  const look::BorderFlags borders = this->borders(tab_view_, frame);
 
-  std::int32_t index = tab_view_->index_of(this);
-  std::int32_t selected = tab_view_->selection();
-  std::int32_t first = 0;
-  std::int32_t last = tab_view_->count_tabs() - 1;
+  const std::int32_t index = tab_view_->index_of(this);
+  const std::int32_t selected = tab_view_->selection();
+  const std::int32_t first = 0;
+  const std::int32_t last = tab_view_->count_tabs() - 1;
 
   const look::ControlLook& look = tab_view_->look();
   gfx::Rect rect = frame;
@@ -460,8 +480,8 @@ void TabView::mouse_down(gfx::Point where) {
     buttons = current_message->get_int32("buttons", 0);
   }
 
-  std::int32_t selection = this->selection();
-  std::int32_t num_tabs = count_tabs();
+  const std::int32_t selection = this->selection();
+  const std::int32_t num_tabs = count_tabs();
   if ((buttons & back_mouse_button) != 0) {
     // The "back" mouse button moves to previous tab
     if (selection > 0 && num_tabs > 1) {
@@ -586,7 +606,7 @@ void TabView::draw(look::DrawContext& context) {
 }
 
 gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
-  BRect bounds(to_brect(this->bounds()));
+  const BRect bounds(to_brect(this->bounds()));
   BRect tab_frame(bounds);
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
@@ -612,7 +632,7 @@ gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
                         border_style_, side_border(tab_side_));
 
   // draw the tabs on top of the tab frame
-  std::int32_t tab_count = count_tabs();
+  const std::int32_t tab_count = count_tabs();
   for (std::int32_t i = 0; i < tab_count; i++) {
     TabPosition position = TabPosition::any;
     if (i == selection_) {
@@ -727,7 +747,7 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
     case ButtonWidth::from_widest:
       width = 0.0;
       for (std::int32_t i = 0; i < count_tabs(); i++) {
-        float tab_width = string_width(tab_at(i)->label()) + padding;
+        const float tab_width = string_width(tab_at(i)->label()) + padding;
         width = std::max(tab_width, width);
       }
       [[fallthrough]];
@@ -757,8 +777,8 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
 gfx::Size TabView::size(gfx::Size container_size) const {
   // Haiku's sizes (pixels - 1), then the pixel count.
   gfx::Size size = tabs_min_size();
-  gfx::Size container{container_size.w - 1 + (2 * border_width()),
-                      container_size.h - 1 + (2 * border_width())};
+  const gfx::Size container{container_size.w - 1 + (2 * border_width()),
+                            container_size.h - 1 + (2 * border_width())};
   size.w = std::max(container.w, size.w);
   size.h += container.h;
 
@@ -941,7 +961,7 @@ View* TabView::view_for_tab(std::int32_t tab_index) const {
 
 std::int32_t TabView::index_of(const Tab* tab) const {
   if (tab != nullptr) {
-    std::int32_t tab_count = count_tabs();
+    const std::int32_t tab_count = count_tabs();
     for (std::int32_t index = 0; index < tab_count; index++) {
       if (tab_at(index) == tab) {
         return index;
@@ -1011,9 +1031,9 @@ void TabView::init_container_view(bool layouted) {
 gfx::Size TabView::tabs_min_size() const {
   // Haiku's size
   gfx::Size size{0.0F, tab_height()};
-  std::int32_t count = std::min(2, count_tabs());
+  const std::int32_t count = std::min(2, count_tabs());
   for (std::int32_t i = 0; i < count; i++) {
-    BRect frame = to_brect(tab_frame(i));
+    const BRect frame = to_brect(tab_frame(i));
     size.w += frame.Width();
   }
 
@@ -1061,7 +1081,7 @@ float TabView::border_width() const {
 }
 
 void TabView::layout_container_view(bool layouted) {
-  float border_width = this->border_width();
+  const float border_width = this->border_width();
   if (layouted) {
     float top_border_offset;
     switch (border_style_) {
@@ -1078,7 +1098,7 @@ void TabView::layout_container_view(bool layouted) {
     }
     auto* layout = dynamic_cast<layout::GroupLayout*>(get_layout());
     if (layout != nullptr) {
-      float inset = border_width + tab_height() - top_border_offset;
+      const float inset = border_width + tab_height() - top_border_offset;
       switch (tab_side_) {
         case TabSide::top:
           layout->set_insets(border_width, inset, border_width, border_width);

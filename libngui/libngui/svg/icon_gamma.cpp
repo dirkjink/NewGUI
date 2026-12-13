@@ -10,7 +10,10 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <string>
+#include <string_view>
 
 namespace ngui::svg::details {
 
@@ -134,7 +137,7 @@ std::optional<double> read_component(std::string_view& inner) {
 // "rgb(r, g, b)" or "rgba(r, g, b, a)" with numbers or percentages in
 // linear light, the components as whole numbers; else std::nullopt.
 std::optional<std::string> linear_rgb(std::string_view value) {
-  std::size_t open = value.find('(');
+  const std::size_t open = value.find('(');
   if (open == std::string_view::npos || value.back() != ')') {
     return std::nullopt;
   }

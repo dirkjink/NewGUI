@@ -9,9 +9,12 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/icon_utils.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 
 LIBNGUI_FUZZ_TARGET(SvgCursor) {
@@ -32,7 +35,7 @@ LIBNGUI_FUZZ_TARGET(SvgCursor) {
     return;
   }
   static const svg::LunaSvgRenderer renderer;
-  struct Installed {
+  const struct Installed {
     Installed() { gfx::VectorIconRenderer::set_default(&renderer); }
     ~Installed() { gfx::VectorIconRenderer::set_default(nullptr); }
   } installed;

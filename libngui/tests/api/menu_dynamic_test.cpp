@@ -4,15 +4,18 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/messenger.hpp>
 #include <libngui/widgets/menu.hpp>
 
 #include <array>
-#include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
-#include <mutex>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>

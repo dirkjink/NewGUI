@@ -9,6 +9,8 @@
 
 #include <libngui/private/mime_table.hpp>
 
+#include <array>
+
 namespace ngui::details {
 
 const std::array<MimeTableEntry, 177> mime_table = {{

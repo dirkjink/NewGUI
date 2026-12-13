@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -34,9 +35,9 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
   // Why it matters: Ported layout code uses Haiku's BAlignment methods.
   //
   // Given
-  layout::Alignment unset;
-  layout::Alignment set{.horizontal = layout::HorizontalAlignment::right,
-                        .vertical = layout::VerticalAlignment::middle};
+  const layout::Alignment unset;
+  const layout::Alignment set{.horizontal = layout::HorizontalAlignment::right,
+                              .vertical = layout::VerticalAlignment::middle};
   layout::Alignment changed = set;
 
   // When

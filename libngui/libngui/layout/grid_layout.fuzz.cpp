@@ -13,6 +13,7 @@
 #include <span>
 #include <vector>
 
+#include <libngui/gfx/rect.hpp>
 #include <libngui/layout/grid_layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>

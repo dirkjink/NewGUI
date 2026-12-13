@@ -4,11 +4,26 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/card_layout.hpp>
+#include <libngui/layout/grid_layout.hpp>
+#include <libngui/layout/grid_view.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/group_view.hpp>
 #include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/split_view.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_field.hpp>
 
 #include <cmath>
+#include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -56,7 +71,7 @@ TEST(LayoutBuilderTest, ADialogIsBuiltInOneExpression) {
   layout::builder::Group<> builder(&window, layout::Orientation::vertical, 5);
 
   // When
-  layout::builder::Group<>& ended =
+  layout::builder::Group<> const& ended =
       builder.set_insets(10)
           .add(fixed({100, 20}, &label))
           .add_glue()
@@ -274,7 +289,7 @@ TEST(LayoutBuilderTest, MenuFieldsLineUpInAGrid) {
       static_cast<layout::GridLayout*>(window.root_view()->get_layout());
   layout::LayoutItem* column1 = grid->item_at(1, 1);
   const float column1_left = column1->frame().x0;
-  std::unique_ptr<View> removed = grid->remove_view(first);
+  const std::unique_ptr<View> removed = grid->remove_view(first);
   const bool new_items = first->create_label_layout_item() != nullptr &&
                          first->create_menu_bar_layout_item() != nullptr;
 
@@ -441,7 +456,7 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
                           "menu", "Menu:", choices({"a", "b"})),
                       0, 0)
       .add(std::make_unique<View>("far"), 2000, 0);
-  layout::builder::Grid<>& after_group =
+  layout::builder::Grid<> const& after_group =
       grid.add_group(layout::Orientation::vertical, 5.0F, 0, 0)
           .get_layout(&group_layout)
           .add(std::make_unique<View>("inner"))
@@ -451,24 +466,25 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
           .add(std::make_unique<View>("deeper"))
           .end()
           .end();
-  layout::builder::Grid<>& after_group_view =
+  layout::builder::Grid<> const& after_group_view =
       grid.add_group(std::make_unique<layout::GroupView>(), 0, 0)
           .get_view(&group_view)
           .add(std::make_unique<View>("inner"))
           .end();
-  layout::builder::Grid<>& after_grid = grid.add_grid(5.0F, 5.0F, 0, 0)
-                                            .get_layout(&grid_layout)
-                                            .add_text_control(field(), 0, 0)
-                                            .add_cards(0, 1)
-                                            .add(std::make_unique<View>("page"))
-                                            .set_visible_item(0)
-                                            .end()
-                                            .end();
-  layout::builder::Grid<>& after_grid_view =
+  layout::builder::Grid<> const& after_grid =
+      grid.add_grid(5.0F, 5.0F, 0, 0)
+          .get_layout(&grid_layout)
+          .add_text_control(field(), 0, 0)
+          .add_cards(0, 1)
+          .add(std::make_unique<View>("page"))
+          .set_visible_item(0)
+          .end()
+          .end();
+  layout::builder::Grid<> const& after_grid_view =
       grid.add_grid(std::make_unique<layout::GridView>(), 0, 0)
           .add(std::make_unique<View>("inner"), 0, 0)
           .end();
-  layout::builder::Grid<>& after_split =
+  layout::builder::Grid<> const& after_split =
       grid.add_split(std::make_unique<layout::SplitView>(), 0, 0)
           .get_split_view(&split_view)
           .add(std::make_unique<View>("pane"))
@@ -477,7 +493,7 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
           .end()
           .set_collapsible(true)
           .end();
-  layout::builder::Grid<>& after_cards =
+  layout::builder::Grid<> const& after_cards =
       grid.add_cards(0, 0)
           .get_layout(&card_layout)
           .add(std::make_unique<View>("page"))

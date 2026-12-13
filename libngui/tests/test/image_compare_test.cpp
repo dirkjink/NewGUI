@@ -4,9 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/test/image.hpp>
 #include <libngui/test/image_compare.hpp>
 
 #include <gtest/gtest.h>
+
+#include <cstdint>
 
 namespace {
 

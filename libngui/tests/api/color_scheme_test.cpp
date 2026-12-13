@@ -11,20 +11,27 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/label.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -586,7 +593,7 @@ TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
     // set anew each time: the test environment resets it to System
     Application::set_accent_color(AccentColor::look);
     const ScopedEnvironment variable("NGUI_ACCENT_COLOR", malformed);
-    ColorApp app(extension::SystemColorScheme::dark);
+    const ColorApp app(extension::SystemColorScheme::dark);
     refused.push_back(Application::accent_color());
   }
   Application::set_accent_color(AccentColor::system);

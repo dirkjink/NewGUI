@@ -9,9 +9,15 @@
 // through their middle (ControlLook::tab_bar()); the label of the selected
 // tab drawn activated.
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/widgets/tab_view.hpp>
 
 #include <cmath>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>

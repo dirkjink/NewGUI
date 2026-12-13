@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/platform/extension/platform.hpp>
 #include "fuzz_target.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <span>
 
 #include <libngui/cursor.hpp>
 #include <libngui/gfx/bitmap.hpp>

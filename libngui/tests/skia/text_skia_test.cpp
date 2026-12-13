@@ -5,16 +5,30 @@
  */
 
 #include <algorithm>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/picture.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/test/image_compare.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/abstract_spinner.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <initializer_list>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -2044,7 +2058,7 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   const text::Font bold = text::Font::bold();
   text::Font big = text::Font::plain();
   big.set_size(20);
-  text::Font mono = text::Font::fixed();
+  const text::Font mono = text::Font::fixed();
   const gfx::Color red = gfx::Color::from_rgba8(200, 0, 0);
   view->set_font_and_color(7, 11, &bold);
   view->set_font_and_color(13, 16, &big, text::FontMode::size);

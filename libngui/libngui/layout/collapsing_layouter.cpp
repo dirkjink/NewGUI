@@ -16,12 +16,19 @@
  */
 
 #include <libngui/layout/private/collapsing_layouter.hpp>
+#include <libngui/layout/private/layouter.hpp>
 
 #include <libngui/layout/layout_utils.hpp>
 
 #include <libngui/layout/private/complex_layouter.hpp>
 #include <libngui/layout/private/one_element_layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <utility>
+#include <vector>
 
 namespace ngui::layout::details {
 
@@ -127,7 +134,7 @@ void CollapsingLayouter::add_constraints(std::int32_t element,
     have_multi_element_constraints_ = true;
   }
 
-  std::int32_t valid_elements = valid_element_count_;
+  const std::int32_t valid_elements = valid_element_count_;
 
   for (std::int32_t i = element; i < element + length; i++) {
     if (!elements_[static_cast<std::size_t>(i)].valid) {

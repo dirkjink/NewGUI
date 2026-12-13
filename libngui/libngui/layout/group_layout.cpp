@@ -14,10 +14,14 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <libngui/layout/group_layout.hpp>
+#include <memory>
 
 #include <utility>
 
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
 
@@ -119,7 +123,7 @@ void GroupLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
 void GroupLayout::prepare_items(layout::Orientation /* orientation*/) {
   // filter the visible items
   visible_items_.clear();
-  std::int32_t item_count = count_items();
+  const std::int32_t item_count = count_items();
   for (int i = 0; i < item_count; i++) {
     LayoutItem* item = item_at(i);
     if (item->is_visible()) {
@@ -157,7 +161,7 @@ void GroupLayout::get_item_dimensions(LayoutItem* item,
   if (found == visible_items_.end()) {
     return;
   }
-  std::int32_t index = (std::int32_t)(found - visible_items_.begin());
+  const std::int32_t index = (std::int32_t)(found - visible_items_.begin());
 
   if (orientation_ == layout::Orientation::horizontal) {
     dimensions->x = index;

@@ -29,18 +29,30 @@
 //   the window that shows it.
 
 #include <algorithm>
+#include <cstdint>
 #include <libngui/widgets/tool_tip.hpp>
+#include <memory>
+#include <string>
+#include <utility>
 
 #include <atomic>
 
+#include <libngui/clock.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/private/screen_frame.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 
@@ -477,7 +489,7 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   float width = preferred.w - 2 - 1;
   float height = preferred.h - 2 - 1;
   BPoint where(screen_where.x, screen_where.y);
-  BRect screen_frame =
+  const BRect screen_frame =
       ngui::details::screen_frame_at(screen_where).InsetBySelf(2, 2);
   const gfx::Point relative = tip_->mouse_relative_location();
   const BPoint offset(relative.x, relative.y);

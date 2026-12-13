@@ -11,8 +11,13 @@
 
 #include <libngui/layout/abstract_layout.hpp>
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
+
+#include <memory>
 
 namespace ngui::layout {
 
@@ -124,7 +129,7 @@ struct AbstractLayout::ViewProxy : Proxy {
   }
 
   [[nodiscard]] bool is_visible(bool ancestors_visible) const override {
-    int show_level = view->hide_level();
+    const int show_level = view->hide_level();
     return (show_level - (ancestors_visible ? 0 : 1)) <= 0;
   }
 
