@@ -25,15 +25,16 @@
 #include <gtest/gtest.h>
 
 #include <libngui/gfx/icon_utils.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
+
+#include "support/bytes.hpp"
 
 namespace {
 
 using namespace ngui;
 
 std::span<const std::uint8_t> bytes(std::string_view text) {
-  return ngui::details::bytes_of<std::uint8_t>(text);
+  return ngui::test::bytes_of<std::uint8_t>(text);
 }
 
 // A cursor as Haiku's: 22 × 22 pixels on a view box of 44 units, a black

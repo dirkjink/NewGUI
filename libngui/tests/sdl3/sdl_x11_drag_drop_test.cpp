@@ -34,11 +34,11 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
 #include "running_app.hpp"
+#include "support/bytes.hpp"
 #include "support/scoped_environment.hpp"
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
@@ -292,7 +292,7 @@ class Source {
         std::min(piece_, transfer.data.size() - transfer.offset);
     (void)XChangeProperty(display_, transfer.requestor, transfer.property,
                           transfer.type, 8, PropModeReplace,
-                          ngui::details::byte_pointer<unsigned char>(
+                          ngui::test::byte_pointer<unsigned char>(
                               transfer.data.data() + transfer.offset),
                           static_cast<int>(size));
     (void)XFlush(display_);
@@ -326,7 +326,7 @@ class Source {
         (void)XChangeProperty(
             display_, request.requestor, request.property, request.target, 8,
             offset == 0 ? PropModeReplace : PropModeAppend,
-            ngui::details::byte_pointer<unsigned char>(data.data() + offset),
+            ngui::test::byte_pointer<unsigned char>(data.data() + offset),
             static_cast<int>(size));
       }
       reply.xselection.property = request.property;
@@ -346,8 +346,7 @@ class Source {
     } else if (!data.empty()) {
       (void)XChangeProperty(
           display_, request.requestor, request.property, request.target, 8,
-          PropModeReplace,
-          ngui::details::byte_pointer<unsigned char>(data.data()),
+          PropModeReplace, ngui::test::byte_pointer<unsigned char>(data.data()),
           static_cast<int>(data.size()));
       reply.xselection.property = request.property;
     }
@@ -474,12 +473,12 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a b.txt");
   const auto text = dropped.find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
-  EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(text->data()),
+  EXPECT_EQ(std::string_view(ngui::test::byte_pointer<char>(text->data()),
                              text->size()),
             "hi");
   const auto png = dropped.find_data("image/png", TypeCode::mime);
   ASSERT_TRUE(png.has_value());
-  EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(png->data()),
+  EXPECT_EQ(std::string_view(ngui::test::byte_pointer<char>(png->data()),
                              png->size()),
             big_png());
 }
@@ -695,7 +694,7 @@ class DropTarget {
                              True, AnyPropertyType, &type, &format, &count,
                              &after, &data) == Success &&
           data != nullptr) {
-        bytes.assign(ngui::details::byte_pointer<char>(data), count);
+        bytes.assign(ngui::test::byte_pointer<char>(data), count);
       }
       if (data != nullptr) {
         XFree(data);
@@ -730,7 +729,7 @@ class DropTarget {
                            1024L * 1024, True, AnyPropertyType, &type, &format,
                            &count, &after, &data) == Success &&
         data != nullptr) {
-      png.append(ngui::details::byte_pointer<char>(data), count);
+      png.append(ngui::test::byte_pointer<char>(data), count);
     }
     if (data != nullptr) {
       XFree(data);
@@ -1252,7 +1251,7 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
     const std::scoped_lock guard(lock);
     const auto png = dropped.find_data("image/png", TypeCode::mime);
     ASSERT_TRUE(png.has_value());
-    EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(png->data()),
+    EXPECT_EQ(std::string_view(ngui::test::byte_pointer<char>(png->data()),
                                png->size()),
               big_png());
   }
@@ -1339,7 +1338,7 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   const std::scoped_lock guard(lock);
   const auto text = dropped.find_data("text/plain", TypeCode::mime);
   ASSERT_TRUE(text.has_value());
-  EXPECT_EQ(std::string_view(ngui::details::byte_pointer<char>(text->data()),
+  EXPECT_EQ(std::string_view(ngui::test::byte_pointer<char>(text->data()),
                              text->size()),
             "hi");
   EXPECT_FALSE(dropped.find_data("image/png", TypeCode::mime).has_value());

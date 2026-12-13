@@ -39,13 +39,13 @@
 #include <libngui/looper.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/platform/headless_platform.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/string_item.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
+#include "support/bytes.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
 
@@ -534,7 +534,7 @@ class MimeSourceView : public View {
 };
 
 std::string text_event(const std::vector<std::byte>& bytes) {
-  return {ngui::details::byte_pointer<char>(bytes.data()), bytes.size()};
+  return {ngui::test::byte_pointer<char>(bytes.data()), bytes.size()};
 }
 
 TEST(DragTest, ADragLeavesForOtherApplications) {

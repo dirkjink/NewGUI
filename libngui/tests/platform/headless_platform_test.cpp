@@ -34,11 +34,11 @@
 #include <libngui/cursor.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/platform/platform_registry.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/file_panel.hpp>
 #include <libngui/window.hpp>
 
+#include "support/bytes.hpp"
 #include "support/pixel_backend.hpp"
 #include "support/recording_looper.hpp"
 #include "support/scoped_environment.hpp"
@@ -325,8 +325,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   std::string read;
   if (clipboard.lock()) {
     if (auto data = clipboard.data()->find_data("text/plain", TypeCode::mime)) {
-      read.assign(ngui::details::byte_pointer<char>(data->data()),
-                  data->size());
+      read.assign(ngui::test::byte_pointer<char>(data->data()), data->size());
     }
     clipboard.unlock();
   }

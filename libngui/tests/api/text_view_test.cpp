@@ -39,11 +39,11 @@
 #include <libngui/look/look_registry.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/window.hpp>
 
 #include "look/stub_look.hpp"
+#include "support/bytes.hpp"
 #include "support/fixed_text_system.hpp"
 
 namespace {
@@ -456,8 +456,7 @@ std::string clipboard_text() {
   std::string text;
   if (clipboard.lock()) {
     if (auto data = clipboard.data()->find_data("text/plain", TypeCode::mime)) {
-      text.assign(ngui::details::byte_pointer<char>(data->data()),
-                  data->size());
+      text.assign(ngui::test::byte_pointer<char>(data->data()), data->size());
     }
     clipboard.unlock();
   }
