@@ -95,12 +95,8 @@ std::expected<std::unique_ptr<lunasvg::Document>, Error> load(
   return document;
 }
 
-// An SVG coordinate in user units: a number ("2", "-1.5", ".5", "3e1"),
-// alone or in px, with white space around it; nothing (the attribute's
-// absence) is 0. std::nullopt for anything else, such as other units or
-// percentages. By hand: libc++ before LLVM 20 (Xcode's) has no
-// from_chars() for floats, and strtof() would follow the locale.
-std::optional<float> user_units(std::string_view text) {
+// \a text without the white space around it.
+std::string_view trim_spaces(std::string_view text) {
   const auto is_space = [](char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r';
   };
@@ -110,18 +106,20 @@ std::optional<float> user_units(std::string_view text) {
   while (!text.empty() && is_space(text.back())) {
     text.remove_suffix(1);
   }
-  if (text.empty()) {
-    return 0.0F;
-  }
-  if (text.ends_with("px")) {
-    text.remove_suffix(2);
-  }
+  return text;
+}
 
-  std::size_t at = 0;
-  double sign = 1;
+// The sign at \a at in \a text, which it skips: -1 for '-', else 1.
+int read_sign(std::string_view text, std::size_t& at) {
   if (at < text.size() && (text[at] == '-' || text[at] == '+')) {
-    sign = text[at++] == '-' ? -1 : 1;
+    return text[at++] == '-' ? -1 : 1;
   }
+  return 1;
+}
+
+// The digits at \a at in \a text with at most one decimal point, which it
+// skips; std::nullopt without a digit.
+std::optional<double> read_digits(std::string_view text, std::size_t& at) {
   double value = 0;
   double fraction = 1;
   bool point = false;
@@ -145,22 +143,53 @@ std::optional<float> user_units(std::string_view text) {
   if (!digits) {
     return std::nullopt;
   }
+  return value;
+}
+
+// The exponent with its sign at \a at in \a text, behind the 'e', which it
+// skips; std::nullopt without a digit.
+std::optional<int> read_exponent(std::string_view text, std::size_t& at) {
+  const int exponent_sign = read_sign(text, at);
+  int exponent = 0;
+  bool exponent_digits = false;
+  for (; at < text.size() && text[at] >= '0' && text[at] <= '9'; at++) {
+    exponent_digits = true;
+    exponent = std::min((exponent * 10) + (text[at] - '0'), 1000);
+  }
+  if (!exponent_digits) {
+    return std::nullopt;
+  }
+  return exponent_sign * exponent;
+}
+
+// An SVG coordinate in user units: a number ("2", "-1.5", ".5", "3e1"),
+// alone or in px, with white space around it; nothing (the attribute's
+// absence) is 0. std::nullopt for anything else, such as other units or
+// percentages. By hand: libc++ before LLVM 20 (Xcode's) has no
+// from_chars() for floats, and strtof() would follow the locale.
+std::optional<float> user_units(std::string_view text) {
+  text = trim_spaces(text);
+  if (text.empty()) {
+    return 0.0F;
+  }
+  if (text.ends_with("px")) {
+    text.remove_suffix(2);
+  }
+
+  std::size_t at = 0;
+  const double sign = read_sign(text, at);
+  const std::optional<double> digits = read_digits(text, at);
+  if (!digits) {
+    return std::nullopt;
+  }
+  double value = *digits;
   if (at < text.size() && (text[at] == 'e' || text[at] == 'E')) {
     at++;
-    int exponent_sign = 1;
-    if (at < text.size() && (text[at] == '-' || text[at] == '+')) {
-      exponent_sign = text[at++] == '-' ? -1 : 1;
-    }
-    int exponent = 0;
-    bool exponent_digits = false;
-    for (; at < text.size() && text[at] >= '0' && text[at] <= '9'; at++) {
-      exponent_digits = true;
-      exponent = std::min((exponent * 10) + (text[at] - '0'), 1000);
-    }
-    if (!exponent_digits) {
+    const std::optional<int> exponent = read_exponent(text, at);
+    if (!exponent) {
       return std::nullopt;
     }
-    value *= std::pow(10.0, exponent_sign * exponent);
+    value *= std::pow(10.0, *exponent);
   }
   if (at != text.size()) {
     return std::nullopt;
@@ -170,6 +199,63 @@ std::optional<float> user_units(std::string_view text) {
     return std::nullopt;
   }
   return static_cast<float>(result);
+}
+
+// Whether the bounding box of \a document, placed by \a fit, stays near
+// enough to the bitmap.
+bool stays_near(const lunasvg::Document& document, const Fit& fit) {
+  const auto [scale, x, y] = fit;
+  // Nothing may reach far out of the bitmap: plutovg's rasterizer (from
+  // FreeType) computes with long, which has 32 bits on Windows, and hung
+  // on a line to x 23 333 330 there (found by the fuzz target VectorIcon).
+  // Its bounding box includes strokes and transforms, but not the content
+  // of clip paths and masks; the overlay port vcpkg-ports/plutovg clamps what
+  // plutovg rasterizes to 2^20 pixels for those.
+  const lunasvg::Box box = document.boundingBox();
+  if (box.w >= 0 && box.h >= 0) {
+    constexpr float limit = 65536;
+    const float left = (box.x * scale) + x;
+    const float top = (box.y * scale) + y;
+    const float right = ((box.x + box.w) * scale) + x;
+    const float bottom = ((box.y + box.h) * scale) + y;
+    for (const float edge : {left, top, right, bottom}) {
+      if (!(std::fabs(edge) <= limit)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+// Copies the premultiplied \a canvas into \a result, out of linear light.
+void copy_from_linear(const lunasvg::Bitmap& canvas, gfx::Bitmap& result,
+                      int width, int height) {
+  // lunasvg's ARGB32 lies in memory as B, G, R, A like B_RGBA32, but
+  // premultiplied; B_RGBA32 is not. Out of linear light as Haiku's
+  // apply_gamma_inv(), on the colors that are not premultiplied.
+  const details::IconGamma& gamma = details::IconGamma::haiku();
+  const std::span<std::uint8_t> bits = result.bits();
+  const auto stride = static_cast<std::size_t>(canvas.stride());
+  const auto bytes_per_row = static_cast<std::size_t>(result.bytes_per_row());
+  for (int row = 0; row < height; row++) {
+    const std::uint8_t* from =
+        canvas.data() + (static_cast<std::size_t>(row) * stride);
+    std::uint8_t* to =
+        bits.data() + (static_cast<std::size_t>(row) * bytes_per_row);
+    for (int column = 0; column < width; column++) {
+      const std::uint32_t alpha = from[3];
+      for (int component = 0; component < 3; component++) {
+        const std::uint32_t value =
+            alpha == 0 ? 0
+                       : std::min<std::uint32_t>(
+                             255, (from[component] * 255U + alpha / 2) / alpha);
+        to[component] = gamma.inv[value];
+      }
+      to[3] = static_cast<std::uint8_t>(alpha);
+      from += 4;
+      to += 4;
+    }
+  }
 }
 
 }  // namespace
@@ -225,24 +311,8 @@ std::expected<void, Error> LunaSvgRenderer::render(
                      "the SVG's size depends on its media queries");
     }
   }
-  // Nothing may reach far out of the bitmap: plutovg's rasterizer (from
-  // FreeType) computes with long, which has 32 bits on Windows, and hung
-  // on a line to x 23 333 330 there (found by the fuzz target VectorIcon).
-  // Its bounding box includes strokes and transforms, but not the content
-  // of clip paths and masks; the overlay port vcpkg-ports/plutovg clamps what
-  // plutovg rasterizes to 2^20 pixels for those.
-  const lunasvg::Box box = document->boundingBox();
-  if (box.w >= 0 && box.h >= 0) {
-    constexpr float limit = 65536;
-    const float left = (box.x * scale) + x;
-    const float top = (box.y * scale) + y;
-    const float right = ((box.x + box.w) * scale) + x;
-    const float bottom = ((box.y + box.h) * scale) + y;
-    for (const float edge : {left, top, right, bottom}) {
-      if (!(std::fabs(edge) <= limit)) {
-        return failure(ErrorCode::bad_data, "the SVG reaches too far out");
-      }
-    }
+  if (!stays_near(*document, {.scale = scale, .x = x, .y = y})) {
+    return failure(ErrorCode::bad_data, "the SVG reaches too far out");
   }
   lunasvg::Bitmap canvas(width, height);
   if (canvas.isNull()) {
@@ -251,32 +321,7 @@ std::expected<void, Error> LunaSvgRenderer::render(
   canvas.clear(0x00000000);
   document->render(canvas, lunasvg::Matrix(scale, 0, 0, scale, x, y));
 
-  // lunasvg's ARGB32 lies in memory as B, G, R, A like B_RGBA32, but
-  // premultiplied; B_RGBA32 is not. Out of linear light as Haiku's
-  // apply_gamma_inv(), on the colors that are not premultiplied.
-  const details::IconGamma& gamma = details::IconGamma::haiku();
-  const std::span<std::uint8_t> bits = result.bits();
-  const auto stride = static_cast<std::size_t>(canvas.stride());
-  const auto bytes_per_row = static_cast<std::size_t>(result.bytes_per_row());
-  for (int row = 0; row < height; row++) {
-    const std::uint8_t* from =
-        canvas.data() + (static_cast<std::size_t>(row) * stride);
-    std::uint8_t* to =
-        bits.data() + (static_cast<std::size_t>(row) * bytes_per_row);
-    for (int column = 0; column < width; column++) {
-      const std::uint32_t alpha = from[3];
-      for (int component = 0; component < 3; component++) {
-        const std::uint32_t value =
-            alpha == 0 ? 0
-                       : std::min<std::uint32_t>(
-                             255, (from[component] * 255U + alpha / 2) / alpha);
-        to[component] = gamma.inv[value];
-      }
-      to[3] = static_cast<std::uint8_t>(alpha);
-      from += 4;
-      to += 4;
-    }
-  }
+  copy_from_linear(canvas, result, width, height);
   return {};
 }
 

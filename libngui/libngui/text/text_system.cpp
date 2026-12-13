@@ -185,6 +185,59 @@ std::vector<float> TextSystem::caret_positions(std::string_view text,
                    direction == TextDirection::right_to_left, font);
 }
 
+namespace {
+
+// carets_of() from the clusters of \a shaped, one per glyph: the carets of
+// the code points beginning at \a starts, and the caret after the text of
+// \a size bytes.
+void place_cluster_carets(const ShapedText& shaped,
+                          const std::vector<std::size_t>& starts,
+                          std::size_t size, bool right_to_left,
+                          std::vector<float>* carets) {
+  // The clusters in visual order, from their leftmost glyph to the
+  // next cluster's (the last to the advance).
+  struct Span {
+    std::size_t cluster;
+    float left;
+    float right;
+  };
+  std::vector<Span> spans;
+  for (std::size_t g = 0; g < shaped.glyphs.size(); g++) {
+    const std::size_t cluster = std::min<std::size_t>(shaped.clusters[g], size);
+    if (spans.empty() || spans.back().cluster != cluster) {
+      spans.push_back({cluster, shaped.positions[g].x, 0});
+    }
+  }
+  for (std::size_t v = 0; v < spans.size(); v++) {
+    spans[v].right = v + 1 < spans.size() ? spans[v + 1].left : shaped.advance;
+  }
+  // in logical order; bytes before the first cluster belong to it
+  std::ranges::stable_sort(spans, {}, &Span::cluster);
+  spans.front().cluster = 0;
+
+  // The code points of a cluster share its width evenly, from its
+  // leading edge.
+  std::size_t point = 0;
+  for (std::size_t c = 0; c < spans.size(); c++) {
+    const std::size_t end = c + 1 < spans.size() ? spans[c + 1].cluster : size;
+    const std::size_t first = point;
+    while (point < starts.size() && starts[point] < end) {
+      point++;
+    }
+    const std::size_t count = point - first;
+    const float width = spans[c].right - spans[c].left;
+    for (std::size_t k = first; k < point; k++) {
+      const float share =
+          static_cast<float>(k - first) / static_cast<float>(count);
+      (*carets)[starts[k]] = right_to_left ? spans[c].right - (width * share)
+                                           : spans[c].left + (width * share);
+    }
+  }
+  (*carets)[size] = right_to_left ? spans.back().left : shaped.advance;
+}
+
+}  // namespace
+
 // The x of the caret before each byte of \a text and after it, from its
 // glyphs \a shaped: a caret stands at the leading edge of its character,
 // the left one left to right, the right one right to left (\a right_to_left,
@@ -202,49 +255,7 @@ std::vector<float> TextSystem::carets_of(std::string_view text,
   const std::vector<std::size_t> starts = code_point_starts(text);
   if (shaped.clusters.size() == shaped.glyphs.size() &&
       !shaped.clusters.empty()) {
-    // The clusters in visual order, from their leftmost glyph to the
-    // next cluster's (the last to the advance).
-    struct Span {
-      std::size_t cluster;
-      float left;
-      float right;
-    };
-    std::vector<Span> spans;
-    for (std::size_t g = 0; g < shaped.glyphs.size(); g++) {
-      const std::size_t cluster =
-          std::min<std::size_t>(shaped.clusters[g], size);
-      if (spans.empty() || spans.back().cluster != cluster) {
-        spans.push_back({cluster, shaped.positions[g].x, 0});
-      }
-    }
-    for (std::size_t v = 0; v < spans.size(); v++) {
-      spans[v].right =
-          v + 1 < spans.size() ? spans[v + 1].left : shaped.advance;
-    }
-    // in logical order; bytes before the first cluster belong to it
-    std::ranges::stable_sort(spans, {}, &Span::cluster);
-    spans.front().cluster = 0;
-
-    // The code points of a cluster share its width evenly, from its
-    // leading edge.
-    std::size_t point = 0;
-    for (std::size_t c = 0; c < spans.size(); c++) {
-      const std::size_t end =
-          c + 1 < spans.size() ? spans[c + 1].cluster : size;
-      const std::size_t first = point;
-      while (point < starts.size() && starts[point] < end) {
-        point++;
-      }
-      const std::size_t count = point - first;
-      const float width = spans[c].right - spans[c].left;
-      for (std::size_t k = first; k < point; k++) {
-        const float share =
-            static_cast<float>(k - first) / static_cast<float>(count);
-        carets[starts[k]] = right_to_left ? spans[c].right - (width * share)
-                                          : spans[c].left + (width * share);
-      }
-    }
-    carets[size] = right_to_left ? spans.back().left : shaped.advance;
+    place_cluster_carets(shaped, starts, size, right_to_left, &carets);
   } else if (dynamic_cast<const PlaceholderTextSystem*>(this) != nullptr) {
     // The placeholder's code points all have the same advance: the
     // widths of the beginnings without measuring each anew, which took

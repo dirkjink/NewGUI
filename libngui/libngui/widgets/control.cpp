@@ -252,29 +252,8 @@ void Control::message_received(Message* message) {
     if (specifier.has_value()) {
       const bool get = message->what == msg_get_property;
       Message reply(msg_reply);
-      std::optional<std::expected<void, Error>> result;
-      if (specifier->property == "Label") {
-        if (get) {
-          result = reply.add_string("result", label());
-        } else if (const auto label = message->find_string("data")) {
-          set_label(*label);
-          result = std::expected<void, Error>();
-        }
-      } else if (specifier->property == "Value") {
-        if (get) {
-          result = reply.add_int32("result", value());
-        } else if (const auto value = message->find_int32("data")) {
-          set_value(*value);
-          result = std::expected<void, Error>();
-        }
-      } else if (specifier->property == "Enabled") {
-        if (get) {
-          result = reply.add_bool("result", is_enabled());
-        } else if (const auto enabled = message->find_bool("data")) {
-          set_enabled(*enabled);
-          result = std::expected<void, Error>();
-        }
-      }
+      const std::optional<std::expected<void, Error>> result =
+          script_property(*message, specifier->property, get, reply);
       if (result.has_value()) {
         ngui::details::send_scripting_reply(*message, std::move(reply),
                                             *result);
@@ -283,6 +262,39 @@ void Control::message_received(Message* message) {
     }
   }
   View::message_received(message);
+}
+
+// Scripting: gets or sets "Label", "Value" or "Enabled" (\a property); none
+// for another property or without data to set.
+std::optional<std::expected<void, Error>> Control::script_property(
+    const Message& message, std::string_view property, bool get,
+    Message& reply) {
+  if (property == "Label") {
+    if (get) {
+      return reply.add_string("result", label());
+    }
+    if (const auto label = message.find_string("data")) {
+      set_label(*label);
+      return std::expected<void, Error>();
+    }
+  } else if (property == "Value") {
+    if (get) {
+      return reply.add_int32("result", value());
+    }
+    if (const auto value = message.find_int32("data")) {
+      set_value(*value);
+      return std::expected<void, Error>();
+    }
+  } else if (property == "Enabled") {
+    if (get) {
+      return reply.add_bool("result", is_enabled());
+    }
+    if (const auto enabled = message.find_bool("data")) {
+      set_enabled(*enabled);
+      return std::expected<void, Error>();
+    }
+  }
+  return std::nullopt;
 }
 
 Handler* Control::resolve_specifier(Message* message, std::int32_t index,

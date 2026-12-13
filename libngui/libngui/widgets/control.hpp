@@ -6,7 +6,9 @@
  */
 #pragma once
 
+#include <expected>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -123,6 +125,9 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
 
  private:
   void init_data();
+  std::optional<std::expected<void, Error>> script_property(
+      const Message& message, std::string_view property, bool get,
+      Message& reply);
 
   std::unique_ptr<details::ControlIcon> icon_;
   std::string label_;

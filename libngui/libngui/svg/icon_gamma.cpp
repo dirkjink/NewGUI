@@ -87,6 +87,50 @@ std::optional<std::string> linear_hex(std::string_view value) {
   return result;
 }
 
+// \a text without its leading white space.
+void skip_spaces(std::string_view& text) {
+  while (!text.empty() && is_space(text.front())) {
+    text.remove_prefix(1);
+  }
+}
+
+// The number, or percentage of 255, at the start of \a inner after white
+// space, which it removes from \a inner; std::nullopt if there is none.
+std::optional<double> read_component(std::string_view& inner) {
+  skip_spaces(inner);
+  std::size_t end = 0;
+  while (end < inner.size() &&
+         ((inner[end] >= '0' && inner[end] <= '9') || inner[end] == '.')) {
+    end++;
+  }
+  if (end == 0) {
+    return std::nullopt;
+  }
+  double number = 0;
+  double fraction = 0;
+  bool point = false;
+  for (const char c : inner.substr(0, end)) {
+    if (c == '.') {
+      if (point) {
+        return std::nullopt;
+      }
+      point = true;
+      fraction = 1;
+    } else if (point) {
+      fraction /= 10;
+      number += (c - '0') * fraction;
+    } else {
+      number = number * 10 + (c - '0');
+    }
+  }
+  inner.remove_prefix(end);
+  if (!inner.empty() && inner.front() == '%') {
+    number = number * 255 / 100;
+    inner.remove_prefix(1);
+  }
+  return number;
+}
+
 // "rgb(r, g, b)" or "rgba(r, g, b, a)" with numbers or percentages in
 // linear light, the components as whole numbers; else std::nullopt.
 std::optional<std::string> linear_rgb(std::string_view value) {
@@ -105,43 +149,12 @@ std::optional<std::string> linear_rgb(std::string_view value) {
   const IconGamma& gamma = IconGamma::haiku();
   std::string result = name + "(";
   for (int component = 0; component < 3; component++) {
-    while (!inner.empty() && is_space(inner.front())) {
-      inner.remove_prefix(1);
-    }
-    std::size_t end = 0;
-    while (end < inner.size() &&
-           ((inner[end] >= '0' && inner[end] <= '9') || inner[end] == '.')) {
-      end++;
-    }
-    if (end == 0) {
+    const std::optional<double> number = read_component(inner);
+    if (!number) {
       return std::nullopt;
     }
-    double number = 0;
-    double fraction = 0;
-    bool point = false;
-    for (const char c : inner.substr(0, end)) {
-      if (c == '.') {
-        if (point) {
-          return std::nullopt;
-        }
-        point = true;
-        fraction = 1;
-      } else if (point) {
-        fraction /= 10;
-        number += (c - '0') * fraction;
-      } else {
-        number = number * 10 + (c - '0');
-      }
-    }
-    inner.remove_prefix(end);
-    if (!inner.empty() && inner.front() == '%') {
-      number = number * 255 / 100;
-      inner.remove_prefix(1);
-    }
-    result += std::to_string(gamma.dir[round(std::min(number, 255.0))]);
-    while (!inner.empty() && is_space(inner.front())) {
-      inner.remove_prefix(1);
-    }
+    result += std::to_string(gamma.dir[round(std::min(*number, 255.0))]);
+    skip_spaces(inner);
     if (component < 2) {
       if (inner.empty() || inner.front() != ',') {
         return std::nullopt;
@@ -187,6 +200,68 @@ bool name_at(std::string_view text, std::size_t at, std::string_view name) {
   return true;
 }
 
+// The color property that starts at \a at in \a svg; empty if none does.
+std::string_view property_at(std::string_view svg, std::size_t at) {
+  for (const std::string_view name : color_properties) {
+    if (name_at(svg, at, name)) {
+      return name;
+    }
+  }
+  return {};
+}
+
+// Where a property's value starts and ends in the text.
+struct ValueSpan {
+  std::size_t start = std::string_view::npos;
+  std::size_t end = std::string_view::npos;
+};
+
+// The value of the property whose name ends at \a at in \a svg: = and a
+// quoted value (an attribute) or : and a value up to ; " ' } or < (a
+// declaration); a start of npos if there is none.
+ValueSpan value_after(std::string_view svg, std::size_t at) {
+  ValueSpan span;
+  while (at < svg.size() && is_space(svg[at])) {
+    at++;
+  }
+  if (at < svg.size() && svg[at] == '=') {
+    at++;
+    while (at < svg.size() && is_space(svg[at])) {
+      at++;
+    }
+    if (at < svg.size() && (svg[at] == '"' || svg[at] == '\'')) {
+      const std::size_t close = svg.find(svg[at], at + 1);
+      if (close != std::string_view::npos) {
+        span.start = at + 1;
+        span.end = close;
+      }
+    }
+  } else if (at < svg.size() && svg[at] == ':') {
+    span.start = at + 1;
+    span.end = svg.find_first_of(";\"'}<", span.start);
+    if (span.end == std::string_view::npos) {
+      span.end = svg.size();
+    }
+  }
+  return span;
+}
+
+// Appends the property value \a value to \a result, its color in linear
+// light if it is one.
+void append_linear_value(std::string& result, std::string_view value) {
+  // "!important" and the like stay after the color
+  const std::size_t bang = value.find('!');
+  const std::string_view color = value.substr(0, bang);
+  if (const auto linear = linear_color(color)) {
+    result += *linear;
+    if (bang != std::string_view::npos) {
+      result += " " + std::string(value.substr(bang));
+    }
+  } else {
+    result += value;
+  }
+}
+
 }  // namespace
 
 const IconGamma& IconGamma::haiku() {
@@ -208,44 +283,14 @@ std::string linearize_colors(std::string_view svg) {
   result.reserve(svg.size());
   std::size_t i = 0;
   while (i < svg.size()) {
-    std::string_view property;
-    for (const std::string_view name : color_properties) {
-      if (name_at(svg, i, name)) {
-        property = name;
-        break;
-      }
-    }
+    const std::string_view property = property_at(svg, i);
     if (property.empty()) {
       result += svg[i++];
       continue;
     }
     // the property, then = and a quoted value (an attribute) or : and a
     // value up to ; " ' } or < (a declaration)
-    std::size_t at = i + property.size();
-    while (at < svg.size() && is_space(svg[at])) {
-      at++;
-    }
-    std::size_t start = std::string_view::npos;
-    std::size_t end = std::string_view::npos;
-    if (at < svg.size() && svg[at] == '=') {
-      at++;
-      while (at < svg.size() && is_space(svg[at])) {
-        at++;
-      }
-      if (at < svg.size() && (svg[at] == '"' || svg[at] == '\'')) {
-        const std::size_t close = svg.find(svg[at], at + 1);
-        if (close != std::string_view::npos) {
-          start = at + 1;
-          end = close;
-        }
-      }
-    } else if (at < svg.size() && svg[at] == ':') {
-      start = at + 1;
-      end = svg.find_first_of(";\"'}<", start);
-      if (end == std::string_view::npos) {
-        end = svg.size();
-      }
-    }
+    const auto [start, end] = value_after(svg, i + property.size());
     if (start == std::string_view::npos) {
       result += svg.substr(i, property.size());
       i += property.size();
@@ -253,17 +298,7 @@ std::string linearize_colors(std::string_view svg) {
     }
     const std::string_view value = svg.substr(start, end - start);
     result += svg.substr(i, start - i);
-    // "!important" and the like stay after the color
-    const std::size_t bang = value.find('!');
-    const std::string_view color = value.substr(0, bang);
-    if (const auto linear = linear_color(color)) {
-      result += *linear;
-      if (bang != std::string_view::npos) {
-        result += " " + std::string(value.substr(bang));
-      }
-    } else {
-      result += value;
-    }
+    append_linear_value(result, value);
     i = end;
   }
   return result;

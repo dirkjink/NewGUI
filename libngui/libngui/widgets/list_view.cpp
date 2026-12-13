@@ -165,72 +165,18 @@ void ListView::key_down(std::string_view bytes) {
   if (first_selected_ == -1 &&
       (bytes[0] == keys::up_arrow || bytes[0] == keys::down_arrow)) {
     // nothing is selected yet, select the first enabled item
-    const std::int32_t last_item = count_items() - 1;
-    for (std::int32_t i = 0; i <= last_item; i++) {
-      if (item_at(i)->is_enabled()) {
-        select(i);
-        break;
-      }
-    }
+    select_first_enabled();
     return;
   }
 
   switch (bytes[0]) {
-    case keys::up_arrow: {
-      if (anchor_index_ > 0) {
-        if (!extend || anchor_index_ <= first_selected_) {
-          for (std::int32_t i = 1; anchor_index_ - i >= 0; i++) {
-            if (item_at(anchor_index_ - i)->is_enabled()) {
-              // Select the previous enabled item
-              select(anchor_index_ - i, extend);
-              break;
-            }
-          }
-        } else {
-          deselect(anchor_index_);
-          // NewGUI: selection_changed() may have changed the list
-          // (and the anchor with it)
-          if (anchor_index_ > 0) {
-            do {
-              anchor_index_--;
-            } while (anchor_index_ > 0 &&
-                     !item_at(anchor_index_)->is_enabled());
-          }
-        }
-      }
-
-      scroll_to_selection();
+    case keys::up_arrow:
+      on_up_arrow(extend);
       break;
-    }
 
-    case keys::down_arrow: {
-      const std::int32_t last_item = count_items() - 1;
-      if (anchor_index_ < last_item) {
-        if (!extend || anchor_index_ >= last_selected_) {
-          for (std::int32_t i = 1; anchor_index_ + i <= last_item; i++) {
-            if (item_at(anchor_index_ + i)->is_enabled()) {
-              // Select the next enabled item
-              select(anchor_index_ + i, extend);
-              break;
-            }
-          }
-        } else {
-          deselect(anchor_index_);
-          // NewGUI: selection_changed() may have changed the list
-          // (and the anchor with it)
-          const std::int32_t last = count_items() - 1;
-          if (anchor_index_ < last) {
-            do {
-              anchor_index_++;
-            } while (anchor_index_ < last &&
-                     !item_at(anchor_index_)->is_enabled());
-          }
-        }
-      }
-
-      scroll_to_selection();
+    case keys::down_arrow:
+      on_down_arrow(extend);
       break;
-    }
 
     case keys::home:
       if (extend) {
@@ -238,13 +184,7 @@ void ListView::key_down(std::string_view bytes) {
         anchor_index_ = 0;
       } else {
         // select the first enabled item
-        const std::int32_t last_item = count_items() - 1;
-        for (std::int32_t i = 0; i <= last_item; i++) {
-          if (item_at(i)->is_enabled()) {
-            select(i, false);
-            break;
-          }
-        }
+        select_first_enabled();
       }
 
       scroll_to_selection();
@@ -256,12 +196,7 @@ void ListView::key_down(std::string_view bytes) {
         anchor_index_ = count_items() - 1;
       } else {
         // select the last enabled item
-        for (std::int32_t i = count_items() - 1; i >= 0; i--) {
-          if (item_at(i)->is_enabled()) {
-            select(i, false);
-            break;
-          }
-        }
+        select_last_enabled();
       }
 
       scroll_to_selection();
@@ -295,6 +230,83 @@ void ListView::key_down(std::string_view bytes) {
     default:
       View::key_down(bytes);
   }
+}
+
+// Selects the first enabled item, if any.
+void ListView::select_first_enabled() {
+  const std::int32_t last_item = count_items() - 1;
+  for (std::int32_t i = 0; i <= last_item; i++) {
+    if (item_at(i)->is_enabled()) {
+      select(i, false);
+      return;
+    }
+  }
+}
+
+// Selects the last enabled item, if any.
+void ListView::select_last_enabled() {
+  for (std::int32_t i = count_items() - 1; i >= 0; i--) {
+    if (item_at(i)->is_enabled()) {
+      select(i, false);
+      return;
+    }
+  }
+}
+
+// The up arrow: selects the previous enabled item or shrinks an extended
+// selection, then scrolls to the selection.
+void ListView::on_up_arrow(bool extend) {
+  if (anchor_index_ > 0) {
+    if (!extend || anchor_index_ <= first_selected_) {
+      for (std::int32_t i = 1; anchor_index_ - i >= 0; i++) {
+        if (item_at(anchor_index_ - i)->is_enabled()) {
+          // Select the previous enabled item
+          select(anchor_index_ - i, extend);
+          break;
+        }
+      }
+    } else {
+      deselect(anchor_index_);
+      // NewGUI: selection_changed() may have changed the list
+      // (and the anchor with it)
+      if (anchor_index_ > 0) {
+        do {
+          anchor_index_--;
+        } while (anchor_index_ > 0 && !item_at(anchor_index_)->is_enabled());
+      }
+    }
+  }
+
+  scroll_to_selection();
+}
+
+// The down arrow: selects the next enabled item or shrinks an extended
+// selection, then scrolls to the selection.
+void ListView::on_down_arrow(bool extend) {
+  const std::int32_t last_item = count_items() - 1;
+  if (anchor_index_ < last_item) {
+    if (!extend || anchor_index_ >= last_selected_) {
+      for (std::int32_t i = 1; anchor_index_ + i <= last_item; i++) {
+        if (item_at(anchor_index_ + i)->is_enabled()) {
+          // Select the next enabled item
+          select(anchor_index_ + i, extend);
+          break;
+        }
+      }
+    } else {
+      deselect(anchor_index_);
+      // NewGUI: selection_changed() may have changed the list
+      // (and the anchor with it)
+      const std::int32_t last = count_items() - 1;
+      if (anchor_index_ < last) {
+        do {
+          anchor_index_++;
+        } while (anchor_index_ < last && !item_at(anchor_index_)->is_enabled());
+      }
+    }
+  }
+
+  scroll_to_selection();
 }
 
 void ListView::mouse_down(gfx::Point where) {
@@ -1547,27 +1559,7 @@ void ListView::do_selection(std::int32_t index) {
   const ModifierFlags modifiers = this->modifiers();
   if (list_type_ == ListViewType::multiple_selection) {
     // multiple-selection list
-
-    if (modifiers.has(Modifier::shift)) {
-      if (index >= first_selected_ && index < last_selected_) {
-        // clicked inside of selected items block, deselect all
-        // except from the first selected index to item index
-        deselect_except(first_selected_, index);
-      } else {
-        // extend or contract selection
-        select(std::min(index, first_selected_ == -1 ? index : first_selected_),
-               std::max(index, last_selected_));
-      }
-    } else if (modifiers.has(Modifier::command)) {
-      // toggle selection state
-      if (item->is_selected()) {
-        deselect(index);
-      } else {
-        select(index, true);
-      }
-    } else if (track_.selected_click_count != 1) {
-      select(index);  // eat a click on selected for drag and drop
-    }
+    do_multiple_selection(index, *item, modifiers);
   } else {
     // single-selection list
 
@@ -1577,6 +1569,32 @@ void ListView::do_selection(std::int32_t index) {
     } else {
       select(index);
     }
+  }
+}
+
+// do_selection() in a multiple-selection list: Shift extends or contracts,
+// Command toggles, a plain click selects.
+void ListView::do_multiple_selection(std::int32_t index, const ListItem& item,
+                                     ModifierFlags modifiers) {
+  if (modifiers.has(Modifier::shift)) {
+    if (index >= first_selected_ && index < last_selected_) {
+      // clicked inside of selected items block, deselect all
+      // except from the first selected index to item index
+      deselect_except(first_selected_, index);
+    } else {
+      // extend or contract selection
+      select(std::min(index, first_selected_ == -1 ? index : first_selected_),
+             std::max(index, last_selected_));
+    }
+  } else if (modifiers.has(Modifier::command)) {
+    // toggle selection state
+    if (item.is_selected()) {
+      deselect(index);
+    } else {
+      select(index, true);
+    }
+  } else if (track_.selected_click_count != 1) {
+    select(index);  // eat a click on selected for drag and drop
   }
 }
 
@@ -1674,6 +1692,63 @@ std::pair<std::int32_t, std::int32_t> specified_items(const Message& specifier,
 
 }  // namespace
 
+// Scripting: selects the specified items and invokes them.
+std::expected<void, Error> ListView::execute_specified_items(
+    const Message& specifier, std::uint32_t form) {
+  const auto bad_index = std::unexpected(
+      Error{.code = ErrorCode::out_of_range, .message = "no such items"});
+  const auto [first, end] = specified_items(specifier, form, count_items());
+  if (first >= end) {
+    return bad_index;
+  }
+  if (list_type_ != ListViewType::multiple_selection && end - first > 1) {
+    return std::unexpected(
+        Error{.code = ErrorCode::invalid_argument,
+              .message = "a single selection list selects one item"});
+  }
+  select(first, end - 1, false);
+  return invoke();
+}
+
+// Scripting: selects or deselects the specified items ("data").
+std::expected<void, Error> ListView::set_specified_selection(
+    const Message& message, const Message& specifier, std::uint32_t form) {
+  const auto bad_index = std::unexpected(
+      Error{.code = ErrorCode::out_of_range, .message = "no such items"});
+  const auto select = message.find_bool("data");
+  const auto [first, end] = specified_items(specifier, form, count_items());
+  if (!select.has_value()) {
+    return std::unexpected(select.error());
+  }
+  if (first >= end) {
+    return bad_index;
+  }
+  if (*select) {
+    this->select(first, end - 1,
+                 list_type_ == ListViewType::multiple_selection);
+  } else {
+    for (std::int32_t i = first; i < end; i++) {
+      deselect(i);
+    }
+  }
+  return {};
+}
+
+// Scripting: selects or deselects all items ("data").
+std::expected<void, Error> ListView::set_whole_selection(
+    const Message& message) {
+  const auto select = message.find_bool("data");
+  if (!select.has_value()) {
+    return std::unexpected(select.error());
+  }
+  if (*select) {
+    this->select(0, this->count_items() - 1, false);
+  } else {
+    deselect_all();
+  }
+  return {};
+}
+
 void ListView::message_received(Message* message) {
   // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69).
   const auto specifier =
@@ -1693,28 +1768,13 @@ void ListView::message_received(Message* message) {
   }
   Message reply(msg_reply);
   std::expected<void, Error> result;
-  const auto bad_index = std::unexpected(
-      Error{.code = ErrorCode::out_of_range, .message = "no such items"});
   switch (match) {
     case 0:
       result = reply.add_int32("result", count_items());
       break;
-    case 1: {
-      const auto [first, end] =
-          specified_items(specifier->specifier, specifier->form, count_items());
-      if (first >= end) {
-        result = bad_index;
-      } else if (list_type_ != ListViewType::multiple_selection &&
-                 end - first > 1) {
-        result = std::unexpected(
-            Error{.code = ErrorCode::invalid_argument,
-                  .message = "a single selection list selects one item"});
-      } else {
-        select(first, end - 1, false);
-        result = invoke();
-      }
+    case 1:
+      result = execute_specified_items(specifier->specifier, specifier->form);
       break;
-    }
     case 2: {
       std::int32_t count = 0;
       for (std::int32_t i = 0; i < count_items(); i++) {
@@ -1733,35 +1793,13 @@ void ListView::message_received(Message* message) {
         }
       }
       break;
-    case 5: {
-      const auto select = message->find_bool("data");
-      const auto [first, end] =
-          specified_items(specifier->specifier, specifier->form, count_items());
-      if (!select.has_value()) {
-        result = std::unexpected(select.error());
-      } else if (first >= end) {
-        result = bad_index;
-      } else if (*select) {
-        this->select(first, end - 1,
-                     list_type_ == ListViewType::multiple_selection);
-      } else {
-        for (std::int32_t i = first; i < end; i++) {
-          deselect(i);
-        }
-      }
+    case 5:
+      result = set_specified_selection(*message, specifier->specifier,
+                                       specifier->form);
       break;
-    }
-    case 6: {
-      const auto select = message->find_bool("data");
-      if (!select.has_value()) {
-        result = std::unexpected(select.error());
-      } else if (*select) {
-        this->select(0, this->count_items() - 1, false);
-      } else {
-        deselect_all();
-      }
+    case 6:
+      result = set_whole_selection(*message);
       break;
-    }
     default:
       break;
   }

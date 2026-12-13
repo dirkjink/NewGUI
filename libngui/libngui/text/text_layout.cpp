@@ -193,23 +193,7 @@ std::size_t TextLayout::offset_at(std::int32_t line_num, float x) const {
   if (!data.clusters.empty()) {
     // NewGUI: right-to-left runs; the edge of the grapheme hit that is
     // nearer, beyond the line the edge of its outer grapheme
-    std::size_t hit = 0;
-    bool right_edge = false;
-    if (x >= data.clusters.back().right) {
-      hit = data.clusters.size() - 1;
-      right_edge = true;
-    } else if (x >= data.clusters.front().left) {
-      for (std::size_t i = 0; i < data.clusters.size(); i++) {
-        if (x >= data.clusters[i].left && x < data.clusters[i].right) {
-          hit = i;
-          break;
-        }
-      }
-      // the right half: its right edge
-      right_edge =
-          x >= (data.clusters[hit].left + data.clusters[hit].right) / 2;
-    }
-    offset = on_boundary(edge_offset(line_num, hit, right_edge));
+    offset = cluster_offset_at(line_num, x);
   }
   float location = 0;
   while (offset < limit && data.clusters.empty()) {
@@ -246,6 +230,29 @@ std::size_t TextLayout::offset_at(std::int32_t line_num, float x) const {
   }
 
   return offset;
+}
+
+// offset_at() in line \a line_num with right-to-left runs, at \a x in text
+// rect coordinates: the nearer edge of the grapheme hit.
+std::size_t TextLayout::cluster_offset_at(std::int32_t line_num,
+                                          float x) const {
+  const LineData& data = lines_[static_cast<std::size_t>(line_num)];
+  std::size_t hit = 0;
+  bool right_edge = false;
+  if (x >= data.clusters.back().right) {
+    hit = data.clusters.size() - 1;
+    right_edge = true;
+  } else if (x >= data.clusters.front().left) {
+    for (std::size_t i = 0; i < data.clusters.size(); i++) {
+      if (x >= data.clusters[i].left && x < data.clusters[i].right) {
+        hit = i;
+        break;
+      }
+    }
+    // the right half: its right edge
+    right_edge = x >= (data.clusters[hit].left + data.clusters[hit].right) / 2;
+  }
+  return on_boundary(edge_offset(line_num, hit, right_edge));
 }
 
 std::size_t TextLayout::caret_right(std::size_t offset) const {
@@ -476,33 +483,51 @@ void TextLayout::draw(gfx::Canvas& canvas, gfx::Point origin,
 
 // #pragma mark - private
 
+namespace {
+
+// The boundaries of hidden text: a caret between the characters, a word
+// the whole text.
+std::vector<TextBoundaryFlags> hidden_boundaries(std::string_view text) {
+  std::vector<TextBoundaryFlags> boundaries(text.size() + 1,
+                                            TextBoundaryFlags());
+  for (std::size_t i = 1; i < text.size(); i++) {
+    if ((static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
+      boundaries[i] = TextBoundary::grapheme;
+    }
+  }
+  boundaries.front() = TextBoundary::grapheme | TextBoundary::word;
+  boundaries.back() = TextBoundary::grapheme | TextBoundary::word;
+  return boundaries;
+}
+
+}  // namespace
+
+// The owner's say on where lines may break (options_.line_breaks) applied
+// to the boundaries.
+void TextLayout::apply_line_breaks() {
+  for (std::size_t i = 1; i < text_.size(); i++) {
+    TextBoundaryFlags& flags = boundaries_[i];
+    if (!flags.has(TextBoundary::grapheme) ||
+        flags.has(TextBoundary::mandatory_line)) {
+      continue;
+    }
+    if (options_.line_breaks(i, flags.has(TextBoundary::line))) {
+      flags = flags | TextBoundary::line;
+    } else {
+      flags = flags & ~TextBoundaryFlags(TextBoundary::line);
+    }
+  }
+}
+
 void TextLayout::layout(const TextSystem& system) {
   if (options_.hide_text) {
     // NewGUI: a caret between the characters, a word the whole text
-    boundaries_.assign(text_.size() + 1, TextBoundaryFlags());
-    for (std::size_t i = 1; i < text_.size(); i++) {
-      if ((static_cast<unsigned char>(text_[i]) & 0xc0) != 0x80) {
-        boundaries_[i] = TextBoundary::grapheme;
-      }
-    }
-    boundaries_.front() = TextBoundary::grapheme | TextBoundary::word;
-    boundaries_.back() = TextBoundary::grapheme | TextBoundary::word;
+    boundaries_ = hidden_boundaries(text_);
   } else {
     boundaries_ = system.boundaries(text_);
     // the owner's say on where lines may break (Haiku's CanEndLine())
     if (options_.line_breaks) {
-      for (std::size_t i = 1; i < text_.size(); i++) {
-        TextBoundaryFlags& flags = boundaries_[i];
-        if (!flags.has(TextBoundary::grapheme) ||
-            flags.has(TextBoundary::mandatory_line)) {
-          continue;
-        }
-        if (options_.line_breaks(i, flags.has(TextBoundary::line))) {
-          flags = flags | TextBoundary::line;
-        } else {
-          flags = flags & ~TextBoundaryFlags(TextBoundary::line);
-        }
-      }
+      apply_line_breaks();
     }
   }
   lines_.clear();
@@ -685,33 +710,53 @@ std::size_t TextLayout::find_line_break(const TextSystem& system,
   if (offset == from_offset) {
     // there weren't any words that fit entirely in this line
     // force a break in the middle of a word
-    *line_ascent = 0.0;
-    *line_descent = 0.0;
-    str_width = 0.0;
-
-    std::size_t current = from_offset;
-    for (offset = next_boundary(current, TextBoundary::grapheme);
-         current < limit; current = offset,
-        offset = next_boundary(offset, TextBoundary::grapheme)) {
-      str_width = measure(system, current, offset, str_width, nullptr, nullptr);
-      if (str_width >= max_width) {
-        offset = current;
-        break;
-      }
-
-      metrics(system, current, offset, &ascent, &descent);
-      *line_ascent = std::max(ascent, *line_ascent);
-      *line_descent = std::max(descent, *line_descent);
-
-      // NewGUI: not past a line break
-      if (is_boundary(offset, TextBoundary::mandatory_line)) {
-        break;
-      }
-    }
+    offset = break_inside_word(system, from_offset, max_width, line_ascent,
+                               line_descent, &str_width);
   }
 
   *in_out_width = str_width;
   return std::min(offset, limit);
+}
+
+// find_line_break() where no word from \a from_offset fits entirely in the
+// line: the break in the middle of a word, the line's ascent, descent and
+// width.
+std::size_t TextLayout::break_inside_word(const TextSystem& system,
+                                          std::size_t from_offset,
+                                          float max_width, float* line_ascent,
+                                          float* line_descent,
+                                          float* width) const {
+  const std::size_t limit = text_.size();
+  float ascent = 0.0;
+  float descent = 0.0;
+
+  *line_ascent = 0.0;
+  *line_descent = 0.0;
+  float str_width = 0.0;
+
+  std::size_t offset = 0;
+  std::size_t current = from_offset;
+  for (offset = next_boundary(current, TextBoundary::grapheme); current < limit;
+       current = offset,
+      offset = next_boundary(offset, TextBoundary::grapheme)) {
+    str_width = measure(system, current, offset, str_width, nullptr, nullptr);
+    if (str_width >= max_width) {
+      offset = current;
+      break;
+    }
+
+    metrics(system, current, offset, &ascent, &descent);
+    *line_ascent = std::max(ascent, *line_ascent);
+    *line_descent = std::max(descent, *line_descent);
+
+    // NewGUI: not past a line break
+    if (is_boundary(offset, TextBoundary::mandatory_line)) {
+      break;
+    }
+  }
+
+  *width = str_width;
+  return offset;
 }
 
 namespace {
@@ -828,44 +873,8 @@ float TextLayout::measure(const TextSystem& system, std::size_t from,
   if (segments != nullptr && paragraph != nullptr && to > from) {
     text_end = std::clamp(paragraph->end, from, to);
     runs.front().end = text_end;
-    const std::string_view text(text_.data() + paragraph->start,
-                                paragraph->end - paragraph->start);
-    if (!paragraph->left_to_right.has_value()) {
-      // NewGUI: a paragraph that is one left-to-right run as a whole
-      // has only level 0, and so has each of its lines (UAX #9, L1):
-      // asked once, not for each line over all of the paragraph
-      // (finding 23 of the defect analysis of 2026-12-06)
-      const std::vector<DirectionRun> whole =
-          system.visual_runs(text, 0, text.size());
-      paragraph->left_to_right =
-          whole.size() == 1 && whole.front().start == 0 &&
-          whole.front().end == text.size() &&
-          whole.front().direction == TextDirection::left_to_right;
-    }
-    std::vector<DirectionRun> ordered;
-    if (!*paragraph->left_to_right) {
-      ordered = system.visual_runs(text, from - paragraph->start,
-                                   text_end - paragraph->start);
-    }
-    if (!ordered.empty()) {
-      for (DirectionRun& run : ordered) {
-        run.start += paragraph->start;
-        run.end += paragraph->start;
-      }
-      runs = std::move(ordered);
-    }
-    if (visual != nullptr &&
-        (runs.size() > 1 ||
-         runs.front().direction == TextDirection::right_to_left)) {
-      // NewGUI: once for all lines of the paragraph
-      if (!paragraph->direction.has_value()) {
-        paragraph->direction = system.paragraph_direction(text);
-      }
-      visual->right_to_left =
-          *paragraph->direction == TextDirection::right_to_left;
-    } else {
-      visual = nullptr;
-    }
+    order_runs(system, paragraph, from, text_end, &runs);
+    visual = visual_line(system, paragraph, runs, visual);
   } else {
     visual = nullptr;
   }
@@ -873,88 +882,13 @@ float TextLayout::measure(const TextSystem& system, std::size_t from,
   std::vector<Cluster>* clusters =
       visual != nullptr ? &visual->clusters : nullptr;
 
+  const MeasureOutput output{.from = from,
+                             .carets = carets,
+                             .segments = segments,
+                             .clusters = clusters};
   float position = x;
   for (const DirectionRun& run : runs) {
-    const bool right_to_left = run.direction == TextDirection::right_to_left;
-    // Its pieces: a tab, a line break, or text without them in one
-    // style run; a right-to-left run's last first.
-    std::vector<std::pair<std::size_t, std::size_t>> pieces;
-    for (std::size_t i = run.start; i < run.end;) {
-      if (text_[i] == '\t' || text_[i] == '\n') {
-        pieces.emplace_back(i, i + 1);
-        i++;
-        continue;
-      }
-      const std::size_t piece_limit = std::min(run_end(i), run.end);
-      std::size_t j = i;
-      while (j < piece_limit && text_[j] != '\t' && text_[j] != '\n') {
-        j++;
-      }
-      pieces.emplace_back(i, j);
-      i = j;
-    }
-    if (right_to_left) {
-      std::ranges::reverse(pieces);
-    }
-
-    for (const auto& [i, j] : pieces) {
-      if (text_[i] == '\t') {
-        // Haiku's _ActualTabWidth(), from the line's start
-        float tab_width = 0;
-        if (options_.tab_width > 0) {
-          tab_width =
-              options_.tab_width - std::fmod(position, options_.tab_width);
-          if (std::round(tab_width) == 0) {
-            tab_width = options_.tab_width;
-          }
-        }
-        if (carets != nullptr) {
-          (*carets)[i - from] = right_to_left ? position + tab_width : position;
-        }
-        if (clusters != nullptr) {
-          clusters->push_back(
-              {i, i + 1, position, position + tab_width, right_to_left});
-        }
-        position += tab_width;
-        continue;
-      }
-      if (text_[i] == '\n') {
-        if (carets != nullptr) {
-          (*carets)[i - from] = position;
-        }
-        continue;
-      }
-
-      const std::string_view piece(text_.data() + i, j - i);
-      const TextStyleRun& style = run_at(i);
-      const std::vector<float> piece_carets =
-          system.caret_positions(piece, style.font, run.direction);
-      if (carets != nullptr) {
-        for (std::size_t k = 0; k < piece.size(); k++) {
-          (*carets)[i - from + k] = position + piece_carets[k];
-        }
-      }
-      if (clusters != nullptr) {
-        // its graphemes, from their leading to their trailing edge
-        for (std::size_t k = i; k < j;) {
-          const std::size_t next =
-              std::min(next_boundary(k, TextBoundary::grapheme), j);
-          const float leading = piece_carets[k - i];
-          const float trailing = piece_carets[next - i];
-          clusters->push_back({k, next, position + std::min(leading, trailing),
-                               position + std::max(leading, trailing),
-                               right_to_left});
-          k = next;
-        }
-      }
-      if (segments != nullptr) {
-        segments->push_back({position,
-                             system.shape_run(piece, style.font, run.direction),
-                             style.color});
-      }
-      // the run's width: the caret after it, or before it right to left
-      position += right_to_left ? piece_carets.front() : piece_carets.back();
-    }
+    position = measure_run(system, run, position, output);
   }
 
   if (carets != nullptr) {
@@ -974,6 +908,172 @@ float TextLayout::measure(const TextSystem& system, std::size_t from,
     }
   }
   return position;
+}
+
+// measure() of a line from \a from to \a text_end in \a paragraph: its
+// \a runs in visual order, if the paragraph is not one left-to-right run.
+void TextLayout::order_runs(const TextSystem& system, Paragraph* paragraph,
+                            std::size_t from, std::size_t text_end,
+                            std::vector<DirectionRun>* runs) const {
+  const std::string_view text(text_.data() + paragraph->start,
+                              paragraph->end - paragraph->start);
+  if (!paragraph->left_to_right.has_value()) {
+    // NewGUI: a paragraph that is one left-to-right run as a whole
+    // has only level 0, and so has each of its lines (UAX #9, L1):
+    // asked once, not for each line over all of the paragraph
+    // (finding 23 of the defect analysis of 2026-12-06)
+    const std::vector<DirectionRun> whole =
+        system.visual_runs(text, 0, text.size());
+    paragraph->left_to_right =
+        whole.size() == 1 && whole.front().start == 0 &&
+        whole.front().end == text.size() &&
+        whole.front().direction == TextDirection::left_to_right;
+  }
+  std::vector<DirectionRun> ordered;
+  if (!*paragraph->left_to_right) {
+    ordered = system.visual_runs(text, from - paragraph->start,
+                                 text_end - paragraph->start);
+  }
+  if (!ordered.empty()) {
+    for (DirectionRun& run : ordered) {
+      run.start += paragraph->start;
+      run.end += paragraph->start;
+    }
+    *runs = std::move(ordered);
+  }
+}
+
+// measure() of a line with \a runs in \a paragraph: \a visual in the
+// paragraph's direction if a run is right to left or there are more;
+// nullptr if not.
+TextLayout::LineData* TextLayout::visual_line(
+    const TextSystem& system, Paragraph* paragraph,
+    const std::vector<DirectionRun>& runs, LineData* visual) const {
+  if (visual != nullptr &&
+      (runs.size() > 1 ||
+       runs.front().direction == TextDirection::right_to_left)) {
+    // NewGUI: once for all lines of the paragraph
+    if (!paragraph->direction.has_value()) {
+      const std::string_view text(text_.data() + paragraph->start,
+                                  paragraph->end - paragraph->start);
+      paragraph->direction = system.paragraph_direction(text);
+    }
+    visual->right_to_left =
+        *paragraph->direction == TextDirection::right_to_left;
+    return visual;
+  }
+  return nullptr;
+}
+
+// measure() of \a run from \a position: the position after it.
+float TextLayout::measure_run(const TextSystem& system, const DirectionRun& run,
+                              float position,
+                              const MeasureOutput& output) const {
+  const bool right_to_left = run.direction == TextDirection::right_to_left;
+  // Its pieces: a tab, a line break, or text without them in one
+  // style run; a right-to-left run's last first.
+  const std::vector<std::pair<std::size_t, std::size_t>> pieces =
+      pieces_of(run);
+
+  for (const auto& [i, j] : pieces) {
+    if (text_[i] == '\t') {
+      position = measure_tab(i, right_to_left, position, output);
+      continue;
+    }
+    if (text_[i] == '\n') {
+      if (output.carets != nullptr) {
+        (*output.carets)[i - output.from] = position;
+      }
+      continue;
+    }
+    position = measure_text(system, run, i, j, position, output);
+  }
+  return position;
+}
+
+// The pieces of \a run that measure_run() measures one by one.
+std::vector<std::pair<std::size_t, std::size_t>> TextLayout::pieces_of(
+    const DirectionRun& run) const {
+  std::vector<std::pair<std::size_t, std::size_t>> pieces;
+  for (std::size_t i = run.start; i < run.end;) {
+    if (text_[i] == '\t' || text_[i] == '\n') {
+      pieces.emplace_back(i, i + 1);
+      i++;
+      continue;
+    }
+    const std::size_t piece_limit = std::min(run_end(i), run.end);
+    std::size_t j = i;
+    while (j < piece_limit && text_[j] != '\t' && text_[j] != '\n') {
+      j++;
+    }
+    pieces.emplace_back(i, j);
+    i = j;
+  }
+  if (run.direction == TextDirection::right_to_left) {
+    std::ranges::reverse(pieces);
+  }
+  return pieces;
+}
+
+// measure_run() of the tab at \a i from \a position: the position after it.
+float TextLayout::measure_tab(std::size_t i, bool right_to_left, float position,
+                              const MeasureOutput& output) const {
+  // Haiku's _ActualTabWidth(), from the line's start
+  float tab_width = 0;
+  if (options_.tab_width > 0) {
+    tab_width = options_.tab_width - std::fmod(position, options_.tab_width);
+    if (std::round(tab_width) == 0) {
+      tab_width = options_.tab_width;
+    }
+  }
+  if (output.carets != nullptr) {
+    (*output.carets)[i - output.from] =
+        right_to_left ? position + tab_width : position;
+  }
+  if (output.clusters != nullptr) {
+    output.clusters->push_back(
+        {i, i + 1, position, position + tab_width, right_to_left});
+  }
+  return position + tab_width;
+}
+
+// measure_run() of the text from \a i to \a j of \a run from \a position:
+// the position after it.
+float TextLayout::measure_text(const TextSystem& system,
+                               const DirectionRun& run, std::size_t i,
+                               std::size_t j, float position,
+                               const MeasureOutput& output) const {
+  const bool right_to_left = run.direction == TextDirection::right_to_left;
+  const std::string_view piece(text_.data() + i, j - i);
+  const TextStyleRun& style = run_at(i);
+  const std::vector<float> piece_carets =
+      system.caret_positions(piece, style.font, run.direction);
+  if (output.carets != nullptr) {
+    for (std::size_t k = 0; k < piece.size(); k++) {
+      (*output.carets)[i - output.from + k] = position + piece_carets[k];
+    }
+  }
+  if (output.clusters != nullptr) {
+    // its graphemes, from their leading to their trailing edge
+    for (std::size_t k = i; k < j;) {
+      const std::size_t next =
+          std::min(next_boundary(k, TextBoundary::grapheme), j);
+      const float leading = piece_carets[k - i];
+      const float trailing = piece_carets[next - i];
+      output.clusters->push_back(
+          {k, next, position + std::min(leading, trailing),
+           position + std::max(leading, trailing), right_to_left});
+      k = next;
+    }
+  }
+  if (output.segments != nullptr) {
+    output.segments->push_back(
+        {position, system.shape_run(piece, style.font, run.direction),
+         style.color});
+  }
+  // the run's width: the caret after it, or before it right to left
+  return position +
+         (right_to_left ? piece_carets.front() : piece_carets.back());
 }
 
 // NewGUI: measure() of hidden text (Haiku's password mode): each

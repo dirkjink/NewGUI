@@ -90,27 +90,11 @@ void ChannelControl::message_received(Message* message) {
       Message reply(msg_reply);
       std::optional<std::expected<void, Error>> result;
       if (property == "ChannelCount" || property == "CurrentChannel") {
-        const bool count = property == "ChannelCount";
-        if (get) {
-          result = reply.add_int32("result",
-                                   count ? count_channels() : current_channel_);
-        } else if (const auto value = message->find_int32("data")) {
-          result =
-              count ? set_channel_count(*value) : set_current_channel(*value);
-        } else {
-          result = failure(ErrorCode::bad_type, "the data is no int32");
-        }
+        result = script_channel_property(*message, get,
+                                         property == "ChannelCount", reply);
       } else if (property == "MaxLimitLabel" || property == "MinLimitLabel") {
-        const bool max = property == "MaxLimitLabel";
-        if (get) {
-          result = reply.add_string("result", max ? max_label_ : min_label_);
-        } else if (const auto label = message->find_string("data")) {
-          set_limit_labels(max ? std::string_view(min_label_) : *label,
-                           max ? *label : std::string_view(max_label_));
-          result = std::expected<void, Error>();
-        } else {
-          result = failure(ErrorCode::bad_type, "the data is no string");
-        }
+        result = script_limit_label(*message, get, property == "MaxLimitLabel",
+                                    reply);
       }
       if (result.has_value()) {
         ngui::details::send_scripting_reply(*message, std::move(reply),
@@ -120,6 +104,34 @@ void ChannelControl::message_received(Message* message) {
     }
   }
   Control::message_received(message);
+}
+
+// Scripting: gets or sets the channel count (\a count) or the current
+// channel.
+std::expected<void, Error> ChannelControl::script_channel_property(
+    const Message& message, bool get, bool count, Message& reply) {
+  if (get) {
+    return reply.add_int32("result",
+                           count ? count_channels() : current_channel_);
+  }
+  if (const auto value = message.find_int32("data")) {
+    return count ? set_channel_count(*value) : set_current_channel(*value);
+  }
+  return failure(ErrorCode::bad_type, "the data is no int32");
+}
+
+// Scripting: gets or sets the label at the maximum (\a max) or minimum.
+std::expected<void, Error> ChannelControl::script_limit_label(
+    const Message& message, bool get, bool max, Message& reply) {
+  if (get) {
+    return reply.add_string("result", max ? max_label_ : min_label_);
+  }
+  if (const auto label = message.find_string("data")) {
+    set_limit_labels(max ? std::string_view(min_label_) : *label,
+                     max ? *label : std::string_view(max_label_));
+    return {};
+  }
+  return failure(ErrorCode::bad_type, "the data is no string");
 }
 
 Handler* ChannelControl::resolve_specifier(Message* message, std::int32_t index,

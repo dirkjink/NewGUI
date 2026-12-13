@@ -222,6 +222,10 @@ class LIBNGUI_EXPORT Slider : public Control {
   bool constrain_point(gfx::Point& point, gfx::Point compare) const;
 
   gfx::Size validate_min_size();
+  [[nodiscard]] gfx::Size horizontal_min_size(
+      const text::FontHeight& font_height, bool has_label) const;
+  [[nodiscard]] gfx::Size vertical_min_size(const text::FontHeight& font_height,
+                                            bool has_label) const;
 
   void init_bar_color();
   void init_object();

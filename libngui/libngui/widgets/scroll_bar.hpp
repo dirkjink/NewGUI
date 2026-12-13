@@ -171,6 +171,10 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   [[nodiscard]] std::int32_t button_for(gfx::Point point) const;
   [[nodiscard]] gfx::Rect button_rect_for(std::int32_t button) const;
   void update_target_value(gfx::Point where);
+  void draw_overlay(look::DrawContext& context, look::ControlStateFlags flags,
+                    bool scrolling_enabled);
+  void scroll_to_click(gfx::Point point);
+  [[nodiscard]] float empty_area_step(gfx::Point point) const;
   void update_arrow_buttons();
   void repeat();
   [[nodiscard]] gfx::Size minimum_size() const;

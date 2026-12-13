@@ -1698,156 +1698,211 @@ std::string_view SdlPlatform::video_driver() {
   return driver != nullptr ? driver : "";
 }
 
+namespace {
+
+// The parent window of a popup; null for other windows.
+std::expected<std::shared_ptr<WindowState>, Error> parent_of(
+    const extension::WindowSpec& spec) {
+  std::shared_ptr<WindowState> parent;
+  if (spec.popup) {
+    const auto* parent_window = dynamic_cast<const SdlWindow*>(spec.parent);
+    if (parent_window == nullptr) {
+      return failure(ErrorCode::invalid_argument,
+                     "a popup needs an SDL parent window");
+    }
+    parent = parent_window->state();
+  }
+  return parent;
+}
+
+// What SDL made for a new window: the window, and on the GPU its OpenGL
+// context and surface.
+struct CreatedWindow {
+  SDL_Window* window = nullptr;
+  SDL_GLContext gl = nullptr;
+  gfx::extension::SurfaceRef gpu_surface;
+};
+
+// The SDL window of a popup, placed relative to its parent's content area.
+std::expected<SDL_Window*, Error> create_popup_window(
+    const extension::WindowSpec& spec, WindowState& parent) {
+  // SDL places a popup relative to its parent's content area; it
+  // gets no keyboard focus.
+  gfx::Point offset;
+  SDL_Window* parent_handle = nullptr;
+  {
+    std::scoped_lock lock(parent.lock);
+    parent_handle = parent.window;
+    offset = {spec.frame.x0 - parent.frame.x0, spec.frame.y0 - parent.frame.y0};
+  }
+  if (parent_handle == nullptr) {
+    return failure(ErrorCode::invalid_argument, "the parent window is closed");
+  }
+  // Not focusable: SDL would give a popup menu the keyboard focus
+  // (under Wayland), and the window it belongs to would lose it,
+  // which ends the menus' tracking. The keys go to that window.
+  // A tooltip takes no input at all (SDL gives it no input region
+  // under Wayland).
+  SDL_Window* window = create_cpu_window(
+      spec.title, static_cast<int>(std::lround(spec.frame.width())),
+      static_cast<int>(std::lround(spec.frame.height())),
+      (spec.tooltip ? SDL_WINDOW_TOOLTIP : SDL_WINDOW_POPUP_MENU) |
+          SDL_WINDOW_NOT_FOCUSABLE | SDL_WINDOW_HIDDEN |
+          SDL_WINDOW_HIGH_PIXEL_DENSITY
+          // a menu's rounded corners and shadow (18.16): without
+          // it macOS shows the window opaque, the shadow black
+          | (spec.transparent ? SDL_WINDOW_TRANSPARENT : SDL_WindowFlags{0}),
+      parent_handle, static_cast<int>(std::lround(offset.x)),
+      static_cast<int>(std::lround(offset.y)));
+  if (window == nullptr) {
+    return failure(ErrorCode::not_supported,
+                   std::string("SDL: ") + SDL_GetError());
+  }
+  return window;
+}
+
+// The SDL window flags of a window that is no popup.
+SDL_WindowFlags top_level_flags(const extension::WindowSpec& spec) {
+  SDL_WindowFlags flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+  if (spec.resizable) {
+    flags |= SDL_WINDOW_RESIZABLE;
+  }
+  if (!spec.decorated) {
+    flags |= SDL_WINDOW_BORDERLESS;
+  } else if (spec.utility) {
+    flags |= SDL_WINDOW_UTILITY;
+  }
+  // NewGUI's frame: the desktop shows beside the tab
+  if (spec.transparent) {
+    flags |= SDL_WINDOW_TRANSPARENT;
+  }
+  return flags;
+}
+
+// The SDL window of a window that is no popup, on the GPU when wanted
+// and possible, else on the CPU; placed and taking text input.
+std::expected<CreatedWindow, Error> create_top_level_window(
+    details::PlatformState& data, const extension::WindowSpec& spec) {
+  CreatedWindow created;
+  const SDL_WindowFlags flags = top_level_flags(spec);
+  // Phase G on request; without OpenGL on the CPU, said once (a
+  // transparent window keeps the CPU's surface for now)
+  if (data.gpu_wanted && !spec.transparent) {
+    auto made = make_gpu_window(data, spec, flags);
+    if (made.has_value()) {
+      created.window = made->window;
+      created.gl = made->gl;
+      created.gpu_surface = std::move(made->surface);
+    } else if (!data.gpu_warned) {
+      data.gpu_warned = true;
+      std::fprintf(stderr, "ngui: no GPU rendering (%s), drawing on the CPU\n",
+                   made.error().c_str());
+    }
+  }
+  if (created.window == nullptr) {
+    created.window = create_cpu_window(
+        spec.title, static_cast<int>(std::lround(spec.frame.width())),
+        static_cast<int>(std::lround(spec.frame.height())), flags);
+  }
+  if (created.window == nullptr) {
+    return failure(ErrorCode::not_supported,
+                   std::string("SDL: ") + SDL_GetError());
+  }
+  SDL_SetWindowPosition(created.window,
+                        static_cast<int>(std::lround(spec.frame.x0)),
+                        static_cast<int>(std::lround(spec.frame.y0)));
+  SDL_StartTextInput(created.window);
+  return created;
+}
+
+// The platform's state of a new SDL window, registered with the platform.
+std::shared_ptr<WindowState> register_window(
+    details::PlatformState& data, const extension::WindowSpec& spec,
+    CreatedWindow& created, const std::shared_ptr<WindowState>& parent) {
+  SDL_Window* const window = created.window;
+  auto state = std::make_shared<WindowState>();
+  state->parent = parent;
+  state->window = window;
+  state->id = SDL_GetWindowID(window);
+  state->target = spec.target;
+  // the final native window: SDL made a CPU window anew for its
+  // surface, if at all, already in create_cpu_window() (see there); the
+  // handle and what follows (drops, accessibility) would otherwise
+  // belong to a replaced one
+  state->native = native_of(window);
+  state->gl = created.gl;
+  state->gpu_surface = std::move(created.gpu_surface);
+#ifdef __APPLE__
+  state->cocoa = !spec.popup &&
+                 SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+                                        SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
+                                        nullptr) != nullptr;
+  // drops with all their data (module P4)
+  if (state->cocoa) {
+    details::accept_cocoa_drops(window, data.drop_data_event);
+  }
+#endif
+#ifdef LIBNGUI_WITH_X11_DND
+  // drops with all their data (module P4)
+  state->x11_drops =
+      !spec.popup &&
+      state->native.kind == gfx::extension::NativeWindow::Kind::x11 &&
+      details::accept_x11_drops(window, data.drop_data_event);
+#endif
+#ifdef _WIN32
+  // drops with all their data, drags out to other programs (module P4)
+  if (!spec.popup && state->native.window != 0) {
+    state->drop_target = details::register_drop_target(
+        reinterpret_cast<void*>(state->native.window), spec.target,
+        [window] { return SDL_GetWindowPixelDensity(window); });
+  }
+#endif
+  update_geometry(*state);
+  (void)screen_of(*state);
+#ifdef LIBNGUI_WITH_ACCESSKIT
+  // while the window is hidden, as the Windows adapter requires
+  if (!spec.popup) {
+    state->accessibility =
+        details::AccessKitBridge::create(window, spec.target, spec.title);
+  }
+#endif
+  {
+    std::scoped_lock guard(data.lock);
+    data.windows[state->id] = state;
+  }
+  return state;
+}
+
+}  // namespace
+
 std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
 SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
   const std::shared_ptr<details::PlatformState> data = data_;
   return data_->on_main(
       [data, spec]()
           -> std::expected<std::unique_ptr<extension::PlatformWindow>, Error> {
-        std::shared_ptr<WindowState> parent;
-        if (spec.popup) {
-          const auto* parent_window =
-              dynamic_cast<const SdlWindow*>(spec.parent);
-          if (parent_window == nullptr) {
-            return failure(ErrorCode::invalid_argument,
-                           "a popup needs an SDL parent window");
-          }
-          parent = parent_window->state();
+        auto parent = parent_of(spec);
+        if (!parent.has_value()) {
+          return std::unexpected(std::move(parent).error());
         }
 
-        SDL_Window* window = nullptr;
-        SDL_GLContext gl = nullptr;
-        gfx::extension::SurfaceRef gpu_surface;
-        if (parent != nullptr) {
-          // SDL places a popup relative to its parent's content area; it
-          // gets no keyboard focus.
-          gfx::Point offset;
-          SDL_Window* parent_handle = nullptr;
-          {
-            std::scoped_lock lock(parent->lock);
-            parent_handle = parent->window;
-            offset = {spec.frame.x0 - parent->frame.x0,
-                      spec.frame.y0 - parent->frame.y0};
+        CreatedWindow created;
+        if (*parent != nullptr) {
+          auto window = create_popup_window(spec, **parent);
+          if (!window.has_value()) {
+            return std::unexpected(std::move(window).error());
           }
-          if (parent_handle == nullptr) {
-            return failure(ErrorCode::invalid_argument,
-                           "the parent window is closed");
-          }
-          // Not focusable: SDL would give a popup menu the keyboard focus
-          // (under Wayland), and the window it belongs to would lose it,
-          // which ends the menus' tracking. The keys go to that window.
-          // A tooltip takes no input at all (SDL gives it no input region
-          // under Wayland).
-          window = create_cpu_window(
-              spec.title, static_cast<int>(std::lround(spec.frame.width())),
-              static_cast<int>(std::lround(spec.frame.height())),
-              (spec.tooltip ? SDL_WINDOW_TOOLTIP : SDL_WINDOW_POPUP_MENU) |
-                  SDL_WINDOW_NOT_FOCUSABLE | SDL_WINDOW_HIDDEN |
-                  SDL_WINDOW_HIGH_PIXEL_DENSITY
-                  // a menu's rounded corners and shadow (18.16): without
-                  // it macOS shows the window opaque, the shadow black
-                  | (spec.transparent ? SDL_WINDOW_TRANSPARENT
-                                      : SDL_WindowFlags{0}),
-              parent_handle, static_cast<int>(std::lround(offset.x)),
-              static_cast<int>(std::lround(offset.y)));
-          if (window == nullptr) {
-            return failure(ErrorCode::not_supported,
-                           std::string("SDL: ") + SDL_GetError());
-          }
+          created.window = *window;
         } else {
-          SDL_WindowFlags flags =
-              SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-          if (spec.resizable) {
-            flags |= SDL_WINDOW_RESIZABLE;
+          auto made = create_top_level_window(*data, spec);
+          if (!made.has_value()) {
+            return std::unexpected(std::move(made).error());
           }
-          if (!spec.decorated) {
-            flags |= SDL_WINDOW_BORDERLESS;
-          } else if (spec.utility) {
-            flags |= SDL_WINDOW_UTILITY;
-          }
-          // NewGUI's frame: the desktop shows beside the tab
-          if (spec.transparent) {
-            flags |= SDL_WINDOW_TRANSPARENT;
-          }
-          // Phase G on request; without OpenGL on the CPU, said once (a
-          // transparent window keeps the CPU's surface for now)
-          if (data->gpu_wanted && !spec.transparent) {
-            auto made = make_gpu_window(*data, spec, flags);
-            if (made.has_value()) {
-              window = made->window;
-              gl = made->gl;
-              gpu_surface = std::move(made->surface);
-            } else if (!data->gpu_warned) {
-              data->gpu_warned = true;
-              std::fprintf(stderr,
-                           "ngui: no GPU rendering (%s), drawing on the CPU\n",
-                           made.error().c_str());
-            }
-          }
-          if (window == nullptr) {
-            window = create_cpu_window(
-                spec.title, static_cast<int>(std::lround(spec.frame.width())),
-                static_cast<int>(std::lround(spec.frame.height())), flags);
-          }
-          if (window == nullptr) {
-            return failure(ErrorCode::not_supported,
-                           std::string("SDL: ") + SDL_GetError());
-          }
-          SDL_SetWindowPosition(window,
-                                static_cast<int>(std::lround(spec.frame.x0)),
-                                static_cast<int>(std::lround(spec.frame.y0)));
-          SDL_StartTextInput(window);
+          created = std::move(*made);
         }
 
-        auto state = std::make_shared<WindowState>();
-        state->parent = parent;
-        state->window = window;
-        state->id = SDL_GetWindowID(window);
-        state->target = spec.target;
-        // the final native window: SDL made a CPU window anew for its
-        // surface, if at all, already in create_cpu_window() (see there); the
-        // handle and what follows (drops, accessibility) would otherwise
-        // belong to a replaced one
-        state->native = native_of(window);
-        state->gl = gl;
-        state->gpu_surface = std::move(gpu_surface);
-#ifdef __APPLE__
-        state->cocoa = !spec.popup && SDL_GetPointerProperty(
-                                          SDL_GetWindowProperties(window),
-                                          SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
-                                          nullptr) != nullptr;
-        // drops with all their data (module P4)
-        if (state->cocoa)
-          details::accept_cocoa_drops(window, data->drop_data_event);
-#endif
-#ifdef LIBNGUI_WITH_X11_DND
-        // drops with all their data (module P4)
-        state->x11_drops =
-            !spec.popup &&
-            state->native.kind == gfx::extension::NativeWindow::Kind::x11 &&
-            details::accept_x11_drops(window, data->drop_data_event);
-#endif
-#ifdef _WIN32
-        // drops with all their data, drags out to other programs (module P4)
-        if (!spec.popup && state->native.window != 0) {
-          state->drop_target = details::register_drop_target(
-              reinterpret_cast<void*>(state->native.window), spec.target,
-              [window] { return SDL_GetWindowPixelDensity(window); });
-        }
-#endif
-        update_geometry(*state);
-        (void)screen_of(*state);
-#ifdef LIBNGUI_WITH_ACCESSKIT
-        // while the window is hidden, as the Windows adapter requires
-        if (!spec.popup) {
-          state->accessibility =
-              details::AccessKitBridge::create(window, spec.target, spec.title);
-        }
-#endif
-        {
-          std::scoped_lock guard(data->lock);
-          data->windows[state->id] = state;
-        }
+        std::shared_ptr<WindowState> state =
+            register_window(*data, spec, created, *parent);
         return std::make_unique<SdlWindow>(data, std::move(state));
       });
 }
@@ -1890,6 +1945,181 @@ std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
   });
 }
 
+namespace {
+
+// The platform's state of the window with SDL's \a id; null when it is
+// gone.
+std::shared_ptr<WindowState> window_of(details::PlatformState& data,
+                                       SDL_WindowID id) {
+  std::shared_ptr<WindowState> state;
+  {
+    std::scoped_lock guard(data.lock);
+    const auto found = data.windows.find(id);
+    if (found != data.windows.end()) {
+      state = found->second.lock();
+    }
+  }
+  return state;
+}
+
+// Shows the last frame again, whole, in the windows that \a events show
+// anew or at another size.
+void show_frames_again(details::PlatformState& data,
+                       const std::vector<SDL_Event>& events) {
+  for (const SDL_Event& shown : events) {
+    if (shown.type != SDL_EVENT_WINDOW_EXPOSED &&
+        shown.type != SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED &&
+        shown.type != SDL_EVENT_WINDOW_RESIZED) {
+      continue;
+    }
+    const std::shared_ptr<WindowState> state =
+        window_of(data, shown.window.windowID);
+    if (state == nullptr) {
+      continue;
+    }
+    {
+      std::scoped_lock lock(state->lock);
+      if (state->pixels.empty()) {
+        continue;
+      }
+      state->dirty.assign(
+          1, gfx::IntRect{
+                 .x0 = 0, .y0 = 0, .x1 = state->width, .y1 = state->height});
+    }
+    show_frame(*state);
+  }
+}
+
+// What translating SDL's events needs to know now.
+details::TranslationContext translation_context(
+    const details::PlatformState& data) {
+  details::TranslationContext context;
+  context.when = Clock::get_default().now();
+  context.modifiers = details::modifiers_of(SDL_GetModState());
+  context.buttons = details::buttons_of(SDL_GetMouseState(nullptr, nullptr));
+  context.drop_data = data.drop_data_event;
+  context.scale = [](SDL_WindowID id) {
+    SDL_Window* window = SDL_GetWindowFromID(id);
+    const float density =
+        window != nullptr ? SDL_GetWindowPixelDensity(window) : 1;
+    return density > 0 ? density : 1.0F;
+  };
+  return context;
+}
+
+// Updates the window's geometry and accessibility for a translated
+// message; with the window's lock held.
+void track_window_message(WindowState& state, const Message& message) {
+  if (message.what == msg_window_resized || message.what == msg_window_moved) {
+    update_geometry(state);
+#ifdef LIBNGUI_WITH_ACCESSKIT
+    if (state.accessibility != nullptr) {
+      const gfx::Rect& frame = state.frame;
+      const double scale = state.scale;
+      state.accessibility->set_bounds(frame.x0 * scale, frame.y0 * scale,
+                                      frame.x1 * scale, frame.y1 * scale);
+    }
+#endif
+  }
+#ifdef LIBNGUI_WITH_ACCESSKIT
+  if (message.what == msg_window_activated && state.accessibility != nullptr) {
+    state.accessibility->set_focused(message.get_bool("active", false));
+  }
+#endif
+}
+
+// Sends a translated message to the application or its window.
+void deliver(details::PlatformState& data,
+             details::TranslatedEvent& translated) {
+  // events of the platform, for Record & Replay
+  ngui::details::PlatformEventMark::set(translated.message);
+  if (translated.window == details::application_event) {
+    (void)app_messenger().send_message(translated.message);
+    return;
+  }
+  const std::shared_ptr<WindowState> state = window_of(data, translated.window);
+  if (state == nullptr) {
+    return;
+  }
+  Messenger target;
+  {
+    std::scoped_lock lock(state->lock);
+    track_window_message(*state, translated.message);
+    target = state->target;
+  }
+#ifdef __APPLE__
+  // the window in front shows its menus in the menu bar
+  if (translated.message.what == msg_window_activated &&
+      translated.message.get_bool("active", false)) {
+    show_menus_of(data, state, true);
+  }
+#endif
+  (void)target.send_message(translated.message);
+}
+
+// Sends msg_screen_changed to the windows whose screen changed.
+void send_screen_changes(details::PlatformState& data) {
+  std::vector<std::shared_ptr<WindowState>> states;
+  {
+    std::scoped_lock guard(data.lock);
+    for (const auto& [id, weak] : data.windows) {
+      if (std::shared_ptr<WindowState> state = weak.lock()) {
+        states.push_back(std::move(state));
+      }
+    }
+  }
+  for (const std::shared_ptr<WindowState>& state : states) {
+    Message changed(msg_screen_changed);
+    Messenger target;
+    {
+      std::scoped_lock lock(state->lock);
+      if (state->parent.lock() != nullptr || !screen_of(*state)) {
+        continue;
+      }
+      (void)changed.add_rect("frame", state->screen_frame);
+      (void)changed.add_float("scale", state->screen_scale);
+      target = state->target;
+    }
+    ngui::details::PlatformEventMark::set(changed);
+    (void)target.send_message(changed);
+  }
+}
+
+// Translates SDL's events and sends them on; then what follows from all
+// of them together.
+void deliver_events(details::PlatformState& data,
+                    const std::vector<SDL_Event>& events) {
+  const details::TranslationContext context = translation_context(data);
+  std::vector<details::TranslatedEvent> messages =
+      details::translate(events, context);
+  // the payloads of drops are translated now
+  for (const SDL_Event& taken : events) {
+    if (data.drop_data_event != 0 && taken.type == data.drop_data_event) {
+      delete static_cast<details::DropPayload*>(taken.user.data1);
+    }
+  }
+  for (details::TranslatedEvent& translated : messages) {
+    deliver(data, translated);
+  }
+  // msg_screen_changed to the windows whose screen changed
+  if (std::ranges::any_of(events, changes_screens)) {
+    send_screen_changes(data);
+  }
+  // The application is active while one of its windows has the input
+  // focus; looked at after all events, since the focus moving between
+  // its windows comes as a loss and a gain.
+  const bool app_active = SDL_GetKeyboardFocus() != nullptr;
+  if (app_active != data.app_active) {
+    data.app_active = app_active;
+    Message activated(msg_app_activated);
+    (void)activated.add_bool("active", app_active);
+    ngui::details::PlatformEventMark::set(activated);
+    (void)app_messenger().send_message(activated);
+  }
+}
+
+}  // namespace
+
 void SdlPlatform::process_events() {
   // The order matters (a lost wake-up hung the main thread): first take
   // all events, the wake events among them; then reset the flag, so that
@@ -1912,145 +2142,10 @@ void SdlPlatform::process_events() {
   // The window system shows a window anew or at another size: the last
   // frame goes into it again, whole (SDL's new window surface is empty;
   // under Wayland the size arrives after the frame was drawn).
-  for (const SDL_Event& shown : events) {
-    if (shown.type != SDL_EVENT_WINDOW_EXPOSED &&
-        shown.type != SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED &&
-        shown.type != SDL_EVENT_WINDOW_RESIZED) {
-      continue;
-    }
-    std::shared_ptr<WindowState> state;
-    {
-      std::scoped_lock guard(data_->lock);
-      const auto found = data_->windows.find(shown.window.windowID);
-      if (found != data_->windows.end()) {
-        state = found->second.lock();
-      }
-    }
-    if (state == nullptr) {
-      continue;
-    }
-    {
-      std::scoped_lock lock(state->lock);
-      if (state->pixels.empty()) {
-        continue;
-      }
-      state->dirty.assign(
-          1, gfx::IntRect{
-                 .x0 = 0, .y0 = 0, .x1 = state->width, .y1 = state->height});
-    }
-    show_frame(*state);
-  }
+  show_frames_again(*data_, events);
 
   if (!events.empty()) {
-    details::TranslationContext context;
-    context.when = Clock::get_default().now();
-    context.modifiers = details::modifiers_of(SDL_GetModState());
-    context.buttons = details::buttons_of(SDL_GetMouseState(nullptr, nullptr));
-    context.drop_data = data_->drop_data_event;
-    context.scale = [](SDL_WindowID id) {
-      SDL_Window* window = SDL_GetWindowFromID(id);
-      const float density =
-          window != nullptr ? SDL_GetWindowPixelDensity(window) : 1;
-      return density > 0 ? density : 1.0F;
-    };
-    std::vector<details::TranslatedEvent> messages =
-        details::translate(events, context);
-    // the payloads of drops are translated now
-    for (const SDL_Event& taken : events) {
-      if (data_->drop_data_event != 0 && taken.type == data_->drop_data_event) {
-        delete static_cast<details::DropPayload*>(taken.user.data1);
-      }
-    }
-    for (details::TranslatedEvent& translated : messages) {
-      // events of the platform, for Record & Replay
-      ngui::details::PlatformEventMark::set(translated.message);
-      if (translated.window == details::application_event) {
-        (void)app_messenger().send_message(translated.message);
-        continue;
-      }
-      std::shared_ptr<WindowState> state;
-      {
-        std::scoped_lock guard(data_->lock);
-        const auto found = data_->windows.find(translated.window);
-        if (found != data_->windows.end()) {
-          state = found->second.lock();
-        }
-      }
-      if (state == nullptr) {
-        continue;
-      }
-      Messenger target;
-      {
-        std::scoped_lock lock(state->lock);
-        if (translated.message.what == msg_window_resized ||
-            translated.message.what == msg_window_moved) {
-          update_geometry(*state);
-#ifdef LIBNGUI_WITH_ACCESSKIT
-          if (state->accessibility != nullptr) {
-            const gfx::Rect& frame = state->frame;
-            const double scale = state->scale;
-            state->accessibility->set_bounds(frame.x0 * scale, frame.y0 * scale,
-                                             frame.x1 * scale,
-                                             frame.y1 * scale);
-          }
-#endif
-        }
-#ifdef LIBNGUI_WITH_ACCESSKIT
-        if (translated.message.what == msg_window_activated &&
-            state->accessibility != nullptr) {
-          state->accessibility->set_focused(
-              translated.message.get_bool("active", false));
-        }
-#endif
-        target = state->target;
-      }
-#ifdef __APPLE__
-      // the window in front shows its menus in the menu bar
-      if (translated.message.what == msg_window_activated &&
-          translated.message.get_bool("active", false)) {
-        show_menus_of(*data_, state, true);
-      }
-#endif
-      (void)target.send_message(translated.message);
-    }
-    // msg_screen_changed to the windows whose screen changed
-    if (std::ranges::any_of(events, changes_screens)) {
-      std::vector<std::shared_ptr<WindowState>> states;
-      {
-        std::scoped_lock guard(data_->lock);
-        for (const auto& [id, weak] : data_->windows) {
-          if (std::shared_ptr<WindowState> state = weak.lock()) {
-            states.push_back(std::move(state));
-          }
-        }
-      }
-      for (const std::shared_ptr<WindowState>& state : states) {
-        Message changed(msg_screen_changed);
-        Messenger target;
-        {
-          std::scoped_lock lock(state->lock);
-          if (state->parent.lock() != nullptr || !screen_of(*state)) {
-            continue;
-          }
-          (void)changed.add_rect("frame", state->screen_frame);
-          (void)changed.add_float("scale", state->screen_scale);
-          target = state->target;
-        }
-        ngui::details::PlatformEventMark::set(changed);
-        (void)target.send_message(changed);
-      }
-    }
-    // The application is active while one of its windows has the input
-    // focus; looked at after all events, since the focus moving between
-    // its windows comes as a loss and a gain.
-    const bool app_active = SDL_GetKeyboardFocus() != nullptr;
-    if (app_active != data_->app_active) {
-      data_->app_active = app_active;
-      Message activated(msg_app_activated);
-      (void)activated.add_bool("active", app_active);
-      ngui::details::PlatformEventMark::set(activated);
-      (void)app_messenger().send_message(activated);
-    }
+    deliver_events(*data_, events);
   }
 
   data_->run_work();

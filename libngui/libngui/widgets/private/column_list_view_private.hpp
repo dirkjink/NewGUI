@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 #include <libngui/clock.hpp>
 #include <libngui/text/text_system.hpp>
@@ -38,6 +39,9 @@ class ColumnTitleView : public View {
 
  private:
   [[nodiscard]] widgets::Column* edge_at(float x) const;
+  void draw_heading(look::DrawContext& context, widgets::Column& column,
+                    const gfx::Rect& title_rect, const gfx::Color& text,
+                    bool primary);
   void open_menu(gfx::Point where);
   void update_cursor(gfx::Point where);
 
@@ -73,6 +77,15 @@ class ColumnRowView : public View {
 
  private:
   [[nodiscard]] bool highlighted() const;
+  static look::ControlStateFlags row_state(
+      const std::vector<widgets::ColumnListView::VisibleRow>& rows,
+      std::vector<widgets::ColumnListView::VisibleRow>::const_iterator shown,
+      bool highlighted);
+  void draw_row_latch(look::DrawContext& context,
+                      const widgets::ColumnListView::VisibleRow& shown);
+  void draw_fields(look::DrawContext& context,
+                   const widgets::ColumnListView::VisibleRow& shown,
+                   const gfx::Rect& bounds, const gfx::Color& field_text_color);
 
   widgets::ColumnListView* master_;
   widgets::Row* latch_row_ = nullptr;

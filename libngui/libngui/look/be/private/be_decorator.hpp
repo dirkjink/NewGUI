@@ -34,6 +34,17 @@ class BeDecorator : public Decorator {
  private:
   void get_component_colors(Component component, ComponentColors& colors,
                             const Tab* tab) const;
+  // Draws the border frame of a titled, document or modal window.
+  void draw_titled_border(compat::CompatView& view, compat::BRect invalid,
+                          compat::BRect r) const;
+  // Draws the border frame of a floating window.
+  void draw_floating_border(compat::CompatView& view, compat::BRect invalid,
+                            compat::BRect r) const;
+  // Draws the resize knob of a document window in the content's corner.
+  void draw_resize_knob(compat::CompatView& view) const;
+  // Draws the two resize lines in the bottom right corner of the border.
+  void draw_resize_corner_lines(compat::CompatView& view,
+                                compat::BRect invalid) const;
   static void draw_bevel_rect(compat::CompatView& view, compat::BRect rect,
                               bool down, compat::rgb_color light,
                               compat::rgb_color shadow);

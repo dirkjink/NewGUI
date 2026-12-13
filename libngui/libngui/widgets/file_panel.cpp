@@ -76,6 +76,69 @@ std::string utf8(const std::filesystem::path& path) {
   return {text.begin(), text.end()};
 }
 
+// Whether every filter of \a filters is one every platform's dialog takes
+// (is_filter_pattern()).
+std::expected<void, Error> check_filters(
+    const std::vector<std::pair<std::string, std::string>>& filters) {
+  for (const auto& [name, patterns] : filters) {
+    if (!is_filter_pattern(patterns)) {
+      return failure(
+          ErrorCode::invalid_argument,
+          "the filter \"" + name +
+              "\" has \""
+              // An error message.
+              // NOLINTNEXTLINE(performance-inefficient-string-concatenation)
+              + patterns + R"(", not extensions like "png;jpg" or "*")");
+    }
+  }
+  return {};
+}
+
+// Where a save dialog starts: \a save_text in \a directory.
+std::string save_location(const std::string& directory,
+                          const std::string& save_text) {
+  // a directory or name the system cannot take leaves the name out
+  const std::filesystem::path directory_path = path_of(directory);
+  const std::filesystem::path name = path_of(save_text);
+  if (directory.empty()) {
+    return save_text;
+  }
+  if (!directory_path.empty() && !name.empty()) {
+    return utf8(directory_path / name);
+  }
+  return directory;
+}
+
+// Sends what the dialog chose to \a target, then B_CANCEL as the panel
+// closes.
+void send_dialog_result(const Messenger& target, const Message& message,
+                        FilePanelMode mode, const void* source,
+                        const platform::extension::FileDialogResult& result) {
+  if (result.has_value() && !result->empty()) {
+    Message chosen = message;
+    if (mode == FilePanelMode::save) {
+      const std::filesystem::path path = path_of(result->front());
+      (void)chosen.add_string("directory", utf8(path.parent_path()));
+      (void)chosen.add_string("name", utf8(path.filename()));
+    } else {
+      for (const std::string& path : *result) {
+        (void)chosen.add_string("paths", path);
+      }
+    }
+    (void)target.send_message(chosen);
+  }
+
+  // TFilePanel::quit_requested(): B_CANCEL as the panel closes
+  Message cancel = message;
+  cancel.what = msg_cancel;
+  (void)cancel.add_int32("old_what", static_cast<std::int32_t>(message.what));
+  (void)cancel.add_pointer("source", source);
+  if (!result.has_value()) {
+    (void)cancel.add_string("error", result.error().message);
+  }
+  (void)target.send_message(cancel);
+}
+
 }  // namespace
 
 FilePanel::FilePanel(FilePanelMode mode, Messenger target,
@@ -99,16 +162,8 @@ std::expected<void, Error> FilePanel::show() {
   if (showing_ != nullptr && !showing_->done) {
     return {};
   }
-  for (const auto& [name, patterns] : filters_) {
-    if (!is_filter_pattern(patterns)) {
-      return failure(
-          ErrorCode::invalid_argument,
-          "the filter \"" + name +
-              "\" has \""
-              // An error message.
-              // NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-              + patterns + R"(", not extensions like "png;jpg" or "*")");
-    }
+  if (auto checked = check_filters(filters_); !checked.has_value()) {
+    return checked;
   }
 
   const ngui::details::PlatformUse use;
@@ -128,14 +183,7 @@ std::expected<void, Error> FilePanel::show() {
   spec.cancel_label = cancel_label_;
   spec.location = directory_;
   if (mode_ == FilePanelMode::save && !save_text_.empty()) {
-    // a directory or name the system cannot take leaves the name out
-    const std::filesystem::path directory = path_of(directory_);
-    const std::filesystem::path name = path_of(save_text_);
-    if (directory_.empty()) {
-      spec.location = save_text_;
-    } else if (!directory.empty() && !name.empty()) {
-      spec.location = utf8(directory / name);
-    }
+    spec.location = save_location(directory_, save_text_);
   }
   spec.filters = filters_;
   spec.many = mode_ == FilePanelMode::open && multiple_;
@@ -162,29 +210,7 @@ std::expected<void, Error> FilePanel::show() {
       return;
     }
 
-    if (result.has_value() && !result->empty()) {
-      Message chosen = message;
-      if (mode == FilePanelMode::save) {
-        const std::filesystem::path path = path_of(result->front());
-        (void)chosen.add_string("directory", utf8(path.parent_path()));
-        (void)chosen.add_string("name", utf8(path.filename()));
-      } else {
-        for (const std::string& path : *result) {
-          (void)chosen.add_string("paths", path);
-        }
-      }
-      (void)target.send_message(chosen);
-    }
-
-    // TFilePanel::quit_requested(): B_CANCEL as the panel closes
-    Message cancel = message;
-    cancel.what = msg_cancel;
-    (void)cancel.add_int32("old_what", static_cast<std::int32_t>(message.what));
-    (void)cancel.add_pointer("source", source);
-    if (!result.has_value()) {
-      (void)cancel.add_string("error", result.error().message);
-    }
-    (void)target.send_message(cancel);
+    send_dialog_result(target, message, mode, source, result);
   };
 
   showing_ = shared;

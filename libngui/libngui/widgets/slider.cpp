@@ -1034,92 +1034,103 @@ gfx::Size Slider::validate_min_size() {
 
   const text::FontHeight font_height = font_height_of(*this);
 
-  float width = 0.0F;
-  float height = 0.0F;
-
   if (max_update_text_width_ < 0.0F) {
     max_update_text_width_ = max_update_text_width();
   }
 
   const bool has_label = !label().empty();
   if (orientation() == layout::Orientation::horizontal) {
-    height = 12.0F + bar_thickness_;
-    std::int32_t rows = 0;
-
-    float label_width = 0;
-    std::int32_t label_rows = 0;
-    float label_spacing = string_width("M") * 2;
-    if (has_label) {
-      label_width = string_width(label());
-      label_rows = 1;
-    }
-    if (max_update_text_width_ > 0.0F) {
-      if (label_width > 0) {
-        label_width += label_spacing;
-      }
-      label_width += max_update_text_width_;
-      label_rows = 1;
-    }
-    rows += label_rows;
-
-    if (!min_limit_label().empty()) {
-      width = string_width(min_limit_label());
-    }
-    if (!max_limit_label().empty()) {
-      // some space between the labels
-      if (!min_limit_label().empty()) {
-        width += label_spacing;
-      }
-
-      width += string_width(max_limit_label());
-    }
-
-    width = std::max(label_width, width);
-    width = std::max(width, 32.0F);
-
-    if (!min_limit_label().empty() || !max_limit_label().empty()) {
-      rows++;
-    }
-
-    height += (float)rows * (std::ceil(font_height.ascent) +
-                             std::ceil(font_height.descent) + 4.0F);
+    min_size_ = horizontal_min_size(font_height, has_label);
   } else {
     // B_VERTICAL
-    width = 12.0F + bar_thickness_;
-    height = 32.0F;
-
-    float line_height_no_leading =
-        std::ceil(font_height.ascent) + std::ceil(font_height.descent);
-    float line_height = line_height_no_leading + std::ceil(font_height.leading);
-
-    // find largest label
-    float label_width = 0;
-    if (has_label) {
-      label_width = string_width(label());
-      height += line_height_no_leading;
-    }
-    if (!max_limit_label().empty()) {
-      label_width = std::max(label_width, string_width(max_limit_label()));
-      height += has_label ? line_height : line_height_no_leading;
-    }
-    if (!min_limit_label().empty()) {
-      label_width = std::max(label_width, string_width(min_limit_label()));
-      height += line_height_no_leading;
-    }
-    if (max_update_text_width_ > 0.0F) {
-      label_width = std::max(label_width, max_update_text_width_);
-      height +=
-          !min_limit_label().empty() ? line_height : line_height_no_leading;
-    }
-
-    width = std::max(label_width, width);
+    min_size_ = vertical_min_size(font_height, has_label);
   }
-
-  min_size_ = {width, height};
 
   reset_layout_invalidation();
 
   return min_size_;
+}
+
+// validate_min_size() of a horizontal slider.
+gfx::Size Slider::horizontal_min_size(const text::FontHeight& font_height,
+                                      bool has_label) const {
+  float width = 0.0F;
+  float height = 12.0F + bar_thickness_;
+  std::int32_t rows = 0;
+
+  float label_width = 0;
+  std::int32_t label_rows = 0;
+  float label_spacing = string_width("M") * 2;
+  if (has_label) {
+    label_width = string_width(label());
+    label_rows = 1;
+  }
+  if (max_update_text_width_ > 0.0F) {
+    if (label_width > 0) {
+      label_width += label_spacing;
+    }
+    label_width += max_update_text_width_;
+    label_rows = 1;
+  }
+  rows += label_rows;
+
+  if (!min_limit_label().empty()) {
+    width = string_width(min_limit_label());
+  }
+  if (!max_limit_label().empty()) {
+    // some space between the labels
+    if (!min_limit_label().empty()) {
+      width += label_spacing;
+    }
+
+    width += string_width(max_limit_label());
+  }
+
+  width = std::max(label_width, width);
+  width = std::max(width, 32.0F);
+
+  if (!min_limit_label().empty() || !max_limit_label().empty()) {
+    rows++;
+  }
+
+  height += (float)rows * (std::ceil(font_height.ascent) +
+                           std::ceil(font_height.descent) + 4.0F);
+
+  return {width, height};
+}
+
+// validate_min_size() of a vertical slider.
+gfx::Size Slider::vertical_min_size(const text::FontHeight& font_height,
+                                    bool has_label) const {
+  float width = 12.0F + bar_thickness_;
+  float height = 32.0F;
+
+  float line_height_no_leading =
+      std::ceil(font_height.ascent) + std::ceil(font_height.descent);
+  float line_height = line_height_no_leading + std::ceil(font_height.leading);
+
+  // find largest label
+  float label_width = 0;
+  if (has_label) {
+    label_width = string_width(label());
+    height += line_height_no_leading;
+  }
+  if (!max_limit_label().empty()) {
+    label_width = std::max(label_width, string_width(max_limit_label()));
+    height += has_label ? line_height : line_height_no_leading;
+  }
+  if (!min_limit_label().empty()) {
+    label_width = std::max(label_width, string_width(min_limit_label()));
+    height += line_height_no_leading;
+  }
+  if (max_update_text_width_ > 0.0F) {
+    label_width = std::max(label_width, max_update_text_width_);
+    height += !min_limit_label().empty() ? line_height : line_height_no_leading;
+  }
+
+  width = std::max(label_width, width);
+
+  return {width, height};
 }
 
 // #pragma mark - accessibility

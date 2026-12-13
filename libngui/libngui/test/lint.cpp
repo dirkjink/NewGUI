@@ -144,30 +144,33 @@ bool needs_name(const accessibility::AccessibleInfo& info) {
   }
 }
 
-// The checks of one window, on its thread.
-std::vector<LintFinding> lint_window(Window& window,
-                                     const LintOptions& options) {
-  window.update_if_needed();
-  const std::string title(window.title());
+// The lint of one window: its title, the views it looks at and the findings
+// so far.
+struct WindowLint {
+  std::string title;
   std::vector<Entry> entries;
-  for (std::int32_t i = 0; i < window.count_children(); i++) {
-    View* top = window.child_at(i);
-    collect(top, top->name(), options, &entries);
-  }
   std::vector<LintFinding> findings;
-  const auto add = [&](LintCheck check, LintSeverity severity,
-                       const std::string& path, std::string message) {
+
+  // Adds a finding at the view of \a path.
+  void add(LintCheck check, LintSeverity severity, const std::string& path,
+           std::string message) {
     findings.push_back({check, severity, {}, title, path, std::move(message)});
-  };
-  const auto path_of = [&](const View* view) -> const std::string* {
+  }
+
+  // The path of \a view, or null when the lint does not look at it.
+  [[nodiscard]] const std::string* path_of(const View* view) const {
     for (const Entry& entry : entries) {
       if (entry.view == view) {
         return &entry.path;
       }
     }
     return nullptr;
-  };
+  }
+};
 
+// Reports the texts the views cut to fit and returns the views that cut
+// one.
+std::set<const View*> check_truncated(WindowLint& lint) {
   // texts cut to fit first: such a view is also below its minimum, for
   // the same reason, which is not reported twice
   std::set<const View*> truncated;
@@ -178,15 +181,15 @@ std::vector<LintFinding> lint_window(Window& window,
                                     .palette = look::Palette::current(),
                                     .text = text::TextSystem::get_default(),
                                     .scale = 1};
-  for (const Entry& entry : entries) {
+  for (const Entry& entry : lint.entries) {
     std::set<std::string> cut;
     text::TextSystem::set_truncation_observer(
         [&](std::string_view text, std::string_view shown) {
           truncated.insert(entry.view);
           if (cut.insert(std::string(text)).second) {
-            add(LintCheck::truncated, LintSeverity::error, entry.path,
-                "it cuts \"" + std::string(text) + "\" to \"" +
-                    std::string(shown) + "\"");
+            lint.add(LintCheck::truncated, LintSeverity::error, entry.path,
+                     "it cuts \"" + std::string(text) + "\" to \"" +
+                         std::string(shown) + "\"");
           }
         });
     entry.view->invalidate();
@@ -194,93 +197,138 @@ std::vector<LintFinding> lint_window(Window& window,
     text::TextSystem::set_truncation_observer(nullptr);
   }
   // the window's next frame records them in its own environment again
-  for (const Entry& entry : entries) {
+  for (const Entry& entry : lint.entries) {
     entry.view->invalidate();
   }
+  return truncated;
+}
+
+// The children of \a parent in child order, or the window's top views when
+// it is null.
+std::vector<View*> children_of(Window& window, const View* parent) {
+  std::vector<View*> list;
+  if (parent == nullptr) {
+    for (std::int32_t i = 0; i < window.count_children(); i++) {
+      list.push_back(window.child_at(i));
+    }
+  } else {
+    for (std::int32_t i = 0; i < parent->count_children(); i++) {
+      list.push_back(parent->child_at(i));
+    }
+  }
+  return list;
+}
+
+// Reports the visible siblings after the view of \a entry that overlap it.
+void check_overlap(Window& window, WindowLint& lint, const Entry& entry,
+                   const gfx::Rect& frame) {
+  View* view = entry.view;
+  // overlapping visible siblings, each pair once: reported at the
+  // earlier child, compared with the later ones (in child order, not
+  // by address, so that the report is the same on every platform)
+  bool later = false;
+  for (View* sibling : children_of(window, view->parent())) {
+    if (!later) {
+      later = sibling == view;
+      continue;
+    }
+    const std::string* sibling_path = lint.path_of(sibling);
+    if (sibling_path != nullptr && overlap(frame, sibling->frame())) {
+      lint.add(LintCheck::overlap, LintSeverity::error, entry.path,
+               "it overlaps " + *sibling_path);
+    }
+  }
+}
+
+// Reports a view of \a entry that reaches beyond its parent or the window,
+// is smaller than its minimum or overlaps a sibling.
+void check_frame(Window& window, WindowLint& lint,
+                 const std::set<const View*>& truncated, const Entry& entry,
+                 const gfx::Rect& window_bounds) {
+  View* view = entry.view;
+  const gfx::Rect frame = view->frame();
+  // beyond the parent or the window
+  const gfx::Rect outer =
+      view->parent() != nullptr ? view->parent()->bounds() : window_bounds;
+  if (frame.x0 < outer.x0 - slack || frame.y0 < outer.y0 - slack ||
+      frame.x1 > outer.x1 + slack || frame.y1 > outer.y1 + slack) {
+    lint.add(LintCheck::outside, LintSeverity::error, entry.path,
+             "its frame " + rect_text(frame) + " reaches beyond " +
+                 (view->parent() != nullptr ? "its parent " : "the window ") +
+                 rect_text(outer));
+  }
+  // smaller than its minimum
+  const gfx::Size minimum = view->min_size();
+  if (!truncated.contains(view) && (frame.width() + slack < minimum.w ||
+                                    frame.height() + slack < minimum.h)) {
+    lint.add(LintCheck::below_minimum, LintSeverity::error, entry.path,
+             "it is " + number(frame.width()) + " x " + number(frame.height()) +
+                 ", its minimum " + number(minimum.w) + " x " +
+                 number(minimum.h));
+  }
+  check_overlap(window, lint, entry, frame);
+}
+
+// Reports the views that Tab reaches after one that reads after them.
+void check_focus_order(WindowLint& lint) {
+  const Entry* previous = nullptr;
+  for (const Entry& entry : lint.entries) {
+    if (!entry.view->flags().has(ViewFlag::navigable)) {
+      continue;
+    }
+    if (previous != nullptr &&
+        !reads_after(previous->in_window, entry.in_window)) {
+      lint.add(
+          LintCheck::focus_order, LintSeverity::warning, entry.path,
+          "Tab comes here after " + previous->path + ", which reads after it");
+    }
+    previous = &entry;
+  }
+}
+
+// Reports the controls that assistive technology cannot name.
+void check_accessible_names(WindowLint& lint) {
+  for (const Entry& entry : lint.entries) {
+    accessibility::AccessibleInfo info;
+    entry.view->get_accessible_info(&info);
+    if (needs_name(info) && info.name.empty()) {
+      lint.add(LintCheck::unnamed, LintSeverity::warning, entry.path,
+               "a " +
+                   std::string(accessibility::accessible_role_name(info.role)) +
+                   " without a name for screen readers "
+                   "(BView::SetAccessibleName())");
+    }
+  }
+}
+
+// The checks of one window, on its thread.
+std::vector<LintFinding> lint_window(Window& window,
+                                     const LintOptions& options) {
+  window.update_if_needed();
+  WindowLint lint{
+      .title = std::string(window.title()), .entries = {}, .findings = {}};
+  for (std::int32_t i = 0; i < window.count_children(); i++) {
+    View* top = window.child_at(i);
+    collect(top, top->name(), options, &lint.entries);
+  }
+
+  const std::set<const View*> truncated = check_truncated(lint);
 
   const gfx::Rect window_bounds = window.bounds();
-  for (const Entry& entry : entries) {
-    View* view = entry.view;
-    const gfx::Rect frame = view->frame();
-    // beyond the parent or the window
-    const gfx::Rect outer =
-        view->parent() != nullptr ? view->parent()->bounds() : window_bounds;
-    if (frame.x0 < outer.x0 - slack || frame.y0 < outer.y0 - slack ||
-        frame.x1 > outer.x1 + slack || frame.y1 > outer.y1 + slack) {
-      add(LintCheck::outside, LintSeverity::error, entry.path,
-          "its frame " + rect_text(frame) + " reaches beyond " +
-              (view->parent() != nullptr ? "its parent " : "the window ") +
-              rect_text(outer));
-    }
-    // smaller than its minimum
-    const gfx::Size minimum = view->min_size();
-    if (!truncated.contains(view) && (frame.width() + slack < minimum.w ||
-                                      frame.height() + slack < minimum.h)) {
-      add(LintCheck::below_minimum, LintSeverity::error, entry.path,
-          "it is " + number(frame.width()) + " x " + number(frame.height()) +
-              ", its minimum " + number(minimum.w) + " x " + number(minimum.h));
-    }
-    // overlapping visible siblings, each pair once: reported at the
-    // earlier child, compared with the later ones (in child order, not
-    // by address, so that the report is the same on every platform)
-    const auto children = [&](const View* parent) {
-      std::vector<View*> list;
-      if (parent == nullptr) {
-        for (std::int32_t i = 0; i < window.count_children(); i++) {
-          list.push_back(window.child_at(i));
-        }
-      } else {
-        for (std::int32_t i = 0; i < parent->count_children(); i++) {
-          list.push_back(parent->child_at(i));
-        }
-      }
-      return list;
-    };
-    bool later = false;
-    for (View* sibling : children(view->parent())) {
-      if (!later) {
-        later = sibling == view;
-        continue;
-      }
-      const std::string* sibling_path = path_of(sibling);
-      if (sibling_path != nullptr && overlap(frame, sibling->frame())) {
-        add(LintCheck::overlap, LintSeverity::error, entry.path,
-            "it overlaps " + *sibling_path);
-      }
-    }
+  for (const Entry& entry : lint.entries) {
+    check_frame(window, lint, truncated, entry, window_bounds);
   }
 
   // the focus order against the reading order
   if (options.focus_order) {
-    const Entry* previous = nullptr;
-    for (const Entry& entry : entries) {
-      if (!entry.view->flags().has(ViewFlag::navigable)) {
-        continue;
-      }
-      if (previous != nullptr &&
-          !reads_after(previous->in_window, entry.in_window)) {
-        add(LintCheck::focus_order, LintSeverity::warning, entry.path,
-            "Tab comes here after " + previous->path +
-                ", which reads after it");
-      }
-      previous = &entry;
-    }
+    check_focus_order(lint);
   }
 
   // controls that assistive technology cannot name
   if (options.accessible_names) {
-    for (const Entry& entry : entries) {
-      accessibility::AccessibleInfo info;
-      entry.view->get_accessible_info(&info);
-      if (needs_name(info) && info.name.empty()) {
-        add(LintCheck::unnamed, LintSeverity::warning, entry.path,
-            "a " + std::string(accessibility::accessible_role_name(info.role)) +
-                " without a name for screen readers "
-                "(BView::SetAccessibleName())");
-      }
-    }
+    check_accessible_names(lint);
   }
-  return findings;
+  return std::move(lint.findings);
 }
 
 void layout_lines(const View& view, int depth, std::ostringstream& out) {

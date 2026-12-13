@@ -50,6 +50,7 @@ class ComplexLayouter : public Layouter {
   bool layout_elements(std::int32_t size, const Distances& distances,
                        std::int32_t* sizes);
   bool add_optimizer_constraints();
+  bool add_optimizer_constraint(const Constraint* constraint);
   bool satisfies_constraints(const std::int32_t* sizes) const;
   bool satisfies_constraints_sums(std::int32_t* sum_values) const;
 

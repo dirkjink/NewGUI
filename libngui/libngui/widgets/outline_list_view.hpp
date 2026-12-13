@@ -195,6 +195,11 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   bool items_under_setup(ListItem* super_item, std::int32_t& start_index,
                          std::uint32_t& base_level) const;
   std::unique_ptr<ListItem> take_hidden(ListItem* item);
+  void on_right_arrow(std::int32_t current_sel);
+  void on_left_arrow(std::int32_t current_sel);
+  void show_subitems(ListItem* item, std::int32_t full_list_index,
+                     std::int32_t end);
+  void hide_subitems(ListItem* item, std::uint32_t level);
 
   std::vector<ListItem*> full_list_;
   std::unordered_map<ListItem*, std::unique_ptr<ListItem>> hidden_;

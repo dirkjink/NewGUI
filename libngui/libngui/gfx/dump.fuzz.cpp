@@ -28,7 +28,10 @@ class JsonChecker {
 
  private:
   bool value(int depth);
+  bool object(int depth);
+  bool array(int depth);
   bool string();
+  bool skip_escape();
   bool number();
   bool literal(std::string_view word);
   bool utf8();
@@ -52,47 +55,9 @@ bool JsonChecker::value(int depth) {
   }
   switch (peek()) {
     case '{':
-      at_++;
-      if (peek() == '}') {
-        at_++;
-        return true;
-      }
-      while (true) {
-        if (!string() || peek() != ':') {
-          return false;
-        }
-        at_++;
-        if (!value(depth + 1)) {
-          return false;
-        }
-        if (peek() == '}') {
-          at_++;
-          return true;
-        }
-        if (peek() != ',') {
-          return false;
-        }
-        at_++;
-      }
+      return object(depth);
     case '[':
-      at_++;
-      if (peek() == ']') {
-        at_++;
-        return true;
-      }
-      while (true) {
-        if (!value(depth + 1)) {
-          return false;
-        }
-        if (peek() == ']') {
-          at_++;
-          return true;
-        }
-        if (peek() != ',') {
-          return false;
-        }
-        at_++;
-      }
+      return array(depth);
     case '"':
       return string();
     case 't':
@@ -103,6 +68,54 @@ bool JsonChecker::value(int depth) {
       return literal("null");
     default:
       return number();
+  }
+}
+
+// Reads an object at its '{' whose members are at the given depth plus one.
+bool JsonChecker::object(int depth) {
+  at_++;
+  if (peek() == '}') {
+    at_++;
+    return true;
+  }
+  while (true) {
+    if (!string() || peek() != ':') {
+      return false;
+    }
+    at_++;
+    if (!value(depth + 1)) {
+      return false;
+    }
+    if (peek() == '}') {
+      at_++;
+      return true;
+    }
+    if (peek() != ',') {
+      return false;
+    }
+    at_++;
+  }
+}
+
+// Reads an array at its '[' whose elements are at the given depth plus one.
+bool JsonChecker::array(int depth) {
+  at_++;
+  if (peek() == ']') {
+    at_++;
+    return true;
+  }
+  while (true) {
+    if (!value(depth + 1)) {
+      return false;
+    }
+    if (peek() == ']') {
+      at_++;
+      return true;
+    }
+    if (peek() != ',') {
+      return false;
+    }
+    at_++;
   }
 }
 
@@ -121,23 +134,9 @@ bool JsonChecker::string() {
       return false;
     }
     if (c == '\\') {
-      at_++;
-      const char escape = peek();
-      if (escape == 'u') {
-        for (int i = 0; i < 4; i++) {
-          at_++;
-          const char h = peek();
-          if (!((h >= '0' && h <= '9') || (h >= 'a' && h <= 'f') ||
-                (h >= 'A' && h <= 'F'))) {
-            return false;
-          }
-        }
-      } else if (std::string_view("\"\\/bfnrt").find(escape) ==
-                     std::string_view::npos ||
-                 escape == '\0') {
+      if (!skip_escape()) {
         return false;
       }
-      at_++;
     } else if (c >= 0x80) {
       if (!utf8()) {
         return false;
@@ -147,6 +146,29 @@ bool JsonChecker::string() {
     }
   }
   return false;
+}
+
+// Reads an escape at its backslash: a u with four hex digits or one of the
+// single characters.
+bool JsonChecker::skip_escape() {
+  at_++;
+  const char escape = peek();
+  if (escape == 'u') {
+    for (int i = 0; i < 4; i++) {
+      at_++;
+      const char h = peek();
+      if (!((h >= '0' && h <= '9') || (h >= 'a' && h <= 'f') ||
+            (h >= 'A' && h <= 'F'))) {
+        return false;
+      }
+    }
+  } else if (std::string_view("\"\\/bfnrt").find(escape) ==
+                 std::string_view::npos ||
+             escape == '\0') {
+    return false;
+  }
+  at_++;
+  return true;
 }
 
 bool JsonChecker::utf8() {

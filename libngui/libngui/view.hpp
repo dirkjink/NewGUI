@@ -711,6 +711,11 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] bool will_layout() const;
   [[nodiscard]] int hide_level() const;
   void drop_layout();
+  bool reply_to_property(Message* message);
+  std::expected<void, Error> property_result(Message* message,
+                                             std::int32_t match,
+                                             Message& reply);
+  void scroll_by_wheel(Message* message);
 
   void parent_resized(float dw, float dh);
   static gfx::Rect followed(gfx::Rect frame, ResizingMode mode, float dw,

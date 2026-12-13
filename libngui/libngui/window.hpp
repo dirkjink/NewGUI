@@ -617,6 +617,15 @@ class LIBNGUI_EXPORT Window : public Looper {
   View* view_with_token(std::int32_t token) const;
   void accessible_action(Message* message);
   void update_accessibility();
+  static void add_accessible_children(accessibility::AccessibleTree& tree,
+                                      const View* view, std::size_t parent,
+                                      gfx::Point offset);
+  static void add_accessible_view(accessibility::AccessibleTree& tree,
+                                  const View* view, std::size_t parent,
+                                  gfx::Point offset);
+  void add_accessible_menus(accessibility::AccessibleTree& tree) const;
+  void find_accessible_focus(accessibility::AccessibleTree& tree) const;
+  void mark_accessible_focus(accessibility::AccessibleTree& tree) const;
   void popup_event(PopupSurface* popup, Message* message);
   void wheel_to_menus(const Message* message);
   View* open_popup_surface(std::unique_ptr<View> view, bool tooltip);
@@ -627,6 +636,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void check_tool_tip_owner(const View* under);
   void update_cursor(const View* under);
   void drop_event(Message* message);
+  void take_drop_data(const Message& message);
   void drag_moved(gfx::Point where, const Message& drag);
   void start_drag(const Message& message, std::unique_ptr<gfx::Bitmap> image,
                   gfx::Point offset, Messenger reply_to);
@@ -638,6 +648,12 @@ class LIBNGUI_EXPORT Window : public Looper {
   void update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
                     const text::TextSystem& text);
   void add_fonts(const text::TextSystem& text);
+  void present_main_list(const gfx::extension::Caps& caps,
+                         const text::TextSystem& text);
+  bool create_main_surface();
+  std::vector<gfx::Rect> surface_areas() const;
+  bool draw_main_surface(const gfx::extension::Caps& caps,
+                         const text::TextSystem& text);
   std::expected<gfx::Bitmap, Error> take_snapshot(
       const SnapshotOptions& options, View* view);
   std::expected<gfx::Bitmap, Error> capture_frame_now();
@@ -659,10 +675,18 @@ class LIBNGUI_EXPORT Window : public Looper {
   gfx::Point content_offset() const;
   void to_content(Message* message) const;
   bool frame_mouse(Message* message);
+  void resize_by_borders(float dx, float dy);
+  void frame_tracking_moved(gfx::Point where, gfx::Point screen);
+  void frame_tracking_released();
+  void frame_mouse_moved(const Message& message, gfx::Point where);
+  bool frame_mouse_down(const Message& message, gfx::Point where,
+                        gfx::Point screen);
   void frame_changed();
   gfx::DisplayListRef with_frame(const gfx::DisplayListRef& content,
                                  const DrawEnvironment& environment);
   bool handle_key_down(Message* event);
+  bool handle_shortcut(std::uint32_t key, ModifierFlags modifiers);
+  void post_shortcut_message(const Shortcut& shortcut);
   void add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
                          widgets::MenuItem* item);
   Shortcut* find_shortcut(std::uint32_t key, ModifierFlags modifiers) const;
@@ -671,7 +695,38 @@ class LIBNGUI_EXPORT Window : public Looper {
   void set_mouse_capture(View* view);
   void update();
   void mouse_event(Message* message, View* root);
+  void mouse_to_menus(const Message& message, gfx::Point screen, bool exited);
+  bool is_surface_root(const View* root) const;
+  void mouse_down_to_views(const Message& message, View* under,
+                           gfx::Point screen);
+  void mouse_up_to_views(const Message& message, View* under,
+                         gfx::Point screen);
+  bool mouse_moved_to_capture(View* under, gfx::Point screen, bool exited);
+  void mouse_moved_over(View* under, gfx::Point screen);
   void key_event(Message* message);
+  bool focus_context_menu();
+  void key_to_views(const Message& message, std::string_view bytes);
+  bool is_own_input(const Message& message, const Handler* handler) const;
+  void on_delayed_invalidate(Handler* handler);
+  bool blocked_input(const Message& message, const Handler* handler);
+  void on_minimize(const Message& message);
+  void on_pulse();
+  void on_mouse(Message* message);
+  void on_input_method(Message* message);
+  void on_mouse_wheel(Message* message);
+  void on_window_resized(const Message& message);
+  void on_colors_updated(Message* message);
+  void on_look_changed(Message* message);
+  void on_system_menu_invoked(const Message& message);
+  void on_window_activated(const Message& message);
+  std::expected<void, Error> script_active(const Message& message, bool get,
+                                           bool set, Message* reply);
+  std::expected<void, Error> script_frame(const Message& message, bool get,
+                                          bool set, Message* reply);
+  std::expected<void, Error> script_hidden(const Message& message, bool get,
+                                           bool set, Message* reply);
+  std::expected<void, Error> script_title(const Message& message, bool get,
+                                          bool set, Message* reply);
   void keyboard_navigation();
   View* find_next_navigable(View* focus, ViewFlags flags) const;
   View* find_previous_navigable(View* focus, ViewFlags flags) const;

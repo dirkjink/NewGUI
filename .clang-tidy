@@ -8,7 +8,6 @@
 # - bugprone-easily-swappable-parameters,
 #   modernize-use-trailing-return-type, readability-magic-numbers,
 #   readability-identifier-length: off in the template as well.
-# - readability-function-cognitive-complexity: the next stage.
 # - readability-redundant-member-init: it removes the {} of members such as
 #   std::string title{}; without it, a designated initializer that leaves
 #   the member out makes GCC warn (-Wmissing-field-initializers).
@@ -28,7 +27,6 @@ Checks: >
   -performance-enum-size,
   -readability-magic-numbers,
   -readability-identifier-length,
-  -readability-function-cognitive-complexity,
   -readability-redundant-member-init
 WarningsAsErrors: '*'
 # P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in
@@ -46,6 +44,9 @@ CheckOptions:
   # De Morgan turns !(x >= 0.0F && x <= 1.0F) into x < 0.0F || x > 1.0F,
   # which lets NaN through: the checks of the geometry types rely on it.
   readability-simplify-boolean-expr.SimplifyDeMorgan: false
+  # GoogleTest's EXPECT_* and ASSERT_* expand to if and else
+  # (CONVENTION.md, section N1).
+  readability-function-cognitive-complexity.IgnoreMacros: true
   # A std::expected may be discarded, as Haiku discards a status_t
   # (message.add_string(...)): the API leaves it to the caller and does not
   # declare [[nodiscard]]. The standard functions whose result is the point

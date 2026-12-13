@@ -131,43 +131,10 @@ void DecimalSpinner::message_received(Message* message) {
     Message reply(msg_reply);
     std::optional<std::expected<void, Error>> result;
     if (property == "Precision") {
-      if (get) {
-        result =
-            reply.add_int32("result", static_cast<std::int32_t>(precision_));
-      } else if (const auto precision = message->find_int32("data");
-                 precision.has_value() && *precision >= 0) {
-        set_precision(static_cast<std::uint32_t>(*precision));
-        result = std::expected<void, Error>();
-      } else {
-        result =
-            failure(ErrorCode::bad_type, "the data is no int32 of at least 0");
-      }
+      result = script_precision(*message, get, reply);
     } else if (property == "MaxValue" || property == "MinValue" ||
                property == "Step" || property == "Value") {
-      if (get) {
-        double value = value_;
-        if (property == "MaxValue") {
-          value = max_value_;
-        } else if (property == "MinValue") {
-          value = min_value_;
-        } else if (property == "Step") {
-          value = step_;
-        }
-        result = reply.add_double("result", value);
-      } else if (const auto value = message->find_double("data")) {
-        if (property == "MaxValue") {
-          set_max_value(*value);
-        } else if (property == "MinValue") {
-          set_min_value(*value);
-        } else if (property == "Step") {
-          set_step(*value);
-        } else {
-          set_value(*value);
-        }
-        result = std::expected<void, Error>();
-      } else {
-        result = failure(ErrorCode::bad_type, "the data is no double");
-      }
+      result = script_number(*message, property, get, reply);
     }
     if (result.has_value()) {
       ngui::details::send_scripting_reply(*message, std::move(reply), *result);
@@ -175,6 +142,51 @@ void DecimalSpinner::message_received(Message* message) {
     }
   }
   AbstractSpinner::message_received(message);
+}
+
+// Scripting: gets or sets "Precision".
+std::expected<void, Error> DecimalSpinner::script_precision(
+    const Message& message, bool get, Message& reply) {
+  if (get) {
+    return reply.add_int32("result", static_cast<std::int32_t>(precision_));
+  }
+  if (const auto precision = message.find_int32("data");
+      precision.has_value() && *precision >= 0) {
+    set_precision(static_cast<std::uint32_t>(*precision));
+    return {};
+  }
+  return failure(ErrorCode::bad_type, "the data is no int32 of at least 0");
+}
+
+// Scripting: gets or sets "MaxValue", "MinValue", "Step" or "Value"
+// (\a property).
+std::expected<void, Error> DecimalSpinner::script_number(
+    const Message& message, std::string_view property, bool get,
+    Message& reply) {
+  if (get) {
+    double value = value_;
+    if (property == "MaxValue") {
+      value = max_value_;
+    } else if (property == "MinValue") {
+      value = min_value_;
+    } else if (property == "Step") {
+      value = step_;
+    }
+    return reply.add_double("result", value);
+  }
+  if (const auto value = message.find_double("data")) {
+    if (property == "MaxValue") {
+      set_max_value(*value);
+    } else if (property == "MinValue") {
+      set_min_value(*value);
+    } else if (property == "Step") {
+      set_step(*value);
+    } else {
+      set_value(*value);
+    }
+    return {};
+  }
+  return failure(ErrorCode::bad_type, "the data is no double");
 }
 
 void DecimalSpinner::attached_to_window() {

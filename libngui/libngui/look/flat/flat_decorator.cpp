@@ -167,134 +167,12 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
     case Look::titled:
     case Look::document:
     case Look::modal: {
-      // left
-      if (rect.Intersects(left_border_.InsetByCopy(
-              0, -static_cast<float>(border_width_)))) {
-        ComponentColors colors;
-        get_component_colors(component_left_border, colors, top_tab_);
-
-        for (int i = 0; i < 5; i++) {
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.left + step, r.top + step),
-                      BPoint(r.left + step, r.bottom - step),
-                      colors[static_cast<std::size_t>(i)]);
-        }
-        // redraw line to be part of tab title
-        stroke_line(view, BPoint(r.left, r.top), BPoint(r.left, r.top + 4),
-                    colors[6]);
-      }
-      // bottom
-      if (rect.Intersects(bottom_border_)) {
-        ComponentColors colors;
-        get_component_colors(component_bottom_border, colors, top_tab_);
-
-        for (int i = 0; i < 5; i++) {
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.left + step, r.bottom - step),
-                      BPoint(r.right - step, r.bottom - step),
-                      colors[static_cast<std::size_t>(i)]);
-        }
-      }
-      // right
-      if (rect.Intersects(right_border_.InsetByCopy(
-              0, -static_cast<float>(border_width_)))) {
-        ComponentColors colors;
-        get_component_colors(component_right_border, colors, top_tab_);
-
-        for (int i = 0; i < 5; i++) {
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.right - step, r.top + step),
-                      BPoint(r.right - step, r.bottom - step),
-                      colors[static_cast<std::size_t>(i)]);
-        }
-        // redraw line to be part of tab title
-        stroke_line(view, BPoint(r.right, r.top), BPoint(r.right, r.top + 4),
-                    colors[6]);
-      }
-      // top
-      if (rect.Intersects(top_border_)) {
-        ComponentColors colors;
-        get_component_colors(component_top_border, colors, top_tab_);
-
-        for (int i = 0; i < 5; i++) {
-          const auto step = static_cast<float>(i);
-          if (i < 4) {
-            stroke_line(view, BPoint(r.left + 1, r.top + step),
-                        BPoint(r.right - 1, r.top + step),
-                        tint_color(colors[static_cast<std::size_t>(i)],
-                                   (step * 0.01F) + 1));
-          } else {
-            stroke_line(view, BPoint(r.left + 1, r.top + step),
-                        BPoint(r.right - 1, r.top + step),
-                        tint_color(colors[3], 1.1F));
-          }
-        }
-      }
+      draw_titled_border(view, rect, r);
       break;
     }
 
     case Look::floating: {
-      // top
-      if (rect.Intersects(top_border_)) {
-        ComponentColors colors;
-        get_component_colors(component_top_border, colors, top_tab_);
-
-        for (int i = 0; i < 3; i++) {
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.left + step, r.top + step),
-                      BPoint(r.right - step, r.top + step),
-                      tint_color(colors[1], 0.95F));
-        }
-        if (title_bar_rect_.IsValid()) {
-          // gray along the bottom of the tab
-          // (overwrites "white" from frame)
-          stroke_line(
-              view,
-              BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + 1),
-              BPoint(title_bar_rect_.right - 2, title_bar_rect_.bottom + 1),
-              colors[2]);
-        }
-      }
-      // left
-      if (rect.Intersects(left_border_.InsetByCopy(
-              0, -static_cast<float>(border_width_)))) {
-        ComponentColors colors;
-        get_component_colors(component_left_border, colors, top_tab_);
-
-        for (int i = 0; i < 3; i++) {
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(r.left + step, r.top + step),
-                      BPoint(r.left + step, r.bottom - step),
-                      colors[static_cast<std::size_t>(i) * 2]);
-        }
-      }
-      // bottom
-      if (rect.Intersects(bottom_border_)) {
-        ComponentColors colors;
-        get_component_colors(component_bottom_border, colors, top_tab_);
-
-        for (int i = 0; i < 3; i++) {
-          const auto step = static_cast<float>(i);
-          stroke_line(
-              view, BPoint(r.left + step, r.bottom - step),
-              BPoint(r.right - step, r.bottom - step),
-              colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
-        }
-      }
-      // right
-      if (rect.Intersects(right_border_.InsetByCopy(
-              0, -static_cast<float>(border_width_)))) {
-        ComponentColors colors;
-        get_component_colors(component_right_border, colors, top_tab_);
-
-        for (int i = 0; i < 3; i++) {
-          const auto step = static_cast<float>(i);
-          stroke_line(
-              view, BPoint(r.right - step, r.top + step),
-              BPoint(r.right - step, r.bottom - step),
-              colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
-        }
-      }
+      draw_floating_border(view, rect, r);
       break;
     }
 
@@ -316,77 +194,221 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
   // the content's corner
   if (resizable_ && top_tab_->look == Look::document &&
       rect.Intersects(resize_rect_)) {
-    ComponentColors colors;
-    get_component_colors(component_resize_corner, colors, top_tab_);
-    const float x = resize_rect_.right - 3;
-    const float y = resize_rect_.bottom - 3;
-    const BRect background(x - 15, y - 15, x, y);
-
-    BGradientLinear gradient;
-    gradient.SetStart(background.LeftTop());
-    gradient.SetEnd(background.RightBottom());
-    gradient.AddColor(tint_color(colors[1], 1.05F), 0);
-    gradient.AddColor(tint_color(colors[1], 1.0F), 255);
-    fill_rect(view, background, gradient);
-
-    stroke_line(view, BPoint(x - 15, y - 15), BPoint(x - 15, y - 1), colors[4]);
-    stroke_line(view, BPoint(x - 15, y - 15), BPoint(x - 1, y - 15), colors[4]);
-    if (has_focus(top_tab_)) {
-      for (int i = 1; i <= 4; i++) {
-        for (int j = 1; j <= i; j++) {
-          const auto fj = static_cast<float>(j);
-          const auto fi = static_cast<float>(5 - i);
-          stroke_point(view, BPoint(x - (3 * fj) + 1, y - (3 * fi) + 1),
-                       tint_color(colors[1], 1.5F));
-          stroke_point(view, BPoint(x - (3 * fj) + 2, y - (3 * fi) + 2),
-                       tint_color(colors[1], 0.75F));
-        }
-      }
-    }
+    draw_resize_knob(view);
   }
   if (resizable_ &&
       (top_tab_->look == Look::titled || top_tab_->look == Look::floating ||
        top_tab_->look == Look::modal)) {
+    draw_resize_corner_lines(view, rect);
+  }
+}
+
+// Draws the border frame of a titled, document or modal window.
+void FlatDecorator::draw_titled_border(CompatView& view, BRect rect,
+                                       BRect r) const {
+  // left
+  if (rect.Intersects(
+          left_border_.InsetByCopy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_resize_corner, colors, top_tab_);
+    get_component_colors(component_left_border, colors, top_tab_);
 
-    if (rect.Intersects(BRect(right_border_.right - border_resize_length,
-                              bottom_border_.bottom - border_resize_length,
-                              right_border_.right - 1,
-                              bottom_border_.bottom - 1))) {
-      stroke_line(view,
-                  BPoint(right_border_.left,
-                         bottom_border_.bottom - border_resize_length),
-                  BPoint(right_border_.right - 1,
-                         bottom_border_.bottom - border_resize_length),
-                  tint_color(colors[1], 1.2F));
-      stroke_line(view,
-                  BPoint(right_border_.right - border_resize_length,
-                         bottom_border_.top),
-                  BPoint(right_border_.right - border_resize_length,
-                         bottom_border_.bottom - 1),
-                  tint_color(colors[1], 1.2F));
+    for (int i = 0; i < 5; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(r.left + step, r.top + step),
+                  BPoint(r.left + step, r.bottom - step),
+                  colors[static_cast<std::size_t>(i)]);
+    }
+    // redraw line to be part of tab title
+    stroke_line(view, BPoint(r.left, r.top), BPoint(r.left, r.top + 4),
+                colors[6]);
+  }
+  // bottom
+  if (rect.Intersects(bottom_border_)) {
+    ComponentColors colors;
+    get_component_colors(component_bottom_border, colors, top_tab_);
 
-      // Try to draw line in yellow to the resize place
-      for (int i = 1; i < 4; i++) {
-        const auto step = static_cast<float>(i);
-        stroke_line(
-            view,
-            BPoint(right_border_.left + step,
-                   bottom_border_.bottom - border_resize_length + 1),
-            BPoint(right_border_.left + step, bottom_border_.bottom - 1),
-            tint_color(colors[3], (step * 0.06F) + 1));
+    for (int i = 0; i < 5; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(r.left + step, r.bottom - step),
+                  BPoint(r.right - step, r.bottom - step),
+                  colors[static_cast<std::size_t>(i)]);
+    }
+  }
+  // right
+  if (rect.Intersects(
+          right_border_.InsetByCopy(0, -static_cast<float>(border_width_)))) {
+    ComponentColors colors;
+    get_component_colors(component_right_border, colors, top_tab_);
+
+    for (int i = 0; i < 5; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(r.right - step, r.top + step),
+                  BPoint(r.right - step, r.bottom - step),
+                  colors[static_cast<std::size_t>(i)]);
+    }
+    // redraw line to be part of tab title
+    stroke_line(view, BPoint(r.right, r.top), BPoint(r.right, r.top + 4),
+                colors[6]);
+  }
+  // top
+  if (rect.Intersects(top_border_)) {
+    ComponentColors colors;
+    get_component_colors(component_top_border, colors, top_tab_);
+
+    for (int i = 0; i < 5; i++) {
+      const auto step = static_cast<float>(i);
+      if (i < 4) {
+        stroke_line(view, BPoint(r.left + 1, r.top + step),
+                    BPoint(r.right - 1, r.top + step),
+                    tint_color(colors[static_cast<std::size_t>(i)],
+                               (step * 0.01F) + 1));
+      } else {
+        stroke_line(view, BPoint(r.left + 1, r.top + step),
+                    BPoint(r.right - 1, r.top + step),
+                    tint_color(colors[3], 1.1F));
       }
-      const auto rez = std::to_array<int>({4, 3, 2, 1});
-      for (std::size_t i = 1; i < 4; i++) {
-        const auto step = static_cast<float>(i);
-        stroke_line(
-            view,
-            BPoint(right_border_.right - border_resize_length + 1,
-                   bottom_border_.bottom - step),
-            BPoint(right_border_.right - step, bottom_border_.bottom - step),
-            tint_color(colors[3], (static_cast<float>(rez[i]) * 0.06F) + 1));
+    }
+  }
+}
+
+// Draws the border frame of a floating window.
+void FlatDecorator::draw_floating_border(CompatView& view, BRect rect,
+                                         BRect r) const {
+  // top
+  if (rect.Intersects(top_border_)) {
+    ComponentColors colors;
+    get_component_colors(component_top_border, colors, top_tab_);
+
+    for (int i = 0; i < 3; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(r.left + step, r.top + step),
+                  BPoint(r.right - step, r.top + step),
+                  tint_color(colors[1], 0.95F));
+    }
+    if (title_bar_rect_.IsValid()) {
+      // gray along the bottom of the tab
+      // (overwrites "white" from frame)
+      stroke_line(view,
+                  BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + 1),
+                  BPoint(title_bar_rect_.right - 2, title_bar_rect_.bottom + 1),
+                  colors[2]);
+    }
+  }
+  // left
+  if (rect.Intersects(
+          left_border_.InsetByCopy(0, -static_cast<float>(border_width_)))) {
+    ComponentColors colors;
+    get_component_colors(component_left_border, colors, top_tab_);
+
+    for (int i = 0; i < 3; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(r.left + step, r.top + step),
+                  BPoint(r.left + step, r.bottom - step),
+                  colors[static_cast<std::size_t>(i) * 2]);
+    }
+  }
+  // bottom
+  if (rect.Intersects(bottom_border_)) {
+    ComponentColors colors;
+    get_component_colors(component_bottom_border, colors, top_tab_);
+
+    for (int i = 0; i < 3; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(
+          view, BPoint(r.left + step, r.bottom - step),
+          BPoint(r.right - step, r.bottom - step),
+          colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
+    }
+  }
+  // right
+  if (rect.Intersects(
+          right_border_.InsetByCopy(0, -static_cast<float>(border_width_)))) {
+    ComponentColors colors;
+    get_component_colors(component_right_border, colors, top_tab_);
+
+    for (int i = 0; i < 3; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(
+          view, BPoint(r.right - step, r.top + step),
+          BPoint(r.right - step, r.bottom - step),
+          colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
+    }
+  }
+}
+
+// Draws the resize knob of a document window in the content's corner.
+void FlatDecorator::draw_resize_knob(CompatView& view) const {
+  ComponentColors colors;
+  get_component_colors(component_resize_corner, colors, top_tab_);
+  const float x = resize_rect_.right - 3;
+  const float y = resize_rect_.bottom - 3;
+  const BRect background(x - 15, y - 15, x, y);
+
+  BGradientLinear gradient;
+  gradient.SetStart(background.LeftTop());
+  gradient.SetEnd(background.RightBottom());
+  gradient.AddColor(tint_color(colors[1], 1.05F), 0);
+  gradient.AddColor(tint_color(colors[1], 1.0F), 255);
+  fill_rect(view, background, gradient);
+
+  stroke_line(view, BPoint(x - 15, y - 15), BPoint(x - 15, y - 1), colors[4]);
+  stroke_line(view, BPoint(x - 15, y - 15), BPoint(x - 1, y - 15), colors[4]);
+  if (has_focus(top_tab_)) {
+    for (int i = 1; i <= 4; i++) {
+      for (int j = 1; j <= i; j++) {
+        const auto fj = static_cast<float>(j);
+        const auto fi = static_cast<float>(5 - i);
+        stroke_point(view, BPoint(x - (3 * fj) + 1, y - (3 * fi) + 1),
+                     tint_color(colors[1], 1.5F));
+        stroke_point(view, BPoint(x - (3 * fj) + 2, y - (3 * fi) + 2),
+                     tint_color(colors[1], 0.75F));
       }
+    }
+  }
+}
+
+// Draws the resize lines and the grip in the bottom right corner of the
+// border.
+void FlatDecorator::draw_resize_corner_lines(CompatView& view,
+                                             BRect rect) const {
+  ComponentColors colors;
+  get_component_colors(component_resize_corner, colors, top_tab_);
+
+  if (rect.Intersects(BRect(right_border_.right - border_resize_length,
+                            bottom_border_.bottom - border_resize_length,
+                            right_border_.right - 1,
+                            bottom_border_.bottom - 1))) {
+    stroke_line(view,
+                BPoint(right_border_.left,
+                       bottom_border_.bottom - border_resize_length),
+                BPoint(right_border_.right - 1,
+                       bottom_border_.bottom - border_resize_length),
+                tint_color(colors[1], 1.2F));
+    stroke_line(
+        view,
+        BPoint(right_border_.right - border_resize_length, bottom_border_.top),
+        BPoint(right_border_.right - border_resize_length,
+               bottom_border_.bottom - 1),
+        tint_color(colors[1], 1.2F));
+
+    // Try to draw line in yellow to the resize place
+    for (int i = 1; i < 4; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(view,
+                  BPoint(right_border_.left + step,
+                         bottom_border_.bottom - border_resize_length + 1),
+                  BPoint(right_border_.left + step, bottom_border_.bottom - 1),
+                  tint_color(colors[3], (step * 0.06F) + 1));
+    }
+    const auto rez = std::to_array<int>({4, 3, 2, 1});
+    for (std::size_t i = 1; i < 4; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(
+          view,
+          BPoint(right_border_.right - border_resize_length + 1,
+                 bottom_border_.bottom - step),
+          BPoint(right_border_.right - step, bottom_border_.bottom - step),
+          tint_color(colors[3], (static_cast<float>(rez[i]) * 0.06F) + 1));
     }
   }
 }

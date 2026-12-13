@@ -168,6 +168,37 @@ std::uint32_t color_distance(const Rgb& a, const Rgb& b) {
                                     (((767 - rmean) * bd * bd) >> 8));
 }
 
+// Whether the key being handled by \a window repeats long enough to step
+// faster.
+bool is_fast_key_repeat(const Window* window) {
+  if (window != nullptr) {
+    const Message* message = window->current_message();
+    if (message != nullptr && message->what == msg_key_down &&
+        message->get_int32("be:key_repeat", 0) > 4) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The left arrow: one less, or five when \a go_faster, down to 0.
+void decrease_component(std::uint8_t& c, bool go_faster) {
+  if (go_faster && c >= 5) {
+    c = static_cast<std::uint8_t>(c - 5);
+  } else if (c > 0) {
+    c--;
+  }
+}
+
+// The right arrow: one more, or five when \a go_faster, up to 255.
+void increase_component(std::uint8_t& c, bool go_faster) {
+  if (go_faster && c <= 250) {
+    c = static_cast<std::uint8_t>(c + 5);
+  } else if (c < 255) {
+    c++;
+  }
+}
+
 // "#rrggbb" of \a rgb.
 std::string hex(const Rgb& rgb) {
   std::array<char, 8> text{};
@@ -659,14 +690,7 @@ void ColorControl::key_down(std::string_view bytes) {
   if (is_focus() && !palette_mode_ && bytes.size() == 1) {
     Rgb color = from_value(value());
 
-    bool go_faster = false;
-    if (window() != nullptr) {
-      const Message* message = window()->current_message();
-      if (message != nullptr && message->what == msg_key_down &&
-          message->get_int32("be:key_repeat", 0) > 4) {
-        go_faster = true;
-      }
-    }
+    const bool go_faster = is_fast_key_repeat(window());
     const auto component = [&color, this]() -> std::uint8_t* {
       if (focused_ramp_ >= 1 && focused_ramp_ <= 3) {
         return &color[static_cast<std::size_t>(focused_ramp_ - 1)];
@@ -693,11 +717,7 @@ void ColorControl::key_down(std::string_view bytes) {
 
       case keys::left_arrow:
         if (std::uint8_t* c = component()) {
-          if (go_faster && *c >= 5) {
-            *c = static_cast<std::uint8_t>(*c - 5);
-          } else if (*c > 0) {
-            (*c)--;
-          }
+          decrease_component(*c, go_faster);
         }
         set_value(to_value(color));
         (void)invoke();
@@ -705,11 +725,7 @@ void ColorControl::key_down(std::string_view bytes) {
 
       case keys::right_arrow:
         if (std::uint8_t* c = component()) {
-          if (go_faster && *c <= 250) {
-            *c = static_cast<std::uint8_t>(*c + 5);
-          } else if (*c < 255) {
-            (*c)++;
-          }
+          increase_component(*c, go_faster);
         }
         set_value(to_value(color));
         (void)invoke();

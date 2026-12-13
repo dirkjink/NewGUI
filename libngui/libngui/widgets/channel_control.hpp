@@ -174,6 +174,12 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
 
   std::expected<void, Error> stuff_values(std::int32_t from_channel,
                                           std::span<const std::int32_t> values);
+  std::expected<void, Error> script_channel_property(const Message& message,
+                                                     bool get, bool count,
+                                                     Message& reply);
+  std::expected<void, Error> script_limit_label(const Message& message,
+                                                bool get, bool max,
+                                                Message& reply);
 
   std::int32_t current_channel_ = 0;
   std::vector<std::int32_t> channel_min_;

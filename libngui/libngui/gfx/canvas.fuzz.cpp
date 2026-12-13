@@ -123,6 +123,79 @@ bool within_bounds(const DisplayList& list) {
   return true;
 }
 
+// Draws a convex polygon or a polyline of up to 5 points read into points,
+// depending on the step.
+void draw_polygon(Canvas& canvas, Reader& reader, std::vector<Point>& points,
+                  int step) {
+  points.resize(reader.byte() % 6);
+  for (Point& point : points) {
+    point = reader.next_point();
+  }
+  if (step % 2 == 0) {
+    canvas.fill_convex_polygon(points, reader.next_paint());
+  } else {
+    canvas.stroke_polyline(points, reader.byte() % 2 == 0, reader.next_paint());
+  }
+}
+
+// Draws a glyph run of up to 3 glyphs at positions read into points, with
+// or without its text.
+void draw_glyph_run(Canvas& canvas, Reader& reader, std::vector<Point>& points,
+                    const std::array<std::uint32_t, 3>& glyphs,
+                    const std::array<std::uint32_t, 3>& clusters) {
+  points.resize(3);
+  for (Point& point : points) {
+    point = reader.next_point();
+  }
+  const std::size_t count = reader.byte() % 4;
+  const bool with_text = reader.byte() % 2 == 0;
+  const GlyphRun run = {
+      .font = reader.byte(),
+      .size_px = reader.next_float(),
+      .glyphs = std::span(glyphs).first(count),
+      .positions = std::span(points).first(count),
+      .text = with_text ? std::u8string_view(u8"ab") : std::u8string_view(),
+      .clusters = with_text ? std::span(clusters).first(count)
+                            : std::span<const std::uint32_t>(),
+      // false bold (extended profile), NaN and negative included
+      .false_bold_width = reader.byte() % 2 == 0 ? reader.next_float() : 0.0F};
+  const Point origin = reader.next_point();
+  canvas.draw_glyph_run(run, origin, reader.next_paint());
+}
+
+// Fills or strokes, depending on the step, a path of up to 6 steps.
+void draw_path(Canvas& canvas, Reader& reader, int step) {
+  Path path;
+  path.set_fill_rule(static_cast<FillRule>(reader.byte() % 2));
+  const int steps = reader.byte() % 7;
+  for (int i = 0; i < steps; i++) {
+    switch (reader.byte() % 4) {
+      case 0:
+        path.move_to(reader.next_point());
+        break;
+      case 1:
+        path.line_to(reader.next_point());
+        break;
+      case 2: {
+        const Point control1 = reader.next_point();
+        const Point control2 = reader.next_point();
+        path.cubic_to(control1, control2, reader.next_point());
+        break;
+      }
+      case 3:
+        path.close();
+        break;
+      default:
+        break;
+    }
+  }
+  if (step % 2 == 0) {
+    canvas.fill_path(path, reader.next_paint());
+  } else {
+    canvas.stroke_path(path, reader.next_paint());
+  }
+}
+
 }  // namespace
 
 LIBNGUI_FUZZ_TARGET(Canvas) {
@@ -200,19 +273,9 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
         canvas.fill_ellipse(reader.next_rect(), reader.next_paint());
         break;
       case 9:
-      case 10: {
-        points.resize(reader.byte() % 6);
-        for (Point& point : points) {
-          point = reader.next_point();
-        }
-        if (step % 2 == 0) {
-          canvas.fill_convex_polygon(points, reader.next_paint());
-        } else {
-          canvas.stroke_polyline(points, reader.byte() % 2 == 0,
-                                 reader.next_paint());
-        }
+      case 10:
+        draw_polygon(canvas, reader, points, step);
         break;
-      }
       case 11:
         canvas.stroke_rect(reader.next_rect(), reader.next_paint());
         break;
@@ -250,29 +313,9 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
                           static_cast<float>(reader.byte()) / 200.0F);
         break;
       }
-      case 16: {
-        points.resize(3);
-        for (Point& point : points) {
-          point = reader.next_point();
-        }
-        const std::size_t count = reader.byte() % 4;
-        const bool with_text = reader.byte() % 2 == 0;
-        const GlyphRun run = {
-            .font = reader.byte(),
-            .size_px = reader.next_float(),
-            .glyphs = std::span(glyphs).first(count),
-            .positions = std::span(points).first(count),
-            .text =
-                with_text ? std::u8string_view(u8"ab") : std::u8string_view(),
-            .clusters = with_text ? std::span(clusters).first(count)
-                                  : std::span<const std::uint32_t>(),
-            // false bold (extended profile), NaN and negative included
-            .false_bold_width =
-                reader.byte() % 2 == 0 ? reader.next_float() : 0.0F};
-        const Point origin = reader.next_point();
-        canvas.draw_glyph_run(run, origin, reader.next_paint());
+      case 16:
+        draw_glyph_run(canvas, reader, points, glyphs, clusters);
         break;
-      }
       case 17:
         canvas.draw_list(reader.byte() % 2 == 0 ? child : nullptr,
                          reader.next_point());
@@ -304,39 +347,10 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
         canvas.set_text_turn(static_cast<QuarterTurn>(reader.byte() % 5),
                              reader.next_point());
         break;
-      case 21: {
+      case 21:
         // a path of up to 6 steps (extended profile)
-        Path path;
-        path.set_fill_rule(static_cast<FillRule>(reader.byte() % 2));
-        const int steps = reader.byte() % 7;
-        for (int i = 0; i < steps; i++) {
-          switch (reader.byte() % 4) {
-            case 0:
-              path.move_to(reader.next_point());
-              break;
-            case 1:
-              path.line_to(reader.next_point());
-              break;
-            case 2: {
-              const Point control1 = reader.next_point();
-              const Point control2 = reader.next_point();
-              path.cubic_to(control1, control2, reader.next_point());
-              break;
-            }
-            case 3:
-              path.close();
-              break;
-            default:
-              break;
-          }
-        }
-        if (step % 2 == 0) {
-          canvas.fill_path(path, reader.next_paint());
-        } else {
-          canvas.stroke_path(path, reader.next_paint());
-        }
+        draw_path(canvas, reader, step);
         break;
-      }
       default:
         break;
     }

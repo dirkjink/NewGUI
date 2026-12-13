@@ -8,9 +8,47 @@
 #include <libngui/locale/private/number_grouping.hpp>
 
 #include <climits>
+#include <string>
 #include <vector>
 
 namespace ngui::locale {
+
+namespace {
+
+// Where the separators go in an integer of \a digits digits, by digits
+// from the right, as \a grouping (C's) says.
+std::vector<std::size_t> group_breaks(std::size_t digits,
+                                      const std::string& grouping) {
+  std::vector<std::size_t> breaks;
+  std::size_t position = 0;
+  std::size_t size = 0;
+  bool repeating = false;
+  for (std::size_t i = 0;; i++) {
+    if (!repeating && i < grouping.size()) {
+      const auto byte = static_cast<unsigned char>(grouping[i]);
+      if (byte == 0) {
+        repeating = true;
+      } else if (byte == CHAR_MAX || byte > 127) {
+        break;
+      } else {
+        size = byte;
+      }
+    } else {
+      repeating = true;
+    }
+    if (size == 0) {
+      break;
+    }
+    position += size;
+    if (position >= digits) {
+      break;
+    }
+    breaks.push_back(position);
+  }
+  return breaks;
+}
+
+}  // namespace
 
 std::string details::localize_number(
     std::string_view number, const details::NumberConventions& conventions) {
@@ -30,31 +68,7 @@ std::string details::localize_number(
   // a negative char) ends the grouping
   std::vector<std::size_t> breaks;
   if (!conventions.group.empty()) {
-    std::size_t position = 0;
-    std::size_t size = 0;
-    bool repeating = false;
-    for (std::size_t i = 0;; i++) {
-      if (!repeating && i < conventions.grouping.size()) {
-        const auto byte = static_cast<unsigned char>(conventions.grouping[i]);
-        if (byte == 0) {
-          repeating = true;
-        } else if (byte == CHAR_MAX || byte > 127) {
-          break;
-        } else {
-          size = byte;
-        }
-      } else {
-        repeating = true;
-      }
-      if (size == 0) {
-        break;
-      }
-      position += size;
-      if (position >= integer.size()) {
-        break;
-      }
-      breaks.push_back(position);
-    }
+    breaks = group_breaks(integer.size(), conventions.grouping);
   }
 
   std::string result = negative ? conventions.minus : std::string();

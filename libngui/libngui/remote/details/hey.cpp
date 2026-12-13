@@ -88,21 +88,10 @@ Integer inside(std::string_view text) {
              : number<Integer>(text.substr(open + 1));
 }
 
-// hey's add_specifier(): one specifier; false when there are no more
-// (the next word is "to", "with" or the end), an error on bad syntax.
-std::expected<bool, Error> add_specifier(Message& message, Words& words) {
-  const std::string* property = words.current();
-  if (property == nullptr) {
-    return false;
-  }
-  words.next();
-  if (equals(*property, "to")) {
-    return false;
-  }
-  if (equals(*property, "with")) {
-    words.back();
-    return false;
-  }
+// Skips the "of", "the" or "of the" in front of \a property: the property
+// word, or an error when none follows.
+std::expected<const std::string*, Error> skip_article(
+    const std::string* property, Words& words) {
   if (equals(*property, "of") || equals(*property, "the")) {
     const bool of = equals(*property, "of");
     property = words.current();
@@ -118,6 +107,100 @@ std::expected<bool, Error> add_specifier(Message& message, Words& words) {
       words.next();
     }
   }
+  return property;
+}
+
+// Adds the specifier in brackets after \a property: an index, a reverse
+// index or a range; true, or an error on bad syntax.
+std::expected<bool, Error> add_bracket_specifier(Message& message, Words& words,
+                                                 const std::string& property,
+                                                 const std::string& specifier) {
+  // index, reverse index or range
+  if (specifier.size() > 1 && specifier[1] == '-') {
+    Message reverse(reverse_index_specifier);
+    (void)reverse.add_string("property", property);
+    (void)reverse.add_int32("index",
+                            number(std::string_view(specifier).substr(2)));
+    (void)message.add_specifier(reverse);
+    return true;
+  }
+  const std::string_view inside = std::string_view(specifier).substr(1);
+  const std::int32_t first = number(inside);
+  if (inside.ends_with(']')) {
+    (void)message.add_specifier(property, first);
+    return true;
+  }
+  const std::string* to = words.current();
+  if (to == nullptr) {
+    (void)message.add_specifier(property, first);
+    return true;
+  }
+  words.next();
+  const std::string* end = words.current();
+  if (!equals(*to, "to") || end == nullptr) {
+    return std::unexpected(syntax("a range is [<index> to <end>]"));
+  }
+  words.next();
+  const std::int32_t last = number(*end);
+  // NewGUI: in 64 bits, the distance of two int32 may not fit one
+  const std::int64_t range = std::int64_t{last} - first;
+  (void)message.add_specifier(
+      property, first,
+      range > 0 ? static_cast<std::int32_t>(std::min<std::int64_t>(
+                      range, std::numeric_limits<std::int32_t>::max()))
+                : 1);
+  return true;
+}
+
+// Adds the specifier \a specifier after \a property that is no bracket.
+void add_index_or_name(Message& message, const std::string& property,
+                       const std::string& specifier) {
+  // an index if only digits (a reverse one with a minus), else a name;
+  // a name of digits is quoted
+  const bool reverse = specifier.starts_with('-');
+  if (all_digits(reverse ? std::string_view(specifier).substr(1) : specifier)) {
+    if (reverse) {
+      Message reverse_index(reverse_index_specifier);
+      (void)reverse_index.add_string("property", property);
+      (void)reverse_index.add_int32(
+          "index", number(std::string_view(specifier).substr(1)));
+      (void)message.add_specifier(reverse_index);
+    } else {
+      (void)message.add_specifier(property, number(specifier));
+    }
+    return;
+  }
+  std::string_view name = specifier;
+  if (name.starts_with('"')) {
+    name.remove_prefix(1);
+    if (name.ends_with('"')) {
+      name.remove_suffix(1);
+    }
+  }
+  (void)message.add_specifier(property, name);
+}
+
+// hey's add_specifier(): one specifier; false when there are no more
+// (the next word is "to", "with" or the end), an error on bad syntax.
+std::expected<bool, Error> add_specifier(Message& message, Words& words) {
+  const std::string* property = words.current();
+  if (property == nullptr) {
+    return false;
+  }
+  words.next();
+  if (equals(*property, "to")) {
+    return false;
+  }
+  if (equals(*property, "with")) {
+    words.back();
+    return false;
+  }
+  const std::expected<const std::string*, Error> named =
+      skip_article(property, words);
+  if (!named.has_value()) {
+    return std::unexpected(named.error());
+  }
+  property = *named;
 
   // create is always direct (a "with" after it is no name); otherwise the
   // word after the property
@@ -145,67 +228,10 @@ std::expected<bool, Error> add_specifier(Message& message, Words& words) {
   }
 
   if (specifier->starts_with('[')) {
-    // index, reverse index or range
-    if (specifier->size() > 1 && (*specifier)[1] == '-') {
-      Message reverse(reverse_index_specifier);
-      (void)reverse.add_string("property", *property);
-      (void)reverse.add_int32("index",
-                              number(std::string_view(*specifier).substr(2)));
-      (void)message.add_specifier(reverse);
-      return true;
-    }
-    const std::string_view inside = std::string_view(*specifier).substr(1);
-    const std::int32_t first = number(inside);
-    if (inside.ends_with(']')) {
-      (void)message.add_specifier(*property, first);
-      return true;
-    }
-    const std::string* to = words.current();
-    if (to == nullptr) {
-      (void)message.add_specifier(*property, first);
-      return true;
-    }
-    words.next();
-    const std::string* end = words.current();
-    if (!equals(*to, "to") || end == nullptr) {
-      return std::unexpected(syntax("a range is [<index> to <end>]"));
-    }
-    words.next();
-    const std::int32_t last = number(*end);
-    // NewGUI: in 64 bits, the distance of two int32 may not fit one
-    const std::int64_t range = std::int64_t{last} - first;
-    (void)message.add_specifier(
-        *property, first,
-        range > 0 ? static_cast<std::int32_t>(std::min<std::int64_t>(
-                        range, std::numeric_limits<std::int32_t>::max()))
-                  : 1);
-    return true;
+    return add_bracket_specifier(message, words, *property, *specifier);
   }
 
-  // an index if only digits (a reverse one with a minus), else a name;
-  // a name of digits is quoted
-  const bool reverse = specifier->starts_with('-');
-  if (all_digits(reverse ? std::string_view(*specifier).substr(1)
-                         : *specifier)) {
-    if (reverse) {
-      Message reverse_index(reverse_index_specifier);
-      (void)reverse_index.add_string("property", *property);
-      (void)reverse_index.add_int32(
-          "index", number(std::string_view(*specifier).substr(1)));
-      (void)message.add_specifier(reverse_index);
-    } else {
-      (void)message.add_specifier(*property, number(*specifier));
-    }
-    return true;
-  }
-  std::string_view name = *specifier;
-  if (name.starts_with('"')) {
-    name.remove_prefix(1);
-    if (name.ends_with('"')) {
-      name.remove_suffix(1);
-    }
-  }
-  (void)message.add_specifier(*property, name);
+  add_index_or_name(message, *property, *specifier);
   return true;
 }
 
@@ -257,16 +283,10 @@ std::expected<void, Error> add_with(Message& message, Words& words) {
   }
 }
 
-}  // namespace
-
-std::expected<void, Error> add_hey_value(Message& message,
-                                         const std::string& value) {
-  if (value.empty()) {
-    return std::unexpected(syntax("an empty value"));
-  }
-  // an integer or a float
+// Whether \a value has only digits, dots and a minus in front; sets
+// \a floating at the first dot before any other character.
+bool is_numeric(const std::string& value, bool& floating) {
   bool numeric = true;
-  bool floating = false;
   for (std::size_t i = 0; i < value.size(); i++) {
     if (i == 0 && value[i] == '-') {
       continue;
@@ -278,24 +298,14 @@ std::expected<void, Error> add_hey_value(Message& message,
       break;
     }
   }
-  if (numeric && value != "-") {
-    if (floating) {
-      return message.add_float("data", std::strtof(value.c_str(), nullptr));
-    }
-    return message.add_int32("data", number(value));
-  }
-  if (equals(value, "true") || equals(value, "false")) {
-    return message.add_bool("data", equals(value, "true"));
-  }
+  return numeric;
+}
 
-  // "<name>=" chooses the field
-  std::string name = "data";
-  std::string_view text = value;
-  if (const std::size_t assignment = value.find('=', 1);
-      assignment != std::string::npos) {
-    name = value.substr(0, assignment);
-    text = std::string_view(value).substr(assignment + 1);
-  }
+// Adds the field \a name of the type "type(…)" in \a text names, or a
+// string when \a text names none.
+std::expected<void, Error> add_typed_value(Message& message,
+                                           const std::string& name,
+                                           std::string_view text) {
   const std::vector<float> numbers = arguments(text);
   const auto at = [&](std::size_t i) {
     return i < numbers.size() ? numbers[i] : 0.0F;
@@ -345,6 +355,37 @@ std::expected<void, Error> add_hey_value(Message& message,
     }
   }
   return message.add_string(name, string);
+}
+
+}  // namespace
+
+std::expected<void, Error> add_hey_value(Message& message,
+                                         const std::string& value) {
+  if (value.empty()) {
+    return std::unexpected(syntax("an empty value"));
+  }
+  // an integer or a float
+  bool floating = false;
+  const bool numeric = is_numeric(value, floating);
+  if (numeric && value != "-") {
+    if (floating) {
+      return message.add_float("data", std::strtof(value.c_str(), nullptr));
+    }
+    return message.add_int32("data", number(value));
+  }
+  if (equals(value, "true") || equals(value, "false")) {
+    return message.add_bool("data", equals(value, "true"));
+  }
+
+  // "<name>=" chooses the field
+  std::string name = "data";
+  std::string_view text = value;
+  if (const std::size_t assignment = value.find('=', 1);
+      assignment != std::string::npos) {
+    name = value.substr(0, assignment);
+    text = std::string_view(value).substr(assignment + 1);
+  }
+  return add_typed_value(message, name, text);
 }
 
 std::expected<Message, Error> parse_hey_command(

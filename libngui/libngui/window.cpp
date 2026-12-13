@@ -413,6 +413,11 @@ struct Window::FrameTracking {
   gfx::Point start;  // the mouse on the screen
   gfx::Rect frame;   // the content area then
   float tab_offset = 0;
+
+  // the action of the primary button on a part of the frame
+  static Action primary_action(const look::WindowDecorator& decorator,
+                               look::WindowDecorator::Region region,
+                               std::uint32_t modifiers);
 };
 
 Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
@@ -1683,6 +1688,195 @@ void Window::menus_beginning() {}
 
 void Window::menus_ended() {}
 
+// Whether \a message is input for the window itself or one of its popups.
+bool Window::is_own_input(const Message& message,
+                          const Handler* handler) const {
+  return is_input(message.what) && !message.was_dropped() &&
+         (handler == this ||
+          std::ranges::any_of(
+              popups_, [handler](const std::unique_ptr<PopupSurface>& popup) {
+                return static_cast<const Handler*>(popup.get()) == handler;
+              }));
+}
+
+// View::delayed_invalidate(): \a handler invalidated, if it is a view of
+// this window.
+void Window::on_delayed_invalidate(Handler* handler) {
+  if (auto* view = dynamic_cast<View*>(handler);
+      view != nullptr && view->window() == this) {
+    view->invalidate();
+  }
+}
+
+// Whether a shown modal window takes \a message, input of this window or of
+// its popups; a click brings the modal window to the front.
+bool Window::blocked_input(const Message& message, const Handler* handler) {
+  if (is_own_input(message, handler)) {
+    Messenger modal;
+    if (blocked_by_modal(&modal)) {
+      if (message.what == msg_mouse_down) {
+        (void)modal.send_message(msg_activate_request);
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+// msg_minimize: the window minimized or restored.
+void Window::on_minimize(const Message& message) {
+  // from the window system; the hook only for a change
+  const bool minimize = message.get_bool("minimize", !minimized_);
+  if (minimize != minimized_) {
+    this->minimize(minimize);
+  }
+}
+
+// msg_pulse: the views that need it pulse.
+void Window::on_pulse() {
+  // Haiku's B_PULSE: the views that need it; the pulse ends once
+  // none does
+  bool needed = pulse(root_.get());
+  // NOLINTNEXTLINE(modernize-loop-convert): a pulse may open a popup
+  for (std::size_t i = 0; i < popups_.size(); i++) {
+    needed = pulse(popups_[i]->root.get()) || needed;
+  }
+  if (!needed) {
+    pulse_runner_.reset();
+  }
+}
+
+// A mouse press, release or move to the frame or the views.
+void Window::on_mouse(Message* message) {
+  // with NewGUI's frame: the content's coordinates, and the frame
+  // takes what is meant for it
+  to_content(message);
+  if (decorator_ != nullptr && frame_mouse(message)) {
+    return;
+  }
+  mouse_event(message, root_.get());
+}
+
+// msg_input_method_event to the focus view.
+void Window::on_input_method(Message* message) {
+  // To the focus view, as Haiku's _DetermineTarget(); not while
+  // menus are open.
+  if (focus_ != nullptr && menu_tracking_ == nullptr) {
+    focus_->message_received(message);
+  }
+}
+
+// msg_mouse_wheel_changed to the menus or the view under the mouse.
+void Window::on_mouse_wheel(Message* message) {
+  // While menus are open, to their tracking (Haiku: to the menu
+  // window's view under the mouse).
+  if (menu_tracking_ != nullptr) {
+    wheel_to_menus(message);
+    return;
+  }
+  // To the view under the mouse, as Haiku's _DetermineTarget();
+  // it passes the wheel on to its parents if it cannot scroll.
+  if (mouse_view_ != nullptr) {
+    mouse_view_->message_received(message);
+  }
+}
+
+// msg_window_resized: the content area takes the new size.
+void Window::on_window_resized(const Message& message) {
+  // the whole window with NewGUI's frame; a window system may report
+  // less than the frame (GNOME for a transparent window), the
+  // content is then empty, never negative
+  const gfx::Rect outer = platform_frame(frame_);
+  const float width = std::max(0.0F, message.get_float("width", outer.width()) -
+                                         (outer.width() - frame_.width()));
+  const float height =
+      std::max(0.0F, message.get_float("height", outer.height()) -
+                         (outer.height() - frame_.height()));
+  if (decorator_ != nullptr) {
+    decorator_->set_content_size({width, height});
+  }
+  resized(width, height, message.get_float("be:scale", scale_));
+  frame_changed();
+}
+
+// msg_colors_updated: the views and the frame take the new colors.
+void Window::on_colors_updated(Message* message) {
+  // the application's colors changed (B_COLORS_UPDATED): the views
+  // hear it and draw anew, the frame NewGUI draws too
+  take_look();
+  for_each_view(root_.get(),
+                [message](View* view) { view->message_received(message); });
+  // by index: the views may open or close popups
+  // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
+  for (std::size_t i = 0; i < popups_.size(); i++) {
+    for_each_view(popups_[i]->root.get(),
+                  [message](View* view) { view->message_received(message); });
+  }
+  if (decorator_ != nullptr) {
+    frame_changed();
+  }
+}
+
+// msg_look_changed: the window and its views take the application's look.
+void Window::on_look_changed(Message* message) {
+  // a window with a look of its own keeps it (18.5)
+  if (own_look_ == nullptr) {
+    look_changed();
+  } else {
+    // NewGUI: the role fonts follow the application's look
+    // (LookInfo::fonts), so laid out and drawn anew
+    root_->invalidate_layout(true);
+    for_each_view(root_.get(), [](View* view) { view->invalidate(); });
+  }
+  // the views hear it: a text view takes the new role fonts
+  for_each_view(root_.get(),
+                [message](View* view) { view->message_received(message); });
+  // by index: the views may open or close popups
+  // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
+  for (std::size_t i = 0; i < popups_.size(); i++) {
+    for_each_view(popups_[i]->root.get(),
+                  [message](View* view) { view->message_received(message); });
+  }
+}
+
+// An item chosen in the system's menu bar is invoked.
+void Window::on_system_menu_invoked(const Message& message) {
+  // an item chosen in the system's menu bar, if it still is there
+  if (widgets::MenuItem* item = system_menu_item(
+          static_cast<std::uint64_t>(message.get_int64("id", 0)));
+      item != nullptr && item->is_enabled()) {
+    (void)item->invoke();
+  }
+}
+
+// msg_window_activated: the window, its frame and its views hear whether it
+// is active.
+void Window::on_window_activated(const Message& message) {
+  active_ = message.get_bool("active", false);
+  if (active_) {
+    publish_place(true);
+    tell_floating_subsets();
+  }
+  if (!active_ && menu_tracking_ != nullptr) {
+    menu_tracking_->cancel_tracking();
+  }
+  if (active_) {
+    // activated by the window system, but a modal window has the
+    // input: it comes to the front
+    Messenger modal;
+    if (blocked_by_modal(&modal)) {
+      (void)modal.send_message(msg_activate_request);
+    }
+  }
+  if (decorator_ != nullptr) {
+    decorator_->set_focus(active_);
+    frame_changed();
+  }
+  window_activated(active_);
+  for_each_view(root_.get(),
+                [this](View* view) { view->window_activated(active_); });
+}
+
 void Window::dispatch_message(Message* message, Handler* handler) {
   // The window dispatching on this thread; what was disposed of while
   // dispatching goes when the outermost dispatch is done.
@@ -1702,29 +1896,15 @@ void Window::dispatch_message(Message* message, Handler* handler) {
 
   // View::delayed_invalidate(): before the view's own message_received()
   if (message->what == details::delayed_invalidate) {
-    if (auto* view = dynamic_cast<View*>(handler);
-        view != nullptr && view->window() == this) {
-      view->invalidate();
-    }
+    on_delayed_invalidate(handler);
     return;
   }
   // NewGUI: a shown modal window of the application takes the input of
   // the others, that of their popups too (Haiku's app_server does that;
   // open question Q5 of the defect analysis of 2026-12-06); a click
   // brings it to the front.
-  if (is_input(message->what) && !message->was_dropped() &&
-      (handler == this ||
-       std::ranges::any_of(
-           popups_, [handler](const std::unique_ptr<PopupSurface>& popup) {
-             return static_cast<Handler*>(popup.get()) == handler;
-           }))) {
-    Messenger modal;
-    if (blocked_by_modal(&modal)) {
-      if (message->what == msg_mouse_down) {
-        (void)modal.send_message(msg_activate_request);
-      }
-      return;
-    }
+  if (blocked_input(*message, handler)) {
+    return;
   }
   // a dropped message is data whatever its what, also for the window
   if (handler != this || message->was_dropped()) {
@@ -1741,55 +1921,30 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case details::app_active_changed:
       apply_feel();
       return;
-    case msg_minimize: {
-      // from the window system; the hook only for a change
-      const bool minimize = message->get_bool("minimize", !minimized_);
-      if (minimize != minimized_) {
-        this->minimize(minimize);
-      }
+    case msg_minimize:
+      on_minimize(*message);
       return;
-    }
     case msg_screen_changed:
       screen_changed(message->get_rect("frame", {}),
                      message->get_float("scale", scale_));
       return;
-    case msg_pulse: {
-      // Haiku's B_PULSE: the views that need it; the pulse ends once
-      // none does
-      bool needed = pulse(root_.get());
-      // NOLINTNEXTLINE(modernize-loop-convert): a pulse may open a popup
-      for (std::size_t i = 0; i < popups_.size(); i++) {
-        needed = pulse(popups_[i]->root.get()) || needed;
-      }
-      if (!needed) {
-        pulse_runner_.reset();
-      }
+    case msg_pulse:
+      on_pulse();
       return;
-    }
     case msg_activate_request:
       activate();
       return;
     case msg_mouse_down:
     case msg_mouse_up:
     case msg_mouse_moved:
-      // with NewGUI's frame: the content's coordinates, and the frame
-      // takes what is meant for it
-      to_content(message);
-      if (decorator_ != nullptr && frame_mouse(message)) {
-        return;
-      }
-      mouse_event(message, root_.get());
+      on_mouse(message);
       return;
     case msg_key_down:
     case msg_key_up:
       key_event(message);
       return;
     case msg_input_method_event:
-      // To the focus view, as Haiku's _DetermineTarget(); not while
-      // menus are open.
-      if (focus_ != nullptr && menu_tracking_ == nullptr) {
-        focus_->message_received(message);
-      }
+      on_input_method(message);
       return;
     case widgets::details::menu_tracker_tick:
       if (menu_tracking_ != nullptr) {
@@ -1822,36 +1977,11 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       }
       return;
     case msg_mouse_wheel_changed:
-      // While menus are open, to their tracking (Haiku: to the menu
-      // window's view under the mouse).
-      if (menu_tracking_ != nullptr) {
-        wheel_to_menus(message);
-        return;
-      }
-      // To the view under the mouse, as Haiku's _DetermineTarget();
-      // it passes the wheel on to its parents if it cannot scroll.
-      if (mouse_view_ != nullptr) {
-        mouse_view_->message_received(message);
-      }
+      on_mouse_wheel(message);
       return;
-    case msg_window_resized: {
-      // the whole window with NewGUI's frame; a window system may report
-      // less than the frame (GNOME for a transparent window), the
-      // content is then empty, never negative
-      const gfx::Rect outer = platform_frame(frame_);
-      const float width =
-          std::max(0.0F, message->get_float("width", outer.width()) -
-                             (outer.width() - frame_.width()));
-      const float height =
-          std::max(0.0F, message->get_float("height", outer.height()) -
-                             (outer.height() - frame_.height()));
-      if (decorator_ != nullptr) {
-        decorator_->set_content_size({width, height});
-      }
-      resized(width, height, message->get_float("be:scale", scale_));
-      frame_changed();
+    case msg_window_resized:
+      on_window_resized(*message);
       return;
-    }
     case msg_window_moved: {
       const gfx::Point offset = content_offset();
       const gfx::Point outer = message->get_point(
@@ -1863,24 +1993,9 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       frame_moved(where);
       return;
     }
-    case msg_colors_updated: {
-      // the application's colors changed (B_COLORS_UPDATED): the views
-      // hear it and draw anew, the frame NewGUI draws too
-      take_look();
-      for_each_view(root_.get(),
-                    [message](View* view) { view->message_received(message); });
-      // by index: the views may open or close popups
-      // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
-      for (std::size_t i = 0; i < popups_.size(); i++) {
-        for_each_view(popups_[i]->root.get(), [message](View* view) {
-          view->message_received(message);
-        });
-      }
-      if (decorator_ != nullptr) {
-        frame_changed();
-      }
+    case msg_colors_updated:
+      on_colors_updated(message);
       return;
-    }
     case msg_blending_changed:
       // the application blends otherwise (specification 24.1): every
       // surface anew, all of it drawn
@@ -1892,25 +2007,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       schedule_update();
       return;
     case msg_look_changed:
-      // a window with a look of its own keeps it (18.5)
-      if (own_look_ == nullptr) {
-        look_changed();
-      } else {
-        // NewGUI: the role fonts follow the application's look
-        // (LookInfo::fonts), so laid out and drawn anew
-        root_->invalidate_layout(true);
-        for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-      }
-      // the views hear it: a text view takes the new role fonts
-      for_each_view(root_.get(),
-                    [message](View* view) { view->message_received(message); });
-      // by index: the views may open or close popups
-      // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
-      for (std::size_t i = 0; i < popups_.size(); i++) {
-        for_each_view(popups_[i]->root.get(), [message](View* view) {
-          view->message_received(message);
-        });
-      }
+      on_look_changed(message);
       return;
     case accessibility::accessible_action:
       accessible_action(message);
@@ -1930,12 +2027,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       schedule_update();
       return;
     case platform::extension::system_menu_invoked:
-      // an item chosen in the system's menu bar, if it still is there
-      if (widgets::MenuItem* item = system_menu_item(
-              static_cast<std::uint64_t>(message->get_int64("id", 0)));
-          item != nullptr && item->is_enabled()) {
-        (void)item->invoke();
-      }
+      on_system_menu_invoked(*message);
       return;
     case platform::extension::system_menus_beginning:
       // the items as the program makes them up for the opening menu
@@ -1949,32 +2041,9 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       // a recording begins: its frame and scale as it has them
       remote::details::record_window_state(*this, frame_, scale_);
       return;
-    case msg_window_activated: {
-      active_ = message->get_bool("active", false);
-      if (active_) {
-        publish_place(true);
-        tell_floating_subsets();
-      }
-      if (!active_ && menu_tracking_ != nullptr) {
-        menu_tracking_->cancel_tracking();
-      }
-      if (active_) {
-        // activated by the window system, but a modal window has the
-        // input: it comes to the front
-        Messenger modal;
-        if (blocked_by_modal(&modal)) {
-          (void)modal.send_message(msg_activate_request);
-        }
-      }
-      if (decorator_ != nullptr) {
-        decorator_->set_focus(active_);
-        frame_changed();
-      }
-      window_activated(active_);
-      for_each_view(root_.get(),
-                    [this](View* view) { view->window_activated(active_); });
+    case msg_window_activated:
+      on_window_activated(*message);
       return;
-    }
     case msg_quit_requested: {
       // The close button of a window that may not be closed; a
       // request of the program (without "when") still counts.
@@ -2559,6 +2628,26 @@ void Window::check_tool_tip_owner(const View* under) {
   tool_tip_->hide();
 }
 
+// Notes the data of a drop from another application, and the paths of its
+// "text/uri-list".
+void Window::take_drop_data(const Message& message) {
+  // everything at once, by MIME type (module P4)
+  for (const FieldInfo& field : message.fields(TypeCode::mime)) {
+    const auto data = message.find_data(field.name, TypeCode::mime);
+    if (!data.has_value()) {
+      continue;
+    }
+    if (field.name == "text/uri-list") {
+      const std::string_view list(reinterpret_cast<const char*>(data->data()),
+                                  data->size());
+      for (std::string& path : details::paths_of(list)) {
+        drop_paths_.push_back(std::move(path));
+      }
+    }
+    (void)drop_data_.add_data(field.name, TypeCode::mime, *data);
+  }
+}
+
 void Window::drop_event(Message* message) {
   // NewGUI: files and text dragged from other applications (module P2).
   // The platform reports them one by one; the drop goes, as Haiku's
@@ -2573,21 +2662,7 @@ void Window::drop_event(Message* message) {
       drop_data_.make_empty();
       return;
     case platform::extension::drop_data:
-      // everything at once, by MIME type (module P4)
-      for (const FieldInfo& field : message->fields(TypeCode::mime)) {
-        const auto data = message->find_data(field.name, TypeCode::mime);
-        if (!data.has_value()) {
-          continue;
-        }
-        if (field.name == "text/uri-list") {
-          const std::string_view list(
-              reinterpret_cast<const char*>(data->data()), data->size());
-          for (std::string& path : details::paths_of(list)) {
-            drop_paths_.push_back(std::move(path));
-          }
-        }
-        (void)drop_data_.add_data(field.name, TypeCode::mime, *data);
-      }
+      take_drop_data(*message);
       return;
     case msg_drop_position:
       drag_moved(where, Message(msg_simple_data));
@@ -2907,6 +2982,122 @@ void Window::view_cursor_changed(const View* view) {
   }
 }
 
+// While menus are open, their tracking gets every mouse event.
+void Window::mouse_to_menus(const Message& message, gfx::Point screen,
+                            bool exited) {
+  // but a leave: it says where the mouse is not. The window system
+  // sends it as the mouse goes on from a surface (a menu's popup to its
+  // submenu's, to the window), and the next surface tells where the
+  // mouse is. Taken for a place, its -1, -1 lies just above and left of
+  // the surface: for a menu below the bar on the title before its own,
+  // which the bar then opened instead (Haiku's menus ask for the mouse
+  // themselves and see no leave).
+  if (exited) {
+    return;
+  }
+  // the application's cursor over menus (their views have none)
+  if (message.what == msg_mouse_moved) {
+    update_cursor(nullptr);
+  }
+  const auto buttons = static_cast<std::uint32_t>(message.get_int32(
+      "buttons",
+      message.what == msg_mouse_up ? 0 : static_cast<std::int32_t>(buttons_)));
+  buttons_ = buttons;
+  menu_tracking_->track_mouse(message.what, screen, buttons);
+}
+
+// Whether \a root is the root of the window's or a popup's surface.
+bool Window::is_surface_root(const View* root) const {
+  return root == root_.get() ||
+         std::ranges::any_of(
+             popups_, [root](const std::unique_ptr<PopupSurface>& popup) {
+               return popup->root.get() == root;
+             });
+}
+
+// The press to the view that captures the mouse or else the one under it,
+// and to the listeners.
+void Window::mouse_down_to_views(const Message& message, View* under,
+                                 gfx::Point screen) {
+  buttons_ = static_cast<std::uint32_t>(message.get_int32("buttons", 1));
+  View* target = capture_ != nullptr ? capture_ : under;
+  if (target != nullptr) {
+    target->mouse_down(target->convert_from_screen(screen));
+  }
+  // set_event_mask(Pointer): the listeners hear it too
+  to_listeners(pointer_listeners_, target, [&screen](View& view) {
+    view.mouse_down(view.convert_from_screen(screen));
+  });
+}
+
+// The release to the view that captures the mouse or else the one under
+// it, and to the listeners; the capture ends with the last button.
+void Window::mouse_up_to_views(const Message& message, View* under,
+                               gfx::Point screen) {
+  buttons_ = static_cast<std::uint32_t>(message.get_int32("buttons", 0));
+  View* target = capture_ != nullptr ? capture_ : under;
+  if (buttons_ == 0) {
+    capture_ = nullptr;
+    key_capture_ = nullptr;
+  }
+  if (target != nullptr) {
+    target->mouse_up(target->convert_from_screen(screen));
+  }
+  to_listeners(pointer_listeners_, target, [&screen](View& view) {
+    view.mouse_up(view.convert_from_screen(screen));
+  });
+}
+
+// The move to the listeners and to the view that captures the mouse: true
+// if one does.
+bool Window::mouse_moved_to_capture(View* under, gfx::Point screen,
+                                    bool exited) {
+  // set_event_mask(Pointer): the listeners hear it, inside or
+  // outside them (not the view under the mouse, which hears it
+  // anyway)
+  to_listeners(pointer_listeners_, capture_ != nullptr ? capture_ : under,
+               [&screen, exited](View& view) {
+                 const gfx::Point local = view.convert_from_screen(screen);
+                 view.mouse_moved(local,
+                                  view.bounds().contains(local) && !exited
+                                      ? MouseTransit::inside
+                                      : MouseTransit::outside,
+                                  nullptr);
+               });
+  if (capture_ != nullptr) {
+    const gfx::Point local = capture_->convert_from_screen(screen);
+    capture_->mouse_moved(local,
+                          capture_->bounds().contains(local) && !exited
+                              ? MouseTransit::inside
+                              : MouseTransit::outside,
+                          nullptr);
+    return true;
+  }
+  return false;
+}
+
+// The move to the view under the mouse: exited and entered when that
+// changed, inside otherwise.
+void Window::mouse_moved_over(View* under, gfx::Point screen) {
+  if (under != mouse_view_) {
+    // noted before the hook: should it remove the view,
+    // view_detached() clears it
+    View* previous = mouse_view_;
+    mouse_view_ = under;
+    if (previous != nullptr) {
+      previous->mouse_moved(previous->convert_from_screen(screen),
+                            MouseTransit::exited, nullptr);
+    }
+    if (under != nullptr && mouse_view_ == under) {
+      under->mouse_moved(under->convert_from_screen(screen),
+                         MouseTransit::entered, nullptr);
+    }
+  } else if (under != nullptr) {
+    under->mouse_moved(under->convert_from_screen(screen), MouseTransit::inside,
+                       nullptr);
+  }
+}
+
 void Window::mouse_event(Message* message, View* root) {
   // NewGUI: the position on the screen, so that a view of another surface
   // (the window, a popup) gets it in its own coordinates.
@@ -2927,36 +3118,10 @@ void Window::mouse_event(Message* message, View* root) {
 
   // While menus are open, their tracking gets every mouse event.
   if (menu_tracking_ != nullptr) {
-    // but a leave: it says where the mouse is not. The window system
-    // sends it as the mouse goes on from a surface (a menu's popup to its
-    // submenu's, to the window), and the next surface tells where the
-    // mouse is. Taken for a place, its -1, -1 lies just above and left of
-    // the surface: for a menu below the bar on the title before its own,
-    // which the bar then opened instead (Haiku's menus ask for the mouse
-    // themselves and see no leave).
-    if (exited) {
-      return;
-    }
-    // the application's cursor over menus (their views have none)
-    if (message->what == msg_mouse_moved) {
-      update_cursor(nullptr);
-    }
-    const auto buttons = static_cast<std::uint32_t>(message->get_int32(
-        "buttons", message->what == msg_mouse_up
-                       ? 0
-                       : static_cast<std::int32_t>(buttons_)));
-    buttons_ = buttons;
-    menu_tracking_->track_mouse(message->what, screen, buttons);
+    mouse_to_menus(*message, screen, exited);
     return;
   }
 
-  const auto root_there = [&] {
-    return root == root_.get() ||
-           std::ranges::any_of(
-               popups_, [root](const std::unique_ptr<PopupSurface>& popup) {
-                 return popup->root.get() == root;
-               });
-  };
   // in root's surface
   gfx::Point at = where;
 
@@ -2972,7 +3137,7 @@ void Window::mouse_event(Message* message, View* root) {
       // NewGUI: the release may have come to the drag image, whose
       // popup closed with the drag (open question Q18 of the defect
       // analysis); it goes on in the window's own views
-      if (!root_there()) {
+      if (!is_surface_root(root)) {
         root = root_.get();
         const gfx::Point root_origin = surface_origin(root);
         at = {screen.x - root_origin.x, screen.y - root_origin.y};
@@ -2984,11 +3149,6 @@ void Window::mouse_event(Message* message, View* root) {
   // The hooks may remove views (NewGUI): then the view under the mouse is
   // looked up anew, in a root that is still there.
   const std::uint64_t detached = views_detached_;
-  const auto find_under_again = [&] {
-    under = exited || !root_there()
-                ? nullptr
-                : view_at(root, root->convert_from_window(at));
-  };
   if (message->what == msg_mouse_moved) {
     mouse_moved_for_tool_tip(screen);
     // the cursor of the view under the mouse, also while another one
@@ -2997,81 +3157,53 @@ void Window::mouse_event(Message* message, View* root) {
   }
 
   switch (message->what) {
-    case msg_mouse_down: {
-      buttons_ = static_cast<std::uint32_t>(message->get_int32("buttons", 1));
-      View* target = capture_ != nullptr ? capture_ : under;
-      if (target != nullptr) {
-        target->mouse_down(target->convert_from_screen(screen));
-      }
-      // set_event_mask(Pointer): the listeners hear it too
-      to_listeners(pointer_listeners_, target, [&screen](View& view) {
-        view.mouse_down(view.convert_from_screen(screen));
-      });
+    case msg_mouse_down:
+      mouse_down_to_views(*message, under, screen);
       break;
-    }
-    case msg_mouse_up: {
-      buttons_ = static_cast<std::uint32_t>(message->get_int32("buttons", 0));
-      View* target = capture_ != nullptr ? capture_ : under;
-      if (buttons_ == 0) {
-        capture_ = nullptr;
-        key_capture_ = nullptr;
-      }
-      if (target != nullptr) {
-        target->mouse_up(target->convert_from_screen(screen));
-      }
-      to_listeners(pointer_listeners_, target, [&screen](View& view) {
-        view.mouse_up(view.convert_from_screen(screen));
-      });
+    case msg_mouse_up:
+      mouse_up_to_views(*message, under, screen);
       break;
-    }
-    case msg_mouse_moved: {
+    case msg_mouse_moved:
       check_tool_tip_owner(under);
-      // set_event_mask(Pointer): the listeners hear it, inside or
-      // outside them (not the view under the mouse, which hears it
-      // anyway)
-      to_listeners(pointer_listeners_, capture_ != nullptr ? capture_ : under,
-                   [&screen, exited](View& view) {
-                     const gfx::Point local = view.convert_from_screen(screen);
-                     view.mouse_moved(local,
-                                      view.bounds().contains(local) && !exited
-                                          ? MouseTransit::inside
-                                          : MouseTransit::outside,
-                                      nullptr);
-                   });
-      if (capture_ != nullptr) {
-        const gfx::Point local = capture_->convert_from_screen(screen);
-        capture_->mouse_moved(local,
-                              capture_->bounds().contains(local) && !exited
-                                  ? MouseTransit::inside
-                                  : MouseTransit::outside,
-                              nullptr);
+      if (mouse_moved_to_capture(under, screen, exited)) {
         break;
       }
       if (views_detached_ != detached) {
-        find_under_again();
+        under = exited || !is_surface_root(root)
+                    ? nullptr
+                    : view_at(root, root->convert_from_window(at));
       }
-      if (under != mouse_view_) {
-        // noted before the hook: should it remove the view,
-        // view_detached() clears it
-        View* previous = mouse_view_;
-        mouse_view_ = under;
-        if (previous != nullptr) {
-          previous->mouse_moved(previous->convert_from_screen(screen),
-                                MouseTransit::exited, nullptr);
-        }
-        if (under != nullptr && mouse_view_ == under) {
-          under->mouse_moved(under->convert_from_screen(screen),
-                             MouseTransit::entered, nullptr);
-        }
-      } else if (under != nullptr) {
-        under->mouse_moved(under->convert_from_screen(screen),
-                           MouseTransit::inside, nullptr);
-      }
+      mouse_moved_over(under, screen);
       break;
-    }
     default:
       break;
   }
+}
+
+namespace {
+
+// NewGUI: whether the key opens a context menu: the Menu key, or Shift+F10
+// (Windows and the Linux desktops do so).
+bool opens_context_menu(std::int32_t key_code, ModifierFlags modifiers) {
+  return key_code == keys::menu_key_code ||
+         (key_code == keys::f10_key_code && modifiers.has(Modifier::shift) &&
+          !modifiers.has_any(Modifier::command | Modifier::control |
+                             Modifier::option));
+}
+
+}  // namespace
+
+// Opens the context menu of the focus view or of a parent: false if none
+// opened one.
+bool Window::focus_context_menu() {
+  for (View* view = focus_; view != nullptr; view = view->parent()) {
+    const gfx::Rect bounds = view->bounds();
+    if (view->context_menu_requested(
+            {(bounds.x0 + bounds.x1) / 2, (bounds.y0 + bounds.y1) / 2})) {
+      return true;
+    }
+  }
+  return false;
 }
 
 void Window::key_event(Message* message) {
@@ -3095,17 +3227,8 @@ void Window::key_event(Message* message) {
   // focus view or of a parent (Windows and the Linux desktops do so)
   const std::int32_t key_code = message->get_int32("key", 0);
   if (message->what == msg_key_down && focus_ != nullptr &&
-      (key_code == keys::menu_key_code ||
-       (key_code == keys::f10_key_code && modifiers.has(Modifier::shift) &&
-        !modifiers.has_any(Modifier::command | Modifier::control |
-                           Modifier::option)))) {
-    for (View* view = focus_; view != nullptr; view = view->parent()) {
-      const gfx::Rect bounds = view->bounds();
-      if (view->context_menu_requested(
-              {(bounds.x0 + bounds.x1) / 2, (bounds.y0 + bounds.y1) / 2})) {
-        return;
-      }
-    }
+      opens_context_menu(key_code, modifiers) && focus_context_menu()) {
+    return;
   }
   if (message->what == msg_key_down && bytes == "\t" &&
       modifiers.has(Modifier::option)) {
@@ -3127,10 +3250,16 @@ void Window::key_event(Message* message) {
     }
     return;
   }
+  key_to_views(*message, bytes);
+}
+
+// The key to the focus view, then to the views that hear keys besides it;
+// without a focus the window navigates.
+void Window::key_to_views(const Message& message, std::string_view bytes) {
   // set_mouse_event_mask(Keyboard) while the buttons are down, and
   // set_event_mask(Keyboard): they hear the key besides the focus
   const auto to_listener = [&](View& view) {
-    if (message->what == msg_key_down) {
+    if (message.what == msg_key_down) {
       view.key_down(bytes);
     } else {
       view.key_up(bytes);
@@ -3138,10 +3267,10 @@ void Window::key_event(Message* message) {
   };
   if (focus_ == nullptr) {
     // Without a focus the window navigates, as Haiku's MessageReceived().
-    if (message->what == msg_key_down) {
+    if (message.what == msg_key_down) {
       keyboard_navigation();
     }
-  } else if (message->what == msg_key_down) {
+  } else if (message.what == msg_key_down) {
     focus_->key_down(bytes);
   } else {
     focus_->key_up(bytes);
@@ -3289,69 +3418,74 @@ void Window::announce(std::string_view text,
   (void)post_message(message);
 }
 
-accessibility::AccessibleTree Window::get_accessible_tree() const {
-  accessibility::AccessibleTree tree;
-  accessibility::AccessibleNode window;
-  window.id =
-      static_cast<std::uint64_t>(static_cast<const Handler*>(this)->token_);
-  get_accessible_info(&window.info);
-  window.bounds = {0, 0, frame_.width(), frame_.height()};
-  tree.nodes.push_back(std::move(window));
-  tree.focus = tree.nodes.front().id;
+namespace {
 
-  // the shown views, a node for each whose role is not none, its items
-  // first; \a offset moves a popup's views into window coordinates
-  std::function<void(const View*, std::size_t, gfx::Point)> visit;
-  const auto add_children = [&](const View* view, std::size_t parent,
-                                gfx::Point offset) {
-    for (std::int32_t i = 0; i < view->count_children(); i++) {
-      visit(view->child_at(i), parent, offset);
-    }
-  };
-  visit = [&](const View* view, std::size_t parent, gfx::Point offset) {
-    if (view == nullptr || view->is_hidden()) {
-      return;
-    }
-    accessibility::AccessibleNode node;
-    view->get_accessible_info(&node.info);
-    if (node.info.role == accessibility::AccessibleRole::none) {
-      add_children(view, parent, offset);
-      return;
-    }
-    const auto token =
-        static_cast<std::uint64_t>(static_cast<const Handler*>(view)->token_);
-    node.id = token;
-    node.bounds = view->convert_to_window(view->bounds())
+// The nodes of the items of \a view, whose node is at \a index and has the
+// id \a token; \a offset moves a popup's views into window coordinates.
+void add_accessible_items(accessibility::AccessibleTree& tree, const View& view,
+                          std::uint64_t token, std::size_t index,
+                          gfx::Point offset) {
+  std::vector<accessibility::AccessibleItem> items;
+  view.get_accessible_items(&items);
+  // where each item's node is, for the items that lie in it
+  std::vector<std::size_t> item_nodes;
+  item_nodes.reserve(items.size());
+  for (std::size_t i = 0; i < items.size(); i++) {
+    accessibility::AccessibleNode item;
+    item.id = (token << 32) | (static_cast<std::uint64_t>(i) + 1);
+    item.info = std::move(items[i].info);
+    item.bounds = view.convert_to_window(items[i].frame)
                       .offset_by_copy(offset.x, offset.y);
-    tree.nodes[parent].children.push_back(node.id);
-    const std::size_t index = tree.nodes.size();
-    tree.nodes.push_back(std::move(node));
-    std::vector<accessibility::AccessibleItem> items;
-    view->get_accessible_items(&items);
-    // where each item's node is, for the items that lie in it
-    std::vector<std::size_t> item_nodes;
-    item_nodes.reserve(items.size());
-    for (std::size_t i = 0; i < items.size(); i++) {
-      accessibility::AccessibleNode item;
-      item.id = (token << 32) | (static_cast<std::uint64_t>(i) + 1);
-      item.info = std::move(items[i].info);
-      item.bounds = view->convert_to_window(items[i].frame)
-                        .offset_by_copy(offset.x, offset.y);
-      const std::int32_t in = items[i].parent;
-      const std::size_t parent_node =
-          in >= 0 && std::cmp_less(in, i)
-              ? item_nodes[static_cast<std::size_t>(in)]
-              : index;
-      tree.nodes[parent_node].children.push_back(item.id);
-      item_nodes.push_back(tree.nodes.size());
-      tree.nodes.push_back(std::move(item));
-    }
-    add_children(view, index, offset);
-  };
-  if (root_ != nullptr) {
-    add_children(root_.get(), 0, {0, 0});
+    const std::int32_t in = items[i].parent;
+    const std::size_t parent_node =
+        in >= 0 && std::cmp_less(in, i)
+            ? item_nodes[static_cast<std::size_t>(in)]
+            : index;
+    tree.nodes[parent_node].children.push_back(item.id);
+    item_nodes.push_back(tree.nodes.size());
+    tree.nodes.push_back(std::move(item));
   }
-  // open menus (not tooltips), where they are on the screen
+}
+
+}  // namespace
+
+// The children of \a view in \a tree, under the node at \a parent.
+void Window::add_accessible_children(accessibility::AccessibleTree& tree,
+                                     const View* view, std::size_t parent,
+                                     gfx::Point offset) {
+  for (std::int32_t i = 0; i < view->count_children(); i++) {
+    add_accessible_view(tree, view->child_at(i), parent, offset);
+  }
+}
+
+// \a view in \a tree, if shown: a node if its role is not none, its items
+// first; \a offset moves a popup's views into window coordinates.
+void Window::add_accessible_view(accessibility::AccessibleTree& tree,
+                                 const View* view, std::size_t parent,
+                                 gfx::Point offset) {
+  if (view == nullptr || view->is_hidden()) {
+    return;
+  }
+  accessibility::AccessibleNode node;
+  view->get_accessible_info(&node.info);
+  if (node.info.role == accessibility::AccessibleRole::none) {
+    add_accessible_children(tree, view, parent, offset);
+    return;
+  }
+  const auto token =
+      static_cast<std::uint64_t>(static_cast<const Handler*>(view)->token_);
+  node.id = token;
+  node.bounds = view->convert_to_window(view->bounds())
+                    .offset_by_copy(offset.x, offset.y);
+  tree.nodes[parent].children.push_back(node.id);
+  const std::size_t index = tree.nodes.size();
+  tree.nodes.push_back(std::move(node));
+  add_accessible_items(tree, *view, token, index, offset);
+  add_accessible_children(tree, view, index, offset);
+}
+
+// The open menus (not tooltips) in \a tree, where they are on the screen.
+void Window::add_accessible_menus(accessibility::AccessibleTree& tree) const {
   const gfx::Point origin = surface_origin(nullptr);
   for (const std::unique_ptr<PopupSurface>& popup : popups_) {
     // a menu in its frame (MenuFrame), not a tooltip
@@ -3363,9 +3497,14 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
       continue;
     }
     const gfx::Point at = surface_origin(popup->root.get());
-    visit(popup->root.get(), 0, {at.x - origin.x, at.y - origin.y});
+    add_accessible_view(tree, popup->root.get(), 0,
+                        {at.x - origin.x, at.y - origin.y});
   }
+}
 
+// The focus of \a tree: the node of the focus view or of a parent, or an
+// item of it that has the focus itself.
+void Window::find_accessible_focus(accessibility::AccessibleTree& tree) const {
   for (const View* view = focus_; view != nullptr; view = view->parent()) {
     const auto id =
         static_cast<std::uint64_t>(static_cast<const Handler*>(view)->token_);
@@ -3385,18 +3524,11 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
       }
     }
   }
-  // the last announcement: a node of its own, new for each one
-  if (!announcement_.empty()) {
-    accessibility::AccessibleNode announcement;
-    announcement.id = (tree.nodes.front().id << 32) | announcements_;
-    announcement.info.role = accessibility::AccessibleRole::label;
-    announcement.info.name = announcement_;
-    announcement.info.live = announcement_live_;
-    announcement.bounds = {0, 0, 0, 0};
-    tree.nodes.front().children.push_back(announcement.id);
-    tree.nodes.push_back(std::move(announcement));
-  }
+}
 
+// The focus of \a tree while menus are tracked, and the focused state on the
+// focus alone.
+void Window::mark_accessible_focus(accessibility::AccessibleTree& tree) const {
   // while menus are tracked, the selected item of the innermost menu
   if (menu_tracking_ != nullptr) {
     for (const accessibility::AccessibleNode& node : tree.nodes) {
@@ -3414,6 +3546,40 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
       node.info.states.clear(accessibility::AccessibleState::focused);
     }
   }
+}
+
+accessibility::AccessibleTree Window::get_accessible_tree() const {
+  accessibility::AccessibleTree tree;
+  accessibility::AccessibleNode window;
+  window.id =
+      static_cast<std::uint64_t>(static_cast<const Handler*>(this)->token_);
+  get_accessible_info(&window.info);
+  window.bounds = {0, 0, frame_.width(), frame_.height()};
+  tree.nodes.push_back(std::move(window));
+  tree.focus = tree.nodes.front().id;
+
+  // the shown views, a node for each whose role is not none, its items
+  // first
+  if (root_ != nullptr) {
+    add_accessible_children(tree, root_.get(), 0, {0, 0});
+  }
+  // open menus (not tooltips), where they are on the screen
+  add_accessible_menus(tree);
+
+  find_accessible_focus(tree);
+  // the last announcement: a node of its own, new for each one
+  if (!announcement_.empty()) {
+    accessibility::AccessibleNode announcement;
+    announcement.id = (tree.nodes.front().id << 32) | announcements_;
+    announcement.info.role = accessibility::AccessibleRole::label;
+    announcement.info.name = announcement_;
+    announcement.info.live = announcement_live_;
+    announcement.bounds = {0, 0, 0, 0};
+    tree.nodes.front().children.push_back(announcement.id);
+    tree.nodes.push_back(std::move(announcement));
+  }
+
+  mark_accessible_focus(tree);
   return tree;
 }
 
@@ -3673,170 +3839,241 @@ gfx::DisplayListRef Window::with_frame(const gfx::DisplayListRef& content,
   return canvas.finish();
 }
 
-// The mouse on NewGUI's frame (Haiku's DefaultWindowBehaviour): true if the
-// frame takes \a message, false if it is for the views.
-bool Window::frame_mouse(Message* message) {
+namespace {
+
+// NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
+constexpr auto frame_region_names = std::to_array<const char*>(
+    {"none", "title bar", "close button", "zoom button", "minimize button",
+     "left border", "right border", "top border", "bottom border",
+     "left top corner", "left bottom corner", "right top corner",
+     "right bottom corner"});
+
+// The borders a resize by the borders moves: those nearest to where it was
+// pressed.
+struct ResizedBorders {
+  bool left = false;
+  bool right = false;
+  bool top = false;
+  bool bottom = false;
+};
+
+// The borders nearest to \a region, the part of the frame pressed.
+ResizedBorders resized_borders(look::WindowDecorator::Region region) {
+  using Region = look::WindowDecorator::Region;
+  ResizedBorders borders;
+  borders.left = region == Region::left_border ||
+                 region == Region::left_top_corner ||
+                 region == Region::left_bottom_corner;
+  borders.right = region == Region::right_border ||
+                  region == Region::right_top_corner ||
+                  region == Region::right_bottom_corner;
+  borders.top =
+      region == Region::top_border || region == Region::title_bar ||
+      region == Region::close_button || region == Region::zoom_button ||
+      region == Region::minimize_button || region == Region::left_top_corner ||
+      region == Region::right_top_corner;
+  borders.bottom = region == Region::bottom_border ||
+                   region == Region::left_bottom_corner ||
+                   region == Region::right_bottom_corner;
+  return borders;
+}
+
+// The region of the first resize area of \a decorator that contains
+// \a where, if one does.
+std::optional<look::WindowDecorator::Region> resize_area_at(
+    const look::WindowDecorator& decorator, gfx::Point where) {
+  for (const look::WindowDecorator::ResizeArea& area :
+       decorator.resize_areas()) {
+    if (area.rect.contains(where)) {
+      return area.region;
+    }
+  }
+  return std::nullopt;
+}
+
+// The resize cursor (a StandardCursor) where \a decorator resizes, if it
+// does at \a where.
+std::optional<std::uint8_t> frame_resize_cursor(
+    const look::WindowDecorator& decorator, gfx::Point where) {
+  if (const auto region = resize_area_at(decorator, where);
+      region.has_value()) {
+    return static_cast<std::uint8_t>(resize_cursor(*region));
+  }
+  if (decorator.resize_rect().contains(where)) {
+    return static_cast<std::uint8_t>(
+        resize_cursor(look::WindowDecorator::Region::right_bottom_corner));
+  }
+  return std::nullopt;
+}
+
+}  // namespace
+
+// DefaultWindowBehaviour::mouse_down(): the action of the primary button on
+// \a region of \a decorator.
+Window::FrameTracking::Action Window::FrameTracking::primary_action(
+    const look::WindowDecorator& decorator,
+    look::WindowDecorator::Region region, std::uint32_t modifiers) {
+  using Region = look::WindowDecorator::Region;
+  switch (region) {
+    case Region::title_bar:
+      // tab sliding in any case if either shift key is held down
+      if ((modifiers & static_cast<std::uint32_t>(Modifier::shift)) != 0) {
+        return Action::slide_tab;
+      }
+      break;
+    case Region::close_button:
+      if (decorator.is_closable()) {
+        return Action::button;
+      }
+      break;
+    case Region::zoom_button:
+      if (decorator.is_zoomable()) {
+        return Action::button;
+      }
+      break;
+    case Region::minimize_button:
+      if (decorator.is_minimizable()) {
+        return Action::button;
+      }
+      break;
+    case Region::right_bottom_corner:
+      if (decorator.is_resizable()) {
+        return Action::resize;
+      }
+      break;
+    default:
+      break;
+  }
+  return Action::drag;
+}
+
+// The window resized by the borders nearest to where the frame was
+// pressed, by \a dx, \a dy since then (frame_tracking_).
+void Window::resize_by_borders(float dx, float dy) {
+  const FrameTracking& tracking = *frame_tracking_;
+  // the borders nearest to where it was pressed
+  const ResizedBorders borders = resized_borders(tracking.region);
+  float width = tracking.frame.width();
+  float height = tracking.frame.height();
+  if (borders.left) {
+    width -= dx;
+  } else if (borders.right) {
+    width += dx;
+  }
+  if (borders.top) {
+    height -= dy;
+  } else if (borders.bottom) {
+    height += dy;
+  }
+  width = std::clamp(width, min_size_.w, max_size_.w);
+  height = std::clamp(height, min_size_.h, max_size_.h);
+  const float x = borders.left ? tracking.frame.x1 - width : tracking.frame.x0;
+  const float y = borders.top ? tracking.frame.y1 - height : tracking.frame.y0;
+  if (x != frame_.x0 || y != frame_.y0) {
+    move_to({x, y});
+  }
+  resize_to(width, height);
+}
+
+// The mouse moved while the frame tracks it: the window moves or resizes,
+// the tab slides, or a pressed button shows whether the mouse is on it.
+void Window::frame_tracking_moved(gfx::Point where, gfx::Point screen) {
+  using Action = FrameTracking::Action;
+  FrameTracking& tracking = *frame_tracking_;
+  const float dx = screen.x - tracking.start.x;
+  const float dy = screen.y - tracking.start.y;
+  switch (tracking.action) {
+    case Action::drag:
+      move_to({tracking.frame.x0 + dx, tracking.frame.y0 + dy});
+      break;
+    case Action::resize:
+      resize_to(tracking.frame.width() + dx, tracking.frame.height() + dy);
+      break;
+    case Action::resize_border:
+      resize_by_borders(dx, dy);
+      break;
+    case Action::slide_tab:
+      if (decorator_->set_tab_location(tracking.tab_offset + dx)) {
+        frame_changed();
+      }
+      break;
+    case Action::button: {
+      const bool inside = decorator_->region_at(where) == tracking.region;
+      if (inside != decorator_->is_pressed(tracking.region)) {
+        decorator_->set_pressed(tracking.region, inside);
+        frame_changed();
+      }
+      break;
+    }
+  }
+}
+
+// The buttons are up while the frame tracks the mouse: the tracking ends,
+// a pressed button acts.
+void Window::frame_tracking_released() {
   using Region = look::WindowDecorator::Region;
   using Action = FrameTracking::Action;
-  // NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
-  static constexpr auto regions = std::to_array<const char*>(
-      {"none", "title bar", "close button", "zoom button", "minimize button",
-       "left border", "right border", "top border", "bottom border",
-       "left top corner", "left bottom corner", "right top corner",
-       "right bottom corner"});
-  if (!message->has_point("where")) {
-    return false;
+  std::unique_ptr<FrameTracking> ended = std::move(frame_tracking_);
+  details::frame_trace(std::format("release: content {} x {} at ({}, {})",
+                                   frame_.width(), frame_.height(), frame_.x0,
+                                   frame_.y0));
+  if (ended->action == Action::button &&
+      decorator_->is_pressed(ended->region)) {
+    decorator_->set_pressed(ended->region, false);
+    frame_changed();
+    if (ended->region == Region::close_button) {
+      Message quit(msg_quit_requested);
+      (void)quit.add_int64("when", Clock::get_default().now().count());
+      (void)post_message(quit, this);
+    } else if (ended->region == Region::zoom_button) {
+      zoom();
+    } else if (ended->region == Region::minimize_button) {
+      minimize(true);
+    }
   }
-  const gfx::Point where = message->get_point("where", {0, 0});
-  const gfx::Point screen = {where.x + frame_.x0, where.y + frame_.y0};
+}
 
-  if (frame_tracking_ != nullptr) {
-    FrameTracking& tracking = *frame_tracking_;
-    const float dx = screen.x - tracking.start.x;
-    const float dy = screen.y - tracking.start.y;
-    if (message->what == msg_mouse_moved) {
-      switch (tracking.action) {
-        case Action::drag:
-          move_to({tracking.frame.x0 + dx, tracking.frame.y0 + dy});
-          break;
-        case Action::resize:
-          resize_to(tracking.frame.width() + dx, tracking.frame.height() + dy);
-          break;
-        case Action::resize_border: {
-          // the borders nearest to where it was pressed
-          const Region region = tracking.region;
-          const bool left = region == Region::left_border ||
-                            region == Region::left_top_corner ||
-                            region == Region::left_bottom_corner;
-          const bool right = region == Region::right_border ||
-                             region == Region::right_top_corner ||
-                             region == Region::right_bottom_corner;
-          const bool top =
-              region == Region::top_border || region == Region::title_bar ||
-              region == Region::close_button || region == Region::zoom_button ||
-              region == Region::minimize_button ||
-              region == Region::left_top_corner ||
-              region == Region::right_top_corner;
-          const bool bottom = region == Region::bottom_border ||
-                              region == Region::left_bottom_corner ||
-                              region == Region::right_bottom_corner;
-          float width = tracking.frame.width();
-          float height = tracking.frame.height();
-          if (left) {
-            width -= dx;
-          } else if (right) {
-            width += dx;
-          }
-          if (top) {
-            height -= dy;
-          } else if (bottom) {
-            height += dy;
-          }
-          width = std::clamp(width, min_size_.w, max_size_.w);
-          height = std::clamp(height, min_size_.h, max_size_.h);
-          const float x = left ? tracking.frame.x1 - width : tracking.frame.x0;
-          const float y = top ? tracking.frame.y1 - height : tracking.frame.y0;
-          if (x != frame_.x0 || y != frame_.y0) {
-            move_to({x, y});
-          }
-          resize_to(width, height);
-          break;
-        }
-        case Action::slide_tab:
-          if (decorator_->set_tab_location(tracking.tab_offset + dx)) {
-            frame_changed();
-          }
-          break;
-        case Action::button: {
-          const bool inside = decorator_->region_at(where) == tracking.region;
-          if (inside != decorator_->is_pressed(tracking.region)) {
-            decorator_->set_pressed(tracking.region, inside);
-            frame_changed();
-          }
-          break;
-        }
-      }
-      return true;
-    }
-    if (message->what == msg_mouse_up) {
-      if (message->get_int32("buttons", 0) != 0) {
-        return true;
-      }
-      std::unique_ptr<FrameTracking> ended = std::move(frame_tracking_);
-      details::frame_trace(std::format("release: content {} x {} at ({}, {})",
-                                       frame_.width(), frame_.height(),
-                                       frame_.x0, frame_.y0));
-      if (ended->action == Action::button &&
-          decorator_->is_pressed(ended->region)) {
-        decorator_->set_pressed(ended->region, false);
-        frame_changed();
-        if (ended->region == Region::close_button) {
-          Message quit(msg_quit_requested);
-          (void)quit.add_int64("when", Clock::get_default().now().count());
-          (void)post_message(quit, this);
-        } else if (ended->region == Region::zoom_button) {
-          zoom();
-        } else if (ended->region == Region::minimize_button) {
-          minimize(true);
-        }
-      }
-      return true;
-    }
-    return true;
+// The mouse moved over the frame, nothing pressed on it: the part under the
+// mouse, and the resize cursor where it resizes.
+void Window::frame_mouse_moved(const Message& message, gfx::Point where) {
+  using Region = look::WindowDecorator::Region;
+  // NewGUI: the part of the frame under the mouse, for frames that
+  // show their buttons then (macOS); the views hear the move as well
+  const bool exited = message.get_bool("be:exited", false);
+  const Region hover = exited ? Region::none : decorator_->region_at(where);
+  if (hover != decorator_->hover()) {
+    details::frame_trace(
+        std::format("hover ({}, {}): {}", where.x, where.y,
+                    frame_region_names[static_cast<std::size_t>(hover)]));
+    decorator_->set_hover(hover);
+    frame_changed();
   }
+  // NewGUI (18.9): the resize cursor where the frame resizes, also where
+  // the window system does not show its own (SDL under macOS); the
+  // cursor of the views elsewhere (update_cursor())
+  std::optional<std::uint8_t> cursor;
+  if (!exited && decorator_->is_resizable()) {
+    cursor = frame_resize_cursor(*decorator_, where);
+  }
+  frame_cursor_ = cursor;
+}
 
-  if (message->what == msg_mouse_moved) {
-    // NewGUI: the part of the frame under the mouse, for frames that
-    // show their buttons then (macOS); the views hear the move as well
-    const bool exited = message->get_bool("be:exited", false);
-    const Region hover = exited ? Region::none : decorator_->region_at(where);
-    if (hover != decorator_->hover()) {
-      details::frame_trace(
-          std::format("hover ({}, {}): {}", where.x, where.y,
-                      regions[static_cast<std::size_t>(hover)]));
-      decorator_->set_hover(hover);
-      frame_changed();
-    }
-    // NewGUI (18.9): the resize cursor where the frame resizes, also where
-    // the window system does not show its own (SDL under macOS); the
-    // cursor of the views elsewhere (update_cursor())
-    std::optional<std::uint8_t> cursor;
-    if (!exited && decorator_->is_resizable()) {
-      for (const look::WindowDecorator::ResizeArea& area :
-           decorator_->resize_areas()) {
-        if (area.rect.contains(where)) {
-          cursor = static_cast<std::uint8_t>(resize_cursor(area.region));
-          break;
-        }
-      }
-      if (!cursor.has_value() && decorator_->resize_rect().contains(where)) {
-        cursor = static_cast<std::uint8_t>(
-            resize_cursor(Region::right_bottom_corner));
-      }
-    }
-    frame_cursor_ = cursor;
-    return false;
-  }
-  if (message->what != msg_mouse_down) {
-    return false;
-  }
+// The mouse pressed on the window: true if the frame takes it, and tracks
+// the mouse then.
+bool Window::frame_mouse_down(const Message& message, gfx::Point where,
+                              gfx::Point screen) {
+  using Region = look::WindowDecorator::Region;
+  using Action = FrameTracking::Action;
   const Region region = decorator_->region_at(where);
-  const auto buttons = message->get_int32("buttons", 1);
+  const auto buttons = message.get_int32("buttons", 1);
 
   // NewGUI (18.9): where the frame resizes by a border or corner with the
   // primary button, also beyond the parts region_at() names
-  const look::WindowDecorator::ResizeArea* resizing = nullptr;
-  std::vector<look::WindowDecorator::ResizeArea> resize_areas;
+  std::optional<Region> resizing;
   if ((buttons & 1) != 0 && decorator_->is_resizable()) {
-    resize_areas = decorator_->resize_areas();
-    for (const look::WindowDecorator::ResizeArea& area : resize_areas) {
-      if (area.rect.contains(where)) {
-        resizing = &area;
-        break;
-      }
-    }
+    resizing = resize_area_at(*decorator_, where);
   }
-  if (region == Region::none && resizing == nullptr) {
+  if (region == Region::none && !resizing.has_value()) {
     // beside the tab, where the window is transparent
     details::frame_trace(
         std::format("press ({}, {}) buttons {}: no part of the frame", where.x,
@@ -3846,43 +4083,14 @@ bool Window::frame_mouse(Message* message) {
 
   // DefaultWindowBehaviour::mouse_down(): the region's action
   const auto modifiers =
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0));
+      static_cast<std::uint32_t>(message.get_int32("modifiers", 0));
   Action action = Action::drag;
   Region tracked_region = region;
-  if (resizing != nullptr) {
+  if (resizing.has_value()) {
     action = Action::resize_border;
-    tracked_region = resizing->region;
+    tracked_region = *resizing;
   } else if ((buttons & 1) != 0) {
-    switch (region) {
-      case Region::title_bar:
-        // tab sliding in any case if either shift key is held down
-        if ((modifiers & static_cast<std::uint32_t>(Modifier::shift)) != 0) {
-          action = Action::slide_tab;
-        }
-        break;
-      case Region::close_button:
-        if (decorator_->is_closable()) {
-          action = Action::button;
-        }
-        break;
-      case Region::zoom_button:
-        if (decorator_->is_zoomable()) {
-          action = Action::button;
-        }
-        break;
-      case Region::minimize_button:
-        if (decorator_->is_minimizable()) {
-          action = Action::button;
-        }
-        break;
-      case Region::right_bottom_corner:
-        if (decorator_->is_resizable()) {
-          action = Action::resize;
-        }
-        break;
-      default:
-        break;
-    }
+    action = FrameTracking::primary_action(*decorator_, region, modifiers);
   } else if ((buttons & 2) != 0) {
     if (!decorator_->is_resizable()) {
       return true;
@@ -3903,11 +4111,12 @@ bool Window::frame_mouse(Message* message) {
          "button"});
     details::frame_trace(std::format(
         "press ({}, {}) buttons {}: {}, {}{}", where.x, where.y, buttons,
-        regions[static_cast<std::size_t>(region)],
+        frame_region_names[static_cast<std::size_t>(region)],
         actions[static_cast<std::size_t>(action)],
-        resizing != nullptr
-            ? std::format(" (resize area: {})",
-                          regions[static_cast<std::size_t>(tracked_region)])
+        resizing.has_value()
+            ? std::format(
+                  " (resize area: {})",
+                  frame_region_names[static_cast<std::size_t>(tracked_region)])
             : ""));
   }
 
@@ -3922,6 +4131,141 @@ bool Window::frame_mouse(Message* message) {
     frame_changed();
   }
   frame_tracking_ = std::move(tracking);
+  return true;
+}
+
+// The mouse on NewGUI's frame (Haiku's DefaultWindowBehaviour): true if the
+// frame takes \a message, false if it is for the views.
+bool Window::frame_mouse(Message* message) {
+  if (!message->has_point("where")) {
+    return false;
+  }
+  const gfx::Point where = message->get_point("where", {0, 0});
+  const gfx::Point screen = {where.x + frame_.x0, where.y + frame_.y0};
+
+  if (frame_tracking_ != nullptr) {
+    if (message->what == msg_mouse_moved) {
+      frame_tracking_moved(where, screen);
+      return true;
+    }
+    if (message->what == msg_mouse_up) {
+      if (message->get_int32("buttons", 0) != 0) {
+        return true;
+      }
+      frame_tracking_released();
+      return true;
+    }
+    return true;
+  }
+
+  if (message->what == msg_mouse_moved) {
+    frame_mouse_moved(*message, where);
+    return false;
+  }
+  if (message->what != msg_mouse_down) {
+    return false;
+  }
+  return frame_mouse_down(*message, where, screen);
+}
+
+// The platform renders the frame (phase G): the content's list goes to it,
+// with NewGUI's frame around it.
+void Window::present_main_list(const gfx::extension::Caps& caps,
+                               const text::TextSystem& text) {
+  const DrawEnvironment environment{
+      .caps = caps, .palette = palette_, .text = text, .scale = scale_};
+  last_frame_ = with_tracking(root_->record_tree(environment));
+  frame_count_++;
+  if (decorator_ != nullptr) {
+    // NewGUI's frame around the content, on a transparent window
+    (void)platform_window_->present_list(with_frame(last_frame_, environment),
+                                         gfx::Color{0, 0, 0, 0});
+  } else {
+    (void)platform_window_->present_list(
+        last_frame_, palette_.get(look::ColorRole::panel_background));
+  }
+  dirty_.clear();
+  frame_dirty_ = false;
+}
+
+// Makes the surface of the whole window, with NewGUI's frame, all of it to
+// be drawn; false if the backend has none.
+bool Window::create_main_surface() {
+  gfx::extension::NativeWindow native;
+  if (platform_window_ != nullptr) {
+    native = platform_window_->native();
+  }
+  // the whole window, with NewGUI's frame
+  const gfx::Rect outer = platform_frame(frame_);
+  native.size = {outer.width(), outer.height()};
+  native.scale = scale_;
+  surface_ = backend_->create_window_surface(
+      native, gfx::extension::SurfaceKind::cpu_raster);
+  if (surface_ == nullptr) {
+    return false;
+  }
+  frame_dirty_ = decorator_ != nullptr;
+  // Not `dirty_ = {bounds()}`: GCC warns wrongly about the bounds
+  // of the initializer list (-Warray-bounds) in optimized builds.
+  dirty_.clear();
+  dirty_.push_back(bounds());
+  return true;
+}
+
+// The surface's changed areas: with NewGUI's frame the content's moved by
+// its offset, all of it when the frame changed.
+std::vector<gfx::Rect> Window::surface_areas() const {
+  std::vector<gfx::Rect> areas;
+  if (decorator_ != nullptr) {
+    const gfx::Rect outer = platform_frame(frame_);
+    const gfx::Point offset = content_offset();
+    if (frame_dirty_) {
+      areas.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
+    } else {
+      for (const gfx::Rect& rect : dirty_) {
+        areas.emplace_back(rect.x0 + offset.x, rect.y0 + offset.y,
+                           rect.x1 + offset.x, rect.y1 + offset.y);
+      }
+    }
+  } else {
+    areas = dirty_;
+  }
+  return areas;
+}
+
+// Rasters the content area, with NewGUI's frame, into the window's surface
+// and presents it; false if there is no surface.
+bool Window::draw_main_surface(const gfx::extension::Caps& caps,
+                               const text::TextSystem& text) {
+  if (surface_ == nullptr && !create_main_surface()) {
+    return false;
+  }
+
+  const DrawEnvironment environment{
+      .caps = caps, .palette = palette_, .text = text, .scale = scale_};
+  last_frame_ = with_tracking(root_->record_tree(environment));
+  add_fonts(text);
+  frame_count_++;
+  // the surface's changed areas: with NewGUI's frame the content's
+  // moved by its offset, all of it when the frame changed
+  const std::vector<gfx::Rect> areas = surface_areas();
+  // only those rastered anew, the surface keeps the rest (24.12)
+  if (decorator_ != nullptr) {
+    // NewGUI's frame around the content, on a transparent window
+    backend_->begin_partial_frame(*surface_, gfx::Color{0, 0, 0, 0}, areas);
+    backend_->render(*with_frame(last_frame_, environment), {0, 0});
+  } else {
+    backend_->begin_partial_frame(
+        *surface_, palette_.get(look::ColorRole::panel_background), areas);
+    backend_->render(*last_frame_, {0, 0});
+  }
+  backend_->end_frame(*surface_);
+
+  if (platform_window_ != nullptr) {
+    present(*platform_window_, *surface_, areas, scale_);
+  }
+  dirty_.clear();
+  frame_dirty_ = false;
   return true;
 }
 
@@ -3973,81 +4317,11 @@ void Window::update() {
   const gfx::extension::Caps caps = backend_->capabilities();
 
   if (draw_main && platform_draws) {
-    const DrawEnvironment environment{
-        .caps = caps, .palette = palette_, .text = text, .scale = scale_};
-    last_frame_ = with_tracking(root_->record_tree(environment));
-    frame_count_++;
-    if (decorator_ != nullptr) {
-      // NewGUI's frame around the content, on a transparent window
-      (void)platform_window_->present_list(with_frame(last_frame_, environment),
-                                           gfx::Color{0, 0, 0, 0});
-    } else {
-      (void)platform_window_->present_list(
-          last_frame_, palette_.get(look::ColorRole::panel_background));
-    }
-    dirty_.clear();
-    frame_dirty_ = false;
+    present_main_list(caps, text);
   } else if (draw_main) {
-    if (surface_ == nullptr) {
-      gfx::extension::NativeWindow native;
-      if (platform_window_ != nullptr) {
-        native = platform_window_->native();
-      }
-      // the whole window, with NewGUI's frame
-      const gfx::Rect outer = platform_frame(frame_);
-      native.size = {outer.width(), outer.height()};
-      native.scale = scale_;
-      surface_ = backend_->create_window_surface(
-          native, gfx::extension::SurfaceKind::cpu_raster);
-      if (surface_ == nullptr) {
-        return;
-      }
-      frame_dirty_ = decorator_ != nullptr;
-      // Not `dirty_ = {bounds()}`: GCC warns wrongly about the bounds
-      // of the initializer list (-Warray-bounds) in optimized builds.
-      dirty_.clear();
-      dirty_.push_back(bounds());
+    if (!draw_main_surface(caps, text)) {
+      return;
     }
-
-    const DrawEnvironment environment{
-        .caps = caps, .palette = palette_, .text = text, .scale = scale_};
-    last_frame_ = with_tracking(root_->record_tree(environment));
-    add_fonts(text);
-    frame_count_++;
-    // the surface's changed areas: with NewGUI's frame the content's
-    // moved by its offset, all of it when the frame changed
-    std::vector<gfx::Rect> areas;
-    if (decorator_ != nullptr) {
-      const gfx::Rect outer = platform_frame(frame_);
-      const gfx::Point offset = content_offset();
-      if (frame_dirty_) {
-        areas.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
-      } else {
-        for (const gfx::Rect& rect : dirty_) {
-          areas.emplace_back(rect.x0 + offset.x, rect.y0 + offset.y,
-                             rect.x1 + offset.x, rect.y1 + offset.y);
-        }
-      }
-    } else {
-      areas = dirty_;
-    }
-    // only those rastered anew, the surface keeps the rest (24.12)
-    if (decorator_ != nullptr) {
-      // NewGUI's frame around the content, on a transparent window
-      backend_->begin_partial_frame(*surface_, gfx::Color{0, 0, 0, 0}, areas);
-      backend_->render(*with_frame(last_frame_, environment), {0, 0});
-    } else {
-      backend_->begin_partial_frame(
-          *surface_, palette_.get(look::ColorRole::panel_background), areas);
-      backend_->render(*last_frame_, {0, 0});
-    }
-    backend_->end_frame(*surface_);
-
-    if (platform_window_ != nullptr) {
-      present(*platform_window_, *surface_, areas, scale_);
-    }
-    dirty_.clear();
-    frame_dirty_ = false;
   }
 
   // by index: the drawing hooks may open or close popups
@@ -4687,6 +4961,66 @@ Window::Shortcut* Window::find_shortcut(std::uint32_t key,
   return nullptr;
 }
 
+// Posts the message of \a shortcut, to its target or else to the focus or
+// the window.
+void Window::post_shortcut_message(const Shortcut& shortcut) {
+  Handler* target = shortcut.target;
+  if (target == nullptr) {
+    target = current_focus();
+  }
+  Message message(*shortcut.message);
+  const auto now = Clock::get_default().now().count();
+  if (message.has_int64("when")) {
+    (void)message.replace_int64("when", now);
+  } else {
+    (void)message.add_int64("when", now);
+  }
+  if (message.has_bool("shortcut")) {
+    (void)message.replace_bool("shortcut", true);
+  } else {
+    (void)message.add_bool("shortcut", true);
+  }
+  (void)post_message(message, target != nullptr ? target : this);
+}
+
+// The shortcut part of handle_key_down(): true if a shortcut took the key.
+bool Window::handle_shortcut(std::uint32_t key, ModifierFlags modifiers) {
+  // Pretend that the user opened a menu, to give the subclass a
+  // chance to update its menus. This may install new shortcuts,
+  // which is why we have to call it here, before trying to find
+  // a shortcut for the given key.
+  // Only do this if Command key is down, it's too expensive to
+  // do this on every key press.
+  if (modifiers.has(Modifier::command)) {
+    menus_beginning();
+  }
+
+  Shortcut* shortcut = find_shortcut(
+      key, modifiers.has(Modifier::command) ? modifiers
+                                            : modifiers | Modifier::no_command);
+  if (shortcut != nullptr) {
+    if (shortcut->menu_item != nullptr) {
+      widgets::Menu* menu = shortcut->menu_item->menu();
+      if (menu != nullptr && shortcut->menu_item->is_enabled()) {
+        (void)shortcut->menu_item->invoke();
+      } else {
+        // Process disabled shortcuts as if they did not exist.
+        // (This lets B_NO_COMMAND_KEY shortcuts fall back to
+        // regular key events.)
+        shortcut = nullptr;
+      }
+    } else {
+      post_shortcut_message(*shortcut);
+    }
+  }
+
+  if (modifiers.has(Modifier::command)) {
+    menus_ended();
+  }
+
+  return shortcut != nullptr;
+}
+
 bool Window::handle_key_down(Message* event) {
   // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69),
   // the menu bar key, Command+Q and the shortcuts.
@@ -4720,60 +5054,8 @@ bool Window::handle_key_down(Message* event) {
   }
 
   // Handle shortcuts
-  {
-    // Pretend that the user opened a menu, to give the subclass a
-    // chance to update its menus. This may install new shortcuts,
-    // which is why we have to call it here, before trying to find
-    // a shortcut for the given key.
-    // Only do this if Command key is down, it's too expensive to
-    // do this on every key press.
-    if (modifiers.has(Modifier::command)) {
-      menus_beginning();
-    }
-
-    Shortcut* shortcut =
-        find_shortcut(key, modifiers.has(Modifier::command)
-                               ? modifiers
-                               : modifiers | Modifier::no_command);
-    if (shortcut != nullptr) {
-      if (shortcut->menu_item != nullptr) {
-        widgets::Menu* menu = shortcut->menu_item->menu();
-        if (menu != nullptr && shortcut->menu_item->is_enabled()) {
-          (void)shortcut->menu_item->invoke();
-        } else {
-          // Process disabled shortcuts as if they did not exist.
-          // (This lets B_NO_COMMAND_KEY shortcuts fall back to
-          // regular key events.)
-          shortcut = nullptr;
-        }
-      } else {
-        Handler* target = shortcut->target;
-        if (target == nullptr) {
-          target = current_focus();
-        }
-        Message message(*shortcut->message);
-        const auto now = Clock::get_default().now().count();
-        if (message.has_int64("when")) {
-          (void)message.replace_int64("when", now);
-        } else {
-          (void)message.add_int64("when", now);
-        }
-        if (message.has_bool("shortcut")) {
-          (void)message.replace_bool("shortcut", true);
-        } else {
-          (void)message.add_bool("shortcut", true);
-        }
-        (void)post_message(message, target != nullptr ? target : this);
-      }
-    }
-
-    if (modifiers.has(Modifier::command)) {
-      menus_ended();
-    }
-
-    if (shortcut != nullptr) {
-      return true;
-    }
+  if (handle_shortcut(key, modifiers)) {
+    return true;
   }
 
   // we always eat the event if the command key was pressed
@@ -4828,6 +5110,83 @@ const std::vector<PropertyInfoEntry> window_properties = {
 
 }  // namespace
 
+// Scripting "Active": whether it is the active window.
+std::expected<void, Error> Window::script_active(const Message& message,
+                                                 bool get, bool set,
+                                                 Message* reply) {
+  if (get) {
+    return reply->add_bool("result", is_active());
+  }
+  if (set) {
+    const auto active = message.find_bool("data");
+    if (active.has_value()) {
+      activate(*active);
+    }
+    return active.has_value() ? std::expected<void, Error>()
+                              : std::unexpected(active.error());
+  }
+  return {};
+}
+
+// Scripting "Frame": its content area on the screen.
+std::expected<void, Error> Window::script_frame(const Message& message,
+                                                bool get, bool set,
+                                                Message* reply) {
+  if (get) {
+    return reply->add_rect("result", frame());
+  }
+  if (set) {
+    const auto frame = message.find_rect("data");
+    if (frame.has_value()) {
+      move_to({frame->x0, frame->y0});
+      resize_to(frame->width(), frame->height());
+    }
+    return frame.has_value() ? std::expected<void, Error>()
+                             : std::unexpected(frame.error());
+  }
+  return {};
+}
+
+// Scripting "Hidden": whether it is hidden.
+std::expected<void, Error> Window::script_hidden(const Message& message,
+                                                 bool get, bool set,
+                                                 Message* reply) {
+  if (get) {
+    return reply->add_bool("result", is_hidden());
+  }
+  if (set) {
+    const auto hide = message.find_bool("data");
+    if (hide.has_value()) {
+      if (*hide && !is_hidden()) {
+        this->hide();
+      } else if (!*hide && is_hidden()) {
+        show();
+      }
+    }
+    return hide.has_value() ? std::expected<void, Error>()
+                            : std::unexpected(hide.error());
+  }
+  return {};
+}
+
+// Scripting "Title": its title.
+std::expected<void, Error> Window::script_title(const Message& message,
+                                                bool get, bool set,
+                                                Message* reply) {
+  if (get) {
+    return reply->add_string("result", title());
+  }
+  if (set) {
+    const auto title = message.find_string("data");
+    if (title.has_value()) {
+      set_title(*title);
+    }
+    return title.has_value() ? std::expected<void, Error>()
+                             : std::unexpected(title.error());
+  }
+  return {};
+}
+
 void Window::message_received(Message* message) {
   const auto specifier =
       message->has_specifiers()
@@ -4846,57 +5205,16 @@ void Window::message_received(Message* message) {
               .find_match(*message, specifier->index, specifier->form,
                           specifier->property)) {
     case 0:
-      if (get) {
-        result = reply.add_bool("result", is_active());
-      } else if (set) {
-        const auto active = message->find_bool("data");
-        if (active.has_value()) {
-          activate(*active);
-        }
-        result = active.has_value() ? std::expected<void, Error>()
-                                    : std::unexpected(active.error());
-      }
+      result = script_active(*message, get, set, &reply);
       break;
     case 1:
-      if (get) {
-        result = reply.add_rect("result", frame());
-      } else if (set) {
-        const auto frame = message->find_rect("data");
-        if (frame.has_value()) {
-          move_to({frame->x0, frame->y0});
-          resize_to(frame->width(), frame->height());
-        }
-        result = frame.has_value() ? std::expected<void, Error>()
-                                   : std::unexpected(frame.error());
-      }
+      result = script_frame(*message, get, set, &reply);
       break;
     case 2:
-      if (get) {
-        result = reply.add_bool("result", is_hidden());
-      } else if (set) {
-        const auto hide = message->find_bool("data");
-        if (hide.has_value()) {
-          if (*hide && !is_hidden()) {
-            this->hide();
-          } else if (!*hide && is_hidden()) {
-            show();
-          }
-        }
-        result = hide.has_value() ? std::expected<void, Error>()
-                                  : std::unexpected(hide.error());
-      }
+      result = script_hidden(*message, get, set, &reply);
       break;
     case 3:
-      if (get) {
-        result = reply.add_string("result", title());
-      } else if (set) {
-        const auto title = message->find_string("data");
-        if (title.has_value()) {
-          set_title(*title);
-        }
-        result = title.has_value() ? std::expected<void, Error>()
-                                   : std::unexpected(title.error());
-      }
+      result = script_title(*message, get, set, &reply);
       break;
     default:
       Looper::message_received(message);

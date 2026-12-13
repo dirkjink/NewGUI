@@ -183,12 +183,9 @@ AccessKitBridge* bridge_of(void* userdata) {
   return found != live_bridges.end() ? found->second : nullptr;
 }
 
-}  // namespace
-
-accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
-                          double scale) {
-  const accessibility::AccessibleInfo& info = node.info;
-  accesskit_node* made = accesskit_node_new(role_of(info));
+// Sets the label, description and value of \a made.
+void set_texts(accesskit_node* made,
+               const accessibility::AccessibleInfo& info) {
   if (!info.name.empty()) {
     accesskit_node_set_label(made, info.name.c_str());
   }
@@ -205,6 +202,12 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
     // AccessKit reads static text from the value (AT-SPI's name and text)
     accesskit_node_set_value(made, info.name.c_str());
   }
+}
+
+// Sets the numeric value, its range and step, the level and the table
+// position of \a made.
+void set_numbers(accesskit_node* made,
+                 const accessibility::AccessibleInfo& info) {
   if (info.numeric_value.has_value()) {
     accesskit_node_set_numeric_value(made, *info.numeric_value);
   }
@@ -236,6 +239,12 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
   if (info.column_index.has_value()) {
     accesskit_node_set_column_index(made, count(*info.column_index));
   }
+}
+
+// Sets the text run geometry of \a made and the selection in its runs.
+void set_text_runs(accesskit_node* made,
+                   const accessibility::AccessibleNode& node) {
+  const accessibility::AccessibleInfo& info = node.info;
   // text runs and the selection in them
   if (!info.character_lengths.empty()) {
     accesskit_node_set_character_lengths(made, info.character_lengths.size(),
@@ -264,12 +273,11 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
                          .character_index = static_cast<std::size_t>(
                              std::max(selection.focus.character, 0))}});
   }
-  if (info.live == accessibility::AccessibleLive::polite) {
-    accesskit_node_set_live(made, ACCESSKIT_LIVE_POLITE);
-  } else if (info.live == accessibility::AccessibleLive::assertive) {
-    accesskit_node_set_live(made, ACCESSKIT_LIVE_ASSERTIVE);
-  }
+}
 
+// Sets the states of \a made.
+void set_states(accesskit_node* made,
+                const accessibility::AccessibleInfo& info) {
   const accessibility::AccessibleStates states = info.states;
   if (states.has(accessibility::AccessibleState::disabled)) {
     accesskit_node_set_disabled(made);
@@ -298,6 +306,24 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
   if (states.has(accessibility::AccessibleState::modal)) {
     accesskit_node_set_modal(made);
   }
+}
+
+}  // namespace
+
+accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
+                          double scale) {
+  const accessibility::AccessibleInfo& info = node.info;
+  accesskit_node* made = accesskit_node_new(role_of(info));
+  set_texts(made, info);
+  set_numbers(made, info);
+  set_text_runs(made, node);
+  if (info.live == accessibility::AccessibleLive::polite) {
+    accesskit_node_set_live(made, ACCESSKIT_LIVE_POLITE);
+  } else if (info.live == accessibility::AccessibleLive::assertive) {
+    accesskit_node_set_live(made, ACCESSKIT_LIVE_ASSERTIVE);
+  }
+
+  set_states(made, info);
   for (const ActionPair& action : actions) {
     if (info.actions.has(action.ours)) {
       accesskit_node_add_action(made, action.theirs);

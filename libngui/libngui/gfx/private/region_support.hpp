@@ -115,6 +115,28 @@ class Region::Support {
                            const Region* reg2, OverlapProc overlap_func,
                            NonOverlapProc non_overlap1_func,
                            NonOverlapProc non_overlap2_func);
+
+  // Where mi_region_op stands in both source regions, carried from band to
+  // band
+  struct RegionOpCursor {
+    ClippingRect* r1;      // Pointer into first region
+    ClippingRect* r1_end;  // End of 1st region
+    ClippingRect* r2;      // Pointer into 2d region
+    ClippingRect* r2_end;  // End of 2d region
+    int ybot;              // Bottom of intersection
+    int prev_band;         // Index of start of previous band in new_reg
+  };
+
+  static bool mi_region_op_band(Region* new_reg, RegionOpCursor& cursor,
+                                OverlapProc overlap_func,
+                                NonOverlapProc non_overlap1_func,
+                                NonOverlapProc non_overlap2_func);
+  static bool mi_non_overlap_band(Region* new_reg, ClippingRect* r,
+                                  ClippingRect* r_band_end, int other_top,
+                                  int ybot, NonOverlapProc func);
+  static bool mi_remaining_bands(Region* new_reg, ClippingRect* r,
+                                 ClippingRect* r_end, int ybot,
+                                 NonOverlapProc func);
 };
 
 }  // namespace ngui::gfx

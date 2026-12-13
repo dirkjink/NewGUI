@@ -1207,22 +1207,9 @@ void ColumnListView::key_down(std::string_view bytes) {
       break;
 
     case keys::page_up:
-    case keys::page_down: {
-      if (rows.empty()) {
-        break;
-      }
-      const float page = row_view_->bounds().height();
-      const float from =
-          focus < 0 ? 0 : rows[static_cast<std::size_t>(focus)].top;
-      const float y = bytes[0] == keys::page_up ? from - page : from + page;
-      const VisibleRow* target = visible_row_at(y);
-      std::int32_t index = y < 0 ? 0 : last;
-      if (target != nullptr) {
-        index = visible_index_of(target->row);
-      }
-      move_focus(index, modifiers);
+    case keys::page_down:
+      move_focus_by_page(bytes[0] == keys::page_up, rows, focus, modifiers);
       break;
-    }
 
     case keys::home:
       move_focus(0, modifiers);
@@ -1233,40 +1220,16 @@ void ColumnListView::key_down(std::string_view bytes) {
       break;
 
     case keys::left_arrow:
-      if (focus_row_ == nullptr) {
-        break;
-      }
-      if (focus_row_->has_latch() && focus_row_->is_expanded_) {
-        expand_or_collapse(focus_row_, false);
-      } else if (focus_row_->parent_ != nullptr) {
-        move_focus(visible_index_of(focus_row_->parent_), modifiers);
-      }
+      on_left_arrow(modifiers);
       break;
 
     case keys::right_arrow:
-      if (focus_row_ == nullptr || !focus_row_->has_latch()) {
-        break;
-      }
-      if (!focus_row_->is_expanded_) {
-        expand_or_collapse(focus_row_, true);
-      } else {
-        move_focus(focus + 1, modifiers);
-      }
+      on_right_arrow(focus, modifiers);
       break;
 
-    case keys::space: {
-      if (focus_row_ == nullptr) {
-        break;
-      }
-      anchor_row_ = focus_row_;
-      if (selection_mode_ == ListViewType::multiple_selection) {
-        focus_row_->is_selected_ = !focus_row_->is_selected_;
-        notify_selection();
-      } else if (select_only(focus_row_)) {
-        notify_selection();
-      }
+    case keys::space:
+      toggle_focus_selection();
       break;
-    }
 
     case keys::enter:
       if (current_selection() != nullptr) {
@@ -1277,6 +1240,69 @@ void ColumnListView::key_down(std::string_view bytes) {
     default:
       View::key_down(bytes);
       break;
+  }
+}
+
+// Page Up (\a up) and Page Down: moves the focus a page of \a rows from
+// \a focus.
+void ColumnListView::move_focus_by_page(bool up,
+                                        const std::vector<VisibleRow>& rows,
+                                        std::int32_t focus,
+                                        ModifierFlags modifiers) {
+  if (rows.empty()) {
+    return;
+  }
+  const auto last = static_cast<std::int32_t>(rows.size()) - 1;
+  const float page = row_view_->bounds().height();
+  const float from = focus < 0 ? 0 : rows[static_cast<std::size_t>(focus)].top;
+  const float y = up ? from - page : from + page;
+  const VisibleRow* target = visible_row_at(y);
+  std::int32_t index = y < 0 ? 0 : last;
+  if (target != nullptr) {
+    index = visible_index_of(target->row);
+  }
+  move_focus(index, modifiers);
+}
+
+// The left arrow: collapses the focus row, else moves the focus to its
+// parent.
+void ColumnListView::on_left_arrow(ModifierFlags modifiers) {
+  if (focus_row_ == nullptr) {
+    return;
+  }
+  if (focus_row_->has_latch() && focus_row_->is_expanded_) {
+    expand_or_collapse(focus_row_, false);
+  } else if (focus_row_->parent_ != nullptr) {
+    move_focus(visible_index_of(focus_row_->parent_), modifiers);
+  }
+}
+
+// The right arrow: expands the focus row, else moves the focus to its first
+// child.
+void ColumnListView::on_right_arrow(std::int32_t focus,
+                                    ModifierFlags modifiers) {
+  if (focus_row_ == nullptr || !focus_row_->has_latch()) {
+    return;
+  }
+  if (!focus_row_->is_expanded_) {
+    expand_or_collapse(focus_row_, true);
+  } else {
+    move_focus(focus + 1, modifiers);
+  }
+}
+
+// Space: toggles the focus row's selection (selects it alone in a single
+// selection list).
+void ColumnListView::toggle_focus_selection() {
+  if (focus_row_ == nullptr) {
+    return;
+  }
+  anchor_row_ = focus_row_;
+  if (selection_mode_ == ListViewType::multiple_selection) {
+    focus_row_->is_selected_ = !focus_row_->is_selected_;
+    notify_selection();
+  } else if (select_only(focus_row_)) {
+    notify_selection();
   }
 }
 
@@ -1353,27 +1379,7 @@ void ColumnListView::get_accessible_items(
   const bool tree = list_info.role == accessibility::AccessibleRole::tree_table;
 
   // the titles: a row of column headers
-  accessibility::AccessibleItem titles;
-  titles.info.role = accessibility::AccessibleRole::row;
-  titles.info.row_index = 0;
-  titles.frame = title_view_->frame();
-  items->push_back(std::move(titles));
-  const gfx::Rect title_bounds = title_view_->bounds();
-  for (std::size_t j = 0; j < columns.size(); j++) {
-    accessibility::AccessibleItem header;
-    header.info.role = accessibility::AccessibleRole::column_header;
-    columns[j]->get_column_name(&header.info.name);
-    header.info.row_index = 0;
-    header.info.column_index = static_cast<std::int32_t>(j);
-    if (sorting_enabled_) {
-      header.info.actions |= accessibility::AccessibleAction::click;
-    }
-    const float left = column_left(columns[j]);
-    header.frame = title_view_->convert_to_parent(gfx::Rect{
-        left, title_bounds.y0, left + columns[j]->width_, title_bounds.y1});
-    header.parent = 0;
-    items->push_back(std::move(header));
-  }
+  add_accessible_titles(*items, columns);
 
   // the rows, with a cell for each column
   const std::vector<VisibleRow>& rows = visible_rows();
@@ -1381,32 +1387,8 @@ void ColumnListView::get_accessible_items(
   for (std::size_t k = 0; k < rows.size(); k++) {
     const VisibleRow& shown = rows[k];
     Row* row = shown.row;
-    accessibility::AccessibleItem entry;
-    entry.info.role = accessibility::AccessibleRole::row;
-    entry.info.row_index = static_cast<std::int32_t>(k) + 1;
-    if (tree) {
-      entry.info.level = shown.level + 1;
-    }
-    if (row->is_selected_) {
-      entry.info.states |= accessibility::AccessibleState::selected;
-    }
-    if (row == focus_row_) {
-      entry.info.states |= accessibility::AccessibleState::focused;
-    }
-    entry.info.actions = accessibility::AccessibleAction::click |
-                         accessibility::AccessibleAction::focus;
-    if (row->has_latch()) {
-      entry.info.states |= row->is_expanded_
-                               ? accessibility::AccessibleState::expanded
-                               : accessibility::AccessibleState::collapsed;
-      entry.info.actions |= row->is_expanded_
-                                ? accessibility::AccessibleAction::collapse
-                                : accessibility::AccessibleAction::expand;
-    }
-    entry.frame = row_view_->convert_to_parent(
-        gfx::Rect{0, shown.top, width, shown.top + shown.height});
     const auto row_item = static_cast<std::int32_t>(items->size());
-    items->push_back(std::move(entry));
+    items->push_back(accessible_row(shown, k, tree, width));
 
     for (std::size_t j = 0; j < columns.size(); j++) {
       accessibility::AccessibleItem cell;
@@ -1422,6 +1404,66 @@ void ColumnListView::get_accessible_items(
       items->push_back(std::move(cell));
     }
   }
+}
+
+// get_accessible_items(): the row of titles and a column header for each of
+// \a columns.
+void ColumnListView::add_accessible_titles(
+    std::vector<accessibility::AccessibleItem>& items,
+    const std::vector<Column*>& columns) const {
+  accessibility::AccessibleItem titles;
+  titles.info.role = accessibility::AccessibleRole::row;
+  titles.info.row_index = 0;
+  titles.frame = title_view_->frame();
+  items.push_back(std::move(titles));
+  const gfx::Rect title_bounds = title_view_->bounds();
+  for (std::size_t j = 0; j < columns.size(); j++) {
+    accessibility::AccessibleItem header;
+    header.info.role = accessibility::AccessibleRole::column_header;
+    columns[j]->get_column_name(&header.info.name);
+    header.info.row_index = 0;
+    header.info.column_index = static_cast<std::int32_t>(j);
+    if (sorting_enabled_) {
+      header.info.actions |= accessibility::AccessibleAction::click;
+    }
+    const float left = column_left(columns[j]);
+    header.frame = title_view_->convert_to_parent(gfx::Rect{
+        left, title_bounds.y0, left + columns[j]->width_, title_bounds.y1});
+    header.parent = 0;
+    items.push_back(std::move(header));
+  }
+}
+
+// get_accessible_items(): the item of the row \a shown, the \a k th visible
+// one, \a width wide.
+accessibility::AccessibleItem ColumnListView::accessible_row(
+    const VisibleRow& shown, std::size_t k, bool tree, float width) const {
+  const Row* row = shown.row;
+  accessibility::AccessibleItem entry;
+  entry.info.role = accessibility::AccessibleRole::row;
+  entry.info.row_index = static_cast<std::int32_t>(k) + 1;
+  if (tree) {
+    entry.info.level = shown.level + 1;
+  }
+  if (row->is_selected_) {
+    entry.info.states |= accessibility::AccessibleState::selected;
+  }
+  if (row == focus_row_) {
+    entry.info.states |= accessibility::AccessibleState::focused;
+  }
+  entry.info.actions = accessibility::AccessibleAction::click |
+                       accessibility::AccessibleAction::focus;
+  if (row->has_latch()) {
+    entry.info.states |= row->is_expanded_
+                             ? accessibility::AccessibleState::expanded
+                             : accessibility::AccessibleState::collapsed;
+    entry.info.actions |= row->is_expanded_
+                              ? accessibility::AccessibleAction::collapse
+                              : accessibility::AccessibleAction::expand;
+  }
+  entry.frame = row_view_->convert_to_parent(
+      gfx::Rect{0, shown.top, width, shown.top + shown.height});
+  return entry;
 }
 
 std::expected<void, Error> ColumnListView::perform_accessible_item_action(

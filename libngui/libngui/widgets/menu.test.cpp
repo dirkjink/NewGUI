@@ -1052,11 +1052,7 @@ class OverflowWindow : public Window {
       return;
     }
     if (message->what == remove_view) {
-      std::unique_ptr<widgets::MenuItem> view = bar_->remove_item(2);
-      removed_whole_ = view != nullptr && view->submenu() != nullptr &&
-                       view->submenu()->superitem() == view.get() &&
-                       view->submenu()->supermenu() == nullptr;
-      removed_ = view != nullptr ? view->label() : "-";
+      remove_view_item();
       return;
     }
     if (message->what == drop_bar_when_ended ||
@@ -1068,68 +1064,7 @@ class OverflowWindow : public Window {
       Window::message_received(message);
       return;
     }
-    update_if_needed();
-    Message reply(msg_ask);
-    (void)reply.add_bool("bar", bar_ != nullptr);
-    (void)reply.add_string("removed", removed_);
-    (void)reply.add_bool("sameAddress", other_had_views_address_);
-    if (bar_ == nullptr) {
-      (void)reply.add_int32("popups", count_popups());
-      (void)message->send_reply(reply);
-      return;
-    }
-    for (std::int32_t i = 0; i < bar_->count_items(); i++) {
-      (void)reply.add_string("item", bar_->item_at(i)->label());
-    }
-    if (widgets::MenuItem* overflow = bar_->overflow_item();
-        overflow != nullptr) {
-      (void)reply.add_rect("overflow", overflow->frame());
-      for (std::int32_t i = 0; i < overflow->submenu()->count_items(); i++) {
-        (void)reply.add_string("hidden",
-                               overflow->submenu()->item_at(i)->label());
-      }
-    }
-    if (bar_->item_at(1) != nullptr) {
-      (void)reply.add_rect("edit", bar_->item_at(1)->frame());
-    }
-    (void)reply.add_int32("popups", count_popups());
-    for (widgets::Menu* menu = bar_; menu != nullptr;) {
-      widgets::Menu* next = nullptr;
-      std::vector<widgets::MenuItem*> items;
-      items.reserve(static_cast<std::size_t>(menu->count_items()));
-      for (std::int32_t i = 0; i < menu->count_items(); i++) {
-        items.push_back(menu->item_at(i));
-      }
-      if (menu == bar_ && bar_->overflow_item() != nullptr) {
-        items.push_back(bar_->overflow_item());
-      }
-      for (widgets::MenuItem* item : items) {
-        if (!SelectedItem::of(item)) {
-          continue;
-        }
-        (void)reply.add_string("selected", item->label());
-        if (item->submenu() != nullptr &&
-            item->submenu()->window() != nullptr) {
-          next = item->submenu();
-        }
-      }
-      menu = next;
-    }
-    for (std::int32_t chosen : chosen_) {
-      (void)reply.add_int32("chosen", chosen);
-    }
-    bool own = true;
-    for (std::int32_t i = 0; i < bar_->count_items(); i++) {
-      widgets::Menu* submenu = bar_->item_at(i)->submenu();
-      if (submenu != nullptr && submenu->superitem() != bar_->item_at(i)) {
-        own = false;
-      }
-    }
-    (void)reply.add_bool("own", own);
-    (void)reply.add_bool("removedWhole", removed_whole_);
-    (void)reply.add_float("minWidth", bar_->min_size().w);
-    (void)reply.add_float("preferredWidth", bar_->preferred_size().w);
-    (void)message->send_reply(reply);
+    answer(message);
   }
 
   void menus_ended() override {
@@ -1152,6 +1087,97 @@ class OverflowWindow : public Window {
   }
 
  private:
+  // Takes "View" out of the bar and notes how it came out.
+  void remove_view_item() {
+    std::unique_ptr<widgets::MenuItem> view = bar_->remove_item(2);
+    removed_whole_ = view != nullptr && view->submenu() != nullptr &&
+                     view->submenu()->superitem() == view.get() &&
+                     view->submenu()->supermenu() == nullptr;
+    removed_ = view != nullptr ? view->label() : "-";
+  }
+
+  // Adds the bar's items, the items in the overflow menu and the frames of
+  // "»" and "Edit" to \a reply.
+  void add_items(Message& reply) const {
+    for (std::int32_t i = 0; i < bar_->count_items(); i++) {
+      (void)reply.add_string("item", bar_->item_at(i)->label());
+    }
+    if (widgets::MenuItem* overflow = bar_->overflow_item();
+        overflow != nullptr) {
+      (void)reply.add_rect("overflow", overflow->frame());
+      for (std::int32_t i = 0; i < overflow->submenu()->count_items(); i++) {
+        (void)reply.add_string("hidden",
+                               overflow->submenu()->item_at(i)->label());
+      }
+    }
+    if (bar_->item_at(1) != nullptr) {
+      (void)reply.add_rect("edit", bar_->item_at(1)->frame());
+    }
+  }
+
+  // Adds the selected items from the bar down to \a reply.
+  void add_selected(Message& reply) const {
+    for (widgets::Menu* menu = bar_; menu != nullptr;) {
+      widgets::Menu* next = nullptr;
+      std::vector<widgets::MenuItem*> items;
+      items.reserve(static_cast<std::size_t>(menu->count_items()));
+      for (std::int32_t i = 0; i < menu->count_items(); i++) {
+        items.push_back(menu->item_at(i));
+      }
+      if (menu == bar_ && bar_->overflow_item() != nullptr) {
+        items.push_back(bar_->overflow_item());
+      }
+      for (widgets::MenuItem* item : items) {
+        if (!SelectedItem::of(item)) {
+          continue;
+        }
+        (void)reply.add_string("selected", item->label());
+        if (item->submenu() != nullptr &&
+            item->submenu()->window() != nullptr) {
+          next = item->submenu();
+        }
+      }
+      menu = next;
+    }
+  }
+
+  // Whether each submenu of the bar has its item as its superitem.
+  [[nodiscard]] bool owns_submenus() const {
+    bool own = true;
+    for (std::int32_t i = 0; i < bar_->count_items(); i++) {
+      widgets::Menu* submenu = bar_->item_at(i)->submenu();
+      if (submenu != nullptr && submenu->superitem() != bar_->item_at(i)) {
+        own = false;
+      }
+    }
+    return own;
+  }
+
+  // Answers msg_ask.
+  void answer(Message* message) {
+    update_if_needed();
+    Message reply(msg_ask);
+    (void)reply.add_bool("bar", bar_ != nullptr);
+    (void)reply.add_string("removed", removed_);
+    (void)reply.add_bool("sameAddress", other_had_views_address_);
+    if (bar_ == nullptr) {
+      (void)reply.add_int32("popups", count_popups());
+      (void)message->send_reply(reply);
+      return;
+    }
+    add_items(reply);
+    (void)reply.add_int32("popups", count_popups());
+    add_selected(reply);
+    for (std::int32_t chosen : chosen_) {
+      (void)reply.add_int32("chosen", chosen);
+    }
+    (void)reply.add_bool("own", owns_submenus());
+    (void)reply.add_bool("removedWhole", removed_whole_);
+    (void)reply.add_float("minWidth", bar_->min_size().w);
+    (void)reply.add_float("preferredWidth", bar_->preferred_size().w);
+    (void)message->send_reply(reply);
+  }
+
   widgets::MenuBar* bar_ = nullptr;
   std::vector<std::int32_t> chosen_;
   bool removed_whole_ = false;

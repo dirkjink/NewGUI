@@ -225,80 +225,13 @@ class Source {
           event.xproperty.state == PropertyDelete && transfer_.has_value() &&
           event.xproperty.window == transfer_->requestor &&
           event.xproperty.atom == transfer_->property) {
-        // stopped: no more pieces, as from a source that hangs
-        if (pieces_left_.has_value() && *pieces_left_ == 0) {
-          continue;
-        }
-        if (pieces_left_.has_value()) {
-          --*pieces_left_;
-        }
-        // the next piece of data in pieces (INCR), empty at the end
-        Transfer& transfer = *transfer_;
-        const std::size_t size =
-            std::min(piece_, transfer.data.size() - transfer.offset);
-        (void)XChangeProperty(display_, transfer.requestor, transfer.property,
-                              transfer.type, 8, PropModeReplace,
-                              reinterpret_cast<const unsigned char*>(
-                                  transfer.data.data() + transfer.offset),
-                              static_cast<int>(size));
-        (void)XFlush(display_);
-        transfer.offset += size;
-        if (size == 0) {
-          transfer_.reset();
-        }
+        send_next_piece(*transfer_);
         continue;
       }
       if (event.type != SelectionRequest) {
         continue;
       }
-      const XSelectionRequestEvent& request = event.xselectionrequest;
-      XEvent reply{};
-      reply.xselection.type = SelectionNotify;
-      reply.xselection.display = display_;
-      reply.xselection.requestor = request.requestor;
-      reply.xselection.selection = request.selection;
-      reply.xselection.target = request.target;
-      reply.xselection.time = request.time;
-      reply.xselection.property = None;
-      char* name = XGetAtomName(display_, request.target);
-      const std::string type(name);
-      XFree(name);
-      const std::string data = serve(type);
-      const bool whole = std::ranges::find(whole_, type) != whole_.end();
-      if (whole && data.size() > piece_) {
-        // in one piece, appended in requests of the piece's size
-        for (std::size_t offset = 0; offset < data.size(); offset += piece_) {
-          const std::size_t size = std::min(piece_, data.size() - offset);
-          (void)XChangeProperty(
-              display_, request.requestor, request.property, request.target, 8,
-              offset == 0 ? PropModeReplace : PropModeAppend,
-              reinterpret_cast<const unsigned char*>(data.data() + offset),
-              static_cast<int>(size));
-        }
-        reply.xselection.property = request.property;
-      } else if (data.size() > piece_) {
-        // in pieces: INCR with the size; each deletion asks for the next
-        const long size = static_cast<long>(data.size());
-        (void)XSelectInput(display_, request.requestor, PropertyChangeMask);
-        (void)XChangeProperty(display_, request.requestor, request.property,
-                              intern("INCR"), 32, PropModeReplace,
-                              reinterpret_cast<const unsigned char*>(&size), 1);
-        transfer_ = Transfer{.requestor = request.requestor,
-                             .property = request.property,
-                             .type = request.target,
-                             .data = data,
-                             .offset = 0};
-        reply.xselection.property = request.property;
-      } else if (!data.empty()) {
-        (void)XChangeProperty(
-            display_, request.requestor, request.property, request.target, 8,
-            PropModeReplace,
-            reinterpret_cast<const unsigned char*>(data.data()),
-            static_cast<int>(data.size()));
-        reply.xselection.property = request.property;
-      }
-      (void)XSendEvent(display_, request.requestor, False, NoEventMask, &reply);
-      (void)XFlush(display_);
+      answer_request(event.xselectionrequest, serve);
     }
     return false;
   }
@@ -323,6 +256,83 @@ class Source {
     std::string data;
     std::size_t offset;
   };
+
+  // Sends the next piece of \a transfer, the data in pieces (INCR), after
+  // the target deleted the last one, unless the source stopped.
+  void send_next_piece(Transfer& transfer) {
+    // stopped: no more pieces, as from a source that hangs
+    if (pieces_left_.has_value() && *pieces_left_ == 0) {
+      return;
+    }
+    if (pieces_left_.has_value()) {
+      --*pieces_left_;
+    }
+    // the next piece of data in pieces (INCR), empty at the end
+    const std::size_t size =
+        std::min(piece_, transfer.data.size() - transfer.offset);
+    (void)XChangeProperty(display_, transfer.requestor, transfer.property,
+                          transfer.type, 8, PropModeReplace,
+                          reinterpret_cast<const unsigned char*>(
+                              transfer.data.data() + transfer.offset),
+                          static_cast<int>(size));
+    (void)XFlush(display_);
+    transfer.offset += size;
+    if (size == 0) {
+      transfer_.reset();
+    }
+  }
+
+  // Answers a request for the data (\a serve: the bytes of a type): in one
+  // piece, in pieces (INCR) or none.
+  template <typename Serve>
+  void answer_request(const XSelectionRequestEvent& request, Serve& serve) {
+    XEvent reply{};
+    reply.xselection.type = SelectionNotify;
+    reply.xselection.display = display_;
+    reply.xselection.requestor = request.requestor;
+    reply.xselection.selection = request.selection;
+    reply.xselection.target = request.target;
+    reply.xselection.time = request.time;
+    reply.xselection.property = None;
+    char* name = XGetAtomName(display_, request.target);
+    const std::string type(name);
+    XFree(name);
+    const std::string data = serve(type);
+    const bool whole = std::ranges::find(whole_, type) != whole_.end();
+    if (whole && data.size() > piece_) {
+      // in one piece, appended in requests of the piece's size
+      for (std::size_t offset = 0; offset < data.size(); offset += piece_) {
+        const std::size_t size = std::min(piece_, data.size() - offset);
+        (void)XChangeProperty(
+            display_, request.requestor, request.property, request.target, 8,
+            offset == 0 ? PropModeReplace : PropModeAppend,
+            reinterpret_cast<const unsigned char*>(data.data() + offset),
+            static_cast<int>(size));
+      }
+      reply.xselection.property = request.property;
+    } else if (data.size() > piece_) {
+      // in pieces: INCR with the size; each deletion asks for the next
+      const long size = static_cast<long>(data.size());
+      (void)XSelectInput(display_, request.requestor, PropertyChangeMask);
+      (void)XChangeProperty(display_, request.requestor, request.property,
+                            intern("INCR"), 32, PropModeReplace,
+                            reinterpret_cast<const unsigned char*>(&size), 1);
+      transfer_ = Transfer{.requestor = request.requestor,
+                           .property = request.property,
+                           .type = request.target,
+                           .data = data,
+                           .offset = 0};
+      reply.xselection.property = request.property;
+    } else if (!data.empty()) {
+      (void)XChangeProperty(display_, request.requestor, request.property,
+                            request.target, 8, PropModeReplace,
+                            reinterpret_cast<const unsigned char*>(data.data()),
+                            static_cast<int>(data.size()));
+      reply.xselection.property = request.property;
+    }
+    (void)XSendEvent(display_, request.requestor, False, NoEventMask, &reply);
+    (void)XFlush(display_);
+  }
 
   Display* display_;
   ::Window window_;

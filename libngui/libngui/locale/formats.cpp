@@ -20,7 +20,9 @@
 #include <charconv>
 #include <climits>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -402,53 +404,72 @@ std::string NumberFormat::format(std::int64_t value) const {
       data_->conventions);
 }
 
-std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
-  // By hand: libc++ before LLVM 20 has no from_chars() for floating point,
-  // and strtod() follows the C library's locale, not this one.
-  const details::NumberConventions& conventions = data_->conventions;
-  const auto bad = [] {
-    return failure(ErrorCode::bad_data, "not a number in this locale");
-  };
+namespace {
+
+// The digits of a number as an integer and a power of ten: exact up to 19
+// digits.
+struct DecimalDigits {
+  std::uint64_t mantissa = 0;
+  int exponent = 0;
+  int significant = 0;
+  bool digits = false;
+};
+
+// \a text without the blanks (spaces and tabs) around it.
+std::string_view without_blanks(std::string_view text) {
   while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
     text.remove_prefix(1);
   }
   while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) {
     text.remove_suffix(1);
   }
+  return text;
+}
 
+// Takes the sign off \a text: whether it is negative.
+bool take_sign(std::string_view* text,
+               const details::NumberConventions& conventions) {
   bool negative = false;
-  if (!conventions.minus.empty() && text.starts_with(conventions.minus)) {
+  if (!conventions.minus.empty() && text->starts_with(conventions.minus)) {
     negative = true;
-    text.remove_prefix(conventions.minus.size());
-  } else if (text.starts_with('-')) {
+    text->remove_prefix(conventions.minus.size());
+  } else if (text->starts_with('-')) {
     negative = true;
-    text.remove_prefix(1);
-  } else if (text.starts_with('+')) {
-    text.remove_prefix(1);
+    text->remove_prefix(1);
+  } else if (text->starts_with('+')) {
+    text->remove_prefix(1);
   }
+  return negative;
+}
 
-  // the digits as an integer and a power of ten: exact up to 19 digits
-  std::uint64_t mantissa = 0;
-  int exponent = 0;
-  int significant = 0;
-  bool digits = false;
+// Adds the digit \a c to \a number, in its fraction or not.
+void add_digit(DecimalDigits* number, char c, bool fraction) {
+  if (number->significant < 19) {
+    number->mantissa =
+        number->mantissa * 10 + static_cast<std::uint64_t>(c - '0');
+    if (number->mantissa != 0) {
+      number->significant++;
+    }
+    if (fraction) {
+      number->exponent--;
+    }
+  } else if (!fraction) {
+    number->exponent++;
+  }
+  number->digits = true;
+}
+
+// The digits of \a text with its decimal and grouping separators; nullopt
+// if anything else is in it.
+std::optional<DecimalDigits> read_digits(
+    std::string_view text, const details::NumberConventions& conventions) {
+  DecimalDigits number;
   bool fraction = false;
   bool last_was_digit = false;
   while (!text.empty()) {
     const char c = text.front();
     if (c >= '0' && c <= '9') {
-      if (significant < 19) {
-        mantissa = mantissa * 10 + static_cast<std::uint64_t>(c - '0');
-        if (mantissa != 0) {
-          significant++;
-        }
-        if (fraction) {
-          exponent--;
-        }
-      } else if (!fraction) {
-        exponent++;
-      }
-      digits = true;
+      add_digit(&number, c, fraction);
       last_was_digit = true;
       text.remove_prefix(1);
     } else if (!fraction && text.starts_with(conventions.decimal)) {
@@ -460,17 +481,18 @@ std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
       // only between digits
       text.remove_prefix(conventions.group.size());
       if (text.empty() || text.front() < '0' || text.front() > '9') {
-        return bad();
+        return std::nullopt;
       }
       last_was_digit = false;
     } else {
-      return bad();
+      return std::nullopt;
     }
   }
-  if (!digits) {
-    return bad();
-  }
+  return number;
+}
 
+// \a mantissa times ten to the power of \a exponent.
+double scaled(std::uint64_t mantissa, int exponent) {
   // scaled in steps of at most 10^300: a single power of ten beyond
   // 10^308 would be infinite (and the number 0 or infinite with it)
   auto value = static_cast<double>(mantissa);
@@ -484,6 +506,29 @@ std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
     value *= std::pow(10.0, step);
     exponent -= step;
   }
+  return value;
+}
+
+}  // namespace
+
+std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
+  // By hand: libc++ before LLVM 20 has no from_chars() for floating point,
+  // and strtod() follows the C library's locale, not this one.
+  const details::NumberConventions& conventions = data_->conventions;
+  const auto bad = [] {
+    return failure(ErrorCode::bad_data, "not a number in this locale");
+  };
+  text = without_blanks(text);
+
+  const bool negative = take_sign(&text, conventions);
+
+  // the digits as an integer and a power of ten: exact up to 19 digits
+  const std::optional<DecimalDigits> number = read_digits(text, conventions);
+  if (!number.has_value() || !number->digits) {
+    return bad();
+  }
+
+  const double value = scaled(number->mantissa, number->exponent);
   return negative ? -value : value;
 }
 

@@ -131,152 +131,12 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
     case Look::titled:
     case Look::document:
     case Look::modal: {
-      // top
-      if (rect.Intersects(top_border_)) {
-        ComponentColors colors;
-        get_component_colors(component_top_border, colors, top_tab_);
-
-        for (int i = 0; i < border_width_; i++) {
-          const int color_index = colors_index(i, border_width_, 5);
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(border.left + step, border.top + step),
-                      BPoint(border.right - step, border.top + step),
-                      colors[static_cast<std::size_t>(color_index)]);
-        }
-        if (title_bar_rect_.IsValid()) {
-          // gray along the bottom of the tab
-          // (overwrites "white" from frame)
-          const int overdraw = static_cast<int>(
-              std::ceil(static_cast<float>(border_width_) / 5.0F));
-          for (int i = 1; i <= overdraw; i++) {
-            const auto step = static_cast<float>(i);
-            stroke_line(
-                view,
-                BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + step),
-                BPoint(title_bar_rect_.right - 2,
-                       title_bar_rect_.bottom + step),
-                colors[2]);
-          }
-        }
-      }
-      // left
-      if (rect.Intersects(left_border_.InsetByCopy(
-              0, -static_cast<float>(border_width_)))) {
-        ComponentColors colors;
-        get_component_colors(component_left_border, colors, top_tab_);
-
-        for (int i = 0; i < border_width_; i++) {
-          const int color_index = colors_index(i, border_width_, 5);
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(border.left + step, border.top + step),
-                      BPoint(border.left + step, border.bottom - step),
-                      colors[static_cast<std::size_t>(color_index)]);
-        }
-      }
-      // bottom
-      if (rect.Intersects(bottom_border_)) {
-        ComponentColors colors;
-        get_component_colors(component_bottom_border, colors, top_tab_);
-
-        for (int i = 0; i < border_width_; i++) {
-          const int color_index = colors_index(i, border_width_, 5);
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(border.left + step, border.bottom - step),
-                      BPoint(border.right - step, border.bottom - step),
-                      colors[static_cast<std::size_t>(
-                          (4 - color_index) == 4 ? 5 : (4 - color_index))]);
-        }
-      }
-      // right
-      if (rect.Intersects(right_border_.InsetByCopy(
-              0, -static_cast<float>(border_width_)))) {
-        ComponentColors colors;
-        get_component_colors(component_right_border, colors, top_tab_);
-
-        for (int i = 0; i < border_width_; i++) {
-          const int color_index = colors_index(i, border_width_, 5);
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(border.right - step, border.top + step),
-                      BPoint(border.right - step, border.bottom - step),
-                      colors[static_cast<std::size_t>(
-                          (4 - color_index) == 4 ? 5 : (4 - color_index))]);
-        }
-      }
+      draw_titled_border(view, rect, border);
       break;
     }
 
     case Look::floating: {
-      // top
-      if (rect.Intersects(top_border_)) {
-        ComponentColors colors;
-        get_component_colors(component_top_border, colors, top_tab_);
-
-        for (int i = 0; i < border_width_; i++) {
-          const int color_index = colors_index(i, border_width_, 3);
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(border.left + step, border.top + step),
-                      BPoint(border.right - step, border.top + step),
-                      colors[static_cast<std::size_t>(color_index) * 2]);
-        }
-        if (title_bar_rect_.IsValid()) {
-          // gray along the bottom of the tab
-          // (overwrites "white" from frame)
-          const int overdraw = static_cast<int>(
-              std::ceil(static_cast<float>(border_width_) / 5.0F));
-          for (int i = 1; i <= overdraw; i++) {
-            const auto step = static_cast<float>(i);
-            stroke_line(
-                view,
-                BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + step),
-                BPoint(title_bar_rect_.right - 2,
-                       title_bar_rect_.bottom + step),
-                colors[2]);
-          }
-        }
-      }
-      // left
-      if (rect.Intersects(left_border_.InsetByCopy(
-              0, -static_cast<float>(border_width_)))) {
-        ComponentColors colors;
-        get_component_colors(component_left_border, colors, top_tab_);
-
-        for (int i = 0; i < border_width_; i++) {
-          const int color_index = colors_index(i, border_width_, 3);
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(border.left + step, border.top + step),
-                      BPoint(border.left + step, border.bottom - step),
-                      colors[static_cast<std::size_t>(color_index) * 2]);
-        }
-      }
-      // bottom
-      if (rect.Intersects(bottom_border_)) {
-        ComponentColors colors;
-        get_component_colors(component_bottom_border, colors, top_tab_);
-
-        for (int i = 0; i < border_width_; i++) {
-          const int color_index = colors_index(i, border_width_, 3);
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(border.left + step, border.bottom - step),
-                      BPoint(border.right - step, border.bottom - step),
-                      colors[static_cast<std::size_t>(
-                          (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)]);
-        }
-      }
-      // right
-      if (rect.Intersects(right_border_.InsetByCopy(
-              0, -static_cast<float>(border_width_)))) {
-        ComponentColors colors;
-        get_component_colors(component_right_border, colors, top_tab_);
-
-        for (int i = 0; i < border_width_; i++) {
-          const int color_index = colors_index(i, border_width_, 3);
-          const auto step = static_cast<float>(i);
-          stroke_line(view, BPoint(border.right - step, border.top + step),
-                      BPoint(border.right - step, border.bottom - step),
-                      colors[static_cast<std::size_t>(
-                          (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)]);
-        }
-      }
+      draw_floating_border(view, rect, border);
       break;
     }
 
@@ -298,66 +158,219 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
   // (DefaultDecorator::_DrawResizeKnob()) in the content's corner
   if (resizable_ && top_tab_->look == Look::document &&
       rect.Intersects(resize_rect_)) {
-    ComponentColors colors;
-    get_component_colors(component_resize_corner, colors, top_tab_);
-    BRect knob = resize_rect_;
-    const float x = knob.right -= 3;
-    const float y = knob.bottom -= 3;
-
-    BGradientLinear gradient;
-    gradient.SetStart(knob.LeftTop());
-    gradient.SetEnd(knob.RightBottom());
-    gradient.AddColor(colors[1], 0);
-    gradient.AddColor(colors[2], 255);
-    fill_rect(view, knob, gradient);
-
-    const BPoint offset1(knob.Width(), knob.Height());
-    const BPoint offset2(knob.Width() - 1, knob.Height() - 1);
-    stroke_line(view, BPoint(x - offset1.x, y - offset1.y),
-                BPoint(x - offset1.x, y - 2), colors[0]);
-    stroke_line(view, BPoint(x - offset2.x, y - offset2.y),
-                BPoint(x - offset2.x, y - 1), colors[1]);
-    stroke_line(view, BPoint(x - offset1.x, y - offset1.y),
-                BPoint(x - 2, y - offset1.y), colors[0]);
-    stroke_line(view, BPoint(x - offset2.x, y - offset2.y),
-                BPoint(x - 1, y - offset2.y), colors[1]);
-    if (has_focus(top_tab_)) {
-      const compat::rgb_color white = {
-          .red = 255, .green = 255, .blue = 255, .alpha = 255};
-      for (int i = 1; i <= 4; i++) {
-        for (int j = 1; j <= i; j++) {
-          const auto fj = static_cast<float>(j);
-          const auto fi = static_cast<float>(5 - i);
-          stroke_point(view, BPoint(x - (3 * fj) + 1, y - (3 * fi) + 1),
-                       colors[0]);
-          stroke_point(view, BPoint(x - (3 * fj) + 2, y - (3 * fi) + 2), white);
-        }
-      }
-    }
+    draw_resize_knob(view);
   }
   if (resizable_ &&
       (top_tab_->look == Look::titled || top_tab_->look == Look::floating ||
        top_tab_->look == Look::modal)) {
-    ComponentColors colors;
-    get_component_colors(component_resize_corner, colors, top_tab_);
+    draw_resize_corner_lines(view, rect);
+  }
+}
 
-    if (rect.Intersects(BRect(right_border_.right - border_resize_length_,
-                              bottom_border_.bottom - border_resize_length_,
-                              right_border_.right - 1,
-                              bottom_border_.bottom - 1))) {
-      stroke_line(view,
-                  BPoint(right_border_.left,
-                         bottom_border_.bottom - border_resize_length_),
-                  BPoint(right_border_.right - 1,
-                         bottom_border_.bottom - border_resize_length_),
-                  colors[0]);
-      stroke_line(view,
-                  BPoint(right_border_.right - border_resize_length_,
-                         bottom_border_.top),
-                  BPoint(right_border_.right - border_resize_length_,
-                         bottom_border_.bottom - 1),
-                  colors[0]);
+// Draws the gray along the bottom of the tab over the top border.
+void HaikuDecorator::draw_tab_bottom_overdraw(
+    CompatView& view, const ComponentColors& colors) const {
+  if (title_bar_rect_.IsValid()) {
+    // gray along the bottom of the tab
+    // (overwrites "white" from frame)
+    const int overdraw =
+        static_cast<int>(std::ceil(static_cast<float>(border_width_) / 5.0F));
+    for (int i = 1; i <= overdraw; i++) {
+      const auto step = static_cast<float>(i);
+      stroke_line(
+          view, BPoint(title_bar_rect_.left + 2, title_bar_rect_.bottom + step),
+          BPoint(title_bar_rect_.right - 2, title_bar_rect_.bottom + step),
+          colors[2]);
     }
+  }
+}
+
+// Draws the border frame of a titled, document or modal window.
+void HaikuDecorator::draw_titled_border(CompatView& view, BRect rect,
+                                        BRect border) const {
+  // top
+  if (rect.Intersects(top_border_)) {
+    ComponentColors colors;
+    get_component_colors(component_top_border, colors, top_tab_);
+
+    for (int i = 0; i < border_width_; i++) {
+      const int color_index = colors_index(i, border_width_, 5);
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(border.left + step, border.top + step),
+                  BPoint(border.right - step, border.top + step),
+                  colors[static_cast<std::size_t>(color_index)]);
+    }
+    draw_tab_bottom_overdraw(view, colors);
+  }
+  // left
+  if (rect.Intersects(
+          left_border_.InsetByCopy(0, -static_cast<float>(border_width_)))) {
+    ComponentColors colors;
+    get_component_colors(component_left_border, colors, top_tab_);
+
+    for (int i = 0; i < border_width_; i++) {
+      const int color_index = colors_index(i, border_width_, 5);
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(border.left + step, border.top + step),
+                  BPoint(border.left + step, border.bottom - step),
+                  colors[static_cast<std::size_t>(color_index)]);
+    }
+  }
+  // bottom
+  if (rect.Intersects(bottom_border_)) {
+    ComponentColors colors;
+    get_component_colors(component_bottom_border, colors, top_tab_);
+
+    for (int i = 0; i < border_width_; i++) {
+      const int color_index = colors_index(i, border_width_, 5);
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(border.left + step, border.bottom - step),
+                  BPoint(border.right - step, border.bottom - step),
+                  colors[static_cast<std::size_t>(
+                      (4 - color_index) == 4 ? 5 : (4 - color_index))]);
+    }
+  }
+  // right
+  if (rect.Intersects(
+          right_border_.InsetByCopy(0, -static_cast<float>(border_width_)))) {
+    ComponentColors colors;
+    get_component_colors(component_right_border, colors, top_tab_);
+
+    for (int i = 0; i < border_width_; i++) {
+      const int color_index = colors_index(i, border_width_, 5);
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(border.right - step, border.top + step),
+                  BPoint(border.right - step, border.bottom - step),
+                  colors[static_cast<std::size_t>(
+                      (4 - color_index) == 4 ? 5 : (4 - color_index))]);
+    }
+  }
+}
+
+// Draws the border frame of a floating window.
+void HaikuDecorator::draw_floating_border(CompatView& view, BRect rect,
+                                          BRect border) const {
+  // top
+  if (rect.Intersects(top_border_)) {
+    ComponentColors colors;
+    get_component_colors(component_top_border, colors, top_tab_);
+
+    for (int i = 0; i < border_width_; i++) {
+      const int color_index = colors_index(i, border_width_, 3);
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(border.left + step, border.top + step),
+                  BPoint(border.right - step, border.top + step),
+                  colors[static_cast<std::size_t>(color_index) * 2]);
+    }
+    draw_tab_bottom_overdraw(view, colors);
+  }
+  // left
+  if (rect.Intersects(
+          left_border_.InsetByCopy(0, -static_cast<float>(border_width_)))) {
+    ComponentColors colors;
+    get_component_colors(component_left_border, colors, top_tab_);
+
+    for (int i = 0; i < border_width_; i++) {
+      const int color_index = colors_index(i, border_width_, 3);
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(border.left + step, border.top + step),
+                  BPoint(border.left + step, border.bottom - step),
+                  colors[static_cast<std::size_t>(color_index) * 2]);
+    }
+  }
+  // bottom
+  if (rect.Intersects(bottom_border_)) {
+    ComponentColors colors;
+    get_component_colors(component_bottom_border, colors, top_tab_);
+
+    for (int i = 0; i < border_width_; i++) {
+      const int color_index = colors_index(i, border_width_, 3);
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(border.left + step, border.bottom - step),
+                  BPoint(border.right - step, border.bottom - step),
+                  colors[static_cast<std::size_t>(
+                      (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)]);
+    }
+  }
+  // right
+  if (rect.Intersects(
+          right_border_.InsetByCopy(0, -static_cast<float>(border_width_)))) {
+    ComponentColors colors;
+    get_component_colors(component_right_border, colors, top_tab_);
+
+    for (int i = 0; i < border_width_; i++) {
+      const int color_index = colors_index(i, border_width_, 3);
+      const auto step = static_cast<float>(i);
+      stroke_line(view, BPoint(border.right - step, border.top + step),
+                  BPoint(border.right - step, border.bottom - step),
+                  colors[static_cast<std::size_t>(
+                      (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)]);
+    }
+  }
+}
+
+// Draws the resize knob of a document window in the content's corner.
+void HaikuDecorator::draw_resize_knob(CompatView& view) const {
+  ComponentColors colors;
+  get_component_colors(component_resize_corner, colors, top_tab_);
+  BRect knob = resize_rect_;
+  const float x = knob.right -= 3;
+  const float y = knob.bottom -= 3;
+
+  BGradientLinear gradient;
+  gradient.SetStart(knob.LeftTop());
+  gradient.SetEnd(knob.RightBottom());
+  gradient.AddColor(colors[1], 0);
+  gradient.AddColor(colors[2], 255);
+  fill_rect(view, knob, gradient);
+
+  const BPoint offset1(knob.Width(), knob.Height());
+  const BPoint offset2(knob.Width() - 1, knob.Height() - 1);
+  stroke_line(view, BPoint(x - offset1.x, y - offset1.y),
+              BPoint(x - offset1.x, y - 2), colors[0]);
+  stroke_line(view, BPoint(x - offset2.x, y - offset2.y),
+              BPoint(x - offset2.x, y - 1), colors[1]);
+  stroke_line(view, BPoint(x - offset1.x, y - offset1.y),
+              BPoint(x - 2, y - offset1.y), colors[0]);
+  stroke_line(view, BPoint(x - offset2.x, y - offset2.y),
+              BPoint(x - 1, y - offset2.y), colors[1]);
+  if (has_focus(top_tab_)) {
+    const compat::rgb_color white = {
+        .red = 255, .green = 255, .blue = 255, .alpha = 255};
+    for (int i = 1; i <= 4; i++) {
+      for (int j = 1; j <= i; j++) {
+        const auto fj = static_cast<float>(j);
+        const auto fi = static_cast<float>(5 - i);
+        stroke_point(view, BPoint(x - (3 * fj) + 1, y - (3 * fi) + 1),
+                     colors[0]);
+        stroke_point(view, BPoint(x - (3 * fj) + 2, y - (3 * fi) + 2), white);
+      }
+    }
+  }
+}
+
+// Draws the two resize lines in the bottom right corner of the border.
+void HaikuDecorator::draw_resize_corner_lines(CompatView& view,
+                                              BRect rect) const {
+  ComponentColors colors;
+  get_component_colors(component_resize_corner, colors, top_tab_);
+
+  if (rect.Intersects(BRect(right_border_.right - border_resize_length_,
+                            bottom_border_.bottom - border_resize_length_,
+                            right_border_.right - 1,
+                            bottom_border_.bottom - 1))) {
+    stroke_line(view,
+                BPoint(right_border_.left,
+                       bottom_border_.bottom - border_resize_length_),
+                BPoint(right_border_.right - 1,
+                       bottom_border_.bottom - border_resize_length_),
+                colors[0]);
+    stroke_line(
+        view,
+        BPoint(right_border_.right - border_resize_length_, bottom_border_.top),
+        BPoint(right_border_.right - border_resize_length_,
+               bottom_border_.bottom - 1),
+        colors[0]);
   }
 }
 

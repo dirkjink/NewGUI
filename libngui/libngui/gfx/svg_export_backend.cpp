@@ -199,6 +199,15 @@ class Writer {
   void close_element(const std::string& element);
   void write_element(const std::string& element);
   void write_op(const DisplayList& list, const Op& op, int depth);
+  void write_stroke_rect(const Op& op);
+  void write_stroke_rrect(const Op& op);
+  void write_stroke_arc(const Op& op);
+  void write_line(const Line& line, Paint::Cap cap, float width);
+  void write_lines(const Op& op);
+  void write_image(const Op& op);
+  void write_turned_glyph_run(const Op& op);
+  void write_nested_list(const DisplayList& list, const Op& op, int depth);
+  void write_fill_path(const Op& op);
   std::string fill_attributes(const PaintRecord& paint);
   std::string stroke_attributes(const PaintRecord& paint, float width);
   [[nodiscard]] static std::string crisp_attribute(const PaintRecord& paint);
@@ -535,6 +544,183 @@ void Writer::write_glyph_run(const Op& op) {
   close_element("</g>");
 }
 
+// A stroked rectangle, inside it (6.1): its center line half the width in.
+void Writer::write_stroke_rect(const Op& op) {
+  const auto& record = op.as<RectRecord>();
+  const float half = record.paint.stroke_width / 2;
+  const Rect r = {record.rect.x0 + half, record.rect.y0 + half,
+                  record.rect.x1 - half, record.rect.y1 - half};
+  if (r.x1 < r.x0 || r.y1 < r.y0) {
+    return;
+  }
+  write_element("<rect x=\"" + number_text(r.x0) + "\" y=\"" +
+                number_text(r.y0) + "\" width=\"" + number_text(r.x1 - r.x0) +
+                "\" height=\"" + number_text(r.y1 - r.y0) + "\"" +
+                stroke_attributes(record.paint, record.paint.stroke_width) +
+                " shape-rendering=\"crispEdges\"/>");
+}
+
+// A stroked rounded rectangle, inset by half the stroke width.
+void Writer::write_stroke_rrect(const Op& op) {
+  const auto& record = op.as<RRectRecord>();
+  const float half = record.paint.stroke_width / 2;
+  const Radii& radii = record.rrect.radii;
+  const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
+                       .radii = {.tl = std::max(0.0F, radii.tl - half),
+                                 .tr = std::max(0.0F, radii.tr - half),
+                                 .br = std::max(0.0F, radii.br - half),
+                                 .bl = std::max(0.0F, radii.bl - half)}};
+  if (inset.rect.is_empty()) {
+    return;
+  }
+  write_element("<path d=\"" + rrect_path(inset) + "\"" +
+                stroke_attributes(record.paint, record.paint.stroke_width) +
+                crisp_attribute(record.paint) + "/>");
+}
+
+// A stroked elliptical arc as a <path>.
+void Writer::write_stroke_arc(const Op& op) {
+  const auto& record = op.as<ArcRecord>();
+  const Rect& oval = record.oval;
+  const float rx = (oval.x1 - oval.x0) / 2;
+  const float ry = (oval.y1 - oval.y0) / 2;
+  const float sweep = std::clamp(record.sweep_deg, -360.0F, 360.0F);
+  std::string d = "M" + point_text(on_ellipse(oval, record.start_deg));
+  // a full turn as two halves; SVG cannot draw an arc to its start
+  const int halves = std::abs(sweep) >= 360 ? 2 : 1;
+  const float step = sweep / static_cast<float>(halves);
+  for (int i = 1; i <= halves; i++) {
+    d += "A" + number_text(rx) + " " + number_text(ry) + " 0 " +
+         (std::abs(step) > 180 ? "1" : "0") + " " + (step > 0 ? "1" : "0") +
+         " " +
+         point_text(on_ellipse(
+             oval, record.start_deg + (step * static_cast<float>(i))));
+  }
+  const auto cap = static_cast<Paint::Cap>(record.paint.cap);
+  write_element("<path d=\"" + d + "\"" +
+                stroke_attributes(record.paint, record.paint.stroke_width) +
+                " stroke-linecap=\"" + cap_name(cap) + "\"" +
+                crisp_attribute(record.paint) + "/>");
+}
+
+// One line of a draw_lines operation: a horizontal or vertical one without
+// round caps as a <rect>, any other as a <line>.
+void Writer::write_line(const Line& line, Paint::Cap cap, float width) {
+  const float half = width / 2;
+  const bool horizontal = line.p0.y == line.p1.y;
+  const bool vertical = line.p0.x == line.p1.x;
+  std::string color = hex_color(line.color);
+  const std::string opacity =
+      line.color.a < 1 ? "\" fill-opacity=\"" + number_text(line.color.a) : "";
+  if ((horizontal || vertical) && cap != Paint::Cap::round) {
+    // rule A3, as the render backends draw it
+    const float extend = cap == Paint::Cap::square ? half : 0;
+    const float x_min = std::min(line.p0.x, line.p1.x);
+    const float x_max = std::max(line.p0.x, line.p1.x);
+    const float y_min = std::min(line.p0.y, line.p1.y);
+    const float y_max = std::max(line.p0.y, line.p1.y);
+    const Rect r =
+        horizontal && !(vertical && cap == Paint::Cap::butt)
+            ? Rect{x_min - extend, y_min - half, x_max + extend, y_max + half}
+            : Rect{x_min - half, y_min - extend, x_max + half, y_max + extend};
+    if (r.x1 <= r.x0 || r.y1 <= r.y0) {
+      return;
+    }
+    // NOLINTBEGIN(performance-inefficient-string-concatenation): one
+    // element per line, as the other elements are written
+    write_element("<rect x=\"" + number_text(r.x0) + "\" y=\"" +
+                  number_text(r.y0) + "\" width=\"" + number_text(r.x1 - r.x0) +
+                  "\" height=\"" + number_text(r.y1 - r.y0) + "\" fill=\"" +
+                  color + opacity + R"(" shape-rendering="crispEdges"/>)");
+    // NOLINTEND(performance-inefficient-string-concatenation)
+    return;
+  }
+  std::string element = "<line x1=\"" + number_text(line.p0.x) + "\" y1=\"" +
+                        number_text(line.p0.y) + "\" x2=\"" +
+                        number_text(line.p1.x) + "\" y2=\"" +
+                        number_text(line.p1.y) + "\" stroke=\"" + color + "\"";
+  if (line.color.a < 1) {
+    element += " stroke-opacity=\"" + number_text(line.color.a) + "\"";
+  }
+  write_element(element + " stroke-width=\"" + number_text(width) +
+                "\" stroke-linecap=\"" + cap_name(cap) + "\"/>");
+}
+
+// The lines of a draw_lines operation, one element each.
+void Writer::write_lines(const Op& op) {
+  const auto& record = op.as<LinesRecord>();
+  const auto cap = static_cast<Paint::Cap>(record.cap);
+  for (const Line& line : op.lines()) {
+    write_line(line, cap, record.width);
+  }
+}
+
+// An image as a <use> of its definition, translated and scaled to its
+// destination.
+void Writer::write_image(const Op& op) {
+  const auto& record = op.as<ImageRecord>();
+  const std::optional<std::string> id = image_id(record.image, record.src);
+  if (!id.has_value()) {
+    return;
+  }
+  const Rect& src = record.src;
+  const Rect& dst = record.dst;
+  const float scale_x = (dst.x1 - dst.x0) / std::max(src.x1 - src.x0, 1e-6F);
+  const float scale_y = (dst.y1 - dst.y0) / std::max(src.y1 - src.y0, 1e-6F);
+  std::string element = "<use xlink:href=\"#" + *id +
+                        "\" transform=\"translate(" + number_text(dst.x0) +
+                        " " + number_text(dst.y0) + ")";
+  if (scale_x != 1 || scale_y != 1) {
+    element +=
+        " scale(" + number_text(scale_x) + " " + number_text(scale_y) + ")";
+  }
+  element += "\"";
+  if (record.alpha < 1) {
+    element += " opacity=\"" + number_text(record.alpha) + "\"";
+  }
+  write_element(element + "/>");
+}
+
+// A glyph run, in a rotated group when it is turned.
+void Writer::write_turned_glyph_run(const Op& op) {
+  if (op.turn() == QuarterTurn::none) {
+    write_glyph_run(op);
+    return;
+  }
+  // turned clockwise around its origin (extended profile)
+  const Point origin = op.as<GlyphRunRecord>().origin;
+  open_element("<g transform=\"rotate(" +
+               number_text(static_cast<float>(op.turn()) * 90.0F) + " " +
+               number_text(origin.x) + " " + number_text(origin.y) + ")\">");
+  write_glyph_run(op);
+  close_element("</g>");
+}
+
+// A nested list in a translated group, up to max_list_depth.
+void Writer::write_nested_list(const DisplayList& list, const Op& op,
+                               int depth) {
+  const auto& record = op.as<ListRecord>();
+  if (depth >= max_list_depth || record.child >= list.children().size()) {
+    return;
+  }
+  open_element("<g transform=\"translate(" + number_text(record.offset.x) +
+               " " + number_text(record.offset.y) + ")\">");
+  write_list(*list.children()[record.child], depth + 1);
+  close_element("</g>");
+}
+
+// A filled path, with its fill rule.
+void Writer::write_fill_path(const Op& op) {
+  const auto& record = op.as<PathRecord>();
+  const char* rule =
+      static_cast<FillRule>(record.fill_rule) == FillRule::even_odd
+          ? " fill-rule=\"evenodd\""
+          : "";
+  write_element("<path d=\"" + path_data(op.path_verbs(), op.path_points()) +
+                "\"" + rule + fill_attributes(record.paint) +
+                crisp_attribute(record.paint) + "/>");
+}
+
 void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
   switch (op.code()) {
     case OpCode::fill_rect: {
@@ -580,40 +766,12 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
                     crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::stroke_rect: {
-      // inside the rectangle (6.1): its center line half the width in
-      const auto& record = op.as<RectRecord>();
-      const float half = record.paint.stroke_width / 2;
-      const Rect r = {record.rect.x0 + half, record.rect.y0 + half,
-                      record.rect.x1 - half, record.rect.y1 - half};
-      if (r.x1 < r.x0 || r.y1 < r.y0) {
-        break;
-      }
-      write_element("<rect x=\"" + number_text(r.x0) + "\" y=\"" +
-                    number_text(r.y0) + "\" width=\"" +
-                    number_text(r.x1 - r.x0) + "\" height=\"" +
-                    number_text(r.y1 - r.y0) + "\"" +
-                    stroke_attributes(record.paint, record.paint.stroke_width) +
-                    " shape-rendering=\"crispEdges\"/>");
+    case OpCode::stroke_rect:
+      write_stroke_rect(op);
       break;
-    }
-    case OpCode::stroke_rrect: {
-      const auto& record = op.as<RRectRecord>();
-      const float half = record.paint.stroke_width / 2;
-      const Radii& radii = record.rrect.radii;
-      const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
-                           .radii = {.tl = std::max(0.0F, radii.tl - half),
-                                     .tr = std::max(0.0F, radii.tr - half),
-                                     .br = std::max(0.0F, radii.br - half),
-                                     .bl = std::max(0.0F, radii.bl - half)}};
-      if (inset.rect.is_empty()) {
-        break;
-      }
-      write_element("<path d=\"" + rrect_path(inset) + "\"" +
-                    stroke_attributes(record.paint, record.paint.stroke_width) +
-                    crisp_attribute(record.paint) + "/>");
+    case OpCode::stroke_rrect:
+      write_stroke_rrect(op);
       break;
-    }
     case OpCode::stroke_polyline: {
       const auto& record = op.as<PointsRecord>();
       const auto cap = static_cast<Paint::Cap>(record.paint.cap);
@@ -626,143 +784,24 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
                     crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::stroke_arc: {
-      const auto& record = op.as<ArcRecord>();
-      const Rect& oval = record.oval;
-      const float rx = (oval.x1 - oval.x0) / 2;
-      const float ry = (oval.y1 - oval.y0) / 2;
-      const float sweep = std::clamp(record.sweep_deg, -360.0F, 360.0F);
-      std::string d = "M" + point_text(on_ellipse(oval, record.start_deg));
-      // a full turn as two halves; SVG cannot draw an arc to its start
-      const int halves = std::abs(sweep) >= 360 ? 2 : 1;
-      const float step = sweep / static_cast<float>(halves);
-      for (int i = 1; i <= halves; i++) {
-        d += "A" + number_text(rx) + " " + number_text(ry) + " 0 " +
-             (std::abs(step) > 180 ? "1" : "0") + " " + (step > 0 ? "1" : "0") +
-             " " +
-             point_text(on_ellipse(
-                 oval, record.start_deg + (step * static_cast<float>(i))));
-      }
-      const auto cap = static_cast<Paint::Cap>(record.paint.cap);
-      write_element("<path d=\"" + d + "\"" +
-                    stroke_attributes(record.paint, record.paint.stroke_width) +
-                    " stroke-linecap=\"" + cap_name(cap) + "\"" +
-                    crisp_attribute(record.paint) + "/>");
+    case OpCode::stroke_arc:
+      write_stroke_arc(op);
       break;
-    }
-    case OpCode::draw_lines: {
-      const auto& record = op.as<LinesRecord>();
-      const auto cap = static_cast<Paint::Cap>(record.cap);
-      const float half = record.width / 2;
-      for (const Line& line : op.lines()) {
-        const bool horizontal = line.p0.y == line.p1.y;
-        const bool vertical = line.p0.x == line.p1.x;
-        std::string color = hex_color(line.color);
-        const std::string opacity =
-            line.color.a < 1 ? "\" fill-opacity=\"" + number_text(line.color.a)
-                             : "";
-        if ((horizontal || vertical) && cap != Paint::Cap::round) {
-          // rule A3, as the render backends draw it
-          const float extend = cap == Paint::Cap::square ? half : 0;
-          const float x_min = std::min(line.p0.x, line.p1.x);
-          const float x_max = std::max(line.p0.x, line.p1.x);
-          const float y_min = std::min(line.p0.y, line.p1.y);
-          const float y_max = std::max(line.p0.y, line.p1.y);
-          const Rect r = horizontal && !(vertical && cap == Paint::Cap::butt)
-                             ? Rect{x_min - extend, y_min - half,
-                                    x_max + extend, y_max + half}
-                             : Rect{x_min - half, y_min - extend, x_max + half,
-                                    y_max + extend};
-          if (r.x1 <= r.x0 || r.y1 <= r.y0) {
-            continue;
-          }
-          // NOLINTBEGIN(performance-inefficient-string-concatenation): one
-          // element per line, as the other elements are written
-          write_element("<rect x=\"" + number_text(r.x0) + "\" y=\"" +
-                        number_text(r.y0) + "\" width=\"" +
-                        number_text(r.x1 - r.x0) + "\" height=\"" +
-                        number_text(r.y1 - r.y0) + "\" fill=\"" + color +
-                        opacity + R"(" shape-rendering="crispEdges"/>)");
-          // NOLINTEND(performance-inefficient-string-concatenation)
-          continue;
-        }
-        std::string element =
-            "<line x1=\"" + number_text(line.p0.x) + "\" y1=\"" +
-            number_text(line.p0.y) + "\" x2=\"" + number_text(line.p1.x) +
-            "\" y2=\"" + number_text(line.p1.y) + "\" stroke=\"" + color + "\"";
-        if (line.color.a < 1) {
-          element += " stroke-opacity=\"" + number_text(line.color.a) + "\"";
-        }
-        write_element(element + " stroke-width=\"" + number_text(record.width) +
-                      "\" stroke-linecap=\"" + cap_name(cap) + "\"/>");
-      }
+    case OpCode::draw_lines:
+      write_lines(op);
       break;
-    }
-    case OpCode::draw_image: {
-      const auto& record = op.as<ImageRecord>();
-      const std::optional<std::string> id = image_id(record.image, record.src);
-      if (!id.has_value()) {
-        break;
-      }
-      const Rect& src = record.src;
-      const Rect& dst = record.dst;
-      const float scale_x =
-          (dst.x1 - dst.x0) / std::max(src.x1 - src.x0, 1e-6F);
-      const float scale_y =
-          (dst.y1 - dst.y0) / std::max(src.y1 - src.y0, 1e-6F);
-      std::string element = "<use xlink:href=\"#" + *id +
-                            "\" transform=\"translate(" + number_text(dst.x0) +
-                            " " + number_text(dst.y0) + ")";
-      if (scale_x != 1 || scale_y != 1) {
-        element +=
-            " scale(" + number_text(scale_x) + " " + number_text(scale_y) + ")";
-      }
-      element += "\"";
-      if (record.alpha < 1) {
-        element += " opacity=\"" + number_text(record.alpha) + "\"";
-      }
-      write_element(element + "/>");
+    case OpCode::draw_image:
+      write_image(op);
       break;
-    }
     case OpCode::draw_glyph_run:
-      if (op.turn() == QuarterTurn::none) {
-        write_glyph_run(op);
-        break;
-      }
-      {
-        // turned clockwise around its origin (extended profile)
-        const Point origin = op.as<GlyphRunRecord>().origin;
-        open_element("<g transform=\"rotate(" +
-                     number_text(static_cast<float>(op.turn()) * 90.0F) + " " +
-                     number_text(origin.x) + " " + number_text(origin.y) +
-                     ")\">");
-        write_glyph_run(op);
-        close_element("</g>");
-      }
+      write_turned_glyph_run(op);
       break;
-    case OpCode::draw_list: {
-      const auto& record = op.as<ListRecord>();
-      if (depth >= max_list_depth || record.child >= list.children().size()) {
-        break;
-      }
-      open_element("<g transform=\"translate(" + number_text(record.offset.x) +
-                   " " + number_text(record.offset.y) + ")\">");
-      write_list(*list.children()[record.child], depth + 1);
-      close_element("</g>");
+    case OpCode::draw_list:
+      write_nested_list(list, op, depth);
       break;
-    }
-    case OpCode::fill_path: {
-      const auto& record = op.as<PathRecord>();
-      const char* rule =
-          static_cast<FillRule>(record.fill_rule) == FillRule::even_odd
-              ? " fill-rule=\"evenodd\""
-              : "";
-      write_element("<path d=\"" +
-                    path_data(op.path_verbs(), op.path_points()) + "\"" + rule +
-                    fill_attributes(record.paint) +
-                    crisp_attribute(record.paint) + "/>");
+    case OpCode::fill_path:
+      write_fill_path(op);
       break;
-    }
     case OpCode::stroke_path: {
       const auto& record = op.as<PathRecord>();
       const auto cap = static_cast<Paint::Cap>(record.paint.cap);

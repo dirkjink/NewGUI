@@ -98,6 +98,11 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
 
  private:
   void init_object();
+  std::expected<void, Error> script_precision(const Message& message, bool get,
+                                              Message& reply);
+  std::expected<void, Error> script_number(const Message& message,
+                                           std::string_view property, bool get,
+                                           Message& reply);
 
   double min_value_ = 0;
   double max_value_ = 0;

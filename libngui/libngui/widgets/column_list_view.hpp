@@ -646,6 +646,15 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void notify_selection();
   void click_row(Row* row, ModifierFlags modifiers);
   void move_focus(std::int32_t visible_index, ModifierFlags modifiers);
+  void move_focus_by_page(bool up, const std::vector<VisibleRow>& rows,
+                          std::int32_t focus, ModifierFlags modifiers);
+  void on_left_arrow(ModifierFlags modifiers);
+  void on_right_arrow(std::int32_t focus, ModifierFlags modifiers);
+  void toggle_focus_selection();
+  void add_accessible_titles(std::vector<accessibility::AccessibleItem>& items,
+                             const std::vector<Column*>& columns) const;
+  [[nodiscard]] accessibility::AccessibleItem accessible_row(
+      const VisibleRow& shown, std::size_t k, bool tree, float width) const;
   void title_clicked(Column* column, ModifierFlags modifiers);
   std::int32_t index_of_column(const Column* column) const;
   std::int32_t count_visible_columns() const;

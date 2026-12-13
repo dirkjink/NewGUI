@@ -380,6 +380,45 @@ bool has_radii(const RRect& rrect) {
          rrect.radii.bl > 0;
 }
 
+// Operations under rule A2 draw under the canvas matrix; A1 operations
+// draw in device pixels with the identity matrix.
+template <typename Draw>
+void under_matrix(SkCanvas* canvas, const SkMatrix& matrix, const Draw& draw) {
+  canvas->save();
+  canvas->concat(matrix);
+  draw();
+  canvas->restore();
+}
+
+// The path of a fill_path or stroke_path operation.
+SkPath path_of(const Op& op, SkPathFillType fill_type) {
+  const std::span<const Point> points = op.path_points();
+  SkPathBuilder builder(fill_type);
+  std::size_t next = 0;
+  for (const PathVerb verb : op.path_verbs()) {
+    switch (verb) {
+      case PathVerb::move:
+        builder.moveTo(points[next].x, points[next].y);
+        next++;
+        break;
+      case PathVerb::line:
+        builder.lineTo(points[next].x, points[next].y);
+        next++;
+        break;
+      case PathVerb::cubic:
+        builder.cubicTo(points[next].x, points[next].y, points[next + 1].x,
+                        points[next + 1].y, points[next + 2].x,
+                        points[next + 2].y);
+        next += 3;
+        break;
+      case PathVerb::close:
+        builder.close();
+        break;
+    }
+  }
+  return builder.detach();
+}
+
 }  // namespace
 
 struct SkiaBackend::Data {
@@ -399,6 +438,22 @@ struct SkiaBackend::Data {
                    const Transform& transform, int depth);
   void draw(SkCanvas* canvas, const DisplayList& list, const Op& op,
             const Transform& transform, int depth);
+  static void fill_rrect(SkCanvas* canvas, const Op& op,
+                         const Transform& transform, const SkMatrix& matrix);
+  static void draw_points(SkCanvas* canvas, const Op& op,
+                          const SkMatrix& matrix);
+  static void draw_path(SkCanvas* canvas, const Op& op, const SkMatrix& matrix);
+  static void stroke_rect(SkCanvas* canvas, const Op& op,
+                          const Transform& transform, const SkMatrix& matrix);
+  static void stroke_rrect(SkCanvas* canvas, const Op& op,
+                           const SkMatrix& matrix);
+  static void draw_lines(SkCanvas* canvas, const Op& op,
+                         const Transform& transform, const SkMatrix& matrix);
+  void draw_image(SkCanvas* canvas, const Op& op, const Transform& transform,
+                  const SkMatrix& matrix);
+  void draw_glyph_run(SkCanvas* canvas, const Op& op, const SkMatrix& matrix);
+  void draw_child(SkCanvas* canvas, const DisplayList& list, const Op& op,
+                  const Transform& transform, int depth);
 
   // Rule A1: fills a rectangle in device pixels, without
   // antialiasing.
@@ -459,293 +514,313 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
                              const Op& op, const Transform& transform,
                              int depth) {
   const SkMatrix matrix = transform.matrix();
-  // Operations under rule A2 draw under the canvas matrix; A1 operations
-  // draw in device pixels with the identity matrix.
-  const auto under_matrix = [&](auto draw) {
-    canvas->save();
-    canvas->concat(matrix);
-    draw();
-    canvas->restore();
-  };
 
   switch (op.code()) {
     case OpCode::fill_rect: {
       const auto& record = op.as<RectRecord>();
       fill_device(canvas, transform.device_rect(record.rect),
                   to_sk_paint(record.paint, &matrix));
-      break;
+      return;
     }
-    case OpCode::fill_rrect: {
-      const auto& record = op.as<RRectRecord>();
-      if (!has_radii(record.rrect)) {
-        fill_device(canvas, transform.device_rect(record.rrect.rect),
-                    to_sk_paint(record.paint, &matrix));
-        break;
-      }
-      under_matrix([&] {
-        canvas->drawRRect(to_sk_rrect(record.rrect),
-                          to_sk_paint(record.paint, nullptr));
-      });
-      break;
-    }
+    case OpCode::fill_rrect:
+      fill_rrect(canvas, op, transform, matrix);
+      return;
     case OpCode::fill_ring: {
       const auto& record = op.as<RingRecord>();
-      under_matrix([&] {
+      under_matrix(canvas, matrix, [&] {
         canvas->drawDRRect(to_sk_rrect(record.outer), to_sk_rrect(record.inner),
                            to_sk_paint(record.paint, nullptr));
       });
-      break;
+      return;
     }
     case OpCode::fill_ellipse: {
       const auto& record = op.as<RectRecord>();
-      under_matrix([&] {
+      under_matrix(canvas, matrix, [&] {
         canvas->drawOval(to_sk_rect(record.rect),
                          to_sk_paint(record.paint, nullptr));
       });
-      break;
+      return;
     }
     case OpCode::fill_convex_polygon:
-    case OpCode::stroke_polyline: {
-      const auto& record = op.as<PointsRecord>();
-      const std::span<const Point> points = op.points();
-      SkPathBuilder builder;
-      builder.moveTo(points[0].x, points[0].y);
-      for (std::size_t i = 1; i < points.size(); i++) {
-        builder.lineTo(points[i].x, points[i].y);
-      }
-      const bool fill = op.code() == OpCode::fill_convex_polygon;
-      if (fill || record.closed != 0) {
-        builder.close();
-      }
-      const SkPath path = builder.detach();
-      SkPaint paint = to_sk_paint(record.paint, nullptr);
-      paint.setStyle(fill ? SkPaint::kFill_Style : SkPaint::kStroke_Style);
-      under_matrix([&] { canvas->drawPath(path, paint); });
-      break;
-    }
+    case OpCode::stroke_polyline:
+      draw_points(canvas, op, matrix);
+      return;
     case OpCode::fill_path:
-    case OpCode::stroke_path: {
-      // Extended profile: Skia draws paths natively.
-      const auto& record = op.as<PathRecord>();
-      const std::span<const Point> points = op.path_points();
-      const bool fill = op.code() == OpCode::fill_path;
-      SkPathBuilder builder(fill && record.fill_rule == 1
-                                ? SkPathFillType::kEvenOdd
-                                : SkPathFillType::kWinding);
-      std::size_t next = 0;
-      for (const PathVerb verb : op.path_verbs()) {
-        switch (verb) {
-          case PathVerb::move:
-            builder.moveTo(points[next].x, points[next].y);
-            next++;
-            break;
-          case PathVerb::line:
-            builder.lineTo(points[next].x, points[next].y);
-            next++;
-            break;
-          case PathVerb::cubic:
-            builder.cubicTo(points[next].x, points[next].y, points[next + 1].x,
-                            points[next + 1].y, points[next + 2].x,
-                            points[next + 2].y);
-            next += 3;
-            break;
-          case PathVerb::close:
-            builder.close();
-            break;
-        }
-      }
-      const SkPath path = builder.detach();
-      SkPaint paint = to_sk_paint(record.paint, nullptr);
-      paint.setStyle(fill ? SkPaint::kFill_Style : SkPaint::kStroke_Style);
-      under_matrix([&] { canvas->drawPath(path, paint); });
-      break;
-    }
-    case OpCode::stroke_rect: {
-      // Rule A1: the frame lies inside the rectangle (specification
-      // 6.1), drawn as four device rectangles.
-      const auto& record = op.as<RectRecord>();
-      const SkIRect outer = transform.device_rect(record.rect);
-      const int width = device_int(
-          std::floor((record.paint.stroke_width * transform.scale) + 0.5F));
-      if (width <= 0) {
-        break;
-      }
-      const SkPaint paint = to_sk_paint(record.paint, &matrix);
-      if (2 * width >= outer.width() || 2 * width >= outer.height()) {
-        fill_device(canvas, outer, paint);
-        break;
-      }
-      fill_device(canvas,
-                  {.fLeft = outer.fLeft,
-                   .fTop = outer.fTop,
-                   .fRight = outer.fRight,
-                   .fBottom = outer.fTop + width},
-                  paint);
-      fill_device(canvas,
-                  {.fLeft = outer.fLeft,
-                   .fTop = outer.fBottom - width,
-                   .fRight = outer.fRight,
-                   .fBottom = outer.fBottom},
-                  paint);
-      fill_device(canvas,
-                  {.fLeft = outer.fLeft,
-                   .fTop = outer.fTop + width,
-                   .fRight = outer.fLeft + width,
-                   .fBottom = outer.fBottom - width},
-                  paint);
-      fill_device(canvas,
-                  {.fLeft = outer.fRight - width,
-                   .fTop = outer.fTop + width,
-                   .fRight = outer.fRight,
-                   .fBottom = outer.fBottom - width},
-                  paint);
-      break;
-    }
-    case OpCode::stroke_rrect: {
-      // The frame lies inside: inset by half the width, then stroked
-      // centered (specification 13.1).
-      const auto& record = op.as<RRectRecord>();
-      const float half = record.paint.stroke_width / 2;
-      const RRect inset = {
-          .rect = record.rrect.rect.inset_by_copy(half, half),
-          .radii = {.tl = std::max(0.0F, record.rrect.radii.tl - half),
-                    .tr = std::max(0.0F, record.rrect.radii.tr - half),
-                    .br = std::max(0.0F, record.rrect.radii.br - half),
-                    .bl = std::max(0.0F, record.rrect.radii.bl - half)}};
-      if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
-        break;
-      }
-      SkPaint paint = to_sk_paint(record.paint, nullptr);
-      paint.setStyle(SkPaint::kStroke_Style);
-      under_matrix([&] { canvas->drawRRect(to_sk_rrect(inset), paint); });
-      break;
-    }
+    case OpCode::stroke_path:
+      draw_path(canvas, op, matrix);
+      return;
+    case OpCode::stroke_rect:
+      stroke_rect(canvas, op, transform, matrix);
+      return;
+    case OpCode::stroke_rrect:
+      stroke_rrect(canvas, op, matrix);
+      return;
     case OpCode::stroke_arc: {
       // Same angle convention as Skia: 0° at 3 o'clock, clockwise.
       const auto& record = op.as<ArcRecord>();
       SkPaint paint = to_sk_paint(record.paint, nullptr);
       paint.setStyle(SkPaint::kStroke_Style);
-      under_matrix([&] {
+      under_matrix(canvas, matrix, [&] {
         canvas->drawArc(to_sk_rect(record.oval), record.start_deg,
                         record.sweep_deg, false, paint);
       });
-      break;
+      return;
     }
-    case OpCode::draw_lines: {
-      const auto& record = op.as<LinesRecord>();
-      const auto cap = static_cast<Paint::Cap>(record.cap);
-      const float half = record.width / 2;
-      for (const Line& line : op.lines()) {
-        SkPaint paint;
-        paint.setColor4f(to_sk_color(line.color), nullptr);
-        const bool horizontal = line.p0.y == line.p1.y;
-        const bool vertical = line.p0.x == line.p1.x;
-        if ((horizontal || vertical) && cap != Paint::Cap::round) {
-          // Rule A3: the line widened by w/2 to both sides, the cap
-          // extends square lines by w/2 along their length.
-          const float extend = cap == Paint::Cap::square ? half : 0;
-          const float x_min = std::min(line.p0.x, line.p1.x);
-          const float x_max = std::max(line.p0.x, line.p1.x);
-          const float y_min = std::min(line.p0.y, line.p1.y);
-          const float y_max = std::max(line.p0.y, line.p1.y);
-          const Rect rect = horizontal && !(vertical && cap == Paint::Cap::butt)
-                                ? Rect{x_min - extend, y_min - half,
-                                       x_max + extend, y_max + half}
-                                : Rect{x_min - half, y_min - extend,
-                                       x_max + half, y_max + extend};
-          fill_device(canvas, transform.device_rect(rect), paint);
-          continue;
-        }
-        paint.setAntiAlias(true);
-        paint.setStyle(SkPaint::kStroke_Style);
-        paint.setStrokeWidth(record.width);
-        paint.setStrokeCap(to_sk_cap(cap));
-        under_matrix([&] {
-          canvas->drawLine(line.p0.x, line.p0.y, line.p1.x, line.p1.y, paint);
-        });
-      }
-      break;
-    }
-    case OpCode::draw_image: {
-      const auto& record = op.as<ImageRecord>();
-      const ImageHandle resource =
-          ImageRegistry::get_default().backend_image(record.image, *owner);
-      const sk_sp<SkImage> image = image_of(resource);
-      if (!image) {
-        break;
-      }
-      // Nearest at 1:1, otherwise linear (specification 6.1), judged
-      // in device pixels.
-      const bool one_to_one =
-          record.src.width() == record.dst.width() * transform.scale &&
-          record.src.height() == record.dst.height() * transform.scale;
-      const SkSamplingOptions sampling =
-          one_to_one ? SkSamplingOptions(SkFilterMode::kNearest)
-                     : SkSamplingOptions(SkFilterMode::kLinear);
-      SkPaint paint;
-      paint.setAlphaf(record.alpha);
-      under_matrix([&] {
-        canvas->drawImageRect(image, to_sk_rect(record.src),
-                              to_sk_rect(record.dst), sampling, &paint,
-                              SkCanvas::kStrict_SrcRectConstraint);
-      });
-      break;
-    }
-    case OpCode::draw_glyph_run: {
-      const auto& record = op.as<GlyphRunRecord>();
-      const sk_sp<SkTypeface> typeface = typeface_of(record.font);
-      if (!typeface) {
-        break;
-      }
-      // Specification 13.4: subpixel positioning, grayscale
-      // antialiasing, no hinting.
-      SkFont font(typeface, record.size_px);
-      font.setSubpixel(true);
-      font.setEdging(SkFont::Edging::kAntiAlias);
-      font.setHinting(SkFontHinting::kNone);
-      const std::span<const std::uint32_t> glyphs = op.glyphs();
-      const std::span<const Point> positions = op.positions();
-      SkTextBlobBuilder builder;
-      const SkTextBlobBuilder::RunBuffer& run =
-          builder.allocRunPos(font, static_cast<int>(glyphs.size()));
-      for (std::size_t i = 0; i < glyphs.size(); i++) {
-        run.glyphs[i] = static_cast<SkGlyphID>(glyphs[i]);
-        run.points()[i] = {.fX = positions[i].x, .fY = positions[i].y};
-      }
-      const sk_sp<SkTextBlob> blob = builder.make();
-      SkPaint paint;
-      paint.setColor4f(to_sk_color(record.color), nullptr);
-      paint.setAntiAlias(true);
-      // false bold (extended profile): the outline widened on each
-      // side, as Haiku's contour of twice the width
-      if (const float bold = op.false_bold_width(); bold > 0) {
-        paint.setStyle(SkPaint::kStrokeAndFill_Style);
-        paint.setStrokeWidth(2 * bold);
-      }
-      // turned clockwise around its origin (extended profile)
-      const auto degrees = static_cast<float>(op.turn()) * 90.0F;
-      under_matrix([&] {
-        if (degrees != 0) {
-          canvas->rotate(degrees, record.origin.x, record.origin.y);
-        }
-        canvas->drawTextBlob(blob, record.origin.x, record.origin.y, paint);
-      });
-      break;
-    }
-    case OpCode::draw_list: {
-      const auto& record = op.as<ListRecord>();
-      if (depth >= max_list_depth) {
-        break;
-      }
-      Transform child = transform;
-      child.offset = transform.offset + record.offset;
-      render_list(canvas, *list.children()[record.child], child, depth + 1);
-      break;
-    }
+    case OpCode::draw_lines:
+      draw_lines(canvas, op, transform, matrix);
+      return;
+    case OpCode::draw_image:
+      draw_image(canvas, op, transform, matrix);
+      return;
+    case OpCode::draw_glyph_run:
+      draw_glyph_run(canvas, op, matrix);
+      return;
+    case OpCode::draw_list:
+      draw_child(canvas, list, op, transform, depth);
+      return;
     default:
       // Unknown opcodes are skipped (specification 12).
-      break;
+      return;
   }
+}
+
+// fill_rrect: whole device pixels without radii (rule A1), else under the
+// matrix.
+void SkiaBackend::Data::fill_rrect(SkCanvas* canvas, const Op& op,
+                                   const Transform& transform,
+                                   const SkMatrix& matrix) {
+  const auto& record = op.as<RRectRecord>();
+  if (!has_radii(record.rrect)) {
+    fill_device(canvas, transform.device_rect(record.rrect.rect),
+                to_sk_paint(record.paint, &matrix));
+    return;
+  }
+  under_matrix(canvas, matrix, [&] {
+    canvas->drawRRect(to_sk_rrect(record.rrect),
+                      to_sk_paint(record.paint, nullptr));
+  });
+}
+
+// fill_convex_polygon and stroke_polyline.
+void SkiaBackend::Data::draw_points(SkCanvas* canvas, const Op& op,
+                                    const SkMatrix& matrix) {
+  const auto& record = op.as<PointsRecord>();
+  const std::span<const Point> points = op.points();
+  SkPathBuilder builder;
+  builder.moveTo(points[0].x, points[0].y);
+  for (std::size_t i = 1; i < points.size(); i++) {
+    builder.lineTo(points[i].x, points[i].y);
+  }
+  const bool fill = op.code() == OpCode::fill_convex_polygon;
+  if (fill || record.closed != 0) {
+    builder.close();
+  }
+  const SkPath path = builder.detach();
+  SkPaint paint = to_sk_paint(record.paint, nullptr);
+  paint.setStyle(fill ? SkPaint::kFill_Style : SkPaint::kStroke_Style);
+  under_matrix(canvas, matrix, [&] { canvas->drawPath(path, paint); });
+}
+
+// fill_path and stroke_path.
+void SkiaBackend::Data::draw_path(SkCanvas* canvas, const Op& op,
+                                  const SkMatrix& matrix) {
+  // Extended profile: Skia draws paths natively.
+  const auto& record = op.as<PathRecord>();
+  const bool fill = op.code() == OpCode::fill_path;
+  const SkPath path =
+      path_of(op, fill && record.fill_rule == 1 ? SkPathFillType::kEvenOdd
+                                                : SkPathFillType::kWinding);
+  SkPaint paint = to_sk_paint(record.paint, nullptr);
+  paint.setStyle(fill ? SkPaint::kFill_Style : SkPaint::kStroke_Style);
+  under_matrix(canvas, matrix, [&] { canvas->drawPath(path, paint); });
+}
+
+// stroke_rect: the frame inside the rectangle in device pixels.
+void SkiaBackend::Data::stroke_rect(SkCanvas* canvas, const Op& op,
+                                    const Transform& transform,
+                                    const SkMatrix& matrix) {
+  // Rule A1: the frame lies inside the rectangle (specification
+  // 6.1), drawn as four device rectangles.
+  const auto& record = op.as<RectRecord>();
+  const SkIRect outer = transform.device_rect(record.rect);
+  const int width = device_int(
+      std::floor((record.paint.stroke_width * transform.scale) + 0.5F));
+  if (width <= 0) {
+    return;
+  }
+  const SkPaint paint = to_sk_paint(record.paint, &matrix);
+  if (2 * width >= outer.width() || 2 * width >= outer.height()) {
+    fill_device(canvas, outer, paint);
+    return;
+  }
+  fill_device(canvas,
+              {.fLeft = outer.fLeft,
+               .fTop = outer.fTop,
+               .fRight = outer.fRight,
+               .fBottom = outer.fTop + width},
+              paint);
+  fill_device(canvas,
+              {.fLeft = outer.fLeft,
+               .fTop = outer.fBottom - width,
+               .fRight = outer.fRight,
+               .fBottom = outer.fBottom},
+              paint);
+  fill_device(canvas,
+              {.fLeft = outer.fLeft,
+               .fTop = outer.fTop + width,
+               .fRight = outer.fLeft + width,
+               .fBottom = outer.fBottom - width},
+              paint);
+  fill_device(canvas,
+              {.fLeft = outer.fRight - width,
+               .fTop = outer.fTop + width,
+               .fRight = outer.fRight,
+               .fBottom = outer.fBottom - width},
+              paint);
+}
+
+// stroke_rrect: the rounded frame inside the rectangle.
+void SkiaBackend::Data::stroke_rrect(SkCanvas* canvas, const Op& op,
+                                     const SkMatrix& matrix) {
+  // The frame lies inside: inset by half the width, then stroked
+  // centered (specification 13.1).
+  const auto& record = op.as<RRectRecord>();
+  const float half = record.paint.stroke_width / 2;
+  const RRect inset = {
+      .rect = record.rrect.rect.inset_by_copy(half, half),
+      .radii = {.tl = std::max(0.0F, record.rrect.radii.tl - half),
+                .tr = std::max(0.0F, record.rrect.radii.tr - half),
+                .br = std::max(0.0F, record.rrect.radii.br - half),
+                .bl = std::max(0.0F, record.rrect.radii.bl - half)}};
+  if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
+    return;
+  }
+  SkPaint paint = to_sk_paint(record.paint, nullptr);
+  paint.setStyle(SkPaint::kStroke_Style);
+  under_matrix(canvas, matrix,
+               [&] { canvas->drawRRect(to_sk_rrect(inset), paint); });
+}
+
+// draw_lines: each line as device rectangles or a stroke.
+void SkiaBackend::Data::draw_lines(SkCanvas* canvas, const Op& op,
+                                   const Transform& transform,
+                                   const SkMatrix& matrix) {
+  const auto& record = op.as<LinesRecord>();
+  const auto cap = static_cast<Paint::Cap>(record.cap);
+  const float half = record.width / 2;
+  for (const Line& line : op.lines()) {
+    SkPaint paint;
+    paint.setColor4f(to_sk_color(line.color), nullptr);
+    const bool horizontal = line.p0.y == line.p1.y;
+    const bool vertical = line.p0.x == line.p1.x;
+    if ((horizontal || vertical) && cap != Paint::Cap::round) {
+      // Rule A3: the line widened by w/2 to both sides, the cap
+      // extends square lines by w/2 along their length.
+      const float extend = cap == Paint::Cap::square ? half : 0;
+      const float x_min = std::min(line.p0.x, line.p1.x);
+      const float x_max = std::max(line.p0.x, line.p1.x);
+      const float y_min = std::min(line.p0.y, line.p1.y);
+      const float y_max = std::max(line.p0.y, line.p1.y);
+      const Rect rect =
+          horizontal && !(vertical && cap == Paint::Cap::butt)
+              ? Rect{x_min - extend, y_min - half, x_max + extend, y_max + half}
+              : Rect{x_min - half, y_min - extend, x_max + half,
+                     y_max + extend};
+      fill_device(canvas, transform.device_rect(rect), paint);
+      continue;
+    }
+    paint.setAntiAlias(true);
+    paint.setStyle(SkPaint::kStroke_Style);
+    paint.setStrokeWidth(record.width);
+    paint.setStrokeCap(to_sk_cap(cap));
+    under_matrix(canvas, matrix, [&] {
+      canvas->drawLine(line.p0.x, line.p0.y, line.p1.x, line.p1.y, paint);
+    });
+  }
+}
+
+// draw_image: the source rectangle of the image into the destination.
+void SkiaBackend::Data::draw_image(SkCanvas* canvas, const Op& op,
+                                   const Transform& transform,
+                                   const SkMatrix& matrix) {
+  const auto& record = op.as<ImageRecord>();
+  const ImageHandle resource =
+      ImageRegistry::get_default().backend_image(record.image, *owner);
+  const sk_sp<SkImage> image = image_of(resource);
+  if (!image) {
+    return;
+  }
+  // Nearest at 1:1, otherwise linear (specification 6.1), judged
+  // in device pixels.
+  const bool one_to_one =
+      record.src.width() == record.dst.width() * transform.scale &&
+      record.src.height() == record.dst.height() * transform.scale;
+  const SkSamplingOptions sampling =
+      one_to_one ? SkSamplingOptions(SkFilterMode::kNearest)
+                 : SkSamplingOptions(SkFilterMode::kLinear);
+  SkPaint paint;
+  paint.setAlphaf(record.alpha);
+  under_matrix(canvas, matrix, [&] {
+    canvas->drawImageRect(image, to_sk_rect(record.src), to_sk_rect(record.dst),
+                          sampling, &paint,
+                          SkCanvas::kStrict_SrcRectConstraint);
+  });
+}
+
+// draw_glyph_run: the glyphs as a text blob, widened for false bold.
+void SkiaBackend::Data::draw_glyph_run(SkCanvas* canvas, const Op& op,
+                                       const SkMatrix& matrix) {
+  const auto& record = op.as<GlyphRunRecord>();
+  const sk_sp<SkTypeface> typeface = typeface_of(record.font);
+  if (!typeface) {
+    return;
+  }
+  // Specification 13.4: subpixel positioning, grayscale
+  // antialiasing, no hinting.
+  SkFont font(typeface, record.size_px);
+  font.setSubpixel(true);
+  font.setEdging(SkFont::Edging::kAntiAlias);
+  font.setHinting(SkFontHinting::kNone);
+  const std::span<const std::uint32_t> glyphs = op.glyphs();
+  const std::span<const Point> positions = op.positions();
+  SkTextBlobBuilder builder;
+  const SkTextBlobBuilder::RunBuffer& run =
+      builder.allocRunPos(font, static_cast<int>(glyphs.size()));
+  for (std::size_t i = 0; i < glyphs.size(); i++) {
+    run.glyphs[i] = static_cast<SkGlyphID>(glyphs[i]);
+    run.points()[i] = {.fX = positions[i].x, .fY = positions[i].y};
+  }
+  const sk_sp<SkTextBlob> blob = builder.make();
+  SkPaint paint;
+  paint.setColor4f(to_sk_color(record.color), nullptr);
+  paint.setAntiAlias(true);
+  // false bold (extended profile): the outline widened on each
+  // side, as Haiku's contour of twice the width
+  if (const float bold = op.false_bold_width(); bold > 0) {
+    paint.setStyle(SkPaint::kStrokeAndFill_Style);
+    paint.setStrokeWidth(2 * bold);
+  }
+  // turned clockwise around its origin (extended profile)
+  const auto degrees = static_cast<float>(op.turn()) * 90.0F;
+  under_matrix(canvas, matrix, [&] {
+    if (degrees != 0) {
+      canvas->rotate(degrees, record.origin.x, record.origin.y);
+    }
+    canvas->drawTextBlob(blob, record.origin.x, record.origin.y, paint);
+  });
+}
+
+// draw_list: the child list, unless nested too deep.
+void SkiaBackend::Data::draw_child(SkCanvas* canvas, const DisplayList& list,
+                                   const Op& op, const Transform& transform,
+                                   int depth) {
+  const auto& record = op.as<ListRecord>();
+  if (depth >= max_list_depth) {
+    return;
+  }
+  Transform child = transform;
+  child.offset = transform.offset + record.offset;
+  render_list(canvas, *list.children()[record.child], child, depth + 1);
 }
 
 sk_sp<SkImage> SkiaBackend::Data::image_of(ImageHandle image) {

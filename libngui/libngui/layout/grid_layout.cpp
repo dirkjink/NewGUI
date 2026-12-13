@@ -32,6 +32,42 @@ namespace {
 
 constexpr std::int32_t max_column_row_count = 1024;
 
+// Returns the column count without the empty columns at the end of the grid.
+std::int32_t count_used_columns(
+    const std::vector<std::vector<LayoutItem*>>& grid,
+    std::int32_t column_count, std::int32_t row_count) {
+  bool empty = true;
+  for (; column_count > 0; column_count--) {
+    for (std::int32_t row = 0; empty && row < row_count; row++) {
+      empty &=
+          (grid[(std::size_t)column_count - 1][(std::size_t)row] == nullptr);
+    }
+
+    if (!empty) {
+      break;
+    }
+  }
+  return column_count;
+}
+
+// Returns the row count without the empty rows at the end of the grid.
+std::int32_t count_used_rows(const std::vector<std::vector<LayoutItem*>>& grid,
+                             std::int32_t column_count,
+                             std::int32_t row_count) {
+  bool empty = true;
+  for (; row_count > 0; row_count--) {
+    for (std::int32_t column = 0; empty && column < column_count; column++) {
+      empty &=
+          (grid[(std::size_t)column][(std::size_t)row_count - 1] == nullptr);
+    }
+
+    if (!empty) {
+      break;
+    }
+  }
+  return row_count;
+}
+
 }  // namespace
 
 GridLayout::GridLayout(float horizontal, float vertical) {
@@ -283,30 +319,10 @@ void GridLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
     std::int32_t row_count = row_count_;
 
     // check for empty columns
-    bool empty = true;
-    for (; column_count > 0; column_count--) {
-      for (std::int32_t row = 0; empty && row < row_count; row++) {
-        empty &=
-            (grid_[(std::size_t)column_count - 1][(std::size_t)row] == nullptr);
-      }
-
-      if (!empty) {
-        break;
-      }
-    }
+    column_count = count_used_columns(grid_, column_count, row_count);
 
     // check for empty rows
-    empty = true;
-    for (; row_count > 0; row_count--) {
-      for (std::int32_t column = 0; empty && column < column_count; column++) {
-        empty &=
-            (grid_[(std::size_t)column][(std::size_t)row_count - 1] == nullptr);
-      }
-
-      if (!empty) {
-        break;
-      }
-    }
+    row_count = count_used_rows(grid_, column_count, row_count);
 
     // resize the grid
     if (column_count != column_count_ || row_count != row_count_) {

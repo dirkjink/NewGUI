@@ -100,6 +100,66 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
   return trimmed;
 }
 
+// \a value as a byte, clamped to 0 to 255.
+std::uint8_t to_byte(float value) {
+  return static_cast<std::uint8_t>(std::clamp(value, 0.0F, 255.0F));
+}
+
+// Line \a y of \a bits, \a bpr bytes per row; none without bits.
+std::uint8_t* row_at(std::uint8_t* bits, std::int32_t y, std::int32_t bpr) {
+  return bits != nullptr ? bits + static_cast<std::ptrdiff_t>(y * bpr)
+                         : nullptr;
+}
+
+// make_bitmaps(): one line of \a pixels pixels from \a f_row into the normal
+// line \a n_row and, if there, the clicked, disabled and disabled clicked
+// lines.
+void derive_row(const std::uint8_t* f_row, std::uint8_t* n_row,
+                std::uint8_t* c_row, std::uint8_t* d_row, std::uint8_t* dc_row,
+                std::int32_t pixels) {
+  for (std::int32_t x = 0; x < pixels; x++) {
+    const std::int32_t offset = 4 * x;
+    const std::uint8_t* f = f_row + offset;
+    std::uint8_t* n = n_row + offset;
+    n[0] = f[0];
+    n[1] = f[1];
+    n[2] = f[2];
+    n[3] = f[3];
+
+    // clicked bits are darker (lame method...)
+    if (c_row != nullptr) {
+      std::uint8_t* c = c_row + offset;
+      c[0] = to_byte(static_cast<float>(n[0]) * 0.8F);
+      c[1] = to_byte(static_cast<float>(n[1]) * 0.8F);
+      c[2] = to_byte(static_cast<float>(n[2]) * 0.8F);
+      c[3] = f[3];
+    }
+
+    // disabled bits have less opacity
+    if (d_row != nullptr) {
+      std::uint8_t* d = d_row + offset;
+      // A whole gray value, as in Haiku.
+      // NOLINTBEGIN(bugprone-integer-division)
+      const auto gray =
+          static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30) / 100);
+      // NOLINTEND(bugprone-integer-division)
+      d[0] = to_byte(gray + ((static_cast<float>(n[0]) - gray) * 0.3F));
+      d[1] = to_byte(gray + ((static_cast<float>(n[1]) - gray) * 0.3F));
+      d[2] = to_byte(gray + ((static_cast<float>(n[2]) - gray) * 0.3F));
+      d[3] = to_byte(static_cast<float>(f[3]) * 0.3F);
+
+      // disabled bits have less contrast (lame method...)
+      if (dc_row != nullptr) {
+        std::uint8_t* dc = dc_row + offset;
+        dc[0] = to_byte(static_cast<float>(d[0]) * 0.8F);
+        dc[1] = to_byte(static_cast<float>(d[1]) * 0.8F);
+        dc[2] = to_byte(static_cast<float>(d[2]) * 0.8F);
+        dc[3] = to_byte(static_cast<float>(f[3]) * 0.3F);
+      }
+    }
+  }
+}
+
 }  // namespace
 
 std::unique_ptr<gfx::Bitmap>& ControlIcon::slot(IconState which,
@@ -214,56 +274,12 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
       std::min(bitmap.pixel_width(), normal->pixel_width());
   const std::int32_t lines =
       std::min(bitmap.pixel_height(), normal->pixel_height());
-  const auto byte = [](float value) {
-    return static_cast<std::uint8_t>(std::clamp(value, 0.0F, 255.0F));
-  };
   // transparent version (B_RGBA32: blue, green, red, alpha)
   for (std::int32_t y = 0; y < lines; y++) {
-    for (std::int32_t x = 0; x < pixels; x++) {
-      const std::int32_t offset = 4 * x;
-      const std::uint8_t* f =
-          bits + static_cast<std::ptrdiff_t>(y * fbpr) + offset;
-      std::uint8_t* n = n_bits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
-      n[0] = f[0];
-      n[1] = f[1];
-      n[2] = f[2];
-      n[3] = f[3];
-
-      // clicked bits are darker (lame method...)
-      if (c_bits != nullptr) {
-        std::uint8_t* c =
-            c_bits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
-        c[0] = byte(static_cast<float>(n[0]) * 0.8F);
-        c[1] = byte(static_cast<float>(n[1]) * 0.8F);
-        c[2] = byte(static_cast<float>(n[2]) * 0.8F);
-        c[3] = f[3];
-      }
-
-      // disabled bits have less opacity
-      if (d_bits != nullptr) {
-        std::uint8_t* d =
-            d_bits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
-        // A whole gray value, as in Haiku.
-        // NOLINTBEGIN(bugprone-integer-division)
-        const auto gray =
-            static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30) / 100);
-        // NOLINTEND(bugprone-integer-division)
-        d[0] = byte(gray + ((static_cast<float>(n[0]) - gray) * 0.3F));
-        d[1] = byte(gray + ((static_cast<float>(n[1]) - gray) * 0.3F));
-        d[2] = byte(gray + ((static_cast<float>(n[2]) - gray) * 0.3F));
-        d[3] = byte(static_cast<float>(f[3]) * 0.3F);
-
-        // disabled bits have less contrast (lame method...)
-        if (dc_bits != nullptr) {
-          std::uint8_t* dc =
-              dc_bits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
-          dc[0] = byte(static_cast<float>(d[0]) * 0.8F);
-          dc[1] = byte(static_cast<float>(d[1]) * 0.8F);
-          dc[2] = byte(static_cast<float>(d[2]) * 0.8F);
-          dc[3] = byte(static_cast<float>(f[3]) * 0.3F);
-        }
-      }
-    }
+    derive_row(bits + static_cast<std::ptrdiff_t>(y * fbpr),
+               n_bits + static_cast<std::ptrdiff_t>(y * nbpr),
+               row_at(c_bits, y, nbpr), row_at(d_bits, y, nbpr),
+               row_at(dc_bits, y, nbpr), pixels);
   }
 
   // make the partially-on bitmaps a copy of the on bitmaps
