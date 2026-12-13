@@ -8,13 +8,23 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/dump_number.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 namespace ngui::gfx {
 

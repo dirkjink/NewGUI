@@ -5,7 +5,12 @@
  */
 
 #include <algorithm>
+#include <cstdint>
+#include <expected>
 #include <libngui/handler.hpp>
+#include <memory>
+#include <string_view>
+#include <utility>
 
 #include <atomic>
 #include <cassert>
@@ -13,8 +18,10 @@
 #include <vector>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
 #include <libngui/property_info.hpp>
 
 namespace ngui {

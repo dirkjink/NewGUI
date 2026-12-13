@@ -12,21 +12,32 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <expected>
+#include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/private/utf8_path.hpp>
@@ -36,6 +47,7 @@
 
 #ifndef _WIN32
 #include <fcntl.h>
+#include <stdio.h>  // NOLINT(modernize-deprecated-headers): fdopen()
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -95,7 +107,7 @@ std::int32_t window_number(const Recorder& recorder, std::uint64_t serial) {
 
 void write(Recorder& recorder, const RecordedEvent& event) {
   const auto frame = encode_frame(event_message(event));
-  std::scoped_lock lock(recorder.lock);
+  const std::scoped_lock lock(recorder.lock);
   if (recorder.file == nullptr || recorder.error.has_value()) {
     return;
   }
@@ -254,7 +266,7 @@ std::expected<void, Error> stop_recorder() {
   if (recorder == nullptr) {
     return {};
   }
-  std::scoped_lock lock(recorder->lock);
+  const std::scoped_lock lock(recorder->lock);
   if (recorder->file != nullptr &&
       std::fclose(std::exchange(recorder->file, nullptr)) != 0 &&
       !recorder->error.has_value()) {

@@ -9,7 +9,11 @@
 // collection for the list; the font files through the local font file
 // loader, as paths for HarfBuzz and the backends.
 
+#include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
+
+#include <expected>
+#include <memory>
 
 #ifdef _WIN32
 

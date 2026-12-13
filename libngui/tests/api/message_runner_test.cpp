@@ -4,8 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -115,8 +120,8 @@ TEST(MessageRunnerTest, SendsEveryIntervalUntilItsCount) {
   // Given
   ManualClock clock;
   Target target;
-  MessageRunner runner(target.messenger(), Message(msg_tick), Time(100ms), 3,
-                       {}, &clock);
+  const MessageRunner runner(target.messenger(), Message(msg_tick), Time(100ms),
+                             3, {}, &clock);
   ASSERT_TRUE(runner.init_check().has_value());
 
   // When / Then
@@ -168,8 +173,8 @@ TEST(MessageRunnerTest, DestructionAndChangesTakeEffect) {
   EXPECT_EQ(target.ticks(), 6);
 
   auto gone = std::make_unique<Target>();
-  MessageRunner orphan(gone->messenger(), Message(msg_tick), Time(10ms), -1, {},
-                       &clock);
+  const MessageRunner orphan(gone->messenger(), Message(msg_tick), Time(10ms),
+                             -1, {}, &clock);
   gone.reset();
   clock.advance(10ms);
   EXPECT_EQ(orphan.count(), 0);
@@ -237,8 +242,8 @@ TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes) {
   // Given
   ManualClock clock(Time(1ms));
   Target target;
-  MessageRunner runner(target.messenger(), Message(msg_tick), Time::max(), 3,
-                       {}, &clock);
+  const MessageRunner runner(target.messenger(), Message(msg_tick), Time::max(),
+                             3, {}, &clock);
   ASSERT_TRUE(runner.init_check().has_value());
 
   // When

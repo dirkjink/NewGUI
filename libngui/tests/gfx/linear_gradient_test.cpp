@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/point.hpp>
 
 #include <array>
 #include <limits>
@@ -18,7 +21,6 @@ using ngui::gfx::Color;
 using ngui::gfx::GradientStop;
 using ngui::gfx::haiku_gradient_offset;
 using ngui::gfx::LinearGradient;
-using ngui::gfx::Point;
 
 static_assert(std::is_aggregate_v<LinearGradient>);
 static_assert(std::is_trivially_copyable_v<LinearGradient>);

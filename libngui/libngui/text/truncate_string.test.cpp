@@ -5,8 +5,11 @@
  */
 
 #include <libngui/text/private/truncate_string.hpp>
+#include <libngui/text/text_system.hpp>
 
+#include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>

@@ -9,11 +9,13 @@
 #include <libngui/accessibility/accessibility.hpp>
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <format>
 #include <functional>
+#include <span>
 #include <string>
-#include <utility>
-
+#include <string_view>
 namespace ngui::accessibility {
 
 namespace {

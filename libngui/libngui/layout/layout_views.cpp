@@ -10,11 +10,20 @@
  * the panel background as view color.
  */
 
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/card_view.hpp>
+#include <libngui/layout/grid_layout.hpp>
 #include <libngui/layout/grid_view.hpp>
+#include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/group_view.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/view.hpp>
 
 #include <libngui/look/palette.hpp>
+
+#include <memory>
+#include <utility>
 
 namespace ngui::layout {
 

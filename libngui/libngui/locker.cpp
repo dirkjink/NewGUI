@@ -7,7 +7,13 @@
 #include <libngui/locker.hpp>
 
 #include <cassert>
+#include <cstdint>
+#include <expected>
+#include <mutex>
+#include <string_view>
+#include <thread>
 
+#include <libngui/error.hpp>
 #include <libngui/private/looper_port.hpp>
 
 namespace ngui {
@@ -62,22 +68,22 @@ void Locker::unlock() {
 }
 
 std::thread::id Locker::locking_thread() const {
-  std::scoped_lock guard(mutex_);
+  const std::scoped_lock guard(mutex_);
   return owner_;
 }
 
 bool Locker::is_locked() const {
-  std::scoped_lock guard(mutex_);
+  const std::scoped_lock guard(mutex_);
   return count_ > 0 && owner_ == std::this_thread::get_id();
 }
 
 std::int32_t Locker::count_locks() const {
-  std::scoped_lock guard(mutex_);
+  const std::scoped_lock guard(mutex_);
   return count_;
 }
 
 std::int32_t Locker::count_lock_requests() const {
-  std::scoped_lock guard(mutex_);
+  const std::scoped_lock guard(mutex_);
   return waiting_ + (count_ > 0 ? 1 : 0);
 }
 

@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/test/image.hpp>
 
 #include <array>
@@ -81,7 +83,7 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   // replaced; the test kit must report that, not allocate 40 GB.
   //
   // Given
-  Image tiny(2, 2, {.r = 1, .g = 2, .b = 3, .a = 255});
+  const Image tiny(2, 2, {.r = 1, .g = 2, .b = 3, .a = 255});
   std::vector<std::byte> png = *encode_png(tiny);
   const std::vector<std::byte> truncated(
       png.begin(), png.begin() + static_cast<std::ptrdiff_t>(png.size() / 2));

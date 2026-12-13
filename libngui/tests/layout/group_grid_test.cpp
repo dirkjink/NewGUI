@@ -4,11 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/grid_layout.hpp>
 #include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/look/palette.hpp>
 
 #include <cfloat>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <memory>
 
@@ -23,12 +28,9 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 
-#include "support/stack_layout.hpp"
-
 namespace {
 
 using namespace ngui;
-using namespace ngui::test;
 
 // A child view of \a min, at most \a max, added to \a layout.
 View* add_box(layout::Layout* layout, gfx::Size min,
@@ -234,7 +236,7 @@ TEST(GridLayoutTest, CellsAndSpansAreLaidOut) {
   layout::LayoutItem* added =
       grid->add_item(layout::SpaceLayoutItem::create_glue());
   const std::int32_t columns_after_add = grid->count_columns();
-  std::unique_ptr<layout::LayoutItem> removed = grid->remove_item(c_item);
+  const std::unique_ptr<layout::LayoutItem> removed = grid->remove_item(c_item);
 
   // Then
   EXPECT_EQ(min, (gfx::Size{150, 45}));

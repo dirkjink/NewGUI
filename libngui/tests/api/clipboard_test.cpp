@@ -5,8 +5,11 @@
  */
 
 #include <libngui/clipboard.hpp>
+#include <libngui/message.hpp>
 
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>

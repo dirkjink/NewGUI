@@ -9,14 +9,19 @@
 // in them its color as their panel background, and a box puts its label
 // above the surface.
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
 
 #include <gtest/gtest.h>
 
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_view.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/view.hpp>

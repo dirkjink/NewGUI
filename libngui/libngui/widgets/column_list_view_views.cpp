@@ -5,20 +5,37 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <libngui/widgets/private/column_list_view_private.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
-#include <chrono>
 #include <cmath>
 #include <iterator>
 
+#include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
 namespace ngui::widgets {

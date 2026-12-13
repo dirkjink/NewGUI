@@ -25,13 +25,18 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
 
 /*! FlatControlLook flat Haiku */
 
+#include <libngui/compat/private/control_look.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/support_defs.hpp>
 #include <libngui/look/flat/private/flat_control_look.hpp>
+#include <libngui/look/haiku/private/haiku_control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include <algorithm>
 #include <cmath>
 
 #include <libngui/compat/private/gradient.hpp>
@@ -2116,4 +2121,4 @@ void FlatControlLook::_MakeButtonGradient(BGradientLinear& gradient,
 // NewGUI: built into the toolkit (CreateFlatLook()), so no
 // instantiate_control_look() for the add-on loader.
 
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

@@ -5,9 +5,13 @@
  */
 
 #include <libngui/message_filter.hpp>
+#include <libngui/messenger.hpp>
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -201,7 +205,7 @@ TEST(MessageFilterTest, FiltersAreOwnedAndMatched) {
   EXPECT_TRUE(MessageFilter(MessageDelivery::programmed, MessageSource::local)
                   .applies(five));
 
-  std::unique_ptr<MessageFilter> back = handler.remove_filter(counting);
+  const std::unique_ptr<MessageFilter> back = handler.remove_filter(counting);
   EXPECT_EQ(back.get(), counting);
   EXPECT_EQ(handler.remove_filter(counting), nullptr);
   EXPECT_TRUE(handler.filter_list().empty());

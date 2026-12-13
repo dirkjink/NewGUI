@@ -5,6 +5,7 @@
  */
 
 #include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/rect.hpp>
 
 #include <limits>
 #include <type_traits>

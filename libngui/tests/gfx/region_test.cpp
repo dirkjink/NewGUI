@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/region.hpp>
 
 #include <cstdint>
@@ -267,7 +269,7 @@ TEST(RegionTest, CopyMoveAndOffset) {
   Region copy(region);
   Region assigned;
   assigned = region;
-  Region moved(std::move(copy));
+  const Region moved(std::move(copy));
   Region target;
   target.move_from(assigned);
 

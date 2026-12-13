@@ -11,13 +11,15 @@
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/list_view.hpp>
 #include <libngui/window.hpp>
 
 namespace {
@@ -160,7 +162,7 @@ void apply(ngui::widgets::ColumnListView& list, std::uint8_t op,
                          : ngui::widgets::ListViewType::multiple_selection);
       break;
     case 13: {
-      std::vector<ngui::widgets::Row*> rows = {some, other};
+      const std::vector<ngui::widgets::Row*> rows = {some, other};
       (void)list.remove_rows(rows);
       break;
     }

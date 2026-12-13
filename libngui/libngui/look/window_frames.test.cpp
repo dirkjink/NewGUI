@@ -15,12 +15,14 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -28,11 +30,16 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/view.hpp>
@@ -40,6 +47,7 @@
 
 #include <libngui/look/private/decorator.hpp>
 #include "look/stub_decorator.hpp"
+#include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
 #include "support/scoped_environment.hpp"
@@ -223,7 +231,7 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry) {
   // system places the content and the mouse by them.
   //
   // Given
-  FixedTextSystem text;
+  const FixedTextSystem text;
   std::unique_ptr<look::details::Decorator> decorator =
       look::details::make_decorator("be", text);
   ASSERT_NE(decorator, nullptr);
@@ -325,7 +333,7 @@ TEST(WindowFramesTest, TheTabMovesTheWindow) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // When
   ASSERT_TRUE(app.drive().drag(window, {50, -15}, {90, 15}, 1).has_value());
@@ -359,7 +367,7 @@ TEST(WindowFramesTest, TheBordersResizeTheWindow) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // When
   ASSERT_TRUE(app.drive().drag(window, {203, 103}, {253, 123}).has_value());
@@ -391,7 +399,7 @@ TEST(WindowFramesTest, TheButtonsCloseAndZoom) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // When
   ASSERT_TRUE(app.drive().click_at(window, {95, -12}).has_value());
@@ -425,7 +433,7 @@ TEST(WindowFramesTest, TheFlagsShapeTheFrame) {
   const LookFrames frames;
   FramedApp app(WindowFlag::not_closable | WindowFlag::not_zoomable |
                 WindowFlag::not_resizable);
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // When
   ASSERT_TRUE(app.drive().click_at(window, {5, -12}).has_value());
@@ -458,7 +466,7 @@ TEST(WindowFramesTest, TheHaikuAndFlatDecoratorsHaveTabDecoratorsButtons) {
   // frame leaves the window system's.
   //
   // Given
-  FixedTextSystem text;
+  const FixedTextSystem text;
 
   for (const char* look : {"haiku", "flat"}) {
     // When
@@ -609,7 +617,7 @@ TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree) {
   HeadlessPlatform::Options options;
   options.usable = {0, 32, 1920, 1080};
   FramedApp app({}, WindowLook::titled, options);
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // When
   ASSERT_TRUE(app.drive().click_at(window, {95, -12}).has_value());

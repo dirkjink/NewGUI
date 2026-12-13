@@ -6,8 +6,14 @@
 
 #include <libngui/platform/cpu_presenter.hpp>
 
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/int_rect.hpp>
+
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <span>
 
 namespace ngui::platform {
 

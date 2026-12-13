@@ -4,10 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/flat_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <set>
 #include <string>
 #include <vector>

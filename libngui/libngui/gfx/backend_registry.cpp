@@ -7,10 +7,18 @@
 #include <libngui/gfx/backend_registry.hpp>
 
 #include <algorithm>
+#include <expected>
+#include <functional>
+#include <memory>
+#include <mutex>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/dump_backend.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 
 #include <libngui/private/environment.hpp>
 

@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -17,9 +18,11 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
@@ -64,7 +67,7 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   // without end.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-view-bitmap-test");
   Driver driver(app);
   auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 400, 400}, "Bitmap",

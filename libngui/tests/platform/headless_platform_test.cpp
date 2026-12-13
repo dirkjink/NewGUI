@@ -4,16 +4,26 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <expected>
 #include <memory>
+#include <span>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -179,7 +189,7 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   const auto unknown = PlatformRegistry::get_default().create("nonexistent");
   const auto preferred = registry.create_preferred();
   const auto named = registry.create_preferred("hidden");
-  std::vector<std::string> names = registry.names();
+  const std::vector<std::string> names = registry.names();
   bool from_environment = false;
   {
     const ScopedEnvironment environment("NGUI_PLATFORM", "hidden");

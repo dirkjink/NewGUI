@@ -18,15 +18,30 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
 #include <libngui/widgets/alert.hpp>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <vector>
 
 #include <cmath>
 #include <string>
 #include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout_builder.hpp>
@@ -36,10 +51,13 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/private/application_private.hpp>

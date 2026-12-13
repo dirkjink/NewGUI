@@ -8,15 +8,22 @@
 // kSRGBA_8888 surfaces in linear sRGB, the CPU presenter's format read back,
 // and the application's choice reaching the windows.
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/headless_platform.hpp>
 
 #include <array>
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <cstdlib>
 #include <memory>
 #include <optional>
+#include <utility>
 
 #include <gtest/gtest.h>
 

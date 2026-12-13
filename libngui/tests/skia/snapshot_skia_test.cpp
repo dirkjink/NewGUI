@@ -4,13 +4,24 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
 
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -135,7 +146,7 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   //
   // Given
   FormApp app;
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // When
   const auto shown = window.capture_frame();
@@ -212,7 +223,7 @@ TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
   FormApp app;
 
   // When
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // Then
   LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
@@ -237,7 +248,7 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   // When
   Application::set_color_scheme(ColorScheme::dark);
   ASSERT_TRUE(app.drive().wait_for_idle().has_value());
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // Then
   LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
@@ -262,7 +273,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   // When
   Application::set_blending(gfx::extension::Blending::linear);
   ASSERT_TRUE(app.drive().wait_for_idle().has_value());
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // Then
   LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
@@ -335,7 +346,7 @@ TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
   FormApp app;
 
   // When
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
 
   // Then
   LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
@@ -357,7 +368,7 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   // Given
   const CurrentLook be("be");
   FormApp app;
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
   const auto before = window.snapshot();
 
   // When
@@ -391,11 +402,11 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
   //
   // Given
   FormApp app;
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
   ASSERT_TRUE(app.drive().click(window.find("size")).has_value());
   ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   gfx::Rect menu{0, 0, 0, 0};
-  for (WindowRef& other : app.drive().windows()) {
+  for (WindowRef const& other : app.drive().windows()) {
     platform::HeadlessWindow* platform_window = other.platform_window();
     if (platform_window != nullptr && platform_window->is_popup()) {
       menu = platform_window->frame();

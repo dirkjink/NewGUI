@@ -5,7 +5,10 @@
  */
 
 #include <algorithm>
+#include <ios>
 #include <libngui/text/font.hpp>
+#include <string_view>
+#include <utility>
 
 #include <cstddef>
 #include <fstream>
@@ -16,7 +19,10 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include "support/fixed_text_system.hpp"
 

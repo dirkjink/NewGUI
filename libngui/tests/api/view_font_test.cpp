@@ -9,12 +9,16 @@
 // it.
 
 #include <array>
+#include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>

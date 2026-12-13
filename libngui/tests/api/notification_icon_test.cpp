@@ -5,10 +5,14 @@
  */
 
 #include <libngui/notification.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -58,15 +62,15 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   // to danger), where Haiku shows the application's icon NewGUI lacks.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.example-notify");
   auto owned = std::make_unique<HeadlessPlatform>();
   HeadlessPlatform* platform = owned.get();
   ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
-  Driver driver(app);
+  const Driver driver(app);
   const svg::LunaSvgRenderer renderer;
   gfx::VectorIconRenderer::set_default(&renderer);
-  gfx::Bitmap own({0, 0, 2, 1}, gfx::ColorSpace::rgba32);
+  const gfx::Bitmap own({0, 0, 2, 1}, gfx::ColorSpace::rgba32);
   Notification with_own(NotificationType::error);
   ASSERT_TRUE(with_own.set_icon(&own).has_value());
   const Notification information(NotificationType::information);

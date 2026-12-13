@@ -12,8 +12,11 @@
 // of numbers are written here (std::to_chars), grouped by the locale's
 // conventions. See NumberFormat.h and DateFormat.h for the differences.
 
+#include <libngui/error.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
+
+#include <libngui/locale/private/number_grouping.hpp>
 
 #include <algorithm>
 #include <array>
@@ -22,11 +25,14 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
+#include <expected>
+#include <memory>
 #include <optional>
 #include <string>
-#include <vector>
-
-#include <libngui/locale/private/number_grouping.hpp>
+#include <string_view>
+#include <system_error>
+#include <utility>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -36,8 +42,17 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+
+#include <vector>
 #else
 #include <langinfo.h>
+#include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
+#include <nl_types.h>
+#include <time.h>  // NOLINT(modernize-deprecated-headers): strftime_l()
+#ifdef __APPLE__
+#include <xlocale.h>  // nl_langinfo_l(), strftime_l()
+#endif
+
 #include <clocale>
 #endif
 

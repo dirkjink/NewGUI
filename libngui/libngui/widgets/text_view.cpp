@@ -57,7 +57,15 @@
  */
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
 #include <libngui/widgets/text_view.hpp>
+#include <optional>
+#include <string_view>
+#include <vector>
 
 #include <bit>
 #include <chrono>
@@ -66,12 +74,19 @@
 #include <span>
 #include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/region.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_builder.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
@@ -79,7 +94,10 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
@@ -4195,12 +4213,10 @@ constexpr std::size_t run_characters = 255;
 
 bool is_space(char c) { return c == ' ' || c == '\t' || c == '\n'; }
 
-}  // namespace
-
 // The runs of the text: a piece per line, or per 255 characters of one; an
 // empty piece for an empty text or an empty last line.
-static std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
-                                            std::size_t length) {
+std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
+                                     std::size_t length) {
   std::vector<TextRunPiece> pieces;
   for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     const text::TextLayout::Line& line = layout.line_at(i);
@@ -4227,8 +4243,6 @@ static std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
   }
   return pieces;
 }
-
-namespace {
 
 // The text run of \a piece for get_accessible_text(): its characters (as
 // bullets if \a hidden), where the words begin, and where the characters

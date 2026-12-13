@@ -18,15 +18,19 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <string_view>
 
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/outline_list_view.hpp>
-
-#include <libngui/private/view_text.hpp>
+#include <libngui/widgets/list_item.hpp>
+#include <libngui/widgets/list_view.hpp>
 
 namespace ngui::widgets {
 

@@ -32,21 +32,44 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <libngui/widgets/menu.hpp>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include <cmath>
 #include <set>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/platform/extension/platform.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/private/screen_frame.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -244,8 +267,9 @@ void place_beside_item(compat::BRect& frame, const compat::BRect& screen_frame,
 void place_below_item(compat::BRect& frame, const compat::BRect& screen_frame,
                       const gfx::Rect& item_frame) {
   if (frame.bottom > screen_frame.bottom) {
-    float space_below = screen_frame.bottom - frame.top;
-    float space_over = frame.top - screen_frame.top - (item_frame.height() - 1);
+    const float space_below = screen_frame.bottom - frame.top;
+    const float space_over =
+        frame.top - screen_frame.top - (item_frame.height() - 1);
     if (space_over > space_below) {
       frame.OffsetBy(0, -(item_frame.height() - 1) - frame.Height() - 3);
     }
@@ -329,7 +353,7 @@ void Menu::draw(look::DrawContext& context) {
 gfx::Size Menu::min_size() {
   validate_preferred_size();
 
-  gfx::Size size =
+  const gfx::Size size =
       (get_layout() != nullptr ? get_layout()->min_size()
                                : gfx::Size{preferred_.w + 1, preferred_.h + 1});
 
@@ -339,7 +363,7 @@ gfx::Size Menu::min_size() {
 gfx::Size Menu::max_size() {
   validate_preferred_size();
 
-  gfx::Size size =
+  const gfx::Size size =
       (get_layout() != nullptr ? get_layout()->max_size()
                                : gfx::Size{preferred_.w + 1, preferred_.h + 1});
 
@@ -349,7 +373,7 @@ gfx::Size Menu::max_size() {
 gfx::Size Menu::preferred_size() {
   validate_preferred_size();
 
-  gfx::Size size =
+  const gfx::Size size =
       (get_layout() != nullptr ? get_layout()->preferred_size()
                                : gfx::Size{preferred_.w + 1, preferred_.h + 1});
 
@@ -429,7 +453,7 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame) {
   // Haiku's inclusive rectangle
   item->bounds_ = {frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1};
 
-  std::int32_t index = count_items();
+  const std::int32_t index = count_items();
   if (!insert_item(std::move(item), index)) {
     return false;
   }
@@ -755,7 +779,7 @@ void Menu::draw_background(look::DrawContext& context) {
 void Menu::draw_items(look::DrawContext& context) {
   // NewGUI: a menu bar draws the items that fit, then "»" for the others
   const auto* bar = dynamic_cast<const MenuBar*>(this);
-  std::int32_t item_count =
+  const std::int32_t item_count =
       bar != nullptr ? bar->visible_count() : count_items();
   for (std::int32_t i = 0; i < item_count; i++) {
     item_at(i)->draw(context);
@@ -1189,7 +1213,7 @@ void Menu::calc_triggers() const {
 
   // Gathers the existing triggers set by the user
   for (std::int32_t i = 0; i < count_items(); i++) {
-    char trigger = item_at(i)->trigger();
+    const char trigger = item_at(i)->trigger();
     if (trigger != 0) {
       trigger_list.add_trigger(static_cast<unsigned char>(trigger));
     }
@@ -1247,7 +1271,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   // TODO: Horrible hack:
   // When added to a MenuField, a PopUpMenu is the child of
   // a _BMCMenuBar_ to "fake" the menu hierarchy
-  bool in_menu_field =
+  const bool in_menu_field =
       dynamic_cast<details::MenuFieldBar*>(super_menu) != nullptr;
 
   // Offset the menu field menu window left by the width of the checkmark
@@ -1466,7 +1490,7 @@ MenuItem* Menu::hit_test_items(gfx::Point where) const {
 
   // NewGUI: of a menu bar the items that fit, and "»"
   const auto* bar = dynamic_cast<const MenuBar*>(this);
-  std::int32_t item_count =
+  const std::int32_t item_count =
       bar != nullptr ? bar->visible_count() : count_items();
   for (std::int32_t i = 0; i < item_count; i++) {
     MenuItem* item = item_at(i);

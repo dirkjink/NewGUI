@@ -11,11 +11,20 @@
 
 #include <libngui/locale/locale_roster.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <filesystem>
+#include <memory>
+#include <mutex>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
+#include <vector>
 
+#include <libngui/error.hpp>
+#include <libngui/locale/catalog.hpp>
 #include <libngui/locale/private/languages.hpp>
 #include <libngui/private/utf8_path.hpp>
 
@@ -29,7 +38,7 @@ LocaleRoster* LocaleRoster::get_default() {
 
 std::vector<std::string> LocaleRoster::preferred_languages() const {
   {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     if (languages_.has_value()) {
       return *languages_;
     }
@@ -41,7 +50,7 @@ void
 // The public API's signature.
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
 LocaleRoster::set_preferred_languages(std::vector<std::string> languages) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (languages.empty()) {
     languages_.reset();
   } else {
@@ -50,12 +59,12 @@ LocaleRoster::set_preferred_languages(std::vector<std::string> languages) {
 }
 
 std::shared_ptr<const Catalog> LocaleRoster::catalog() const {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   return catalog_;
 }
 
 void LocaleRoster::set_catalog(std::shared_ptr<const Catalog> catalog) {
-  std::scoped_lock lock(lock_);
+  const std::scoped_lock lock(lock_);
   if (catalog_ != nullptr) {
     replaced_.push_back(std::move(catalog_));
   }

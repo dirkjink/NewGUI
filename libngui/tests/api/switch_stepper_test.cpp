@@ -10,16 +10,28 @@
 // and radio buttons (control_height()) and the slider's thumb
 // (slider_thumb_size()).
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/switch.hpp>
 
+#include <cmath>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <libngui/app_defs.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/view.hpp>

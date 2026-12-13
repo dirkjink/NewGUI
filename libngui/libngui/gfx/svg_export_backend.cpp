@@ -12,17 +12,35 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <map>
 #include <numbers>
 #include <optional>
+#include <ostream>
+#include <span>
 #include <sstream>
+#include <string>
 #include <string_view>
 #include <tuple>
 #include <vector>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <libngui/gfx/private/dump_number.hpp>
@@ -609,7 +627,7 @@ void Writer::write_line(const Line& line, Paint::Cap cap, float width) {
   const float half = width / 2;
   const bool horizontal = line.p0.y == line.p1.y;
   const bool vertical = line.p0.x == line.p1.x;
-  std::string color = hex_color(line.color);
+  const std::string color = hex_color(line.color);
   const std::string opacity =
       line.color.a < 1 ? "\" fill-opacity=\"" + number_text(line.color.a) : "";
   if ((horizontal || vertical) && cap != Paint::Cap::round) {

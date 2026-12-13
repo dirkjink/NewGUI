@@ -6,6 +6,18 @@
 
 #include <libngui/gfx/extension/backend.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <span>
+#include <vector>
+
 namespace ngui::gfx::extension {
 
 bool PixelData::is_valid() const {

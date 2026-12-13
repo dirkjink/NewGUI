@@ -4,11 +4,21 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -114,7 +124,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   // users (specification 20.4, rules T2 and T3).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-driver-test");
@@ -123,7 +133,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   const Messenger form = open_form();
 
   // When
-  WindowRef window = driver.window("Form");
+  const WindowRef window = driver.window("Form");
   const ViewRef ok = window.find<widgets::Button>("ok");
   const ViewRef by_label = window.find_by_label("OK");
   const ViewRef by_path = window.find_by_path("box/ok");
@@ -225,7 +235,7 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   // queries run on the window's thread and check first.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   std::optional<Error> other_error;
@@ -233,7 +243,7 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
     Application other("application/x-vnd.ngui-driver-other");
     ASSERT_TRUE(
         other.use_platform(std::make_unique<FakePlatform>()).has_value());
-    Driver other_driver(other);
+    const Driver other_driver(other);
     if (auto check = other_driver.init_check(); !check.has_value()) {
       other_error = check.error();
     }
@@ -241,7 +251,7 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   Application app("application/x-vnd.ngui-driver-gone-test");
   Driver driver(app);
   const Messenger form = open_form();
-  WindowRef window = driver.window("Form");
+  const WindowRef window = driver.window("Form");
   const ViewRef name = window.find("name");
   const bool existed = name.exists();
 

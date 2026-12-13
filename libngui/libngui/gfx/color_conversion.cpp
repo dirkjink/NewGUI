@@ -27,10 +27,15 @@
 // - The pixels are read and written in the byte order of the machine, as
 //   in Haiku; NewGUI's platforms are little endian.
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/private/color_conversion.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
+#include <expected>
+#include <span>
 #include <utility>
 
 namespace ngui::gfx::details {

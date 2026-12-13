@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -22,6 +23,8 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/window.hpp>
@@ -42,19 +45,19 @@ class ActivationApp : public Application {
   ActivationApp() : Application("application/x-vnd.ngui-activation-test") {}
 
   void app_activated(bool active) override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     calls_.push_back(active);
     thread_ = std::this_thread::get_id();
   }
 
   // What app_activated() was told since the last call, oldest first.
   std::vector<bool> take_calls() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return std::exchange(calls_, {});
   }
 
   std::thread::id called_on() const {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return thread_;
   }
 
@@ -87,7 +90,7 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   // the application must not look like leaving it.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   ActivationApp app;
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -139,7 +142,7 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
   // identifies itself with GetAppInfo() (signature, team, ref).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   ActivationApp app;
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -178,13 +181,13 @@ class RefsApp : public Application {
   RefsApp() : Application("application/x-vnd.ngui-refs-test") {}
 
   void refs_received(Message* message) override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     calls_.push_back(
         message->find_strings("paths").value_or(std::vector<std::string>{}));
   }
 
   std::vector<std::vector<std::string>> calls() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return calls_;
   }
 
@@ -206,7 +209,7 @@ TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   // refs_received(); on macOS that is how double-clicked documents arrive.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   RefsApp app;
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());

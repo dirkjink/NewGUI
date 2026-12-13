@@ -5,17 +5,34 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
 
+#include <libngui/compat/private/bitmap.hpp>
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/gradient.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/compat/private/region.hpp>
+#include <libngui/compat/private/shape.hpp>
+#include <libngui/compat/private/support_defs.hpp>
 
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/region.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
 #include <optional>
+#include <vector>
 
 #include <libngui/gfx/image_registry.hpp>
 
@@ -430,4 +447,4 @@ void CompatView::DrawBitmap(const BBitmap* bitmap, BPoint where) {
 
 }  // namespace ngui::compat
 
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

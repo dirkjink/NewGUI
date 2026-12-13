@@ -14,12 +14,15 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <optional>
 #include <thread>
 
 #include <gtest/gtest.h>
 
 #include <libngui/application.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include "fake_portal.hpp"
 #include "running_app.hpp"
@@ -68,7 +71,7 @@ TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
   Application::set_color_scheme(ColorScheme::system);
 
   // When
-  RunningApp app;
+  const RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
@@ -114,7 +117,7 @@ TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {
   const gfx::Color green = gfx::Color::from_rgba8(46, 194, 126, 255);
 
   // When
-  RunningApp app;
+  const RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }

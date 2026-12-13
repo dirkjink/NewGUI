@@ -5,7 +5,13 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <libngui/view.hpp>
+#include <memory>
+#include <optional>
+#include <string_view>
 
 #include <cassert>
 #include <cmath>
@@ -13,15 +19,28 @@
 #include <utility>
 #include <vector>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_context.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
@@ -314,8 +333,8 @@ void View::scroll_to(gfx::Point where) {
     }
   }
 
-  float x_diff = where.x - scroll_.x;
-  float y_diff = where.y - scroll_.y;
+  const float x_diff = where.x - scroll_.x;
+  const float y_diff = where.y - scroll_.y;
   if (x_diff == 0 && y_diff == 0) {
     return;
   }
@@ -756,8 +775,10 @@ bool View::is_surface_root() const {
 
 bool View::is_valid() const { return list_ != nullptr; }
 
+namespace {
+
 // The font of \a role (be_plain_font, be_bold_font, be_fixed_font).
-static text::Font role_font(text::FontRole role) {
+text::Font role_font(text::FontRole role) {
   switch (role) {
     case text::FontRole::bold:
       return text::Font::bold();
@@ -767,6 +788,8 @@ static text::Font role_font(text::FontRole role) {
       return text::Font::plain();
   }
 }
+
+}  // namespace
 
 void View::set_font(const text::Font& font, text::FontModeFlags mode) {
   // Haiku's SetFont(): the parts \a mode names; NewGUI's fonts have the
@@ -1159,7 +1182,7 @@ const look::ControlLook& View::look() const {
 
   // Outside a window the reference stays valid until the next call on this
   // thread, even if the current look is replaced meanwhile.
-  thread_local std::shared_ptr<const look::ControlLook> current;
+  static thread_local std::shared_ptr<const look::ControlLook> current;
   current = look::LookRegistry::default_look();
   return *current;
 }
@@ -1748,7 +1771,7 @@ void View::remove_layout_items_from_layout() {
   // Removes the items from their layouts and destroys them.
   while (!layout_items_.empty()) {
     layout::LayoutItem* item = layout_items_.back();
-    std::unique_ptr<layout::LayoutItem> removed = item->remove_self();
+    const std::unique_ptr<layout::LayoutItem> removed = item->remove_self();
     if (!removed) {
       // not in a layout: cannot be registered, but do not loop
       std::erase(layout_items_, item);

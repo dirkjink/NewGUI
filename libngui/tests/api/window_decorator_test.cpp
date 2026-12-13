@@ -7,8 +7,11 @@
 // WindowDecorator, the window frame a look supplies (specification 18.9):
 // the state it keeps for the window, and which looks supply one.
 
+#include <libngui/gfx/rect.hpp>
 #include <libngui/look/window_decorator.hpp>
+#include <libngui/window.hpp>
 
+#include <cstddef>
 #include <memory>
 #include <vector>
 

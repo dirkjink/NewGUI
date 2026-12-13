@@ -8,15 +8,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
+#include <expected>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
 #include <lunasvg.h>
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/svg/media_queries.hpp>
 
 #include <libngui/svg/private/icon_gamma.hpp>

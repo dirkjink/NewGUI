@@ -4,6 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 
 #include <array>
@@ -25,6 +33,7 @@
 #include <libngui/test/image.hpp>
 
 #include "rendered.hpp"
+#include "support/rendered_with.hpp"
 
 namespace {
 

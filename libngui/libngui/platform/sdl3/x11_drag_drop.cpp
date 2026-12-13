@@ -4,11 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/point.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/window_stacking.hpp>
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <initializer_list>
 #include <map>
@@ -24,6 +27,7 @@
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
+#include <X11/X.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/cursorfont.h>

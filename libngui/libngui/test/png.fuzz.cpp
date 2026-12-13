@@ -12,6 +12,7 @@
 #include <span>
 #include <vector>
 
+#include <libngui/error.hpp>
 #include <libngui/test/image.hpp>
 
 LIBNGUI_FUZZ_TARGET(Png) {

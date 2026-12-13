@@ -10,13 +10,22 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
 #include <libngui/private/application_private.hpp>

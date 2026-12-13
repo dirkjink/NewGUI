@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 
 #include <libngui/layout/layout_utils.hpp>
@@ -31,7 +32,7 @@ float LayoutInfo::element_range_size(std::int32_t position,
     return element_size(position);
   }
 
-  int last_index = position + length - 1;
+  const int last_index = position + length - 1;
   return element_location(last_index) + element_size(last_index) -
          element_location(position);
 }

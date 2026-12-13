@@ -13,11 +13,15 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 #include <libngui/private/looper_port.hpp>
 #include "support/address_space_limit.hpp"
@@ -284,7 +288,7 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   // Then
   EXPECT_TRUE(left.empty());
   EXPECT_FALSE(messenger.is_valid());
-  std::scoped_lock guard(record->lock);
+  const std::scoped_lock guard(record->lock);
   EXPECT_TRUE(record->destroyed);
 }
 

@@ -9,11 +9,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <mutex>
 #include <optional>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/gfx/color.hpp>
 
 #include <libngui/look/private/hsl.hpp>
 #include <libngui/private/window_list.hpp>
@@ -149,13 +151,13 @@ const Palette& Palette::dark() {
 }
 
 Palette Palette::current() {
-  std::scoped_lock lock(current_palette_lock);
+  const std::scoped_lock lock(current_palette_lock);
   return current_palette.value_or(get_default());
 }
 
 void Palette::set_current(const Palette& palette) {
   {
-    std::scoped_lock lock(current_palette_lock);
+    const std::scoped_lock lock(current_palette_lock);
     if (current_palette.value_or(get_default()) == palette) {
       return;
     }

@@ -6,10 +6,11 @@
 
 #include "fuzz_target.hpp"
 
-#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
+#include <libngui/error.hpp>
 #include <libngui/message.hpp>
 
 #include <libngui/remote/details/hey.hpp>

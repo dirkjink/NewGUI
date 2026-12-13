@@ -16,14 +16,20 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/int_rect.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/window.hpp>
 
 #include "running_app.hpp"
@@ -32,6 +38,7 @@
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
+#include <X11/X.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>

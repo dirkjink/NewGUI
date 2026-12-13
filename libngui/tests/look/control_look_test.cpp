@@ -4,9 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -52,7 +58,7 @@ TEST(ControlLookTest, FramesShrinkTheRectangle) {
   //
   // Given (called through the base class, as controls do: the defaults
   // of the parameters and the non-virtual overloads live there)
-  test::StubLook stub;
+  const test::StubLook stub;
   const look::ControlLook& look = stub;
   gfx::Canvas canvas({0, 0, 100, 30});
   const gfx::extension::Caps caps;
@@ -88,7 +94,7 @@ TEST(ControlLookTest, NonVirtualHelpersForward) {
   // directly; a look only implements the virtual methods.
   //
   // Given
-  test::StubLook stub;
+  const test::StubLook stub;
   const look::ControlLook& look = stub;
   gfx::Canvas canvas({0, 0, 10, 10});
   const gfx::extension::Caps caps;

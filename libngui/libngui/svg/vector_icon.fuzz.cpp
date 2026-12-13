@@ -8,7 +8,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/icon_utils.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
@@ -31,7 +33,7 @@ LIBNGUI_FUZZ_TARGET(VectorIcon) {
   // installed for this input only: in the regression test other tests
   // follow
   static const ngui::svg::LunaSvgRenderer renderer;
-  struct Installed {
+  const struct Installed {
     Installed() { ngui::gfx::VectorIconRenderer::set_default(&renderer); }
     ~Installed() { ngui::gfx::VectorIconRenderer::set_default(nullptr); }
   } installed;

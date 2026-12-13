@@ -10,6 +10,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -17,9 +18,13 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/window.hpp>
@@ -132,7 +137,7 @@ class LongMenuWindow : public Window {
         (void)reply.add_rect("selectedFrame", menu->item_at(i)->frame());
       }
     }
-    for (std::int32_t chosen : chosen_) {
+    for (const std::int32_t chosen : chosen_) {
       (void)reply.add_int32("chosen", chosen);
     }
     (void)message->send_reply(reply);

@@ -31,14 +31,25 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
 
 /*! BControlLook resembling BeOS R5 */
 
+#include <libngui/compat/private/bitmap.hpp>
+#include <libngui/compat/private/control_look.hpp>
+#include <libngui/compat/private/font.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/compat/private/support_defs.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 #include <libngui/compat/private/layout_utils.hpp>
 #include <libngui/compat/private/region.hpp>
@@ -3034,4 +3045,4 @@ void BeControlLook::_DrawFrame(BView* view, BRect& rect, const rgb_color& left,
 
 }  // namespace ngui::compat
 
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

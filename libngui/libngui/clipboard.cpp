@@ -15,11 +15,20 @@
 
 #include <libngui/clipboard.hpp>
 
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
 #include <libngui/private/application_private.hpp>
@@ -41,7 +50,7 @@ struct Clipboard::Store {
   static std::shared_ptr<Store> named(std::string_view name) {
     static std::mutex lock;
     static std::map<std::string, std::weak_ptr<Store>, std::less<>> stores;
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     auto found = stores.find(name);
     if (found != stores.end()) {
       if (std::shared_ptr<Store> store = found->second.lock()) {
@@ -63,12 +72,12 @@ const std::string& Clipboard::name() const { return name_; }
 
 std::uint32_t Clipboard::local_count() const {
   // NewGUI: count_ is written under the store's lock, by any thread.
-  std::scoped_lock guard(store_->lock);
+  const std::scoped_lock guard(store_->lock);
   return count_;
 }
 
 std::uint32_t Clipboard::system_count() const {
-  std::scoped_lock guard(store_->lock);
+  const std::scoped_lock guard(store_->lock);
   return store_->count;
 }
 
@@ -138,19 +147,19 @@ void Clipboard::download_from_system() {
       for (const auto& [mime, bytes] : *data) {
         (void)content.add_data(mime, TypeCode::mime, bytes);
       }
-      std::scoped_lock guard(store_->lock);
+      const std::scoped_lock guard(store_->lock);
       store_->data = std::move(content);
     }
   }
 
-  std::scoped_lock guard(store_->lock);
+  const std::scoped_lock guard(store_->lock);
   data_ = store_->data;
   count_ = store_->count;
 }
 
 std::expected<void, Error> Clipboard::upload_to_system() {
   {
-    std::scoped_lock guard(store_->lock);
+    const std::scoped_lock guard(store_->lock);
     store_->data = data_;
     store_->count++;
     count_ = store_->count;

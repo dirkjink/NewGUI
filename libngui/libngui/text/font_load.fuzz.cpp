@@ -7,16 +7,19 @@
 #include "fuzz_target.hpp"
 
 #include <cmath>
-#include <cstddef>
-#include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
-#include <libngui/gfx/shape.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/shape.hpp>  // IWYU pragma: keep, deletes a Shape
 #include <libngui/text/font.hpp>
 #include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/text/unicode_block.hpp>
 
 LIBNGUI_FUZZ_TARGET(FontLoad) {

@@ -5,9 +5,12 @@
  */
 
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <future>

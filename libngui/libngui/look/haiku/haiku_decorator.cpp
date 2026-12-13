@@ -17,9 +17,18 @@
  *      Jacob Secunda, secundja@gmail.com
  */
 
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/font.hpp>
+#include <libngui/compat/private/gradient.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/look/haiku/private/haiku_decorator.hpp>
+#include <libngui/look/private/decorator.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 
 #include <libngui/look/private/drawing_engine.hpp>
@@ -126,7 +135,8 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
   // TODO: While this works, it does not look so crisp at higher resolutions.
 
   // Draw the border frame
-  BRect border = BRect(top_border_.LeftTop(), bottom_border_.RightBottom());
+  const BRect border =
+      BRect(top_border_.LeftTop(), bottom_border_.RightBottom());
   switch (top_tab_->look) {
     case Look::titled:
     case Look::document:

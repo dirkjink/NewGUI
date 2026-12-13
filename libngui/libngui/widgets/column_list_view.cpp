@@ -5,7 +5,15 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <libngui/widgets/column_list_view.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 #include <cmath>
 #include <iterator>
@@ -14,12 +22,23 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/invoker.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
@@ -645,7 +664,7 @@ void ColumnListView::resize_column_to_preferred(std::int32_t index) {
   };
   std::vector<Pending> pending;
   pending.reserve(rows_.size());
-  for (std::unique_ptr<Row>& row : rows_) {
+  for (std::unique_ptr<Row> const& row : rows_) {
     pending.push_back({row.get(), 0});
   }
   while (!pending.empty()) {
@@ -659,7 +678,7 @@ void ColumnListView::resize_column_to_preferred(std::int32_t index) {
       }
       width = std::max(width, field_width);
     }
-    for (std::unique_ptr<Row>& child : current.row->children_) {
+    for (std::unique_ptr<Row> const& child : current.row->children_) {
       pending.push_back({child.get(), current.level + 1});
     }
   }
@@ -996,7 +1015,7 @@ void ColumnListView::draw_latch(View* view, look::DrawContext& context,
   const float size = std::min({font_size, frame.width(), frame.height()});
   const float left = std::floor(frame.x0 + ((frame.width() - size) / 2));
   const float top = std::floor(frame.y0 + ((frame.height() - size) / 2));
-  gfx::Rect latch = {left, top, left + size, top + size};
+  const gfx::Rect latch = {left, top, left + size, top + size};
 
   // NewGUI (18.17): the look's latch, by default Haiku's arrow
   const gfx::Color base =
@@ -1981,7 +2000,7 @@ bool ColumnListView::deselect_hidden() {
   bool changed = false;
   std::vector<Row*> pending;
   pending.reserve(rows_.size());
-  for (std::unique_ptr<Row>& row : rows_) {
+  for (std::unique_ptr<Row> const& row : rows_) {
     pending.push_back(row.get());
   }
   while (!pending.empty()) {
@@ -1991,7 +2010,7 @@ bool ColumnListView::deselect_hidden() {
       row->is_selected_ = false;
       changed = true;
     }
-    for (std::unique_ptr<Row>& child : row->children_) {
+    for (std::unique_ptr<Row> const& child : row->children_) {
       pending.push_back(child.get());
     }
   }
@@ -2011,7 +2030,7 @@ bool ColumnListView::deselect_subtree(Row* row, bool include_self) {
   if (include_self) {
     pending.push_back(row);
   } else {
-    for (std::unique_ptr<Row>& child : row->children_) {
+    for (std::unique_ptr<Row> const& child : row->children_) {
       pending.push_back(child.get());
     }
   }
@@ -2023,7 +2042,7 @@ bool ColumnListView::deselect_subtree(Row* row, bool include_self) {
       current->is_selected_ = false;
       changed = true;
     }
-    for (std::unique_ptr<Row>& child : current->children_) {
+    for (std::unique_ptr<Row> const& child : current->children_) {
       pending.push_back(child.get());
     }
   }
@@ -2037,7 +2056,7 @@ void ColumnListView::forget_subtree(Row* row) {
     pending.pop_back();
     row_view_->forget_row(current);
     current->list_ = nullptr;
-    for (std::unique_ptr<Row>& child : current->children_) {
+    for (std::unique_ptr<Row> const& child : current->children_) {
       pending.push_back(child.get());
     }
   }

@@ -4,11 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 
 #include <chrono>
+#include <expected>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -93,7 +102,7 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   // is a live preview in a settings dialog.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const BackToBe back_to_be;
@@ -103,8 +112,8 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   PixelBackend* backend_b = nullptr;
   const Messenger window_b = open_window("B", &backend_b);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef a = driver.window("A");
-  WindowRef b = driver.window("B");
+  const WindowRef a = driver.window("A");
+  const WindowRef b = driver.window("B");
   const int be_renders = backend_b->renders;
 
   // When
@@ -171,7 +180,7 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   };
   (void)look::LookRegistry::get_default().add(
       "test-radial", [] { return std::make_shared<const RadialLook>(); });
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const BackToBe back_to_be;
@@ -179,7 +188,7 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   Driver driver(app);
   const Messenger window = open_window("Fit");
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef fit = driver.window("Fit");
+  const WindowRef fit = driver.window("Fit");
 
   // When
   const auto current =
@@ -208,7 +217,7 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   // thread replaces it; the old look lives on while a cycle holds it.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const BackToBe back_to_be;

@@ -7,10 +7,10 @@
 #include "fuzz_target.hpp"
 
 #include <cmath>
-#include <cstddef>
 #include <limits>
 #include <string_view>
 
+#include <libngui/error.hpp>
 #include <libngui/locale/number_format.hpp>
 
 LIBNGUI_FUZZ_TARGET(NumberParse) {

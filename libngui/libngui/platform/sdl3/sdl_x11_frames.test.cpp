@@ -17,6 +17,7 @@
 #include <string>
 #include <thread>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include <SDL3/SDL.h>
@@ -25,6 +26,8 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/platform/sdl3/private/frame_hit.hpp>
@@ -34,8 +37,10 @@
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
+#include <X11/X.h>
 #include <X11/Xlib.h>
 #include <X11/extensions/shape.h>
+#include <X11/extensions/shapeconst.h>
 
 namespace {
 

@@ -26,9 +26,16 @@
 
 #include <libngui/gfx/shape.hpp>
 
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <numbers>
+#include <span>
 #include <utility>
 
 namespace ngui::gfx {

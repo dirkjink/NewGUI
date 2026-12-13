@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
 #include <atomic>
@@ -15,6 +18,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -167,7 +171,7 @@ class EndingPlatform : public FakePlatform {
       : state_(std::move(state)) {}
 
   ~EndingPlatform() override {
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     state_->destroyed = true;
   }
 
@@ -194,7 +198,7 @@ class EndingPlatform : public FakePlatform {
     (void)state->changed.wait_for(lock, 5s, [&] { return state->loop_ended; });
     state->work.emplace_back([state] {
       {
-        std::scoped_lock served(state->lock);
+        const std::scoped_lock served(state->lock);
         state->served++;
       }
       state->changed.notify_all();
@@ -208,13 +212,13 @@ class EndingPlatform : public FakePlatform {
   void run_queued_work() override {
     std::deque<std::function<void()>> work;
     {
-      std::scoped_lock lock(state_->lock);
+      const std::scoped_lock lock(state_->lock);
       if (std::this_thread::get_id() != state_->main_thread) {
         return;
       }
       work.swap(state_->work);
     }
-    for (std::function<void()>& task : work) {
+    for (std::function<void()> const& task : work) {
       task();
     }
   }
@@ -238,7 +242,7 @@ class EndingApp : public Application {
 
   bool quit_requested() override {
     {
-      std::scoped_lock lock(state_->lock);
+      const std::scoped_lock lock(state_->lock);
       state_->loop_ended = true;
     }
     state_->changed.notify_all();
@@ -274,7 +278,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
       app->use_platform(std::make_unique<EndingPlatform>(state)).has_value());
   std::thread runner([&] {
     {
-      std::scoped_lock lock(state->lock);
+      const std::scoped_lock lock(state->lock);
       state->main_thread = std::this_thread::get_id();
     }
     (void)app->run();
@@ -303,7 +307,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   runner.join();
   int calls_at_end = 0;
   {
-    std::scoped_lock lock(state->lock);
+    const std::scoped_lock lock(state->lock);
     calls_at_end = state->calls;
   }
   app.reset();
@@ -313,7 +317,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   held.join();
 
   // Then
-  std::scoped_lock lock(state->lock);
+  const std::scoped_lock lock(state->lock);
   EXPECT_EQ(state->served, 1);
   EXPECT_FALSE(state->timed_out);
   EXPECT_EQ(state->used_destroyed, 0);

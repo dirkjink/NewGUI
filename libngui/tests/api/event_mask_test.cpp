@@ -14,6 +14,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -21,6 +22,9 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
@@ -42,12 +46,12 @@ struct Heard {
   std::vector<std::string> events;
 
   void add(std::string event) {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     events.push_back(std::move(event));
   }
 
   std::vector<std::string> take() {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     return std::exchange(events, {});
   }
 };

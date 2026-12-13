@@ -12,10 +12,22 @@
 #include <libngui/layout/split_view.hpp>
 
 #include <libngui/cursor.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_item.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/view.hpp>
 
 #include <libngui/layout/private/split_layout.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <utility>
 
 namespace ngui::layout {
 
@@ -148,10 +160,10 @@ void SplitView::attached_to_window() {
 
 void SplitView::draw(look::DrawContext& context) {
   // draw the splitters
-  std::int32_t dragged_splitter_index = split_layout_->dragged_splitter();
-  std::int32_t count = split_layout_->count_items();
+  const std::int32_t dragged_splitter_index = split_layout_->dragged_splitter();
+  const std::int32_t count = split_layout_->count_items();
   for (std::int32_t i = 0; i < count - 1; i++) {
-    gfx::Rect frame = split_layout_->splitter_item_frame(i);
+    const gfx::Rect frame = split_layout_->splitter_item_frame(i);
     draw_splitter(context, frame, orientation(), dragged_splitter_index == i);
   }
 }
@@ -175,7 +187,7 @@ void SplitView::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
                             const Message* /* message*/) {
   Cursor cursor(StandardCursor::system_default);
 
-  std::int32_t splitter_index = split_layout_->dragged_splitter();
+  const std::int32_t splitter_index = split_layout_->dragged_splitter();
 
   if (splitter_index >= 0 || split_layout_->is_above_splitter(where)) {
     if (orientation() == layout::Orientation::vertical) {

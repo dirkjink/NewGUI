@@ -11,6 +11,9 @@
 
 #include <libngui/layout/private/view_layout_item.hpp>
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/view.hpp>
 
 namespace ngui::layout::details {
@@ -46,7 +49,7 @@ void ViewLayoutItem::set_explicit_alignment(layout::Alignment alignment) {
 }
 
 bool ViewLayoutItem::is_visible() {
-  int show_level = view_->hide_level_;
+  const int show_level = view_->hide_level_;
   return show_level - (ancestors_visible_ ? 0 : 1) <= 0;
 }
 

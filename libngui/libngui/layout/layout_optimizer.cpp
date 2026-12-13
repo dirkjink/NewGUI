@@ -13,7 +13,11 @@
  */
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <libngui/layout/private/layout_optimizer.hpp>
+#include <memory>
+#include <vector>
 
 #include <cstring>
 #include <utility>
@@ -213,8 +217,8 @@ bool solve_equations(double** a, int n, double* b) {
     int pivot = i;
     double pivot_value = std::fabs(a[indices[static_cast<std::size_t>(i)]][i]);
     for (int j = i + 1; j < n; j++) {
-      int index = indices[static_cast<std::size_t>(j)];
-      double value = std::fabs(a[index][i]);
+      const int index = indices[static_cast<std::size_t>(j)];
+      const double value = std::fabs(a[index][i]);
       if (value > pivot_value) {
         pivot = j;
         pivot_value = value;
@@ -235,8 +239,8 @@ bool solve_equations(double** a, int n, double* b) {
 
     // eliminate
     for (int j = i + 1; j < n; j++) {
-      int index = indices[static_cast<std::size_t>(j)];
-      double q = -a[index][i] / a[pivot][i];
+      const int index = indices[static_cast<std::size_t>(j)];
+      const double q = -a[index][i] / a[pivot][i];
       a[index][i] = 0;
       for (int k = i + 1; k < n; k++) {
         a[index][k] += a[pivot][k] * q;
@@ -247,7 +251,7 @@ bool solve_equations(double** a, int n, double* b) {
 
   // backwards substitution
   for (int i = n - 1; i >= 0; i--) {
-    int index = indices[static_cast<std::size_t>(i)];
+    const int index = indices[static_cast<std::size_t>(i)];
     double sum = b[i];
     for (int j = i + 1; j < n; j++) {
       sum -= a[index][j] * b[j];
@@ -268,8 +272,8 @@ int find_dependency_pivot(double** a, const std::vector<int>& indices, int i,
     double pivot_value =
         std::fabs(a[indices[static_cast<std::size_t>(i)]][column]);
     for (int j = i + 1; j < m; j++) {
-      int index = indices[static_cast<std::size_t>(j)];
-      double value = std::fabs(a[index][column]);
+      const int index = indices[static_cast<std::size_t>(j)];
+      const double value = std::fabs(a[index][column]);
       if (value > pivot_value) {
         pivot = j;
         pivot_value = value;
@@ -296,7 +300,7 @@ int compute_dependencies(double** a, int m, int n,
   }
 
   // forward elimination
-  int iterations = (m > n ? n : m);
+  const int iterations = (m > n ? n : m);
   int i = 0;
   int column = 0;
   for (; i < iterations && column < n; i++) {
@@ -317,8 +321,8 @@ int compute_dependencies(double** a, int m, int n,
 
     // eliminate
     for (int j = i + 1; j < m; j++) {
-      int index = indices[static_cast<std::size_t>(j)];
-      double q = -a[index][column] / a[pivot][column];
+      const int index = indices[static_cast<std::size_t>(j)];
+      const double q = -a[index][column] / a[pivot][column];
       a[index][column] = 0;
       for (int k = column + 1; k < n; k++) {
         a[index][k] += a[pivot][k] * q;
@@ -343,7 +347,7 @@ int remove_linearly_dependent_rows(double** a, double** temp,
   // copy to temp
   copy_matrix(a, temp, m, n);
 
-  int count = compute_dependencies(temp, m, n, independent_rows);
+  const int count = compute_dependencies(temp, m, n, independent_rows);
   if (count == m) {
     return count;
   }
@@ -420,18 +424,18 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
     for (int i = j + 1; i < m; i++) {
       inner_product_u = inner_product_u + a[i][j] * a[i][j];
     }
-    double inner_product = inner_product_u + (a[j][j] * a[j][j]);
+    const double inner_product = inner_product_u + (a[j][j] * a[j][j]);
     if (fuzzy_equals(inner_product, 0)) {
       // a zero column
       return false;
     }
 
     // alpha (norm of x with opposite signedness of x_1) and thus r_{j,j}
-    double alpha =
+    const double alpha =
         (a[j][j] < 0 ? std::sqrt(inner_product) : -std::sqrt(inner_product));
     d[j] = alpha;
 
-    double beta = 1 / (alpha * a[j][j] - inner_product);
+    const double beta = 1 / (alpha * a[j][j] - inner_product);
 
     // u = x - alpha * e_1
     // (u is a[j..n][j])
@@ -443,7 +447,7 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
 
     // v = u/|u|
     inner_product_u += a[j][j] * a[j][j];
-    double beta2 = -2 / inner_product_u;
+    const double beta2 = -2 / inner_product_u;
 
     // right-multiply Q with Q_k
     // Q_k = I - 2vv^T
@@ -552,7 +556,7 @@ bool LayoutOptimizer::solve(const double* desired, double size,
     return false;
   }
 
-  std::int32_t constraint_count = (std::int32_t)constraints_.size() + 1;
+  const std::int32_t constraint_count = (std::int32_t)constraints_.size() + 1;
 
   // allocate the active constraint matrix and its transposed matrix
   active_matrix_ = Matrix(constraint_count, variable_count_);
@@ -563,7 +567,7 @@ bool LayoutOptimizer::solve(const double* desired, double size,
     return false;
   }
 
-  bool success = solve_active_set(desired, values);
+  const bool success = solve_active_set(desired, values);
 
   // remove sum constraint
   constraints_.pop_back();
@@ -607,7 +611,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
 
   for (std::int32_t i = 0; i < constraint_count; i++) {
     Constraint* constraint = constraints_[static_cast<std::size_t>(i)].get();
-    double actual_value = constraint->actual_value(x.data());
+    const double actual_value = constraint->actual_value(x.data());
     if (fuzzy_equals(actual_value, constraint->value)) {
       active_constraints.push_back(constraint);
     }
@@ -726,7 +730,7 @@ LayoutOptimizer::ActiveSetStep LayoutOptimizer::drop_negative_multiplier(
     }
   }
 
-  bool success = solve_equations(aa, aam, lambda.data());
+  const bool success = solve_equations(aa, aam, lambda.data());
   if (!success) {
     // Impossible, since we've removed all linearly dependent rows.
     return ActiveSetStep::failed;
@@ -779,7 +783,7 @@ void LayoutOptimizer::step_towards_optimum(
       continue;
     }
 
-    double divider = constraint->actual_value(p);
+    const double divider = constraint->actual_value(p);
     if (divider > 0 || fuzzy_equals(divider, 0)) {
       continue;
     }

@@ -5,11 +5,20 @@
  */
 
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -18,7 +27,6 @@
 #include <libngui/application.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/platform/headless_platform.hpp>
-#include <libngui/property_info.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/test/gtest.hpp>
 #include <libngui/test/lint.hpp>
@@ -27,7 +35,6 @@
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/column_types.hpp>
 #include <libngui/widgets/group_box.hpp>
-#include <libngui/widgets/label.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -280,7 +287,7 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
   // Given
   SettingsApp app;
   Driver& driver = app.drive();
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
   const accessibility::AccessibleTree tree = window.accessible_tree();
   const std::uint64_t save = id_of(tree, "Save automatically");
   const std::uint64_t volume = id_of(tree, "Volume");
@@ -370,7 +377,7 @@ TEST(AccessibilityTest, TheLintWarnsOfControlsWithoutAName) {
   //
   // Given
   SettingsApp app;
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
   const auto unnamed = [](const LintReport& report) {
     std::vector<LintFinding> found;
     for (const LintFinding& finding : report.findings) {
@@ -415,7 +422,7 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   // Given
   SettingsApp app;
   Driver& driver = app.drive();
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
   platform::HeadlessWindow* platform_window = window.platform_window();
   ASSERT_NE(platform_window, nullptr);
 
@@ -538,7 +545,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
   // Given
   WindowApp<ItemsWindow> app("Items");
   Driver& driver = app.drive();
-  WindowRef window = app.window();
+  const WindowRef window = app.window();
   (void)ngui::test::Driver::click_at(window, {395, 395});
   const accessibility::AccessibleTree tree = window.accessible_tree();
   const accessibility::AccessibleNode* fruits = tree.find_by_name("Fruits");

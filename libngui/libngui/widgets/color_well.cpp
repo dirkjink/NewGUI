@@ -13,17 +13,28 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <expected>
+#include <memory>
 #include <string>
+#include <utility>
 
-#include <libngui/app_defs.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/color_control.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
 
 namespace ngui::widgets {

@@ -12,20 +12,36 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <expected>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/locale/locale_roster.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/remote/recording.hpp>
@@ -171,7 +187,7 @@ void window_frames_from_environment() {
       window_frames_setting = WindowFrames::look;
     } else if (frames->starts_with("look:") && frames->size() > 5) {
       window_frames_setting = WindowFrames::look;
-      std::scoped_lock lock(window_frames_look_lock);
+      const std::scoped_lock lock(window_frames_look_lock);
       window_frames_look_setting = frames->substr(5);
     } else if (*frames == "system") {
       window_frames_setting = WindowFrames::system;
@@ -205,7 +221,7 @@ void accent_color_from_environment() {
       accent_color_setting = AccentColor::look;
     } else if (const std::optional<gfx::Color> color =
                    details::parse_hex_color(*accent)) {
-      std::scoped_lock lock(custom_accent_lock);
+      const std::scoped_lock lock(custom_accent_lock);
       custom_accent = *color;
       accent_color_setting = AccentColor::custom;
     }
@@ -266,7 +282,7 @@ Application::Application(std::string_view signature, int argc, char** argv)
     }
   }
   {
-    std::scoped_lock lock(application_lock);
+    const std::scoped_lock lock(application_lock);
     if (!exists) {
       exists = true;
       application_messenger = Messenger(this);
@@ -311,7 +327,7 @@ Application::~Application() {
                  stopped.error().message.c_str());
   }
   pulse_runner_.reset();
-  std::scoped_lock lock(application_lock);
+  const std::scoped_lock lock(application_lock);
   if (registered_) {
     exists = false;
     application_messenger = Messenger();
@@ -404,7 +420,7 @@ int Application::run() {
     waiting_work.emplace(
         [platform = platform_.get()] { platform->run_queued_work(); });
     {
-      std::scoped_lock lock(application_lock);
+      const std::scoped_lock lock(application_lock);
       running_platform = platform_.get();
     }
     // the process's cursor on the new platform
@@ -608,7 +624,7 @@ const std::string& Application::signature() const { return signature_; }
 bool details::app_is_active() { return app_active; }
 
 Messenger app_messenger() {
-  std::scoped_lock lock(application_lock);
+  const std::scoped_lock lock(application_lock);
   return application_messenger;
 }
 
@@ -626,7 +642,7 @@ void Application::set_accent_color(AccentColor accent) {
 
 void Application::set_accent_color(const gfx::Color& color) {
   {
-    std::scoped_lock lock(custom_accent_lock);
+    const std::scoped_lock lock(custom_accent_lock);
     custom_accent = color;
   }
   accent_color_setting = AccentColor::custom;
@@ -636,7 +652,7 @@ void Application::set_accent_color(const gfx::Color& color) {
 AccentColor Application::accent_color() { return accent_color_setting; }
 
 gfx::Color Application::custom_accent_color() {
-  std::scoped_lock lock(custom_accent_lock);
+  const std::scoped_lock lock(custom_accent_lock);
   return custom_accent;
 }
 
@@ -695,21 +711,21 @@ void Application::set_window_frames(WindowFrames frames) {
 void Application::set_window_frames(WindowFrames frames,
                                     std::string_view frame_look) {
   {
-    std::scoped_lock lock(window_frames_look_lock);
+    const std::scoped_lock lock(window_frames_look_lock);
     window_frames_look_setting = frame_look;
   }
   window_frames_setting = frames;
 }
 
 std::string Application::window_frames_look() {
-  std::scoped_lock lock(window_frames_look_lock);
+  const std::scoped_lock lock(window_frames_look_lock);
   return window_frames_look_setting;
 }
 
 WindowFrames Application::window_frames() { return window_frames_setting; }
 
 std::string details::app_signature() {
-  std::scoped_lock lock(application_lock);
+  const std::scoped_lock lock(application_lock);
   return application_signature;
 }
 
@@ -866,12 +882,12 @@ platform::extension::Platform::clipboard() const {
 }
 
 platform::extension::Platform* platform::extension::current() {
-  std::scoped_lock lock(application_lock);
+  const std::scoped_lock lock(application_lock);
   return running_platform;
 }
 
 details::PlatformUse::PlatformUse() {
-  std::scoped_lock lock(application_lock);
+  const std::scoped_lock lock(application_lock);
   platform_ = running_platform;
   if (platform_ != nullptr) {
     platform_uses++;
@@ -884,7 +900,7 @@ details::PlatformUse::~PlatformUse() {
   }
   // signaled under the lock: the application may go on as soon as it
   // has the lock again
-  std::scoped_lock lock(application_lock);
+  const std::scoped_lock lock(application_lock);
   if (--platform_uses == 0) {
     platform_released.notify_all();
   }

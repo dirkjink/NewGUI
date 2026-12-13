@@ -6,7 +6,9 @@
 
 #include <libngui/text/font_source.hpp>
 
+#include <memory>
 #include <utility>
+#include <vector>
 
 namespace ngui::text {
 

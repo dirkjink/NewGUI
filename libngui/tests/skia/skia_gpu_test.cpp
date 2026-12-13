@@ -9,14 +9,19 @@
 // it on machines without a GPU (llvmpipe). Without EGL and OpenGL the tests
 // are skipped.
 
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/skia_backend.hpp>
+#include <libngui/test/image.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <string>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include <EGL/egl.h>

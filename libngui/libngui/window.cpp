@@ -6,7 +6,16 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <libngui/window.hpp>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <thread>
+#include <vector>
 
 #include <cmath>
 #include <format>
@@ -18,17 +27,38 @@
 #include <ranges>
 #include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/window_decorator.hpp>
+#include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -98,7 +128,7 @@ std::int64_t next_drag = 1;
 
 // The window of the application in front at \a screen, if any.
 Messenger window_at(gfx::Point screen) {
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   Messenger found;
   std::uint64_t front = 0;
   for (std::size_t i = 0; i < all_windows.size(); i++) {
@@ -347,11 +377,11 @@ gfx::DisplayListRef popup_list(const gfx::DisplayListRef& root, gfx::Size size,
   return canvas.finish();
 }
 
-}  // namespace
-
 // The window whose message this thread dispatches (Haiku's
 // BLooper::LooperForThread(find_thread(NULL))).
 thread_local Window* window_dispatching_now = nullptr;
+
+}  // namespace
 
 // A keyboard shortcut (Haiku's BWindow::Shortcut): a key with prepared
 // modifiers and either a menu item or a message for a target.
@@ -428,7 +458,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       frame_(frame),
       window_look_(look) {
   {
-    std::scoped_lock lock(windows_lock);
+    const std::scoped_lock lock(windows_lock);
     all_windows.emplace_back(this);
     window_titles.push_back(title_);
     serial_ = window_serial_counter++;
@@ -474,7 +504,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
     if (window.has_value()) {
       platform_window_ = std::move(*window);
       scale_ = platform_window_->scale();
-      std::scoped_lock lock(windows_lock);
+      const std::scoped_lock lock(windows_lock);
       const auto own = std::ranges::find(all_windows, Messenger(this));
       if (own != all_windows.end()) {
         window_places[static_cast<std::size_t>(own - all_windows.begin())]
@@ -514,7 +544,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
 Window::~Window() {
   {
     const Messenger self(this);
-    std::scoped_lock lock(windows_lock);
+    const std::scoped_lock lock(windows_lock);
     const auto found = std::ranges::find(all_windows, self);
     if (found != all_windows.end()) {
       window_titles.erase(window_titles.begin() +
@@ -825,8 +855,8 @@ void Window::update_size_limits() {
   if (flags_.has(WindowFlag::auto_update_size_limits)) {
     // Get min/max constraints of the top view and enforce window
     // size limits respectively.
-    gfx::Size min_size = root_->min_size();
-    gfx::Size max_size = root_->max_size();
+    const gfx::Size min_size = root_->min_size();
+    const gfx::Size max_size = root_->max_size();
     set_size_limits(min_size.w, max_size.w, min_size.h, max_size.h);
   }
 }
@@ -1225,7 +1255,7 @@ void Window::set_title(std::string_view title) {
   title_ = title;
   {
     const Messenger self(this);
-    std::scoped_lock lock(windows_lock);
+    const std::scoped_lock lock(windows_lock);
     const auto found = std::ranges::find(all_windows, self);
     if (found != all_windows.end()) {
       window_titles[static_cast<std::size_t>(found - all_windows.begin())] =
@@ -1392,7 +1422,7 @@ WindowFeel Window::feel() const { return feel_; }
 
 bool Window::is_front() const {
   const Messenger self(this);
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   const auto found = std::ranges::find(all_windows, self);
   if (found == all_windows.end()) {
     return false;
@@ -1495,7 +1525,7 @@ std::expected<void, Error> Window::add_to_subset(const Messenger& window) {
                    "the window has no subset feel");
   }
   {
-    std::scoped_lock lock(windows_lock);
+    const std::scoped_lock lock(windows_lock);
     const auto found = std::ranges::find(all_windows, window);
     if (found == all_windows.end() || window == Messenger(this)) {
       return failure(ErrorCode::invalid_argument,
@@ -1527,7 +1557,7 @@ std::expected<void, Error> Window::remove_from_subset(const Messenger& window) {
 
 bool Window::front_in_subset() const {
   // the application's front window of the normal feel is in the subset
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   std::uint64_t front = 0;
   Messenger front_window;
   for (std::size_t i = 0; i < all_windows.size(); i++) {
@@ -1549,7 +1579,7 @@ void Window::tell_floating_subsets() const {
   }
   std::vector<Messenger> floating;
   {
-    std::scoped_lock lock(windows_lock);
+    const std::scoped_lock lock(windows_lock);
     for (std::size_t i = 0; i < all_windows.size(); i++) {
       if (window_places[i].feel == WindowFeel::floating_subset) {
         floating.push_back(all_windows[i]);
@@ -1571,7 +1601,7 @@ View* Window::last_mouse_moved_view() const { return mouse_view_; }
 
 void Window::update_modal() {
   // registered while shown with the modal feel
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   std::erase_if(modal_windows, [this](const ModalWindow& modal) {
     return modal.window == this;
   });
@@ -1585,7 +1615,7 @@ bool Window::blocked_by_modal(Messenger* modal) const {
   // modal ones too, are blocked. A modal_subset window only those of its
   // subset.
   const Messenger self(this);
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   for (auto& modal_window : std::ranges::reverse_view(modal_windows)) {
     if (modal_window.window == this) {
       return false;
@@ -1880,7 +1910,7 @@ void Window::on_window_activated(const Message& message) {
 void Window::dispatch_message(Message* message, Handler* handler) {
   // The window dispatching on this thread; what was disposed of while
   // dispatching goes when the outermost dispatch is done.
-  struct Scope {
+  const struct Scope {
     Window* window;
     Window* previous = window_dispatching_now;
     explicit Scope(Window* self) : window(self) {
@@ -2453,14 +2483,18 @@ void Window::to_listeners(const std::vector<View*>& listeners, const View* skip,
   }
 }
 
+namespace {
+
 // \a rect with its edges in order (a rubber band drawn up or left), one
 // pixel at least.
-static gfx::Rect ordered(const gfx::Rect& rect) {
+gfx::Rect ordered(const gfx::Rect& rect) {
   const float x0 = std::min(rect.x0, rect.x1);
   const float y0 = std::min(rect.y0, rect.y1);
   return {x0, y0, std::max({rect.x0, rect.x1, x0 + 1}),
           std::max({rect.y0, rect.y1, y0 + 1})};
 }
+
+}  // namespace
 
 void Window::begin_rect_tracking(gfx::Rect rect, ngui::RectTracking style) {
   if (rect_tracking_.has_value()) {
@@ -2683,7 +2717,7 @@ void Window::drop_event(Message* message) {
   }
 
   // msg_drop_complete: the drag ends over the window
-  Message drag(msg_simple_data);
+  const Message drag(msg_simple_data);
   if (drag_view_ != nullptr) {
     drag_view_->mouse_moved(drag_view_->convert_from_window(where),
                             MouseTransit::exited, &drag);
@@ -2778,7 +2812,7 @@ void Window::start_drag(const Message& message,
   drag_->reply_to = std::move(reply_to);
   drag_->offset = offset;
   {
-    std::scoped_lock lock(drag_replies_lock);
+    const std::scoped_lock lock(drag_replies_lock);
     drag_->number = next_drag++;
     drag_replies[drag_->number] = drag_->reply_to;
   }
@@ -2874,7 +2908,7 @@ void Window::end_drag() {
     return;
   }
   if (drag->number != 0) {
-    std::scoped_lock lock(drag_replies_lock);
+    const std::scoped_lock lock(drag_replies_lock);
     drag_replies.erase(drag->number);
   }
   if (drag->image != nullptr) {
@@ -2927,7 +2961,7 @@ void Window::drag_track(Message* track) {
   drag.drop_offset_ = track->get_point("offset", {0, 0});
   Messenger reply_to;
   {
-    std::scoped_lock lock(drag_replies_lock);
+    const std::scoped_lock lock(drag_replies_lock);
     const auto found = drag_replies.find(track->get_int64("drag", 0));
     if (found != drag_replies.end()) {
       reply_to = found->second;
@@ -2946,7 +2980,7 @@ void Window::drag_track(Message* track) {
 
 void Window::publish_place(bool to_front) {
   const Messenger self(this);
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   const auto found = std::ranges::find(all_windows, self);
   if (found == all_windows.end()) {
     return;
@@ -3302,10 +3336,12 @@ void Window::keyboard_navigation() {
   }
 }
 
+namespace {
+
 // NewGUI: the root of the surface of \a focus, where the navigation goes
 // round: the window's root view \a root, or a popup's when the focus is in
 // one (in Haiku a popup is a window of its own); \a root without a focus.
-static View* navigation_top(View* focus, View* root) {
+View* navigation_top(View* focus, View* root) {
   if (focus == nullptr) {
     return root;
   }
@@ -3315,6 +3351,8 @@ static View* navigation_top(View* focus, View* root) {
   }
   return top;
 }
+
+}  // namespace
 
 View* Window::find_next_navigable(View* focus, ViewFlags flags) const {
   // Ported from Haiku: the next view in depth-first order, wrapping
@@ -3631,12 +3669,12 @@ void Window::accessible_action(Message* message) {
 }
 
 std::vector<Messenger> Window::windows() {
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   return all_windows;
 }
 
 std::vector<details::WindowEntry> details::window_entries() {
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   std::vector<details::WindowEntry> entries;
   entries.reserve(all_windows.size());
   for (std::size_t i = 0; i < all_windows.size(); i++) {
@@ -3646,7 +3684,7 @@ std::vector<details::WindowEntry> details::window_entries() {
 }
 
 std::uint64_t details::next_window_serial() {
-  std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock);
   return window_serial_counter;
 }
 
@@ -3681,7 +3719,7 @@ bool details::WindowAccess::masks_input(const Window& window) {
 void details::post_to_windows(std::uint32_t what) {
   std::vector<Messenger> windows;
   {
-    std::scoped_lock lock(windows_lock);
+    const std::scoped_lock lock(windows_lock);
     windows = all_windows;
   }
   for (const Messenger& window : windows) {
@@ -3979,7 +4017,7 @@ void Window::resize_by_borders(float dx, float dy) {
 // the tab slides, or a pressed button shows whether the mouse is on it.
 void Window::frame_tracking_moved(gfx::Point where, gfx::Point screen) {
   using Action = FrameTracking::Action;
-  FrameTracking& tracking = *frame_tracking_;
+  FrameTracking const& tracking = *frame_tracking_;
   const float dx = screen.x - tracking.start.x;
   const float dy = screen.y - tracking.start.y;
   switch (tracking.action) {

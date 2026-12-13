@@ -13,6 +13,8 @@
 #include <cstring>
 
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 
 namespace {

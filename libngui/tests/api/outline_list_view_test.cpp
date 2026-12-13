@@ -4,14 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/outline_list_view.hpp>
 
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -367,7 +372,7 @@ class ChangingOutline : public widgets::OutlineListView {
       : widgets::OutlineListView(gfx::Rect{0, 0, 150, 150}, "outline") {}
 
   void selection_changed() override {
-    std::function<void(widgets::OutlineListView&)> change =
+    const std::function<void(widgets::OutlineListView&)> change =
         std::move(pending_change);
     pending_change = nullptr;
     if (change) {
@@ -575,10 +580,10 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
   (void)window.send_message(activated);
-  widgets::OutlineListView probe("probe");
+  const widgets::OutlineListView probe("probe");
   const float indent = probe.look().default_item_spacing(fixed);
   const auto click = [&](float x, std::int32_t item) {
-    for (std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
+    for (const std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
       Message message(what);
       (void)message.add_point("where",
                               {x, (static_cast<float>(item) * 17) + 8});

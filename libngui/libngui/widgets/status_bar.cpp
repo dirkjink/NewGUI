@@ -25,15 +25,24 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <string_view>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/private/view_text.hpp>
 
 namespace ngui::widgets {
@@ -142,8 +151,8 @@ void StatusBar::draw(look::DrawContext& context) {
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
       ngui::details::ViewText::height(own_font(), text_system);
-  BRect bar_frame = to_brect(compute_bar_frame());
-  BRect outer_frame = bar_frame.InsetByCopy(-2, -2);
+  const BRect bar_frame = to_brect(compute_bar_frame());
+  const BRect outer_frame = bar_frame.InsetByCopy(-2, -2);
 
   // NewGUI: the background is the parent's (no view color)
 
@@ -158,7 +167,7 @@ void StatusBar::draw(look::DrawContext& context) {
     std::string left_text = label_ + text_;
     std::string right_text = trailing_text_ + trailing_label_;
 
-    float base_line = std::ceil(font_height.ascent) + 1;
+    const float base_line = std::ceil(font_height.ascent) + 1;
     float text_divider = rect.right;
 
     if (!right_text.empty()) {
@@ -172,7 +181,7 @@ void StatusBar::draw(look::DrawContext& context) {
     }
 
     if (!left_text.empty()) {
-      float width = std::max(0.0F, text_divider - rect.left);
+      const float width = std::max(0.0F, text_divider - rect.left);
       const std::string original = left_text;
       left_text = ngui::details::ViewText::truncate(
           own_font(), text_system, left_text, width, text::TruncationMode::end);
@@ -249,7 +258,7 @@ void StatusBar::set_bar_color(gfx::Color color) {
 }
 
 void StatusBar::set_bar_height(float bar_height) {
-  float old_height = this->bar_height();
+  const float old_height = this->bar_height();
 
   custom_bar_height_ = true;
   bar_height_ = bar_height;
@@ -326,11 +335,11 @@ void StatusBar::set_to(float value, std::string_view text,
   }
 
   const gfx::Rect bar_frame = compute_bar_frame();
-  float old_position = bar_position(bar_frame);
+  const float old_position = bar_position(bar_frame);
 
   current_ = value;
 
-  float new_position = bar_position(bar_frame);
+  const float new_position = bar_position(bar_frame);
   if (old_position == new_position) {
     return;
   }
@@ -375,7 +384,7 @@ void StatusBar::set_text_data(std::string& text, std::string_view source) {
     return;
   }
 
-  bool old_has_text = has_text();
+  const bool old_has_text = has_text();
   text = source;
 
   if (old_has_text != has_text()) {

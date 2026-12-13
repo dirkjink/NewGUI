@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
 
 #include <limits>

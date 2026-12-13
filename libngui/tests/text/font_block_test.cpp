@@ -5,9 +5,11 @@
  */
 
 #include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <memory>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 

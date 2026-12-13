@@ -6,15 +6,19 @@
 
 #include <libngui/messenger.hpp>
 
+#include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <future>
 #include <memory>
-#include <string>
+#include <thread>
 #include <unordered_set>
-#include <vector>
+#include <utility>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 
@@ -380,8 +384,8 @@ TEST(MessengerTest, MessengersHashAsTheyCompare) {
   const Messenger looper = *Looper::run(std::move(owned));
 
   // When
-  std::unordered_set<Messenger> set = {looper, Messenger(looper), to_handler,
-                                       Messenger()};
+  const std::unordered_set<Messenger> set = {looper, Messenger(looper),
+                                             to_handler, Messenger()};
   const std::size_t before = looper.hash_value();
   quit_and_wait(looper);
   const std::size_t after = looper.hash_value();

@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <memory>
 #include <optional>

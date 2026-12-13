@@ -13,11 +13,12 @@
 #include <cstring>
 #include <span>
 
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/point.hpp>
 
 namespace {
 
-using ngui::gfx::Color;
 using ngui::gfx::GradientStop;
 using ngui::gfx::LinearGradient;
 using ngui::gfx::Point;

@@ -15,14 +15,21 @@
 #include <expected>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <utility>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -496,7 +503,7 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   // for nothing. A subclass that wants pulse() still gets it.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-window-placement-test");
@@ -567,7 +574,7 @@ TEST(WindowPlacementTest, TheWindowKnowsTheViewTheMouseWasLastOver) {
   app.on_window([&](Window& window) {
     const View* view = window.last_mouse_moved_view();
     after_second = view != nullptr ? view->name() : "none";
-    std::unique_ptr<View> removed =
+    const std::unique_ptr<View> removed =
         window.remove_child(window.find_view("still"));
     none_after_removal = window.last_mouse_moved_view() == nullptr;
   });

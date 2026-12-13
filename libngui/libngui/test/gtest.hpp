@@ -49,7 +49,7 @@ inline SnapshotKey current_snapshot_key(std::string_view name,
                                         const SnapshotOptions& options) {
   const ::testing::TestInfo* test =
       ::testing::UnitTest::GetInstance()->current_test_info();
-  std::string prefix =
+  const std::string prefix =
       test != nullptr ? std::string(test->test_suite_name()) + "_" : "";
   return {.name = prefix + std::string(name),
           .look = options.look,

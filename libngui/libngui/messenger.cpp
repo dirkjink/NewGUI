@@ -6,11 +6,17 @@
 
 #include <libngui/messenger.hpp>
 
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <thread>
 #include <utility>
 
+#include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 

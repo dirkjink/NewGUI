@@ -4,12 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/interface_defs.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/text_field.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -49,8 +54,9 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  widgets::TextField control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
-  widgets::TextField lines({0, 0, 200, 30}, "lines", "", "a\nb", nullptr);
+  const widgets::TextField control({0, 0, 200, 30}, "name", "Name:", "abc",
+                                   nullptr);
+  const widgets::TextField lines({0, 0, 200, 30}, "lines", "", "a\nb", nullptr);
   Window window({0, 0, 300, 100}, "form");
   auto name =
       std::make_unique<widgets::TextField>("name", "Name:", "", nullptr);
@@ -138,7 +144,7 @@ class FormWindow : public Window {
       return;
     }
     Message reply(msg_ask);
-    for (std::int32_t what : received_) {
+    for (const std::int32_t what : received_) {
       (void)reply.add_int32("received", what);
     }
     (void)reply.add_string("text", first_->text());

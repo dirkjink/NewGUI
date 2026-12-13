@@ -18,6 +18,7 @@
 #include <string_view>
 #include <vector>
 
+#include <libngui/message.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/remote/remote_control.hpp>
 

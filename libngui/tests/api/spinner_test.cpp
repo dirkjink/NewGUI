@@ -4,15 +4,23 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/abstract_spinner.hpp>
 #include <libngui/widgets/decimal_spinner.hpp>
 #include <libngui/widgets/spinner.hpp>
 
 #include <chrono>
+#include <cmath>
+#include <cstdint>
 #include <limits>
 #include <memory>
-#include <mutex>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -554,7 +562,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   // them.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-spinner-script-test");

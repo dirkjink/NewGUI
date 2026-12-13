@@ -6,15 +6,18 @@
 
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 
-#include <string>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
-#include <libngui/platform/sdl_platform.hpp>
-
+#include <libngui/clock.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 namespace {
 
 using namespace ngui;

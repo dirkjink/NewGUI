@@ -24,6 +24,8 @@
 #include <vector>
 
 #include <libngui/application.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>
 
 namespace ngui::widgets::details {

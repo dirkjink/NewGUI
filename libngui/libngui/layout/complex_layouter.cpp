@@ -33,13 +33,18 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <libngui/layout/private/complex_layouter.hpp>
+#include <memory>
+#include <vector>
 
 #include <cmath>
 
 #include <libngui/layout/layout_utils.hpp>
 
 #include <libngui/layout/private/layout_optimizer.hpp>
+#include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
 
 namespace ngui::layout::details {
@@ -124,7 +129,7 @@ struct ComplexLayouter::Constraint {
     // Haiku reads sum_values[end] - sum_values[start - 1]: one element
     // too early, and before the array for start = 0. The maximum is
     // the relaxed one, which the layout is computed with.
-    std::int32_t value = sum_values[end + 1] - sum_values[start];
+    const std::int32_t value = sum_values[end + 1] - sum_values[start];
     return (value >= min && value <= effective_max);
   }
 
@@ -185,7 +190,7 @@ void ComplexLayouter::add_constraints(std::int32_t element, std::int32_t length,
     return;
   }
 
-  std::int32_t spacing = spacing_ * (length - 1);
+  const std::int32_t spacing = spacing_ * (length - 1);
   // NewGUI: within [0, size_unlimited] before the spacing is taken off;
   // NaN sets no limit
   std::int32_t min = layouter_size(requested_min) - spacing;
@@ -195,7 +200,7 @@ void ComplexLayouter::add_constraints(std::int32_t element, std::int32_t length,
   min = std::max(min, 0);
   max = std::min(max, unlimited_);
 
-  std::int32_t end = element + length - 1;
+  const std::int32_t end = element + length - 1;
   Constraint** slot = &constraints_[static_cast<std::size_t>(end)];
   while (*slot != nullptr && (*slot)->start > element) {
     slot = &(*slot)->next;
@@ -411,8 +416,9 @@ bool ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
   // bounds come from the constraints and the optimizer does not
   // know them, so it broke constraints it never got (elements of
   // -10.5 pixels, or -7 where exactly 48 were asked for).
+  // NOLINTNEXTLINE(misc-const-correctness): const, MSVC flags the if (C4127)
   bool min_redundant = false;
-  bool max_redundant = constraint->effective_max >= unlimited_;
+  const bool max_redundant = constraint->effective_max >= unlimited_;
 
   if (!min_redundant || !max_redundant) {
     bool success = true;
@@ -513,9 +519,10 @@ void ComplexLayouter::validate_layout() {
   for (std::int32_t i = 0; i < element_count_; i++) {
     for (Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
          constraint != nullptr; constraint = constraint->next) {
-      std::int64_t smallest =
+      const std::int64_t smallest =
           -distance(distances_, constraint->end + 1, constraint->start);
-      std::int64_t max = std::max((std::int64_t)constraint->max, smallest);
+      const std::int64_t max =
+          std::max((std::int64_t)constraint->max, smallest);
       constraint->effective_max = (std::int32_t)max;
       add_bound(distances_, constraint->start, constraint->end + 1, max);
     }
@@ -525,7 +532,7 @@ void ComplexLayouter::validate_layout() {
     min_ = 0;
     max_ = size_unlimited;
   } else {
-    std::int32_t spacing = (element_count_ - 1) * spacing_;
+    const std::int32_t spacing = (element_count_ - 1) * spacing_;
     min_ = (float)(-distance(distances_, element_count_, 0) + spacing);
     max_ = (float)std::min(distance(distances_, 0, element_count_) + spacing,
                            (std::int64_t)size_unlimited);

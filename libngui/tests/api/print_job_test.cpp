@@ -4,12 +4,22 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/print/print_job.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -27,9 +37,9 @@
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/render.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/window.hpp>
 
@@ -215,7 +225,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   // (focus marks, carets) when View::is_printing() says they are printed.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-print-test");
@@ -283,7 +293,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   // on screen (specification 19).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-print-test");
@@ -429,7 +439,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   // one must not.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-page-setup-test");
@@ -503,7 +513,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   // reports.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-print-panel-test");
@@ -517,7 +527,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   // When
   const auto shown = job.config_job([&](bool ok) { accepted += ok ? 1 : 0; });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef panel = driver.window("Print");
+  const WindowRef panel = driver.window("Print");
   std::string first_printer;
   (void)panel.find("printer").run([&](View& view) {
     if (const widgets::MenuItem* marked =
@@ -576,7 +586,7 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   // printed.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-print-panel-test");
@@ -589,7 +599,7 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   // When
   const auto shown = job.config_job([&](bool ok) { accepted += ok ? 1 : 0; });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef panel = driver.window("Print");
+  const WindowRef panel = driver.window("Print");
   choose(panel.find("printer"), 2);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   set_text(panel.find("file"), "/tmp/typed.pdf");

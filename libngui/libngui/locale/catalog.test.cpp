@@ -12,6 +12,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <memory>
 #include <span>
 #include <string>
@@ -21,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/error.hpp>
 #include <libngui/locale/locale_roster.hpp>
 
 #include <libngui/locale/private/languages.hpp>
@@ -193,7 +195,7 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
   // (and the reader has a fuzz target).
   //
   // Given
-  std::vector<std::byte> valid = mo_file({{"Open", "Öffnen"}});
+  const std::vector<std::byte> valid = mo_file({{"Open", "Öffnen"}});
   std::vector<std::byte> magic = valid;
   magic[0] = std::byte{0};
   std::vector<std::byte> revision = valid;

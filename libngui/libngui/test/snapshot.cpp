@@ -6,17 +6,26 @@
 
 #include <libngui/test/snapshot.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/private/report.hpp>
+
 #include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <expected>
+#include <filesystem>
 #include <fstream>
+#include <functional>
+#include <ios>
 #include <iterator>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <system_error>
-#include <vector>
-
-#include <libngui/test/private/report.hpp>
+#include <utility>
 
 namespace ngui::test {
 

@@ -24,9 +24,18 @@
 #include <algorithm>
 #include <optional>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/window.hpp>
 
@@ -99,7 +108,8 @@ void MenuFieldBar::mouse_down(gfx::Point where) {
 
 void MenuFieldBar::mouse_moved(gfx::Point where, MouseTransit transit,
                                const Message* /* dragged*/) {
-  bool inside = transit != MouseTransit::exited && bounds().contains(where);
+  const bool inside =
+      transit != MouseTransit::exited && bounds().contains(where);
   if (inside != is_inside_) {
     is_inside_ = inside;
     invalidate();

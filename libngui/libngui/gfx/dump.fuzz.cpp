@@ -7,7 +7,6 @@
 #include "fuzz_target.hpp"
 
 #include <cstddef>
-#include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>

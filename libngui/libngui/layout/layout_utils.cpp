@@ -17,6 +17,7 @@
  */
 
 #include <algorithm>
+#include <cstdint>
 #include <libngui/layout/layout_utils.hpp>
 
 #include <cmath>
@@ -29,6 +30,10 @@
 #include <cxxabi.h>
 #endif
 
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/look/control_look.hpp>
@@ -56,7 +61,7 @@ std::int32_t LayoutUtils::add_sizes_int32(std::int32_t a, std::int32_t b,
 
 // add_distances
 float LayoutUtils::add_distances(float a, float b) {
-  float sum = a + b;
+  const float sum = a + b;
   if (sum >= size_unlimited) {
     return size_unlimited;
   }

@@ -4,14 +4,21 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/dbus_notifications.hpp>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <expected>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -67,7 +74,7 @@ struct DbusNotifications::Impl {
     while (!stop) {
       std::deque<std::pair<extension::NotificationSpec, std::string>> sending;
       {
-        std::scoped_lock guard(lock);
+        const std::scoped_lock guard(lock);
         sending.swap(queue);
       }
       for (const auto& [spec, desktopEntry] : sending) {
@@ -76,7 +83,7 @@ struct DbusNotifications::Impl {
       // waits a little for the server's signals (and show() meanwhile)
       if (dbus.read_write(connection, 50) == 0U) {
         // disconnected: what show() queued meanwhile is not shown
-        std::scoped_lock guard(lock);
+        const std::scoped_lock guard(lock);
         lost = true;
         queue.clear();
         break;
@@ -289,7 +296,7 @@ DbusNotifications::~DbusNotifications() {
 
 std::expected<void, Error> DbusNotifications::show(
     const extension::NotificationSpec& spec, std::string_view desktop_entry) {
-  std::scoped_lock guard(impl_->lock);
+  const std::scoped_lock guard(impl_->lock);
   if (impl_->lost) {
     return failure(ErrorCode::io_error, "the session bus went away");
   }
@@ -298,7 +305,7 @@ std::expected<void, Error> DbusNotifications::show(
 }
 
 bool DbusNotifications::is_connected() const {
-  std::scoped_lock guard(impl_->lock);
+  const std::scoped_lock guard(impl_->lock);
   return !impl_->lost;
 }
 

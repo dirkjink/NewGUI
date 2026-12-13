@@ -17,12 +17,24 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string_view>
 #include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
+#include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/option_control.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 
 #include <libngui/private/view_text.hpp>

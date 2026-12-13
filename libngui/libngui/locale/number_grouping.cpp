@@ -5,7 +5,9 @@
  */
 
 #include <algorithm>
+#include <cstddef>
 #include <libngui/locale/private/number_grouping.hpp>
+#include <string_view>
 
 #include <climits>
 #include <string>

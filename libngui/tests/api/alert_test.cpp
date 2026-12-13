@@ -4,13 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/alert.hpp>
+#include <libngui/window.hpp>
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -175,7 +181,7 @@ class AnswerLooper : public Looper {
     }
     if (message->what == msg_ask) {
       Message reply(msg_ask);
-      for (std::int32_t answer : *answers_) {
+      for (const std::int32_t answer : *answers_) {
         (void)reply.add_int32("which", answer);
       }
       (void)message->send_reply(reply);
@@ -227,7 +233,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   key_event(second, "\n");
   const bool second_quit = second.wait_for_looper_quit(5s).has_value();
   const Messenger third = *widgets::Alert::go(alert(), [&](std::int32_t which) {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     called.push_back(which);
   });
   key_event(third, "\n");
@@ -245,7 +251,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   ASSERT_TRUE(second_which.has_value());
   EXPECT_EQ(*second_which, 1);
   {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     EXPECT_EQ(called, (std::vector<std::int32_t>{1}));
   }
 
@@ -307,7 +313,7 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   const Messenger normal = *Looper::run(std::move(owned));
   const Messenger modal = *Looper::run(std::make_unique<ModalWindow>());
   const auto click = [&] {
-    for (std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
+    for (const std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
       Message message(what);
       (void)message.add_point("where", {10, 10});
       (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);

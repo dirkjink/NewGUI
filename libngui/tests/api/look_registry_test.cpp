@@ -4,12 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 
 #include <algorithm>
 #include <atomic>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -230,7 +234,7 @@ TEST(LookRegistryTest, DefaultRegistryStartsWithTheBeOSLook) {
   // selection still has a look.
   //
   // When
-  look::LookRegistry& registry = look::LookRegistry::get_default();
+  look::LookRegistry const& registry = look::LookRegistry::get_default();
 
   // Then
   const auto ids = registry.ids();

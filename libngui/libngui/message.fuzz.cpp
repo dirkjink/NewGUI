@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include "fuzz_target.hpp"
 
 #include <algorithm>

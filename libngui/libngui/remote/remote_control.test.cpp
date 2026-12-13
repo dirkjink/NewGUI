@@ -10,28 +10,35 @@
 #include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <expected>
 #include <filesystem>
 #include <fstream>
 #include <future>
+#include <ios>
 #include <memory>
 #include <mutex>
 #include <span>
 #include <string>
 #include <system_error>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/error.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/window.hpp>
 
@@ -47,6 +54,7 @@
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <sys/un.h>
 #include <unistd.h>
 #endif
@@ -134,7 +142,7 @@ template <typename Call, typename Release>
 bool finishes_within(std::chrono::milliseconds limit, Call call,
                      Release release) {
   std::promise<void> finished;
-  std::future<void> done = finished.get_future();
+  const std::future<void> done = finished.get_future();
   std::thread thread([&call, &finished] {
     call();
     finished.set_value();
@@ -158,7 +166,7 @@ TEST(RemoteControlTest, ItIsOffUntilAsked) {
   // program turns it on, and leaves nothing behind when it is off again.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   Application app(signature);
 
@@ -208,7 +216,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   // anything else, nor crash on what arrives.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const TemporaryDirectory directory;
@@ -286,7 +294,7 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
   // socket only for the user the application runs as.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory runtime;
 #ifdef _WIN32
   const ScopedEnvironment place("LOCALAPPDATA",
@@ -300,7 +308,7 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
   // When
   std::filesystem::path path;
   {
-    Application app(signature);
+    const Application app(signature);
     path = app.remote_control_path();
   }
   const auto directory = remote::default_directory();
@@ -314,7 +322,7 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
   ASSERT_EQ(stat(directory->c_str(), &status), 0);
   EXPECT_EQ(status.st_mode & 0777, 0700U);
   {
-    Application app(signature);
+    const Application app(signature);
     ASSERT_EQ(stat(app.remote_control_path().c_str(), &status), 0);
     EXPECT_EQ(status.st_mode & 0777, 0600U);
   }
@@ -325,7 +333,7 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
                                    std::filesystem::perms::others_read |
                                    std::filesystem::perms::others_exec);
   {
-    Application app(signature);
+    const Application app(signature);
     EXPECT_TRUE(app.remote_control_path().empty());
   }
   EXPECT_EQ(remote::default_directory().error().code,
@@ -352,7 +360,7 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   // the default one.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   Application app(signature);
   Driver driver(app);
@@ -471,7 +479,7 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
   // Q21 of the defect analysis). After the hello, frames keep that limit.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   Application app(signature);
   Driver driver(app);
@@ -560,14 +568,14 @@ class SourceApp : public Application {
 
   void message_received(Message* message) override {
     if (message->what == msg_count_properties) {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       remote_.push_back(message->is_source_remote());
     }
     Application::message_received(message);
   }
 
   std::vector<bool> remote() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return remote_;
   }
 
@@ -586,7 +594,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   // way in.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const TemporaryDirectory directory;
@@ -626,7 +634,7 @@ TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
   // destructor wait for that thread, so quitting would hang.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   Application app(signature);
   const auto path = app.enable_remote_control(directory.path());
@@ -697,7 +705,7 @@ TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   // defect analysis of 2026-12-06).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   DisablingApp app;
   Driver driver(app);
@@ -706,7 +714,7 @@ TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
-  std::future<void> entered = app.entered.get_future();
+  const std::future<void> entered = app.entered.get_future();
   std::future<std::chrono::steady_clock::duration> took = app.took.get_future();
   Message count(msg_count_properties);
   (void)count.add_specifier("Window");
@@ -755,7 +763,7 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   // without any error in a test that scripts the application.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   SlowApp app;
   Driver driver(app);
@@ -767,7 +775,7 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   Message slow(msg_count_properties);
   (void)slow.add_specifier("Window");
   (void)slow.add_bool("slow", true);
-  Message suites(msg_get_supported_suites);
+  const Message suites(msg_get_supported_suites);
 
   // When
   const auto late = client->send(slow, 100ms);
@@ -804,7 +812,7 @@ TEST(RemoteControlTest, AHelloMustComeWithinItsTimeInAll) {
   // 2026-12-06).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   Application app(signature);
   const auto path = app.enable_remote_control(directory.path());
@@ -855,7 +863,7 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
   // directory may be named so.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   const std::filesystem::path named =
       directory.path() / std::filesystem::path(u8"日本");
@@ -901,7 +909,7 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
   // full queue (many ngui-hey at once) must not block connect() for ever.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   const std::filesystem::path path = directory.path() / "ngui-busy.sock";
   auto listener = remote::details::Socket::listen(path);
@@ -960,7 +968,7 @@ TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
   // descriptor, so there the client connects again.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const TemporaryDirectory directory;
   Application app(signature);
   const auto path = app.enable_remote_control(directory.path());
@@ -1066,7 +1074,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   // applies, every remote message passes unchecked.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const TemporaryDirectory directory;

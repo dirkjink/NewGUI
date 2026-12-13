@@ -4,12 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>

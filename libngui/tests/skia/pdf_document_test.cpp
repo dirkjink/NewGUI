@@ -9,16 +9,20 @@
 // where the build found them (LIBNGUI_TEST_PDFTOPPM, LIBNGUI_TEST_PDFTOTEXT;
 // the Linux CI installs poppler-utils); without them those tests are skipped.
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/pdf_document.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <filesystem>
-#include <fstream>
-#include <iterator>
+#include <ios>
 #include <limits>
 #include <memory>
+#include <ostream>
 #include <span>
 #include <sstream>
 #include <streambuf>

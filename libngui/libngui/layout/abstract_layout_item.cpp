@@ -12,6 +12,10 @@
 
 #include <libngui/layout/abstract_layout_item.hpp>
 
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+
 namespace ngui::layout {
 
 AbstractLayoutItem::AbstractLayoutItem() = default;

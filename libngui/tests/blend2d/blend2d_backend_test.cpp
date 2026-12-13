@@ -4,7 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/blend2d_backend.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 #include <algorithm>
 #include <array>

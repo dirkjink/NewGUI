@@ -5,12 +5,20 @@
  */
 
 #include <algorithm>
+#include <expected>
 #include <libngui/look/look_registry.hpp>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
 
 #include <utility>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/be_look.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/flat_look.hpp>
 #include <libngui/look/haiku_look.hpp>
 
@@ -63,7 +71,7 @@ bool LookRegistry::add(std::string id, Factory factory) {
   if (id.empty() || !factory) {
     return false;
   }
-  std::lock_guard lock(lock_);
+  const std::lock_guard lock(lock_);
   const bool taken = std::ranges::any_of(
       entries_, [&](const Entry& entry) { return entry.id == id; });
   if (taken) {
@@ -74,7 +82,7 @@ bool LookRegistry::add(std::string id, Factory factory) {
 }
 
 std::vector<std::string> LookRegistry::ids() const {
-  std::lock_guard lock(lock_);
+  const std::lock_guard lock(lock_);
   std::vector<std::string> ids;
   ids.reserve(entries_.size());
   for (const Entry& entry : entries_) {
@@ -84,12 +92,12 @@ std::vector<std::string> LookRegistry::ids() const {
 }
 
 void LookRegistry::set_backend_caps(const gfx::extension::Caps& caps) {
-  std::lock_guard lock(lock_);
+  const std::lock_guard lock(lock_);
   caps_ = caps;
 }
 
 gfx::extension::Caps LookRegistry::backend_caps() const {
-  std::lock_guard lock(lock_);
+  const std::lock_guard lock(lock_);
   return caps_;
 }
 
@@ -112,7 +120,7 @@ std::vector<LookInfo> LookRegistry::available() const {
 
 std::vector<LookInfo> LookRegistry::available(
     const gfx::extension::Caps& caps) const {
-  std::lock_guard lock(lock_);
+  const std::lock_guard lock(lock_);
   std::vector<LookInfo> found;
   for (Entry& entry : entries_) {
     const std::shared_ptr<const ControlLook> made = look(entry);
@@ -130,13 +138,13 @@ std::shared_ptr<const ControlLook> LookRegistry::current() const {
 
 std::shared_ptr<const ControlLook> LookRegistry::default_look() {
   static const std::shared_ptr<const ControlLook> fallback = create_be_look();
-  std::shared_ptr<const ControlLook> chosen = get_default().current();
+  const std::shared_ptr<const ControlLook> chosen = get_default().current();
   return chosen ? chosen : fallback;
 }
 
 std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::find(
     std::string_view id, const gfx::extension::Caps& caps) const {
-  std::lock_guard lock(lock_);
+  const std::lock_guard lock(lock_);
   const auto entry = std::ranges::find_if(
       entries_, [&](const Entry& candidate) { return candidate.id == id; });
   if (entry == entries_.end()) {

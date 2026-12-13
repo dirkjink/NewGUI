@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/text/text_system.hpp>
 #include <libngui/text/unicode_block.hpp>
 
 #include <cstddef>

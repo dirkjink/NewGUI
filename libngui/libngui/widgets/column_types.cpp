@@ -10,13 +10,27 @@
 #include <array>
 #include <cmath>
 #include <compare>
+#include <cstddef>
+#include <cstdint>
+#include <ctime>
 #include <iterator>
+#include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
+#include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/locale/date_format.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/column_list_view.hpp>
 
 #include <libngui/private/view_text.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>

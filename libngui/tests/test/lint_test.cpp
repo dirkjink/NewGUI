@@ -4,12 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/application.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/test/lint.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -127,7 +135,7 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   // (specification 20.6).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-lint-test");
@@ -173,13 +181,13 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   // review (specification 20.5).
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-lint-clean-test");
   Driver driver(app);
   const Messenger window = open<CleanWindow>();
-  WindowRef clean = driver.window("Clean");
+  const WindowRef clean = driver.window("Clean");
 
   // When
   const LintReport report = lint(clean);
@@ -211,7 +219,7 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   // shows where a layout will not hold them before translators do.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   const std::vector<LintConfiguration> matrix = default_lint_matrix();

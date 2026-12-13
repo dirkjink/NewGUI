@@ -6,14 +6,23 @@
 
 #include <libngui/test/image.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <expected>
+#include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
+#include <span>
 #include <string>
 #include <vector>
 
 #include <png.h>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/private/color_conversion.hpp>
 
 namespace ngui::test {

@@ -141,7 +141,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
        .draw =
            [=, &look](look::DrawContext& c, gfx::Rect& r,
                       look::ControlStateFlags f) {
-             for (look::ArrowDirection d :
+             for (const look::ArrowDirection d :
                   {look::ArrowDirection::left, look::ArrowDirection::right,
                    look::ArrowDirection::up, look::ArrowDirection::down,
                    look::ArrowDirection::left_up,
@@ -189,7 +189,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
        .draw =
            [=, &look](look::DrawContext& c, gfx::Rect& r,
                       look::ControlStateFlags f) {
-             for (look::Border side :
+             for (const look::Border side :
                   {look::Border::top, look::Border::bottom, look::Border::left,
                    look::Border::right}) {
                gfx::Rect frame = r;
@@ -263,7 +263,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
        .draw =
            [=, &look](look::DrawContext& c, gfx::Rect& r,
                       look::ControlStateFlags f) {
-             for (look::KnobStyle knob :
+             for (const look::KnobStyle knob :
                   {look::KnobStyle::none, look::KnobStyle::dots,
                    look::KnobStyle::lines}) {
                gfx::Rect thumb = r;

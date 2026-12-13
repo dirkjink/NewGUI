@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 #include <array>
 #include <chrono>
@@ -430,7 +433,7 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   // Given
   Message nested_a(four_char_code("NSTA"));
   (void)nested_a.add_int32("n", 1);
-  Message nested_b(four_char_code("NSTB"));
+  const Message nested_b(four_char_code("NSTB"));
   int pointee = 0;
 
   // When / Then

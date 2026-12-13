@@ -10,9 +10,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
-#include <vector>
 
 #include <libngui/clipboard.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/widgets/text_view.hpp>
 

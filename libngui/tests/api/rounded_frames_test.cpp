@@ -12,26 +12,45 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstdint>
+#include <expected>
 #include <format>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/look/material.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/window.hpp>
 
 #include "look/stub_decorator.hpp"
+#include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
 #include "support/scoped_look.hpp"
@@ -51,7 +70,7 @@ struct Rendered {
   std::atomic<bool> invoked = false;
 
   bool contains(const std::string& text) {
-    std::scoped_lock locked(lock);
+    const std::scoped_lock locked(lock);
     return std::ranges::any_of(dumps, [&text](const std::string& dump) {
       return dump.find(text) != std::string::npos;
     });
@@ -66,7 +85,7 @@ class RecordingBackend : public PixelBackend {
 
   void render(const gfx::DisplayList& list, gfx::Point origin) override {
     PixelBackend::render(list, origin);
-    std::scoped_lock locked(rendered_->lock);
+    const std::scoped_lock locked(rendered_->lock);
     rendered_->dumps.push_back(gfx::dump_text(list));
   }
 
@@ -316,7 +335,7 @@ TEST(RoundedFramesTest, TheFrameCutsTheContentAndLetsClicksThroughItsShadow) {
 // Opens the menu "File" of \a app's window with a click on its title and
 // returns the popup it opened in, nullptr if none.
 HeadlessWindow* open_file_menu(RoundApp& app) {
-  WindowRef window = app.drive().window("Round");
+  const WindowRef window = app.drive().window("Round");
   HeadlessWindow* main = window.platform_window();
   if (main == nullptr) {
     return nullptr;

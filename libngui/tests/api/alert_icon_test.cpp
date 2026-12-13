@@ -4,11 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/alert.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <optional>
+#include <utility>
 
 #include <gtest/gtest.h>
 

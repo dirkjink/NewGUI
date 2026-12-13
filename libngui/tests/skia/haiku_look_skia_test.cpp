@@ -7,20 +7,16 @@
 #include <libngui/look/haiku_look.hpp>
 
 #include <cstdlib>
-#include <functional>
-#include <vector>
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/skia_backend.hpp>
 #include <libngui/test/gtest.hpp>
+#include <libngui/test/image_compare.hpp>
 #include <libngui/test/render.hpp>
 
 #include "look/look_gallery.hpp"
 #include "rendered.hpp"
-#include "support/fixed_text_system.hpp"
-
+#include "support/rendered_with.hpp"
 namespace {
 
 using namespace ngui;

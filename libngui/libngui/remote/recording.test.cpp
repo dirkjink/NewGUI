@@ -11,24 +11,32 @@
 #include <chrono>
 #include <csignal>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <expected>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -46,8 +54,12 @@
 #ifdef _WIN32
 #include <process.h>
 #else
+#include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
+#include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
 #include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <unistd.h>
 #endif
 
@@ -105,7 +117,7 @@ struct Form {
 };
 
 Form read(Driver& driver) {
-  WindowRef window = driver.window("Login");
+  const WindowRef window = driver.window("Login");
   Form form;
   form.name = window.find("name").text();
   form.password = window.find("password").text();
@@ -124,7 +136,7 @@ Form read(Driver& driver) {
 // Fills in the form with the mouse and the keyboard, choosing "Large" in the
 // size menu, a second between each step.
 void fill_in(Driver& driver) {
-  WindowRef window = driver.window("Login");
+  const WindowRef window = driver.window("Login");
   ASSERT_TRUE(driver.type(window.find("name"), "Ada").has_value());
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(
@@ -137,7 +149,7 @@ void fill_in(Driver& driver) {
   ASSERT_EQ(bars.size(), 1U);
   ASSERT_TRUE(driver.click(bars.front()).has_value());
   WindowRef popup;
-  for (WindowRef& candidate : driver.windows()) {
+  for (WindowRef const& candidate : driver.windows()) {
     if (candidate.platform_window() != nullptr &&
         candidate.platform_window()->is_popup()) {
       popup = candidate;
@@ -320,7 +332,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   // fine, nor may a failed save destroy the file it was to replace.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   Application app("application/x-vnd.ngui-recording-test");
@@ -334,7 +346,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
     std::ofstream old(saved, std::ios::binary);
     old << "an old file";
   }
-  Messenger login = open_login();
+  const Messenger login = open_login();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(app.start_recording(file).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -402,7 +414,7 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
     Driver driver(app);
     without_clock = driver.replay(remote::Recording{});
   }
-  TestEnvironment environment;
+  const TestEnvironment environment;
   Application app("application/x-vnd.ngui-replay-test");
   Driver driver(app);
   const Messenger login = open_login();
@@ -564,7 +576,7 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const std::filesystem::path file = temporary_file("ngui-environment");
   bool recording = false;
   bool without = true;
@@ -572,14 +584,14 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
   // When
   {
     const ScopedEnvironment record("NGUI_RECORD", file.string().c_str());
-    Application app("application/x-vnd.ngui-environment-test");
+    const Application app("application/x-vnd.ngui-environment-test");
     recording = app.is_recording();
   }
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
   {
-    Application app("application/x-vnd.ngui-environment-test");
+    const Application app("application/x-vnd.ngui-environment-test");
     without = app.is_recording();
   }
   text::TextSystem::set_default(nullptr);
@@ -606,7 +618,7 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const std::filesystem::path file = temporary_file("ngui-recording-large");
   Application app("application/x-vnd.ngui-recording-large");
   Message large(four_char_code("tBIG"));
@@ -646,7 +658,7 @@ TEST(RecordingTest, ARecordingMayHaveAnyName) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  TestEnvironment environment;
+  const TestEnvironment environment;
   const std::filesystem::path directory = temporary_file("ngui-names");
   std::error_code ignored;
   std::filesystem::remove_all(directory, ignored);

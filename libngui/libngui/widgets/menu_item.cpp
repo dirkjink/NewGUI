@@ -29,10 +29,22 @@
 #include <atomic>
 #include <cctype>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
 
 #include <libngui/clock.hpp>
-#include <libngui/gfx/canvas.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/invoker.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
@@ -42,6 +54,9 @@
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/widgets/private/menu_symbols.hpp>
 
@@ -311,11 +326,12 @@ void MenuItem::draw_content(look::DrawContext& context) {
   get_content_size(&label_width, &label_height);
 
   const gfx::Rect& padding = super_->pad_;
-  float max_content_width = super_->max_content_width();
+  const float max_content_width = super_->max_content_width();
   // NewGUI: Haiku's Frame().width() is the pixel count - 1
-  float frame_width = max_content_width > 0 ? max_content_width
-                                            : super_->frame().width() - 1 -
-                                                  padding.x0 - padding.x1;
+  const float frame_width =
+      max_content_width > 0
+          ? max_content_width
+          : super_->frame().width() - 1 - padding.x0 - padding.x1;
 
   const gfx::Color high = high_color(context);
   const text::TextSystem& text = context.text;
@@ -394,8 +410,8 @@ gfx::Color MenuItem::low_color(const look::DrawContext& context) const {
 }
 
 gfx::Color MenuItem::high_color(const look::DrawContext& context) const {
-  bool is_enabled = this->is_enabled();
-  bool is_selected = this->is_selected();
+  const bool is_enabled = this->is_enabled();
+  const bool is_selected = this->is_selected();
 
   if (is_enabled && is_selected) {
     return context.palette.get(look::ColorRole::menu_selected_item_text);
@@ -621,7 +637,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
 
 void MenuItem::draw_submenu_symbol(look::DrawContext& context) {
   const BRect bounds(inclusive(bounds_));
-  float symbol_size = std::round(bounds.Height() * 2 / 3);
+  const float symbol_size = std::round(bounds.Height() * 2 / 3);
   BRect rect(bounds);
   rect.left = rect.right - symbol_size;
 
@@ -679,7 +695,7 @@ void SeparatorItem::draw(look::DrawContext& context) {
 
   compat::CompatView view(context);
   const gfx::Rect frame = this->frame();
-  BRect rect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
+  const BRect rect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
   const compat::rgb_color low_color =
       compat::ToRgbColor(this->low_color(context));
 

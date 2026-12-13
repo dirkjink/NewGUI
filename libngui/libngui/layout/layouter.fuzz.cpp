@@ -17,6 +17,7 @@
 
 #include <libngui/layout/private/collapsing_layouter.hpp>
 #include <libngui/layout/private/complex_layouter.hpp>
+#include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
 
 namespace {

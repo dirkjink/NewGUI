@@ -13,7 +13,12 @@
 
 #include <libngui/layout/space_layout_item.hpp>
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+
+#include <memory>
 
 namespace ngui::layout {
 

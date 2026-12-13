@@ -22,16 +22,29 @@
  */
 
 #include <algorithm>
+#include <expected>
 #include <libngui/widgets/scroll_view.hpp>
+#include <memory>
+#include <string_view>
+#include <utility>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/rect.hpp>
 
 namespace ngui::widgets {
 
@@ -218,7 +231,7 @@ void ScrollView::frame_resized(float new_width, float new_height) {
         text::TextSystem::get_default().font_size(text::FontRole::plain);
     if (horizontal_scroll_bar_ != nullptr) {
       float delta = size.w - bounds.Width();
-      float proportion = bounds.Width() / size.w;
+      const float proportion = bounds.Width() / size.w;
       delta = std::max<float>(delta, 0);
 
       horizontal_scroll_bar_->set_range(0, delta);
@@ -227,7 +240,7 @@ void ScrollView::frame_resized(float new_width, float new_height) {
     }
     if (vertical_scroll_bar_ != nullptr) {
       float delta = size.h - bounds.Height();
-      float proportion = bounds.Height() / size.h;
+      const float proportion = bounds.Height() / size.h;
       delta = std::max<float>(delta, 0);
 
       vertical_scroll_bar_->set_range(0, delta);
@@ -253,7 +266,7 @@ void ScrollView::window_activated(bool active) {
 // #pragma mark - Size methods
 
 void ScrollView::get_preferred_size(float* width, float* height) {
-  gfx::Size size = preferred_size();
+  const gfx::Size size = preferred_size();
 
   if (width != nullptr) {
     *width = size.w;
@@ -278,8 +291,8 @@ namespace {
 gfx::Size compute_size(gfx::Size target_size, widgets::ScrollBar* horizontal,
                        widgets::ScrollBar* vertical, BorderStyle border,
                        look::BorderFlags borders) {
-  BRect frame = compute_frame(BRect(0, 0, target_size.w, target_size.h),
-                              horizontal, vertical, border, borders);
+  const BRect frame = compute_frame(BRect(0, 0, target_size.w, target_size.h),
+                                    horizontal, vertical, border, borders);
 
   return {frame.Width(), frame.Height()};
 }
@@ -297,7 +310,7 @@ gfx::Size ScrollView::min_size() {
       target_ != nullptr
           ? gfx::Size{target_->min_size().w - 1, target_->min_size().h - 1}
           : gfx::Size{16, 16};
-  gfx::Size size = pixel_count(compute_size(
+  const gfx::Size size = pixel_count(compute_size(
       target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
 
   return layout::LayoutUtils::compose_size(explicit_min_size(), size);
@@ -308,7 +321,7 @@ gfx::Size ScrollView::max_size() {
       target_ != nullptr
           ? gfx::Size{target_->max_size().w - 1, target_->max_size().h - 1}
           : gfx::Size{layout::size_unlimited, layout::size_unlimited};
-  gfx::Size size = pixel_count(compute_size(
+  const gfx::Size size = pixel_count(compute_size(
       target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
 
   return layout::LayoutUtils::compose_size(explicit_max_size(), size);
@@ -319,7 +332,7 @@ gfx::Size ScrollView::preferred_size() {
                                ? gfx::Size{target_->preferred_size().w - 1,
                                            target_->preferred_size().h - 1}
                                : gfx::Size{32, 32};
-  gfx::Size size = pixel_count(compute_size(
+  const gfx::Size size = pixel_count(compute_size(
       target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
 
   return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
@@ -350,8 +363,8 @@ void ScrollView::set_border(BorderStyle border) {
     return;
   }
 
-  float offset = border_size_of(border_) - border_size_of(border);
-  float resize = 2 * offset;
+  const float offset = border_size_of(border_) - border_size_of(border);
+  const float resize = 2 * offset;
 
   float horizontal_gap = 0;
   float vertical_gap = 0;
@@ -463,7 +476,7 @@ std::unique_ptr<View> ScrollView::set_target(std::unique_ptr<View> target) {
   }
 
   if (target != nullptr) {
-    float border_size = border_size_of(border_);
+    const float border_size = border_size_of(border_);
     target_->move_to({borders_.has(look::Border::left) ? border_size : 0,
                       borders_.has(look::Border::top) ? border_size : 0});
 
@@ -593,7 +606,7 @@ gfx::Rect ScrollView::target_frame(bool overlay) const {
   if (overlay) {
     return FromBRect(inner_frame);
   }
-  float border_size = border_size_of(border_);
+  const float border_size = border_size_of(border_);
   if (horizontal_scroll_bar_ != nullptr) {
     inner_frame.bottom -= haiku_preferred_height(horizontal_scroll_bar_);
     if (border_size == 0) {
@@ -660,7 +673,7 @@ void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
   }
 
   if (!flags().has(ViewFlag::supports_layout)) {
-    BRect frame = compute_frame(
+    const BRect frame = compute_frame(
         target_ != nullptr ? to_brect(target_->frame()) : BRect(0, 0, 16, 16),
         horizontal_scroll_bar_, vertical_scroll_bar_, border_,
         look::all_borders);

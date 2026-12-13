@@ -5,7 +5,15 @@
  */
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <libngui/message.hpp>
+#include <memory>
+#include <span>
+#include <string>
+#include <variant>
+#include <vector>
 
 #include <array>
 #include <bit>
@@ -17,8 +25,13 @@
 #include <unordered_set>
 #include <utility>
 
-#include <libngui/app_defs.hpp>
-
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/private/looper_port.hpp>
 
 namespace ngui {
@@ -195,7 +208,7 @@ void append_geometry_text(std::string& text, const T& value) {
 
 // Appends the text of the nested message \a message to \a text, indented.
 void append_nested_text(std::string& text, const Message& message) {
-  std::string nested = message.to_string();
+  const std::string nested = message.to_string();
   std::string indented;
   for (const char c : nested) {
     indented += c;
@@ -210,6 +223,7 @@ void append_nested_text(std::string& text, const Message& message) {
 // Appends the text of the item value \a value to \a text (to_string()).
 template <typename T>
 void append_value_text(std::string& text, const T& value) {
+  // NOLINTNEXTLINE(misc-const-correctness): snprintf() writes it
   std::array<char, 64> buffer{};
   if constexpr (std::is_same_v<T, bool>) {
     text += value ? " true" : " false";

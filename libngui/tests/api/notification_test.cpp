@@ -8,7 +8,10 @@
 // to the platform, on the headless platform, which keeps them and clicks
 // them as a user would.
 
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
 #include <libngui/notification.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <array>
 #include <atomic>
@@ -17,11 +20,11 @@
 #include <cstdint>
 #include <memory>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/platform/headless_platform.hpp>
@@ -69,7 +72,7 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
   // what the system shows.
   //
   // Given
-  MailApp app;
+  const MailApp app;
   Notification notification(NotificationType::progress);
   const gfx::Bitmap icon(gfx::Rect{0, 0, 2, 2}, gfx::ColorSpace::rgba32);
   const gfx::Bitmap invalid(gfx::Rect{0, 0, 0, 0}, gfx::ColorSpace::rgba32);
@@ -128,12 +131,12 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   // on (module P5); the icon goes to the systems as plain RGBA.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   MailApp app;
   auto owned = std::make_unique<HeadlessPlatform>();
   HeadlessPlatform* platform = owned.get();
   ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
-  Driver driver(app);
+  const Driver driver(app);
   gfx::Bitmap icon(gfx::Rect{0, 0, 2, 1}, gfx::ColorSpace::rgb32);
   // B_RGB32 lies as B, G, R, unused
   const auto pixels = std::to_array<std::uint8_t>({0, 0, 255, 0, 128, 0, 0, 0});
@@ -196,7 +199,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   // do.
   //
   // Given
-  TestEnvironment environment;
+  const TestEnvironment environment;
   MailApp app;
   auto owned = std::make_unique<HeadlessPlatform>();
   HeadlessPlatform* platform = owned.get();
@@ -207,7 +210,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   Message open(msg_open_mail);
   (void)open.add_string("mailbox", "inbox");
   progress.set_on_click_message(open);
-  Notification plain(NotificationType::information);
+  const Notification plain(NotificationType::information);
 
   // When
   progress.set_progress(0.25F);

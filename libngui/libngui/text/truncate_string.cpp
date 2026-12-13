@@ -19,11 +19,14 @@
  */
 
 #include <libngui/text/private/truncate_string.hpp>
+#include <libngui/text/text_system.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -76,7 +79,7 @@ std::optional<std::string> truncate_beginning(
 
   float total_width = 0;
   for (int32_t i = char_count - 1; i >= 0; i--) {
-    float char_width = escapement(i) * font_size;
+    const float char_width = escapement(i) * font_size;
     if (total_width + char_width > width) {
       // we need to truncate
       while (total_width + ellipsis_width > width) {
@@ -113,7 +116,7 @@ std::optional<std::string> truncate_end(const Chars& chars,
 
   float total_width = 0;
   for (int32_t i = 0; i < char_count; i++) {
-    float char_width = escapement(i) * font_size;
+    const float char_width = escapement(i) * font_size;
     if (total_width + char_width > width) {
       // we need to truncate
       while (total_width + ellipsis_width > width) {
@@ -153,7 +156,8 @@ std::optional<std::string> truncate_middle(
   bool left = true;
 
   for (int32_t i = 0; i < char_count; i++) {
-    float char_width = escapement(left ? left_index : right_index) * font_size;
+    const float char_width =
+        escapement(left ? left_index : right_index) * font_size;
 
     if (left_width + right_width + char_width > width) {
       // we need to truncate

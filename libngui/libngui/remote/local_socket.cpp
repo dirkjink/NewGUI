@@ -4,16 +4,26 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <expected>
+#include <filesystem>
 #include <limits>
+#include <optional>
+#include <span>
 #include <string>
 #include <system_error>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include <libngui/private/utf8_path.hpp>
 
@@ -25,7 +35,6 @@
 
 #include <afunix.h>
 #else
-#include <fcntl.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -33,6 +42,9 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include <cerrno>
+#endif
+#ifdef __APPLE__
+#include <fcntl.h>
 #endif
 
 namespace ngui::remote::details {
